@@ -26,7 +26,7 @@ export const Variants: Story = {
   argTypes: { variant: { control: false }, text: { control: false } },
   render: () => html`<bk-stack>
     <bk-item-group label="Environment">
-      <bk-item icon="devices">Remote Control<bk-link slot="end" href="#" target="_blank">Open in Claude</bk-link></bk-item>
+      <bk-item icon="devices">Remote Control<bk-link slot="end" href="#" target="_blank">Open in Assistant</bk-link></bk-item>
     </bk-item-group>
     <bk-text variant="small" muted>412 requests at API prices, subagents included. <bk-link variant="inline" href="#">See all usage</bk-link></bk-text>
   </bk-stack>`,

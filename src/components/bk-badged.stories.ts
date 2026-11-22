@@ -10,7 +10,7 @@ import "./bk-icon-tile.js";
 const meta = {
   title: "Display/Badged",
   component: "bk-badged",
-  render: () => html`<bk-badged title="Anton, a Claude session">
+  render: () => html`<bk-badged title="Anton, an Assistant session">
     <bk-avatar name="Anton" shape="square"></bk-avatar>
     <bk-icon slot="badge" name="smart-toy" size="sm"></bk-icon>
   </bk-badged>`,

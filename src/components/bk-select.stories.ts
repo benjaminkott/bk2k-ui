@@ -43,8 +43,8 @@ export const FromData: Story = {
 
 export const Groups: Story = {
   render: () => html`<bk-select class="demo-w-sm" label="Model" icon="settings">
-    <optgroup label="Claude 5">
-      <option>Opus 5.5</option><option selected>Sonnet 5.5</option><option>Haiku 5.5</option>
+    <optgroup label="Hosted">
+      <option>Large</option><option selected>Medium</option><option>Small</option>
     </optgroup>
     <optgroup label="Other"><option>Local</option></optgroup>
   </bk-select>`,

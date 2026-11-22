@@ -82,6 +82,25 @@ describe("bk-composer", () => {
     expect(deepActiveElement()).toBe(field(el));
   });
 
+  it("the above slot is a strip of the box: edge to edge, its own surface, a line to the field; no content, no strip", async () => {
+    const el = await mount(`<bk-composer><span slot="above">Runs the tests</span></bk-composer>`);
+    const box = el.shadowRoot!.querySelector<HTMLElement>(".box")!;
+    const strip = el.shadowRoot!.querySelector<HTMLElement>(".above")!;
+    const [b, s] = [box.getBoundingClientRect(), strip.getBoundingClientRect()];
+    const line = parseFloat(getComputedStyle(box).borderTopWidth);
+    expect([s.left - b.left, s.top - b.top, b.right - s.right].map((n) => Math.round(n * 10) / 10)).toEqual([line, line, line]);
+    expect(s.bottom).toBeLessThan(field(el).getBoundingClientRect().top);
+    const style = getComputedStyle(strip);
+    expect(style.backgroundColor).not.toBe(getComputedStyle(box).backgroundColor);
+    expect(parseFloat(style.borderBottomWidth)).toBe(line);
+    expect(parseFloat(style.borderTopLeftRadius)).toBe(parseFloat(getComputedStyle(box).borderTopLeftRadius) - line);
+    // A press on the strip is not a press on the box: the field does not take the focus from a control in it.
+    strip.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(deepActiveElement()).not.toBe(field(el));
+    const plain = await mount(`<bk-composer></bk-composer>`);
+    expect(getComputedStyle(plain.shadowRoot!.querySelector(".above")!).display).toBe("none");
+  });
+
   it("busy shows a stop button that fires stop; it goes away when not busy", async () => {
     const el = await mount(`<bk-composer busy lang="de"></bk-composer>`);
     let stopped = 0;
@@ -219,12 +238,12 @@ describe("bk-composer completion and attachments", () => {
 
   it("option rows show meta text, a badge and a status dot", async () => {
     const el = await mount(`<bk-composer triggers="@"></bk-composer>`);
-    el.completions = () => [{ value: "@fix-login", label: "fix-login", meta: "Claude · web", badge: "session", status: "attention" }];
+    el.completions = () => [{ value: "@fix-login", label: "fix-login", meta: "Assistant · web", badge: "session", status: "attention" }];
     await userEvent.click(field(el));
     await userEvent.keyboard("@f");
     await el.updateComplete;
     const row = options(el)[0];
-    expect(row.querySelector(".meta")!.textContent).toBe("Claude · web");
+    expect(row.querySelector(".meta")!.textContent).toBe("Assistant · web");
     expect(row.querySelector(".badge")!.textContent).toBe("session");
     expect(getComputedStyle(row.querySelector(".status")!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   });

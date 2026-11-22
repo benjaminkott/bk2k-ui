@@ -59,11 +59,11 @@ export const Density: Story = {
 
 /** `<optgroup>` makes labelled groups; options without hints stay one line. */
 export const Groups: Story = {
-  render: () => html`<bk-listbox label="Model" value="sonnet">
-    <optgroup label="Claude 5">
-      <option value="opus" data-hint="Most capable">Opus 5.5</option>
-      <option value="sonnet" data-hint="Balanced">Sonnet 5.5</option>
-      <option value="haiku" data-hint="Fastest">Haiku 5.5</option>
+  render: () => html`<bk-listbox label="Model" value="medium">
+    <optgroup label="Hosted">
+      <option value="large" data-hint="Most capable">Large</option>
+      <option value="medium" data-hint="Balanced">Medium</option>
+      <option value="small" data-hint="Fastest">Small</option>
     </optgroup>
     <optgroup label="Other"><option value="local">Local</option></optgroup>
   </bk-listbox>`,
@@ -77,7 +77,7 @@ export const Groups: Story = {
 export const MetaAndBadges: Story = {
   name: "Meta, badges and status",
   render: () => html`<bk-listbox label="Send to">
-    <option value="fix-login" data-status="attention" data-hint="Needs you" data-meta="Claude · web">fix-login</option>
+    <option value="fix-login" data-status="attention" data-hint="Needs you" data-meta="Assistant · web">fix-login</option>
     <option value="docs-sync" data-status="info" data-hint="Working" data-meta="Codex · docs">docs-sync</option>
     <option value="release" data-icon="description" data-badge="skill">/release-notes</option>
     <option value="review" data-icon="search" data-badge="project">/review</option>

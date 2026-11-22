@@ -15,7 +15,7 @@ async function mount(markup: string, data: BkBarList["data"], width = "600px"): 
 }
 const all = (el: BkBarList, sel: string) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(sel)];
 const text = (el: BkBarList, sel: string) => all(el, sel).map((n) => n.textContent!.trim());
-const rows = [{ label: "Opus", description: "Subagents", value: 300 }, { label: "Fable", value: 100 }, { label: "Haiku", value: 0 }];
+const rows = [{ label: "Large", description: "Subagents", value: 300 }, { label: "Medium", value: 100 }, { label: "Small", value: 0 }];
 
 afterEach(() => (document.body.innerHTML = ""));
 
@@ -48,7 +48,7 @@ describe("bk-bar-list", () => {
 
   it("shows column heads once one is set; total, max and display override the defaults", async () => {
     const el = await mount(`<bk-bar-list label="x" share total="1000" max="600" label-header="Model" value-header="Cost"></bk-bar-list>`,
-      [{ label: "Opus", value: 300, display: "<$0.01" }]);
+      [{ label: "Large", value: 300, display: "<$0.01" }]);
     const head = el.shadowRoot!.querySelector(".head")!;
     expect(head.querySelector("[role=columnheader]")!.textContent!.trim()).toBe("Model");
     expect(head.querySelector(".share .sr-only")!.textContent).toBe("Share");

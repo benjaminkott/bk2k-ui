@@ -3,7 +3,10 @@ import { html, nothing } from "lit";
 import type { BkComposer, ComposerAttachDetail, ComposerSendDetail, CompletionQuery } from "./bk-composer.js";
 import { toast } from "./bk-toaster.js";
 import "./bk-composer.js";
+import "./bk-bar.js";
 import "./bk-button.js";
+import "./bk-cluster.js";
+import "./bk-spinner.js";
 import "./bk-chip.js";
 import "./bk-fieldset.js";
 import "./bk-icon-button.js";
@@ -23,16 +26,16 @@ const sent = (e: CustomEvent<ComposerSendDetail>) => void toast(`Sent: “${e.de
 
 const attach = html`<bk-tooltip slot="start" content="Attach files"><bk-icon-button icon="add" label="Attach files" size="sm"></bk-icon-button></bk-tooltip>`;
 const model = html`<bk-menu slot="end" placement="top-end">
-  <bk-button slot="trigger" variant="ghost" size="sm" icon-end="chevron-down">Opus 5.5</bk-button>
+  <bk-button slot="trigger" variant="ghost" size="sm" icon-end="chevron-down">Large</bk-button>
   <bk-menu-label>Model</bk-menu-label>
-  ${["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"].map((m, i) => html`<bk-menu-item type="radio" name="model" ?checked=${i === 0}>${m}</bk-menu-item>`)}
+  ${["Large", "Medium", "Small"].map((m, i) => html`<bk-menu-item type="radio" name="model" ?checked=${i === 0}>${m}</bk-menu-item>`)}
 </bk-menu>`;
 
 const meta = {
   title: "Conversation/Composer",
   component: "bk-composer",
   parameters: { width: "xl" },
-  args: { placeholder: "Message Claude…", value: "", busy: false, disabled: false, sendOn: "enter", rows: 1, maxRows: 12, toolbar: true },
+  args: { placeholder: "Message Assistant…", value: "", busy: false, disabled: false, sendOn: "enter", rows: 1, maxRows: 12, toolbar: true },
   argTypes: {
     sendOn: { control: "inline-radio", options: ["enter", "mod-enter"] },
     rows: { control: { type: "number", min: 1, max: 6 } },
@@ -55,7 +58,7 @@ const COMMANDS = [
   { value: "/release-notes", label: "/release-notes", hint: "Write the notes for a release", icon: "description", group: "Skills", badge: "project" },
 ];
 const SESSIONS = [
-  { value: "@fix-login", label: "fix-login", meta: "Claude · web", status: "attention" as const, hint: "Needs you" },
+  { value: "@fix-login", label: "fix-login", meta: "Assistant · web", status: "attention" as const, hint: "Needs you" },
   { value: "@docs-sync", label: "docs-sync", meta: "Codex · docs", status: "info" as const, hint: "Working" },
 ];
 const FILES = ["src/components/bk-composer.ts", "src/components/bk-menu.ts", "src/tokens.ts", "USAGE.md"];
@@ -77,7 +80,7 @@ export const Basic: Story = {
 
 /** `optional`: the message may stay empty, so the send button is on from the start (a first message that can be left out). */
 export const Optional: Story = {
-  render: () => html`<bk-composer optional placeholder="What should Claude do? (optional)" send-label="Start" @send=${sent}></bk-composer>`,
+  render: () => html`<bk-composer optional placeholder="What should Assistant do? (optional)" send-label="Start" @send=${sent}></bk-composer>`,
 };
 
 /**
@@ -85,7 +88,7 @@ export const Optional: Story = {
  * `end`, chips of attached files in `header`.
  */
 export const Toolbar: Story = {
-  render: () => html`<bk-composer placeholder="Message Claude…" @send=${sent}>
+  render: () => html`<bk-composer placeholder="Message Assistant…" @send=${sent}>
     <bk-chip slot="header" size="sm" icon="image" removable>screenshot.png</bk-chip>
     <bk-chip slot="header" size="sm" icon="description" removable>api.ts</bk-chip>
     ${attach}
@@ -102,6 +105,21 @@ export const Toolbar: Story = {
 /** `busy`: a reply is being written. The stop button fires `stop`; you can still add a message to the running turn. */
 export const Busy: Story = {
   render: () => html`<bk-composer busy placeholder="Add to the running turn…" @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
+    ${attach}${model}
+  </bk-composer>`,
+};
+
+/**
+ * The `above` slot is a strip at the top of the box, with a surface of its own and a line to the field: the state of the
+ * running turn, a queue, a notice. It belongs to the box and has its border and corners.
+ */
+export const Above: Story = {
+  name: "A strip above the field",
+  render: () => html`<bk-composer busy placeholder="Add to the running turn…" @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
+    <bk-bar slot="above">
+      <bk-cluster nowrap><bk-spinner label="Working"></bk-spinner><span>Runs the checkout tests · step 3 of 5</span></bk-cluster>
+      <bk-button slot="end" size="sm" variant="ghost" icon-end="chevron-down" @click=${() => toast("The plan opens here")}>Plan</bk-button>
+    </bk-bar>
     ${attach}${model}
   </bk-composer>`,
 };

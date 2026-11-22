@@ -31,7 +31,7 @@ describe("bk-message-list", () => {
   it("gives a message with a header (a new turn) more room above", async () => {
     const el = await mount(0);
     el.innerHTML = `<bk-message from="user" time="2026-01-01T10:00:00Z">Hi</bk-message>
-      <bk-message author="Claude">Hello</bk-message><bk-message>and more</bk-message>
+      <bk-message author="Assistant">Hello</bk-message><bk-message>and more</bk-message>
       <bk-message from="user" time="2026-01-01T10:01:00Z">Thanks</bk-message>`;
     await frames(3);
     const [first, reply, next, user] = [...el.querySelectorAll("bk-message")].map((m) => parseFloat(getComputedStyle(m).marginTop));

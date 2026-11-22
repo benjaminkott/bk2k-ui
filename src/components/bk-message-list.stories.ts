@@ -22,11 +22,11 @@ const copy = html`<bk-icon-button slot="actions" icon="copy" label="Copy" size="
 
 const conversation = html`
   <bk-message from="user" author="You" time=${today(14, 2)}>Let's add Storybook for the web components, please.</bk-message>
-  <bk-message author="Claude" time=${today(14, 2)}>I'll set up Storybook 10 with the web-components-vite framework, then add stories for the base components and the app with a fake API.${copy}</bk-message>
+  <bk-message author="Assistant" time=${today(14, 2)}>I'll set up Storybook 10 with the web-components-vite framework, then add stories for the base components and the app with a fake API.${copy}</bk-message>
   <bk-message from="system"><bk-icon name="info"></bk-icon> Context compacted</bk-message>
-  <bk-message author="Claude">Storybook runs on port 6006:<bk-code copyable>npm run storybook</bk-code>${copy}</bk-message>
+  <bk-message author="Assistant">Storybook runs on port 6006:<bk-code copyable>npm run storybook</bk-code>${copy}</bk-message>
   <bk-message from="user" author="You" time=${today(14, 19)}>Looks good. Can you show the whole app as a story too, with fake data?</bk-message>
-  <bk-message author="Claude" time=${today(14, 19)}>Yes: a mock of fetch() that answers the API routes from fixtures, so the whole app renders without the server.${copy}</bk-message>`;
+  <bk-message author="Assistant" time=${today(14, 19)}>Yes: a mock of fetch() that answers the API routes from fixtures, so the whole app renders without the server.${copy}</bk-message>`;
 
 const meta = {
   title: "Conversation/Message List",
@@ -57,7 +57,7 @@ const replies = [
 /** Writes a reply word by word into a streaming message, like an agent. Returns a function that stops it. */
 function stream(list: BkMessageList, composer: BkComposer, text: string) {
   const reply = document.createElement("bk-message");
-  reply.author = "Claude";
+  reply.author = "Assistant";
   reply.time = new Date().toISOString();
   reply.status = "streaming";
   list.append(reply);
@@ -101,16 +101,16 @@ export const WithComposer: Story = {
     };
     return html`<bk-stack>
       <bk-message-list class="demo-frame" style="--demo-frame-height: 22rem" label="Conversation">${conversation}</bk-message-list>
-      <bk-composer placeholder="Message Claude…" @send=${onSend} @stop=${() => stop?.()}></bk-composer>
+      <bk-composer placeholder="Message Assistant…" @send=${onSend} @stop=${() => stop?.()}></bk-composer>
     </bk-stack>`;
   },
 };
 
 const long = html`
   <bk-message from="user" author="You" time=${today(14, 2)}>Let's add Storybook for the web components, please.</bk-message>
-  ${Array.from({ length: 4 }, (_, i) => html`<bk-message author="Claude">Step ${i + 1}: set up a part of Storybook, with the stories the app needs and a fake API for the views that load data.</bk-message>`)}
+  ${Array.from({ length: 4 }, (_, i) => html`<bk-message author="Assistant">Step ${i + 1}: set up a part of Storybook, with the stories the app needs and a fake API for the views that load data.</bk-message>`)}
   <bk-message from="user" author="You" time=${today(14, 19)}>Looks good. Can you show the whole app as a story too, with fake data?</bk-message>
-  ${Array.from({ length: 6 }, (_, i) => html`<bk-message author="Claude">Part ${i + 1} of the app story: a mock of fetch() answers one more API route from fixtures, so another view renders without the server.</bk-message>`)}`;
+  ${Array.from({ length: 6 }, (_, i) => html`<bk-message author="Assistant">Part ${i + 1} of the app story: a mock of fetch() answers one more API route from fixtures, so another view renders without the server.</bk-message>`)}`;
 
 /**
  * `pin-prompt`: the question the visible part answers stays as a bar on top while it is scrolled

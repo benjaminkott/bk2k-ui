@@ -23,10 +23,10 @@ afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-message", () => {
   it("is an article named by author and time; the header shows both", async () => {
-    const el = await mount<BkMessage>(`<bk-message author="Claude" time="2026-11-16T14:19:00">Hi</bk-message>`, "bk-message");
+    const el = await mount<BkMessage>(`<bk-message author="Assistant" time="2026-11-16T14:19:00">Hi</bk-message>`, "bk-message");
     const a = article(el);
     expect(a.getAttribute("role")).toBe("article");
-    expect(a.getAttribute("aria-label")).toMatch(/^Claude, .*2026.*/);
+    expect(a.getAttribute("aria-label")).toMatch(/^Assistant, .*2026.*/);
     const header = el.shadowRoot!.querySelector<HTMLElement>("[part=header]")!;
     expect(header.hidden).toBe(false);
     expect(el.shadowRoot!.querySelector("time")!.getAttribute("datetime")).toBe("2026-11-16T14:19:00");

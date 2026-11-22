@@ -31,9 +31,9 @@ describe("bk-select (shared listbox rows)", () => {
   });
 
   it("groups options under labelled role=group blocks", async () => {
-    const el = await mount(`<bk-select label="Model"><optgroup label="Claude"><option>Opus</option></optgroup><option>Local</option></bk-select>`);
+    const el = await mount(`<bk-select label="Model"><optgroup label="Assistant"><option>Large</option></optgroup><option>Local</option></bk-select>`);
     const group = options(el)[0].closest("[role=group]")!;
-    expect(el.shadowRoot!.getElementById(group.getAttribute("aria-labelledby")!)!.textContent).toBe("Claude");
+    expect(el.shadowRoot!.getElementById(group.getAttribute("aria-labelledby")!)!.textContent).toBe("Assistant");
     expect(options(el)[1].closest("[role=group]")).toBeNull();
   });
 
@@ -242,7 +242,7 @@ describe("bk-select (shared text box)", () => {
 
 describe("bk-select: an option with an empty value", () => {
   it("is chosen by the empty value, like a native select", async () => {
-    const el = await mount(`<bk-select label="Model"><option value="">Default</option><option value="opus">Opus</option></bk-select>`);
+    const el = await mount(`<bk-select label="Model"><option value="">Default</option><option value="large">Large</option></bk-select>`);
     expect(el.value).toBe("");
     expect($(el, ".value-text").textContent).toBe("Default");
     el.showPicker();
@@ -250,7 +250,7 @@ describe("bk-select: an option with an empty value", () => {
     expect(options(el).map((o) => o.getAttribute("aria-selected"))).toEqual(["true", "false"]);
     options(el)[1].click();
     await el.updateComplete;
-    expect(el.value).toBe("opus");
+    expect(el.value).toBe("large");
     el.value = "";
     await el.updateComplete;
     expect($(el, ".value-text").textContent).toBe("Default");

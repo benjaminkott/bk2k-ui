@@ -174,7 +174,7 @@ export const LinkWithControls: Story = {
   render: () => html`<bk-card href="#session" heading="Fix the flaky Playwright test">
     <bk-chip slot="actions" size="sm" tone="success">Done</bk-chip>
     The test waits for the page tree now. All 412 tests pass.
-    <bk-bar slot="footer"><bk-chip size="sm">opus 5.5</bk-chip>
+    <bk-bar slot="footer"><bk-chip size="sm">large</bk-chip>
       <bk-icon-button slot="end" variant="ghost" size="sm" icon="close" label="End this session"></bk-icon-button></bk-bar>
   </bk-card>`,
 };

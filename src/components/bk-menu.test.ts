@@ -401,7 +401,7 @@ describe("bk-menu filter, footer, tiles", () => {
   it("the footer's content starts where a section label starts, and a field label in it reads like one", async () => {
     const host = document.createElement("div");
     host.innerHTML = `<bk-menu><button slot="trigger">Open</button><bk-menu-label>Model</bk-menu-label>
-      <bk-menu-item value="a">Opus</bk-menu-item>
+      <bk-menu-item value="a">Large</bk-menu-item>
       <bk-segmented slot="footer" label="Reasoning" value="low"><bk-segment value="low">Low</bk-segment><bk-segment value="high">High</bk-segment></bk-segmented></bk-menu>`;
     document.body.append(host);
     await import("./bk-segmented.js");

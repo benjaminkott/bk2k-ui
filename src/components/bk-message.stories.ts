@@ -29,7 +29,7 @@ const meta = {
   component: "bk-message",
   parameters: { width: "xl" },
   args: {
-    from: "assistant", variant: "auto", author: "Claude", time: today(14, 19), status: "", statusText: "",
+    from: "assistant", variant: "auto", author: "Assistant", time: today(14, 19), status: "", statusText: "",
     content: "Yes: a mock of fetch() that answers the API routes from fixtures, so the whole app renders without the server.", actions: true,
   },
   argTypes: {
@@ -57,23 +57,23 @@ export const Variants: Story = {
   render: () => html`<bk-stack>
     ${(["auto", "bubble", "plain"] as const).map((v) => html`
       <bk-message from="user" variant=${v} author="You" time=${today(14, 19)}>Can you show the whole app as a story, with fake data? (${v})</bk-message>
-      <bk-message variant=${v} author="Claude" time=${today(14, 19)}>Yes: a mock of fetch() answers the API routes from fixtures. (${v})</bk-message>`)}
+      <bk-message variant=${v} author="Assistant" time=${today(14, 19)}>Yes: a mock of fetch() answers the API routes from fixtures. (${v})</bk-message>`)}
   </bk-stack>`,
 };
 
 /** `from="system"`: a note of the app between the messages, centred and quiet. */
 export const System: Story = {
   render: () => html`<bk-stack>
-    <bk-message author="Claude" time=${today(14, 2)}>I read the components and the API client.</bk-message>
+    <bk-message author="Assistant" time=${today(14, 2)}>I read the components and the API client.</bk-message>
     <bk-message from="system"><bk-icon name="info"></bk-icon> Context compacted</bk-message>
-    <bk-message author="Claude">Storybook runs on port 6006.</bk-message>
+    <bk-message author="Assistant">Storybook runs on port 6006.</bk-message>
   </bk-stack>`,
 };
 
 /** The content takes any markup: paragraphs, lists, inline code, `bk-code`, tables. Blocks get one gap between them. */
 export const RichContent: Story = {
   name: "Rich content",
-  render: () => html`<bk-message author="Claude" time=${today(14, 22)}>
+  render: () => html`<bk-message author="Assistant" time=${today(14, 22)}>
     <p>Gern. Plan:</p>
     <ol>
       <li>Install <strong>Storybook 10</strong> with <code>@storybook/web-components-vite</code></li>
@@ -100,14 +100,14 @@ export const Slots: Story = {
       <bk-avatar slot="start" name="Ada Lindholm" size="sm" decorative></bk-avatar>
       Please summarise last week's meeting notes.
     </bk-message>
-    <bk-message author="Claude">
-      <bk-avatar slot="start" name="Claude" size="sm" decorative></bk-avatar>
-      <span slot="header">Claude</span><bk-chip slot="header" size="sm">Opus 5.5</bk-chip>
+    <bk-message author="Assistant">
+      <bk-avatar slot="start" name="Assistant" size="sm" decorative></bk-avatar>
+      <span slot="header">Assistant</span><bk-chip slot="header" size="sm">Large</bk-chip>
       <bk-relative-time slot="meta" datetime=${new Date(Date.now() - 4 * 60_000).toISOString()}></bk-relative-time>
       Three decisions: the launch moves to March, the beta stays open, and pricing gets a team plan.
     </bk-message>
     <bk-message>
-      <bk-avatar slot="start" name="Claude" size="sm" decorative></bk-avatar>
+      <bk-avatar slot="start" name="Assistant" size="sm" decorative></bk-avatar>
       Two open points: who owns the migration guide, and when the docs freeze is.
     </bk-message>
   </bk-stack>`,
@@ -122,8 +122,8 @@ export const Status: Story = {
     <bk-message from="user" author="You" time=${today(14, 30)} status="sending">Run the image tests again, please.</bk-message>
     <bk-message from="user" author="You" time=${today(14, 31)} status="error">And then open a pull request.</bk-message>
     <bk-message from="user" author="You" time=${today(14, 32)} status="error" status-text="Offline: the message is kept">Thanks!</bk-message>
-    <bk-message author="Claude" time=${today(14, 33)} status="streaming">The GD patch builds and 41 of 42 image tests pass. The one failing</bk-message>
-    <bk-message author="Claude" status="streaming"></bk-message>
+    <bk-message author="Assistant" time=${today(14, 33)} status="streaming">The GD patch builds and 41 of 42 image tests pass. The one failing</bk-message>
+    <bk-message author="Assistant" status="streaming"></bk-message>
   </bk-stack>`,
 };
 

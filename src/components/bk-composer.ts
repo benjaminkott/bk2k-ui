@@ -45,7 +45,7 @@ let uid = 0;
  * ```html
  * <bk-composer placeholder="Write a message…" @send=${(e) => post(e.detail.value)}>
  *   <bk-icon-button slot="start" icon="attach-file" label="Attach files"></bk-icon-button>
- *   <bk-select slot="end" aria-label="Model" size="sm" value="opus">…</bk-select>
+ *   <bk-select slot="end" aria-label="Model" size="sm" value="large">…</bk-select>
  * </bk-composer>
  * ```
  *
@@ -63,6 +63,10 @@ let uid = 0;
  * - The field grows from `rows` lines (default 1) to `max-rows` (default 12) lines, then scrolls.
  * - Slots: `header` above the field (attachment chips), `start` at the start of the toolbar
  *   (attach, mode), `end` at the end before the buttons (model select, context meter).
+ * - **A region above the field**: the `above` slot is a strip at the top of the box, with a surface
+ *   of its own from edge to edge and a line to the field. Use it for what belongs to the box but
+ *   not to the draft: the state of the running turn, a queue, a notice. It is part of the box: it
+ *   has the border and the corners of the box.
  * - **A narrow box**: the toolbar is a size container, so its controls give way by its width:
  *   `<bk-button collapse>` shows only its icon, and a control's own container queries apply. When
  *   the controls still need more room, the `end` group moves to a row of its own; nothing overlaps.
@@ -87,10 +91,12 @@ let uid = 0;
  * The box is the field box (border, radius, focus halo of the shared field tokens): the composer
  * is a control, not a container. Put it where the app needs it (under a `bk-message-list`).
  *
+ * @slot above - A strip at the top of the box with its own surface: the state of the running turn, a notice.
  * @slot header - Content above the field, e.g. chips of attached files.
  * @slot start - Toolbar items at the start (attach button, mode menu).
  * @slot end - Toolbar items at the end, before the stop and send buttons (model select, meter).
  * @csspart box - The bordered box.
+ * @csspart above - The strip of the `above` slot.
  * @csspart header - Wrapper of the `header` slot.
  * @csspart input - The native `<textarea>`.
  * @csspart toolbar - The row under the field.
@@ -102,6 +108,11 @@ let uid = 0;
  * @cssprop --bk-composer-shadow - Shadow of the box (default --bk-field-shadow, else --bk-shadow-control).
  * @cssprop --bk-composer-padding - Space between the box and its content (default --bk-space-2).
  * @cssprop --bk-composer-gap - Space between header, field and toolbar (default --bk-space-1).
+ * @cssprop --bk-composer-above-bg - Background of the `above` strip (default --bk-layer-sunken-bg).
+ * @cssprop --bk-composer-above-fg - Text colour of the `above` strip (default --bk-text-muted).
+ * @cssprop --bk-composer-above-border - Line between the `above` strip and the field (default --bk-composer-border).
+ * @cssprop --bk-composer-above-padding-block - Block padding of the `above` strip (default --bk-space-1-5).
+ * @cssprop --bk-composer-above-padding-inline - Inline padding of the `above` strip (default: its text starts where the text of the field starts, and a control at its end stands above the send button).
  * @cssprop --bk-composer-input-padding-block - Block padding of the field (default --bk-space-1).
  * @cssprop --bk-composer-input-padding-inline - Inline padding of the field (default --bk-space-2).
  * @cssprop --bk-composer-font-size - Size of the text (default --bk-type-body).
@@ -237,6 +248,22 @@ export class BkComposer extends FormControl {
       max-height: calc(var(--_max-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
     }
     textarea:disabled { cursor: not-allowed; }
+    /* The strip above the field: it fills the box to its edges, so it takes back the padding of the box and
+       follows the corners of the box inside the border. */
+    .above {
+      --_bk-composer-pad: var(--bk-composer-padding, var(--bk-space-2));
+      --_bk-composer-inner: calc(var(--bk-composer-radius, var(--bk-radius-lg)) - var(--bk-border-width));
+      margin: calc(-1 * var(--_bk-composer-pad)) calc(-1 * var(--_bk-composer-pad)) 0;
+      /* Text at the start stands above the text of the field; a control at the end stands above the send button. */
+      padding-block: var(--bk-composer-above-padding-block, var(--bk-space-1-5));
+      padding-inline: var(--bk-composer-above-padding-inline, calc(var(--_bk-composer-pad) + var(--bk-composer-input-padding-inline, var(--bk-space-2))))
+        var(--bk-composer-above-padding-inline, var(--_bk-composer-pad));
+      background: var(--bk-composer-above-bg, var(--bk-layer-sunken-bg)); color: var(--bk-composer-above-fg, var(--bk-text-muted));
+      border-block-end: var(--bk-border-width) solid var(--bk-composer-above-border, var(--bk-composer-border, var(--bk-field-border, var(--bk-line-mid))));
+      border-start-start-radius: var(--_bk-composer-inner); border-start-end-radius: var(--_bk-composer-inner);
+      font-size: var(--bk-type-small); cursor: default; min-width: 0;
+    }
+    @media (forced-colors: active) { .above { border-block-end-color: CanvasText; } }
     .header { display: flex; flex-wrap: wrap; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); cursor: default; }
     /* A size container, so the controls in it give way by its width; still too wide, the end group wraps to a row of its own. */
     .toolbar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); min-width: 0; cursor: default; }
@@ -494,6 +521,7 @@ export class BkComposer extends FormControl {
     const activeId = this.suggesting && this.active >= 0 ? `${this.key}-opt-${this.active}` : undefined;
     return html`<div class="box ${this.dropping ? "dropping" : ""}" part="box" @pointerdown=${this.onBoxPointerDown}
         @dragover=${this.onDragOver} @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
+      <div class="above" part="above" ?hidden=${!this.slots.has("above")}><slot name="above"></slot></div>
       <div class="header" part="header" ?hidden=${!this.slots.has("header")}><slot name="header"></slot></div>
       <textarea part="input" id="control" .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
         rows=${this.rows || 1} style=${rows} placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?required=${this.required}

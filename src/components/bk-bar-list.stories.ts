@@ -6,10 +6,10 @@ import "./bk-card.js";
 
 const usd = '{"style":"currency","currency":"USD"}';
 const byModel = [
-  { label: "Opus 5.5", description: "Subagents", value: 970.61 },
-  { label: "Opus 5.5", description: "The session itself", value: 491.37 },
-  { label: "Fable 5.2", description: "Subagents", value: 167.5 },
-  { label: "Fable 5.2", description: "The session itself", value: 20.01 },
+  { label: "Large", description: "Subagents", value: 970.61 },
+  { label: "Large", description: "The session itself", value: 491.37 },
+  { label: "Medium", description: "Subagents", value: 167.5 },
+  { label: "Medium", description: "The session itself", value: 20.01 },
 ];
 const pages = [
   { label: "/pricing", value: 18_420 }, { label: "/docs/getting-started", value: 12_960 }, { label: "/blog/release-14", value: 7_310 },

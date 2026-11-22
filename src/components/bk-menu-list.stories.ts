@@ -88,9 +88,9 @@ export const Descriptions: Story = {
   name: "Two-line items",
   render: () => html`<div class="demo-fw-xs">
     <bk-menu-list label="Model" @select=${onSelect}>
-      <bk-menu-item value="opus" type="radio" name="model" checked description="Most capable, for complex work">Opus 5.5</bk-menu-item>
-      <bk-menu-item value="sonnet" type="radio" name="model" description="Fast and capable">Sonnet 5.5</bk-menu-item>
-      <bk-menu-item value="haiku" type="radio" name="model"><bk-status-dot slot="description" tone="success"></bk-status-dot><span slot="description">Fastest, for quick answers</span>Haiku 5.5</bk-menu-item>
+      <bk-menu-item value="large" type="radio" name="model" checked description="Most capable, for complex work">Large</bk-menu-item>
+      <bk-menu-item value="medium" type="radio" name="model" description="Fast and capable">Medium</bk-menu-item>
+      <bk-menu-item value="small" type="radio" name="model"><bk-status-dot slot="description" tone="success"></bk-status-dot><span slot="description">Fastest, for quick answers</span>Small</bk-menu-item>
     </bk-menu-list>
   </div>`,
 };
