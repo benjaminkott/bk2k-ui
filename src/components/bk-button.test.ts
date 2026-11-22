@@ -146,6 +146,23 @@ describe("bk-button: disabled-reason", () => {
     expect(b.inactive).toBe(false);
   });
 
+  it("an icon button with an avatar is round, the avatar fills it and names it", async () => {
+    await import("./bk-avatar.js");
+    const host = await mount(`<bk-icon-button size="sm"><bk-avatar name="Alex Rivera" size="xl"></bk-avatar></bk-icon-button>
+      <bk-icon-button><bk-avatar name="Design" shape="square"></bk-avatar></bk-icon-button><bk-icon-button icon="edit" label="Edit"></bk-icon-button>`);
+    const [round, square, plain] = [...host.querySelectorAll<BkButton>("bk-icon-button")];
+    const box = control(round).getBoundingClientRect();
+    const avatar = round.querySelector("bk-avatar")!.getBoundingClientRect();
+    expect(box.width).toBe(box.height);
+    expect(avatar.width).toBe(box.width - 4);
+    expect(Math.abs(avatar.left + avatar.width / 2 - (box.left + box.width / 2))).toBeLessThan(0.6);
+    expect(parseFloat(getComputedStyle(control(round)).borderRadius)).toBeGreaterThanOrEqual(box.height / 2);
+    expect(getComputedStyle(control(square)).borderRadius).toBe(getComputedStyle(control(plain)).borderRadius);
+    // The avatar names the button: no label covers it.
+    expect(control(round).hasAttribute("aria-label")).toBe(false);
+    expect(round.querySelector("bk-avatar")!.getAttribute("aria-label")).toBe("Alex Rivera");
+  });
+
   it("a link with a reason has no href and stays focusable", async () => {
     const host = await mount(`<bk-button href="/next" disabled-reason="No next page">Next</bk-button>`);
     const c = control(host.querySelector("bk-button")!);

@@ -475,6 +475,8 @@ export class BkAppShell extends LitElement {
       padding: var(--bk-app-bar-padding-block) var(--bk-app-statusbar-padding-inline);
       background: var(--bk-app-statusbar-bg, var(--bk-app-bg)); border-block-start: var(--bk-border-width) solid var(--bk-app-statusbar-border);
       font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
+      /* A bk-bar in the status bar keeps its facts as far apart as the bar keeps its items. */
+      --bk-bar-gap: var(--bk-app-statusbar-gap);
     }
 
     /* Workspace: the shell is the viewport, content scrolls inside */

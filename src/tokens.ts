@@ -41,6 +41,7 @@
  *                              inset 1px top highlight (always a valid box-shadow list)
  *   --bk-media-backdrop, --bk-on-media(-muted)  image/video viewer, dark in both themes;
  *                              --bk-media-control-bg  translucent round buttons over the media
+ *                              --bk-media-line  edge of such a surface, shows on a dark page only
  */
 /**
  * The six base colours and their defaults. Two more are optional and default to the accent:
@@ -390,7 +391,7 @@ export const tokensCss = String.raw`
     --bk-app-nav-offset: var(--bk-space-4); /* top nav from the brand */
     --bk-app-bar-padding-block: var(--bk-space-2); /* status bar, sidebar footer, drawer footer */
     --bk-app-statusbar-padding-inline: var(--bk-app-region-padding); /* lines up with header and sidebar */
-    --bk-app-statusbar-gap: var(--bk-space-3);
+    --bk-app-statusbar-gap: var(--bk-space-4); /* facts side by side: clearly more than a word space */
     --bk-app-footer-padding-block: var(--bk-space-4);
     --bk-app-drawer-width: calc(var(--bk-width-sidebar) + var(--bk-space-8)); /* navigation drawer; the aside drawer is --bk-width-panel */
     --bk-app-drawer-gap: var(--bk-space-4);
@@ -456,6 +457,7 @@ export const tokensCss = String.raw`
     --bk-on-media: oklch(from var(--bk-neutral) 0.97 calc(c * 0.2) h);
     --bk-on-media-muted: oklch(from var(--bk-neutral) 0.78 calc(c * 0.4) h);
     --bk-media-control-bg: oklch(from var(--bk-layer-modal-bg) l c h / 0.72); /* round buttons over media, with --bk-glass */
+    --bk-media-line: light-dark(transparent, var(--bk-line)); /* edge of a media surface: a dark page is as dark as the surface */
 
     /*
      * Elevation. One light straight above: a level at distance d casts a contact shadow

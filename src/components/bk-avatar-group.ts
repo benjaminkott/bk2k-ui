@@ -5,7 +5,8 @@ import { base } from "../internal/styles.js";
 import "./bk-avatar.js";
 
 /**
- * Overlapping row of avatars with an optional "+N" overflow.
+ * Overlapping row of avatars with an optional "+N" overflow. Earlier avatars lie on top; the initials of
+ * the others move into the part that stays in view.
  *
  * @tag bk-avatar-group
  * @slot - `<bk-avatar>` elements.
@@ -25,11 +26,13 @@ export class BkAvatarGroup extends LitElement {
 
   static styles = [base, css`
     /* Earlier avatars sit on top (z-index from layout()), so their initials stay readable. */
-    :host { display: inline-flex; align-items: center; isolation: isolate; }
+    :host { display: inline-flex; align-items: center; isolation: isolate; --_bk-avatar-group-overlap: var(--bk-avatar-group-overlap, calc(-1 * var(--bk-space-1))); }
     ::slotted(bk-avatar) { box-shadow: 0 0 0 var(--bk-space-0) var(--bk-avatar-ring, transparent), var(--bk-ring-separator); }
-    ::slotted(bk-avatar:not(:first-child)) { margin-inline-start: var(--bk-avatar-group-overlap, calc(-1 * var(--bk-space-1))); }
+    /* The avatar before covers the start of the next one, with its body and its ring: the next one reads the covered
+       width and centres its initials in the rest. */
+    ::slotted(bk-avatar:not(:first-child)) { margin-inline-start: var(--_bk-avatar-group-overlap); --_bk-avatar-group-cover: calc(var(--bk-space-0) - var(--_bk-avatar-group-overlap)); }
     .more {
-      display: inline-grid; place-items: center; min-width: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); height: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); padding: 0 var(--bk-space-1-5); margin-inline-start: var(--bk-avatar-group-overlap, calc(-1 * var(--bk-space-1)));
+      display: inline-grid; place-items: center; min-width: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); height: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); padding: 0 var(--bk-space-1-5); padding-inline-start: calc(var(--bk-space-1-5) + var(--bk-space-0) - var(--_bk-avatar-group-overlap)); margin-inline-start: var(--_bk-avatar-group-overlap);
       border-radius: var(--bk-radius-full); background: var(--bk-surface-3); color: var(--bk-text-muted);
       font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); box-shadow: 0 0 0 var(--bk-space-0) var(--bk-avatar-ring, transparent), var(--bk-ring-separator);
     }

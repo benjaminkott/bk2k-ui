@@ -48,6 +48,7 @@ export function dedent(text: string) {
  * @cssprop --bk-code-border - Border colour of `block` (default --bk-line).
  * @cssprop --bk-code-terminal-bg - Background of `terminal` (default --bk-media-backdrop).
  * @cssprop --bk-code-terminal-fg - Text colour of `terminal` (default --bk-on-media).
+ * @cssprop --bk-code-terminal-border - Border colour of `terminal` (default --bk-media-line: none on a light page, a line on a dark page).
  * @cssprop --bk-code-terminal-muted - Language label colour of `terminal` (default --bk-on-media-muted).
  * @cssprop --bk-code-radius - Corner radius (default --bk-radius-md).
  * @cssprop --bk-code-padding-block - Space above and below the code (default --bk-space-3).
@@ -171,7 +172,7 @@ export class BkCode extends LitElement {
     :host([variant="terminal"]) {
       --_bg: var(--bk-code-terminal-bg, var(--bk-media-backdrop));
       --_fg: var(--bk-code-terminal-fg, var(--bk-on-media));
-      --_border: transparent;
+      --_border: var(--bk-code-terminal-border, var(--bk-media-line));
       --_muted: var(--bk-code-terminal-muted, var(--bk-on-media-muted));
       /* The copy button sits on the dark backdrop in both themes. */
       --bk-button-neutral-text: var(--_fg);

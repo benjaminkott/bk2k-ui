@@ -18,9 +18,9 @@ afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-avatar", () => {
   it("is an image named by name and presence, decorative on request", async () => {
-    const el = await mount<BkAvatar>(`<bk-avatar name="Ada Lovelace" status="online"></bk-avatar>`);
+    const el = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm" status="online"></bk-avatar>`);
     expect(el.getAttribute("role")).toBe("img");
-    expect(el.getAttribute("aria-label")).toBe("Ada Lovelace, online");
+    expect(el.getAttribute("aria-label")).toBe("Ada Lindholm, online");
     expect(el.shadowRoot!.textContent).toContain("AL");
     el.decorative = true;
     await el.updateComplete;
@@ -50,6 +50,20 @@ describe("bk-avatar-group", () => {
     const more = el.shadowRoot!.querySelector(".more")!.getBoundingClientRect();
     const avatar = el.querySelector("bk-avatar")!.getBoundingClientRect();
     expect(more.height).toBe(avatar.height);
+  });
+
+  it("the initials of a covered avatar stand in the part that stays in view", async () => {
+    const el = await mount<BkAvatarGroup>(`<bk-avatar-group><bk-avatar name="Alex Rivera" size="sm"></bk-avatar><bk-avatar name="Grace Holt" size="sm"></bk-avatar></bk-avatar-group>`);
+    await settle();
+    const [first, second] = [...el.querySelectorAll<BkAvatar>("bk-avatar")];
+    await second.updateComplete;
+    const range = document.createRange();
+    range.selectNodeContents(second.shadowRoot!.querySelector("slot")!);
+    const text = range.getBoundingClientRect();
+    expect(second.getBoundingClientRect().left).toBeLessThan(first.getBoundingClientRect().right);
+    // The first avatar and its ring end before the text starts, and the text keeps the same room at its end.
+    expect(text.left).toBeGreaterThan(first.getBoundingClientRect().right + 2);
+    expect(second.getBoundingClientRect().right - text.right).toBeGreaterThan(1);
   });
 
   it("shows at most max avatars and follows later changes of max", async () => {

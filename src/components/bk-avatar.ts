@@ -9,7 +9,7 @@ import "./bk-status-dot.js";
 /** Presence → tone of the status dot. */
 const STATUS_TONE = { online: "success", away: "warning", busy: "danger", offline: "neutral" } as const;
 
-/** Up to two initials: "Ada Lovelace" → "AL", "ada@x.io" → "A". */
+/** Up to two initials: "Ada Lindholm" → "AL", "ada@example.com" → "A". */
 function initials(name: string) {
   const clean = name.replace(/@.*/, "").trim();
   const parts = clean.split(/[\s._-]+/).filter(Boolean);
@@ -73,6 +73,8 @@ export class BkAvatar extends LitElement {
       --_size: var(--bk-avatar-size, var(--bk-avatar-size-md));
       position: relative; display: inline-grid; place-items: center; flex: none; vertical-align: middle;
       width: var(--_size); height: var(--_size); border-radius: var(--bk-avatar-radius, 50%);
+      /* In a group the avatar before covers the start of this one: the initials stand in the middle of the rest. */
+      padding-inline-start: var(--_bk-avatar-group-cover, 0px);
       background: var(--bk-avatar-bg, var(--_hue-bg));
       color: var(--bk-avatar-fg, var(--_hue-fg));
       font-size: calc(var(--_size) * 0.38); font-weight: var(--bk-weight-semibold); letter-spacing: 0.02em; line-height: 1;
