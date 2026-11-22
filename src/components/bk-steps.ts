@@ -79,7 +79,10 @@ export class BkSteps extends LitElement {
 
   /** Steps read their number and direction from the list: render them again when either changes. */
   private refreshSteps() {
-    for (const el of this.children) if (el.localName === "bk-step") (el as LitElement).requestUpdate();
+    let count = 0;
+    for (const el of this.children) if (el.localName === "bk-step") { count++; (el as LitElement).requestUpdate(); }
+    // The steps of a row read their number: the last one takes at most one share of the row.
+    this.style.setProperty("--_bk-steps-count", String(Math.max(count, 1)));
   }
 
   render() {

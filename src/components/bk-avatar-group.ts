@@ -29,7 +29,7 @@ export class BkAvatarGroup extends LitElement {
     ::slotted(bk-avatar) { box-shadow: 0 0 0 var(--bk-space-0) var(--bk-avatar-ring, transparent), var(--bk-ring-separator); }
     ::slotted(bk-avatar:not(:first-child)) { margin-inline-start: var(--bk-avatar-group-overlap, calc(-1 * var(--bk-space-1))); }
     .more {
-      display: inline-grid; place-items: center; min-width: var(--bk-avatar-size-md); height: var(--bk-avatar-size-md); padding: 0 var(--bk-space-1-5); margin-inline-start: var(--bk-avatar-group-overlap, calc(-1 * var(--bk-space-1)));
+      display: inline-grid; place-items: center; min-width: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); height: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); padding: 0 var(--bk-space-1-5); margin-inline-start: var(--bk-avatar-group-overlap, calc(-1 * var(--bk-space-1)));
       border-radius: var(--bk-radius-full); background: var(--bk-surface-3); color: var(--bk-text-muted);
       font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); box-shadow: 0 0 0 var(--bk-space-0) var(--bk-avatar-ring, transparent), var(--bk-ring-separator);
     }
@@ -56,6 +56,8 @@ export class BkAvatarGroup extends LitElement {
       a.style.zIndex = String(avatars.length - i);
     });
     this.hiddenCount = Math.max(0, avatars.length - max);
+    // The "+N" takes the size of the avatars.
+    this.style.setProperty("--_bk-avatar-group-size", `var(--bk-avatar-size-${avatars[0]?.getAttribute("size") || "md"})`);
   }
 
   render() {

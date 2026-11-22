@@ -168,7 +168,8 @@ export class BkStep extends LitElement {
 
     /* Horizontal (set by the parent bk-steps): marker and line in a row, the text below. */
     :host(:state(horizontal)) { flex: 1 1 0; min-inline-size: 0; }
-    :host(:state(horizontal):last-child) { flex: 0 1 auto; }
+    /* The last step has no line after it: it is as wide as its text, but never wider than one share of the row. */
+    :host(:state(horizontal):last-child) { flex: 0 1 auto; max-inline-size: calc(100% / var(--_bk-steps-count, 1)); }
     :host(:state(horizontal)) .step { flex-direction: column; gap: var(--bk-space-2); margin-block-end: 0; }
     :host(:state(horizontal)) .rail { flex-direction: row; }
     :host(:state(horizontal)) .line {

@@ -137,7 +137,7 @@ describe("styling conventions", () => {
 describe("story conventions", () => {
   const stories = import.meta.glob(["./**/*.stories.ts", "./stories/**/*.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   // Opening tags of overlay elements; quoted attribute values are removed before looking for `open`.
-  const TAG = /<bk-(dialog|command-palette|lightbox|popover|menu|shortcuts)\b((?:[^>"]|"[^"]*")*)>/g;
+  const TAG = /<bk-(dialog|drawer|command-palette|lightbox|popover|menu|shortcuts)\b((?:[^>"]|"[^"]*")*)>/g;
   it("story descriptions are Markdown-safe: tags in code spans (docs render them as Markdown)", () => {
     const bad = Object.entries(stories).filter(([file]) => file.endsWith(".stories.ts")).flatMap(([file, src]) =>
       [...src.matchAll(/\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export const/g)].flatMap((m) => {

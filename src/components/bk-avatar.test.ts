@@ -42,6 +42,16 @@ describe("bk-avatar", () => {
 });
 
 describe("bk-avatar-group", () => {
+  it("the +N has the size of the avatars", async () => {
+    const el = await mount<BkAvatarGroup>(`<bk-avatar-group max="2"><bk-avatar name="A B" size="sm"></bk-avatar><bk-avatar name="C D" size="sm"></bk-avatar>
+      <bk-avatar name="E F" size="sm"></bk-avatar></bk-avatar-group>`);
+    await settle();
+    await el.updateComplete;
+    const more = el.shadowRoot!.querySelector(".more")!.getBoundingClientRect();
+    const avatar = el.querySelector("bk-avatar")!.getBoundingClientRect();
+    expect(more.height).toBe(avatar.height);
+  });
+
   it("shows at most max avatars and follows later changes of max", async () => {
     const group = await mount<BkAvatarGroup>(`<bk-avatar-group max="2"><bk-avatar name="A"></bk-avatar><bk-avatar name="B"></bk-avatar><bk-avatar name="C"></bk-avatar></bk-avatar-group>`);
     await group.updateComplete;

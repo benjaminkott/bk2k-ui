@@ -360,7 +360,7 @@ export class BkRangeSlider extends FormControl {
         </div>
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${this.editable ? this.field("end", `${outer} ${words.end}`.trim()) : nothing}
-        ${this.showValue && !this.editable ? html`<span class="value" part="value" aria-hidden="true">${this.valueText}</span>` : nothing}
+        ${this.showValue && !this.editable ? html`<span class="value" part="value" aria-hidden="true" aria-disabled=${this.isDisabled ? "true" : nothing}>${this.valueText}</span>` : nothing}
         <span id="name-start" hidden>${words.start}</span><span id="name-end" hidden>${words.end}</span>
       </div>`,
     });

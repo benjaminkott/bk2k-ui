@@ -90,6 +90,19 @@ describe("bk-steps", () => {
     expect(Math.round(title.right)).toBe(Math.round(row.right));
   });
 
+  it("horizontal: a last step with a long text takes one share of the row and leaves the others their room", async () => {
+    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:390px">
+      <bk-step state="done" heading="Connect" description="Pick the repository."></bk-step>
+      <bk-step state="done" heading="Push" description="Every push starts a build."></bk-step>
+      <bk-step state="current" heading="Review" description="Share the preview."></bk-step>
+      <bk-step heading="Go live" description="Merge. The release is online and the address stays the same."></bk-step></bk-steps>`);
+    const steps = [...el.querySelectorAll("bk-step")].map((s) => s.getBoundingClientRect());
+    const row = el.getBoundingClientRect();
+    expect(steps[3].width).toBeLessThanOrEqual(row.width / 4 + 1);
+    for (const s of steps.slice(0, 3)) expect(s.width).toBeGreaterThan(row.width / 5);
+    expect(Math.round(steps[3].right)).toBe(Math.round(row.right));
+  });
+
   it("uses the state tokens", async () => {
     const el = await mount<BkSteps>(`<bk-steps style="--bk-step-done-bg: rgb(1, 2, 3)"><bk-step state="done"></bk-step></bk-steps>`);
     expect(getComputedStyle(el.querySelector("bk-step")!.shadowRoot!.querySelector(".marker")!).backgroundColor).toBe("rgb(1, 2, 3)");

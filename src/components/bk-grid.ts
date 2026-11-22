@@ -50,8 +50,8 @@ export class BkGrid extends LitElement {
     :host([cols]) { grid-template-columns: repeat(var(--_cols), minmax(0, 1fr)); }
     /* Shares: a row that wraps. The basis of every item is its share of the minimum, and it grows by the same share,
        so the widths keep the ratio; without room for the row the items wrap and fill the width. */
-    :host([ratio]) { display: flex; flex-wrap: wrap; }
-    :host([ratio]) ::slotted(*) { min-width: 0; flex: var(--_bk-grid-share, 1) 1 calc(min(var(--bk-grid-min, 240px), 100%) * var(--_bk-grid-share, 1)); }
+    :host([ratio]) { display: flex; flex-wrap: wrap; --_bk-grid-ratio-min: var(--bk-grid-min, 240px); }
+    :host([ratio]) ::slotted(*) { min-width: 0; flex: var(--_bk-grid-share, 1) 1 calc(min(var(--_bk-grid-ratio-min), 100%) * var(--_bk-grid-share, 1)); }
     :host([ratio]) ::slotted(:nth-child(1)) { --_bk-grid-share: var(--_bk-grid-s1, 1); }
     :host([ratio]) ::slotted(:nth-child(2)) { --_bk-grid-share: var(--_bk-grid-s2, 1); }
     :host([ratio]) ::slotted(:nth-child(3)) { --_bk-grid-share: var(--_bk-grid-s3, 1); }

@@ -154,7 +154,7 @@ export class BkDiff extends LitElement {
     /* The path is cut at its start: the file name at its end stays. */
     .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: end; }
     :host(:dir(rtl)) .path { direction: ltr; }
-    .kind { flex: none; color: var(--bk-text-faint); }
+    .kind { flex: none; color: var(--bk-text-muted); }
     .add-n { flex: none; color: var(--bk-diff-add-fg, var(--bk-success-text)); }
     .del-n { flex: none; color: var(--bk-diff-del-fg, var(--bk-danger-text)); }
     .lines {

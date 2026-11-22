@@ -286,7 +286,7 @@ export class BkSlider extends FormControl {
         </div>
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${before ? nothing : field}
-        ${this.showValue && !this.editable ? html`<span class="value" part="value" aria-hidden="true">${text}</span>` : nothing}
+        ${this.showValue && !this.editable ? html`<span class="value" part="value" aria-hidden="true" aria-disabled=${disabled ? "true" : nothing}>${text}</span>` : nothing}
       </div>`,
     });
   }

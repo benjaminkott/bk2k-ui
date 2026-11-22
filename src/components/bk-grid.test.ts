@@ -40,6 +40,14 @@ describe("bk-grid ratio", () => {
     for (const el of narrow.children) expect(box(el).width).toBe(150);
   });
 
+  it("a grid in an item keeps its own min: the row still has the shares of the ratio", async () => {
+    const grid = await mount(820, `<bk-grid ratio="1:3" min="100px"><div>a</div><bk-grid min="400px"><div>x</div><div>y</div></bk-grid></bk-grid>`);
+    const [a, b] = [...grid.children].map(box);
+    expect(b.top).toBe(a.top);
+    expect(Math.round(a.width)).toBe(200);
+    expect(Math.round(b.width)).toBe(600);
+  });
+
   it('align="start" keeps each item at its own height', async () => {
     const markup = (align: string) => `<bk-grid ratio="3:2" min="200px" ${align}><div style="height: 100px">a</div><div>b</div></bk-grid>`;
     const stretch = await mount(1020, markup(""));
