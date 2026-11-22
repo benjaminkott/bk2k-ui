@@ -82,18 +82,27 @@ describe("bk-composer", () => {
     expect(deepActiveElement()).toBe(field(el));
   });
 
-  it("the above slot is a strip of the box: edge to edge, its own surface, a line to the field; no content, no strip", async () => {
+  it("the above slot is a strip of the box: edge to edge, its own surface, the field on it with its corners; no content, no strip", async () => {
     const el = await mount(`<bk-composer><span slot="above">Runs the tests</span></bk-composer>`);
     const box = el.shadowRoot!.querySelector<HTMLElement>(".box")!;
     const strip = el.shadowRoot!.querySelector<HTMLElement>(".above")!;
     const [b, s] = [box.getBoundingClientRect(), strip.getBoundingClientRect()];
     const line = parseFloat(getComputedStyle(box).borderTopWidth);
     expect([s.left - b.left, s.top - b.top, b.right - s.right].map((n) => Math.round(n * 10) / 10)).toEqual([line, line, line]);
-    expect(s.bottom).toBeLessThan(field(el).getBoundingClientRect().top);
+    expect(s.bottom).toBeLessThanOrEqual(field(el).getBoundingClientRect().top);
     const style = getComputedStyle(strip);
     expect(style.backgroundColor).not.toBe(getComputedStyle(box).backgroundColor);
-    expect(parseFloat(style.borderBottomWidth)).toBe(line);
     expect(parseFloat(style.borderTopLeftRadius)).toBe(parseFloat(getComputedStyle(box).borderTopLeftRadius) - line);
+    // The field lies on the strip like a card: a cap with the surface, the border and the top corners of the box.
+    const cap = getComputedStyle(strip, "::after");
+    expect(cap.backgroundColor).toBe(getComputedStyle(box).backgroundColor);
+    expect(cap.borderTopLeftRadius).toBe(getComputedStyle(box).borderTopLeftRadius);
+    expect([cap.borderTopWidth, cap.borderTopColor]).toEqual([getComputedStyle(box).borderTopWidth, getComputedStyle(box).borderTopColor]);
+    field(el).focus();
+    await settle();
+    await new Promise((r) => setTimeout(r, 250));
+    expect(getComputedStyle(strip, "::after").borderTopColor).toBe(getComputedStyle(box).borderTopColor);
+    field(el).blur();
     // A press on the strip is not a press on the box: the field does not take the focus from a control in it.
     strip.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     expect(deepActiveElement()).not.toBe(field(el));

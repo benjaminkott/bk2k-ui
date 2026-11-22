@@ -64,9 +64,9 @@ let uid = 0;
  * - Slots: `header` above the field (attachment chips), `start` at the start of the toolbar
  *   (attach, mode), `end` at the end before the buttons (model select, context meter).
  * - **A region above the field**: the `above` slot is a strip at the top of the box, with a surface
- *   of its own from edge to edge and a line to the field. Use it for what belongs to the box but
- *   not to the draft: the state of the running turn, a queue, a notice. It is part of the box: it
- *   has the border and the corners of the box.
+ *   of its own from edge to edge. Use it for what belongs to the box but not to the draft: the
+ *   state of the running turn, a queue, a notice. The strip is a tray under the field: the field
+ *   keeps its round top corners and its border on it, and the strip shows in the corners.
  * - **A narrow box**: the toolbar is a size container, so its controls give way by its width:
  *   `<bk-button collapse>` shows only its icon, and a control's own container queries apply. When
  *   the controls still need more room, the `end` group moves to a row of its own; nothing overlaps.
@@ -110,7 +110,6 @@ let uid = 0;
  * @cssprop --bk-composer-gap - Space between header, field and toolbar (default --bk-space-1).
  * @cssprop --bk-composer-above-bg - Background of the `above` strip (default --bk-layer-sunken-bg).
  * @cssprop --bk-composer-above-fg - Text colour of the `above` strip (default --bk-text-muted).
- * @cssprop --bk-composer-above-border - Line between the `above` strip and the field (default --bk-composer-border).
  * @cssprop --bk-composer-above-padding-block - Block padding of the `above` strip (default --bk-space-1-5).
  * @cssprop --bk-composer-above-padding-inline - Inline padding of the `above` strip (default: its text starts where the text of the field starts, and a control at its end stands above the send button).
  * @cssprop --bk-composer-input-padding-block - Block padding of the field (default --bk-space-1).
@@ -248,22 +247,35 @@ export class BkComposer extends FormControl {
       max-height: calc(var(--_max-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
     }
     textarea:disabled { cursor: not-allowed; }
-    /* The strip above the field: it fills the box to its edges, so it takes back the padding of the box and
-       follows the corners of the box inside the border. */
+    /* The strip above the field: a tray under the field. It fills the box to its edges, so it takes back the padding
+       of the box and follows the corners of the box inside the border. The field lies on it like a card: the cap at
+       the end of the strip has the surface of the box, its border in each state (inherit) and its top corners. */
     .above {
       --_bk-composer-pad: var(--bk-composer-padding, var(--bk-space-2));
-      --_bk-composer-inner: calc(var(--bk-composer-radius, var(--bk-radius-lg)) - var(--bk-border-width));
-      margin: calc(-1 * var(--_bk-composer-pad)) calc(-1 * var(--_bk-composer-pad)) 0;
+      --_bk-composer-line: var(--bk-field-border-width, var(--bk-border-width));
+      --_bk-composer-r: var(--bk-composer-radius, var(--bk-radius-lg));
+      position: relative;
+      /* The cap is the top padding of the field: no gap comes on top of it. */
+      margin: calc(-1 * var(--_bk-composer-pad)) calc(-1 * var(--_bk-composer-pad)) calc(-1 * var(--bk-composer-gap, var(--bk-space-1)));
       /* Text at the start stands above the text of the field; a control at the end stands above the send button. */
-      padding-block: var(--bk-composer-above-padding-block, var(--bk-space-1-5));
+      padding-block: var(--bk-composer-above-padding-block, var(--bk-space-1-5)) calc(var(--bk-composer-above-padding-block, var(--bk-space-1-5)) + var(--_bk-composer-r));
       padding-inline: var(--bk-composer-above-padding-inline, calc(var(--_bk-composer-pad) + var(--bk-composer-input-padding-inline, var(--bk-space-2))))
         var(--bk-composer-above-padding-inline, var(--_bk-composer-pad));
       background: var(--bk-composer-above-bg, var(--bk-layer-sunken-bg)); color: var(--bk-composer-above-fg, var(--bk-text-muted));
-      border-block-end: var(--bk-border-width) solid var(--bk-composer-above-border, var(--bk-composer-border, var(--bk-field-border, var(--bk-line-mid))));
-      border-start-start-radius: var(--_bk-composer-inner); border-start-end-radius: var(--_bk-composer-inner);
+      border: 0 solid; border-color: inherit;
+      border-start-start-radius: calc(var(--_bk-composer-r) - var(--_bk-composer-line)); border-start-end-radius: calc(var(--_bk-composer-r) - var(--_bk-composer-line));
       font-size: var(--bk-type-small); cursor: default; min-width: 0;
     }
-    @media (forced-colors: active) { .above { border-block-end-color: CanvasText; } }
+    .above::after {
+      content: ""; position: absolute; inset-block-end: 0; inset-inline: calc(-1 * var(--_bk-composer-line));
+      box-sizing: border-box; block-size: var(--_bk-composer-r);
+      border: var(--_bk-composer-line) solid; border-color: inherit; border-block-end-width: 0;
+      border-start-start-radius: var(--_bk-composer-r); border-start-end-radius: var(--_bk-composer-r);
+      background: var(--bk-composer-bg, var(--bk-field-bg, var(--bk-field-surface)));
+      pointer-events: none;
+    }
+    .box.dropping .above::after { background: var(--bk-composer-drop-bg, var(--bk-accent-soft)); }
+    :host([disabled]) .above::after { background: var(--bk-field-disabled-bg, var(--bk-layer-sunken-bg)); }
     .header { display: flex; flex-wrap: wrap; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); cursor: default; }
     /* A size container, so the controls in it give way by its width; still too wide, the end group wraps to a row of its own. */
     .toolbar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-composer-toolbar-gap, var(--bk-space-1)); min-width: 0; cursor: default; }
