@@ -34,6 +34,16 @@ const press = (target: HTMLElement, key: string) =>
 describe("bk-input clearable", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
+  it("optional shows the word after the label; a required field shows only its own marker", async () => {
+    const host = await mount(`<bk-input id="a" label="Company" optional></bk-input><bk-input id="b" label="Name" optional required></bk-input>
+      <div lang="de"><bk-input id="c" label="Firma" optional></bk-input></div>`);
+    const label = (id: string) => host.querySelector(`#${id}`)!.shadowRoot!.querySelector("label")!;
+    expect(label("a").textContent).toBe("Company (optional)");
+    expect(label("b").querySelector(".opt")).toBeNull();
+    expect(label("b").querySelector(".req")).not.toBeNull();
+    expect(label("c").querySelector(".opt")!.textContent).toContain("optional");
+  });
+
   it("shows the clear button only with a value, outside the tab order, and not when disabled or readonly", async () => {
     const el = await input(`<bk-input clearable label="Name"></bk-input>`);
     expect(root(el).querySelector("[part=clear-button]")).toBeNull();

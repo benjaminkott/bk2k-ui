@@ -65,6 +65,7 @@ import { BkSegment } from "./bk-segment.js";
 export class BkSegmented extends FormControl {
   static properties = {
     ...FormControl.properties,
+    optional: { type: Boolean, reflect: true },
     value: {},
     label: {},
     hint: {},
@@ -79,6 +80,8 @@ export class BkSegmented extends FormControl {
   declare label: string;
   /** Help text below the control. */
   declare hint: string;
+  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  declare optional: boolean;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Stretches to the container's width; segments share the space. */
@@ -98,6 +101,7 @@ export class BkSegmented extends FormControl {
 
   constructor() {
     super();
+    this.optional = false;
     this.value = "";
     this.label = "";
     this.hint = "";
@@ -338,7 +342,7 @@ export class BkSegmented extends FormControl {
   render() {
     const error = this.validationText;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.focus()}>${fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, labelFor: "control",
+      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: html`<div class="group ${this.invalid ? "has-error" : ""}" part="group" id="control">
         <span class="thumb" part="thumb"></span>
         <slot></slot>

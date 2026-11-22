@@ -68,6 +68,7 @@ export const textFieldStyles = css`
 export abstract class TextField extends FormControl {
   static properties = {
     ...FormControl.properties,
+    optional: { type: Boolean, reflect: true },
     label: {},
     hint: {},
     error: {},
@@ -84,6 +85,8 @@ export abstract class TextField extends FormControl {
   declare label: string;
   /** Help text below the box. */
   declare hint: string;
+  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  declare optional: boolean;
   /** Error text below the box; also marks the field invalid. */
   declare error: string;
   /** Leading icon name (shorthand for a `<bk-icon>` in the start slot). */
@@ -108,6 +111,7 @@ export abstract class TextField extends FormControl {
 
   constructor() {
     super();
+    this.optional = false;
     this.label = "";
     this.hint = "";
     this.error = "";
@@ -209,7 +213,7 @@ export abstract class TextField extends FormControl {
   /** Label, box, hint and error. `labelFor` is the id of the element the `<label>` points at. */
   protected renderField(box: TemplateResult, o: { labelFor?: string; footEnd?: TemplateResult } = {}) {
     return fieldTemplate({
-      label: this.label, hint: this.hint, error: this.errorText, required: this.required, requiredText: this.requiredText,
+      label: this.label, hint: this.hint, error: this.errorText, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText,
       labelFor: o.labelFor ?? "control", control: box, footEnd: o.footEnd,
     });
   }

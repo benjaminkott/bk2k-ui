@@ -137,6 +137,7 @@ export const States: Story = {
     <bk-input label="Invalid" error="Something is wrong." placeholder="Text"></bk-input>
     <bk-input label="Disabled" disabled placeholder="Text"></bk-input>
     <bk-input label="Required" required placeholder="Text"></bk-input>
+    <bk-input label="Optional" optional placeholder="Text"></bk-input>
     <bk-input data-state="hover" data-state-part=".clear" label="Clear button hover" clearable value="Text"></bk-input>
     <bk-input data-state="active" data-state-part=".clear" label="Clear button pressed" clearable value="Text"></bk-input>
     <bk-input data-state="hover" data-state-part=".reveal" label="Reveal hover" type="password" value="secret"></bk-input>

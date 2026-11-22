@@ -46,6 +46,11 @@ export const Single: Story = {
   render: () => html`<bk-file-drop name="reference" label="Reference image" accept="image/*">Drop, paste or</bk-file-drop>`,
 };
 
+/** `folders`: the zone takes folders too. A dropped or chosen folder gives all its files, and each keeps its path. */
+export const Folders: Story = {
+  render: () => html`<bk-file-drop name="site" label="Site" hint="A folder with an index.html, or single files" folders></bk-file-drop>`,
+};
+
 export const Disabled: Story = {
   render: () => html`<bk-file-drop label="Attachments" disabled multiple .files=${sampleFiles().slice(0, 1)}></bk-file-drop>`,
 };

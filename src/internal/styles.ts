@@ -47,7 +47,7 @@ export const srOnly = css`
  * Label / hint / error around a form control (see fieldTemplate in field.ts). Includes `srOnly`
  * for the announced required marker.
  * Shared tokens: --bk-field-label-{color|size|weight}, --bk-field-hint-color, --bk-field-error-color,
- * --bk-field-required-color, --bk-field-gap.
+ * --bk-field-required-color, --bk-field-optional-color, --bk-field-gap.
  */
 export const fieldStyles = css`
   ${srOnly}
@@ -59,6 +59,7 @@ export const fieldStyles = css`
     color: var(--bk-field-label-color, var(--bk-label-color, var(--bk-text)));
   }
   .req { color: var(--bk-field-required-color, var(--bk-danger-text)); margin-inline-start: var(--bk-space-0); }
+  .opt { color: var(--bk-field-optional-color, var(--bk-text-muted)); font-weight: var(--bk-weight-regular); text-transform: none; letter-spacing: normal; }
   .hint { font-size: var(--bk-text-xs); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
   .error { font-size: var(--bk-text-xs); color: var(--bk-field-error-color, var(--bk-danger-text)); }
   .foot { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--bk-space-inline); }

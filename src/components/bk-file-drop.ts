@@ -36,6 +36,11 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * not match `accept` are left out. Without `multiple` a new file replaces the chosen one; with it,
  * new files are added to the list. Read the files from `files`.
  *
+ * With `folders` the zone takes folders too: a dropped folder gives all the files in it, and a
+ * second button opens the folder dialog. Each file keeps its path below the folder
+ * (`pathOf(file)`, "site/css/main.css"): the list shows it, and it is the file name in the
+ * submitted `FormData`. `folders` takes many files, as `multiple` does.
+ *
  * The browse button is the control: it takes focus, opens the file dialog with Enter or Space and
  * carries the label. A click anywhere on the zone opens the dialog too. Paste files into the
  * focused control to add them.
@@ -45,6 +50,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @csspart label - The visible label.
  * @csspart zone - The dashed drop zone.
  * @csspart browse - The button that opens the file dialog.
+ * @csspart browse-folder - The button that opens the folder dialog (`folders`).
  * @csspart files - The list of chosen files.
  * @csspart file - One row of the list.
  * @csspart hint - Hint text.
@@ -75,13 +81,16 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
 export class BkFileDrop extends FormControl {
   static properties = {
     ...FormControl.properties,
+    optional: { type: Boolean, reflect: true },
     label: {},
     hint: {},
     accept: {},
     multiple: { type: Boolean, reflect: true },
+    folders: { type: Boolean, reflect: true },
     icon: {},
     size: { reflect: true },
     browseLabel: { attribute: "browse-label" },
+    folderLabel: { attribute: "folder-label" },
     files: { attribute: false },
     dragging: { state: true },
     announcement: { state: true },
@@ -91,30 +100,41 @@ export class BkFileDrop extends FormControl {
   declare label: string;
   /** Help text below the zone, e.g. the allowed types and sizes. */
   declare hint: string;
+  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  declare optional: boolean;
   /** Allowed file types, as on the native input: extensions (`.pdf`), MIME types (`image/png`) or `type/*`. */
   declare accept: string;
   /** Allows more than one file. */
   declare multiple: boolean;
+  /** Takes folders too: a dropped or chosen folder gives all its files, each with its path (`pathOf`). */
+  declare folders: boolean;
   /** Icon in the zone (default `upload`). */
   declare icon: string;
   /** Size of the zone (padding, text and icon): `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Text of the browse button (default: i18n `fileBrowse`). */
   declare browseLabel: string;
+  /** Text of the button that opens the folder dialog (default: i18n `fileBrowseFolder`). */
+  declare folderLabel: string;
   /** The chosen files, in the order they were added. */
   declare files: File[];
   private declare dragging: boolean;
   private declare announcement: string;
 
   private i18n = new LocalizeController(this);
+  /** The path of a file below the folder it came with. */
+  private paths = new WeakMap<File, string>();
   private dragDepth = 0;
 
   constructor() {
     super();
+    this.optional = false;
     this.label = "";
     this.hint = "";
     this.accept = "";
     this.multiple = false;
+    this.folders = false;
+    this.folderLabel = "";
     this.icon = "upload";
     this.size = "md";
     this.browseLabel = "";
@@ -196,7 +216,8 @@ export class BkFileDrop extends FormControl {
   protected formValue() {
     if (!this.files.length || !this.name) return null;
     const data = new FormData();
-    for (const f of this.files) data.append(this.name, f);
+    // A file of a folder goes with its path as the file name, as a native folder input sends it.
+    for (const f of this.files) data.append(this.name, f, this.pathOf(f));
     return data;
   }
 
@@ -223,17 +244,50 @@ export class BkFileDrop extends FormControl {
   /** Opens the file dialog, like `showPicker()` of a native file input. */
   showPicker() {
     if (this.isDisabled) return;
-    this.renderRoot.querySelector<HTMLInputElement>("input[type=file]")?.click();
+    this.renderRoot.querySelector<HTMLInputElement>("input[type=file]:not([webkitdirectory])")?.click();
+  }
+
+  /** Opens the folder dialog (`folders`). */
+  showFolderPicker() {
+    if (this.isDisabled || !this.folders) return;
+    this.renderRoot.querySelector<HTMLInputElement>("input[webkitdirectory]")?.click();
+  }
+
+  /** The path of a file below the folder it came with ("site/css/main.css"); the name of a file that came alone. */
+  pathOf(file: File) {
+    return this.paths.get(file) || file.webkitRelativePath || file.name;
   }
 
   /** Adds files as if the user chose them (filtered by `accept`); fires `input` and `change`. */
   addFiles(list: Iterable<File>) {
     const incoming = [...list].filter((f) => acceptsFile(f, this.accept));
     if (!incoming.length || this.isDisabled) return;
-    const next = this.multiple
-      ? [...this.files, ...incoming.filter((f) => !this.files.some((g) => sameFile(f, g)))]
+    const same = (a: File, b: File) => sameFile(a, b) && this.pathOf(a) === this.pathOf(b);
+    const next = this.multiple || this.folders
+      ? [...this.files, ...incoming.filter((f) => !this.files.some((g) => same(f, g)))]
       : [incoming[0]];
     this.commit(next);
+  }
+
+  /** The files of dropped entries, folders walked to the end. Each file gets its path below the dropped folder. */
+  private async walk(entries: FileSystemEntry[]): Promise<File[]> {
+    const out: File[] = [];
+    for (const entry of entries) {
+      if (entry.isFile) {
+        const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
+        this.paths.set(file, entry.fullPath.replace(/^\//, ""));
+        out.push(file);
+      } else if (entry.isDirectory) {
+        const reader = (entry as FileSystemDirectoryEntry).createReader();
+        // A reader gives its entries in parts: read until a part is empty.
+        for (;;) {
+          const part = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+          if (!part.length) break;
+          out.push(...await this.walk(part));
+        }
+      }
+    }
+    return out;
   }
 
   /** Removes one file; fires `input` and `change`. */
@@ -298,7 +352,12 @@ export class BkFileDrop extends FormControl {
     e.preventDefault();
     this.dragDepth = 0;
     this.dragging = false;
-    if (e.dataTransfer?.files) this.addFiles(e.dataTransfer.files);
+    const data = e.dataTransfer;
+    if (!data) return;
+    // The entries are only there during the event: take them now, read them after.
+    const entries = this.folders ? [...data.items].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x) : [];
+    if (!entries.some((x) => x.isDirectory)) this.addFiles(data.files);
+    else void this.walk(entries).then((files) => this.addFiles(files));
   }
 
   private onPaste = (e: ClipboardEvent) => {
@@ -320,32 +379,40 @@ export class BkFileDrop extends FormControl {
   render() {
     const error = this.validationText;
     const desc = describedBy(this.hint, error);
-    const browse = this.browseLabel || this.i18n.t(this.multiple ? "fileBrowseMany" : "fileBrowse");
+    const many = this.multiple || this.folders;
+    const browse = this.browseLabel || this.i18n.t(many ? "fileBrowseMany" : "fileBrowse");
+    const folder = this.folderLabel || this.i18n.t("fileBrowseFolder");
     const external = this.label ? undefined : this.forwardedName;
     const zone = html`<div class="zone ${this.dragging ? "dragging" : ""} ${this.invalid ? "has-error" : ""}" part="zone"
         aria-disabled=${ifDefined(this.isDisabled ? "true" : undefined)}
         @click=${this.onZoneClick} @dragenter=${this.onDragEnter} @dragover=${this.onDragOver}
         @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
       <bk-icon name=${this.icon}></bk-icon>
-      <span><span class="prompt" id="prompt"><slot>${this.i18n.t(this.multiple ? "fileDropPromptMany" : "fileDropPrompt")}</slot></span>
+      <span><span class="prompt" id="prompt"><slot>${this.i18n.t(this.folders ? "fileDropPromptFolders" : this.multiple ? "fileDropPromptMany" : "fileDropPrompt")}</slot></span>
         <button type="button" class="browse" part="browse" id="control" ?disabled=${this.isDisabled}
           aria-labelledby=${ifDefined(this.label ? "label control" : undefined)}
           aria-label=${ifDefined(external ? `${external}, ${browse}` : undefined)}
           aria-describedby=${ifDefined(desc)} aria-invalid=${this.invalid ? "true" : "false"}
-          @click=${() => this.showPicker()}>${browse}</button></span>
-      <input type="file" tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${this.multiple}
+          @click=${() => this.showPicker()}>${browse}</button>${this.folders ? html`<span aria-hidden="true"> · </span><button type="button"
+          class="browse" part="browse-folder" id="folder" ?disabled=${this.isDisabled}
+          aria-labelledby=${ifDefined(this.label ? "label folder" : undefined)}
+          aria-label=${ifDefined(external ? `${external}, ${folder}` : undefined)}
+          @click=${() => this.showFolderPicker()}>${folder}</button>` : nothing}</span>
+      <input type="file" tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${many}
         ?disabled=${this.isDisabled} @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />
+      ${this.folders ? html`<input type="file" webkitdirectory tabindex="-1" aria-hidden="true" ?disabled=${this.isDisabled}
+        @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />` : nothing}
     </div>`;
     return html`${fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, labelFor: "control",
+      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: zone,
     })}
     ${this.files.length ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
       ${repeat(this.files, (f) => f, (f, i) => html`<li class="file" part="file">
         <bk-icon name=${f.type.startsWith("image/") ? "image" : "description"}></bk-icon>
-        <span class="name" title=${f.name}>${f.name}</span>
+        <span class="name" title=${this.pathOf(f)}>${this.pathOf(f)}</span>
         <span class="size">${this.formatSize(f.size)}</span>
-        <bk-icon-button icon="close" size="sm" label=${this.i18n.t("removeItem", { item: f.name })} ?disabled=${this.isDisabled}
+        <bk-icon-button icon="close" size="sm" label=${this.i18n.t("removeItem", { item: this.pathOf(f) })} ?disabled=${this.isDisabled}
           @click=${() => this.onRemove(f, i)}></bk-icon-button>
       </li>`)}
     </ul>` : nothing}

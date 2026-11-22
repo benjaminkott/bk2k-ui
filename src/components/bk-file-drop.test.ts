@@ -90,6 +90,45 @@ describe("bk-file-drop", () => {
     expect(el.shadowRoot!.querySelector(".files")).toBeNull();
   });
 
+  it("folders: a second button for the folder dialog; files keep their path, in the list and in the form", async () => {
+    const form = await mount(`<form><bk-file-drop name="site" label="Site" folders></bk-file-drop></form>`) as HTMLFormElement;
+    const el = form.querySelector<BkFileDrop>("bk-file-drop")!;
+    const folderButton = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=browse-folder]")!;
+    expect(folderButton.textContent).toBe("choose a folder");
+    expect(el.shadowRoot!.querySelector("input[webkitdirectory]")).not.toBeNull();
+    // Files of a chosen folder carry their path, as the native folder input gives them.
+    const inFolder = (path: string) => Object.defineProperty(file(path.split("/").pop()!, "text/html"), "webkitRelativePath", { value: path });
+    el.addFiles([inFolder("site/index.html"), inFolder("site/docs/index.html"), file("notes.txt", "text/plain")]);
+    await el.updateComplete;
+    expect(el.files.length).toBe(3);
+    expect(el.files.map((f) => el.pathOf(f))).toEqual(["site/index.html", "site/docs/index.html", "notes.txt"]);
+    const names = [...el.shadowRoot!.querySelectorAll(".file .name")].map((n) => n.textContent);
+    expect(names).toEqual(["site/index.html", "site/docs/index.html", "notes.txt"]);
+    expect((new FormData(form).getAll("site") as File[]).map((f) => f.name)).toEqual(["site/index.html", "site/docs/index.html", "notes.txt"]);
+  });
+
+  it("folders: a dropped folder gives all its files, walked to the end, each with its path", async () => {
+    const el = await mount(`<bk-file-drop label="Site" folders accept=".html,.css"></bk-file-drop>`) as BkFileDrop;
+    const fileEntry = (path: string) => ({ isFile: true, isDirectory: false, fullPath: path, file: (ok: (f: File) => void) => ok(file(path.split("/").pop()!)) });
+    // A reader gives its entries in parts, and an empty part at the end.
+    const dirEntry = (path: string, parts: unknown[][]) => ({
+      isFile: false, isDirectory: true, fullPath: path,
+      createReader: () => { const left = [...parts, []]; return { readEntries: (ok: (e: unknown[]) => void) => ok(left.shift()!) }; },
+    });
+    const tree = dirEntry("/site", [
+      [fileEntry("/site/index.html"), dirEntry("/site/css", [[fileEntry("/site/css/main.css")]])],
+      [fileEntry("/site/about.html"), fileEntry("/site/photo.png")],
+    ]);
+    const drop = dropEvent("drop", [file("site")]);
+    Object.defineProperty(drop.dataTransfer, "items", { value: [{ kind: "file", webkitGetAsEntry: () => tree }] });
+    el.shadowRoot!.querySelector(".zone")!.dispatchEvent(drop);
+    await settle();
+    await settle();
+    await el.updateComplete;
+    // The picture is left out by `accept`.
+    expect(el.files.map((f) => el.pathOf(f))).toEqual(["site/index.html", "site/css/main.css", "site/about.html"]);
+  });
+
   it("disabled: no files added, button disabled", async () => {
     const el = (await mount(`<bk-file-drop disabled></bk-file-drop>`)) as BkFileDrop;
     el.shadowRoot!.querySelector(".zone")!.dispatchEvent(dropEvent("drop", [file("a.txt")]));

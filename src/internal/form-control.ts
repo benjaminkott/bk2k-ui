@@ -138,6 +138,9 @@ export abstract class FormControl extends LitElement {
   /** Announced text of the required marker (i18n `required`) in the nearest `lang`. */
   protected get requiredText() { return translate(localeOf(this), "required"); }
 
+  /** Text of the optional marker (i18n `optional`) in the nearest `lang`. */
+  protected get optionalText() { return translate(localeOf(this), "optional"); }
+
   /** Accessible name for the inner control: an outer `<label for>`, else the host's aria-label. */
   protected get forwardedName(): string | undefined {
     return this.externalLabel || this.getAttribute("aria-label") || undefined;

@@ -53,6 +53,7 @@ import { BkCheckbox } from "./bk-checkbox.js";
 export class BkCheckboxGroup extends FormControl {
   static properties = {
     ...FormControl.properties,
+    optional: { type: Boolean, reflect: true },
     value: { attribute: false },
     label: {},
     hint: {},
@@ -75,6 +76,8 @@ export class BkCheckboxGroup extends FormControl {
   declare label: string;
   /** Help text below the checkboxes. */
   declare hint: string;
+  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  declare optional: boolean;
   /** Error text below the checkboxes; also marks the group invalid. */
   declare error: string;
   /** Fewest checked boxes for a valid group. Unset: no lower limit (`required` means at least one). */
@@ -95,6 +98,7 @@ export class BkCheckboxGroup extends FormControl {
 
   constructor() {
     super();
+    this.optional = false;
     this.value = [];
     this.readonly = false;
     this.label = "";
@@ -234,7 +238,7 @@ export class BkCheckboxGroup extends FormControl {
   render() {
     const error = this.error || this.validationText;
     return fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required || (this.min ?? 0) > 0, requiredText: this.requiredText, labelFor: "control",
+      label: this.label, hint: this.hint, error, required: this.required || (this.min ?? 0) > 0, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: html`<div class="group" part="group" id="control"><slot></slot></div>`,
     });
   }

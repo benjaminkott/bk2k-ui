@@ -52,6 +52,7 @@ import { BkRadio } from "./bk-radio.js";
 export class BkRadioGroup extends FormControl {
   static properties = {
     ...FormControl.properties,
+    optional: { type: Boolean, reflect: true },
     value: {},
     label: {},
     hint: {},
@@ -68,6 +69,8 @@ export class BkRadioGroup extends FormControl {
   declare label: string;
   /** Help text below the radios. */
   declare hint: string;
+  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  declare optional: boolean;
   /** Error text below the radios; also marks the group invalid. */
   declare error: string;
   /** `vertical` (default) stacks the radios; `horizontal` puts them in a row that wraps. */
@@ -87,6 +90,7 @@ export class BkRadioGroup extends FormControl {
 
   constructor() {
     super();
+    this.optional = false;
     this.value = "";
     this.label = "";
     this.hint = "";
@@ -247,7 +251,7 @@ export class BkRadioGroup extends FormControl {
   render() {
     const error = this.error || this.validationText;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.focus()}>${fieldTemplate({
-      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, labelFor: "control",
+      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
       control: html`<div class="group" part="group" id="control"><slot></slot></div>`,
     })}</div>`;
   }

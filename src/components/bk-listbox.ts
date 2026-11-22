@@ -82,6 +82,7 @@ let uid = 0;
 export class BkListbox extends FormControl {
   static properties = {
     ...FormControl.properties,
+    optional: { type: Boolean, reflect: true },
     value: { noAccessor: true },
     values: { attribute: false, noAccessor: true },
     multiple: { type: Boolean, reflect: true },
@@ -102,6 +103,8 @@ export class BkListbox extends FormControl {
   declare options: ListboxOption[];
   declare label: string;
   declare hint: string;
+  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  declare optional: boolean;
   /** Error text below the list; also marks it invalid. */
   declare error: string;
   /** Text size and option height: `sm`, `md` (default), `lg`. */
@@ -125,6 +128,7 @@ export class BkListbox extends FormControl {
 
   constructor() {
     super();
+    this.optional = false;
     this.multiple = false;
     this.options = [];
     this.label = "";
@@ -387,7 +391,7 @@ export class BkListbox extends FormControl {
     const invalid = this.invalid || !!this.error;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.onLabelClick()}>
       ${fieldTemplate({
-        label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, labelFor: "control",
+        label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
         control: html`<div class="listbox ${active >= 0 ? "has-active" : ""}" part="listbox" id="control"
             role="listbox" tabindex=${this.isDisabled ? "-1" : "0"}
             aria-multiselectable=${this.multiple ? "true" : nothing}
