@@ -89,7 +89,7 @@ const preview: Preview = {
         order: ["Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Consistency"],
           "Layout", ["Overview"], "Containers", "Page", ["App", "App Shell", "Centered Shell", "Section", "Page Header"],
           "Navigation", "Actions", "Forms", "Display", "Conversation", "Feedback", "Overlays", "Drag & Drop", "Charts", "Patterns",
-          "Examples", ["bk2k Studio"]],
+          "Examples", ["bk2k Studio", "Workbench", "Metrics", "Pages", "Acme"]],
       },
     },
   },

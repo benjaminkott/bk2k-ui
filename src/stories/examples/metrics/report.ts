@@ -1,0 +1,210 @@
+import { html, nothing, render } from "lit";
+import { ref } from "lit/directives/ref.js";
+import { toast } from "../../../components/bk-toaster.js";
+import type { BkDrawer } from "../../../components/bk-drawer.js";
+import type { TableSortDetail } from "../../../components/bk-table.js";
+import { owners, pageHistory, pages, sections, site, statuses, type PageRow, type Section, type Status } from "./data.js";
+import "../../../index.js";
+
+const number = new Intl.NumberFormat("en");
+const percent = new Intl.NumberFormat("en", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const seconds = new Intl.NumberFormat("en", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const sectionName = Object.fromEntries(sections) as Record<Section, string>;
+
+const PAGE_SIZE = 10;
+type SortKey = "path" | "section" | "owner" | "views" | "visitors" | "bounce" | "status";
+
+/** What the user chose on the report: the filters, the order, the page and the rows. */
+interface Report {
+  query: string;
+  sections: Section[];
+  status: "all" | Status;
+  owner: string;
+  sortKey: SortKey;
+  sortDir: "asc" | "desc";
+  page: number;
+  selected: Set<string>;
+  detail: PageRow;
+}
+
+const matches = (s: Report) => {
+  const query = s.query.trim().toLowerCase();
+  return pages.filter((p) => (!s.sections.length || s.sections.includes(p.section)) && (s.status === "all" || p.status === s.status)
+    && (!s.owner || p.owner === s.owner) && (!query || p.path.includes(query) || p.title.toLowerCase().includes(query)));
+};
+
+const sorted = (rows: PageRow[], key: SortKey, dir: "asc" | "desc") =>
+  [...rows].sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0) * (dir === "desc" ? -1 : 1));
+
+/* ---------------------------------------------------------------- filters */
+
+type Change = (patch: Partial<Report>) => void;
+
+const filters = (s: Report, change: Change) => html`<bk-bar>
+  <bk-input class="demo-fw-xs" type="search" clearable icon="search" placeholder="Search pages…" aria-label="Search pages" .value=${s.query}
+    @input=${(e: Event) => change({ query: (e.target as HTMLInputElement).value })}></bk-input>
+  <bk-select class="demo-fw-2xs" multiple placeholder="All sections" aria-label="Section" .values=${s.sections}
+      @change=${(e: Event) => change({ sections: (e.target as HTMLElement & { values: Section[] }).values })}>
+    ${sections.map(([value, label]) => html`<option value=${value}>${label}</option>`)}
+  </bk-select>
+  <bk-select class="demo-fw-3xs" aria-label="Status" .value=${s.status} @change=${(e: Event) => change({ status: (e.target as HTMLSelectElement).value as Report["status"] })}>
+    <option value="all">Any status</option>
+    ${Object.entries(statuses).map(([value, [label]]) => html`<option value=${value}>${label}</option>`)}
+  </bk-select>
+  <bk-combobox class="demo-fw-2xs" clearable placeholder="Any owner" aria-label="Owner" .value=${s.owner}
+      @change=${(e: Event) => change({ owner: (e.target as HTMLInputElement).value })}>
+    ${owners.map((o) => html`<option value=${o}>${o}</option>`)}
+  </bk-combobox>
+</bk-bar>`;
+
+/** The filters in use, each as a chip that removes it. */
+const chips = (s: Report, change: Change) => {
+  const list = [
+    ...s.sections.map((v) => ({ text: `Section: ${sectionName[v]}`, remove: () => change({ sections: s.sections.filter((x) => x !== v) }) })),
+    ...(s.status !== "all" ? [{ text: `Status: ${statuses[s.status][0]}`, remove: () => change({ status: "all" }) }] : []),
+    ...(s.owner ? [{ text: `Owner: ${s.owner}`, remove: () => change({ owner: "" }) }] : []),
+    ...(s.query.trim() ? [{ text: `Search: ${s.query.trim()}`, remove: () => change({ query: "" }) }] : []),
+  ];
+  if (!list.length) return nothing;
+  return html`<bk-cluster>
+    ${list.map((c) => html`<bk-chip removable @remove=${c.remove}>${c.text}</bk-chip>`)}
+    <bk-button size="sm" variant="ghost" @click=${() => change(noFilters)}>Clear all</bk-button>
+  </bk-cluster>`;
+};
+
+const noFilters: Partial<Report> = { query: "", sections: [], status: "all", owner: "" };
+
+/* ---------------------------------------------------------------- table */
+
+const tableOf = (s: Report, rows: PageRow[], change: Change, open: (row: PageRow) => void) => {
+  const all = rows.length > 0 && rows.every((r) => s.selected.has(r.path));
+  const some = rows.some((r) => s.selected.has(r.path));
+  const select = (paths: string[], on: boolean) => {
+    const selected = new Set(s.selected);
+    for (const p of paths) on ? selected.add(p) : selected.delete(p);
+    change({ selected });
+  };
+  return html`<bk-table sortable hover-rows label="Pages" sort-key=${s.sortKey} sort-dir=${s.sortDir}
+      @sort=${(e: CustomEvent<TableSortDetail>) => change({ sortKey: e.detail.key as SortKey, sortDir: e.detail.dir, page: 1 })}>
+    <table>
+      <thead><tr>
+        <th scope="col"><bk-checkbox aria-label="Select all rows of this page" .checked=${all} .indeterminate=${some && !all}
+          @change=${(e: Event) => select(rows.map((r) => r.path), (e.target as HTMLInputElement).checked)}></bk-checkbox></th>
+        <th scope="col" data-sort="path">Page</th>
+        <th scope="col" data-sort="section">Section</th>
+        <th scope="col" data-sort="owner">Owner</th>
+        <th scope="col" data-type="number" data-sort="views" data-sort-dir="desc">Views</th>
+        <th scope="col" data-type="number" data-sort="visitors" data-sort-dir="desc">Visitors</th>
+        <th scope="col" data-type="number" data-sort="bounce">Bounce rate</th>
+        <th scope="col">Last 14 days</th>
+        <th scope="col" data-sort="status">Status</th>
+        <th scope="col"><bk-visually-hidden>Details</bk-visually-hidden></th>
+      </tr></thead>
+      <tbody>${rows.map((r) => html`<tr aria-selected=${s.selected.has(r.path) ? "true" : "false"}>
+        <td><bk-checkbox aria-label="Select ${r.path}" .checked=${s.selected.has(r.path)}
+          @change=${(e: Event) => select([r.path], (e.target as HTMLInputElement).checked)}></bk-checkbox></td>
+        <th scope="row"><bk-text variant="inherit" mono nowrap>${r.path}</bk-text></th>
+        <td>${sectionName[r.section]}</td>
+        <td><bk-cluster nowrap><bk-avatar name=${r.owner} size="xs" decorative></bk-avatar><bk-text variant="inherit" nowrap>${r.owner}</bk-text></bk-cluster></td>
+        <td data-type="number">${number.format(r.views)}</td>
+        <td data-type="number">${number.format(r.visitors)}</td>
+        <td data-type="number">${percent.format(r.bounce)}</td>
+        <td><bk-sparkline label="Views of ${r.path}, last 14 days" .values=${r.trend} style="--bk-sparkline-width: 6rem"></bk-sparkline></td>
+        <td><bk-chip size="sm" tone=${statuses[r.status][1]} dot>${statuses[r.status][0]}</bk-chip></td>
+        <td><bk-button size="sm" variant="ghost" label="Details of ${r.path}" @click=${() => open(r)}>Details</bk-button></td>
+      </tr>`)}</tbody>
+    </table>
+  </bk-table>`;
+};
+
+/** Under the table: the actions of the chosen rows at the start, the pages at the end. */
+const footer = (s: Report, total: number, change: Change) => html`<bk-bar slot="footer">
+  ${s.selected.size
+    ? html`<bk-toolbar label="Chosen rows">
+        <bk-text variant="small" muted>${s.selected.size} chosen</bk-text>
+        <bk-button size="sm" icon="download" @click=${() => toast(`${s.selected.size} rows exported`, { tone: "success" })}>Export</bk-button>
+        <bk-button size="sm" icon="notifications" @click=${() => toast("Alert created for the chosen pages")}>Create alert</bk-button>
+        <bk-icon-button size="sm" icon="close" label="Clear the choice" @click=${() => change({ selected: new Set() })}></bk-icon-button>
+      </bk-toolbar>`
+    : html`<bk-text variant="small" muted>Choose rows to export them or to create an alert.</bk-text>`}
+  <bk-pagination slot="end" show-summary label="Pages of the report" .page=${s.page} total=${total} page-size=${PAGE_SIZE}
+    @change=${(e: Event) => change({ page: (e.target as HTMLElement & { page: number }).page })}></bk-pagination>
+</bk-bar>`;
+
+/* ---------------------------------------------------------------- details drawer */
+
+const details = (r: PageRow) => html`<bk-stack>
+  <bk-cluster>
+    <bk-chip tone=${statuses[r.status][1]} dot>${statuses[r.status][0]}</bk-chip>
+    <bk-chip>${sectionName[r.section]}</bk-chip>
+  </bk-cluster>
+  <bk-facts min="140px">
+    <bk-fact label="Title">${r.title}</bk-fact>
+    <bk-fact label="Owner">${r.owner}</bk-fact>
+    <bk-fact label="Views">${number.format(r.views)}</bk-fact>
+    <bk-fact label="Visitors">${number.format(r.visitors)}</bk-fact>
+    <bk-fact label="Bounce rate">${percent.format(r.bounce)}</bk-fact>
+    <bk-fact label="Load time, p75">${seconds.format(r.load)} s</bk-fact>
+    <bk-fact label="Address" wide><bk-link href="#">https://${site}${r.path}</bk-link></bk-fact>
+  </bk-facts>
+  <bk-divider></bk-divider>
+  <bk-bar-chart heading="Views" description="Last 14 days" level="3" variant="minimal" x="day" x-label="Day" style="--bk-chart-height: 9rem"
+    .data=${r.trend.map((views, i) => ({ day: String(8 + i), views }))} .series=${[{ key: "views", label: "Views" }]}></bk-bar-chart>
+  <bk-divider></bk-divider>
+  <bk-text strong level="3">History</bk-text>
+  <bk-timeline label="History" density="compact">
+    ${pageHistory.map((h, i) => html`<bk-timeline-item heading=${h.heading} description=${h.description} time=${h.time} tone=${h.tone} ?current=${i === 0}></bk-timeline-item>`)}
+  </bk-timeline>
+</bk-stack>`;
+
+/* ---------------------------------------------------------------- page */
+
+const report = (s: Report, change: Change, open: (row: PageRow) => void) => {
+  const found = matches(s);
+  const rows = sorted(found, s.sortKey, s.sortDir).slice((s.page - 1) * PAGE_SIZE, s.page * PAGE_SIZE);
+  return html`
+    <bk-page-header heading="Pages" description="Every page of ${site} with its traffic from 23 October to 21 November.">
+      <bk-chip slot="badges">${number.format(found.length)}</bk-chip>
+      <bk-button slot="actions" icon="download">Export</bk-button>
+      <bk-button slot="actions" variant="solid" tone="accent" icon="add">Save as report</bk-button>
+    </bk-page-header>
+    <bk-stack>${filters(s, change)}${chips(s, change)}</bk-stack>
+    <bk-card>
+      ${found.length
+        ? html`${tableOf(s, rows, change, open)}${footer(s, found.length, change)}`
+        : html`<bk-empty-state icon="search-off" heading="No page matches these filters" level="2">
+            Remove a filter or search for another word. The report covers ${number.format(pages.length)} pages.
+            <bk-button slot="actions" variant="solid" tone="accent" @click=${() => change(noFilters)}>Clear the filters</bk-button>
+            <bk-button slot="actions">Change the period</bk-button>
+          </bk-empty-state>`}
+    </bk-card>
+    <bk-drawer placement="end" size="md" heading=${s.detail.path} description="Details of the page">
+      ${details(s.detail)}
+      <bk-button slot="footer" data-close value="close">Close</bk-button>
+      <bk-button slot="footer" variant="solid" tone="accent" icon-end="external" href="#">Open the page</bk-button>
+    </bk-drawer>`;
+};
+
+/**
+ * The report of all pages. The page keeps what the user chose and draws itself again after each
+ * change: the app owns the rows, the table only shows them. `empty` starts with filters that
+ * match no page.
+ */
+export function reportPage(empty = false) {
+  const state: Report = {
+    query: empty ? "checkout" : "", sections: empty ? ["docs"] : ["docs", "blog"], status: empty ? "errors" : "all", owner: "",
+    sortKey: "views", sortDir: "desc", page: 1, selected: new Set(empty ? [] : ["/docs/install", "/docs/api"]), detail: pages[0],
+  };
+  let host: HTMLElement | undefined;
+  const change: Change = (patch) => {
+    // A new filter starts at the first page.
+    Object.assign(state, "page" in patch || "selected" in patch || "detail" in patch ? {} : { page: 1 }, patch);
+    draw();
+  };
+  const open = (row: PageRow) => {
+    change({ detail: row });
+    host?.querySelector<BkDrawer>("bk-drawer")?.show();
+  };
+  const draw = () => host && render(report(state, change, open), host);
+  return html`<bk-stack ${ref((el) => { host = el as HTMLElement | undefined; draw(); })}></bk-stack>`;
+}

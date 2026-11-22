@@ -229,9 +229,46 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-tile-head { flex: none; padding: var(--bk-space-2) var(--bk-space-3); border-block-end: var(--bk-border-width) solid var(--bk-line); cursor: grab; }
 
 /* Examples: Workbench (src/stories/examples/workbench/). Layout only. */
+/* The search in the header: it shrinks before anything gives way. */
+.demo-wb-search { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
+/* The conversation: head and composer get their room, the log centres its column and the head and the composer stay in it. */
+.demo-wb-chat {
+  --bk-pane-gap: 0;
+  --bk-pane-header-padding: var(--bk-space-2) var(--bk-space-4);
+  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-line);
+  --bk-pane-footer-padding: 0 var(--bk-space-4) var(--bk-space-4);
+  --bk-pane-region-width: var(--bk-width-narrow);
+  --bk-message-list-padding: var(--bk-space-4);
+  --bk-message-list-max-width: var(--bk-width-narrow);
+}
+/* A tile: a column that its panel fills. The corners of the tile cut the panel. */
+.demo-wb-tile { display: flex; flex-direction: column; overflow: clip; }
+/* The log of a tile: room at its edges. */
+.demo-wb-log { --bk-message-list-padding: var(--bk-space-3); }
 
 /* Examples: Metrics (src/stories/examples/metrics/). Layout only. */
+/* A part of a row that takes the room that is left. */
+.demo-mx-grow { flex: 1; min-inline-size: 0; }
+/* The main chart of a page is taller than the others. On a narrow screen it has the height of the others. */
+.demo-mx-chart-lg { --bk-chart-height: 21rem; }
+@container (width < 40rem) { .demo-mx-chart-lg { --bk-chart-height: 15rem; } }
 
 /* Examples: Pages (src/stories/examples/pages-editor/). Layout only. */
+/* Small images in a row: the images of a block, the image of a file in a table row. */
+.demo-pg-thumbs { display: flex; flex-wrap: wrap; gap: var(--bk-space-2); }
+.demo-pg-thumb { flex: none; inline-size: var(--bk-space-16); aspect-ratio: 4 / 3; object-fit: cover; }
 
 /* Examples: Acme (src/stories/examples/site/). Layout only. */
+/* A band: its head and its content, further apart than the parts of a stack. */
+.demo-site-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-space-8); }
+/* The head of a band keeps a readable line length. */
+.demo-site-head { max-inline-size: var(--bk-measure-prose); }
+/* Docs: the article, and beside it the parts of the page when the screen has room for them. */
+.demo-site-docs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-space-10); align-items: start; }
+.demo-site-toc { display: none; }
+@container (min-width: 75rem) {
+  .demo-site-docs { grid-template-columns: minmax(0, 1fr) 13rem; }
+  .demo-site-toc { display: block; position: sticky; inset-block-start: calc(var(--bk-app-shell-sticky-top, 0px) + var(--bk-space-6)); }
+}
+/* Sign up: the content of the media area, in its middle. */
+.demo-site-media { display: grid; grid-template-columns: minmax(0, 28rem); place-content: center; block-size: 100%; padding: var(--bk-space-12); }
