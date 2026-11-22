@@ -3,7 +3,7 @@ import { appFrame } from "./frame.js";
 import { dashboardPage, galleryPage, projectDetailPage, projectsPage, settingsPage, signInPage } from "./pages.js";
 
 const meta = {
-  title: "Examples/bk2k Studio",
+  title: "Examples/Studio",
   tags: ["dev"],
   parameters: {
     layout: "fullscreen",

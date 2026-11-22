@@ -1,5 +1,5 @@
 import { html, nothing } from "lit";
-import { themeMenu, themeSegmented } from "./theme-control.js";
+import { themeSegmented } from "./theme-control.js";
 import { toast } from "../../components/bk-toaster.js";
 import { confirmDialog } from "../../components/confirm.js";
 import { activity, people, picture, projects } from "./data.js";
@@ -14,14 +14,11 @@ const kpis = [
   { label: "Storage used", value: 6.2, unit: "GB", note: "of 10 GB", meter: 62 },
 ] as { label: string; value: number; unit?: string; delta?: number; deltaFormat?: string; inverted?: boolean; note: string; meter?: number }[];
 
-/** KPI tiles: bk-stat (content) in a card (container). */
-const statTile = (k: (typeof kpis)[number]) => html`<bk-card>
-  <bk-stat label=${k.label} .value=${k.value} unit=${k.unit ?? nothing} .delta=${k.delta} variant="chip"
-    delta-format=${k.deltaFormat ?? nothing} ?inverted=${!!k.inverted} delta-label=${k.delta !== undefined ? k.note : nothing}
-    note=${k.delta === undefined ? k.note : nothing}>
-    ${k.meter !== undefined ? html`<bk-meter slot="chart" tone="accent" size="sm" value=${k.meter} max="100" aria-label="Storage used"></bk-meter>` : nothing}
-  </bk-stat>
-</bk-card>`;
+/** A KPI: bk-stat (content). The group divides the stats, one card (container) holds them all. */
+const stat = (k: (typeof kpis)[number]) => html`<bk-stat label=${k.label} .value=${k.value} unit=${k.unit ?? nothing} .delta=${k.delta} variant="chip"
+  delta-format=${k.deltaFormat ?? nothing} ?inverted=${!!k.inverted} delta-label=${k.delta !== undefined ? k.note : nothing}>
+  ${k.meter !== undefined ? html`<bk-meter slot="chart" tone="accent" size="sm" value=${k.meter} max="100" aria-label=${k.label}>${k.note}</bk-meter>` : nothing}
+</bk-stat>`;
 
 const views = [["Mon", 980], ["Tue", 1240], ["Wed", 1130], ["Thu", 1420], ["Fri", 1610], ["Sat", 720], ["Sun", 1312]] as const;
 
@@ -50,10 +47,8 @@ export const dashboardPage = () => html`<bk-stack>
   </bk-page-header>
   <bk-alert tone="info" dismissible heading="New: shared component library">All apps now use the same buttons, dialogs and forms.
     <bk-button slot="actions" size="sm">Read the changelog</bk-button></bk-alert>
-  <bk-grid min="200px">${kpis.map(statTile)}</bk-grid>
-  <div class="demo-ex-halves">
-    ${barChart()}${activityList()}
-  </div>
+  <bk-card><bk-stat-group divided min="11rem">${kpis.map(stat)}</bk-stat-group></bk-card>
+  <bk-grid ratio="3:2" min="320px">${barChart()}${activityList()}</bk-grid>
 </bk-stack>`;
 
 /* ---------------------------------------------------------------- projects list */
@@ -120,8 +115,8 @@ export const projectDetailPage = () => {
       </bk-menu>
     </bk-page-header>
     <bk-tabs value="files">
-      <bk-tab value="files" icon="description" count="5">Files</bk-tab>
-      <bk-tab value="people" icon="group" count="4">People</bk-tab>
+      <bk-tab value="files" icon="description" count=${files.length}>Files</bk-tab>
+      <bk-tab value="people" icon="group" count=${p.members}>People</bk-tab>
       <bk-tab value="activity" icon="schedule">Activity</bk-tab>
       <bk-tab-panel value="files">
         <bk-card padding="sm"><bk-item-group divided label="Files">
@@ -134,7 +129,7 @@ export const projectDetailPage = () => {
       </bk-tab-panel>
       <bk-tab-panel value="people">
         <bk-card padding="sm"><bk-item-group divided label="People">
-          ${people.slice(0, 4).map((n, i) => html`<bk-item description="${n.split(" ")[0].toLowerCase()}@example.com">
+          ${people.slice(0, p.members).map((n, i) => html`<bk-item description="${n.split(" ")[0].toLowerCase()}@example.com">
             <bk-avatar slot="start" name=${n} status=${i === 0 ? "online" : nothing}></bk-avatar>${n}
             <bk-select slot="end" size="sm" value=${i === 0 ? "owner" : "viewer"} aria-label="Role of ${n}" class="demo-fw-3xs" ?disabled=${i === 0}>
               <option value="owner">Owner</option><option value="commenter">Commenter</option><option value="viewer">Viewer</option>
@@ -158,13 +153,14 @@ export const settingsPage = () => html`<bk-stack class="demo-w-2xl">
     <bk-tab value="danger" icon="warning">Danger zone</bk-tab>
     <bk-tab-panel value="profile">
       <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Profile saved", { tone: "success" }); }}>
-        <bk-card>
-          <bk-cluster slot="header"><bk-avatar name="Alex Rivera" size="xl"></bk-avatar>
-            <bk-stack><strong>Alex Rivera</strong><bk-button size="sm" icon="upload">Change picture</bk-button></bk-stack></bk-cluster>
+        <bk-card heading="Profile" level="2">
+          <bk-button slot="actions" size="sm" icon="upload">Change picture</bk-button>
           <bk-stack>
+            <bk-cluster><bk-avatar name="Alex Rivera" size="lg" decorative></bk-avatar>
+              <bk-lines><strong>Alex Rivera</strong><span class="demo-note">alex@example.com</span></bk-lines></bk-cluster>
             <bk-grid min="220px">
               <bk-input name="first" label="First name" value="Alex" required></bk-input>
-              <bk-input name="last" label="Last name" value="Kott" required></bk-input>
+              <bk-input name="last" label="Last name" value="Rivera" required></bk-input>
             </bk-grid>
             <bk-input name="email" type="email" label="Email" value="alex@example.com" required hint="Used for sign-in and notifications."></bk-input>
             <bk-input name="bio" label="Bio" multiline placeholder="A few words about you"></bk-input>
@@ -219,24 +215,17 @@ export const galleryPage = () => html`<bk-stack>
 
 /* ---------------------------------------------------------------- sign in */
 
-export const signInPage = () => html`<div class="demo-ex-signin">
-  <bk-stack class="demo-fw-md">
-    <bk-bar>
-      <bk-cluster><span class="demo-ex-logo">b</span>
-        <strong class="demo-large">bk2k</strong></bk-cluster>
-      ${themeMenu({ slot: "end" })}
-    </bk-bar>
-    <bk-card variant="elevated" padding="lg">
-      <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Magic link sent – check your inbox", { tone: "success" }); }}>
-        <bk-stack>
-          <bk-stack><strong class="demo-xlarge">Sign in</strong>
-            <span class="demo-muted">We email you a link, no password needed.</span></bk-stack>
-          <bk-input name="email" type="email" label="Email" icon="mail" required autocomplete="email" placeholder="you@example.com"></bk-input>
-          <bk-checkbox name="remember" checked>Keep me signed in</bk-checkbox>
-          <bk-button type="submit" variant="solid" tone="accent" block size="lg">Send magic link</bk-button>
-        </bk-stack>
-      </form>
-    </bk-card>
-    <span class="demo-note demo-center">No account? <a href="#" class="demo-link">Ask your admin for an invite</a></span>
-  </bk-stack>
-</div>`;
+export const signInPage = () => html`<bk-centered-shell>
+  <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
+  <bk-card variant="elevated" padding="lg" heading="Sign in" level="1">
+    <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Magic link sent. Check your inbox.", { tone: "success" }); }}>
+      <bk-stack>
+        <bk-text muted>We email you a link, no password needed.</bk-text>
+        <bk-input name="email" type="email" label="Email" icon="mail" required autocomplete="email" placeholder="you@example.com"></bk-input>
+        <bk-checkbox name="remember" checked>Keep me signed in</bk-checkbox>
+        <bk-button type="submit" variant="solid" tone="accent" block size="lg">Send magic link</bk-button>
+      </bk-stack>
+    </form>
+  </bk-card>
+  <span slot="footer">No account? <bk-link href="#">Ask your admin for an invite</bk-link></span>
+</bk-centered-shell>`;

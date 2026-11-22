@@ -86,11 +86,11 @@ export const Sizes: Story = {
 /** Matching ignores case and diacritics ("malmo" finds Malmö) and needs every typed word; the matched text is marked. Icons and hints come from `data-icon` and `data-hint`. */
 export const Search: Story = {
   render: () => html`<bk-combobox label="Person" placeholder="Name or role…" icon="search" clearable>
-    <option value="ada" data-icon="person" data-hint="Engineering">Ada Lovelace</option>
+    <option value="ada" data-icon="person" data-hint="Engineering">Ada Lindholm</option>
     <option value="ana" data-icon="person" data-hint="Design">Ana Müller</option>
     <option value="bjo" data-icon="person" data-hint="Support">Björn Åkesson</option>
     <option value="cle" data-icon="person" data-hint="Sales">Clémence Dubois</option>
-    <option value="gra" data-icon="person" data-hint="Engineering">Grace Hopper</option>
+    <option value="gra" data-icon="person" data-hint="Engineering">Grace Holt</option>
     <option value="zoe" data-icon="person" data-hint="Marketing" disabled>Zoë Martín</option>
   </bk-combobox>`,
 };

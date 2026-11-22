@@ -5,7 +5,7 @@ import "./bk-avatar-group.js";
 
 type Args = { max?: number };
 
-const people = ["Ada Lovelace", "Grace Hopper", "Alan Turing", "Margaret Hamilton", "Linus Torvalds", "Barbara Liskov", "Ken Thompson"];
+const people = ["Ada Lindholm", "Grace Holt", "Alan Tran", "Margaret Hale", "Linus Thorn", "Barbara Lang", "Ken Takeda"];
 
 const meta = {
   title: "Display/Avatar Group",

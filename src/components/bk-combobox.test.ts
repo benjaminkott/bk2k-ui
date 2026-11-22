@@ -39,7 +39,7 @@ describe("matchRanges", () => {
   it("ignores case and diacritics and maps back to the original text", () => {
     expect(matchRanges("Crème brûlée", "creme")).toEqual([[0, 5]]);
     expect(matchRanges("Zürich", "ZUR")).toEqual([[0, 3]]);
-    expect(matchRanges("Ada Lovelace", "love ada")).toEqual([[0, 3], [4, 8]]);
+    expect(matchRanges("Ada Lindholm", "lind ada")).toEqual([[0, 3], [4, 8]]);
     expect(matchRanges("Apple", "x")).toBeNull();
     expect(matchRanges("Apple", " ")).toEqual([]);
   });

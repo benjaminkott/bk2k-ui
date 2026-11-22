@@ -62,7 +62,7 @@ const card = (loading: boolean) => loading
     </bk-card>`
   : html`<bk-card heading="Atlas redesign">
       <img slot="media" src=${img} alt="" class="demo-media" />
-      <bk-avatar slot="actions" name="Ada Lovelace" size="md"></bk-avatar>
+      <bk-avatar slot="actions" name="Ada Lindholm" size="md"></bk-avatar>
       New navigation, a calmer palette and the component set for all apps. Review on Friday.
     </bk-card>`;
 

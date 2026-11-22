@@ -96,8 +96,8 @@ export const RichContent: Story = {
  */
 export const Slots: Story = {
   render: () => html`<bk-stack>
-    <bk-message from="user" author="Ada Lovelace" time=${today(9, 30)}>
-      <bk-avatar slot="start" name="Ada Lovelace" size="sm" decorative></bk-avatar>
+    <bk-message from="user" author="Ada Lindholm" time=${today(9, 30)}>
+      <bk-avatar slot="start" name="Ada Lindholm" size="sm" decorative></bk-avatar>
       Please summarise last week's meeting notes.
     </bk-message>
     <bk-message author="Claude">

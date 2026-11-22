@@ -149,14 +149,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-ex-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23.75rem), 1fr)); gap: var(--bk-space-4); }
 .demo-ex-cover { aspect-ratio: 16 / 7; object-fit: cover; }
 .demo-ex-inline { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); }
-.demo-ex-signin {
-  box-sizing: border-box; min-block-size: 100dvh; display: grid; place-items: center; padding: var(--bk-space-6);
-  background: radial-gradient(60rem 30rem at 10% -10%, var(--bk-accent-soft), transparent), var(--bk-bg);
-}
-.demo-ex-logo {
-  display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border-radius: var(--bk-radius-md);
-  background: var(--bk-accent-solid); color: var(--bk-on-accent); font-weight: 700;
-}
 
 /* ---- Component stories bk-a… to bk-l… (fork D) ---- */
 .demo-heading { margin: 0; font-size: var(--bk-type-h3); }
@@ -228,9 +220,10 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-tile > bk-text { flex: 1; }
 .demo-tile-head { flex: none; padding: var(--bk-space-2) var(--bk-space-3); border-block-end: var(--bk-border-width) solid var(--bk-line); cursor: grab; }
 
+/* Examples: the search in the header of an app. It shrinks before anything gives way. */
+.demo-header-search { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
+
 /* Examples: Workbench (src/stories/examples/workbench/). Layout only. */
-/* The search in the header: it shrinks before anything gives way. */
-.demo-wb-search { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
 /* The conversation: head and composer get their room, the log centres its column and the head and the composer stay in it. */
 .demo-wb-chat {
   --bk-pane-gap: 0;

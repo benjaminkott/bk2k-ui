@@ -140,7 +140,7 @@ export const Selected: Story = {
 export const Heading: Story = {
   render: () => html`<bk-grid min="220px">
     <bk-card heading="Release notes" level="2">Version 2.4 adds density to panels and navs.</bk-card>
-    <bk-card heading="Usage">Shared by every bk2k app.<bk-button slot="footer" size="sm">Open</bk-button></bk-card>
+    <bk-card heading="Usage">Shared by every app.<bk-button slot="footer" size="sm">Open</bk-button></bk-card>
     <bk-card heading="Display"><bk-icon slot="start" name="palette"></bk-icon>A start visual sits before the heading, on its line.</bk-card>
     <bk-card heading="Costs"><bk-icon-tile slot="start" icon="payments"></bk-icon-tile>A taller visual: the heading sits on its middle.</bk-card>
   </bk-grid>`,

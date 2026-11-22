@@ -54,7 +54,7 @@ export const Vertical: Story = {
 export const InAStack: Story = {
   name: "In a stack",
   render: () => html`<bk-stack>
-    <bk-input label="Name" value="Ada Lovelace"></bk-input>
+    <bk-input label="Name" value="Ada Lindholm"></bk-input>
     <bk-input label="Email" type="email" value="ada@example.com"></bk-input>
     <bk-divider></bk-divider>
     <bk-text level="3" variant="h3">Delete account</bk-text>

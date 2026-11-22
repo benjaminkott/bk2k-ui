@@ -10,38 +10,23 @@ import "../../components/bk-nav-group.js";
 export type Page = "dashboard" | "projects" | "project" | "gallery" | "settings";
 
 /**
- * The app frame every example shares: shell with brand, search, theme switcher, notifications and
- * a user menu in the header, and the main navigation in the sidebar.
+ * The frame of the Studio: shell with brand, search, theme switcher, notifications and the account
+ * menu in the header, and the main navigation in the sidebar. The search gives way while the header
+ * has no room (`data-header-priority`); the command palette (Mod+K) still reaches it.
  */
 export function appFrame(current: Page, content: TemplateResult, opts: { collapsed?: boolean } = {}) {
   const item = (page: Page, label: string, icon: string, count?: number) =>
     html`<bk-nav-item href="#" icon=${icon} ?current=${current === page} count=${count ?? ""}>${label}</bk-nav-item>`;
-  return html`<style>
-      /* Narrow screens: search behind a button. Container query for the Mobile story's frame, media query for real phones. */
-      .ex-brand-mark {
-        display: grid; place-items: center; inline-size: 28px; block-size: 28px; flex: none;
-        border-radius: var(--bk-radius-md); background: var(--bk-accent-solid); color: var(--bk-on-accent); font-weight: 700;
-      }
-      .ex-search { inline-size: min(320px, 40vw); }
-      .ex-user { all: unset; cursor: pointer; border-radius: 50%; margin-inline-start: var(--bk-space-1); display: inline-grid; }
-      .ex-search-btn { display: none; }
-      @container (max-width: 640px) { .ex-search { display: none; } .ex-search-btn { display: inline-flex; } }
-      @media (max-width: 640px) { .ex-search { display: none; } .ex-search-btn { display: inline-flex; } }
-    </style>
-    <bk-app-shell ?sidebar-collapsed=${opts.collapsed}>
-    <bk-cluster slot="header" nowrap>
-      <bk-brand><span slot="start" class="ex-brand-mark">b</span>bk2k Studio</bk-brand>
-      <bk-input class="ex-search" type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
-        <bk-kbd slot="end" keys="Mod+K"></bk-kbd>
-      </bk-input>
-    </bk-cluster>
+  return html`<bk-app-shell ?sidebar-collapsed=${opts.collapsed}>
+    <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
+    <bk-input slot="header" class="demo-header-search" data-header-priority type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
+      <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
+    </bk-input>
     <bk-cluster slot="header-end" nowrap>
-      <bk-icon-button class="ex-search-btn" icon="search" label="Search" size="sm"></bk-icon-button>
       ${themeMenu({ size: "sm" })}
       <bk-tooltip content="Notifications"><bk-icon-button icon="notifications" label="Notifications" size="sm" @click=${() => toast("No new notifications")}></bk-icon-button></bk-tooltip>
       <bk-menu placement="bottom-end">
-        <button slot="trigger" class="ex-user">
-          <bk-avatar name="Alex Rivera" size="sm" status="online"></bk-avatar></button>
+        <bk-icon-button slot="trigger" size="sm"><bk-avatar name="Alex Rivera" status="online"></bk-avatar></bk-icon-button>
         <bk-menu-label>Alex Rivera</bk-menu-label>
         <bk-menu-item icon="person">Profile</bk-menu-item>
         <bk-menu-item icon="settings">Settings</bk-menu-item>

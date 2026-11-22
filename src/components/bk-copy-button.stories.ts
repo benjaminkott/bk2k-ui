@@ -81,7 +81,7 @@ export const CopyEvent: Story = {
   name: "Copy event",
   render: () => html`<bk-cluster @copy=${(e: ClipboardEvent) => {
     const button = e.target as HTMLElement & { text: string };
-    e.clipboardData?.setData("text/plain", `${button.text} (bk2k ui)`);
+    e.clipboardData?.setData("text/plain", `${button.text} (copied)`);
     e.preventDefault();
     toast("Copied with the source");
   }}>

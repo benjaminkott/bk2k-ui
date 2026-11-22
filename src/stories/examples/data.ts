@@ -1,20 +1,20 @@
 // Sample data for the example apps. Images are generated SVGs so stories need no network.
-export const people = ["Ada Lovelace", "Grace Hopper", "Alan Turing", "Margaret Hamilton", "Barbara Liskov", "Ken Thompson", "Radia Perlman"];
+export const people = ["Ada Lindholm", "Grace Holt", "Alan Tran", "Margaret Hale", "Barbara Lang", "Ken Takeda", "Radia Patel"];
 
 export const projects = [
-  { id: "design-review", name: "Design review", desc: "Concept for the shared component library.", status: "published", tone: "success", owner: "Ada Lovelace", updated: "2 hours ago", artifacts: 12, members: 4, hue: 264 },
-  { id: "q3-report", name: "Q3 report", desc: "Numbers and narrative for the board meeting.", status: "draft", tone: "neutral", owner: "Grace Hopper", updated: "yesterday", artifacts: 5, members: 3, hue: 150 },
-  { id: "onboarding", name: "Onboarding guide", desc: "First steps for new team members.", status: "review", tone: "warning", owner: "Alan Turing", updated: "3 days ago", artifacts: 8, members: 6, hue: 30 },
-  { id: "brand", name: "Brand refresh", desc: "Logo, colours and type for the relaunch.", status: "published", tone: "success", owner: "Margaret Hamilton", updated: "last week", artifacts: 21, members: 5, hue: 320 },
-  { id: "api-docs", name: "API documentation", desc: "Reference and guides for the public API.", status: "archived", tone: "neutral", owner: "Barbara Liskov", updated: "last month", artifacts: 34, members: 2, hue: 200 },
-  { id: "research", name: "User research", desc: "Interview notes and synthesis, round 2.", status: "review", tone: "warning", owner: "Radia Perlman", updated: "4 days ago", artifacts: 9, members: 3, hue: 80 },
+  { id: "design-review", name: "Design review", desc: "Concept for the shared component library.", status: "published", tone: "success", owner: "Ada Lindholm", updated: "2 hours ago", artifacts: 5, members: 4, hue: 264 },
+  { id: "q3-report", name: "Q3 report", desc: "Numbers and narrative for the board meeting.", status: "draft", tone: "neutral", owner: "Grace Holt", updated: "yesterday", artifacts: 12, members: 3, hue: 150 },
+  { id: "onboarding", name: "Onboarding guide", desc: "First steps for new team members.", status: "review", tone: "warning", owner: "Alan Tran", updated: "3 days ago", artifacts: 8, members: 6, hue: 30 },
+  { id: "brand", name: "Brand refresh", desc: "Logo, colours and type for the relaunch.", status: "published", tone: "success", owner: "Margaret Hale", updated: "last week", artifacts: 21, members: 5, hue: 320 },
+  { id: "api-docs", name: "API documentation", desc: "Reference and guides for the public API.", status: "archived", tone: "neutral", owner: "Barbara Lang", updated: "last month", artifacts: 34, members: 2, hue: 200 },
+  { id: "research", name: "User research", desc: "Interview notes and synthesis, round 2.", status: "review", tone: "warning", owner: "Radia Patel", updated: "4 days ago", artifacts: 9, members: 3, hue: 80 },
 ] as const;
 
 export const activity = [
-  { who: "Grace Hopper", what: "commented on", target: "Q3 report", when: "5 min ago", icon: "notifications" },
-  { who: "Ada Lovelace", what: "published", target: "Design review", when: "2 hours ago", icon: "check-circle" },
-  { who: "Alan Turing", what: "uploaded 3 files to", target: "Onboarding guide", when: "yesterday", icon: "upload" },
-  { who: "Margaret Hamilton", what: "invited Ken Thompson to", target: "Brand refresh", when: "2 days ago", icon: "person" },
+  { who: "Grace Holt", what: "commented on", target: "Q3 report", when: "5 min ago", icon: "notifications" },
+  { who: "Ada Lindholm", what: "published", target: "Design review", when: "2 hours ago", icon: "check-circle" },
+  { who: "Alan Tran", what: "uploaded 3 files to", target: "Onboarding guide", when: "yesterday", icon: "upload" },
+  { who: "Margaret Hale", what: "invited Ken Takeda to", target: "Brand refresh", when: "2 days ago", icon: "person" },
 ];
 
 /** A soft gradient picture as data URI, seeded by hue. */

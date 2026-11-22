@@ -16,7 +16,7 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  *
  * ```html
  * <bk-timeline-item tone="success" current heading="Revision 3 published" time="2026-11-14T09:30">
- *   <bk-avatar slot="marker" name="Ada Lovelace" size="xs" decorative></bk-avatar>
+ *   <bk-avatar slot="marker" name="Ada Lindholm" size="xs" decorative></bk-avatar>
  *   Three files changed.
  * </bk-timeline-item>
  * ```

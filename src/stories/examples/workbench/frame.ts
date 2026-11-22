@@ -45,7 +45,7 @@ const conversations = (status: TaskStatus, current: boolean) => {
 export function appFrame(current: Page, content: TemplateResult, opts: FrameOptions = {}) {
   return html`<bk-app-shell ${look}>
     <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="build" variant="solid" size="sm"></bk-icon-tile>Workbench</bk-brand>
-    <bk-input slot="header" class="demo-wb-search" data-header-priority="2" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search">
+    <bk-input slot="header" class="demo-header-search" data-header-priority="2" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
     </bk-input>
     <bk-cluster slot="header-end" nowrap>

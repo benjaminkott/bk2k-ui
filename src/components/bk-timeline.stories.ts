@@ -22,7 +22,7 @@ const meta = {
   component: "bk-timeline",
   subcomponents: { BkTimelineItem: "bk-timeline-item" },
   parameters: { width: "md" },
-  args: { density: "default", tone: "success", current: true, heading: "Revision 3 published", description: "Ada Lovelace · 4 files, 1.2 MB", time: "2026-11-14T09:30" },
+  args: { density: "default", tone: "success", current: true, heading: "Revision 3 published", description: "Ada Lindholm · 4 files, 1.2 MB", time: "2026-11-14T09:30" },
   argTypes: {
     density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
     tone: { control: "inline-radio", options: tones, description: "First item: colour of the dot." },
@@ -34,8 +34,8 @@ const meta = {
   },
   render: (a) => html`<bk-timeline label="History" density=${a.density}>
     <bk-timeline-item tone=${a.tone} ?current=${a.current} heading=${a.heading} description=${a.description} time=${a.time}></bk-timeline-item>
-    <bk-timeline-item heading="Revision 2" description="Grace Hopper · fixed typos" time="2026-11-12T16:05"></bk-timeline-item>
-    <bk-timeline-item heading="Revision 1" description="Alan Turing · first draft" time="2026-11-10"></bk-timeline-item>
+    <bk-timeline-item heading="Revision 2" description="Grace Holt · fixed typos" time="2026-11-12T16:05"></bk-timeline-item>
+    <bk-timeline-item heading="Revision 1" description="Alan Tran · first draft" time="2026-11-10"></bk-timeline-item>
   </bk-timeline>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -54,7 +54,7 @@ export const Tones: Story = {
 /** Activity of a workspace: avatars in `marker`, a relative time in `end`. */
 export const Activity: Story = {
   render: () => html`<bk-timeline label="Recent activity">
-    ${[["Ada Lovelace", "commented on", "Q3 report", 3], ["Grace Hopper", "published", "Roadmap 2027", 42], ["Alan Turing", "shared", "Pricing concept", 180]].map(([who, what, target, min]) =>
+    ${[["Ada Lindholm", "commented on", "Q3 report", 3], ["Grace Holt", "published", "Roadmap 2027", 42], ["Alan Tran", "shared", "Pricing concept", 180]].map(([who, what, target, min]) =>
       html`<bk-timeline-item description=${`${what} ${target}`}>
         <bk-avatar slot="marker" name=${who} size="xs" decorative></bk-avatar>
         <span slot="heading">${who}</span>
@@ -86,7 +86,7 @@ export const Compact: Story = {
 export const Revisions: Story = {
   parameters: { width: "lg" },
   render: () => html`<bk-timeline label="Revisions" style="--bk-timeline-marker-size: var(--bk-control-sm)">
-    ${[{ n: 3, msg: "Final layout", who: "Ada Lovelace", live: true, min: 25 }, { n: 2, msg: "Fixed typos", who: "Grace Hopper", live: false, min: 1500 }, { n: 1, msg: "First draft", who: "Alan Turing", live: false, min: 4400 }].map((r) =>
+    ${[{ n: 3, msg: "Final layout", who: "Ada Lindholm", live: true, min: 25 }, { n: 2, msg: "Fixed typos", who: "Grace Holt", live: false, min: 1500 }, { n: 1, msg: "First draft", who: "Alan Tran", live: false, min: 4400 }].map((r) =>
       html`<bk-timeline-item ?current=${r.live} tone=${r.live ? "success" : "neutral"}>
         <bk-icon-tile slot="marker" size="sm" tone=${r.live ? "success" : "neutral"} variant=${r.live ? "solid" : "soft"} style="--bk-icon-tile-radius: var(--bk-radius-full)">${r.n}</bk-icon-tile>
         <bk-card>
@@ -109,10 +109,10 @@ export const RichItems: Story = {
     <bk-timeline-item tone="success" current>
       <bk-cluster slot="heading">Deploy 42<bk-chip size="sm" tone="success" dot>Live</bk-chip></bk-cluster>
       <bk-relative-time slot="end" datetime=${ago(12)}></bk-relative-time>
-      <span slot="description">Ada Lovelace</span>
+      <span slot="description">Ada Lindholm</span>
       <bk-cluster><bk-button size="sm" variant="ghost" icon="visibility">Logs</bk-button></bk-cluster>
     </bk-timeline-item>
-    <bk-timeline-item heading="Deploy 41" description="Grace Hopper" time=${ago(2000)}>
+    <bk-timeline-item heading="Deploy 41" description="Grace Holt" time=${ago(2000)}>
       <bk-cluster><bk-button size="sm" variant="ghost" icon="refresh">Roll back</bk-button></bk-cluster>
     </bk-timeline-item>
   </bk-timeline>`,

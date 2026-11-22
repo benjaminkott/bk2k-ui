@@ -8,8 +8,8 @@ import "./bk-empty-state.js";
 import "./bk-input.js";
 import "./bk-stack.js";
 
-const brand = html`<bk-brand slot="header" href="#">bk2k Studio</bk-brand>`;
-const footer = html`<span slot="footer">© 2026 bk2k · Imprint · Privacy</span>`;
+const brand = html`<bk-brand slot="header" href="#">Studio</bk-brand>`;
+const footer = html`<span slot="footer">© 2026 Studio · Imprint · Privacy</span>`;
 const signIn = html`<bk-card heading="Sign in">
   <bk-stack>
     <bk-input label="Email" type="email" required></bk-input>

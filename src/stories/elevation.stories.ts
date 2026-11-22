@@ -148,7 +148,7 @@ export const AppShell: Story = {
     const k = settingsOf(a);
     return html`<div data-theme=${theme} data-bk-scope style="--bk-shadow-strength:${k.shadowStrength};--bk-surface-lift:${k.surfaceLift};--bk-layer-border:${k.layerBorder}">
       <bk-app-shell>
-        <bk-brand slot="sidebar-header">bk2k</bk-brand>
+        <bk-brand slot="sidebar-header">Studio</bk-brand>
         <bk-nav slot="sidebar" label="App navigation">
           <bk-nav-item href="#home" icon="home" current>Home</bk-nav-item>
           <bk-nav-item href="#inbox" icon="inbox" count="3">Inbox</bk-nav-item>

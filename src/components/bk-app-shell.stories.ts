@@ -59,7 +59,7 @@ const appCss = html`<style>
   .demo-player strong { color: var(--bk-text); font-weight: var(--bk-weight-medium); }
 </style>`;
 
-const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><span slot="start" class="demo-logo" aria-hidden="true">B</span>bk2k Studio</bk-brand>`;
+const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><span slot="start" class="demo-logo" aria-hidden="true">B</span>Studio</bk-brand>`;
 const search = html`<bk-input slot="header" class="demo-search" data-header-priority size="sm" type="search" aria-label="Search" placeholder="Search projects, artifacts…"><bk-icon slot="start" name="search"></bk-icon></bk-input>`;
 const actions = (aside = false) => html`<div slot="header-end" class="demo-actions">
   ${aside ? html`<bk-icon-button icon="info" label="Details" data-aside-toggle></bk-icon-button>` : nothing}
@@ -143,7 +143,7 @@ const splitContent = html`<bk-split sizes="24 76">
 const mains: Record<Content, unknown> = { page: content, pane: paneContent, split: splitContent };
 
 const banner = html`<bk-alert slot="banner" banner tone="warning">You are viewing the workspace as <strong>Anna Becker</strong>. <a href="#" class="demo-link-inherit">Stop impersonating</a></bk-alert>`;
-const footer = html`<span slot="footer">© 2026 bk2k · Imprint · Privacy</span>`;
+const footer = html`<span slot="footer">© 2026 Studio · Imprint · Privacy</span>`;
 const player = html`<div slot="statusbar" class="demo-player">
   <bk-icon-button icon="arrow-forward" label="Play"></bk-icon-button>
   <span><strong>Weekly sync</strong> · Recording</span>

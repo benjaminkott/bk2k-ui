@@ -163,7 +163,7 @@ const report = (s: Report, change: Change, open: (row: PageRow) => void) => {
   const found = matches(s);
   const rows = sorted(found, s.sortKey, s.sortDir).slice((s.page - 1) * PAGE_SIZE, s.page * PAGE_SIZE);
   return html`
-    <bk-page-header heading="Pages" description="Every page of ${site} with its traffic from 23 October to 21 November.">
+    <bk-page-header heading="Pages" description="Every page of ${site} with its traffic from October 23 to November 21.">
       <bk-chip slot="badges">${number.format(found.length)}</bk-chip>
       <bk-button slot="actions" icon="download">Export</bk-button>
       <bk-button slot="actions" variant="solid" tone="accent" icon="add">Save as report</bk-button>

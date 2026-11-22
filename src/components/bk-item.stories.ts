@@ -77,7 +77,7 @@ export const LongText: Story = {
 /** People with avatars in `start` and meta text in `end`; `density` sets the row height. */
 export const People: Story = {
   render: () => html`<bk-item-group label="Members" density="compact" divided>
-    ${[["Ada Lovelace", "Owner"], ["Grace Hopper", "Editor"], ["Alan Turing", "Viewer"]].map(([name, role]) => html`<bk-item description=${`${name.split(" ")[0].toLowerCase()}@example.com`}>
+    ${[["Ada Lindholm", "Owner"], ["Grace Holt", "Editor"], ["Alan Tran", "Viewer"]].map(([name, role]) => html`<bk-item description=${`${name.split(" ")[0].toLowerCase()}@example.com`}>
       <bk-avatar slot="start" name=${name} size="sm"></bk-avatar>${name}<span slot="end">${role}</span>
     </bk-item>`)}
   </bk-item-group>`,

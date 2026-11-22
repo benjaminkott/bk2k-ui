@@ -21,7 +21,7 @@ const items: CommandItem[] = [
   { id: "docs", label: "Documentation", group: "Help", icon: "external", href: "#docs" },
 ];
 
-const people = ["Anna Becker", "Ben Kott", "Clara Hoffmann", "David Wolf", "Eva Schulz", "Felix Braun", "Greta Neumann"];
+const people = ["Anna Becker", "Ben Krause", "Clara Hoffmann", "David Wolf", "Eva Schulz", "Felix Braun", "Greta Neumann"];
 const models = ["Harbour at dawn", "Forest cabin", "City at night", "Desert road", "Mountain lake", "Old library"];
 
 /** A fake server: matches people and renders after a short delay. */

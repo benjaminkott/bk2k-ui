@@ -86,7 +86,7 @@ export const InAForm: Story = {
   name: "In a form (required)",
   render: () => html`<form @submit=${submit}>
     <bk-stack>
-      <bk-input label="Guest" name="guest" value="Ada Lovelace"></bk-input>
+      <bk-input label="Guest" name="guest" value="Ada Lindholm"></bk-input>
       <bk-date-range-picker label="Stay" name="stay" required min="2026-01-01" locale="en-GB"
         hint="The form submits start and end, ISO yyyy-mm-dd."></bk-date-range-picker>
       <bk-cluster>

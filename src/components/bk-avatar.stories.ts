@@ -7,12 +7,12 @@ import "./bk-cluster.js";
 type Args = { name: string; src?: string; size: string; shape: string; status?: string };
 
 const photo = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f5a35c"/><stop offset="1" stop-color="#c3467a"/></linearGradient></defs><rect width="96" height="96" fill="url(#g)"/><circle cx="48" cy="38" r="16" fill="#fff8"/><ellipse cx="48" cy="86" rx="30" ry="22" fill="#fff8"/></svg>`);
-const people = ["Ada Lovelace", "Grace Hopper", "Alan Turing", "Margaret Hamilton", "Linus Torvalds", "Barbara Liskov", "Ken Thompson"];
+const people = ["Ada Lindholm", "Grace Holt", "Alan Tran", "Margaret Hale", "Linus Thorn", "Barbara Lang", "Ken Takeda"];
 
 const meta = {
   title: "Display/Avatar",
   component: "bk-avatar",
-  args: { name: "Ada Lovelace", size: "lg", shape: "circle" },
+  args: { name: "Ada Lindholm", size: "lg", shape: "circle" },
   argTypes: {
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     shape: { control: "inline-radio", options: ["circle", "square"] },
@@ -31,7 +31,7 @@ export const Colours: Story = {
 };
 
 export const Sizes: Story = {
-  render: () => html`<bk-cluster align="end">${["xs", "sm", "md", "lg", "xl"].map((s) => html`<bk-avatar name="Grace Hopper" size=${s}></bk-avatar>`)}
+  render: () => html`<bk-cluster align="end">${["xs", "sm", "md", "lg", "xl"].map((s) => html`<bk-avatar name="Grace Holt" size=${s}></bk-avatar>`)}
     <bk-avatar name="Acme Corp" shape="square" size="xl"></bk-avatar></bk-cluster>`,
 };
 

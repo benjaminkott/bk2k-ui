@@ -75,12 +75,12 @@ const loadTimeCard = () => html`<bk-card>
 
 const topPagesCard = () => html`<bk-card heading="Top pages" level="2">
   <bk-button slot="actions" size="sm" variant="ghost" icon-end="arrow-forward" href="#">All pages</bk-button>
-  <bk-bar-list label="Top pages" share label-header="Page" bar-header="Views" share-header="Share" value-header="Views" .data=${topPages}></bk-bar-list>
+  <bk-bar-list label="Top pages" share label-header="Page" share-header="Share" value-header="Views" .data=${topPages}></bk-bar-list>
 </bk-card>`;
 
 const sourcesCard = () => html`<bk-card heading="Sources" level="2">
   <bk-button slot="actions" size="sm" variant="ghost" icon-end="arrow-forward" href="#">All sources</bk-button>
-  <bk-bar-list label="Sources" share label-header="Source" bar-header="Visitors" share-header="Share" value-header="Visitors" .data=${sources}></bk-bar-list>
+  <bk-bar-list label="Sources" share label-header="Source" share-header="Share" value-header="Visitors" .data=${sources}></bk-bar-list>
 </bk-card>`;
 
 const overview = (interval: Interval, onInterval: (value: Interval) => void) => html`
@@ -261,7 +261,7 @@ export const alertsPage = () => html`<bk-stack>
     <bk-button slot="actions" variant="solid" tone="accent" icon="add">New alert</bk-button>
   </bk-page-header>
   <bk-alert tone="danger" variant="soft" heading="Load time is above 2.5 s">
-    The p75 load time of /docs/api has been 3.1 s since 09:42. Mina Okafor and Jonas Lindqvist got a message.
+    The p75 load time of /docs/api has been 3.1 s since 9:42 AM. Mina Okafor and Jonas Lindqvist got a message.
     <bk-button slot="actions" size="sm">Open the report</bk-button>
     <bk-button slot="actions" size="sm" variant="ghost" @click=${() => toast("The alert is muted for 1 hour.")}>Mute for 1 hour</bk-button>
   </bk-alert>

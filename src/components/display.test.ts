@@ -21,14 +21,14 @@ afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-avatar", () => {
   it("shows initials and is named by the person", async () => {
-    const a = await mount<BkAvatar>(`<bk-avatar name="Ada Lovelace" status="online"></bk-avatar>`);
+    const a = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm" status="online"></bk-avatar>`);
     expect(a.shadowRoot!.textContent).toContain("AL");
     expect(a.getAttribute("role")).toBe("img");
-    expect(a.getAttribute("aria-label")).toBe("Ada Lovelace, online");
+    expect(a.getAttribute("aria-label")).toBe("Ada Lindholm, online");
   });
 
   it("falls back to initials when the picture fails", async () => {
-    const a = await mount<BkAvatar>(`<bk-avatar name="Grace Hopper" src="/nope.png"></bk-avatar>`);
+    const a = await mount<BkAvatar>(`<bk-avatar name="Grace Holt" src="/nope.png"></bk-avatar>`);
     await vi.waitFor(() => expect(a.shadowRoot!.querySelector("img")).toBeNull());
   });
 

@@ -132,7 +132,7 @@ const chips = (["neutral", "accent", "info", "success", "warning", "danger", "at
 let dialog: (HTMLElement & { show(): void; close(): void }) | undefined;
 
 const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail) => void) => html`<bk-app-shell>
-  <bk-brand slot="header" href="#"><span slot="start" class="demo-ex-logo">b</span>Northwind</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="bolt" variant="solid" size="sm"></bk-icon-tile>Acme</bk-brand>
   <bk-nav slot="nav" orientation="horizontal" label="Sections">
     <bk-nav-item href="#" current>Workspace</bk-nav-item>
     <bk-nav-item href="#">Reports</bk-nav-item>
@@ -164,7 +164,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
 
   <bk-stack>
     <bk-page-header eyebrow="Workspace" description="Everything your team ships, in one place.">
-      <bk-breadcrumbs slot="breadcrumbs"><a href="#">Northwind</a><span>Overview</span></bk-breadcrumbs>
+      <bk-breadcrumbs slot="breadcrumbs"><a href="#">Acme</a><span>Overview</span></bk-breadcrumbs>
       <bk-text slot="heading" variant="page" level="1">Good morning, <bk-text variant="inherit" gradient>Alex</bk-text></bk-text>
       <bk-chip slot="badges" tone="accent" size="sm">Pro</bk-chip>
       <bk-button slot="actions" variant="outline" icon="download">Export</bk-button>
