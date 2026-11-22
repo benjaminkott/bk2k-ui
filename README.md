@@ -1,60 +1,97 @@
 # bk2k UI
 
-The shared component set for all bk2k apps: generic, composable [Lit](https://lit.dev) web
-components with a token-based theme. Every app builds on it instead of keeping its own button,
-dialog and select.
+Generic, composable web components with a token-based theme, built with [Lit](https://lit.dev).
+They work in any page and with any framework: an element is a tag, its look is a set of CSS
+custom properties.
+
+**[Storybook](https://benjaminkott.github.io/bk2k-ui/)** shows every component, the tokens, the
+presets and five complete example apps.
 
 ```html
-<bk-card>
-  <bk-cluster slot="header" justify="space-between"><strong>Settings</strong><bk-chip tone="accent">Beta</bk-chip></bk-cluster>
-  <bk-input label="Display name" name="name" required></bk-input>
-  <bk-cluster slot="footer" justify="end"><bk-button variant="solid" tone="accent" type="submit">Save</bk-button></bk-cluster>
+<bk-card heading="Profile">
+  <bk-chip slot="actions" tone="accent">Beta</bk-chip>
+  <bk-stack>
+    <bk-input label="Display name" name="name" required></bk-input>
+    <bk-switch name="digest">Weekly digest</bk-switch>
+  </bk-stack>
+  <bk-button slot="footer" variant="solid" tone="accent" type="submit">Save</bk-button>
 </bk-card>
 ```
 
-- **Composable**: small primitives with slots (`bk-stack`, `bk-cluster`, `bk-grid`, `bk-card`, …), not configurable mega-components.
-- **Native behaviour**: form fields are form-associated (FormData, validation, reset, `<label for>`, Enter submits) and fire native `input`/`change`.
-- **Themable by tokens**: global `--bk-*` tokens plus per-component tokens; app CSS always wins.
-- **Accessible**: WCAG 2.2 AA, checked with axe on every story in light and dark (`make a11y`).
-- **Light**: only `lit` as a peer dependency; tokens, icons and components tree-shake per import.
+- **Composable.** Small parts with one role each: containers give a surface, controls give
+  function, layout parts arrange. There are no large components with many options.
+- **Like the platform.** Form fields are form-associated: `FormData`, validation, reset,
+  `<label for>`, and the native events `input` and `change`.
+- **Themable by tokens.** Six base colours and a set of knobs (radius, density, text size, shadow,
+  motion) give a complete look in light and dark. Each component has its own tokens on top. The
+  CSS of the app always wins.
+- **Accessible.** WCAG 2.2 AA. Each story is checked with axe in light and dark, and each
+  interactive part follows the WAI-ARIA keyboard pattern.
+- **Translatable.** Each built-in text has English and German and can be replaced.
+- **Light.** `lit` is the only dependency. Each component is its own import.
 
-How apps use it: **[USAGE.md](USAGE.md)**. How to work on it: **[AGENTS.md](AGENTS.md)**.
+## Install
 
-## Commands
+A release is a tag of this repository that carries the build:
+
+```bash
+npm install lit github:benjaminkott/bk2k-ui#v0.1.0
+```
+
+npm 12 and later refuse git packages by default. Allow them for the dependencies of the app in
+its `.npmrc`:
+
+```ini
+allow-git=root
+```
+
+## Use
+
+```ts
+import "@bk2k/ui";                 // all components
+import "@bk2k/ui/bk-button.js";    // or only what a view needs
+```
+
+The import of a component also puts the design tokens into the page. There is no other setup.
+
+Set the look in one CSS file of the app:
+
+```css
+:root {
+  --bk-accent: #e8590c;
+  --bk-radius-scale: 0.5;
+  --bk-space-scale: 0.9;
+}
+```
+
+**[USAGE.md](USAGE.md)** is the guide for apps: all elements, forms, theming, charts, shortcuts,
+translations and icons. It ships with the package, together with `custom-elements.json` (the full
+API of each element for editors and tools).
+
+## Develop
 
 ```
 make install      npm install
 make start        Storybook in the background → http://localhost:6020
-make dev          Storybook in the foreground
-make check        typecheck + tests + build (fast, while you work)
-make verify       check + all browser checks on the changed stories (before every commit)
-make verify-all   the same on all stories (~5 min)
-make build        dist/ + custom-elements.json
-make outdated     dependencies must always be on latest
-make help         everything else
+make check        typecheck, tests and build (fast, while you work)
+make verify       check and all browser checks on the changed stories (before every commit)
+make verify-all   the same on all stories
+make help         all commands
 ```
 
-## Using it in an app
-
-```bash
-cd ../my-app && npm install github:benjaminkott/bk2k-ui#v0.1.0   # a release tag, see USAGE.md
+```
+src/tokens.ts                   the global design tokens (the only source; also built to dist/tokens.css)
+src/components/bk-*.ts          one component per file; its JSDoc is the API documentation
+src/components/bk-*.stories.ts  the stories of a component
+src/components/*.test.ts        browser tests (Vitest and Playwright Chromium)
+src/stories/                    foundations, theming, patterns and the example apps
+scripts/                        the checks, the icon generator, the release
 ```
 
-```ts
-import "@bk2k/ui/bk-button.js";
-```
+**[AGENTS.md](AGENTS.md)** holds the rules for a change to the library: the composition model, the
+API conventions, the checks and the release.
 
-See USAGE.md for theming, forms and icons.
+## Licence
 
-## Structure
-
-```
-src/tokens.ts                 global design tokens (single source; also built to dist/tokens.css)
-src/components/bk-*.ts        one component per file, JSDoc is the API documentation
-src/components/bk-*.stories.ts  Storybook stories (CSF3, autodocs)
-src/components/*.test.ts      browser tests (Vitest + Playwright Chromium)
-src/internal/                 shared base classes and styles (FormControl, field styles, ...)
-src/icons/                    icon registry + generated core set
-src/stories/                  Foundations, Theming and Patterns stories
-scripts/                      icon generator, tokens.css writer, a11y check, Storybook runner
-```
+[MIT](LICENSE). The icons come from [Material Symbols](https://fonts.google.com/icons)
+(Apache-2.0).

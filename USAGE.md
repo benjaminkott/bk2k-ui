@@ -1,6 +1,6 @@
 # @bk2k/ui: usage guide
 
-Generic, composable Lit web components shared by all bk2k apps. This file ships with the package
+Generic, composable Lit web components with a token-based theme. This file ships with the package
 (`node_modules/@bk2k/ui/USAGE.md`); the full API of every element (attributes, slots, events,
 CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in Storybook.
 
