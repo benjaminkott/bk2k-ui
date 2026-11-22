@@ -267,6 +267,8 @@ These rules come from decisions of the owner. Obey them in each task.
 **Answers**
 - Answer briefly and precisely: the result, the cause, the next step. Do not give long
   explanations. Do not repeat what the user already knows.
+- Give a proposal with each question. Write the proposal so that the owner can accept it with one
+  word. If there are more questions, number them and give each one its proposal.
 
 **Work sequence**
 - Make the changes first. Run `make verify` at the end of the task (see Checks).
