@@ -24,6 +24,10 @@ import "./bk-code.js";
  *   click (`event.composedPath()[0]` is the image that was clicked). An image with `data-zoom`
  *   shows the zoom cursor: say so in the HTML for the images that open in a viewer.
  *
+ * - `<mark>` is text marked as with a highlighter (the place a comment is about). An element with
+ *   `data-mention` is a person named in the text ("@Mina Okafor"): a `<span>`, or an `<a>` that
+ *   links to the person.
+ *
  * Content, not a container: no background, border or padding of its own.
  *
  * @csspart content - The element that holds the HTML.
@@ -36,6 +40,10 @@ import "./bk-code.js";
  * @cssprop --bk-prose-link - Link colour (default --bk-accent-text).
  * @cssprop --bk-prose-code-bg - Background of inline code (default --bk-layer-sunken-bg).
  * @cssprop --bk-prose-quote-bg - Background of a quote (default --bk-layer-sunken-bg).
+ * @cssprop --bk-prose-mark-bg - Background of marked text (default --bk-warning-solid at 30 %, so it shows on any surface).
+ * @cssprop --bk-prose-mark-fg - Colour of marked text (default --bk-text, also in a quote: the tint needs the strong colour).
+ * @cssprop --bk-prose-mention-bg - Background of a mention (default --bk-accent-soft).
+ * @cssprop --bk-prose-mention-fg - Colour of a mention (default --bk-accent-text).
  * @cssprop --bk-prose-table-border - Cell borders of a table (default --bk-line-mid).
  * @cssprop --bk-prose-image-max-height - Highest an image gets (default none).
  * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
@@ -95,6 +103,14 @@ export class BkProse extends LitElement {
     hr { margin: var(--bk-space-4) 0; border: 0; border-block-start: var(--bk-border-width) solid var(--bk-line); }
     a { color: var(--bk-prose-link, var(--bk-accent-text)); text-underline-offset: 0.15em; }
     a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); border-radius: var(--bk-radius-sm); }
+    /* Marked text and mentions are tinted pieces of the line: they wrap with it and do not make it taller. */
+    mark, [data-mention] { padding: 0 var(--bk-space-0); border-radius: var(--bk-radius-xs); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+    mark { background: var(--bk-prose-mark-bg, color-mix(in oklch, var(--bk-warning-solid) 30%, transparent)); color: var(--bk-prose-mark-fg, var(--bk-text)); }
+    [data-mention] {
+      background: var(--bk-prose-mention-bg, var(--bk-accent-soft)); color: var(--bk-prose-mention-fg, var(--bk-accent-text));
+      font-weight: var(--bk-weight-medium); text-decoration: none; white-space: nowrap;
+    }
+    @media (forced-colors: active) { mark { background: Mark; color: MarkText; } [data-mention] { color: LinkText; } }
     code {
       padding: 0 var(--bk-space-1); border-radius: var(--bk-radius-sm); background: var(--bk-prose-code-bg, var(--bk-layer-sunken-bg));
       font-family: var(--bk-font-mono); font-size: 0.9em; overflow-wrap: anywhere;

@@ -28,6 +28,17 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
+/**
+ * A comment: `<mark>` is the text it is about, marked as with a highlighter. An element with `data-mention`
+ * is a person named in the text, as a `<span>` or as a link to the person.
+ */
+export const MarksAndMentions: Story = {
+  name: "Marks and mentions",
+  argTypes: { html: { control: false } },
+  render: () => html`<bk-prose .html=${`<blockquote><p>Every project has <mark>one owner and up to five editors</mark>, who can share it with others.</p></blockquote>
+<p><a data-mention href="#">@Mina Okafor</a> the limit of five is gone since the last release. <span data-mention>@Jonas Lindqvist</span> can you check the wording?</p>`}></bk-prose>`,
+};
+
 /** The tokens set a quieter look for notes: smaller, muted text. */
 export const Quiet: Story = {
   render: (a) => html`<bk-prose style="--bk-prose-fg: var(--bk-text-muted); --bk-prose-font-size: var(--bk-type-small)" .html=${a.html}></bk-prose>`,

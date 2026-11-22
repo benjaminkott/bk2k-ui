@@ -31,6 +31,20 @@ describe("bk-prose", () => {
     expect(getComputedStyle(root(el).querySelector("p")!).maxInlineSize).not.toBe("none");
   });
 
+  it("tints marked text and mentions, and keeps the colours of highlighted code", async () => {
+    const el = await mount(`<p><a data-mention href="#mina">@Mina Okafor</a> the <mark>second paragraph</mark> is out of date, says <span data-mention>@Jonas</span>.</p>
+      <pre><code class="language-ts"><span class="hljs-keyword">const</span> a = 1;</code></pre>`);
+    const style = (sel: string) => getComputedStyle(root(el).querySelector(sel)!);
+    expect(style("mark").backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(style("a[data-mention]").backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(style("a[data-mention]").textDecorationLine).toBe("none");
+    expect(style("span[data-mention]").backgroundColor).toBe(style("a[data-mention]").backgroundColor);
+    const block = root(el).querySelector<BkCode>("bk-code")!;
+    await block.updateComplete;
+    expect(block.code).toBe("const a = 1;");
+    expect(block.shadowRoot!.querySelector("code .hljs-keyword")!.textContent).toBe("const");
+  });
+
   it("replaces its content when the HTML changes and lists its images", async () => {
     const el = await mount(`<p>First</p>`);
     el.html = `<p>Second</p><img alt="a" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><img alt="b" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`;
