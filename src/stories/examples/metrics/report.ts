@@ -120,12 +120,14 @@ const tableOf = (s: Report, rows: PageRow[], change: Change, open: (row: PageRow
 /** Under the table: the actions of the chosen rows at the start, the pages at the end. */
 const footer = (s: Report, total: number, change: Change) => html`<bk-bar slot="footer">
   ${s.selected.size
-    ? html`<bk-toolbar label="Chosen rows">
+    ? html`<bk-cluster>
         <bk-text variant="small" muted>${s.selected.size} chosen</bk-text>
-        <bk-button size="sm" icon="download" @click=${() => toast(`${s.selected.size} rows exported`, { tone: "success" })}>Export</bk-button>
-        <bk-button size="sm" icon="notifications" @click=${() => toast("Alert created for the chosen pages")}>Create alert</bk-button>
-        <bk-icon-button size="sm" icon="close" label="Clear the choice" @click=${() => change({ selected: new Set() })}></bk-icon-button>
-      </bk-toolbar>`
+        <bk-toolbar label="Chosen rows">
+          <bk-button size="sm" icon="download" @click=${() => toast(`${s.selected.size} rows exported`, { tone: "success" })}>Export</bk-button>
+          <bk-button size="sm" icon="notifications" @click=${() => toast("Alert created for the chosen pages")}>Create alert</bk-button>
+          <bk-icon-button size="sm" icon="close" label="Clear the choice" @click=${() => change({ selected: new Set() })}></bk-icon-button>
+        </bk-toolbar>
+      </bk-cluster>`
     : html`<bk-text variant="small" muted>Choose rows to export them or to create an alert.</bk-text>`}
   <bk-pagination slot="end" show-summary label="Pages of the report" .page=${s.page} total=${total} page-size=${PAGE_SIZE}
     @change=${(e: Event) => change({ page: (e.target as HTMLElement & { page: number }).page })}></bk-pagination>

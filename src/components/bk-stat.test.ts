@@ -72,4 +72,20 @@ describe("bk-stat", () => {
     expect(start.hidden).toBe(false);
     expect(start.getBoundingClientRect().right).toBeLessThanOrEqual(q(el, ".value")!.getBoundingClientRect().left);
   });
+
+  it("in a row the charts stand on one line; a unit does not make the stat taller", async () => {
+    const row = document.createElement("div");
+    row.style.cssText = "display: flex; width: 320px";
+    row.innerHTML = `<bk-stat style="flex: 1 1 0" label="Sign-ups" value="2650" delta="0.12" delta-label="against the period before this one"><i slot="chart" style="display:block;height:20px"></i></bk-stat>
+      <bk-stat style="flex: 1 1 0" label="Rate" value="3.4" unit="%" delta="0.3"><i slot="chart" style="display:block;height:20px"></i></bk-stat>
+      <bk-stat style="flex: 1 1 0" label="Rate" value="3.4" delta="0.3"><i slot="chart" style="display:block;height:20px"></i></bk-stat>`;
+    document.body.append(row);
+    const [tall, unit, plain] = [...row.querySelectorAll<BkStat>("bk-stat")];
+    for (const el of [tall, unit, plain]) await el.updateComplete;
+    const bottom = (el: BkStat) => Math.round(q(el, "[part=chart]")!.getBoundingClientRect().bottom);
+    const delta = (el: BkStat) => Math.round(q(el, ".delta")!.getBoundingClientRect().top);
+    expect(delta(tall)).toBe(delta(plain));
+    expect(bottom(unit)).toBe(bottom(tall));
+    expect(delta(unit)).toBe(delta(plain));
+  });
 });
