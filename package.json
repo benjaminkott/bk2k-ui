@@ -31,6 +31,7 @@
       "default": "./dist/index.js"
     },
     "./tokens.css": "./dist/tokens.css",
+    "./standalone/*.js": "./dist/standalone/*.js",
     "./tokens.js": {
       "types": "./dist/tokens.d.ts",
       "default": "./dist/tokens.js"
@@ -95,7 +96,7 @@
   "customElements": "custom-elements.json",
   "scripts": {
     "storybook": "cem analyze && storybook dev -p ${STORYBOOK_PORT:-6020} --no-open",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/tokens-css.mjs && cem analyze",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/tokens-css.mjs && node scripts/standalone.mjs && cem analyze",
     "build-storybook": "cem analyze && storybook build",
     "analyze": "cem analyze",
     "typecheck": "tsc --noEmit",

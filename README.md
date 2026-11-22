@@ -64,6 +64,10 @@ Set the look in one CSS file of the app:
 }
 ```
 
+A page without a bundler (a page that a server renders) loads the standalone build with one line:
+`<script type="module" src="…/dist/standalone/auto.js"></script>`. See "Pages without a bundler" in
+the guide.
+
 **[USAGE.md](USAGE.md)** is the guide for apps: all elements, forms, theming, charts, shortcuts,
 translations and icons. It ships with the package, together with `custom-elements.json` (the full
 API of each element for editors and tools).

@@ -1,0 +1,51 @@
+// Builds dist/standalone/: the library for a page without a bundler.
+//
+// The modules in dist/ import "lit" by its bare name, so a browser can not load them from a plain
+// folder. Here every element is a file that holds all it needs: bk-button.js, bk-input.js, …,
+// with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
+// each bk-* element of the page (src/auto.ts), all.js is the whole library. tokens.css lies beside
+// them, so the folder is all a server has to serve.
+//
+// Run after tsc: it bundles what tsc wrote to dist/.
+import { copyFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { build } from "vite";
+
+const out = "dist/standalone";
+const elements = readdirSync("dist/components").filter((f) => /^bk-[a-z0-9-]+\.js$/.test(f)).map((f) => f.slice(0, -3));
+const entry = Object.fromEntries(elements.map((name) => [name, `dist/components/${name}.js`]));
+entry.auto = "dist/auto.js";
+entry.all = "dist/index.js";
+
+const result = await build({
+  configFile: false,
+  logLevel: "warn",
+  build: {
+    outDir: out,
+    emptyOutDir: true,
+    target: "es2022",
+    minify: true,
+    sourcemap: false,
+    lib: { entry, formats: ["es"] },
+    rollupOptions: { output: { entryFileNames: "[name].js", chunkFileNames: "chunks/[name]-[hash].js" } },
+  },
+});
+
+// The build is only right when a browser can load every file as it is: each import of a file is
+// another file of the build. A bare name such as "lit" would be left as an import of something else.
+const fail = (message) => { console.error(`✗ standalone: ${message}`); process.exit(1); };
+const chunks = [result].flat().flatMap((r) => r.output).filter((o) => o.type === "chunk");
+const written = new Set(chunks.map((c) => c.fileName));
+for (const chunk of chunks) {
+  const outside = [...chunk.imports, ...chunk.dynamicImports].filter((name) => !written.has(name));
+  if (outside.length) fail(`${chunk.fileName} imports ${outside.join(", ")}, which is not in the build.`);
+}
+copyFileSync("dist/tokens.css", join(out, "tokens.css"));
+const files = [];
+const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
+walk(out);
+const missing = [...elements, "auto", "all"].filter((name) => !files.includes(join(out, `${name}.js`)));
+if (missing.length) fail(`no file for ${missing.join(", ")}.`);
+const kb = (n) => `${Math.round(n / 1024)} kB`;
+const size = (f) => statSync(f).size;
+console.log(`wrote ${out}/: ${elements.length} elements, auto.js ${kb(size(join(out, "auto.js")))}, all files ${kb(files.reduce((sum, f) => sum + size(f), 0))}`);

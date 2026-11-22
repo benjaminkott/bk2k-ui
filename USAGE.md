@@ -53,6 +53,38 @@ An app's own Lit components start their styles with `base` from `@bk2k/ui/base.j
 `hidden`, thin scroll bars and focus ring on native links and buttons as the library's components.
 Do not style scroll bars with `::-webkit-scrollbar`.
 
+## Pages without a bundler
+
+A page that a server renders can use the elements without a build step. The package holds a second
+build for that in `dist/standalone/`: every element is one file that holds all it needs, `lit` too
+(the files in `dist/` import `lit` by its name, which only a bundler resolves).
+
+Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to the page:
+
+```html
+<link rel="stylesheet" href="/assets/bk/tokens.css" data-bk-tokens>
+<style>:not(:defined) { visibility: hidden; }</style>
+<script type="module" src="/assets/bk/auto.js"></script>
+
+<bk-centered-shell>
+  <bk-card heading="Sign in">
+    <form method="post">
+      <bk-input name="email" type="email" label="Email" required></bk-input>
+      <bk-button type="submit" variant="solid" tone="accent">Send the link</bk-button>
+    </form>
+  </bk-card>
+</bk-centered-shell>
+```
+
+- `auto.js` loads the file of each `bk-*` element that stands in the page, and of those that come
+  later. A page can also load single files itself (`bk-button.js`). `all.js` is the whole library
+  with its functions: `import { toast } from "/assets/bk/all.js"`.
+- The link to `tokens.css` and the `:not(:defined)` rule keep the page from showing unstyled
+  content while the files load. Without the link the elements put the tokens into the page.
+- The elements need JavaScript: a form of `bk-input` and `bk-button` does not send without it.
+- The page above loads 23 files, about 260 kB before the server compresses them.
+- An app with a bundler does not use this build: it imports from `@bk2k/ui`.
+
 ## Elements
 
 | Tag | For |
