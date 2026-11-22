@@ -227,3 +227,11 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-tile { display: flex; flex-direction: column; overflow: clip; }
 .demo-tile > bk-text { flex: 1; }
 .demo-tile-head { flex: none; padding: var(--bk-space-2) var(--bk-space-3); border-block-end: var(--bk-border-width) solid var(--bk-line); cursor: grab; }
+
+/* Examples: Workbench (src/stories/examples/workbench/). Layout only. */
+
+/* Examples: Metrics (src/stories/examples/metrics/). Layout only. */
+
+/* Examples: Pages (src/stories/examples/pages-editor/). Layout only. */
+
+/* Examples: Acme (src/stories/examples/site/). Layout only. */
