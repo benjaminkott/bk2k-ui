@@ -10,11 +10,11 @@ import "./bk-icon-button.js";
 import "./bk-input.js";
 import "./bk-slider.js";
 import "./bk-swatch.js";
+import { swatchRow, swatchRowStyles, type ColorSwatch } from "../internal/swatches.js";
 
 /** Output format of a colour value. */
 export type ColorFormat = "hex" | "rgb" | "oklch";
-/** A swatch: a CSS colour, or a colour with a name (the accessible name of its button). */
-export type ColorSwatch = string | { color: string; label?: string };
+export type { ColorSwatch } from "../internal/swatches.js";
 /** A colour in the HSV model of the area: hue 0–360, saturation, value (brightness) and alpha 0–1. */
 export interface Hsva { h: number; s: number; v: number; a: number }
 
@@ -258,23 +258,12 @@ export class BkColorPanel extends LitElement {
     bk-input { font-variant-numeric: tabular-nums; }
     bk-input bk-swatch { --bk-swatch-size-sm: var(--bk-control-icon-sm); }
 
-    .swatches { display: flex; flex-wrap: wrap; gap: var(--bk-color-panel-swatch-gap, var(--bk-space-1)); }
-    .swatch {
-      display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: none; font: inherit;
-      inline-size: var(--bk-target-min); block-size: var(--bk-target-min);
-      border-radius: var(--bk-color-panel-swatch-radius, var(--bk-radius-sm));
-      --_focus-offset: var(--bk-focus-offset-inset);
-    }
-    .swatch bk-swatch { --bk-swatch-size-sm: calc(var(--bk-target-min) - 2 * var(--bk-space-0)); pointer-events: none; }
-    .swatch[aria-checked="true"] bk-swatch { --bk-swatch-ring: var(--bk-text); --bk-swatch-ring-width: calc(2 * var(--bk-border-width)); }
-
     :host([disabled]) .area, :host([disabled]) .swatches { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
     @media (forced-colors: active) {
       .knob { border-color: Canvas; box-shadow: 0 0 0 var(--bk-border-width) CanvasText; }
       .thumb:focus-visible .knob { outline-color: Highlight; }
-      .swatch[aria-checked="true"] { outline: calc(2 * var(--bk-border-width)) solid Highlight; }
     }
-  `];
+  `, swatchRowStyles("--bk-color-panel-swatch")];
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
@@ -406,19 +395,6 @@ export class BkColorPanel extends LitElement {
     if (c && this.setRgba(c)) emit(this, "change");
   }
 
-  private onSwatchKeydown(e: KeyboardEvent, i: number) {
-    const n = this.swatches.length;
-    const rtl = this.matches(":dir(rtl)");
-    const to = ({
-      ArrowRight: i + (rtl ? -1 : 1), ArrowDown: i + 1, ArrowLeft: i + (rtl ? 1 : -1), ArrowUp: i - 1, Home: 0, End: n - 1,
-    } as Record<string, number>)[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    const next = (to + n) % n;
-    this.pickSwatch(this.swatches[next]);
-    this.updateComplete.then(() => this.renderRoot.querySelectorAll<HTMLElement>(".swatch")[next]?.focus());
-  }
-
   private async pickFromScreen() {
     type Dropper = { open(): Promise<{ sRGBHex: string }> };
     const Ctor = (window as unknown as { EyeDropper: new () => Dropper }).EyeDropper;
@@ -465,17 +441,11 @@ export class BkColorPanel extends LitElement {
         ?disabled=${this.disabled} @input=${(e: Event) => e.stopPropagation()} @change=${this.onFieldChange}>
         <bk-swatch slot="start" size="sm" color=${this.value}></bk-swatch>
       </bk-input>
-      ${this.swatches.length ? html`<div class="swatches" part="swatches" role="radiogroup" aria-label=${t("colorSwatches")}>
-        ${this.swatches.map((sw, i) => {
-          const color = swatchColor(sw);
-          const label = (typeof sw === "string" ? "" : sw.label) || t("colorSwatch", { value: color });
-          const focusable = checked >= 0 ? i === checked : i === 0;
-          return html`<button type="button" class="swatch interactive" part="swatch" role="radio" aria-checked=${i === checked ? "true" : "false"}
-            aria-label=${label} title=${label} tabindex=${focusable && !this.disabled ? "0" : "-1"} ?disabled=${this.disabled}
-            @click=${() => this.pickSwatch(sw)} @keydown=${(e: KeyboardEvent) => this.onSwatchKeydown(e, i)}>
-            <bk-swatch size="sm" color=${color}></bk-swatch></button>`;
-        })}
-      </div>` : nothing}`;
+      ${this.swatches.length ? swatchRow({
+        host: this, checked, disabled: this.disabled, label: t("colorSwatches"),
+        items: this.swatches.map((sw) => ({ color: swatchColor(sw), label: (typeof sw === "string" ? "" : sw.label) || t("colorSwatch", { value: swatchColor(sw) }) })),
+        pick: (i) => this.pickSwatch(this.swatches[i]),
+      }) : nothing}`;
   }
 }
 

@@ -146,5 +146,6 @@ export * from "./components/bk-skeleton.js";
 export * from "./components/bk-context-menu.js";
 export * from "./components/bk-file-drop.js";
 export * from "./components/bk-swatch.js";
+export * from "./components/bk-swatches.js";
 export * from "./components/bk-tree.js";
 export * from "./components/bk-tree-item.js";
