@@ -1,0 +1,222 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { emitDetail, emitLifecycle } from "../internal/events.js";
+import { base, srOnly } from "../internal/styles.js";
+import { shortcutHint } from "../shortcuts.js";
+import "./bk-icon-button.js";
+import "./bk-input.js";
+/**
+ * Text that turns into a field to edit it in place: a title, a name, a label.
+ *
+ * ```html
+ * <bk-inline-edit label="Project name" value="Quarterly report"></bk-inline-edit>
+ * ```
+ *
+ * A pencil button next to the text (shown on hover and focus, always on touch screens) opens a
+ * `<bk-input>`. Enter or the check button saves, Esc or the cross cancels; Esc never reaches a
+ * surrounding dialog. Focus returns to the pencil afterwards.
+ *
+ * The pencil does not make the line taller: next to a title or on a tab the text keeps its height and
+ * place, and the pencil reaches over the line above and below.
+ *
+ * Saving fires `save` with `{ value, done }`. For a server round trip call `preventDefault()`,
+ * then `done()` on success or `done("Name already taken")` to keep the field open with that
+ * error (shown under the field and announced as an alert); the field is busy meanwhile. Without `preventDefault()` the new
+ * value is taken right away. An unchanged value closes the field like cancel.
+ *
+ * @csspart text - The displayed text.
+ * @csspart edit-button - The pencil button.
+ * @csspart input - The `<bk-input>` while editing.
+ * @csspart save-button - The check button.
+ * @csspart cancel-button - The cross button.
+ * @cssprop --bk-inline-edit-gap - Space between text, field and buttons (default --bk-space-1).
+ * @cssprop --bk-inline-edit-placeholder-color - Text colour of the placeholder (default --bk-text-faint).
+ * @cssprop --bk-inline-edit-error-color - Error text colour (default --bk-danger-text).
+ * @fires save - The user confirmed a changed value; `event.detail` is `{ value, done }`.
+ * @fires cancel - The field closed without saving (does not bubble, so dialogs around it stay open).
+ *
+ * @tag bk-inline-edit
+ */
+export class BkInlineEdit extends LitElement {
+    static properties = {
+        value: {},
+        label: {},
+        placeholder: {},
+        size: { reflect: true },
+        disabledReason: { attribute: "disabled-reason" },
+        required: { type: Boolean, reflect: true },
+        editLabel: { attribute: "edit-label" },
+        editing: { type: Boolean, reflect: true },
+        busy: { state: true },
+        error: { state: true },
+    };
+    i18n = new LocalizeController(this);
+    restoreFocus = false;
+    constructor() {
+        super();
+        this.value = "";
+        this.label = "";
+        this.placeholder = "";
+        this.size = "md";
+        this.disabledReason = "";
+        this.required = false;
+        this.editLabel = "";
+        this.editing = false;
+        this.busy = false;
+        this.error = "";
+    }
+    static styles = [base, srOnly, css `
+    :host { display: inline-flex; align-items: center; gap: var(--bk-inline-edit-gap, var(--bk-space-1)); min-width: 0; max-width: 100%; vertical-align: middle; }
+    :host([editing]) { display: flex; }
+    :host([size="sm"]) .text { font-size: var(--bk-type-small); }
+    :host([size="lg"]) .text { font-size: var(--bk-type-lead); }
+    .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text.empty { color: var(--bk-inline-edit-placeholder-color, var(--bk-text-faint)); }
+    /* The pencil is a control, often taller than the line of text it sits on (a title, a tab): it reaches over the
+       line by the same amount above and below instead of making the line taller, so the text stays where it is. */
+    .pencil {
+      display: inline-flex; opacity: 0; transition: opacity var(--bk-duration-fast);
+      --_ctl: var(--bk-control-md);
+      margin-block: min(0px, calc((1lh - var(--_ctl)) / 2));
+    }
+    :host([size="sm"]) .pencil { --_ctl: var(--bk-control-sm); }
+    :host([size="lg"]) .pencil { --_ctl: var(--bk-control-lg); }
+    :host(:focus-within) .pencil, .pencil[open] { opacity: 1; }
+    @media (hover: hover) { :host(:hover) .pencil { opacity: 1; } }
+    @media (hover: none) { .pencil { opacity: 1; } }
+    .edit { display: grid; gap: var(--bk-space-1); flex: 1; min-width: 0; }
+    .field { display: flex; align-items: center; gap: var(--bk-inline-edit-gap, var(--bk-space-1)); min-width: 0; }
+    bk-input { flex: 1; min-width: 0; }
+    bk-input::part(error) { color: var(--bk-inline-edit-error-color, var(--bk-danger-text)); }
+    @media (forced-colors: active) { .pencil { opacity: 1; } }
+  `];
+    get controlSize() {
+        return this.size === "sm" || this.size === "lg" ? this.size : "md";
+    }
+    get input() {
+        return this.renderRoot?.querySelector("bk-input") ?? null;
+    }
+    get pencil() {
+        return this.renderRoot?.querySelector("bk-icon-button.pencil-button") ?? null;
+    }
+    /** Opens the field. */
+    edit() {
+        if (this.disabledReason)
+            return;
+        this.error = "";
+        this.editing = true;
+    }
+    /** Closes the field without saving. */
+    cancel() {
+        if (this.busy || !this.editing)
+            return;
+        this.close();
+        emitLifecycle(this, "cancel");
+    }
+    close() {
+        this.error = "";
+        this.restoreFocus = this.matches(":focus-within");
+        this.editing = false;
+    }
+    willUpdate(changed) {
+        if (changed.has("editing") && !this.editing)
+            this.busy = false;
+    }
+    async updated(changed) {
+        if (!changed.has("editing"))
+            return;
+        if (this.editing) {
+            const input = this.input;
+            await input?.updateComplete;
+            input?.focus();
+            input?.select();
+        }
+        else if (this.restoreFocus) {
+            this.restoreFocus = false;
+            const pencil = this.pencil;
+            await pencil?.updateComplete;
+            pencil?.focus();
+        }
+    }
+    /** Saves the field's value (as Enter does). */
+    save() {
+        if (this.busy || !this.editing)
+            return;
+        const value = (this.input?.value ?? "").trim();
+        if (!value && this.required) {
+            this.error = this.i18n.t("valueRequired");
+            this.input?.focus();
+            return;
+        }
+        if (value === this.value) {
+            this.cancel();
+            return;
+        }
+        let settled = false;
+        const done = (error) => {
+            if (settled)
+                return;
+            settled = true;
+            this.busy = false;
+            if (error) {
+                this.error = error;
+                this.updateComplete.then(() => this.input?.updateComplete).then(() => this.input?.focus());
+            }
+            else {
+                this.value = value;
+                this.close();
+            }
+        };
+        this.error = "";
+        const accepted = emitDetail(this, "save", { value, done }, true);
+        if (settled)
+            return;
+        if (accepted)
+            done();
+        else
+            this.busy = true;
+    }
+    onKeydown(e) {
+        if (e.isComposing)
+            return;
+        if (e.key === "Enter") {
+            // Capture phase: before <bk-input> would submit a surrounding form.
+            e.preventDefault();
+            this.save();
+        }
+        else if (e.key === "Escape") {
+            e.preventDefault(); // a surrounding <dialog> stays open ...
+            e.stopPropagation(); // ... and so do menus and popovers listening for Esc
+            this.cancel();
+        }
+    }
+    renderPencil() {
+        const name = this.editLabel || (this.label ? this.i18n.t("editItem", { item: this.label }) : this.i18n.t("edit"));
+        const button = html `<bk-icon-button class="pencil-button" part="edit-button" icon="edit" size=${this.controlSize}
+      label=${name} disabled-reason=${this.disabledReason || nothing} @click=${() => this.edit()}></bk-icon-button>`;
+        // The button says why editing is off (tooltip and description) and stays focusable.
+        return html `<span class="pencil">${button}</span>`;
+    }
+    render() {
+        if (!this.editing) {
+            const empty = !this.value;
+            return html `<span class="text ${empty ? "empty" : ""}" part="text" title=${this.value || nothing}>${this.value || this.placeholder}</span>${this.renderPencil()}`;
+        }
+        const size = this.controlSize;
+        const locale = this.i18n.locale;
+        return html `<div class="edit">
+      <div class="field" @keydown=${{ handleEvent: (e) => this.onKeydown(e), capture: true }}>
+        <bk-input part="input" .value=${this.value} placeholder=${this.placeholder || nothing} aria-label=${this.label || this.i18n.t("edit")}
+          size=${size} ?required=${this.required} ?disabled=${this.busy} error=${this.error}></bk-input>
+        <bk-icon-button part="save-button" icon="check" size=${size} label=${shortcutHint(this.i18n.t("save"), "Enter", { locale })}
+          ?loading=${this.busy} @click=${() => this.save()}></bk-icon-button>
+        <bk-icon-button part="cancel-button" icon="close" size=${size} label=${shortcutHint(this.i18n.t("cancel"), "Escape", { locale })}
+          ?disabled=${this.busy} @click=${() => this.cancel()}></bk-icon-button>
+      </div>
+      <div class="sr-only" role="alert">${this.error}</div>
+    </div>`;
+    }
+}
+define("bk-inline-edit", BkInlineEdit);
+//# sourceMappingURL=bk-inline-edit.js.map

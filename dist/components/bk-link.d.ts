@@ -1,0 +1,62 @@
+import { LitElement } from "lit";
+import type { AriaForwarding, TriggerAria } from "../internal/anchor.js";
+/**
+ * A text link: a real `<a>` in the text's size, for a link at the end of a row ("Open in the editor")
+ * or inside running text ("See all usage").
+ *
+ * ```html
+ * <bk-item>Source<bk-link slot="end" href="https://example.com/editor" target="_blank">Open in the editor</bk-link></bk-item>
+ * <bk-text variant="small" muted>412 requests at API prices. <bk-link variant="inline" href="#/usage">See all usage</bk-link></bk-text>
+ * ```
+ *
+ * - `variant="standalone"` (default): in the accent text colour with a faint underline that is
+ *   full on hover. For a link that stands on its own, at the end of a row or under a block. The
+ *   underline marks it as a link also where the accent has no hue.
+ * - `variant="inline"`: in the colour of the text around it, always underlined. For a link inside
+ *   a sentence, where the underline marks it.
+ *
+ * It takes the font size of the text around it and does not wrap inside. With `target="_blank"` it
+ * sets `rel="noopener noreferrer"` unless `rel` is set. Keyboard focus shows the focus ring.
+ *
+ * @slot - The link text.
+ * @csspart link - The `<a>`.
+ * @cssprop --bk-link-fg - Colour of a standalone link (default --bk-accent-text).
+ * @cssprop --bk-link-hover-fg - Colour of a standalone link on hover (default --bk-link-fg).
+ * @cssprop --bk-link-inline-fg - Colour of an inline link (default the colour of the text around it).
+ * @cssprop --bk-link-underline - Underline colour of a standalone link at rest (default the link colour at 35 %).
+ * @cssprop --bk-link-underline-offset - Space between the text and its underline (default 0.15em).
+ * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
+ *
+ * @tag bk-link
+ */
+export declare class BkLink extends LitElement implements AriaForwarding {
+    static shadowRootOptions: ShadowRootInit;
+    static properties: {
+        href: {};
+        variant: {
+            reflect: boolean;
+        };
+        target: {};
+        rel: {};
+        download: {};
+    };
+    /** Where the link goes. */
+    href: string | undefined;
+    /** `standalone` (default): accent colour, faint underline, full on hover. `inline`: the text's colour, underlined. */
+    variant: "standalone" | "inline";
+    target: string | undefined;
+    rel: string | undefined;
+    download: string | undefined;
+    private forwarded;
+    constructor();
+    /** Trigger ARIA of a popover or tooltip goes on the inner `<a>` (see setTriggerAria). */
+    forwardAria(aria: TriggerAria): void;
+    static styles: import("lit").CSSResult[];
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-link": BkLink;
+    }
+}
+//# sourceMappingURL=bk-link.d.ts.map

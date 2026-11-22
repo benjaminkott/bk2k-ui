@@ -1,0 +1,163 @@
+import { LitElement, type PropertyValues } from "lit";
+import { type Rgba } from "../internal/color/oklch.js";
+import "./bk-icon-button.js";
+import "./bk-input.js";
+import "./bk-slider.js";
+import "./bk-swatch.js";
+/** Output format of a colour value. */
+export type ColorFormat = "hex" | "rgb" | "oklch";
+/** A swatch: a CSS colour, or a colour with a name (the accessible name of its button). */
+export type ColorSwatch = string | {
+    color: string;
+    label?: string;
+};
+/** A colour in the HSV model of the area: hue 0–360, saturation, value (brightness) and alpha 0–1. */
+export interface Hsva {
+    h: number;
+    s: number;
+    v: number;
+    a: number;
+}
+/**
+ * Parses any CSS colour the browser knows (hex, `rgb()`, `hsl()`, `hwb()`, `oklch()`, `lab()`,
+ * named colours, ...) to sRGB channels 0–1 and alpha. Out-of-gamut colours are clipped. Returns
+ * null for text that is not a colour.
+ */
+export declare function parseCssColor(text: string): Rgba | null;
+/** Writes sRGB channels as a CSS colour in `format`. Alpha shows only when it is below 1. */
+export declare function formatColor([r, g, b, a]: Rgba, format?: ColorFormat): string;
+/** sRGB → HSV. Hue and saturation are undefined for greys (and saturation for black): `prev` keeps them. */
+export declare function rgbToHsva([r, g, b, a]: Rgba, prev?: Hsva): Hsva;
+/** HSV → sRGB. */
+export declare function hsvaToRgb({ h, s, v, a }: Hsva): Rgba;
+/**
+ * Normalises a colour value: parses it and writes it again in `format`. Without `alpha` the
+ * colour becomes opaque. Empty or invalid text gives "".
+ */
+export declare function normalizeColor(value: string, format: ColorFormat, alpha: boolean): string;
+/**
+ * The content of a colour picker, inline: a saturation/brightness area, a hue slider, an optional
+ * opacity slider, a text field for the value and optional swatches. `<bk-color-picker>` shows the
+ * same panel in a popup; use the panel on its own where the choice stays on the page (an editor
+ * sidebar, a theme form).
+ *
+ * - **Area**: a 2D slider (one `role="slider"` thumb with `aria-roledescription` "2D slider";
+ *   `aria-valuetext` names both values). Saturation grows in the writing direction (to the left in
+ *   right-to-left pages). ←/→ change the saturation (following the writing direction), ↑/↓ the brightness, by 1%;
+ *   with Shift by 10%. PageUp/PageDown change the brightness by 10%, Home/End set the saturation
+ *   to 0% or 100%. Press anywhere on the area to jump there, then drag; Escape during a drag
+ *   restores the colour from before it.
+ * - **Hue and opacity**: `<bk-slider>` elements with the slider keyboard; the tracks show the hue
+ *   circle and the opacity ramp.
+ * - **Text**: type any CSS colour (hex, `rgb()`, `hsl()`, `oklch()`, a colour name) and press
+ *   Enter or leave the field. Text that is not a colour goes back to the current value.
+ * - **Swatches**: `swatches` shows a radio group of colours (arrow keys move and pick).
+ * - **Eyedropper**: a button that picks a colour from the screen, where the browser has the
+ *   EyeDropper API.
+ *
+ * `value` is a CSS colour string in `format` (`hex`, `rgb` or `oklch`), "" for no colour. The panel
+ * keeps the hue while the colour is grey, so dragging back to colour does not jump to red.
+ *
+ * @csspart area - The saturation/brightness area.
+ * @csspart area-thumb - The thumb of the area (`role="slider"`), takes focus.
+ * @csspart hue - The hue `<bk-slider>`.
+ * @csspart alpha - The opacity `<bk-slider>`.
+ * @csspart input - The `<bk-input>` with the value text.
+ * @csspart swatches - The group of swatches.
+ * @csspart swatch - Each swatch button.
+ * @csspart eyedropper - The eyedropper button.
+ * @cssprop --bk-color-panel-gap - Space between area, sliders, field and swatches (default --bk-space-3).
+ * @cssprop --bk-color-panel-area-height - Height of the area (default 4 × --bk-control-lg).
+ * @cssprop --bk-color-panel-area-radius - Corner radius of the area (default --bk-radius-sm).
+ * @cssprop --bk-color-panel-thumb-size - Size of the area thumb (default --bk-icon-md).
+ * @cssprop --bk-color-panel-thumb-border - Border colour of the area thumb and the slider thumbs (default --bk-thumb).
+ * @cssprop --bk-color-panel-thumb-ring - Hairline around the thumbs, so they show on light colours (default --bk-line-strong).
+ * @cssprop --bk-color-panel-thumb-hover - Halo around the area thumb on hover (default --bk-hover).
+ * @cssprop --bk-color-panel-thumb-pressed - Halo around the area thumb while pressed or dragged (default --bk-pressed).
+ * @cssprop --bk-color-panel-track-height - Thickness of the hue and opacity tracks (default --bk-space-3).
+ * @cssprop --bk-color-panel-checker - Colour of the checkerboard behind transparent colours (default --bk-line-mid).
+ * @cssprop --bk-color-panel-checker-size - Size of one checkerboard square (default --bk-space-1-5).
+ * @cssprop --bk-color-panel-swatch-gap - Space between swatches (default --bk-space-1).
+ * @cssprop --bk-color-panel-swatch-radius - Corner radius of the swatch buttons (default --bk-radius-sm).
+ * @cssprop --bk-slider-* - The hue and opacity sliders read the `<bk-slider>` tokens for thumb and halo.
+ * @fires input - While the colour changes (drag, keys, a typed value, a swatch, the eyedropper).
+ * @fires change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch or the eyedropper.
+ *
+ * @tag bk-color-panel
+ */
+export declare class BkColorPanel extends LitElement {
+    static properties: {
+        value: {};
+        format: {
+            reflect: boolean;
+        };
+        alpha: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        swatches: {
+            attribute: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+        color: {
+            state: boolean;
+        };
+        dragging: {
+            state: boolean;
+        };
+    };
+    /** The colour as a CSS string in `format`; "" for no colour. */
+    value: string;
+    /** Format of `value`: `hex` (default; `#rrggbb`, `#rrggbbaa` with opacity), `rgb` or `oklch`. */
+    format: ColorFormat;
+    /** Shows the opacity slider; the value then keeps an alpha channel. */
+    alpha: boolean;
+    /** Colours to pick from: CSS colours, or `{ color, label }` with a name for the button. */
+    swatches: ColorSwatch[];
+    disabled: boolean;
+    /** Accessible name of the panel (default: i18n `colorPicker`). */
+    label: string;
+    private color;
+    private dragging;
+    private i18n;
+    private readonly internals;
+    /** The value this panel wrote last: a value set from outside differs and is parsed again. */
+    private written;
+    /** The value before the current slider gesture. */
+    private sliderStart;
+    /** No colour: the value is "". */
+    private empty;
+    private eyedropper;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    protected willUpdate(changed: PropertyValues): void;
+    protected updated(changed: PropertyValues): void;
+    /** Focuses the area thumb. */
+    focus(options?: FocusOptions): void;
+    /** The current colour as sRGB channels 0–1 and alpha. */
+    get rgba(): Rgba;
+    /** Every focusable part, in order: area, sliders, field, eyedropper, swatches. */
+    get tabStops(): HTMLElement[];
+    /** Sets the colour from user input; fires `input` when the value changed. */
+    private setColor;
+    private setRgba;
+    private onAreaKeydown;
+    private onAreaPointerdown;
+    /** Keeps the events of the inner controls inside: the panel fires its own. */
+    private onSlider;
+    private onFieldChange;
+    private pickSwatch;
+    private onSwatchKeydown;
+    private pickFromScreen;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-color-panel": BkColorPanel;
+    }
+}
+//# sourceMappingURL=bk-color-panel.d.ts.map

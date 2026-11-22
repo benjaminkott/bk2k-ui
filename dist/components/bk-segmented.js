@@ -1,0 +1,331 @@
+import { css, html } from "lit";
+import { define } from "../internal/define.js";
+import { localeOf, translate } from "../i18n.js";
+import { emit } from "../internal/events.js";
+import { fieldTemplate } from "../internal/field.js";
+import { FormControl } from "../internal/form-control.js";
+import { base, fieldStyles } from "../internal/styles.js";
+import { BkSegment } from "./bk-segment.js";
+/**
+ * A segmented control: a compact, always-visible choice of one option, e.g. a view switcher.
+ *
+ * ```html
+ * <bk-segmented name="view" value="list" aria-label="View">
+ *   <bk-segment value="list" icon="menu">List</bk-segment>
+ *   <bk-segment value="grid" icon="image">Grid</bk-segment>
+ * </bk-segmented>
+ * ```
+ *
+ * Behaves like a group of native radio buttons (the host is the role="radiogroup", each segment a
+ * role="radio"): Tab enters at the
+ * selected segment, the arrow keys move and select (wrapping, skipping disabled segments), Space
+ * selects. Form-associated: `name`, `value`, `required`, reset, disabled fieldsets and state
+ * restore work as on a native control; fires native-style `input` and `change`.
+ *
+ * Name it with `label` (visible), an outer `<label for>`, or `aria-label`.
+ *
+ * Link mode: when the segments have `href`, the group is a navigation of links instead (Tab moves
+ * between them, the selected one gets `aria-current="page"`); set `value` from your route.
+ * `wrap` lets many segments break into rows that fill the width, e.g. in a narrow panel.
+ *
+ * @slot - `<bk-segment>` elements.
+ * @csspart field - Wrapper of label, group and hint.
+ * @csspart label - The visible label.
+ * @csspart group - The track holding the segments.
+ * @csspart thumb - The sliding highlight behind the selected segment.
+ * @cssprop --bk-segmented-bg - Track background (default --bk-layer-sunken-bg).
+ * @cssprop --bk-segmented-border - Track border colour (default --bk-line).
+ * @cssprop --bk-segmented-radius - Track corner radius; segments follow it (default --bk-radius-md).
+ * @cssprop --bk-segmented-padding - Space between track and segments (default --bk-space-0).
+ * @cssprop --bk-segmented-height-{sm|md|lg} - Total height per size (default --bk-control-sm / --bk-control-md / --bk-control-lg).
+ * @cssprop --bk-segmented-segment-padding-{sm|md|lg} - Inline padding of a segment per size (default --bk-space-2 / --bk-space-3 / --bk-space-4).
+ * @cssprop --bk-segmented-font-size-{sm|md|lg} - Text size per size (default --bk-type-small / --bk-type-body / --bk-type-lead).
+ * @cssprop --bk-segmented-font-weight - Text weight (default --bk-control-weight, else --bk-weight-medium).
+ * @cssprop --bk-segmented-gap - Space between icon and label (default --bk-space-2).
+ * @cssprop --bk-segmented-fg - Segment text colour (default --bk-text-muted).
+ * @cssprop --bk-segmented-icon-color - Segment icon colour (default: the text colour).
+ * @cssprop --bk-segmented-hover-fg - Segment text colour on hover (default --bk-text).
+ * @cssprop --bk-segmented-hover-bg - Segment hover background (default --bk-hover).
+ * @cssprop --bk-segmented-pressed-bg - Segment background while pressed (default --bk-pressed).
+ * @cssprop --bk-segmented-selected-fg - Selected segment text colour (default --bk-text).
+ * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg, tinted by --bk-current-tint).
+ * @cssprop --bk-segmented-thumb-border - Thumb border colour (default --bk-layer-raised-border, accent with --bk-current-tint).
+ * @cssprop --bk-segmented-thumb-shadow - Thumb shadow (default --bk-layer-raised-shadow).
+ * @cssprop --bk-segmented-count-bg - Count badge background (default --bk-count-bg).
+ * @cssprop --bk-segmented-count-fg - Count badge text colour (default --bk-count-fg).
+ * @cssprop --bk-segmented-count-selected-bg - Count badge background on the selected segment (default --bk-count-selected-bg).
+ * @cssprop --bk-segmented-count-selected-fg - Count badge text colour on the selected segment (default --bk-count-selected-fg).
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input>`.
+ * @fires input - When the user picks another segment.
+ * @fires change - When the user picks another segment.
+ *
+ * @tag bk-segmented
+ */
+export class BkSegmented extends FormControl {
+    static properties = {
+        ...FormControl.properties,
+        value: {},
+        label: {},
+        hint: {},
+        size: { reflect: true },
+        block: { type: Boolean, reflect: true },
+        wrap: { type: Boolean, reflect: true },
+    };
+    /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+    defaultValue = "";
+    segments = [];
+    placed = false;
+    observer = new MutationObserver((records) => {
+        if (records.some((r) => r.type === "childList" || r.target.parentElement === this))
+            this.requestUpdate();
+    });
+    resizer = new ResizeObserver(() => this.placeThumb());
+    constructor() {
+        super();
+        this.value = "";
+        this.label = "";
+        this.hint = "";
+        this.size = "md";
+        this.block = false;
+        this.wrap = false;
+        this.addEventListener("click", this.onClick);
+        this.addEventListener("keydown", this.onKeydown);
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        if (!this.defaultValue)
+            this.defaultValue = this.getAttribute("value") ?? this.value;
+        this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "disabled", "href"] });
+        this.resizer.observe(this);
+        this.requestUpdate();
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.observer.disconnect();
+        this.resizer.disconnect();
+    }
+    static styles = [base, fieldStyles, css `
+    :host {
+      display: inline-block; vertical-align: middle; max-width: 100%;
+      --_pad: var(--bk-segmented-padding, var(--bk-space-0));
+      --_h: var(--bk-segmented-height-md, var(--bk-control-md));
+      --_seg-px: var(--bk-segmented-segment-padding-md, var(--bk-space-3));
+      --_seg-fs: var(--bk-segmented-font-size-md, var(--bk-type-body));
+      --_seg-icon: var(--bk-control-icon-md);
+      --_seg-h: calc(var(--_h) - 2 * var(--_pad) - 2 * var(--bk-border-width));
+      --_seg-pad: var(--_pad);
+      --_seg-radius: max(0px, calc(var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_pad) - var(--bk-border-width)));
+    }
+    :host([size="sm"]) {
+      --_h: var(--bk-segmented-height-sm, var(--bk-control-sm));
+      --_seg-px: var(--bk-segmented-segment-padding-sm, var(--bk-space-2));
+      --_seg-fs: var(--bk-segmented-font-size-sm, var(--bk-type-small));
+      --_seg-icon: var(--bk-control-icon-sm);
+    }
+    :host([size="lg"]) {
+      --_h: var(--bk-segmented-height-lg, var(--bk-control-lg));
+      --_seg-px: var(--bk-segmented-segment-padding-lg, var(--bk-space-4));
+      --_seg-fs: var(--bk-segmented-font-size-lg, var(--bk-type-lead));
+      --_seg-icon: var(--bk-control-icon-lg);
+    }
+    :host([block]) { display: block; }
+    .group {
+      position: relative; display: flex; width: fit-content; max-width: 100%; padding: var(--_pad);
+      background: var(--bk-segmented-bg, var(--bk-layer-sunken-bg));
+      border: var(--bk-border-width) solid var(--bk-segmented-border, var(--bk-line));
+      border-radius: var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      transition: border-color var(--bk-duration-fast);
+    }
+    :host([block]) .group { width: auto; }
+    :host([wrap]) { display: block; }
+    :host([wrap]) .group { width: auto; flex-wrap: wrap; row-gap: var(--_pad); }
+    .thumb {
+      position: absolute; top: 0; left: 0; width: 0; height: var(--_seg-h); opacity: 0; pointer-events: none;
+      background: var(--bk-segmented-thumb-bg, color-mix(in oklch, var(--bk-layer-raised-bg), var(--bk-accent-soft) calc(var(--bk-current-tint) * 100%)));
+      box-shadow: 0 0 0 var(--bk-border-width) var(--bk-segmented-thumb-border, color-mix(in oklch, var(--bk-layer-raised-border), var(--bk-accent-solid) calc(var(--bk-current-tint) * 100%))), var(--bk-segmented-thumb-shadow, var(--bk-layer-raised-shadow));
+      border-radius: var(--_seg-radius);
+    }
+    .thumb.on { opacity: 1; }
+    .thumb.animate { transition: translate var(--bk-duration) var(--bk-ease), width var(--bk-duration) var(--bk-ease), height var(--bk-duration) var(--bk-ease), opacity var(--bk-duration-fast); }
+    :host([disabled]) .group, .group[aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+    .group.has-error { border-color: var(--bk-danger-solid); }
+    @media (forced-colors: active) {
+      .group { border-color: CanvasText; }
+      .thumb { display: none; }
+    }
+  `];
+    get control() {
+        return this.renderRoot?.querySelector(".group") ?? null;
+    }
+    formValue() {
+        return this.value || null;
+    }
+    resetValue() {
+        this.value = this.defaultValue;
+    }
+    restoreValue(state) {
+        this.value = state;
+    }
+    computeValidity() {
+        return this.required && !this.selected
+            ? { flags: { valueMissing: true }, message: translate(localeOf(this), "selectOption") }
+            : { flags: {}, message: "" };
+    }
+    /**
+     * The selected segment, if any. A radio segment with `value=""` is chosen by the empty value (a
+     * "Default" choice); links need a value.
+     */
+    get selected() {
+        const empty = !this.value && this.linkMode;
+        return empty ? undefined : this.segments.find((s) => s.value === this.value);
+    }
+    /** True when the segments are links (router-driven) rather than radios. */
+    get linkMode() {
+        return this.segments.some((s) => !!s.href);
+    }
+    /** Focuses the selected segment, or the first enabled one. */
+    focus(options) {
+        (this.selected ?? this.segments.find((s) => !s.disabled))?.focus(options);
+    }
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        this.segments = [...this.children].filter((el) => el instanceof BkSegment);
+        // Segments change size without the host (labels load, the row wraps): the thumb follows them.
+        for (const seg of this.segments)
+            this.resizer.observe(seg);
+        // The host is the radiogroup, so the <bk-segment> children are its radios and an outer
+        // <label for> or aria-label names it natively. The visible label and hint live in the shadow
+        // root, out of reach of aria-labelledby: mirror their text instead.
+        const i = this.internals;
+        i.role = this.linkMode ? "navigation" : "radiogroup";
+        i.ariaLabel = this.label || null;
+        i.ariaDescription = this.validationText || this.hint || null;
+        i.ariaRequired = this.required ? "true" : null;
+        i.ariaInvalid = this.invalid ? "true" : null;
+        i.ariaDisabled = this.isDisabled ? "true" : null;
+    }
+    updated(changed) {
+        super.updated(changed);
+        // The visible label/hint/error are mirrored into the group's name and description above;
+        // hide the copies so screen readers don't read them twice.
+        for (const el of this.renderRoot.querySelectorAll(".label, .hint, .error"))
+            el.setAttribute("aria-hidden", "true");
+        const disabled = this.isDisabled;
+        const selected = this.selected;
+        const entry = selected && !selected.disabled ? selected : this.segments.find((s) => !s.disabled);
+        const link = this.linkMode;
+        for (const seg of this.segments) {
+            seg.checked = seg === selected;
+            if (link) {
+                // Links are focusable themselves and carry aria-current; the host is no radio.
+                for (const a of ["role", "aria-checked", "tabindex", "aria-disabled"])
+                    seg.removeAttribute(a);
+                continue;
+            }
+            seg.setAttribute("role", "radio");
+            seg.setAttribute("aria-checked", String(seg === selected));
+            seg.tabIndex = !disabled && seg === entry ? 0 : -1;
+            if (disabled || seg.disabled)
+                seg.setAttribute("aria-disabled", "true");
+            else
+                seg.removeAttribute("aria-disabled");
+        }
+        // Segments render in the same frame; measure once they have.
+        Promise.all(this.segments.map((s) => s.updateComplete)).then(() => this.placeThumb());
+    }
+    /** Moves the thumb under the selected segment (layout read only on change or resize). */
+    placeThumb() {
+        const thumb = this.renderRoot?.querySelector(".thumb");
+        const group = this.control;
+        const seg = this.selected;
+        if (!thumb || !group)
+            return;
+        if (!seg || !seg.isConnected) {
+            thumb.classList.remove("on");
+            return;
+        }
+        const g = group.getBoundingClientRect();
+        const r = seg.getBoundingClientRect();
+        if (!r.width)
+            return;
+        // Client rects are scaled by transforms around us (a scaling animation, a zoomed preview); the
+        // thumb is placed in the group's own pixels.
+        const scale = g.width / group.offsetWidth || 1;
+        thumb.style.translate = `${(r.left - g.left) / scale - group.clientLeft}px ${(r.top - g.top) / scale - group.clientTop}px`;
+        thumb.style.width = `${r.width / scale}px`;
+        thumb.style.height = `${r.height / scale}px`;
+        thumb.classList.add("on");
+        if (!this.placed) {
+            this.placed = true;
+            // Animate moves from now on, not the first placement.
+            requestAnimationFrame(() => thumb.classList.add("animate"));
+        }
+    }
+    segmentFrom(e) {
+        const seg = e.target?.closest?.("bk-segment");
+        return seg instanceof BkSegment && seg.parentElement === this ? seg : null;
+    }
+    pick(seg) {
+        if (this.isDisabled || seg.disabled || seg.value === this.value)
+            return;
+        this.value = seg.value;
+        emit(this, "input");
+        emit(this, "change");
+    }
+    onClick = (e) => {
+        if (e.target.matches?.("label"))
+            return;
+        const seg = this.segmentFrom(e);
+        if (!seg || seg.disabled || this.isDisabled) {
+            if (seg?.href)
+                e.preventDefault();
+            return;
+        }
+        if (seg.href) {
+            // Let the browser (or a router) follow the link; a modified click opens elsewhere.
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+                return;
+            this.pick(seg);
+            return;
+        }
+        seg.focus();
+        this.pick(seg);
+    };
+    onKeydown = (e) => {
+        const seg = this.segmentFrom(e);
+        if (!seg || this.isDisabled || this.linkMode)
+            return;
+        if (e.key === " ") {
+            e.preventDefault();
+            this.pick(seg);
+            return;
+        }
+        const rtl = this.matches(":dir(rtl)");
+        const dir = e.key === "ArrowDown" || e.key === (rtl ? "ArrowLeft" : "ArrowRight") ? 1
+            : e.key === "ArrowUp" || e.key === (rtl ? "ArrowRight" : "ArrowLeft") ? -1 : 0;
+        if (!dir)
+            return;
+        e.preventDefault();
+        const enabled = this.segments.filter((s) => !s.disabled);
+        if (!enabled.length)
+            return;
+        const at = enabled.indexOf(seg);
+        const target = enabled[(at + dir + enabled.length) % enabled.length];
+        for (const s of this.segments)
+            s.tabIndex = s === target ? 0 : -1;
+        target.focus();
+        this.pick(target);
+    };
+    render() {
+        const error = this.validationText;
+        return html `<div @click=${(e) => e.target.matches?.("label") && this.focus()}>${fieldTemplate({
+            label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, labelFor: "control",
+            control: html `<div class="group ${this.invalid ? "has-error" : ""}" part="group" id="control">
+        <span class="thumb" part="thumb"></span>
+        <slot></slot>
+      </div>`,
+        })}</div>`;
+    }
+}
+define("bk-segmented", BkSegmented);
+//# sourceMappingURL=bk-segmented.js.map

@@ -1,0 +1,71 @@
+import { LitElement } from "lit";
+declare const parseValues: (v: string | null) => number[];
+/**
+ * A word-sized trend for table cells and stat tiles: a line over a soft fill, or bars, without
+ * axes, in the single-series colour. It shows the shape, not the magnitude: the
+ * baseline is the lowest value in the data, for the line as for the bars. Its end is the current
+ * value, so the number next to it needs no marker. Its accessible name summarises the data ("Downloads: minimum 120,
+ * maximum 480, last 455"); mark it `decorative` when the text beside it already says that.
+ *
+ * ```html
+ * <bk-sparkline label="Downloads" values="120 180 160 240 310 290 455"></bk-sparkline>
+ * <bk-sparkline variant="bar" .values=${[3, 5, 2, 8]}></bk-sparkline>
+ * ```
+ *
+ * No tooltip: a sparkline is a glance, its numbers belong in the text or table next to it.
+ *
+ * @tag bk-sparkline
+ * @cssprop --bk-sparkline-width - Width (default 100% of the container, at least --bk-space-16).
+ * @cssprop --bk-sparkline-height - Height (default --bk-icon-lg).
+ * @cssprop --bk-sparkline-color - Line, fill and bar colour (default --bk-chart-single).
+ * @cssprop --bk-sparkline-area-opacity - Opacity at the top of the fill under the line, fading to
+ *   0 at the bottom (default --bk-chart-area-fill-opacity).
+ * @cssprop --bk-chart-line-width - Line width (default 2px).
+ */
+export declare class BkSparkline extends LitElement {
+    static properties: {
+        values: {
+            converter: {
+                fromAttribute: typeof parseValues;
+                toAttribute: (v: number[]) => string;
+            };
+        };
+        variant: {
+            reflect: boolean;
+        };
+        label: {};
+        decorative: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        valueFormat: {
+            attribute: string;
+            type: ObjectConstructor;
+        };
+    };
+    /** The values, oldest first (attribute: space- or comma-separated numbers). */
+    values: number[];
+    /** `line` (default; always over its fill) or `bar`. */
+    variant: "line" | "bar";
+    /** What is measured; starts the accessible summary (default "Trend"). */
+    label: string | undefined;
+    /** Hidden from assistive technology: the text next to it carries the data. */
+    decorative: boolean;
+    /** Intl.NumberFormat options for the summary values. */
+    valueFormat: Intl.NumberFormatOptions | undefined;
+    private i18n;
+    private chart;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    /** The accessible summary. */
+    get summary(): string;
+    private plot;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-sparkline": BkSparkline;
+    }
+}
+export {};
+//# sourceMappingURL=bk-sparkline.d.ts.map

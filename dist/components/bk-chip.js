@@ -1,0 +1,127 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { emit } from "../internal/events.js";
+import { base, focusRing } from "../internal/styles.js";
+import "./bk-icon.js";
+/**
+ * A small label for status, tags, counts and filters. Combine `tone` (meaning) with `variant`
+ * (weight). `removable` adds a remove button that fires `remove`.
+ *
+ * @slot - Text.
+ * @slot start - Leading content, e.g. a `<bk-icon>` or `<bk-avatar>`.
+ * @csspart base - The chip box.
+ * @csspart remove - The remove button.
+ * @cssprop --bk-chip-accent-fill - Background of a solid accent chip, any background value (default: flat, or a gradient to --bk-accent-2 with the gradient knob).
+ * @cssprop --bk-chip-gradient - The gradient knob for chips only (default --bk-gradient).
+ * @cssprop --bk-chip-radius - Corner radius (default --bk-radius-chip, else --bk-radius-sm).
+ * @cssprop --bk-chip-height - Height at every size (overrides the per-size tokens).
+ * @cssprop --bk-chip-height-{sm|md|lg} - Height per size, derived from the control scale (default 20px / 24px / --bk-control-sm at text scale 1).
+ * @cssprop --bk-chip-padding-{sm|md|lg} - Inline padding per size (default --bk-space-1-5 / --bk-space-2 / --bk-space-2-5).
+ * @cssprop --bk-chip-border - Border colour (default transparent; `outline`: the text colour at 40%).
+ * @cssprop --bk-chip-gap - Space between dot, icon, text and remove button (default --bk-space-1).
+ * @cssprop --bk-chip-font-size - Text size at every size (default --bk-text-2xs / --bk-text-xs / --bk-text-sm by size).
+ * @cssprop --bk-chip-font-weight - Text weight (default --bk-weight-medium).
+ * @cssprop --bk-chip-dot-size - Diameter of the `dot` (default --bk-space-1-5).
+ * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target stays 8px larger (default --bk-icon-sm).
+ * @cssprop --bk-chip-{tone}-bg - Background per tone for variant soft (neutral, accent, success, warning, danger, attention, info).
+ * @cssprop --bk-chip-{tone}-fg - Text colour per tone for variant soft/outline.
+ * @cssprop --bk-chip-{tone}-solid - Background per tone for variant solid.
+ * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning).
+ * @fires remove - When the remove button is clicked.
+ *
+ * @tag bk-chip
+ */
+export class BkChip extends LitElement {
+    static properties = {
+        tone: { reflect: true },
+        variant: { reflect: true },
+        size: { reflect: true },
+        icon: {},
+        dot: { type: Boolean, reflect: true },
+        removable: { type: Boolean, reflect: true },
+        truncate: { type: Boolean, reflect: true },
+        removeLabel: { attribute: "remove-label" },
+    };
+    constructor() {
+        super();
+        this.tone = "neutral";
+        this.variant = "soft";
+        this.size = "md";
+        this.dot = false;
+        this.removable = false;
+        this.truncate = false;
+        this.removeLabel = "";
+    }
+    static styles = [base, focusRing, css `
+    :host {
+      --_fill: initial;
+      display: inline-flex; vertical-align: middle; max-width: 100%;
+      --_bg: var(--bk-chip-neutral-bg, var(--bk-surface-3)); --_fg: var(--bk-chip-neutral-fg, var(--bk-text-muted));
+      --_solid: var(--bk-chip-neutral-solid, var(--bk-text-muted));
+      --_on: var(--bk-chip-on, var(--bk-on-solid));
+      --_h: var(--bk-chip-height-md, calc(var(--bk-control-md) - var(--bk-space-3)));
+      --_px: var(--bk-chip-padding-md, var(--bk-space-2));
+      --_fs: var(--bk-text-xs);
+    }
+    :host([size="sm"]) {
+      --_h: var(--bk-chip-height-sm, calc(var(--bk-control-sm) - var(--bk-space-2)));
+      --_px: var(--bk-chip-padding-sm, var(--bk-space-1-5));
+      --_fs: var(--bk-text-2xs);
+    }
+    :host([size="lg"]) {
+      --_h: var(--bk-chip-height-lg, var(--bk-control-sm));
+      --_px: var(--bk-chip-padding-lg, var(--bk-space-2-5));
+      --_fs: var(--bk-text-sm);
+    }
+    :host([tone="accent"]) { --_bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_solid: var(--bk-chip-accent-solid, var(--bk-accent-solid));
+      --_fill: var(--bk-chip-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_solid), color-mix(in oklch, var(--_solid), var(--bk-accent-2-solid) calc(var(--bk-chip-gradient, var(--bk-gradient)) * 100%)))); }
+    :host([tone="success"]) { --_bg: var(--bk-chip-success-bg, var(--bk-success-soft)); --_fg: var(--bk-chip-success-fg, var(--bk-success-text)); --_solid: var(--bk-chip-success-solid, var(--bk-success-solid)); }
+    :host([tone="warning"]) { --_bg: var(--bk-chip-warning-bg, var(--bk-warning-soft)); --_fg: var(--bk-chip-warning-fg, var(--bk-warning-text)); --_solid: var(--bk-chip-warning-solid, var(--bk-warning-solid)); --_on: var(--bk-chip-warning-on, var(--bk-on-warning)); }
+    :host([tone="danger"]) { --_bg: var(--bk-chip-danger-bg, var(--bk-danger-soft)); --_fg: var(--bk-chip-danger-fg, var(--bk-danger-text)); --_solid: var(--bk-chip-danger-solid, var(--bk-danger-solid)); }
+    :host([tone="info"]) { --_bg: var(--bk-chip-info-bg, var(--bk-info-soft)); --_fg: var(--bk-chip-info-fg, var(--bk-info-text)); --_solid: var(--bk-chip-info-solid, var(--bk-info-solid)); }
+    :host([tone="attention"]) { --_bg: var(--bk-chip-attention-bg, var(--bk-attention-soft)); --_fg: var(--bk-chip-attention-fg, var(--bk-attention-text)); --_solid: var(--bk-chip-attention-solid, var(--bk-attention-solid)); }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: var(--bk-chip-gap, var(--bk-space-1)); min-width: 0;
+      height: var(--bk-chip-height, var(--_h)); padding: 0 var(--_px);
+      border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
+      background: var(--_bg); color: var(--_fg);
+      font-size: var(--bk-chip-font-size, var(--_fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      line-height: 1; white-space: nowrap;
+    }
+    :host([variant="solid"]) .chip { background: var(--_fill, var(--_solid)); color: var(--_on); }
+    :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_fg) 40%, transparent)); }
+    :host([truncate]) { min-width: 0; }
+    .label { overflow: hidden; text-overflow: ellipsis; }
+    .dot { width: var(--bk-chip-dot-size, var(--bk-space-1-5)); height: var(--bk-chip-dot-size, var(--bk-space-1-5)); border-radius: 50%; background: currentColor; flex: none; }
+    bk-icon, ::slotted(bk-icon) { --bk-icon-size: 1.15em; }
+    .remove {
+      position: relative; display: grid; place-items: center; width: var(--bk-chip-remove-size, var(--bk-icon-sm)); height: var(--bk-chip-remove-size, var(--bk-icon-sm)); margin: 0; margin-inline-end: calc(-1 * var(--bk-space-1)); padding: 0; border: 0;
+      border-radius: 50%; background: none; color: inherit; cursor: pointer; opacity: 0.7;
+    }
+    /* 16px visual, 24px target at the default size (WCAG 2.5.8) */
+    .remove::before { content: ""; position: absolute; inset: calc(-1 * var(--bk-space-1)); }
+    @media (forced-colors: active) { .chip { border-color: CanvasText; } }
+    @media (hover: hover) { .remove:hover { opacity: 1; background: color-mix(in oklab, currentColor 15%, transparent); } }
+    .remove:active { opacity: 1; background: color-mix(in oklab, currentColor 25%, transparent); }
+    .remove:focus { outline: none; }
+    .remove:focus-visible { opacity: 1; outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  `];
+    i18n = new LocalizeController(this);
+    get removeName() {
+        const item = this.textContent?.trim();
+        return this.removeLabel || (item ? this.i18n.t("removeItem", { item }) : this.i18n.t("remove"));
+    }
+    render() {
+        return html `<span class="chip" part="base">
+      ${this.dot ? html `<span class="dot"></span>` : nothing}
+      <slot name="start">${this.icon ? html `<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
+      <span class="label"><slot></slot></span>
+      ${this.removable ? html `<button class="remove focusable" part="remove" type="button" aria-label=${this.removeName} title=${this.removeName}
+        @click=${() => emit(this, "remove")}><bk-icon name="close"></bk-icon></button>` : nothing}
+    </span>`;
+    }
+}
+define("bk-chip", BkChip);
+//# sourceMappingURL=bk-chip.js.map
