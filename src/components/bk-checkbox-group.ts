@@ -1,0 +1,247 @@
+import { css, html, type PropertyValues } from "lit";
+import { define } from "../internal/define.js";
+import { localeOf, translate } from "../i18n.js";
+import { emit } from "../internal/events.js";
+import { fieldTemplate } from "../internal/field.js";
+import { FormControl } from "../internal/form-control.js";
+import { base, fieldStyles } from "../internal/styles.js";
+import { BkCheckbox } from "./bk-checkbox.js";
+
+/**
+ * A group of checkboxes that is one form field: the user chooses any number of a few visible
+ * options, and the group submits one `name` with a value for each checked box (like native
+ * checkboxes that share a name).
+ *
+ * ```html
+ * <bk-checkbox-group name="topics" label="Topics" hint="Choose up to three." max="3">
+ *   <bk-checkbox value="design" checked>Design</bk-checkbox>
+ *   <bk-checkbox value="code">Code</bk-checkbox>
+ *   <bk-checkbox value="ops">Operations</bk-checkbox>
+ * </bk-checkbox-group>
+ * ```
+ *
+ * The host is a role="group" named by `label` (or an outer `<label for>`, or `aria-label`). Each
+ * `<bk-checkbox>` child stays a normal checkbox in the Tab order (the WAI-ARIA checkbox pattern),
+ * but submits nothing itself: its own `name` and `required` are ignored. The group takes the
+ * events: a click on a box fires `input` and `change` on the group, and `value` is the list of
+ * checked values in document order.
+ *
+ * `variant="card"` shows every box as a choice card (bordered box, the check at the end, the box's
+ * `hint` as its description, `start` and `end` slots), the same as the cards of a radio group;
+ * use it for a few weighty options. A single `<bk-checkbox variant="card">` can opt in on its own.
+ *
+ * `readonly` keeps the checked boxes at full strength but takes no change (a given answer).
+ *
+ * Form-associated: `name`, `required` (at least one), `min`/`max` (number of checked boxes),
+ * reset, disabled fieldsets, `<label for>` and state restore work as on a native control.
+ *
+ * @slot - `<bk-checkbox>` elements.
+ * @csspart field - Wrapper of label, group and hint.
+ * @csspart label - The visible label.
+ * @csspart group - The box that lays out the checkboxes.
+ * @csspart hint - The hint text.
+ * @csspart error - The validation message.
+ * @cssprop --bk-checkbox-group-gap - Space between checkboxes stacked vertically (default --bk-space-2).
+ * @cssprop --bk-checkbox-group-gap-inline - Space between checkboxes side by side (default --bk-space-4).
+ * @cssprop --bk-checkbox-* - Look of each checkbox, see `<bk-checkbox>`.
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input>`.
+ * @fires input - When the user checks or unchecks a box.
+ * @fires change - When the user checks or unchecks a box.
+ *
+ * @tag bk-checkbox-group
+ */
+export class BkCheckboxGroup extends FormControl {
+  static properties = {
+    ...FormControl.properties,
+    value: { attribute: false },
+    label: {},
+    hint: {},
+    error: {},
+    min: { type: Number },
+    max: { type: Number },
+    orientation: { reflect: true },
+    size: { reflect: true },
+    variant: { reflect: true },
+    readonly: { type: Boolean, reflect: true },
+  };
+
+  /** Values of the checked boxes, in document order. */
+  declare value: string[];
+  /** `card` shows every box as a choice card, like `<bk-radio-group variant="card">`. */
+  declare variant: "default" | "card" | undefined;
+  /** Shows the checked boxes at full strength but takes no change: an answer that is given (`aria-readonly`). */
+  declare readonly: boolean;
+  /** Visible label above the checkboxes. */
+  declare label: string;
+  /** Help text below the checkboxes. */
+  declare hint: string;
+  /** Error text below the checkboxes; also marks the group invalid. */
+  declare error: string;
+  /** Fewest checked boxes for a valid group. Unset: no lower limit (`required` means at least one). */
+  declare min: number | undefined;
+  /** Most checked boxes for a valid group. Unset: no upper limit. */
+  declare max: number | undefined;
+  /** `vertical` (default) stacks the checkboxes; `horizontal` puts them in a row that wraps. */
+  declare orientation: "vertical" | "horizontal";
+  /** `sm`, `md` (default) or `lg`: size of every checkbox and of the label. */
+  declare size: "sm" | "md" | "lg";
+
+  /** Initial value, restored on form reset. Defaults to the boxes with a `checked` attribute. */
+  defaultValue: string[] = [];
+
+  private boxes: BkCheckbox[] = [];
+  private initialized = false;
+  private observer = new MutationObserver(() => this.requestUpdate());
+
+  constructor() {
+    super();
+    this.value = [];
+    this.readonly = false;
+    this.label = "";
+    this.hint = "";
+    this.error = "";
+    this.orientation = "vertical";
+    this.size = "md";
+    this.addEventListener("input", this.onBoxEvent);
+    this.addEventListener("change", this.onBoxEvent);
+    this.addEventListener("click", this.onClick);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this.initialized) {
+      this.initialized = true;
+      const checked = [...this.children].filter((el) => el.localName === "bk-checkbox" && el.hasAttribute("checked"))
+        .map((el) => el.getAttribute("value") ?? "on");
+      if (!this.value.length) this.value = checked;
+      this.defaultValue = [...this.value];
+    }
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "disabled"] });
+    this.requestUpdate();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.observer.disconnect();
+    for (const b of this.boxes) b.setGroupState(null);
+  }
+
+  static styles = [base, fieldStyles, css`
+    :host { display: block; }
+    .group { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-checkbox-group-gap, var(--bk-space-2)); }
+    :host([orientation="horizontal"]) .group {
+      flex-direction: row; flex-wrap: wrap; align-items: center;
+      column-gap: var(--bk-checkbox-group-gap-inline, var(--bk-space-4));
+    }
+    /* Cards fill the column; side by side they share the row, like the cards of a radio group. */
+    :host([variant="card"]) .group { align-items: stretch; }
+    :host([orientation="horizontal"][variant="card"]) .group { align-items: stretch; column-gap: var(--bk-checkbox-group-gap-inline, var(--bk-space-2)); }
+    :host([orientation="horizontal"][variant="card"]) ::slotted(bk-checkbox) { flex: 1 1 0; min-width: min(100%, 7rem); }
+    :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
+  `];
+
+  protected get control() {
+    return this.renderRoot?.querySelector<HTMLElement>(".group") ?? null;
+  }
+
+  protected formValue() {
+    if (!this.name || !this.value.length) return null;
+    const data = new FormData();
+    for (const v of this.value) data.append(this.name, v);
+    return data;
+  }
+
+  protected formState() {
+    return JSON.stringify(this.value);
+  }
+
+  protected resetValue() {
+    this.value = [...this.defaultValue];
+  }
+
+  protected restoreValue(state: string) {
+    try {
+      const v = JSON.parse(state);
+      if (Array.isArray(v)) this.value = v.map(String);
+    } catch {
+      // Not a state this group saved.
+    }
+  }
+
+  protected computeValidity() {
+    const count = this.value.length;
+    const locale = localeOf(this);
+    const min = this.min ?? (this.required ? 1 : 0);
+    if (count < min) {
+      return min <= 1
+        ? { flags: { valueMissing: true } as ValidityStateFlags, message: translate(locale, "checkAtLeastOne") }
+        : { flags: { rangeUnderflow: true } as ValidityStateFlags, message: translate(locale, "checkAtLeast", { min }) };
+    }
+    if (this.max !== undefined && count > this.max) {
+      return { flags: { rangeOverflow: true } as ValidityStateFlags, message: translate(locale, "checkAtMost", { max: this.max }) };
+    }
+    return { flags: {}, message: "" };
+  }
+
+  /** Focuses the first enabled checkbox. */
+  focus(options?: FocusOptions) {
+    this.boxes.find((b) => !b.disabled)?.focus(options);
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    this.boxes = [...this.children].filter((el): el is BkCheckbox => el instanceof BkCheckbox);
+    // The host is the group; the visible label and hint live in the shadow root, out of reach of
+    // aria-labelledby: mirror their text instead (like bk-radio-group).
+    const i = this.internals;
+    i.role = "group";
+    i.ariaLabel = this.label || null;
+    i.ariaDescription = this.error || this.validationText || this.hint || null;
+    i.ariaInvalid = this.invalid || this.error ? "true" : null;
+    i.ariaDisabled = this.isDisabled ? "true" : null;
+    i.ariaReadOnly = this.readonly ? "true" : null;
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // Mirrored into the group's name and description above: hide the copies.
+    for (const el of this.renderRoot.querySelectorAll(".label, .hint, .error")) el.setAttribute("aria-hidden", "true");
+    const state = { disabled: this.isDisabled, invalid: this.invalid || !!this.error, card: this.variant === "card", readonly: this.readonly };
+    for (const b of this.boxes) {
+      b.checked = this.value.includes(b.value);
+      if (b.size !== this.size) b.size = this.size;
+      b.setGroupState(state);
+    }
+  }
+
+  /** A box changed: take its state, then fire the group's own events instead of the box's. */
+  private onBoxEvent = (e: Event) => {
+    const box = e.target;
+    if (!(box instanceof BkCheckbox) || box.parentElement !== this) return;
+    e.stopImmediatePropagation();
+    if (e.type !== "change") return;
+    this.value = this.boxes.filter((b) => (b === box ? box.checked : this.value.includes(b.value))).map((b) => b.value);
+    emit(this, "input");
+    emit(this, "change");
+  };
+
+  private onClick = (e: MouseEvent) => {
+    // An outer <label for> clicks the host, the visible label the label: focus the first box.
+    const t = e.composedPath()[0] as Element;
+    if (t === this || t.closest?.(".label")) this.focus();
+  };
+
+  render() {
+    const error = this.error || this.validationText;
+    return fieldTemplate({
+      label: this.label, hint: this.hint, error, required: this.required || (this.min ?? 0) > 0, requiredText: this.requiredText, labelFor: "control",
+      control: html`<div class="group" part="group" id="control"><slot></slot></div>`,
+    });
+  }
+}
+
+define("bk-checkbox-group", BkCheckboxGroup);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-checkbox-group": BkCheckboxGroup; }
+}

@@ -1,0 +1,40 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-breadcrumbs.js";
+
+type Args = { separator: string };
+
+const meta = {
+  title: "Navigation/Breadcrumbs",
+  component: "bk-breadcrumbs",
+  args: { separator: "chevron-right" },
+  argTypes: { separator: { control: "inline-radio", options: ["chevron-right", "arrow-forward", "remove"] } },
+  render: (a) => html`<bk-breadcrumbs separator=${a.separator}>
+    <a href="#">Home</a><a href="#">Projects</a><a href="#">Finance</a><span>Q3 report</span>
+  </bk-breadcrumbs>`,
+} satisfies Meta<Args>;
+export default meta;
+
+export const Playground: StoryObj<Args> = {};
+
+export const LongTrail: StoryObj<Args> = {
+  name: "Long trail wraps",
+  render: () => html`<bk-breadcrumbs>
+  <a href="#">Workspace</a><a href="#">Marketing department</a><a href="#">Campaigns 2026</a><a href="#">Spring launch</a><span>Landing page copy, final version</span>
+  </bk-breadcrumbs>`,
+  parameters: { width: "sm" },
+};
+
+/** A trail that moves inside the page, such as a folder browser: the crumbs are buttons. */
+export const Buttons: StoryObj<Args> = {
+  render: () => html`<bk-breadcrumbs label="Current folder">
+    <button type="button">/</button><button type="button">home</button><button type="button">me</button><span>projects</span>
+  </bk-breadcrumbs>`,
+};
+
+export const States: StoryObj<Args> = {
+  render: () => html`<bk-breadcrumbs>
+    <a href="#home">Default</a><a href="#hover" data-state="hover">Hover</a><a href="#pressed" data-state="active">Pressed</a>
+    <a href="#focus" data-state="focus">Focus</a><span aria-current="page">Current</span>
+  </bk-breadcrumbs>`,
+};

@@ -1,0 +1,186 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { SlotController } from "../internal/slots.js";
+import { base, footerRegion } from "../internal/styles.js";
+
+/** Children that fill the pane: with one of them the pane has no content width. */
+const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
+
+/**
+ * Vertical layout that fills its container: a `header` and a `footer` region keep their height,
+ * the content between them takes the rest and scrolls on its own. The surface-less counterpart of
+ * `<bk-panel>`, for a view whose head stays put while its body scrolls or fills: a page in a
+ * workspace shell, a conversation log above its composer, a preview under its toolbar.
+ *
+ * ```html
+ * <bk-pane>
+ *   <bk-page-header slot="header" heading="Concept paper"></bk-page-header>
+ *   <bk-split>…</bk-split>
+ * </bk-pane>
+ * ```
+ *
+ * Like `<bk-columns>` and `<bk-split>`, the pane is `block-size: 100%`: give its container a
+ * height (in a workspace `<bk-app-shell>`, a pane directly in the main content is the page and
+ * fills it). In a container without a height it is as tall as its content.
+ *
+ * **Content width.** With `--bk-pane-content-width` the header, the content and the footer stay in
+ * that width in the middle of a wider pane, so a page in a wide window does not run to its edges
+ * (the page pane of a workspace shell does this with the page width). The scroll bar stays at the
+ * pane's edge.
+ *
+ * **Filling content.** The content area is a flex column with a height: a child with `flex: 1`
+ * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling: another
+ * `<bk-pane>`, `<bk-split>`, `<bk-columns>`, `<bk-tabs>` (whose selected panel then has the height
+ * for a pane of its own), your own scroll area. Other content keeps its height and scrolls (wrap
+ * running text in one element, e.g. a `<bk-stack>`: flex items don't collapse margins); while it
+ * overflows, the content area is focusable and named (a region, `label`), so the keyboard can
+ * scroll it.
+ *
+ * @slot - The content: scrolls, or fills the pane.
+ * @slot header - Region above the content that stays in view: a page header, a toolbar, tabs.
+ * @slot footer - Region under the content that stays in view: actions sit at the end; block
+ *   content (`div`, `p`, `bk-stack`, `bk-bar`) fills the row.
+ * @csspart header - The header region.
+ * @csspart body - The content area (the scroll container).
+ * @csspart footer - The footer region.
+ * @cssprop --bk-pane-gap - Space between header, content and footer (default --bk-space-flow;
+ *   --bk-app-page-gap for the page pane of a workspace shell).
+ * @cssprop --bk-pane-padding - Space between the pane's edges and its header, content and footer
+ *   (default 0; the page padding for the page pane of a workspace shell). It lies inside the scroll
+ *   area, so the scroll bar of the content sits at the pane's edge.
+ * @cssprop --bk-pane-stack-gap - Gap of a `<bk-stack>` directly in the content (default the stack's
+ *   own; --bk-app-page-gap for the page pane of a workspace shell, like a stack in a page).
+ * @cssprop --bk-pane-header-divider - Line under the header region, edge to edge (a border value; default none).
+ * @cssprop --bk-pane-footer-divider - Line over the footer region, edge to edge (a border value; default none): a
+ *   composer under its log.
+ * @cssprop --bk-pane-header-padding - Space inside the header region, on top of the pane padding (default 0).
+ * @cssprop --bk-pane-footer-padding - Space inside the footer region, on top of the pane padding (default 0).
+ * @cssprop --bk-pane-content-width - Widest the header, the content and the footer get; they stay in
+ *   the middle (default none; --bk-width-page for the page pane of a workspace shell). Content that
+ *   fills the pane (`<bk-split>`, `<bk-columns>`, `<bk-pane>`, or any child with `flex: 1`: a tool
+ *   view, a preview) runs edge to edge, and so do the header and footer beside it.
+ * @cssprop --bk-pane-region-width - Widest the content of the header and the footer gets beside content that fills
+ *   the pane, in the middle; their padding comes on top (default none: edge to edge). For a log that centres its own
+ *   column (`--bk-message-list-max-width`): the composer under it stays in that column.
+ *
+ * @tag bk-pane
+ */
+export class BkPane extends LitElement {
+  static properties = {
+    label: {},
+    scrolling: { state: true },
+  };
+
+  /** Accessible name of the content area while it scrolls (default: i18n `content`). */
+  declare label: string | undefined;
+  private declare scrolling: boolean;
+
+  private i18n = new LocalizeController(this);
+  private slots = new SlotController(this);
+  private observed: Element[] = [];
+  /** The content area and the slotted content: either changing size may start or end overflow. */
+  private sizes = new ResizeObserver(() => this.measure());
+
+  constructor() {
+    super();
+    this.scrolling = false;
+  }
+
+  static styles = [base, footerRegion, css`
+    :host {
+      display: flex; flex-direction: column; gap: var(--bk-pane-gap, var(--bk-space-flow));
+      block-size: 100%; min-height: 0; min-width: 0;
+      --bk-pane-stack-gap: initial; /* not inherited from an outer page pane */
+    }
+    /* A stack in the content is the page of a page pane: its parts get the page gap. */
+    .body ::slotted(bk-stack) { gap: var(--bk-pane-stack-gap, var(--bk-stack-gap, var(--bk-space-flow))); }
+    /* The padding lies inside each region, not around the pane: the content scrolls to the pane's
+       edges, so its scroll bar sits at the edge. Header and footer take the outer sides. */
+    .region { flex: none; min-width: 0; }
+    .region.top { padding: var(--bk-pane-padding, 0); padding-block-end: 0; }
+    .region.bottom { padding: var(--bk-pane-padding, 0); padding-block-start: 0; }
+    .body { padding: var(--bk-pane-padding, 0); }
+    .region.top:not([hidden]) + .body { padding-block-start: 0; }
+    .body:has(+ .region.bottom:not([hidden])) { padding-block-end: 0; }
+    .header { min-width: 0; padding: var(--bk-pane-header-padding, 0); }
+    /* Region lines run edge to edge: they sit on the region, outside the pane padding and the content width. */
+    .region.top { border-block-end: var(--bk-pane-header-divider, none); }
+    .region.bottom { border-block-start: var(--bk-pane-footer-divider, none); }
+    /* The content width: header, content and footer in the middle; fillers run edge to edge. */
+    :host(:not([data-fills])) .header, :host(:not([data-fills])) .footer {
+      box-sizing: border-box; inline-size: 100%; max-inline-size: var(--bk-pane-content-width, none); margin-inline: auto;
+    }
+    /* Beside content that fills, header and footer keep their content in the region width (a log that centres its own
+       column, and the composer under it in the same column); their padding comes on top. */
+    :host([data-fills]) .header, :host([data-fills]) .footer {
+      box-sizing: content-box; max-inline-size: var(--bk-pane-region-width, none); margin-inline: auto;
+    }
+    :host(:not([data-fills])) .body ::slotted(*) {
+      box-sizing: border-box; inline-size: 100%; max-inline-size: var(--bk-pane-content-width, none); margin-inline: auto;
+    }
+    /* A flex column, like a workspace main: a child with flex: 1 takes the rest. Also the containing
+       block: absolute content (sr-only text) must not escape it and scroll the page. */
+    .body {
+      position: relative; flex: 1; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain;
+      display: flex; flex-direction: column;
+    }
+    /* Content keeps its height and scrolls; fillers bring their own size (block-size: 100%, or flex: 1 from the page's CSS, which wins). */
+    .body ::slotted(*) { flex-shrink: 0; }
+    .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .footer {
+      padding: var(--bk-pane-footer-padding, 0);
+      flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+      gap: var(--bk-space-cluster); min-width: 0;
+    }
+  `];
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.sizes.disconnect();
+    this.observed = [];
+  }
+
+  protected firstUpdated() {
+    this.observe();
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // A reconnected pane observes again (disconnect dropped the observations).
+    if (this.isConnected && !this.observed.length) this.observe();
+  }
+
+  private observe() {
+    const body = this.renderRoot.querySelector(".body");
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>(".body slot");
+    if (!body || !slot) return;
+    const children = slot.assignedElements();
+    // A filler (split, columns, pane, or a child with flex: 1) runs edge to edge: no content width.
+    this.toggleAttribute("data-fills", children.some((el) => FILLING.has(el.localName) || Number.parseFloat(getComputedStyle(el).flexGrow) > 0));
+    const next = [body, ...children];
+    for (const el of this.observed) if (!next.includes(el)) this.sizes.unobserve(el);
+    for (const el of next) if (!this.observed.includes(el)) this.sizes.observe(el);
+    this.observed = next;
+  }
+
+  private measure() {
+    const body = this.renderRoot.querySelector(".body");
+    const scrolling = !!body && body.scrollHeight > body.clientHeight + 1;
+    if (scrolling !== this.scrolling) this.scrolling = scrolling;
+  }
+
+  render() {
+    const s = this.slots;
+    return html`<div class="region top" part="header" ?hidden=${!s.has("header")}><div class="header"><slot name="header"></slot></div></div>
+      <section class="body" part="body" tabindex=${this.scrolling ? "0" : nothing}
+        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><slot @slotchange=${this.observe}></slot></section>
+      <div class="region bottom" part="footer" ?hidden=${!s.has("footer")}><div class="footer"><slot name="footer"></slot></div></div>`;
+  }
+}
+
+define("bk-pane", BkPane);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-pane": BkPane; }
+}

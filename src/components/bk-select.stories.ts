@@ -1,0 +1,134 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import "./bk-grid.js";
+import "./bk-select.js";
+import "./bk-cluster.js";
+import "./bk-stack.js";
+
+type Args = { collapse?: string; label: string; hint: string; error: string; placeholder?: string; value: string; size: string; required: boolean; disabled: boolean;
+  /** Manifest row without a control (no visible effect in the Playground). */
+  multiple?: boolean;
+};
+
+const meta = {
+  title: "Forms/Select",
+  component: "bk-select",
+  args: { label: "Role", hint: "Commenters can also leave feedback.", error: "", value: "viewer", size: "md", required: false, disabled: false },
+  argTypes: {
+    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    // The Multiple story shows it: with one value the box looks the same.
+    multiple: { control: false },
+    // Needs a size container; the Collapse story shows it.
+    collapse: { control: false },
+  },
+  render: (a) => html`<bk-select class="demo-w-sm" label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} size=${a.size}
+      placeholder=${ifDefined(a.placeholder)} ?required=${a.required} ?disabled=${a.disabled}>
+    <option value="viewer">Viewer</option>
+    <option value="commenter">Commenter</option>
+    <option value="owner" disabled>Owner</option>
+  </bk-select>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+export const Placeholder: Story = { args: { value: "", placeholder: "Choose a role…", required: true } };
+
+export const FromData: Story = {
+  name: "Options from data",
+  render: () => html`<bk-select class="demo-w-sm" label="Language" value="de"
+    .options=${[{ value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }]}></bk-select>`,
+};
+
+export const Groups: Story = {
+  render: () => html`<bk-select class="demo-w-sm" label="Model" icon="settings">
+    <optgroup label="Claude 5">
+      <option>Opus 5.5</option><option selected>Sonnet 5.5</option><option>Haiku 5.5</option>
+    </optgroup>
+    <optgroup label="Other"><option>Local</option></optgroup>
+  </bk-select>`,
+};
+
+/** `data-icon` and `data-hint` on an `<option>`: an icon and a second line in the list (the box shows the label). */
+export const RichOptions: Story = {
+  name: "Icons and hints",
+  render: () => html`<bk-select class="demo-w-sm" label="Role" value="commenter">
+    <option value="viewer" data-icon="visibility" data-hint="Can open and read">Viewer</option>
+    <option value="commenter" data-icon="mail" data-hint="Can also leave feedback">Commenter</option>
+    <option value="editor" data-icon="edit" data-hint="Can change content">Editor</option>
+    <option value="owner" data-icon="lock" data-hint="Only one per project" disabled>Owner</option>
+  </bk-select>`,
+};
+
+/** `multiple`: the list stays open while you toggle options; the box lists the chosen labels. The form gets one entry per value. */
+export const Multiple: Story = {
+  render: () => html`<bk-select class="demo-w-sm" label="Notify" placeholder="Nobody" multiple>
+    <option value="owner" selected>Owner</option>
+    <option value="editors" selected>Editors</option>
+    <option value="commenters">Commenters</option>
+    <option value="viewers">Viewers</option>
+  </bk-select>`,
+};
+
+/** `clearable`: a clear button shows while a value is chosen. It is not in the tab order. With `multiple` it empties all values. */
+export const Clearable: Story = {
+  render: () => html`<bk-stack class="demo-w-sm">
+    <bk-select label="Role" placeholder="Choose a role…" value="viewer" clearable>
+      <option value="viewer">Viewer</option><option value="commenter">Commenter</option><option value="editor">Editor</option>
+    </bk-select>
+    <bk-select label="Notify" placeholder="Nobody" multiple clearable>
+      <option value="owner" selected>Owner</option><option value="editors" selected>Editors</option><option value="viewers">Viewers</option>
+    </bk-select>
+  </bk-stack>`,
+};
+
+/** `prefix` and `suffix`: short fixed text next to the value. It is not part of the value. */
+export const PrefixSuffix: Story = {
+  name: "Prefix and suffix",
+  render: () => html`<bk-stack class="demo-w-sm">
+    <bk-select label="Price" prefix="€" value="10">
+      <option value="5">5.00</option><option value="10">10.00</option><option value="20">20.00</option>
+    </bk-select>
+    <bk-select label="Retention" suffix="days" value="30">
+      <option value="7">7</option><option value="30">30</option><option value="90">90</option>
+    </bk-select>
+    <bk-select label="Site" prefix="https://" suffix=".example.com" value="share">
+      <option value="share">share</option><option value="view">view</option>
+    </bk-select>
+  </bk-stack>`,
+};
+
+const opts = html`<option value="v">Viewer</option><option value="e">Editor</option>`;
+
+/** Hover, keyboard focus (focus-within ring on the box), invalid, disabled and required side by side. */
+/** `collapse`: in a narrow size container the box folds to its icon and chevron (drag the corner of the dashed box). The chosen option stays the accessible value and the tooltip. */
+export const Collapse: Story = {
+  render: () => html`<bk-stack align="start"><div class="demo-container demo-container-resize">
+    <bk-cluster>
+      <bk-select aria-label="Sort by" value="activity" size="sm" icon="sort" collapse>
+        <option value="activity">Last activity</option><option value="name">Name</option><option value="size">Size</option>
+      </bk-select>
+      <bk-select aria-label="View" value="grid" size="sm" icon="grid-view" collapse="sm">
+        <option value="grid">Grid</option><option value="list">List</option>
+      </bk-select>
+    </bk-cluster>
+  </div>
+  <div class="demo-container demo-fw-md">
+    <bk-select aria-label="Sort by" value="activity" size="sm" icon="sort" collapse>
+      <option value="activity">Last activity</option><option value="name">Name</option>
+    </bk-select>
+  </div></bk-stack>`,
+};
+
+export const States: Story = {
+  name: "States",
+  render: () => html`<bk-grid min="200px">
+    <bk-select label="Default">${opts}</bk-select>
+    <bk-select data-state="hover" label="Hover">${opts}</bk-select>
+    <bk-select data-state="focus" label="Focus">${opts}</bk-select>
+    <bk-select label="Invalid" error="Something is wrong.">${opts}</bk-select>
+    <bk-select label="Disabled" disabled>${opts}</bk-select>
+    <bk-select label="Required" required>${opts}</bk-select>
+  </bk-grid>`,
+};

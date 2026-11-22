@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-message-list.js";
+import "./bk-message.js";
+import type { BkMessageList } from "./bk-message-list.js";
+
+const frames = (n = 2) => new Promise<void>((r) => { const step = (i: number) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n); });
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const message = (i: number, from = "assistant") => `<bk-message from="${from}"><p style="block-size: 120px">Message ${i}</p></bk-message>`;
+
+async function mount(count = 12): Promise<BkMessageList> {
+  const host = document.createElement("div");
+  host.style.blockSize = "300px";
+  host.style.display = "flex";
+  host.innerHTML = `<bk-message-list style="flex: 1">${Array.from({ length: count }, (_, i) => message(i)).join("")}</bk-message-list>`;
+  document.body.append(host);
+  const el = host.querySelector("bk-message-list")!;
+  await el.updateComplete;
+  await frames(3);
+  return el;
+}
+const scroller = (el: BkMessageList) => el.shadowRoot!.querySelector<HTMLElement>(".scroller")!;
+const fromEnd = (s: HTMLElement) => s.scrollHeight - s.scrollTop - s.clientHeight;
+async function add(el: BkMessageList, i: number) {
+  el.insertAdjacentHTML("beforeend", message(i));
+  await frames(3);
+}
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-message-list", () => {
+  it("gives a message with a header (a new turn) more room above", async () => {
+    const el = await mount(0);
+    el.innerHTML = `<bk-message from="user" time="2026-01-01T10:00:00Z">Hi</bk-message>
+      <bk-message author="Claude">Hello</bk-message><bk-message>and more</bk-message>
+      <bk-message from="user" time="2026-01-01T10:01:00Z">Thanks</bk-message>`;
+    await frames(3);
+    const [first, reply, next, user] = [...el.querySelectorAll("bk-message")].map((m) => parseFloat(getComputedStyle(m).marginTop));
+    expect(first).toBe(0);
+    expect(reply).toBeGreaterThan(0);
+    expect(next).toBe(0);
+    expect(user).toBe(reply);
+  });
+
+  it("opens at the newest message and keeps the end in view as messages come", async () => {
+    const el = await mount();
+    expect(el.atEnd).toBe(true);
+    expect(fromEnd(scroller(el))).toBeLessThan(2);
+    await add(el, 12);
+    expect(fromEnd(scroller(el))).toBeLessThan(2);
+  });
+
+  it("a wheel up lets go of the end at once, by any amount; new content then does not move the view", async () => {
+    const el = await mount();
+    const s = scroller(el);
+    s.dispatchEvent(new WheelEvent("wheel", { deltaY: -10 }));
+    s.scrollTop -= 10;
+    await frames(3);
+    expect(el.atEnd).toBe(false);
+    const top = s.scrollTop;
+    await add(el, 12);
+    await wait(250);
+    expect(s.scrollTop).toBe(top);
+    expect(el.atEnd).toBe(false);
+    s.scrollTop = s.scrollHeight;
+    await frames(3);
+    expect(el.atEnd).toBe(true);
+  });
+
+  it("a wheel that does not scroll the log (an inner code block) keeps the end", async () => {
+    const el = await mount();
+    scroller(el).dispatchEvent(new WheelEvent("wheel", { deltaY: -10 }));
+    await wait(250);
+    expect(el.atEnd).toBe(true);
+  });
+
+  it("PageUp lets go too; scrollToEnd() takes hold again", async () => {
+    const el = await mount();
+    const s = scroller(el);
+    s.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
+    s.scrollTop -= 200;
+    await frames(3);
+    expect(el.atEnd).toBe(false);
+    expect(el.shadowRoot!.querySelector(".jump")).not.toBeNull();
+    el.scrollToEnd();
+    await el.updateComplete;
+    expect(el.atEnd).toBe(true);
+    expect(el.shadowRoot!.querySelector(".jump")).toBeNull();
+  });
+
+  it("pin-prompt pins the user's message above the visible part", async () => {
+    const host = document.createElement("div");
+    host.style.blockSize = "300px";
+    host.style.display = "flex";
+    host.innerHTML = `<bk-message-list pin-prompt style="flex: 1">${message(0, "user").replace("Message 0", "Fix the build")}${
+      Array.from({ length: 10 }, (_, i) => message(i + 1)).join("")}</bk-message-list>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-message-list")!;
+    await el.updateComplete;
+    await frames(4);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".pinned .text")?.textContent).toBe("Fix the build");
+  });
+});

@@ -1,0 +1,104 @@
+import { LitElement, css, html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import type { AriaForwarding, TriggerAria } from "../internal/anchor.js";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+
+/**
+ * A text link: a real `<a>` in the text's size, for a link at the end of a row ("Open in the editor")
+ * or inside running text ("See all usage").
+ *
+ * ```html
+ * <bk-item>Source<bk-link slot="end" href="https://example.com/editor" target="_blank">Open in the editor</bk-link></bk-item>
+ * <bk-text variant="small" muted>412 requests at API prices. <bk-link variant="inline" href="#/usage">See all usage</bk-link></bk-text>
+ * ```
+ *
+ * - `variant="standalone"` (default): in the accent text colour with a faint underline that is
+ *   full on hover. For a link that stands on its own, at the end of a row or under a block. The
+ *   underline marks it as a link also where the accent has no hue.
+ * - `variant="inline"`: in the colour of the text around it, always underlined. For a link inside
+ *   a sentence, where the underline marks it.
+ *
+ * It takes the font size of the text around it and does not wrap inside. With `target="_blank"` it
+ * sets `rel="noopener noreferrer"` unless `rel` is set. Keyboard focus shows the focus ring.
+ *
+ * @slot - The link text.
+ * @csspart link - The `<a>`.
+ * @cssprop --bk-link-fg - Colour of a standalone link (default --bk-accent-text).
+ * @cssprop --bk-link-hover-fg - Colour of a standalone link on hover (default --bk-link-fg).
+ * @cssprop --bk-link-inline-fg - Colour of an inline link (default the colour of the text around it).
+ * @cssprop --bk-link-underline - Underline colour of a standalone link at rest (default the link colour at 35 %).
+ * @cssprop --bk-link-underline-offset - Space between the text and its underline (default 0.15em).
+ * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
+ *
+ * @tag bk-link
+ */
+export class BkLink extends LitElement implements AriaForwarding {
+  static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+
+  static properties = {
+    href: {},
+    variant: { reflect: true },
+    target: {},
+    rel: {},
+    download: {},
+  };
+
+  /** Where the link goes. */
+  declare href: string | undefined;
+  /** `standalone` (default): accent colour, faint underline, full on hover. `inline`: the text's colour, underlined. */
+  declare variant: "standalone" | "inline";
+  declare target: string | undefined;
+  declare rel: string | undefined;
+  declare download: string | undefined;
+
+  private forwarded: { haspopup: string | null; expanded: boolean | null; description: string | null } =
+    { haspopup: null, expanded: null, description: null };
+
+  constructor() {
+    super();
+    this.variant = "standalone";
+  }
+
+  /** Trigger ARIA of a popover or tooltip goes on the inner `<a>` (see setTriggerAria). */
+  forwardAria(aria: TriggerAria) {
+    const f = this.forwarded;
+    this.forwarded = {
+      haspopup: aria.haspopup === undefined ? f.haspopup : aria.haspopup,
+      expanded: aria.expanded === undefined ? f.expanded : aria.expanded,
+      description: aria.description === undefined ? f.description : aria.description,
+    };
+    this.requestUpdate();
+  }
+
+  static styles = [base, css`
+    :host { display: inline; white-space: nowrap; }
+    a {
+      color: var(--bk-link-fg, var(--bk-accent-text));
+      text-decoration: underline; text-decoration-color: var(--bk-link-underline, color-mix(in oklch, currentColor 35%, transparent));
+      text-underline-offset: var(--bk-link-underline-offset, 0.15em);
+      border-radius: var(--bk-link-radius, var(--bk-radius-sm)); outline: none;
+    }
+    @media (hover: hover) {
+      a:hover { color: var(--bk-link-hover-fg, var(--bk-link-fg, var(--bk-accent-text))); text-decoration-color: currentColor; }
+    }
+    :host([variant="inline"]) a { color: var(--bk-link-inline-fg, inherit); text-decoration-color: currentColor; }
+    a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    @media (forced-colors: active) { a { color: LinkText; } a:focus-visible { outline-color: Highlight; } }
+  `];
+
+  render() {
+    const f = this.forwarded;
+    return html`<a part="link" href=${ifDefined(this.href)} target=${ifDefined(this.target)}
+      rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+      download=${ifDefined(this.download)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)}
+      aria-expanded=${ifDefined(f.expanded === null ? undefined : String(f.expanded))}
+      aria-description=${ifDefined(f.description ?? undefined)}><slot></slot></a>`;
+  }
+}
+
+define("bk-link", BkLink);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-link": BkLink; }
+}

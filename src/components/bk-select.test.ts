@@ -1,0 +1,282 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import "./bk-select.js";
+import type { BkSelect } from "./bk-select.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string): Promise<BkSelect> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  const el = host.querySelector("bk-select")!;
+  await el.updateComplete;
+  return el;
+}
+const $ = (el: BkSelect, sel: string) => el.shadowRoot!.querySelector<HTMLElement>(sel)!;
+const options = (el: BkSelect) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("[role=option]")];
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-select (shared listbox rows)", () => {
+  it("shows data-icon and data-hint in the list, only the label in the box", async () => {
+    const el = await mount(`<bk-select label="Role" value="b">
+      <option value="a" data-icon="visibility" data-hint="Can open and read">Viewer</option>
+      <option value="b" data-hint="Can change content">Editor</option></bk-select>`);
+    expect(el.allOptions[0]).toMatchObject({ icon: "visibility", hint: "Can open and read" });
+    expect(options(el)[0].querySelector(".hint")!.textContent).toBe("Can open and read");
+    expect($(el, "#value").textContent!.trim()).toBe("Editor");
+  });
+
+  it("groups options under labelled role=group blocks", async () => {
+    const el = await mount(`<bk-select label="Model"><optgroup label="Claude"><option>Opus</option></optgroup><option>Local</option></bk-select>`);
+    const group = options(el)[0].closest("[role=group]")!;
+    expect(el.shadowRoot!.getElementById(group.getAttribute("aria-labelledby")!)!.textContent).toBe("Claude");
+    expect(options(el)[1].closest("[role=group]")).toBeNull();
+  });
+
+  it("the popup is an overlay surface; clicking a disabled option keeps it open", async () => {
+    const el = await mount(`<bk-select label="Fruit"><option>Apple</option><option disabled>Cherry</option></bk-select>`);
+    await userEvent.click($(el, "[role=combobox]"));
+    await el.updateComplete;
+    const list = $(el, "[role=listbox]");
+    expect(list.matches(":popover-open")).toBe(true);
+    expect(getComputedStyle(list).boxShadow).not.toBe("none");
+    options(el)[1].click();
+    await el.updateComplete;
+    expect(list.matches(":popover-open")).toBe(true);
+    expect(el.value).toBe("Apple");
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(list.matches(":popover-open")).toBe(false);
+  });
+
+  it("the pointer moves the highlight; a click picks and closes", async () => {
+    const el = await mount(`<bk-select label="Fruit"><option>Apple</option><option>Banana</option></bk-select>`);
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
+    el.showPicker();
+    await el.updateComplete;
+    await userEvent.hover(options(el)[1]);
+    await el.updateComplete;
+    expect(options(el)[1].classList.contains("active")).toBe(true);
+    await userEvent.click(options(el)[1]);
+    await el.updateComplete;
+    expect(changes).toEqual(["Banana"]);
+    expect($(el, "[role=combobox]").getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+const many = Array.from({ length: 15 }, (_, i) => `<option value="o${i}">Option ${i}</option>`).join("");
+
+describe("bk-select (shared choice field)", () => {
+  it("PageDown and PageUp jump 10 enabled options; Home and End go to the ends", async () => {
+    const el = await mount(`<bk-select label="Many">${many}</bk-select>`);
+    const box = $(el, "[role=combobox]");
+    box.focus();
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    const active = () => box.getAttribute("aria-activedescendant")!.split("-opt-")[1];
+    expect(active()).toBe("0");
+    await userEvent.keyboard("{PageDown}");
+    await el.updateComplete;
+    expect(active()).toBe("10");
+    await userEvent.keyboard("{PageDown}");
+    await el.updateComplete;
+    expect(active()).toBe("14");
+    await userEvent.keyboard("{PageUp}");
+    await el.updateComplete;
+    expect(active()).toBe("4");
+    await userEvent.keyboard("{Home}");
+    await el.updateComplete;
+    expect(active()).toBe("0");
+  });
+
+  it("closes the list when focus moves elsewhere", async () => {
+    const el = await mount(`<bk-select label="Fruit"><option>Apple</option><option>Banana</option></bk-select><button>after</button>`);
+    el.focus();
+    el.showPicker();
+    await el.updateComplete;
+    expect($(el, "[role=listbox]").matches(":popover-open")).toBe(true);
+    document.querySelector("button")!.focus();
+    await el.updateComplete;
+    expect($(el, "[role=combobox]").getAttribute("aria-expanded")).toBe("false");
+    expect($(el, "[role=listbox]").matches(":popover-open")).toBe(false);
+  });
+
+  it("a selected option wins over the placeholder, like a native select", async () => {
+    const el = await mount(`<bk-select label="Fruit" placeholder="Pick…"><option>Apple</option><option selected>Banana</option></bk-select>`);
+    expect(el.value).toBe("Banana");
+    expect(el.defaultValue).toBe("Banana");
+  });
+});
+
+describe("bk-select multiple", () => {
+  const fruits = `<option value="a">Apple</option><option value="b">Banana</option><option value="c" disabled>Cherry</option><option value="d">Date</option>`;
+
+  it("starts empty; Enter and Space toggle options and the list stays open", async () => {
+    const el = await mount(`<bk-select label="Fruit" multiple placeholder="Pick fruit">${fruits}</bk-select>`);
+    const changes: string[][] = [];
+    el.addEventListener("change", () => changes.push(el.values));
+    expect(el.values).toEqual([]);
+    expect($(el, "#value").textContent!.trim()).toBe("Pick fruit");
+    const box = $(el, "[role=combobox]");
+    box.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await el.updateComplete;
+    expect($(el, "[role=listbox]").getAttribute("aria-multiselectable")).toBe("true");
+    await userEvent.keyboard("{Enter}{ArrowDown}{ArrowDown} ");
+    await el.updateComplete;
+    expect(el.values).toEqual(["a", "d"]);
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    expect(options(el).map((o) => o.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "true"]);
+    expect($(el, "#value").textContent!.trim()).toBe("Apple, Date");
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.values).toEqual(["a"]);
+    expect(changes).toEqual([["a"], ["a", "d"], ["a"]]);
+    await userEvent.keyboard("{Tab}");
+    await el.updateComplete;
+    expect(box.getAttribute("aria-expanded")).toBe("false");
+    expect(el.values).toEqual(["a"]); // Tab closes without a pick
+  });
+
+  it("a click toggles and keeps the list open; typing while closed opens the list at the match", async () => {
+    const el = await mount(`<bk-select label="Fruit" multiple>${fruits}</bk-select>`);
+    await userEvent.click($(el, "[role=combobox]"));
+    await el.updateComplete;
+    await userEvent.click(options(el)[1]);
+    await userEvent.click(options(el)[0]);
+    await el.updateComplete;
+    expect(el.values).toEqual(["b", "a"]);
+    expect($(el, "[role=listbox]").matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    await userEvent.keyboard("d");
+    await el.updateComplete;
+    const box = $(el, "[role=combobox]");
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    expect(el.shadowRoot!.getElementById(box.getAttribute("aria-activedescendant")!)!.textContent).toContain("Date");
+    expect(el.values).toEqual(["b", "a"]);
+  });
+
+  it("submits one form entry per value; selected options are the default; reset restores them", async () => {
+    const form = document.createElement("form");
+    form.innerHTML = `<bk-select name="f" label="Fruit" multiple><option value="a" selected>Apple</option><option value="b" selected>Banana</option><option value="d">Date</option></bk-select>`;
+    document.body.append(form);
+    await settle();
+    const el = form.querySelector("bk-select")!;
+    await el.updateComplete;
+    expect(new FormData(form).getAll("f")).toEqual(["a", "b"]);
+    el.values = ["d"];
+    await el.updateComplete;
+    expect(new FormData(form).getAll("f")).toEqual(["d"]);
+    form.reset();
+    await el.updateComplete;
+    expect(el.values).toEqual(["a", "b"]);
+  });
+
+  it("required needs at least one value", async () => {
+    const el = await mount(`<bk-select label="Fruit" multiple required>${fruits}</bk-select>`);
+    expect(el.checkValidity()).toBe(false);
+    el.values = ["b"];
+    await el.updateComplete;
+    expect(el.checkValidity()).toBe(true);
+  });
+});
+
+describe("bk-select (shared text box)", () => {
+  const fruits = `<option value="a">Apple</option><option value="b">Banana</option><option value="c">Cherry</option>`;
+
+  it("clearable: the clear button sits next to the trigger, keeps the focus there and empties the value", async () => {
+    const el = await mount(`<bk-select label="Fruit" placeholder="Pick…" clearable value="b">${fruits}</bk-select>`);
+    const trigger = $(el, "[role=combobox]");
+    const btn = $(el, ".clear");
+    expect(btn.getAttribute("aria-label")).toBe("Clear");
+    expect(btn.tabIndex).toBe(-1);
+    expect(trigger.contains(btn)).toBe(false);
+    trigger.focus();
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push("input"));
+    el.addEventListener("change", () => events.push("change"));
+    await userEvent.click(btn);
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect(events).toEqual(["input", "change"]);
+    expect(el.shadowRoot!.activeElement).toBe(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(el.shadowRoot!.querySelector(".clear")).toBeNull();
+  });
+
+  it("clearable with multiple empties all values; disabled shows no clear button", async () => {
+    const el = await mount(`<bk-select label="Fruit" multiple clearable><option value="a" selected>Apple</option><option value="b" selected>Banana</option></bk-select>`);
+    await userEvent.click($(el, ".clear"));
+    await el.updateComplete;
+    expect(el.values).toEqual([]);
+    const off = await mount(`<bk-select label="Fruit" clearable disabled value="a">${fruits}</bk-select>`);
+    expect(off.shadowRoot!.querySelector(".clear")).toBeNull();
+  });
+
+  it("prefix and suffix show next to the value and describe the trigger; a click on them opens the list", async () => {
+    const el = await mount(`<bk-select label="Price" prefix="€" suffix="net" value="b" hint="Per month">${fruits}</bk-select>`);
+    const trigger = $(el, "[role=combobox]");
+    expect($(el, "[part=prefix]").textContent).toBe("€");
+    expect($(el, "[part=suffix]").textContent).toBe("net");
+    expect($(el, "[part=prefix]").getAttribute("aria-hidden")).toBe("true");
+    expect(trigger.getAttribute("aria-describedby")).toBe("prefix suffix hint");
+    // The trigger covers the prefix: a click at its place opens the list.
+    await userEvent.click($(el, "[part=prefix]"), { force: true });
+    await el.updateComplete;
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(el.shadowRoot!.activeElement).toBe(trigger);
+  });
+
+  it("start and end slots render inside the box", async () => {
+    const el = await mount(`<bk-select label="Fruit" value="a">${fruits}<span slot="start" id="s">S</span><span slot="end" id="e">E</span></bk-select>`);
+    const slots = [...el.shadowRoot!.querySelectorAll<HTMLSlotElement>(".box slot[name]")].map((s) => [s.name, s.assignedElements().map((n) => n.id)]);
+    expect(slots).toEqual([["start", ["s"]], ["end", ["e"]]]);
+  });
+});
+
+describe("bk-select: an option with an empty value", () => {
+  it("is chosen by the empty value, like a native select", async () => {
+    const el = await mount(`<bk-select label="Model"><option value="">Default</option><option value="opus">Opus</option></bk-select>`);
+    expect(el.value).toBe("");
+    expect($(el, ".value-text").textContent).toBe("Default");
+    el.showPicker();
+    await el.updateComplete;
+    expect(options(el).map((o) => o.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    options(el)[1].click();
+    await el.updateComplete;
+    expect(el.value).toBe("opus");
+    el.value = "";
+    await el.updateComplete;
+    expect($(el, ".value-text").textContent).toBe("Default");
+    expect(el.selectedIndex).toBe(0);
+  });
+});
+
+describe("bk-select collapse", () => {
+  it("folds to icon and chevron in a narrow container and keeps the value as name and tooltip", async () => {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "container-type: inline-size; width: 900px";
+    wrap.innerHTML = `<bk-select aria-label="Sort by" value="name" size="sm" icon="sort" collapse><option value="name">Name</option><option value="size">Size</option></bk-select>`;
+    document.body.append(wrap);
+    const el = wrap.querySelector("bk-select") as BkSelect;
+    await el.updateComplete;
+    await settle();
+    const text = el.shadowRoot!.querySelector(".value-text")!;
+    const trigger = el.shadowRoot!.querySelector(".trigger")!;
+    expect(getComputedStyle(text).position).not.toBe("absolute");
+    const wide = el.getBoundingClientRect().width;
+    wrap.style.width = "500px";
+    await settle();
+    expect(getComputedStyle(text).position).toBe("absolute"); // visually hidden, still read
+    expect(text.textContent).toBe("Name");
+    expect(el.getBoundingClientRect().width).toBeLessThan(wide);
+    expect(trigger.getAttribute("title")).toBe("Name");
+    wrap.remove();
+  });
+});

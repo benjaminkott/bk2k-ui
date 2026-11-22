@@ -1,0 +1,64 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-surface.js";
+import type { BkSurface } from "./bk-surface.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("bk-surface")].map((el) => (el as BkSurface).updateComplete));
+  return host;
+}
+/** OKLCH lightness of the computed background of the element, and of a token read inside it. */
+const lightness = (color: string) => Number(/oklch\(([\d.]+)/.exec(color)?.[1]);
+const bg = (el: Element) => lightness(getComputedStyle(el).backgroundColor);
+const token = (el: Element, name: string) => {
+  const probe = document.createElement("div");
+  probe.style.background = `var(${name})`;
+  el.append(probe);
+  const value = lightness(getComputedStyle(probe).backgroundColor);
+  probe.remove();
+  return value;
+};
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-surface layered", () => {
+  for (const theme of ["light", "dark"]) {
+    it("takes a space step as padding; 0 is none", async () => {
+    const host = await mount(`<bk-surface padding="0"></bk-surface><bk-surface padding="2"></bk-surface><bk-surface padding="1.5rem"></bk-surface>`);
+    const [none, step, length] = [...host.querySelectorAll("bk-surface")].map((el) => getComputedStyle(el).paddingTop);
+    expect(none).toBe("0px");
+    expect(parseFloat(step)).toBeGreaterThan(0);
+    expect(length).toBe("24px");
+  });
+
+  it(`is the base of its content (${theme})`, async () => {
+      const host = await mount(`<div data-theme="${theme}">
+        <bk-surface id="plain"><bk-surface id="in-plain"></bk-surface></bk-surface>
+        <bk-surface id="layered" layered><bk-surface id="in-layered"></bk-surface></bk-surface></div>`);
+      const [plain, inPlain, layered, inLayered] = ["plain", "in-plain", "layered", "in-layered"].map((id) => host.querySelector(`#${id}`)!);
+      // The layered surface looks like any raised surface.
+      expect(bg(layered)).toBe(bg(plain));
+      // Inside it, the base is its own colour.
+      expect(token(layered, "--bk-bg")).toBe(bg(layered));
+      // A raised surface in a plain one has the same colour; in a layered one it steps up in dark mode.
+      expect(bg(inPlain)).toBe(bg(plain));
+      if (theme === "dark") expect(bg(inLayered)).toBeGreaterThan(bg(layered));
+    });
+  }
+
+  it("becomes a scope root and leaves one it did not make", async () => {
+    const host = await mount(`<bk-surface layered></bk-surface><bk-surface data-bk-scope></bk-surface>`);
+    const [a, b] = host.querySelectorAll<BkSurface>("bk-surface");
+    expect(a.hasAttribute("data-bk-scope")).toBe(true);
+    expect(b.hasAttribute("data-bk-scope")).toBe(true);
+    a.layered = false;
+    await a.updateComplete;
+    expect(a.hasAttribute("data-bk-scope")).toBe(false);
+  });
+});

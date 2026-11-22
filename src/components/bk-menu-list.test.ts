@@ -1,0 +1,149 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import { deepActiveElement } from "../internal/anchor.js";
+import "./bk-menu-list.js";
+import type { BkMenuList, MenuSelectDetail } from "./bk-menu-list.js";
+import type { BkMenuItem } from "./bk-menu-item.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string): Promise<BkMenuList> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  await settle();
+  return host.querySelector("bk-menu-list")!;
+}
+
+const markup = `<button id="before">before</button><bk-menu-list label="Actions">
+  <bk-menu-label>File</bk-menu-label>
+  <bk-menu-item value="rename" icon="edit">Rename</bk-menu-item>
+  <bk-menu-item value="copy" disabled>Copy</bk-menu-item>
+  <bk-menu-item value="duplicate">Duplicate</bk-menu-item>
+  <bk-menu-divider></bk-menu-divider>
+  <bk-menu-item value="delete" tone="danger">Delete</bk-menu-item>
+</bk-menu-list><button id="after">after</button>`;
+
+const item = (l: BkMenuList, v: string) => l.querySelector<BkMenuItem>(`bk-menu-item[value="${v}"]`)!;
+const focusedItem = () => (deepActiveElement()?.getRootNode() as ShadowRoot | undefined)?.host?.getAttribute?.("value") ?? null;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-menu-list", () => {
+  it("a current item shows the selected background and says so", async () => {
+    const l = await mount(`<bk-menu-list label="Folders"><bk-menu-item value="a">a</bk-menu-item><bk-menu-item value="b" current>b</bk-menu-item></bk-menu-list>`);
+    const inner = (v: string) => item(l, v).shadowRoot!.querySelector<HTMLElement>(".item")!;
+    expect(inner("b").getAttribute("aria-current")).toBe("true");
+    expect(inner("a").hasAttribute("aria-current")).toBe(false);
+    expect(getComputedStyle(inner("b")).backgroundColor).not.toBe(getComputedStyle(inner("a")).backgroundColor);
+    item(l, "b").current = false;
+    await item(l, "b").updateComplete;
+    expect(inner("b").hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("is a menu inline: role, name, items, no surface", async () => {
+    const l = await mount(markup);
+    expect(l.items.map((i) => i.value)).toEqual(["rename", "copy", "duplicate", "delete"]);
+    const ax = (l as unknown as { internals: ElementInternals }).internals;
+    expect(ax.role).toBe("menu");
+    expect(ax.ariaLabel).toBe("Actions");
+    const s = getComputedStyle(l);
+    expect(s.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(s.boxShadow).toBe("none");
+    expect(s.paddingTop).toBe("0px");
+  });
+
+  it("one item is the Tab stop; arrows wrap and skip disabled; Home/End; Tab leaves", async () => {
+    const l = await mount(markup);
+    document.getElementById("before")!.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(focusedItem()).toBe("rename");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("duplicate");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(focusedItem()).toBe("rename");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(focusedItem()).toBe("delete");
+    await userEvent.keyboard("{Home}");
+    expect(focusedItem()).toBe("rename");
+    await userEvent.keyboard("{End}");
+    expect(focusedItem()).toBe("delete");
+    await l.updateComplete;
+    await userEvent.keyboard("{Tab}");
+    expect(deepActiveElement()?.id).toBe("after");
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}"); // back to the last focused item (roving tabindex)
+    expect(focusedItem()).toBe("delete");
+  });
+
+  it("typeahead jumps to the next match", async () => {
+    await mount(markup);
+    document.getElementById("before")!.focus();
+    await userEvent.keyboard("{Tab}");
+    await userEvent.keyboard("d");
+    expect(focusedItem()).toBe("duplicate");
+    await userEvent.keyboard("d");
+    expect(focusedItem()).toBe("delete");
+  });
+
+  it("Enter and click fire click on the item and a cancelable select on the list", async () => {
+    const l = await mount(markup);
+    const events: string[] = [];
+    item(l, "duplicate").addEventListener("click", () => events.push("click"));
+    document.body.addEventListener("select", (e) => events.push(`select:${(e as CustomEvent<MenuSelectDetail>).detail.value}`), { once: true });
+    item(l, "duplicate").focus();
+    await userEvent.keyboard("{Enter}");
+    expect(events).toEqual(["click", "select:duplicate"]);
+    let detail: MenuSelectDetail | undefined;
+    l.addEventListener("select", (e) => (detail = (e as CustomEvent<MenuSelectDetail>).detail), { once: true });
+    await userEvent.click(item(l, "delete"));
+    expect(detail?.item).toBe(item(l, "delete"));
+  });
+
+  it("disabled items can't be chosen", async () => {
+    const l = await mount(markup);
+    let selects = 0;
+    l.addEventListener("select", () => selects++);
+    item(l, "copy").click();
+    expect(selects).toBe(0);
+  });
+
+  it("checkbox and radio items toggle their state", async () => {
+    const l = await mount(`<bk-menu-list>
+      <bk-menu-item type="checkbox" value="grid">Grid</bk-menu-item>
+      <bk-menu-item type="radio" name="sort" value="name" checked>Name</bk-menu-item>
+      <bk-menu-item type="radio" name="sort" value="date">Date</bk-menu-item></bk-menu-list>`);
+    item(l, "grid").focus();
+    await userEvent.keyboard(" ");
+    item(l, "date").click();
+    await l.updateComplete;
+    expect(item(l, "grid").checked).toBe(true);
+    expect(item(l, "name").checked).toBe(false);
+    expect(item(l, "date").checked).toBe(true);
+  });
+
+  it("density sets the row padding; keyboard focus shows a ring, mouse focus none", async () => {
+    const l = await mount(`<bk-menu-list density="compact"><bk-menu-item>One</bk-menu-item><bk-menu-item>Two</bk-menu-item></bk-menu-list>`);
+    const row = (i: number) => l.querySelectorAll("bk-menu-item")[i].shadowRoot!.querySelector<HTMLElement>(".item")!;
+    const compact = parseFloat(getComputedStyle(row(0)).paddingTop);
+    l.density = "comfortable";
+    await l.updateComplete;
+    expect(parseFloat(getComputedStyle(row(0)).paddingTop)).toBeGreaterThan(compact);
+    await userEvent.click(row(0));
+    expect(getComputedStyle(row(0)).outlineStyle).toBe("none");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(getComputedStyle(row(1)).outlineStyle).not.toBe("none");
+  });
+
+  it("falls back to the translated name", async () => {
+    const wrap = document.createElement("div");
+    wrap.lang = "de";
+    wrap.innerHTML = `<bk-menu-list><bk-menu-item>Edit</bk-menu-item></bk-menu-list>`;
+    document.body.append(wrap);
+    const l = wrap.querySelector("bk-menu-list")!;
+    await l.updateComplete;
+    expect((l as unknown as { internals: ElementInternals }).internals.ariaLabel).toBe("Menü");
+  });
+});

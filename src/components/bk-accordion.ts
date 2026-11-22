@@ -1,0 +1,107 @@
+import { LitElement, css, html } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+import { BkAccordionItem } from "./bk-accordion-item.js";
+
+/**
+ * Stacked sections that show and hide their content: FAQs, settings groups, long forms in parts.
+ * Holds `<bk-accordion-item>`s, separated by hairlines, without a surface of its own (put it in a
+ * `<bk-card>` or `<bk-surface>` for a frame).
+ *
+ * ```html
+ * <bk-accordion>
+ *   <bk-accordion-item heading="Is it accessible?" open>Yes, it follows the WAI-ARIA pattern.</bk-accordion-item>
+ *   <bk-accordion-item heading="Can I theme it?">Every value is a token.</bk-accordion-item>
+ * </bk-accordion>
+ * ```
+ *
+ * `variant="plain"` leaves the hairlines out: a list of rows that open (tasks, logs, files), each
+ * with the hover of a row: one line in the regular weight, the title ends in an ellipsis. The
+ * chevron leads there, like in a tree, so rows with and without actions line up, and what a row
+ * opens to starts after the chevron. `density="compact|default|comfortable"` sets the height of the rows
+ * (`--bk-row-pad-*`); `compact` suits lists in a sidebar.
+ *
+ * One item is open at a time: opening one closes the others. With `multiple` they open
+ * independently. Each item can still be closed again.
+ *
+ * Keyboard (APG accordion): Tab moves through the buttons, Enter/Space toggles, Arrow Down/Up move
+ * to the next/previous button (wrapping), Home/End to the first/last.
+ *
+ * @slot - The `<bk-accordion-item>`s.
+ * @cssprop --bk-accordion-border - Hairline under each item and above the first (default --bk-line).
+ * @cssprop --bk-accordion-gap-rows - Space between the items of `variant="plain"` (default --bk-row-spacing).
+ *
+ * @tag bk-accordion
+ */
+export class BkAccordion extends LitElement {
+  static properties = {
+    multiple: { type: Boolean, reflect: true },
+    variant: { reflect: true },
+    density: { reflect: true },
+  };
+
+  /** Items open independently instead of one at a time. */
+  declare multiple: boolean;
+  /** `divided`: hairlines between the items. `plain`: no hairlines, rows with a gap. */
+  declare variant: "divided" | "plain";
+  /** Height of the rows. */
+  declare density: "compact" | "default" | "comfortable";
+
+  constructor() {
+    super();
+    this.multiple = false;
+    this.variant = "divided";
+    this.density = "default";
+    // `toggle` doesn't bubble, but capture listeners on ancestors still see it.
+    this.addEventListener("toggle", (e) => this.onToggle(e), { capture: true });
+    this.addEventListener("keydown", (e) => this.onKeydown(e));
+  }
+
+  static styles = [base, css`
+    :host { display: block; border-block-start: var(--bk-border-width) solid var(--bk-accordion-border, var(--bk-line)); }
+    /* The items read these: the block padding of their button and content, and their hairline. */
+    :host([density="compact"]) { --_accordion-pad: var(--bk-row-pad-default); --_accordion-pad-inline: var(--bk-row-pad-inline); }
+    :host([density="comfortable"]) { --_accordion-pad: var(--bk-space-4); }
+    :host([variant="plain"]) {
+      display: flex; flex-direction: column; gap: var(--bk-accordion-gap-rows, var(--bk-row-spacing));
+      border-block-start: 0; --_accordion-line: 0px;
+      --_accordion-title-wrap: nowrap; --_accordion-weight: var(--bk-weight-regular);
+      --_accordion-chevron-order: -1; --_accordion-chevron-closed: -90deg; --_accordion-chevron-open: 0deg;
+      /* Like in a tree, what a row opens to starts after its chevron. */
+      --_accordion-content-indent: calc(var(--bk-icon-md) + var(--bk-accordion-gap, var(--bk-space-2)));
+    }
+  `];
+
+  private get items() {
+    return [...this.children].filter((c): c is BkAccordionItem => c instanceof BkAccordionItem);
+  }
+
+  private onToggle(e: Event) {
+    const item = e.target;
+    if (this.multiple || !(item instanceof BkAccordionItem) || item.parentElement !== this || !item.open) return;
+    for (const other of this.items) if (other !== item) other.toggle(false);
+  }
+
+  private onKeydown(e: KeyboardEvent) {
+    const origin = e.composedPath()[0];
+    if (!(origin instanceof HTMLElement) || origin.getAttribute("part") !== "trigger") return;
+    const buttons = this.items.filter((i) => !i.disabled);
+    const current = buttons.findIndex((i) => i.contains(e.target as Node) || i === e.target);
+    if (current < 0) return;
+    const last = buttons.length - 1;
+    const next = { ArrowDown: current === last ? 0 : current + 1, ArrowUp: current === 0 ? last : current - 1, Home: 0, End: last }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    buttons[next].focus();
+  }
+
+  render() {
+    return html`<slot></slot>`;
+  }
+}
+
+define("bk-accordion", BkAccordion);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-accordion": BkAccordion; }
+}

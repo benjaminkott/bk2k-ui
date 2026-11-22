@@ -1,0 +1,194 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import type { BkDialog } from "./bk-dialog.js";
+import type { MenuSelectDetail } from "./bk-menu.js";
+import "./bk-menu-divider.js";
+import "./bk-menu-label.js";
+import "./bk-status-dot.js";
+import "./bk-stack.js";
+import "./bk-text.js";
+import { toast } from "./bk-toaster.js";
+import "./bk-button.js";
+import "./bk-card.js";
+import "./bk-bar.js";
+import "./bk-cluster.js";
+import "./bk-dialog.js";
+import "./bk-icon-button.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
+import "./bk-menu-list.js";
+
+type Args = { placement: string; density: string };
+
+const onSelect = (e: CustomEvent<MenuSelectDetail>) => toast(`Selected "${e.detail.value}"`);
+
+const items = html`
+  <bk-menu-item value="edit" icon="edit" shortcut="Mod+E">Edit</bk-menu-item>
+  <bk-menu-item value="duplicate" icon="copy" shortcut="Mod+D">Duplicate</bk-menu-item>
+  <bk-menu-item value="download" icon="download">Download</bk-menu-item>
+  <bk-menu-item value="share" icon="link" disabled>Share link</bk-menu-item>
+  <bk-menu-divider></bk-menu-divider>
+  <bk-menu-item value="delete" icon="delete" tone="danger" shortcut="⌫">Delete</bk-menu-item>`;
+
+const meta = {
+  title: "Overlays/Menu",
+  component: "bk-menu",
+  args: { placement: "bottom-start", density: "default" },
+  argTypes: {
+    placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end", "right-start", "left-start"] },
+    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+  },
+  render: (a) => html`<div class="demo-stage" style="--demo-stage-height: 280px">
+    <bk-menu placement=${a.placement} density=${a.density} @select=${onSelect}>
+      <bk-icon-button slot="trigger" icon="more-vert" label="More actions"></bk-icon-button>
+      ${items}
+    </bk-menu>
+  </div>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** The menu's content inline: the <bk-menu-list> the popover shows, straight on the canvas. */
+const panel = (density: string, content: unknown) => html`<div class="demo-fw-xs">
+  <bk-menu-list label="Actions (${density})" density=${density}>${content}</bk-menu-list></div>`;
+
+export const Playground: Story = {};
+
+/** `density` sets the block padding of the items from --bk-row-pad-compact|default|comfortable. Items shown inline. */
+export const Density: Story = {
+  render: () => html`<bk-cluster align="start">
+    ${["compact", "default", "comfortable"].map((d) => html`<bk-stack><strong>${d}</strong>${panel(d, html`
+      <bk-menu-item value="edit" icon="edit" shortcut="Mod+E">Edit</bk-menu-item>
+      <bk-menu-item value="duplicate" icon="copy">Duplicate</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>`)}</bk-stack>`)}
+  </bk-cluster>`,
+};
+
+export const ButtonTrigger: Story = {
+  name: "Button trigger",
+  render: () => html`<div class="demo-stage" style="--demo-stage-height: 220px">
+    <bk-menu @select=${onSelect}>
+      <bk-button slot="trigger" icon-end="chevron-down">Actions</bk-button>
+      <bk-menu-item value="rename">Rename</bk-menu-item>
+      <bk-menu-item value="move">Move to…</bk-menu-item>
+      <bk-menu-item value="archive">Archive</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item href="https://example.com" target="_blank" icon="external">Open in new tab</bk-menu-item>
+    </bk-menu>
+  </div>`,
+};
+
+export const Checkable: Story = {
+  name: "Checkbox and radio items",
+  render: () => html`<div class="demo-stage" style="--demo-stage-height: 300px">
+    <bk-menu label="View options" @select=${(e: CustomEvent<MenuSelectDetail>) => {
+      e.preventDefault(); // keep the menu open while toggling
+      toast(`${e.detail.value}: ${e.detail.item.checked ? "on" : "off"}`);
+    }}>
+      <bk-button slot="trigger" icon="settings" icon-end="chevron-down">View</bk-button>
+      <bk-menu-label>Sort by</bk-menu-label>
+      <bk-menu-item type="radio" name="sort" value="name" checked>Name</bk-menu-item>
+      <bk-menu-item type="radio" name="sort" value="modified">Last modified</bk-menu-item>
+      <bk-menu-item type="radio" name="sort" value="size">Size</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-label>Show</bk-menu-label>
+      <bk-menu-item type="checkbox" value="hidden">Hidden files</bk-menu-item>
+      <bk-menu-item type="checkbox" value="previews" checked>Previews</bk-menu-item>
+    </bk-menu>
+  </div>`,
+};
+
+/**
+ * `filter`: a search field above a long list. Typing filters by label, description and section name
+ * (every word must match) and hides sections left empty; Enter chooses the first match. The `footer`
+ * stays in view while the items scroll. A section label takes a picture (`start`, in the items' icon
+ * column) and a note (`end`). An item's `start` (here a status dot) is centred in the same column.
+ */
+export const FilterAndFooter: Story = {
+  name: "Filter and footer",
+  render: () => html`<div class="demo-stage" style="--demo-stage-height: 420px">
+    <bk-menu filter filter-label="Filter by project or name" @select=${onSelect}>
+      <bk-button slot="trigger" icon="add">Add session</bk-button>
+      <bk-menu-label><bk-icon slot="start" name="folder"></bk-icon>backoffice<span slot="end"><bk-icon name="terminal"></bk-icon>WSL</span></bk-menu-label>
+      <bk-menu-item value="ada" description="Fix the flaky page tree tests"><bk-status-dot slot="start" tone="info"></bk-status-dot>Ada</bk-menu-item>
+      <bk-menu-item value="bert" description="Write the release notes"><bk-status-dot slot="start" tone="success"></bk-status-dot>Bert</bk-menu-item>
+      <bk-menu-item value="cleo" description="Slim the side view"><bk-status-dot slot="start" tone="attention"></bk-status-dot>Cleo</bk-menu-item>
+      <bk-menu-label><bk-icon slot="start" name="folder"></bk-icon>bk2k-ui<span slot="end"><bk-icon name="terminal"></bk-icon>WSL</span></bk-menu-label>
+      <bk-menu-item value="dora" icon="chat-bubble" description="Nested navigation">Dora</bk-menu-item>
+      <bk-menu-item value="emil" icon="chat-bubble" description="Menu filter and tiles">Emil</bk-menu-item>
+      <bk-menu-item value="finn" icon="chat-bubble" description="Diff view">Finn</bk-menu-item>
+      <bk-menu-label><bk-icon slot="start" name="folder"></bk-icon>storefront<span slot="end"><bk-icon name="desktop-windows"></bk-icon>Windows</span></bk-menu-label>
+      <bk-menu-item value="greta" icon="chat-bubble" description="Backend module lookup">Greta</bk-menu-item>
+      <bk-menu-item value="hugo" icon="chat-bubble" description="Playwright e2e">Hugo</bk-menu-item>
+      <bk-text slot="footer" variant="small" muted>Sessions join the open group.</bk-text>
+    </bk-menu>
+  </div>`,
+};
+
+/** `variant="tiles"`: the choices as pictures (each item's `preview`), e.g. a layout picker. A heading spans the row above them. */
+export const Tiles: Story = {
+  render: () => html`<div class="demo-stage" style="--demo-stage-height: 200px">
+    <bk-menu variant="tiles" @select=${onSelect}>
+      <bk-button slot="trigger" icon-end="chevron-down">Layout</bk-button>
+      <bk-menu-label>Layout</bk-menu-label>
+      <bk-menu-item value="one"><span slot="preview" class="demo-layout"><span></span></span>One</bk-menu-item>
+      <bk-menu-item value="two"><span slot="preview" class="demo-layout cols-2"><span></span><span></span></span>Side by side</bk-menu-item>
+      <bk-menu-item value="three"><span slot="preview" class="demo-layout cols-3"><span></span><span></span><span></span></span>Three columns</bk-menu-item>
+      <bk-menu-item value="four"><span slot="preview" class="demo-layout grid-4"><span></span><span></span><span></span><span></span></span>Grid</bk-menu-item>
+    </bk-menu>
+  </div>`,
+};
+
+/** Every item state inline: hover, keyboard focus (inset ring), pressed, checked, disabled, danger. */
+export const States: Story = {
+  render: () => html`<bk-cluster align="start">
+    ${panel("default", html`
+      <bk-menu-label>States</bk-menu-label>
+      <bk-menu-item>Rest</bk-menu-item>
+      <bk-menu-item data-state="hover">Hover</bk-menu-item>
+      <bk-menu-item data-state="focus">Focus visible</bk-menu-item>
+      <bk-menu-item data-state="active">Pressed</bk-menu-item>
+      <bk-menu-item type="checkbox" checked>Checked</bk-menu-item>
+      <bk-menu-item disabled>Disabled</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item tone="danger" icon="delete">Danger</bk-menu-item>
+      <bk-menu-item tone="danger" icon="delete" data-state="hover">Danger hover</bk-menu-item>`)}
+    <bk-cluster>
+      <bk-icon-button data-state="hover" icon="more-vert" label="Hovered trigger"></bk-icon-button>
+      <bk-icon-button data-state="focus" icon="more-vert" label="Focused trigger"></bk-icon-button>
+    </bk-cluster>
+  </bk-cluster>`,
+};
+
+export const InACard: Story = {
+  name: "Inside a clipping card",
+  render: () => html`<div class="demo-stage" style="--demo-stage-height: 300px">
+    <bk-card class="demo-w-sm demo-clip">
+      <strong slot="header">Design review</strong>
+      <bk-menu slot="actions" placement="bottom-end" @select=${onSelect}>
+        <bk-icon-button slot="trigger" icon="more-vert" label="Card actions"></bk-icon-button>
+        ${items}
+      </bk-menu>
+      The card clips its content (overflow: hidden); the menu opens in the top layer and isn't cut off.
+    </bk-card>
+  </div>`,
+};
+
+export const InADialog: Story = {
+  name: "In a dialog",
+  render: () => html`<bk-button @click=${(e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show()}>Open dialog</bk-button>
+    <bk-dialog heading="Team members" description="People with access to this project.">
+      <bk-bar>
+        <span>alex@example.com</span>
+        <bk-menu slot="end" id="dialog-menu" placement="bottom-end" @select=${onSelect}>
+          <bk-button slot="trigger" size="sm" variant="ghost" icon-end="chevron-down">Editor</bk-button>
+          <bk-menu-item type="radio" name="role" value="viewer">Viewer</bk-menu-item>
+          <bk-menu-item type="radio" name="role" value="editor" checked>Editor</bk-menu-item>
+          <bk-menu-divider></bk-menu-divider>
+          <bk-menu-item value="remove" icon="delete" tone="danger">Remove</bk-menu-item>
+        </bk-menu>
+      </bk-bar>
+      <bk-button slot="footer" data-close variant="solid" tone="accent">Done</bk-button>
+    </bk-dialog>`,
+};

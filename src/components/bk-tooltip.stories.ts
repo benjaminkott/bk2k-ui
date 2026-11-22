@@ -1,0 +1,63 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html, nothing } from "lit";
+import "./bk-button.js";
+import "./bk-cluster.js";
+import "./bk-icon-button.js";
+import "./bk-tooltip.js";
+
+type Args = { content: string; placement: string; delay: number; open: boolean; shortcut: string };
+
+const meta = {
+  title: "Overlays/Tooltip",
+  component: "bk-tooltip",
+  args: { content: "Copies a link anyone on the team can open", placement: "top", delay: 400, open: true, shortcut: "" },
+  argTypes: { placement: { control: "select", options: ["top", "top-start", "top-end", "bottom", "bottom-start", "bottom-end", "left", "right"] } },
+  render: (a) => html`<div class="demo-tooltip-stage demo-tooltip-stage-wide">
+    <bk-tooltip content=${a.content} placement=${a.placement} delay=${a.delay} ?open=${a.open} shortcut=${a.shortcut || nothing}>
+      <bk-icon-button icon="link" label="Copy link"></bk-icon-button>
+    </bk-tooltip>
+  </div>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+export const Toolbar: Story = {
+  name: "Toolbar (hover or Tab through)",
+  render: () => html`<div class="demo-tooltip-stage">
+    <bk-cluster>
+      <bk-tooltip content="Edit"><bk-icon-button icon="edit" label="Edit"></bk-icon-button></bk-tooltip>
+      <bk-tooltip content="Duplicate"><bk-icon-button icon="copy" label="Duplicate"></bk-icon-button></bk-tooltip>
+      <bk-tooltip content="Download as PDF"><bk-icon-button icon="download" label="Download"></bk-icon-button></bk-tooltip>
+      <bk-tooltip content="Moves it to the trash for 30 days"><bk-icon-button icon="delete" label="Delete"></bk-icon-button></bk-tooltip>
+    </bk-cluster>
+  </div>`,
+};
+
+export const ForAttribute: Story = {
+  name: "for= an element elsewhere",
+  render: () => html`<div class="demo-tooltip-stage">
+    <bk-button id="save-version" variant="solid" tone="accent" icon="upload">Save</bk-button>
+    <bk-tooltip for="save-version" content="Saves a new version; recipients always see the latest" placement="bottom-start" open></bk-tooltip>
+  </div>`,
+};
+
+export const RichContent: Story = {
+  name: "Rich content",
+  render: () => html`<div class="demo-tooltip-stage">
+    <bk-tooltip placement="right" open>
+      <bk-button icon="refresh">Sync</bk-button>
+      <span slot="content">Last synced <strong>2 minutes ago</strong></span>
+    </bk-tooltip>
+  </div>`,
+};
+
+/** `shortcut`: the keys of the action as keycaps after the text, for the platform (⌘K on a Mac, Ctrl K elsewhere). */
+export const Shortcut: Story = {
+  render: () => html`<bk-cluster>
+    <bk-tooltip content="Search" shortcut="Mod+K"><bk-icon-button icon="search" label="Search"></bk-icon-button></bk-tooltip>
+    <bk-tooltip content="New session" shortcut="Ctrl+Shift+N"><bk-icon-button icon="add" label="New session"></bk-icon-button></bk-tooltip>
+  </bk-cluster>`,
+};
+

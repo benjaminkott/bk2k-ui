@@ -1,0 +1,196 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import "./bk-accordion.js";
+import type { BkAccordion } from "./bk-accordion.js";
+import type { BkAccordionItem } from "./bk-accordion-item.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount<T extends HTMLElement>(markup: string): Promise<T> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  return host.firstElementChild as T;
+}
+const trigger = (i: Element) => i.shadowRoot!.querySelector<HTMLButtonElement>("[part=trigger]")!;
+const panel = (i: Element) => i.shadowRoot!.querySelector<HTMLElement>("[part=panel]")!;
+const items = (a: Element) => [...a.querySelectorAll<BkAccordionItem>("bk-accordion-item")];
+const updated = (a: Element) => Promise.all(items(a).map((i) => i.updateComplete));
+
+const markup = `<bk-accordion>
+  <bk-accordion-item heading="One" open>First</bk-accordion-item>
+  <bk-accordion-item heading="Two">Second</bk-accordion-item>
+  <bk-accordion-item heading="Three" disabled>Third</bk-accordion-item>
+  <bk-accordion-item heading="Four">Fourth</bk-accordion-item>
+</bk-accordion>`;
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-accordion", () => {
+  it("follows the APG structure: button in a heading, controlling a labelled region", async () => {
+    const acc = await mount<BkAccordion>(markup);
+    const [one, two] = items(acc);
+    const heading = one.shadowRoot!.querySelector("[role=heading]")!;
+    expect(heading.getAttribute("aria-level")).toBe("3");
+    expect(heading.contains(trigger(one))).toBe(true);
+    expect(trigger(one).getAttribute("aria-expanded")).toBe("true");
+    expect(trigger(two).getAttribute("aria-expanded")).toBe("false");
+    expect(trigger(one).getAttribute("aria-controls")).toBe(panel(one).id);
+    expect(panel(one).getAttribute("role")).toBe("region");
+    expect(panel(one).getAttribute("aria-labelledby")).toBe(trigger(one).id);
+    // closed content is hidden from everyone, not just visually
+    panel(two).getAnimations().forEach((a) => a.finish());
+    expect(getComputedStyle(panel(two)).visibility).toBe("hidden");
+  });
+
+  it("opens one at a time; fires a non-bubbling toggle for each change", async () => {
+    const acc = await mount<BkAccordion>(markup);
+    const [one, two] = items(acc);
+    const events: string[] = [];
+    for (const i of items(acc)) i.addEventListener("toggle", (e) => events.push(`${i.heading}:${(e as ToggleEvent).newState}`));
+    let bubbled = 0;
+    document.body.addEventListener("toggle", () => bubbled++);
+    trigger(two).click();
+    await updated(acc);
+    expect([one.open, two.open]).toEqual([false, true]);
+    expect(events.sort()).toEqual(["One:closed", "Two:open"]);
+    expect(bubbled).toBe(0);
+    trigger(two).click(); // the open one closes again
+    await updated(acc);
+    expect(two.open).toBe(false);
+  });
+
+  it("multiple: items open independently", async () => {
+    const acc = await mount<BkAccordion>(markup.replace("<bk-accordion>", "<bk-accordion multiple>"));
+    const [one, two] = items(acc);
+    trigger(two).click();
+    await updated(acc);
+    expect([one.open, two.open]).toEqual([true, true]);
+  });
+
+  it("disabled items don't toggle and are skipped by the arrow keys", async () => {
+    const acc = await mount<BkAccordion>(markup);
+    const [one, two, three, four] = items(acc);
+    trigger(three).click();
+    await updated(acc);
+    expect(three.open).toBe(false);
+    trigger(two).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(four);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(one);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(four);
+    await userEvent.keyboard("{Home}");
+    expect(document.activeElement).toBe(one);
+    await userEvent.keyboard("{End}");
+    expect(document.activeElement).toBe(four);
+  });
+
+  it("an item on its own is a disclosure; persist-key keeps the open state", async () => {
+    localStorage.removeItem("bk:accordion-item:faq-1");
+    const item = await mount<BkAccordionItem>(`<bk-accordion-item heading="Alone" persist-key="faq-1">x</bk-accordion-item>`);
+    trigger(item).click();
+    await item.updateComplete;
+    expect(item.open).toBe(true);
+    expect(localStorage.getItem("bk:accordion-item:faq-1")).toBe("true");
+    document.body.innerHTML = "";
+    const again = await mount<BkAccordionItem>(`<bk-accordion-item heading="Alone" persist-key="faq-1">x</bk-accordion-item>`);
+    expect(again.open).toBe(true);
+    localStorage.removeItem("bk:accordion-item:faq-1");
+  });
+});
+
+describe("bk-accordion rows", () => {
+  it("shows a description as a second line in the button and keeps actions outside it", async () => {
+    const item = await mount<BkAccordionItem>(`<bk-accordion-item heading="Dev server" description="npm run dev">
+      <button slot="actions" class="stop">Stop</button>Output</bk-accordion-item>`);
+    const desc = item.shadowRoot!.querySelector<HTMLElement>("[part=description]")!;
+    expect(desc.hidden).toBe(false);
+    expect(trigger(item).contains(desc)).toBe(true);
+    expect(trigger(item).textContent!.replace(/\s+/g, " ")).toContain("npm run dev");
+    // The action is not in the button or the heading, and using it doesn't toggle the item.
+    const stop = item.querySelector<HTMLButtonElement>(".stop")!;
+    const actions = item.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="actions"]')!;
+    expect(actions.assignedElements()).toEqual([stop]);
+    expect(item.shadowRoot!.querySelector("[part=heading]")!.contains(actions)).toBe(false);
+    stop.click();
+    expect(item.open).toBe(false);
+    // Without a description the line takes no space.
+    const plain = await mount<BkAccordionItem>(`<bk-accordion-item heading="Plain">x</bk-accordion-item>`);
+    expect(plain.shadowRoot!.querySelector<HTMLElement>("[part=description]")!.hidden).toBe(true);
+    expect(plain.shadowRoot!.querySelector<HTMLElement>(".actions")!.hidden).toBe(true);
+  });
+
+  it("plain leaves the hairlines out; compact rows are lower", async () => {
+    const list = await mount<BkAccordion>(`<div>
+      <bk-accordion id="a"><bk-accordion-item heading="A">a</bk-accordion-item></bk-accordion>
+      <bk-accordion id="b" variant="plain" density="compact"><bk-accordion-item heading="B">b</bk-accordion-item></bk-accordion></div>`);
+    const a = list.querySelector<BkAccordion>("#a")!;
+    const b = list.querySelector<BkAccordion>("#b")!;
+    const [ia] = items(a);
+    const [ib] = items(b);
+    expect(getComputedStyle(ia).borderBlockEndWidth).toBe("1px");
+    expect(getComputedStyle(ib).borderBlockEndWidth).toBe("0px");
+    expect(getComputedStyle(b).borderBlockStartWidth).toBe("0px");
+    expect(trigger(ib).getBoundingClientRect().height).toBeLessThan(trigger(ia).getBoundingClientRect().height);
+    // In the plain list the chevron leads the row.
+    const chevron = (i: Element) => i.shadowRoot!.querySelector("[part=chevron]")!.getBoundingClientRect().left;
+    const label = (i: Element) => i.shadowRoot!.querySelector(".label")!.getBoundingClientRect().left;
+    expect(chevron(ib)).toBeLessThan(label(ib));
+    expect(chevron(ia)).toBeGreaterThan(label(ia));
+    // Plain rows are one line, in the regular weight.
+    const title = (i: Element) => getComputedStyle(i.shadowRoot!.querySelector(".title")!);
+    expect(title(ib).whiteSpace).toBe("nowrap");
+    expect(title(ia).whiteSpace).toBe("normal");
+    expect(Number(getComputedStyle(trigger(ib)).fontWeight)).toBeLessThan(Number(getComputedStyle(trigger(ia)).fontWeight));
+  });
+
+  it("content-pad-inline pads the content apart from the button", async () => {
+    const a = await mount<BkAccordion>(`<bk-accordion><bk-accordion-item heading="One" open
+      style="--bk-accordion-pad-inline: 16px; --bk-accordion-content-pad-inline: 4px">First</bk-accordion-item></bk-accordion>`);
+    const [i] = items(a);
+    const content = i.shadowRoot!.querySelector<HTMLElement>("[part=content]")!;
+    expect(getComputedStyle(trigger(i)).paddingInlineStart).toBe("16px");
+    expect(getComputedStyle(content).paddingInlineStart).toBe("4px");
+  });
+
+  it("card: no hairline, card padding and heading weight, text colour; a list inside keeps the row look", async () => {
+    const card = await mount<BkAccordionItem>(`<bk-accordion-item variant="card" heading="Cost" open>
+      <bk-accordion><bk-accordion-item heading="Inner" open>Row</bk-accordion-item></bk-accordion></bk-accordion-item>`);
+    const row = card.querySelector<BkAccordionItem>("bk-accordion-item")!;
+    await row.updateComplete;
+    const content = (i: Element) => getComputedStyle(i.shadowRoot!.querySelector<HTMLElement>("[part=content]")!);
+    expect(getComputedStyle(card).borderBlockEndStyle).toBe("none");
+    expect(getComputedStyle(row).borderBlockEndStyle).toBe("solid");
+    expect(Number(getComputedStyle(trigger(card)).paddingInlineStart.slice(0, -2)))
+      .toBeGreaterThan(Number(getComputedStyle(trigger(row)).paddingInlineStart.slice(0, -2)));
+    expect(Number(getComputedStyle(trigger(card)).fontWeight)).toBeGreaterThan(Number(getComputedStyle(trigger(row)).fontWeight));
+    expect(content(card).color).not.toBe(content(row).color);
+  });
+
+  it("open content stays hidden inside a hidden ancestor (a closed pane)", async () => {
+    const wrap = await mount<HTMLDivElement>(`<div style="visibility:hidden"><bk-accordion-item heading="One" open><p>First</p></bk-accordion-item></div>`);
+    const item = wrap.querySelector<BkAccordionItem>("bk-accordion-item")!;
+    await item.updateComplete;
+    expect(getComputedStyle(panel(item)).visibility).toBe("hidden");
+    expect(getComputedStyle(item.querySelector("p")!).visibility).toBe("hidden");
+    wrap.style.visibility = "visible";
+    await new Promise((r) => setTimeout(r, 500)); // after the visibility transition
+    expect(getComputedStyle(panel(item)).visibility).toBe("visible");
+  });
+
+  it("plain: the content starts after the chevron, and a list inside it does not take the indent over", async () => {
+    const a = await mount<BkAccordion>(`<bk-accordion variant="plain"><bk-accordion-item heading="One" open><p>First</p>
+      <bk-accordion><bk-accordion-item heading="Inner" open><p>Deep</p></bk-accordion-item></bk-accordion></bk-accordion-item></bk-accordion>`);
+    const [outer, inner] = items(a);
+    await Promise.all([outer.updateComplete, inner.updateComplete]);
+    const chevron = outer.shadowRoot!.querySelector("[part=chevron]")!.getBoundingClientRect();
+    const first = outer.querySelector("p")!.getBoundingClientRect();
+    expect(first.left).toBeGreaterThanOrEqual(chevron.right);
+    const innerContent = inner.shadowRoot!.querySelector<HTMLElement>("[part=content]")!;
+    const innerTrigger = trigger(inner);
+    expect(getComputedStyle(innerContent).paddingInlineStart).toBe(getComputedStyle(innerTrigger).paddingInlineStart);
+  });
+});

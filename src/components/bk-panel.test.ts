@@ -1,0 +1,182 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-panel.js";
+import "./bk-split.js";
+import type { BkPanel } from "./bk-panel.js";
+import type { BkSplit } from "./bk-split.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+async function mount<T extends Element>(markup: string, selector: string, style = "width:900px;height:400px"): Promise<T> {
+  const host = document.createElement("div");
+  host.style.cssText = style;
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  const el = host.querySelector(selector)!;
+  await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  await frame();
+  return el as T;
+}
+const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part~="${name}"]`)!;
+const tall = `<div style="height:2000px">tall</div>`;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-panel", () => {
+  it("tints the header with tone", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="Session" tone="attention">x</bk-panel>`, "bk-panel");
+    expect(getComputedStyle(part(el, "header")).backgroundImage).toContain("gradient");
+    el.tone = undefined;
+    await el.updateComplete;
+    expect(getComputedStyle(part(el, "header")).backgroundImage).toBe("none");
+  });
+
+  it("lets a split fill the body edge to edge, without padding or a scrollbar gutter", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="Session"><bk-split><div>a</div><div>b</div></bk-split></bk-panel>`, "bk-panel");
+    const body = part(el, "body"), split = el.querySelector("bk-split")!;
+    expect(el.hasAttribute("data-fills")).toBe(true);
+    expect(getComputedStyle(body).paddingTop).toBe("0px");
+    expect(getComputedStyle(body).scrollbarGutter).toBe("auto");
+    expect(Math.round(split.getBoundingClientRect().height)).toBe(Math.round(body.getBoundingClientRect().height));
+    expect(Math.round(split.getBoundingClientRect().width)).toBe(Math.round(body.getBoundingClientRect().width));
+  });
+
+  it("keeps padding and the gutter for content that scrolls", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="Files">${tall}</bk-panel>`, "bk-panel");
+    expect(el.hasAttribute("data-fills")).toBe(false);
+    expect(getComputedStyle(part(el, "body")).scrollbarGutter).toBe("stable");
+  });
+
+  it("renders heading, description and hides empty slots", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="Files" description="12 items">x</bk-panel>`, "bk-panel");
+    const h = part(el, "heading");
+    expect(h.getAttribute("role")).toBe("heading");
+    expect(h.getAttribute("aria-level")).toBe("2");
+    expect(h.textContent).toBe("Files");
+    expect(part(el, "description").textContent).toBe("12 items");
+    expect(part(el, "toolbar").hidden).toBe(true);
+    expect(part(el, "footer").hidden).toBe(true);
+    expect(part(el, "actions").hidden).toBe(true);
+  });
+
+  it("shows filled toolbar, actions and footer", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="A"><button slot="actions">+</button><span slot="toolbar">t</span>b<span slot="footer">f</span></bk-panel>`, "bk-panel");
+    await el.updateComplete;
+    expect(part(el, "toolbar").hidden).toBe(false);
+    expect(part(el, "footer").hidden).toBe(false);
+    expect(part(el, "actions").hidden).toBe(false);
+  });
+
+  it("makes a scrolling body a focusable named region", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="Log">${tall}</bk-panel>`, "bk-panel");
+    await frame();
+    await el.updateComplete;
+    const body = part(el, "body");
+    expect(body.getAttribute("role")).toBe("region");
+    expect(body.getAttribute("aria-label")).toBe("Log");
+    expect(body.tabIndex).toBe(0);
+    expect(getComputedStyle(body).overscrollBehaviorY).toBe("contain");
+    const short = await mount<BkPanel>(`<bk-panel heading="Short">x</bk-panel>`, "bk-panel");
+    expect(part(short, "body").hasAttribute("role")).toBe(false);
+    expect(part(short, "body").hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("toggles collapsed with the button, fires toggle and sets aria-expanded", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="Side" collapsible>x</bk-panel>`, "bk-panel");
+    const events: string[] = [];
+    el.addEventListener("toggle", (e) => events.push((e as ToggleEvent).newState));
+    const toggle = part(el, "toggle");
+    const inner = () => toggle.shadowRoot!.querySelector("button")!;
+    await (toggle as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect(inner().getAttribute("aria-expanded")).toBe("true");
+    expect(inner().getAttribute("aria-label") ?? toggle.getAttribute("label")).toBe("Collapse panel");
+    inner().click();
+    await el.updateComplete;
+    expect(el.collapsed).toBe(true);
+    expect(events).toEqual(["closed"]);
+    await (toggle as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect(inner().getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.getAttribute("label")).toBe("Expand panel");
+    expect(getComputedStyle(part(el, "body")).display).toBe("none");
+    // As a side column outside a split it shrinks to the strip.
+    expect(Math.round(el.getBoundingClientRect().width)).toBe(44);
+    // A click on the strip expands.
+    part(el, "header").click();
+    await el.updateComplete;
+    expect(el.collapsed).toBe(false);
+    expect(events).toEqual(["closed", "open"]);
+  });
+
+  it("toggle does not bubble; persist-key keeps the collapsed state", async () => {
+    localStorage.removeItem("bk:panel:p1");
+    const el = await mount<BkPanel>(`<bk-panel heading="Side" collapsible persist-key="p1">x</bk-panel>`, "bk-panel");
+    let bubbled = 0;
+    document.body.addEventListener("toggle", () => bubbled++);
+    el.toggle(true);
+    await el.updateComplete;
+    expect(bubbled).toBe(0);
+    expect(localStorage.getItem("bk:panel:p1")).toBe("true");
+    document.body.innerHTML = "";
+    const again = await mount<BkPanel>(`<bk-panel heading="Side" collapsible persist-key="p1">x</bk-panel>`, "bk-panel");
+    expect(again.collapsed).toBe(true);
+    localStorage.removeItem("bk:panel:p1");
+  });
+
+  it("density maps the row padding to --bk-row-pad-*", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="A" density="comfortable">x</bk-panel>`, "bk-panel");
+    const pad = () => getComputedStyle(part(el, "header")).paddingTop;
+    expect(pad()).toBe("12px");
+    el.density = "compact";
+    await el.updateComplete;
+    expect(pad()).toBe("4px");
+  });
+
+  it("translates the toggle label (German fallback) and honours label overrides", async () => {
+    const el = await mount<BkPanel>(`<div lang="de"><bk-panel heading="Seite" collapsible>x</bk-panel></div>`, "bk-panel");
+    expect(part(el, "toggle").getAttribute("label")).toBe("Bereich einklappen");
+    el.collapseLabel = "Zu";
+    await el.updateComplete;
+    expect(part(el, "toggle").getAttribute("label")).toBe("Zu");
+  });
+
+  it("shrinks its track in a horizontal bk-split and restores it", async () => {
+    const split = await mount<BkSplit>(`<bk-split sizes="30 70">
+        <bk-panel heading="Side" collapsible data-min="200">x</bk-panel><div>main</div></bk-split>`, "bk-split");
+    await frame();
+    const panel = split.querySelector("bk-panel")!;
+    const before = panel.getBoundingClientRect().width;
+    expect(before).toBeGreaterThan(200);
+    panel.toggle(true);
+    await panel.updateComplete;
+    await split.updateComplete;
+    await frame();
+    expect(Math.round(panel.getBoundingClientRect().width)).toBeLessThanOrEqual(46);
+    expect(panel.getAttribute("data-min")).toBe("44px");
+    panel.toggle(false);
+    await panel.updateComplete;
+    await split.updateComplete;
+    await frame();
+    expect(Math.abs(panel.getBoundingClientRect().width - before)).toBeLessThan(3);
+    expect(panel.getAttribute("data-min")).toBe("200");
+  });
+
+  it("collapses to the header only in a vertical split", async () => {
+    const split = await mount<BkSplit>(`<bk-split orientation="vertical"><bk-panel heading="Top" collapsible collapsed>x</bk-panel><div>b</div></bk-split>`, "bk-split");
+    await frame();
+    const panel = split.querySelector("bk-panel")!;
+    await panel.updateComplete;
+    expect(part(panel, "base").classList.contains("strip")).toBe(false);
+    expect(part(panel, "toggle").getAttribute("icon")).toBe("chevron-down");
+    expect(panel.getBoundingClientRect().height).toBeLessThan(80);
+  });
+
+  it("contains absolutely positioned content of the scrolled body, so it can't scroll the page", async () => {
+    const before = document.documentElement.scrollHeight;
+    await mount<BkPanel>(`<bk-panel heading="Values" style="height:200px">${tall}
+      <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">sr-only</span></bk-panel>`, "bk-panel");
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(Math.max(before, innerHeight));
+  });
+});

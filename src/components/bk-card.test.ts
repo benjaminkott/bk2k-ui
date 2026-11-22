@@ -1,0 +1,214 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import "./bk-card.js";
+import "./bk-icon.js";
+import "./bk-icon-tile.js";
+import type { BkCard } from "./bk-card.js";
+import { mount } from "../charts/test-utils.js";
+
+afterEach(() => (document.body.innerHTML = ""));
+const part = (el: BkCard, name: string) => el.shadowRoot!.querySelector(`[part="${name}"]`) as HTMLElement;
+const img = `<img slot="media" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'/%3E">`;
+
+describe("bk-card", () => {
+  it("gives a heading in the header slot the card's heading type", async () => {
+    const el = await mount<BkCard>(`<bk-card heading="Plain">Body</bk-card>`, "bk-card");
+    const own = await mount<BkCard>(`<bk-card><h2 slot="header">Rich <b>title</b></h2>Body</bk-card>`, "bk-card");
+    const built = getComputedStyle(el.shadowRoot!.querySelector(".heading")!), h2 = getComputedStyle(own.querySelector("h2")!);
+    for (const p of ["fontSize", "fontWeight", "lineHeight", "marginTop"] as const) expect(h2[p]).toBe(built[p]);
+  });
+
+  it("puts a start visual before the heading, on its line, and hides the region without one", async () => {
+    const el = await mount<BkCard>(`<bk-card heading="Display"><bk-icon slot="start" name="palette"></bk-icon>Body</bk-card>`, "bk-card");
+    const start = part(el, "start");
+    expect(start.hidden).toBe(false);
+    const icon = el.querySelector("bk-icon")!.getBoundingClientRect();
+    const heading = part(el, "heading").getBoundingClientRect();
+    expect(icon.right).toBeLessThanOrEqual(heading.left);
+    expect(Math.abs(icon.top + icon.height / 2 - (heading.top + heading.height / 2))).toBeLessThan(2);
+    const plain = await mount<BkCard>(`<bk-card heading="Plain">Body</bk-card>`, "bk-card");
+    expect(part(plain, "start").hidden).toBe(true);
+  });
+
+  it("reads one padding token per size, so a theme value for md leaves sm and lg alone", async () => {
+    const md = await mount<BkCard>(`<bk-card style="--bk-card-padding: 10px; --bk-card-padding-sm: 6px">Body</bk-card>`, "bk-card");
+    expect(getComputedStyle(md.shadowRoot!.querySelector(".inner")!).paddingTop).toBe("10px");
+    const sm = await mount<BkCard>(`<bk-card padding="sm" style="--bk-card-padding: 10px; --bk-card-padding-sm: 6px">Body</bk-card>`, "bk-card");
+    expect(getComputedStyle(sm.shadowRoot!.querySelector(".inner")!).paddingTop).toBe("6px");
+    const lg = await mount<BkCard>(`<bk-card padding="lg" style="--bk-card-padding: 10px">Body</bk-card>`, "bk-card");
+    expect(getComputedStyle(lg.shadowRoot!.querySelector(".inner")!).paddingTop).not.toBe("10px");
+  });
+
+  it("hides the media region without media and sizes it with media-ratio", async () => {
+    const plain = await mount<BkCard>(`<bk-card media-ratio="1">Body</bk-card>`, "bk-card");
+    expect(part(plain, "media").hidden).toBe(true);
+    const el = await mount<BkCard>(`<bk-card media-ratio="2/1" style="width: 300px">${img}Body</bk-card>`, "bk-card");
+    const media = part(el, "media");
+    expect(media.hidden).toBe(false);
+    expect(Math.round(media.getBoundingClientRect().height)).toBe(149);
+  });
+
+  it("places the overlays in the top corners of the media", async () => {
+    const el = await mount<BkCard>(`<bk-card media-ratio="2/1" style="width: 300px">${img}
+      <span slot="media-start">A</span><span slot="media-end">B</span>Body</bk-card>`, "bk-card");
+    const media = part(el, "media").getBoundingClientRect();
+    const start = part(el, "media-start").getBoundingClientRect();
+    const end = part(el, "media-end").getBoundingClientRect();
+    expect(start.left).toBeGreaterThan(media.left);
+    expect(start.left - media.left).toBeLessThan(20);
+    expect(media.right - end.right).toBeLessThan(20);
+    expect(start.top - media.top).toBeLessThan(20);
+  });
+
+  it("places the bottom overlays in the bottom corners of the media", async () => {
+    const el = await mount<BkCard>(`<bk-card media-ratio="2/1" style="width: 300px">${img}
+      <span slot="media-bottom-start">A</span><span slot="media-bottom-end">B</span>Body</bk-card>`, "bk-card");
+    const media = part(el, "media").getBoundingClientRect();
+    const start = part(el, "media-bottom-start").getBoundingClientRect();
+    const end = part(el, "media-bottom-end").getBoundingClientRect();
+    expect(part(el, "media-start").hidden).toBe(true);
+    expect(media.bottom - start.bottom).toBeGreaterThan(0);
+    expect(media.bottom - start.bottom).toBeLessThan(20);
+    expect(start.left - media.left).toBeLessThan(20);
+    expect(media.right - end.right).toBeLessThan(20);
+    expect(media.bottom - end.bottom).toBeLessThan(20);
+  });
+
+  it("reveals all overlay items with reveal, on hover and focus only", async () => {
+    const el = await mount<BkCard>(`<bk-card reveal style="--bk-duration-fast: 0ms">${img}
+      <span slot="media-start">A</span><span slot="media-bottom-end">C</span><button slot="media-end">Delete</button>Body</bk-card>`, "bk-card");
+    const opacity = (sel: string) => getComputedStyle(el.querySelector(sel)!).opacity;
+    await userEvent.unhover(el);
+    expect(opacity("span")).toBe("0");
+    expect(opacity("[slot=media-bottom-end]")).toBe("0");
+    expect(opacity("button")).toBe("0");
+    el.querySelector("button")!.focus();
+    expect(opacity("span")).toBe("1");
+    el.querySelector("button")!.blur();
+    await userEvent.hover(el);
+    expect(opacity("button")).toBe("1");
+  });
+
+  it("the actions go under the heading before the heading gets narrower than its minimum", async () => {
+    const wide = await mount<BkCard>(`<bk-card style="width: 480px"><h3 slot="header">Project</h3>
+      <button slot="actions" style="width: 200px">Continue</button>Body</bk-card>`, "bk-card");
+    const top = (el: Element) => el.getBoundingClientRect().top;
+    const part = (c: BkCard, cls: string) => c.shadowRoot!.querySelector(`.${cls}`)!;
+    expect(Math.abs(top(part(wide, "actions")) - top(part(wide, "titles")))).toBeLessThan(8);
+    document.body.innerHTML = "";
+    const narrow = await mount<BkCard>(`<bk-card style="width: 300px"><h3 slot="header">Project</h3>
+      <button slot="actions" style="width: 240px">Continue</button>Body</bk-card>`, "bk-card");
+    const titles = part(narrow, "titles").getBoundingClientRect();
+    const actions = part(narrow, "actions").getBoundingClientRect();
+    expect(actions.top).toBeGreaterThanOrEqual(titles.bottom);
+    expect(titles.width).toBeGreaterThan(90);
+    expect(Math.abs(actions.right - titles.right)).toBeLessThan(1);
+  });
+
+  it("puts the eyebrow row above the header", async () => {
+    const el = await mount<BkCard>(`<bk-card heading="Add Storybook"><span slot="eyebrow">backoffice · ~/projects/backoffice</span>Body</bk-card>`, "bk-card");
+    expect(part(el, "eyebrow").hidden).toBe(false);
+    expect(el.querySelector("[slot=eyebrow]")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(part(el, "heading").getBoundingClientRect().top);
+    const plain = await mount<BkCard>(`<bk-card heading="Plain">Body</bk-card>`, "bk-card");
+    expect(part(plain, "eyebrow").hidden).toBe(true);
+  });
+
+  it("an action with data-reveal shows on hover and focus and keeps its room; a click on its icon opens the card", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#open" heading="Add Storybook" style="--bk-duration-fast: 0ms">
+      <bk-icon slot="actions" name="arrow-forward" data-reveal></bk-icon>Body</bk-card>`, "bk-card");
+    const arrow = el.querySelector("bk-icon")!;
+    await userEvent.unhover(el);
+    expect(getComputedStyle(arrow).opacity).toBe("0");
+    expect(arrow.getBoundingClientRect().width).toBeGreaterThan(0);
+    await userEvent.hover(el);
+    expect(getComputedStyle(arrow).opacity).toBe("1");
+    const r = arrow.getBoundingClientRect();
+    expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)).not.toBe(arrow);
+  });
+
+  it("reveals or keeps one item with data-reveal", async () => {
+    const el = await mount<BkCard>(`<bk-card style="--bk-duration-fast: 0ms">${img}
+      <span slot="media-end" id="keep">View</span><button slot="media-end" data-reveal>Delete</button>Body</bk-card>`, "bk-card");
+    const opacity = (sel: string) => getComputedStyle(el.querySelector(sel)!).opacity;
+    await userEvent.unhover(el);
+    expect(opacity("#keep")).toBe("1");
+    expect(opacity("button")).toBe("0");
+    await userEvent.hover(el);
+    expect(opacity("button")).toBe("1");
+    await userEvent.unhover(el);
+    el.reveal = true;
+    el.querySelector("#keep")!.setAttribute("data-reveal", "false");
+    await el.updateComplete;
+    expect(opacity("#keep")).toBe("1");
+    expect(opacity("button")).toBe("0");
+  });
+
+  it("a hidden revealed item takes no space; Tab reaches it and shows it", async () => {
+    const el = await mount<BkCard>(`<bk-card media-ratio="2/1" style="width: 300px; --bk-duration-fast: 0ms">${img}
+      <button slot="media-end" id="star" data-reveal="false">Star</button><button slot="media-end" data-reveal id="del">Delete</button>Body</bk-card>`, "bk-card");
+    await userEvent.unhover(el);
+    const end = () => part(el, "media-end").getBoundingClientRect();
+    const star = () => el.querySelector("#star")!.getBoundingClientRect();
+    // The star sits flush in the corner: the overlay is only as wide as the star.
+    expect(Math.round(end().right - star().right)).toBe(0);
+    expect(Math.round(end().width)).toBe(Math.round(star().width));
+    const del = el.querySelector<HTMLElement>("#del")!;
+    expect(getComputedStyle(del).pointerEvents).toBe("none");
+    del.focus();
+    expect(document.activeElement).toBe(del);
+    expect(getComputedStyle(del).opacity).toBe("1");
+    expect(getComputedStyle(del).position).toBe("static");
+    expect(end().width).toBeGreaterThan(star().width);
+  });
+
+  it("tints with tone and marks selected", async () => {
+    const plain = await mount<BkCard>(`<bk-card>Body</bk-card>`, "bk-card");
+    const tone = await mount<BkCard>(`<bk-card tone="success">Body</bk-card>`, "bk-card");
+    const base = (el: BkCard) => getComputedStyle(part(el, "base"));
+    expect(base(tone).backgroundImage).not.toBe("none");
+    expect(base(tone).borderTopColor).not.toBe(base(plain).borderTopColor);
+    const sel = await mount<BkCard>(`<bk-card selected>Body</bk-card>`, "bk-card");
+    expect(base(sel).borderTopColor).not.toBe(base(plain).borderTopColor);
+    expect(base(sel).boxShadow).not.toBe(base(plain).boxShadow);
+  });
+
+  it("with href a link covers the card; actions, footer and marked body parts stay clickable above it", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#s1" heading="Fix the tests" style="width:320px">
+      <button slot="actions" class="act">Pin</button>
+      <p class="text">Working on it</p>
+      <ul data-card-control class="list"><li>one</li></ul>
+      <button slot="footer" class="stop">Stop</button></bk-card>`, "bk-card");
+    const link = part(el, "link") as HTMLAnchorElement;
+    expect(link.localName).toBe("a");
+    expect(link.getAttribute("href")).toBe("#s1");
+    expect(link.getAttribute("aria-label")).toBe("Fix the tests");
+    const hit = (sel: string) => {
+      const r = el.querySelector(sel)!.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)!;
+      return at === el ? el.shadowRoot!.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : at;
+    };
+    expect(hit(".text")).toBe(link);
+    expect(hit(".act")).toBe(el.querySelector(".act"));
+    expect(hit(".stop")).toBe(el.querySelector(".stop"));
+    expect(el.querySelector(".list")!.contains(hit(".list li"))).toBe(true);
+    // Tab reaches the link first, then the controls; label names the link.
+    el.label = "Open the session";
+    await el.updateComplete;
+    expect(link.getAttribute("aria-label")).toBe("Open the session");
+    link.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(el.querySelector(".act"));
+  });
+
+  it("draws a line over the footer with --bk-card-footer-divider", async () => {
+    const el = await mount<BkCard>(`<bk-card style="--bk-card-footer-divider: 1px solid red">Body<span slot="footer">Foot</span></bk-card>`, "bk-card");
+    expect(getComputedStyle(part(el, "footer"), "::before").borderTopWidth).toBe("1px");
+  });
+
+  it("a heading alone sits on the middle of a taller start visual", async () => {
+    const el = await mount<BkCard>(`<bk-card heading="Costs"><bk-icon-tile slot="start" icon="payments"></bk-icon-tile>Body</bk-card>`, "bk-card");
+    const tile = el.querySelector("bk-icon-tile")!.getBoundingClientRect();
+    const heading = part(el, "heading").getBoundingClientRect();
+    expect(Math.abs(tile.top + tile.height / 2 - (heading.top + heading.height / 2))).toBeLessThanOrEqual(1);
+  });
+});

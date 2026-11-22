@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { formatCompactNumber, formatDateTime, formatDuration, formatRelative, toDate } from "./format.js";
+
+const now = Date.UTC(2026, 10, 1, 12, 0, 0);
+const MIN = 60_000;
+
+describe("format", () => {
+  it("formatRelative picks a unit and follows the locale", () => {
+    expect(formatRelative(now - 10_000, { now, locale: "en" })).toBe("now");
+    expect(formatRelative(now - 10_000, { now, locale: "en", numeric: "always" })).toBe("10 seconds ago");
+    expect(formatRelative(now - 3 * MIN, { now, locale: "en" })).toBe("3 minutes ago");
+    expect(formatRelative(now - 3 * MIN, { now, locale: "de" })).toBe("vor 3 Minuten");
+    expect(formatRelative(now + 2 * 1440 * MIN, { now, locale: "en", numeric: "always" })).toBe("in 2 days");
+    expect(formatRelative(now - 26 * 60 * MIN, { now, locale: "en" })).toBe("yesterday");
+    expect(formatRelative(new Date(now - 400 * 1440 * MIN).toISOString(), { now, locale: "en" })).toBe("last year");
+    expect(formatRelative("nonsense", { now })).toBe("");
+  });
+
+  it("formatDuration shows the two largest units", () => {
+    const en = formatDuration(135 * MIN + 30_000, { locale: "en" });
+    expect(en).toMatch(/2\s?hr/);
+    expect(en).toMatch(/15\s?min/);
+    expect(en).not.toMatch(/sec/);
+    expect(formatDuration(4 * MIN + 12_000, { locale: "en", style: "narrow" })).toMatch(/4m.*12s/);
+    expect(formatDuration(0, { locale: "en", style: "long" })).toMatch(/0 seconds/);
+    expect(formatDuration(3_725_000, { locale: "en", style: "digital" })).toBe("1:02:05");
+  });
+
+  it("formatCompactNumber uses compact notation", () => {
+    expect(formatCompactNumber(12_400, { locale: "en" })).toBe("12.4K");
+    expect(formatCompactNumber(3_200_000, { locale: "de" })).toMatch(/3,2\s?Mio\./);
+  });
+
+  it("toDate and formatDateTime accept ISO, ms and Date", () => {
+    expect(toDate(String(now))?.getTime()).toBe(now);
+    expect(toDate(new Date(now))?.getTime()).toBe(now);
+    expect(toDate("")).toBeUndefined();
+    expect(formatDateTime(now, { locale: "de", timeZone: "UTC", dateStyle: "short", timeStyle: "short" })).toBe("01.11.26, 12:00");
+  });
+});

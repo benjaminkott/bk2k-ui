@@ -1,0 +1,58 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import { ref } from "lit/directives/ref.js";
+import "../index.js";
+import { applyPreset, presets, type PresetName } from "../presets.js";
+
+/*
+ * The same interface in each preset, light and dark. A preset is only custom properties
+ * (presets.ts): the difference between the columns comes from the knobs in tokens.ts.
+ */
+
+const sample = (name: PresetName, theme: "light" | "dark") => html`<div data-theme=${theme} class="demo-preset"
+    ${ref((el) => el && applyPreset(name, el as HTMLElement))}>
+  <bk-stack>
+    <bk-stack>
+      <bk-text variant="eyebrow">${theme}</bk-text>
+      <bk-text variant="h3" level="2">${presets[name].label} <bk-text variant="inherit" gradient>look</bk-text></bk-text>
+      <bk-text variant="small" muted>${presets[name].description}</bk-text>
+    </bk-stack>
+    <bk-cluster>
+      <bk-button variant="solid" tone="accent" icon="add">New project</bk-button>
+      <bk-button>Cancel</bk-button>
+      <bk-icon-button icon="more-horiz" label="More"></bk-icon-button>
+    </bk-cluster>
+    <bk-card heading="Visual Editing" level="3">
+      <bk-chip slot="actions" size="sm" tone="success" dot>Published</bk-chip>
+      <bk-stack>
+        <bk-text variant="small" muted>Concept paper and field test, updated 2 hours ago.</bk-text>
+        <bk-input label="Name" value="Visual Editing"></bk-input>
+        <bk-select label="Access" value="people"><option value="private">Private</option><option value="people">Selected people</option><option value="public">Public</option></bk-select>
+        <bk-checkbox checked>Notify people</bk-checkbox>
+        <bk-switch checked>Allow comments</bk-switch>
+      </bk-stack>
+    </bk-card>
+    <bk-segmented value="week" label="Range"><bk-segment value="day">Day</bk-segment><bk-segment value="week">Week</bk-segment><bk-segment value="month">Month</bk-segment></bk-segmented>
+    <bk-tabs value="files" label="Sections"><bk-tab value="files">Files</bk-tab><bk-tab value="history">History</bk-tab><bk-tab value="people">People</bk-tab></bk-tabs>
+    <bk-facts><bk-fact label="Owner">Alex</bk-fact><bk-fact label="Size">45.9 MB</bk-fact></bk-facts>
+    <bk-alert tone="warning" heading="Trial ends in 3 days">Add a payment method to keep your projects.</bk-alert>
+    <bk-progress value="62" label="Upload" tone="accent"></bk-progress>
+    <bk-cluster><bk-chip tone="accent" variant="solid">New</bk-chip><bk-chip>Draft</bk-chip><bk-chip tone="info">In review</bk-chip><bk-chip tone="danger" variant="solid">Failed</bk-chip></bk-cluster>
+  </bk-stack>
+</div>`;
+
+const meta = {
+  title: "Foundations/Presets",
+  tags: ["dev", "!autodocs"],
+  parameters: { layout: "fullscreen" },
+} satisfies Meta;
+export default meta;
+type Story = StoryObj;
+
+/** Every preset side by side, light and dark. */
+export const AllPresets: Story = {
+  name: "All presets",
+  render: () => html`<bk-grid cols="4" class="demo-preset-grid">
+    ${(Object.keys(presets) as PresetName[]).map((name) => html`<div class="demo-preset-col">${sample(name, "light")}${sample(name, "dark")}</div>`)}
+  </bk-grid>`,
+};

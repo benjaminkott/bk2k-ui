@@ -1,0 +1,184 @@
+import { css, html } from "lit";
+import { define } from "../internal/define.js";
+import { DateField, parseDate } from "../internal/date-field.js";
+import { fromUtc, utc, validIso, type CalendarSelectDetail } from "./bk-calendar.js";
+
+export { parseDate };
+
+/** Borrowed native date input: computes the range and required flags (and the browser's required message). */
+let probe: HTMLInputElement | undefined;
+
+/**
+ * Date field with a styled calendar popup, in every browser.
+ *
+ * Looks like `<bk-input>`: the text stays typeable in the locale's numeric format (`01.11.2026` in
+ * German, `11/01/2026` in US English; ISO `2026-11-01` always works). The calendar button opens a
+ * non-modal dialog following the WAI-ARIA APG "Date Picker Dialog" pattern. The picker is the
+ * behaviour (field, popup, focus, Esc, Tab kept inside); the calendar in it is a `<bk-calendar>`,
+ * which can also be used inline and brings the grid keyboard: ←/→ ±1 day, ↑/↓ ±1 week, Home/End
+ * start/end of week, PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick.
+ * The heading switches to month and year grids. Alt+↓ in the text opens the calendar too. Month
+ * and weekday names come from `Intl`, so every locale works.
+ *
+ * Behaves like `<input type="date">`: `value`, `min`, `max` are ISO `yyyy-mm-dd`; form-associated
+ * (`name`, `required`, reset, disabled fieldsets, `<label for>`); validity reports `valueMissing`,
+ * `rangeUnderflow`, `rangeOverflow` and `badInput` (text that is not a date; `value` is then empty).
+ * The calendar lives in the top layer, so dialogs and cards never clip it. For a start and an end
+ * date use `<bk-date-range-picker>`; for a date and a time put a `<bk-time-field>` next to it.
+ *
+ * Texts come from the i18n catalog (src/i18n.ts, overridable with registerTranslations()) in the
+ * nearest `lang`, or in `locale` when set: `chooseDate`, `dateUnderflow`, `dateOverflow`,
+ * `dateInvalid`, `dateFormatDay`, `dateFormatMonth`, `dateFormatYear`, plus the keys of
+ * `<bk-calendar>`. The `valueMissing` message is the browser's own, as on native inputs.
+ *
+ * The box has the shared text field extras of `<bk-input>`: `prefix` and `suffix` (short fixed
+ * text, read as part of the description), `clearable` (a clear button while the field has text;
+ * not in the tab order, it empties the value and fires `input` and `change`), the `icon`
+ * shorthand and the `start` and `end` slots.
+ *
+ * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot end - Trailing content inside the box, before the calendar button.
+ * @csspart field - Wrapper of label, box and hint.
+ * @csspart label - The `<label>`.
+ * @csspart box - The bordered box.
+ * @csspart input - The native text `<input>`.
+ * @csspart prefix - The `prefix` text.
+ * @csspart suffix - The `suffix` text.
+ * @csspart clear-button - The clear button of `clearable`.
+ * @csspart trigger - The calendar button.
+ * @csspart calendar - The popup dialog (the overlay surface).
+ * @csspart heading - The month/year button in the calendar header (exported from `<bk-calendar>`).
+ * @csspart nav - The previous/next buttons (exported from `<bk-calendar>`).
+ * @csspart day - Each day cell, also month and year cells in those views (exported from `<bk-calendar>`).
+ * @csspart hint - Hint text.
+ * @csspart error - Error text.
+ * @cssprop --bk-date-picker-font-size - Text size inside the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
+ * @cssprop --bk-date-picker-trigger-color - Calendar button icon colour (default --bk-text-muted).
+ * @cssprop --bk-date-picker-popup-bg - Popup background (default --bk-layer-overlay-bg).
+ * @cssprop --bk-date-picker-popup-border - Popup border colour (default --bk-layer-overlay-border).
+ * @cssprop --bk-date-picker-popup-radius - Popup corner radius (default --bk-radius-md).
+ * @cssprop --bk-date-picker-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-date-picker-popup-padding - Popup inner padding (default --bk-space-3).
+ * @cssprop --bk-date-picker-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
+ * @cssprop --bk-calendar-* - The calendar tokens apply to the calendar in the popup, see `<bk-calendar>`.
+ * @cssprop --bk-field-* - Shared field tokens, see `<bk-input>`.
+ * @fires input - On every edit of the text, when a date is picked and when the field is cleared.
+ * @fires change - When an edit is committed (blur, Enter), a date is picked or the field is cleared.
+ *
+ * @tag bk-date-picker
+ */
+export class BkDatePicker extends DateField {
+  static properties = {
+    ...DateField.properties,
+    value: { noAccessor: true },
+  };
+
+  /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+  defaultValue = "";
+
+  private _value = "";
+
+  /** The date as ISO `yyyy-mm-dd`, or "" (also while the text is not a valid date). */
+  get value() {
+    return this._value;
+  }
+
+  set value(v: string) {
+    const old = this._value;
+    this._value = validIso(v) ?? "";
+    this.text = this._value ? this.format(this._value) : "";
+    this.requestUpdate("value", old);
+  }
+
+  /** The value as a Date at UTC midnight (like the native date input), or null. */
+  get valueAsDate(): Date | null {
+    return this._value ? utc(this._value) : null;
+  }
+
+  set valueAsDate(date: Date | null) {
+    this.value = date && !isNaN(date.getTime()) ? fromUtc(date) : "";
+  }
+
+  connectedCallback() {
+    if (!this.defaultValue) this.defaultValue = validIso(this.getAttribute("value")) ?? "";
+    super.connectedCallback();
+  }
+
+  static styles = [DateField.styles, css`
+    :host {
+      --_font-size: var(--bk-date-picker-font-size);
+      --_trigger-color: var(--bk-date-picker-trigger-color);
+    }
+    [popover] {
+      --_popup-bg: var(--bk-date-picker-popup-bg);
+      --_popup-border: var(--bk-date-picker-popup-border);
+      --_popup-radius: var(--bk-date-picker-popup-radius);
+      --_popup-shadow: var(--bk-date-picker-popup-shadow);
+      --_padding: var(--bk-date-picker-popup-padding);
+      --_popup-offset: var(--bk-date-picker-popup-offset);
+    }
+  `];
+
+  protected get chooseText() {
+    return this.tr("chooseDate");
+  }
+
+  protected displayText() {
+    return this._value ? this.format(this._value) : "";
+  }
+
+  protected parseText(text: string) {
+    const old = this._value;
+    this._value = parseDate(text, this.loc.locale) ?? "";
+    this.requestUpdate("value", old);
+  }
+
+  protected formValue() {
+    return this._value || null;
+  }
+
+  protected resetValue() {
+    this.value = this.defaultValue;
+  }
+
+  protected restoreValue(state: string) {
+    this.value = state;
+  }
+
+  protected computeValidity(): { flags: ValidityStateFlags; message: string } {
+    if (this.text.trim() && !this._value) return { flags: { badInput: true }, message: this.tr("dateInvalid") };
+    probe ??= Object.assign(document.createElement("input"), { type: "date" });
+    probe.required = this.required;
+    probe.min = validIso(this.min) ?? "";
+    probe.max = validIso(this.max) ?? "";
+    probe.value = this._value;
+    const flags: ValidityStateFlags = {};
+    for (const key of ["valueMissing", "rangeUnderflow", "rangeOverflow"] as const) if (probe.validity[key]) flags[key] = true;
+    const message = flags.rangeUnderflow ? this.tr("dateUnderflow", { date: this.longDate(probe.min) })
+      : flags.rangeOverflow ? this.tr("dateOverflow", { date: this.longDate(probe.max) }) : probe.validationMessage;
+    return { flags, message };
+  }
+
+  /** The calendar's pick: the picker owns the value, so it takes over and closes. */
+  private onCalendarSelect(e: CustomEvent<CalendarSelectDetail>) {
+    e.stopPropagation();
+    e.preventDefault();
+    const iso = e.detail.value;
+    const changed = iso !== this._value || this.text !== this.format(iso);
+    this.value = iso;
+    this.committed(changed);
+    this.close();
+  }
+
+  protected renderCalendar() {
+    return html`<bk-calendar exportparts="heading, nav, day" .value=${this._value} .min=${this.min} .max=${this.max}
+      .locale=${this.locale} .firstDayOfWeek=${this.firstDayOfWeek} @select=${this.onCalendarSelect}
+      @change=${(e: Event) => e.stopPropagation()}></bk-calendar>`;
+  }
+}
+
+define("bk-date-picker", BkDatePicker);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-date-picker": BkDatePicker; }
+}

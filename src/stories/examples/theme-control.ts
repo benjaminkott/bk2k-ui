@@ -1,0 +1,47 @@
+/**
+ * The theme choice of an example app. The library has no component for it: an app offers the
+ * choice with a generic control (a `bk-segmented`, or a `bk-menu` of radio items) and applies it
+ * with `setTheme()` or with its own setting.
+ */
+import { html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { getTheme, resolvedTheme, setTheme, type Theme } from "../../theme.js";
+import type { BkIconButton } from "../../components/bk-icon-button.js";
+import type { MenuSelectDetail } from "../../components/bk-menu.js";
+import "../../components/bk-icon-button.js";
+import "../../components/bk-menu.js";
+import "../../components/bk-menu-item.js";
+import "../../components/bk-segment.js";
+import "../../components/bk-segmented.js";
+
+const THEMES: readonly (readonly [Theme, string, string])[] = [["system", "contrast", "System"], ["light", "light-mode", "Light"], ["dark", "dark-mode", "Dark"]];
+
+interface Options {
+  size?: "sm" | "md" | "lg";
+  /** Segmented: show the names beside the icons. */
+  labels?: boolean;
+  slot?: string;
+  class?: string;
+}
+
+/** Three options that are always in view (a settings row, a drawer). */
+export const themeSegmented = (o: Options = {}) => html`<bk-segmented class=${ifDefined(o.class)} slot=${ifDefined(o.slot)} size=${o.size ?? "md"}
+    value=${getTheme()} aria-label="Theme" @change=${(e: Event) => setTheme((e.target as HTMLElement & { value: Theme }).value)}>
+  ${THEMES.map(([value, icon, label]) => html`<bk-segment value=${value} icon=${icon} label=${label}>${o.labels ? label : ""}</bk-segment>`)}
+</bk-segmented>`;
+
+// The button shows what is on screen now; the menu marks the choice.
+const shown = () => (getTheme() === "system" ? "contrast" : resolvedTheme() === "dark" ? "dark-mode" : "light-mode");
+const named = () => `Theme: ${THEMES.find(([value]) => value === getTheme())![2]}`;
+
+/** An icon button with a menu (a header). */
+export const themeMenu = (o: Options = {}) => html`<bk-menu class=${ifDefined(o.class)} slot=${ifDefined(o.slot)}
+    @select=${(e: CustomEvent<MenuSelectDetail>) => {
+      setTheme(e.detail.value as Theme);
+      const button = (e.currentTarget as HTMLElement).querySelector<BkIconButton>("bk-icon-button")!;
+      button.icon = shown();
+      button.label = named();
+    }}>
+  <bk-icon-button slot="trigger" icon=${shown()} size=${o.size ?? "md"} label=${named()}></bk-icon-button>
+  ${THEMES.map(([value, icon, label]) => html`<bk-menu-item type="radio" name="theme" value=${value} icon=${icon} ?checked=${value === getTheme()}>${label}</bk-menu-item>`)}
+</bk-menu>`;

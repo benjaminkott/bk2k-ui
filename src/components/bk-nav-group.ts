@@ -1,0 +1,554 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { LocalizeController } from "../i18n.js";
+import { anchorPopover, popupOffset } from "../internal/anchor.js";
+import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
+import { StateController } from "../internal/state.js";
+import { base, countBadge, interactive, popupMotion, popupSurface } from "../internal/styles.js";
+import { navDrop, navLook } from "./bk-nav-item.js";
+import "./bk-icon.js";
+
+let uid = 0;
+/** Pointer resting on the rail button this long opens the flyout; passing by does nothing. */
+const OPEN_DELAY = 200;
+/** Pointer gone this long closes it, so crossing the gap to the flyout keeps it open. */
+const CLOSE_DELAY = 150;
+
+/**
+ * A labelled section of a `<bk-nav>`, holding `<bk-nav-item>`s.
+ *
+ * ```html
+ * <bk-nav-group label="Projects" icon="folder" collapsible open>
+ *   <bk-nav-item href="/p/alpha">Alpha</bk-nav-item>
+ * </bk-nav-group>
+ * ```
+ *
+ * Without `collapsible` the label is a plain section heading. With it, the label becomes a
+ * disclosure button (`aria-expanded`, chevron) that shows and hides the items; `open` is the state.
+ * With an `icon` the heading looks like a nav item and the items are indented one level under it,
+ * with a guide line (a tree); without one, items line up with the other items.
+ *
+ * In the collapsed rail:
+ * - A group without an icon is a section: its heading turns into a thin divider and its items show
+ *   as icons with tooltips.
+ * - A group with an icon becomes one rail button. Its items open in a flyout beside it, with the
+ *   group's name on top: after the pointer rests on the button a moment, when keyboard focus
+ *   reaches it, or on click/tap. The flyout closes when the pointer leaves (with a short grace to
+ *   cross the gap), when keyboard focus leaves, on Esc (focus returns to the button), and after a
+ *   link in it is followed (until the pointer has left). Tab moves from the button into the
+ *   flyout's links. The button looks current when one of its items is.
+ *
+ * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
+ *
+ * In a horizontal nav the group is a dropdown: a button (label, chevron, `aria-expanded`) opening a
+ * panel with its items below it, the APG disclosure-navigation pattern. Click or Enter/Space toggles
+ * it; Esc (focus returns to the button), a press outside, Tab out of it or following a link closes
+ * it. The button shows the current-item underline when one of its items is current.
+ *
+ * With `href` the heading is a link to the group's own page (`current` marks it, like an item), and
+ * a collapsible group gets a separate chevron button for its items, so a click on the name goes
+ * there and the chevron only opens and closes. `count` or the `end` slot show after the name (a
+ * status dot, a count): the app decides what a closed group summarises. In the rail a count shows as
+ * a dot on the rail button. The `actions` slot holds small buttons (rename, delete) that show while
+ * the pointer is on the heading or focus is in it, and always on touch screens.
+ *
+ * Groups nest: a `<bk-nav-group>` inside another one is a sub-tree, indented one more level under
+ * a parent with an icon. A nested collapsible group is always a row of that tree: its heading
+ * looks like a nav item and, without an icon, its chevron leads in the icon column, with or
+ * without `href`, so all groups of one tree line up. Its items line up under its heading: their icons
+ * (a status dot, say) in the chevron's column, their names under the group's name. In the collapsed rail the outer group with an icon is one rail button, and
+ * its flyout shows the whole tree (nested groups open and close in it as usual).
+ *
+ * **Rename in place:** set `editing` and put a `<bk-inline-edit editing>` in the `label` slot; the
+ * heading is plain content meanwhile (no link, no button), the chevron and the items stay.
+ *
+ * **Drag and drop:** rows drag as links do; the app reads the drag and sets `drop` (`into`,
+ * `before`, `after`) on the group or item the pointer is over, which shows where it lands.
+ *
+ * With `persist-key` the open state the user chose is kept in the app state (entry `nav-group:<key>`,
+ * see `<bk-app>`; localStorage by default).
+ *
+ * @slot - `<bk-nav-item>` and nested `<bk-nav-group>` elements.
+ * @slot label - Rich label instead of the `label` attribute.
+ * @slot end - Trailing content of the heading (a status dot, a count); `count` is a shorthand for a count badge here.
+ * @slot actions - Small buttons for the group (rename, delete), shown on hover and focus of the heading.
+ * @csspart heading - The heading (a `<button>` when collapsible or in the rail).
+ * @csspart items - The list of items.
+ * @csspart toggle - The chevron button of a collapsible group with `href`.
+ * @csspart count - The count badge.
+ * @csspart flyout - The flyout panel in the collapsed rail, or the dropdown panel in a horizontal nav.
+ * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes a collapsible group. Does not bubble, like the native `toggle` of `<details>`.
+ *
+ * @tag bk-nav-group
+ */
+export class BkNavGroup extends LitElement {
+  static properties = {
+    label: {},
+    icon: { reflect: true },
+    collapsible: { type: Boolean, reflect: true },
+    open: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean, reflect: true },
+    horizontal: { type: Boolean, reflect: true },
+    nested: { type: Boolean, reflect: true },
+    persistKey: { attribute: "persist-key" },
+    href: {},
+    target: {},
+    rel: {},
+    current: { type: Boolean, reflect: true },
+    count: {},
+    toggleLabel: { attribute: "toggle-label" },
+    editing: { type: Boolean, reflect: true },
+    drop: { reflect: true },
+    flyout: { state: true },
+  };
+
+  /** Heading text. */
+  declare label: string;
+  /**
+   * The heading is being renamed: it is no link or button meanwhile, so the `label` slot can hold a
+   * field (a `<bk-inline-edit editing>`). The chevron and the items stay.
+   */
+  declare editing: boolean;
+  /** Where a dragged thing would land on this group while the app's drag is over it: `into`, `before` or `after`. */
+  declare drop: "into" | "before" | "after" | undefined;
+  /** Leading icon of the heading; indents the items one level under it, and makes the group one button with a flyout in the rail. */
+  declare icon: string | undefined;
+  /** Makes the heading a disclosure button that shows and hides the items. */
+  declare collapsible: boolean;
+  /** Whether a collapsible group shows its items; like `<details>`, closed unless set. Groups that aren't collapsible always show them. */
+  declare open: boolean;
+  /** Rail look. Set by `<bk-nav>`; don't set it yourself. */
+  declare collapsed: boolean;
+  /** Dropdown look in a horizontal nav. Set by `<bk-nav>`; don't set it yourself. */
+  declare horizontal: boolean;
+  /** Inside another group. Set by the group itself; don't set it yourself. */
+  declare nested: boolean;
+  /** Remembers `open` of a collapsible group in the app state (entry `nav-group:<persist-key>`, see `<bk-app>`). */
+  declare persistKey: string | undefined;
+  /** Link of the heading: the group's own page. A collapsible group gets a separate chevron button. */
+  declare href: string | undefined;
+  /** Link target of the heading (`_blank` opens a new tab). */
+  declare target: string | undefined;
+  /** Link relation of the heading; defaults to `noopener noreferrer` with `target="_blank"`. */
+  declare rel: string | undefined;
+  /** The group's own page is the one you are on (`aria-current="page"` and the selected style). Needs `href`. */
+  declare current: boolean;
+  /** Small count badge after the heading; a dot on the rail button. */
+  declare count: string | number | undefined;
+  /** Accessible name of the chevron button of a linked group (default: i18n `navGroupToggle`, "{label} items"). */
+  declare toggleLabel: string | undefined;
+  /** The rail flyout / dropdown panel is showing. */
+  private declare flyout: boolean;
+
+  private readonly key = `bk-nav-group-${++uid}`;
+  private timer?: ReturnType<typeof setTimeout>;
+  /** A link in the flyout was followed (or Esc pressed): stays closed until the pointer has left. */
+  private held = false;
+  /** Focus inside came from the keyboard (a click focuses too, but shouldn't keep the flyout open). */
+  private keyboard = false;
+  private hasCurrent = false;
+  private hasEnd = false;
+  private hasActions = false;
+  private i18n = new LocalizeController(this);
+  private stopAnchor?: () => void;
+  /** Re-renders when an item becomes current, so the rail button can show it. */
+  private observer = new MutationObserver(() => this.requestUpdate());
+  /** `open` as the markup set it: back to it when the stored entry is removed. */
+  private authored?: boolean;
+  private stored = new StateController<boolean>(this, () => this.persistKey && `nav-group:${this.persistKey}`, {
+    onChange: (v) => {
+      this.authored ??= this.open;
+      this.open = typeof v === "boolean" ? v : this.authored;
+    },
+  });
+
+  constructor() {
+    super();
+    this.editing = false;
+    this.label = "";
+    this.collapsible = false;
+    this.open = false;
+    this.collapsed = false;
+    this.horizontal = false;
+    this.current = false;
+    this.nested = false;
+    this.flyout = false;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this.hasAttribute("role")) this.setAttribute("role", "listitem");
+    this.nested = !!this.parentElement?.closest("bk-nav-group");
+    if (this.closest("bk-nav")) Object.assign(this, navLook(this));
+    this.observer.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ["current", "slot"] });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.observer.disconnect();
+    clearTimeout(this.timer);
+    this.stopAnchor?.();
+    this.stopAnchor = undefined;
+    document.removeEventListener("pointerdown", this.onDocPointerDown, true);
+  }
+
+  static styles = [base, interactive, countBadge, popupSurface, popupMotion, navDrop, css`
+    :host {
+      display: block; --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--_nav-row-pad, var(--bk-row-pad-default))));
+      /* The indent this group gets from the groups around it; its own items go one level deeper. */
+      --_base-indent: var(--_nav-indent, 0px);
+    }
+    :host(:not(:first-child)) { margin-block-start: var(--bk-nav-group-gap, var(--bk-space-4)); }
+    /* A nested group is a row of its parent's tree: no section gap. */
+    :host([nested][icon]), :host([nested][href]), :host([nested][collapsible]) { margin-block-start: 0; }
+    .heading {
+      display: flex; align-items: center; gap: var(--bk-space-1); width: 100%;
+      min-height: var(--bk-nav-group-label-height, var(--bk-control-sm)); margin: 0;
+      padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
+      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent));
+      font: inherit; font-size: var(--bk-nav-group-label-font-size, var(--bk-group-label-size, var(--bk-text-xs)));
+      font-weight: var(--bk-nav-group-label-font-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium))));
+      letter-spacing: var(--bk-nav-group-label-letter-spacing, var(--bk-group-label-tracking, var(--bk-label-tracking, normal))); text-transform: var(--bk-nav-group-label-transform, var(--bk-group-label-transform, var(--bk-label-transform, none)));
+      color: var(--bk-nav-group-label-color, var(--bk-group-label-color, var(--bk-text-muted))); background: none; border: 0;
+      border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); text-align: start;
+    }
+    /* Shared interaction states (interactive) with the nav tokens; the ring goes inside (clipping sidebar) */
+    .interactive {
+      --_hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
+      --_pressed: var(--bk-nav-item-pressed-bg, var(--bk-pressed));
+      --_focus-offset: var(--bk-focus-offset-inset);
+    }
+    @media (hover: hover) { .interactive:hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); } }
+    .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chevron { flex: none; --bk-icon-size: var(--bk-icon-sm); transition: rotate var(--bk-duration) var(--bk-ease); }
+    :host(:not([open])) .chevron { rotate: -90deg; }
+    :host(:not([open]):dir(rtl)) .chevron { rotate: 90deg; }
+
+    /* Icon or link heading: looks like a nav item, items indented under it */
+    :host([icon]) .heading, :host([href]) .heading, :host([nested][collapsible]) .heading {
+      gap: var(--bk-nav-item-gap, var(--bk-row-gap)); min-height: var(--_h);
+      font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); color: var(--bk-nav-item-fg, var(--bk-text-muted));
+    }
+    :host([icon]) .heading .text, :host([href]) .heading .text, :host([nested][collapsible]) .heading .text { flex: 1; }
+    .icon { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); color: var(--bk-nav-item-icon-color, var(--bk-text-muted)); }
+
+    /* The heading row: the heading, its actions and (with href) the chevron button. */
+    .head { position: relative; display: flex; align-items: center; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); }
+    .head > .heading { flex: 1; min-width: 0; }
+    .end { display: inline-flex; align-items: center; flex: none; }
+    .count { background: var(--bk-nav-count-bg, var(--bk-count-bg)); color: var(--bk-nav-count-fg, var(--bk-count-fg)); }
+    /* A row with more than the heading (a link with a chevron, actions) takes hover and current as a whole. */
+    .head.row > .heading { --_hover: transparent; --_pressed: transparent; }
+    @media (hover: hover) {
+      .head.row:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
+      .head.row:hover > .heading { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
+    }
+    a.heading { text-decoration: none; cursor: pointer; }
+    :host([current]) .head { background: var(--bk-nav-item-current-bg, var(--bk-current-bg)); }
+    :host([current]) .head > .heading { color: var(--bk-nav-item-current-fg, var(--bk-current-fg)); }
+    :host([current]) .head .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
+    :host([current]) .count { background: var(--bk-nav-count-current-bg, var(--bk-surface)); color: var(--bk-nav-count-current-fg, var(--bk-text)); }
+    .toggle {
+      flex: none; display: grid; place-items: center; align-self: stretch; inline-size: var(--bk-control-sm); padding: 0; margin: 0;
+      border: 0; background: none; font: inherit; color: var(--bk-nav-item-icon-color, var(--bk-text-muted));
+      border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); cursor: pointer;
+    }
+    .toggle .chevron { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
+    /* Without an icon the chevron is the lead: it takes the icon column, the name starts where item names start. */
+    .toggle.lead {
+      place-items: center start; inline-size: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
+      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent));
+    }
+    .head.lead > .heading { padding-inline-start: 0; }
+    .actions { display: none; flex: none; align-items: center; gap: var(--bk-space-0); padding-inline-end: var(--bk-space-1); }
+    .head:focus-within .actions { display: flex; }
+    .head.swap:focus-within .end { display: none; }
+    @media (hover: hover) {
+      .head:hover .actions { display: flex; }
+      .head.swap:hover .end { display: none; }
+    }
+    @media (hover: none) { .actions { display: flex; } .head.swap .end { display: none; } }
+    .actions[hidden] { display: none; }
+
+    /* Rail button: a count shows as a dot */
+    .dot {
+      position: absolute; top: var(--bk-space-1); inset-inline-end: var(--bk-space-1);
+      width: var(--bk-nav-count-dot-size, var(--bk-space-2)); height: var(--bk-nav-count-dot-size, var(--bk-space-2)); border-radius: var(--bk-radius-full);
+      background: var(--bk-nav-count-dot, var(--bk-accent-solid));
+      box-shadow: 0 0 0 var(--bk-space-0) var(--bk-nav-count-dot-ring, var(--bk-app-sidebar-bg, transparent)), var(--bk-ring-separator);
+    }
+    .flyout-title a { color: inherit; text-decoration: none; }
+    @media (hover: hover) { .flyout-title a:hover { text-decoration: underline; } }
+    .items { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
+    :host([icon]) .tree, :host([href]) .tree, :host([nested][collapsible]) .tree {
+      position: relative; padding-block-start: var(--bk-nav-gap, var(--bk-row-spacing));
+      --_nav-indent: calc(var(--_base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
+    }
+    :host([icon]) .tree::before, :host([href]) .tree::before, :host([nested][collapsible]) .tree::before {
+      content: ""; position: absolute; top: var(--bk-space-1); bottom: var(--bk-space-1); width: var(--bk-border-width);
+      inset-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) / 2);
+      background: var(--bk-nav-group-guide, var(--bk-line));
+    }
+
+    /* A group whose chevron leads (nested, collapsible, no icon): the chevron is the icon column of its
+       items, so they line up under the heading, without a guide line. Sub-groups still go one level deeper. */
+    :host([nested][collapsible]:not([icon])) .tree {
+      --_nav-indent: var(--_base-indent);
+      --_nav-sub-indent: calc(var(--_base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
+    }
+    :host([nested][collapsible]:not([icon])) .tree::before { content: none; }
+    :host([nested][collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_nav-indent: var(--_nav-sub-indent); }
+
+    /* Rail, section group: a divider instead of the heading, items always visible */
+    .divider { display: none; height: var(--bk-border-width); margin: var(--bk-space-2) var(--bk-space-1); background: var(--bk-nav-group-guide, var(--bk-line)); }
+    :host([collapsed]) { margin-block-start: 0; }
+    :host([collapsed]:not([icon])) .divider { display: block; }
+    :host([collapsed]:first-child) .divider { display: none; }
+    :host([collapsed]:not([icon])) .heading { display: none; }
+
+    /* Rail, icon group: one square button and a flyout */
+    .rail-button {
+      position: relative; display: grid; place-items: center; width: var(--_h); height: var(--_h); padding: 0; margin: 0;
+      border: 0; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); background: none; font: inherit;
+      color: var(--bk-nav-item-fg, var(--bk-text-muted));
+    }
+    .rail-button[aria-expanded="true"] { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
+    .rail-button.current { background: var(--bk-nav-item-current-bg, var(--bk-surface-3)); }
+    .rail-button.current .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
+    /* The rail flyout and the horizontal dropdown: the shared popup surface with the --bk-nav-flyout-* tokens. */
+    .flyout {
+      --_popup-bg: var(--bk-nav-flyout-bg);
+      --_popup-fg: initial;
+      --_popup-border: var(--bk-nav-flyout-border);
+      --_popup-radius: var(--bk-nav-flyout-radius);
+      --_popup-shadow: var(--bk-nav-flyout-shadow);
+      --_popup-padding: var(--bk-nav-flyout-padding);
+      --_popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-2));
+      --_popup-max-width: initial;
+      --_popup-max-height: initial;
+      min-width: var(--bk-nav-flyout-width, var(--bk-popup-min-width));
+    }
+    :host([horizontal]) .flyout { --_popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-1-5)); }
+    /* Horizontal: a tab-row button opening a dropdown */
+    :host([horizontal]) { margin: 0; display: flex; }
+    :host([horizontal]) .popup { display: flex; }
+    .drop-button {
+      position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1); height: var(--_h); margin: 0;
+      padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline)); border: 0; background: none; white-space: nowrap;
+      border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); font: inherit;
+      font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-nav-item-font-weight, var(--bk-weight-medium));
+      color: var(--bk-nav-item-fg, var(--bk-text-muted));
+    }
+    .drop-button[aria-expanded="true"] { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
+    .drop-button.current { color: var(--bk-nav-item-current-fg, var(--bk-text)); }
+    .drop-button.current::after {
+      content: ""; position: absolute; left: var(--bk-nav-item-padding, var(--bk-row-pad-inline)); right: var(--bk-nav-item-padding, var(--bk-row-pad-inline));
+      bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
+      height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); border-radius: var(--bk-radius-full);
+      background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid));
+    }
+    .popup .drop-button .chevron { rotate: 0deg; }
+    .popup .drop-button[aria-expanded="true"] .chevron { rotate: 180deg; }
+    .flyout .items { --_nav-indent: 0px; }
+    .flyout-title {
+      display: flex; align-items: center; min-height: var(--bk-control-sm); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
+      font-size: var(--bk-nav-group-label-font-size, var(--bk-group-label-size, var(--bk-text-xs))); font-weight: var(--bk-weight-semibold);
+      color: var(--bk-nav-group-label-color, var(--bk-group-label-color, var(--bk-text-muted)));
+    }
+    @media (forced-colors: active) {
+      .divider, :host([icon]) .tree::before { background: CanvasText; }
+      .rail-button.current, :host([current]) .head { outline: 2px solid Highlight; outline-offset: -2px; }
+      .count { border: var(--bk-border-width) solid CanvasText; }
+      .dot { background: Highlight; }
+    }
+  `];
+
+  /** Rail button with a flyout instead of the heading and items. */
+  private get rail() {
+    return this.collapsed && !!this.icon && !this.horizontal;
+  }
+
+  /** Button plus floating panel: the rail flyout or the horizontal dropdown. */
+  private get popup() {
+    return this.rail || this.horizontal;
+  }
+
+  private get hasCount() {
+    return this.count !== undefined && this.count !== null && this.count !== "";
+  }
+
+  private get labelText() {
+    return this.label || (this.querySelector('[slot="label"]')?.textContent ?? "").replace(/\s+/g, " ").trim();
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if ((changed.has("collapsed") || changed.has("icon") || changed.has("horizontal")) && !this.popup) this.flyout = false;
+    this.hasCurrent = this.current || !!this.querySelector("bk-nav-item[current], bk-nav-group[current]");
+    this.hasEnd = this.hasCount || !!this.querySelector(':scope > [slot="end"]');
+    this.hasActions = !!this.querySelector(':scope > [slot="actions"]');
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (changed.has("collapsed") || changed.has("icon") || changed.has("horizontal")) {
+      for (const item of this.querySelectorAll<HTMLElement & { collapsed: boolean; horizontal: boolean }>("bk-nav-item, bk-nav-group")) Object.assign(item, navLook(item));
+    }
+    const panel = this.renderRoot.querySelector<HTMLElement>(".flyout");
+    const button = this.renderRoot.querySelector<HTMLElement>(".popup-button");
+    if (panel && button && this.flyout && !panel.matches(":popover-open")) {
+      panel.showPopover();
+      this.stopAnchor?.();
+      this.stopAnchor = anchorPopover(panel, button, { placement: this.horizontal ? "bottom-start" : "right-start", offset: popupOffset(panel) });
+      document.addEventListener("pointerdown", this.onDocPointerDown, true);
+    } else if (!this.flyout) {
+      if (panel?.matches(":popover-open")) panel.hidePopover();
+      this.stopAnchor?.();
+      this.stopAnchor = undefined;
+      document.removeEventListener("pointerdown", this.onDocPointerDown, true);
+    }
+  }
+
+  private onToggle() {
+    this.open = !this.open;
+    this.stored.set(this.open);
+    emitToggle(this, this.open);
+  }
+
+  private later(open: boolean, ms: number) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => (this.flyout = open), ms);
+  }
+
+  /** A press outside the button and the panel closes it (light dismiss). */
+  private onDocPointerDown = (e: PointerEvent) => {
+    if (!e.composedPath().includes(this)) this.flyout = false;
+  };
+
+  // Hover intent and focus opening are for the rail; the horizontal dropdown opens on click / Enter.
+  private onEnter = (e: PointerEvent) => {
+    if (e.pointerType === "touch" || !this.rail) return;
+    if (this.flyout) clearTimeout(this.timer);
+    else if (!this.held) this.later(true, OPEN_DELAY);
+  };
+
+  private onLeave = (e: PointerEvent) => {
+    if (e.pointerType === "touch" || !this.rail) return;
+    this.held = false;
+    if (this.keyboard && this.matches(":focus-within")) {
+      clearTimeout(this.timer);
+      return;
+    }
+    this.later(false, CLOSE_DELAY);
+  };
+
+  private onFocusIn = (e: FocusEvent) => {
+    const target = e.composedPath()[0] as Element;
+    this.keyboard = target.matches?.(":focus-visible") ?? false;
+    if (this.keyboard && !this.held && this.rail) {
+      clearTimeout(this.timer);
+      this.flyout = true;
+    }
+  };
+
+  private onFocusOut = (e: FocusEvent) => {
+    const next = e.relatedTarget as Node | null;
+    if (next && (this.contains(next) || this.renderRoot.contains(next))) return;
+    this.keyboard = false;
+    this.held = false;
+    const panel = this.renderRoot.querySelector(".flyout");
+    if (this.horizontal || !panel?.matches(":hover")) {
+      clearTimeout(this.timer);
+      this.flyout = false;
+    }
+  };
+
+  private onRailClick = (e: MouseEvent) => {
+    if (e.composedPath().some((n) => n instanceof HTMLAnchorElement && n.hasAttribute("href"))) {
+      clearTimeout(this.timer);
+      this.flyout = false;
+      this.held = true;
+    }
+  };
+
+  private onButtonClick = () => {
+    clearTimeout(this.timer);
+    this.held = false;
+    this.flyout = !this.flyout;
+  };
+
+  private onKeydown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !this.flyout) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clearTimeout(this.timer);
+    this.flyout = false;
+    this.held = true;
+    this.renderRoot.querySelector<HTMLElement>(".popup-button")?.focus();
+  };
+
+  private renderPopup() {
+    const titleId = `${this.key}-title`;
+    const buttonId = `${this.key}-button`;
+    const button = this.horizontal
+      ? html`<button class="popup-button drop-button interactive ${this.hasCurrent ? "current" : ""}" id=${buttonId} part="heading" type="button"
+          aria-expanded=${String(this.flyout)} @click=${this.onButtonClick}>${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}<span class="text">${this.labelText}</span><bk-icon class="chevron" name="chevron-down"></bk-icon></button>`
+      : html`<button class="popup-button rail-button interactive ${this.hasCurrent ? "current" : ""}" part="heading" type="button"
+          aria-label=${this.hasCount ? `${this.labelText} ${this.count}` : this.labelText}
+          aria-expanded=${String(this.flyout)} @click=${this.onButtonClick}><bk-icon class="icon" name=${this.icon!}></bk-icon>${this.hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</button>`;
+    return html`<div class="popup" @pointerenter=${this.onEnter} @pointerleave=${this.onLeave} @focusin=${this.onFocusIn}
+        @focusout=${this.onFocusOut} @click=${this.onRailClick} @keydown=${this.onKeydown}>
+      ${button}
+      <div class="flyout" part="flyout" popover="manual" role="group" aria-labelledby=${this.horizontal ? buttonId : titleId}>
+        ${this.horizontal ? nothing : html`<div class="flyout-title" id=${titleId}>${this.href !== undefined
+          ? html`<a href=${this.href} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)} aria-current=${ifDefined(this.current ? "page" : undefined)}><slot name="label">${this.label}</slot></a>`
+          : html`<slot name="label">${this.label}</slot>`}</div>`}
+        <div class="items" part="items" role="list"><slot></slot></div>
+      </div>
+    </div>`;
+  }
+
+  private get relValue() {
+    return this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined);
+  }
+
+  render() {
+    if (this.popup) return this.renderPopup();
+    const labelId = `${this.key}-label`;
+    const linked = this.href !== undefined;
+    const end = html`<span class="end" ?hidden=${!this.hasEnd}><slot name="end" @slotchange=${this.onSlot}>${this.hasCount ? html`<span class="count" part="count">${this.count}</span>` : nothing}</slot></span>`;
+    // A nested disclosure is a row of its parent's tree: the chevron leads in the icon column, like the
+    // chevron of a linked group, so sibling groups line up.
+    const leadChevron = this.collapsible && !linked && this.nested && !this.icon;
+    const chevron = html`<bk-icon class="chevron ${leadChevron ? "icon" : ""}" name="chevron-down"></bk-icon>`;
+    const inner = html`${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : leadChevron ? chevron : nothing}
+      <span class="text" id=${labelId}><slot name="label">${this.label}</slot></span>${end}
+      ${this.collapsible && !linked && !leadChevron ? chevron : nothing}`;
+    const heading = this.editing
+      ? html`<div class="heading editing" part="heading">${inner}</div>`
+      : linked
+      ? html`<a class="heading interactive" part="heading" href=${this.href!} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)}
+          aria-current=${ifDefined(this.current ? "page" : undefined)}>${inner}</a>`
+      : this.collapsible
+        ? html`<button class="heading interactive" part="heading" type="button" aria-expanded=${String(this.open)} @click=${this.onToggle}>${inner}</button>`
+        : html`<div class="heading" part="heading">${inner}</div>`;
+    const toggle = linked && this.collapsible
+      ? html`<button class="toggle interactive ${this.icon ? "" : "lead"}" part="toggle" type="button" aria-expanded=${String(this.open)}
+          aria-label=${this.toggleLabel || this.i18n.t("navGroupToggle", { label: this.labelText })} @click=${this.onToggle}><bk-icon class="chevron" name="chevron-down"></bk-icon></button>`
+      : nothing;
+    const row = linked || this.hasActions;
+    const lead = toggle !== nothing && !this.icon;
+    return html`<div class="divider" role="presentation"></div>
+      <div class="head ${row ? "row" : ""} ${this.hasActions ? "swap" : ""} ${lead ? "lead" : ""}">${lead ? toggle : nothing}${heading}<span class="actions" ?hidden=${!this.hasActions || this.collapsed}><slot name="actions" @slotchange=${this.onSlot}></slot></span>${lead ? nothing : toggle}</div>
+      <div class="items tree" part="items" role="list" aria-labelledby=${labelId} ?hidden=${this.collapsible && !this.open && !this.collapsed}><slot></slot></div>`;
+  }
+
+  private onSlot = () => this.requestUpdate();
+}
+
+define("bk-nav-group", BkNavGroup);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-nav-group": BkNavGroup; }
+}

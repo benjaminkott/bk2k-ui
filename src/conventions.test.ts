@@ -1,0 +1,210 @@
+/**
+ * Library-wide API and styling conventions (see AGENTS.md "API conventions").
+ * Reads the Custom Elements Manifest and the component sources.
+ */
+import { describe, expect, it } from "vitest";
+import manifest from "../custom-elements.json";
+
+type Decl = { tagName?: string; attributes?: { name: string; type?: { text: string } }[] };
+const elements = (manifest.modules as { declarations?: Decl[] }[]).flatMap((m) => m.declarations ?? []).filter((d) => d.tagName);
+const sources = import.meta.glob("./components/bk-*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const componentSources = Object.entries(sources).filter(([f]) => !/\.(stories|test)\.ts$/.test(f));
+
+const TONES = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
+const SIZE_EXCEPTIONS: Record<string, string[]> = { "bk-avatar": ["xs", "sm", "md", "lg", "xl"], "bk-dialog": ["sm", "md", "lg", "full"], "bk-drawer": ["sm", "md", "lg", "full"], "bk-swatch": ["xs", "sm", "md", "lg"] };
+const literals = (type = "") => [...type.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const attr = (d: Decl, name: string) => d.attributes?.find((a) => a.name === name);
+
+describe("API conventions", () => {
+  it("visual style is `variant`, never `look`/`appearance`", () => {
+    const bad = elements.filter((d) => attr(d, "look") || attr(d, "appearance")).map((d) => d.tagName);
+    expect(bad).toEqual([]);
+  });
+
+  it("tone values come from the shared set", () => {
+    const bad = elements.flatMap((d) => literals(attr(d, "tone")?.type?.text).filter((v) => !TONES.includes(v)).map((v) => `${d.tagName}: ${v}`));
+    expect(bad).toEqual([]);
+  });
+
+  it("every sized element offers sm, md and lg (and nothing else unless excepted)", () => {
+    const bad: string[] = [];
+    for (const d of elements) {
+      const a = attr(d, "size");
+      if (!a) continue;
+      const values = literals(a.type?.text);
+      if (!values.length) continue; // aliased type: checked in its own module
+      const allowed = SIZE_EXCEPTIONS[d.tagName!] ?? ["sm", "md", "lg"];
+      for (const need of ["sm", "md", "lg"]) if (!values.includes(need)) bad.push(`${d.tagName}: missing ${need}`);
+      for (const v of values) if (!allowed.includes(v)) bad.push(`${d.tagName}: unexpected ${v}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("density values are compact | default | comfortable", () => {
+    const bad = elements.flatMap((d) => literals(attr(d, "density")?.type?.text).filter((v) => !["compact", "default", "comfortable"].includes(v)).map((v) => `${d.tagName}: ${v}`));
+    expect(bad).toEqual([]);
+  });
+
+  it("layout primitives take spacing and distribution from tokens and regions, never `gap`/`justify`", () => {
+    const bad = elements.filter((d) => ["bk-stack", "bk-lines", "bk-cluster", "bk-grid"].includes(d.tagName!) && (attr(d, "gap") || attr(d, "justify")))
+      .map((d) => d.tagName);
+    expect(bad).toEqual([]);
+    const usage = import.meta.glob(["./**/*.ts", "!./**/*.test.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const used = Object.entries(usage).flatMap(([f, src]) => [...src.matchAll(/<bk-(?:stack|lines|cluster|grid)\b[^>]*\s(gap|justify)=/g)].map((m) => `${f}: ${m[1]}`));
+    expect(used).toEqual([]);
+  });
+
+  it("elements that name themselves use `heading`, never `title`", () => {
+    expect(elements.filter((d) => attr(d, "title")).map((d) => d.tagName)).toEqual([]);
+  });
+});
+
+describe("documentation conventions", () => {
+  // Docs render JSDoc as Markdown: a bare <tag> becomes live HTML and an indented example is not a
+  // code block. Tags go in `code`, examples in ```html fences.
+  const descriptions = (o: unknown, at = ""): [string, string][] =>
+    Array.isArray(o) ? o.flatMap((x) => descriptions(x, at))
+    : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) =>
+      (k === "description" || k === "summary") && typeof v === "string" ? [[at, v] as [string, string]] : descriptions(v, (o as { name?: string }).name ?? at))
+    : [];
+  it("JSDoc is Markdown-safe: tags in code spans, examples in fences", () => {
+    const bad = descriptions(manifest.modules).flatMap(([at, text]) => {
+      const prose = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, "");
+      return [...prose.matchAll(/<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?>|^ {2,}</gm)].map((m) => `${at}: ${m[0]}`);
+    });
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("token naming", () => {
+  // Row items (items, menu items, nav items, accordion triggers, tabs, segments, options) name the
+  // same state and the same property with the same words: --bk-<c>-hover-bg, -pressed-bg,
+  // -icon-color, -fg, -font-size, -font-weight (the state before the property).
+  const ROW_ITEMS = ["bk-item", "bk-menu-item", "bk-nav", "bk-nav-item", "bk-nav-group", "bk-accordion", "bk-accordion-item",
+    "bk-tabs", "bk-tab", "bk-segmented", "bk-segment", "bk-listbox", "bk-command-menu"];
+  const OLD: [RegExp, string][] = [
+    [/-(?:bg|fg|color|border)-(?:hover|pressed|active)$/, "put the state before the property (-hover-fg)"],
+    [/-(?:hover|pressed|active)$/, "name the property (-hover-bg, -pressed-bg)"],
+    [/-active-(?:bg|fg|color|border)$/, "a highlight is -hover-*, a press is -pressed-*"],
+    [/-(?:icon|chevron)-fg$/, "an icon colour is -icon-color"],
+    [/-(?:title|heading|label|description|text)-(?:size|weight)$/, "text size and weight are -font-size / -font-weight"],
+  ];
+  type Props = { tagName?: string; cssProperties?: { name: string }[] };
+  it("row items use one scheme for state, icon and text tokens", () => {
+    const bad = (elements as Props[]).filter((d) => ROW_ITEMS.includes(d.tagName!)).flatMap((d) =>
+      (d.cssProperties ?? []).flatMap((p) => {
+        const rule = OLD.find(([rx]) => rx.test(p.name));
+        return rule ? [`${d.tagName}: ${p.name}: ${rule[1]}`] : [];
+      }));
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("styling conventions", () => {
+  // Spacing and shadows: no literal pixel values except 1px (hairlines), also not as var() fallbacks.
+  const SPACING = /(?:^|[;{\s])((?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left|box-shadow)(?:-[a-z-]+)?)\s*:\s*([^;}`]*)/g;
+  it("spacing and shadows use tokens, not pixel literals", () => {
+    const bad: string[] = [];
+    for (const [file, src] of componentSources) {
+      const css = [...src.matchAll(/css`([\s\S]*?)`/g)].map((m) => m[1]).join("\n");
+      for (const m of css.matchAll(SPACING)) {
+        const value = m[2];
+        if (/\b(?!1px\b)(?:[2-9]|\d{2,})(?:\.\d+)?px\b|\b0\.\d+px\b/.test(value)) bad.push(`${file.replace("./components/", "")}: ${m[1]}: ${value.trim()}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("hairlines read --bk-border-width", () => {
+    const bad = [...componentSources].flatMap(([file, src]) =>
+      [...src.matchAll(/css`([\s\S]*?)`/g)].flatMap((m) => [...m[1].matchAll(/[^;{}\n]*1px (?:solid|dashed|dotted)[^;}\n]*/g)].map((d) => `${file}: ${d[0].trim()}`)));
+    expect(bad).toEqual([]);
+  });
+
+  it("components share internals instead of copying them", () => {
+    const bad: string[] = [];
+    for (const [file, src] of componentSources) {
+      if (/clip-path:\s*inset\(50%\)/.test(src)) bad.push(`${file}: own sr-only style (use srOnly)`);
+      if (/assignedNodes\(\{ flatten: true \}\)\.some/.test(src)) bad.push(`${file}: own slot-content check (use SlotController / slotHasContent)`);
+      if (/typed \+=|this\.typed\b/.test(src)) bad.push(`${file}: own typeahead (use Typeahead)`);
+      if (/^\s*\[hidden\] \{/m.test(src)) bad.push(`${file}: own [hidden] rule (in base)`);
+      if (/\.footer ::slotted\(bk-bar\)/.test(src)) bad.push(`${file}: own footer fill (use footerRegion)`);
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("story conventions", () => {
+  const stories = import.meta.glob(["./**/*.stories.ts", "./stories/**/*.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  // Opening tags of overlay elements; quoted attribute values are removed before looking for `open`.
+  const TAG = /<bk-(dialog|command-palette|lightbox|popover|menu|shortcuts)\b((?:[^>"]|"[^"]*")*)>/g;
+  it("story descriptions are Markdown-safe: tags in code spans (docs render them as Markdown)", () => {
+    const bad = Object.entries(stories).filter(([file]) => file.endsWith(".stories.ts")).flatMap(([file, src]) =>
+      [...src.matchAll(/\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export const/g)].flatMap((m) => {
+        const prose = m[1].replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, "");
+        return [...prose.matchAll(/<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?>/g)].map((t) => `${file}: ${t[0]}`);
+      }));
+    expect(bad).toEqual([]);
+  });
+
+  it("stories push nothing to the end with inline auto margins (regions and bk-bar place it)", () => {
+    const bad = Object.entries(stories).flatMap(([f, src]) => [...src.matchAll(/style="[^"]*margin-(?:inline-start|inline-end|left|right)\s*:\s*auto/g)].map(() => f));
+    expect(bad).toEqual([]);
+  });
+
+  it("stories have no inline styles: sizing via parameters.width, layout via primitives, demo looks via preview.css", () => {
+    // Allowed: a style that only sets custom properties, which shows the token API (`--bk-x: …`).
+    const tokensOnly = (s: string) => s.split(";").map((d) => d.trim()).filter(Boolean).every((d) => d.startsWith("--"));
+    const bad = Object.entries(stories).flatMap(([f, src]) => [
+      ...[...src.matchAll(/\sstyle="([^"]*)"/g)].filter((m) => !tokensOnly(m[1])).map((m) => `${f}: style="${m[1]}"`),
+      ...[...src.matchAll(/\sstyle=\$\{/g)].map(() => `${f}: style=\${…}`),
+    ]);
+    expect(bad).toEqual([]);
+  });
+
+  it("interaction states use data-state (set where a real pointer or Tab lands), not pseudo selectors", () => {
+    const bad = Object.entries(stories).flatMap(([f, src]) => [
+      ...(/\bpseudo:\s*\{/.test(src) ? [`${f}: parameters.pseudo`] : []),
+      ...[...src.matchAll(/class="[^"]*\bst?-(hover|active|focus|within)\b/g)].map((m) => `${f}: class st-${m[1]}`),
+    ]);
+    expect(bad).toEqual([]);
+  });
+
+  it("stories never open overlays on load", () => {
+    const bad: string[] = [];
+    for (const [file, src] of Object.entries(stories)) {
+      for (const m of src.matchAll(TAG)) {
+        const attrs = m[2].replace(/"[^"]*"/g, '""');
+        if (/(^|\s)(\?open=\$\{|open(\s|=|$))/.test(attrs)) bad.push(`${file}: <bk-${m[1]} … open>`);
+      }
+      for (const m of src.matchAll(/play:\s*async[\s\S]*?\n {2}\},?\n/g)) if (/\.show\(|\.open\s*=\s*true|showModal\(/.test(m[0])) bad.push(`${file}: play() opens an overlay`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  /* The stories of a component have one structure: the same names for the same things, in one order. */
+  const RANK = (name: string) =>
+    name === "Playground" ? 0
+    : ["Variants", "VariantsAndTones", "Tones", "Colours"].includes(name) ? 1
+    : ["Sizes", "Density"].includes(name) ? 2
+    : name === "States" ? 4
+    : /^In(A|An|The)?[A-Z]/.test(name) && name !== "InTheMiddle" ? 5
+    : name === "Localized" ? 6
+    : ["Persisted", "Tokens"].includes(name) ? 7
+    : 3;
+  const RENAMED: Record<string, string> = { InteractionStates: "States", InForm: "InAForm", InCard: "InACard", InDialog: "InADialog",
+    German: "Localized", Locales: "Localized", Language: "Localized", Colors: "Colours", BrokenPicture: "BrokenImage", TonesAndVariants: "VariantsAndTones" };
+  // bk-toaster has no element to write: its stories are buttons that call toast(). layout.stories.ts is the overview of the group.
+  const NO_PLAYGROUND = ["bk-toaster.stories.ts", "layout.stories.ts"];
+  it("component stories start with Playground, use the shared names and keep the shared order", () => {
+    const bad: string[] = [];
+    for (const [file, src] of Object.entries(stories)) {
+      if (!/^\.\/components\/[^/]+\.stories\.ts$/.test(file)) continue;
+      const names = [...src.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1]);
+      if (names[0] !== "Playground" && !NO_PLAYGROUND.some((f) => file.endsWith(f))) bad.push(`${file}: the first story is ${names[0]}, not Playground`);
+      for (const n of names) if (RENAMED[n]) bad.push(`${file}: ${n} is called ${RENAMED[n]}`);
+      names.forEach((n, k) => { if (k && RANK(n) < RANK(names[k - 1])) bad.push(`${file}: ${n} comes before ${names[k - 1]}`); });
+    }
+    expect(bad).toEqual([]);
+  });
+});

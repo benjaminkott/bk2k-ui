@@ -1,0 +1,173 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-app-shell.js";
+import "./bk-pane.js";
+import "./bk-split.js";
+import "./bk-stack.js";
+import "./bk-tabs.js";
+import "./bk-tab.js";
+import "./bk-tab-panel.js";
+import type { BkPane } from "./bk-pane.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+async function mount(markup: string, style = "height:300px;width:400px"): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  host.style.cssText = style;
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as Partial<BkPane>).updateComplete));
+  await frame();
+  return host;
+}
+const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part~="${name}"]`)!;
+const height = (el: Element) => Math.round(el.getBoundingClientRect().height);
+const tall = `<div style="height:2000px">tall</div>`;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-pane", () => {
+  it("fills its container; header and footer stay, the content scrolls between them", async () => {
+    const host = await mount(`<bk-pane><div slot="header" style="height:40px">h</div>${tall}<div slot="footer" style="height:30px">f</div></bk-pane>`);
+    const pane = host.querySelector("bk-pane")!;
+    expect(height(pane)).toBe(300);
+    const body = part(pane, "body");
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    expect(part(pane, "header").getBoundingClientRect().top).toBe(pane.getBoundingClientRect().top);
+    expect(Math.round(part(pane, "footer").getBoundingClientRect().bottom)).toBe(Math.round(pane.getBoundingClientRect().bottom));
+  });
+
+  it("an overflowing content area is a focusable, named region; content that fits is not", async () => {
+    const host = await mount(`<bk-pane label="Steps">${tall}</bk-pane><bk-pane id="short"><p>short</p></bk-pane>`, "height:300px;width:400px;display:grid;grid-template-rows:1fr 1fr");
+    const [long, short] = host.querySelectorAll("bk-pane");
+    expect(part(long, "body").getAttribute("tabindex")).toBe("0");
+    expect(part(long, "body").getAttribute("aria-label")).toBe("Steps");
+    expect(part(short, "body").hasAttribute("tabindex")).toBe(false);
+    expect(part(short, "body").hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("notices content that starts to overflow later", async () => {
+    const host = await mount(`<bk-pane><div id="grow" style="height:10px"></div></bk-pane>`);
+    const pane = host.querySelector("bk-pane")!;
+    expect(part(pane, "body").hasAttribute("tabindex")).toBe(false);
+    host.querySelector<HTMLElement>("#grow")!.style.height = "2000px";
+    await frame();
+    await pane.updateComplete;
+    expect(part(pane, "body").getAttribute("tabindex")).toBe("0");
+    expect(part(pane, "body").getAttribute("aria-label")).toBe("Content");
+  });
+
+  it("a footer divider runs edge to edge over the footer; the footer padding lies inside it", async () => {
+    const host = await mount(`<bk-pane style="--bk-pane-footer-divider: 1px solid rgb(255, 0, 0); --bk-pane-footer-padding: 12px 24px; --bk-pane-content-width: 200px">
+      <p>Log</p><div slot="footer">Composer</div></bk-pane>`);
+    const pane = host.querySelector("bk-pane")!;
+    const region = part(pane, "footer");
+    expect(getComputedStyle(region).borderTopStyle).toBe("solid");
+    expect(getComputedStyle(region).borderTopColor).toBe("rgb(255, 0, 0)");
+    expect(Math.round(region.getBoundingClientRect().width)).toBe(400);
+    const footer = region.querySelector<HTMLElement>(".footer")!;
+    expect(getComputedStyle(footer).paddingInlineStart).toBe("24px");
+    expect(getComputedStyle(part(pane, "header")).borderBottomStyle).toBe("none");
+  });
+
+  it("empty header and footer take no space", async () => {
+    const host = await mount(`<bk-pane><p>x</p></bk-pane>`);
+    const pane = host.querySelector("bk-pane")!;
+    expect(part(pane, "header").hidden).toBe(true);
+    expect(part(pane, "footer").hidden).toBe(true);
+    expect(part(pane, "body").getBoundingClientRect().top).toBe(pane.getBoundingClientRect().top);
+  });
+
+  it("tabs in a pane fill it and give the selected panel the height for a pane of its own", async () => {
+    const host = await mount(`<bk-pane><div slot="header" style="height:40px">h</div>
+      <bk-tabs value="a"><bk-tab value="a">A</bk-tab><bk-tab value="b">B</bk-tab>
+        <bk-tab-panel value="a"><bk-pane id="inner"><div slot="header" style="height:20px">bar</div>${tall}</bk-pane></bk-tab-panel>
+        <bk-tab-panel value="b">b</bk-tab-panel>
+      </bk-tabs></bk-pane>`);
+    const outer = host.querySelector("bk-pane")!;
+    const inner = host.querySelector<BkPane>("#inner")!;
+    // The inner pane scrolls; the outer one doesn't, so nothing outside the preview moves.
+    expect(part(inner, "body").scrollHeight).toBeGreaterThan(part(inner, "body").clientHeight);
+    expect(part(outer, "body").scrollHeight).toBeLessThanOrEqual(part(outer, "body").clientHeight + 1);
+    expect(Math.round(inner.getBoundingClientRect().bottom)).toBeLessThanOrEqual(Math.round(outer.getBoundingClientRect().bottom));
+  });
+
+  it("tabs without a height around them are as tall as their content", async () => {
+    const host = await mount(`<bk-tabs value="a"><bk-tab value="a">A</bk-tab><bk-tab-panel value="a"><div style="height:50px"></div></bk-tab-panel></bk-tabs>`, "width:400px");
+    expect(height(host.querySelector("bk-tabs")!)).toBeLessThan(150);
+  });
+
+  it("is the page of a workspace shell: fills <main>, nothing scrolls the document", async () => {
+    const host = await mount(`<bk-app-shell style="height:500px;min-height:0">
+      <span slot="header">Brand</span>
+      <bk-pane><div slot="header" style="height:60px">page header</div>${tall}</bk-pane>
+    </bk-app-shell>`, "width:1000px");
+    const shell = host.querySelector("bk-app-shell")!;
+    const pane = host.querySelector("bk-pane")!;
+    const main = part(shell, "main");
+    expect(Math.round(pane.getBoundingClientRect().bottom)).toBe(Math.round(main.getBoundingClientRect().bottom));
+    expect(main.scrollHeight).toBeLessThanOrEqual(main.clientHeight + 1);
+    // The page padding lies inside: the header keeps its distance, the content scrolls to the pane's edges.
+    expect(getComputedStyle(part(pane, "header")).paddingTop).not.toBe("0px");
+    const body = part(pane, "body").getBoundingClientRect();
+    const box = pane.getBoundingClientRect();
+    expect(Math.round(body.right)).toBe(Math.round(box.right));
+    expect(Math.round(body.bottom)).toBe(Math.round(box.bottom));
+  });
+});
+
+describe("bk-pane: content width", () => {
+  it("holds header and content in --bk-pane-content-width in the middle; a split fills", async () => {
+    const host = await mount(`<bk-pane style="--bk-pane-content-width: 200px">
+      <div slot="header" id="h">Head</div><div id="c">Content</div></bk-pane>`, "height:300px;width:600px");
+    const pane = host.querySelector<BkPane>("bk-pane")!;
+    await settle();
+    const c = host.querySelector("#c")!.getBoundingClientRect();
+    const head = host.querySelector("#h")!.getBoundingClientRect();
+    expect(Math.round(c.width)).toBe(200);
+    expect(Math.round(c.left - pane.getBoundingClientRect().left)).toBe(200);
+    expect(Math.round(head.width)).toBe(200);
+    const fill = await mount(`<bk-pane style="--bk-pane-content-width: 200px"><div slot="header">Head</div><bk-split></bk-split></bk-pane>`, "height:300px;width:600px");
+    const p2 = fill.querySelector<BkPane>("bk-pane")!;
+    await settle();
+    expect(p2.hasAttribute("data-fills")).toBe(true);
+    expect(Math.round(part(p2, "header").getBoundingClientRect().width)).toBe(600);
+  });
+
+  it("beside content that fills, --bk-pane-region-width keeps header and footer content in the middle, padding on top", async () => {
+    const host = await mount(`<bk-pane style="--bk-pane-region-width: 200px; --bk-pane-footer-padding: 0 20px">
+      <div slot="header" id="h">Head</div><div style="flex: 1">Log</div><div slot="footer" id="f">Composer</div></bk-pane>`, "height:300px;width:600px");
+    const pane = host.querySelector<BkPane>("bk-pane")!;
+    await settle();
+    expect(pane.hasAttribute("data-fills")).toBe(true);
+    const left = pane.getBoundingClientRect().left;
+    const head = host.querySelector("#h")!.getBoundingClientRect();
+    const foot = host.querySelector("#f")!.closest("bk-pane")!.shadowRoot!.querySelector(".footer")!.getBoundingClientRect();
+    expect(Math.round(head.width)).toBe(200);
+    expect(Math.round(head.left - left)).toBe(200);
+    expect(Math.round(foot.width)).toBe(240);
+    expect(Math.round(foot.left - left)).toBe(180);
+  });
+
+  it("the page pane of a workspace shell gives a stack in it the page gap", async () => {
+    const host = await mount(`<bk-app-shell><bk-pane><bk-stack><div>a</div><div>b</div></bk-stack></bk-pane></bk-app-shell>`, "height:600px;width:1600px");
+    await settle();
+    const stack = host.querySelector("bk-stack")!;
+    expect(getComputedStyle(stack).rowGap).toBe("24px"); // --bk-app-page-gap, not the stack's 16px
+    const inner = host.querySelector("bk-pane")!;
+    expect(getComputedStyle(inner).getPropertyValue("--bk-pane-content-width").trim()).not.toBe("");
+  });
+});
+
+describe("bk-pane: a flex: 1 child fills", () => {
+  it("has no content width", async () => {
+    const host = await mount(`<bk-pane style="--bk-pane-content-width: 200px"><div id="tool" style="flex: 1">Preview</div></bk-pane>`, "height:300px;width:600px");
+    const pane = host.querySelector<BkPane>("bk-pane")!;
+    await settle();
+    expect(pane.hasAttribute("data-fills")).toBe(true);
+    expect(Math.round(host.querySelector("#tool")!.getBoundingClientRect().width)).toBe(600);
+  });
+});

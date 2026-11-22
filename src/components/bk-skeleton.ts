@@ -1,0 +1,138 @@
+import { LitElement, css, html } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+
+/**
+ * A placeholder in the shape of content that is still loading: lines of text, a block (an image,
+ * a chart, a field) or a circle (an avatar). A soft shimmer runs over it; with reduced motion it
+ * is static.
+ *
+ * ```html
+ * <section aria-busy="true">
+ *   <span role="status" class="sr-only">Loading projects…</span>
+ *   <bk-skeleton variant="circle"></bk-skeleton>
+ *   <bk-skeleton lines="3"></bk-skeleton>
+ * </section>
+ * ```
+ *
+ * - `variant="text"` (default) draws `lines` lines (default 1) at the line height of the text
+ *   around it; with more than one line, the last one is shorter. `size` picks the text size
+ *   (`sm`, `md`, `lg`); without it the lines follow the inherited font size.
+ * - `variant="block"` fills the width; `size` sets the height: `sm` a control, `md` (default) a
+ *   thumbnail or chart, `lg` a media area.
+ * - `variant="circle"` is as big as a `<bk-avatar>` of the same `size` (default `md`).
+ *
+ * Width and height come from `--bk-skeleton-width` and `--bk-skeleton-height`; a block can also
+ * keep the aspect ratio of the media it stands for (`--bk-skeleton-aspect-ratio`).
+ *
+ * Accessibility: a skeleton is decorative and hidden from assistive tech. The region that loads
+ * says so: give it `aria-busy="true"` while it loads, and put one status text in it (a visually
+ * hidden `role="status"` element with "Loading…", or a `<bk-spinner label>`). Remove `aria-busy`
+ * and the status when the content is there. Never announce each skeleton.
+ *
+ * @csspart line - One line (`text`), or the shape (`block`, `circle`).
+ * @cssprop --bk-skeleton-bg - Colour of the shape (default --bk-track).
+ * @cssprop --bk-skeleton-shine - Colour of the moving highlight (default --bk-hover).
+ * @cssprop --bk-skeleton-radius - Corner radius of lines and blocks (default --bk-radius-xs for lines, --bk-radius-md for blocks).
+ * @cssprop --bk-skeleton-width - Width (default 100%; for `circle` its size).
+ * @cssprop --bk-skeleton-height - Height of a block, or the diameter of a circle (default from `size`).
+ * @cssprop --bk-skeleton-aspect-ratio - Aspect ratio of a block, e.g. `16 / 9`; set --bk-skeleton-height to `auto` with it (default auto).
+ * @cssprop --bk-skeleton-line-height - Height of one text line incl. the gap (default 1lh of the text: --bk-leading).
+ * @cssprop --bk-skeleton-line-thickness - Height of the bar in a text line (default 0.7em).
+ * @cssprop --bk-skeleton-last-line-width - Width of the last of several lines (default 60%).
+ * @cssprop --bk-skeleton-duration - One pass of the shimmer (default 1.6s, scaled by --bk-motion).
+ *
+ * @tag bk-skeleton
+ */
+export class BkSkeleton extends LitElement {
+  static properties = {
+    variant: { reflect: true },
+    lines: { type: Number, reflect: true },
+    size: { reflect: true },
+  };
+
+  /** Shape: `text` (default), `block` or `circle`. */
+  declare variant: "text" | "block" | "circle";
+  /** Number of text lines (`text` only, default 1). */
+  declare lines: number;
+  /** `sm`, `md`, `lg`: text size (`text`), height (`block`) or diameter (`circle`). */
+  declare size: "sm" | "md" | "lg" | undefined;
+
+  private readonly internals: ElementInternals;
+
+  constructor() {
+    super();
+    this.variant = "text";
+    this.lines = 1;
+    this.internals = this.attachInternals();
+    this.internals.ariaHidden = "true";
+  }
+
+  static styles = [base, css`
+    :host {
+      display: block; min-width: 0;
+      inline-size: var(--bk-skeleton-width, 100%);
+      --_bg: var(--bk-skeleton-bg, var(--bk-track));
+      --_radius: var(--bk-skeleton-radius, var(--bk-radius-xs));
+      --_line: var(--bk-skeleton-line-height, calc(1em * var(--bk-leading)));
+    }
+    :host([variant="text"][size="sm"]) { font-size: var(--bk-text-sm); }
+    :host([variant="text"][size="md"]) { font-size: var(--bk-text-md); }
+    :host([variant="text"][size="lg"]) { font-size: var(--bk-text-lg); }
+    .lines { display: grid; }
+    .line {
+      position: relative; overflow: hidden;
+      background: var(--_bg); border-radius: var(--_radius);
+    }
+    /* A text line is one line box tall; the bar sits in its middle like the x-height of text. */
+    .lines .line {
+      block-size: var(--bk-skeleton-line-thickness, 0.7em);
+      margin-block: calc((var(--_line) - var(--bk-skeleton-line-thickness, 0.7em)) / 2);
+    }
+    .lines .line:last-child:not(:first-child) { inline-size: var(--bk-skeleton-last-line-width, 60%); }
+
+    :host([variant="block"]) {
+      --_radius: var(--bk-skeleton-radius, var(--bk-radius-md));
+      --_h: calc(2 * var(--bk-space-16));
+    }
+    :host([variant="block"][size="sm"]) { --_h: var(--bk-control-md); }
+    :host([variant="block"][size="lg"]) { --_h: calc(4 * var(--bk-space-16)); }
+    :host([variant="block"]) .line { block-size: var(--bk-skeleton-height, var(--_h)); aspect-ratio: var(--bk-skeleton-aspect-ratio, auto); }
+
+    :host([variant="circle"]) {
+      --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-md)));
+      display: inline-block; vertical-align: middle; flex: none; inline-size: var(--_d);
+    }
+    :host([variant="circle"][size="sm"]) { --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-sm))); }
+    :host([variant="circle"][size="lg"]) { --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-lg))); }
+    :host([variant="circle"]) .line { inline-size: var(--_d); block-size: var(--_d); border-radius: var(--bk-radius-full); }
+
+    /* The shimmer: a soft band that moves across. Only transform animates (compositor only). */
+    .line::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, var(--bk-skeleton-shine, var(--bk-hover)) 50%, transparent);
+      transform: translateX(-100%);
+      /* --bk-motion 0 gives a 0s animation: the band stays out of sight. */
+      animation: shimmer calc(var(--bk-skeleton-duration, 1.6s) * var(--bk-motion, 1)) ease-in-out infinite;
+    }
+    :host(:dir(rtl)) .line::after { animation-direction: reverse; }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .line::after { animation: none; display: none; } }
+    @media (forced-colors: active) {
+      .line { background: GrayText; forced-color-adjust: none; }
+      .line::after { display: none; }
+    }
+  `];
+
+  render() {
+    if (this.variant === "block" || this.variant === "circle") return html`<div class="line" part="line"></div>`;
+    const n = Math.max(1, Math.floor(Number(this.lines) || 1));
+    return html`<div class="lines">${Array.from({ length: n }, () => html`<div class="line" part="line"></div>`)}</div>`;
+  }
+}
+
+define("bk-skeleton", BkSkeleton);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-skeleton": BkSkeleton; }
+}

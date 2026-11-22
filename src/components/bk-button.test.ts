@@ -1,0 +1,196 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import "./bk-button.js";
+import "./bk-icon-button.js";
+import type { BkButton } from "./bk-button.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  return host;
+}
+const control = (b: Element) => b.shadowRoot!.querySelector<HTMLElement>("[part=control]")!;
+const textSlot = (b: Element) => b.shadowRoot!.querySelector<HTMLElement>(".label")!;
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-button: collapse, floating, quiet", () => {
+  it("collapse hides the label below the container width and keeps it as name and tooltip", async () => {
+    const host = await mount(`<div style="container-type: inline-size; width: 800px">
+      <bk-button collapse icon="add">New document</bk-button><bk-button collapse="sm" icon="add">Small</bk-button></div>`);
+    const [md, sm] = [...host.querySelectorAll<BkButton>("bk-button")];
+    expect(control(md).getAttribute("aria-label")).toBe("New document");
+    expect(control(md).getAttribute("title")).toBe("New document");
+    expect(getComputedStyle(textSlot(md)).display).not.toBe("none");
+    (host.firstElementChild as HTMLElement).style.width = "600px";
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(getComputedStyle(textSlot(md)).display).toBe("none");
+    expect(getComputedStyle(textSlot(sm)).display).not.toBe("none");
+    expect(control(md).getBoundingClientRect().width).toBe(control(md).getBoundingClientRect().height);
+    (host.firstElementChild as HTMLElement).style.width = "400px";
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(getComputedStyle(textSlot(sm)).display).toBe("none");
+  });
+
+  it("an icon sits level with the label; the padding on its side gives back the glyph inner space", async () => {
+    const host = await mount(`<bk-button icon="add" size="lg">Share</bk-button><bk-button size="lg">Share</bk-button>
+      <bk-button size="lg"><bk-icon slot="start" name="add"></bk-icon>Share</bk-button>`);
+    const [withIcon, plain, slotted] = [...host.querySelectorAll<BkButton>("bk-button")];
+    const icon = withIcon.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+    const label = textSlot(withIcon).getBoundingClientRect(); 
+    expect(Math.abs(icon.top + icon.height / 2 - (label.top + label.height / 2))).toBeLessThanOrEqual(0.5);
+    const pad = (b: Element, side: "Left" | "Right") => parseFloat(getComputedStyle(control(b))[`padding${side}`]);
+    expect(pad(withIcon, "Left")).toBeLessThan(pad(plain, "Left"));
+    expect(pad(withIcon, "Right")).toBe(pad(plain, "Right"));
+    expect(pad(slotted, "Left")).toBe(pad(withIcon, "Left"));
+  });
+
+  it("without collapse the label is not repeated as aria-label", async () => {
+    const host = await mount(`<bk-button icon="add">New</bk-button>`);
+    expect(control(host.firstElementChild!).hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("variant picks the look, tone the colours", async () => {
+    const tokens = "--bk-danger-solid: rgb(200, 0, 0); --bk-on-danger: rgb(255, 255, 254); --bk-danger-text: rgb(150, 0, 0); --bk-danger-soft: rgb(250, 220, 220)";
+    const host = await mount(`<bk-button variant="solid" tone="danger" style="${tokens}">A</bk-button>
+      <bk-button variant="soft" tone="danger" style="${tokens}">B</bk-button>
+      <bk-button variant="outline" tone="danger" style="${tokens}">C</bk-button>
+      <bk-button variant="ghost" tone="danger" style="${tokens}">D</bk-button>
+      <bk-button style="--bk-surface: rgb(1, 1, 1); --bk-text: rgb(2, 2, 2)">E</bk-button>`);
+    const buttons = [...host.querySelectorAll("bk-button")];
+    for (const b of buttons) await userEvent.unhover(b);
+    const [solid, soft, outline, ghost, plain] = buttons.map((b) => {
+      control(b).getAnimations().forEach((a) => a.finish());
+      return getComputedStyle(control(b));
+    });
+    expect([solid.backgroundColor, solid.color]).toEqual(["rgb(200, 0, 0)", "rgb(255, 255, 254)"]);
+    expect([soft.backgroundColor, soft.color]).toEqual(["rgb(250, 220, 220)", "rgb(150, 0, 0)"]);
+    expect([outline.borderTopColor, outline.color]).toEqual(["rgb(200, 0, 0)", "rgb(150, 0, 0)"]);
+    expect([ghost.backgroundColor, ghost.color]).toEqual(["rgba(0, 0, 0, 0)", "rgb(150, 0, 0)"]);
+    expect(buttons[4].variant).toBe("outline");
+    expect(buttons[4].tone).toBe("neutral");
+    expect([plain.backgroundColor, plain.color]).toEqual(["rgb(1, 1, 1)", "rgb(2, 2, 2)"]);
+  });
+
+  it("floating is a pill on the overlay layer; quiet has no frame", async () => {
+    const host = await mount(`<bk-button floating style="--bk-layer-overlay-bg: rgb(9, 9, 9)">Jump</bk-button>
+      <bk-icon-button floating icon="add" label="Add"></bk-icon-button>
+      <bk-button variant="quiet" style="--bk-text-muted: rgb(1, 2, 3)">Quiet</bk-button>`);
+    const [floating, icon, quiet] = [...host.querySelectorAll<HTMLElement>("bk-button, bk-icon-button")];
+    // the pointer may rest where the button renders: :hover would switch quiet to its hover colour
+    await userEvent.unhover(quiet);
+    [floating, icon, quiet].forEach((b) => control(b).getAnimations().forEach((a) => a.finish()));
+    const f = getComputedStyle(control(floating));
+    expect(f.backgroundColor).toBe("rgb(9, 9, 9)");
+    expect(f.borderTopLeftRadius).toBe("999px");
+    expect(f.boxShadow).not.toBe("none");
+    expect(getComputedStyle(control(icon)).borderTopLeftRadius).toBe("999px");
+    const q = getComputedStyle(control(quiet));
+    expect(q.color).toBe("rgb(1, 2, 3)");
+    expect(q.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    expect(q.boxShadow).toBe("none");
+  });
+});
+
+describe("bk-button: aria-current", () => {
+  it("passes aria-current to the inner control and shows the pressed look", async () => {
+    const host = await mount(`<bk-button id="a" aria-current="page" href="#">2</bk-button><bk-button id="b">3</bk-button>`);
+    const a = host.querySelector<BkButton>("#a")!, b = host.querySelector<BkButton>("#b")!;
+    expect(control(a).getAttribute("aria-current")).toBe("page");
+    expect(control(b).hasAttribute("aria-current")).toBe(false);
+    expect(getComputedStyle(control(a)).backgroundColor).not.toBe(getComputedStyle(control(b)).backgroundColor);
+    a.removeAttribute("aria-current");
+    b.setAttribute("aria-current", "step");
+    await a.updateComplete; await b.updateComplete;
+    expect(control(a).hasAttribute("aria-current")).toBe(false);
+    expect(control(b).getAttribute("aria-current")).toBe("step");
+  });
+});
+
+describe("bk-button: disabled-reason", () => {
+  it("stays focusable, blocks clicks, says why as tooltip and description", async () => {
+    const host = await mount(`<bk-button disabled-reason="A group holds at most 4 sessions">Add</bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
+    let clicks = 0;
+    b.addEventListener("click", () => clicks++);
+    const c = control(b);
+    expect(c.hasAttribute("disabled")).toBe(false);
+    expect(c.getAttribute("aria-disabled")).toBe("true");
+    expect(b.inactive).toBe(true);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(c.ariaDescription).toBe("A group holds at most 4 sessions");
+    expect(c.hasAttribute("title")).toBe(false);
+    await userEvent.keyboard("{Tab}");
+    expect(b.shadowRoot!.activeElement).toBe(c);
+    await userEvent.keyboard("{Enter}");
+    c.click();
+    expect(clicks).toBe(0);
+    const tip = b.shadowRoot!.querySelector("bk-tooltip")!;
+    expect(tip.open).toBe(true);
+    expect(getComputedStyle(c).opacity).not.toBe("1");
+  });
+
+  it("an icon button shows its label before the reason; removing the reason turns it on", async () => {
+    const host = await mount(`<bk-icon-button icon="undo" label="Undo" disabled-reason="Nothing to undo"></bk-icon-button>`);
+    const b = host.querySelector<BkButton>("bk-icon-button")!;
+    expect(b.shadowRoot!.querySelector("bk-tooltip")!.content).toBe("Undo. Nothing to undo");
+    expect(control(b).getAttribute("aria-label")).toBe("Undo");
+    b.removeAttribute("disabled-reason");
+    await b.updateComplete;
+    expect(b.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
+    expect(control(b).hasAttribute("aria-disabled")).toBe(false);
+    expect(b.inactive).toBe(false);
+  });
+
+  it("a link with a reason has no href and stays focusable", async () => {
+    const host = await mount(`<bk-button href="/next" disabled-reason="No next page">Next</bk-button>`);
+    const c = control(host.querySelector("bk-button")!);
+    expect(c.hasAttribute("href")).toBe(false);
+    expect(c.getAttribute("tabindex")).toBe("0");
+    expect(c.getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("bk-button: block", () => {
+  it('align="start" puts the content at the start and lets a long label wrap', async () => {
+    const host = await mount(`<div style="width: 200px"><bk-button block align="start">Yes, and don't ask again for this host in any sandbox</bk-button></div>`);
+    const c = control(host.querySelector("bk-button")!);
+    expect(getComputedStyle(c).textWrapMode).toBe("wrap");
+    expect(getComputedStyle(c).justifyContent).toBe("start");
+    expect(c.getBoundingClientRect().height).toBeGreaterThan(40);
+    expect(c.getBoundingClientRect().width).toBe(200);
+  });
+
+  it("stays on one line by default; --bk-button-text-wrap: wrap lets a long label wrap and grow", async () => {
+    const one = await mount(`<div style="width: 200px"><bk-button block>Yes, and don't ask again for this host in any sandbox</bk-button></div>`);
+    expect(getComputedStyle(control(one.querySelector("bk-button")!)).textWrapMode).toBe("nowrap");
+    const host = await mount(`<div style="width: 200px; --bk-button-text-wrap: wrap; --bk-button-justify: start"><bk-button block>Yes, and don't ask again for this host in any sandbox</bk-button></div>`);
+    const c = control(host.querySelector("bk-button")!);
+    expect(getComputedStyle(c).textWrapMode).toBe("wrap");
+    expect(getComputedStyle(c).justifyContent).toBe("start");
+    expect(c.getBoundingClientRect().height).toBeGreaterThan(40);
+    expect(c.getBoundingClientRect().width).toBe(200);
+  });
+});
+
+describe("bk-button: pressed", () => {
+  it("a toggle announces aria-pressed also while off; a plain button has none", async () => {
+    const host = await mount(`<bk-button id="plain">Save</bk-button><bk-icon-button id="off" icon="terminal" label="Terminal"></bk-icon-button><bk-button id="on" pressed>Bold</bk-button>`);
+    const plain = host.querySelector<BkButton>("#plain")!, off = host.querySelector<BkButton>("#off")!, on = host.querySelector<BkButton>("#on")!;
+    off.pressed = false; // as `.pressed=${false}` in a template
+    await off.updateComplete;
+    expect(control(plain).hasAttribute("aria-pressed")).toBe(false);
+    expect(control(off).getAttribute("aria-pressed")).toBe("false");
+    expect(control(on).getAttribute("aria-pressed")).toBe("true");
+    on.removeAttribute("pressed");
+    off.pressed = true;
+    await on.updateComplete; await off.updateComplete;
+    expect(control(on).getAttribute("aria-pressed")).toBe("false");
+    expect(control(off).getAttribute("aria-pressed")).toBe("true");
+    expect(off.hasAttribute("pressed")).toBe(true);
+  });
+});

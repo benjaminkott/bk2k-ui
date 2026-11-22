@@ -1,0 +1,254 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { openLightbox, type BkLightbox, type LightboxItem } from "./bk-lightbox.js";
+
+const pixel = (fill: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="${fill}"/></svg>`)}`;
+const items: LightboxItem[] = ["red", "green", "blue"].map((c) => ({ src: pixel(c), full: pixel(c), alt: `${c} square`, caption: `The ${c} one` }));
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  const lb = host.querySelector("bk-lightbox")!;
+  await lb.updateComplete;
+  return lb;
+}
+
+const gallery = `<button id="before">before</button><bk-lightbox filmstrip>
+  ${items.map((it) => `<img src="${it.src}" alt="${it.alt}" data-full="${it.full}" data-caption="${it.caption}">`).join("")}
+</bk-lightbox>`;
+
+const dialog = (lb: BkLightbox) => lb.shadowRoot!.querySelector("bk-dialog")!.shadowRoot!.querySelector("dialog")!;
+const vr = (lb: BkLightbox) => lb.viewer!.shadowRoot!;
+const text = (lb: BkLightbox, sel: string) => vr(lb).querySelector(sel)?.textContent?.trim() ?? "";
+const key = (lb: BkLightbox, k: string) => vr(lb).querySelector(".viewer")!.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+const nextEvent = <T extends Event>(el: EventTarget, type: string) => new Promise<T>((r) => el.addEventListener(type, (e) => r(e as T), { once: true }));
+
+afterEach(() => {
+  document.querySelectorAll("dialog[open]").forEach((d) => (d as HTMLDialogElement).close());
+  document.body.innerHTML = "";
+});
+
+describe("bk-lightbox", () => {
+  it("makes bare gallery images keyboard-reachable buttons", async () => {
+    const lb = await mount(gallery);
+    await settle();
+    const img = lb.querySelector("img")!;
+    expect(img.tabIndex).toBe(0);
+    expect(img.getAttribute("role")).toBe("button");
+  });
+
+  it("opens modally at the clicked thumbnail and fires open", async () => {
+    const lb = await mount(gallery);
+    const opened = nextEvent(lb, "open");
+    (lb.querySelectorAll("img")[1] as HTMLElement).click();
+    await opened;
+    expect(lb.open).toBe(true);
+    expect(lb.index).toBe(1);
+    expect(dialog(lb).matches(":modal")).toBe(true);
+    expect(dialog(lb).getAttribute("aria-label")).toBe("Image viewer");
+    expect(text(lb, ".counter [aria-hidden]")).toBe("2 / 3");
+    expect(text(lb, ".caption")).toBe("The green one");
+    const img = vr(lb).querySelector<HTMLImageElement>(".image")!;
+    expect(img.alt).toBe("green square");
+    expect(img.getAttribute("decoding")).toBe("async");
+  });
+
+  it("keeps the viewer's padding on the toolbar where no window controls overlay the page", async () => {
+    const lb = await mount(gallery);
+    lb.show(0);
+    await lb.updateComplete;
+    await settle();
+    const bar = vr(lb).querySelector<HTMLElement>("[part=toolbar]")!;
+    // The env(titlebar-area-*) values are unset in a browser tab: the max() falls back to the viewer padding.
+    expect(getComputedStyle(bar).paddingInlineEnd).toBe(getComputedStyle(bar).paddingBlockStart);
+    expect(parseFloat(getComputedStyle(bar).paddingInlineEnd)).toBeGreaterThan(0);
+  });
+
+  it("draws no title bar band in a browser tab: the band and the image's offset are as tall as the title bar area", async () => {
+    const lb = await mount(gallery);
+    lb.show(0);
+    await lb.updateComplete;
+    await settle();
+    const bar = vr(lb).querySelector<HTMLElement>("[part=toolbar]")!;
+    const stage = vr(lb).querySelector<HTMLElement>("[part=stage]")!;
+    expect(getComputedStyle(bar).backgroundSize).toBe("100% 0px");
+    expect(getComputedStyle(stage).top).toBe("0px");
+  });
+
+  it("opens with Enter on a focused thumbnail", async () => {
+    const lb = await mount(gallery);
+    await settle();
+    const img = lb.querySelectorAll("img")[2] as HTMLElement;
+    img.focus();
+    img.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await lb.updateComplete;
+    expect(lb.open).toBe(true);
+    expect(lb.index).toBe(2);
+  });
+
+  it("navigates with arrows, Home and End, wraps, and fires change", async () => {
+    const lb = await mount(gallery);
+    lb.show(0);
+    await lb.updateComplete;
+    const seen: number[] = [];
+    lb.addEventListener("change", (e) => seen.push((e as CustomEvent).detail.index));
+    key(lb, "ArrowRight");
+    await lb.updateComplete;
+    expect(text(lb, ".counter [aria-hidden]")).toBe("2 / 3");
+    key(lb, "End");
+    key(lb, "ArrowRight"); // wraps to the first
+    key(lb, "ArrowLeft"); // wraps to the last
+    key(lb, "Home");
+    await lb.updateComplete;
+    expect(seen).toEqual([1, 2, 0, 2, 0]);
+    expect(lb.index).toBe(0);
+    expect(text(lb, ".counter [aria-hidden]")).toBe("1 / 3");
+  });
+
+  it("prev/next buttons and filmstrip are labelled and navigate", async () => {
+    const lb = await mount(gallery);
+    lb.show(0);
+    await lb.updateComplete;
+    const next = vr(lb).querySelector<HTMLElement>("bk-icon-button.next")!;
+    expect(next.getAttribute("label")).toBe("Next image");
+    next.click();
+    await lb.updateComplete;
+    expect(lb.index).toBe(1);
+    const thumbs = vr(lb).querySelectorAll<HTMLButtonElement>(".thumb");
+    expect(thumbs).toHaveLength(3);
+    expect(thumbs[1].getAttribute("aria-current")).toBe("true");
+    expect(thumbs[2].getAttribute("aria-label")).toBe("blue square");
+    thumbs[2].click();
+    await lb.updateComplete;
+    expect(lb.index).toBe(2);
+  });
+
+  it("closes with the close button, fires close and returns focus to the thumbnail", async () => {
+    const lb = await mount(gallery);
+    await settle();
+    const thumb = lb.querySelectorAll("img")[1] as HTMLElement;
+    thumb.focus();
+    thumb.click();
+    await lb.updateComplete;
+    expect(document.activeElement).not.toBe(thumb);
+    const closed = nextEvent(lb, "close");
+    lb.shadowRoot!.querySelector<HTMLElement>('bk-icon-button[part="close"]')!.click();
+    await closed;
+    expect(lb.open).toBe(false);
+    expect(dialog(lb).open).toBe(false);
+    expect(document.activeElement).toBe(thumb);
+  });
+
+  it("syncs state when the dialog closes natively (Esc)", async () => {
+    const lb = await mount(gallery);
+    lb.show(0);
+    await lb.updateComplete;
+    const closed = nextEvent(lb, "close");
+    dialog(lb).requestClose?.() ?? dialog(lb).close();
+    await closed;
+    expect(lb.open).toBe(false);
+  });
+
+  it("zooms with + and resets with 0 and on navigation", async () => {
+    const lb = await mount(gallery);
+    lb.show(0);
+    await lb.updateComplete;
+    const stage = () => vr(lb).querySelector(".stage")!;
+    key(lb, "+");
+    await lb.updateComplete;
+    await frame();
+    expect(stage().classList.contains("zoomed")).toBe(true);
+    expect(vr(lb).querySelector<HTMLElement>(".frame")!.style.transform).toContain("scale(1.5)");
+    key(lb, "0");
+    await lb.updateComplete;
+    expect(stage().classList.contains("zoomed")).toBe(false);
+    key(lb, "+");
+    key(lb, "End");
+    await lb.updateComplete;
+    expect(stage().classList.contains("zoomed")).toBe(false);
+  });
+
+  it("does not open without images", async () => {
+    const lb = await mount(`<bk-lightbox></bk-lightbox>`);
+    lb.show();
+    await lb.updateComplete;
+    await lb.updateComplete;
+    expect(lb.open).toBe(false);
+  });
+
+  it("openLightbox() shows items, then removes itself and restores focus", async () => {
+    const btn = document.createElement("button");
+    document.body.append(btn);
+    btn.focus();
+    const lb = openLightbox(items, 2);
+    await lb.updateComplete;
+    expect(dialog(lb).open).toBe(true);
+    expect(text(lb, ".counter [aria-hidden]")).toBe("3 / 3");
+    expect(vr(lb).querySelector(".filmstrip")).toBeNull();
+    const closed = nextEvent(lb, "close");
+    lb.close();
+    await closed;
+    expect(document.activeElement).toBe(btn);
+    await vi.waitFor(() => expect(lb.isConnected).toBe(false));
+  });
+
+  it("open and close don't bubble; the viewer has focus while open", async () => {
+    const lb = await mount(gallery);
+    let bubbled = 0;
+    document.body.addEventListener("open", () => bubbled++);
+    document.body.addEventListener("close", () => bubbled++);
+    const opened = nextEvent(lb, "open");
+    lb.show(0);
+    await opened;
+    await lb.updateComplete;
+    expect(lb.viewer!.shadowRoot!.activeElement?.classList.contains("viewer")).toBe(true);
+    const closed = nextEvent(lb, "close");
+    lb.close();
+    await closed;
+    expect(bubbled).toBe(0);
+  });
+
+  it("openLightbox() puts actions in the toolbar before close; current follows the shown image", async () => {
+    const open = document.createElement("button");
+    open.textContent = "Open";
+    const lb = openLightbox(items, 1, { actions: [open] });
+    expect(lb.current).toBe(items[1]);
+    await lb.updateComplete;
+    expect(open.slot).toBe("actions");
+    const assigned = vr(lb).querySelector<HTMLSlotElement>('slot[name="actions"]')!.assignedElements({ flatten: true });
+    expect(assigned[0]).toBe(open);
+    expect(assigned.at(-1)!.classList.contains("close")).toBe(true);
+    // The action is not a gallery image and keeps its own cursor.
+    expect(getComputedStyle(open).cursor).not.toBe("zoom-in");
+    key(lb, "ArrowRight");
+    await lb.updateComplete;
+    expect(lb.current).toBe(items[2]);
+    expect(lb.viewer!.current).toBe(items[2]);
+  });
+
+  it("strip shows thumbnails in a row at one height; a data-index child opens that image of items", async () => {
+    const lb = await mount(`<bk-lightbox variant="strip" style="--bk-lightbox-thumb-height: 50px">
+      <img src="${items[0].src}" alt="one"><img src="${items[1].src}" alt="two">
+      <button data-index="2" aria-label="View all 3 images">+1</button></bk-lightbox>`);
+    lb.items = items;
+    await lb.updateComplete;
+    const [a, b] = [...lb.querySelectorAll("img")];
+    await new Promise((r) => (a.complete ? r(null) : a.addEventListener("load", r, { once: true })));
+    expect(a.getBoundingClientRect().height).toBe(50);
+    expect(Math.round(a.getBoundingClientRect().top)).toBe(Math.round(b.getBoundingClientRect().top));
+    // 40×30 images keep their aspect at 50px high.
+    expect(Math.round(a.getBoundingClientRect().width)).toBe(67);
+    const more = lb.querySelector<HTMLButtonElement>("button")!;
+    expect(more.getBoundingClientRect().height).toBe(50);
+    expect(more.getBoundingClientRect().width).toBe(50);
+    more.click();
+    await lb.updateComplete;
+    expect(lb.open).toBe(true);
+    expect(lb.index).toBe(2);
+  });
+});
+

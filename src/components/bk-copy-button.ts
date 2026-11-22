@@ -1,0 +1,193 @@
+import { LitElement, css, html } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { setTriggerAria, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
+import { CopyController } from "../internal/clipboard.js";
+import { define } from "../internal/define.js";
+import { base, srOnly } from "../internal/styles.js";
+import type { ButtonSize, ButtonVariant } from "./bk-button.js";
+import "./bk-button.js";
+import "./bk-icon.js";
+import "./bk-icon-button.js";
+
+/**
+ * A button that copies text to the clipboard. The icon turns into a check for two seconds and
+ * screen readers hear "Copied".
+ *
+ * ```html
+ * <bk-copy-button value="npm install @bk2k/ui"></bk-copy-button>
+ * <bk-copy-button for="api-key"></bk-copy-button>
+ * <bk-input readonly value="https://example.com/a/b/" aria-label="Link">
+ *   <bk-copy-button slot="end" size="sm"></bk-copy-button>
+ * </bk-input>
+ * ```
+ *
+ * What it copies, in this order: `value`; else the element with the id in `for` (its `value`
+ * when it has one, such as an input or a `<bk-input>`, else its text); else the `value` of the
+ * parent element, so a copy button in the `end` slot of a `<bk-input>` copies the field.
+ *
+ * By default it is an icon button (`variant="ghost"`), named by `label`. With content in the
+ * default slot it is a labelled button (`variant="outline"`): the content is the label, and it
+ * shows the "copied" text while the check shows. `variant` and `size` work as on `<bk-button>`.
+ *
+ * Copying uses the async Clipboard API, with a fallback for insecure contexts. Before it copies, a
+ * native `copy` `ClipboardEvent` bubbles from the button, with an empty `clipboardData`. Like the
+ * platform's own `copy` event: `preventDefault()` cancels the copy, and a listener that calls
+ * `preventDefault()` and `clipboardData.setData("text/plain", …)` copies its own text instead.
+ *
+ * i18n keys: `copy` (name of the icon button), `copied` (text and announcement after a copy).
+ * `label` and `copied-label` override them.
+ *
+ * @slot - Optional label text; makes it a labelled button (shown as text).
+ * @csspart button - The inner `<bk-icon-button>` or `<bk-button>`.
+ * @cssprop --bk-copy-button-copied-color - Colour of the check after a copy (default --bk-success-text).
+ * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
+ * @fires copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
+ *
+ * @tag bk-copy-button
+ */
+export class BkCopyButton extends LitElement implements AriaForwarding {
+  static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+
+  static properties = {
+    value: {},
+    htmlFor: { attribute: "for" },
+    label: {},
+    copiedLabel: { attribute: "copied-label" },
+    variant: { reflect: true },
+    size: { reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    labelText: { state: true },
+  };
+
+  /** The text to copy. Wins over `for`. */
+  declare value: string | undefined;
+  /** Id of an element (same document or shadow root) whose value or text is copied. */
+  declare htmlFor: string | undefined;
+  /** Accessible name and tooltip of the icon button (default: i18n `copy`). */
+  declare label: string | undefined;
+  /** Name, label and announcement after a copy (default: i18n `copied`). */
+  declare copiedLabel: string | undefined;
+  /** Visual weight as on `<bk-button>` (default `ghost` for the icon button, `outline` with a label). */
+  declare variant: ButtonVariant | undefined;
+  /** Height: `sm`, `md` (default), `lg`. */
+  declare size: ButtonSize;
+  declare disabled: boolean;
+
+  private readonly i18n = new LocalizeController(this);
+  /** The text content: the label of a labelled button (rendered as text, not re-slotted). */
+  private declare labelText: string;
+  private observer = new MutationObserver(() => this.readLabel());
+  private readonly clip = new CopyController(this);
+  private forwarded: TriggerAria = {};
+
+  constructor() {
+    super();
+    this.size = "md";
+    this.disabled = false;
+    this.labelText = "";
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.observer.observe(this, { childList: true, characterData: true, subtree: true });
+    this.readLabel();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.observer.disconnect();
+  }
+
+  private readLabel() {
+    const text = (this.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (text !== this.labelText) this.labelText = text;
+  }
+
+  static styles = [base, srOnly, css`
+    :host { display: inline-flex; vertical-align: middle; }
+    /* After a copy the check (and only the check) takes the success colour. */
+    bk-icon-button.copied { --bk-button-neutral-text: var(--bk-copy-button-copied-color, var(--bk-success-text)); }
+    .copied bk-icon { color: var(--bk-copy-button-copied-color, var(--bk-success-text)); }
+    @media (forced-colors: active) { .copied bk-icon { color: ButtonText; } }
+  `];
+
+  /** Whether the check shows (a copy succeeded in the last two seconds). */
+  get copied() {
+    return this.clip.copied;
+  }
+
+  /** The text a click copies now. */
+  get text(): string {
+    if (this.value != null) return this.value;
+    const valueOf = (el: Element | null | undefined) => {
+      if (!el) return undefined;
+      const v = (el as Element & { value?: unknown }).value;
+      return typeof v === "string" ? v : undefined;
+    };
+    if (this.htmlFor) {
+      const root = this.getRootNode() as Document | ShadowRoot;
+      const el = root.getElementById?.(this.htmlFor) ?? null;
+      return el ? valueOf(el) ?? (el.textContent ?? "").trim() : "";
+    }
+    return valueOf(this.parentElement) ?? "";
+  }
+
+  /**
+   * Copies `text` (or the text a click copies), after a cancelable `copy` event. Resolves `true`
+   * when something was copied.
+   */
+  async copy(text = this.text) {
+    const data = new DataTransfer();
+    const event = new ClipboardEvent("copy", { bubbles: true, composed: true, cancelable: true, clipboardData: data });
+    if (!this.dispatchEvent(event)) {
+      text = (event.clipboardData ?? data).getData("text/plain");
+      if (!text) return false;
+    }
+    return this.clip.copy(text);
+  }
+
+  /** Used by `<bk-tooltip>`, `<bk-popover>` and `<bk-menu>` (see setTriggerAria). */
+  forwardAria(aria: TriggerAria) {
+    this.forwarded = { ...this.forwarded, ...aria };
+    this.updateComplete.then(() => {
+      const b = this.button;
+      if (b) setTriggerAria(b, aria);
+    });
+  }
+
+  private get button() {
+    return this.renderRoot?.querySelector<HTMLElement>("[part=button]") ?? null;
+  }
+
+  protected updated() {
+    // A re-rendered inner button gets the forwarded trigger ARIA again.
+    const b = this.button;
+    if (b && Object.keys(this.forwarded).length) setTriggerAria(b, this.forwarded);
+  }
+
+  private onClick() {
+    if (!this.disabled) this.copy();
+  }
+
+  render() {
+    const copied = this.clip.copied;
+    const copiedText = this.copiedLabel || this.i18n.t("copied");
+    const icon = copied ? "check" : "copy";
+    const live = html`<span class="sr-only" aria-live="polite">${copied ? copiedText : ""}</span>`;
+    if (this.labelText) {
+      return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "outline"} size=${this.size}
+          ?disabled=${this.disabled} @click=${this.onClick}>
+          <bk-icon slot="start" name=${icon}></bk-icon>
+          ${copied ? copiedText : this.labelText}
+        </bk-button>${live}`;
+    }
+    return html`<bk-icon-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "ghost"} size=${this.size}
+        icon=${icon} label=${copied ? copiedText : this.label || this.i18n.t("copy")} ?disabled=${this.disabled} @click=${this.onClick}></bk-icon-button>${live}`;
+  }
+}
+
+define("bk-copy-button", BkCopyButton);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-copy-button": BkCopyButton; }
+}

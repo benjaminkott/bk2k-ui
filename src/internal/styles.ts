@@ -1,0 +1,240 @@
+import { css, unsafeCSS } from "lit";
+
+/** Box-sizing, font inheritance and the [hidden] contract every component shares. */
+export const base = css`
+  :host { box-sizing: border-box; font-family: var(--bk-font); }
+  :host([hidden]), [hidden] { display: none !important; }
+  *, *::before, *::after { box-sizing: inherit; }
+  :host, * { scrollbar-width: var(--bk-scrollbar-width, thin); }
+`;
+
+/** Shared focus ring: apply to the element that actually takes focus. */
+export const focusRing = css`
+  .focusable:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+`;
+
+/**
+ * A `footer` region (class="footer"): block content (a div, p, stack or bar) fills the row and lays
+ * itself out; everything else stays an action at the end.
+ */
+export const footerRegion = css`
+  .footer ::slotted(div), .footer ::slotted(p), .footer ::slotted(bk-stack), .footer ::slotted(bk-bar) { flex: 1 1 100%; min-width: 0; }
+`;
+
+/**
+ * The declarations that hide a box from sight and keep it for screen readers. Pinned to the start
+ * of its containing block: at its own place an absolute box can reach past the end of a scroll
+ * area and make an outer element scroll.
+ */
+export const srOnlyRules = css`
+  position: absolute; inset-block-start: 0; inset-inline-start: 0;
+  width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+`;
+
+/** The declarations that undo `srOnlyRules`: the box shows in its place again. */
+export const srOnlyShownRules = css`
+  position: static; inset: auto; width: auto; height: auto; margin: 0;
+  overflow: visible; clip-path: none; white-space: inherit;
+`;
+
+/** Visually hidden but read by screen readers. Use class="sr-only". */
+export const srOnly = css`
+  .sr-only { ${srOnlyRules} }
+`;
+
+/**
+ * Label / hint / error around a form control (see fieldTemplate in field.ts). Includes `srOnly`
+ * for the announced required marker.
+ * Shared tokens: --bk-field-label-{color|size|weight}, --bk-field-hint-color, --bk-field-error-color,
+ * --bk-field-required-color, --bk-field-gap.
+ */
+export const fieldStyles = css`
+  ${srOnly}
+  .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-field-gap, var(--bk-space-1)); min-width: 0; } /* long values ellipsize instead of widening the field */
+  .label {
+    font-size: var(--bk-field-label-size, var(--bk-label-size, var(--bk-type-small)));
+    font-weight: var(--bk-field-label-weight, var(--bk-label-weight, var(--bk-weight-medium)));
+    text-transform: var(--bk-label-transform, none); letter-spacing: var(--bk-label-tracking, normal);
+    color: var(--bk-field-label-color, var(--bk-label-color, var(--bk-text)));
+  }
+  .req { color: var(--bk-field-required-color, var(--bk-danger-text)); margin-inline-start: var(--bk-space-0); }
+  .hint { font-size: var(--bk-text-xs); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
+  .error { font-size: var(--bk-text-xs); color: var(--bk-field-error-color, var(--bk-danger-text)); }
+  .foot { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--bk-space-inline); }
+  .foot > :not(.foot-end) { flex: 1; min-width: 0; }
+  .foot-end { flex: none; font-size: var(--bk-text-xs); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
+`;
+
+/**
+ * The control box shared by input, select and date picker so they line up with buttons.
+ * Fields sit on a surface: background --bk-field-surface (--bk-surface, or the page colour with --bk-field-fill), disabled on the sunken layer.
+ * Shared tokens (one set themes every text-like control):
+ *   --bk-field-bg, --bk-field-fg, --bk-field-border, --bk-field-border-hover (default --bk-line-hover),
+ *   --bk-field-border-focus (default --bk-focus-color, else --bk-accent-ring), --bk-field-focus-ring (default --bk-ring-focus,
+ *   a soft halo), --bk-field-shadow (default --bk-shadow-control), --bk-field-radius, --bk-field-border-width,
+ *   --bk-field-height-{sm|md|lg} (default --bk-control-*), --bk-field-padding-{sm|md|lg},
+ *   --bk-field-gap-inline, --bk-field-placeholder, --bk-field-disabled-bg (default --bk-layer-sunken-bg)
+ */
+export const controlBox = css`
+  .box {
+    display: flex; align-items: center; gap: var(--bk-field-gap-inline, var(--bk-space-inline));
+    min-height: var(--bk-field-height-md, var(--bk-control-md));
+    padding-inline: var(--bk-field-padding-md, var(--bk-space-3));
+    background: var(--bk-field-bg, var(--bk-field-surface)); color: var(--bk-field-fg, var(--bk-text));
+    border: var(--bk-field-border-width, var(--bk-border-width)) solid var(--bk-field-border, var(--bk-line-mid));
+    border-radius: var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md)));
+    box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
+    transition: border-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
+  }
+  @media (hover: hover) { :host(:not([disabled])) .box:hover:not(:focus-within) { border-color: var(--bk-field-border-hover, var(--bk-line-hover)); } }
+  /* A field shows focus on any focus, since you type into it: a strong border and a soft halo around it. */
+  .box:focus-within, .box:focus-visible {
+    outline: none;
+    border-color: var(--bk-field-border-focus, var(--bk-focus-color, var(--bk-accent-ring)));
+    box-shadow: var(--bk-field-focus-ring, var(--bk-ring-focus)), var(--bk-field-shadow, var(--bk-shadow-control));
+  }
+  @media (forced-colors: active) { .box:focus-within, .box:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; } }
+  :host([size="sm"]) .box {
+    min-height: var(--bk-field-height-sm, var(--bk-control-sm));
+    padding-inline: var(--bk-field-padding-sm, var(--bk-space-2)); font-size: var(--bk-type-small);
+  }
+  :host([size="lg"]) .box {
+    min-height: var(--bk-field-height-lg, var(--bk-control-lg));
+    padding-inline: var(--bk-field-padding-lg, var(--bk-space-4)); font-size: var(--bk-type-lead);
+  }
+  .box.has-error { border-color: var(--bk-danger-solid); }
+  :host([disabled]) .box { opacity: var(--bk-disabled-opacity); cursor: not-allowed; background: var(--bk-field-disabled-bg, var(--bk-layer-sunken-bg)); }
+  ::slotted([slot="start"]), ::slotted([slot="end"]) { flex: none; color: var(--bk-text-muted); }
+  ::placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); opacity: 1; }
+`;
+
+/**
+ * The small count badge used by tabs, segments, nav items and buttons (class="count").
+ * Global tokens: --bk-count-bg, --bk-count-fg, --bk-count-selected-bg, --bk-count-selected-fg,
+ * --bk-count-size, --bk-count-padding;
+ * components may layer their own tokens on top.
+ */
+export const countBadge = css`
+  .count {
+    display: inline-grid; place-items: center; min-width: var(--bk-count-size); height: var(--bk-count-size); padding: 0 var(--bk-count-padding); flex: none;
+    border-radius: var(--bk-radius-full); font-size: var(--bk-text-2xs); font-weight: var(--bk-weight-semibold);
+    font-variant-numeric: tabular-nums; line-height: 1;
+    background: var(--bk-count-bg); color: var(--bk-count-fg);
+  }
+  .count.selected, [aria-selected="true"] .count, [aria-current="page"] .count {
+    background: var(--bk-count-selected-bg); color: var(--bk-count-selected-fg);
+  }
+`;
+
+/**
+ * Icon size of a control from its `size` (--bk-control-icon-sm|md|lg) as `--_icon`: every icon a
+ * control shows (leading, chevron, trigger, slotted) reads it, so controls side by side match.
+ */
+export const controlIcon = css`
+  :host { --_icon: var(--bk-control-icon-md); }
+  :host([size="sm"]) { --_icon: var(--bk-control-icon-sm); }
+  :host([size="lg"]) { --_icon: var(--bk-control-icon-lg); }
+`;
+
+/**
+ * Shared interaction states for clickable parts (class="interactive"): hover only on devices that
+ * hover, pressed, keyboard focus ring, disabled. Components layer their own tokens on top via
+ * --_hover / --_pressed.
+ */
+export const interactive = css`
+  .interactive { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast), border-color var(--bk-duration-fast); }
+  @media (hover: hover) { .interactive:hover:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_hover, var(--bk-hover)); } }
+  .interactive:active:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_pressed, var(--bk-pressed)); }
+  .interactive:focus { outline: none; }
+  .interactive:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--_focus-offset, var(--bk-focus-offset)); }
+  .interactive:disabled, .interactive[aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+`;
+
+/**
+ * Enter/exit motion of a `[popover]` placed by anchorPopover(): fades in and slides away from the
+ * side it opened on (`data-side`); no slide under reduced motion.
+ */
+export const popupMotion = css`
+  [popover] {
+    --_shift: 0 calc(-1 * var(--bk-space-1));
+    opacity: 0; translate: var(--_shift);
+    transition: opacity var(--bk-duration-fast) var(--bk-ease), translate var(--bk-duration-fast) var(--bk-ease),
+      overlay var(--bk-duration-fast) allow-discrete, display var(--bk-duration-fast) allow-discrete;
+  }
+  [popover][data-side="top"] { --_shift: 0 var(--bk-space-1); }
+  [popover][data-side="left"] { --_shift: var(--bk-space-1) 0; }
+  [popover][data-side="right"] { --_shift: calc(-1 * var(--bk-space-1)) 0; }
+  [popover]:popover-open { opacity: 1; translate: 0 0; }
+  @starting-style { [popover]:popover-open { opacity: 0; translate: var(--_shift); } }
+  @media (prefers-reduced-motion: reduce) { [popover], [popover]:popover-open { translate: none; } }
+`;
+
+/**
+ * The overlay surface of an anchored popup (a `[popover]` placed by anchorPopover()): layer
+ * `overlay` background, border and shadow, radius, padding, and scrolling inside the viewport.
+ * Use it with `popupMotion`, and pass `popupOffset(popover)` (anchor.ts) as the anchor offset.
+ *
+ * Token scheme. Every popup has the same public tokens, with one prefix for each popup:
+ *   `--bk-<popup>-bg`       background (default --bk-layer-overlay-bg)
+ *   `--bk-<popup>-border`   border colour (default --bk-layer-overlay-border)
+ *   `--bk-<popup>-radius`   corner radius (default --bk-radius-md)
+ *   `--bk-<popup>-shadow`   shadow (default --bk-layer-overlay-shadow)
+ *   `--bk-<popup>-padding`  space between the edge and the content (default --bk-space-1)
+ *   `--bk-<popup>-offset`   gap between the anchor and the popup, a length (default --bk-space-1)
+ * The prefix is the component when the component is the popup (`--bk-popover-`, `--bk-menu-`),
+ * and the component plus its popup part when the popup is a part of a control
+ * (`--bk-select-popup-`, `--bk-date-picker-popup-`, `--bk-nav-flyout-`).
+ *
+ * The component maps its tokens to the private hooks on the `[popover]`, e.g.
+ * `[popover] { --_popup-bg: var(--bk-select-popup-bg); }`. An unset token leaves the hook
+ * invalid, so the default here applies. Set every hook (`initial` when there is no token): hooks
+ * inherit into slotted content, so a popup inside another popup must not take the outer values.
+ * Hooks: --_popup-bg|border|radius|shadow|padding|offset, and --_popup-fg (default --bk-text),
+ * --_popup-max-width, --_popup-max-height (both stay inside the viewport).
+ */
+export const popupSurface = css`
+  [popover] {
+    box-sizing: border-box; margin: 0; padding: var(--_popup-padding, var(--bk-space-1));
+    max-width: min(var(--_popup-max-width, 100vw), calc(100vw - 2 * var(--bk-space-2)));
+    max-height: min(var(--_popup-max-height, 100dvh), calc(100dvh - 2 * var(--bk-space-2)));
+    overflow: auto; overscroll-behavior: contain;
+    background: var(--_popup-bg, var(--bk-layer-overlay-bg)); color: var(--_popup-fg, var(--bk-text));
+    border: var(--bk-border-width) solid var(--_popup-border, var(--bk-layer-overlay-border));
+    border-radius: var(--_popup-radius, var(--bk-radius-md));
+    box-shadow: var(--_popup-shadow, var(--bk-layer-overlay-shadow)); font-family: var(--bk-font);
+  }
+  @media (forced-colors: active) { [popover] { border-color: CanvasText; } }
+`;
+
+/**
+ * A small heading above a group of rows (class="group-label"): menu labels, listbox and command
+ * menu groups. Reads the global knobs --bk-group-label-transform|tracking|weight|size|color
+ * (transform, tracking and weight fall back to the --bk-label-* knobs).
+ * Components put their own tokens on top with the hooks --_group-label-size|weight|color|padding.
+ */
+export const groupLabel = css`
+  .group-label {
+    padding: var(--_group-label-padding, var(--bk-space-2) var(--bk-row-pad-inline) var(--bk-space-1));
+    font-size: var(--_group-label-size, var(--bk-group-label-size, var(--bk-text-xs)));
+    font-weight: var(--_group-label-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium))));
+    text-transform: var(--bk-group-label-transform, var(--bk-label-transform, none));
+    letter-spacing: var(--bk-group-label-tracking, var(--bk-label-tracking, normal));
+    color: var(--_group-label-color, var(--bk-group-label-color, var(--bk-text-muted)));
+    line-height: var(--bk-leading-tight); user-select: none;
+  }
+`;
+
+/**
+ * Rules for `collapse` on a control: they apply while the nearest size container is narrow, like
+ * `<bk-button collapse>`: `collapse` or `collapse="md"` below 640px, `"sm"` below 480px, `"lg"`
+ * below 960px (container queries: the thresholds can't be tokens). `rules` gets the host selector.
+ */
+export function collapseRules(rules: (host: string) => string) {
+  const at = (width: number, values: string[]) =>
+    `@container (max-width: ${width}px) { ${rules(`:host(:is(${values.map((v) => `[collapse="${v}"]`).join(", ")}))`)} }`;
+  return unsafeCSS([at(480, ["sm"]), at(640, ["", "md"]), at(960, ["lg"])].join("\n"));
+}
+
+/** Visually hidden but read by screen readers, as rules for a selector (see srOnly). */
+export const visuallyHidden = "position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;";

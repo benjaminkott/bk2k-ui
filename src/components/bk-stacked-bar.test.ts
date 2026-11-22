@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-stacked-bar.js";
+import type { BkStackedBar } from "./bk-stacked-bar.js";
+import { mount, press, until } from "../charts/test-utils.js";
+
+const parts = [{ label: "Fresh", value: 60 }, { label: "Stale", value: 30 }, { label: "Never", value: 0 }, { label: "Tiny", value: 10 }];
+
+async function bar(attrs = "") {
+  const el = await mount<BkStackedBar>(`<bk-stacked-bar heading="Coverage" ${attrs}></bk-stacked-bar>`, "bk-stacked-bar", (e) => (e.data = parts));
+  await until(() => el.shadowRoot!.querySelector("path.mark"));
+  return el;
+}
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-stacked-bar", () => {
+  it("leaves the rest of max empty on the track and gives shares of max", async () => {
+    const el = await mount<BkStackedBar>(`<bk-stacked-bar heading="Context" variant="thin"></bk-stacked-bar>`, "bk-stacked-bar", (e) => {
+      e.data = [{ label: "Used", value: 25 }, { label: "Buffer", value: 25, pattern: "hatched" }];
+      e.max = 100;
+    });
+    await until(() => el.shadowRoot!.querySelector("path.mark"));
+    const svgW = el.shadowRoot!.querySelector("svg")!.getBBox().width || el.shadowRoot!.querySelector("svg")!.width.baseVal.value;
+    const marks = [...el.shadowRoot!.querySelectorAll<SVGPathElement>("path.mark")];
+    const used = marks[0].getBBox().width;
+    expect(used / svgW).toBeGreaterThan(0.2);
+    expect(used / svgW).toBeLessThan(0.3);
+    const track = el.shadowRoot!.querySelector<SVGPathElement>("path.track")!;
+    expect(track.getBBox().width / svgW).toBeGreaterThan(0.45);
+    expect(marks[1].style.fill).toContain("url(");
+    expect(el.shadowRoot!.querySelector("pattern")).not.toBeNull();
+    expect(el.shadowRoot!.querySelector(".hit")!.getAttribute("aria-label")).toContain("25");
+    expect(el.shadowRoot!.querySelector(".hit")!.getAttribute("aria-label")).toContain("25%");
+    const legend = el.shadowRoot!.querySelector("bk-chart-legend");
+    if (legend) {
+      await (legend as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+      expect(legend.shadowRoot!.querySelectorAll(".sw.hatched").length).toBe(1);
+    }
+  });
+
+  it("draws parts proportionally with a surface gap and nothing for zero", async () => {
+    const el = await bar();
+    const boxes = ([...el.shadowRoot!.querySelectorAll("path.mark")] as SVGPathElement[]).map((m) => m.getBBox());
+    expect(boxes.length).toBe(3);
+    expect(boxes[0].width / boxes[1].width).toBeCloseTo(2, 1);
+    expect(Math.round(boxes[1].x - (boxes[0].x + boxes[0].width))).toBe(2);
+  });
+
+  it("prints a share only inside blocks it fits in", async () => {
+    const host = document.createElement("div");
+    host.style.width = "200px";
+    document.body.append(host);
+    const el = document.createElement("bk-stacked-bar");
+    el.data = parts;
+    host.append(el);
+    await until(() => el.shadowRoot!.querySelector("path.mark"));
+    const texts = [...el.shadowRoot!.querySelectorAll("text.inside")].map((t) => t.textContent);
+    expect(texts).toContain("60%");
+    expect(texts).not.toContain("10%"); // 20px block: value stays in tooltip and table
+  });
+
+  it("names each part, moves by keyboard and lists everything in the table", async () => {
+    const el = await bar();
+    const hits = [...el.shadowRoot!.querySelectorAll(".hit")] as SVGElement[];
+    expect(hits.map((h) => h.getAttribute("aria-label"))).toEqual(["Fresh: 60 (60%)", "Stale: 30 (30%)", "Tiny: 10 (10%)"]);
+    hits[0].focus();
+    press(hits[0], "ArrowRight");
+    await until(() => el.shadowRoot!.activeElement === el.shadowRoot!.querySelector('.hit[data-i="1"]'));
+    expect(el.shadowRoot!.querySelector(".tip")!.textContent).toContain("Stale");
+    const rows = el.shadowRoot!.querySelectorAll("table.sr-only tbody tr");
+    expect(rows.length).toBe(4); // the zero part is in the table
+  });
+
+  it("thin and bare: no text, no legend, no heading row", async () => {
+    const el = await bar('variant="thin" bare aria-label="Coverage"');
+    expect(el.shadowRoot!.querySelector("text.inside")).toBeNull();
+    expect(el.shadowRoot!.querySelector("bk-chart-legend")).toBeNull();
+    expect(el.shadowRoot!.querySelector(".head")).toBeNull();
+    expect(el.shadowRoot!.querySelector("figure")!.getAttribute("aria-label")).toBe("Coverage");
+  });
+
+  it("thin: the legend carries the numbers the bar doesn't print", async () => {
+    const el = await bar('variant="thin" show="amount"');
+    const legend = el.shadowRoot!.querySelector("bk-chart-legend")!;
+    await (legend as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    const values = [...legend.shadowRoot!.querySelectorAll(".value")].map((v) => v.textContent);
+    expect(values).toEqual(["60", "30", "0", "10"]);
+    const tall = await bar();
+    const tallLegend = tall.shadowRoot!.querySelector("bk-chart-legend")!;
+    await (tallLegend as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect(tallLegend.shadowRoot!.querySelector(".value")).toBeNull();
+  });
+});

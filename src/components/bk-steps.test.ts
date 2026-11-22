@@ -1,0 +1,194 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-steps.js";
+import "./bk-timeline.js";
+import "./bk-card.js";
+import type { BkStep } from "./bk-step.js";
+import type { BkSteps } from "./bk-steps.js";
+import type { BkTimelineItem } from "./bk-timeline-item.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount<T extends HTMLElement>(markup: string): Promise<T> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  await settle();
+  return host.firstElementChild as T;
+}
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
+const text = (el: Element, sel: string) => el.shadowRoot!.querySelector(sel)!.textContent!.replace(/\s+/g, " ").trim();
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  document.documentElement.lang = "";
+});
+
+const list = (attrs = "") => `<bk-steps label="Boot" ${attrs}>
+  <bk-step state="done" heading="Download"></bk-step>
+  <bk-step state="current" heading="Install"></bk-step>
+  <bk-step heading="Database" description="MariaDB 11"></bk-step>
+  <bk-step state="error" heading="Warm up"></bk-step>
+</bk-steps>`;
+
+describe("bk-steps", () => {
+  it("is a named list of list items; the current step is aria-current=step", async () => {
+    const el = await mount<BkSteps>(list());
+    const steps = [...el.querySelectorAll<BkStep>("bk-step")];
+    expect(internals(el).role).toBe("list");
+    expect(internals(el).ariaLabel).toBe("Boot");
+    expect(steps.map((s) => internals(s).role)).toEqual(["listitem", "listitem", "listitem", "listitem"]);
+    expect(steps.map((s) => internals(s).ariaCurrent)).toEqual([null, "step", null, null]);
+  });
+
+  it("marks each state and announces it after the title", async () => {
+    const el = await mount<BkSteps>(list());
+    const [done, current, pending, error] = [...el.querySelectorAll<BkStep>("bk-step")];
+    expect(done.shadowRoot!.querySelector(".marker bk-icon")!.getAttribute("name")).toBe("check");
+    expect(current.shadowRoot!.querySelector(".marker bk-spinner")).not.toBeNull();
+    expect(text(pending, ".marker")).toBe("3");
+    expect(error.shadowRoot!.querySelector(".marker bk-icon")!.getAttribute("name")).toBe("close");
+    expect([done, current, pending, error].map((s) => text(s, ".title"))).toEqual(["Download, completed", "Install, current", "Database, pending", "Warm up, failed"]);
+    expect(text(pending, ".desc")).toBe("MariaDB 11");
+    expect(done.shadowRoot!.querySelector(".marker")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("speaks German", async () => {
+    document.documentElement.lang = "de";
+    const el = await mount<BkSteps>(list());
+    expect(text(el.querySelector("bk-step")!, ".title .sr-only")).toBe(", abgeschlossen");
+  });
+
+  it("numbers steps again when one is added, and has no line after the last", async () => {
+    const el = await mount<BkSteps>(list());
+    const added = document.createElement("bk-step");
+    el.prepend(added);
+    await settle();
+    const last = el.querySelector<BkStep>("bk-step:last-child")!;
+    await last.updateComplete;
+    expect(text(added, ".marker")).toBe("1");
+    expect(text(el.querySelectorAll("bk-step")[3], ".marker")).toBe("4");
+    expect(getComputedStyle(last.shadowRoot!.querySelector(".line")!).display).toBe("none");
+  });
+
+  it("horizontal puts the steps in a row", async () => {
+    const el = await mount<BkSteps>(list(`orientation="horizontal"`));
+    const [a, b] = [...el.querySelectorAll("bk-step")];
+    expect(a.getBoundingClientRect().top).toBe(b.getBoundingClientRect().top);
+    expect(a.getBoundingClientRect().right).toBeLessThanOrEqual(b.getBoundingClientRect().left + 1);
+    expect(getComputedStyle(a.shadowRoot!.querySelector(".step")!).flexDirection).toBe("column");
+  });
+
+  it("horizontal: the last step's marker closes the row, its title ends under it", async () => {
+    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:600px"><bk-step state="current" heading="Folder"></bk-step>
+      <bk-step heading="Session with a long title"></bk-step></bk-steps>`);
+    const last = el.querySelectorAll("bk-step")[1];
+    const marker = last.shadowRoot!.querySelector(".marker")!.getBoundingClientRect();
+    const title = last.shadowRoot!.querySelector(".title")!.getBoundingClientRect();
+    const row = el.getBoundingClientRect();
+    expect(Math.round(marker.right)).toBe(Math.round(row.right));
+    expect(Math.round(title.right)).toBe(Math.round(row.right));
+  });
+
+  it("uses the state tokens", async () => {
+    const el = await mount<BkSteps>(`<bk-steps style="--bk-step-done-bg: rgb(1, 2, 3)"><bk-step state="done"></bk-step></bk-steps>`);
+    expect(getComputedStyle(el.querySelector("bk-step")!.shadowRoot!.querySelector(".marker")!).backgroundColor).toBe("rgb(1, 2, 3)");
+  });
+
+  it("highlights the current row and colours done titles with tokens; rows stay aligned", async () => {
+    const el = await mount<BkSteps>(`<bk-steps style="--bk-step-current-row-bg: rgb(9, 8, 7); --bk-step-row-padding-block: 4px; --bk-step-row-padding-inline: 6px; --bk-step-done-title-fg: rgb(1, 1, 1); --bk-step-spacing: 0px">
+      <bk-step state="done" heading="A"></bk-step><bk-step state="current" heading="B"></bk-step><bk-step heading="C"></bk-step></bk-steps>`);
+    const [done, current, pending] = [...el.querySelectorAll<BkStep>("bk-step")];
+    const row = (s: BkStep) => getComputedStyle(s.shadowRoot!.querySelector(".step")!);
+    expect(row(current).backgroundColor).toBe("rgb(9, 8, 7)");
+    expect(row(done).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(row(pending).paddingLeft).toBe("6px");
+    expect(row(done).paddingTop).toBe("4px");
+    expect(getComputedStyle(done.shadowRoot!.querySelector(".title")!).color).toBe("rgb(1, 1, 1)");
+    // The line runs through the padding to the next marker, a line gap away.
+    const line = done.shadowRoot!.querySelector(".line")!.getBoundingClientRect();
+    const next = current.shadowRoot!.querySelector(".marker")!.getBoundingClientRect();
+    expect(Math.round(next.top - line.bottom)).toBe(Math.round(parseFloat(getComputedStyle(done.shadowRoot!.querySelector(".line")!).marginTop)));
+  });
+});
+
+describe("bk-timeline", () => {
+  it("is a list of items; current is aria-current", async () => {
+    const el = await mount<HTMLElement>(`<bk-timeline label="History">
+      <bk-timeline-item current heading="Published"></bk-timeline-item>
+      <bk-timeline-item heading="Draft"></bk-timeline-item>
+    </bk-timeline>`);
+    const items = [...el.querySelectorAll<BkTimelineItem>("bk-timeline-item")];
+    expect(internals(el).role).toBe("list");
+    expect(internals(el).ariaLabel).toBe("History");
+    expect(items.map((i) => internals(i).role)).toEqual(["listitem", "listitem"]);
+    expect(items.map((i) => internals(i).ariaCurrent)).toEqual(["true", null]);
+    expect(getComputedStyle(items[1].shadowRoot!.querySelector(".line")!).display).toBe("none");
+  });
+
+  it("formats time in the page locale inside a time element", async () => {
+    document.documentElement.lang = "de";
+    const el = await mount<BkTimelineItem>(`<bk-timeline-item heading="Draft" time="2026-11-14"></bk-timeline-item>`);
+    const time = el.shadowRoot!.querySelector("time")!;
+    expect(time.getAttribute("datetime")).toBe("2026-11-14");
+    expect(time.textContent).toBe(new Intl.DateTimeFormat("de", { dateStyle: "medium", timeZone: "UTC" }).format(new Date("2026-11-14")));
+    const timed = await mount<BkTimelineItem>(`<bk-timeline-item time="2026-11-14T09:30"></bk-timeline-item>`);
+    expect(timed.shadowRoot!.querySelector("time")!.textContent).toBe(
+      new Intl.DateTimeFormat("de", { dateStyle: "medium", timeStyle: "short" }).format(new Date("2026-11-14T09:30")));
+  });
+
+  it("hides empty regions and takes slots instead", async () => {
+    const el = await mount<BkTimelineItem>(`<bk-timeline-item tone="success" style="--bk-success-solid: rgb(7, 8, 9)">
+      <strong slot="heading">Rich</strong><span slot="end">now</span>Body
+    </bk-timeline-item>`);
+    const root = el.shadowRoot!;
+    expect(root.querySelector<HTMLElement>(".desc")!.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>(".end")!.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>(".body")!.hidden).toBe(false);
+    expect(getComputedStyle(root.querySelector(".dot")!).backgroundColor).toBe("rgb(7, 8, 9)");
+    const bare = await mount<BkTimelineItem>(`<bk-timeline-item heading="Only a title"></bk-timeline-item>`);
+    expect(bare.shadowRoot!.querySelector<HTMLElement>(".end")!.hidden).toBe(true);
+    expect(bare.shadowRoot!.querySelector<HTMLElement>(".body")!.hidden).toBe(true);
+  });
+
+  it("puts a card beside the marker; the card of the current item takes the tone border", async () => {
+    const el = await mount<HTMLElement>(`<bk-timeline style="--bk-timeline-card-border: rgb(3, 4, 5)">
+      <bk-timeline-item current tone="success"><bk-card>Live</bk-card></bk-timeline-item>
+      <bk-timeline-item><bk-card>Old</bk-card></bk-timeline-item></bk-timeline>`);
+    const [live, old] = [...el.querySelectorAll<BkTimelineItem>("bk-timeline-item")];
+    await Promise.all([...el.querySelectorAll("bk-card")].map((c) => (c as unknown as { updateComplete: Promise<unknown> }).updateComplete));
+    expect(live.shadowRoot!.querySelector<HTMLElement>(".head")!.hidden).toBe(true);
+    const card = live.querySelector("bk-card")!;
+    const marker = live.shadowRoot!.querySelector(".marker")!.getBoundingClientRect();
+    expect(Math.round(card.getBoundingClientRect().top)).toBe(Math.round(marker.top));
+    const border = (c: Element) => getComputedStyle(c.shadowRoot!.querySelector(".card")!).borderTopColor;
+    expect(border(card)).toBe("rgb(3, 4, 5)");
+    expect(border(old.querySelector("bk-card")!)).not.toBe("rgb(3, 4, 5)");
+  });
+});
+
+describe("bk-step: hidden state text in a scroll area", () => {
+  it("does not make an element around the scroll area scroll", async () => {
+    const outer = await mount<HTMLElement>(`<div style="position: relative; overflow: auto; block-size: 200px; display: flex; flex-direction: column">
+      <div style="flex: 1; min-block-size: 0; overflow: auto">
+        <bk-steps label="Tools">${Array.from({ length: 20 }, (_, i) => `<bk-step state="done" heading="Step ${i}"></bk-step>`).join("")}</bk-steps>
+      </div></div>`);
+    const inner = outer.firstElementChild as HTMLElement;
+    expect(inner.scrollHeight).toBeGreaterThan(inner.clientHeight);
+    expect(outer.scrollHeight).toBe(outer.clientHeight);
+  });
+
+  it("density compact gives smaller markers, closer rows and small titles; a step's own token still wins", async () => {
+    const steps = await mount<BkSteps>(`<div>${list('density="compact"')}${list()}</div>`);
+    const [compact, normal] = steps.querySelectorAll<BkSteps>("bk-steps");
+    const marker = (l: Element) => l.querySelector<BkStep>("bk-step")!.shadowRoot!.querySelector<HTMLElement>(".marker")!.getBoundingClientRect().height;
+    const pitch = (l: Element) => { const [a, b] = l.querySelectorAll("bk-step"); return b.getBoundingClientRect().top - a.getBoundingClientRect().top; };
+    expect(marker(compact)).toBeLessThan(marker(normal));
+    expect(pitch(compact)).toBeLessThan(pitch(normal));
+    expect(parseFloat(getComputedStyle(compact.querySelector("bk-step")!.shadowRoot!.querySelector(".title")!).fontSize))
+      .toBeLessThan(parseFloat(getComputedStyle(normal.querySelector("bk-step")!.shadowRoot!.querySelector(".title")!).fontSize));
+    const first = compact.querySelector<BkStep>("bk-step")!;
+    first.style.setProperty("--bk-step-marker-size", "40px");
+    expect(marker(compact)).toBe(40);
+  });
+});

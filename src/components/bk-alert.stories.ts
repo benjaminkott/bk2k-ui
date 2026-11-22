@@ -1,0 +1,72 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-alert.js";
+import "./bk-button.js";
+import "./bk-card.js";
+import "./bk-stack.js";
+
+type Args = { tone: string; variant: "plain" | "soft"; heading: string; text: string; dismissible: boolean; banner: boolean };
+
+const meta = {
+  title: "Feedback/Alert",
+  component: "bk-alert",
+  parameters: { width: "lg" },
+  args: { tone: "warning", variant: "plain", heading: "Storage almost full", text: "You have used 92% of your 10 GB. Old revisions are removed automatically after 30 days.", dismissible: true, banner: false },
+  argTypes: {
+    tone: { control: "inline-radio", options: ["info", "accent", "success", "warning", "danger", "attention", "neutral"] },
+    variant: { control: "inline-radio", options: ["plain", "soft"] },
+  },
+  render: (a) => html`<bk-alert tone=${a.tone} variant=${a.variant} heading=${a.heading} ?dismissible=${a.dismissible} ?banner=${a.banner}>
+    ${a.text}
+    <bk-button slot="actions" size="sm">Manage storage</bk-button>
+    <bk-button slot="actions" size="sm" variant="ghost">Learn more</bk-button>
+  </bk-alert>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+export const Tones: Story = {
+  render: () => html`<bk-stack>
+    <bk-alert tone="info">A new version is available. Reload to update.</bk-alert>
+    <bk-alert tone="success" heading="Backup complete">All 1,204 files were saved.</bk-alert>
+    <bk-alert tone="warning">Your trial ends in 3 days.</bk-alert>
+    <bk-alert tone="danger" heading="Payment failed" dismissible>We could not charge your card ending in 4242.</bk-alert>
+    <bk-alert tone="accent" heading="New: shared folders">Share a whole folder with one link.</bk-alert>
+    <bk-alert tone="neutral" icon="schedule">Scheduled maintenance on Sunday, 02:00–03:00 UTC.</bk-alert>
+  </bk-stack>`,
+};
+
+/** `variant="soft"`: the whole box in the tone, for a message that must stand out from the content around it. */
+export const Soft: Story = {
+  render: () => html`<bk-stack>
+    <bk-alert variant="soft" tone="info">A new version is available. Reload to update.</bk-alert>
+    <bk-alert variant="soft" tone="warning">Hook PreToolUse:Bash failed (exit 2): eslint found 3 problems.</bk-alert>
+    <bk-alert variant="soft" tone="danger" heading="API error">529 Overloaded. The API is busy right now; try again in a moment.
+      <bk-button slot="actions" size="sm" icon="play-arrow">Continue</bk-button></bk-alert>
+    <bk-alert variant="soft" tone="attention" icon="key" heading="Signed out">The login expired. Sign in again to continue.</bk-alert>
+  </bk-stack>`,
+};
+
+export const Banner: Story = {
+  render: () => html`<bk-card padding="none">
+    <bk-alert slot="media" banner tone="info" dismissible>This project is read-only while the export runs.</bk-alert>
+    <div class="demo-pad-lg">Card content below a banner.</div>
+  </bk-card>`,
+};
+
+/** `level` exposes the heading in the document outline; without it the heading is plain bold text. */
+export const HeadingLevel: Story = {
+  name: "Heading level",
+  render: () => html`<bk-alert tone="danger" heading="Payment failed" level="2">We could not charge your card ending in 4242.</bk-alert>`,
+};
+
+/** The dismiss button in its states: hover, keyboard focus, pressed. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-alert data-state="hover" tone="info" dismissible heading="Hover">The close button is hovered.</bk-alert>
+    <bk-alert data-state="focus" tone="warning" dismissible heading="Focus visible">The close button has keyboard focus.</bk-alert>
+    <bk-alert data-state="active" tone="danger" dismissible heading="Pressed">The close button is pressed.</bk-alert>
+  </bk-stack>`,
+};

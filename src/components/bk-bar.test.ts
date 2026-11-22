@@ -1,0 +1,106 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-bar.js";
+import type { BkBar } from "./bk-bar.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+const box = (w: number) => `width:${w}px;height:20px;flex:none`;
+
+async function mount(markup: string, width: number) {
+  const host = document.createElement("div");
+  host.style.cssText = `width:${width}px;display:flex;--bk-bar-gap:0px;--bk-bar-start-min:100px`;
+  host.innerHTML = `<style>bk-bar span { display: inline-block } bk-bar [hidden] { display: none }</style>${markup}`;
+  document.body.append(host);
+  await settle();
+  const bar = host.querySelector<BkBar>("bk-bar")!;
+  await bar.updateComplete;
+  await frame();
+  return { host, bar };
+}
+const hidden = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>("[data-bar-priority]")].filter((el) => el.hidden).map((el) => el.id);
+async function resize(host: HTMLElement, width: number) {
+  host.style.width = `${width}px`;
+  await frame();
+}
+
+const ROW = `<bk-bar>
+  <span style="${box(100)}"></span><span id="words" data-bar-priority="2" style="${box(40)}"></span>
+  <span slot="end" id="a" data-bar-priority style="${box(30)}"></span>
+  <span slot="end" id="b" data-bar-priority style="${box(30)}"></span>
+  <span slot="end" style="${box(30)}"></span>
+</bk-bar>`;
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-bar", () => {
+  it("shows everything while it fits on one line", async () => {
+    const { host } = await mount(ROW, 400);
+    expect(hidden(host)).toEqual([]);
+  });
+
+  it("priority: items give way lowest first (the last of equals first) before the end wraps, and come back", async () => {
+    const { host } = await mount(ROW, 400);
+    await resize(host, 210);
+    expect(hidden(host)).toEqual(["b"]);
+    await resize(host, 175);
+    expect(hidden(host)).toEqual(["a", "b"]);
+    await resize(host, 150);
+    expect(hidden(host)).toEqual(["words", "a", "b"]);
+    await resize(host, 400);
+    expect(hidden(host)).toEqual([]);
+  });
+
+  it("priority: an item the app hid stays hidden, and items of an inner bar are not this bar's", async () => {
+    const { host } = await mount(`<bk-bar>
+      <span style="${box(100)}"></span>
+      <span slot="end" id="own" data-bar-priority hidden style="${box(30)}"></span>
+      <bk-bar slot="end" style="flex:none"><span id="inner" data-bar-priority style="${box(30)}"></span></bk-bar>
+    </bk-bar>`, 400);
+    await resize(host, 120);
+    expect(host.querySelector<HTMLElement>("#own")!.hidden).toBe(true);
+    await resize(host, 400);
+    expect(host.querySelector<HTMLElement>("#own")!.hidden).toBe(true);
+    expect(host.querySelector<HTMLElement>("#inner")!.hidden).toBe(false);
+  });
+
+  it("without room for anything the end wraps under the start", async () => {
+    const { host, bar } = await mount(ROW, 120);
+    expect(hidden(host)).toEqual(["words", "a", "b"]);
+    const start = bar.shadowRoot!.querySelector("[part=start]")!.getBoundingClientRect();
+    const end = bar.shadowRoot!.querySelector("[part=end]")!.getBoundingClientRect();
+    expect(end.top).toBeGreaterThanOrEqual(start.bottom);
+  });
+
+  it("uncut: items give way while marked text is cut short, before the row has to wrap", async () => {
+    const { host } = await mount(`<bk-bar style="--bk-bar-start-min:0px">
+      <span style="display:flex;flex:1 1 auto;min-width:0;width:100%">
+        <i id="name" data-bar-uncut style="flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap">a-project-name-that-is-long</i>
+        <i id="extra" data-bar-priority style="display:inline-block;flex:none;width:60px"></i>
+      </span>
+      <span slot="end" style="${box(30)}"></span>
+    </bk-bar>`, 600);
+    const name = host.querySelector<HTMLElement>("#name")!;
+    expect(hidden(host)).toEqual([]);
+    await resize(host, name.scrollWidth + 60 + 30 - 20);
+    expect(hidden(host)).toEqual(["extra"]);
+    await resize(host, 600);
+    expect(hidden(host)).toEqual([]);
+  });
+
+  it("uncut: fits again when the marked text gets cut while the bar keeps its size", async () => {
+    const { host } = await mount(`<bk-bar style="--bk-bar-start-min:0px">
+      <span style="display:flex;flex:1 1 auto;min-width:0">
+        <i id="icon" style="display:inline-block;flex:none;width:0px"></i>
+        <i id="name" data-bar-uncut style="flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap">a-project-name</i>
+        <i id="extra" data-bar-priority style="display:inline-block;flex:none;width:60px"></i>
+      </span>
+    </bk-bar>`, 400);
+    const name = host.querySelector<HTMLElement>("#name")!;
+    const room = 400 - name.scrollWidth - 60;
+    expect(hidden(host)).toEqual([]);
+    host.querySelector<HTMLElement>("#icon")!.style.width = `${room + 20}px`;
+    await frame();
+    await frame();
+    expect(hidden(host)).toEqual(["extra"]);
+  });
+});

@@ -1,0 +1,202 @@
+import { css, html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { live } from "lit/directives/live.js";
+
+/**
+ * Shared parts of bk-slider and bk-range-slider: the styles of row, track, rail, fill, thumb and
+ * the number fields of `editable`, the keyboard model of a thumb, the pointer drag and the
+ * templates of a thumb and of a number field.
+ *
+ * Positions are custom properties: the row sets `--_from`/`--_to` (the filled part, 0–1), each
+ * thumb `--_pos` (0–1). The rail and the thumb positions run between the thumb centres at both
+ * ends, so a thumb never leaves the track.
+ */
+export const sliderStyles = css`
+  :host { display: block; --_thumb: var(--bk-slider-thumb-size, var(--bk-icon-md)); --_h: var(--bk-slider-height, var(--bk-control-md)); }
+  :host([size="sm"]) { --_thumb: var(--bk-slider-thumb-size, var(--bk-icon-sm)); --_h: var(--bk-slider-height, var(--bk-control-sm)); }
+  :host([size="lg"]) { --_thumb: var(--bk-slider-thumb-size, var(--bk-icon-lg)); --_h: var(--bk-slider-height, var(--bk-control-lg)); }
+  .row {
+    display: flex; align-items: center; gap: var(--bk-slider-gap, var(--bk-space-inline)); min-height: var(--_h);
+  }
+  ::slotted([slot="start"]), ::slotted([slot="end"]) { flex: none; color: var(--bk-text-muted); --bk-icon-size: var(--_icon); }
+  slot[hidden] { display: none; }
+  /* The track area is as high as the row, so the whole row takes the pointer. Its inline padding keeps the thumb inside. */
+  .track {
+    position: relative; flex: 1; min-width: 0; align-self: stretch; cursor: pointer; touch-action: none;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  /* The rail runs between the thumb centres at both ends. */
+  .rail {
+    position: absolute; inset-inline: calc(var(--_thumb) / 2); top: 50%; translate: 0 -50%;
+    height: var(--bk-slider-track-height, var(--bk-space-1)); border-radius: var(--bk-slider-track-radius, var(--bk-radius-full));
+    background: var(--bk-slider-track, var(--bk-track)); overflow: hidden;
+  }
+  .fill {
+    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_from) * 100%); width: calc((var(--_to) - var(--_from)) * 100%);
+    background: var(--bk-slider-fill, var(--bk-accent-fill));
+  }
+  /* The thumb element is at least the minimum target; the visible knob is drawn inside it. */
+  .thumb {
+    --_hit: max(var(--_thumb), var(--bk-target-min));
+    position: absolute; top: 50%; inset-inline-start: calc(var(--_pos) * (100% - var(--_thumb)) + var(--_thumb) / 2);
+    width: var(--_hit); height: var(--_hit); translate: -50% -50%;
+    display: grid; place-items: center; border-radius: var(--bk-slider-thumb-radius, var(--bk-radius-full)); outline: none;
+  }
+  :host(:dir(rtl)) .thumb { translate: 50% -50%; }
+  /* The thumb in use lies on top of the other one. */
+  .thumb.dragging, .thumb:focus-visible { z-index: 1; }
+  /* The halo (--_ring) shows hover and press; it is transparent at rest. */
+  .knob {
+    width: var(--_thumb); height: var(--_thumb); border-radius: var(--bk-slider-thumb-radius, var(--bk-radius-full));
+    background: var(--bk-slider-thumb-bg, var(--bk-thumb));
+    border: var(--bk-slider-thumb-border-width, calc(2 * var(--bk-border-width))) solid var(--bk-slider-thumb-border, var(--bk-slider-fill, var(--bk-accent-solid)));
+    box-shadow: 0 0 0 var(--bk-slider-halo, var(--bk-space-1)) var(--_ring, transparent), var(--bk-slider-thumb-shadow, var(--bk-shadow-control));
+    transition: box-shadow var(--bk-duration-fast);
+  }
+  @media (hover: hover) {
+    :host(:not([disabled])) .thumb:hover .knob { --_ring: var(--bk-slider-thumb-hover, var(--bk-hover)); }
+  }
+  .thumb.dragging .knob, :host(:not([disabled])) .thumb:active .knob { --_ring: var(--bk-slider-thumb-pressed, var(--bk-pressed)); }
+  .thumb:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  .value {
+    flex: none; min-width: var(--bk-slider-value-min-width, 4ch); text-align: end; font-variant-numeric: tabular-nums;
+    font-size: var(--bk-slider-value-size, var(--bk-type-small)); color: var(--bk-slider-value-color, var(--bk-text));
+  }
+  :host([size="lg"]) .value { font-size: var(--bk-slider-value-size, var(--bk-type-body)); }
+  /* The number fields of editable: narrow, the track takes the rest of the row. */
+  .input { flex: none; inline-size: var(--bk-slider-input-width, calc(2 * var(--_h) + 5ch)); }
+  /* The number fields dim themselves when disabled. */
+  :host([disabled]) slot, :host([disabled]) .track, :host([disabled]) .value { opacity: var(--bk-disabled-opacity); }
+  :host([disabled]) .track { cursor: not-allowed; }
+  @media (forced-colors: active) {
+    .rail { background: GrayText; }
+    .fill { background: Highlight; }
+    .knob { background: ButtonFace; border-color: ButtonText; }
+    :host([disabled]) .fill, :host([disabled]) .knob { background: GrayText; border-color: GrayText; }
+  }
+`;
+
+/** Bounds for the keyboard of one thumb: its own `min`/`max`, the full range `lo`/`hi` (size of a page). */
+export interface ThumbRange { min: number; max: number; lo: number; hi: number; step: number; rtl: boolean }
+
+/**
+ * The value a key moves a thumb to (APG slider): arrows by `step` (Left/Right follow the writing
+ * direction), PageUp/PageDown by 10% of the full range, Home/End to the thumb's own bounds.
+ * Undefined for other keys.
+ */
+export function keyValue(key: string, value: number, r: ThumbRange): number | undefined {
+  const step = r.step > 0 ? r.step : (r.hi - r.lo) / 100;
+  const page = Math.max(step, Math.round((r.hi - r.lo) / 10 / step) * step);
+  switch (key) {
+    case "ArrowUp": return value + step;
+    case "ArrowDown": return value - step;
+    case "ArrowRight": return value + (r.rtl ? -step : step);
+    case "ArrowLeft": return value + (r.rtl ? step : -step);
+    case "PageUp": return value + page;
+    case "PageDown": return value - page;
+    case "Home": return r.min;
+    case "End": return r.max;
+    default: return undefined;
+  }
+}
+
+/**
+ * Maps a pointer's clientX to a value of the track. Reads the layout once: call it at pointerdown,
+ * every pointermove after that is arithmetic.
+ */
+export function trackScale(track: HTMLElement, lo: number, hi: number, rtl: boolean) {
+  const box = track.getBoundingClientRect();
+  const knob = track.querySelector<HTMLElement>(".knob")?.offsetWidth ?? 0;
+  const room = Math.max(1, box.width - knob);
+  return (x: number) => {
+    const offset = (rtl ? box.right - x : x - box.left) - knob / 2;
+    return lo + Math.min(1, Math.max(0, offset / room)) * (hi - lo);
+  };
+}
+
+/**
+ * Follows a pointer pressed on `track` until it is released: `move` gets each clientX (and clientY,
+ * for 2D areas), `end` runs once, with `cancelled` true when Escape stopped the drag.
+ */
+export function followPointer(e: PointerEvent, track: HTMLElement, move: (x: number, y: number) => void, end: (cancelled: boolean) => void) {
+  let captured = true;
+  try {
+    track.setPointerCapture(e.pointerId);
+  } catch {
+    captured = false; // synthetic pointer (tests): follow it on the window instead
+  }
+  const target: EventTarget = captured ? track : window;
+  let done = false;
+  const onMove = (ev: Event) => {
+    const pe = ev as PointerEvent;
+    if (pe.pointerId === e.pointerId) move(pe.clientX, pe.clientY);
+  };
+  const finish = (cancelled: boolean) => {
+    if (done) return;
+    done = true;
+    target.removeEventListener("pointermove", onMove);
+    target.removeEventListener("pointerup", up);
+    target.removeEventListener("pointercancel", up);
+    track.removeEventListener("lostpointercapture", up);
+    window.removeEventListener("keydown", key, true);
+    end(cancelled);
+  };
+  const up = () => finish(false);
+  const key = (ev: KeyboardEvent) => {
+    if (ev.key !== "Escape") return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    finish(true);
+    if (captured && track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
+  };
+  target.addEventListener("pointermove", onMove, { passive: true });
+  target.addEventListener("pointerup", up, { passive: true });
+  target.addEventListener("pointercancel", up, { passive: true });
+  if (captured) track.addEventListener("lostpointercapture", up, { once: true });
+  window.addEventListener("keydown", key, true);
+}
+
+/** One thumb: `role="slider"` with value, bounds, text and name; the knob is drawn inside. */
+export function thumbTemplate(o: {
+  id: string; part: string; pos: number; value: number; min: number; max: number; text: string;
+  disabled: boolean; dragging: boolean; labelledby?: string; label?: string; describedby?: string;
+  onKeydown: (e: KeyboardEvent) => void;
+}) {
+  return html`<div class="thumb ${o.dragging ? "dragging" : ""}" part=${o.part} id=${o.id} role="slider" tabindex=${o.disabled ? "-1" : "0"}
+    style="--_pos: ${o.pos}"
+    aria-valuemin=${o.min} aria-valuemax=${o.max} aria-valuenow=${o.value} aria-valuetext=${o.text}
+    aria-orientation="horizontal" aria-disabled=${o.disabled ? "true" : "false"}
+    aria-labelledby=${ifDefined(o.labelledby)} aria-label=${ifDefined(o.labelledby ? undefined : o.label || undefined)}
+    aria-describedby=${ifDefined(o.describedby)}
+    @keydown=${o.onKeydown}><span class="knob"></span></div>`;
+}
+
+/**
+ * The number field of `editable`, for one value. Its own `input` and `change` stay inside: the
+ * slider reports `onInput` (a valid number while typing or stepping) and `onChange` (a commit) and
+ * fires its own events. Enter submits the slider's form, as in a native field.
+ */
+export function inputTemplate(o: {
+  part: string; value: number; min: number; max: number; step: number; size: string; disabled: boolean;
+  label?: string; formatOptions?: Intl.NumberFormatOptions; form: HTMLFormElement | null;
+  /** Text that describes the field (the slider's hint and error): `aria-describedby` cannot reach into the field's shadow root. */
+  description?: string;
+  onInput: (n: number) => void; onChange: () => void;
+}) {
+  const onInput = (e: Event) => {
+    e.stopPropagation();
+    const value = (e.currentTarget as HTMLElement & { value: string }).value;
+    if (value !== "") o.onInput(Number(value));
+  };
+  const onChange = (e: Event) => {
+    e.stopPropagation();
+    o.onChange();
+  };
+  const onKeydown = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && !e.isComposing && o.form) setTimeout(() => o.form?.requestSubmit());
+  };
+  return html`<bk-number-field class="input" part=${o.part} size=${o.size} .value=${live(String(o.value))}
+    .min=${o.min} .max=${o.max} step=${o.step > 0 ? String(o.step) : "any"} .formatOptions=${o.formatOptions}
+    aria-label=${ifDefined(o.label || undefined)} aria-description=${ifDefined(o.description || undefined)} ?disabled=${o.disabled}
+    @input=${onInput} @change=${onChange} @keydown=${onKeydown}></bk-number-field>`;
+}

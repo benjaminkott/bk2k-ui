@@ -1,0 +1,349 @@
+import type { ReactiveController, ReactiveControllerHost } from "lit";
+
+/**
+ * The central state store: one per `<bk-app>`, plus a default store for elements outside any
+ * `<bk-app>`. Library components keep their UI state in it (sidebar, split sizes, tabs, …) and apps
+ * their own data; everything is persisted in one place through an exchangeable adapter.
+ *
+ * Elements only ever get a `StateHandle` (read, write, subscribe). Adapters, reset and snapshot are
+ * reserved for the root (`<bk-app>`).
+ */
+
+/** Where an entry lives: `local` is persisted by the adapter, `session` for the tab's session, `memory` not at all. */
+export type StateScope = "local" | "session" | "memory";
+
+/** What elements below the root may do with the store: read, update, subscribe. */
+export interface StateHandle {
+  get<T = unknown>(key: string, scope?: StateScope): T | undefined;
+  /** Stores a value (`undefined` removes the entry). Equal values (Object.is) change nothing. */
+  set(key: string, value: unknown, scope?: StateScope): void;
+  update<T = unknown>(key: string, fn: (old: T | undefined) => T | undefined, scope?: StateScope): void;
+  /** Called with the new value whenever the entry changes; returns the unsubscribe function. */
+  subscribe<T = unknown>(key: string, fn: (value: T | undefined) => void, scope?: StateScope): () => void;
+}
+
+/**
+ * Persistence backend of one scope. Synchronous backends implement `read`; asynchronous ones (a
+ * server, IndexedDB) implement `load` and deliver everything up front. `watch` reports changes made
+ * elsewhere (another tab, a server push).
+ */
+export interface StateAdapter {
+  load?(): Record<string, unknown> | Promise<Record<string, unknown>>;
+  read?(key: string): unknown;
+  /** `undefined` removes the entry. */
+  write(key: string, value: unknown): void;
+  watch?(notify: (key: string, value: unknown) => void): () => void;
+}
+
+/** Detail of the `change` event of `<bk-app>`. */
+export interface StateChangeDetail {
+  key: string;
+  value: unknown;
+  scope: StateScope;
+}
+
+/** Web Storage adapter: every entry is its own item `bk:<namespace>:<key>` (JSON); errors (private mode, quota) are ignored. */
+export function webStorageAdapter(kind: "local" | "session", namespace = ""): StateAdapter {
+  const prefix = namespace ? `bk:${namespace}:` : "bk:";
+  const storage = () => (kind === "local" ? localStorage : sessionStorage);
+  return {
+    read(key) {
+      try {
+        const raw = storage().getItem(prefix + key);
+        return raw === null ? undefined : JSON.parse(raw);
+      } catch {
+        return undefined;
+      }
+    },
+    write(key, value) {
+      try {
+        if (value === undefined) storage().removeItem(prefix + key);
+        else storage().setItem(prefix + key, JSON.stringify(value));
+      } catch { /* storage unavailable */ }
+    },
+    // Other tabs write localStorage: keep this one in sync.
+    watch: kind === "local" ? (notify) => {
+      const onStorage = (e: StorageEvent) => {
+        if (e.storageArea !== localStorage || !e.key?.startsWith(prefix)) return;
+        // Items of other namespaces arrive under keys nobody here subscribes to: harmless.
+        const rest = e.key.slice(prefix.length);
+        let value: unknown;
+        try {
+          value = e.newValue === null ? undefined : JSON.parse(e.newValue);
+        } catch {
+          return;
+        }
+        notify(rest, value);
+      };
+      window.addEventListener("storage", onStorage);
+      return () => window.removeEventListener("storage", onStorage);
+    } : undefined,
+  };
+}
+
+const memoryAdapter = (): StateAdapter => ({ write() {} });
+type Listener = (value: unknown) => void;
+const id = (key: string, scope: StateScope) => `${scope}\u0000${key}`;
+
+/** Same value? Persisted values compare by content (they come back as new objects from JSON). */
+const equal = (a: unknown, b: unknown) => {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+};
+
+export class StateStore {
+  /** Values of backends that can't be read back synchronously (memory, `load()`); readable ones are always read. */
+  private values = new Map<string, unknown>();
+  /** Every key read, written or loaded per scope: what `snapshot()` and `reset()` cover. */
+  private seen = new Map<StateScope, Set<string>>();
+  private listeners = new Map<string, Set<Listener>>();
+  private adapters = new Map<StateScope, StateAdapter>();
+  private unwatch = new Map<StateScope, () => void>();
+  private loads = new Set<Promise<void>>();
+  /** Read-only view handed to elements. */
+  readonly handle: StateHandle;
+
+  constructor(readonly namespace: string, private onChange?: (detail: StateChangeDetail) => void) {
+    this.handle = Object.freeze({
+      get: this.get.bind(this),
+      set: this.set.bind(this),
+      update: this.update.bind(this),
+      subscribe: this.subscribe.bind(this),
+    }) as StateHandle;
+    this.useAdapter(webStorageAdapter("local", namespace), "local");
+    this.useAdapter(webStorageAdapter("session", namespace), "session");
+    this.useAdapter(memoryAdapter(), "memory");
+  }
+
+  /** Resolves once every asynchronous `load()` started so far has finished. */
+  get ready(): Promise<void> {
+    return Promise.all([...this.loads]).then(() => undefined);
+  }
+
+  get<T>(key: string, scope: StateScope = "local"): T | undefined {
+    this.see(key, scope);
+    const k = id(key, scope);
+    if (this.values.has(k)) return this.values.get(k) as T | undefined;
+    const read = this.adapters.get(scope)?.read;
+    return read ? (read(key) as T | undefined) : undefined;
+  }
+
+  set(key: string, value: unknown, scope: StateScope = "local") {
+    if (equal(this.get(key, scope), value)) return;
+    const adapter = this.adapters.get(scope);
+    if (!adapter?.read) this.values.set(id(key, scope), value);
+    adapter?.write(key, value);
+    this.notify(key, value, scope);
+  }
+
+  update<T>(key: string, fn: (old: T | undefined) => T | undefined, scope: StateScope = "local") {
+    this.set(key, fn(this.get<T>(key, scope)), scope);
+  }
+
+  subscribe<T>(key: string, fn: (value: T | undefined) => void, scope: StateScope = "local") {
+    this.see(key, scope);
+    const k = id(key, scope);
+    let set = this.listeners.get(k);
+    if (!set) this.listeners.set(k, (set = new Set()));
+    set.add(fn as Listener);
+    return () => {
+      set.delete(fn as Listener);
+      if (!set.size) this.listeners.delete(k);
+    };
+  }
+
+  /** Replaces the backend of a scope; an adapter with `load()` fills the store when it resolves (subscribers hear about every loaded entry). */
+  useAdapter(adapter: StateAdapter, scope: StateScope = "local") {
+    this.unwatch.get(scope)?.();
+    this.adapters.set(scope, adapter);
+    const stop = adapter.watch?.((key, value) => this.external(key, value, scope));
+    if (stop) this.unwatch.set(scope, stop);
+    else this.unwatch.delete(scope);
+    // Buffered values belonged to the old backend; a readable one is asked directly from now on.
+    for (const k of [...this.values.keys()]) if (k.startsWith(`${scope}\u0000`)) this.values.delete(k);
+    if (!adapter.load) return;
+    const loading = Promise.resolve(adapter.load()).then((entries) => {
+      if (this.adapters.get(scope) !== adapter) return;
+      for (const [key, value] of Object.entries(entries ?? {})) this.external(key, value, scope);
+    }).catch(() => { /* the backend failed: components keep their defaults */ }).finally(() => this.loads.delete(loading));
+    this.loads.add(loading);
+  }
+
+  /** Removes one entry, or every entry of the scope this store has seen. */
+  reset(key?: string, scope: StateScope = "local") {
+    for (const k of key !== undefined ? [key] : [...(this.seen.get(scope) ?? [])]) this.set(k, undefined, scope);
+  }
+
+  /** The entries of a scope this store has seen (read, written or loaded), with their current values. */
+  snapshot(scope: StateScope = "local"): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const key of this.seen.get(scope) ?? []) {
+      const value = this.get(key, scope);
+      if (value !== undefined) out[key] = value;
+    }
+    return out;
+  }
+
+  private see(key: string, scope: StateScope) {
+    let keys = this.seen.get(scope);
+    if (!keys) this.seen.set(scope, (keys = new Set()));
+    keys.add(key);
+  }
+
+  /** A change from the backend (another tab, a load): tell subscribers, don't write it back. */
+  private external(key: string, value: unknown, scope: StateScope) {
+    this.see(key, scope);
+    const k = id(key, scope);
+    if (!this.adapters.get(scope)?.read) {
+      if (this.values.has(k) && equal(this.values.get(k), value)) return;
+      this.values.set(k, value);
+    }
+    this.notify(key, value, scope);
+  }
+
+  private notify(key: string, value: unknown, scope: StateScope) {
+    for (const fn of [...(this.listeners.get(id(key, scope)) ?? [])]) fn(value);
+    this.onChange?.({ key, value, scope });
+  }
+}
+
+/* ---- finding the store of an element ---------------------------------------------------------- */
+
+const stores = new WeakMap<Element, StateStore>();
+let fallback: StateStore | undefined;
+
+/** The `<bk-app>` an element belongs to: the closest one, also across shadow roots (itself included). */
+function appOf(el: Element): Element | null {
+  let node: Node | null = el;
+  while (node) {
+    if (node instanceof Element && node.localName === "bk-app") return node;
+    node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null);
+  }
+  return null;
+}
+
+/**
+ * The store of an `<bk-app>` element, created on first use from its `storage-key`, so lookups work
+ * even before the element is upgraded. Exposed for `<bk-app>`; elements use `stateFor()`.
+ */
+export function storeOf(app: Element): StateStore {
+  let store = stores.get(app);
+  if (!store) {
+    store = new StateStore(app.getAttribute("storage-key") ?? "", (detail) =>
+      app.dispatchEvent(new CustomEvent<StateChangeDetail>("change", { bubbles: true, composed: true, detail })));
+    stores.set(app, store);
+  }
+  return store;
+}
+
+/** The default store for elements outside any `<bk-app>`: entries under `bk:<key>`. */
+export function defaultStore(): StateStore {
+  return (fallback ??= new StateStore(""));
+}
+
+/** Read/write access to the state of the `<bk-app>` an element is in (the default store outside one). */
+export function stateFor(el: Element): StateHandle {
+  const app = appOf(el);
+  return (app ? storeOf(app) : defaultStore()).handle;
+}
+
+/* ---- Lit binding -------------------------------------------------------------------------------- */
+
+export interface StateControllerOptions<T> {
+  scope?: StateScope;
+  /** Value while nothing is stored. */
+  fallback?: T;
+  /**
+   * Called when the controller binds to an entry (with `undefined` if nothing is stored) and whenever
+   * the entry changes elsewhere (another element, the app, another tab, an async load, a reset); not
+   * for its own `set()`. Components mirror the value into a property here and go back to their
+   * markup state on `undefined` (the entry was removed).
+   */
+  onChange?: (value: T | undefined) => void;
+}
+
+/**
+ * Binds a Lit element to one entry of its store. `key` may be a function (e.g. from `persist-key`);
+ * `undefined` disconnects. The host re-renders when the entry changes.
+ *
+ * ```ts
+ * private filters = new StateController(this, "filters", { fallback: { status: "all" } });
+ * render() { return html`${this.filters.value.status}`; }
+ * ```
+ */
+export class StateController<T = unknown> implements ReactiveController {
+  private state?: StateHandle;
+  private key?: string;
+  private off?: () => void;
+  private own = false;
+
+  constructor(
+    private host: ReactiveControllerHost & HTMLElement,
+    private keyOf: string | (() => string | undefined | null | false),
+    private opts: StateControllerOptions<T> = {},
+  ) {
+    host.addController(this);
+  }
+
+  get value(): T | undefined {
+    this.sync();
+    if (!this.key || !this.state) return this.opts.fallback;
+    return this.state.get<T>(this.key, this.opts.scope) ?? this.opts.fallback;
+  }
+
+  set(value: T | undefined) {
+    this.sync();
+    if (!this.key || !this.state) return;
+    this.own = true;
+    try {
+      this.state.set(this.key, value, this.opts.scope);
+    } finally {
+      this.own = false;
+    }
+    // Its own change: no onChange (the host made it), but the host shows the new value.
+    this.host.requestUpdate();
+  }
+
+  update(fn: (old: T | undefined) => T | undefined) {
+    this.set(fn(this.value));
+  }
+
+  hostConnected() {
+    // The element may have moved into another <bk-app>.
+    this.state = undefined;
+    this.key = undefined;
+    this.sync();
+  }
+
+  hostDisconnected() {
+    this.off?.();
+    this.off = undefined;
+  }
+
+  hostUpdate() {
+    this.sync();
+  }
+
+  /** Follows the key and the store; reports the value of a newly bound entry. */
+  private sync() {
+    if (!this.host.isConnected) return;
+    const state = (this.state ??= stateFor(this.host));
+    const key = (typeof this.keyOf === "function" ? this.keyOf() : this.keyOf) || undefined;
+    if (key === this.key && this.off) return;
+    this.off?.();
+    this.off = undefined;
+    this.key = key;
+    if (!key) return;
+    this.off = state.subscribe<T>(key, (value) => {
+      if (this.own) return;
+      this.opts.onChange?.(value);
+      this.host.requestUpdate();
+    }, this.opts.scope);
+    this.opts.onChange?.(state.get<T>(key, this.opts.scope));
+  }
+}

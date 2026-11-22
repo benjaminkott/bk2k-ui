@@ -1,0 +1,56 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html, nothing } from "lit";
+import "./bk-button.js";
+import "./bk-chip.js";
+import "./bk-hero.js";
+import "./bk-status-dot.js";
+import "./bk-text.js";
+
+type Args = { heading: string; align: string; text: string; media: boolean; level?: number };
+
+const img = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6d7cff"/><stop offset="1" stop-color="#c86dff"/></linearGradient></defs><rect width="640" height="440" rx="24" fill="url(#g)"/><rect x="48" y="48" width="544" height="56" rx="12" fill="#fff" fill-opacity=".35"/><rect x="48" y="136" width="256" height="256" rx="16" fill="#fff" fill-opacity=".25"/><rect x="336" y="136" width="256" height="256" rx="16" fill="#fff" fill-opacity=".25"/></svg>`);
+
+const meta = {
+  title: "Page/Hero",
+  component: "bk-hero",
+  args: {
+    heading: "Parametric models, configured visually.", align: "center", media: false,
+    text: "Tweak parameters, preview live and export print-ready packages in seconds. No CAD experience needed.",
+  },
+  argTypes: {
+    align: { control: "inline-radio", options: ["center", "start"] },
+    level: { control: false },
+  },
+  render: (a) => html`<bk-hero heading=${a.heading} align=${a.align}>
+    <bk-chip slot="eyebrow" tone="accent" size="lg"><bk-status-dot slot="start" tone="accent"></bk-status-dot>Design Studio</bk-chip>
+    ${a.text}
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#">Browse models</bk-button>
+    <bk-button slot="actions" size="lg" href="#">Learn more</bk-button>
+    ${a.media ? html`<img slot="media" src=${img} alt="Preview of the model editor" />` : nothing}
+  </bk-hero>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+/** `align="start"`: the text at the start, the media beside it. On a narrow screen the media goes below. */
+export const WithMedia: Story = {
+  name: "With media",
+  args: { align: "start", media: true, heading: "Your agents, one workspace." },
+};
+
+/** The background is a token: an app puts its glow there. The `heading` slot takes inline markup, such as a line break. */
+export const Glow: Story = {
+  render: () => html`<bk-hero style="--bk-hero-bg: radial-gradient(ellipse 50% 70% at 30% 30%, oklch(from var(--bk-info-solid) l c h / 0.16), transparent 70%), radial-gradient(ellipse 45% 60% at 72% 50%, oklch(from var(--bk-success-solid) l c h / 0.12), transparent 70%)">
+    <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Playground</bk-text>
+    <span slot="heading">Run your CMS<br />in your browser.</span>
+    No server, no install: the whole CMS starts in a tab and keeps your changes.
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg">Start</bk-button>
+  </bk-hero>`,
+};
+
+/** Only a heading and a lead text. */
+export const Minimal: Story = {
+  render: () => html`<bk-hero heading="Welcome back" align="start">Pick up where you left off.</bk-hero>`,
+};

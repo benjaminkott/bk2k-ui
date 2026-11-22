@@ -1,0 +1,83 @@
+import { LitElement, css, html } from "lit";
+import { define } from "../internal/define.js";
+import { storeOf, type StateAdapter, type StateHandle, type StateScope } from "../internal/state.js";
+
+/**
+ * The root of an app: holds its state. Invisible (`display: contents`); put it around everything,
+ * usually around the `<bk-app-shell>`.
+ *
+ * ```html
+ * <bk-app storage-key="studio">
+ *   <bk-app-shell persist-key="shell">…</bk-app-shell>
+ * </bk-app>
+ * ```
+ *
+ * **One place for state.** Library components below keep their UI state here: the shell's sidebar
+ * and aside, `<bk-split>` sizes, the chosen tab, collapsed panels and nav groups (each under its
+ * `persist-key`), `<bk-columns>` scroll positions (`scroll-key`, session) and command-menu recents.
+ * The app keeps its own data in the same store: `app.state.set("filters", …)` from anywhere, or a
+ * `StateController` in a Lit element. Elements below get read/write access only; adapters, reset
+ * and snapshot belong to the root.
+ *
+ * **Entries.** Keys of library components are `<component>:<persist-key>` (`app-shell:shell`,
+ * `app-shell:shell.aside`, `split:ide`, `tabs:…`, `panel:…`, `nav-group:…`, `columns:…`,
+ * `command-menu:…`). Each entry has a scope: `local` (persisted, the default), `session` or `memory`.
+ *
+ * **Persistence.** By default `local` entries go to localStorage and `session` entries to
+ * sessionStorage, each as its own item `bk:<storage-key>:<key>`; other tabs stay in sync.
+ * `useAdapter()` plugs in another backend (a server, IndexedDB): synchronous `read`, or `load()`
+ * that delivers everything up front (`ready` resolves after it; components show their defaults
+ * until then). Elements outside any `<bk-app>` use a default store under `bk:<key>`.
+ *
+ * Nested `<bk-app>`s each have their own store; an element uses the closest one.
+ *
+ * @slot - The app.
+ * @fires change - After an entry changed, whoever changed it (an element, the app, another tab, a load); `detail` is `{ key, value, scope }`. Bubbles.
+ *
+ * @tag bk-app
+ */
+export class BkApp extends LitElement {
+  static properties = {
+    storageKey: { attribute: "storage-key", reflect: true },
+  };
+
+  /** Namespace of the persisted entries (`bk:<storage-key>:<key>`). Read when the store is first used; set it in the markup. */
+  declare storageKey: string | undefined;
+
+  static styles = css`:host { display: contents; }`;
+
+  /** Read and write entries: `get`, `set`, `update`, `subscribe`. */
+  get state(): StateHandle {
+    return storeOf(this).handle;
+  }
+
+  /** Resolves once the entries of an asynchronous adapter (`load()`) are in. */
+  get ready(): Promise<void> {
+    return storeOf(this).ready;
+  }
+
+  /** Persists `scope` (default `local`) through another backend from now on. */
+  useAdapter(adapter: StateAdapter, scope: StateScope = "local") {
+    storeOf(this).useAdapter(adapter, scope);
+  }
+
+  /** Removes one entry, or every entry of the scope this app has seen (`change` fires for each). */
+  reset(key?: string, scope: StateScope = "local") {
+    storeOf(this).reset(key, scope);
+  }
+
+  /** The entries of a scope that are in the store right now, e.g. to send them to a server. */
+  snapshot(scope: StateScope = "local"): Record<string, unknown> {
+    return storeOf(this).snapshot(scope);
+  }
+
+  render() {
+    return html`<slot></slot>`;
+  }
+}
+
+define("bk-app", BkApp);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-app": BkApp; }
+}

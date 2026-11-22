@@ -1,0 +1,327 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import type { TriggerAria } from "../internal/anchor.js";
+import { define } from "../internal/define.js";
+import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
+import "./bk-icon.js";
+import "./bk-tooltip.js";
+
+type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
+
+/**
+ * How an item or group inside a `<bk-nav>` looks: `collapsed` (rail look) inside a collapsed nav,
+ * except anywhere inside a group with an icon (that group is one rail button listing its items and
+ * groups in a flyout); `horizontal` (tab-row look) directly in a horizontal nav, not inside a group.
+ */
+/**
+ * Where a dragged thing would land on a nav row (`drop` on `<bk-nav-item>` and `<bk-nav-group>`):
+ * `into` outlines it, `before` and `after` draw a line on its top or bottom edge. The app handles
+ * the drag itself (dataTransfer, dropEffect) and sets `drop` while the pointer is over a target.
+ */
+export const navDrop = css`
+  :host([drop]) { position: relative; }
+  :host([drop="into"]) {
+    outline: var(--bk-nav-drop-width, var(--bk-indicator-width)) dashed var(--bk-nav-drop-color, var(--bk-accent-solid));
+    outline-offset: calc(-1 * var(--bk-nav-drop-width, var(--bk-indicator-width)));
+    border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
+  }
+  :host([drop="before"])::before, :host([drop="after"])::after {
+    content: ""; position: absolute; inset-inline: var(--bk-space-2); z-index: 1; pointer-events: none;
+    block-size: var(--bk-nav-drop-width, var(--bk-indicator-width)); border-radius: var(--bk-nav-drop-width, var(--bk-indicator-width));
+    background: var(--bk-nav-drop-color, var(--bk-accent-solid));
+  }
+  :host([drop="before"])::before { inset-block-start: calc(-0.5 * var(--bk-nav-drop-width, var(--bk-indicator-width))); }
+  :host([drop="after"])::after { inset-block-end: calc(-0.5 * var(--bk-nav-drop-width, var(--bk-indicator-width))); }
+  @media (forced-colors: active) {
+    :host([drop="into"]) { outline-color: Highlight; }
+    :host([drop="before"])::before, :host([drop="after"])::after { background: Highlight; }
+  }
+`;
+
+export function navLook(el: Element): { collapsed: boolean; horizontal: boolean } {
+  const nav = el.closest("bk-nav") as NavHost | null;
+  const outer = el.parentElement?.closest("bk-nav-group");
+  const inIconGroup = !!el.parentElement?.closest("bk-nav-group[icon]");
+  return { collapsed: !!nav?.rail && !inIconGroup, horizontal: !!nav?.horizontal && !outer };
+}
+
+/**
+ * One entry of a `<bk-nav>`. With `href` it is a real `<a>`, so middle-click, "open in new tab", prefetching and routers
+ * that intercept link clicks all work as usual.
+ *
+ * ```html
+ * <bk-nav-item href="/inbox" icon="inbox" count="12" current>Inbox</bk-nav-item>
+ * ```
+ *
+ * `current` marks the page you are on (`aria-current="page"` plus the selected style); set it from
+ * your route. In a horizontal nav the item is a tab-row link with an underline when current.
+ * Inside a collapsed `<bk-app-shell>` the nav turns into an icon rail: the item shows its icon only,
+ * the label becomes a tooltip and the count a dot. The accessible name stays the label (plus the
+ * count), so nothing is lost for screen readers.
+ *
+ * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
+ *
+ * `description` (or the `description` slot) is a second, quieter line under the label: what a
+ * project is about under its name. Only the second line is cut when it does not fit.
+ *
+ * @slot - Label.
+ * @slot description - Second line under the label instead of `description`.
+ * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
+ * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
+ * @slot actions - Small buttons for the item (rename, remove), beside the link: they show while the
+ *   pointer is on the row or focus is in it (always on touch screens) and take the place of `end`.
+ *   Hidden in the collapsed rail.
+ * @csspart link - The `<a>`.
+ * @csspart count - The count badge.
+ *
+ * @tag bk-nav-item
+ */
+export class BkNavItem extends LitElement {
+  static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+
+  static properties = {
+    forwarded: { state: true },
+    href: {},
+    target: {},
+    rel: {},
+    icon: {},
+    count: {},
+    description: {},
+    current: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean, reflect: true },
+    horizontal: { type: Boolean, reflect: true },
+    drop: { reflect: true },
+  };
+
+  /** Where a dragged thing would land on this row while the app's drag is over it: `into`, `before` or `after`. */
+  declare drop: "into" | "before" | "after" | undefined;
+  /** Link target URL. */
+  declare href: string | undefined;
+  /** Link target (`_blank` opens a new tab). */
+  declare target: string | undefined;
+  /** Link relation; defaults to `noopener noreferrer` with `target="_blank"`. */
+  declare rel: string | undefined;
+  /** Leading icon name. Give every item an icon if the nav can collapse to a rail. */
+  declare icon: string | undefined;
+  /** Small count badge after the label, e.g. unread items. A dot in the collapsed rail. */
+  declare count: string | number | undefined;
+  /** Second line under the label. */
+  declare description: string | undefined;
+  /** The page you are on: `aria-current="page"` and the selected style. */
+  declare current: boolean;
+  /** Not navigable; skipped by the Tab key. */
+  declare disabled: boolean;
+  /** Icon-only rail look. Set by `<bk-nav>` (from `<bk-app-shell sidebar-collapsed>`); don't set it yourself. */
+  declare collapsed: boolean;
+  /** Tab-row look (underline when current). Set by `<bk-nav orientation="horizontal">`; don't set it yourself. */
+  declare horizontal: boolean;
+
+  /** Trigger ARIA set by the shell or a popover; rendered onto the inner control. */
+  private declare forwarded: TriggerAria;
+  private text = "";
+  private hasStart = false;
+  private hasEnd = false;
+  private hasActions = false;
+  private hasDescription = false;
+
+  constructor() {
+    super();
+    this.current = false;
+    this.disabled = false;
+    this.collapsed = false;
+    this.horizontal = false;
+    this.forwarded = {};
+  }
+
+  /** Used through `setTriggerAria()`: the inner control is replaced when the rail look changes. */
+  forwardAria(aria: TriggerAria) {
+    this.forwarded = { ...this.forwarded, ...aria };
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this.hasAttribute("role")) this.setAttribute("role", "listitem");
+    Object.assign(this, navLook(this));
+  }
+
+  static styles = [base, srOnly, countBadge, interactive, navDrop, css`
+    :host {
+      display: block; -webkit-tap-highlight-color: transparent;
+      /* Icon plus 1.5 × the row padding of the nav's density: 32px by default, 26px compact, 38px comfortable. */
+      --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--_nav-row-pad, var(--bk-row-pad-default))));
+    }
+    .link {
+      position: relative; display: flex; align-items: center; gap: var(--bk-nav-item-gap, var(--bk-row-gap));
+      min-height: var(--_h); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
+      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_nav-indent, 0px));
+      border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
+      font: inherit; font-size: var(--bk-nav-item-font-size, var(--bk-text-sm));
+      font-weight: var(--bk-nav-item-font-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-tight);
+      color: var(--bk-nav-item-fg, var(--bk-text-muted)); text-decoration: none; user-select: none;
+      /* Shared interaction states (interactive) with the nav tokens; inside the clipping sidebar / rail the ring goes inside the item */
+      --_hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
+      --_pressed: var(--bk-nav-item-pressed-bg, var(--bk-pressed));
+      --_focus-offset: var(--bk-focus-offset-inset);
+    }
+    button.link { box-sizing: border-box; inline-size: 100%; border: 0; background: transparent; text-align: start; cursor: pointer; }
+    @media (hover: hover) {
+      :host(:not([disabled])) .link:hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
+    }
+    :host([current]) .link {
+      background: var(--bk-nav-item-current-bg, var(--bk-current-bg));
+      box-shadow: var(--bk-nav-item-current-shadow, none);
+      color: var(--bk-nav-item-current-fg, var(--bk-current-fg));
+    }
+    /* Current indicator: a short bar on the inline-start edge (transparent by default) */
+    .link::before {
+      content: ""; position: absolute; inset-inline-start: calc(-1 * var(--bk-space-0)); top: 25%; bottom: 25%;
+      width: var(--bk-nav-item-current-indicator-width, var(--bk-indicator-width)); border-radius: var(--bk-radius-full);
+      background: var(--bk-nav-item-current-indicator, transparent); opacity: 0;
+      transition: opacity var(--bk-duration-fast);
+    }
+    :host([current]) .link::before { opacity: 1; }
+    :host([disabled]) .link { background: transparent; }
+
+    /* The icon column is at least one icon wide: a smaller mark (a status dot) sits centred in it, so names line up. */
+    .icon {
+      display: inline-flex; flex: none; position: relative; justify-content: center;
+      min-inline-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); color: var(--bk-nav-item-icon-color, var(--bk-text-muted));
+    }
+    :host([current]) .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
+    bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
+    .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Two lines: the label on the first, the description cut on the second. */
+    .text { flex: 1; min-width: 0; display: grid; padding-block: var(--bk-space-1); }
+    .text .label { white-space: normal; overflow-wrap: anywhere; }
+    .description {
+      display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      font-size: var(--bk-nav-item-description-font-size, var(--bk-text-sm)); font-weight: var(--bk-weight-regular);
+      color: var(--bk-nav-item-description-color, var(--bk-text-muted));
+    }
+    /* The lead mark stands at the first line. */
+    .link.two { align-items: flex-start; }
+    /* Its box is as tall as the first line and centres what it holds: an icon, a small dot or a pulse all sit on the line. */
+    .link.two .icon { margin-block-start: var(--bk-space-1); block-size: 1lh; align-items: center; }
+    .end { display: inline-flex; align-items: center; flex: none; }
+    /* The end marks and the actions that take their place stand at the first line too. */
+    .link.two .end { margin-block-start: var(--bk-space-1); block-size: 1lh; }
+
+    /* With actions: the link and the actions share one row, which takes hover and current as a whole. */
+    .row { display: flex; align-items: center; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); }
+    .row > .link { flex: 1; min-width: 0; }
+    .row.has-actions > .link { --_hover: transparent; --_pressed: transparent; }
+    @media (hover: hover) {
+      :host(:not([disabled])) .row.has-actions:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
+      :host(:not([disabled])) .row.has-actions:hover > .link { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
+    }
+    :host([current]) .row.has-actions { background: var(--bk-nav-item-current-bg, var(--bk-current-bg)); box-shadow: var(--bk-nav-item-current-shadow, none); }
+    :host([current]) .row.has-actions > .link { background: transparent; box-shadow: none; }
+    .actions { display: none; flex: none; align-items: center; gap: var(--bk-space-0); padding-inline-end: var(--bk-space-1); }
+    .row.two { align-items: flex-start; }
+    .row.two .actions {
+      block-size: calc(1lh + 2 * var(--bk-space-1));
+      font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); line-height: var(--bk-leading-tight);
+    }
+    .row.has-actions:focus-within .actions { display: flex; }
+    .row.has-actions:focus-within .end { display: none; }
+    @media (hover: hover) {
+      .row.has-actions:hover .actions { display: flex; }
+      .row.has-actions:hover .end { display: none; }
+    }
+    @media (hover: none) { .row.has-actions .actions { display: flex; } .row.has-actions .end { display: none; } }
+
+    /* Shared count badge (countBadge) with the nav tokens on top */
+    .count { background: var(--bk-nav-count-bg, var(--bk-count-bg)); color: var(--bk-nav-count-fg, var(--bk-count-fg)); }
+    :host([current]) .count { background: var(--bk-nav-count-current-bg, var(--bk-surface)); color: var(--bk-nav-count-current-fg, var(--bk-text)); }
+    .dot {
+      position: absolute; top: calc(-1 * var(--bk-space-0)); inset-inline-end: calc(-1 * var(--bk-space-0));
+      width: var(--bk-nav-count-dot-size, var(--bk-space-2)); height: var(--bk-nav-count-dot-size, var(--bk-space-2)); border-radius: var(--bk-radius-full);
+      background: var(--bk-nav-count-dot, var(--bk-accent-solid));
+      box-shadow: 0 0 0 var(--bk-space-0) var(--bk-nav-count-dot-ring, var(--bk-app-sidebar-bg, transparent)), var(--bk-ring-separator);
+    }
+
+    /* Collapsed rail: a square icon button, label visually hidden but still the accessible name */
+    :host([collapsed]) bk-tooltip { display: flex; justify-content: center; }
+    :host([collapsed]) .link {
+      justify-content: center; padding: 0; width: var(--_h);
+      min-height: var(--_h);
+    }
+    .count.tip-count {
+      margin-inline-start: var(--bk-space-1);
+      background: var(--bk-nav-tooltip-count-bg, var(--bk-surface)); color: var(--bk-nav-tooltip-count-fg, var(--bk-text));
+    }
+    /* Horizontal (tab row): no fill when current, an underline instead */
+    :host([horizontal]) .link { white-space: nowrap; }
+    :host([horizontal]) .link::before {
+      inset: auto var(--bk-nav-item-padding, var(--bk-row-pad-inline)) calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
+      width: auto; height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); top: auto;
+      background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid));
+    }
+    :host([horizontal][current]) .link {
+      background: var(--bk-nav-horizontal-current-bg, transparent); color: var(--bk-nav-item-current-fg, var(--bk-current-fg));
+    }
+    @media (hover: hover) { :host([horizontal][current]) .link:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); } }
+    :host([horizontal]) .label { overflow: visible; }
+    @media (forced-colors: active) {
+      :host([horizontal]) .link::before { background: Highlight; }
+      :host([current]) .link { outline: 2px solid Highlight; outline-offset: -2px; }
+      .count, .tip-count { border: var(--bk-border-width) solid CanvasText; }
+      .dot { background: Highlight; }
+    }
+  `];
+
+  private get hasCount() {
+    return this.count !== undefined && this.count !== null && this.count !== "";
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    // The label text names the link and fills the tooltip in the rail (read only, no writes).
+    this.text = [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
+    this.hasDescription = !!this.description || !!this.querySelector(':scope > [slot="description"]');
+    // Empty icon / end boxes would still take a flex gap.
+    this.hasStart = !!this.icon || !!this.querySelector(':scope > [slot="start"]');
+    this.hasEnd = this.hasCount || !!this.querySelector(':scope > [slot="end"]');
+    this.hasActions = !!this.querySelector(':scope > [slot="actions"]');
+  }
+
+  private onLabelSlot = () => this.requestUpdate();
+
+  render() {
+    const hasCount = this.hasCount;
+    const collapsed = this.collapsed;
+    const name = collapsed && this.text ? (hasCount ? `${this.text} ${this.count}` : this.text) : undefined;
+    const inner = html`
+      <span class="icon" ?hidden=${!this.hasStart && !(collapsed && hasCount)}><slot name="start" @slotchange=${this.onLabelSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>${collapsed && hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</span>
+      ${this.hasDescription && !collapsed
+        ? html`<span class="text"><span class="label"><slot @slotchange=${this.onLabelSlot}></slot></span><span class="description"><slot name="description" @slotchange=${this.onLabelSlot}>${this.description}</slot></span></span>`
+        : html`<span class="label ${collapsed ? "sr-only" : ""}"><slot @slotchange=${this.onLabelSlot}></slot></span><slot name="description" hidden @slotchange=${this.onLabelSlot}></slot>`}
+      <span class="end ${collapsed ? "sr-only" : ""}" ?hidden=${!this.hasEnd}><slot name="end" @slotchange=${this.onLabelSlot}>${hasCount ? html`<span class="count" part="count">${this.count}</span>` : nothing}</slot></span>
+    `;
+    const f = this.forwarded;
+    const popup = ifDefined(f.haspopup ?? undefined);
+    const expanded = ifDefined(f.expanded === undefined || f.expanded === null ? undefined : String(f.expanded));
+    // No href: an action, not a place to go.
+    const link = this.href === undefined
+      ? html`<button type="button" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link" ?disabled=${this.disabled}
+          aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded}>${inner}</button>`
+      : html`<a class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link"
+        href=${ifDefined(this.disabled ? undefined : this.href)} target=${ifDefined(this.target)}
+        rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+        role=${ifDefined(this.disabled ? "link" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
+        aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded}>${inner}</a>`;
+    if (!collapsed) {
+      const actions = this.hasActions && !this.disabled;
+      return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>`;
+    }
+    if (!this.text) return link;
+    return html`<bk-tooltip placement="right" delay="250" offset="8">${link}<span slot="content">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span></bk-tooltip>`;
+  }
+}
+
+define("bk-nav-item", BkNavItem);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-nav-item": BkNavItem; }
+}

@@ -1,0 +1,70 @@
+// Generates src/icons/core.ts from Material Symbols (Rounded, weight 400, Apache-2.0).
+// The core set covers what the components use internally plus the icons apps use; it is always registered.
+// Apps register more icons with registerIcons(); see src/icons/registry.ts.
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const dir = require.resolve("@material-symbols/svg-400/package.json").replace(/package\.json$/, "rounded/");
+
+// bk name -> Material Symbols file name
+const ICONS = {
+  "add": "add", "arrow-back": "arrow_back", "arrow-forward": "arrow_forward", "calendar": "calendar_today",
+  "check": "check", "check-circle": "check_circle", "chevron-down": "keyboard_arrow_down",
+  "chevron-left": "chevron_left", "chevron-right": "chevron_right", "chevron-up": "keyboard_arrow_up",
+  "close": "close", "copy": "content_copy", "dark-mode": "dark_mode", "delete": "delete",
+  "description": "description", "download": "download", "edit": "edit", "error": "error",
+  "external": "open_in_new", "favorite": "favorite", "filter": "filter_list", "folder": "folder",
+  "home": "home", "image": "image", "inbox": "inbox", "info": "info", "light-mode": "light_mode",
+  "link": "link", "logout": "logout", "menu": "menu", "more-horiz": "more_horiz", "more-vert": "more_vert",
+  "notifications": "notifications", "person": "person", "refresh": "refresh", "remove": "remove",
+  "schedule": "schedule", "search": "search", "settings": "settings", "sort": "sort", "star": "star",
+  "upload": "upload", "visibility": "visibility", "visibility-off": "visibility_off", "warning": "warning",
+  "zoom-in": "zoom_in", "zoom-out": "zoom_out", "contrast": "contrast", "dashboard": "dashboard", "language": "language",
+  "help": "help", "bar-chart": "bar_chart", "group": "group", "label": "label", "archive": "archive", "lock": "lock", "mail": "mail",
+  "check-small": "check_small", "sidebar-collapse": "left_panel_close", "sidebar-expand": "left_panel_open", "trending-up": "trending_up", "trending-down": "trending_down", "photo-library": "photo_library",
+  "arrow-up": "arrow_upward", "arrow-down": "arrow_downward", "unfold-more": "unfold_more", "eyedropper": "colorize",
+  "send": "send", "stop": "stop", "drag-indicator": "drag_indicator", "fit-screen": "fit_screen", "actual-size": "crop_free",
+  // More Material Symbols that apps use (an app dashboard, an agent UI); names in kebab-case.
+  "ac-unit": "ac_unit", "account-tree": "account_tree", "add-circle": "add_circle", "alt-route": "alt_route",
+  "apps": "apps", "arrow-drop-down": "arrow_drop_down", "arrow-right": "arrow_right",
+  "assignment-turned-in": "assignment_turned_in", "attach-file": "attach_file", "block": "block",
+  "bolt": "bolt", "book-2": "book_2", "build": "build", "chat": "chat", "chat-bubble": "chat_bubble",
+  "close-fullscreen": "close_fullscreen", "close-small": "close_small", "cloud": "cloud",
+  "cloud-done": "cloud_done", "cloud-off": "cloud_off", "code": "code", "coffee": "coffee", "compress": "compress",
+  "desktop-windows": "desktop_windows", "devices": "devices", "dns": "dns",
+  "do-not-disturb-on": "do_not_disturb_on", "done-all": "done_all", "edit-note": "edit_note",
+  "extension": "extension", "folder-open": "folder_open", "format-color-fill": "format_color_fill",
+  "forum": "forum", "front-hand": "front_hand", "hard-drive": "hard_drive", "history": "history",
+  "pause-circle": "pause_circle", "sync": "sync", "hourglass-empty": "hourglass_empty", "hourglass-top": "hourglass_top", "key": "key", "keyboard": "keyboard",
+  "keyboard-double-arrow-left": "keyboard_double_arrow_left",
+  "keyboard-double-arrow-right": "keyboard_double_arrow_right",
+  "local-fire-department": "local_fire_department", "lock-open": "lock_open", "login": "login",
+  "memory": "memory", "monitor-heart": "monitor_heart", "monitoring": "monitoring", "neurology": "neurology",
+  "notifications-active": "notifications_active", "open-in-full": "open_in_full", "palette": "palette",
+  "payments": "payments", "play-arrow": "play_arrow", "play-circle": "play_circle",
+  "power-settings-new": "power_settings_new", "progress-activity": "progress_activity",
+  "radio-button-checked": "radio_button_checked", "radio-button-unchecked": "radio_button_unchecked",
+  "replay": "replay", "restart-alt": "restart_alt", "savings": "savings", "schedule-send": "schedule_send",
+  "search-off": "search_off", "shield": "shield", "smart-toy": "smart_toy",
+  "space-dashboard": "space_dashboard", "star-shine": "star_shine", "stop-circle": "stop_circle",
+  "subject": "subject", "swap-horiz": "swap_horiz", "sync-problem": "sync_problem", "task-alt": "task_alt",
+  "terminal": "terminal", "timeline": "timeline", "tune": "tune", "update": "update",
+  "view-agenda": "view_agenda", "view-column": "view_column", "view-sidebar": "view_sidebar",
+  "webhook": "webhook",
+};
+
+const entries = Object.entries(ICONS).map(([name, file]) => {
+  const svg = readFileSync(`${dir}${file}.svg`, "utf8").trim()
+    .replace(/ width="48" height="48"/, "");
+  return `  "${name}": ${JSON.stringify(svg)},`;
+});
+
+writeFileSync("src/icons/core.ts", `// Generated by scripts/icons.mjs from Material Symbols Rounded (Apache-2.0). Do not edit.
+export const coreIcons = {
+${entries.join("\n")}
+} as const;
+
+export type CoreIconName = keyof typeof coreIcons;
+`);
+console.log(`wrote ${entries.length} icons`);

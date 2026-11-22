@@ -1,0 +1,232 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-segmented.js";
+import type { BkSegment } from "./bk-segment.js";
+import type { BkSegmented } from "./bk-segmented.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount<T extends HTMLElement>(markup: string): Promise<T> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  return host.firstElementChild as T;
+}
+const segs = (el: Element) => [...el.querySelectorAll<BkSegment>("bk-segment")];
+const internals = (el: BkSegmented) => (el as unknown as { internals: ElementInternals }).internals;
+async function key(el: BkSegmented, target: Element, k: string) {
+  target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+  await el.updateComplete;
+}
+
+const group = (attrs = "") => `<bk-segmented ${attrs}>
+  <bk-segment value="a">A</bk-segment><bk-segment value="b">B</bk-segment><bk-segment value="c" disabled>C</bk-segment><bk-segment value="d">D</bk-segment>
+</bk-segmented>`;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-segmented", () => {
+  it("is a radiogroup of radios with a roving tabindex", async () => {
+    const el = await mount<BkSegmented>(group(`value="b" label="Mode"`));
+    const s = segs(el);
+    expect(internals(el).role).toBe("radiogroup");
+    expect(internals(el).ariaLabel).toBe("Mode");
+    expect(s.map((x) => x.getAttribute("role"))).toEqual(["radio", "radio", "radio", "radio"]);
+    expect(s.map((x) => x.getAttribute("aria-checked"))).toEqual(["false", "true", "false", "false"]);
+    expect(s.map((x) => x.tabIndex)).toEqual([-1, 0, -1, -1]);
+    expect(s[2].getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("without a value, Tab enters at the first enabled segment", async () => {
+    const el = await mount<BkSegmented>(`<bk-segmented><bk-segment value="x" disabled>X</bk-segment><bk-segment value="y">Y</bk-segment></bk-segmented>`);
+    expect(el.value).toBe("");
+    expect(segs(el).map((x) => x.tabIndex)).toEqual([-1, 0]);
+  });
+
+  it("arrow keys move and select, wrap and skip disabled; Space selects", async () => {
+    const el = await mount<BkSegmented>(group(`value="a"`));
+    const s = segs(el);
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push(`input:${el.value}`));
+    el.addEventListener("change", () => events.push(`change:${el.value}`));
+    s[0].focus();
+    await key(el, s[0], "ArrowRight");
+    expect(el.value).toBe("b");
+    expect(document.activeElement).toBe(s[1]);
+    await key(el, s[1], "ArrowDown"); // skips disabled
+    expect(el.value).toBe("d");
+    await key(el, s[3], "ArrowRight"); // wraps
+    expect(el.value).toBe("a");
+    await key(el, s[0], "ArrowUp"); // wraps backwards
+    expect(el.value).toBe("d");
+    expect(events).toEqual(["input:b", "change:b", "input:d", "change:d", "input:a", "change:a", "input:d", "change:d"]);
+    expect(s.map((x) => x.tabIndex)).toEqual([-1, -1, -1, 0]);
+
+    const empty = await mount<BkSegmented>(`<bk-segmented><bk-segment value="x">X</bk-segment></bk-segmented>`);
+    await key(empty, segs(empty)[0], " ");
+    expect(empty.value).toBe("x");
+  });
+
+  it("click selects; disabled segments and groups ignore clicks", async () => {
+    const el = await mount<BkSegmented>(group(`value="a"`));
+    const s = segs(el);
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    s[2].click();
+    await el.updateComplete;
+    expect(el.value).toBe("a");
+    s[1].click();
+    await el.updateComplete;
+    expect(el.value).toBe("b");
+    expect(s[1].checked).toBe(true);
+    expect(changes).toBe(1);
+    el.disabled = true;
+    await el.updateComplete;
+    s[3].click();
+    expect(el.value).toBe("b");
+    expect(s.every((x) => x.tabIndex === -1)).toBe(true);
+  });
+
+  it("takes part in FormData, validity and reset", async () => {
+    const form = await mount<HTMLFormElement>(`<form>${group(`name="mode" value="a"`)}</form>`);
+    const el = form.querySelector<BkSegmented>("bk-segmented")!;
+    expect(new FormData(form).get("mode")).toBe("a");
+    segs(el)[1].click();
+    await el.updateComplete;
+    expect(new FormData(form).get("mode")).toBe("b");
+    form.reset();
+    await el.updateComplete;
+    expect(el.value).toBe("a");
+    expect(new FormData(form).get("mode")).toBe("a");
+  });
+
+  it("required is invalid until a segment is chosen", async () => {
+    const form = await mount<HTMLFormElement>(`<form>${group(`name="mode" required`)}</form>`);
+    const el = form.querySelector<BkSegmented>("bk-segmented")!;
+    expect(new FormData(form).get("mode")).toBeNull();
+    expect(el.checkValidity()).toBe(false);
+    expect(el.validity.valueMissing).toBe(true);
+    segs(el)[0].click();
+    await el.updateComplete;
+    expect(el.checkValidity()).toBe(true);
+  });
+
+  it("follows a disabled fieldset", async () => {
+    const form = await mount<HTMLFormElement>(`<form><fieldset>${group(`name="m" value="a"`)}</fieldset></form>`);
+    const el = form.querySelector<BkSegmented>("bk-segmented")!;
+    form.querySelector("fieldset")!.disabled = true;
+    await el.updateComplete;
+    expect(internals(el).ariaDisabled).toBe("true");
+    expect(segs(el).every((x) => x.tabIndex === -1)).toBe(true);
+  });
+
+  it("focus() goes to the selected segment", async () => {
+    const el = await mount<BkSegmented>(group(`value="d"`));
+    el.focus();
+    expect(document.activeElement).toBe(segs(el)[3]);
+  });
+
+  it("names icon-only segments with label and moves the thumb under the selection", async () => {
+    const el = await mount<BkSegmented>(`<bk-segmented value="b"><bk-segment value="a" icon="edit" label="Edit"></bk-segment><bk-segment value="b" icon="link" label="Share"></bk-segment></bk-segmented>`);
+    const s = segs(el);
+    expect(s[0].getAttribute("aria-label")).toBe("Edit");
+    await new Promise((r) => requestAnimationFrame(r));
+    const thumb = el.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
+    expect(Math.round(thumb.getBoundingClientRect().left)).toBe(Math.round(s[1].getBoundingClientRect().left));
+    expect(Math.round(thumb.getBoundingClientRect().width)).toBe(Math.round(s[1].getBoundingClientRect().width));
+  });
+});
+
+describe("bk-segmented additions", () => {
+  it("count renders a badge", async () => {
+    const el = await mount<BkSegmented>(`<bk-segmented value="a"><bk-segment value="a" count="12">Open</bk-segment><bk-segment value="b">Closed</bk-segment></bk-segmented>`);
+    const s = segs(el);
+    expect(s[0].shadowRoot!.querySelector("[part=count]")!.textContent).toBe("12");
+    expect(s[1].shadowRoot!.querySelector("[part=count]")).toBeNull();
+  });
+
+  it("href segments are links in a navigation with aria-current", async () => {
+    const el = await mount<BkSegmented>(`<bk-segmented value="b" label="View">
+      <bk-segment value="a" href="#a">A</bk-segment><bk-segment value="b" href="#b">B</bk-segment><bk-segment value="c" href="#c" disabled>C</bk-segment>
+    </bk-segmented>`);
+    const s = segs(el);
+    expect(internals(el).role).toBe("navigation");
+    expect(s.map((x) => x.getAttribute("role"))).toEqual([null, null, null]);
+    expect(s.map((x) => x.hasAttribute("tabindex"))).toEqual([false, false, false]);
+    const links = s.map((x) => x.shadowRoot!.querySelector("a")!);
+    expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, "page", null]);
+    expect(links[2].hasAttribute("href")).toBe(false);
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    el.addEventListener("click", (e) => e.preventDefault(), { once: true });
+    links[0].click();
+    await el.updateComplete;
+    await s[0].updateComplete;
+    expect(el.value).toBe("a");
+    expect(changes).toBe(1);
+    expect(links[0].getAttribute("aria-current")).toBe("page");
+    s[1].focus();
+    expect(s[1].shadowRoot!.activeElement).toBe(links[1]);
+  });
+
+  it("wrap breaks segments into rows and the thumb follows to the second row", async () => {
+    const el = await mount<BkSegmented>(`<div style="width: 200px"><bk-segmented wrap value="f">
+      <bk-segment value="a">Alpha one</bk-segment><bk-segment value="b">Bravo two</bk-segment><bk-segment value="c">Charlie</bk-segment>
+      <bk-segment value="d">Delta four</bk-segment><bk-segment value="f">Foxtrot</bk-segment>
+    </bk-segmented></div>`);
+    const group = el.querySelector("bk-segmented")!;
+    const s = segs(group);
+    await new Promise((r) => requestAnimationFrame(r));
+    const tops = new Set(s.map((x) => Math.round(x.getBoundingClientRect().top)));
+    expect(tops.size).toBeGreaterThan(1);
+    const thumb = group.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
+    const last = s[4].getBoundingClientRect();
+    expect(Math.round(thumb.getBoundingClientRect().top)).toBe(Math.round(last.top));
+    expect(Math.round(thumb.getBoundingClientRect().left)).toBe(Math.round(last.left));
+  });
+  it("places the thumb under the selected segment inside a scaled container", async () => {
+    const el = await mount<HTMLElement>(`<div style="transform: scale(0.5); transform-origin: 0 0"><bk-segmented value="b">
+      <bk-segment value="a">Alpha</bk-segment><bk-segment value="b">Bravo with a longer label</bk-segment>
+    </bk-segmented></div>`);
+    const group = el.querySelector("bk-segmented")!;
+    await new Promise((r) => requestAnimationFrame(r));
+    const thumb = group.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
+    const b = segs(group)[1].getBoundingClientRect(), t = thumb.getBoundingClientRect();
+    expect(Math.round(t.width)).toBe(Math.round(b.width));
+    expect(Math.round(t.left)).toBe(Math.round(b.left));
+  });
+});
+
+describe("bk-segmented: a segment with an empty value", () => {
+  it("is checked by the empty value; segments without a value attribute are not", async () => {
+    const el = await mount<BkSegmented>(`<bk-segmented label="Effort" value=""><bk-segment value="">Default</bk-segment><bk-segment value="high">High</bk-segment></bk-segmented>`);
+    expect(el.selected).toBe(segs(el)[0]);
+    expect(segs(el).map((s) => s.checked)).toEqual([true, false]);
+    const links = await mount<BkSegmented>(`<bk-segmented label="Pages"><bk-segment href="#a">A</bk-segment><bk-segment href="#b">B</bk-segment></bk-segmented>`);
+    expect(links.selected).toBeUndefined();
+  });
+});
+
+describe("bk-segment collapse", () => {
+  it("folds to its start content and count in a narrow container; the label stays the name and the tooltip", async () => {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "container-type: inline-size; width: 900px";
+    wrap.innerHTML = `<bk-segmented value="a" aria-label="Filter"><bk-segment value="a">All</bk-segment>
+      <bk-segment value="b" count="2" collapse><span slot="start">•</span>Needs you</bk-segment></bk-segmented>`;
+    document.body.append(wrap);
+    await settle();
+    const [all, you] = [...wrap.querySelectorAll<BkSegment>("bk-segment")];
+    await you.updateComplete;
+    const label = (s: BkSegment) => s.shadowRoot!.querySelector(".label")!;
+    expect(getComputedStyle(label(you)).position).not.toBe("absolute");
+    wrap.style.width = "500px";
+    await settle();
+    expect(getComputedStyle(label(you)).position).toBe("absolute");
+    expect(getComputedStyle(label(all)).position).not.toBe("absolute"); // no collapse: stays
+    expect(you.shadowRoot!.querySelector("[part=base]")!.getAttribute("title")).toBe("Needs you");
+    expect(you.textContent).toContain("Needs you");
+    wrap.remove();
+  });
+});

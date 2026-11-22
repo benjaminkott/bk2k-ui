@@ -1,0 +1,340 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import { deepActiveElement } from "../internal/anchor.js";
+import "./bk-composer.js";
+import type { BkComposer, ComposerSendDetail } from "./bk-composer.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string): Promise<BkComposer> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  return host.querySelector("bk-composer")!;
+}
+const field = (el: BkComposer) => el.shadowRoot!.querySelector("textarea")!;
+const button = (el: BkComposer, cls: string) => el.shadowRoot!.querySelector<HTMLElement & { disabled: boolean }>(`.${cls}`);
+const sends = (el: BkComposer) => {
+  const got: string[] = [];
+  el.addEventListener("send", (e) => got.push((e as CustomEvent<ComposerSendDetail>).detail.value));
+  return got;
+};
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-composer", () => {
+  it("Enter sends the trimmed text and empties the field; Shift+Enter adds a line", async () => {
+    const el = await mount(`<bk-composer></bk-composer>`);
+    const got = sends(el);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("Hello{Shift>}{Enter}{/Shift}world  ");
+    expect(el.value).toBe("Hello\nworld  ");
+    expect(got).toEqual([]);
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(got).toEqual(["Hello\nworld"]);
+    expect(el.value).toBe("");
+    expect(field(el).value).toBe("");
+    expect(deepActiveElement()).toBe(field(el));
+  });
+
+  it("send-on=mod-enter: Enter is a new line, Ctrl+Enter sends", async () => {
+    const el = await mount(`<bk-composer send-on="mod-enter"></bk-composer>`);
+    const got = sends(el);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("a{Enter}b");
+    expect(el.value).toBe("a\nb");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await el.updateComplete;
+    expect(got).toEqual(["a\nb"]);
+    expect(el.value).toBe("");
+  });
+
+  it("a cancelled send keeps the text; empty text sends nothing", async () => {
+    const el = await mount(`<bk-composer></bk-composer>`);
+    const got = sends(el);
+    el.addEventListener("send", (e) => e.preventDefault(), { once: true });
+    await userEvent.click(field(el));
+    await userEvent.keyboard("   {Enter}");
+    expect(got).toEqual([]);
+    el.value = "Keep me";
+    await el.updateComplete;
+    expect(el.send()).toBe(false);
+    expect(got).toEqual(["Keep me"]);
+    expect(el.value).toBe("Keep me");
+  });
+
+  it("the send button is disabled while empty, sends on click and returns focus to the field", async () => {
+    const el = await mount(`<bk-composer></bk-composer>`);
+    const got = sends(el);
+    const send = button(el, "send")!;
+    expect(send.disabled).toBe(true);
+    expect(send.getAttribute("label")).toBe("Send");
+    await userEvent.click(field(el));
+    await userEvent.keyboard("Hi");
+    await el.updateComplete;
+    expect(send.disabled).toBe(false);
+    send.shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    expect(got).toEqual(["Hi"]);
+    expect(send.disabled).toBe(true);
+    expect(deepActiveElement()).toBe(field(el));
+  });
+
+  it("busy shows a stop button that fires stop; it goes away when not busy", async () => {
+    const el = await mount(`<bk-composer busy lang="de"></bk-composer>`);
+    let stopped = 0;
+    document.body.addEventListener("stop", () => stopped++);
+    const stop = button(el, "stop")!;
+    expect(stop.getAttribute("label")).toBe("Stoppen");
+    stop.shadowRoot!.querySelector("button")!.click();
+    expect(stopped).toBe(1);
+    el.busy = false;
+    await el.updateComplete;
+    expect(button(el, "stop")).toBeNull();
+  });
+
+  it("disabled: nothing sends, also from a disabled fieldset", async () => {
+    const el = await mount(`<form><fieldset disabled><bk-composer name="msg" value="x"></bk-composer></fieldset></form>`);
+    const got = sends(el);
+    await el.updateComplete;
+    expect(field(el).disabled).toBe(true);
+    expect(el.send()).toBe(false);
+    expect(got).toEqual([]);
+  });
+
+  it("takes part in a form: value under its name, reset restores the default", async () => {
+    const el = await mount(`<form><bk-composer name="msg" value="Draft"></bk-composer></form>`);
+    const form = el.closest("form")!;
+    expect(new FormData(form).get("msg")).toBe("Draft");
+    el.value = "Changed";
+    await el.updateComplete;
+    expect(new FormData(form).get("msg")).toBe("Changed");
+    form.reset();
+    await el.updateComplete;
+    expect(el.value).toBe("Draft");
+  });
+
+  it("names the field: label attribute, else i18n", async () => {
+    const el = await mount(`<bk-composer></bk-composer>`);
+    expect(field(el).getAttribute("aria-label")).toBe("Message");
+    el.label = "Reply to Ada";
+    await el.updateComplete;
+    expect(field(el).getAttribute("aria-label")).toBe("Reply to Ada");
+  });
+
+  it("grows with the content up to max-rows", async () => {
+    const el = await mount(`<bk-composer max-rows="3"></bk-composer>`);
+    const h1 = field(el).getBoundingClientRect().height;
+    el.value = "1\n2";
+    await el.updateComplete;
+    const h2 = field(el).getBoundingClientRect().height;
+    expect(h2).toBeGreaterThan(h1);
+    el.value = "1\n2\n3\n4\n5\n6\n7";
+    await el.updateComplete;
+    const h3 = field(el).getBoundingClientRect().height;
+    el.value = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10";
+    await el.updateComplete;
+    expect(field(el).getBoundingClientRect().height).toBe(h3);
+  });
+});
+
+describe("bk-composer completion and attachments", () => {
+  const COMMANDS = [
+    { value: "/review", label: "/review", hint: "Review the changes", group: "Commands" },
+    { value: "/resume", label: "/resume", hint: "Continue a conversation", group: "Commands" },
+    { value: "/clear", label: "/clear", group: "Commands" },
+  ];
+  async function withCompletions() {
+    const el = await mount(`<bk-composer triggers="/@"></bk-composer>`);
+    const asked: string[] = [];
+    el.completions = ({ trigger, query, start }) => {
+      asked.push(`${trigger}${query}@${start}`);
+      return trigger === "/" && start === 0 ? COMMANDS.filter((c) => c.value.startsWith(`/${query}`)) : [];
+    };
+    return { el, asked };
+  }
+  const popup = (el: BkComposer) => el.shadowRoot!.querySelector<HTMLElement>(".completions")!;
+  const options = (el: BkComposer) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".completions [role=option]")];
+
+  it("typing a trigger at the start of a word shows the completions; the field keeps focus", async () => {
+    const { el, asked } = await withCompletions();
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/re");
+    await el.updateComplete;
+    expect(asked.at(-1)).toBe("/re@0");
+    expect(popup(el).matches(":popover-open")).toBe(true);
+    expect(options(el).map((o) => o.querySelector(".label")!.textContent)).toEqual(["/review", "/resume"]);
+    expect(deepActiveElement()).toBe(field(el));
+    expect(field(el).getAttribute("aria-activedescendant")).toBe(options(el)[0].id);
+    await userEvent.keyboard("{ArrowDown}");
+    await el.updateComplete;
+    expect(field(el).getAttribute("aria-activedescendant")).toBe(options(el)[1].id);
+    // A space ends the word: no completion.
+    await userEvent.keyboard(" ");
+    await el.updateComplete;
+    expect(popup(el).matches(":popover-open")).toBe(false);
+  });
+
+  it("Enter chooses: the value replaces the typed word, nothing is sent", async () => {
+    const { el } = await withCompletions();
+    const got = sends(el);
+    const completed: string[] = [];
+    el.addEventListener("complete", (e) => completed.push((e as CustomEvent).detail.option.value));
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/res");
+    await el.updateComplete;
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(completed).toEqual(["/resume"]);
+    expect(got).toEqual([]);
+    expect(el.value).toBe("/resume ");
+    expect(popup(el).matches(":popover-open")).toBe(false);
+    // Now Enter sends.
+    await userEvent.keyboard("{Enter}");
+    expect(got).toEqual(["/resume"]);
+  });
+
+  it("Enter sends a command that is typed out; Tab still completes it", async () => {
+    const { el } = await withCompletions();
+    const got = sends(el);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/clear");
+    await el.updateComplete;
+    expect(popup(el).matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Tab}");
+    await el.updateComplete;
+    expect(el.value).toBe("/clear ");
+    expect(got).toEqual([]);
+    el.value = "";
+    await el.updateComplete;
+    await userEvent.keyboard("/clear");
+    await el.updateComplete;
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(got).toEqual(["/clear"]);
+    expect(popup(el).matches(":popover-open")).toBe(false);
+  });
+
+  it("option rows show meta text, a badge and a status dot", async () => {
+    const el = await mount(`<bk-composer triggers="@"></bk-composer>`);
+    el.completions = () => [{ value: "@fix-login", label: "fix-login", meta: "Claude · web", badge: "session", status: "attention" }];
+    await userEvent.click(field(el));
+    await userEvent.keyboard("@f");
+    await el.updateComplete;
+    const row = options(el)[0];
+    expect(row.querySelector(".meta")!.textContent).toBe("Claude · web");
+    expect(row.querySelector(".badge")!.textContent).toBe("session");
+    expect(getComputedStyle(row.querySelector(".status")!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("a cancelled complete keeps the text; Esc closes without closing anything around", async () => {
+    const { el } = await withCompletions();
+    el.addEventListener("complete", (e) => e.preventDefault());
+    let escaped = false;
+    document.body.addEventListener("keydown", (e) => { if (e.key === "Escape") escaped = true; });
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/cl");
+    await el.updateComplete;
+    await userEvent.keyboard("{Tab}");
+    await el.updateComplete;
+    expect(el.value).toBe("/cl");
+    await userEvent.keyboard("{Backspace}l");
+    await el.updateComplete;
+    expect(popup(el).matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(popup(el).matches(":popover-open")).toBe(false);
+    expect(escaped).toBe(false);
+  });
+
+  it("a click on an option chooses it; a late answer of an earlier query is dropped", async () => {
+    const el = await mount(`<bk-composer triggers="@"></bk-composer>`);
+    let release!: () => void;
+    el.completions = ({ query }) => query === "a"
+      ? new Promise((r) => (release = () => r([{ value: "@stale", label: "stale" }])))
+      : [{ value: "@ab.ts", label: "ab.ts" }];
+    await userEvent.click(field(el));
+    await userEvent.keyboard("see @a");
+    await userEvent.keyboard("b");
+    await el.updateComplete;
+    release();
+    await settle();
+    await el.updateComplete;
+    expect(options(el).map((o) => o.textContent!.trim())).toEqual(["ab.ts"]);
+    options(el)[0].click();
+    await el.updateComplete;
+    expect(el.value).toBe("see @ab.ts ");
+  });
+
+  it("pasted or dropped files fire attach", async () => {
+    const el = await mount(`<bk-composer></bk-composer>`);
+    const got: string[] = [];
+    el.addEventListener("attach", (e) => got.push(...(e as CustomEvent).detail.files.map((f: File) => f.name)));
+    const data = new DataTransfer();
+    data.items.add(new File(["x"], "shot.png", { type: "image/png" }));
+    const paste = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true });
+    field(el).dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    const box = el.shadowRoot!.querySelector<HTMLElement>(".box")!;
+    const over = new DragEvent("dragover", { dataTransfer: data, bubbles: true, cancelable: true });
+    box.dispatchEvent(over);
+    await el.updateComplete;
+    expect(over.defaultPrevented).toBe(true);
+    expect(box.classList.contains("dropping")).toBe(true);
+    box.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(box.classList.contains("dropping")).toBe(false);
+    expect(got).toEqual(["shot.png", "shot.png"]);
+  });
+
+  it("a paste with files and text pastes the text too", async () => {
+    const el = await mount(`<bk-composer></bk-composer>`);
+    const data = new DataTransfer();
+    data.items.add(new File(["x"], "shot.png", { type: "image/png" }));
+    data.setData("text/plain", "shot.png");
+    const paste = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true });
+    field(el).dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(false);
+  });
+
+  it("attached: sends without text, the send button is on", async () => {
+    const el = await mount(`<bk-composer attached></bk-composer>`);
+    const got = sends(el);
+    expect(button(el, "send")!.disabled).toBe(false);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("{Enter}");
+    expect(got).toEqual([""]);
+    el.attached = false;
+    await el.updateComplete;
+    expect(button(el, "send")!.disabled).toBe(true);
+    expect(el.send()).toBe(false);
+  });
+
+  it("optional: sends without text, the send button is on", async () => {
+    const el = await mount(`<bk-composer optional></bk-composer>`);
+    const got = sends(el);
+    expect(button(el, "send")!.disabled).toBe(false);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("{Enter}");
+    expect(got).toEqual([""]);
+  });
+
+  it("selection works as on a textarea", async () => {
+    const el = await mount(`<bk-composer value="hello world"></bk-composer>`);
+    el.setSelectionRange(6, 11);
+    expect([el.selectionStart, el.selectionEnd]).toEqual([6, 11]);
+    el.select();
+    expect([el.selectionStart, el.selectionEnd]).toEqual([0, 11]);
+  });
+
+  it("the toolbar is a size container: a collapse button shows only its icon in a narrow box", async () => {
+    const el = await mount(`<bk-composer style="width: 320px"><bk-button slot="start" icon="add" collapse="sm">Attach files</bk-button></bk-composer>`);
+    const toolbar = el.shadowRoot!.querySelector<HTMLElement>(".toolbar")!;
+    expect(getComputedStyle(toolbar).containerType).toBe("inline-size");
+    const btn = el.querySelector("bk-button")!;
+    await btn.updateComplete;
+    expect(btn.getBoundingClientRect().width).toBeLessThan(60);
+  });
+});

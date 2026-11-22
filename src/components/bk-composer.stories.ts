@@ -1,0 +1,165 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html, nothing } from "lit";
+import type { BkComposer, ComposerAttachDetail, ComposerSendDetail, CompletionQuery } from "./bk-composer.js";
+import { toast } from "./bk-toaster.js";
+import "./bk-composer.js";
+import "./bk-button.js";
+import "./bk-chip.js";
+import "./bk-fieldset.js";
+import "./bk-icon-button.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
+import "./bk-menu-label.js";
+import "./bk-meter.js";
+import "./bk-segmented.js";
+import "./bk-segment.js";
+import "./bk-stack.js";
+import "./bk-text.js";
+import "./bk-tooltip.js";
+
+type Args = { placeholder: string; value: string; busy: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string };
+
+const sent = (e: CustomEvent<ComposerSendDetail>) => void toast(`Sent: “${e.detail.value}”`, { tone: "success" });
+
+const attach = html`<bk-tooltip slot="start" content="Attach files"><bk-icon-button icon="add" label="Attach files" size="sm"></bk-icon-button></bk-tooltip>`;
+const model = html`<bk-menu slot="end" placement="top-end">
+  <bk-button slot="trigger" variant="ghost" size="sm" icon-end="chevron-down">Opus 5.5</bk-button>
+  <bk-menu-label>Model</bk-menu-label>
+  ${["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"].map((m, i) => html`<bk-menu-item type="radio" name="model" ?checked=${i === 0}>${m}</bk-menu-item>`)}
+</bk-menu>`;
+
+const meta = {
+  title: "Conversation/Composer",
+  component: "bk-composer",
+  parameters: { width: "xl" },
+  args: { placeholder: "Message Claude…", value: "", busy: false, disabled: false, sendOn: "enter", rows: 1, maxRows: 12, toolbar: true },
+  argTypes: {
+    sendOn: { control: "inline-radio", options: ["enter", "mod-enter"] },
+    rows: { control: { type: "number", min: 1, max: 6 } },
+    maxRows: { control: { type: "number", min: 1, max: 20 } },
+    toolbar: { description: "Fill the `start` and `end` slots (attach, model)." },
+    label: { control: false }, sendLabel: { control: false }, stopLabel: { control: false }, triggers: { control: false },
+  },
+  render: (a) => html`<bk-composer placeholder=${a.placeholder} .value=${a.value} ?busy=${a.busy} ?disabled=${a.disabled}
+    send-on=${a.sendOn} rows=${a.rows} max-rows=${a.maxRows} @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
+    ${a.toolbar ? html`${attach}${model}` : nothing}
+  </bk-composer>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+const COMMANDS = [
+  { value: "/review", label: "/review", hint: "Review the changes on this branch", icon: "search", group: "Commands" },
+  { value: "/resume", label: "/resume", hint: "Continue an earlier conversation", icon: "history", group: "Commands" },
+  { value: "/clear", label: "/clear", hint: "Start over with an empty context", icon: "delete", group: "Commands" },
+  { value: "/release-notes", label: "/release-notes", hint: "Write the notes for a release", icon: "description", group: "Skills", badge: "project" },
+];
+const SESSIONS = [
+  { value: "@fix-login", label: "fix-login", meta: "Claude · web", status: "attention" as const, hint: "Needs you" },
+  { value: "@docs-sync", label: "docs-sync", meta: "Codex · docs", status: "info" as const, hint: "Working" },
+];
+const FILES = ["src/components/bk-composer.ts", "src/components/bk-menu.ts", "src/tokens.ts", "USAGE.md"];
+const complete = ({ trigger, query, start }: CompletionQuery) => {
+  const q = query.toLowerCase();
+  if (trigger === "/") return start === 0 ? COMMANDS.filter((c) => c.value.slice(1).startsWith(q)) : [];
+  return [
+    ...SESSIONS.filter((x) => x.label.includes(q)).map((x) => ({ ...x, group: "Sessions" })),
+    ...FILES.filter((f) => f.toLowerCase().includes(q)).map((f) => ({ value: `@${f}`, label: f.split("/").at(-1)!, hint: f, icon: "description", group: "Files" })),
+  ];
+};
+
+export const Playground: Story = {};
+
+/** Only the field and the send button: Enter sends, Shift+Enter starts a new line. */
+export const Basic: Story = {
+  render: () => html`<bk-composer placeholder="Write a message…" @send=${sent}></bk-composer>`,
+};
+
+/** `optional`: the message may stay empty, so the send button is on from the start (a first message that can be left out). */
+export const Optional: Story = {
+  render: () => html`<bk-composer optional placeholder="What should Claude do? (optional)" send-label="Start" @send=${sent}></bk-composer>`,
+};
+
+/**
+ * The toolbar: an attach button and a mode choice in `start`, the context used and a model menu in
+ * `end`, chips of attached files in `header`.
+ */
+export const Toolbar: Story = {
+  render: () => html`<bk-composer placeholder="Message Claude…" @send=${sent}>
+    <bk-chip slot="header" size="sm" icon="image" removable>screenshot.png</bk-chip>
+    <bk-chip slot="header" size="sm" icon="description" removable>api.ts</bk-chip>
+    ${attach}
+    <bk-segmented slot="start" aria-label="Mode" value="ask" size="sm">
+      <bk-segment value="ask">Ask</bk-segment>
+      <bk-segment value="edit">Edit</bk-segment>
+      <bk-segment value="plan">Plan</bk-segment>
+    </bk-segmented>
+    <bk-text slot="end" variant="small" muted>24 %</bk-text>
+    ${model}
+  </bk-composer>`,
+};
+
+/** `busy`: a reply is being written. The stop button fires `stop`; you can still add a message to the running turn. */
+export const Busy: Story = {
+  render: () => html`<bk-composer busy placeholder="Add to the running turn…" @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
+    ${attach}${model}
+  </bk-composer>`,
+};
+
+/** `send-on="mod-enter"`: Enter starts a new line, Ctrl+Enter (⌘+Enter) sends. For long texts such as a review. */
+export const ModEnter: Story = {
+  name: "Send with Ctrl+Enter",
+  render: () => html`<bk-composer send-on="mod-enter" rows="3" placeholder="Write a review. Ctrl+Enter sends." @send=${sent}></bk-composer>`,
+};
+
+/** A long draft grows the field up to `max-rows` lines, then it scrolls. */
+export const LongDraft: Story = {
+  name: "Long draft",
+  render: () => html`<bk-composer max-rows="5" .value=${"Please check the build:\n1. Run make check\n2. Run make a11y\n3. Run make visual\n4. Look at each changed screenshot\n5. Commit when all pass\n6. Push"} @send=${sent}>${attach}</bk-composer>`,
+};
+
+/** Disabled: also from a disabled `bk-fieldset` around it. Disable the toolbar items too: the composer does not change its slotted controls. */
+export const Disabled: Story = {
+  render: () => html`<bk-composer disabled placeholder="The session has ended">
+    <bk-icon-button slot="start" icon="add" label="Attach files" size="sm" disabled></bk-icon-button>
+  </bk-composer>`,
+};
+
+/**
+ * `triggers="/@"` with a `completions` function: type `/` at the start for commands, `@` anywhere
+ * for sessions and files. ↑/↓ move, Enter or Tab choose, Esc closes; the field keeps focus. A command
+ * that is typed out is sent by Enter. Rows can carry `meta`, a `badge` and a `status` dot.
+ */
+export const Completion: Story = {
+  render: () => html`<bk-composer placeholder="Type / for commands, @ for files" triggers="/@" .completions=${complete} @send=${sent}></bk-composer>`,
+};
+
+/** Paste a picture or drop files on the box: `attach` fires; the page shows them as chips in `header`. With `attached` the message sends without text too. */
+export const Attachments: Story = {
+  render: () => {
+    const onAttach = (e: CustomEvent<ComposerAttachDetail>) => {
+      const composer = e.currentTarget as BkComposer;
+      for (const file of e.detail.files) {
+        const chip = document.createElement("bk-chip");
+        Object.assign(chip, { slot: "header", removable: true });
+        chip.textContent = file.name;
+        chip.addEventListener("remove", () => chip.remove());
+        composer.append(chip);
+      }
+    };
+    return html`<bk-composer attached placeholder="Paste a screenshot or drop files here" @attach=${onAttach} @send=${sent}>
+      <bk-chip slot="header" removable icon="image" @remove=${(e: Event) => (e.currentTarget as Element).remove()}>screenshot.png</bk-chip>
+      ${attach}
+    </bk-composer>`;
+  },
+};
+
+/** Hover on the box, focus in the field (border and halo), keyboard focus on the send button (only the button rings). */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-composer placeholder="Rest"></bk-composer>
+    <bk-composer placeholder="Hover" data-state="hover"></bk-composer>
+    <bk-composer placeholder="Focus in the field" data-state="focus"></bk-composer>
+    <bk-composer .value=${"Keyboard focus on Send"} data-state="focus" data-state-part="button[aria-label='Send']"></bk-composer>
+  </bk-stack>`,
+};

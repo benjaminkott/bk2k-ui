@@ -1,0 +1,93 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+
+export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";
+
+/**
+ * A small status dot, e.g. online/offline, a running job, something waiting for the user.
+ *
+ * ```html
+ * <bk-status-dot tone="success" label="Online"></bk-status-dot>
+ * <bk-status-dot tone="warning" pulse label="Needs your answer"></bk-status-dot>
+ * ```
+ *
+ * `pulse` sends sonar rings out from the dot to draw attention; they are left out under
+ * reduced motion. With `label` the dot is an image with that accessible name; without, it is
+ * decorative (pair it with visible text).
+ *
+ * @csspart dot - The dot.
+ * @cssprop --bk-status-dot-size - Diameter (default --bk-space-2).
+ * @cssprop --bk-status-dot-color - Colour, overriding `tone`.
+ * @cssprop --bk-status-dot-{tone} - Colour per tone (neutral: --bk-text-faint, accent/success/warning/danger/attention/info: --bk-X-solid).
+ * @cssprop --bk-status-dot-ring-width - Width of the pulse rings (default 1.5px).
+ * @cssprop --bk-status-dot-pulse-duration - Length of one pulse (default 1.8s).
+ *
+ * @tag bk-status-dot
+ */
+export class BkStatusDot extends LitElement {
+  static properties = {
+    tone: { reflect: true },
+    pulse: { type: Boolean, reflect: true },
+    label: {},
+  };
+
+  /** `neutral` (default), `accent`, `success`, `warning`, `danger`, `attention`, `info`. */
+  declare tone: StatusDotTone;
+  /** Animated rings around the dot. */
+  declare pulse: boolean;
+  /** Accessible name; without it the dot is decorative. */
+  declare label: string;
+
+  private readonly internals: ElementInternals;
+
+  constructor() {
+    super();
+    this.tone = "neutral";
+    this.pulse = false;
+    this.label = "";
+    this.internals = this.attachInternals();
+  }
+
+  static styles = [base, css`
+    :host {
+      --_c: var(--bk-status-dot-color, var(--bk-status-dot-neutral, var(--bk-text-faint)));
+      --_s: var(--bk-status-dot-size, var(--bk-space-2));
+      position: relative; display: inline-block; flex: none; vertical-align: middle;
+      width: var(--_s); height: var(--_s);
+    }
+    :host([tone="accent"]) { --_c: var(--bk-status-dot-color, var(--bk-status-dot-accent, var(--bk-accent-solid))); }
+    :host([tone="success"]) { --_c: var(--bk-status-dot-color, var(--bk-status-dot-success, var(--bk-success-solid))); }
+    :host([tone="warning"]) { --_c: var(--bk-status-dot-color, var(--bk-status-dot-warning, var(--bk-warning-solid))); }
+    :host([tone="danger"]) { --_c: var(--bk-status-dot-color, var(--bk-status-dot-danger, var(--bk-danger-solid))); }
+    :host([tone="info"]) { --_c: var(--bk-status-dot-color, var(--bk-status-dot-info, var(--bk-info-solid))); }
+    :host([tone="attention"]) { --_c: var(--bk-status-dot-color, var(--bk-status-dot-attention, var(--bk-attention-solid))); }
+    .dot { position: absolute; inset: 0; border-radius: var(--bk-radius-full); background: var(--_c); }
+    .ring {
+      position: absolute; inset: 0; border-radius: var(--bk-radius-full); pointer-events: none;
+      border: var(--bk-status-dot-ring-width, 1.5px) solid var(--_c); opacity: 0;
+      animation: ping var(--bk-status-dot-pulse-duration, 1.8s) cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .ring + .ring { animation-delay: calc(var(--bk-status-dot-pulse-duration, 1.8s) / 4); }
+    @keyframes ping { 0% { transform: scale(1); opacity: 0.9; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .ring { display: none; } }
+    @media (forced-colors: active) { .dot { background: CanvasText; } .ring { display: none; } }
+  `];
+
+  protected willUpdate(changed: PropertyValues) {
+    if (!changed.has("label")) return;
+    this.internals.role = this.label ? "img" : null;
+    this.internals.ariaLabel = this.label || null;
+    this.internals.ariaHidden = this.label ? null : "true";
+  }
+
+  render() {
+    return html`<span class="dot" part="dot"></span>${this.pulse ? html`<span class="ring"></span><span class="ring"></span>` : nothing}`;
+  }
+}
+
+define("bk-status-dot", BkStatusDot);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-status-dot": BkStatusDot; }
+}

@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-checkbox-group.js";
+import type { BkCheckbox } from "./bk-checkbox.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount<T extends HTMLElement>(markup: string): Promise<T> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  return host.firstElementChild as T;
+}
+const boxes = (el: Element) => [...el.querySelectorAll<BkCheckbox>("bk-checkbox")];
+const input = (b: BkCheckbox) => b.shadowRoot!.querySelector("input")!;
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
+async function flush(el: Element) {
+  await settle();
+  await Promise.all([el, ...el.querySelectorAll("*")].map((x) => (x as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+}
+
+const form = (attrs = "") => `<form><bk-checkbox-group name="topics" label="Topics" ${attrs}>
+  <bk-checkbox value="a" checked>A</bk-checkbox><bk-checkbox value="b" name="own">B</bk-checkbox><bk-checkbox value="c" checked>C</bk-checkbox>
+</bk-checkbox-group></form>`;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-checkbox-group", () => {
+  it("variant=card shows every box as a card: bordered, check at the end, the checked one accent", async () => {
+    const g = await mount<HTMLElement>(`<bk-checkbox-group label="Pick" variant="card">
+      <bk-checkbox value="a" hint="First option"><span slot="start" id="key">1</span>A</bk-checkbox>
+      <bk-checkbox value="b" checked>B</bk-checkbox></bk-checkbox-group>`);
+    const [a, b] = [...g.querySelectorAll<BkCheckbox>("bk-checkbox")];
+    await flush(g);
+    const label = (x: BkCheckbox) => x.shadowRoot!.querySelector("label")!;
+    expect(getComputedStyle(label(a)).borderTopStyle).toBe("solid");
+    const box = a.shadowRoot!.querySelector(".indicator")!.getBoundingClientRect();
+    const text = a.shadowRoot!.querySelector(".text")!.getBoundingClientRect();
+    expect(box.left).toBeGreaterThan(text.left);
+    expect(document.getElementById("key")!.getBoundingClientRect().right).toBeLessThanOrEqual(text.left);
+    expect(getComputedStyle(label(b)).backgroundColor).not.toBe(getComputedStyle(label(a)).backgroundColor);
+    expect(Math.round(a.getBoundingClientRect().width)).toBe(Math.round(b.getBoundingClientRect().width));
+    // A box can opt out, and a plain group draws no cards.
+    a.variant = "default";
+    await flush(g);
+    expect(getComputedStyle(label(a)).borderTopStyle).toBe("none");
+  });
+
+  it("readonly keeps the checked boxes at full strength and takes no change", async () => {
+    const g = await mount<HTMLElement & { value: string[] }>(`<bk-checkbox-group label="Pick" variant="card" readonly>
+      <bk-checkbox value="a" checked>A</bk-checkbox><bk-checkbox value="b">B</bk-checkbox></bk-checkbox-group>`);
+    await flush(g);
+    const [, b] = [...g.querySelectorAll<BkCheckbox>("bk-checkbox")];
+    let changes = 0;
+    g.addEventListener("change", () => changes++);
+    b.shadowRoot!.querySelector("input")!.click();
+    await flush(g);
+    expect(b.checked).toBe(false);
+    expect(g.value).toEqual(["a"]);
+    expect(changes).toBe(0);
+    expect(b.shadowRoot!.querySelector("input")!.getAttribute("aria-readonly")).toBe("true");
+    expect(getComputedStyle(b.shadowRoot!.querySelector("label")!).opacity).toBe("1");
+  });
+
+  it("is a named group; the boxes submit under the group's name only", async () => {
+    const f = await mount<HTMLFormElement>(form());
+    const el = f.querySelector("bk-checkbox-group")!;
+    expect(internals(el).role).toBe("group");
+    expect(internals(el).ariaLabel).toBe("Topics");
+    expect(el.value).toEqual(["a", "c"]);
+    expect(new FormData(f).getAll("topics")).toEqual(["a", "c"]);
+    expect(new FormData(f).has("own")).toBe(false);
+  });
+
+  it("a click on a box updates the value and fires the group's input and change", async () => {
+    const f = await mount<HTMLFormElement>(form());
+    const el = f.querySelector("bk-checkbox-group")!;
+    const events: string[] = [];
+    el.addEventListener("input", (e) => events.push(`input:${(e.target as Element).localName}`));
+    el.addEventListener("change", (e) => events.push(`change:${(e.target as Element).localName}`));
+    let outer = 0;
+    f.addEventListener("change", () => outer++);
+    input(boxes(el)[1]).click();
+    await flush(el);
+    expect(el.value).toEqual(["a", "b", "c"]);
+    expect(events).toEqual(["input:bk-checkbox-group", "change:bk-checkbox-group"]);
+    expect(outer).toBe(1);
+    expect(new FormData(f).getAll("topics")).toEqual(["a", "b", "c"]);
+  });
+
+  it("setting value checks the boxes; reset restores the initial value", async () => {
+    const f = await mount<HTMLFormElement>(form());
+    const el = f.querySelector("bk-checkbox-group")!;
+    el.value = ["b"];
+    await flush(el);
+    expect(boxes(el).map((b) => b.checked)).toEqual([false, true, false]);
+    f.reset();
+    await flush(el);
+    expect(el.value).toEqual(["a", "c"]);
+    expect(boxes(el).map((b) => b.checked)).toEqual([true, false, true]);
+  });
+
+  it("validates required, min and max with their own messages", async () => {
+    const f = await mount<HTMLFormElement>(form(`required`));
+    const el = f.querySelector("bk-checkbox-group")!;
+    el.value = [];
+    await flush(el);
+    expect(el.validity.valueMissing).toBe(true);
+    expect(el.validationMessage).toBe("Please check at least one option.");
+    expect(f.checkValidity()).toBe(false);
+    await flush(el);
+    expect(el.invalid).toBe(false); // checkValidity() only answers
+    expect(f.reportValidity()).toBe(false);
+    await flush(el);
+    expect(el.invalid).toBe(true);
+    expect(boxes(el)[0].matches(":state(invalid)")).toBe(true);
+
+    el.min = 2;
+    el.value = ["a"];
+    await flush(el);
+    expect(el.validity.rangeUnderflow).toBe(true);
+    expect(el.validationMessage).toBe("Please check at least 2 options.");
+
+    el.max = 2;
+    el.value = ["a", "b", "c"];
+    await flush(el);
+    expect(el.validity.rangeOverflow).toBe(true);
+    expect(el.validationMessage).toBe("Please check no more than 2 options.");
+
+    el.value = ["a", "b"];
+    await flush(el);
+    expect(el.validity.valid).toBe(true);
+    expect(el.invalid).toBe(false);
+  });
+
+  it("a box with its own required does not block the form", async () => {
+    const f = await mount<HTMLFormElement>(`<form><bk-checkbox-group name="x"><bk-checkbox value="a" required>A</bk-checkbox></bk-checkbox-group></form>`);
+    expect(f.checkValidity()).toBe(true);
+  });
+
+  it("disabled (own or from a fieldset) disables every box and submits nothing", async () => {
+    const f = await mount<HTMLFormElement>(form(`disabled`));
+    const el = f.querySelector("bk-checkbox-group")!;
+    expect(boxes(el).every((b) => input(b).disabled && b.matches(":state(disabled)"))).toBe(true);
+    expect(new FormData(f).has("topics")).toBe(false);
+
+    const g = await mount<HTMLFormElement>(`<form><fieldset disabled>${form().replace(/<\/?form>/g, "")}</fieldset></form>`);
+    const el2 = g.querySelector("bk-checkbox-group")!;
+    expect(internals(el2).ariaDisabled).toBe("true");
+    expect(boxes(el2).every((b) => input(b).disabled)).toBe(true);
+    expect(new FormData(g).has("topics")).toBe(false);
+  });
+
+  it("restores a saved state", async () => {
+    const f = await mount<HTMLFormElement>(form());
+    const el = f.querySelector("bk-checkbox-group")!;
+    (el as unknown as { formStateRestoreCallback(s: string): void }).formStateRestoreCallback(JSON.stringify(["b"]));
+    await flush(el);
+    expect(boxes(el).map((b) => b.checked)).toEqual([false, true, false]);
+  });
+});

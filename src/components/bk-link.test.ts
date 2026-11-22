@@ -1,0 +1,57 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { setTriggerAria } from "../internal/anchor.js";
+import "./bk-link.js";
+import type { BkLink } from "./bk-link.js";
+
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  for (const el of host.querySelectorAll("*")) await (el as unknown as { updateComplete?: Promise<boolean> }).updateComplete;
+  return host;
+}
+const a = (l: Element) => l.shadowRoot!.querySelector("a")!;
+
+describe("bk-link", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("is a real link named by its text; a new tab gets rel noopener", async () => {
+    const host = await mount(`<bk-link href="#usage" target="_blank">See all usage</bk-link><bk-link href="#b" rel="me">B</bk-link>`);
+    await expect.element(page.getByRole("link", { name: "See all usage" })).toBeInTheDocument();
+    const [one, two] = [...host.querySelectorAll("bk-link")];
+    expect(a(one).getAttribute("href")).toBe("#usage");
+    expect(a(one).rel).toBe("noopener noreferrer");
+    expect(a(two).rel).toBe("me");
+  });
+
+  it("standalone is in the accent colour with a faint underline; inline takes the text's colour, fully underlined", async () => {
+    const host = await mount(`<p style="color: rgb(10, 20, 30)"><bk-link href="#">A</bk-link> <bk-link href="#" variant="inline">B</bk-link></p>`);
+    const [s, i] = [...host.querySelectorAll("bk-link")].map((l) => getComputedStyle(a(l)));
+    expect(s.color).not.toBe("rgb(10, 20, 30)");
+    expect(s.textDecorationLine).toBe("underline");
+    expect(s.textDecorationColor).not.toBe(s.color);
+    expect(i.color).toBe("rgb(10, 20, 30)");
+    expect(i.textDecorationLine).toBe("underline");
+    expect(i.textDecorationColor).toBe(i.color);
+  });
+
+  it("takes keyboard focus on the inner link and shows the ring", async () => {
+    await mount(`<button>before</button><bk-link href="#">Go</bk-link>`);
+    (document.querySelector("button") as HTMLButtonElement).focus();
+    await userEvent.tab();
+    const link = document.querySelector<BkLink>("bk-link")!;
+    expect(link.shadowRoot!.activeElement).toBe(a(link));
+    expect(getComputedStyle(a(link)).outlineStyle).not.toBe("none");
+  });
+
+  it("trigger ARIA goes on the inner link", async () => {
+    const host = await mount(`<bk-link href="#">Menu</bk-link>`);
+    const link = host.querySelector<BkLink>("bk-link")!;
+    setTriggerAria(link, { haspopup: "dialog", expanded: true, description: "Opens the menu" });
+    await link.updateComplete;
+    expect(a(link).getAttribute("aria-haspopup")).toBe("dialog");
+    expect(a(link).getAttribute("aria-expanded")).toBe("true");
+    expect(a(link).getAttribute("aria-description")).toBe("Opens the menu");
+  });
+});

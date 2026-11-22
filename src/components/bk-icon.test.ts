@@ -1,0 +1,53 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-icon.js";
+import type { BkIcon } from "./bk-icon.js";
+
+/** The computed colour of a probe that takes a token as its colour. */
+function resolved(token: string) {
+  const probe = document.createElement("span");
+  probe.style.color = `var(${token})`;
+  document.body.append(probe);
+  const c = getComputedStyle(probe).color;
+  probe.remove();
+  return c;
+}
+
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.style.color = "rgb(1, 2, 3)";
+  host.innerHTML = markup;
+  document.body.append(host);
+  const icon = host.querySelector<BkIcon>("bk-icon")!;
+  await icon.updateComplete;
+  return icon;
+}
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-icon", () => {
+  it("takes the colour of the text around it by default", async () => {
+    const icon = await mount(`<bk-icon name="check"></bk-icon>`);
+    expect(getComputedStyle(icon).color).toBe("rgb(1, 2, 3)");
+  });
+
+  it("takes the text colour of its tone", async () => {
+    for (const tone of ["accent", "info", "success", "warning", "danger", "attention"]) {
+      const icon = await mount(`<bk-icon name="check" tone=${tone}></bk-icon>`);
+      expect(getComputedStyle(icon).color, tone).toBe(resolved(`--bk-${tone}-text`));
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("is quiet when muted, and the tone wins over muted", async () => {
+    const icon = await mount(`<bk-icon name="check" muted></bk-icon>`);
+    expect(getComputedStyle(icon).color).toBe(resolved("--bk-text-muted"));
+    icon.tone = "danger";
+    await icon.updateComplete;
+    expect(getComputedStyle(icon).color).toBe(resolved("--bk-danger-text"));
+  });
+
+  it("lets --bk-icon-color override the tone", async () => {
+    const icon = await mount(`<bk-icon name="check" tone="success" style="--bk-icon-color: rgb(4, 5, 6)"></bk-icon>`);
+    expect(getComputedStyle(icon).color).toBe("rgb(4, 5, 6)");
+  });
+});

@@ -1,0 +1,313 @@
+# bk2k UI: working on the library
+
+Shared Lit component set for all bk2k apps. Apps consume it as `@bk2k/ui`, installed from a release tag of this repository (see Releases).
+Read USAGE.md for the consumer view; this file is for changing the library itself.
+
+## Non-negotiables
+
+1. **Tokens are the styling API.** Every visual value of a component reads a public token
+   `--bk-<component>-<property>` that falls back to a global token:
+   `color: var(--bk-chip-success-fg, var(--bk-success-text));`. Private `--_x` variables only
+   select between token sets (variants, sizes). Document every component token with `@cssprop`.
+   Never hard-code a colour, radius, space or font size in a component.
+   Exception: things that exist once per app (the app frame) are configured globally:
+   `bk-app-shell` and `bk-centered-shell` have no tokens of their own and read `--bk-app-*` and `--bk-width-*`/`--bk-height-header`
+   from `tokens.ts` directly.
+2. **Global tokens live only in `src/tokens.ts`**, inside `@layer bk.tokens`, injected as the first
+   `<style>` in `<head>` so any app CSS beats them. Colours: six base colours (`--bk-accent`,
+   `--bk-neutral`, `--bk-success|warning|danger|info`) plus two optional ones that default to the
+   accent: the second accent `--bk-accent-2` and `--bk-attention` (the tone `attention`); everything else is derived from them with
+   OKLCH relative colours + `light-dark()` in the `:root, [data-theme], [data-bk-scope]` block.
+   Components use derived tokens only (`--bk-accent-solid`, `--bk-on-accent`, `--bk-X-soft`, …),
+   never a base colour directly. A new colour need → a new derived token, not a literal.
+3. **Behave like the platform.** Form fields extend `FormControl` (ElementInternals): value,
+   validity, reset, fieldset disabling, state restore, `<label for>` forwarding. Fire the native
+   event names (`input`, `change`, `close`, `cancel`) with `bubbles` + `composed`; no prefixed
+   events. Methods mirror native ones (`showPicker`, `setSelectionRange`, `checkValidity`, …).
+4. **No unstyled browser UI.** If the native popup can't be styled everywhere (select dropdowns),
+   build it, following the WAI-ARIA APG pattern including the full keyboard model.
+5. **Accessibility is part of done**: correct roles/names, visible focus (`--bk-focus-ring`),
+   targets ≥ 24px, contrast ≥ 4.5:1 in both themes, reduced motion, forced colors. `make verify`
+   must pass.
+6. **Performance**: no DOM writes in `render()` (use `willUpdate`), share parsed templates and
+   constructed stylesheets, no layout reads in hot paths, no runtime dependencies besides `lit`.
+   Code that needs a token as a number (charts, layout) reads it through a hidden probe element:
+   the probe takes the token as a property (a margin, a colour), and the computed value is the
+   resolved px or colour (`readSpecs()` in `src/charts/frame.ts`). Never use
+   `parseFloat(getPropertyValue())`: tokens are `calc()` expressions, relative colours and
+   `light-dark()`, and a custom property keeps them unresolved.
+7. **Always the latest packages.** `make outdated` must be empty; update instead of pinning old.
+8. **Composable over configurable.** Prefer slots and small primitives to new boolean options.
+   Rich form elements are generic: no component knows one setting of an app (theme, palette,
+   text size). The app composes a generic control (`bk-segmented`, `bk-radio-group variant="card"`,
+   a `bk-menu` of radio items) and applies the choice in `change`.
+9. **Every built-in text is translatable and overridable.** No hard-coded user-facing string:
+   add a key to `src/i18n.ts` (English + German), render it with
+   `private i18n = new LocalizeController(this)` → `this.i18n.t("key")`, and offer a per-instance
+   attribute (`close-label`, …) for strings a page may want to change locally. Format numbers and
+   dates with `Intl` in `this.i18n.locale`.
+10. **ARIA on triggers goes through `setTriggerAria()`** (`src/internal/anchor.ts`); focusable
+   components with an inner control implement `forwardAria()` like `bk-button`, never patch
+   another component's shadow DOM.
+
+## Composition model (the core rule)
+
+The interface is composed, never configured into big components. Every component has exactly ONE
+role:
+
+| Role | Gives | Examples |
+|---|---|---|
+| **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
+| **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-shortcuts` |
+| **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toaster` (region) |
+| **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-columns`, `bk-split` |
+
+- Content never draws a card look (no own background/border/shadow/outer padding); put it in a
+  container. Controls keep their control box (field border, button fill) — that is not a surface.
+- Anything an overlay shows exists as inline content first (select → `bk-listbox`, date picker →
+  `bk-calendar`, menu → `bk-menu-list`, palette → `bk-command-menu`, lightbox →
+  `bk-image-viewer`, toast → `bk-toast`).
+- Exception: where ARIA id references must point into the content (combobox →
+  `aria-activedescendant`), the overlay renders the content's rows with the content component's
+  shared template/styles instead of nesting the element (bk-select uses bk-listbox's exports).
+- Stories show a component on its own, straight on the canvas (the canvas is the base layer): we
+  define components, they can stand anywhere. No `bk-surface`/`bk-card` wrapper just to give it a
+  backdrop, and never ad-hoc bordered divs.
+  Wrap only where the container is the subject (container stories, `Examples`/`Patterns`) or
+  provides a stage the demo needs (fixed-height frame for `bk-split`, positioned area for
+  `floating`).
+- **No inline styles in stories.** Size a story with `parameters: { width: "xs|sm|md|lg|xl|2xl" }`
+  (story or meta; the preview decorator wraps it), an inner element with the `.demo-w-*` classes
+  from `.storybook/preview.css`; arrange with layout primitives (`bk-stack`, `bk-cluster`,
+  `bk-grid`, `bk-bar`), and give demo-only content (swatches, placeholder text) a `.demo-*` class
+  in `preview.css`. Only `style="--bk-…: …"` that demonstrates a token is allowed.
+- **No device frames.** Demos are never scaled or drawn into a mock device. A demo that is about a
+  screen size (app examples, `Mobile`/`Tablet` stories) uses `parameters: { stage: "full|tablet|phone" }`
+  (`stage()` from `src/stories/stage.ts` where the screen is an arg): a plain box that limits the
+  space and is the query container, so the demo behaves as in an app, at the real width it has.
+- **Interaction states in stories are real states.** A States story marks each cell with
+  `data-state="hover|active|focus"` (and `data-state-part="<selector>"` when the state belongs to
+  one part, e.g. a day of a calendar). `.storybook/states.ts` sets it exactly where a real pointer
+  or Tab lands; never `parameters.pseudo` or `st-*` classes. `make states` compares every cell with
+  the real interaction and with the cell at rest, and must pass. Mark a cell whose state changes
+  nothing on purpose (a disabled button under the pointer) with `data-state-still`.
+  `data-state-part` points at the inner control (`button[part='control']`), not at the host of a
+  nested component: the focus ring sits on the inner control.
+
+## API conventions (checked by src/conventions.test.ts)
+
+- **Visual style is `variant`**, never `look`/`appearance`. **Meaning is `tone`**, values from
+  `neutral | accent | info | success | warning | danger | attention` only (a component may accept a
+  subset). `warning` is a risk; `attention` is something that waits for the user (a question, an
+  approval, something new).
+- **Size is `size="sm|md|lg"`** on every control, default `md`; heights come from
+  `--bk-control-sm|md|lg` (or a component token falling back to them). Exceptions: `bk-avatar`
+  (`xs`–`xl`), `bk-swatch` (adds `xs`, a legend mark), `bk-dialog` and `bk-drawer` (add `full`).
+- **Density is `density="compact|default|comfortable"`** on containers with rows (panel, menu,
+  nav, lists, tables), mapped to `--bk-row-pad-*`.
+- **Surfaces come from layers**: background/border/shadow of a component default to
+  `--bk-layer-{sunken|base|sticky|raised|overlay|modal}-{bg|border|shadow}` through its own
+  component token (`--bk-card-bg: var(--bk-layer-raised-bg)` style). Rings (focus halo, separation
+  rings) use `--bk-ring-*`. Never a literal shadow.
+- **Spacing is tokens**: every padding, margin, gap and offset reads a component token falling
+  back to `--bk-space-*` (including half steps `-1-5`, `-2-5`) or a role token
+  (`--bk-space-inline|cluster|lines|flow|components|section`). No `Npx` in spacing or shadows; `1px`
+  only for hairlines/borders.
+- **Spacing is global, never per element.** Layout primitives have no `gap` attribute:
+  `bk-stack` uses `--bk-space-flow`, `bk-lines` `--bk-space-lines`, `bk-cluster` `--bk-space-cluster`, `bk-grid`
+  `--bk-space-components`. Rhythm changes in `tokens.ts` (or with the component token in CSS),
+  not on an instance. If something needs tighter or looser spacing, it is a different structure
+  (a component, a container region), not a gap override.
+- **Alignment comes from regions, not attributes.** There is no `justify`. Container regions
+  place their content: `header` + `actions` (title start, actions end), `footer` (actions at the
+  end; block content such as a `div`/`bk-stack`/`bk-bar` fills the row). A free row with something
+  at its end is a `bk-bar` (`slot="end"`). No `margin-inline-start: auto` hacks. `align` stays for
+  content-specific cross-axis cases (baseline, start).
+- **Typography** uses the registers `--bk-type-*`, `--bk-leading-*`, `--bk-tracking-*`, measures
+  `--bk-measure-*`.
+- **Events**: lifecycle events `open`, `close`, `toggle`, `cancel` do NOT bubble (like native
+  <dialog>); `toggle` is a `ToggleEvent` (`oldState`/`newState`). Value/domain events (`input`,
+  `change`, `select`, `remove`, `save`, `resize`) bubble and are composed. Events that navigate or
+  choose are cancelable. Use `emit()`/`emitDetail()`/`emitLifecycle()` from internal/events.ts.
+- **Slots**: `start`/`end` for leading/trailing content, `header`/`footer`/`actions`/`media` for
+  regions, `heading` only where rich markup is needed. Empty slots take no space (`SlotController`).
+- **Headings**: elements that render a heading take `heading` (never `title`) and `level`.
+- **Links**: any element with `href` renders a real `<a>` and passes `target`/`rel`/`download`.
+- **Booleans** are bare adjectives defaulting to false, never shadowing platform members.
+- **Required** fields show the marker visually and announce it (i18n `required`), not aria-hidden only.
+- **Persistence**: user-changeable layout state (collapsed, open, sizes, chosen tab) persists with
+  `persist-key` through `StateController` (internal/state.ts).
+- **Interaction states, complete and consistent** (shared `interactive` styles in styles.ts):
+  hover → `--bk-hover` (component token on top), only inside `@media (hover: hover)`; active →
+  `--bk-pressed`; keyboard focus → `:focus-visible { outline: var(--bk-focus-ring);
+  outline-offset: var(--bk-focus-offset) }` (`--bk-focus-offset-inset` inside clipping or
+  scrolling containers); mouse focus → no ring; focus shows exactly once, on the focused part:
+  containers (cards, panels, toasts, chips, segmented tracks) never light up for a focused child;
+  fields show focus on any focus (you type there): a strong border (`--bk-accent-solid`) and the soft halo `--bk-ring-focus`; hover on fields,
+  checkboxes, switches → `--bk-line-hover` border; disabled → `--bk-disabled-opacity`, no hover, cursor
+  not-allowed; selected/current → `--bk-selected` or accent-soft; invalid → danger tokens.
+  Every interactive part is reachable and operable by keyboard (APG pattern where one exists).
+- **Behaviour is separate from content.** Content components (forms, lists, viewers, menus of
+  commands) render inline and know nothing about modality. Overlay components (`bk-dialog`,
+  `bk-popover`, `bk-command-palette`, `bk-lightbox`) are behaviour wrappers around such content
+  (`<bk-dialog bare>` for content with its own frame). Anything shown in a dialog must also be
+  usable inline.
+- **Stories never open overlays on load**: no `open` on dialogs/popovers/menus/palettes/
+  lightboxes, no `play()` that opens them. Show the content inline and offer a button that opens
+  it; open-state behaviour is tested in `*.test.ts`.
+- **Shared internals, no copies**: `srOnly`, `countBadge`, `focusRing`, `fieldStyles`,
+  `controlBox` (styles.ts), `SlotController` (slots.ts), `Typeahead` (typeahead.ts),
+  `anchorPopover`/`setTriggerAria` (anchor.ts), `FormControl`, `LocalizeController`.
+
+## Conventions
+
+- One component per file: `src/components/bk-<name>.ts`, class `Bk<Name>`, registered with
+  `define("bk-<name>", Bk<Name>)` (guarded, injects tokens) and an `HTMLElementTagNameMap` entry.
+- `static properties` + `declare` fields + defaults in the constructor (no decorators).
+- JSDoc on the class is the documentation: description, `@tag`, `@slot`, `@csspart`, `@cssprop`,
+  `@fires`. `custom-elements.json` and Storybook docs are generated from it.
+- Shadow DOM with `delegatesFocus` for focusable controls; `:host([hidden]) { display: none }`
+  comes from the shared `base` styles.
+- Every component has `bk-<name>.stories.ts`: CSF3, `component: "bk-<name>"`, a `Playground`
+  story driven by args, plus stories for variants/states/composition. Autodocs is on globally.
+  Controls come from the manifest (.storybook/component-args.ts): only properties a control can
+  drive and that show on screen get one; tokens, slots, parts, events, read-only state, reset
+  defaults and label overrides are documentation rows. A control that does nothing in the story is
+  a bug: switch it off in the story's `argTypes` (`control: false`) or make the story show it.
+  Docs stories render inline (`docs.story.inline: false` cuts the args table off from the story).
+- The stories of a component have one structure (checked by `src/conventions.test.ts`). Use the same
+  name for the same thing and keep this order: `Playground`; `Variants`, `VariantsAndTones`, `Tones`,
+  `Colours`; `Sizes`, `Density`; the stories of its features; `States` (one story: the states of its
+  properties and the interaction cells); the stories that put it in something (`InAForm`, `InACard`,
+  `InADialog`, …); `Localized`; `Persisted`, `Tokens`.
+- The Storybook groups follow the roles. Give a story the title `<Group>/<Name>`, the name in Title Case:
+  `Layout` (arrangement, no surface), `Containers` (a surface), `Page` (the frame and the bands of a
+  page), `Navigation`, `Actions`, `Forms`, `Display`, `Conversation` (the parts of a chat), `Feedback`,
+  `Overlays` (behaviour only: the inline content of an overlay stands in the group of what it is,
+  `bk-menu-list` in `Actions`), `Drag & Drop`, `Charts`. The order is in `.storybook/preview.ts`.
+- An element that is only loaded with `import type` is never defined. Load it with a side-effect
+  import (`import "./bk-x.js"`) next to the type import.
+- A private `--_x` variable has a name that only its component uses (`--_bk-text-c`, not `--_c`).
+  Private variables inherit into slotted content and into nested components.
+- `src/base.ts` (the base styles for the shadow roots of an app) sets `box-sizing: border-box` on
+  every element. Do not use `inherit` there: a slot without a base rule passes on `content-box`.
+- A rule that shows something on focus uses a positive `:focus-within`. Do not use
+  `:not(:focus-within)` to hide it: the pseudo-states addon rewrites that selector too, and the
+  content is then hidden under real focus.
+- Add behaviour tests to `src/components/*.test.ts` (Vitest browser mode, real Chromium).
+- `getByRole` does not find a role or a name that `ElementInternals` sets. Assert them on
+  `internals` in the tests.
+- New component → also export it from `src/index.ts` and list it in USAGE.md.
+
+## Checks
+
+Run checks only through these commands. Do not write your own chains of check commands.
+
+| When | Command | Time |
+|---|---|---|
+| While you work, after a change | `make check` (typecheck, tests, build) | ~15 s |
+| While you work, one check on some stories | `make <check> ARGS="--filter=<story-id prefix>"` | seconds |
+| Before every commit | `make verify` | 1–5 min, by the size of the change |
+| When asked | `make verify-all` | ~5 min |
+
+- `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars` and `visual` on the
+  stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It prints
+  one line for each check. The full output is in `.run/verify/<check>.log`.
+- A change to a shared file (`tokens.ts`, `internal/styles.ts`, `.storybook/`, `package.json`)
+  touches all stories. Then `make verify` is as long as `make verify-all`.
+- `make verify` without an uncommitted change in `src/` checks no stories. To check the last
+  commit, use `node scripts/verify.mjs --changed=HEAD~1`.
+- `make visual` compares the working tree with HEAD. You do not make a baseline. Changed
+  screenshots do not fail the check. Look at each changed screenshot in `.run/visual/index.html`.
+  Only stories that fail to render fail the check.
+- `make a11y`, `controls`, `states`, `bars` and `visual` alone check all stories. Add
+  `ARGS=--changed` or `ARGS="--filter=<prefix>"` to check fewer.
+
+How to run them:
+- Run `make verify` and every single check in the foreground, with a timeout of 600000 ms. Do not
+  put it in the background and do not poll with `sleep`.
+- Run one check at a time. Two browser checks at once only fight for memory.
+- The checks do not use the dev server (`make start`) and take no URL. They build Storybook
+  themselves, one build for each source state in `.run/sb/`, and use their own server.
+- A page that hangs gets a fresh page after 90 s. `make verify` stops a check after 15 min and
+  reports it as failed. Each check writes its progress (`… n of m`) every 30 s to its log. If a
+  check fails this way, report it. Do not start it again unchanged.
+- A crashed browser starts again by itself. If the machine is short of memory, add
+  `ARGS=--workers=2`.
+- Another session can run checks at the same time. That is safe: builds and servers are per run.
+  Only `.run/visual/` and `.run/states/` (the review pages) are shared: the last run wins.
+
+## Releases
+
+- An app installs a release: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>"`.
+- A release is a tag that carries the build. `dist/` and `custom-elements.json` are not in git on
+  `main`. The release commit has them. Only the tag points to that commit.
+- Make a release with `make release` (the version of `package.json`) or `make release VERSION=x.y.z`
+  (a new version: the command sets it on `main` first). `make release ARGS=--dry-run` does all steps
+  but the tag and the push.
+- The command releases only what is on `origin/main`, from a clean working tree. It runs typecheck,
+  tests and build, and it checks that each file that `package.json` exports is in the release.
+- A change that an app needs is done when it is released and the app holds the new tag.
+- Do not move or delete a tag that is released. Make a new version.
+
+## Working rules
+
+These rules come from decisions of the owner. Obey them in each task.
+
+**Language**
+- Write code documentation, rules and commit messages in English.
+- Use Simplified Technical English. Write short sentences. Use the active voice and the present
+  tense. Give one instruction in each sentence. Use the same word for the same thing.
+
+**Answers**
+- Answer briefly and precisely: the result, the cause, the next step. Do not give long
+  explanations. Do not repeat what the user already knows.
+
+**Work sequence**
+- Make the changes first. Run `make verify` at the end of the task (see Checks).
+- Fix a problem when you see it. Do not only report it. Report only what you cannot fix, and say
+  why.
+- Commit when a task is complete and its checks pass. Commit to `main`. Do not make branches.
+- A commit message has no `Co-Authored-By` line and no other line that names a tool or an agent.
+
+**Examples**
+- Examples are generic. An example shows no real app, product, brand, project or person.
+- The same holds for the content of stories, tests and documentation: use neutral names
+  (`backoffice`, `Alex Rivera`, `example.com`).
+- An example is a complete page that an app could have. It uses only library components and the
+  knobs. It needs no CSS of its own for the look.
+- Each example must look good.
+
+**Look of an app**
+- Apps share the components. Apps do not share one look.
+- Banned looks: a coloured bar on one edge of a card, surface, alert or toast. A container shows
+  its meaning with its whole border or its tint.
+- An app sets its look with custom properties. Avoid CSS rules that only one app has.
+- An app keeps all its `--bk-*` tokens in one bridge file (for example `src/styles/bk.css`).
+- Set few properties. Set the base colours and the knobs: `--bk-bg-light`, `--bk-bg-dark`,
+  `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
+  `--bk-space-scale`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
+  `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`, `--bk-field-fill`,
+  `--bk-glow-strength`, `--bk-gradient`, `--bk-gradient-angle`, and the optional
+  knobs `--bk-radius-control|chip|container`, `--bk-label-transform|tracking|weight|size|color`,
+  `--bk-group-label-transform|tracking|weight|size|color`, `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`,
+  `--bk-font-heading`, `--bk-weight-heading`, `--bk-focus-color`. The presets in `presets.ts`
+  show complete looks made only of knobs.
+- A knob that the scope block reads (scales) is declared in `:root`. An optional knob stays
+  undeclared: components read it through a fallback, so it inherits through scope roots.
+- Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).
+  If the knobs cannot give the look, add a knob to `tokens.ts`.
+- Do not keep a property that has no effect.
+- To change a scaled token for a subtree, set the knob. As an alternative, set the token on the
+  element that has `data-theme` or `data-bk-scope`.
+
+**Structure**
+- The app shell is flat. The document scrolls. The shell draws no frame around the page. A
+  workspace fills the viewport and scrolls inside.
+- A page is a sequence of `bk-section` elements. Each section runs from edge to edge and holds
+  its content in its width. The footer of the app shell is a sequence of sections too. For one
+  more footer row, add one more section.
+- Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit
+  must give way: collapse a label, hide an extra, or move the nav to the menu.
+- If the structure causes a problem, change the library. Do not correct it with calculations or
+  with CSS in one app.

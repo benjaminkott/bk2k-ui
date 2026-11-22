@@ -1,0 +1,108 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import type { BkDialog } from "./bk-dialog.js";
+import { chooseDialog, confirmDialog } from "./confirm.js";
+import { toast } from "./bk-toaster.js";
+import "./bk-button.js";
+import "./bk-dialog.js";
+import "./bk-input.js";
+import "./bk-select.js";
+import "./bk-stack.js";
+
+type Args = { heading: string; description: string; size: string; dismissible: boolean };
+
+const open = (e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show();
+
+const meta = {
+  title: "Overlays/Dialog",
+  component: "bk-dialog",
+  args: { heading: "Rename project", description: "The new name shows everywhere the project is linked.", size: "md", dismissible: true },
+  argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg", "full"] } },
+  render: (a) => html`<bk-button @click=${open}>Open dialog</bk-button>
+    <bk-dialog heading=${a.heading} description=${a.description} size=${a.size} .dismissible=${a.dismissible}
+      @close=${(e: CustomEvent) => toast(`closed with "${e.detail.returnValue}"`)}>
+      <bk-input label="Name" value="Design review"></bk-input>
+      <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
+      <bk-button slot="footer" data-close value="save" variant="solid" tone="accent">Save</bk-button>
+    </bk-dialog>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+export const Form: Story = {
+  render: () => html`<bk-button variant="solid" tone="accent" @click=${open}>Invite people</bk-button>
+    <bk-dialog heading="Invite people">
+      <form id="invite" method="dialog">
+        <bk-stack>
+          <bk-input label="Email" type="email" name="email" required placeholder="name@example.com"></bk-input>
+          <bk-select label="Role" name="role" value="viewer"><option value="viewer">Viewer</option><option value="commenter">Commenter</option></bk-select>
+        </bk-stack>
+      </form>
+      <bk-button slot="footer" data-close>Cancel</bk-button>
+      <bk-button slot="footer" variant="solid" tone="accent" @click=${(e: Event) => {
+        const form = document.getElementById("invite") as HTMLFormElement;
+        if (!form.reportValidity()) return;
+        toast(`Invited ${new FormData(form).get("email")}`, { tone: "success" });
+        (e.target as HTMLElement).closest("bk-dialog")!.close("sent");
+      }}>Send invite</bk-button>
+    </bk-dialog>`,
+};
+
+export const Confirm: Story = {
+  name: "confirmDialog()",
+  render: () => html`<bk-button variant="solid" tone="danger" icon="delete" @click=${async () => {
+    const ok = await confirmDialog({ heading: "Delete project?", message: "All artifacts and comments are removed. This cannot be undone.", confirmLabel: "Delete", danger: true });
+    toast(ok ? "Deleted" : "Kept", { tone: ok ? "danger" : "neutral" });
+  }}>Delete project</bk-button>`,
+};
+
+/**
+ * chooseDialog(): a question with an extra answer between Cancel and the confirm button. Resolves to the answer's value, "confirm" or null.
+ * `icon` puts an icon tile before the heading (the dialog's `start` slot); a blank line in `message` starts a new paragraph.
+ */
+export const Choose: Story = {
+  name: "chooseDialog()",
+  render: () => html`<bk-button icon="refresh" @click=${async () => {
+    const choice = await chooseDialog({ heading: "Start fresh?", icon: "refresh",
+      message: "The new session starts with an empty context. A handoff note carries over what matters.\n\nThe old session ends; its conversation stays in the history.",
+      confirmLabel: "Start fresh", choices: [{ value: "handoff", label: "Write a handoff first", icon: "description" }] });
+    toast(choice === null ? "Kept the session" : choice === "handoff" ? "Writing a handoff" : "Started fresh");
+  }}>Start fresh</bk-button>`,
+};
+
+export const Forced: Story = {
+  name: "Not dismissible",
+  render: () => html`<bk-button @click=${open}>Open</bk-button>
+    <bk-dialog heading="Accept the new terms" dismissible="false" size="sm">
+      Esc and backdrop clicks do nothing here; one of the buttons has to be chosen.
+      <bk-button slot="footer" data-close value="decline">Decline</bk-button>
+      <bk-button slot="footer" data-close value="accept" variant="solid" tone="accent">Accept</bk-button>
+    </bk-dialog>`,
+};
+
+/**
+ * `bare`: no header, footer or padding; the content fills the modal surface and brings its own
+ * frame. `heading` still names the dialog. Used by the command palette and the lightbox.
+ */
+export const Bare: Story = {
+  render: () => html`<bk-button @click=${open}>Open bare dialog</bk-button>
+    <bk-dialog bare heading="Upgrade" size="sm">
+      <div class="demo-promo">
+        <strong class="demo-heading">Go Pro</strong>
+        <span class="demo-muted">Unlimited projects and version history.</span>
+        <bk-button variant="solid" tone="accent" data-close value="upgrade">Upgrade</bk-button>
+        <bk-button variant="ghost" data-close value="later">Maybe later</bk-button>
+      </div>
+    </bk-dialog>`,
+};
+
+/** `level` sets the heading level for the outline (default 2), e.g. 1 for a dialog that acts as its own page. */
+export const HeadingLevel: Story = {
+  name: "Heading level",
+  render: () => html`<bk-button @click=${open}>Open</bk-button>
+    <bk-dialog heading="Welcome" level="1" size="sm">The heading is announced as level 1.
+      <bk-button slot="footer" data-close variant="solid" tone="accent">Start</bk-button>
+    </bk-dialog>`,
+};

@@ -1,0 +1,117 @@
+{
+  "name": "@bk2k/ui",
+  "version": "0.1.0",
+  "description": "bk2k UI: generic, composable Lit web components shared by all bk2k apps",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "files": [
+    "dist",
+    "custom-elements.json",
+    "USAGE.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.js": {
+      "types": "./dist/tokens.d.ts",
+      "default": "./dist/tokens.js"
+    },
+    "./icons.js": {
+      "types": "./dist/icons/registry.d.ts",
+      "default": "./dist/icons/registry.js"
+    },
+    "./*.js": {
+      "types": "./dist/components/*.d.ts",
+      "default": "./dist/components/*.js"
+    },
+    "./custom-elements.json": "./custom-elements.json",
+    "./USAGE.md": "./USAGE.md",
+    "./i18n.js": {
+      "types": "./dist/i18n.d.ts",
+      "default": "./dist/i18n.js"
+    },
+    "./state.js": {
+      "types": "./dist/internal/state.d.ts",
+      "default": "./dist/internal/state.js"
+    },
+    "./theme.js": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./palettes.js": {
+      "types": "./dist/palettes.d.ts",
+      "default": "./dist/palettes.js"
+    },
+    "./appearance.js": {
+      "types": "./dist/appearance.d.ts",
+      "default": "./dist/appearance.js"
+    },
+    "./shortcuts.js": {
+      "types": "./dist/shortcuts.d.ts",
+      "default": "./dist/shortcuts.js"
+    },
+    "./format.js": {
+      "types": "./dist/format.d.ts",
+      "default": "./dist/format.js"
+    },
+    "./elevation.js": {
+      "types": "./dist/elevation.d.ts",
+      "default": "./dist/elevation.js"
+    },
+    "./base.js": {
+      "types": "./dist/base.d.ts",
+      "default": "./dist/base.js"
+    },
+    "./presets.js": {
+      "types": "./dist/presets.d.ts",
+      "default": "./dist/presets.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/components/*.js",
+    "./dist/index.js",
+    "./src/**/*.ts",
+    "*.css"
+  ],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "storybook": "cem analyze && storybook dev -p ${STORYBOOK_PORT:-6020} --no-open",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/tokens-css.mjs && cem analyze",
+    "build-storybook": "cem analyze && storybook build",
+    "analyze": "cem analyze",
+    "typecheck": "tsc --noEmit",
+    "test": "cem analyze && vitest run",
+    "test:watch": "vitest",
+    "a11y": "node scripts/a11y.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "peerDependencies": {
+    "lit": "^3.3.0"
+  },
+  "devDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@material-symbols/svg-400": "^0.48.2",
+    "@storybook/addon-a11y": "^10.6.5",
+    "@storybook/addon-docs": "^10.6.5",
+    "@storybook/web-components": "^10.6.5",
+    "@storybook/web-components-vite": "^10.6.5",
+    "@vitest/browser-playwright": "^5.1.0",
+    "axe-core": "^4.14.0",
+    "lit": "^3.3.3",
+    "playwright": "^1.64.1",
+    "storybook": "^10.6.5",
+    "storybook-addon-pseudo-states": "^10.6.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.1.0"
+  }
+}

@@ -1,0 +1,137 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-button.js";
+import "./bk-cluster.js";
+import "./bk-grid.js";
+import "./bk-icon-tile.js";
+import "./bk-input.js";
+import "./bk-radio-group.js";
+import "./bk-stack.js";
+import "./bk-text.js";
+
+type Args = { label: string; hint: string; error: string; value: string; orientation: string; size: string; variant: string; required: boolean; disabled: boolean };
+
+const meta = {
+  title: "Forms/Radio Group",
+  component: "bk-radio-group",
+  subcomponents: { BkRadio: "bk-radio" },
+  args: { label: "Notifications", hint: "", error: "", value: "mentions", orientation: "vertical", size: "md", variant: "default", required: false, disabled: false },
+  argTypes: {
+    orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
+    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    variant: { control: "inline-radio", options: ["default", "card"] },
+  },
+  render: (a) => html`<bk-radio-group name="notify" label=${a.label} hint=${a.hint} error=${a.error} value=${a.value}
+      orientation=${a.orientation} size=${a.size} variant=${a.variant} ?required=${a.required} ?disabled=${a.disabled}>
+    <bk-radio value="all">All activity</bk-radio>
+    <bk-radio value="mentions">Mentions only</bk-radio>
+    <bk-radio value="none">Nothing</bk-radio>
+  </bk-radio-group>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+export const Horizontal: Story = {
+  render: () => html`<bk-stack>
+    <bk-radio-group label="Size" orientation="horizontal" value="m" size="sm">
+      <bk-radio value="s">Small</bk-radio><bk-radio value="m">Medium</bk-radio><bk-radio value="l">Large</bk-radio>
+    </bk-radio-group>
+    <bk-radio-group label="Size" orientation="horizontal" value="m">
+      <bk-radio value="s">Small</bk-radio><bk-radio value="m">Medium</bk-radio><bk-radio value="l">Large</bk-radio>
+    </bk-radio-group>
+    <bk-radio-group label="Size" orientation="horizontal" value="m" size="lg">
+      <bk-radio value="s">Small</bk-radio><bk-radio value="m">Medium</bk-radio><bk-radio value="l">Large</bk-radio>
+    </bk-radio-group>
+  </bk-stack>`,
+};
+
+export const WithDescriptions: Story = {
+  name: "With descriptions",
+  parameters: { width: "sm" },
+  render: () => html`<bk-radio-group label="Plan" value="team" hint="You can change the plan at any time.">
+    <bk-radio value="solo" description="One person, all features.">Solo</bk-radio>
+    <bk-radio value="team" description="Up to 20 people with shared projects.">Team<bk-text slot="end" variant="small" muted>12 € / month</bk-text></bk-radio>
+    <bk-radio value="org" description="Single sign-on and audit log." disabled>Organization</bk-radio>
+  </bk-radio-group>`,
+};
+
+/** Choice cards: a few weighty options with an icon and a description. Side by side they share the row. */
+export const Cards: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-radio-group label="General access" variant="card" value="restricted">
+      <bk-radio value="inherit" description="Takes general access and people from the project.">
+        <bk-icon-tile slot="start" icon="folder"></bk-icon-tile>Same as the project
+      </bk-radio>
+      <bk-radio value="restricted" description="Only the people below can open it.">
+        <bk-icon-tile slot="start" icon="lock"></bk-icon-tile>Restricted
+      </bk-radio>
+      <bk-radio value="public" description="Anyone with the link can view it, no sign-in.">
+        <bk-icon-tile slot="start" icon="language" tone="success"></bk-icon-tile>Anyone with the link
+      </bk-radio>
+    </bk-radio-group>
+    <bk-radio-group label="Accent colour" variant="card" orientation="horizontal" value="blue" size="sm">
+      <bk-radio value="blue"><span slot="start" class="demo-radio-swatch" style="--demo-bg: oklch(0.55 0.2 260)"></span>Blue</bk-radio>
+      <bk-radio value="green"><span slot="start" class="demo-radio-swatch" style="--demo-bg: oklch(0.55 0.15 150)"></span>Green</bk-radio>
+      <bk-radio value="orange"><span slot="start" class="demo-radio-swatch" style="--demo-bg: oklch(0.65 0.17 55)"></span>Orange</bk-radio>
+    </bk-radio-group>
+  </bk-stack>`,
+};
+
+/** `readonly`: a choice that is given shows at full strength and takes no new one; the arrow keys still move the focus. */
+export const ReadOnly: Story = {
+  name: "Read-only",
+  render: () => html`<bk-radio-group label="Plan" variant="card" value="team" readonly>
+    <bk-radio value="solo" description="One person, all features.">Solo</bk-radio>
+    <bk-radio value="team" description="Up to 20 people.">Team</bk-radio>
+  </bk-radio-group>`,
+};
+
+/** Every cell shows the state a real pointer or Tab gives. */
+export const States: Story = {
+  render: () => html`<bk-grid min="200px" class="demo-grid-start">
+    <bk-radio-group aria-label="Default"><bk-radio value="a">Default</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Hover"><bk-radio value="a" data-state="hover">Hover</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Pressed"><bk-radio value="a" data-state="active">Pressed</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Focus"><bk-radio value="a" data-state="focus">Focus</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Checked" value="a"><bk-radio value="a">Checked</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Checked, hover" value="a"><bk-radio value="a" data-state="hover">Checked, hover</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Checked, focus" value="a"><bk-radio value="a" data-state="focus">Checked, focus</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Disabled"><bk-radio value="a" disabled>Disabled</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Checked, disabled" value="a" disabled><bk-radio value="a">Checked, disabled</bk-radio></bk-radio-group>
+    <bk-radio-group label="Required" required><bk-radio value="a">Option</bk-radio></bk-radio-group>
+    <bk-radio-group label="Error" error="Choose one option."><bk-radio value="a">Option</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Card" variant="card"><bk-radio value="a" description="Second line">Card</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Card, hover" variant="card"><bk-radio value="a" description="Second line" data-state="hover">Card, hover</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Card, focus" variant="card"><bk-radio value="a" description="Second line" data-state="focus">Card, focus</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Card, checked" variant="card" value="a"><bk-radio value="a" description="Second line">Card, checked</bk-radio></bk-radio-group>
+    <bk-radio-group aria-label="Card, disabled" variant="card"><bk-radio value="a" description="Second line" disabled>Card, disabled</bk-radio></bk-radio-group>
+  </bk-grid>`,
+};
+
+/** In a form: submits `name=value`, resets, and blocks submit while a required group has no choice. */
+export const InAForm: Story = {
+  name: "In a form",
+  parameters: { width: "sm" },
+  render: () => html`<form @submit=${(e: SubmitEvent) => {
+    e.preventDefault();
+    const out = (e.currentTarget as HTMLFormElement).querySelector("output")!;
+    out.textContent = new URLSearchParams(new FormData(e.currentTarget as HTMLFormElement) as unknown as Record<string, string>).toString();
+  }}>
+    <bk-stack>
+      <bk-input name="project" label="Project name" value="Website"></bk-input>
+      <bk-radio-group name="visibility" label="Visibility" required>
+        <bk-radio value="private" description="Only you and the people you invite.">Private</bk-radio>
+        <bk-radio value="internal" description="Everyone in the organization.">Internal</bk-radio>
+        <bk-radio value="public" description="Anyone on the internet.">Public</bk-radio>
+      </bk-radio-group>
+      <bk-cluster>
+        <bk-button type="submit" variant="solid" tone="accent">Create</bk-button>
+        <bk-button type="reset">Reset</bk-button>
+      </bk-cluster>
+      <bk-text variant="small" muted><output></output></bk-text>
+    </bk-stack>
+  </form>`,
+};

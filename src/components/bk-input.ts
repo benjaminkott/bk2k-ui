@@ -1,0 +1,398 @@
+import { css, html, nothing, type PropertyValues } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { live } from "lit/directives/live.js";
+import { styleMap } from "lit/directives/style-map.js";
+import { define } from "../internal/define.js";
+import { emit } from "../internal/events.js";
+import { TextField } from "../internal/text-field.js";
+import "./bk-icon.js";
+
+/** The types bk-input renders. Every other native type shows unstyled browser UI. */
+const TEXT_TYPES = new Set(["text", "email", "password", "search", "url", "tel"]);
+
+/** The component to use instead of a native input type that bk-input does not render. */
+const REPLACEMENTS: Record<string, string> = {
+  number: "<bk-number-field>",
+  date: "<bk-date-picker>",
+  time: "<bk-time-field>",
+  "datetime-local": "<bk-date-picker> and <bk-time-field>",
+  month: "<bk-date-picker>",
+  week: "<bk-date-picker>",
+  color: "<bk-color-picker>",
+  range: "<bk-slider>",
+  file: "<bk-file-drop>",
+  checkbox: "<bk-checkbox>",
+  radio: "<bk-radio-group>",
+};
+
+/** Types that were already reported, so each one warns once. */
+const warned = new Set<string>();
+
+/**
+ * Text input with optional label, hint and error. Set `multiline` for a textarea.
+ *
+ * Form-associated: `name`, `required`, `minlength`, `pattern` etc. take part in form submit and
+ * validation like a native input. Fires native-style `input` and `change` events; read
+ * `event.target.value`.
+ *
+ * `type` takes the text types of the native input: `text` (default), `email`, `password`,
+ * `search`, `url`, `tel`. A `search` field shows a magnifier at the start; its own `icon`
+ * replaces it, `icon=""` removes it. The other native types show browser UI that can not be styled, so
+ * bk-input renders them as `text` and warns once per type. Use the component for the value
+ * instead: `<bk-number-field>` (number), `<bk-date-picker>` (date, month, week),
+ * `<bk-time-field>` (time), `<bk-date-picker>` and `<bk-time-field>` side by side
+ * (datetime-local), `<bk-color-picker>` (color), `<bk-slider>` (range), `<bk-file-drop>` (file),
+ * `<bk-checkbox>` (checkbox), `<bk-radio-group>` (radio).
+ *
+ * Extras inside the box (the shared text field extras, also on `bk-number-field`,
+ * `bk-time-field`, `bk-date-picker`, `bk-date-range-picker` and `bk-color-picker`):
+ * - `clearable` shows a clear button while the field has a value. The button is not in the tab
+ *   order (like the native search cancel button and the steppers of `bk-number-field`): keyboard
+ *   users clear with Escape in a `type="search"` field, or select all and delete. Escape in a
+ *   search field clears it with or without `clearable`, like the native search field. The native
+ *   cancel button of search fields never shows: it is unstyled browser UI.
+ * - `prefix` and `suffix` show short fixed text (`€`, `mm`, `https://`) next to the value. The
+ *   text is not part of the value; screen readers get it as part of the field description.
+ *   For icons or buttons use the `start` and `end` slots. Not shown with `multiline`.
+ *
+ * Extras of bk-input only:
+ * - `type="password"` always shows a reveal toggle (a toggle button with `aria-pressed`), as Edge
+ *   does natively; Edge's own reveal button is hidden. The toggle is in the tab order, because
+ *   keyboard users have no other way to show the password. There is no option for it
+ *   (composable over configurable); to remove it, hide the part: `bk-input::part(reveal-button) { display: none }`.
+ *   Form reset hides the password again.
+ * - `counter` shows the number of characters below the box, at the end: `12 / 80` with
+ *   `maxlength`, else only the count. Screen readers get the count in the description and hear
+ *   "N characters left" only near the limit (at most 10 % or 5 characters left).
+ * - `autogrow` (with `multiline`) lets the textarea grow with its content, from `rows` lines
+ *   (default 2) up to `max-rows`, and then scroll.
+ *
+ * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot end - Trailing content inside the box, e.g. a `<bk-icon-button>`.
+ * @csspart field - Wrapper of label, box and hint.
+ * @csspart label - The `<label>`.
+ * @csspart box - The bordered box.
+ * @csspart input - The native `<input>` or `<textarea>`.
+ * @csspart prefix - The `prefix` text.
+ * @csspart suffix - The `suffix` text.
+ * @csspart clear-button - The clear button of `clearable`.
+ * @csspart reveal-button - The show-password toggle of `type="password"`.
+ * @csspart counter - The character counter of `counter`.
+ * @csspart hint - Hint text.
+ * @csspart error - Error text.
+ * @cssprop --bk-input-font-size - Text size inside the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
+ * @cssprop --bk-input-mono-font - Font of the value with `mono` (default --bk-font-mono).
+ * @cssprop --bk-input-textarea-min-height - Minimum textarea height (default 5lh; with `autogrow` the `rows` lines).
+ * @cssprop --bk-input-affix-color - Colour of the `prefix` and `suffix` text (default --bk-field-affix-color, else --bk-text-muted).
+ * @cssprop --bk-input-button-size - Size of the clear and reveal buttons (default --bk-field-button-size, else the icon plus --bk-space-1 on each side, at least --bk-target-min).
+ * @cssprop --bk-input-button-fg - Icon colour of the clear and reveal buttons (default --bk-field-button-fg, else --bk-text-muted).
+ * @cssprop --bk-input-button-hover-bg - Hover background of the buttons (default --bk-field-button-hover-bg, else --bk-hover).
+ * @cssprop --bk-input-button-pressed-bg - Pressed background of the buttons (default --bk-field-button-pressed-bg, else --bk-pressed).
+ * @cssprop --bk-input-button-radius - Corner radius of the buttons (default --bk-field-button-radius, else --bk-radius-sm).
+ * @cssprop --bk-input-counter-color - Colour of the character counter (default --bk-text-muted).
+ * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-warning-text).
+ * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button).
+ * @fires input - On every edit.
+ * @fires change - When an edit is committed (blur or Enter), and when the field is cleared.
+ *
+ * @tag bk-input
+ */
+export class BkInput extends TextField {
+  static properties = {
+    ...TextField.properties,
+    value: {},
+    type: { reflect: true },
+    placeholder: {},
+    readonly: { type: Boolean, reflect: true },
+    multiline: { type: Boolean, reflect: true },
+    mono: { type: Boolean, reflect: true },
+    rows: { type: Number },
+    autocomplete: {},
+    inputmode: {},
+    minlength: { type: Number },
+    maxlength: { type: Number },
+    pattern: {},
+    autofocus: { type: Boolean },
+    revealLabel: { attribute: "reveal-label" },
+    counter: { type: Boolean, reflect: true },
+    autogrow: { type: Boolean, reflect: true },
+    maxRows: { type: Number, attribute: "max-rows" },
+    revealed: { state: true },
+  };
+
+  declare value: string;
+  /** Text type of the native input: `text` (default), `email`, `password`, `search`, `url`, `tel`. Other types render as `text` (see the class description). */
+  declare type: string;
+
+  /** A search field shows a magnifier unless it has its own `icon`; `icon=""` shows none. */
+  protected get leadIcon(): string | undefined {
+    return this.icon ?? (this.type === "search" ? "search" : undefined);
+  }
+  declare placeholder: string | undefined;
+  declare readonly: boolean;
+  /** Renders a `<textarea>`. */
+  declare multiline: boolean;
+  /** Shows the value in the monospace font, with tabular numbers: code, keys, IDs, hashes. */
+  declare mono: boolean;
+  declare rows: number | undefined;
+  declare autocomplete: AutoFill | undefined;
+  declare inputmode: string | undefined;
+  declare minlength: number | undefined;
+  declare maxlength: number | undefined;
+  declare pattern: string | undefined;
+  declare autofocus: boolean;
+  /** Accessible name of the show-password toggle (default: i18n `showPassword`). */
+  declare revealLabel: string | undefined;
+  /** Shows the character count below the box (`12 / 80` with `maxlength`). */
+  declare counter: boolean;
+  /** With `multiline`: the textarea grows with its content up to `max-rows`. */
+  declare autogrow: boolean;
+  /** With `autogrow`: the most lines before the textarea scrolls. */
+  declare maxRows: number | undefined;
+  /** The password shows as plain text. */
+  private declare revealed: boolean;
+
+  /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+  defaultValue = "";
+
+  constructor() {
+    super();
+    this.value = "";
+    this.type = "text";
+    this.readonly = false;
+    this.multiline = false;
+    this.mono = false;
+    this.autofocus = false;
+    this.counter = false;
+    this.autogrow = false;
+    this.revealed = false;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this.defaultValue) this.defaultValue = this.getAttribute("value") ?? "";
+  }
+
+  static styles = [TextField.styles, css`
+    :host { --_font-size: var(--bk-input-font-size); }
+    :host([mono]) :is(input, textarea) { font-family: var(--bk-input-mono-font, var(--bk-font-mono)); font-variant-numeric: tabular-nums; }
+    :host([multiline]) .box { align-items: flex-start; padding-block: var(--bk-space-2); }
+    textarea { resize: vertical; min-height: var(--bk-input-textarea-min-height, 5lh); line-height: var(--bk-leading); }
+    /* Unstyled browser UI: the clear and reveal buttons replace it. */
+    input::-webkit-search-cancel-button, input::-webkit-search-decoration { appearance: none; display: none; }
+    input::-ms-clear, input::-ms-reveal { display: none; }
+    :host([autogrow]) textarea {
+      field-sizing: content; resize: none; overflow-y: auto;
+      min-height: var(--bk-input-textarea-min-height, calc(var(--_rows) * 1lh)); max-height: calc(var(--_max-rows) * 1lh);
+    }
+    .affix { color: var(--bk-input-affix-color, var(--bk-field-affix-color, var(--bk-text-muted))); }
+    .action {
+      --_hover: var(--bk-input-button-hover-bg, var(--bk-field-button-hover-bg, var(--bk-hover)));
+      --_pressed: var(--bk-input-button-pressed-bg, var(--bk-field-button-pressed-bg, var(--bk-pressed)));
+      --_size: var(--bk-input-button-size, var(--bk-field-button-size, max(var(--bk-target-min), calc(var(--_icon) + 2 * var(--bk-space-1)))));
+      border-radius: var(--bk-input-button-radius, var(--bk-field-button-radius, var(--bk-radius-sm)));
+      color: var(--bk-input-button-fg, var(--bk-field-button-fg, var(--bk-text-muted)));
+    }
+    :host(:not([multiline])) .box:has(.action) { padding-inline-end: var(--bk-space-1); }
+    .foot-end .limit { color: var(--bk-input-counter-limit-color, var(--bk-warning-text)); }
+    .foot-end { color: var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted))); font-variant-numeric: tabular-nums; }
+    @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }
+  `];
+
+  protected get control() {
+    return this.renderRoot?.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea") ?? null;
+  }
+
+  protected formValue() {
+    return this.value;
+  }
+
+  protected resetValue() {
+    this.value = this.defaultValue;
+    this.revealed = false;
+  }
+
+  protected restoreValue(state: string) {
+    this.value = state;
+  }
+
+  protected get filled() {
+    return !!this.value;
+  }
+
+  protected get editable() {
+    return super.editable && !this.readonly;
+  }
+
+  protected get showAffixes() {
+    return !this.multiline;
+  }
+
+  protected emptyValue() {
+    this.value = "";
+    const el = this.native;
+    if (el) el.value = "";
+    this.growFallback();
+  }
+
+  /** The native type: a text type, else `text`. */
+  private get nativeType() {
+    return TEXT_TYPES.has(this.type) ? this.type : "text";
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("type") && !TEXT_TYPES.has(this.type) && !warned.has(this.type)) {
+      warned.add(this.type);
+      const use = REPLACEMENTS[this.type];
+      console.warn(`<bk-input type="${this.type}"> renders as type="text": bk-input takes only text types (${[...TEXT_TYPES].join(", ")}).${use ? ` Use ${use} instead.` : ""}`, this);
+    }
+  }
+
+  private get native() {
+    return this.control as HTMLInputElement | HTMLTextAreaElement | null;
+  }
+
+  /** Focuses the native control. */
+  focus(options?: FocusOptions) {
+    this.native?.focus(options);
+  }
+
+  blur() {
+    this.native?.blur();
+  }
+
+  /** Selects all text. */
+  select() {
+    this.native?.select();
+  }
+
+  get selectionStart() { return this.native?.selectionStart ?? null; }
+  get selectionEnd() { return this.native?.selectionEnd ?? null; }
+  setSelectionRange(start: number, end: number, direction?: "forward" | "backward" | "none") {
+    this.native?.setSelectionRange(start, end, direction);
+  }
+  setRangeText(text: string, start?: number, end?: number, mode?: SelectionMode) {
+    const n = this.native;
+    if (!n) return;
+    start === undefined ? n.setRangeText(text) : n.setRangeText(text, start, end ?? start, mode);
+    this.value = n.value;
+  }
+
+  private onInput(e: Event) {
+    // The native input event is composed already and reaches outside listeners itself;
+    // this listener runs first, so they read the new value from the host.
+    this.value = (e.target as HTMLInputElement).value;
+    this.growFallback();
+  }
+
+  /** Browsers without `field-sizing` (Firefox): set the textarea height from its content. */
+  private growFallback() {
+    if (!this.autogrow || !this.multiline || BkInput.fieldSizing) return;
+    const el = this.native as HTMLTextAreaElement | null;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }
+  private static fieldSizing = typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
+
+  protected firstUpdated() {
+    this.growFallback();
+  }
+
+  /** Switches the password between hidden and plain text and keeps caret and selection. */
+  private toggleReveal() {
+    const el = this.native as HTMLInputElement | null;
+    const start = el?.selectionStart ?? null;
+    const end = el?.selectionEnd ?? null;
+    const dir = el?.selectionDirection ?? undefined;
+    this.revealed = !this.revealed;
+    this.updateComplete.then(() => {
+      if (el && start !== null && end !== null) el.setSelectionRange(start, end, dir);
+    });
+  }
+
+  /** Enter submits the form, like a native single-line input (implicit submission). Escape clears a search field. */
+  private onKeydown(e: KeyboardEvent) {
+    if (e.key === "Escape" && this.type === "search" && this.value && !this.readonly && !e.isComposing && !e.defaultPrevented) {
+      // Handled here so every browser does the same; an empty field lets Escape through (closes a dialog).
+      e.preventDefault();
+      e.stopPropagation();
+      this.clear();
+      return;
+    }
+    if (e.key !== "Enter" || this.multiline || e.isComposing || e.defaultPrevented) return;
+    const form = this.internals.form;
+    if (!form) return;
+    // Deferred so the browser's own change-on-Enter fires before submit, as with native inputs.
+    setTimeout(() => form.requestSubmit());
+  }
+
+  private onChange() {
+    emit(this, "change");
+  }
+
+  /** The counter: visible text, its description and the announcement near the limit. */
+  private counterParts() {
+    const fmt = new Intl.NumberFormat(this.i18n.locale);
+    const count = this.value.length;
+    const max = this.maxlength !== undefined && this.maxlength >= 0 ? this.maxlength : undefined;
+    const c = fmt.format(count);
+    const m = max === undefined ? "" : fmt.format(max);
+    const left = max === undefined ? Infinity : max - count;
+    const near = max !== undefined && left <= Math.max(5, Math.ceil(max * 0.1));
+    return {
+      visible: max === undefined ? c : this.i18n.t("characterCount", { count: c, max: m }),
+      label: this.i18n.t("characterCountLabel", { count: c, max: m }),
+      live: near ? this.i18n.t("charactersLeft", { count: Math.max(0, left), left: fmt.format(Math.max(0, left)) }) : "",
+      limit: max !== undefined && left <= 0,
+    };
+  }
+
+  render() {
+    const counter = this.counter ? this.counterParts() : undefined;
+    const desc = this.descriptionIds(counter ? "counter" : undefined);
+    const ariaLabel = this.label ? undefined : this.forwardedName;
+    const password = this.type === "password" && !this.multiline;
+    const type = password && this.revealed ? "text" : this.nativeType;
+    const rows = this.autogrow ? styleMap({ "--_rows": String(this.rows ?? 2), "--_max-rows": this.maxRows ? String(this.maxRows) : "none" }) : nothing;
+    const disabled = this.isDisabled;
+    const invalid = this.showInvalid ? "true" : "false";
+    const control = this.multiline
+      ? html`<textarea part="input" id="control" .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
+          placeholder=${ifDefined(this.placeholder)} rows=${ifDefined(this.rows)} style=${rows} ?disabled=${disabled}
+          ?readonly=${this.readonly} ?required=${this.required} ?autofocus=${this.autofocus}
+          minlength=${ifDefined(this.minlength)} maxlength=${ifDefined(this.maxlength)}
+          autocomplete=${ifDefined(this.autocomplete)} aria-invalid=${invalid}
+          aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)}
+          @input=${this.onInput} @change=${this.onChange}></textarea>`
+      : html`<input part="input" id="control" .value=${live(this.value)} type=${type}
+          placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?readonly=${this.readonly}
+          ?required=${this.required} ?autofocus=${this.autofocus} minlength=${ifDefined(this.minlength)}
+          maxlength=${ifDefined(this.maxlength)} pattern=${ifDefined(this.pattern)} autocomplete=${ifDefined(this.autocomplete)}
+          inputmode=${ifDefined(this.inputmode)} aria-invalid=${invalid}
+          aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)}
+          @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />`;
+
+    return this.renderField(html`<div class=${this.boxClass} part="box">
+        ${this.renderStart()}
+        ${this.renderPrefix()}
+        ${control}
+        ${this.renderSuffix()}
+        ${this.renderClear()}
+        ${password ? html`<button class="action interactive reveal" part="reveal-button" type="button"
+          aria-label=${this.revealLabel || this.i18n.t("showPassword")} aria-pressed=${this.revealed ? "true" : "false"} ?disabled=${disabled}
+          @pointerdown=${this.keepFocus} @click=${this.toggleReveal}><bk-icon name=${this.revealed ? "visibility-off" : "visibility"}></bk-icon></button>` : nothing}
+        ${this.renderEnd()}
+      </div>`, {
+      footEnd: counter ? html`<span class=${counter.limit ? "limit" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
+        <span class="sr-only" id="counter">${counter.label}</span><span class="sr-only" aria-live="polite">${counter.live}</span>` : undefined,
+    });
+  }
+}
+
+define("bk-input", BkInput);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-input": BkInput; }
+}

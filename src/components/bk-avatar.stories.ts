@@ -1,0 +1,40 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import "./bk-avatar.js";
+import "./bk-cluster.js";
+
+type Args = { name: string; src?: string; size: string; shape: string; status?: string };
+
+const photo = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f5a35c"/><stop offset="1" stop-color="#c3467a"/></linearGradient></defs><rect width="96" height="96" fill="url(#g)"/><circle cx="48" cy="38" r="16" fill="#fff8"/><ellipse cx="48" cy="86" rx="30" ry="22" fill="#fff8"/></svg>`);
+const people = ["Ada Lovelace", "Grace Hopper", "Alan Turing", "Margaret Hamilton", "Linus Torvalds", "Barbara Liskov", "Ken Thompson"];
+
+const meta = {
+  title: "Display/Avatar",
+  component: "bk-avatar",
+  args: { name: "Ada Lovelace", size: "lg", shape: "circle" },
+  argTypes: {
+    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+    shape: { control: "inline-radio", options: ["circle", "square"] },
+    status: { control: "inline-radio", options: [undefined, "online", "away", "busy", "offline"] },
+    src: { control: "text" },
+  },
+  render: (a) => html`<bk-avatar name=${a.name} src=${ifDefined(a.src || undefined)} size=${a.size} shape=${a.shape} status=${ifDefined(a.status)}></bk-avatar>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+export const Colours: Story = {
+  render: () => html`<bk-cluster>${people.map((p) => html`<bk-avatar name=${p}></bk-avatar>`)}<bk-avatar></bk-avatar></bk-cluster>`,
+};
+
+export const Sizes: Story = {
+  render: () => html`<bk-cluster align="end">${["xs", "sm", "md", "lg", "xl"].map((s) => html`<bk-avatar name="Grace Hopper" size=${s}></bk-avatar>`)}
+    <bk-avatar name="Acme Corp" shape="square" size="xl"></bk-avatar></bk-cluster>`,
+};
+
+export const WithPicture: Story = { name: "With picture", args: { src: photo, status: "online" } };
+
+export const BrokenImage: Story = { name: "Picture fails → initials", args: { src: "/does-not-exist.png" } };

@@ -1,0 +1,242 @@
+/**
+ * Contrast guarantees of the derived colour tokens, checked in the real browser.
+ *
+ * For a sweep of base colours (12 hues × 3 lightness/chroma combinations, extreme light and dark
+ * brand colours, greys) and several neutrals, in light and dark, every derived token is resolved by
+ * Chromium (probe elements with `color: var(--token)`), converted to sRGB, alpha colours are
+ * composited over the surface they sit on, and the WCAG 2 contrast ratios are asserted.
+ *
+ * Every base colour X (accent, success, warning, danger, info) is set to the swept colour at once,
+ * so each formula is proven for any input, not just for its default.
+ */
+import { afterAll, describe, expect, it } from "vitest";
+import { adoptTokens, defaultBaseColors } from "./tokens.js";
+import { palettes, hueDistanceWarnings, applyPalette, type BaseColors } from "./palettes.js";
+import { contrast, over, parseColor, type Rgba } from "./internal/color/oklch.js";
+
+adoptTokens();
+
+const HUES = [0, 30, 60, 90, 105, 140, 175, 210, 240, 264, 300, 330];
+const COMBOS = [
+  { name: "mid", l: 0.55, c: 0.2 },
+  { name: "light", l: 0.9, c: 0.17 },
+  { name: "dark", l: 0.28, c: 0.1 },
+];
+const SWEEP: [string, string][] = [
+  ...HUES.flatMap((h) => COMBOS.map((k): [string, string] => [`h${h} ${k.name}`, `oklch(${k.l} ${k.c} ${h})`])),
+  ["very light yellow #fff176", "#fff176"],
+  ["neon yellow #ffeb00", "#ffeb00"],
+  ["very dark navy #0b1f4d", "#0b1f4d"],
+  ["pure grey #808080", "#808080"],
+  ["white", "#ffffff"],
+  ["black", "#000000"],
+];
+const NEUTRALS: [string, string][] = [
+  ["default", defaultBaseColors.neutral],
+  ["pure grey", "oklch(0.55 0 0)"],
+  ["warm", "oklch(0.55 0.03 60)"],
+  ["strong violet", "oklch(0.5 0.06 300)"],
+  ["slate #64748b", "#64748b"],
+];
+const THEMES = ["light", "dark"] as const;
+const TONES = ["accent", "success", "warning", "danger", "info", "attention"] as const;
+
+const TOKENS = [
+  "--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float",
+  "--bk-text", "--bk-text-muted", "--bk-text-faint", "--bk-line-strong", "--bk-on-solid",
+  "--bk-media-backdrop", "--bk-on-media", "--bk-on-media-muted", "--bk-accent-ring",
+  ...[...TONES, "neutral", "accent-2"].flatMap((x) => [`--bk-${x}-solid`, `--bk-${x}-hover`, `--bk-on-${x}`, `--bk-${x}-text`, `--bk-${x}-soft`]),
+];
+
+const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+/** Any computed colour → sRGB. Falls back to painting it on a canvas for formats parseColor doesn't know. */
+function toRgba(value: string): Rgba {
+  const parsed = parseColor(value);
+  if (parsed) return parsed;
+  canvas.clearRect(0, 0, 1, 1);
+  canvas.fillStyle = value;
+  canvas.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+  return [r / 255, g / 255, b / 255, a / 255];
+}
+
+const SENTINEL = "rgb(1, 2, 3)";
+const host = document.createElement("div");
+document.body.append(host);
+afterAll(() => host.remove());
+
+/** Resolves every token for one theme and set of base colours, the way the browser paints them. */
+function resolve(theme: (typeof THEMES)[number], bases: Partial<BaseColors>) {
+  const root = document.createElement("div");
+  root.dataset.theme = theme;
+  root.style.color = SENTINEL; // an invalid token would inherit this
+  for (const [k, v] of Object.entries(bases)) root.style.setProperty(`--bk-${k}`, v);
+  const probes = TOKENS.map((t) => {
+    const s = document.createElement("span");
+    s.style.color = `var(${t})`;
+    root.append(s);
+    return s;
+  });
+  host.append(root);
+  const out = new Map<string, Rgba>();
+  TOKENS.forEach((t, i) => {
+    const value = getComputedStyle(probes[i]).color;
+    if (value === SENTINEL) throw new Error(`${t} is invalid at computed-value time (${theme}, ${JSON.stringify(bases)})`);
+    out.set(t, toRgba(value));
+  });
+  root.remove();
+  return (name: string) => out.get(name)!;
+}
+
+/** Every failed guarantee as "what: ratio < min". Empty means all pass. */
+function check(get: (name: string) => Rgba, { lightAccent = false } = {}) {
+  const fails: string[] = [];
+  const need = (what: string, fg: Rgba, bg: Rgba, min: number) => {
+    const r = contrast(fg[3] < 1 ? over(fg, bg) : fg, bg);
+    if (r < min) fails.push(`${what}: ${r.toFixed(2)} < ${min}`);
+  };
+  const surface = get("--bk-surface");
+  need("text on surface", get("--bk-text"), surface, 7);
+  for (const level of ["--bk-text-muted", "--bk-text-faint"])
+    for (const s of ["--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float"]) need(`${level} on ${s}`, get(level), get(s), 4.5);
+  for (const x of [...TONES, "neutral", "accent-2"]) {
+    need(`on-${x} on ${x}-solid`, get(`--bk-on-${x}`), get(`--bk-${x}-solid`), 4.5);
+    need(`on-${x} on ${x}-hover`, get(`--bk-on-${x}`), get(`--bk-${x}-hover`), 4.5);
+    need(`${x}-text on surface`, get(`--bk-${x}-text`), surface, 4.5);
+    need(`${x}-text on ${x}-soft over surface`, get(`--bk-${x}-text`), over(get(`--bk-${x}-soft`), surface), 4.5);
+    if (x !== "warning" && !(lightAccent && x.startsWith("accent"))) need(`on-solid on ${x}-solid`, get("--bk-on-solid"), get(`--bk-${x}-solid`), 4.5);
+  }
+  // The accent gradient carries --bk-on-accent text on both ends, the gradient text both text colours.
+  need("on-accent on accent-2-solid (gradient end)", get("--bk-on-accent"), get("--bk-accent-2-solid"), 4.5);
+  need("on-accent on accent-2-hover (gradient end)", get("--bk-on-accent"), get("--bk-accent-2-hover"), 4.5);
+  // Non-text contrast (WCAG 1.4.11): focus ring and input borders.
+  need("focus ring (accent-ring) vs bg", get("--bk-accent-ring"), get("--bk-bg"), 3);
+  need("focus ring (accent-ring) vs surface", get("--bk-accent-ring"), surface, 3);
+  need("line-strong vs surface", get("--bk-line-strong"), surface, 3);
+  // Media viewer: dark in both themes, whatever is behind it.
+  for (const [name, behind] of [["white", [1, 1, 1, 1]], ["black", [0, 0, 0, 1]]] as [string, Rgba][]) {
+    const backdrop = over(get("--bk-media-backdrop"), behind);
+    need(`on-media on media-backdrop over ${name}`, get("--bk-on-media"), backdrop, 4.5);
+    need(`on-media-muted on media-backdrop over ${name}`, get("--bk-on-media-muted"), backdrop, 4.5);
+  }
+  return fails;
+}
+
+/** Fails with the complete list (vitest truncates long arrays in its diff). */
+const expectAll = (fails: string[]) => expect(fails, `\n  ${fails.join("\n  ")}\n`).toEqual([]);
+
+for (const theme of THEMES)
+  for (const [neutralName, neutral] of NEUTRALS)
+    describe(`${theme}, neutral ${neutralName}`, () => {
+      it.each(SWEEP)("base colours = %s", (_, colour) => {
+        const other = SWEEP[(SWEEP.findIndex(([, c]) => c === colour) + 7) % SWEEP.length][1];
+        const bases = { ...Object.fromEntries(TONES.map((x) => [x, colour])), "accent-2": other } as Partial<BaseColors>;
+        expectAll(check(resolve(theme, { ...bases, neutral })));
+      });
+      it("default base colours", () => {
+        expectAll(check(resolve(theme, { neutral })));
+      });
+      // The knobs that change colour formulas keep the same guarantees (white on-solid text on a
+      // light accent fill is not one of them: --bk-on-accent turns dark there).
+      it.each(SWEEP)("knobs tint, accent-light, translucent lines; base colours = %s", (_, colour) => {
+        const bases = Object.fromEntries(TONES.map((x) => [x, colour])) as Partial<BaseColors>;
+        const knobs = { tint: "1", "accent-light": "1", "line-translucent": "1" } as Partial<BaseColors>;
+        expectAll(check(resolve(theme, { ...bases, neutral, ...knobs }), { lightAccent: true }));
+      });
+    });
+
+describe("palettes", () => {
+  for (const [name, p] of Object.entries(palettes))
+    for (const theme of THEMES)
+      it(`${name} (${theme}) keeps every contrast guarantee`, () => {
+        expectAll(check(resolve(theme, p.colors)));
+      });
+
+  it("keep their accent away from the status hues", () => {
+    for (const [name, p] of Object.entries(palettes)) {
+      const statuses = { ...defaultBaseColors, ...p.colors };
+      expect(hueDistanceWarnings(p.colors.accent ?? defaultBaseColors.accent, statuses), name).toEqual([]);
+    }
+  });
+
+  it("hueDistanceWarnings flags an accent next to a status hue, ignores greys", () => {
+    const w = hueDistanceWarnings("oklch(0.55 0.15 150)");
+    expect(w.map((x) => x.status)).toEqual(["success"]);
+    expect(w[0].message).toMatch(/success/);
+    expect(hueDistanceWarnings("#7c3aed")).toEqual([]);
+    expect(hueDistanceWarnings("#333333")).toEqual([]);
+  });
+
+  it("applyPalette sets the base colours inline, scoping non-root elements", () => {
+    const el = document.createElement("div");
+    host.append(el);
+    applyPalette("forest", el);
+    expect(el.hasAttribute("data-bk-scope")).toBe(true);
+    expect(el.style.getPropertyValue("--bk-accent")).toBe(palettes.forest.colors.accent);
+    applyPalette({ accent: "#e8590c" }, el);
+    expect(el.style.getPropertyValue("--bk-accent")).toBe("#e8590c");
+    expect(el.style.getPropertyValue("--bk-success")).toBe(""); // left over from forest: removed
+    applyPalette("graphite");
+    expect(document.documentElement.hasAttribute("data-bk-scope")).toBe(false);
+    expect(document.documentElement.style.getPropertyValue("--bk-neutral")).toBe(palettes.graphite.colors.neutral);
+    for (const x of ["accent", "neutral", "success", "warning", "danger", "info"]) document.documentElement.style.removeProperty(`--bk-${x}`);
+    el.remove();
+  });
+
+  it("a palette may set accent-light; one without it sets 0, also in a scope under a page with it", () => {
+    const page = document.createElement("div");
+    const preview = document.createElement("div");
+    page.append(preview);
+    host.append(page);
+    applyPalette({ accent: "oklch(0.5 0.095 168)", neutral: "oklch(0.46 0.02 165)", "accent-light": "1" }, page);
+    expect(page.style.getPropertyValue("--bk-accent-light")).toBe("1");
+    applyPalette({ accent: "#e8590c" }, preview);
+    expect(getComputedStyle(preview).getPropertyValue("--bk-accent-light").trim()).toBe("0");
+    page.remove();
+  });
+});
+
+describe("colour lint", () => {
+  /**
+   * Components take every colour from a token. Literal colours (hex, rgb(), hsl(), hwb(), lab(),
+   * lch(), oklch() with literal numbers) are violations. System colours inside forced-colors
+   * blocks (CanvasText, Highlight) are fine.
+   *
+   * KNOWN lists literals that exist today and still need a token; they are reported, not failed.
+   * Anything not in it fails with file:line. Remove an entry once the component is fixed.
+   */
+  const KNOWN: Record<string, string[]> = {
+    "bk-avatar.ts": ["oklch(0.9 0.05 var(--_h", "oklch(0.36 0.06 var(--_h", "oklch(0.38 0.09 var(--_h", "oklch(0.9 0.06 var(--_h"], // generated initials colours per name hue
+  };
+  /**
+   * CONTENT lists literals that are the content itself, not a style: the colour model of the colour
+   * panel (hue rainbow, saturation and brightness ramps), the chosen colour and the colour text it
+   * writes, and its `rgba` getter. They never get a token. Comment lines are not checked.
+   */
+  const CONTENT: Record<string, string[]> = {
+    "bk-color-panel.ts": ["hsl(var(--_h", ...[0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h} 100% 50%`), "rgb(${byte(r", "rgb(${r} ${g} ${b}", "rgb(${r} ${g} ${b} / ${a}", "rgba("],
+  };
+  // Matches the head of a literal up to its first ")" or the end of the line: `oklch(1 0 0 / 0.12`.
+  const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch)\([^)]*|\boklch\(\s*[\d.][^)]*/gi;
+  const files = import.meta.glob(["./components/*.ts", "!./components/*.stories.ts", "!./components/*.test.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+  it("finds the component sources", () => expect(Object.keys(files).length).toBeGreaterThan(20));
+
+  it("components contain no colour literals", () => {
+    const fails: string[] = [], known: string[] = [];
+    for (const [path, src] of Object.entries(files)) {
+      const file = path.split("/").pop()!;
+      src.split("\n").forEach((line, i) => {
+        if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
+        for (const [m] of line.matchAll(literal)) {
+          if (CONTENT[file]?.includes(m)) continue;
+          // `#` followed by hex-looking text in selectors/URLs (`#add`) is not a colour when used as an id.
+          if (m.startsWith("#") && !/[:\s,(]#[0-9a-f]{3,8}\b/i.test(` ${line}`)) continue;
+          (KNOWN[file]?.includes(m) ? known : fails).push(`${file}:${i + 1}: ${m}`);
+        }
+      });
+    }
+    if (known.length) console.warn(`Known colour literals still to replace by tokens:\n  ${known.join("\n  ")}`);
+    expectAll(fails);
+  });
+});

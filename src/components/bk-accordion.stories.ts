@@ -1,0 +1,116 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-accordion.js";
+import "./bk-accordion-item.js";
+import "./bk-chip.js";
+import "./bk-code.js";
+import "./bk-icon-button.js";
+import "./bk-icon.js";
+import "./bk-input.js";
+import "./bk-stack.js";
+import "./bk-surface.js";
+import "./bk-switch.js";
+
+type Args = { multiple: boolean; variant: "divided" | "plain"; density: "compact" | "default" | "comfortable" };
+
+const meta = {
+  title: "Display/Accordion",
+  component: "bk-accordion",
+  parameters: { width: "lg" },
+  args: { multiple: false, variant: "divided", density: "default" },
+  render: (a) => html`<bk-accordion ?multiple=${a.multiple} variant=${a.variant} density=${a.density}>
+    <bk-accordion-item heading="Is it accessible?" open>Yes. The button sits in a heading, carries aria-expanded and controls a labelled region; the arrow keys move between the buttons.</bk-accordion-item>
+    <bk-accordion-item heading="Can I theme it?">Every value reads a --bk-accordion-* token that falls back to the global tokens.</bk-accordion-item>
+    <bk-accordion-item heading="Does it remember what was open?">Give an item a persist-key and the open state is kept in the app state.</bk-accordion-item>
+  </bk-accordion>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+/** `multiple`: items open independently. */
+export const Multiple: Story = { args: { multiple: true } };
+
+/** Icons in `start`, a count in `end`, a disabled item, and form content in a panel. */
+export const RichItems: Story = {
+  name: "Rich items",
+  render: () => html`<bk-accordion>
+    <bk-accordion-item heading="Profile" open>
+      <bk-icon slot="start" name="person"></bk-icon>
+      <bk-stack>
+        <bk-input label="Display name" value="Alex"></bk-input>
+        <bk-switch checked>Show my status</bk-switch>
+      </bk-stack>
+    </bk-accordion-item>
+    <bk-accordion-item heading="Notifications">
+      <bk-icon slot="start" name="notifications"></bk-icon>
+      <bk-chip slot="end" size="sm" tone="accent">3</bk-chip>
+      Mentions, replies and weekly digests.
+    </bk-accordion-item>
+    <bk-accordion-item heading="Billing" disabled>
+      <bk-icon slot="start" name="lock"></bk-icon>
+      Managed by your organisation.
+    </bk-accordion-item>
+  </bk-accordion>`,
+};
+
+/** A single item on its own is a disclosure. */
+export const SingleItem: Story = {
+  name: "Single item",
+  render: () => html`<bk-accordion-item heading="Advanced options">Retries, timeouts and the webhook secret.</bk-accordion-item>`,
+};
+
+/**
+ * `variant="card"` on an item: a whole card that opens, for a column of side cards (environment,
+ * cost, files). The `<bk-surface>` gives the frame; the summary sits in `end`. A list inside the
+ * content keeps the row look.
+ */
+export const Cards: Story = {
+  parameters: { width: "sm" },
+  argTypes: { multiple: { control: false }, variant: { control: false }, density: { control: false } },
+  render: () => html`<bk-stack>
+    <bk-surface layer="raised" padding="0">
+      <bk-accordion-item variant="card" heading="Cost" open><bk-chip slot="end" size="sm">$3.84</bk-chip>
+        412 requests at API prices, subagents included.</bk-accordion-item>
+    </bk-surface>
+    <bk-surface layer="raised" padding="0">
+      <bk-accordion-item variant="card" heading="Background tasks" open><bk-chip slot="end" size="sm">1 running</bk-chip>
+        <bk-accordion variant="plain" density="compact">
+          <bk-accordion-item heading="Start the dev server" description="npm run dev"><bk-icon slot="start" name="terminal"></bk-icon>
+            <bk-code wrap>VITE ready in 412 ms</bk-code></bk-accordion-item>
+        </bk-accordion>
+      </bk-accordion-item>
+    </bk-surface>
+    <bk-surface layer="raised" padding="0">
+      <bk-accordion-item variant="card" heading="Outputs"><bk-chip slot="end" size="sm">3</bk-chip>Three files.</bk-accordion-item>
+    </bk-surface>
+  </bk-stack>`,
+};
+
+/**
+ * A list of rows that open: `variant="plain"` without hairlines, `density="compact"` for a sidebar.
+ * Each row has a `description` line and a stop button in `actions`, beside the disclosure button.
+ */
+export const Rows: Story = {
+  parameters: { width: "sm" },
+  argTypes: { multiple: { control: false }, variant: { control: false } },
+  args: { density: "compact" },
+  render: (a) => html`<bk-accordion variant="plain" density=${a.density} multiple>
+    <bk-accordion-item heading="Start the dev server" description="npm run dev" open>
+      <bk-icon slot="start" name="terminal"></bk-icon>
+      <bk-icon-button slot="actions" variant="ghost" size="sm" icon="stop-circle" label="Stop this task"></bk-icon-button>
+      <bk-code wrap>VITE ready in 412 ms
+Local: http://localhost:5173/</bk-code>
+    </bk-accordion-item>
+    <bk-accordion-item heading="Watch the build" description="npx vite build --watch">
+      <bk-icon slot="start" name="terminal"></bk-icon>
+      <bk-icon-button slot="actions" variant="ghost" size="sm" icon="stop-circle" label="Stop this task"></bk-icon-button>
+      <bk-code wrap>built in 1.2 s</bk-code>
+    </bk-accordion-item>
+    <bk-accordion-item heading="Run the unit tests" description="Completed · 412 passed">
+      <bk-icon slot="start" name="check"></bk-icon>
+      <bk-code wrap>Tests 412 passed (412)</bk-code>
+    </bk-accordion-item>
+  </bk-accordion>`,
+};

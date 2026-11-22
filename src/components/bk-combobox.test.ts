@@ -1,0 +1,458 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import "./bk-combobox.js";
+import { matchRanges, type BkCombobox, type ComboboxOption } from "./bk-combobox.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string): Promise<BkCombobox> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  const el = host.querySelector("bk-combobox")!;
+  await el.updateComplete;
+  return el;
+}
+const $ = (el: BkCombobox, sel: string) => el.shadowRoot!.querySelector<HTMLElement>(sel)!;
+const input = (el: BkCombobox) => $(el, "input") as HTMLInputElement;
+const options = (el: BkCombobox) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("[role=option]")];
+const labels = (el: BkCombobox) => options(el).map((o) => o.querySelector(".label")!.textContent!.trim());
+const popupOpen = (el: BkCombobox) => $(el, "[popover]").matches(":popover-open");
+const active = (el: BkCombobox) => {
+  const id = input(el).getAttribute("aria-activedescendant");
+  return id ? el.shadowRoot!.getElementById(id)!.querySelector(".label")!.textContent!.trim() : null;
+};
+const tags = (el: BkCombobox) => [...el.shadowRoot!.querySelectorAll("bk-chip")].map((c) => c.textContent!.trim());
+async function type(el: BkCombobox, keys: string) {
+  await userEvent.keyboard(keys);
+  await el.updateComplete;
+}
+
+const fruits = `<option value="apple">Apple</option><option value="banana">Banana</option>
+  <option value="cherry" disabled>Cherry</option><option value="creme">Crème brûlée</option>`;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("matchRanges", () => {
+  it("ignores case and diacritics and maps back to the original text", () => {
+    expect(matchRanges("Crème brûlée", "creme")).toEqual([[0, 5]]);
+    expect(matchRanges("Zürich", "ZUR")).toEqual([[0, 3]]);
+    expect(matchRanges("Ada Lovelace", "love ada")).toEqual([[0, 3], [4, 8]]);
+    expect(matchRanges("Apple", "x")).toBeNull();
+    expect(matchRanges("Apple", " ")).toEqual([]);
+  });
+});
+
+describe("bk-combobox", () => {
+  it("is an APG combobox: input with role combobox pointing at a listbox popup", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    const i = input(el);
+    expect(i.getAttribute("role")).toBe("combobox");
+    expect(i.getAttribute("aria-autocomplete")).toBe("list");
+    expect(i.getAttribute("aria-expanded")).toBe("false");
+    expect(el.shadowRoot!.getElementById(i.getAttribute("aria-controls")!)!.getAttribute("role")).toBe("listbox");
+    expect(i.labels![0].textContent).toContain("Fruit");
+  });
+
+  it("keyboard: Down opens and moves, Up moves back, Enter picks and closes, disabled options are skipped", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    expect(popupOpen(el)).toBe(true);
+    expect(input(el).getAttribute("aria-expanded")).toBe("true");
+    expect(active(el)).toBe("Apple");
+    await type(el, "{ArrowDown}{ArrowDown}");
+    expect(active(el)).toBe("Crème brûlée");
+    await type(el, "{ArrowUp}");
+    expect(active(el)).toBe("Banana");
+    await type(el, "{Enter}");
+    expect(el.value).toBe("banana");
+    expect(input(el).value).toBe("Banana");
+    expect(popupOpen(el)).toBe(false);
+  });
+
+  it("keyboard: Alt+Down opens without a highlight, Up on a closed list highlights the last option, Esc closes then clears", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" value="apple">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "{Alt>}{ArrowDown}{/Alt}");
+    expect(popupOpen(el)).toBe(true);
+    expect(active(el)).toBe("Apple"); // the chosen option
+    await type(el, "{Escape}");
+    expect(popupOpen(el)).toBe(false);
+    expect(el.value).toBe("apple");
+    await type(el, "{ArrowUp}");
+    expect(active(el)).toBe("Crème brûlée");
+    await type(el, "{Alt>}{ArrowUp}{/Alt}");
+    expect(popupOpen(el)).toBe(false);
+    await type(el, "{Escape}");
+    expect(el.value).toBe("");
+    expect(input(el).value).toBe("");
+  });
+
+  it("PageDown and PageUp jump 10 options; from no highlight they start at the first or last option", async () => {
+    const many = Array.from({ length: 15 }, (_, i) => `<option value="o${i}">Option ${i}</option>`).join("");
+    const el = await mount(`<bk-combobox label="Many">${many}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "{Alt>}{ArrowDown}{/Alt}");
+    expect(active(el)).toBeNull();
+    await type(el, "{PageDown}");
+    expect(active(el)).toBe("Option 9");
+    await type(el, "{PageDown}");
+    expect(active(el)).toBe("Option 14");
+    await type(el, "{Escape}{Alt>}{ArrowDown}{/Alt}{PageUp}");
+    expect(active(el)).toBe("Option 5");
+  });
+
+  it("Escape on an open list does not reach a surrounding dialog", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    const seen: string[] = [];
+    document.body.addEventListener("keydown", (e) => seen.push(e.key));
+    input(el).focus();
+    await type(el, "{ArrowDown}{Escape}");
+    expect(seen).toEqual(["ArrowDown"]);
+  });
+
+  it("typing filters case and diacritic insensitive, marks the match and highlights the first option", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "CREME");
+    expect(popupOpen(el)).toBe(true);
+    expect(labels(el)).toEqual(["Crème brûlée"]);
+    expect(options(el)[0].querySelector("mark")!.textContent).toBe("Crème");
+    expect(active(el)).toBe("Crème brûlée");
+    expect(el.query).toBe("CREME");
+    await type(el, "{Enter}");
+    expect(el.value).toBe("creme");
+  });
+
+  it("Home and End stay in the text field", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "ban{Home}");
+    expect(input(el).selectionStart).toBe(0);
+    expect(active(el)).toBe("Banana");
+    await type(el, "{End}");
+    expect(input(el).selectionStart).toBe(3);
+  });
+
+  it("shows the empty row and announces it when nothing matches", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "xyz");
+    expect(options(el)).toHaveLength(0);
+    expect($(el, ".status").textContent).toContain("No results");
+    expect($(el, "[role=status]").textContent).toContain("No results");
+  });
+
+  it("blur discards text that matches no option and takes text that matches one", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" value="apple">${fruits}</bk-combobox><button>after</button>`);
+    input(el).focus();
+    input(el).select();
+    await type(el, "xyz{Tab}");
+    expect(el.value).toBe("apple");
+    expect(input(el).value).toBe("Apple");
+    input(el).focus();
+    input(el).select();
+    await type(el, "banana{Tab}");
+    expect(el.value).toBe("banana");
+  });
+
+  it("allow-custom: free text becomes the value on Enter", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" allow-custom>${fruits}</bk-combobox>`);
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
+    input(el).focus();
+    await type(el, "Mango");
+    expect(active(el)).toBeNull(); // no automatic highlight: Enter takes the text
+    await type(el, "{Enter}");
+    expect(el.value).toBe("Mango");
+    expect(changes).toEqual(["Mango"]);
+  });
+
+  it("allow-custom: an Add row commits the typed text; add-label and German", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" allow-custom>${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "Ap");
+    expect(labels(el)).toEqual(["Apple", "Add “Ap”"]);
+    expect(options(el)[1].querySelector("bk-icon.icon")!.getAttribute("name")).toBe("add");
+    await type(el, "ple");
+    expect(labels(el)).toEqual(["Apple"]); // exact match: no Add row
+    await type(el, "{Backspace}{Backspace}{Backspace}");
+    await userEvent.click(options(el)[1]);
+    await el.updateComplete;
+    expect(el.value).toBe("Ap");
+    expect(input(el).value).toBe("Ap");
+    expect(popupOpen(el)).toBe(false);
+
+    el.addLabel = "Use {query}";
+    el.setAttribute("lang", "de");
+    await type(el, "{Backspace}x");
+    expect(labels(el)).toEqual(["Use Ax"]);
+    el.addLabel = "";
+    await el.updateComplete;
+    expect(labels(el)).toEqual(["„Ax“ hinzufügen"]);
+    await type(el, "{ArrowDown}{Enter}");
+    expect(el.value).toBe("Ax");
+  });
+
+  it("fires input and change (bubbling, composed) only when the value changes, not per keystroke", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    const events: string[] = [];
+    for (const t of ["input", "change"]) document.addEventListener(t, (e) => e.target === el && events.push(`${t}:${e.bubbles}:${e.composed}`));
+    input(el).focus();
+    await type(el, "app");
+    expect(events).toEqual([]);
+    await type(el, "{Enter}");
+    expect(events).toEqual(["input:true:true", "change:true:true"]);
+  });
+
+  it("a click on an option picks it", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    await userEvent.click(input(el));
+    await el.updateComplete;
+    expect(popupOpen(el)).toBe(true);
+    await userEvent.click(options(el)[1]);
+    await el.updateComplete;
+    expect(el.value).toBe("banana");
+    expect(popupOpen(el)).toBe(false);
+    expect(el.shadowRoot!.activeElement).toBe(input(el));
+  });
+
+  it("clearable: the clear button empties the value", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" clearable value="apple">${fruits}</bk-combobox>`);
+    const btn = $(el, ".clear");
+    expect(btn.getAttribute("aria-label")).toBe("Clear");
+    await userEvent.click(btn);
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect(el.shadowRoot!.querySelector(".clear")).toBeNull();
+  });
+
+  it("clearable is the shared text box clear: part clear-button, not in the tab order, keeps the focus in the field", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" clearable clear-label="Reset fruit" value="apple">${fruits}</bk-combobox>`);
+    const btn = $(el, "[part=clear-button]");
+    expect(btn.getAttribute("aria-label")).toBe("Reset fruit");
+    expect(btn.tabIndex).toBe(-1);
+    input(el).focus();
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push("input"));
+    el.addEventListener("change", () => events.push("change"));
+    await userEvent.click(btn);
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect(input(el).value).toBe("");
+    expect(events).toEqual(["input", "change"]);
+    expect(el.shadowRoot!.activeElement).toBe(input(el));
+  });
+
+  it("clearable: typed text alone shows the button; clearing it fires no events", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" clearable>${fruits}</bk-combobox>`);
+    expect(el.shadowRoot!.querySelector(".clear")).toBeNull();
+    await userEvent.click(input(el));
+    await userEvent.keyboard("ap");
+    await el.updateComplete;
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push("input"));
+    el.addEventListener("change", () => events.push("change"));
+    await userEvent.click($(el, ".clear"));
+    await el.updateComplete;
+    expect(input(el).value).toBe("");
+    expect(el.query).toBe("");
+    expect(events).toEqual([]);
+  });
+
+  it("clearable with multiple removes all tags; readonly and disabled show no clear button", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" multiple clearable>${fruits}</bk-combobox>`);
+    el.values = ["apple", "banana"];
+    await el.updateComplete;
+    await userEvent.click($(el, ".clear"));
+    await el.updateComplete;
+    expect(el.values).toEqual([]);
+    expect(el.shadowRoot!.querySelectorAll("bk-chip").length).toBe(0);
+    const ro = await mount(`<bk-combobox label="Fruit" clearable readonly value="apple">${fruits}</bk-combobox>`);
+    expect(ro.shadowRoot!.querySelector(".clear")).toBeNull();
+    const off = await mount(`<bk-combobox label="Fruit" clearable disabled value="apple">${fruits}</bk-combobox>`);
+    expect(off.shadowRoot!.querySelector(".clear")).toBeNull();
+  });
+
+  it("prefix and suffix: the prefix comes before the tags, both describe the input", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" multiple prefix="#" suffix="kg">${fruits}</bk-combobox>`);
+    el.values = ["apple"];
+    await el.updateComplete;
+    const prefix = $(el, "[part=prefix]");
+    const chip = el.shadowRoot!.querySelector("bk-chip")!;
+    expect(prefix.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.compareDocumentPosition($(el, "[part=suffix]")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(input(el).getAttribute("aria-describedby")).toBe("prefix suffix tags-text");
+  });
+
+  it("async search: loading row while it runs, results replace the options, outdated calls are aborted", async () => {
+    const el = await mount(`<bk-combobox label="Country" debounce="0"></bk-combobox>`);
+    const calls: string[] = [];
+    let aborted = 0;
+    const all: ComboboxOption[] = [{ value: "de", label: "Germany" }, { value: "dk", label: "Denmark" }, { value: "fr", label: "France" }];
+    // The search answers only when the test says so: no timing races under load.
+    const pending: (() => void)[] = [];
+    el.search = (q, signal) => {
+      calls.push(q);
+      signal.addEventListener("abort", () => aborted++);
+      return new Promise((r) => pending.push(() => r(all.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())))));
+    };
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    await vi.waitFor(() => expect(el.loading).toBe(true));
+    await el.updateComplete;
+    expect($(el, ".status").textContent).toContain("Loading…");
+    expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
+    await type(el, "g");
+    await type(el, "e");
+    await vi.waitFor(() => expect(calls.at(-1)).toBe("ge"));
+    pending.splice(0).forEach((answer) => answer());
+    await vi.waitFor(() => expect(el.loading).toBe(false));
+    await el.updateComplete;
+    expect(calls.at(-1)).toBe("ge");
+    expect(aborted).toBeGreaterThan(0);
+    expect(labels(el)).toEqual(["Germany"]);
+    await type(el, "{Enter}");
+    expect(el.value).toBe("de");
+    expect(input(el).value).toBe("Germany");
+  });
+
+  it("async search: no results shows the empty row", async () => {
+    const el = await mount(`<bk-combobox label="Country" debounce="0"></bk-combobox>`);
+    el.search = async () => [];
+    input(el).focus();
+    await type(el, "zz");
+    await vi.waitFor(() => expect($(el, ".status").textContent).toContain("No results"));
+  });
+
+  it("required: valueMissing until a value is picked; form data and reset", async () => {
+    const host = document.createElement("form");
+    host.innerHTML = `<bk-combobox name="fruit" label="Fruit" required>${fruits}</bk-combobox>`;
+    document.body.append(host);
+    await settle();
+    const el = host.querySelector("bk-combobox")!;
+    await el.updateComplete;
+    expect(el.checkValidity()).toBe(false);
+    expect(el.validity.valueMissing).toBe(true);
+    input(el).focus();
+    await type(el, "ban{Enter}");
+    expect(el.checkValidity()).toBe(true);
+    expect(new FormData(host).get("fruit")).toBe("banana");
+    host.reset();
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect(input(el).value).toBe("");
+  });
+});
+
+describe("bk-combobox multiple", () => {
+  it("chosen values are tags; the list stays open and marks them selected", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" multiple>${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "{ArrowDown}{Enter}");
+    expect(el.values).toEqual(["apple"]);
+    expect(popupOpen(el)).toBe(true);
+    expect($(el, "[role=listbox]").getAttribute("aria-multiselectable")).toBe("true");
+    expect(options(el)[0].getAttribute("aria-selected")).toBe("true");
+    await type(el, "ban{Enter}");
+    expect(el.values).toEqual(["apple", "banana"]);
+    expect(input(el).value).toBe("");
+    expect(tags(el)).toEqual(["Apple", "Banana"]);
+    // Enter on a chosen option removes it again.
+    await type(el, "{ArrowUp}{ArrowUp}{ArrowUp}{Enter}");
+    expect(el.values).toEqual(["banana"]);
+  });
+
+  it("click on an option toggles it; the tag's remove button removes it", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" multiple>${fruits}</bk-combobox>`);
+    const changes: string[][] = [];
+    el.addEventListener("change", () => changes.push(el.values));
+    await userEvent.click(input(el));
+    await el.updateComplete;
+    await userEvent.click(options(el)[0]);
+    await userEvent.click(options(el)[1]);
+    await el.updateComplete;
+    expect(el.values).toEqual(["apple", "banana"]);
+    const chip = el.shadowRoot!.querySelector("bk-chip")!;
+    let outside = 0;
+    document.addEventListener("remove", () => outside++);
+    await userEvent.click(chip.shadowRoot!.querySelector<HTMLElement>(".remove")!);
+    await el.updateComplete;
+    expect(el.values).toEqual(["banana"]);
+    expect(outside).toBe(0);
+    expect(changes).toEqual([["apple"], ["apple", "banana"], ["banana"]]);
+  });
+
+  it("Backspace in the empty field removes the last tag", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" multiple>${fruits}</bk-combobox>`);
+    el.values = ["apple", "banana"];
+    await el.updateComplete;
+    input(el).focus();
+    await type(el, "x{Backspace}");
+    expect(el.values).toEqual(["apple", "banana"]);
+    await type(el, "{Backspace}");
+    expect(el.values).toEqual(["apple"]);
+  });
+
+  it("max disables the options not chosen", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" multiple max="1">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "{ArrowDown}{Enter}");
+    expect(options(el)[1].getAttribute("aria-disabled")).toBe("true");
+    await type(el, "{ArrowDown}");
+    expect(active(el)).toBe("Apple"); // nothing else to move to
+    options(el)[1].click(); // aria-disabled: a click does nothing
+    await el.updateComplete;
+    expect(el.values).toEqual(["apple"]);
+  });
+
+  it("allow-custom + multiple is a tag input: Enter and comma add the typed text", async () => {
+    const el = await mount(`<bk-combobox label="Keywords" multiple allow-custom><option>design</option></bk-combobox>`);
+    input(el).focus();
+    await type(el, "forms{Enter}tokens,DESIGN,forms{Enter}");
+    expect(el.values).toEqual(["forms", "tokens", "design"]);
+    expect(input(el).value).toBe("");
+  });
+
+  it("allow-custom + multiple: the Add row adds the typed text as a tag", async () => {
+    const el = await mount(`<bk-combobox label="Keywords" multiple allow-custom><option>design</option></bk-combobox>`);
+    input(el).focus();
+    await type(el, "tok");
+    expect(labels(el)).toEqual(["Add “tok”"]);
+    await type(el, "{ArrowDown}{Enter}");
+    expect(el.values).toEqual(["tok"]);
+    expect(tags(el)).toEqual(["tok"]);
+    expect(input(el).value).toBe("");
+    // An exact match (any case) needs no Add row; a chosen value neither.
+    await type(el, "DESIGN");
+    expect(labels(el)).toEqual(["design"]);
+  });
+
+  it("submits one form entry per value and resets to the initial values", async () => {
+    const form = document.createElement("form");
+    form.innerHTML = `<bk-combobox name="f" label="Fruit" multiple><option value="apple" selected>Apple</option><option value="banana">Banana</option></bk-combobox>`;
+    document.body.append(form);
+    await settle();
+    const el = form.querySelector("bk-combobox")!;
+    await el.updateComplete;
+    expect(tags(el)).toEqual(["Apple"]);
+    el.values = ["apple", "banana"];
+    await el.updateComplete;
+    expect(new FormData(form).getAll("f")).toEqual(["apple", "banana"]);
+    form.reset();
+    await el.updateComplete;
+    expect(el.values).toEqual(["apple"]);
+    expect(new FormData(form).getAll("f")).toEqual(["apple"]);
+  });
+
+  it("required with multiple needs at least one value", async () => {
+    const el = await mount(`<bk-combobox label="Fruit" multiple required>${fruits}</bk-combobox>`);
+    expect(el.checkValidity()).toBe(false);
+    el.values = ["apple"];
+    await el.updateComplete;
+    expect(el.checkValidity()).toBe(true);
+  });
+});

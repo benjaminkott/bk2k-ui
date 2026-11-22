@@ -1,0 +1,343 @@
+import { html, render } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-sortable.js";
+import type { BkSortable, SortableReorderDetail } from "./bk-sortable.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.style.cssText = "width:400px";
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  const lists = [...host.querySelectorAll("bk-sortable")];
+  await Promise.all(lists.map((l) => l.updateComplete));
+  return lists;
+}
+const rows = (attrs = "", items = ["A", "B", "C", "D"]) =>
+  `<bk-sortable ${attrs.includes("label=") ? "" : `label="List" `}${attrs}>${items.map((t) => `<div class="row" style="height:40px">${t}</div>`).join("")}</bk-sortable>`;
+const texts = (el: BkSortable) => el.items.map((i) => i.textContent!.trim());
+const live = (el: BkSortable) => el.shadowRoot!.querySelector("[aria-live]")!.textContent!.trim();
+const indicator = (el: BkSortable) => el.shadowRoot!.querySelector<HTMLElement>("[part=indicator]")!;
+
+async function key(target: HTMLElement, k: string) {
+  target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+  await settle();
+}
+function pointer(target: EventTarget, type: string, x: number, y: number, pointerType = "mouse") {
+  target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 3, pointerType, isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true }));
+}
+/** Drags `item` by its centre to the point (x, y). */
+async function drag(item: HTMLElement, x: number, y: number, { release = true } = {}) {
+  const r = item.getBoundingClientRect();
+  const sx = r.left + r.width / 2, sy = r.top + r.height / 2;
+  pointer(item, "pointerdown", sx, sy);
+  pointer(item, "pointermove", sx, sy + 6);
+  pointer(item, "pointermove", x, y);
+  await frame();
+  if (release) pointer(item, "pointerup", x, y);
+  await settle();
+}
+function collect(el: EventTarget) {
+  const events: CustomEvent<SortableReorderDetail>[] = [];
+  el.addEventListener("reorder", (e) => events.push(e as CustomEvent<SortableReorderDetail>));
+  return events;
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  document.documentElement.lang = "";
+});
+
+describe("bk-sortable", () => {
+  it("makes every item focusable and describes the keyboard model", async () => {
+    const [el] = await mount(rows());
+    for (const item of el.items) {
+      expect(item.tabIndex).toBe(0);
+      expect(item.getAttribute("data-sortable-grip")).toBe("item");
+      expect(item.ariaDescription).toContain("Space or Enter");
+    }
+  });
+
+  it("handles take the grip: focusable, a button with a name", async () => {
+    const [el] = await mount(`<bk-sortable><div><span data-sortable-handle></span>Alpha</div><div><button data-sortable-handle>Grip</button>Beta</div></bk-sortable>`);
+    const [a, b] = el.items;
+    const h = a.querySelector<HTMLElement>("[data-sortable-handle]")!;
+    expect(a.hasAttribute("tabindex")).toBe(false);
+    expect(h.tabIndex).toBe(0);
+    expect(h.getAttribute("role")).toBe("button");
+    expect(h.getAttribute("aria-label")).toBe("Move Alpha");
+    expect(h.getAttribute("data-sortable-grip")).toBe("handle");
+    const btn = b.querySelector("button")!;
+    expect(btn.hasAttribute("role")).toBe(false);
+    expect(btn.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("keyboard: pick up, move, drop fires reorder and announces each step", async () => {
+    const [el] = await mount(rows());
+    const events = collect(el);
+    const b = el.items[1];
+    b.focus();
+    await key(b, " ");
+    expect(b.hasAttribute("data-sortable-dragging")).toBe(true);
+    await el.updateComplete;
+    expect(live(el)).toBe("Picked up B. Position 2 of 4.");
+    await key(b, "ArrowDown");
+    await el.updateComplete;
+    expect(live(el)).toBe("B, position 3 of 4.");
+    expect(indicator(el).hidden).toBe(false);
+    await key(b, "ArrowDown");
+    await key(b, "ArrowDown"); // clamped at the end
+    await el.updateComplete;
+    expect(live(el)).toBe("B, position 4 of 4.");
+    await key(b, "Enter");
+    await el.updateComplete;
+    expect(events).toHaveLength(1);
+    const e = events[0];
+    expect(e.cancelable && e.bubbles && e.composed).toBe(true);
+    expect(e.detail).toMatchObject({ item: b, from: 1, to: 3, fromList: el, toList: el });
+    expect(live(el)).toBe("Dropped B. Position 4 of 4.");
+    expect(b.hasAttribute("data-sortable-dragging")).toBe(false);
+    expect(indicator(el).hidden).toBe(true);
+    // Without `move` the app owns the order: the DOM is unchanged.
+    expect(texts(el)).toEqual(["A", "B", "C", "D"]);
+  });
+
+  it("with `uncontrolled` the element moves the node and keeps the focus on it", async () => {
+    const [el] = await mount(rows("uncontrolled"));
+    const c = el.items[2];
+    c.focus();
+    await key(c, "Enter");
+    await key(c, "Home");
+    await key(c, " ");
+    expect(texts(el)).toEqual(["C", "A", "B", "D"]);
+    await frame();
+    expect(document.activeElement).toBe(c);
+  });
+
+  it("Escape cancels: no event, announced", async () => {
+    const [el] = await mount(rows("uncontrolled"));
+    const events = collect(el);
+    const a = el.items[0];
+    a.focus();
+    await key(a, " ");
+    await key(a, "End");
+    await key(a, "Escape");
+    await el.updateComplete;
+    expect(events).toHaveLength(0);
+    expect(texts(el)).toEqual(["A", "B", "C", "D"]);
+    expect(live(el)).toBe("Movement cancelled. A is back at position 1 of 4.");
+  });
+
+  it("a cancelled reorder keeps the order, also with `uncontrolled`", async () => {
+    const [el] = await mount(rows("uncontrolled"));
+    el.addEventListener("reorder", (e) => e.preventDefault());
+    const a = el.items[0];
+    a.focus();
+    await key(a, " ");
+    await key(a, "ArrowDown");
+    await key(a, " ");
+    await el.updateComplete;
+    expect(texts(el)).toEqual(["A", "B", "C", "D"]);
+    expect(live(el)).toContain("Movement cancelled");
+  });
+
+  it("announces in German", async () => {
+    document.documentElement.lang = "de";
+    const [el] = await mount(rows());
+    const a = el.items[0];
+    a.focus();
+    await key(a, " ");
+    await el.updateComplete;
+    expect(live(el)).toBe("A aufgenommen. Position 1 von 4.");
+    expect(a.ariaDescription).toContain("Pfeiltasten");
+  });
+
+  it("pointer drag shows the line, lifts the item and fires reorder on release", async () => {
+    const [el] = await mount(rows("uncontrolled"));
+    const events = collect(el);
+    const [a, , , d] = el.items;
+    const target = d.getBoundingClientRect();
+    await drag(a, target.left + 10, target.bottom - 5, { release: false });
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(true);
+    expect(indicator(el).hidden).toBe(false);
+    expect(getComputedStyle(a).translate).not.toBe("none");
+    pointer(a, "pointerup", target.left + 10, target.bottom - 5);
+    await settle();
+    expect(events).toHaveLength(1);
+    expect(events[0].detail).toMatchObject({ from: 0, to: 3 });
+    expect(texts(el)).toEqual(["B", "C", "D", "A"]);
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(false);
+  });
+
+  it("a press without movement is a click, not a drag", async () => {
+    const [el] = await mount(rows());
+    const events = collect(el);
+    const a = el.items[0];
+    const r = a.getBoundingClientRect();
+    pointer(a, "pointerdown", r.left + 5, r.top + 5);
+    pointer(a, "pointerup", r.left + 5, r.top + 5);
+    await settle();
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(false);
+    expect(events).toHaveLength(0);
+  });
+
+  it("with handles, only the handle starts a drag", async () => {
+    const [el] = await mount(`<bk-sortable uncontrolled>
+      <div style="height:40px"><span data-sortable-handle style="display:inline-block;width:20px;height:20px"></span><span class="t">A</span></div>
+      <div style="height:40px"><span data-sortable-handle style="display:inline-block;width:20px;height:20px"></span><span class="t">B</span></div>
+    </bk-sortable>`);
+    const [a, b] = el.items;
+    const below = b.getBoundingClientRect().bottom - 2;
+    await drag(a.querySelector<HTMLElement>(".t")!, 10, below);
+    expect(texts(el)).toEqual(["A", "B"]);
+    await drag(a.querySelector<HTMLElement>("[data-sortable-handle]")!, 10, below);
+    expect(texts(el)).toEqual(["B", "A"]);
+  });
+
+  it("items with data-sortable-disabled can not be picked up and keep their index", async () => {
+    const [el] = await mount(`<bk-sortable uncontrolled><div data-sortable-disabled>Pinned</div><div>B</div><div>C</div></bk-sortable>`);
+    const [pinned, , c] = el.items;
+    expect(pinned.hasAttribute("tabindex")).toBe(false);
+    pinned.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    expect(pinned.hasAttribute("data-sortable-dragging")).toBe(false);
+    c.focus();
+    await key(c, " ");
+    await key(c, "Home"); // index 0 would push the pinned item: stops at 1
+    await key(c, " ");
+    expect(texts(el)).toEqual(["Pinned", "C", "B"]);
+  });
+
+  it("disabled turns sorting off", async () => {
+    const [el] = await mount(rows("disabled"));
+    const a = el.items[0];
+    a.focus();
+    await key(a, " ");
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(false);
+    expect(a.ariaDescription).toBeFalsy();
+  });
+
+  it("lists of one group exchange items, by keyboard and by pointer", async () => {
+    const [one, two] = await mount(`<div style="display:flex;gap:20px">
+      ${rows(`group="g" uncontrolled label="To do"`, ["A", "B"])}
+      ${rows(`group="g" uncontrolled label="Done"`, ["X", "Y"])}
+    </div>`);
+    const events = collect(document.body);
+    const a = one.items[0];
+    a.focus();
+    await key(a, " ");
+    await key(a, "ArrowRight");
+    await one.updateComplete;
+    expect(live(one)).toBe("A, in Done, position 1 of 3.");
+    expect(indicator(two).hidden).toBe(false);
+    await key(a, "ArrowDown");
+    await key(a, " ");
+    expect(events.at(-1)!.detail).toMatchObject({ item: a, from: 0, to: 1, fromList: one, toList: two });
+    expect(texts(one)).toEqual(["B"]);
+    expect(texts(two)).toEqual(["X", "A", "Y"]);
+    // Pointer: B to the end of the second list.
+    const last = two.items.at(-1)!.getBoundingClientRect();
+    await drag(one.items[0], last.left + 10, last.bottom - 2);
+    expect(texts(one)).toEqual([]);
+    expect(texts(two)).toEqual(["X", "A", "Y", "B"]);
+  });
+
+  it("lists without a shared group stay apart", async () => {
+    const [one, two] = await mount(`<div style="display:flex;gap:20px">${rows("uncontrolled", ["A", "B"])}${rows("uncontrolled", ["X", "Y"])}</div>`);
+    const a = one.items[0];
+    a.focus();
+    await key(a, " ");
+    await key(a, "ArrowRight");
+    await key(a, " ");
+    expect(texts(one)).toEqual(["A", "B"]);
+    expect(texts(two)).toEqual(["X", "Y"]);
+  });
+
+  it("horizontal lists move with Left/Right", async () => {
+    const [el] = await mount(`<bk-sortable orientation="horizontal" uncontrolled><span>A</span><span>B</span><span>C</span></bk-sortable>`);
+    const a = el.items[0];
+    a.focus();
+    await key(a, " ");
+    await key(a, "ArrowDown"); // the cross axis: no other list, nothing happens
+    await key(a, "ArrowRight");
+    await key(a, " ");
+    expect(texts(el)).toEqual(["B", "A", "C"]);
+  });
+
+  it("grid moves by rows with Up/Down", async () => {
+    const [el] = await mount(`<bk-sortable orientation="grid" uncontrolled style="--bk-sortable-min: 90px">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<div style="height:40px">${n}</div>`).join("")}</bk-sortable>`);
+    const one = el.items[0];
+    one.focus();
+    await key(one, " ");
+    await key(one, "ArrowDown");
+    await key(one, " ");
+    // 400px wide, 90px columns with gaps: 3 columns
+    expect(texts(el)).toEqual(["2", "3", "4", "1", "5", "6", "7", "8"]);
+  });
+
+  it("focus leaving the item cancels a keyboard drag", async () => {
+    const [el] = await mount(rows() + `<button id="out">out</button>`);
+    const a = el.items[0];
+    a.focus();
+    await key(a, " ");
+    document.getElementById("out")!.focus();
+    await settle();
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(false);
+  });
+
+  it("Lit-rendered: the app reorders its data in the handler and renders again; the focus follows the item", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const data = ["A", "B", "C"];
+    const update = () => render(html`<bk-sortable @reorder=${(e: CustomEvent<SortableReorderDetail>) => {
+      const [x] = data.splice(e.detail.from, 1);
+      data.splice(e.detail.to, 0, x);
+      update();
+    }}>${repeat(data, (d) => d, (d) => html`<div>${d}</div>`)}</bk-sortable>`, host);
+    update();
+    const el = host.querySelector("bk-sortable")!;
+    await el.updateComplete;
+    const a = el.items[0];
+    a.focus();
+    await key(a, " ");
+    await key(a, "End");
+    await key(a, " ");
+    expect(data).toEqual(["B", "C", "A"]);
+    expect(texts(el)).toEqual(["B", "C", "A"]);
+    await frame();
+    expect(document.activeElement).toBe(el.items[2]);
+    // Rendering again keeps the order (Lit's markers are intact).
+    update();
+    expect(texts(el)).toEqual(["B", "C", "A"]);
+  });
+
+  it("touch: a long press picks up an item without a handle", async () => {
+    const [el] = await mount(rows("uncontrolled"));
+    const a = el.items[0];
+    const r = a.getBoundingClientRect();
+    pointer(a, "pointerdown", r.left + 5, r.top + 5, "touch");
+    pointer(a, "pointermove", r.left + 5, r.top + 7, "touch");
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(false);
+    await new Promise((res) => setTimeout(res, 350));
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(true);
+    const last = el.items[3].getBoundingClientRect();
+    pointer(a, "pointermove", r.left + 5, last.bottom - 2, "touch");
+    await frame();
+    pointer(a, "pointerup", r.left + 5, last.bottom - 2, "touch");
+    await settle();
+    expect(texts(el)).toEqual(["B", "C", "D", "A"]);
+  });
+
+  it("touch: moving before the long press scrolls instead of dragging", async () => {
+    const [el] = await mount(rows());
+    const a = el.items[0];
+    const r = a.getBoundingClientRect();
+    pointer(a, "pointerdown", r.left + 5, r.top + 5, "touch");
+    pointer(a, "pointermove", r.left + 5, r.top + 30, "touch");
+    await new Promise((res) => setTimeout(res, 350));
+    expect(a.hasAttribute("data-sortable-dragging")).toBe(false);
+  });
+});

@@ -1,0 +1,502 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { deepActiveElement } from "../internal/anchor.js";
+import "./bk-nav.js";
+import "./bk-status-dot.js";
+import type { BkNav } from "./bk-nav.js";
+import type { BkNavGroup } from "./bk-nav-group.js";
+import type { BkNavItem } from "./bk-nav-item.js";
+import { settled } from "../test-utils.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string): Promise<BkNav> {
+  const host = document.createElement("div");
+  host.style.width = "260px";
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  const nav = host.querySelector("bk-nav")!;
+  await nav.updateComplete;
+  await settled(host);
+  return nav;
+}
+const link = (item: Element) => item.shadowRoot!.querySelector("a")!;
+const sample = `<bk-nav>
+  <bk-nav-item href="#home" icon="home">Home</bk-nav-item>
+  <bk-nav-item href="#inbox" icon="inbox" count="12" current>Inbox</bk-nav-item>
+  <bk-nav-group label="Workspace"><bk-nav-item href="#members" icon="person">Members</bk-nav-item></bk-nav-group>
+  <bk-nav-group label="Projects" icon="folder" collapsible>
+    <bk-nav-item href="#alpha">Alpha</bk-nav-item><bk-nav-item href="#beta">Beta</bk-nav-item>
+  </bk-nav-group>
+</bk-nav>`;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-nav", () => {
+  it("a divider is decoration: hidden from the list, a line across or upright", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a">A</bk-nav-item><bk-nav-divider></bk-nav-divider><bk-nav-item href="#b">B</bk-nav-item></bk-nav>`);
+    const divider = nav.querySelector("bk-nav-divider")! as HTMLElement & { horizontal: boolean; updateComplete: Promise<unknown> };
+    expect(divider.getAttribute("role")).toBe("none");
+    expect(divider.getAttribute("aria-hidden")).toBe("true");
+    let box = divider.getBoundingClientRect();
+    expect(box.width).toBeGreaterThan(box.height);
+    expect(box.height).toBeGreaterThan(0);
+    nav.orientation = "horizontal";
+    await nav.updateComplete;
+    await divider.updateComplete;
+    expect(divider.horizontal).toBe(true);
+    box = divider.getBoundingClientRect();
+    expect(box.height).toBeGreaterThan(box.width);
+    expect(box.width).toBeGreaterThan(0);
+  });
+
+  it("renders a named nav landmark with a list of real links", async () => {
+    const nav = await mount(sample);
+    const el = nav.shadowRoot!.querySelector("nav")!;
+    expect(el.getAttribute("aria-label")).toBe("Main navigation");
+    expect(el.querySelector("[role=list]")).not.toBeNull();
+    const items = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    expect(items.every((i) => i.getAttribute("role") === "listitem")).toBe(true);
+    expect(link(items[0]).getAttribute("href")).toBe("#home");
+    nav.label = "Docs";
+    await nav.updateComplete;
+    expect(el.getAttribute("aria-label")).toBe("Docs");
+  });
+
+  it("marks the current item with aria-current=page", async () => {
+    const nav = await mount(sample);
+    const [home, inbox] = nav.querySelectorAll<BkNavItem>("bk-nav-item");
+    expect(link(inbox).getAttribute("aria-current")).toBe("page");
+    expect(link(home).hasAttribute("aria-current")).toBe(false);
+    home.current = true;
+    inbox.current = false;
+    await home.updateComplete;
+    await inbox.updateComplete;
+    expect(link(home).getAttribute("aria-current")).toBe("page");
+    expect(link(inbox).hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("disabled items are not links in the tab order", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#x" disabled>X</bk-nav-item></bk-nav>`);
+    const a = link(nav.querySelector("bk-nav-item")!);
+    expect(a.hasAttribute("href")).toBe(false);
+    expect(a.getAttribute("aria-disabled")).toBe("true");
+    expect(a.getAttribute("role")).toBe("link");
+  });
+
+  it("collapsible groups are disclosures, closed unless open is set", async () => {
+    const nav = await mount(sample);
+    const group = nav.querySelector<BkNavGroup>("bk-nav-group[collapsible]")!;
+    const button = group.shadowRoot!.querySelector("button")!;
+    const items = group.shadowRoot!.querySelector<HTMLElement>(".items")!;
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(items.hidden).toBe(true);
+    let toggles = 0;
+    let event: ToggleEvent | undefined;
+    group.addEventListener("toggle", (e) => { toggles++; event = e as ToggleEvent; });
+    let bubbled = 0;
+    nav.addEventListener("toggle", () => bubbled++);
+    button.click();
+    await group.updateComplete;
+    expect(group.open).toBe(true);
+    expect(event).toBeInstanceOf(ToggleEvent);
+    expect([event!.oldState, event!.newState]).toEqual(["closed", "open"]);
+    expect(bubbled).toBe(0);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(items.hidden).toBe(false);
+    expect(items.getAttribute("aria-labelledby")).toBeTruthy();
+    expect(toggles).toBe(1);
+    const plain = nav.querySelector<BkNavGroup>("bk-nav-group:not([collapsible])")!;
+    expect(plain.shadowRoot!.querySelector("button")).toBeNull();
+    expect(plain.shadowRoot!.querySelector<HTMLElement>(".items")!.hidden).toBe(false);
+  });
+
+  it("persist-key keeps a group's open state; density sets the item height", async () => {
+    localStorage.removeItem("bk:nav-group:g1");
+    const markup = (d: string) => `<bk-nav density="${d}"><bk-nav-item href="#a" icon="home">A</bk-nav-item>
+      <bk-nav-group label="G" collapsible persist-key="g1"><bk-nav-item href="#b">B</bk-nav-item></bk-nav-group></bk-nav>`;
+    const nav = await mount(markup("compact"));
+    const group = nav.querySelector<BkNavGroup>("bk-nav-group")!;
+    expect(Math.round(link(nav.querySelector("bk-nav-item")!).getBoundingClientRect().height)).toBe(26);
+    group.shadowRoot!.querySelector("button")!.click();
+    await group.updateComplete;
+    expect(localStorage.getItem("bk:nav-group:g1")).toBe("true");
+    document.body.innerHTML = "";
+    const again = await mount(markup("comfortable"));
+    expect(again.querySelector<BkNavGroup>("bk-nav-group")!.open).toBe(true);
+    expect(Math.round(link(again.querySelector("bk-nav-item")!).getBoundingClientRect().height)).toBe(38);
+    localStorage.removeItem("bk:nav-group:g1");
+  });
+
+  it("collapsed rail: icons only, label as tooltip, count as dot, accessible name kept", async () => {
+    const nav = await mount(sample);
+    nav.collapsed = true;
+    await nav.updateComplete;
+    const inbox = nav.querySelectorAll<BkNavItem>("bk-nav-item")[1];
+    await inbox.updateComplete;
+    expect(inbox.collapsed).toBe(true);
+    const tooltip = inbox.shadowRoot!.querySelector("bk-tooltip")!;
+    expect(tooltip).not.toBeNull();
+    expect(tooltip.text).toBe("Inbox 12");
+    expect(link(inbox).getAttribute("aria-label")).toBe("Inbox 12");
+    expect(inbox.shadowRoot!.querySelector(".dot")).not.toBeNull();
+    // section group: heading hidden, divider instead
+    const section = nav.querySelector<BkNavGroup>("bk-nav-group:not([icon])")!;
+    await section.updateComplete;
+    expect(getComputedStyle(section.shadowRoot!.querySelector(".heading")!).display).toBe("none");
+    // keyboard focus shows the tooltip
+    link(nav.querySelector("bk-nav-item")!).focus();
+    await userEvent.keyboard("{Tab}");
+    await tooltip.updateComplete;
+    expect(tooltip.open).toBe(true);
+    nav.collapsed = false;
+    await nav.updateComplete;
+    await inbox.updateComplete;
+    expect(inbox.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
+    expect(link(inbox).hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("an icon group in the rail opens a flyout on keyboard focus; Esc closes it and returns focus", async () => {
+    const nav = await mount(`<button id="before">before</button>${sample}`);
+    nav.collapsed = true;
+    await nav.updateComplete;
+    const group = nav.querySelector<BkNavGroup>("bk-nav-group[icon]")!;
+    await group.updateComplete;
+    const items = [...group.querySelectorAll<BkNavItem>("bk-nav-item")];
+    expect(items.every((i) => !i.collapsed)).toBe(true); // full labels in the flyout
+    const button = group.shadowRoot!.querySelector<HTMLButtonElement>(".rail-button")!;
+    const flyout = group.shadowRoot!.querySelector<HTMLElement>(".flyout")!;
+    expect(button.getAttribute("aria-label")).toBe("Projects");
+    expect(flyout.matches(":popover-open")).toBe(false);
+    // Tab into the rail button from the last item before it
+    link(nav.querySelector<BkNavItem>("bk-nav-group:not([icon]) bk-nav-item")!).focus();
+    await userEvent.keyboard("{Tab}");
+    await group.updateComplete;
+    expect(deepActiveElement()).toBe(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(flyout.matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Tab}");
+    await group.updateComplete;
+    expect(deepActiveElement()).toBe(link(items[0]));
+    expect(flyout.matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await group.updateComplete;
+    expect(flyout.matches(":popover-open")).toBe(false);
+    expect(deepActiveElement()).toBe(button);
+  });
+
+  it("the flyout opens after hover intent and closes after the pointer leaves", async () => {
+    const nav = await mount(sample);
+    nav.collapsed = true;
+    await nav.updateComplete;
+    const group = nav.querySelector<BkNavGroup>("bk-nav-group[icon]")!;
+    await group.updateComplete;
+    const button = group.shadowRoot!.querySelector<HTMLButtonElement>(".rail-button")!;
+    const flyout = group.shadowRoot!.querySelector<HTMLElement>(".flyout")!;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      // The fake clock also moves while a userEvent command runs: check before the delay at once.
+      await userEvent.hover(button);
+      expect(flyout.matches(":popover-open")).toBe(false);
+      await vi.advanceTimersByTimeAsync(250);
+      await group.updateComplete;
+      expect(flyout.matches(":popover-open")).toBe(true);
+      await userEvent.hover(link(nav.querySelector("bk-nav-item")!));
+      await vi.advanceTimersByTimeAsync(200);
+      await group.updateComplete;
+      expect(flyout.matches(":popover-open")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("horizontal: tab-row items, groups are disclosure dropdowns (click, Esc, outside press, link click)", async () => {
+    const nav = await mount(`<bk-nav orientation="horizontal" label="Project">
+      <bk-nav-item href="#o" current>Overview</bk-nav-item>
+      <bk-nav-group label="Insights"><bk-nav-item href="#a">Activity</bk-nav-item><bk-nav-item href="#c">Contributors</bk-nav-item></bk-nav-group>
+    </bk-nav>`);
+    const [overview, activity] = nav.querySelectorAll<BkNavItem>("bk-nav-item");
+    expect(overview.horizontal).toBe(true);
+    expect(activity.horizontal).toBe(false); // full item look inside the dropdown
+    const group = nav.querySelector<BkNavGroup>("bk-nav-group")!;
+    await group.updateComplete;
+    const button = group.shadowRoot!.querySelector<HTMLButtonElement>(".drop-button")!;
+    const panel = group.shadowRoot!.querySelector<HTMLElement>(".flyout")!;
+    expect(button.textContent!.trim()).toBe("Insights");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.getAttribute("aria-labelledby")).toBe(button.id);
+    // hover alone does not open it
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await userEvent.hover(button);
+      await vi.advanceTimersByTimeAsync(1000);
+      await group.updateComplete;
+      expect(panel.matches(":popover-open")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await group.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.keyboard("{Escape}");
+    await group.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(false);
+    expect(deepActiveElement()).toBe(button);
+    button.click();
+    await group.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(true);
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    await group.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(false);
+    button.click();
+    await group.updateComplete;
+    link(activity).click();
+    await group.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(false);
+    // the button shows the current state of its items
+    activity.current = true;
+    await settle();
+    await group.updateComplete;
+    expect(button.classList.contains("current")).toBe(true);
+  });
+
+  it("drawer forces the vertical look", async () => {
+    const nav = await mount(`<bk-nav orientation="horizontal" drawer><bk-nav-item href="#o">O</bk-nav-item><bk-nav-group label="G"><bk-nav-item href="#a">A</bk-nav-item></bk-nav-group></bk-nav>`);
+    expect(nav.horizontal).toBe(false);
+    expect(nav.querySelector<BkNavItem>("bk-nav-item")!.horizontal).toBe(false);
+    expect(nav.querySelector<BkNavGroup>("bk-nav-group")!.shadowRoot!.querySelector(".drop-button")).toBeNull();
+  });
+});
+
+describe("bk-nav nested groups", () => {
+  const tree = `<bk-nav>
+    <bk-nav-group label="Sessions" icon="home" href="#sessions" collapsible open count="2">
+      <bk-nav-group label="Work" icon="folder" href="#work" collapsible>
+        <span slot="end" class="mark">!</span>
+        <button slot="actions" class="rename">Rename</button>
+        <bk-nav-item href="#s1">Session one</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-item href="#s2">Loose session<button slot="actions" class="pin">Pin</button></bk-nav-item>
+    </bk-nav-group>
+  </bk-nav>`;
+  const heading = (g: Element) => g.shadowRoot!.querySelector<HTMLElement>("[part=heading]")!;
+
+  it("a group with href has a link heading and a separate chevron that opens and closes it", async () => {
+    const nav = await mount(tree);
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    const a = heading(work);
+    expect(a.localName).toBe("a");
+    expect(a.getAttribute("href")).toBe("#work");
+    expect(a.hasAttribute("aria-expanded")).toBe(false);
+    const toggle = work.shadowRoot!.querySelector<HTMLButtonElement>("[part=toggle]")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.getAttribute("aria-label")).toBe("Work items");
+    const toggled = vi.fn();
+    work.addEventListener("toggle", toggled);
+    toggle.click();
+    await work.updateComplete;
+    expect(work.open).toBe(true);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggled).toHaveBeenCalledOnce();
+    work.current = true;
+    await work.updateComplete;
+    expect(heading(work).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("a nested group is indented one level deeper than its parent's items", async () => {
+    const nav = await mount(tree);
+    const sessions = nav.querySelector<BkNavGroup>('bk-nav-group[label="Sessions"]')!;
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    work.open = true;
+    await work.updateComplete;
+    expect(work.nested).toBe(true);
+    expect(sessions.nested).toBe(false);
+    const pad = (el: Element) => parseFloat(getComputedStyle(el).paddingInlineStart);
+    const loose = nav.querySelector('bk-nav-item[href="#s2"]')!.shadowRoot!.querySelector(".link")!;
+    const inner = nav.querySelector('bk-nav-item[href="#s1"]')!.shadowRoot!.querySelector(".link")!;
+    expect(pad(heading(work))).toBe(pad(loose));
+    expect(pad(inner)).toBeGreaterThan(pad(loose));
+    expect(pad(loose)).toBeGreaterThan(pad(heading(sessions)));
+    // A nested group adds no section gap.
+    expect(getComputedStyle(work).marginBlockStart).toBe("0px");
+  });
+
+  it("a nested collapsible group without href lines up with a linked sibling group", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-group label="Sessions" icon="monitor-heart">
+      <bk-nav-group label="Work" href="#work" collapsible open><bk-nav-item href="#s1">One</bk-nav-item></bk-nav-group>
+      <bk-nav-group label="Not in a group" collapsible open><bk-nav-item href="#s2">Two</bk-nav-item></bk-nav-group>
+    </bk-nav-group></bk-nav>`);
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    const loose = nav.querySelector<BkNavGroup>('bk-nav-group[label="Not in a group"]')!;
+    const x = (g: BkNavGroup, sel: string) => g.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+    // The chevron leads, in the same column; the names start at the same place.
+    expect(Math.abs(x(loose, ".heading .chevron").left - x(work, ".toggle .chevron").left)).toBeLessThan(1);
+    expect(Math.abs(x(loose, ".text").left - x(work, ".text").left)).toBeLessThan(1);
+    // The heading is a disclosure button with the look of a nav item, and the items sit equally deep.
+    const button = loose.shadowRoot!.querySelector("[part=heading]")!;
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(getComputedStyle(button).fontSize).toBe(getComputedStyle(work.shadowRoot!.querySelector("[part=heading]")!).fontSize);
+    const item = (href: string) => nav.querySelector(`bk-nav-item[href="${href}"]`)!.shadowRoot!.querySelector(".link")!.getBoundingClientRect().left;
+    expect(item("#s2")).toBe(item("#s1"));
+    expect(getComputedStyle(loose).marginBlockStart).toBe("0px");
+  });
+
+  it("items of a group whose chevron leads line up under its heading; a sub-group goes one level deeper", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-group label="Sessions" icon="monitor-heart">
+      <bk-nav-group label="Work" collapsible open>
+        <bk-nav-item href="#s1" icon="home">One</bk-nav-item>
+        <bk-nav-item href="#s2"><bk-status-dot slot="start" label="Done"></bk-status-dot>Two</bk-nav-item>
+        <bk-nav-group label="Sub" collapsible open><bk-nav-item href="#s3">Three</bk-nav-item></bk-nav-group>
+      </bk-nav-group>
+    </bk-nav-group></bk-nav>`);
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    const sub = nav.querySelector<BkNavGroup>('bk-nav-group[label="Sub"]')!;
+    await sub.updateComplete;
+    const box = (root: Element, sel: string) => root.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+    const one = nav.querySelector('bk-nav-item[href="#s1"]')!;
+    expect(Math.abs(box(one, ".icon").left - box(work, ".heading .chevron").left)).toBeLessThan(1);
+    expect(Math.abs(box(one, ".label").left - box(work, ".text").left)).toBeLessThan(1);
+    // A small mark takes the whole icon column: the name still starts under the group's name.
+    const two = nav.querySelector('bk-nav-item[href="#s2"]')!;
+    expect(Math.abs(box(two, ".label").left - box(work, ".text").left)).toBeLessThan(1);
+    expect(getComputedStyle(work.shadowRoot!.querySelector(".tree")!, "::before").content).toBe("none");
+    // The sub-group's chevron sits under the item names: one level deeper.
+    expect(Math.abs(box(sub, ".heading .chevron").left - box(one, ".label").left)).toBeLessThan(1);
+  });
+
+  it("shows end content and a count on the heading", async () => {
+    const nav = await mount(tree);
+    const sessions = nav.querySelector<BkNavGroup>('bk-nav-group[label="Sessions"]')!;
+    expect(sessions.shadowRoot!.querySelector("[part=count]")!.textContent).toBe("2");
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    const end = work.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="end"]')!;
+    expect(end.assignedElements()[0].className).toBe("mark");
+  });
+
+  it("actions show on focus in the row and take the place of the end content", async () => {
+    const nav = await mount(tree);
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    const actions = work.shadowRoot!.querySelector<HTMLElement>(".actions")!;
+    const end = work.shadowRoot!.querySelector<HTMLElement>(".end")!;
+    expect(getComputedStyle(actions).display).toBe("none");
+    heading(work).focus();
+    expect(getComputedStyle(actions).display).toBe("flex");
+    expect(getComputedStyle(end).display).toBe("none");
+    // Tab from the heading reaches the action button.
+    await userEvent.tab();
+    expect(deepActiveElement()).toBe(work.querySelector(".rename"));
+
+    const item = nav.querySelector<BkNavItem>('bk-nav-item[href="#s2"]')!;
+    const itemActions = item.shadowRoot!.querySelector<HTMLElement>(".actions")!;
+    expect(getComputedStyle(itemActions).display).toBe("none");
+    link(item).focus();
+    expect(getComputedStyle(itemActions).display).toBe("flex");
+  });
+
+  it("in the rail the outer group is one button with a dot for its count; its flyout holds the whole tree", async () => {
+    const nav = await mount(tree);
+    nav.collapsed = true;
+    await nav.updateComplete;
+    const sessions = nav.querySelector<BkNavGroup>('bk-nav-group[label="Sessions"]')!;
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    await sessions.updateComplete;
+    await work.updateComplete;
+    expect(sessions.collapsed).toBe(true);
+    expect(work.collapsed).toBe(false);
+    expect(nav.querySelector<BkNavItem>('bk-nav-item[href="#s1"]')!.collapsed).toBe(false);
+    const button = sessions.shadowRoot!.querySelector<HTMLButtonElement>(".rail-button")!;
+    expect(button.getAttribute("aria-label")).toBe("Sessions 2");
+    expect(button.querySelector(".dot")).not.toBeNull();
+    button.click();
+    await sessions.updateComplete;
+    const flyout = sessions.shadowRoot!.querySelector<HTMLElement>(".flyout")!;
+    expect(flyout.matches(":popover-open")).toBe(true);
+    expect(flyout.querySelector(".flyout-title a")!.getAttribute("href")).toBe("#sessions");
+    expect(heading(work).localName).toBe("a");
+    expect(work.getBoundingClientRect().width).toBeGreaterThan(0);
+  });
+});
+
+describe("bk-nav-item description", () => {
+  it("shows a second line; the label alone names the item", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a" icon="home" description="Fix the flaky page tree tests">Lena</bk-nav-item></bk-nav>`);
+    const item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+    const second = item.shadowRoot!.querySelector(".description")!;
+    expect(second.textContent!.trim()).toBe("Fix the flaky page tree tests");
+    const label = item.shadowRoot!.querySelector(".label")!.getBoundingClientRect();
+    expect(second.getBoundingClientRect().top).toBeGreaterThanOrEqual(label.bottom - 1);
+    nav.collapsed = true;
+    await nav.updateComplete;
+    await item.updateComplete;
+    expect(link(item).getAttribute("aria-label")).toBe("Lena");
+    expect(item.shadowRoot!.querySelector(".description")).toBeNull();
+  });
+});
+
+describe("bk-nav-item lead on two lines", () => {
+  it("centres an icon and a small dot on the label's line, not on the top edge", async () => {
+    const nav = await mount(`<bk-nav>
+      <bk-nav-item href="#a" icon="home" description="Working">Data migration</bk-nav-item>
+      <bk-nav-item href="#b" description="Done"><span slot="start" id="dot" style="display:block;width:8px;height:8px;border-radius:50%;background:green"></span>Sorting options</bk-nav-item>
+    </bk-nav>`);
+    const [a, b] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    const mid = (r: DOMRect) => r.top + r.height / 2;
+    const line = (it: BkNavItem) => mid(it.shadowRoot!.querySelector(".label")!.getBoundingClientRect());
+    expect(Math.abs(mid(a.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect()) - line(a))).toBeLessThan(1.5);
+    expect(Math.abs(mid(document.getElementById("dot")!.getBoundingClientRect()) - line(b))).toBeLessThan(1.5);
+  });
+});
+
+describe("bk-nav-item: two lines, end and actions", () => {
+  it("puts an end mark and the actions on the label's line", async () => {
+    const nav = await mount(`<bk-nav>
+      <bk-nav-item href="#a" description="Done"><span slot="end" id="mark" style="display:block;width:8px;height:8px;border-radius:50%;background:blue"></span>Sorting options</bk-nav-item>
+      <bk-nav-item href="#b" description="Working">Data migration<button slot="actions" id="act" style="width:24px;height:24px">x</button></bk-nav-item>
+    </bk-nav>`);
+    const [a, b] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    const mid = (r: DOMRect) => r.top + r.height / 2;
+    const line = (it: BkNavItem) => mid(it.shadowRoot!.querySelector(".label")!.getBoundingClientRect());
+    expect(Math.abs(mid(document.getElementById("mark")!.getBoundingClientRect()) - line(a))).toBeLessThan(1.5);
+    b.shadowRoot!.querySelector<HTMLElement>(".actions")!.style.display = "flex"; // shown as on hover
+    expect(Math.abs(mid(document.getElementById("act")!.getBoundingClientRect()) - line(b))).toBeLessThan(2);
+  });
+});
+
+describe("bk-nav: rename in place and drop targets", () => {
+  it("an editing group is no link while its label slot holds a field; the chevron still works", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-group label="Work" href="#work" collapsible open editing>
+      <input slot="label" aria-label="Rename group" value="Work">
+      <bk-nav-item href="#a">A</bk-nav-item>
+    </bk-nav-group></bk-nav>`);
+    const g = nav.querySelector<BkNavGroup>("bk-nav-group")!;
+    expect(g.shadowRoot!.querySelector("a.heading")).toBeNull();
+    expect(g.shadowRoot!.querySelector(".heading.editing")).not.toBeNull();
+    g.shadowRoot!.querySelector<HTMLButtonElement>("[part=toggle]")!.click();
+    await g.updateComplete;
+    expect(g.open).toBe(false);
+    g.editing = false;
+    await g.updateComplete;
+    expect(g.shadowRoot!.querySelector("a.heading")!.getAttribute("href")).toBe("#work");
+  });
+
+  it("drop shows an outline into a row and a line before or after it", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-group label="Work" href="#work" collapsible open>
+      <bk-nav-item href="#a">A</bk-nav-item></bk-nav-group></bk-nav>`);
+    const g = nav.querySelector<BkNavGroup>("bk-nav-group")!, item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+    expect(getComputedStyle(item).outlineStyle).toBe("none");
+    item.drop = "into";
+    g.drop = "after";
+    await item.updateComplete; await g.updateComplete;
+    expect(item.getAttribute("drop")).toBe("into");
+    expect(getComputedStyle(item).outlineStyle).toBe("dashed");
+    expect(getComputedStyle(g, "::after").content).not.toBe("none");
+    expect(getComputedStyle(g, "::before").content).toBe("none");
+    item.drop = undefined;
+    await item.updateComplete;
+    expect(item.hasAttribute("drop")).toBe(false);
+  });
+});

@@ -1,0 +1,206 @@
+import { LitElement, css, html, type PropertyValues } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+import "./bk-divider.js";
+
+const NATIVE_FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not(slot), [contenteditable]:not([contenteditable=false])";
+/** Fields where the arrow keys, Home and End move the caret: the toolbar leaves them alone there. */
+const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|datetime-local|month|week)$/;
+
+/**
+ * A row of controls that acts as one tab stop (WAI-ARIA APG toolbar): text formatting, viewer
+ * controls, zoom, the actions of a selection.
+ *
+ * ```html
+ * <bk-toolbar label="Zoom">
+ *   <bk-icon-button icon="zoom-out" label="Zoom out"></bk-icon-button>
+ *   <bk-icon-button icon="zoom-in" label="Zoom in"></bk-icon-button>
+ *   <bk-divider></bk-divider>
+ *   <bk-icon-button icon="refresh" label="Reset"></bk-icon-button>
+ * </bk-toolbar>
+ * ```
+ *
+ * Keyboard: Tab enters the toolbar at the control used last, the arrow keys (Left/Right, or
+ * Up/Down with `orientation="vertical"`) move between the controls and wrap, Home and End go to
+ * the first and the last control. The controls are the focusable children, also inside wrappers
+ * such as `<bk-tooltip>`. Disabled and hidden controls are skipped. In a text field the keys
+ * move the caret as usual; a control with its own arrow keys (a `<bk-segmented>`) keeps them.
+ *
+ * Name the toolbar with `label` (or `aria-label`). `<bk-divider>`s between groups run across the
+ * toolbar and keep --bk-toolbar-divider-spacing on both sides, on top of the gap.
+ *
+ * Layout and behaviour only, no surface. `variant="floating"` is the exception on purpose: a
+ * toolbar that floats over media (a 3D view, an image, a document) has no container to sit in,
+ * so it draws its own small surface on the overlay layer (--bk-layer-overlay-*). Place it with
+ * your layout (a positioned stage); the toolbar does not position itself.
+ *
+ * @slot - The controls: buttons, icon buttons, selects, segmented controls, dividers.
+ * @csspart base - The row of controls.
+ * @cssprop --bk-toolbar-gap - Space between the controls (default --bk-space-1).
+ * @cssprop --bk-toolbar-divider-spacing - Extra space on both sides of a divider, on top of the gap (default --bk-space-1).
+ * @cssprop --bk-toolbar-bg - Background of the floating variant (default --bk-layer-overlay-bg).
+ * @cssprop --bk-toolbar-border - Border colour of the floating variant (default --bk-layer-overlay-border).
+ * @cssprop --bk-toolbar-shadow - Shadow of the floating variant (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-toolbar-radius - Corner radius of the floating variant (default --bk-radius-container, else --bk-radius-md).
+ * @cssprop --bk-toolbar-padding - Inner padding of the floating variant (default --bk-space-1).
+ * @cssprop --bk-toolbar-backdrop - Backdrop filter of the floating variant, e.g. var(--bk-glass) with a translucent --bk-toolbar-bg (default none).
+ *
+ * @tag bk-toolbar
+ */
+export class BkToolbar extends LitElement {
+  static properties = {
+    label: {},
+    orientation: { reflect: true },
+    variant: { reflect: true },
+  };
+
+  /** Accessible name of the toolbar (alternative: `aria-label`). */
+  declare label: string;
+  /** `horizontal` (default) or `vertical`. Sets the arrow keys and the direction of the row. */
+  declare orientation: "horizontal" | "vertical";
+  /** `plain` (default): no surface. `floating`: a small raised surface for use over media. */
+  declare variant: "plain" | "floating";
+
+  private internals = this.attachInternals();
+  /** The control the user focused last; it keeps the Tab stop while it is a control. */
+  private active: HTMLElement | null = null;
+  private observer = new MutationObserver(() => this.syncItems());
+
+  constructor() {
+    super();
+    this.label = "";
+    this.orientation = "horizontal";
+    this.variant = "plain";
+    this.internals.role = "toolbar";
+    this.addEventListener("keydown", this.onKeydown);
+    this.addEventListener("focusin", this.onFocusin);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden"] });
+    this.syncItems();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.observer.disconnect();
+  }
+
+  static styles = [base, css`
+    :host { display: block; }
+    .row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-toolbar-gap, var(--bk-space-1));
+    }
+    :host([orientation="vertical"]) { display: inline-block; vertical-align: top; }
+    :host([orientation="vertical"]) .row { flex-direction: column; flex-wrap: nowrap; }
+    /* Dividers run across the row, from edge to edge of the controls. */
+    ::slotted(bk-divider) { align-self: stretch; margin-inline: var(--bk-toolbar-divider-spacing, var(--bk-space-1)); }
+    :host([orientation="vertical"]) ::slotted(bk-divider) { margin-inline: 0; margin-block: var(--bk-toolbar-divider-spacing, var(--bk-space-1)); }
+    :host([variant="floating"]) { display: inline-block; vertical-align: middle; max-inline-size: 100%; }
+    :host([variant="floating"]) .row {
+      padding: var(--bk-toolbar-padding, var(--bk-space-1));
+      background: var(--bk-toolbar-bg, var(--bk-layer-overlay-bg));
+      border: var(--bk-border-width) solid var(--bk-toolbar-border, var(--bk-layer-overlay-border));
+      border-radius: var(--bk-toolbar-radius, var(--bk-radius-container, var(--bk-radius-md)));
+      box-shadow: var(--bk-toolbar-shadow, var(--bk-layer-overlay-shadow));
+      backdrop-filter: var(--bk-toolbar-backdrop, none); -webkit-backdrop-filter: var(--bk-toolbar-backdrop, none);
+    }
+    @media (forced-colors: active) { :host([variant="floating"]) .row { border-color: CanvasText; } }
+  `];
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    this.internals.ariaLabel = this.label || null;
+    this.internals.ariaOrientation = this.orientation === "vertical" ? "vertical" : "horizontal";
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // Dividers run across the toolbar: they read the orientation again.
+    if (changed.has("orientation")) for (const el of this.children) if (el.localName === "bk-divider") (el as LitElement).requestUpdate();
+  }
+
+  /** The controls in DOM order: focusable children, also inside wrappers (not inside a control). */
+  get items(): HTMLElement[] {
+    const found: HTMLElement[] = [];
+    const walk = (parent: Element) => {
+      for (const el of parent.children) {
+        if (!(el instanceof HTMLElement) || el.hidden || el.localName === "bk-divider") continue;
+        if (isControl(el)) {
+          if (!isDisabled(el)) found.push(el);
+        } else walk(el);
+      }
+    };
+    walk(this);
+    return found;
+  }
+
+  /** Gives Tab focus to one control and takes it from the others (roving tabindex). */
+  private syncItems(chosen?: HTMLElement) {
+    if (chosen) this.active = chosen;
+    const items = this.items;
+    const active = this.active && items.includes(this.active) ? this.active : items[0] ?? null;
+    for (const el of items) el.tabIndex = el === active ? 0 : -1;
+    // A component defined later is no control yet (no shadow root): count it once it is.
+    for (const el of this.querySelectorAll(":not(:defined)")) customElements.whenDefined(el.localName).then(() => this.syncItems());
+  }
+
+  /** Focuses the control used last, or the first one. */
+  focus(options?: FocusOptions) {
+    const items = this.items;
+    (this.active && items.includes(this.active) ? this.active : items[0])?.focus(options);
+  }
+
+  private itemOf(e: Event) {
+    const items = this.items;
+    return e.composedPath().find((n): n is HTMLElement => items.includes(n as HTMLElement)) ?? null;
+  }
+
+  private onFocusin = (e: FocusEvent) => {
+    const item = this.itemOf(e);
+    if (item && item !== this.active) this.syncItems(item);
+  };
+
+  private onKeydown = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const origin = e.composedPath()[0];
+    if (origin instanceof HTMLElement && (origin.isContentEditable || origin.localName === "textarea"
+      || (origin instanceof HTMLInputElement && TEXT_ENTRY.test(origin.type)))) return;
+    const item = this.itemOf(e);
+    if (!item) return;
+    const vertical = this.orientation === "vertical";
+    const rtl = this.matches(":dir(rtl)");
+    const next = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
+    const prev = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
+    const items = this.items;
+    const at = items.indexOf(item);
+    const target = e.key === next ? items[(at + 1) % items.length]
+      : e.key === prev ? items[(at - 1 + items.length) % items.length]
+      : e.key === "Home" ? items[0]
+      : e.key === "End" ? items[items.length - 1] : null;
+    if (!target) return;
+    e.preventDefault();
+    this.syncItems(target);
+    target.focus();
+  };
+
+  render() {
+    return html`<div class="row" part="base"><slot @slotchange=${() => this.syncItems()}></slot></div>`;
+  }
+}
+
+/** A control of its own: a native focusable element or a component that delegates focus inside. */
+function isControl(el: HTMLElement) {
+  return !!el.shadowRoot?.delegatesFocus || el.matches(NATIVE_FOCUSABLE);
+}
+
+function isDisabled(el: HTMLElement) {
+  return el.matches(":disabled") || (el as HTMLElement & { disabled?: boolean }).disabled === true || el.getAttribute("aria-disabled") === "true";
+}
+
+define("bk-toolbar", BkToolbar);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-toolbar": BkToolbar; }
+}

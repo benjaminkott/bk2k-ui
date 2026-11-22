@@ -1,0 +1,494 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import { deepActiveElement } from "../internal/anchor.js";
+import "./bk-button.js";
+import "./bk-icon-button.js";
+import "./bk-menu.js";
+import "./bk-menu-label.js";
+import "./bk-status-dot.js";
+import type { BkMenu, MenuSelectDetail } from "./bk-menu.js";
+import type { BkMenuItem } from "./bk-menu-item.js";
+import { frames } from "../test-utils.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string): Promise<BkMenu> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  await settle();
+  return host.querySelector("bk-menu")!;
+}
+
+const markup = `<bk-menu>
+  <bk-icon-button slot="trigger" icon="more-vert" label="More"></bk-icon-button>
+  <bk-menu-item value="edit" icon="edit">Edit</bk-menu-item>
+  <bk-menu-item value="copy" disabled>Copy</bk-menu-item>
+  <bk-menu-item value="duplicate">Duplicate</bk-menu-item>
+  <bk-menu-divider></bk-menu-divider>
+  <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
+</bk-menu>`;
+
+const triggerButton = (m: BkMenu) => m.querySelector("bk-icon-button")!.shadowRoot!.querySelector("button")!;
+const panel = (m: BkMenu) => m.shadowRoot!.querySelector<HTMLElement>("[popover]")!;
+const item = (m: BkMenu, value: string) => m.querySelector<BkMenuItem>(`bk-menu-item[value="${value}"]`)!;
+/** The menu item that has focus, if any. */
+const focusedItem = () => (deepActiveElement()?.getRootNode() as ShadowRoot | undefined)?.host?.getAttribute?.("value") ?? null;
+async function frame(m: BkMenu) {
+  await m.updateComplete;
+  await frames(2);
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-menu", () => {
+  it("keeps a section heading in view while its items scroll under it", async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
+    const m = await mount(`<bk-menu style="--bk-menu-max-height: 200px">
+      <bk-icon-button slot="trigger" icon="more-vert" label="More"></bk-icon-button>
+      <bk-menu-label>Project</bk-menu-label>${rows}</bk-menu>`);
+    m.show();
+    await frame(m);
+    const list = m.shadowRoot!.querySelector("bk-menu-list")!;
+    list.scrollTop = 300;
+    await frame(m);
+    const label = m.querySelector("bk-menu-label")!;
+    expect(Math.round(label.getBoundingClientRect().top)).toBe(Math.round(list.getBoundingClientRect().top));
+    expect(getComputedStyle(label).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("wires roles and aria state on the trigger's real button", async () => {
+    const m = await mount(markup);
+    const btn = triggerButton(m);
+    expect(btn.getAttribute("aria-haspopup")).toBe("menu");
+    expect(btn.getAttribute("aria-expanded")).toBe("false");
+    expect(panel(m).getAttribute("role")).toBe("menu");
+    expect(item(m, "edit").shadowRoot!.querySelector(".item")!.getAttribute("role")).toBe("menuitem");
+    expect(item(m, "copy").shadowRoot!.querySelector(".item")!.getAttribute("aria-disabled")).toBe("true");
+    m.show();
+    await frame(m);
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("Enter on the trigger opens and focuses the first item; arrows skip disabled and wrap", async () => {
+    const m = await mount(markup);
+    triggerButton(m).focus();
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    expect(m.open).toBe(true);
+    expect(panel(m).matches(":popover-open")).toBe(true);
+    expect(focusedItem()).toBe("edit");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("duplicate");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("delete");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("edit");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(focusedItem()).toBe("delete");
+    await userEvent.keyboard("{Home}");
+    expect(focusedItem()).toBe("edit");
+    await userEvent.keyboard("{End}");
+    expect(focusedItem()).toBe("delete");
+  });
+
+  it("ArrowUp on the trigger opens on the last item, ArrowDown on the first", async () => {
+    const m = await mount(markup);
+    triggerButton(m).focus();
+    await userEvent.keyboard("{ArrowUp}");
+    await frame(m);
+    expect(focusedItem()).toBe("delete");
+    await userEvent.keyboard("{Escape}");
+    await frame(m);
+    await userEvent.keyboard("{ArrowDown}");
+    await frame(m);
+    expect(focusedItem()).toBe("edit");
+  });
+
+  it("a menu of choices opens on the checked radio item; ArrowUp still opens on the last", async () => {
+    const m = await mount(`<bk-menu>
+      <bk-icon-button slot="trigger" icon="tune" label="Mode"></bk-icon-button>
+      <bk-menu-item type="radio" name="mode" value="ask">Ask</bk-menu-item>
+      <bk-menu-item type="radio" name="mode" value="auto" checked>Auto</bk-menu-item>
+      <bk-menu-item type="radio" name="mode" value="full">Full</bk-menu-item>
+    </bk-menu>`);
+    triggerButton(m).focus();
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    expect(focusedItem()).toBe("auto");
+    await userEvent.keyboard("{Escape}");
+    await frame(m);
+    await userEvent.keyboard("{ArrowUp}");
+    await frame(m);
+    expect(focusedItem()).toBe("full");
+  });
+
+  it("typeahead jumps to the next matching item", async () => {
+    const m = await mount(markup);
+    triggerButton(m).focus();
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    await userEvent.keyboard("d");
+    expect(focusedItem()).toBe("duplicate");
+    await userEvent.keyboard("d");
+    expect(focusedItem()).toBe("delete");
+  });
+
+  it("Esc closes and returns focus to the trigger", async () => {
+    const m = await mount(markup);
+    let closes = 0;
+    m.addEventListener("close", () => closes++);
+    triggerButton(m).focus();
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    await userEvent.keyboard("{Escape}");
+    await frame(m);
+    expect(m.open).toBe(false);
+    expect(panel(m).matches(":popover-open")).toBe(false);
+    expect(deepActiveElement()).toBe(triggerButton(m));
+    expect(triggerButton(m).getAttribute("aria-expanded")).toBe("false");
+    expect(closes).toBe(1);
+  });
+
+  it("Tab closes the menu", async () => {
+    const m = await mount(markup + `<button id="after">after</button>`);
+    triggerButton(m).focus();
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    await userEvent.keyboard("{Tab}");
+    await frame(m);
+    expect(m.open).toBe(false);
+    expect(focusedItem()).toBe(null);
+  });
+
+  it("Enter on an item fires click on the item and select on the menu, then closes", async () => {
+    const m = await mount(markup);
+    const events: string[] = [];
+    let detail: MenuSelectDetail | undefined;
+    item(m, "duplicate").addEventListener("click", () => events.push("click"));
+    m.addEventListener("select", (e) => {
+      events.push("select");
+      detail = (e as CustomEvent<MenuSelectDetail>).detail;
+    });
+    triggerButton(m).focus();
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    expect(events).toEqual(["click", "select"]);
+    expect(detail?.value).toBe("duplicate");
+    expect(detail?.item).toBe(item(m, "duplicate"));
+    expect(m.open).toBe(false);
+    expect(deepActiveElement()).toBe(triggerButton(m));
+  });
+
+  it("a cancelled select keeps the menu open", async () => {
+    const m = await mount(markup);
+    m.addEventListener("select", (e) => e.preventDefault());
+    m.show();
+    await frame(m);
+    await userEvent.click(item(m, "edit"));
+    await frame(m);
+    expect(m.open).toBe(true);
+  });
+
+  it("disabled items can't be chosen", async () => {
+    const m = await mount(markup);
+    let selects = 0;
+    m.addEventListener("select", () => selects++);
+    m.show();
+    await frame(m);
+    item(m, "copy").click();
+    await frame(m);
+    expect(selects).toBe(0);
+    expect(m.open).toBe(true);
+  });
+
+  it("checkbox and radio items toggle their state", async () => {
+    const m = await mount(`<bk-menu><bk-button slot="trigger">View</bk-button>
+      <bk-menu-item type="checkbox" value="grid">Grid</bk-menu-item>
+      <bk-menu-item type="radio" name="sort" value="name" checked>Name</bk-menu-item>
+      <bk-menu-item type="radio" name="sort" value="date">Date</bk-menu-item></bk-menu>`);
+    m.addEventListener("select", (e) => e.preventDefault());
+    m.show();
+    await frame(m);
+    item(m, "grid").click();
+    item(m, "date").click();
+    await frame(m);
+    expect(item(m, "grid").checked).toBe(true);
+    expect(item(m, "grid").shadowRoot!.querySelector(".item")!.getAttribute("role")).toBe("menuitemcheckbox");
+    expect(item(m, "grid").shadowRoot!.querySelector(".item")!.getAttribute("aria-checked")).toBe("true");
+    expect(item(m, "name").checked).toBe(false);
+    expect(item(m, "date").checked).toBe(true);
+  });
+
+  it("mouse: trigger click opens, a second click closes instead of reopening", async () => {
+    const m = await mount(markup);
+    await userEvent.click(m.querySelector("bk-icon-button")!);
+    await frame(m);
+    expect(m.open).toBe(true);
+    await userEvent.click(m.querySelector("bk-icon-button")!);
+    await frame(m);
+    expect(m.open).toBe(false);
+  });
+
+  it("an outside click closes it", async () => {
+    const m = await mount(markup + `<p id="outside" style="padding:40px">outside</p>`);
+    m.show();
+    await frame(m);
+    await userEvent.click(document.getElementById("outside")!);
+    await frame(m);
+    expect(m.open).toBe(false);
+  });
+
+  it("items with href render real links", async () => {
+    const m = await mount(`<bk-menu><bk-button slot="trigger">Go</bk-button><bk-menu-item href="#docs" shortcut="⌘D">Docs</bk-menu-item></bk-menu>`);
+    const a = m.querySelector("bk-menu-item")!.shadowRoot!.querySelector("a")!;
+    expect(a.getAttribute("href")).toBe("#docs");
+    expect(a.getAttribute("role")).toBe("menuitem");
+    expect(a.textContent).toContain("⌘D");
+  });
+
+  it("opens below the trigger, in the top layer", async () => {
+    const m = await mount(`<div style="padding:40px; overflow:hidden; height:60px">${markup}</div>`);
+    m.show();
+    await frame(m);
+    panel(m).getAnimations().forEach((a) => a.finish());
+    const t = m.querySelector("bk-icon-button")!.getBoundingClientRect();
+    const p = panel(m).getBoundingClientRect();
+    expect(Math.abs(p.top - (t.bottom + 4))).toBeLessThan(2);
+    expect(Math.abs(p.left - t.left)).toBeLessThan(2);
+    expect(p.height).toBeGreaterThan(100); // not clipped by the overflow:hidden parent
+  });
+
+  it("does not scroll sideways: a divider runs to the panel edge inside the scrolling list", async () => {
+    const m = await mount(markup);
+    m.show();
+    await frame(m);
+    panel(m).getAnimations().forEach((a) => a.finish());
+    const list = m.shadowRoot!.querySelector("bk-menu-list")!;
+    expect(list.scrollWidth).toBe(list.clientWidth);
+    const d = m.querySelector("bk-menu-divider")!.getBoundingClientRect();
+    const p = panel(m).getBoundingClientRect();
+    expect(d.left - p.left).toBeLessThanOrEqual(1);
+    expect(p.right - d.right).toBeLessThanOrEqual(1);
+  });
+
+  it("falls back to a translated name without label or trigger; label wins", async () => {
+    const m = await mount(`<div lang="de"><bk-menu><bk-menu-item>Edit</bk-menu-item></bk-menu></div>`);
+    expect(panel(m).getAttribute("aria-label")).toBe("Menü");
+    m.label = "Aktionen";
+    await m.updateComplete;
+    expect(panel(m).getAttribute("aria-label")).toBe("Aktionen");
+  });
+});
+
+describe("bk-menu filter, footer, tiles", () => {
+  const long = `<bk-menu filter>
+    <bk-button slot="trigger">Add</bk-button>
+    <bk-menu-label>backoffice</bk-menu-label>
+    <bk-menu-item value="a1" description="Fix the build">Ada</bk-menu-item>
+    <bk-menu-item value="a2" description="Write docs">Bert</bk-menu-item>
+    <bk-menu-divider></bk-menu-divider>
+    <bk-menu-label>bk2k-ui</bk-menu-label>
+    <bk-menu-item value="b1" description="Nested nav">Cleo</bk-menu-item>
+    <span slot="footer" class="note">Shown in the open group</span>
+  </bk-menu>`;
+  const field = (m: BkMenu) => m.shadowRoot!.querySelector<HTMLElement & { value: string }>(".filter bk-input")!;
+
+  it("focuses the field on open; typing hides what doesn't match, with empty sections", async () => {
+    const m = await mount(long);
+    m.show();
+    await frame(m);
+    expect(deepActiveElement()?.closest?.("bk-input") ?? (deepActiveElement()?.getRootNode() as ShadowRoot).host).toBe(field(m));
+    expect(panel(m).getAttribute("role")).toBe("dialog");
+    expect(m.shadowRoot!.querySelector("bk-menu-list")!.hasAttribute("role")).toBe(false);
+    await userEvent.keyboard("nested");
+    await frame(m);
+    expect(item(m, "a1").hidden).toBe(true);
+    expect(item(m, "b1").hidden).toBe(false); // matched by its description
+    const [labelA, labelB] = [...m.querySelectorAll("bk-menu-label")] as HTMLElement[];
+    expect(labelA.hidden).toBe(true);
+    expect(labelB.hidden).toBe(false);
+    expect((m.querySelector("bk-menu-divider") as HTMLElement).hidden).toBe(true);
+    // ↓ goes to the first match, ↑ back to the field.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("b1");
+    await userEvent.keyboard("{ArrowUp}");
+    expect((deepActiveElement()?.getRootNode() as ShadowRoot).host).toBe(field(m));
+    // A section label matches all its items.
+    await userEvent.keyboard("{ArrowUp}");
+    (field(m) as HTMLElement & { value: string }).value = "";
+    await userEvent.keyboard("bk2k");
+    await frame(m);
+    expect(item(m, "b1").hidden).toBe(false);
+    expect(item(m, "a1").hidden).toBe(true);
+    await userEvent.keyboard("zzz");
+    await frame(m);
+    expect(m.shadowRoot!.querySelector(".empty")!.textContent).toBe("No matches");
+  });
+
+  it("matches every word, across the label, the description and the section's name; not the section's note", async () => {
+    const m = await mount(`<bk-menu filter>
+      <bk-button slot="trigger">Add</bk-button>
+      <bk-menu-label><bk-icon slot="start" name="folder"></bk-icon>backoffice<span slot="end">WSL</span></bk-menu-label>
+      <bk-menu-item value="a1" description="Fix the build">Ada</bk-menu-item>
+      <bk-menu-item value="a2" description="Write docs">Bert</bk-menu-item>
+      <bk-menu-label>bk2k-ui</bk-menu-label>
+      <bk-menu-item value="b1" description="Fix the menu">Cleo</bk-menu-item>
+    </bk-menu>`);
+    m.show();
+    await frame(m);
+    await userEvent.keyboard("backoffice fix");
+    await frame(m);
+    expect(["a1", "a2", "b1"].map((v) => item(m, v).hidden)).toEqual([false, true, true]);
+    (field(m) as HTMLElement & { value: string }).value = "";
+    await userEvent.keyboard("wsl");
+    await frame(m);
+    expect(["a1", "a2", "b1"].map((v) => item(m, v).hidden)).toEqual([true, true, true]);
+  });
+
+  it("a label puts its picture in the items' icon column and its note at the end", async () => {
+    const m = await mount(`<bk-menu>
+      <bk-button slot="trigger">Add</bk-button>
+      <bk-menu-label><bk-icon slot="start" name="folder"></bk-icon>backoffice<span slot="end">WSL</span></bk-menu-label>
+      <bk-menu-item value="a1" icon="edit">Ada</bk-menu-item>
+    </bk-menu>`);
+    m.show();
+    await frame(m);
+    const label = m.querySelector("bk-menu-label")!;
+    const name = label.shadowRoot!.querySelector(".name")!.getBoundingClientRect();
+    const itemLabel = item(m, "a1").shadowRoot!.querySelector(".label")!.getBoundingClientRect();
+    expect(Math.abs(name.left - itemLabel.left)).toBeLessThan(1);
+    const note = label.querySelector("[slot=end]")!.getBoundingClientRect();
+    expect(note.left).toBeGreaterThan(name.left);
+    expect(Math.abs(note.right - label.shadowRoot!.querySelector(".group-label")!.getBoundingClientRect().right)).toBeLessThan(20);
+  });
+
+  it("an item's start content sits in the icon column: a status dot's label lines up with an icon's", async () => {
+    const m = await mount(`<bk-menu>
+      <bk-button slot="trigger">Add</bk-button>
+      <bk-menu-label><bk-icon slot="start" name="folder"></bk-icon>backoffice</bk-menu-label>
+      <bk-menu-item value="a1" icon="edit">Ada</bk-menu-item>
+      <bk-menu-item value="a2"><bk-status-dot slot="start" tone="success"></bk-status-dot>Bert</bk-menu-item>
+    </bk-menu>`);
+    m.show();
+    await frame(m);
+    const left = (v: string) => item(m, v).shadowRoot!.querySelector(".label")!.getBoundingClientRect().left;
+    expect(Math.abs(left("a1") - left("a2"))).toBeLessThan(1);
+    const name = m.querySelector("bk-menu-label")!.shadowRoot!.querySelector(".name")!.getBoundingClientRect();
+    expect(Math.abs(name.left - left("a2"))).toBeLessThan(1);
+  });
+
+  it("Enter in the field chooses the first match; closing clears the filter", async () => {
+    const m = await mount(long);
+    const picked: string[] = [];
+    m.addEventListener("select", (e) => picked.push((e as CustomEvent<MenuSelectDetail>).detail.value));
+    m.show();
+    await frame(m);
+    await userEvent.keyboard("bert{Enter}");
+    await frame(m);
+    expect(picked).toEqual(["a2"]);
+    expect(m.open).toBe(false);
+    expect(item(m, "a1").hidden).toBe(false);
+    expect(field(m).value).toBe("");
+  });
+
+  it("the footer's content starts where a section label starts, and a field label in it reads like one", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-menu><button slot="trigger">Open</button><bk-menu-label>Model</bk-menu-label>
+      <bk-menu-item value="a">Opus</bk-menu-item>
+      <bk-segmented slot="footer" label="Reasoning" value="low"><bk-segment value="low">Low</bk-segment><bk-segment value="high">High</bk-segment></bk-segmented></bk-menu>`;
+    document.body.append(host);
+    await import("./bk-segmented.js");
+    const m = host.querySelector<BkMenu>("bk-menu")!;
+    await m.updateComplete;
+    m.show();
+    await frame(m);
+    const name = host.querySelector("bk-menu-label")!.shadowRoot!.querySelector<HTMLElement>(".name")!;
+    const label = host.querySelector("bk-segmented")!.shadowRoot!.querySelector<HTMLElement>(".label")!;
+    expect(Math.abs(label.getBoundingClientRect().left - name.getBoundingClientRect().left)).toBeLessThan(0.5);
+    for (const p of ["fontSize", "fontWeight", "color"] as const) expect(getComputedStyle(label)[p], p).toBe(getComputedStyle(name.parentElement!)[p]);
+  });
+
+  it("the footer shows below the items and stays out of the list", async () => {
+    const m = await mount(long);
+    m.show();
+    await frame(m);
+    const footer = m.shadowRoot!.querySelector<HTMLElement>("[part=footer]")!;
+    expect(footer.hidden).toBe(false);
+    const list = m.shadowRoot!.querySelector("bk-menu-list")!;
+    expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(list.getBoundingClientRect().bottom);
+    expect(list.items.length).toBe(3);
+  });
+
+  it("an item's description is a second line, not part of its typeahead text", async () => {
+    const m = await mount(long);
+    expect(item(m, "a1").text).toBe("Ada");
+    expect(item(m, "a1").descriptionText).toBe("Fix the build");
+    expect(item(m, "a1").shadowRoot!.querySelector("[part=description]")!.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("tiles: a grid; arrows move by tile and by row", async () => {
+    const m = await mount(`<bk-menu variant="tiles" style="--bk-menu-tile-columns: 2">
+      <bk-button slot="trigger">Layout</bk-button>
+      ${[1, 2, 3, 4].map((n) => `<bk-menu-item value="t${n}"><span slot="preview">▦</span>Layout ${n}</bk-menu-item>`).join("")}
+    </bk-menu>`);
+    m.show();
+    await frame(m);
+    expect(item(m, "t1").tile).toBe(true);
+    item(m, "t1").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedItem()).toBe("t2");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("t4");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focusedItem()).toBe("t3");
+    const r1 = item(m, "t1").getBoundingClientRect(), r2 = item(m, "t2").getBoundingClientRect();
+    expect(r2.top).toBe(r1.top);
+    expect(r2.left).toBeGreaterThan(r1.left);
+  });
+
+  it("tiles: a heading and a divider span the row above the tiles", async () => {
+    const m = await mount(`<bk-menu variant="tiles" style="--bk-menu-tile-columns: 2">
+      <bk-button slot="trigger">Layout</bk-button>
+      <bk-menu-label>Layout</bk-menu-label>
+      ${[1, 2].map((n) => `<bk-menu-item value="t${n}"><span slot="preview">▦</span>Layout ${n}</bk-menu-item>`).join("")}
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item value="t3"><span slot="preview">▦</span>Layout 3</bk-menu-item>
+    </bk-menu>`);
+    m.show();
+    await frame(m);
+    const label = m.querySelector("bk-menu-label")!.getBoundingClientRect();
+    const r1 = item(m, "t1").getBoundingClientRect(), r2 = item(m, "t2").getBoundingClientRect();
+    expect(r1.top).toBeGreaterThanOrEqual(label.bottom);
+    expect(r2.top).toBe(r1.top);
+    expect(label.right).toBeGreaterThanOrEqual(r2.right - 1);
+    const divider = m.querySelector("bk-menu-divider")!.getBoundingClientRect();
+    expect(divider.width).toBeGreaterThanOrEqual(r2.right - r1.left - 1);
+    expect(item(m, "t3").getBoundingClientRect().top).toBeGreaterThan(divider.top);
+  });
+});
+
+describe("bk-menu: a trigger that is off", () => {
+  it("does not open from a trigger with disabled-reason, by click or keys; the trigger stays focusable", async () => {
+    const m = await mount(markup.replace('label="More"', 'label="More" disabled-reason="Nothing selected"'));
+    const t = triggerButton(m);
+    t.click();
+    await frame(m);
+    expect(m.open).toBe(false);
+    t.focus();
+    expect(deepActiveElement()).toBe(t);
+    await userEvent.keyboard("{ArrowDown}");
+    await frame(m);
+    expect(m.open).toBe(false);
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    expect(m.open).toBe(false);
+    expect(panel(m).matches(":popover-open")).toBe(false);
+  });
+});

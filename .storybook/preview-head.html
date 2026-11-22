@@ -1,0 +1,6 @@
+<!--
+  Storybook only: make Lit render component styles as <style> elements instead of adopted
+  stylesheets, so storybook-addon-pseudo-states can rewrite :hover / :focus-visible / :active
+  inside shadow roots for the "States" stories. Apps are unaffected.
+-->
+<script>window.ShadyCSS = { nativeShadow: false };</script>

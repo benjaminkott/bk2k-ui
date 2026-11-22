@@ -1,0 +1,75 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-stat.js";
+import type { BkStat } from "./bk-stat.js";
+import { mount } from "../charts/test-utils.js";
+
+afterEach(() => (document.body.innerHTML = ""));
+const q = (el: BkStat, sel: string) => el.shadowRoot!.querySelector(sel);
+
+describe("bk-stat", () => {
+  it("formats the value in full, compact from 10,000 only with notation=compact", async () => {
+    let el = await mount<BkStat>(`<bk-stat label="Users" value="1284"></bk-stat>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("1,284");
+    el = await mount<BkStat>(`<bk-stat label="Models" value="242118"></bk-stat>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("242,118");
+    el = await mount<BkStat>(`<bk-stat label="Users" value="1284" notation="compact"></bk-stat>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("1,284");
+    el = await mount<BkStat>(`<bk-stat label="Users" value="12940" unit="pcs" notation="compact"></bk-stat>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("12.9K");
+    expect(q(el, ".unit")!.textContent).toBe("pcs");
+    el = await mount<BkStat>(`<bk-stat label="Plan" value="Pro"></bk-stat>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("Pro");
+  });
+
+  it("colours the delta by direction and whether up is good, with icon and a word", async () => {
+    const up = await mount<BkStat>(`<bk-stat label="Users" value="10" delta="0.084" delta-format='{"style":"percent"}' delta-label="vs September"></bk-stat>`, "bk-stat");
+    const change = q(up, ".change")!;
+    expect(change.classList.contains("good")).toBe(true);
+    expect(change.textContent!.replace(/\s+/g, " ").trim()).toBe("Up +8.4%");
+    expect(q(up, "bk-icon")!.getAttribute("name")).toBe("trending-up");
+    expect(q(up, ".period")!.textContent).toBe("vs September");
+    const cost = await mount<BkStat>(`<bk-stat label="Cost" value="10" delta="5" inverted></bk-stat>`, "bk-stat");
+    expect(q(cost, ".change")!.classList.contains("bad")).toBe(true);
+    const flat = await mount<BkStat>(`<bk-stat label="Open" value="3" delta="0"></bk-stat>`, "bk-stat");
+    expect(q(flat, ".change")!.classList.contains("flat")).toBe(true);
+    expect(q(flat, "bk-icon")).toBeNull();
+  });
+
+  it("puts the change on a tone pill with variant=chip", async () => {
+    const el = await mount<BkStat>(`<bk-stat label="Downloads" value="408775" delta="1240" variant="chip"></bk-stat>`, "bk-stat");
+    const change = q(el, ".change")!;
+    expect(getComputedStyle(change).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    const plain = await mount<BkStat>(`<bk-stat label="Downloads" value="408775" delta="1240"></bk-stat>`, "bk-stat");
+    expect(getComputedStyle(q(plain, ".change")!).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("follows the locale", async () => {
+    const el = await mount<BkStat>(`<div lang="de"><bk-stat label="Nutzer" value="12940" delta="-0.02" delta-format='{"style":"percent"}'></bk-stat></div>`, "bk-stat");
+    expect(q(el, ".value")!.textContent).toBe("12.940");
+    expect(q(el, ".change")!.textContent!.replace(/\s+/g, " ").trim()).toMatch(/^Gesunken -2\s%$/);
+  });
+  it("puts the value first with order=value-first, in reading order too", async () => {
+    const el = await mount<BkStat>(`<bk-stat label="Spools" value="48" order="value-first"></bk-stat>`, "bk-stat");
+    const stat = q(el, ".stat")!;
+    expect(stat.firstElementChild!.classList.contains("figure")).toBe(true);
+    expect(stat.children[1].getAttribute("part")).toBe("label");
+    const lf = await mount<BkStat>(`<bk-stat label="Spools" value="48"></bk-stat>`, "bk-stat");
+    expect(q(lf, ".stat")!.firstElementChild!.getAttribute("part")).toBe("label");
+  });
+
+  it("puts the change first with order=delta-first; tone colours the value", async () => {
+    const el = await mount<BkStat>(`<bk-stat label="Downloads" value="9" delta="2" order="delta-first" tone="danger" style="--bk-danger-text: rgb(1, 2, 3)"></bk-stat>`, "bk-stat");
+    const rows = [...q(el, ".stat")!.children].map((c) => c.getAttribute("part") ?? c.className);
+    expect(rows.slice(0, 3)).toEqual(["delta", "figure", "label"]);
+    expect(getComputedStyle(q(el, ".value")!).color).toBe("rgb(1, 2, 3)");
+  });
+
+  it("shows the start slot only when filled, before the figures", async () => {
+    const plain = await mount<BkStat>(`<bk-stat label="Spools" value="48"></bk-stat>`, "bk-stat");
+    expect((q(plain, "[part=start]") as HTMLElement).hidden).toBe(true);
+    const el = await mount<BkStat>(`<bk-stat label="Spools" value="48"><span slot="start" style="display:block;width:40px;height:40px"></span></bk-stat>`, "bk-stat");
+    const start = q(el, "[part=start]") as HTMLElement;
+    expect(start.hidden).toBe(false);
+    expect(start.getBoundingClientRect().right).toBeLessThanOrEqual(q(el, ".value")!.getBoundingClientRect().left);
+  });
+});

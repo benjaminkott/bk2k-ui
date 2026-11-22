@@ -1,0 +1,150 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-text.js";
+import "./bk-icon.js";
+import "./bk-icon-tile.js";
+import "./bk-facts.js";
+import "./bk-fact.js";
+
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.style.width = "600px";
+  host.innerHTML = markup;
+  document.body.append(host);
+  for (const el of host.querySelectorAll("*")) await (el as unknown as { updateComplete?: Promise<boolean> }).updateComplete;
+  return host;
+}
+
+describe("bk-text, bk-icon-tile, bk-facts", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("bk-text: the variant sets the register, muted and tone the colour", async () => {
+    const host = await mount(`<bk-text id="a">a</bk-text><bk-text id="b" variant="eyebrow">b</bk-text><bk-text id="c" muted>c</bk-text><bk-text id="d" tone="danger">d</bk-text><bk-text id="e" faint>e</bk-text>`);
+    const css = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!);
+    expect(css("b").textTransform).toBe("uppercase");
+    expect(parseFloat(css("b").fontSize)).toBeLessThan(parseFloat(css("a").fontSize));
+    expect(css("c").color).not.toBe(css("a").color);
+    expect(css("d").color).not.toBe(css("a").color);
+    expect(css("e").color).not.toBe(css("a").color);
+    expect(css("e").color).not.toBe(css("c").color);
+  });
+
+  it("bk-text: shimmer sweeps a band over the text in its own colour; an icon in start stays visible", async () => {
+    const host = await mount(`<bk-text id="s" tone="info" shimmer><bk-icon slot="start" name="neurology"></bk-icon>Thinking…</bk-text><bk-text id="p" tone="info">Thinking…</bk-text>`);
+    const css = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!);
+    expect(css("s").color).toBe(css("p").color);
+    expect(css("s").backgroundImage).toContain("linear-gradient");
+    expect(css("s").animationName).toBe("bk-text-shimmer");
+    expect(css("s").webkitTextFillColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(host.querySelector("bk-icon")!).color).toBe(css("p").color);
+  });
+
+  it("bk-text: start content leads the text with a gap, centred on the line, in the text colour", async () => {
+    const host = await mount(`<bk-text id="s" variant="small" tone="danger"><bk-icon slot="start" name="warning"></bk-icon>Text after the icon</bk-text>`);
+    const text = host.querySelector<HTMLElement>("#s")!;
+    const icon = text.querySelector("bk-icon")!;
+    await (icon as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    expect(text.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=start]")!.assignedElements()).toEqual([icon]);
+    expect(parseFloat(getComputedStyle(icon).marginInlineEnd)).toBeGreaterThan(0);
+    expect(getComputedStyle(icon).color).toBe(getComputedStyle(text).color);
+    // Centred on the line: the icon's middle lies on the middle of the text box, within 2px.
+    const range = document.createRange();
+    range.selectNodeContents(text.lastChild!);
+    const line = range.getBoundingClientRect();
+    const box = icon.getBoundingClientRect();
+    expect(Math.abs(box.top + box.height / 2 - (line.top + line.height / 2))).toBeLessThanOrEqual(2);
+    expect(box.right).toBeLessThan(line.left);
+  });
+
+  it("bk-text: truncate keeps one line, lines clamps, level makes a heading", async () => {
+    const long = "word ".repeat(200);
+    const host = await mount(`<bk-text id="t" truncate>${long}</bk-text><bk-text id="l" lines="2">${long}</bk-text><bk-text id="h" variant="h3" level="2">Title</bk-text>`);
+    const box = (id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect();
+    const lh = (id: string) => parseFloat(getComputedStyle(host.querySelector(`#${id}`)!).lineHeight);
+    expect(box("t").height).toBeLessThan(lh("t") * 1.5);
+    expect(box("l").height).toBeLessThan(lh("l") * 2.5);
+    expect(box("l").height).toBeGreaterThan(lh("l") * 1.5);
+    expect(getComputedStyle(host.querySelector("#h")!).display).toBe("block");
+  });
+
+  it("bk-text: nowrap stays on one line uncut, verbatim keeps typed line breaks and breaks long words", async () => {
+    const host = await mount(`<div style="width: 120px"><bk-text id="n" nowrap>three short words here</bk-text>
+      <bk-text id="v" verbatim>one\ntwo\n\nfour ${"x".repeat(80)}</bk-text></div>`);
+    const n = host.querySelector<HTMLElement>("#n")!;
+    const v = host.querySelector<HTMLElement>("#v")!;
+    const lh = parseFloat(getComputedStyle(v).lineHeight);
+    expect(n.getClientRects().length).toBe(1);
+    expect(getComputedStyle(n).textOverflow).not.toBe("ellipsis");
+    expect(getComputedStyle(v).display).toBe("block");
+    expect(v.getBoundingClientRect().height).toBeGreaterThan(lh * 4.5);
+    expect(v.scrollWidth).toBeLessThanOrEqual(v.clientWidth);
+  });
+
+  it("bk-text: tabular gives digits one width, in the normal font", async () => {
+    const host = await mount(`<bk-text id="a">1</bk-text><bk-text id="t" tabular>1</bk-text>`);
+    const css = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!);
+    expect(css("t").fontVariantNumeric).toBe("tabular-nums");
+    expect(css("a").fontVariantNumeric).toBe("normal");
+    expect(css("t").fontFamily).toBe(css("a").fontFamily);
+  });
+
+  it("bk-icon-tile: --bk-icon-tile-border draws a border inside the size", async () => {
+    const host = await mount(`<bk-icon-tile id="a" icon="folder"></bk-icon-tile><bk-icon-tile id="b" icon="folder" style="--bk-icon-tile-border: rgb(1, 2, 3)"></bk-icon-tile>`);
+    const a = host.querySelector("#a")!, b = host.querySelector("#b")!;
+    expect(getComputedStyle(a).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(b).borderTopColor).toBe("rgb(1, 2, 3)");
+    expect(b.getBoundingClientRect().width).toBe(a.getBoundingClientRect().width);
+  });
+
+  it("bk-icon-tile: a square in the control size; decorative without a label", async () => {
+    const host = await mount(`<bk-icon-tile id="a" icon="folder"></bk-icon-tile><bk-icon-tile id="b" icon="folder" size="lg" variant="solid" label="Files"></bk-icon-tile>`);
+    const a = host.querySelector("#a")!.getBoundingClientRect(), b = host.querySelector("#b")!.getBoundingClientRect();
+    expect(a.width).toBe(a.height);
+    expect(b.width).toBeGreaterThan(a.width);
+    expect(getComputedStyle(host.querySelector("#a")!).backgroundColor).not.toBe(getComputedStyle(host.querySelector("#b")!).backgroundColor);
+  });
+
+  it("bk-facts: facts go in columns, a wide fact takes the full width", async () => {
+    const host = await mount(`<bk-facts min="150px"><bk-fact id="a" label="A">1</bk-fact><bk-fact id="b" label="B">2</bk-fact><bk-fact id="w" label="W" wide>3</bk-fact></bk-facts>`);
+    const box = (id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect();
+    expect(box("b").left).toBeGreaterThan(box("a").left);
+    expect(box("b").top).toBe(box("a").top);
+    expect(box("w").width).toBeGreaterThan(box("a").width * 1.9);
+    expect(host.querySelector("#a")!.shadowRoot!.querySelector(".label")!.textContent).toBe("A");
+  });
+});
+
+describe("bk-text ellipsis", () => {
+  it('ellipsis="start" cuts the start of a long line and keeps its end in view', async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<div style="width: 120px"><bk-text truncate ellipsis="start">~/projects/backoffice/web/src/components/order-detail-view.ts</bk-text></div>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-text")!;
+    await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    const text = el.firstChild as Text;
+    const box = el.getBoundingClientRect();
+    const rect = (from: number, to: number) => {
+      const r = document.createRange();
+      r.setStart(text, from);
+      r.setEnd(text, to);
+      return r.getBoundingClientRect();
+    };
+    const n = text.length;
+    const last = rect(n - 1, n);
+    const first = rect(0, 1);
+    // The file name at the end is inside the box, the start is cut away (left of it).
+    expect(last.right).toBeLessThanOrEqual(box.right + 1);
+    expect(last.left).toBeGreaterThanOrEqual(box.left);
+    expect(first.left).toBeLessThan(box.left);
+    // Characters keep their order: "~" comes before "/".
+    expect(rect(0, 1).left).toBeLessThan(rect(1, 2).left);
+  });
+
+  it("bk-text variant=inherit takes the colour of the text around it, not a parent's private variables", async () => {
+    const host = await mount(`<div style="color: rgb(10, 20, 30); --_c: rgb(200, 0, 0); --_w: 900"><bk-text variant="inherit">a</bk-text>
+      <bk-text variant="inherit" muted>b</bk-text></div>`);
+    const [plain, muted] = host.querySelectorAll("bk-text");
+    expect(getComputedStyle(plain).color).toBe("rgb(10, 20, 30)");
+    expect(getComputedStyle(plain).fontWeight).toBe("400");
+    expect(getComputedStyle(muted).color).not.toBe("rgb(10, 20, 30)");
+  });
+});

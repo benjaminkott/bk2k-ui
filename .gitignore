@@ -1,0 +1,10 @@
+node_modules/
+dist/
+storybook-static/
+custom-elements.json
+*.log
+.run/
+.vitest/
+.vscode/
+.references/
+.playwright-mcp/

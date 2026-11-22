@@ -1,0 +1,196 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { LitElement, html } from "lit";
+import "./bk-app.js";
+import "./bk-app-shell.js";
+import "./bk-nav.js";
+import "./bk-panel.js";
+import "./bk-split.js";
+import "./bk-tabs.js";
+import "./bk-tab.js";
+import "./bk-tab-panel.js";
+import { StateController, stateFor, type StateChangeDetail } from "../internal/state.js";
+import type { BkApp } from "./bk-app.js";
+import type { BkAppShell } from "./bk-app-shell.js";
+import type { BkPanel } from "./bk-panel.js";
+import type { BkSplit } from "./bk-split.js";
+import type { BkTabs } from "./bk-tabs.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+async function mount(markup: string): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as Partial<LitElement>).updateComplete));
+  await frame();
+  return host;
+}
+const updated = (...els: Element[]) => Promise.all(els.map((el) => (el as LitElement).updateComplete));
+
+/** An app element that keeps its own data in the store. */
+class TestFilters extends LitElement {
+  filters = new StateController<{ status: string }>(this, "filters", { fallback: { status: "all" } });
+  renders = 0;
+  render() {
+    this.renders++;
+    return html`<span>${this.filters.value?.status}</span>`;
+  }
+}
+customElements.define("test-filters", TestFilters);
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+const shellMarkup = `<bk-app-shell persist-key="shell" style="width:1200px"><span slot="header">Brand</span>
+  <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav><p>Content</p></bk-app-shell>`;
+
+describe("bk-app", () => {
+  it("is invisible and keeps the state of the components below under its storage-key", async () => {
+    const host = await mount(`<bk-app storage-key="studio">${shellMarkup}</bk-app>`);
+    const app = host.querySelector<BkApp>("bk-app")!;
+    const shell = host.querySelector<BkAppShell>("bk-app-shell")!;
+    expect(getComputedStyle(app).display).toBe("contents");
+    shell.toggleSidebar();
+    await updated(shell);
+    expect(localStorage.getItem("bk:studio:app-shell:shell")).toBe("true");
+    expect(app.state.get("app-shell:shell")).toBe(true);
+    expect(app.snapshot()).toEqual({ "app-shell:shell": true });
+  });
+
+  it("restores component state from it on load", async () => {
+    localStorage.setItem("bk:studio:app-shell:shell", "true");
+    localStorage.setItem("bk:studio:panel:files", "true");
+    const host = await mount(`<bk-app storage-key="studio">${shellMarkup}<bk-panel persist-key="files" heading="Files" collapsible>x</bk-panel></bk-app>`);
+    expect(host.querySelector<BkAppShell>("bk-app-shell")!.sidebarCollapsed).toBe(true);
+    expect(host.querySelector<BkPanel>("bk-panel")!.collapsed).toBe(true);
+  });
+
+  it("is the one place: the app writes an entry and the component follows right away", async () => {
+    const host = await mount(`<bk-app storage-key="studio">${shellMarkup}</bk-app>`);
+    const app = host.querySelector<BkApp>("bk-app")!;
+    const shell = host.querySelector<BkAppShell>("bk-app-shell")!;
+    app.state.set("app-shell:shell", true);
+    await updated(shell);
+    expect(shell.sidebarCollapsed).toBe(true);
+    app.reset("app-shell:shell");
+    expect(localStorage.getItem("bk:studio:app-shell:shell")).toBeNull();
+  });
+
+  it("reset: components go back to their markup state, and the shell doesn't store it again", async () => {
+    localStorage.setItem("bk:studio:app-shell:shell", "true");
+    localStorage.setItem("bk:studio:panel:p", "true");
+    localStorage.setItem("bk:studio:tabs:t", JSON.stringify("b"));
+    localStorage.setItem("bk:studio:split:s", JSON.stringify([0.5, 0.5]));
+    const host = await mount(`<bk-app storage-key="studio">${shellMarkup}
+      <bk-panel persist-key="p" heading="P" collapsible>x</bk-panel>
+      <bk-tabs persist-key="t"><bk-tab value="a">A</bk-tab><bk-tab value="b">B</bk-tab><bk-tab-panel value="a">a</bk-tab-panel><bk-tab-panel value="b">b</bk-tab-panel></bk-tabs>
+      <div style="width:400px;height:100px"><bk-split persist-key="s" sizes="30 70"><div>L</div><div>R</div></bk-split></div>
+    </bk-app>`);
+    const app = host.querySelector<BkApp>("bk-app")!;
+    const shell = host.querySelector<BkAppShell>("bk-app-shell")!;
+    const panel = host.querySelector<BkPanel>("bk-panel")!;
+    const tabs = host.querySelector<BkTabs>("bk-tabs")!;
+    const split = host.querySelector<BkSplit>("bk-split")!;
+    expect([shell.sidebarCollapsed, panel.collapsed, tabs.value, split.sizes]).toEqual([true, true, "b", [0.5, 0.5]]);
+    // Also after the app changed an entry at runtime (it must not become the new markup default).
+    app.state.set("split:s", [0.8, 0.2]);
+    await updated(split);
+    expect(split.sizes).toEqual([0.8, 0.2]);
+    for (const key of ["app-shell:shell", "panel:p", "tabs:t", "split:s"]) app.reset(key);
+    await updated(shell, panel, tabs, split);
+    expect([shell.sidebarCollapsed, panel.collapsed, tabs.value, split.sizes]).toEqual([false, false, "a", [0.3, 0.7]]);
+    expect(localStorage.getItem("bk:studio:app-shell:shell")).toBeNull();
+  });
+
+  it("fires change for every entry change, whoever made it", async () => {
+    const host = await mount(`<bk-app storage-key="studio">${shellMarkup}</bk-app>`);
+    const app = host.querySelector<BkApp>("bk-app")!;
+    const changes: StateChangeDetail[] = [];
+    app.addEventListener("change", (e) => changes.push((e as CustomEvent<StateChangeDetail>).detail));
+    host.querySelector<BkAppShell>("bk-app-shell")!.toggleSidebar();
+    await settle();
+    app.state.set("filters", { status: "open" }, "memory");
+    expect(changes).toEqual([
+      { key: "app-shell:shell", value: true, scope: "local" },
+      { key: "filters", value: { status: "open" }, scope: "memory" },
+    ]);
+  });
+
+  it("app data: a StateController re-renders on change and shares the entry with the whole app", async () => {
+    const host = await mount(`<bk-app storage-key="studio"><test-filters id="a"></test-filters><div><test-filters id="b"></test-filters></div></bk-app>`);
+    const [a, b] = host.querySelectorAll<TestFilters>("test-filters");
+    expect(a.shadowRoot!.textContent).toBe("all");
+    a.filters.set({ status: "open" });
+    await updated(a, b);
+    expect(a.shadowRoot!.textContent).toBe("open");
+    expect(b.shadowRoot!.textContent).toBe("open");
+    expect(JSON.parse(localStorage.getItem("bk:studio:filters")!)).toEqual({ status: "open" });
+  });
+
+  it("elements below only get read/write access, not the root's controls", async () => {
+    const host = await mount(`<bk-app storage-key="studio"><div id="leaf"></div></bk-app>`);
+    const handle = stateFor(host.querySelector("#leaf")!);
+    expect(Object.keys(handle).sort()).toEqual(["get", "set", "subscribe", "update"]);
+    expect(Object.isFrozen(handle)).toBe(true);
+    expect("useAdapter" in handle || "reset" in handle).toBe(false);
+  });
+
+  it("an asynchronous adapter fills the components once loaded; writes go to it", async () => {
+    const host = await mount(`<bk-app storage-key="srv">${shellMarkup}</bk-app>`);
+    const app = host.querySelector<BkApp>("bk-app")!;
+    const shell = host.querySelector<BkAppShell>("bk-app-shell")!;
+    const written: [string, unknown][] = [];
+    app.useAdapter({
+      load: () => new Promise((r) => setTimeout(() => r({ "app-shell:shell": true }), 20)),
+      write: (key, value) => written.push([key, value]),
+    });
+    expect(shell.sidebarCollapsed).toBe(false);
+    await app.ready;
+    await updated(shell);
+    expect(shell.sidebarCollapsed).toBe(true);
+    shell.toggleSidebar();
+    await updated(shell);
+    expect(written).toEqual([["app-shell:shell", false]]);
+    expect(localStorage.getItem("bk:srv:app-shell:shell")).toBeNull();
+  });
+
+  it("follows changes from other tabs (storage event)", async () => {
+    const host = await mount(`<bk-app storage-key="studio">${shellMarkup}</bk-app>`);
+    const shell = host.querySelector<BkAppShell>("bk-app-shell")!;
+    localStorage.setItem("bk:studio:app-shell:shell", "true");
+    window.dispatchEvent(new StorageEvent("storage", { key: "bk:studio:app-shell:shell", newValue: "true", storageArea: localStorage }));
+    await updated(shell);
+    expect(shell.sidebarCollapsed).toBe(true);
+  });
+
+  it("nested apps: an element uses the closest; outside any app the default store (bk:<key>)", async () => {
+    const host = await mount(`<bk-app storage-key="outer"><bk-app storage-key="inner"><div id="in"></div></bk-app><div id="out"></div></bk-app><div id="none"></div>`);
+    stateFor(host.querySelector("#in")!).set("x", 1);
+    stateFor(host.querySelector("#out")!).set("x", 2);
+    stateFor(host.querySelector("#none")!).set("x", 3);
+    expect(localStorage.getItem("bk:inner:x")).toBe("1");
+    expect(localStorage.getItem("bk:outer:x")).toBe("2");
+    expect(localStorage.getItem("bk:x")).toBe("3");
+  });
+
+  it("finds its app across shadow roots", async () => {
+    const host = await mount(`<bk-app storage-key="studio"><div id="h"></div></bk-app>`);
+    const root = host.querySelector("#h")!.attachShadow({ mode: "open" });
+    root.innerHTML = `<span></span>`;
+    stateFor(root.querySelector("span")!).set("deep", true);
+    expect(localStorage.getItem("bk:studio:deep")).toBe("true");
+  });
+
+  it("reads web storage directly: a value changed behind its back is current", async () => {
+    const host = await mount(`<bk-app storage-key="studio"><div id="leaf"></div></bk-app>`);
+    const state = stateFor(host.querySelector("#leaf")!);
+    state.set("n", 1);
+    localStorage.setItem("bk:studio:n", "5");
+    expect(state.get("n")).toBe(5);
+  });
+});

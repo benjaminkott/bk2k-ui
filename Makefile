@@ -1,0 +1,83 @@
+# bk2k UI: tasks in one place. Run `make` or `make help`.
+#
+# Thin wrapper over npm and scripts/run.sh: start/stop/status/logs manage Storybook in the
+# background (log and PID in .run/), everything else calls the npm scripts.
+
+.DEFAULT_GOAL := help
+RUN := scripts/run.sh
+
+# Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
+ARGS ?=
+
+.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars visual icons outdated clean
+
+help: ## Show this help
+	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \
+	  | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+
+install: ## Install dependencies
+	npm install
+
+start: ## Start Storybook in the background (http://localhost:6020, STORYBOOK_PORT overrides)
+	@$(RUN) start
+
+stop: ## Stop Storybook
+	@$(RUN) stop
+
+restart: stop start ## Restart Storybook
+
+status: ## Is Storybook running?
+	@$(RUN) status
+
+logs: ## Follow the Storybook log
+	@$(RUN) logs
+
+dev: ## Run Storybook in the foreground
+	npm run storybook
+
+verify: ## Before every commit: typecheck, tests, build, browser checks on the changed stories
+	@node scripts/verify.mjs
+
+verify-all: ## verify with the browser checks on all stories
+	@node scripts/verify.mjs --all
+
+check: typecheck test build ## Typecheck, tests and build only (fast, while you work)
+
+typecheck: ## TypeScript check
+	npm run typecheck
+
+test: ## Component tests (Vitest in headless Chromium)
+	npm test
+
+a11y: ## axe-core WCAG 2.2 AA check of every story, light and dark
+	@node scripts/a11y.mjs $(ARGS)
+
+controls: ## Every control on every component docs page changes the story
+	@node scripts/controls.mjs $(ARGS)
+
+states: ## Simulated interaction states (data-state) look like the real ones; review page in .run/states
+	@node scripts/states.mjs $(ARGS)
+
+bars: ## Nothing in header, nav or status bar overlaps or sticks out, desktop to phone
+	@node scripts/bars.mjs $(ARGS)
+
+visual: ## Screenshots against HEAD (working tree vs. last commit); review page in .run/visual
+	@node scripts/visual.mjs $(ARGS)
+
+build: ## Build the package into dist/ (+ custom-elements.json)
+	npm run build
+
+release: ## Release a tag that carries the build (VERSION=x.y.z for a new version, ARGS=--dry-run to try)
+	@node scripts/release.mjs $(VERSION) $(ARGS)
+
+build-storybook: ## Build static Storybook into storybook-static/
+	npm run build-storybook
+
+icons: ## Regenerate the core icon set (src/icons/core.ts) from Material Symbols
+	node scripts/icons.mjs
+
+outdated: ## List outdated npm packages (the rule: always latest)
+	@npm outdated || true
+
+clean: ## Remove build output
+	rm -rf dist storybook-static custom-elements.json .run

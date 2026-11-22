@@ -1,0 +1,216 @@
+import { css, html, nothing, type CSSResultGroup, type TemplateResult } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { emit } from "./events.js";
+import { describedBy, fieldTemplate } from "./field.js";
+import { FormControl } from "./form-control.js";
+import { base, controlBox, controlIcon, fieldStyles, interactive } from "./styles.js";
+import "../components/bk-icon.js";
+
+/**
+ * Styles of the extras inside a text box (see TextField): the native text control, the leading
+ * icon, the `prefix`/`suffix` text and the small buttons (class="action", e.g. the clear button).
+ * Text size: `--_fs`, from `size` (--bk-type-small, --bk-type-body, --bk-type-lead); a component
+ * puts its own font-size token on top with the hook `--_font-size` on the host.
+ * Shared tokens: --bk-field-affix-color, --bk-field-button-size|fg|hover-bg|pressed-bg|radius.
+ */
+export const textFieldStyles = css`
+  /* --_font-size does not inherit from a field around this one: each field sets its own. */
+  :host { display: block; --_font-size: initial; --_fs: var(--_font-size, var(--bk-type-body)); }
+  :host([size="sm"]) { --_fs: var(--_font-size, var(--bk-type-small)); }
+  :host([size="lg"]) { --_fs: var(--_font-size, var(--bk-type-lead)); }
+  input, textarea {
+    flex: 1; min-width: 0; width: 100%; padding: 0; margin: 0; border: 0; outline: 0; background: none;
+    color: inherit; font: inherit; font-size: var(--_fs);
+  }
+  bk-icon.lead, ::slotted(bk-icon) { color: var(--bk-text-muted); --bk-icon-size: var(--_icon); }
+  .affix {
+    flex: none; font-size: var(--_fs); color: var(--bk-field-affix-color, var(--bk-text-muted));
+    white-space: nowrap; user-select: none; cursor: text;
+  }
+  .action {
+    --_hover: var(--bk-field-button-hover-bg, var(--bk-hover));
+    --_pressed: var(--bk-field-button-pressed-bg, var(--bk-pressed));
+    --_size: var(--bk-field-button-size, max(var(--bk-target-min), calc(var(--_icon) + 2 * var(--bk-space-1))));
+    flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); padding: 0; margin: 0; border: 0;
+    border-radius: var(--bk-field-button-radius, var(--bk-radius-sm)); background: transparent;
+    color: var(--bk-field-button-fg, var(--bk-text-muted)); font: inherit;
+  }
+  .action bk-icon { color: inherit; --bk-icon-size: var(--_icon); }
+  /* Focus shows once: a focused button inside the box rings itself, the box stays calm. */
+  .box:has(.action:focus) {
+    border-color: var(--bk-field-border, var(--bk-line-mid)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
+  }
+  @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }
+`;
+
+/**
+ * Base class of the fields that show a text box: `bk-input`, `bk-number-field`, `bk-time-field`,
+ * `bk-date-picker`, `bk-date-range-picker`, `bk-color-picker`, and through ChoiceField
+ * `bk-select` and `bk-combobox`. It adds to FormControl what every
+ * text box has, so the fields look and behave the same:
+ *
+ * - `label`, `hint`, `error` around the box (fieldTemplate) and `size` (`sm`, `md`, `lg`).
+ * - The box (controlBox): hover, focus, invalid and disabled states, the size steps.
+ * - The `start` slot with the `icon` shorthand, and the `end` slot. Slots have `display: contents`,
+ *   so an empty slot takes no space in the box.
+ * - `prefix` and `suffix`: short fixed text next to the value (`€`, `mm`, `https://`). The text
+ *   is not part of the value. It is aria-hidden; the control gets it in its description. A click
+ *   on it focuses the field.
+ * - `clearable` with `clear-label`: a clear button while the field has a value. It is not in the
+ *   tab order and keeps the focus in the field; it fires `input` and `change`.
+ *
+ * A subclass renders its box with the helpers (`renderStart`, `renderPrefix`, `renderSuffix`,
+ * `renderClear`, `renderEnd`) inside `renderField()`, points the control's aria-describedby at
+ * `descriptionIds()` and implements `filled` and `emptyValue()` for the clear button.
+ * Styles: `TextField.styles` (base, fieldStyles, controlBox, controlIcon, interactive,
+ * textFieldStyles).
+ */
+export abstract class TextField extends FormControl {
+  static properties = {
+    ...FormControl.properties,
+    label: {},
+    hint: {},
+    error: {},
+    icon: {},
+    size: { reflect: true },
+    prefixText: { attribute: "prefix" },
+    suffixText: { attribute: "suffix" },
+    clearable: { type: Boolean, reflect: true },
+    clearLabel: { attribute: "clear-label" },
+  };
+
+  static styles: CSSResultGroup = [base, fieldStyles, controlBox, controlIcon, interactive, textFieldStyles];
+
+  declare label: string;
+  /** Help text below the box. */
+  declare hint: string;
+  /** Error text below the box; also marks the field invalid. */
+  declare error: string;
+  /** Leading icon name (shorthand for a `<bk-icon>` in the start slot). */
+  declare icon: string | undefined;
+
+  /** The leading icon to show: `icon` by default; a field may give itself one (a search field its magnifier). */
+  protected get leadIcon(): string | undefined {
+    return this.icon;
+  }
+  /** Height: `sm`, `md` (default), `lg`. */
+  declare size: "sm" | "md" | "lg";
+  /** Fixed text before the value, e.g. `€` or `https://` (attribute `prefix`). Not part of the value. */
+  declare prefixText: string | undefined;
+  /** Fixed text after the value, e.g. `mm` or `.com` (attribute `suffix`). Not part of the value. */
+  declare suffixText: string | undefined;
+  /** Shows a clear button while the field has a value. */
+  declare clearable: boolean;
+  /** Accessible name of the clear button (default: i18n `clear`). */
+  declare clearLabel: string | undefined;
+
+  protected readonly i18n = new LocalizeController(this);
+
+  constructor() {
+    super();
+    this.label = "";
+    this.hint = "";
+    this.error = "";
+    this.size = "md";
+    this.clearable = false;
+  }
+
+  /** True while the field has something the clear button can remove (a value or typed text). */
+  protected abstract get filled(): boolean;
+  /**
+   * Empties the value and the text in the box. Fires no events. Returns false when the value
+   * stays the same (only typed text went away): then `clear()` fires no `input` and `change`.
+   */
+  protected abstract emptyValue(): void | false;
+
+  /** The user can change the value. Fields with `readonly` add it. */
+  protected get editable() {
+    return !this.isDisabled;
+  }
+
+  /** The text under the box: the `error`, else the validation message. */
+  protected get errorText() {
+    return this.error || this.validationText;
+  }
+
+  /** The field shows the invalid state. */
+  protected get showInvalid() {
+    return this.invalid || !!this.error;
+  }
+
+  /** Class of the box: `box`, plus `has-error` while invalid. */
+  protected get boxClass() {
+    return this.showInvalid ? "box has-error" : "box";
+  }
+
+  /** Shows prefix and suffix. bk-input turns them off for `multiline`. */
+  protected get showAffixes() {
+    return true;
+  }
+
+  /** The aria-describedby ids of the control: prefix, suffix, hint or error, then `extra`. */
+  protected descriptionIds(...extra: (string | undefined)[]) {
+    const affix = this.showAffixes;
+    return [affix && this.prefixText ? "prefix" : undefined, affix && this.suffixText ? "suffix" : undefined,
+      describedBy(this.hint, this.errorText), ...extra].filter(Boolean).join(" ") || undefined;
+  }
+
+  /** Empties the field like a user edit: the focus goes to (or stays in) the field, `input` and `change` fire. */
+  protected clear() {
+    if (!this.filled || !this.editable) return;
+    const changed = this.emptyValue() !== false;
+    this.focus();
+    if (!changed) return;
+    emit(this, "input");
+    emit(this, "change");
+  }
+
+  /** Keeps the focus where it is: the buttons in the box are for the pointer. */
+  protected keepFocus(e: PointerEvent) {
+    e.preventDefault();
+  }
+
+  /** A click on the prefix or suffix puts the caret into the field. */
+  private onAffixPointerdown = (e: PointerEvent) => {
+    e.preventDefault();
+    this.focus();
+  };
+
+  private onClear = () => this.clear();
+
+  protected renderStart() {
+    const icon = this.leadIcon;
+    return html`<slot name="start">${icon ? html`<bk-icon class="lead" name=${icon}></bk-icon>` : nothing}</slot>`;
+  }
+
+  protected renderEnd() {
+    return html`<slot name="end"></slot>`;
+  }
+
+  protected renderPrefix() {
+    return this.showAffixes && this.prefixText
+      ? html`<span class="affix" part="prefix" id="prefix" aria-hidden="true" @pointerdown=${this.onAffixPointerdown}>${this.prefixText}</span>`
+      : nothing;
+  }
+
+  protected renderSuffix() {
+    return this.showAffixes && this.suffixText
+      ? html`<span class="affix" part="suffix" id="suffix" aria-hidden="true" @pointerdown=${this.onAffixPointerdown}>${this.suffixText}</span>`
+      : nothing;
+  }
+
+  protected renderClear() {
+    return this.clearable && this.filled && this.editable
+      ? html`<button class="action interactive clear" part="clear-button" type="button" tabindex="-1"
+          aria-label=${this.clearLabel || this.i18n.t("clear")} @pointerdown=${this.keepFocus} @click=${this.onClear}><bk-icon name="close"></bk-icon></button>`
+      : nothing;
+  }
+
+  /** Label, box, hint and error. `labelFor` is the id of the element the `<label>` points at. */
+  protected renderField(box: TemplateResult, o: { labelFor?: string; footEnd?: TemplateResult } = {}) {
+    return fieldTemplate({
+      label: this.label, hint: this.hint, error: this.errorText, required: this.required, requiredText: this.requiredText,
+      labelFor: o.labelFor ?? "control", control: box, footEnd: o.footEnd,
+    });
+  }
+}

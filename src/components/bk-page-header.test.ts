@@ -1,0 +1,63 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-button.js";
+import "./bk-icon-tile.js";
+import "./bk-page-header.js";
+import type { BkPageHeader } from "./bk-page-header.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.style.width = "800px";
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  const el = host.querySelector<BkPageHeader>("bk-page-header")!;
+  await el.updateComplete;
+  return el;
+}
+const box = (el: Element) => el.getBoundingClientRect();
+const mid = (r: DOMRect) => r.top + r.height / 2;
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-page-header", () => {
+  it("a heading alone sits on the middle of the start visual", async () => {
+    const el = await mount(`<bk-page-header heading="History"><bk-icon-tile slot="start" icon="history"></bk-icon-tile></bk-page-header>`);
+    const tile = box(el.querySelector("bk-icon-tile")!);
+    const heading = box(el.shadowRoot!.querySelector("[part=heading]")!);
+    expect(Math.abs(mid(tile) - mid(heading))).toBeLessThanOrEqual(1);
+  });
+
+  it("with a description the start visual starts at the top, beside the heading", async () => {
+    const el = await mount(`<bk-page-header heading="Usage" description="${"A long description that runs over several lines. ".repeat(6)}">
+      <bk-icon-tile slot="start" icon="monitoring"></bk-icon-tile></bk-page-header>`);
+    const tile = box(el.querySelector("bk-icon-tile")!);
+    const titles = box(el.shadowRoot!.querySelector(".titles")!);
+    expect(Math.abs(tile.top - titles.top)).toBeLessThanOrEqual(1);
+  });
+
+  it("wide actions move below a description instead of squeezing it", async () => {
+    // The actions leave the titles 336px: more than a heading needs (320px), less than the description keeps (400px here).
+    const el = await mount(`<bk-page-header style="--bk-page-header-min-measure: 400px" heading="Usage" description="${"A long description that runs over several lines. ".repeat(6)}">
+      <bk-button slot="actions" style="width: 440px">Actions</bk-button></bk-page-header>`);
+    const desc = box(el.shadowRoot!.querySelector(".desc")!);
+    const acts = box(el.shadowRoot!.querySelector(".actions")!);
+    expect(acts.top).toBeGreaterThanOrEqual(desc.bottom);
+  });
+
+  it("actions stay beside a heading without a description", async () => {
+    const actions = Array.from({ length: 4 }, (_, i) => `<bk-button slot="actions">Action ${i}</bk-button>`).join("");
+    const el = await mount(`<bk-page-header heading="History">${actions}</bk-page-header>`);
+    const heading = box(el.shadowRoot!.querySelector("[part=heading]")!);
+    const acts = box(el.shadowRoot!.querySelector(".actions")!);
+    expect(acts.top).toBeLessThan(heading.bottom);
+  });
+
+  it("a short description keeps the actions beside it", async () => {
+    const el = await mount(`<bk-page-header style="--bk-page-header-min-measure: 400px" heading="Artifacts" description="Newest first.">
+      <bk-button slot="actions" style="width: 440px">Actions</bk-button></bk-page-header>`);
+    const heading = box(el.shadowRoot!.querySelector("[part=heading]")!);
+    const acts = box(el.shadowRoot!.querySelector(".actions")!);
+    expect(acts.top).toBeLessThan(heading.bottom);
+  });
+});

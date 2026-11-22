@@ -1,0 +1,200 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-chip.js";
+import "./bk-cluster.js";
+import "./bk-icon.js";
+import "./bk-nav.js";
+import "./bk-icon-button.js";
+import "./bk-inline-edit.js";
+import "./bk-status-dot.js";
+
+type Args = { label: string; collapsed: boolean };
+
+const frame = (content: unknown, collapsed = false) =>
+  html`<div class=${collapsed ? "demo-fit" : "demo-fw-xs"}>${content}</div>`;
+
+const items = (a: Args) => html`<bk-nav label=${a.label} ?collapsed=${a.collapsed}>
+  <bk-nav-item href="#" icon="home">Home</bk-nav-item>
+  <bk-nav-item href="#" icon="inbox" count="12">Inbox</bk-nav-item>
+  <bk-nav-item href="#" icon="description" current>Artifacts</bk-nav-item>
+  <bk-nav-item href="#" icon="schedule">Recent</bk-nav-item>
+  <bk-nav-group label="Projects" icon="folder" collapsible open>
+    <bk-nav-item href="#">Design system</bk-nav-item>
+    <bk-nav-item href="#" count="3">Q3 report</bk-nav-item>
+    <bk-nav-item href="#">Onboarding</bk-nav-item>
+  </bk-nav-group>
+  <bk-nav-group label="Workspace">
+    <bk-nav-item href="#" icon="person">Members</bk-nav-item>
+    <bk-nav-item href="#" icon="star">Favourites</bk-nav-item>
+    <bk-nav-item href="#" icon="delete" disabled>Trash</bk-nav-item>
+  </bk-nav-group>
+</bk-nav>`;
+
+const meta = {
+  title: "Navigation/Nav",
+  component: "bk-nav",
+  args: { label: "", collapsed: false },
+  render: (a) => frame(items(a), a.collapsed),
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Playground: Story = {};
+
+/** Icons only; labels become tooltips, section headings dividers, counts dots. The "Projects" group (it has an icon) opens its items in a flyout on hover, focus or click. */
+export const Rail: Story = { args: { collapsed: true } };
+
+export const Groups: Story = {
+  name: "Collapsible groups",
+  render: () => frame(html`<bk-nav label="Docs">
+    <bk-nav-group label="Getting started" collapsible open>
+      <bk-nav-item href="#">Installation</bk-nav-item>
+      <bk-nav-item href="#" current>Theming</bk-nav-item>
+    </bk-nav-group>
+    <bk-nav-group label="Components" collapsible>
+      <bk-nav-item href="#">Button</bk-nav-item>
+      <bk-nav-item href="#">Dialog</bk-nav-item>
+    </bk-nav-group>
+  </bk-nav>`),
+};
+
+/**
+ * Groups nest. "Projects" links to its own page and holds one group per project: the name of a
+ * linked group goes to its page, the chevron in front shows its items. A closed group summarises
+ * its items in `end` (here: a status dot). Point at a row or Tab to it for its `actions`.
+ * "Archived" has no page of its own: it is a row of the tree all the same, with its chevron in
+ * front, so it lines up with the other groups.
+ * Collapse the nav (control `collapsed`): "Projects" becomes one rail button, its count a dot, and
+ * its flyout shows the whole tree.
+ */
+export const Nested: Story = {
+  name: "Nested groups",
+  render: (a) => frame(html`<bk-nav label="Projects" ?collapsed=${a.collapsed}>
+    <bk-nav-item href="#" icon="home">Home</bk-nav-item>
+    <bk-nav-group label="Projects" icon="folder" href="#" count="2">
+      <bk-nav-group label="Website" href="#" collapsible open current>
+        <bk-icon-button slot="actions" icon="edit" label="Rename Website" size="sm" variant="ghost"></bk-icon-button>
+        <bk-icon-button slot="actions" icon="delete" label="Delete Website" size="sm" variant="ghost"></bk-icon-button>
+        <bk-nav-item href="#"><bk-status-dot slot="start" tone="attention" label="Needs review"></bk-status-dot>Landing page</bk-nav-item>
+        <bk-nav-item href="#"><bk-status-dot slot="start" tone="success" label="Done"></bk-status-dot>Pricing</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-group label="Mobile app" href="#" collapsible>
+        <bk-status-dot slot="end" tone="attention" label="Needs review"></bk-status-dot>
+        <bk-icon-button slot="actions" icon="edit" label="Rename Mobile app" size="sm" variant="ghost"></bk-icon-button>
+        <bk-icon-button slot="actions" icon="delete" label="Delete Mobile app" size="sm" variant="ghost"></bk-icon-button>
+        <bk-nav-item href="#"><bk-status-dot slot="start" tone="attention" label="Needs review"></bk-status-dot>Sign-in</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-item icon="add">New project</bk-nav-item>
+      <bk-nav-group label="Archived" collapsible>
+        <bk-nav-item href="#"><bk-status-dot slot="start" label="Archived"></bk-status-dot>Old blog</bk-nav-item>
+      </bk-nav-group>
+    </bk-nav-group>
+    <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
+  </bk-nav>`, a.collapsed),
+};
+
+/**
+ * Rename in place: `editing` makes the heading plain content, so a `<bk-inline-edit editing>` in the
+ * `label` slot is a field there; the chevron and the items stay. Enter saves, Esc cancels.
+ */
+export const Renaming: Story = {
+  name: "Rename in place",
+  argTypes: { collapsed: { control: false } },
+  render: () => frame(html`<bk-nav label="Projects">
+    <bk-nav-group label="Projects" icon="folder" href="#">
+      <bk-nav-group label="Website" href="#" collapsible open editing>
+        <bk-inline-edit slot="label" size="sm" editing value="Website" label="Rename group"></bk-inline-edit>
+        <bk-nav-item href="#">Landing page</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-group label="Mobile app" href="#" collapsible></bk-nav-group>
+    </bk-nav-group>
+  </bk-nav>`),
+};
+
+/**
+ * Drag and drop: rows drag as links do, and the app reads the drag. While it is over a target the
+ * app sets `drop` there: `into` outlines a group or row that takes it, `before` and `after` draw a
+ * line where a moved row lands.
+ */
+export const DropTargets: Story = {
+  name: "Drop targets",
+  argTypes: { collapsed: { control: false } },
+  render: () => frame(html`<bk-nav label="Projects">
+    <bk-nav-group label="Projects" icon="folder" href="#">
+      <bk-nav-group label="Website" href="#" collapsible drop="into"></bk-nav-group>
+      <bk-nav-group label="Mobile app" href="#" collapsible drop="after"></bk-nav-group>
+      <bk-nav-group label="Docs" href="#" collapsible></bk-nav-group>
+      <bk-nav-item icon="add" drop="into">Drop for a new project</bk-nav-item>
+    </bk-nav-group>
+  </bk-nav>`),
+};
+
+export const CustomSlots: Story = {
+  name: "Start and end slots",
+  render: () => frame(html`<bk-nav label="Teams">
+    <bk-nav-item href="#"><span slot="start" class="demo-monogram">DS</span>Design system<bk-chip slot="end" size="sm" tone="success">New</bk-chip></bk-nav-item>
+    <bk-nav-item href="#" icon="external" target="_blank">Status page</bk-nav-item>
+  </bk-nav>`),
+};
+
+/** A tab row: the current item is underlined, a group becomes a dropdown of links (APG disclosure navigation). */
+export const Horizontal: Story = {
+  render: () => html`<bk-nav orientation="horizontal" label="Project">
+    <bk-nav-item href="#" current>Overview</bk-nav-item>
+    <bk-nav-item href="#" count="4">Issues</bk-nav-item>
+    <bk-nav-group label="Insights">
+      <bk-nav-item href="#" icon="schedule">Activity</bk-nav-item>
+      <bk-nav-item href="#" icon="person">Contributors</bk-nav-item>
+    </bk-nav-group>
+    <bk-nav-divider></bk-nav-divider>
+    <bk-nav-item href="#">Settings</bk-nav-item>
+  </bk-nav>`,
+};
+
+/**
+ * `<bk-nav-divider>` draws a hairline between zones of the nav: across in a vertical nav and in
+ * the rail, upright in a horizontal one. It is decoration and stays out of the list of links; use a
+ * `<bk-nav-group>` with a label when the zones need names.
+ */
+export const Dividers: Story = {
+  render: () => html`<bk-cluster align="start">
+    ${frame(html`<bk-nav label="Workspace">
+      <bk-nav-item href="#" icon="home" current>Home</bk-nav-item>
+      <bk-nav-item href="#" icon="inbox" count="12">Inbox</bk-nav-item>
+      <bk-nav-divider></bk-nav-divider>
+      <bk-nav-item href="#" icon="person">Members</bk-nav-item>
+      <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
+    </bk-nav>`)}
+    ${frame(html`<bk-nav label="Workspace, rail" collapsed>
+      <bk-nav-item href="#" icon="home" current>Home</bk-nav-item>
+      <bk-nav-item href="#" icon="inbox" count="12">Inbox</bk-nav-item>
+      <bk-nav-divider></bk-nav-divider>
+      <bk-nav-item href="#" icon="person">Members</bk-nav-item>
+      <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
+    </bk-nav>`, true)}
+  </bk-cluster>`,
+};
+
+export const States: Story = {
+  render: () => html`<bk-cluster align="start">
+    <bk-nav label="States" class="demo-fw-xs">
+      <bk-nav-item href="#a" icon="home">Default</bk-nav-item>
+      <bk-nav-item href="#b" icon="inbox" count="4" data-state="hover">Hover</bk-nav-item>
+      <bk-nav-item href="#c" icon="star" data-state="active">Pressed</bk-nav-item>
+      <bk-nav-item href="#d" icon="search" data-state="focus">Focus (keyboard)</bk-nav-item>
+      <bk-nav-item href="#e" icon="folder" count="2" current>Current</bk-nav-item>
+      <bk-nav-item href="#f" icon="lock" disabled data-state="hover" data-state-still>Disabled</bk-nav-item>
+      <bk-nav-group label="Group" icon="dashboard" collapsible open data-state="focus">
+        <bk-nav-item href="#g">Child</bk-nav-item>
+      </bk-nav-group>
+    </bk-nav>
+    <bk-nav label="Density" density="compact" class="demo-fw-2xs">
+      <bk-nav-item href="#h" icon="home" current>Compact</bk-nav-item>
+      <bk-nav-item href="#i" icon="inbox">Rows</bk-nav-item>
+    </bk-nav>
+    <bk-nav label="Comfortable" density="comfortable" class="demo-fw-2xs">
+      <bk-nav-item href="#j" icon="home" current>Comfortable</bk-nav-item>
+      <bk-nav-item href="#k" icon="inbox">Rows</bk-nav-item>
+    </bk-nav>
+  </bk-cluster>`,
+};
