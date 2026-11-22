@@ -197,6 +197,11 @@ role:
 - Add behaviour tests to `src/components/*.test.ts` (Vitest browser mode, real Chromium).
 - `getByRole` does not find a role or a name that `ElementInternals` sets. Assert them on
   `internals` in the tests.
+- axe does not see a heading that `ElementInternals` sets. A page title that the user can edit needs
+  a native heading element.
+- `toast()` and `confirmDialog()` render in `document.body`. Inside a scope with its own look
+  (`data-theme`, `data-bk-scope`, a preset on an element), put a `bk-toaster` or a `bk-dialog` in
+  the scope.
 - New component → also export it from `src/index.ts` and list it in USAGE.md.
 
 ## Checks
