@@ -394,6 +394,8 @@ grouped/stacked/percent), `bk-line-chart` (+ `area`, reference line), `bk-sparkl
   and a "Show as table" toggle; numbers and dates use `Intl` in the page locale.
 - Charts take the app's colour: a single series (and the sparkline's current value) is drawn in
   `--bk-chart-single` (= `--bk-accent-solid`), so the palette's accent carries over.
+- `series-labels="none"` on `bk-line-chart` and `bk-bar-chart`: no series names beside the plot (the
+  line ends, the last stacked column); the legend names the series and the plot gets the room.
 - `variant="minimal"` on `bk-bar-chart`: baseline and categories only, no grid or value axis: the
   quiet form for small charts inside an app's own layout (pair it with `labels`).
 - `bk-stat` prints numbers in full (242,118); `notation="compact"` shortens from 10,000 (242.1K).

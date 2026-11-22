@@ -40,7 +40,8 @@ function toTime(v: unknown): number {
  * tooltip listing every series. The keyboard reaches the same through one tab stop and the arrow
  * keys (Home/End jump to the ends). Two to four series get direct labels at the line ends unless
  * they would collide (then the legend and tooltip carry identity); a legend is always shown for
- * two or more. A data table is always there for screen readers and "Show as table" shows it.
+ * two or more. `series-labels="none"` leaves the names to the legend: the plot gets the room of
+ * the labels. A data table is always there for screen readers and "Show as table" shows it.
  *
  * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
  *
@@ -87,6 +88,7 @@ export class BkLineChart extends LitElement {
     area: { type: Boolean, reflect: true },
     zero: { type: Boolean, reflect: true },
     labels: { type: Boolean, reflect: true },
+    seriesLabels: { attribute: "series-labels", reflect: true },
     reference: { type: Number },
     referenceLabel: { attribute: "reference-label" },
     heading: {},
@@ -115,6 +117,8 @@ export class BkLineChart extends LitElement {
   declare zero: boolean;
   /** Prints the last value at each line end. */
   declare labels: boolean;
+  /** `auto` (default): the name of each series at its line end, for two to four series. `none`: only the legend names them. */
+  declare seriesLabels: "auto" | "none";
   /** Value of a horizontal reference line (target, limit, average). */
   declare reference: number | undefined;
   /** Label of the reference line (default "Reference"). */
@@ -149,6 +153,7 @@ export class BkLineChart extends LitElement {
     this.area = false;
     this.zero = false;
     this.labels = false;
+    this.seriesLabels = "auto";
     this.table = false;
     this.bare = false;
   }
@@ -251,7 +256,7 @@ export class BkLineChart extends LitElement {
     const lastIdx = vals.map((vs) => { for (let i = vs.length - 1; i >= 0; i--) if (vs[i] !== null) return i; return -1; });
     const endText = series.map((se, j) => {
       const parts: string[] = [];
-      if (k >= 2 && k <= 4) parts.push(se.label);
+      if (k >= 2 && k <= 4 && this.seriesLabels !== "none") parts.push(se.label);
       if (this.labels && lastIdx[j] >= 0) parts.push(this.fmt(vals[j][lastIdx[j]]));
       return parts.join(" ");
     });

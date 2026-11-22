@@ -20,21 +20,25 @@ const hourly = walk(24, 180, 4, 60, 5).map((v, h) => ({ time: new Date(2026, 10,
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const revenue = walk(12, 42_000, 2_400, 6_000, 3).map((v, i) => ({ month: months[i], revenue: v }));
 
-type Args = { heading: string; description: string; area: boolean; zero: boolean; labels: boolean; reference?: number; referenceLabel: string; bare: boolean };
+type Args = { heading: string; description: string; area: boolean; zero: boolean; labels: boolean; seriesLabels: "auto" | "none"; reference?: number; referenceLabel: string; bare: boolean };
 
 const meta = {
   title: "Charts/Line",
   component: "bk-line-chart",
   parameters: { width: "xl" },
-  args: { heading: "Daily requests", description: "September and October 2026", area: false, zero: false, labels: false, reference: undefined, referenceLabel: "", bare: false },
+  args: { heading: "Daily requests", description: "September and October 2026", area: false, zero: false, labels: false, seriesLabels: "auto", reference: undefined, referenceLabel: "", bare: false },
+  argTypes: { seriesLabels: { control: "inline-radio", options: ["auto", "none"] } },
   render: (a) => html`<bk-line-chart heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} x="date" x-label="Date"
-    ?area=${a.area} ?zero=${a.zero} ?labels=${a.labels} ?bare=${a.bare} reference=${ifDefined(a.reference)} reference-label=${ifDefined(a.referenceLabel || undefined)}
+    ?area=${a.area} ?zero=${a.zero} ?labels=${a.labels} series-labels=${a.seriesLabels} ?bare=${a.bare} reference=${ifDefined(a.reference)} reference-label=${ifDefined(a.referenceLabel || undefined)}
     .data=${traffic} .series=${trafficSeries}></bk-line-chart>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
 
-/** Three series over time: direct labels at the line ends (dropped as a set when two would collide), legend, crosshair tooltip with every series. */
+/**
+ * Three series over time: direct labels at the line ends (dropped as a set when two would collide), legend, crosshair tooltip with every series.
+ * `series-labels="none"` leaves the names to the legend and gives the plot their room.
+ */
 export const Playground: Story = {};
 
 /** One series with a soft area wash and its last value at the end; no legend, the heading names it. */

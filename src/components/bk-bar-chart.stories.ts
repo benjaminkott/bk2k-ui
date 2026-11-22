@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import "./bk-stack.js";
 import "./bk-bar-chart.js";
 import "./bk-grid.js";
 
@@ -31,11 +32,13 @@ const meta = {
     orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
     mode: { control: "inline-radio", options: ["grouped", "stacked", "percent"] },
     variant: { control: "inline-radio", options: ["default", "minimal"] },
+    // Only stacked columns name their series beside the plot: the Stacked story shows it.
+    seriesLabels: { control: false },
   },
   render: (a) => html`<bk-bar-chart heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} x="q" x-label="Quarter"
     orientation=${a.orientation} mode=${a.mode} variant=${a.variant} ?labels=${a.labels} ?bare=${a.bare} ?table=${a.table}
     .data=${quarters} .series=${platforms}></bk-bar-chart>`,
-} satisfies Meta<Args>;
+} satisfies Meta<Args & { seriesLabels?: string }>;
 export default meta;
 type Story = StoryObj<Args>;
 
@@ -62,10 +65,17 @@ export const Minimal: Story = {
   </bk-grid>`,
 };
 
-/** Stacked: segments separated by the 2px surface gap, only the outer end rounded; up to four series also get direct labels. */
+/**
+ * Stacked: segments separated by the 2px surface gap, only the outer end rounded; up to four series also get direct labels.
+ * The second chart has `series-labels="none"`: only the legend names the series, and the columns get the room.
+ */
 export const Stacked: Story = {
-  render: () => html`<bk-bar-chart heading="Active users by platform" description="Stacked, per quarter" x="q" mode="stacked" labels
-    .data=${quarters} .series=${platforms}></bk-bar-chart>`,
+  render: () => html`<bk-stack>
+    <bk-bar-chart heading="Active users by platform" description="Stacked, per quarter" x="q" mode="stacked" labels
+      .data=${quarters} .series=${platforms}></bk-bar-chart>
+    <bk-bar-chart heading="Active users by platform" description="Stacked, the legend names the series" x="q" mode="stacked" labels series-labels="none"
+      .data=${quarters} .series=${platforms}></bk-bar-chart>
+  </bk-stack>`,
 };
 
 /** Stacked to 100 %: the share per category; values stay in tooltip and table. */

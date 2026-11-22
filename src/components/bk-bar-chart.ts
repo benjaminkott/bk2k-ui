@@ -90,6 +90,7 @@ export class BkBarChart extends LitElement {
     orientation: { reflect: true },
     mode: { reflect: true },
     labels: { type: Boolean, reflect: true },
+    seriesLabels: { attribute: "series-labels", reflect: true },
     contiguous: { type: Boolean, reflect: true },
     heading: {},
     level: { type: Number },
@@ -114,6 +115,11 @@ export class BkBarChart extends LitElement {
   declare mode: "grouped" | "stacked" | "percent";
   /** Prints values at the bar ends (stack totals when stacked); a value that doesn't fit stays in tooltip and table. */
   declare labels: boolean;
+  /**
+   * `auto` (default): stacked columns of two to four series name each series beside the last column.
+   * `none`: only the legend names them, and the columns get the room of the labels.
+   */
+  declare seriesLabels: "auto" | "none";
   /** Bars fill their band up to the surface gap (histograms, continuous bins). */
   declare contiguous: boolean;
   /** Visible title; names the figure. */
@@ -148,6 +154,7 @@ export class BkBarChart extends LitElement {
     this.orientation = "vertical";
     this.mode = "grouped";
     this.labels = false;
+    this.seriesLabels = "auto";
     this.contiguous = false;
     this.table = false;
     this.bare = false;
@@ -248,7 +255,7 @@ export class BkBarChart extends LitElement {
 
     // Direct series labels: stacked columns with 2–4 series, at the last category (right margin).
     let seriesLabels: { j: number; y: number; text: string }[] = [];
-    if (!horizontal && stacked && k >= 2 && k <= 4 && n > 0) {
+    if (!horizontal && stacked && k >= 2 && k <= 4 && n > 0 && this.seriesLabels !== "none") {
       const maxW = Math.max(...series.map((se) => measureText(se.label, fs, font)));
       if (W - x0 - (maxW + 12) >= 200) {
         x1 = W - (maxW + 12);

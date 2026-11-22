@@ -64,7 +64,7 @@ const audienceCard = () => html`<bk-card heading="Audience" level="2">
 </bk-card>`;
 
 const signupsCard = () => html`<bk-card>
-  <bk-bar-chart heading="Sign-ups by plan" description="Per week" level="2" x="week" x-label="Week of" mode="stacked" labels
+  <bk-bar-chart heading="Sign-ups by plan" description="Per week" level="2" x="week" x-label="Week of" mode="stacked" labels series-labels="none"
     .data=${signups} .series=${planSeries}></bk-bar-chart>
 </bk-card>`;
 

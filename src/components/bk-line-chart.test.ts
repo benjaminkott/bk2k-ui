@@ -74,6 +74,17 @@ describe("bk-line-chart", () => {
     expect(el.shadowRoot!.querySelector("text.tick")!.textContent).toBe("0");
   });
 
+  it("series-labels=none leaves the names to the legend and gives the plot their room", async () => {
+    const names = (el: BkLineChart) => [...el.shadowRoot!.querySelectorAll("g[aria-hidden] > text:not(.tick)")].map((t) => t.textContent);
+    const plot = (el: BkLineChart) => el.shadowRoot!.querySelector("path.line")!.getBoundingClientRect().width;
+    const auto = await chart();
+    const none = await chart(`series-labels="none"`);
+    expect(names(auto)).toEqual(expect.arrayContaining(["Alpha", "Beta"]));
+    expect(names(none)).not.toEqual(expect.arrayContaining(["Alpha"]));
+    expect(none.shadowRoot!.querySelector("bk-chart-legend")).not.toBeNull();
+    expect(plot(none)).toBeGreaterThan(plot(auto));
+  });
+
   it("supports category x and a table view", async () => {
     const el = await mount<BkLineChart>(`<bk-line-chart x="m" x-label="Month" table></bk-line-chart>`, "bk-line-chart", (e) => {
       e.data = [{ m: "Jan", v: 1 }, { m: "Feb", v: 2 }];

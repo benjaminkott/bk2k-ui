@@ -31,6 +31,16 @@ describe("bk-bar-chart", () => {
     expect(names).not.toContain("iOS");
   });
 
+  it("series-labels=none leaves the names of stacked series to the legend", async () => {
+    const d = [{ q: "Q1", web: 4200, ios: 3100 }, { q: "Q2", web: 4650, ios: 3380 }];
+    const names = (el: Element) => $$(el, "g[aria-hidden] text").map((t) => t.textContent);
+    const auto = await chart(`mode="stacked"`, d);
+    const none = await chart(`mode="stacked" series-labels="none"`, d);
+    expect(names(auto)).toEqual(expect.arrayContaining(["Web", "iOS"]));
+    expect(names(none)).not.toContain("Web");
+    expect(none.shadowRoot!.querySelector("bk-chart-legend")).not.toBeNull();
+  });
+
   it("keeps long category labels inside the plot, clear of the value axis", async () => {
     const days = Array.from({ length: 12 }, (_, i) => ({ q: `Wednesday, Oct ${10 + i}`, web: 100 + i * 10 }));
     const el = await chart("", days, [series[0]]);
