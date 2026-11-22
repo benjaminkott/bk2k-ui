@@ -1,0 +1,253 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { emitLifecycle } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { base, footerRegion } from "../internal/styles.js";
+import "./bk-icon-button.js";
+/**
+ * A modal dialog on the native `<dialog>` (top layer, focus trap, Esc, inert background).
+ *
+ * Open it with the `open` attribute or `show()`, close it with `close(value)`. Any element inside
+ * with a `data-close` attribute closes the dialog when clicked, passing its `value` attribute as
+ * the return value. That keeps footers declarative:
+ *
+ * ```html
+ * <bk-dialog heading="Delete project?" open>
+ *   <p>This cannot be undone.</p>
+ *   <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
+ *   <bk-button slot="footer" data-close value="delete" variant="solid" tone="danger">Delete</bk-button>
+ * </bk-dialog>
+ * ```
+ *
+ * For a one-line yes/no question, use `confirmDialog()` from the same module.
+ *
+ * The dialog is behaviour plus a little chrome. Content components (a `<bk-command-menu>`, a
+ * `<bk-image-viewer>`, a form) render inline and know nothing about modality; put them in a dialog
+ * to make them modal. With `bare` the header, footer and padding go away and the slotted content
+ * fills the modal surface (palettes, viewers, custom frames); behaviour stays the same.
+ *
+ * Lifecycle events don't bubble, like the native `<dialog>`: listen on the element itself.
+ *
+ * @slot - Body content.
+ * @slot header - Custom header content instead of `heading`/`description`.
+ * @slot start - Leading content of the header, before the heading: a `<bk-icon-tile>` that shows what the dialog is about.
+ * @slot footer - Actions, at the end; block content (`div`, `p`, `bk-stack`, `bk-bar`) fills the
+ *   row. Something at the start and actions at the end: `<bk-bar slot="footer">`.
+ * @csspart dialog - The native `<dialog>`.
+ * @csspart header - Header row.
+ * @csspart heading - The heading.
+ * @csspart description - The description under the heading.
+ * @csspart close - The close button.
+ * @csspart body - The body wrapper.
+ * @csspart footer - The footer row.
+ * @cssprop --bk-dialog-width - Width (default from `size`: --bk-dialog-width-sm|md|lg).
+ * @cssprop --bk-dialog-height - Height (default fit-content; `bare` dialogs hosting viewers set it).
+ * @cssprop --bk-dialog-max-width - Upper bound of the width (default the viewport minus --bk-space-4 per side).
+ * @cssprop --bk-dialog-max-height - Max height (default the viewport minus --bk-space-8 per side).
+ * @cssprop --bk-dialog-margin - Placement in the viewport (default auto = centred).
+ * @cssprop --bk-dialog-backdrop-filter - Filter of the page behind (default none, e.g. var(--bk-blur-scrim)).
+ * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg).
+ * @cssprop --bk-dialog-fg - Text colour (default --bk-text).
+ * @cssprop --bk-dialog-radius - Corner radius (default --bk-radius-xl).
+ * @cssprop --bk-dialog-shadow - Shadow (default --bk-layer-modal-shadow).
+ * @cssprop --bk-dialog-border - Border (default 1px solid --bk-layer-modal-border).
+ * @cssprop --bk-dialog-padding - Inner padding (default --bk-space-6).
+ * @cssprop --bk-dialog-gap - Space between header, body and footer (default --bk-space-4).
+ * @cssprop --bk-dialog-backdrop - Backdrop colour (default --bk-scrim).
+ * @cssprop --bk-dialog-heading-size - Heading size (default --bk-type-h3).
+ * @fires close - After the dialog closed; `event.detail.returnValue` says how. A CustomEvent that does not bubble.
+ * @fires cancel - Before closing by Esc, backdrop or close button; cancelable to keep it open. Does not bubble.
+ * @fires open - After the dialog opened. Does not bubble.
+ *
+ * @tag bk-dialog
+ */
+export class BkDialog extends LitElement {
+    static properties = {
+        open: { type: Boolean, reflect: true },
+        heading: {},
+        level: { type: Number },
+        description: {},
+        bare: { type: Boolean, reflect: true },
+        size: { reflect: true },
+        dismissible: { type: Boolean },
+        closeLabel: { attribute: "close-label" },
+    };
+    /** Return value of the last close. */
+    returnValue = "";
+    constructor() {
+        super();
+        this.open = false;
+        this.heading = "";
+        this.level = 2;
+        this.bare = false;
+        this.description = "";
+        this.size = "md";
+        this.dismissible = true;
+        this.closeLabel = "";
+        this.addEventListener("click", (e) => {
+            const trigger = e.composedPath().find((n) => n instanceof Element && n.hasAttribute?.("data-close"));
+            if (trigger && this.contains(trigger))
+                this.close(trigger.getAttribute("value") ?? "");
+        });
+    }
+    attributeChangedCallback(name, old, value) {
+        // dismissible="false" in markup should mean false.
+        if (name === "dismissible") {
+            this.dismissible = value !== "false" && value !== null;
+            return;
+        }
+        super.attributeChangedCallback(name, old, value);
+    }
+    static styles = [base, footerRegion, css `
+    :host { display: contents; }
+    dialog {
+      --_w: var(--bk-dialog-width, var(--bk-dialog-width-md));
+      --_pad: var(--bk-dialog-padding, var(--bk-space-6));
+      width: min(var(--_w), var(--bk-dialog-max-width, calc(100vw - 2 * var(--bk-space-4))));
+      max-width: none; /* the width above is capped already; the UA cap of a modal dialog (100% - 2em - 6px) would cut it */
+      max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--bk-space-8)));
+      padding: 0; margin: var(--bk-dialog-margin, auto); display: none; flex-direction: column; overflow: hidden;
+      height: var(--bk-dialog-height, fit-content);
+      background: var(--bk-dialog-bg, var(--bk-layer-modal-bg)); color: var(--bk-dialog-fg, var(--bk-text));
+      border: var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-modal-border)); border-radius: var(--bk-dialog-radius, var(--bk-radius-xl));
+      box-shadow: var(--bk-dialog-shadow, var(--bk-layer-modal-shadow)); font-family: var(--bk-font);
+      opacity: 0; translate: 0 var(--bk-space-2); scale: 0.98;
+      transition: opacity var(--bk-duration) var(--bk-ease), translate var(--bk-duration) var(--bk-ease), scale var(--bk-duration) var(--bk-ease),
+        overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
+    }
+    :host([size="sm"]) dialog { --_w: var(--bk-dialog-width, var(--bk-dialog-width-sm)); }
+    :host([size="lg"]) dialog { --_w: var(--bk-dialog-width, var(--bk-dialog-width-lg)); }
+    :host([size="full"]) dialog { width: calc(100vw - 2 * var(--bk-space-6)); height: calc(100dvh - 2 * var(--bk-space-6)); max-height: none; }
+    dialog[open] { display: flex; opacity: 1; translate: 0 0; scale: 1; }
+    dialog:focus { outline: none; } /* it only takes focus as a fallback target; no UA ring around the whole dialog */
+    @starting-style { dialog[open] { opacity: 0; translate: 0 var(--bk-space-2); scale: 0.98; } }
+    dialog::backdrop {
+      background: var(--bk-dialog-backdrop, var(--bk-scrim)); backdrop-filter: var(--bk-dialog-backdrop-filter, none); opacity: 0;
+      transition: opacity var(--bk-duration), overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
+    }
+    dialog[open]::backdrop { opacity: 1; }
+    @starting-style { dialog[open]::backdrop { opacity: 0; } }
+
+    .header { display: flex; align-items: flex-start; gap: var(--bk-space-3); padding: var(--_pad); padding-bottom: 0; }
+    .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-1); }
+    ::slotted([slot="start"]) { flex: none; }
+    /* A heading alone sits on the middle of the start visual, and so does the close button. With a description the
+       titles are the taller part: everything starts at the top. */
+    .header.single { align-items: center; }
+    .header.single .close { margin-block-start: 0; }
+    .heading {
+      margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); font-family: var(--bk-font-heading, inherit);
+      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
+    }
+    .desc { margin: 0; color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
+    .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
+    .body {
+      position: relative; flex: 1; overflow: auto; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_pad);
+      color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+    }
+    .footer {
+      display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--bk-space-cluster);
+      padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_pad) var(--_pad);
+    }
+    /* The space above the footer belongs to the footer: a body that scrolls does not run up to the buttons. */
+    .body.has-footer { padding-block-end: 0; }
+    .header-empty { padding: 0; }
+    :host([bare]) .header, :host([bare]) .footer { display: none; }
+    :host([bare]) .body { padding: 0; display: flex; flex-direction: column; color: inherit; overflow: hidden; }
+    :host([bare]) ::slotted(:not([slot])) { flex: 1; min-height: 0; }
+  `];
+    i18n = new LocalizeController(this);
+    get dialog() {
+        return this.renderRoot?.querySelector("dialog") ?? null;
+    }
+    slots = new SlotController(this);
+    /** Opens the dialog modally. */
+    show() {
+        this.open = true;
+    }
+    /** Closes the dialog; `returnValue` lands in the `close` event. */
+    close(returnValue = "") {
+        this.returnValue = returnValue;
+        this.open = false;
+    }
+    updated(changed) {
+        const d = this.dialog;
+        if (!d || !changed.has("open"))
+            return;
+        if (this.open && !d.open) {
+            d.showModal();
+            this.focusFirst();
+            emitLifecycle(this, "open");
+        }
+        else if (!this.open && changed.get("open") === true) {
+            if (d.open)
+                d.close();
+            // Like the native <dialog> close: stays on the element. A CustomEvent so the return value travels with it.
+            this.dispatchEvent(new CustomEvent("close", { detail: { returnValue: this.returnValue } }));
+        }
+    }
+    /** Focus the [autofocus] child, else the first field in the body, else the dialog itself (not the close button). */
+    focusFirst() {
+        const auto = this.querySelector("[autofocus]");
+        if (auto)
+            return auto.focus();
+        const field = this.querySelector("bk-input, bk-select, input, select, textarea");
+        if (field)
+            return field.focus();
+        this.dialog?.focus();
+    }
+    /** Esc, backdrop or close button. */
+    dismiss() {
+        if (!this.dismissible)
+            return;
+        if (!emitLifecycle(this, "cancel", true))
+            return;
+        this.close("");
+    }
+    onCancel(e) {
+        // Only the dialog's own cancel (Esc); `cancel` also bubbles up from slotted content such as file inputs.
+        if (e.target !== this.dialog)
+            return;
+        e.preventDefault(); // We decide, so a cancelled `cancel` keeps it open and state stays in sync.
+        this.dismiss();
+    }
+    /** The native dialog closed on its own (e.g. `requestClose()` without a cancelable cancel): sync the state. */
+    onNativeClose(e) {
+        if (e.target !== this.dialog)
+            return;
+        if (this.open)
+            this.close("");
+    }
+    onBackdrop(e) {
+        if (e.target !== this.dialog)
+            return;
+        const r = this.dialog.getBoundingClientRect();
+        const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (!inside)
+            this.dismiss();
+    }
+    render() {
+        const hasHeader = this.heading || this.description || this.dismissible || this.slots.has("start");
+        // A bare dialog shows no heading; `heading` becomes its aria-label.
+        const bareName = this.bare ? this.heading || undefined : undefined;
+        return html `<dialog part="dialog" tabindex="-1" aria-labelledby=${this.heading && !this.bare ? "heading" : nothing}
+        aria-label=${bareName ?? nothing}
+        aria-describedby=${this.description && !this.bare ? "desc" : nothing} @cancel=${this.onCancel} @close=${this.onNativeClose} @click=${this.onBackdrop}>
+      <div class="header ${hasHeader ? "" : "header-empty"} ${this.description || this.slots.has("header") ? "" : "single"}" part="header">
+        <slot name="start"></slot>
+        <div class="titles">
+          <slot name="header">
+            ${this.heading ? html `<div class="heading" id="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}
+            ${this.description ? html `<p class="desc" id="desc" part="description">${this.description}</p>` : nothing}
+          </slot>
+        </div>
+        ${this.dismissible && !this.bare ? html `<bk-icon-button class="close" part="close" icon="close" size="sm" label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.dismiss()}></bk-icon-button>` : nothing}
+      </div>
+      <div class="body ${this.slots.has("footer") ? "has-footer" : ""}" part="body"><slot></slot></div>
+      <div class="footer" part="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>
+    </dialog>`;
+    }
+}
+define("bk-dialog", BkDialog);
+//# sourceMappingURL=bk-dialog.js.map

@@ -1,0 +1,410 @@
+import { LitElement, css, html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { SlotController } from "../internal/slots.js";
+import { stateFor } from "../internal/state.js";
+import { base } from "../internal/styles.js";
+const COLS = ["start", "main", "end", "frame"];
+const INPUTS = ["wheel", "touchstart", "keydown", "pointerdown"];
+const sameSet = (a, b) => a.size === b.size && [...a].every((s) => b.has(s));
+/** A width attribute: a bare number means px, anything else is a CSS length. */
+const length = (v) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ? `${v.trim()}px` : v || undefined);
+/**
+ * A page of independently scrolling columns: an options or form column (`slot="start"`), the
+ * content (default slot) and a details column (`slot="end"`). Empty columns take no space.
+ *
+ * ```html
+ * <bk-columns start-width="360" scroll-key=${location.key}>
+ *   <form slot="start">…</form>
+ *   <section>…results…</section>
+ *   <aside slot="end">…details…</aside>
+ * </bk-columns>
+ * ```
+ *
+ * The layout follows the element's own width, not the viewport:
+ * - from `split-above` (default 1024px) every column fills the element's height and scrolls on
+ *   its own (`mode="split"`). Give the element a height: it fills its container with
+ *   `block-size: 100%` (e.g. the main area of a workspace `<bk-app-shell>`);
+ * - from `stack-above` (default 768px) the columns stack and scroll together in one area of the
+ *   element's height (`mode="stack"`);
+ * - below that they stack in the normal document flow, and the page scrolls (`mode="flow"`).
+ *
+ * With `scroll-key` every column keeps its scroll position per key in the app state (entry
+ * `columns:<key>`, session scope, see `<bk-app>`; e.g. the router's history key): a key seen before
+ * restores its positions, a new one starts at the top.
+ *
+ * A `<bk-panel>` as start or end column fills it edge to edge (no column padding) and scrolls its own
+ * body; when it collapses, its column shrinks to the strip.
+ *
+ * The columns are `<section>` elements (so a `<header>` inside one is not the page banner). While a
+ * column (or the shared area in `stack`) overflows, it is focusable and named (a region) so
+ * keyboard users can scroll it. i18n keys for their names: `options` (start), `content` (main),
+ * `details` (end); override per instance with `start-label`, `main-label`, `end-label`.
+ *
+ * @slot - The content column.
+ * @slot start - The options / form column (left in LTR).
+ * @slot end - The details column (right in LTR).
+ * @csspart frame - The grid around the columns (the shared scroll area in `stack` mode).
+ * @csspart start - The start column.
+ * @csspart main - The content column.
+ * @csspart content - The max-width box inside the content column.
+ * @csspart end - The end column.
+ * @cssprop --bk-columns-start-width - Width of the start column (default 360px; the `start-width` attribute wins).
+ * @cssprop --bk-columns-end-width - Width of the end column (default 320px; the `end-width` attribute wins).
+ * @cssprop --bk-columns-padding - Padding inside every column (default --bk-space-6; --bk-space-4 in `flow`).
+ * @cssprop --bk-columns-gap - Space between the blocks inside a column and between stacked columns (default --bk-space-6).
+ * @cssprop --bk-columns-divider - Line between split columns (default 1px solid --bk-line).
+ * @cssprop --bk-columns-side-bg - Background of the start and end columns (default transparent).
+ * @cssprop --bk-columns-content-max-width - Max width of the content, centred (default none).
+ * @fires scroll - A column scrolled; fired again on the element (it does not bubble) so window capture listeners such as popover anchoring see it.
+ *
+ * @tag bk-columns
+ */
+export class BkColumns extends LitElement {
+    static properties = {
+        startWidth: { attribute: "start-width" },
+        endWidth: { attribute: "end-width" },
+        splitAbove: { attribute: "split-above", type: Number },
+        stackAbove: { attribute: "stack-above", type: Number },
+        scrollKey: { attribute: "scroll-key" },
+        startLabel: { attribute: "start-label" },
+        mainLabel: { attribute: "main-label" },
+        endLabel: { attribute: "end-label" },
+        mode: { reflect: true },
+        scrolling: { state: true },
+        collapsedSides: { state: true },
+        panelSides: { state: true },
+    };
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    overflow = new ResizeObserver(() => this.measureOverflow());
+    width = 0;
+    sizer = new ResizeObserver(([entry]) => {
+        this.width = entry.contentRect.width;
+        this.updateMode();
+    });
+    watch = new MutationObserver(() => this.readCollapsed());
+    constructor() {
+        super();
+        this.splitAbove = 1024;
+        this.stackAbove = 768;
+        this.mode = "flow";
+        this.collapsedSides = new Set();
+        this.panelSides = new Set();
+        this.scrolling = new Set();
+    }
+    static styles = [base, css `
+    :host {
+      display: block; min-width: 0;
+      --_pad: var(--bk-columns-padding, var(--bk-space-6));
+      --_gap: var(--bk-columns-gap, var(--bk-space-6));
+      --_divider: var(--bk-columns-divider, var(--bk-border-width) solid var(--bk-line));
+    }
+    :host([mode="flow"]) { --_pad: var(--bk-columns-padding, var(--bk-space-4)); }
+    .probe { block-size: 0; }
+
+    /* flow: one column in the document; the page scrolls. */
+    .frame { display: flex; flex-direction: column; gap: var(--_gap); padding: var(--_pad); }
+    /* Scroll containers are also containing blocks: absolute content (sr-only text) must not escape them and scroll the page. */
+    .frame, .col { position: relative; }
+    .col { min-width: 0; display: flex; flex-direction: column; }
+    .inner { display: flex; flex-direction: column; gap: var(--_gap); flex: 1 0 auto; min-height: 0; }
+    .frame:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .content { inline-size: 100%; max-inline-size: var(--bk-columns-content-max-width, none); margin-inline: auto; display: flex; flex-direction: column; gap: var(--_gap); }
+
+    /* stack: the columns stack and scroll together inside the element's height. */
+    :host([mode="stack"]), :host([mode="split"]) { block-size: 100%; min-height: 0; }
+    :host([mode="stack"]) .frame { block-size: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+
+    /* split: one scroll container per column, each the element's height. */
+    :host([mode="split"]) .frame {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr);
+      block-size: 100%; gap: 0; padding: 0; overflow: hidden;
+    }
+    :host([mode="split"]) .col {
+      block-size: 100%; padding: var(--_pad); overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+    }
+    :host([mode="split"]) .main { overflow-x: auto; }
+    :host([mode="split"]) .start {
+      inline-size: var(--_sw); border-inline-end: var(--_divider); background: var(--bk-columns-side-bg, transparent);
+    }
+    :host([mode="split"]) .end {
+      inline-size: var(--_ew); border-inline-start: var(--_divider); background: var(--bk-columns-side-bg, transparent);
+    }
+    /* A collapsed panel in a side column: the column shrinks to it. */
+    :host([mode="split"]) .col.fit { inline-size: auto; }
+    /* Fixed tracks: a hidden start column must not let the others slide into its track. */
+    :host([mode="split"]) .col.start { grid-column: 1; }
+    :host([mode="split"]) .col.main { grid-column: 2; }
+    :host([mode="split"]) .col.end { grid-column: 3; }
+    :host([mode="split"]) .col.flush { padding: 0; overflow: hidden; scrollbar-gutter: auto; }
+    .col:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    ::slotted([slot="start"]), ::slotted([slot="end"]) { min-width: 0; }
+    :host([mode="split"]) ::slotted(bk-panel) { flex: 1; }
+    :host([mode="split"]) .flush > .inner { block-size: 100%; }
+    @media (forced-colors: active) {
+      :host([mode="split"]) .start { border-inline-end: var(--bk-border-width) solid CanvasText; }
+      :host([mode="split"]) .end { border-inline-start: var(--bk-border-width) solid CanvasText; }
+    }
+  `];
+    connectedCallback() {
+        super.connectedCallback();
+        if (this.hasUpdated)
+            this.observeWidth();
+        this.watch.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["collapsed", "slot"] });
+        window.addEventListener("scroll", this.onWindowScroll, { passive: true });
+        for (const ev of INPUTS)
+            window.addEventListener(ev, this.onInput, { capture: true, passive: true });
+        window.addEventListener("pointerup", this.onInput, { capture: true, passive: true });
+        window.addEventListener("pointercancel", this.onInput, { capture: true, passive: true });
+        this.readCollapsed();
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.sizer.disconnect();
+        this.overflow.disconnect();
+        this.watch.disconnect();
+        window.removeEventListener("scroll", this.onWindowScroll);
+        for (const ev of [...INPUTS, "pointerup", "pointercancel"])
+            window.removeEventListener(ev, this.onInput, { capture: true });
+        if (!this.restoring)
+            this.write(this.scrollKey);
+        this.stopRestore?.();
+        cancelAnimationFrame(this.saveFrame);
+        this.saveFrame = 0;
+    }
+    firstUpdated() {
+        this.observeWidth();
+    }
+    /** Watches a zero-height probe, so height changes from a mode switch don't notify (no RO loop). */
+    observeWidth() {
+        const probe = this.renderRoot.querySelector(".probe");
+        if (probe)
+            this.sizer.observe(probe);
+        for (const el of this.renderRoot.querySelectorAll(".frame, .col, .inner"))
+            this.overflow.observe(el);
+    }
+    /** Columns that overflow get tabindex and a name, so the keyboard can scroll them. */
+    measureOverflow() {
+        const next = new Set();
+        for (const [c, el] of this.cols()) {
+            const style = getComputedStyle(el).overflowY;
+            if ((style === "auto" || style === "scroll") && el.scrollHeight > el.clientHeight + 1)
+                next.add(c);
+        }
+        if (!sameSet(next, this.scrolling))
+            this.scrolling = next;
+    }
+    t(key) {
+        return this.i18n.t(key);
+    }
+    updateMode() {
+        const w = this.width;
+        if (w <= 0)
+            return;
+        const mode = w >= this.splitAbove ? "split" : w >= this.stackAbove ? "stack" : "flow";
+        if (mode !== this.mode)
+            this.mode = mode;
+    }
+    /**
+     * A `<bk-panel>` as a side column fills it edge to edge (no column padding); a collapsed one
+     * (any child with `collapsed`) makes its column fit it.
+     */
+    readCollapsed() {
+        const collapsed = new Set();
+        const panels = new Set();
+        for (const el of this.children) {
+            if (el.slot !== "start" && el.slot !== "end")
+                continue;
+            if (el.hasAttribute("collapsed"))
+                collapsed.add(el.slot);
+            if (el.localName === "bk-panel")
+                panels.add(el.slot);
+        }
+        if (!sameSet(collapsed, this.collapsedSides))
+            this.collapsedSides = collapsed;
+        if (!sameSet(panels, this.panelSides))
+            this.panelSides = panels;
+    }
+    /**
+     * The element that scrolls the content right now: the content column (`split`), the shared
+     * scroll area (`stack`), or null in `flow`, where the document scrolls.
+     */
+    get scroller() {
+        if (this.mode === "split")
+            return this.renderRoot.querySelector(".main");
+        if (this.mode === "stack")
+            return this.renderRoot.querySelector(".frame");
+        return null;
+    }
+    willUpdate(changed) {
+        if (changed.has("splitAbove") || changed.has("stackAbove"))
+            this.updateMode();
+    }
+    updated(changed) {
+        // Next frame: reading layout here would force a reflow, and setting state inside updated() re-renders.
+        if (changed.has("mode"))
+            requestAnimationFrame(() => this.measureOverflow());
+        if (!changed.has("scrollKey"))
+            return;
+        // Positions read so far belong to the previous key: store them there.
+        const prev = changed.get("scrollKey");
+        cancelAnimationFrame(this.saveFrame);
+        this.saveFrame = 0;
+        if (prev && !this.restoring)
+            this.write(prev);
+        this.pos = null;
+        this.heights = {};
+        if (this.scrollKey)
+            this.restore(this.scrollKey);
+    }
+    // --- scroll positions per key ---------------------------------------------------------------
+    saveFrame = 0;
+    restoring = false;
+    stopRestore = null;
+    /** Positions read while scrolling (written once per frame); kept because a detached element reads 0. */
+    pos = null;
+    heights = {};
+    restored = {};
+    lastInput = 0;
+    pointerHeld = false;
+    cols() {
+        return COLS.map((c) => [c, this.renderRoot.querySelector(`.${c}`)])
+            .filter((e) => !!e[1]);
+    }
+    onScroll = () => {
+        this.dispatchEvent(new Event("scroll"));
+        if (!this.restoring)
+            this.queueSave();
+    };
+    onWindowScroll = () => {
+        if (this.mode === "flow" && !this.restoring)
+            this.queueSave();
+    };
+    onInput = (e) => {
+        this.lastInput = performance.now();
+        if (e.type === "pointerdown")
+            this.pointerHeld = true;
+        else if (e.type === "pointerup" || e.type === "pointercancel")
+            this.pointerHeld = false;
+    };
+    queueSave() {
+        if (!this.scrollKey || !this.isConnected)
+            return;
+        const els = [["doc", document.scrollingElement], ...this.cols()];
+        const user = this.pointerHeld || performance.now() - this.lastInput < 500;
+        const pos = {};
+        for (const [c, el] of els) {
+            if (!el)
+                continue;
+            const top = el.scrollTop;
+            const height = el.scrollHeight;
+            const before = this.pos?.[c] ?? this.restored[c];
+            // Content shrank and the browser pulled the position to the new end: not a place the user chose.
+            const clamped = !user && before !== undefined && top < before && height < (this.heights[c] ?? 0)
+                && Math.abs(top - (height - el.clientHeight)) <= 1;
+            pos[c] = clamped ? before : top;
+            this.heights[c] = height;
+        }
+        this.pos = pos;
+        if (this.saveFrame)
+            return;
+        this.saveFrame = requestAnimationFrame(() => {
+            this.saveFrame = 0;
+            this.write(this.scrollKey);
+        });
+    }
+    write(key) {
+        if (!key || !this.pos)
+            return;
+        stateFor(this).set(`columns:${key}`, { ...this.pos }, "session");
+    }
+    /**
+     * Back to the stored positions of `key`, or the top. Re-applied every frame until positions and
+     * content heights held still for a few frames (late images), at most 2 s; user input ends it.
+     */
+    restore(key) {
+        this.stopRestore?.();
+        const stored = stateFor(this).get(`columns:${key}`, "session");
+        const pos = stored && typeof stored === "object" ? stored : {};
+        this.restored = pos;
+        const cols = this.cols();
+        for (const [, el] of cols)
+            el.style.overflowAnchor = "none";
+        const until = performance.now() + 2000;
+        let frame = 0;
+        let still = 0;
+        let lastHeights = "";
+        const stop = () => {
+            cancelAnimationFrame(frame);
+            for (const [, el] of cols)
+                el.style.overflowAnchor = "";
+            for (const [c, el] of cols)
+                this.heights[c] = el.scrollHeight;
+            this.restoring = false;
+            this.stopRestore = null;
+            for (const ev of INPUTS)
+                window.removeEventListener(ev, stop, true);
+        };
+        for (const ev of INPUTS)
+            window.addEventListener(ev, stop, true);
+        this.stopRestore = stop;
+        this.restoring = true;
+        const step = () => {
+            let held = true;
+            for (const [c, el] of cols) {
+                const want = pos[c] ?? 0;
+                if (Math.abs(el.scrollTop - want) > 1)
+                    el.scrollTop = want;
+                if (Math.abs(el.scrollTop - want) > 1)
+                    held = false;
+            }
+            if (this.mode === "flow") {
+                const doc = pos.doc ?? 0;
+                if (Math.abs(window.scrollY - doc) > 1)
+                    window.scrollTo(0, doc);
+                if (Math.abs(window.scrollY - doc) > 1)
+                    held = false;
+            }
+            const heights = cols.map(([, el]) => el.scrollHeight).join(",");
+            still = held && heights === lastHeights ? still + 1 : 0;
+            lastHeights = heights;
+            if (still >= 8 || performance.now() > until)
+                stop();
+            else
+                frame = requestAnimationFrame(step);
+        };
+        step();
+    }
+    // --- rendering ------------------------------------------------------------------------------
+    render() {
+        const s = this.slots;
+        const fit = (side) => `${this.collapsedSides.has(side) ? "fit" : ""} ${this.panelSides.has(side) ? "flush" : ""}`;
+        const widths = {
+            "--_sw": length(this.startWidth) ?? "var(--bk-columns-start-width, 360px)",
+            "--_ew": length(this.endWidth) ?? "var(--bk-columns-end-width, 320px)",
+        };
+        const sc = this.scrolling;
+        const region = (c, name) => sc.has(c)
+            ? { tabindex: "0", label: name }
+            : { tabindex: nothing, label: nothing };
+        const fr = region("frame", this.mainLabel || this.t("content"));
+        const st = region("start", this.startLabel || this.t("options"));
+        const mn = region("main", this.mainLabel || this.t("content"));
+        const en = region("end", this.endLabel || this.t("details"));
+        return html `<div class="probe"></div><section class="frame" part="frame" style=${styleMap(widths)} @scroll=${this.onScroll} tabindex=${fr.tabindex} aria-label=${fr.label}>
+      <section class="col start ${fit("start")}" part="start" ?hidden=${!s.has("start")} @scroll=${this.onScroll} tabindex=${st.tabindex} aria-label=${st.label}>
+        <div class="inner"><slot name="start"></slot></div>
+      </section>
+      <section class="col main" part="main" @scroll=${this.onScroll} tabindex=${mn.tabindex} aria-label=${mn.label}>
+        <div class="content inner" part="content"><slot></slot></div>
+      </section>
+      <section class="col end ${fit("end")}" part="end" ?hidden=${!s.has("end")} @scroll=${this.onScroll} tabindex=${en.tabindex} aria-label=${en.label}>
+        <div class="inner"><slot name="end"></slot></div>
+      </section>
+    </section>`;
+    }
+}
+define("bk-columns", BkColumns);
+//# sourceMappingURL=bk-columns.js.map

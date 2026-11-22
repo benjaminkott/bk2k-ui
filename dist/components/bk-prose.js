@@ -1,0 +1,150 @@
+import { LitElement, css, html } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+import "./bk-code.js";
+/**
+ * Formatted text from Markdown or a CMS: a reply in a chat, a help page, release notes. It takes
+ * the HTML (`html`) and shows it in the type registers of the library: paragraphs, headings, lists,
+ * links, inline code, tables, quotes, rules and images.
+ *
+ * ```js
+ * prose.html = DOMPurify.sanitize(marked.parse(text));
+ * ```
+ *
+ * `html` is not cleaned here: give it sanitized HTML only (DOMPurify, or HTML that the app made).
+ *
+ * - Each code block (`<pre>`) becomes a `<bk-code copyable>` (code that a highlighter marked with
+ *   highlight.js class names keeps its colours): the copy button, its announcement
+ *   and its label come from `bk-code`. A `language-*` class on the `<code>` is kept as
+ *   `data-language` on the block; it shows no label.
+ * - Prose keeps a readable line length (`--bk-prose-measure`); code blocks and tables take the
+ *   full width and scroll sideways.
+ * - Links and images stay as they are. `images` lists the images, for a viewer that opens on a
+ *   click (`event.composedPath()[0]` is the image that was clicked). An image with `data-zoom`
+ *   shows the zoom cursor: say so in the HTML for the images that open in a viewer.
+ *
+ * - `<mark>` is text marked as with a highlighter (the place a comment is about). An element with
+ *   `data-mention` is a person named in the text ("@Mina Okafor"): a `<span>`, or an `<a>` that
+ *   links to the person.
+ *
+ * Content, not a container: no background, border or padding of its own.
+ *
+ * @csspart content - The element that holds the HTML.
+ * @cssprop --bk-prose-fg - Text colour (default inherited).
+ * @cssprop --bk-prose-font-size - Font size of the text (default --bk-type-body).
+ * @cssprop --bk-prose-line-height - Line height (default --bk-leading-body).
+ * @cssprop --bk-prose-gap - Space after paragraphs, lists, code blocks and tables (default --bk-space-3).
+ * @cssprop --bk-prose-measure - Widest a paragraph, list, quote or heading gets (default --bk-measure-prose).
+ * @cssprop --bk-prose-muted - Colour of list markers and quotes (default --bk-text-muted).
+ * @cssprop --bk-prose-link - Link colour (default --bk-accent-text).
+ * @cssprop --bk-prose-code-bg - Background of inline code (default --bk-layer-sunken-bg).
+ * @cssprop --bk-prose-quote-bg - Background of a quote (default --bk-layer-sunken-bg).
+ * @cssprop --bk-prose-mark-bg - Background of marked text (default --bk-warning-solid at 30 %, so it shows on any surface).
+ * @cssprop --bk-prose-mark-fg - Colour of marked text (default --bk-text, also in a quote: the tint needs the strong colour).
+ * @cssprop --bk-prose-mention-bg - Background of a mention (default --bk-accent-soft).
+ * @cssprop --bk-prose-mention-fg - Colour of a mention (default --bk-accent-text).
+ * @cssprop --bk-prose-table-border - Cell borders of a table (default --bk-line-mid).
+ * @cssprop --bk-prose-image-max-height - Highest an image gets (default none).
+ * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
+ *
+ * @tag bk-prose
+ */
+export class BkProse extends LitElement {
+    static properties = {
+        html: { attribute: false },
+    };
+    constructor() {
+        super();
+        this.html = "";
+    }
+    get content() {
+        return this.renderRoot?.querySelector(".content") ?? null;
+    }
+    /** The images in the text, in order. */
+    get images() {
+        return [...(this.content?.querySelectorAll("img") ?? [])];
+    }
+    static styles = [base, css `
+    :host {
+      display: block; min-width: 0; color: var(--bk-prose-fg, inherit);
+      font-size: var(--bk-prose-font-size, var(--bk-type-body)); line-height: var(--bk-prose-line-height, var(--bk-leading-body));
+      --_gap: var(--bk-prose-gap, var(--bk-space-3));
+      --_muted: var(--bk-prose-muted, var(--bk-text-muted));
+      --_radius: var(--bk-prose-radius, var(--bk-radius-md));
+    }
+    .content { overflow-wrap: break-word; }
+    .content > :first-child { margin-block-start: 0; }
+    .content > :last-child { margin-block-end: 0; }
+    p, ul, ol, dl, table, blockquote, figure, bk-code { margin: 0 0 var(--_gap); }
+    .content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); }
+    h1, h2, h3, h4, h5, h6 {
+      margin: var(--bk-space-4) 0 var(--bk-space-2); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
+      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
+    }
+    h1 { font-size: var(--bk-type-h3); }
+    h2, h3 { font-size: var(--bk-type-lead); }
+    h4, h5, h6 { font-size: inherit; }
+    strong, b { font-weight: var(--bk-weight-semibold); }
+    /* A lead-in such as "**Fix:**" followed by a list reads as one block. */
+    p:has(+ ul, + ol) { margin-block-end: var(--bk-space-1); }
+    ul, ol { padding-inline-start: var(--bk-space-5); }
+    li + li { margin-block-start: var(--bk-space-1); }
+    li::marker { color: var(--_muted); }
+    li > p { margin: 0; }
+    li > :is(ul, ol) { margin: var(--bk-space-1) 0 0; }
+    hr { margin: var(--bk-space-4) 0; border: 0; border-block-start: var(--bk-border-width) solid var(--bk-line); }
+    a { color: var(--bk-prose-link, var(--bk-accent-text)); text-underline-offset: 0.15em; }
+    a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); border-radius: var(--bk-radius-sm); }
+    /* Marked text and mentions are tinted pieces of the line: they wrap with it and do not make it taller. */
+    mark, [data-mention] { padding: 0 var(--bk-space-0); border-radius: var(--bk-radius-xs); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+    mark { background: var(--bk-prose-mark-bg, color-mix(in oklch, var(--bk-warning-solid) 30%, transparent)); color: var(--bk-prose-mark-fg, var(--bk-text)); }
+    [data-mention] {
+      background: var(--bk-prose-mention-bg, var(--bk-accent-soft)); color: var(--bk-prose-mention-fg, var(--bk-accent-text));
+      font-weight: var(--bk-weight-medium); text-decoration: none; white-space: nowrap;
+    }
+    @media (forced-colors: active) { mark { background: Mark; color: MarkText; } [data-mention] { color: LinkText; } }
+    code {
+      padding: 0 var(--bk-space-1); border-radius: var(--bk-radius-sm); background: var(--bk-prose-code-bg, var(--bk-layer-sunken-bg));
+      font-family: var(--bk-font-mono); font-size: 0.9em; overflow-wrap: anywhere;
+    }
+    img {
+      display: block; max-inline-size: 100%; max-block-size: var(--bk-prose-image-max-height, none);
+      object-fit: contain; border-radius: var(--_radius);
+    }
+    img[data-zoom] { cursor: zoom-in; }
+    table { display: block; max-inline-size: 100%; overflow-x: auto; border-collapse: collapse; }
+    th, td { padding: var(--bk-space-1) var(--bk-space-3); border: var(--bk-border-width) solid var(--bk-prose-table-border, var(--bk-line-mid)); text-align: start; vertical-align: top; }
+    th { background: var(--bk-layer-sunken-bg); font-weight: var(--bk-weight-semibold); }
+    /* A quote is a softly filled block, no bar on its edge. */
+    blockquote {
+      margin-inline: 0; padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--_radius);
+      background: var(--bk-prose-quote-bg, var(--bk-layer-sunken-bg)); color: var(--_muted);
+    }
+    blockquote > :last-child { margin-block-end: 0; }
+  `];
+    updated(changed) {
+        if (!changed.has("html"))
+            return;
+        const content = this.content;
+        content.innerHTML = this.html;
+        for (const pre of content.querySelectorAll("pre")) {
+            const block = document.createElement("bk-code");
+            block.copyable = true;
+            const lang = /(?:^|\s)language-([\w+-]+)/.exec(pre.querySelector("code")?.className ?? "")?.[1];
+            if (lang)
+                block.dataset.language = lang;
+            // Code that a highlighter marked keeps its spans; bk-code keeps only those and the text.
+            const code = pre.querySelector("code");
+            if (code?.querySelector("span[class]"))
+                block.html = code.innerHTML;
+            else
+                block.textContent = pre.textContent ?? "";
+            pre.replaceWith(block);
+        }
+    }
+    render() {
+        return html `<div class="content" part="content"></div>`;
+    }
+}
+define("bk-prose", BkProse);
+//# sourceMappingURL=bk-prose.js.map

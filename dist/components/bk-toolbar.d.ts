@@ -1,0 +1,85 @@
+import { LitElement, type PropertyValues } from "lit";
+import "./bk-divider.js";
+/**
+ * A row of controls that acts as one tab stop (WAI-ARIA APG toolbar): text formatting, viewer
+ * controls, zoom, the actions of a selection.
+ *
+ * ```html
+ * <bk-toolbar label="Zoom">
+ *   <bk-icon-button icon="zoom-out" label="Zoom out"></bk-icon-button>
+ *   <bk-icon-button icon="zoom-in" label="Zoom in"></bk-icon-button>
+ *   <bk-divider></bk-divider>
+ *   <bk-icon-button icon="refresh" label="Reset"></bk-icon-button>
+ * </bk-toolbar>
+ * ```
+ *
+ * Keyboard: Tab enters the toolbar at the control used last, the arrow keys (Left/Right, or
+ * Up/Down with `orientation="vertical"`) move between the controls and wrap, Home and End go to
+ * the first and the last control. The controls are the focusable children, also inside wrappers
+ * such as `<bk-tooltip>`. Disabled and hidden controls are skipped. In a text field the keys
+ * move the caret as usual; a control with its own arrow keys (a `<bk-segmented>`) keeps them.
+ *
+ * Name the toolbar with `label` (or `aria-label`). `<bk-divider>`s between groups run across the
+ * toolbar and keep --bk-toolbar-divider-spacing on both sides, on top of the gap.
+ *
+ * Layout and behaviour only, no surface. `variant="floating"` is the exception on purpose: a
+ * toolbar that floats over media (a 3D view, an image, a document) has no container to sit in,
+ * so it draws its own small surface on the overlay layer (--bk-layer-overlay-*). Place it with
+ * your layout (a positioned stage); the toolbar does not position itself.
+ *
+ * @slot - The controls: buttons, icon buttons, selects, segmented controls, dividers.
+ * @csspart base - The row of controls.
+ * @cssprop --bk-toolbar-gap - Space between the controls (default --bk-space-1).
+ * @cssprop --bk-toolbar-divider-spacing - Extra space on both sides of a divider, on top of the gap (default --bk-space-1).
+ * @cssprop --bk-toolbar-bg - Background of the floating variant (default --bk-layer-overlay-bg).
+ * @cssprop --bk-toolbar-border - Border colour of the floating variant (default --bk-layer-overlay-border).
+ * @cssprop --bk-toolbar-shadow - Shadow of the floating variant (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-toolbar-radius - Corner radius of the floating variant (default --bk-radius-container, else --bk-radius-md).
+ * @cssprop --bk-toolbar-padding - Inner padding of the floating variant (default --bk-space-1).
+ * @cssprop --bk-toolbar-backdrop - Backdrop filter of the floating variant, e.g. var(--bk-glass) with a translucent --bk-toolbar-bg (default none).
+ *
+ * @tag bk-toolbar
+ */
+export declare class BkToolbar extends LitElement {
+    static properties: {
+        label: {};
+        orientation: {
+            reflect: boolean;
+        };
+        variant: {
+            reflect: boolean;
+        };
+    };
+    /** Accessible name of the toolbar (alternative: `aria-label`). */
+    label: string;
+    /** `horizontal` (default) or `vertical`. Sets the arrow keys and the direction of the row. */
+    orientation: "horizontal" | "vertical";
+    /** `plain` (default): no surface. `floating`: a small raised surface for use over media. */
+    variant: "plain" | "floating";
+    private internals;
+    /** The control the user focused last; it keeps the Tab stop while it is a control. */
+    private active;
+    private observer;
+    constructor();
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    static styles: import("lit").CSSResult[];
+    protected willUpdate(changed: PropertyValues): void;
+    protected updated(changed: PropertyValues): void;
+    /** The controls in DOM order: focusable children, also inside wrappers (not inside a control). */
+    get items(): HTMLElement[];
+    /** Gives Tab focus to one control and takes it from the others (roving tabindex). */
+    private syncItems;
+    /** Focuses the control used last, or the first one. */
+    focus(options?: FocusOptions): void;
+    private itemOf;
+    private onFocusin;
+    private onKeydown;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-toolbar": BkToolbar;
+    }
+}
+//# sourceMappingURL=bk-toolbar.d.ts.map

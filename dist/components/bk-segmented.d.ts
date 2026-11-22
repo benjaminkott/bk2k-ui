@@ -1,0 +1,157 @@
+import { type PropertyValues } from "lit";
+import { FormControl } from "../internal/form-control.js";
+import { BkSegment } from "./bk-segment.js";
+/**
+ * A segmented control: a compact, always-visible choice of one option, e.g. a view switcher.
+ *
+ * ```html
+ * <bk-segmented name="view" value="list" aria-label="View">
+ *   <bk-segment value="list" icon="menu">List</bk-segment>
+ *   <bk-segment value="grid" icon="image">Grid</bk-segment>
+ * </bk-segmented>
+ * ```
+ *
+ * Behaves like a group of native radio buttons (the host is the role="radiogroup", each segment a
+ * role="radio"): Tab enters at the
+ * selected segment, the arrow keys move and select (wrapping, skipping disabled segments), Space
+ * selects. Form-associated: `name`, `value`, `required`, reset, disabled fieldsets and state
+ * restore work as on a native control; fires native-style `input` and `change`.
+ *
+ * Name it with `label` (visible), an outer `<label for>`, or `aria-label`.
+ *
+ * Link mode: when the segments have `href`, the group is a navigation of links instead (Tab moves
+ * between them, the selected one gets `aria-current="page"`); set `value` from your route.
+ * `wrap` lets many segments break into rows that fill the width, e.g. in a narrow panel.
+ *
+ * @slot - `<bk-segment>` elements.
+ * @csspart field - Wrapper of label, group and hint.
+ * @csspart label - The visible label.
+ * @csspart group - The track holding the segments.
+ * @csspart thumb - The sliding highlight behind the selected segment.
+ * @cssprop --bk-segmented-bg - Track background (default --bk-layer-sunken-bg).
+ * @cssprop --bk-segmented-border - Track border colour (default --bk-line).
+ * @cssprop --bk-segmented-radius - Track corner radius; segments follow it (default --bk-radius-md).
+ * @cssprop --bk-segmented-padding - Space between track and segments (default --bk-space-0).
+ * @cssprop --bk-segmented-height-{sm|md|lg} - Total height per size (default --bk-control-sm / --bk-control-md / --bk-control-lg).
+ * @cssprop --bk-segmented-segment-padding-{sm|md|lg} - Inline padding of a segment per size (default --bk-space-2 / --bk-space-3 / --bk-space-4).
+ * @cssprop --bk-segmented-font-size-{sm|md|lg} - Text size per size (default --bk-type-small / --bk-type-body / --bk-type-lead).
+ * @cssprop --bk-segmented-font-weight - Text weight (default --bk-control-weight, else --bk-weight-medium).
+ * @cssprop --bk-segmented-gap - Space between icon and label (default --bk-space-2).
+ * @cssprop --bk-segmented-fg - Segment text colour (default --bk-text-muted).
+ * @cssprop --bk-segmented-icon-color - Segment icon colour (default: the text colour).
+ * @cssprop --bk-segmented-hover-fg - Segment text colour on hover (default --bk-text).
+ * @cssprop --bk-segmented-hover-bg - Segment hover background (default --bk-hover).
+ * @cssprop --bk-segmented-pressed-bg - Segment background while pressed (default --bk-pressed).
+ * @cssprop --bk-segmented-selected-fg - Selected segment text colour (default --bk-text).
+ * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg, tinted by --bk-current-tint).
+ * @cssprop --bk-segmented-thumb-border - Thumb border colour (default --bk-layer-raised-border, accent with --bk-current-tint).
+ * @cssprop --bk-segmented-thumb-shadow - Thumb shadow (default --bk-layer-raised-shadow).
+ * @cssprop --bk-segmented-count-bg - Count badge background (default --bk-count-bg).
+ * @cssprop --bk-segmented-count-fg - Count badge text colour (default --bk-count-fg).
+ * @cssprop --bk-segmented-count-selected-bg - Count badge background on the selected segment (default --bk-count-selected-bg).
+ * @cssprop --bk-segmented-count-selected-fg - Count badge text colour on the selected segment (default --bk-count-selected-fg).
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input>`.
+ * @fires input - When the user picks another segment.
+ * @fires change - When the user picks another segment.
+ *
+ * @tag bk-segmented
+ */
+export declare class BkSegmented extends FormControl {
+    static properties: {
+        name: {
+            reflect: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        required: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        invalid: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        validationText: {
+            state: boolean;
+        };
+        externalLabel: {
+            state: boolean;
+        };
+        optional: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        value: {};
+        label: {};
+        hint: {};
+        size: {
+            reflect: boolean;
+        };
+        block: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        wrap: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+    };
+    /** Value of the selected segment; empty when none is selected. */
+    value: string;
+    /** Visible label above the control. */
+    label: string;
+    /** Help text below the control. */
+    hint: string;
+    /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+    optional: boolean;
+    /** `sm`, `md` (default) or `lg`. */
+    size: "sm" | "md" | "lg";
+    /** Stretches to the container's width; segments share the space. */
+    block: boolean;
+    /** Lets segments wrap into several rows that share the width. */
+    wrap: boolean;
+    /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+    defaultValue: string;
+    private segments;
+    private placed;
+    private observer;
+    private resizer;
+    constructor();
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    static styles: import("lit").CSSResult[];
+    protected get control(): HTMLElement | null;
+    protected formValue(): string | null;
+    protected resetValue(): void;
+    protected restoreValue(state: string): void;
+    protected computeValidity(): {
+        flags: ValidityStateFlags;
+        message: string;
+    };
+    /**
+     * The selected segment, if any. A radio segment with `value=""` is chosen by the empty value (a
+     * "Default" choice); links need a value.
+     */
+    get selected(): BkSegment | undefined;
+    /** True when the segments are links (router-driven) rather than radios. */
+    private get linkMode();
+    /** Focuses the selected segment, or the first enabled one. */
+    focus(options?: FocusOptions): void;
+    protected willUpdate(changed: PropertyValues): void;
+    protected updated(changed: PropertyValues): void;
+    /** Moves the thumb under the selected segment (layout read only on change or resize). */
+    private placeThumb;
+    private segmentFrom;
+    private pick;
+    private onClick;
+    private onKeydown;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-segmented": BkSegmented;
+    }
+}
+//# sourceMappingURL=bk-segmented.d.ts.map

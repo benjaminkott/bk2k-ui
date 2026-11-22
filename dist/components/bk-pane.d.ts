@@ -1,0 +1,90 @@
+import { LitElement, type PropertyValues } from "lit";
+/**
+ * Vertical layout that fills its container: a `header` and a `footer` region keep their height,
+ * the content between them takes the rest and scrolls on its own. The surface-less counterpart of
+ * `<bk-panel>`, for a view whose head stays put while its body scrolls or fills: a page in a
+ * workspace shell, a conversation log above its composer, a preview under its toolbar.
+ *
+ * ```html
+ * <bk-pane>
+ *   <bk-page-header slot="header" heading="Concept paper"></bk-page-header>
+ *   <bk-split>…</bk-split>
+ * </bk-pane>
+ * ```
+ *
+ * Like `<bk-columns>` and `<bk-split>`, the pane is `block-size: 100%`: give its container a
+ * height (in a workspace `<bk-app-shell>`, a pane directly in the main content is the page and
+ * fills it). In a container without a height it is as tall as its content.
+ *
+ * **Content width.** With `--bk-pane-content-width` the header, the content and the footer stay in
+ * that width in the middle of a wider pane, so a page in a wide window does not run to its edges
+ * (the page pane of a workspace shell does this with the page width). The scroll bar stays at the
+ * pane's edge.
+ *
+ * **Filling content.** The content area is a flex column with a height: a child with `flex: 1`
+ * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling: another
+ * `<bk-pane>`, `<bk-split>`, `<bk-columns>`, `<bk-tabs>` (whose selected panel then has the height
+ * for a pane of its own), your own scroll area. Other content keeps its height and scrolls (wrap
+ * running text in one element, e.g. a `<bk-stack>`: flex items don't collapse margins); while it
+ * overflows, the content area is focusable and named (a region, `label`), so the keyboard can
+ * scroll it.
+ *
+ * @slot - The content: scrolls, or fills the pane.
+ * @slot header - Region above the content that stays in view: a page header, a toolbar, tabs.
+ * @slot footer - Region under the content that stays in view: actions sit at the end; block
+ *   content (`div`, `p`, `bk-stack`, `bk-bar`) fills the row.
+ * @csspart header - The header region.
+ * @csspart body - The content area (the scroll container).
+ * @csspart footer - The footer region.
+ * @cssprop --bk-pane-gap - Space between header, content and footer (default --bk-space-flow;
+ *   --bk-app-page-gap for the page pane of a workspace shell).
+ * @cssprop --bk-pane-padding - Space between the pane's edges and its header, content and footer
+ *   (default 0; the page padding for the page pane of a workspace shell). It lies inside the scroll
+ *   area, so the scroll bar of the content sits at the pane's edge.
+ * @cssprop --bk-pane-stack-gap - Gap of a `<bk-stack>` directly in the content (default the stack's
+ *   own; --bk-app-page-gap for the page pane of a workspace shell, like a stack in a page).
+ * @cssprop --bk-pane-header-divider - Line under the header region, edge to edge (a border value; default none).
+ * @cssprop --bk-pane-footer-divider - Line over the footer region, edge to edge (a border value; default none): a
+ *   composer under its log.
+ * @cssprop --bk-pane-header-padding - Space inside the header region, on top of the pane padding (default 0).
+ * @cssprop --bk-pane-footer-padding - Space inside the footer region, on top of the pane padding (default 0).
+ * @cssprop --bk-pane-content-width - Widest the header, the content and the footer get; they stay in
+ *   the middle (default none; --bk-width-page for the page pane of a workspace shell). Content that
+ *   fills the pane (`<bk-split>`, `<bk-columns>`, `<bk-pane>`, or any child with `flex: 1`: a tool
+ *   view, a preview) runs edge to edge, and so do the header and footer beside it.
+ * @cssprop --bk-pane-region-width - Widest the content of the header and the footer gets beside content that fills
+ *   the pane, in the middle; their padding comes on top (default none: edge to edge). For a log that centres its own
+ *   column (`--bk-message-list-max-width`): the composer under it stays in that column.
+ *
+ * @tag bk-pane
+ */
+export declare class BkPane extends LitElement {
+    static properties: {
+        label: {};
+        scrolling: {
+            state: boolean;
+        };
+    };
+    /** Accessible name of the content area while it scrolls (default: i18n `content`). */
+    label: string | undefined;
+    private scrolling;
+    private i18n;
+    private slots;
+    private observed;
+    /** The content area and the slotted content: either changing size may start or end overflow. */
+    private sizes;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    disconnectedCallback(): void;
+    protected firstUpdated(): void;
+    protected updated(changed: PropertyValues): void;
+    private observe;
+    private measure;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-pane": BkPane;
+    }
+}
+//# sourceMappingURL=bk-pane.d.ts.map

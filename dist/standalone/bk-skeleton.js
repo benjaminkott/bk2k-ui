@@ -1,0 +1,79 @@
+import { a as e, f as t, l as n, t as r } from "./chunks/define-DuHOzgPA.js";
+import { t as i } from "./chunks/styles-DGcyDZbc.js";
+// dist/components/bk-skeleton.js
+var a = class extends e {
+	static properties = {
+		variant: { reflect: !0 },
+		lines: {
+			type: Number,
+			reflect: !0
+		},
+		size: { reflect: !0 }
+	};
+	internals;
+	constructor() {
+		super(), this.variant = "text", this.lines = 1, this.internals = this.attachInternals(), this.internals.ariaHidden = "true";
+	}
+	static styles = [i, t`
+    :host {
+      display: block; min-width: 0;
+      inline-size: var(--bk-skeleton-width, 100%);
+      --_bg: var(--bk-skeleton-bg, var(--bk-track));
+      --_radius: var(--bk-skeleton-radius, var(--bk-radius-xs));
+      --_line: var(--bk-skeleton-line-height, calc(1em * var(--bk-leading)));
+    }
+    :host([variant="text"][size="sm"]) { font-size: var(--bk-text-sm); }
+    :host([variant="text"][size="md"]) { font-size: var(--bk-text-md); }
+    :host([variant="text"][size="lg"]) { font-size: var(--bk-text-lg); }
+    .lines { display: grid; }
+    .line {
+      position: relative; overflow: hidden;
+      background: var(--_bg); border-radius: var(--_radius);
+    }
+    /* A text line is one line box tall; the bar sits in its middle like the x-height of text. */
+    .lines .line {
+      block-size: var(--bk-skeleton-line-thickness, 0.7em);
+      margin-block: calc((var(--_line) - var(--bk-skeleton-line-thickness, 0.7em)) / 2);
+    }
+    .lines .line:last-child:not(:first-child) { inline-size: var(--bk-skeleton-last-line-width, 60%); }
+
+    :host([variant="block"]) {
+      --_radius: var(--bk-skeleton-radius, var(--bk-radius-md));
+      --_h: calc(2 * var(--bk-space-16));
+    }
+    :host([variant="block"][size="sm"]) { --_h: var(--bk-control-md); }
+    :host([variant="block"][size="lg"]) { --_h: calc(4 * var(--bk-space-16)); }
+    :host([variant="block"]) .line { block-size: var(--bk-skeleton-height, var(--_h)); aspect-ratio: var(--bk-skeleton-aspect-ratio, auto); }
+
+    :host([variant="circle"]) {
+      --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-md)));
+      display: inline-block; vertical-align: middle; flex: none; inline-size: var(--_d);
+    }
+    :host([variant="circle"][size="sm"]) { --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-sm))); }
+    :host([variant="circle"][size="lg"]) { --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-lg))); }
+    :host([variant="circle"]) .line { inline-size: var(--_d); block-size: var(--_d); border-radius: var(--bk-radius-full); }
+
+    /* The shimmer: a soft band that moves across. Only transform animates (compositor only). */
+    .line::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, var(--bk-skeleton-shine, var(--bk-hover)) 50%, transparent);
+      transform: translateX(-100%);
+      /* --bk-motion 0 gives a 0s animation: the band stays out of sight. */
+      animation: shimmer calc(var(--bk-skeleton-duration, 1.6s) * var(--bk-motion, 1)) ease-in-out infinite;
+    }
+    :host(:dir(rtl)) .line::after { animation-direction: reverse; }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .line::after { animation: none; display: none; } }
+    @media (forced-colors: active) {
+      .line { background: GrayText; forced-color-adjust: none; }
+      .line::after { display: none; }
+    }
+  `];
+	render() {
+		if (this.variant === "block" || this.variant === "circle") return n`<div class="line" part="line"></div>`;
+		let e = Math.max(1, Math.floor(Number(this.lines) || 1));
+		return n`<div class="lines">${Array.from({ length: e }, () => n`<div class="line" part="line"></div>`)}</div>`;
+	}
+};
+r("bk-skeleton", a);
+export { a as BkSkeleton };

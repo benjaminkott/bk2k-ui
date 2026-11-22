@@ -1,0 +1,261 @@
+import { f as e, l as t, t as n } from "./define-DuHOzgPA.js";
+import { t as r } from "./if-defined-V0NKH5eD.js";
+import { t as i } from "./live-pxxdiy35.js";
+import { t as a } from "./events-DQ4e9cPN.js";
+import { t as o } from "./text-field-6x4SoeuI.js";
+import "./bk-icon-BAW6f1lK.js";
+// dist/internal/number.js
+function s(e) {
+	if (!Number.isFinite(e) || e <= 0) return 0;
+	let [t, n] = String(e).split("e"), r = (t.split(".")[1] ?? "").length - Number(n ?? 0);
+	return Math.max(0, r);
+}
+function c(e, t, n, r) {
+	let i = Math.min(t, n), a = Math.max(t, n), o = Math.min(a, Math.max(i, e));
+	if (r > 0) {
+		let e = Number.isFinite(i) ? i : 0;
+		o = e + Math.round((o - e) / r) * r, o > a && (o -= r), o < i && (o += r), o = Number(o.toFixed(Math.max(s(r), s(Math.abs(e)))));
+	}
+	return Math.min(a, Math.max(i, o));
+}
+function l(e, t = 2) {
+	if (!(e > 0)) return { maximumFractionDigits: t };
+	let n = s(e);
+	return {
+		minimumFractionDigits: n,
+		maximumFractionDigits: n
+	};
+}
+function u(e, t) {
+	let n = new Intl.NumberFormat(t).formatToParts(-12345.6), r = n.find((e) => e.type === "decimal")?.value ?? ".", i = n.find((e) => e.type === "group")?.value ?? ",", a = e.trim().replace(/[−‒–]/g, "-").replace(/[\s  ]/g, "");
+	if (!a) return NaN;
+	if (!a.includes(r) && i !== r) {
+		let e = a.lastIndexOf(i);
+		e >= 0 && !/^\d{3}(\D|$)/.test(a.slice(e + 1)) && a.indexOf(i) === e && (a = `${a.slice(0, e)}${r}${a.slice(e + 1)}`);
+	}
+	a = a.split(i).join("").replace(r, ".");
+	let o = a.match(/-?\d*\.?\d+(?:e[-+]?\d+)?|-?\d+\.?/i);
+	return o ? Number(o[0]) : NaN;
+}
+// dist/components/bk-number-field.js
+var d = class extends o {
+	static properties = {
+		...o.properties,
+		value: {},
+		min: { type: Number },
+		max: { type: Number },
+		step: {},
+		placeholder: {},
+		readonly: {
+			type: Boolean,
+			reflect: !0
+		},
+		formatOptions: { attribute: !1 },
+		decreaseLabel: { attribute: "decrease-label" },
+		increaseLabel: { attribute: "increase-label" },
+		text: { state: !0 }
+	};
+	defaultValue = "";
+	editing = !1;
+	committed = "";
+	constructor() {
+		super(), this.value = "", this.step = "1", this.readonly = !1, this.text = "";
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.defaultValue ||= this.getAttribute("value") ?? "";
+	}
+	static styles = [o.styles, e`
+    :host { --_h: var(--bk-field-height-md, var(--bk-control-md)); --_font-size: var(--bk-number-field-font-size); }
+    :host([size="sm"]) { --_h: var(--bk-field-height-sm, var(--bk-control-sm)); }
+    :host([size="lg"]) { --_h: var(--bk-field-height-lg, var(--bk-control-lg)); }
+    .box, :host([size]) .box { padding-inline: var(--bk-number-field-padding, var(--bk-space-1)); gap: var(--bk-space-1); }
+    input { font-variant-numeric: tabular-nums; text-align: var(--bk-number-field-align, center); }
+    /* A unit sits next to the number: the number moves to the side of its suffix (or prefix). */
+    .box.affix-start input { text-align: var(--bk-number-field-align, start); }
+    .box.affix-end input { text-align: var(--bk-number-field-align, end); }
+    .step {
+      --_hover: var(--bk-number-field-button-hover, var(--bk-hover));
+      --_pressed: var(--bk-number-field-button-pressed, var(--bk-pressed));
+      --_size: var(--bk-number-field-button-size, max(var(--bk-target-min), calc(var(--_h) - 2 * var(--bk-number-field-padding, var(--bk-space-1)) - 2 * var(--bk-field-border-width, var(--bk-border-width)))));
+      flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); padding: 0; margin: 0; border: 0;
+      border-radius: var(--bk-number-field-button-radius, var(--bk-radius-sm)); background: transparent;
+      color: var(--bk-number-field-button-fg, var(--bk-text-muted)); font: inherit;
+    }
+    .step bk-icon { --bk-icon-size: var(--_icon); }
+    :host([disabled]) .step, :host([readonly]) .step { pointer-events: none; }
+    ::slotted([slot="start"]), ::slotted([slot="end"]) { --bk-icon-size: var(--_icon); }
+    @media (forced-colors: active) { .step { color: ButtonText; } .step:disabled { color: GrayText; } }
+  `];
+	get control() {
+		return this.renderRoot?.querySelector("input") ?? null;
+	}
+	get native() {
+		return this.control;
+	}
+	get stepSize() {
+		let e = Number(this.step);
+		return this.step === "any" || !(e > 0) ? 0 : e;
+	}
+	get lo() {
+		return this.min ?? -Infinity;
+	}
+	get hi() {
+		return this.max ?? Infinity;
+	}
+	get valueAsNumber() {
+		return this.value === "" ? NaN : Number(this.value);
+	}
+	set valueAsNumber(e) {
+		this.value = Number.isFinite(e) ? String(e) : "";
+	}
+	get valueText() {
+		let e = this.valueAsNumber;
+		if (Number.isNaN(e)) return "";
+		let t = (e) => this.formatOptions?.style === "percent" ? Number((e * 100).toPrecision(12)) : e, n = Math.max(s(t(this.stepSize)), s(Math.abs(t(e)))), r = this.stepSize > 0 ? {
+			minimumFractionDigits: s(t(this.stepSize)),
+			maximumFractionDigits: n
+		} : l(0, 10);
+		return new Intl.NumberFormat(this.i18n.locale, {
+			useGrouping: !1,
+			...r,
+			...this.formatOptions
+		}).format(e);
+	}
+	willUpdate(e) {
+		super.willUpdate(e), !this.editing && (e.has("value") || e.has("step") || e.has("formatOptions")) && (this.text = this.valueText), !this.editing && e.has("value") && (this.committed = this.value);
+	}
+	formValue() {
+		return this.value === "" ? null : this.value;
+	}
+	resetValue() {
+		this.editing = !1, this.value = this.defaultValue, this.text = this.valueText;
+	}
+	restoreValue(e) {
+		this.value = e;
+	}
+	computeValidity() {
+		let e = this.i18n.t.bind(this.i18n);
+		return this.editing && this.text.trim() && Number.isNaN(this.parse(this.text)) ? {
+			flags: { badInput: !0 },
+			message: e("invalidValue")
+		} : this.required && this.value === "" ? {
+			flags: { valueMissing: !0 },
+			message: e("valueRequired")
+		} : {
+			flags: {},
+			message: ""
+		};
+	}
+	focus(e) {
+		this.native?.focus(e);
+	}
+	blur() {
+		this.native?.blur();
+	}
+	select() {
+		this.native?.select();
+	}
+	stepUp(e = 1) {
+		this.stepBy(e);
+	}
+	stepDown(e = 1) {
+		this.stepBy(-e);
+	}
+	parse(e) {
+		let t = u(e, this.i18n.locale);
+		return this.formatOptions?.style === "percent" ? Number((t / 100).toPrecision(12)) : t;
+	}
+	sanitize(e) {
+		return c(e, this.lo, this.hi, this.stepSize);
+	}
+	stepBy(e) {
+		this.editing = !1;
+		let t = this.stepSize || 1, n = Number.isNaN(this.valueAsNumber) ? 0 : this.valueAsNumber, r = Number.isFinite(this.lo) ? this.lo : 0, i = (n - r) / t, a = (e > 0 ? Math.floor(i + 1e-9) : Math.ceil(i - 1e-9)) + e;
+		this.value = String(this.sanitize(r + a * t));
+	}
+	userSet(e) {
+		if (this.isDisabled || this.readonly) return;
+		let t = this.value;
+		this.commitText(!1), e(), this.text = this.valueText, this.value !== t && a(this, "input"), this.value !== this.committed && (this.committed = this.value, a(this, "change"));
+	}
+	commitText(e) {
+		if (!this.editing) return;
+		this.editing = !1;
+		let t = this.text.trim(), n = this.parse(t), r = this.value;
+		t ? Number.isNaN(n) || (this.value = String(this.sanitize(n))) : this.value = "", this.text = this.valueText, e && (this.value !== r && a(this, "input"), this.value !== this.committed && (this.committed = this.value, a(this, "change")));
+	}
+	onInput(e) {
+		this.editing = !0, this.text = e.target.value;
+		let t = this.parse(this.text);
+		this.text.trim() ? Number.isNaN(t) || (this.value = String(t)) : this.value = "";
+	}
+	onChange(e) {
+		e.stopPropagation(), this.commitText(!0);
+	}
+	onKeydown(e) {
+		if (!(e.isComposing || e.altKey || e.ctrlKey || e.metaKey)) {
+			switch (e.key) {
+				case "ArrowUp":
+					this.userSet(() => this.stepBy(1));
+					break;
+				case "ArrowDown":
+					this.userSet(() => this.stepBy(-1));
+					break;
+				case "PageUp":
+					this.userSet(() => this.stepBy(10));
+					break;
+				case "PageDown":
+					this.userSet(() => this.stepBy(-10));
+					break;
+				case "Home":
+					if (this.min === void 0) return;
+					this.userSet(() => this.value = String(this.sanitize(this.lo)));
+					break;
+				case "End":
+					if (this.max === void 0) return;
+					this.userSet(() => this.value = String(this.sanitize(this.hi)));
+					break;
+				case "Enter":
+					this.commitText(!0), this.internals.form && setTimeout(() => this.internals.form?.requestSubmit());
+					return;
+				default: return;
+			}
+			e.preventDefault();
+		}
+	}
+	get filled() {
+		return this.value !== "" || !!this.text.trim();
+	}
+	get editable() {
+		return super.editable && !this.readonly;
+	}
+	emptyValue() {
+		this.editing = !1, this.value = "", this.text = "", this.committed = "";
+	}
+	render() {
+		let e = this.descriptionIds(), n = this.label ? void 0 : this.forwardedName, a = this.valueAsNumber, o = !Number.isNaN(a), s = this.isDisabled, c = s || this.readonly, l = o && this.min !== void 0 && a <= this.min, u = o && this.max !== void 0 && a >= this.max, d = this.stepSize > 0 && Number.isInteger(this.stepSize) && (this.min ?? -1) >= 0, f = this.suffixText ? "affix-end" : this.prefixText ? "affix-start" : "";
+		return this.renderField(t`<div class="${this.boxClass} ${f}" part="box">
+        <button class="step interactive" part="decrement" type="button" tabindex="-1"
+          aria-label=${this.decreaseLabel || this.i18n.t("decrease")} ?disabled=${c || l}
+          @pointerdown=${this.keepFocus} @click=${() => this.userSet(() => this.stepBy(-1))}><bk-icon name="remove"></bk-icon></button>
+        ${this.renderStart()}
+        ${this.renderPrefix()}
+        <input part="input" id="control" type="text" role="spinbutton" autocomplete="off" spellcheck="false"
+          inputmode=${d ? "numeric" : "decimal"} .value=${i(this.text)} placeholder=${r(this.placeholder)}
+          ?disabled=${s} ?readonly=${this.readonly} ?required=${this.required}
+          aria-valuenow=${r(o ? a : void 0)} aria-valuetext=${r(o ? this.valueText : void 0)}
+          aria-valuemin=${r(this.min)} aria-valuemax=${r(this.max)}
+          aria-invalid=${this.showInvalid ? "true" : "false"} aria-describedby=${r(e)} aria-label=${r(n)}
+          aria-description=${r(this.getAttribute("aria-description") || void 0)}
+          @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />
+        ${this.renderSuffix()}
+        ${this.renderClear()}
+        ${this.renderEnd()}
+        <button class="step interactive" part="increment" type="button" tabindex="-1"
+          aria-label=${this.increaseLabel || this.i18n.t("increase")} ?disabled=${c || u}
+          @pointerdown=${this.keepFocus} @click=${() => this.userSet(() => this.stepBy(1))}><bk-icon name="add"></bk-icon></button>
+      </div>`);
+	}
+};
+n("bk-number-field", d);
+export { c as n, l as r, d as t };

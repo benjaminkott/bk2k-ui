@@ -1,0 +1,309 @@
+import { type PropertyValues } from "lit";
+import { ChoiceField } from "../internal/choice-field.js";
+import { type ListboxOption } from "../internal/options.js";
+import "./bk-chip.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+/** One option: the same shape as a `<bk-select>` option (`value`, `label`, `disabled`, `icon`, `hint`, `group`). */
+export type ComboboxOption = ListboxOption;
+/** Async option provider: called with the query (debounced) and a signal that aborts outdated calls. */
+export type ComboboxSearch = (query: string, signal: AbortSignal) => Promise<ComboboxOption[]>;
+/** Custom match: return true when `option` matches the typed `query`. */
+export type ComboboxFilter = (option: ComboboxOption, query: string) => boolean;
+/** A row of the list: an option, or the "Add …" row of `allow-custom` (`custom`). */
+type Row = ComboboxOption & {
+    custom?: boolean;
+};
+/**
+ * Where the query words occur in `label` (case and diacritic insensitive), as ranges of the
+ * original string; null when a word is missing.
+ */
+export declare function matchRanges(label: string, query: string): [number, number][] | null;
+/**
+ * A text field with a list of suggestions to pick from (WAI-ARIA APG "Combobox" with a listbox
+ * popup, list autocomplete). Typing filters the options; the matched text is marked.
+ *
+ * ```html
+ * <bk-combobox label="City" name="city" placeholder="Search…">
+ *   <option value="ber">Berlin</option>
+ *   <option value="zrh">Zürich</option>
+ * </bk-combobox>
+ * ```
+ *
+ * - **Options** are `<option>`/`<optgroup>` children (read as data, `data-icon` and `data-hint`
+ *   as in `<bk-select>`, `data-avatar` for the picture of a person: an address, or empty for the initials) or the `options` property. The built-in match ignores case and
+ *   diacritics and needs every typed word; `filter` replaces it.
+ * - **Async**: set `search` to `async (query, signal) => options`. It runs debounced (`debounce`
+ *   ms) when the query changes and when the list opens; its result replaces the options, outdated
+ *   calls are aborted, and a spinner row shows while it runs. Apps that load options themselves
+ *   set `loading` and `options`.
+ * - **Free text**: with `allow-custom` the typed text becomes the value when it matches no option
+ *   (on Enter or when the field loses focus). While the text matches no option label exactly, the
+ *   list ends with an "Add “text”" row that commits it (`add-label` overrides the text, `{query}`
+ *   stands for the typed text). Without `allow-custom`, text that matches no option is discarded on
+ *   blur.
+ * - **Multiple**: `multiple` keeps several values. They show as removable `<bk-chip>` tags before
+ *   the text; the list stays open and marks chosen options. `max` limits the count. With
+ *   `allow-custom` it is a tag input: Enter or a comma adds the typed text as a tag. A pasted
+ *   list (parts with a comma, a semicolon or a line break between them) gives one tag for each
+ *   part; without `allow-custom` only the parts that name an option.
+ * - **Keyboard** (focus stays in the field, `aria-activedescendant` marks the option): ↓ opens
+ *   and moves down, ↑ opens and moves up, Alt+↓ opens without moving, Alt+↑ closes, PageUp and
+ *   PageDown jump, Enter picks, Esc closes and then clears, Home/End move the caret, Backspace in
+ *   an empty field removes the last tag.
+ * - **Forms**: form-associated like a native control: `name`, `value` (with `multiple`: `values`,
+ *   one entry per value), `required`, reset, disabled fieldsets, `<label for>`. Fires `input` and
+ *   `change` when the value changes (not on every keystroke; the typed text is `query`).
+ * - **Box**: the shared text box of `<bk-input>`: the `icon` attribute and the `start` slot,
+ *   `prefix` and `suffix` (with tags, the prefix comes before the tags), the `end` slot and
+ *   `clearable`. The clear button shows while there is text or a chosen value. It is not in the
+ *   tab order; it empties the value, the text and the tags, and fires `input` and `change` when
+ *   the value changed.
+ *
+ * i18n keys: `comboboxLoading`, `comboboxNoResults`, `comboboxResults`, `comboboxSelected`,
+ * `comboboxAdd`, `clear`, `removeItem`, `options`, `selectRequired`, `valueRequired`.
+ * `clear-label`, `empty-text` and `add-label` override per instance.
+ *
+ * @tag bk-combobox
+ * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
+ * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot end - Trailing content inside the box, before the chevron.
+ * @csspart field - Wrapper of label, box and hint.
+ * @csspart label - The `<label>`.
+ * @csspart box - The bordered box.
+ * @csspart input - The text `<input>` (role=combobox).
+ * @csspart tag - Each chosen value with `multiple` (a `<bk-chip>`).
+ * @csspart prefix - The `prefix` text.
+ * @csspart suffix - The `suffix` text.
+ * @csspart clear-button - The clear button of `clearable` (before: `clear`).
+ * @csspart chevron - The dropdown icon.
+ * @csspart popup - The popup surface.
+ * @csspart listbox - The list inside the popup.
+ * @csspart option - Each option.
+ * @csspart group - Each group heading.
+ * @csspart status - The loading and empty rows.
+ * @csspart hint - Hint text under the box, and the `data-hint` line of each option.
+ * @csspart error - Error text.
+ * @cssprop --bk-combobox-font-size - Text size in the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
+ * @cssprop --bk-combobox-tag-gap - Space between the tags and the text (default --bk-space-1).
+ * @cssprop --bk-combobox-tags-padding - Block padding of the box with tags (default --bk-space-1; size sm: --bk-space-0).
+ * @cssprop --bk-combobox-input-min-width - Narrowest text field next to the tags before it wraps (default 6ch).
+ * @cssprop --bk-combobox-chevron-color - Chevron colour (default --bk-text-muted).
+ * @cssprop --bk-combobox-match-color - Colour of the matched text in the options (default --bk-accent-text).
+ * @cssprop --bk-combobox-match-weight - Weight of the matched text (default --bk-weight-semibold).
+ * @cssprop --bk-combobox-status-color - Text colour of the loading and empty rows (default --bk-text-muted).
+ * @cssprop --bk-combobox-popup-bg - Popup background (default --bk-layer-overlay-bg).
+ * @cssprop --bk-combobox-popup-border - Popup border colour (default --bk-layer-overlay-border).
+ * @cssprop --bk-combobox-popup-radius - Popup corner radius (default --bk-radius-md).
+ * @cssprop --bk-combobox-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-combobox-popup-padding - Space between popup edge and options (default --bk-space-1).
+ * @cssprop --bk-combobox-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
+ * @cssprop --bk-combobox-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
+ * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (the selected background defaults to transparent here).
+ * @cssprop --bk-field-* - Shared field tokens, see `<bk-input>`. The clear button reads `--bk-field-button-*` (they replace `--bk-combobox-clear-color` and `--bk-combobox-clear-hover-bg`).
+ * @fires input - When the value changes by the user (pick, tag added or removed, cleared).
+ * @fires change - When the value changes by the user.
+ */
+export declare class BkCombobox extends ChoiceField {
+    static properties: {
+        name: {
+            reflect: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        required: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        invalid: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        validationText: {
+            state: boolean;
+        };
+        externalLabel: {
+            state: boolean;
+        };
+        optional: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+        hint: {};
+        error: {};
+        icon: {};
+        size: {
+            reflect: boolean;
+        };
+        prefixText: {
+            attribute: string;
+        };
+        suffixText: {
+            attribute: string;
+        };
+        clearable: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        clearLabel: {
+            attribute: string;
+        };
+        value: {
+            noAccessor: boolean;
+        };
+        values: {
+            attribute: boolean;
+            noAccessor: boolean;
+        };
+        options: {
+            attribute: boolean;
+        };
+        placeholder: {};
+        multiple: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        expanded: {
+            state: boolean;
+        };
+        activeIndex: {
+            state: boolean;
+        };
+        childOptions: {
+            state: boolean;
+        };
+        readonly: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        allowCustom: {
+            type: BooleanConstructor;
+            reflect: boolean;
+            attribute: string;
+        };
+        max: {
+            type: NumberConstructor;
+        };
+        loading: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        search: {
+            attribute: boolean;
+        };
+        filter: {
+            attribute: boolean;
+        };
+        debounce: {
+            type: NumberConstructor;
+        };
+        emptyText: {
+            attribute: string;
+        };
+        addLabel: {
+            attribute: string;
+        };
+        query: {
+            state: boolean;
+        };
+        results: {
+            state: boolean;
+        };
+        text: {
+            state: boolean;
+        };
+    };
+    /** Shows the value, but the user cannot change it. */
+    readonly: boolean;
+    /** Typed text that matches no option becomes the value (with `multiple`: a tag). */
+    allowCustom: boolean;
+    /** With `multiple`: the most values the user can choose. */
+    max: number | undefined;
+    /** Shows the loading row in the list. Set by `search` while it runs; apps that load options themselves set it too. */
+    loading: boolean;
+    /** Async option provider, see the class description. */
+    search: ComboboxSearch | undefined;
+    /** Custom match instead of the built-in one. */
+    filter: ComboboxFilter | undefined;
+    /** Delay in ms before `search` runs (default 150). */
+    debounce: number;
+    /** Text of the empty row (default: i18n `comboboxNoResults`). */
+    emptyText: string;
+    /** Text of the `allow-custom` row that adds the typed text; `{query}` stands for it (default: i18n `comboboxAdd`, "Add “{query}”"). */
+    addLabel: string;
+    /** The typed text that filters the options. */
+    query: string;
+    private results;
+    /** Content of the text field. */
+    private text;
+    /** Options that pass the filter, in list order (indexes of `activeIndex`). */
+    private visible;
+    /** Labels of values chosen before, also when the option list changed since (async results). */
+    private labelCache;
+    private timer?;
+    private controller?;
+    constructor();
+    /** All options: the `search` results if a provider is set, else the children, else `options`. */
+    get allOptions(): ComboboxOption[];
+    protected get rows(): Row[];
+    disconnectedCallback(): void;
+    static styles: import("lit").CSSResultGroup[];
+    protected get control(): HTMLInputElement | null;
+    protected resetValue(): void;
+    protected get editable(): boolean;
+    /** There is typed text or a chosen value: the clear button of `clearable` shows. */
+    protected get filled(): boolean;
+    /** Empties the value, the text and the tags. Returns false when no value was chosen (only text went). */
+    protected emptyValue(): false | undefined;
+    protected get requiredMessage(): string;
+    /** Opens the list. */
+    showPicker(): void;
+    /** Opens the list; `move` 1 highlights the chosen or first option, -1 the last, 0 the chosen one only. */
+    private open;
+    protected labelOf(v: string): string;
+    private remember;
+    private get maxed();
+    /**
+     * Options that match the query; with `max` reached, the options not chosen are disabled. With
+     * `allow-custom`, a typed text that no option label equals adds the "Add …" row at the end.
+     */
+    private computeVisible;
+    /** The option whose label equals `text` (case and diacritics ignored). */
+    private resolve;
+    protected willUpdate(changed: PropertyValues): void;
+    private scheduleSearch;
+    private runSearch;
+    /** Picks the visible option `i`: single sets it and closes, multiple toggles it and stays open. */
+    protected pickRow(i: number): void;
+    /** Adds the typed text as a tag (`multiple`): a matching option, or free text with `allow-custom`. */
+    private addTyped;
+    /** The value a text stands for as a tag: the option with that label, else the text with `allow-custom`. */
+    private tagFor;
+    /** A pasted list becomes one tag for each part. A text without a separator is pasted as it is. */
+    private onPaste;
+    /** Single: the typed text becomes the value (an option with that label, free text, or nothing). */
+    private commitText;
+    private removeValue;
+    private onInput;
+    private onKeydown;
+    private onFocusOut;
+    private onBoxClick;
+    private onTagRemove;
+    /** Something to show: options, the loading row, or the empty row. */
+    private get hasContent();
+    protected get popupShown(): boolean;
+    private markLabel;
+    private renderTags;
+    private get announcement();
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-combobox": BkCombobox;
+    }
+}
+export {};
+//# sourceMappingURL=bk-combobox.d.ts.map

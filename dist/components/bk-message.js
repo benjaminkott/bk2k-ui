@@ -1,0 +1,277 @@
+import { LitElement, css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { formatDateTime, toDate } from "../format.js";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emit } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { base } from "../internal/styles.js";
+import "./bk-button.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+/**
+ * One message of a chat: who wrote it, when, and its content. Put messages in a
+ * `<bk-message-list>`; it announces new messages and keeps the newest in view.
+ *
+ * ```html
+ * <bk-message from="user" author="You" time="2026-11-16T14:19">Can you add a story?</bk-message>
+ * <bk-message author="Assistant" time="2026-11-16T14:19">
+ *   <p>Yes. A mock of <code>fetch()</code> answers the API routes from fixtures.</p>
+ *   <bk-code language="sh">npm run storybook</bk-code>
+ *   <bk-icon-button slot="actions" icon="copy" label="Copy" size="sm"></bk-icon-button>
+ * </bk-message>
+ * ```
+ *
+ * - `from` says who wrote the message: `user` (the person at the screen), `assistant` (the other
+ *   side: an assistant, a bot or another person) or `system` (a note of the app, centred).
+ * - `variant`: `auto` (default) draws a bubble for `user` messages at the end of the row and shows
+ *   the other messages plain over the full width, as chat apps with an assistant do. `bubble` draws a
+ *   bubble for every message (a messenger); `plain` draws none.
+ * - `author` and `time` make the header ("Assistant · 14:19") and the accessible name of the
+ *   message. `time` takes an ISO date-time and shows it in the page locale (`Intl`): only the time
+ *   for today, else the date and the time. The `header` slot replaces the author text (an icon, a
+ *   model chip), the `meta` slot the time (a `bk-relative-time`, "edited"). Without `author`,
+ *   `time` and these slots the message has no header: use this for the next message of the same
+ *   author. The accessible name then uses the default author of `from` (i18n `messageFromUser` …).
+ *   A message with a header has the custom state `headed` (`bk-message:state(headed)`):
+ *   `<bk-message-list>` gives it more room above, as it starts a turn.
+ * - `status`: `sending` shows "Sending…" under the message, `error` shows "Not sent" and a retry
+ *   button that fires `retry`, `streaming` shows a typing indicator and marks the message busy
+ *   (`aria-busy`), so screen readers read the reply once it is complete. The `status` slot replaces
+ *   the built-in status line; `status-text` replaces its text.
+ * - The `actions` slot (copy, retry, rate) shows under the message while the message is hovered
+ *   or holds focus, and always on touch screens. An action with `data-reveal="false"` always shows.
+ *   The actions stay in the Tab order: when one gets focus, the row shows.
+ *
+ * Composition: a message is content, not a container. The bubble is a small surface on purpose:
+ * it is part of what the message says (who speaks), like the fill of a chip. It has no shadow,
+ * no elevation and no outer padding; put the list in a container to give it a surface.
+ *
+ * Semantics: the message is an `article`, named by author and time. In a `bk-message-list`
+ * (`role="log"`) new messages are announced.
+ *
+ * @slot - The content: text, paragraphs, lists, `bk-code`, tables.
+ * @slot start - An avatar or icon beside the message (at the end for a user bubble).
+ * @slot header - Rich author content (icon, name, model chip). Replaces the `author` text.
+ * @slot meta - Meta after the author (a `bk-relative-time`, "edited"). Replaces the formatted `time`.
+ * @slot actions - Buttons for the message (copy, retry, rate), shown on hover or focus.
+ * @slot status - A custom status line. Replaces the built-in one of `status`.
+ * @csspart base - The `article` (row of `start` and the message).
+ * @csspart start - Wrapper of the `start` slot.
+ * @csspart main - Column of header, content, status and actions.
+ * @csspart header - The header row (author and meta).
+ * @csspart time - The `<time>` element of `time`.
+ * @csspart content - The content (the bubble with a bubble variant).
+ * @csspart status - The status line.
+ * @csspart retry-button - The retry button of `status="error"`.
+ * @csspart actions - Wrapper of the actions.
+ * @cssprop --bk-message-gap - Gap between header, content, status and actions (default --bk-space-1).
+ * @cssprop --bk-message-start-gap - Gap between the `start` slot and the message (default --bk-space-3).
+ * @cssprop --bk-message-fg - Text colour of the content (default --bk-text).
+ * @cssprop --bk-message-font-size - Size of the content text (default --bk-type-body).
+ * @cssprop --bk-message-line-height - Line height of the content (default --bk-leading-body).
+ * @cssprop --bk-message-content-gap - Space between blocks of the content: paragraphs, lists, code (default --bk-space-3).
+ * @cssprop --bk-message-header-fg - Colour of the header (default --bk-text-muted).
+ * @cssprop --bk-message-header-font-size - Size of the header text (default --bk-text-xs).
+ * @cssprop --bk-message-header-gap - Gap between the parts of the header (default --bk-space-1).
+ * @cssprop --bk-message-bubble-bg - Background of an assistant or system bubble (default --bk-layer-sunken-bg).
+ * @cssprop --bk-message-user-bubble-bg - Background of a user bubble (default --bk-accent-soft).
+ * @cssprop --bk-message-bubble-fg - Text colour in a bubble (default --bk-message-fg).
+ * @cssprop --bk-message-bubble-border - Border colour of a bubble (default transparent).
+ * @cssprop --bk-message-bubble-radius - Corner radius of a bubble (default --bk-radius-xl).
+ * @cssprop --bk-message-bubble-corner-radius - Radius of the corner next to the author (default --bk-radius-xs).
+ * @cssprop --bk-message-bubble-padding-block - Block padding of a bubble (default --bk-space-2).
+ * @cssprop --bk-message-bubble-padding-inline - Inline padding of a bubble (default --bk-space-4).
+ * @cssprop --bk-message-bubble-max-width - Widest a bubble gets (default 85 % of the row, at most --bk-measure-prose).
+ * @cssprop --bk-message-system-fg - Text colour of a system message (default --bk-text-muted).
+ * @cssprop --bk-message-system-font-size - Size of a system message (default --bk-type-small).
+ * @cssprop --bk-message-status-fg - Colour of the status line (default --bk-text-muted).
+ * @cssprop --bk-message-status-font-size - Size of the status line (default --bk-text-xs).
+ * @cssprop --bk-message-error-fg - Colour of the error status (default --bk-danger-text).
+ * @cssprop --bk-message-error-border - Bubble border of a message with an error (default --bk-danger-solid).
+ * @cssprop --bk-message-typing-color - Colour of the typing dots (default --bk-text-muted).
+ * @cssprop --bk-message-typing-size - Size of a typing dot (default --bk-space-1-5).
+ * @cssprop --bk-message-actions-gap - Gap between the actions (default --bk-space-0).
+ * @fires retry - The retry button of `status="error"` was pressed. Bubbles; no detail.
+ *
+ * @tag bk-message
+ */
+export class BkMessage extends LitElement {
+    static properties = {
+        from: { reflect: true },
+        variant: { reflect: true },
+        author: {},
+        time: {},
+        status: { reflect: true },
+        statusText: { attribute: "status-text" },
+        retryLabel: { attribute: "retry-label" },
+    };
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    internals = this.attachInternals();
+    constructor() {
+        super();
+        this.from = "assistant";
+        this.variant = "auto";
+        this.author = "";
+        this.time = "";
+    }
+    static styles = [base, css `
+    :host {
+      display: block; min-width: 0;
+      --_bubble-bg: var(--bk-message-bubble-bg, var(--bk-layer-sunken-bg));
+      --_gap: var(--bk-message-gap, var(--bk-space-1));
+    }
+    :host([from="user"]) { --_bubble-bg: var(--bk-message-user-bubble-bg, var(--bk-accent-soft)); }
+    .message { display: flex; align-items: flex-start; gap: var(--bk-message-start-gap, var(--bk-space-3)); min-width: 0; }
+    .start { flex: none; display: flex; }
+    .main { flex: 1; min-width: 0; display: grid; gap: var(--_gap); justify-items: start; grid-template-columns: minmax(0, 1fr); }
+    .main > * { max-inline-size: 100%; }
+
+    .header {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1));
+      font-size: var(--bk-message-header-font-size, var(--bk-text-xs)); line-height: var(--bk-leading-tight);
+      color: var(--bk-message-header-fg, var(--bk-text-muted));
+    }
+    .header ::slotted(bk-icon), .header ::slotted(svg) { flex: none; }
+    time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .content {
+      min-width: 0; color: var(--bk-message-fg, var(--bk-text));
+      font-size: var(--bk-message-font-size, var(--bk-type-body)); line-height: var(--bk-message-line-height, var(--bk-leading-body));
+      overflow-wrap: anywhere;
+    }
+    :host(:not([variant="bubble"]):not([from="user"])) .content,
+    :host([variant="plain"]) .content { justify-self: stretch; }
+    /* Blocks of the content: no outer margins, one gap between them. */
+    ::slotted(:is(p, ul, ol, dl, pre, blockquote, table, figure, h1, h2, h3, h4, h5, h6, div, bk-code, bk-table, bk-stack, bk-alert, bk-surface, bk-steps)) { margin-block: 0; }
+    ::slotted(:is(p, ul, ol, dl, pre, blockquote, table, figure, h1, h2, h3, h4, h5, h6, div, bk-code, bk-table, bk-stack, bk-alert, bk-surface, bk-steps):not(:first-child)) {
+      margin-block-start: var(--bk-message-content-gap, var(--bk-space-3));
+    }
+
+    /* Bubble: user messages in auto, every message in bubble. */
+    :host([variant="bubble"]) .content, :host([from="user"][variant="auto"]) .content {
+      max-inline-size: var(--bk-message-bubble-max-width, min(var(--bk-measure-prose), 85%));
+      padding: var(--bk-message-bubble-padding-block, var(--bk-space-2)) var(--bk-message-bubble-padding-inline, var(--bk-space-4));
+      background: var(--_bubble-bg); color: var(--bk-message-bubble-fg, var(--bk-message-fg, var(--bk-text)));
+      border: var(--bk-border-width) solid var(--bk-message-bubble-border, transparent);
+      border-radius: var(--bk-message-bubble-radius, var(--bk-radius-xl));
+      border-start-start-radius: var(--bk-message-bubble-corner-radius, var(--bk-radius-xs));
+    }
+    /* A user bubble sits at the end of the row; its pointed corner is next to the author, at the top end. */
+    :host([from="user"]:not([variant="plain"])) .message { flex-direction: row-reverse; }
+    :host([from="user"]:not([variant="plain"])) .main { justify-items: end; }
+    :host([from="user"]:not([variant="plain"])) .header { justify-content: flex-end; }
+    :host([variant="bubble"][from="user"]) .content, :host([from="user"][variant="auto"]) .content {
+      border-start-start-radius: var(--bk-message-bubble-radius, var(--bk-radius-xl));
+      border-start-end-radius: var(--bk-message-bubble-corner-radius, var(--bk-radius-xs));
+    }
+    :host([status="error"][variant]) .content { border-color: var(--bk-message-error-border, var(--bk-danger-solid)); }
+
+    /* System: a centred note of the app. */
+    :host([from="system"]) .message { justify-content: center; }
+    :host([from="system"]) .main { flex: 0 1 auto; justify-items: center; text-align: center; }
+    :host([from="system"]) .content {
+      justify-self: center; color: var(--bk-message-system-fg, var(--bk-text-muted)); font-size: var(--bk-message-system-font-size, var(--bk-type-small));
+    }
+    :host([from="system"][variant="bubble"]) .content { border-radius: var(--bk-message-bubble-radius, var(--bk-radius-xl)); }
+
+    .status {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-1);
+      font-size: var(--bk-message-status-font-size, var(--bk-text-xs)); color: var(--bk-message-status-fg, var(--bk-text-muted));
+    }
+    :host([status="error"]) .status { color: var(--bk-message-error-fg, var(--bk-danger-text)); }
+    .status bk-icon { --bk-icon-size: var(--bk-icon-sm); }
+
+    .typing { display: inline-flex; gap: var(--bk-space-1); align-items: center; block-size: 1lh; vertical-align: bottom; }
+    .content > .typing:not(:first-child) { margin-inline-start: var(--bk-space-1); }
+    .typing i {
+      inline-size: var(--bk-message-typing-size, var(--bk-space-1-5)); block-size: var(--bk-message-typing-size, var(--bk-space-1-5));
+      border-radius: var(--bk-radius-full); background: var(--bk-message-typing-color, var(--bk-text-muted));
+      animation: bk-typing 1.2s ease-in-out infinite;
+    }
+    .typing i:nth-child(2) { animation-delay: 0.15s; }
+    .typing i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bk-typing { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.6; } }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-actions-gap, var(--bk-space-0)); }
+    .actions ::slotted(*) { transition: opacity var(--bk-duration-fast) var(--bk-ease); }
+    /* Hidden until the message is hovered or holds focus; touch screens always show them. The row keeps its
+       space, so nothing moves on hover. The actions stay focusable: Tab shows the row. */
+    @media (hover: hover) {
+      .actions ::slotted(:not([data-reveal="false"])) { opacity: 0; }
+      :host(:hover) .actions ::slotted(*), :host(:focus-within) .actions ::slotted(*) { opacity: 1; }
+    }
+    @media (forced-colors: active) {
+      :host([variant="bubble"]) .content, :host([from="user"][variant="auto"]) .content { border-color: CanvasText; }
+      .typing i { background: CanvasText; }
+    }
+  `];
+    /** The author named in the accessible name: `author`, else the default of `from`. */
+    get authorName() {
+        if (this.author)
+            return this.author;
+        return this.i18n.t(this.from === "user" ? "messageFromUser" : this.from === "system" ? "messageFromSystem" : "messageFromAssistant");
+    }
+    /** `time` for the header: only the time today, else date and time. */
+    shortTime(d) {
+        const locale = this.i18n.locale;
+        const today = new Date();
+        return d.toDateString() === today.toDateString()
+            ? formatDateTime(d, { locale, timeStyle: "short" })
+            : formatDateTime(d, { locale, dateStyle: "medium", timeStyle: "short" });
+    }
+    onRetry() {
+        emit(this, "retry");
+    }
+    renderStatus() {
+        if (this.status === "sending") {
+            return html `<bk-spinner></bk-spinner><span>${this.statusText || this.i18n.t("messageSending")}</span>`;
+        }
+        if (this.status === "error") {
+            return html `<bk-icon name="error"></bk-icon><span>${this.statusText || this.i18n.t("messageNotSent")}</span>
+        <bk-button part="retry-button" class="retry" size="sm" variant="ghost" tone="danger" icon="refresh" @click=${this.onRetry}>${this.retryLabel || this.i18n.t("messageRetry")}</bk-button>`;
+        }
+        return nothing;
+    }
+    /** The custom state `headed` while the message shows a header (author, time, or the header or meta slot). */
+    updated() {
+        const s = this.slots;
+        const headed = !!this.author || !!(this.time && toDate(this.time)) || s.has("header") || s.has("meta");
+        try {
+            if (headed)
+                this.internals.states.add("headed");
+            else
+                this.internals.states.delete("headed");
+        }
+        catch { /* custom states unsupported: the list keeps its plain gap */ }
+    }
+    render() {
+        const s = this.slots;
+        const date = this.time ? toDate(this.time) : undefined;
+        const label = date
+            ? this.i18n.t("messageLabel", { author: this.authorName, time: formatDateTime(date, { locale: this.i18n.locale, dateStyle: "medium", timeStyle: "short" }) })
+            : this.authorName;
+        const hasAuthor = !!this.author || s.has("header");
+        const hasMeta = !!date || s.has("meta");
+        const builtInStatus = this.status === "sending" || this.status === "error";
+        const streaming = this.status === "streaming";
+        return html `<div class="message" part="base" role="article" aria-label=${label} aria-busy=${ifDefined(streaming ? "true" : undefined)}>
+      <div class="start" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
+      <div class="main" part="main">
+        <div class="header" part="header" ?hidden=${!hasAuthor && !hasMeta}>
+          <slot name="header">${this.author}</slot>
+          ${hasAuthor && hasMeta ? html `<span aria-hidden="true">·</span>` : nothing}
+          <slot name="meta">${date ? html `<time part="time" datetime=${this.time}>${this.shortTime(date)}</time>` : nothing}</slot>
+        </div>
+        <div class="content" part="content" ?hidden=${!s.has("") && !streaming}><slot></slot>${streaming
+            ? html `<span class="typing" role="img" aria-label=${this.i18n.t("messageWriting")}><i></i><i></i><i></i></span>` : nothing}</div>
+        <div class="status" part="status" ?hidden=${!s.has("status") && !builtInStatus}><slot name="status">${this.renderStatus()}</slot></div>
+        <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
+      </div>
+    </div>`;
+    }
+}
+define("bk-message", BkMessage);
+//# sourceMappingURL=bk-message.js.map
