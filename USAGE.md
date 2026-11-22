@@ -64,7 +64,7 @@ Do not style scroll bars with `::-webkit-scrollbar`.
 | `bk-text` | text in a type register: `variant` (body, small, caption, lead, eyebrow, h3 … display), `muted`, `tone`, `mono`, `tabular`, `truncate` (`ellipsis="start"` keeps the end of a path), `lines`; with `level` a heading; an icon, spinner or status dot in `start` leads the text |
 | `bk-icon-tile` | icon on a small filled square (page header, card header, stat, row): `icon`, `tone`, `variant` soft/solid, `size` |
 | `bk-facts` + `bk-fact` | list of label and value pairs in columns (`min`), `wide` for a full row |
-| `bk-section` | a band of a page, edge to edge with background and line, content in a shared width (`narrow`/`default`/`wide`/`full`); `sticky` keeps a band (tabs, toolbar) below the header; the app shell footer is sections |
+| `bk-section` | a band of a page, edge to edge with background and line, content in a shared width (`narrow`/`default`/`wide`/`full`); a head over the content with `heading` + `level`, `description` (lead), the `eyebrow` slot and `actions` at the end of the row; `sticky` keeps a band (tabs, toolbar) below the header; the app shell footer is sections |
 | `bk-hero` | the opening band of a page: slots `eyebrow`, `heading` (or `heading` + `level`, default 1), lead text, `actions`, `media`; `align="center\|start"`; glow via `--bk-hero-bg` |
 | `bk-cta` | narrow centred call-to-action box: `heading`, text, `actions` slot; surface from the raised layer (`--bk-cta-bg`) |
 | `bk-brand` | app name with its mark (`start` slot), a link with `href`; in the rail of a collapsed `bk-app-shell` only the mark shows |

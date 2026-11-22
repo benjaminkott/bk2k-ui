@@ -43,4 +43,24 @@ describe("bk-section", () => {
     expect(parseFloat(css.paddingTop)).toBeLessThan(parseFloat(getComputedStyle(plain).paddingTop));
     expect(getComputedStyle(plain).position).toBe("static");
   });
+  it("has no head by itself; heading, description, eyebrow and actions make one over the content", async () => {
+    const host = await mount(`<bk-section>plain</bk-section>
+      <bk-section heading="Online in four steps." description="No build servers to set up." level="1">
+        <span slot="eyebrow">How it works</span><a slot="actions" href="#">All steps</a><div id="content">content</div></bk-section>`);
+    const [plain, full] = [...host.querySelectorAll("bk-section")];
+    await new Promise((r) => requestAnimationFrame(r));
+    await (full as BkSection).updateComplete;
+    const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part="${name}"]`)!;
+    expect(part(plain, "head").hidden).toBe(true);
+    expect(part(full, "head").hidden).toBe(false);
+    const heading = part(full, "heading");
+    expect(heading.getAttribute("role")).toBe("heading");
+    expect(heading.getAttribute("aria-level")).toBe("1");
+    expect(heading.textContent).toContain("Online in four steps.");
+    expect(part(full, "description").textContent).toContain("No build servers");
+    // The head stands over the content, the actions at the end of its row.
+    const content = full.querySelector("#content")!.getBoundingClientRect();
+    expect(part(full, "head").getBoundingClientRect().bottom).toBeLessThan(content.top);
+    expect(Math.round(part(full, "actions").getBoundingClientRect().right)).toBe(Math.round(content.right));
+  });
 });

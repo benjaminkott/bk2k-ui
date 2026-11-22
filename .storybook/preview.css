@@ -252,10 +252,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-pg-thumb { flex: none; inline-size: var(--bk-space-16); aspect-ratio: 4 / 3; object-fit: cover; }
 
 /* Examples: Acme (src/stories/examples/site/). Layout only. */
-/* A band: its head and its content, further apart than the parts of a stack. */
-.demo-site-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-space-8); }
-/* The head of a band keeps a readable line length. */
-.demo-site-head { max-inline-size: var(--bk-measure-prose); }
 /* Docs: the article, and beside it the parts of the page when the screen has room for them. */
 .demo-site-docs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-space-10); align-items: start; }
 .demo-site-toc { display: none; }

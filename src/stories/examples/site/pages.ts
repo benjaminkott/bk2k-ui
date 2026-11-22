@@ -12,12 +12,8 @@ import "../../../index.js";
 /** The glow behind a hero or a call to action: the soft tints of the two accents. */
 const glow = "radial-gradient(ellipse 55% 80% at 85% 0%, var(--bk-accent-2-soft), transparent 70%), radial-gradient(ellipse 50% 70% at 5% 0%, var(--bk-accent-soft), transparent 70%)";
 
-/** The head of a band: eyebrow, heading and lead. */
-const head = (eyebrow: string, heading: string, lead?: string, level = 2) => html`<bk-lines class="demo-site-head">
-  <bk-text variant="eyebrow" tone="accent">${eyebrow}</bk-text>
-  <bk-text variant=${level === 1 ? "h1" : "h2"} level=${level}>${heading}</bk-text>
-  ${lead ? html`<bk-text variant="lead" muted>${lead}</bk-text>` : nothing}
-</bk-lines>`;
+/** The eyebrow of a band or of the hero: what the part is about, in the accent colour. */
+const eyebrow = (text: string) => html`<bk-text slot="eyebrow" variant="eyebrow" tone="accent">${text}</bk-text>`;
 
 /** A form of the demo does not send: it says what a real one does. */
 const submit = (message: string) => (e: SubmitEvent) => {
@@ -83,49 +79,43 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     </bk-stack>
   </bk-section>
 
-  <bk-section>
-    <div class="demo-site-band">
-      ${head("Features", "Everything between a push and production.", "One pipeline for the whole way. You keep the tools you have; Acme takes the steps nobody wants to own.")}
-      <bk-grid min="320px">
-        ${features.map((f) => html`<bk-card heading=${f.name} level="3">
-          <bk-icon-tile slot="start" icon=${f.icon} tone=${f.tone}></bk-icon-tile>
-          <bk-text muted>${f.text}</bk-text>
-        </bk-card>`)}
-      </bk-grid>
-    </div>
+  <bk-section heading="Everything between a push and production."
+      description="One pipeline for the whole way. You keep the tools you have; Acme takes the steps nobody wants to own.">
+    ${eyebrow("Features")}
+    <bk-grid min="320px">
+      ${features.map((f) => html`<bk-card heading=${f.name} level="3">
+        <bk-icon-tile slot="start" icon=${f.icon} tone=${f.tone}></bk-icon-tile>
+        <bk-text muted>${f.text}</bk-text>
+      </bk-card>`)}
+    </bk-grid>
   </bk-section>
 
-  <bk-section layer="sunken">
-    <div class="demo-site-band">
-      ${head("In numbers", "Built for the day it matters.")}
-      <bk-stat-group divided min="200px">
-        ${stats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} unit=${"unit" in s ? s.unit : nothing}
-          .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
-      </bk-stat-group>
-    </div>
+  <bk-section layer="sunken" heading="Built for the day it matters.">
+    ${eyebrow("In numbers")}
+    <bk-stat-group divided min="200px">
+      ${stats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} unit=${"unit" in s ? s.unit : nothing}
+        .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
+    </bk-stat-group>
   </bk-section>
 
-  <bk-section>
-    <div class="demo-site-band">
-      ${head("How it works", "Online in four steps.", "No build servers to set up and no scripts to keep alive.")}
-      <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} style="--bk-step-title-pending-fg: var(--bk-text)">
-        ${steps.map((s) => html`<bk-step heading=${s.name} description=${s.text} level="3"></bk-step>`)}
-      </bk-steps>
-    </div>
+  <bk-section heading="Online in four steps."
+      description="No build servers to set up and no scripts to keep alive.">
+    ${eyebrow("How it works")}
+    <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} style="--bk-step-title-pending-fg: var(--bk-text)">
+      ${steps.map((s) => html`<bk-step heading=${s.name} description=${s.text} level="3"></bk-step>`)}
+    </bk-steps>
   </bk-section>
 
-  <bk-section layer="sunken">
-    <div class="demo-site-band">
-      ${head("Customers", "Teams that stopped thinking about deploys.")}
-      <bk-grid min="260px">
-        ${testimonials.map((t) => html`<bk-card>
-          <bk-text>“${t.quote}”</bk-text>
-          <bk-stack slot="footer">
-            <bk-item description=${t.role}><bk-avatar slot="start" name=${t.name} decorative></bk-avatar>${t.name}</bk-item>
-          </bk-stack>
-        </bk-card>`)}
-      </bk-grid>
-    </div>
+  <bk-section layer="sunken" heading="Teams that stopped thinking about deploys.">
+    ${eyebrow("Customers")}
+    <bk-grid min="260px">
+      ${testimonials.map((t) => html`<bk-card>
+        <bk-text>“${t.quote}”</bk-text>
+        <bk-stack slot="footer">
+          <bk-item description=${t.role}><bk-avatar slot="start" name=${t.name} decorative></bk-avatar>${t.name}</bk-item>
+        </bk-stack>
+      </bk-card>`)}
+    </bk-grid>
   </bk-section>
 
   ${callToAction(html`Ready to <bk-text variant="inherit" gradient>ship</bk-text>?`,
@@ -164,7 +154,7 @@ const cell = (value: string | boolean) => html`<td>${typeof value === "string" ?
 
 export const pricingPage = () => html`
   <bk-hero heading="One price for every stage." style="--bk-hero-bg: ${glow}">
-    <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Pricing</bk-text>
+    ${eyebrow("Pricing")}
     Start for free. Pay per member when the team grows. Change or cancel the plan at any time.
     <bk-segmented slot="actions" value="yearly" aria-label="Billing period" @change=${setPeriod}>
       <bk-segment value="monthly">Monthly</bk-segment>
@@ -176,31 +166,27 @@ export const pricingPage = () => html`
     <bk-grid min="230px" fit>${plans.map(planCard)}</bk-grid>
   </bk-section>
 
-  <bk-section layer="sunken">
-    <div class="demo-site-band">
-      ${head("Compare", "Every plan in detail.")}
-      <bk-card padding="sm">
-        <bk-table hover-rows>
-          <table>
-            <caption>What each plan includes</caption>
-            <thead><tr><th scope="col">Feature</th>${plans.map((p) => html`<th scope="col">${p.name}</th>`)}</tr></thead>
-            ${comparison.map((part) => html`<tbody>
-              <tr><th scope="rowgroup" colspan="4"><bk-text variant="eyebrow">${part.group}</bk-text></th></tr>
-              ${part.rows.map(([name, ...values]) => html`<tr><th scope="row">${name}</th>${values.map(cell)}</tr>`)}
-            </tbody>`)}
-          </table>
-        </bk-table>
-      </bk-card>
-    </div>
+  <bk-section layer="sunken" heading="Every plan in detail.">
+    ${eyebrow("Compare")}
+    <bk-card padding="sm">
+      <bk-table hover-rows>
+        <table>
+          <caption>What each plan includes</caption>
+          <thead><tr><th scope="col">Feature</th>${plans.map((p) => html`<th scope="col">${p.name}</th>`)}</tr></thead>
+          ${comparison.map((part) => html`<tbody>
+            <tr><th scope="rowgroup" colspan="4"><bk-text variant="eyebrow">${part.group}</bk-text></th></tr>
+            ${part.rows.map(([name, ...values]) => html`<tr><th scope="row">${name}</th>${values.map(cell)}</tr>`)}
+          </tbody>`)}
+        </table>
+      </bk-table>
+    </bk-card>
   </bk-section>
 
-  <bk-section width="narrow">
-    <div class="demo-site-band">
-      ${head("Questions", "Asked before every sign-up.")}
-      <bk-accordion>
-        ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
-      </bk-accordion>
-    </div>
+  <bk-section width="narrow" heading="Asked before every sign-up.">
+    ${eyebrow("Questions")}
+    <bk-accordion>
+      ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
+    </bk-accordion>
   </bk-section>
 
   ${callToAction("Not sure which plan fits?", "Tell us about the team and the project. We answer within one working day, and we do not push.", "Talk to sales", "Start for free")}
@@ -224,7 +210,7 @@ const release = (r: (typeof releases)[number], latest: boolean) => html`<bk-time
 
 export const changelogPage = () => html`
   <bk-hero align="start" heading="Changelog" style="--bk-hero-bg: ${glow}; --bk-hero-width: var(--bk-width-narrow)">
-    <bk-text slot="eyebrow" variant="eyebrow" tone="accent">What is new</bk-text>
+    ${eyebrow("What is new")}
     Every release of Acme, the newest first. We ship about twice a month.
     <bk-button slot="actions" variant="solid" tone="accent" icon="mail" @click=${() => toast("We send you a mail for every release", { tone: "success" })}>Subscribe</bk-button>
     <bk-button slot="actions" href="#" icon="history">All versions</bk-button>
