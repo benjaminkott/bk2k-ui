@@ -71,7 +71,7 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  * ```
  *
  * - **Options** are `<option>`/`<optgroup>` children (read as data, `data-icon` and `data-hint`
- *   as in `<bk-select>`) or the `options` property. The built-in match ignores case and
+ *   as in `<bk-select>`, `data-avatar` for the picture of a person: an address, or empty for the initials) or the `options` property. The built-in match ignores case and
  *   diacritics and needs every typed word; `filter` replaces it.
  * - **Async**: set `search` to `async (query, signal) => options`. It runs debounced (`debounce`
  *   ms) when the query changes and when the list opens; its result replaces the options, outdated
@@ -84,7 +84,9 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  *   blur.
  * - **Multiple**: `multiple` keeps several values. They show as removable `<bk-chip>` tags before
  *   the text; the list stays open and marks chosen options. `max` limits the count. With
- *   `allow-custom` it is a tag input: Enter or a comma adds the typed text as a tag.
+ *   `allow-custom` it is a tag input: Enter or a comma adds the typed text as a tag. A pasted
+ *   list (parts with a comma, a semicolon or a line break between them) gives one tag for each
+ *   part; without `allow-custom` only the parts that name an option.
  * - **Keyboard** (focus stays in the field, `aria-activedescendant` marks the option): ↓ opens
  *   and moves down, ↑ opens and moves up, Alt+↓ opens without moving, Alt+↑ closes, PageUp and
  *   PageDown jump, Enter picks, Esc closes and then clears, Home/End move the caret, Backspace in
@@ -400,14 +402,38 @@ export class BkCombobox extends ChoiceField {
   private addTyped() {
     const t = this.text.trim();
     if (!t || this.maxed) return false;
-    const o = this.resolve(t);
-    if (!o && !this.allowCustom) return false;
-    const v = o?.value ?? t;
-    if (o) this.remember(o);
+    const v = this.tagFor(t);
+    if (v === undefined) return false;
     if (!this.selection.includes(v)) this.commit([...this.selection, v]);
     this.query = "";
     this.text = "";
     return true;
+  }
+
+  /** The value a text stands for as a tag: the option with that label, else the text with `allow-custom`. */
+  private tagFor(text: string) {
+    const o = this.resolve(text);
+    if (o) this.remember(o);
+    return o?.value ?? (this.allowCustom ? text : undefined);
+  }
+
+  /** A pasted list becomes one tag for each part. A text without a separator is pasted as it is. */
+  private onPaste(e: ClipboardEvent) {
+    if (!this.multiple || this.isDisabled || this.readonly) return;
+    const pasted = e.clipboardData?.getData("text") ?? "";
+    if (!/[,;\n\t]/.test(pasted)) return;
+    e.preventDefault();
+    const next = [...this.selection];
+    for (const part of (this.text + pasted).split(/[,;\n\t]+/)) {
+      const t = part.trim();
+      if (!t || (this.max !== undefined && this.max > 0 && next.length >= this.max)) continue;
+      const v = this.tagFor(t);
+      if (v !== undefined && !next.includes(v)) next.push(v);
+    }
+    if (next.length !== this.selection.length) this.commit(next);
+    this.query = "";
+    this.text = "";
+    this.visible = this.computeVisible();
   }
 
   /** Single: the typed text becomes the value (an option with that label, free text, or nothing). */
@@ -616,7 +642,7 @@ export class BkCombobox extends ChoiceField {
               aria-activedescendant=${ifDefined(this.activeId)} aria-label=${ifDefined(name)}
               aria-describedby=${ifDefined(desc)} aria-required=${this.required ? "true" : "false"}
               aria-invalid=${invalid ? "true" : "false"}
-              @input=${this.onInput} @change=${(e: Event) => e.stopPropagation()} @keydown=${this.onKeydown} />
+              @input=${this.onInput} @paste=${this.onPaste} @change=${(e: Event) => e.stopPropagation()} @keydown=${this.onKeydown} />
           </div>
           ${this.renderSuffix()}
           ${this.renderClear()}

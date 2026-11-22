@@ -142,6 +142,21 @@ export const Tags: Story = {
   </bk-combobox>`,
 };
 
+/**
+ * People: an option with `data-avatar` shows the picture of a person (empty: the initials of its label), `data-hint` the address.
+ * With `multiple` and `allow-custom` a pasted list of addresses (commas, semicolons or line breaks between them) gives one tag for each.
+ */
+export const People: Story = {
+  name: "People (addresses)",
+  render: () => html`<bk-combobox label="Share with" multiple allow-custom placeholder="Name or address…" hint="Paste several addresses at once."
+      .values=${["mina@example.com"]}>
+    <option value="mina@example.com" data-avatar="" data-hint="mina@example.com">Mina Okafor</option>
+    <option value="jonas@example.com" data-avatar="" data-hint="jonas@example.com">Jonas Lindqvist</option>
+    <option value="priya@example.com" data-avatar="" data-hint="priya@example.com">Priya Raman</option>
+    <option value="alex@example.com" data-avatar="" data-hint="alex@example.com">Alex Rivera</option>
+  </bk-combobox>`,
+};
+
 /** Hover, keyboard focus (focus-within ring on the box), value, tags, invalid, disabled, read-only and required side by side. */
 export const States: Story = {
   parameters: { width: "2xl" },

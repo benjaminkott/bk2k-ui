@@ -349,6 +349,41 @@ describe("bk-combobox", () => {
 });
 
 describe("bk-combobox multiple", () => {
+  it("a pasted list gives one tag for each part; without allow-custom only the parts that name an option", async () => {
+    const paste = async (el: BkCombobox, text: string) => {
+      const data = new DataTransfer();
+      data.setData("text", text);
+      const e = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true });
+      input(el).dispatchEvent(e);
+      await el.updateComplete;
+      return e;
+    };
+    const free = await mount(`<bk-combobox label="To" multiple allow-custom>${fruits}</bk-combobox>`);
+    let changes = 0;
+    free.addEventListener("change", () => changes++);
+    expect((await paste(free, "mina@example.com; Apple,\nmina@example.com, alex@example.com")).defaultPrevented).toBe(true);
+    expect(free.values).toEqual(["mina@example.com", "apple", "alex@example.com"]);
+    expect(input(free).value).toBe("");
+    expect(changes).toBe(1);
+    // One word without a separator is pasted as text, as in any field.
+    expect((await paste(free, "jonas@example.com")).defaultPrevented).toBe(false);
+    document.body.innerHTML = "";
+    const strict = await mount(`<bk-combobox label="Fruit" multiple max="1">${fruits}</bk-combobox>`);
+    await paste(strict, "Plum, Banana, Apple");
+    expect(strict.values).toEqual(["banana"]);
+  });
+
+  it("an option with data-avatar shows the picture of a person, or the initials of its label", async () => {
+    const el = await mount(`<bk-combobox label="To"><option value="mina@example.com" data-avatar="" data-hint="mina@example.com">Mina Okafor</option>
+      <option value="team">Team</option></bk-combobox>`);
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    const [person, plain] = options(el);
+    const avatar = person.querySelector("bk-avatar")!;
+    expect(avatar.getAttribute("name")).toBe("Mina Okafor");
+    expect(plain.querySelector("bk-avatar")).toBeNull();
+  });
+
   it("chosen values are tags; the list stays open and marks them selected", async () => {
     const el = await mount(`<bk-combobox label="Fruit" multiple>${fruits}</bk-combobox>`);
     input(el).focus();

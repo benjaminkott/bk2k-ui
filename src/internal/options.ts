@@ -1,12 +1,13 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { groupLabel } from "./styles.js";
+import "../components/bk-avatar.js";
 import "../components/bk-icon.js";
 
 /*
  * Shared option rows: the option model, keyboard steps, the row template and its styles.
  * Used by <bk-listbox>, by the popups of <bk-select> and <bk-combobox>, and by <bk-command-menu>.
- * This module registers no element besides <bk-icon>.
+ * This module registers no element besides <bk-icon> and <bk-avatar> (the picture of a person in a row).
  */
 
 /** One option of a `<bk-listbox>` or `<bk-select>`. */
@@ -16,6 +17,11 @@ export interface ListboxOption {
   disabled?: boolean;
   /** Icon name shown before the label (`data-icon` on an `<option>`). */
   icon?: string;
+  /**
+   * The picture of a person before the label (`data-avatar` on an `<option>`): the address of an image, or `""` for the
+   * initials of the label. A picture that does not load gives the initials too.
+   */
+  avatar?: string;
   /** Secondary text under the label (`data-hint` on an `<option>`). */
   hint?: string;
   /** Group heading this option belongs to (the `<optgroup>` label). */
@@ -31,7 +37,7 @@ export interface ListboxOption {
 function optionData(o: HTMLOptionElement, group?: string, groupDisabled = false): ListboxOption {
   return {
     value: o.value, label: o.label || o.textContent?.trim() || o.value, disabled: o.disabled || groupDisabled,
-    icon: o.dataset.icon, hint: o.dataset.hint, group,
+    icon: o.dataset.icon, avatar: o.dataset.avatar, hint: o.dataset.hint, group,
     meta: o.dataset.meta, badge: o.dataset.badge, status: o.dataset.status as ListboxOption["status"],
   };
 }
@@ -98,6 +104,7 @@ export function renderOptions(opts: ListboxOption[], c: OptionRenderContext): Te
         aria-selected=${c.selected(o) ? "true" : "false"} aria-disabled=${ifDefined(o.disabled ? "true" : undefined)}
         @click=${(e: MouseEvent) => c.pick(i, e)} @mousemove=${c.hover ? () => c.hover!(i) : nothing}>
       ${o.icon ? html`<bk-icon class="icon" name=${o.icon}></bk-icon>` : nothing}
+      ${o.avatar !== undefined ? html`<bk-avatar class="avatar" size="sm" name=${o.label} src=${ifDefined(o.avatar || undefined)} decorative></bk-avatar>` : nothing}
       ${o.status ? html`<span class="status" style="--_status: var(--bk-${o.status}-solid)"></span>` : nothing}
       <span class="text"><span class="label">${c.label ? c.label(o) : o.label}</span>${o.hint ? html`<span class="hint" part="hint">${o.hint}</span>` : nothing}</span>
       ${o.meta ? html`<span class="meta" part="meta">${o.meta}</span>` : nothing}
@@ -156,6 +163,7 @@ export const optionStyles = css`
     background: var(--bk-listbox-option-badge-bg, var(--bk-neutral-soft));
     border-radius: var(--bk-radius-chip, var(--bk-radius-sm));
   }
+  [role="option"] .avatar { flex: none; }
   [role="option"] .icon { flex: none; color: var(--bk-listbox-option-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-sm); }
   [role="option"][aria-selected="true"] {
     color: var(--_opt-selected-fg, var(--bk-accent-text)); font-weight: var(--_opt-selected-weight, var(--bk-weight-medium));
