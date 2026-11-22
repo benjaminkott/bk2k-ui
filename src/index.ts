@@ -87,6 +87,7 @@ export * from "./components/bk-pagination.js";
 export * from "./components/bk-pane.js";
 export * from "./components/bk-panel.js";
 export * from "./components/bk-popover.js";
+export * from "./components/bk-preview.js";
 export * from "./components/bk-progress.js";
 export * from "./components/bk-radio.js";
 export * from "./components/bk-radio-group.js";
