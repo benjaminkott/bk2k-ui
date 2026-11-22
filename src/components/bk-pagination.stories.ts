@@ -60,6 +60,15 @@ export const Links: Story = {
     @select=${(e: CustomEvent<{ page: number }>) => { e.preventDefault(); toast(`Route to page ${e.detail.page}`); }}></bk-pagination>`,
 };
 
+/** A narrow place (here 15rem): while the row has no room for the page buttons, the compact form shows. It goes back by itself. */
+export const Narrow: Story = {
+  parameters: { width: "xs" },
+  render: () => html`<bk-stack>
+    <bk-pagination label="Narrow" page="5" pages="12"></bk-pagination>
+    <bk-pagination label="Narrow, with a summary" page="3" total="312" page-size="20" show-summary></bk-pagination>
+  </bk-stack>`,
+};
+
 /** Under a table in a card: the footer region puts it at the end. */
 export const WithATable: Story = {
   name: "With a table",

@@ -121,6 +121,42 @@ describe("bk-pagination", () => {
     const p = await mount(`<bk-pagination pages="3" size="sm" style="--bk-control-sm: 22px"></bk-pagination>`);
     expect(getComputedStyle(page(p, 1)).height).toBe("22px");
   });
+  it("narrow: the compact form takes the place of the page buttons, and the full form comes back with room", async () => {
+    const p = await mount(`<div style="width: 220px"><bk-pagination page="5" pages="12"></bk-pagination></div>`);
+    const settle = async () => { for (let i = 0; i < 4; i++) { await new Promise((r) => requestAnimationFrame(r)); await p.updateComplete; } };
+    const shown = () => [...p.shadowRoot!.querySelectorAll<HTMLElement>("nav > .row li")].map((li) => li.firstElementChild as HTMLElement);
+    await settle();
+    expect(shown().map((c) => c.textContent!.trim())).toEqual(["", "Page 5 of 12", ""]);
+    expect(shown().map((c) => c.getAttribute("aria-label"))).toEqual(["Previous", null, "Next"]);
+    expect(p.scrollWidth).toBeLessThanOrEqual(p.clientWidth);
+    expect(p.matches(":state(compact)")).toBe(true);
+    let changes = 0;
+    p.addEventListener("change", () => changes++);
+    shown()[2].click();
+    await settle();
+    expect([p.page, changes, shown()[1].textContent!.trim()]).toEqual([6, 1, "Page 6 of 12"]);
+    // The full form out of view takes no focus and no name.
+    expect(p.shadowRoot!.querySelector(".probe")!.hasAttribute("inert")).toBe(true);
+    p.parentElement!.style.width = "800px";
+    await settle();
+    expect(shown().length).toBe(9);
+    expect(p.shadowRoot!.querySelector(".probe")).toBeNull();
+    expect(p.matches(":state(compact)")).toBe(false);
+  });
+
+  it("narrow: a pagination that is as wide as its content goes compact and grows back", async () => {
+    const p = await mount(`<div style="display: flex; justify-content: flex-end; width: 220px"><bk-pagination page="5" pages="12"></bk-pagination></div>`);
+    const settle = async () => { for (let i = 0; i < 4; i++) { await new Promise((r) => requestAnimationFrame(r)); await p.updateComplete; } };
+    const shown = () => p.shadowRoot!.querySelectorAll("nav > .row li").length;
+    await settle();
+    expect(shown()).toBe(3);
+    expect(p.getBoundingClientRect().width).toBeLessThanOrEqual(220);
+    p.parentElement!.style.width = "800px";
+    await settle();
+    expect(shown()).toBe(9);
+    expect(p.getBoundingClientRect().width).toBeLessThan(800);
+  });
+
   it("shows only the summary with one page, and nothing without it", async () => {
     document.body.insertAdjacentHTML("beforeend", `<bk-pagination id="one" total="12" page-size="25" show-summary></bk-pagination><bk-pagination id="none" total="12" page-size="25"></bk-pagination>`);
     const one = document.getElementById("one") as HTMLElement & { updateComplete: Promise<unknown> };

@@ -240,6 +240,7 @@ const en = {
   previousPage: "Previous",
   nextPage: "Next",
   pageNumber: "Page {page}",
+  pageOf: "Page {page} of {pages}",
   paginationSummary: "{from}–{to} of {total}",
   paginationEmpty: "No items",
   // code
@@ -481,6 +482,7 @@ const de: Messages = {
   previousPage: "Zurück",
   nextPage: "Weiter",
   pageNumber: "Seite {page}",
+  pageOf: "Seite {page} von {pages}",
   paginationSummary: "{from}–{to} von {total}",
   paginationEmpty: "Keine Einträge",
   copy: "Kopieren",
