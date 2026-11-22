@@ -93,6 +93,8 @@ export class BkStep extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
+  private hadDescription = false;
+  private nudge = false;
   private internals = this.attachInternals();
   /** Position in the parent list, from 1. */
   private position = 1;
@@ -168,8 +170,11 @@ export class BkStep extends LitElement {
 
     /* Horizontal (set by the parent bk-steps): marker and line in a row, the text below. */
     :host(:state(horizontal)) { flex: 1 1 0; min-inline-size: 0; }
-    /* The last step has no line after it: it is as wide as its text, but never wider than one share of the row. */
-    :host(:state(horizontal):last-child) { flex: 0 1 auto; max-inline-size: calc(100% / var(--_bk-steps-count, 1)); }
+    /*
+     * Titles only (a wizard): the last step has no line after it. It is as wide as its text, but never wider than one
+     * share of the row. With descriptions (state described) every step is a column of the same width, the last one too.
+     */
+    :host(:state(horizontal):last-child:not(:state(described))) { flex: 0 1 auto; max-inline-size: calc(100% / var(--_bk-steps-count, 1)); }
     :host(:state(horizontal)) .step { flex-direction: column; gap: var(--bk-space-2); margin-block-end: 0; }
     :host(:state(horizontal)) .rail { flex-direction: row; }
     :host(:state(horizontal)) .line {
@@ -178,10 +183,10 @@ export class BkStep extends LitElement {
     }
     :host(:state(horizontal)) .body { padding-inline-end: var(--bk-step-spacing, var(--bk-space-3)); }
     :host(:state(horizontal)) .head { min-block-size: 0; }
-    /* The last step sits at the end: its marker closes the row, its text lines up under it at the end. */
-    :host(:state(horizontal):last-child) .step { align-items: flex-end; text-align: end; }
-    :host(:state(horizontal):last-child) .body { padding-inline-end: 0; }
-    :host(:state(horizontal):last-child) .head { justify-content: flex-end; }
+    /* Titles only: the last step sits at the end. Its marker closes the row, its text lines up under it at the end. */
+    :host(:state(horizontal):last-child:not(:state(described))) .step { align-items: flex-end; text-align: end; }
+    :host(:state(horizontal):last-child:not(:state(described))) .body { padding-inline-end: 0; }
+    :host(:state(horizontal):last-child:not(:state(described))) .head { justify-content: flex-end; }
 
     @media (forced-colors: active) {
       .marker { border-color: CanvasText; }
@@ -202,7 +207,20 @@ export class BkStep extends LitElement {
     this.position = inSteps ? [...parent!.children].filter((el) => el.localName === "bk-step").indexOf(this) + 1 : 1;
     const horizontal = inSteps && parent!.getAttribute("orientation") === "horizontal";
     horizontal ? this.internals.states.add("horizontal") : this.internals.states.delete("horizontal");
+    // A row of steps with descriptions is a row of columns: each text starts under its marker.
+    const described = (el: Element) => el.localName === "bk-step" && (!!(el as BkStep).description || !!el.querySelector(':scope > [slot="description"]'));
+    horizontal && [...parent!.children].some(described) ? this.internals.states.add("described") : this.internals.states.delete("described");
+    this.nudge = described(this) !== this.hadDescription;
+    this.hadDescription = described(this);
     this.internals.ariaCurrent = this.state === "current" ? "step" : null;
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (!this.nudge) return;
+    // The other steps of the row read whether one step has a description.
+    this.nudge = false;
+    for (const el of this.parentElement?.children ?? []) if (el !== this && el.localName === "bk-step") (el as BkStep).requestUpdate();
   }
 
   private symbol() {

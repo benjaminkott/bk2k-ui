@@ -17,7 +17,8 @@ import "./bk-step.js";
  * ```
  *
  * Vertical by default; `orientation="horizontal"` puts the steps in a row with the text under the
- * markers (a wizard). `density="compact"` makes the vertical list a checklist (smaller markers, rows
+ * markers (a wizard): the marker of the last step closes the row. A row of steps with descriptions
+ * is a row of columns of the same width, and each text starts under its marker. `density="compact"` makes the vertical list a checklist (smaller markers, rows
  * close together, small titles): a plan in a card. `comfortable` gives the rows more room. The list is an ordered list for assistive tech; each step announces its
  * position, its title and its state, and the current step is `aria-current="step"`.
  *

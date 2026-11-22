@@ -86,16 +86,28 @@ export const Failed: Story = {
   </bk-steps>`,
 };
 
-/** `orientation="horizontal"`: a wizard row; the text sits under the markers. */
+/** `orientation="horizontal"`: a wizard row; the text sits under the markers, and the marker of the last step closes the row. */
 export const Horizontal: Story = {
   parameters: { width: "xl" },
   render: () => html`<bk-steps label="Checkout" orientation="horizontal">
-    <bk-step state="done" heading="Cart" description="3 items"></bk-step>
+    <bk-step state="done" heading="Cart"></bk-step>
     <bk-step state="done" heading="Address"></bk-step>
     <bk-step state="current" heading="Payment">
       <bk-icon slot="marker" name="edit"></bk-icon>
     </bk-step>
     <bk-step heading="Review"></bk-step>
+  </bk-steps>`,
+};
+
+/** A row of steps with descriptions is a row of columns of the same width: each text starts under its marker ("how it works" on a page). */
+export const HorizontalWithDescriptions: Story = {
+  name: "Horizontal with descriptions",
+  parameters: { width: "2xl" },
+  render: () => html`<bk-steps label="How it works" orientation="horizontal">
+    <bk-step heading="Connect a repository" description="Sign in and pick the repository."></bk-step>
+    <bk-step heading="Push a change" description="Every push starts a pipeline: install, test, build."></bk-step>
+    <bk-step heading="Review the preview" description="Share the address and collect comments."></bk-step>
+    <bk-step heading="Go live" description="Merge. The release is online."></bk-step>
   </bk-steps>`,
 };
 

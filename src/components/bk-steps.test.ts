@@ -90,6 +90,22 @@ describe("bk-steps", () => {
     expect(Math.round(title.right)).toBe(Math.round(row.right));
   });
 
+  it("horizontal with descriptions: the steps are columns of the same width, each text starts under its marker", async () => {
+    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:800px">
+      <bk-step state="done" heading="Connect" description="Sign in and pick the repository."></bk-step>
+      <bk-step state="current" heading="Push" description="Every push starts a build."></bk-step>
+      <bk-step heading="Go live" description="Merge."></bk-step></bk-steps>`);
+    const steps = [...el.querySelectorAll("bk-step")];
+    for (const s of steps) await (s as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    const widths = steps.map((s) => Math.round(s.getBoundingClientRect().width));
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+    const last = steps[2];
+    const marker = last.shadowRoot!.querySelector(".marker")!.getBoundingClientRect();
+    const title = last.shadowRoot!.querySelector(".title")!.getBoundingClientRect();
+    expect(Math.round(title.left)).toBe(Math.round(marker.left));
+    expect(Math.round(marker.left)).toBe(Math.round(last.getBoundingClientRect().left));
+  });
+
   it("horizontal: a last step with a long text takes one share of the row and leaves the others their room", async () => {
     const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:390px">
       <bk-step state="done" heading="Connect" description="Pick the repository."></bk-step>
