@@ -66,8 +66,8 @@ interface Seg { i: number; x: number; w: number; share: number; part: StackedBar
  * @cssprop --bk-chart-1 - Categorical colours --bk-chart-1 … --bk-chart-8, in part order.
  * @cssprop --bk-chart-on-fill - Label colour inside a block (default: white or near-black by the fill's lightness).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
- * @cssprop --bk-chart-heading-size - Heading size (default --bk-type-body).
- * @cssprop --bk-chart-heading-weight - Heading weight (default --bk-weight-semibold).
+ * @cssprop --bk-chart-heading-size - Heading size (default --bk-type-lead, the size of a card heading).
+ * @cssprop --bk-chart-heading-weight - Heading weight (default --bk-weight-heading).
  * @cssprop --bk-chart-heading-color - Heading colour (default --bk-text).
  * @cssprop --bk-chart-description-color - Description colour (default --bk-text-muted).
  * @cssprop --bk-chart-toggle-color - Colour of the "Show as table" button (default --bk-link).

@@ -379,9 +379,11 @@ export const chartStyles = [srOnly, interactive, css`
   figure { margin: 0; display: grid; gap: var(--bk-chart-gap, var(--bk-space-3)); min-width: 0; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--bk-space-3); min-width: 0; }
   .titles { display: grid; gap: var(--bk-space-0); min-width: 0; }
+  /* The heading has the type of a card heading: a chart in a card reads like the card next to it. */
   .heading {
-    font-size: var(--bk-chart-heading-size, var(--bk-type-body)); font-weight: var(--bk-chart-heading-weight, var(--bk-weight-semibold));
-    line-height: var(--bk-leading-heading); color: var(--bk-chart-heading-color, var(--bk-text));
+    font-size: var(--bk-chart-heading-size, var(--bk-type-lead));
+    font-weight: var(--bk-chart-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); font-family: var(--bk-font-heading, inherit);
+    line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); color: var(--bk-chart-heading-color, var(--bk-text));
   }
   .description { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-description-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
   .toggle {
