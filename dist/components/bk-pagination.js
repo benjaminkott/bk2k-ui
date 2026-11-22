@@ -1,0 +1,234 @@
+import { LitElement, css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { repeat } from "lit/directives/repeat.js";
+import { define } from "../internal/define.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
+import { base, controlIcon, interactive } from "../internal/styles.js";
+import "./bk-icon.js";
+const formats = new Map();
+const numberFormat = (locale) => {
+    let f = formats.get(locale);
+    if (!f)
+        formats.set(locale, (f = new Intl.NumberFormat(locale)));
+    return f;
+};
+/**
+ * Page navigation for a list or a table that shows one page at a time.
+ *
+ * ```html
+ * <bk-pagination page="2" total="312" page-size="20" show-summary></bk-pagination>
+ * <bk-pagination page="4" pages="12" href="?page={page}"></bk-pagination>
+ * ```
+ *
+ * - **Pages**: `page` is the current page (1-based). The number of pages comes from `pages`, else
+ *   from `total` (items) and `page-size` (default 10).
+ * - **Buttons**: previous, next, the first and the last page, and `siblings` pages on each side of
+ *   the current one (default 1). Gaps show an ellipsis. The number of buttons stays the same from
+ *   page to page, so the buttons under the pointer do not move. The current page has
+ *   `aria-current="page"`.
+ * - **Links**: with `href` (a template such as `?page={page}`) every page is a real `<a>`.
+ *   Without it the pages are buttons.
+ * - **Choosing** a page fires a cancelable `select` (`detail.page`). Unless cancelled, `page`
+ *   becomes that page and `change` fires; a link then navigates. Cancel it to route links
+ *   in the app.
+ * - `show-summary` adds the range of items before the buttons, for example "21–40 of 312"
+ *   (needs `total`). Numbers are formatted with `Intl` in the element's language.
+ * - The previous/next buttons at the first/last page stay focusable with `aria-disabled`, so the
+ *   keyboard focus never drops to the page.
+ * - With one page there is nothing to choose: only the summary shows (or nothing without it).
+ *
+ * Content without a surface: put it in a card footer or a `<bk-bar>` beside other controls.
+ *
+ * i18n keys: `pagination` (name of the landmark), `previousPage`, `nextPage`, `pageNumber`,
+ * `paginationSummary`, `paginationEmpty`.
+ *
+ * @tag bk-pagination
+ * @csspart nav - The `<nav>` landmark.
+ * @csspart summary - The range of items (with `show-summary`).
+ * @csspart list - The list of buttons.
+ * @csspart item - Each page button or link, and the previous/next buttons.
+ * @csspart ellipsis - A gap between page numbers.
+ * @cssprop --bk-pagination-fg - Text colour of the buttons (default --bk-text).
+ * @cssprop --bk-pagination-item-size - Height and minimum width of a button (default from `size`: --bk-control-sm|md|lg).
+ * @cssprop --bk-pagination-item-pad - Inline padding of a button (default --bk-space-2).
+ * @cssprop --bk-pagination-font-size - Font size of the buttons (default from `size`: --bk-text-sm|md|lg).
+ * @cssprop --bk-pagination-weight - Font weight of the buttons (default --bk-control-weight, else --bk-weight-medium).
+ * @cssprop --bk-pagination-radius - Corner radius of a button (default --bk-radius-control, else --bk-radius-md).
+ * @cssprop --bk-pagination-gap - Space between the buttons (default --bk-space-1).
+ * @cssprop --bk-pagination-hover - Button background on hover (default --bk-hover).
+ * @cssprop --bk-pagination-current-bg - Background of the current page (default --bk-accent-soft).
+ * @cssprop --bk-pagination-current-fg - Text colour of the current page (default --bk-accent-text).
+ * @cssprop --bk-pagination-ellipsis-fg - Colour of the ellipsis (default --bk-text-muted).
+ * @cssprop --bk-pagination-summary-fg - Colour of the summary (default --bk-text-muted).
+ * @cssprop --bk-pagination-summary-size - Font size of the summary (default --bk-text-sm).
+ * @cssprop --bk-pagination-summary-gap - Space between the summary and the buttons (default --bk-space-3).
+ * @fires select - A page was chosen; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` keeps `page` and stops the link.
+ * @fires change - `page` changed by a choice.
+ */
+export class BkPagination extends LitElement {
+    static properties = {
+        page: { type: Number, reflect: true },
+        total: { type: Number },
+        pageSize: { type: Number, attribute: "page-size" },
+        pages: { type: Number },
+        siblings: { type: Number },
+        href: {},
+        size: { reflect: true },
+        label: {},
+        previousLabel: { attribute: "previous-label" },
+        nextLabel: { attribute: "next-label" },
+        showSummary: { type: Boolean, reflect: true, attribute: "show-summary" },
+    };
+    i18n = new LocalizeController(this);
+    constructor() {
+        super();
+        this.page = 1;
+        this.pageSize = 10;
+        this.siblings = 1;
+        this.size = "md";
+        this.showSummary = false;
+    }
+    static styles = [base, controlIcon, interactive, css `
+    :host {
+      display: block;
+      color: var(--bk-pagination-fg, var(--bk-text));
+      --_h: var(--bk-pagination-item-size, var(--bk-control-md));
+      --_fs: var(--bk-pagination-font-size, var(--bk-text-md));
+    }
+    :host([size="sm"]) {
+      --_h: var(--bk-pagination-item-size, var(--bk-control-sm));
+      --_fs: var(--bk-pagination-font-size, var(--bk-text-sm));
+    }
+    :host([size="lg"]) {
+      --_h: var(--bk-pagination-item-size, var(--bk-control-lg));
+      --_fs: var(--bk-pagination-font-size, var(--bk-text-lg));
+    }
+    nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-pagination-summary-gap, var(--bk-space-3)); }
+    .summary {
+      color: var(--bk-pagination-summary-fg, var(--bk-text-muted)); font-size: var(--bk-pagination-summary-size, var(--bk-text-sm));
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    ul { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-pagination-gap, var(--bk-space-1)); margin: 0; padding: 0; list-style: none; }
+    li { display: flex; }
+    .item, .ellipsis {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--bk-space-1);
+      min-inline-size: var(--_h); block-size: var(--_h); margin: 0;
+      font: inherit; font-size: var(--_fs); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .item {
+      --_hover: var(--bk-pagination-hover, var(--bk-hover));
+      padding: 0 var(--bk-pagination-item-pad, var(--bk-space-2));
+      border: var(--bk-border-width) solid transparent;
+      border-radius: var(--bk-pagination-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      background: none; color: inherit; text-decoration: none; user-select: none;
+      font-weight: var(--bk-pagination-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+    }
+    .item[aria-current="page"] {
+      --_hover: var(--bk-pagination-current-bg, var(--bk-accent-soft));
+      background: var(--bk-pagination-current-bg, var(--bk-accent-soft)); color: var(--bk-pagination-current-fg, var(--bk-accent-text));
+    }
+    /* The icon's glyph has inner space: the padding on its side gives that back. */
+    .previous { padding-inline-start: var(--bk-space-1); }
+    .next { padding-inline-end: var(--bk-space-1); }
+    bk-icon { --bk-icon-size: var(--_icon); }
+    :host(:dir(rtl)) bk-icon { scale: -1 1; }
+    .ellipsis { color: var(--bk-pagination-ellipsis-fg, var(--bk-text-muted)); }
+    @media (forced-colors: active) {
+      .item[aria-current="page"] { border-color: Highlight; }
+    }
+  `];
+    /** Number of pages (at least 1). */
+    get pageCount() {
+        if (this.pages && this.pages > 0)
+            return Math.floor(this.pages);
+        if (this.total != null && this.pageSize > 0)
+            return Math.max(1, Math.ceil(this.total / this.pageSize));
+        return 1;
+    }
+    /** `page`, kept inside 1…pageCount. */
+    get current() {
+        return Math.min(Math.max(1, Math.floor(this.page) || 1), this.pageCount);
+    }
+    /** First, last, the window around the current page, and gaps; a constant count once pages exceed it. */
+    get items() {
+        const count = this.pageCount;
+        const s = Math.max(0, Math.floor(this.siblings));
+        const slots = 2 * s + 5;
+        const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ key: String(from + i), page: from + i }));
+        if (count <= slots)
+            return range(1, count);
+        const p = this.current;
+        const first = { key: "1", page: 1 };
+        const last = { key: String(count), page: count };
+        if (p - s <= 3)
+            return [...range(1, slots - 2), { key: "gap-end" }, last];
+        if (p + s >= count - 2)
+            return [first, { key: "gap-start" }, ...range(count - slots + 3, count)];
+        return [first, { key: "gap-start" }, ...range(p - s, p + s), { key: "gap-end" }, last];
+    }
+    url(page) {
+        return this.href?.replaceAll("{page}", String(page));
+    }
+    choose(e, page) {
+        // A modified click on a link opens a tab or window: leave it to the browser.
+        if (this.href && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey))
+            return;
+        if (page < 1 || page > this.pageCount) {
+            e.preventDefault();
+            return;
+        }
+        if (page === this.current)
+            return;
+        if (!emitDetail(this, "select", { page }, true)) {
+            e.preventDefault();
+            return;
+        }
+        this.page = page;
+        emit(this, "change");
+    }
+    control(page, cls, content, name, current = false) {
+        const disabled = page < 1 || page > this.pageCount;
+        const click = (e) => this.choose(e, page);
+        const ariaCurrent = current ? "page" : undefined;
+        if (this.href) {
+            return disabled
+                ? html `<a part="item" class="item interactive ${cls}" role="link" aria-disabled="true" aria-label=${ifDefined(name)}>${content}</a>`
+                : html `<a part="item" class="item interactive ${cls}" href=${this.url(page)} aria-current=${ifDefined(ariaCurrent)}
+            aria-label=${ifDefined(name)} @click=${click}>${content}</a>`;
+        }
+        return html `<button part="item" type="button" class="item interactive ${cls}" aria-disabled=${ifDefined(disabled ? "true" : undefined)}
+      aria-current=${ifDefined(ariaCurrent)} aria-label=${ifDefined(name)} @click=${click}>${content}</button>`;
+    }
+    get summary() {
+        if (this.total == null)
+            return "";
+        const n = numberFormat(this.i18n.locale);
+        const total = Math.max(0, this.total);
+        if (total === 0)
+            return this.i18n.t("paginationEmpty");
+        const from = (this.current - 1) * this.pageSize + 1;
+        const to = Math.min(this.current * this.pageSize, total);
+        return this.i18n.t("paginationSummary", { from: n.format(from), to: n.format(to), total: n.format(total) });
+    }
+    render() {
+        const p = this.current;
+        const n = numberFormat(this.i18n.locale);
+        const summary = this.showSummary ? this.summary : "";
+        const single = this.pageCount <= 1;
+        if (single && !summary)
+            return nothing;
+        return html `<nav part="nav" aria-label=${this.label || this.i18n.t("pagination")}>
+      ${summary ? html `<span class="summary" part="summary">${summary}</span>` : nothing}
+      ${single ? nothing : html `<ul part="list">
+        <li>${this.control(p - 1, "previous", html `<bk-icon name="chevron-left"></bk-icon>${this.previousLabel || this.i18n.t("previousPage")}`)}</li>
+        ${repeat(this.items, (item) => item.key, (item) => item.page == null
+            ? html `<li aria-hidden="true"><span part="ellipsis" class="ellipsis">…</span></li>`
+            : html `<li>${this.control(item.page, "number", n.format(item.page), this.i18n.t("pageNumber", { page: n.format(item.page) }), item.page === p)}</li>`)}
+        <li>${this.control(p + 1, "next", html `${this.nextLabel || this.i18n.t("nextPage")}<bk-icon name="chevron-right"></bk-icon>`)}</li>
+      </ul>`}
+    </nav>`;
+    }
+}
+define("bk-pagination", BkPagination);
+//# sourceMappingURL=bk-pagination.js.map

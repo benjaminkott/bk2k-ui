@@ -1,0 +1,618 @@
+/**
+ * Design tokens: the single source of truth for every --bk-* custom property.
+ *
+ * Two tiers, both overridable by apps:
+ *   1. Global tokens (this file): --bk-accent, --bk-surface, --bk-radius-md, ... retheme everything.
+ *   2. Component tokens: `--bk-<component>-<property>`, e.g. `--bk-button-radius` or
+ *      --bk-button-accent-solid. Each falls back to a global token and is documented with @cssprop
+ *      on its component. Set them on :root or on the element (`bk-button { ... }`).
+ *
+ * Importing any component puts these tokens into the document (see adoptTokens). `npm run build`
+ * also writes them to `dist/tokens.css` for pages that want them before JavaScript runs; link it
+ * with `<link rel="stylesheet" href=".../tokens.css" data-bk-tokens>` as the first stylesheet.
+ *
+ * Colours use `light-dark()`, so a theme is just a `color-scheme`: the page follows the OS unless
+ * an element (usually `<html>`) carries `data-theme="light"` or `data-theme="dark"`. Themes nest:
+ * any subtree can set its own `data-theme`.
+ *
+ * Contrast guarantees (checked by tokens.test.ts for a sweep of brand colours and neutrals, both
+ * themes): --bk-text >= 7:1 on --bk-surface; --bk-text-muted/-faint >= 4.5:1 on bg, surface,
+ * surface-2 and surface-float; --bk-on-X >= 4.5:1 on --bk-X-solid and --bk-X-hover; --bk-X-text
+ * >= 4.5:1 on the surface and on --bk-X-soft; the focus ring (--bk-accent-solid) and
+ * --bk-line-strong (input borders) >= 3:1 against the surface.
+ *
+ * Beyond colours:
+ *   --bk-icon-sm|md|lg         icon sizes, scale with --bk-text-scale like text and controls
+ *   --bk-border-width          every hairline; --bk-indicator-width  bars on current tabs and nav items
+ *   --bk-row-height            minimum height of selectable rows (menu items, listbox and select options)
+ *   --bk-target-min            smallest interactive target (WCAG 2.5.8)
+ *   --bk-track                 fill behind progress (meter, progress bar, switch when off)
+ *   --bk-count-*               count badges in tabs, segments, nav items and buttons
+ *   --bk-popup-width-sm|md|lg|xl, --bk-popup-height-sm|md|lg, --bk-popup-min-width  anchored popups
+ *   --bk-focus-offset-inset    negative outline offset for items inside clipping lists/menus
+ *   --bk-selected              neutral selected state (current row/item), distinct from --bk-accent-soft
+ *   --bk-line-mid              softer frame for buttons, keycaps, dashed areas (not needed to identify them, so < 3:1 is fine)
+ *   --bk-line-hover            hovered field border, stronger than --bk-line-strong
+ *   --bk-blur-scrim, --bk-glass  backdrop-filter values: behind modals / under translucent sticky
+ *                              bars (with background: var(--bk-surface-glass))
+ *   --bk-z-sticky, --bk-z-dropdown  stacking for content outside the top layer
+ *   --bk-shadow-control        small shadow under fields, outline buttons and checkboxes
+ *   --bk-elev-1..3             contact + ambient shadow per level; in dark, levels 2 and 3 add an
+ *                              inset 1px top highlight (always a valid box-shadow list)
+ *   --bk-media-backdrop, --bk-on-media(-muted)  image/video viewer, dark in both themes;
+ *                              --bk-media-control-bg  translucent round buttons over the media
+ */
+/**
+ * The six base colours and their defaults. Two more are optional and default to the accent:
+ * `--bk-accent-2` (a second accent for gradients and highlights) and `--bk-attention` (the tone
+ * `attention`: something waits for the user). Every other colour token is derived from them.
+ * Palette presets (palettes.ts) are sets of these.
+ */
+export const defaultBaseColors = {
+    accent: "oklch(0.205 0 0)", // near black: the primary fill is neutral; an app sets its brand colour
+    neutral: "oklch(0.55 0.006 286)", // hue + chroma tint of all greys; chroma 0 = pure grey
+    success: "oklch(0.58 0.15 150)",
+    warning: "oklch(0.78 0.15 75)",
+    danger: "oklch(0.58 0.2 25)",
+    info: "oklch(0.6 0.13 235)",
+};
+/** Elevation distances in px (level 1 resting, 2 floating, 3 modal) and shadow alphas per theme. */
+const ELEVATION = {
+    distance: [4, 12, 32],
+    light: { contact: [0.07, 0.07, 0.08], ambient: [0.04, 0.12, 0.2], highlight: [0, 0, 0] },
+    dark: { contact: [0.3, 0.35, 0.4], ambient: [0.4, 0.55, 0.7], highlight: [0, 0.06, 0.08] },
+};
+/**
+ * Lightness `base`, lowered by up to `k` around hue 190 (green-cyan-azure). sRGB holds little
+ * chroma there, so a saturated colour is clipped when painted and comes out lighter than its
+ * OKLCH lightness; the dip keeps white text on such fills at >= 4.5:1.
+ */
+const cyan = (base, k) => `calc(${base} - ${k} * max(0, cos((h - 190) * 1deg)))`;
+function elevation() {
+    const px = (v) => (v ? `${v}px` : "0");
+    // The shadow ink is a near-black tinted by the neutral; the highlight a near-white.
+    // Every alpha is scaled by --bk-shadow-strength (0 = flat, 1 = default, 2 = deep).
+    const ink = (light, dark) => `light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(${light} * var(--bk-shadow-strength))), oklch(from var(--bk-neutral) 0.1 calc(c * 0.5) h / calc(${dark} * var(--bk-shadow-strength))))`;
+    const { distance: D, light: L, dark: K } = ELEVATION;
+    return D.map((d, i) => {
+        const layers = [
+            `0 ${px(d / 4)} ${px(d / 2)} ${ink(L.contact[i], K.contact[i])}`,
+            `0 ${px(d)} ${px(d * 2.5)} ${px(-d / 2)} ${ink(L.ambient[i], K.ambient[i])}`,
+        ];
+        if (K.highlight[i])
+            layers.unshift(`inset 0 1px 0 light-dark(transparent, oklch(from var(--bk-neutral) 1 0 h / calc(${K.highlight[i]} * min(1, var(--bk-shadow-strength)))))`);
+        return `    --bk-elev-${i + 1}: ${layers.join(", ")};`;
+    }).join("\n");
+}
+export const tokensCss = String.raw `
+@layer bk.tokens {
+  :root {
+    color-scheme: light dark;
+
+    /*
+     * Base colours: the only colours an app needs to set. Any CSS colour works (also light-dark()).
+     * Every other colour below is derived from these, per theme, with lightness clamped so text
+     * and fills keep >= 4.5:1 contrast whatever the brand colour is.
+     */
+    --bk-accent: ${defaultBaseColors.accent};
+    --bk-neutral: ${defaultBaseColors.neutral}; /* hue + chroma tint of all greys; chroma 0 = pure grey */
+    --bk-success: ${defaultBaseColors.success};
+    --bk-warning: ${defaultBaseColors.warning};
+    --bk-danger: ${defaultBaseColors.danger};
+    --bk-info: ${defaultBaseColors.info};
+
+    /*
+     * Elevation knobs: play with the whole depth model through three values.
+     *   --bk-shadow-strength  0 = flat (no shadows), 1 = default, 2 = deep
+     *   --bk-surface-lift     dark mode: how much lighter each layer above the page gets (OKLCH L per level)
+     *   --bk-layer-border     border colour of raised/overlay/modal layers (transparent = borderless)
+     * Presets: applyElevation() in elevation.ts.
+     */
+    --bk-shadow-strength: 1;
+    --bk-surface-lift: 0.05;
+    /*
+     * --bk-level  elevation level of the base under a subtree (0 = the page). A layered container
+     *             (bk-surface layered) sets 1 on itself: its content steps up from its own colour.
+     */
+    --bk-level: 0;
+    /*
+     * Page lightness per theme (OKLCH L of --bk-bg): every surface and line steps from it, text keeps its
+     * contrast. A darker dark page: --bk-bg-dark: 0.12; a paper-grey light page: --bk-bg-light: 0.95.
+     */
+    --bk-bg-light: 0.985;
+    --bk-bg-dark: 0.15;
+    /* Corners: every radius step scales with it (0 = square, 1 = default, 1.5 = rounder) */
+    --bk-radius-scale: 1;
+    /*
+     * Character knobs. Each one changes every component at once.
+     *   --bk-space-scale    density: every space step (0.85 = compact, 1 = default, 1.2 = airy)
+     *   --bk-control-scale  height of controls and rows, apart from the text size
+     *   --bk-line-strength  how strong lines and frames are (0.6 = quiet, 1 = default, 1.6 = strong)
+     *   --bk-motion         length of transitions (0 = none, 1 = default, 1.5 = slower)
+     *   --bk-tint           style of the soft tints (0 = translucent, 1 = light and vivid)
+     *   --bk-control-shadow-strength  shadow of buttons, fields, checkboxes, switches (0 = flat
+     *                       controls; popups and cards keep --bk-shadow-strength)
+     *   --bk-line-translucent  0 = opaque lines in the page colour, 1 = translucent ink lines that
+     *                       show on any surface
+     *   --bk-accent-light   0 = dark accent fills with white text (light theme), 1 = light accent
+     *                       fills with dark text
+     *   --bk-current-tint   current nav item and checked segment: 0 = neutral, 1 = accent tint
+     *   --bk-field-fill     field background: 0 = surface, 1 = page colour (a well)
+     *   --bk-glow-strength  coloured glow under solid buttons (0 = none, 1 = clear)
+     *   --bk-gradient       accent fills (solid accent buttons, solid accent chips, bars) run
+     *                       from --bk-accent to --bk-accent-2 (0 = flat, 1 = gradient)
+     *   --bk-gradient-angle direction of the accent gradients (default 120deg)
+     * Optional, unset by default (components fall back to the default):
+     *   --bk-radius-control    corners of buttons, fields, segmented controls (default --bk-radius-md)
+     *   --bk-radius-chip       corners of chips (default --bk-radius-sm; a pill: --bk-radius-full)
+     *   --bk-radius-container  corners of cards, surfaces, alerts, panels (default --bk-radius-lg)
+     *   --bk-label-transform   field labels, fact labels, table heads, nav group labels (default none)
+     *   --bk-label-tracking    their letter spacing (default normal)
+     *   --bk-label-weight      their weight (default --bk-weight-medium)
+     *   --bk-label-size, --bk-label-color  size and colour of field and fact labels
+     *   --bk-group-label-transform|tracking|weight|size|color  labels over a group: nav group
+     *                          labels, table heads, menu labels, listbox and command menu groups
+     *                          (transform, tracking, weight fall back to the --bk-label-* knobs)
+     *   --bk-control-weight    text weight of buttons, segments, tabs, chips (default medium)
+     *   --bk-padding-container padding of cards (default --bk-space-5)
+     *   --bk-radius-row        corners of rows: nav items, list and menu rows (default --bk-radius-sm)
+     *   --bk-font-heading      font of headings (default --bk-font)
+     *   --bk-weight-heading    weight of headings (default --bk-weight-semibold)
+     *   --bk-focus-color       colour of the keyboard focus ring and the focused field border
+     *                          (default --bk-accent-solid)
+     * Presets that combine them: presets.ts.
+     */
+    --bk-space-scale: 1;
+    --bk-control-scale: 1;
+    --bk-line-strength: 1;
+    --bk-motion: 1;
+    --bk-tint: 0;
+    --bk-control-shadow-strength: 1;
+    --bk-line-translucent: 0;
+    --bk-accent-light: 0;
+    --bk-current-tint: 0;
+    --bk-field-fill: 0;
+    --bk-glow-strength: 0;
+    --bk-gradient: 0;
+    --bk-gradient-angle: 120deg;
+
+    /* Type */
+    --bk-font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bk-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --bk-text-scale: 1;
+
+    /* Line heights and tracking. The sizes and type registers scale: they are in the scope block below. */
+    --bk-leading: 1.5;
+    --bk-leading-tight: 1.25;
+    --bk-leading-solid: 1;
+    --bk-leading-display: 1.1;
+    --bk-leading-heading: 1.25;
+    --bk-leading-body: var(--bk-leading);
+    --bk-tracking-display: -0.02em;
+    --bk-tracking-heading: -0.02em;
+    --bk-tracking-body: 0;
+    --bk-tracking-label: 0.06em; /* uppercase eyebrows and group labels */
+    /* Measures: comfortable line lengths */
+    --bk-measure-prose: 68ch;
+    --bk-measure-lead: 56ch;
+    --bk-measure-display: 24ch;
+    --bk-measure-subtitle: 76ch; /* one-line subtitles under a page title */
+    --bk-measure-min: 16ch;      /* narrowest a text column gets before its neighbour wraps below it */
+    --bk-weight-regular: 400;
+    --bk-weight-medium: 500;
+    --bk-weight-semibold: 600;
+    --bk-weight-bold: 700;
+
+    /* Space: 4px grid */
+    /* Role spacing: use these between things, the numbered steps inside things */
+    /* Density: vertical padding of rows in lists, menus, tables, panels (density attribute) */
+    /* Selectable rows (listbox and select options, menu items, nav items, command-menu options) share one geometry. */
+
+    /* Radius: the steps scale (scope block below) */
+    --bk-radius-full: 999px;
+
+    /* Lines: hairlines around things, bars that mark the current tab or nav item */
+    --bk-border-width: 1px;
+    --bk-indicator-width: 2px;
+
+    /* Smallest interactive target (WCAG 2.5.8) */
+    --bk-target-min: 24px;
+
+    /* Count badges in tabs, segments, nav items and buttons */
+    --bk-count-size: 18px;
+    --bk-count-padding: 5px;
+
+    /*
+     * Focus (the ring colour is derived, see below). Keyboard focus is an outline in the accent:
+     * outside a standalone control (--bk-focus-offset), inside items of lists and menus that clip
+     * their overflow (--bk-focus-offset-inset).
+     */
+    --bk-focus-width: 2px;
+    --bk-focus-offset: 2px;
+    /* Interaction states (see AGENTS.md "Interaction states") */
+    --bk-disabled-opacity: 0.5;
+    --bk-focus-offset-inset: -2px;
+
+    /* Effects: backdrop-filter values. --bk-blur-scrim behind modals, --bk-glass under translucent sticky bars */
+    --bk-blur-scrim: blur(3px);
+    --bk-glass: blur(14px) saturate(1.4);
+
+    /* Motion */
+    --bk-ease: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Layers (top-layer elements such as dialogs and popovers need none) */
+    --bk-z-sticky: 10;
+    --bk-z-dropdown: 100;
+
+    /* Layout widths and heights */
+    --bk-width-page: 1200px;
+    --bk-width-narrow: 720px;   /* a reading column (bk-section width="narrow") */
+    --bk-width-wide: 1440px;    /* bk-section width="wide" */
+    --bk-width-sidebar: 248px;
+    --bk-width-panel: 320px;
+    --bk-dialog-width-sm: 400px;
+    --bk-dialog-width-md: 560px;
+    --bk-dialog-width-lg: 800px;
+    --bk-drawer-size-sm: 320px;
+    --bk-drawer-size-md: 400px;
+    --bk-drawer-size-lg: 560px;
+    --bk-avatar-size-xs: 20px;
+    --bk-avatar-size-sm: 24px;
+    --bk-avatar-size-md: 32px;
+    --bk-avatar-size-lg: 40px;
+    --bk-avatar-size-xl: 56px;
+    /* Anchored popups. Widths: tooltip, menu and chart tooltip, popover and toast. Heights: select list, menu, popover */
+    --bk-popup-min-width: 180px;
+    --bk-popup-width-sm: 280px;
+    --bk-popup-width-md: 320px;
+    --bk-popup-width-lg: 360px;
+    --bk-popup-width-xl: 460px;  /* a menu of long entries: a name with a second line */
+    --bk-popup-height-sm: 320px;
+    --bk-popup-height-md: 360px;
+    --bk-popup-height-lg: 480px;
+
+    /*
+     * App frame (bk-app-shell). The frame exists once per app, so its values are global; the shell
+     * only reads them. Widths: --bk-width-sidebar, --bk-width-panel (aside), --bk-width-page (page
+     * max width); header height: --bk-height-header. Unset optional ones fall back as noted.
+     *   --bk-app-header-bg       header background (unset: --bk-app-bg); glass: --bk-surface-glass
+     *   --bk-app-header-backdrop header backdrop-filter (unset: none); glass: --bk-glass
+     *   --bk-app-header-shadow   shadow under the header (unset: none)
+     *   --bk-app-centered-media-bg  media area of bk-centered-shell (unset: --bk-layer-sunken-bg)
+     *   --bk-app-aside-bg        docked aside (unset: --bk-app-bg)
+     *   --bk-app-aside-border    line before the aside (unset: --bk-line)
+     *   --bk-app-footer-border   line above the footer (unset: --bk-line)
+     *   --bk-app-footer-bg       footer background (unset: transparent)
+     *   --bk-app-content-bg      background of the main content (unset: transparent, the app background)
+     *   --bk-app-content-radius  its corner towards header and sidebar (unset: 0)
+     *   --bk-app-footer-padding-inline  footer, for a page without padding of its own (unset: the page padding)
+     *   --bk-app-statusbar-bg    status bar (unset: --bk-app-bg)
+     *   --bk-app-bar-fg          text of footer and status bar (unset: --bk-text-muted)
+     *   --bk-app-rail-width      collapsed sidebar (unset: icons stay where they are expanded)
+     */
+    --bk-app-viewport-height: 100dvh; /* a frame the app lives in (embedded preview) sets its height */
+    --bk-app-frame-width: none; /* centres the header content, and the body of an app with a sidebar */
+    --bk-app-sidebar-bg: transparent;
+    --bk-app-centered-width: var(--bk-dialog-width-sm); /* content column of bk-centered-shell */
+  }
+
+
+  /*
+   * Derived colours. Declared on :root AND on every theme or scope root: custom properties are
+   * computed where they are declared, so overriding a base colour on a subtree (data-theme or
+   * data-bk-scope) re-derives everything inside it. Override any derived token directly if needed.
+   */
+  :root, [data-theme], [data-bk-scope] {
+    /*
+     * Sizes that scale with --bk-text-scale or --bk-radius-scale, and the tokens made from them. They are
+     * declared here only, on every theme and scope root, so the knobs work on a subtree. To change one of
+     * them for a subtree, set a knob, or set the token on the element that has data-theme or data-bk-scope:
+     * a value from an ancestor does not pass a theme or scope root.
+     */
+    --bk-text-2xs: calc(11px * var(--bk-text-scale));
+    --bk-text-xs: calc(12px * var(--bk-text-scale));
+    --bk-text-sm: calc(13px * var(--bk-text-scale));
+    --bk-text-md: calc(14px * var(--bk-text-scale));
+    --bk-text-lg: calc(16px * var(--bk-text-scale));
+    --bk-text-xl: calc(20px * var(--bk-text-scale));
+    --bk-text-2xl: calc(24px * var(--bk-text-scale));
+    --bk-text-3xl: calc(30px * var(--bk-text-scale));
+
+    /* Type registers: name the role, not the size (headings, lead paragraphs, small print) */
+    --bk-type-display: calc(40px * var(--bk-text-scale));
+    --bk-type-h1: var(--bk-text-3xl);
+    --bk-type-h2: var(--bk-text-2xl);
+    --bk-type-h3: var(--bk-text-xl);
+    --bk-type-page: var(--bk-text-2xl); /* title of an app page (page header): quieter than a document h1 */
+    --bk-type-lead: var(--bk-text-lg);
+    --bk-type-body: var(--bk-text-md);
+    --bk-type-small: var(--bk-text-sm);
+    --bk-type-eyebrow: var(--bk-text-xs); /* uppercase eyebrows and group labels, with --bk-tracking-label */
+    --bk-row-height: calc(32px * var(--bk-text-scale) * var(--bk-control-scale)); /* minimum height of a selectable row at the default size */
+    --bk-radius-xs: calc(4px * var(--bk-radius-scale));
+    --bk-radius-sm: calc(6px * var(--bk-radius-scale));
+    --bk-radius-md: calc(8px * var(--bk-radius-scale));
+    --bk-radius-lg: calc(12px * var(--bk-radius-scale));
+    --bk-radius-xl: calc(16px * var(--bk-radius-scale));
+    /* Controls and icons are a whole, even number of pixels at every scale: an icon in the middle of a control then
+       sits on whole pixels, and its lines are sharp (19.2px in 33.6px puts every icon on a different half pixel). */
+    --bk-control-sm: round(calc(28px * var(--bk-text-scale) * var(--bk-control-scale)), 2px);
+    --bk-control-md: round(calc(36px * var(--bk-text-scale) * var(--bk-control-scale)), 2px);
+    --bk-control-lg: round(calc(44px * var(--bk-text-scale) * var(--bk-control-scale)), 2px);
+
+    /* Icons grow with the text scale, like the controls they sit in */
+    --bk-icon-xs: round(calc(12px * var(--bk-text-scale)), 2px);
+    --bk-icon-sm: round(calc(16px * var(--bk-text-scale)), 2px);
+    --bk-icon-md: round(calc(20px * var(--bk-text-scale)), 2px);
+    --bk-icon-lg: round(calc(24px * var(--bk-text-scale)), 2px);
+    /* Icons inside controls, per control size: every control of one size shows the same icon size */
+    --bk-control-icon-sm: var(--bk-icon-sm);
+    --bk-control-icon-md: var(--bk-icon-sm);
+    --bk-control-icon-lg: var(--bk-icon-md);
+    --bk-height-header: calc(var(--bk-control-md) + var(--bk-space-5)); /* 56px at the default scale */
+    --bk-row-radius: var(--bk-radius-row, var(--bk-radius-sm));
+    --bk-app-bar-font-size: var(--bk-type-small); /* footer, status bar */
+    /* Space and motion (they scale with --bk-space-scale and --bk-motion), and the tokens made from them */
+    --bk-space-1: calc(4px * var(--bk-space-scale));
+    --bk-space-5: calc(20px * var(--bk-space-scale));
+    --bk-space-2: calc(8px * var(--bk-space-scale));
+    --bk-space-6: calc(24px * var(--bk-space-scale));
+    --bk-duration-fast: calc(120ms * var(--bk-motion));
+    --bk-space-16: calc(64px * var(--bk-space-scale));
+    --bk-space-10: calc(40px * var(--bk-space-scale));
+    --bk-space-12: calc(48px * var(--bk-space-scale));
+    --bk-space-3: calc(12px * var(--bk-space-scale));
+    --bk-space-4: calc(16px * var(--bk-space-scale));
+    --bk-duration: calc(200ms * var(--bk-motion));
+    --bk-space-8: calc(32px * var(--bk-space-scale));
+    --bk-space-2-5: calc(10px * var(--bk-space-scale));
+    --bk-space-1-5: calc(6px * var(--bk-space-scale));
+    --bk-space-0: calc(2px * var(--bk-space-scale));
+    --bk-space-inline: var(--bk-space-2);   /* icon to label, items in a row */
+    --bk-space-cluster: var(--bk-space-2);  /* buttons in a group, chips */
+    --bk-space-lines: var(--bk-space-1);    /* lines of one block: a caption and its content */
+    --bk-space-flow: var(--bk-space-4);     /* paragraphs, form fields */
+    --bk-space-components: var(--bk-space-6); /* cards, tables, figures in a page */
+    --bk-space-section: var(--bk-space-12); /* page sections */
+    --bk-row-pad-compact: var(--bk-space-1);
+    --bk-row-pad-default: var(--bk-space-2);
+    --bk-row-pad-comfortable: var(--bk-space-3);
+    --bk-row-pad-inline: var(--bk-space-2);
+    --bk-row-gap: var(--bk-space-inline); /* icon, label and trailing content */
+    --bk-row-spacing: var(--bk-space-0); /* between rows, so adjacent highlights stay apart */
+    --bk-app-region-padding: var(--bk-space-4); /* header, sidebar, drawers; below the breakpoint the optional --bk-app-region-padding-narrow */
+    --bk-app-header-gap: var(--bk-space-3);
+    --bk-app-header-end-gap: var(--bk-space-cluster);
+    --bk-app-nav-offset: var(--bk-space-4); /* top nav from the brand */
+    --bk-app-bar-padding-block: var(--bk-space-2); /* status bar, sidebar footer, drawer footer */
+    --bk-app-statusbar-padding-inline: var(--bk-app-region-padding); /* lines up with header and sidebar */
+    --bk-app-statusbar-gap: var(--bk-space-3);
+    --bk-app-footer-padding-block: var(--bk-space-4);
+    --bk-app-drawer-width: calc(var(--bk-width-sidebar) + var(--bk-space-8)); /* navigation drawer; the aside drawer is --bk-width-panel */
+    --bk-app-drawer-gap: var(--bk-space-4);
+    --bk-app-centered-gap: var(--bk-space-components);
+    --bk-app-aside-padding: var(--bk-space-5);
+    --bk-app-aside-min: 240px; /* an aside-resizable aside: the narrowest and widest the user can drag it */
+    --bk-app-aside-max: 640px;
+    --bk-app-page-padding-block-start: var(--bk-space-8);
+    --bk-app-page-padding-block-end: var(--bk-space-8);
+    --bk-app-page-padding-inline: var(--bk-space-8); /* also the footer's */
+    --bk-app-page-padding-narrow: var(--bk-space-4);
+    --bk-app-page-gap: var(--bk-space-components); /* between the parts of a page */
+    /* Lightness of the base at this level: --bk-bg-light/-dark on the page; one level up, the colour
+       of a raised surface (white in light mode, one lift lighter in dark mode). */
+    --bk-base-light: calc(var(--bk-bg-light) + var(--bk-level) * (1 - var(--bk-bg-light)));
+    --bk-base-dark: calc(var(--bk-bg-dark) + var(--bk-level) * var(--bk-surface-lift));
+    /* Neutrals from --bk-neutral: surfaces, page background up to floating layers */
+    --bk-bg: light-dark(oklch(from var(--bk-neutral) var(--bk-base-light) calc(c * 0.15) h), oklch(from var(--bk-neutral) var(--bk-base-dark) calc(c * 0.5) h));
+    --bk-surface: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + var(--bk-surface-lift)) calc(c * 0.6) h));
+    --bk-surface-2: light-dark(oklch(from var(--bk-neutral) calc(var(--bk-base-light) - 0.02) calc(c * 0.25) h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 0.08) calc(c * 0.65) h));
+    --bk-surface-3: light-dark(oklch(from var(--bk-neutral) calc(var(--bk-base-light) - 0.055) calc(c * 0.35) h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 0.13) calc(c * 0.75) h));
+    --bk-surface-float: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) calc(c * 0.65) h));
+    --bk-surface-modal: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) calc(c * 0.65) h));
+    --bk-scrim: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.4), oklch(0 0 0 / 0.6));
+
+    /* Fill behind progress: meter, progress bar, switch when off */
+    --bk-track: var(--bk-surface-3);
+
+    /* Count badges */
+    --bk-count-bg: var(--bk-surface-3);
+    --bk-count-fg: var(--bk-text-muted);
+    --bk-count-selected-bg: var(--bk-accent-soft);
+    --bk-count-selected-fg: var(--bk-accent-text);
+
+    /* Text */
+    --bk-text: light-dark(oklch(from var(--bk-neutral) 0.22 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.95 calc(c * 0.35) h));
+    --bk-text-muted: light-dark(oklch(from var(--bk-neutral) 0.46 c h), oklch(from var(--bk-neutral) 0.74 calc(c * 0.8) h));
+    --bk-text-faint: light-dark(oklch(from var(--bk-neutral) 0.54 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.64 calc(c * 0.8) h)); /* >= 4.5:1 on surface: placeholders */
+
+    /* Lines */
+    --bk-line: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.075 * var(--bk-line-strength)) + (0.2 - (var(--bk-base-light) - 0.075 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.35) h / calc(1 - var(--bk-line-translucent) * (1 - 0.075 * var(--bk-line-strength) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.14 * var(--bk-line-strength)) + (0.98 - (var(--bk-base-dark) + 0.14 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.65) h / calc(1 - var(--bk-line-translucent) * (1 - 0.14 * var(--bk-line-strength) / (0.98 - var(--bk-base-dark))))));
+    --bk-line-strong: light-dark(oklch(from var(--bk-neutral) 0.64 calc(c * 0.7) h), oklch(from var(--bk-neutral) 0.53 calc(c * 0.8) h)); /* >= 3:1 on surface: input and checkbox borders */
+    --bk-line-mid: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: buttons, keycaps, dashed areas */
+    /* Scroll bars: thin, no arrow buttons, in line colours. scrollbar-color inherits, also into shadow roots;
+       it is set here so a theme or scope root computes it again. */
+    --bk-scrollbar-thumb: var(--bk-line-mid);
+    --bk-scrollbar-track: transparent;
+    scrollbar-color: var(--bk-scrollbar-thumb) var(--bk-scrollbar-track);
+    --bk-line-hover: light-dark(oklch(from var(--bk-neutral) calc(var(--bk-base-light) - 0.3) calc(c * 0.8) h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 0.34) calc(c * 0.8) h)); /* hovered border of fields, checkboxes, switches: clearly stronger than --bk-line-strong */
+
+    /* Interaction overlays, layered over any surface */
+    --bk-hover: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.05), oklch(1 0 0 / 0.06));
+    --bk-thumb: oklch(1 0 0); /* knobs on tracks (switch) */
+    --bk-pressed: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.1), oklch(1 0 0 / 0.11));
+    /* Neutral selected state (current row, chosen item): stronger than hover, never reads as the accent */
+    --bk-selected: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.08), oklch(1 0 0 / 0.1));
+
+    /* Translucent surface for sticky bars; pair with backdrop-filter: var(--bk-glass) */
+    --bk-surface-glass: oklch(from var(--bk-surface) l c h / 0.78);
+
+    /* Media viewer (lightbox, video): dark in both themes, so photos look the same in light and dark */
+    --bk-media-backdrop: oklch(from var(--bk-neutral) 0.13 calc(c * 0.5) h / 0.94);
+    --bk-on-media: oklch(from var(--bk-neutral) 0.97 calc(c * 0.2) h);
+    --bk-on-media-muted: oklch(from var(--bk-neutral) 0.78 calc(c * 0.4) h);
+    --bk-media-control-bg: oklch(from var(--bk-layer-modal-bg) l c h / 0.72); /* round buttons over media, with --bk-glass */
+
+    /*
+     * Elevation. One light straight above: a level at distance d casts a contact shadow
+     * (y d/4, blur d/2) and an ambient one (y d, blur 2.5d, spread -d/2); d = 4, 12, 32px.
+     * Intensity grows with the level and is stronger in dark, where floating layers also get a
+     * 1px inset highlight on their top edge (transparent in light, so the value stays one list).
+     */
+${elevation()}
+
+    /*
+     * Layers: what components use. Each bundles background, border and shadow, so the whole depth
+     * model is restyled here (or with the knobs above) and every component follows.
+     *   sunken   wells, tracks, disabled fields      raised   cards, panels, segmented thumb
+     *   base     the page                            overlay  menus, popovers, listboxes, toasts
+     *   sticky   app header / sidebar bars           modal    dialogs, drawers, command palette
+     */
+    --bk-layer-border: var(--bk-line);
+    --bk-layer-sunken-bg: var(--bk-surface-2);
+    --bk-layer-base-bg: var(--bk-bg);
+    --bk-layer-sticky-bg: var(--bk-surface);
+    --bk-layer-sticky-border: var(--bk-line);
+    --bk-layer-raised-bg: var(--bk-surface);
+    --bk-layer-raised-border: var(--bk-layer-border);
+    --bk-layer-raised-shadow: var(--bk-elev-1);
+    --bk-layer-overlay-bg: var(--bk-surface-float);
+    --bk-layer-overlay-border: var(--bk-layer-border);
+    --bk-layer-overlay-shadow: var(--bk-elev-2);
+    --bk-layer-modal-bg: var(--bk-surface-modal);
+    --bk-layer-modal-border: var(--bk-layer-border);
+    --bk-layer-modal-shadow: var(--bk-elev-3);
+
+    /* App frame surfaces (the rest of --bk-app-* is with the sizes above) */
+    --bk-app-bg: var(--bk-layer-base-bg);
+    --bk-app-header-border: var(--bk-line);
+    --bk-app-sidebar-border: var(--bk-line);
+    --bk-app-statusbar-border: var(--bk-line);
+
+    /* Rings: shadows used as outlines (field focus halo, separation between overlapping items) */
+    /* knob results: current item, field background */
+    --bk-current-bg: color-mix(in oklch, var(--bk-surface-3), var(--bk-accent-soft) calc(var(--bk-current-tint) * 100%));
+    --bk-current-fg: color-mix(in oklch, var(--bk-text), var(--bk-accent-text) calc(var(--bk-current-tint) * 100%));
+    --bk-field-surface: color-mix(in oklch, var(--bk-surface), var(--bk-bg) calc(var(--bk-field-fill) * 100%));
+    --bk-ring-focus: 0 0 0 3px oklch(from var(--bk-focus-color, var(--bk-accent-ring)) l c h / 0.14);
+    /* The small shadow of controls (fields, outline buttons, checkboxes): they sit a little above the surface */
+    --bk-shadow-control: 0 1px 2px light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.06 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))), oklch(0 0 0 / calc(0.3 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))));
+    --bk-ring-separator: 0 0 0 2px var(--bk-layer-raised-bg);
+
+    /*
+     * Each base colour X gives:
+     *   --bk-X-solid   fill (buttons, solid chips, switch track, progress)
+     *   --bk-on-X      text/icons on the solid fill
+     *   --bk-X-hover   solid fill on hover
+     *   --bk-X-soft    tinted background (soft chips, selected rows)
+     *   --bk-X-text    readable text in that colour on surfaces
+     */
+    --bk-accent-solid: light-dark(oklch(from var(--bk-accent) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent) clamp(0.66, max(l, 1.13 - l), 0.92) c h));
+    /* focus ring and focused field border: the fill, darker when the fill is light (>= 3:1 on the page) */
+    --bk-accent-ring: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.32 * var(--bk-accent-light)) c h), var(--bk-accent-solid));
+    --bk-on-accent: light-dark(oklch(from var(--bk-accent) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), oklch(from var(--bk-accent) 0.18 calc(c * 0.2) h));
+    --bk-accent-hover: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) calc(l + 0.05) c h));
+    --bk-accent-soft: oklch(from var(--bk-accent-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-accent-text: light-dark(oklch(from var(--bk-accent) min(l, ${cyan(0.48, 0.04)}) c h), oklch(from var(--bk-accent) max(0.8, 1.13 - l) c h));
+
+    /* Press state of solid fills and links */
+    --bk-accent-active: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) calc(l + 0.09) c h));
+    /*
+     * Second accent: an optional base colour --bk-accent-2 (default: the accent). Same formulas and
+     * the same limits as the accent, so --bk-on-accent stays readable on both ends of the gradient.
+     */
+    --bk-accent-2-solid: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) clamp(0.66, max(l, 1.13 - l), 0.92) c h));
+    --bk-on-accent-2: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), oklch(from var(--bk-accent-2, var(--bk-accent)) 0.18 calc(c * 0.2) h));
+    --bk-accent-2-hover: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) calc(l + 0.05) c h));
+    --bk-accent-2-active: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) calc(l + 0.09) c h));
+    --bk-accent-2-soft: oklch(from var(--bk-accent-2-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-accent-2-text: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) min(l, ${cyan(0.48, 0.04)}) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) max(0.8, 1.13 - l) c h));
+    /* Gradients from the accent to the second accent (fills: --bk-on-accent on top; text: on surfaces) */
+    --bk-accent-gradient: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-solid), var(--bk-accent-2-solid));
+    --bk-accent-gradient-hover: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-hover), var(--bk-accent-2-hover));
+    /* Accent fill: flat, or the gradient with --bk-gradient: 1 (background shorthand values) */
+    --bk-accent-fill: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-solid), color-mix(in oklch, var(--bk-accent-solid), var(--bk-accent-2-solid) calc(var(--bk-gradient) * 100%)));
+    --bk-accent-fill-hover: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-hover), color-mix(in oklch, var(--bk-accent-hover), var(--bk-accent-2-hover) calc(var(--bk-gradient) * 100%)));
+    --bk-accent-gradient-text: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-text), var(--bk-accent-2-text));
+    --bk-link: var(--bk-accent-text);
+    --bk-link-hover: light-dark(oklch(from var(--bk-accent-text) calc(l - 0.08) c h), oklch(from var(--bk-accent-text) calc(l + 0.06) c h));
+
+    --bk-success-solid: light-dark(oklch(from var(--bk-success) clamp(0.38, l, 0.5) c h), oklch(from var(--bk-success) clamp(0.66, l, 0.8) c h));
+    --bk-on-success: light-dark(oklch(1 0 0), oklch(from var(--bk-success) 0.18 calc(c * 0.2) h));
+    --bk-success-hover: light-dark(oklch(from var(--bk-success-solid) calc(l - 0.05) c h), oklch(from var(--bk-success-solid) calc(l + 0.05) c h));
+    --bk-success-soft: oklch(from var(--bk-success-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-success-text: light-dark(oklch(from var(--bk-success) 0.42 c h), oklch(from var(--bk-success) 0.82 c h));
+
+    /* Warning fills stay bright in both themes, so their text is dark in both */
+    --bk-warning-solid: light-dark(oklch(from var(--bk-warning) clamp(0.7, l, 0.84) c h), oklch(from var(--bk-warning) clamp(0.74, l, 0.86) c h));
+    --bk-on-warning: oklch(from var(--bk-warning) 0.22 calc(c * 0.3) h);
+    --bk-warning-hover: oklch(from var(--bk-warning-solid) calc(l - 0.05) c h);
+    --bk-warning-soft: oklch(from var(--bk-warning-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.12 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-warning-text: light-dark(oklch(from var(--bk-warning) 0.45 c h), oklch(from var(--bk-warning) 0.86 c h));
+
+    --bk-danger-solid: light-dark(oklch(from var(--bk-danger) clamp(0.38, l, ${cyan(0.54, 0.05)}) c h), oklch(from var(--bk-danger) clamp(0.66, l, 0.8) c h));
+    --bk-on-danger: light-dark(oklch(1 0 0), oklch(from var(--bk-danger) 0.18 calc(c * 0.2) h));
+    --bk-danger-hover: light-dark(oklch(from var(--bk-danger-solid) calc(l - 0.05) c h), oklch(from var(--bk-danger-solid) calc(l + 0.05) c h));
+    --bk-danger-soft: oklch(from var(--bk-danger-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-danger-text: light-dark(oklch(from var(--bk-danger) 0.46 c h), oklch(from var(--bk-danger) 0.8 c h));
+
+    --bk-info-solid: light-dark(oklch(from var(--bk-info) clamp(0.38, l, 0.5) c h), oklch(from var(--bk-info) clamp(0.66, l, 0.8) c h));
+    --bk-on-info: light-dark(oklch(1 0 0), oklch(from var(--bk-info) 0.18 calc(c * 0.2) h));
+    --bk-info-hover: light-dark(oklch(from var(--bk-info-solid) calc(l - 0.05) c h), oklch(from var(--bk-info-solid) calc(l + 0.05) c h));
+    --bk-info-soft: oklch(from var(--bk-info-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-info-text: light-dark(oklch(from var(--bk-info) 0.44 c h), oklch(from var(--bk-info) 0.84 c h));
+
+    /*
+     * Attention: an optional base colour --bk-attention (default: the accent) for "this waits for
+     * you" (a question, an approval, something new), apart from warning (a risk). Same formulas and
+     * limits as the other status colours, so white text on its fill keeps >= 4.5:1.
+     */
+    --bk-attention-solid: light-dark(oklch(from var(--bk-attention, var(--bk-accent)) clamp(0.38, l, ${cyan(0.5, 0.05)}) c h), oklch(from var(--bk-attention, var(--bk-accent)) clamp(0.66, l, 0.8) c h));
+    --bk-on-attention: light-dark(oklch(1 0 0), oklch(from var(--bk-attention, var(--bk-accent)) 0.18 calc(c * 0.2) h));
+    --bk-attention-hover: light-dark(oklch(from var(--bk-attention-solid) calc(l - 0.05) c h), oklch(from var(--bk-attention-solid) calc(l + 0.05) c h));
+    --bk-attention-soft: oklch(from var(--bk-attention-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-attention-text: light-dark(oklch(from var(--bk-attention, var(--bk-accent)) ${cyan(0.46, 0.04)} c h), oklch(from var(--bk-attention, var(--bk-accent)) 0.84 c h));
+
+    /* Neutral as a tone (solid/soft buttons): a fill in the text colour, the surface on top */
+    --bk-neutral-solid: light-dark(oklch(from var(--bk-neutral) 0.28 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.9 calc(c * 0.35) h));
+    --bk-on-neutral: light-dark(oklch(1 0 0), oklch(from var(--bk-neutral) 0.17 calc(c * 0.5) h));
+    --bk-neutral-hover: light-dark(oklch(from var(--bk-neutral-solid) calc(l + 0.08) c h), oklch(from var(--bk-neutral-solid) calc(l - 0.06) c h));
+    --bk-neutral-soft: oklch(from var(--bk-neutral-solid) l c h / 0.09);
+    --bk-neutral-text: var(--bk-text);
+
+    /* Generic text on any solid status fill except warning */
+    --bk-on-solid: light-dark(oklch(1 0 0), oklch(from var(--bk-neutral) 0.17 calc(c * 0.5) h));
+
+    --bk-focus-ring: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring));
+  }
+
+  /* scrollbar-width does not inherit: every element of the light DOM (components set it in their shadow roots). */
+  :root, :root * { scrollbar-width: var(--bk-scrollbar-width, thin); }
+
+  :root[data-theme="light"], [data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"], [data-theme="dark"] { color-scheme: dark; }
+
+  /* Also on the scope roots: they compute the durations again from --bk-motion. */
+  @media (prefers-reduced-motion: reduce) {
+    :root, [data-theme], [data-bk-scope] { --bk-duration-fast: 0ms; --bk-duration: 0ms; }
+  }
+}
+`;
+/**
+ * Puts the tokens into the document once, as the FIRST `<style>` in `<head>`. Called by every
+ * component module; safe to call again.
+ *
+ * Being first matters: it declares `@layer bk.tokens` before any app layer, which makes it the
+ * lowest layer of all, and unlayered CSS beats every layer. So whatever an app writes (plain CSS,
+ * its own @layer, Tailwind) overrides these defaults. A page that already links dist/tokens.css
+ * (marked with `data-bk-tokens`) is left alone.
+ */
+export function adoptTokens(doc = globalThis.document) {
+    if (!doc?.head || doc.querySelector("[data-bk-tokens]"))
+        return;
+    const style = doc.createElement("style");
+    style.setAttribute("data-bk-tokens", "");
+    style.textContent = tokensCss;
+    doc.head.prepend(style);
+}
+//# sourceMappingURL=tokens.js.map

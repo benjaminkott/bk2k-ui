@@ -1,0 +1,68 @@
+import { LitElement, css, html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { base } from "../internal/styles.js";
+import { adoptChartTokens } from "../charts/chart-tokens.js";
+import { chartT } from "../charts/i18n.js";
+import { seriesColor } from "../charts/frame.js";
+adoptChartTokens();
+/**
+ * The legend of a chart: a swatch that mirrors the mark (a rect for bars and areas, a short line
+ * for lines, a dot for points) and the series name in text ink, never in the series colour.
+ * Every chart with two or more series shows one; the chart components render it themselves, use
+ * it directly next to hand-built charts or for one legend shared by a table of sparklines.
+ *
+ * Content, no surface: place it inside the container that holds the chart.
+ *
+ * ```html
+ * <bk-chart-legend .items=${[{ label: "Revenue" }, { label: "Costs" }]} marker="line"></bk-chart-legend>
+ * ```
+ *
+ * @tag bk-chart-legend
+ * @csspart list - The list of entries.
+ * @csspart item - One entry.
+ * @csspart swatch - The swatch of an entry.
+ * @csspart value - The figure after an entry's name.
+ * @cssprop --bk-chart-legend-gap - Space between entries (default --bk-space-1 --bk-space-4).
+ * @cssprop --bk-chart-legend-color - Text colour (default --bk-text-muted).
+ * @cssprop --bk-chart-legend-size - Text size (default --bk-text-xs).
+ * @cssprop --bk-chart-legend-swatch - Swatch length (default --bk-space-3).
+ * @cssprop --bk-chart-legend-value-color - Colour of an entry's figure (default --bk-text).
+ */
+export class BkChartLegend extends LitElement {
+    static properties = {
+        items: { attribute: false },
+        marker: { reflect: true },
+        label: {},
+    };
+    i18n = new LocalizeController(this);
+    constructor() {
+        super();
+        this.items = [];
+        this.marker = "rect";
+    }
+    static styles = [base, css `
+    :host { display: block; min-width: 0; }
+    ul {
+      display: flex; flex-wrap: wrap; gap: var(--bk-chart-legend-gap, var(--bk-space-1) var(--bk-space-4));
+      margin: 0; padding: 0; list-style: none;
+      font-size: var(--bk-chart-legend-size, var(--bk-text-xs)); color: var(--bk-chart-legend-color, var(--bk-text-muted));
+      line-height: var(--bk-leading-tight);
+    }
+    li { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); min-width: 0; }
+    .sw { flex: none; display: inline-block; background: var(--_c); width: var(--bk-chart-legend-swatch, var(--bk-space-3)); height: var(--bk-space-2-5); border-radius: var(--bk-space-0); }
+    .value { color: var(--bk-chart-legend-value-color, var(--bk-text)); font-variant-numeric: tabular-nums; font-weight: var(--bk-weight-medium); }
+    .sw.hatched { background: repeating-linear-gradient(135deg, var(--_c) 0 2px, transparent 2px 4px); }
+    :host([marker="line"]) .sw { height: var(--bk-chart-line-width); border-radius: var(--bk-radius-full); }
+    :host([marker="dot"]) .sw { width: var(--bk-chart-marker-size); height: var(--bk-chart-marker-size); border-radius: var(--bk-radius-full); }
+    @media (forced-colors: active) { .sw { background: CanvasText; } }
+  `];
+    render() {
+        return html `<ul part="list" aria-label=${this.label || chartT(this.i18n.locale, "chartLegend")}>
+      ${this.items.map((it, i) => html `<li part="item"><span class="sw ${it.pattern === "hatched" ? "hatched" : ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_c": seriesColor(it, i) })}></span>${it.value ? html `<span class="value" part="value">${it.value}</span>` : nothing}${it.label}</li>`)}
+    </ul>`;
+    }
+}
+define("bk-chart-legend", BkChartLegend);
+//# sourceMappingURL=bk-chart-legend.js.map

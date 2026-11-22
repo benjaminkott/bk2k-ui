@@ -1,0 +1,153 @@
+import { type PropertyValues } from "lit";
+import { BkPopover, type OpenFocus } from "./bk-popover.js";
+import { BkMenuItem } from "./bk-menu-item.js";
+import "./bk-menu-list.js";
+import "./bk-input.js";
+import "./bk-icon.js";
+export type { MenuSelectDetail } from "./bk-menu-list.js";
+/**
+ * An action menu behind a button, following the WAI-ARIA APG "Menu Button" pattern.
+ *
+ * ```html
+ * <bk-menu>
+ *   <bk-icon-button slot="trigger" icon="more-vert" label="More"></bk-icon-button>
+ *   <bk-menu-item value="edit" icon="edit">Edit</bk-menu-item>
+ *   <bk-menu-divider></bk-menu-divider>
+ *   <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
+ * </bk-menu>
+ * ```
+ *
+ * The menu is behaviour: a popover (the overlay surface) around a `<bk-menu-list>`, which holds the
+ * items (the children are slotted into it) and brings the list keyboard, typeahead, checkbox and
+ * radio items and the `select` event. The same list works inline, e.g. as an actions list in a
+ * sidebar.
+ *
+ * Keyboard: on the trigger Enter, Space and ↓ open the menu and focus the first item (the checked
+ * radio item, if there is one: the current choice), ↑ focuses the last. In the menu ↑/↓ move (wrapping), Home/End jump, typing jumps to the next item
+ * starting with the typed text, Enter/Space choose, Esc closes and returns focus to the trigger,
+ * Tab closes and moves on. Disabled items are skipped. The highlight follows the pointer.
+ *
+ * Choosing an item fires a native `click` on the item and a cancelable `select` (it bubbles out
+ * of the menu), then closes the menu; call `preventDefault()` on `select` to keep it open (e.g.
+ * for checkbox items). Checkbox items toggle and radio items check themselves before `select`.
+ *
+ * Opens in the top layer (never clipped by cards or dialogs) and flips when there is no room.
+ * Everything else (`open`, `placement`, `show()`/`hide()`/`toggle()`, `open`/`close`/`toggle`
+ * events, which don't bubble) is inherited from `<bk-popover>`.
+ *
+ * `density` sets the block padding of the items from `--bk-row-pad-compact|default|comfortable`.
+ * `variant="tiles"` shows the items as a grid of tiles (see `<bk-menu-list>`).
+ *
+ * `filter` puts a search field above the items for long menus: it has focus when the menu opens,
+ * typing hides the items whose label, description and section label don't contain every word typed (and
+ * the labels and dividers of sections left empty), ↓ moves into the items, ↑ on the first item back to the field,
+ * Enter in the field chooses the first match. Closing clears it.
+ *
+ * The `footer` slot stays in view below the items while a long list scrolls: further options, a note.
+ * Its content starts where the items start, and the label of a field in it (a `<bk-segmented label>`)
+ * reads like a `<bk-menu-label>`.
+ *
+ * i18n keys: `menu` (menu name when there is no `label` and no trigger), `menuFilter` (name and
+ * placeholder of the filter field; `filter-label` overrides it), `menuNoMatches`. `label` wins.
+ *
+ * @slot trigger - The button that opens the menu.
+ * @slot - `<bk-menu-item>`, `<bk-menu-divider>` and `<bk-menu-label>` elements (shown in the inner `<bk-menu-list>`).
+ * @slot footer - Content below the items that stays in view while they scroll.
+ * @csspart anchor - Wrapper around the trigger slot.
+ * @csspart menu - The floating menu panel (the overlay surface).
+ * @csspart list - The `<bk-menu-list>` inside the panel.
+ * @csspart filter - The box around the filter field.
+ * @csspart footer - The box around the footer slot.
+ * @cssprop --bk-menu-bg - Background (default --bk-layer-overlay-bg).
+ * @cssprop --bk-menu-fg - Text colour (default --bk-text).
+ * @cssprop --bk-menu-border - Border colour (default --bk-layer-overlay-border).
+ * @cssprop --bk-menu-radius - Corner radius (default --bk-radius-md).
+ * @cssprop --bk-menu-shadow - Shadow (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-menu-row-pad - Block padding of the items (default from `density`: --bk-row-pad-*).
+ * @cssprop --bk-menu-padding - Inner padding (default --bk-space-1).
+ * @cssprop --bk-menu-offset - Gap between trigger and menu, read on open (default --bk-space-1).
+ * @cssprop --bk-menu-min-width - Minimum width (default --bk-popup-min-width).
+ * @cssprop --bk-menu-max-width - Maximum width (default --bk-popup-width-md).
+ * @cssprop --bk-menu-max-height - Max height before the items scroll (default --bk-popup-height-md).
+ * @cssprop --bk-menu-footer-border - Line above the footer (default --bk-line).
+ * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
+ * @fires select - When an item is chosen (from the inner list); `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
+ * @fires open - After the menu opened. Does not bubble.
+ * @fires close - After the menu closed. Does not bubble.
+ * @fires toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
+ *
+ * @tag bk-menu
+ */
+export declare class BkMenu extends BkPopover {
+    static properties: {
+        open: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        placement: {
+            reflect: boolean;
+        };
+        label: {};
+        density: {
+            reflect: boolean;
+        };
+        variant: {
+            reflect: boolean;
+        };
+        filter: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        filterLabel: {
+            attribute: string;
+        };
+        query: {
+            state: boolean;
+        };
+    };
+    /** Row padding of the items: `compact`, `default` or `comfortable`. */
+    density: "compact" | "default" | "comfortable";
+    /** `list` (default): rows; `tiles`: a grid of pictures with captions. */
+    variant: "list" | "tiles";
+    /** A search field above the items that filters them. */
+    filter: boolean;
+    /** Name and placeholder of the filter field (default: i18n `menuFilter`). */
+    filterLabel: string | undefined;
+    private query;
+    private slots;
+    /** Items the filter hid, so it shows exactly those again. */
+    private filtered;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    protected get panelPart(): string;
+    /** The `<bk-menu-list>` in the panel. */
+    private get list();
+    /** All items of this menu (not of nested menus), in order. */
+    get items(): BkMenuItem[];
+    private itemFromEvent;
+    protected focusOnOpen(intent: OpenFocus): void;
+    protected onTriggerKeydown(e: KeyboardEvent): void;
+    private get filterField();
+    private visibleItems;
+    /** Hides the items that don't match the query, and labels and dividers of sections left empty. */
+    private applyFilter;
+    private onFilterInput;
+    private onFilterKeydown;
+    /** Closing clears the filter. */
+    private clearFilter;
+    protected willUpdate(changed: PropertyValues): void;
+    /** Esc and Tab are the menu's; everything else is the list's (forwarded while the panel itself has focus). */
+    protected onPanelKeydown(e: KeyboardEvent): void;
+    private close;
+    private onPointerMove;
+    private onPointerLeave;
+    protected firstUpdated(): void;
+    /** The panel (role=menu) hosts a list whose own menu role steps back. */
+    protected renderPanel(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-menu": BkMenu;
+    }
+}
+//# sourceMappingURL=bk-menu.d.ts.map
