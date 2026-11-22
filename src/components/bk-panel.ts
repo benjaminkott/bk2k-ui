@@ -37,7 +37,12 @@ const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
  *   to its neighbour; dragging the divider of a collapsed panel open expands it again. As a column of
  *   a flex box or of `<bk-columns>` it simply becomes as narrow as the strip; in a grid of your own,
  *   size its track `auto`. `side="end"` mirrors the toggle icon for panels on the right.
- *
+ * - **Giving way**: in a `<bk-split>` a collapsible panel collapses by itself while the minimum
+ *   sizes (`data-min`) of the open panes do not fit the split, the first collapsible panel first.
+ *   It opens again when they fit, the last one first. A panel the user opens stays open: the
+ *   next panel gives way to it. A panel the user collapses stays collapsed. This state is not kept
+ *   with `persist-key`. A split with `float-below` or a stacked one gives way in its own manner:
+ *   there the panels stay as they are.
  * - **Filling content**: a `<bk-split>`, `<bk-columns>` or `<bk-pane>` in the body, or a child with
  *   `flex: 1`, fills the body edge to edge instead of scrolling: no body padding, no scrollbar gutter.
  *   It scrolls inside (a conversation log, an editor next to a preview).
@@ -152,6 +157,11 @@ export class BkPanel extends LitElement {
   private savedMin: Record<string, string | null> | undefined;
   /** Expanded by dragging: keep the size the user dragged to. */
   private keepSize = false;
+  /** Collapsed because the minimums of the open panes did not fit the split: it opens again when they fit. */
+  private yielded = false;
+  /** Opened by the user while the minimums did not fit: it stays open until they fit again. */
+  private held = false;
+  private roomWatch = new ResizeObserver(() => this.giveWay());
   private overflow = new ResizeObserver(() => this.measureOverflow());
   private sizer = new ResizeObserver(() => this.fitSplit());
   private splitWatch = new MutationObserver(() => this.syncContext());
@@ -290,6 +300,7 @@ export class BkPanel extends LitElement {
     this.overflow.disconnect();
     this.sizer.disconnect();
     this.splitWatch.disconnect();
+    this.roomWatch.disconnect();
     this.split?.removeEventListener("change", this.onSplitChange);
     this.split = null;
   }
@@ -298,9 +309,24 @@ export class BkPanel extends LitElement {
   toggle(force?: boolean) {
     const next = force ?? !this.collapsed;
     if (next === this.collapsed) return;
+    // The user decides now: an opened panel stays open also while the minimums do not fit.
+    this.yielded = false;
+    const room = next ? undefined : this.roomOf(true);
+    this.held = !!room && room.need > room.room + 0.5;
     this.collapsed = next;
     this.stored.set(next);
     emitToggle(this, !next);
+    // The room is another now: a panel the user opened earlier gives way to this one, a panel that gave way comes back.
+    if (room) for (const pane of room.panes) if (pane instanceof BkPanel && pane !== this) pane.held = false;
+    this.nudge();
+  }
+
+  /** The other panels of the split decide again, with the room this one left or took. */
+  private nudge() {
+    void this.updateComplete.then(() => {
+      if (!this.split) return;
+      for (const pane of this.panesOf(this.split)) if (pane instanceof BkPanel && pane !== this) pane.giveWay();
+    });
   }
 
   private t(key: MessageKey) {
@@ -313,9 +339,11 @@ export class BkPanel extends LitElement {
     const split = parent?.localName === "bk-split" ? (parent as BkSplit) : null;
     if (split !== this.split) {
       this.splitWatch.disconnect();
+      this.roomWatch.disconnect();
       this.split?.removeEventListener("change", this.onSplitChange);
       this.split = split;
       if (split) {
+        this.roomWatch.observe(split);
         this.splitWatch.observe(split, { attributes: true, attributeFilter: ["orientation", "axis", "stacked"] });
         split.addEventListener("change", this.onSplitChange);
       }
@@ -325,6 +353,8 @@ export class BkPanel extends LitElement {
     this.setState("in-split", !!split);
     this.setState("header-only", vertical);
     if (this.hasUpdated && this.collapsed) this.syncSplit();
+    // A split that stacks its panes now has room for each of them.
+    if (this.yielded) this.giveWay();
   }
 
   private setState(name: string, on: boolean) {
@@ -447,6 +477,67 @@ export class BkPanel extends LitElement {
     sizes[j] += sizes[i] - target;
     sizes[i] = target;
     split.sizes = sizes;
+  }
+
+  // --- giving way -----------------------------------------------------------------------------
+
+  /** The minimum of a pane along the split's axis in px, as the split reads it. A collapsed panel needs its strip. */
+  private minPx(pane: HTMLElement, room: number, open = false) {
+    const panel = pane instanceof BkPanel ? pane : undefined;
+    if (panel?.collapsed && !open) return panel.collapsedSize();
+    const names = [this.axisVertical ? "data-min-block" : "data-min-inline", "data-min"];
+    const saved = panel?.savedMin;
+    const raw = names.map((name) => (saved && name in saved ? saved[name] : pane.getAttribute(name))).find((v) => v != null)?.trim();
+    const n = parseFloat(raw ?? "");
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return raw!.endsWith("%") ? (n / 100) * room : n;
+  }
+
+  /** The room the panes of the split share and the room their minimums need, in px (`open`: as if this panel was open). */
+  private roomOf(open = false) {
+    const split = this.split;
+    if (!split || split.hasAttribute("stacked") || split.hasAttribute("float-below")) return undefined;
+    const vertical = this.axisVertical;
+    const panes = this.panesOf(split);
+    const room = panes.reduce((sum, p) => sum + (vertical ? p.offsetHeight : p.offsetWidth), 0);
+    if (room <= 0) return undefined;
+    const need = panes.reduce((sum, p) => sum + this.minPx(p, room, open && p === this), 0);
+    return { panes, room, need };
+  }
+
+  /**
+   * Gives way to the other panes: collapses while the minimums of the open panes do not fit the split, opens again when
+   * they fit. The first collapsible panel goes first and comes back last, so the panels do not all move at once.
+   */
+  private giveWay() {
+    if (!this.collapsible && !this.yielded) return;
+    if (this.yielded && (!this.collapsed || this.split?.hasAttribute("stacked"))) {
+      // Opened from outside (the `collapsed` property), or the split stacks its panes now: there is nothing to give way to.
+      const reopen = this.collapsed;
+      this.yielded = false;
+      if (reopen) this.yieldTo(false);
+      return;
+    }
+    const now = this.roomOf();
+    if (!now) return;
+    const { panes, room, need } = now;
+    const i = panes.indexOf(this);
+    const panels = (list: HTMLElement[]) => list.filter((p): p is BkPanel => p instanceof BkPanel);
+    if (!this.collapsed) {
+      if (need <= room + 0.5) this.held = false;
+      else if (!this.held && !panels(panes.slice(0, i)).some((p) => p.collapsible && !p.collapsed && !p.held)) this.yieldTo(true);
+    } else if (this.yielded) {
+      const open = this.roomOf(true)!;
+      if (open.need <= room + 0.5 && !panels(panes.slice(i + 1)).some((p) => p.yielded)) this.yieldTo(false);
+    }
+  }
+
+  /** Collapses or opens the panel for the room of the split. The user did not choose it: it is not kept in the app state. */
+  private yieldTo(collapsed: boolean) {
+    this.yielded = collapsed;
+    this.collapsed = collapsed;
+    emitToggle(this, !collapsed);
+    this.nudge();
   }
 
   private expandInSplit() {

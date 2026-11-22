@@ -163,6 +163,75 @@ describe("bk-panel", () => {
     expect(panel.getAttribute("data-min")).toBe("200");
   });
 
+  const three = `<bk-split sizes="22 44 34">
+      <bk-panel heading="Tree" collapsible persist-key="gw-tree" data-min="220">x</bk-panel>
+      <bk-panel heading="Content" data-min="340">x</bk-panel>
+      <bk-panel heading="Inspector" collapsible side="end" data-min="320">x</bk-panel></bk-split>`;
+  const calm = async () => { for (let i = 0; i < 4; i++) { await frame(); await settle(); } };
+  const resize = async (split: BkSplit, width: number) => { split.parentElement!.style.width = `${width}px`; await calm(); };
+  const width = (el: Element) => Math.round(el.getBoundingClientRect().width);
+
+  it("gives way while the minimums do not fit the split, the first collapsible panel first, and comes back", async () => {
+    localStorage.removeItem("bk:panel:gw-tree");
+    const split = await mount<BkSplit>(three, "bk-split", "width:760px;height:400px");
+    const [tree, content, inspector] = [...split.querySelectorAll<BkPanel>("bk-panel")];
+    const toggled: string[] = [];
+    split.addEventListener("toggle", (e) => toggled.push(`${(e.target as BkPanel).heading}:${(e as ToggleEvent).newState}`), true);
+    await calm();
+    expect([tree.collapsed, inspector.collapsed]).toEqual([true, false]);
+    expect(width(content)).toBeGreaterThanOrEqual(340);
+    expect(width(inspector)).toBeGreaterThanOrEqual(320);
+    // Not the user's choice: nothing is kept.
+    expect(localStorage.getItem("bk:panel:gw-tree")).toBeNull();
+    await resize(split, 600);
+    expect([tree.collapsed, inspector.collapsed]).toEqual([true, true]);
+    await resize(split, 1000);
+    expect([tree.collapsed, inspector.collapsed]).toEqual([false, false]);
+    expect(width(tree)).toBeGreaterThanOrEqual(220);
+    expect(width(inspector)).toBeGreaterThanOrEqual(320);
+    expect(tree.getAttribute("data-min")).toBe("220");
+    expect(toggled).toEqual(["Inspector:closed", "Inspector:open", "Tree:open"]);
+  });
+
+  it("a panel the user opened stays open and the next one gives way to it; a panel the user collapsed stays so", async () => {
+    const split = await mount<BkSplit>(three, "bk-split", "width:760px;height:400px");
+    const [tree, , inspector] = [...split.querySelectorAll<BkPanel>("bk-panel")];
+    await calm();
+    expect(tree.collapsed).toBe(true);
+    // The user opens the tree: it stays open, and the next panel gives way to it.
+    tree.toggle(false);
+    await calm();
+    expect([tree.collapsed, inspector.collapsed]).toEqual([false, true]);
+    await resize(split, 750);
+    expect([tree.collapsed, inspector.collapsed]).toEqual([false, true]);
+    await resize(split, 1000);
+    expect([tree.collapsed, inspector.collapsed]).toEqual([false, false]);
+    inspector.toggle(true);
+    await calm();
+    await resize(split, 760);
+    expect([tree.collapsed, inspector.collapsed]).toEqual([false, true]);
+    await resize(split, 500);
+    expect(tree.collapsed).toBe(true);
+    await resize(split, 1200);
+    expect([tree.collapsed, inspector.collapsed]).toEqual([false, true]);
+    // The user opens the inspector in a split that is too narrow for all three: now the tree gives way.
+    await resize(split, 760);
+    inspector.toggle(false);
+    await calm();
+    expect([tree.collapsed, inspector.collapsed]).toEqual([true, false]);
+    localStorage.removeItem("bk:panel:gw-tree");
+  });
+
+  it("does not give way in a stacked split or in one that floats its panes", async () => {
+    const stacked = await mount<BkSplit>(three.replace("<bk-split ", `<bk-split stack-below="800" `), "bk-split", "width:760px;height:400px");
+    await calm();
+    expect([...stacked.querySelectorAll<BkPanel>("bk-panel")].map((p) => p.collapsed)).toEqual([false, false, false]);
+    document.body.innerHTML = "";
+    const floating = await mount<BkSplit>(three.replace("<bk-split ", `<bk-split float-below="800" `), "bk-split", "width:760px;height:400px");
+    await calm();
+    expect([...floating.querySelectorAll<BkPanel>("bk-panel")].map((p) => p.collapsed)).toEqual([false, false, false]);
+  });
+
   it("collapses to the header only in a vertical split", async () => {
     const split = await mount<BkSplit>(`<bk-split orientation="vertical"><bk-panel heading="Top" collapsible collapsed>x</bk-panel><div>b</div></bk-split>`, "bk-split");
     await frame();

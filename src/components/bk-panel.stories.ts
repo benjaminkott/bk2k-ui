@@ -144,6 +144,27 @@ export const CollapsedStrips: Story = {
   </bk-surface>`,
 };
 
+/**
+ * A split that is too narrow for the minimum sizes (`data-min`) of its panes: the first collapsible
+ * panel gives way by itself and comes back when there is room. A panel that you open stays open,
+ * and the next panel gives way to it.
+ */
+export const GivesWay: Story = {
+  name: "Gives way in a narrow split",
+  parameters: { width: "xl" },
+  render: () => html`${css}<bk-surface class="panel-demo wide" layer="base" bordered padding="0">
+    <bk-split sizes="24 48 28">
+      <bk-panel heading="Content" description="Home · 9 elements" collapsible density="compact" data-min="220">${rows()}</bk-panel>
+      <bk-panel heading="Preview" description="Desktop · 1280px" density="compact" data-min="320">
+        <div class="stage"><div class="hero">Hero</div><div class="cols"><div></div><div></div><div></div></div></div>
+      </bk-panel>
+      <bk-panel heading="Library" description="Drag onto the page" collapsible side="end" density="compact" data-min="240">
+        <bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>2 variants</bk-surface>`)}</bk-grid>
+      </bk-panel>
+    </bk-split>
+  </bk-surface>`,
+};
+
 export const SideColumn: Story = {
   name: "Side column (flex)",
   parameters: { docs: { description: { story: "Outside a split, a collapsed panel becomes as narrow as its strip (`--bk-panel-strip-width`)." } } },

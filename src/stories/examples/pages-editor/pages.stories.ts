@@ -41,8 +41,8 @@ export const MediaList: Story = { name: "Media library, list", render: () => pag
 
 export const History: Story = { name: "History and workflow", render: () => pagesFrame("history", historyPage()) };
 
-/** 820px wide: the page tree gives way to its strip, the modules move to the menu. */
-export const Tablet: Story = { parameters: { stage: "tablet" }, render: () => editor({ treeCollapsed: true }) };
+/** 820px wide: the page tree gives way to its strip by itself (the minimum sizes of the three panels do not fit), the modules move to the menu. */
+export const Tablet: Story = { parameters: { stage: "tablet" }, render: () => editor() };
 
 /** 390px wide: the panels stack, the page tree and the inspector show only their header until they are opened. */
 export const Mobile: Story = { parameters: { stage: "phone" }, render: () => editor({ treeCollapsed: true, inspectorCollapsed: true }) };

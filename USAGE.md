@@ -68,7 +68,7 @@ Do not style scroll bars with `::-webkit-scrollbar`.
 | `bk-hero` | the opening band of a page: slots `eyebrow`, `heading` (or `heading` + `level`, default 1), lead text, `actions`, `media`; `align="center\|start"`; glow via `--bk-hero-bg` |
 | `bk-cta` | narrow centred call-to-action box: `heading`, text, `actions` slot; surface from the raised layer (`--bk-cta-bg`) |
 | `bk-brand` | app name with its mark (`start` slot), a link with `href`; in the rail of a collapsed `bk-app-shell` only the mark shows |
-| `bk-panel` | pane frame for workspaces: heading, actions, toolbar, body that scrolls on its own, footer, collapsible strip |
+| `bk-panel` | pane frame for workspaces: heading, actions, toolbar, body that scrolls on its own, footer, collapsible strip; in a `bk-split` a collapsible panel gives way by itself (collapses) while the `data-min` of the open panes do not fit, and comes back when they fit |
 | `bk-columns` | page of independently scrolling columns (`start` / default / `end` slots), stacks on narrow screens |
 | `bk-pane` | fills its container: `header`/`footer` regions stay in view, the content scrolls or fills the rest (`bk-split`, `bk-tabs`, another pane); in a workspace `bk-app-shell` the page |
 | `bk-split` | resizable panes (`sizes`, `data-min`, `data-max`, `data-collapsible` (`="toggle"`: opens only through `toggle()`, no divider while closed), `data-keep-size` (keeps its px while the split resizes), `persist-key`), keyboard-resizable dividers; `orientation="auto"`; `float-below`: an end pane floats and closes on Escape or a press beside it; `toggle(pane)`, `release(pane)` |
