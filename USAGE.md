@@ -137,7 +137,7 @@ Do not style scroll bars with `::-webkit-scrollbar`.
 | `bk-toolbar` | one tab stop for a row of controls (APG toolbar: arrow keys, Home/End), `label`, `orientation`; `variant="floating"` for a small raised bar over media |
 | `bk-relative-time` | self-updating "3 minutes ago" / durations / dates in the page locale |
 | `bk-kbd` | keycaps, platform-aware: `<bk-kbd keys="Mod+K">` |
-| `bk-link` | text link, a real `<a>` in the size of the text around it: `variant="standalone"` (accent, faint underline, full on hover; the end of a row) or `inline` (the text's colour, underlined; in a sentence) |
+| `bk-link` | text link, a real `<a>` in the size of the text around it: `variant="standalone"` (accent, faint underline, full on hover; the end of a row), `inline` (the text's colour, underlined; in a sentence) or `quiet` (muted, no underline at rest; a list of links such as the link columns of a footer) |
 | `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone |
 | `bk-dialog` | modal; `open`/`show()`/`close(value)`; children with `data-close value="…"` close it |
 | `bk-drawer` | modal panel sliding in from an edge (`placement` start/end/top/bottom, `size`); a `bk-dialog` otherwise |

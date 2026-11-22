@@ -18,6 +18,10 @@ import { base } from "../internal/styles.js";
  *   underline marks it as a link also where the accent has no hue.
  * - `variant="inline"`: in the colour of the text around it, always underlined. For a link inside
  *   a sentence, where the underline marks it.
+ * - `variant="quiet"`: in the muted text colour without an underline; hover gives it the text
+ *   colour and the underline. For a list of links whose place marks them as links (the link
+ *   columns of a footer, a sitemap). Each link is at least `--bk-target-min` tall. Do not use it
+ *   inside a sentence.
  *
  * It takes the font size of the text around it and does not wrap inside. With `target="_blank"` it
  * sets `rel="noopener noreferrer"` unless `rel` is set. Keyboard focus shows the focus ring.
@@ -27,6 +31,8 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-link-fg - Colour of a standalone link (default --bk-accent-text).
  * @cssprop --bk-link-hover-fg - Colour of a standalone link on hover (default --bk-link-fg).
  * @cssprop --bk-link-inline-fg - Colour of an inline link (default the colour of the text around it).
+ * @cssprop --bk-link-quiet-fg - Colour of a quiet link (default --bk-text-muted).
+ * @cssprop --bk-link-quiet-hover-fg - Colour of a quiet link on hover (default --bk-text).
  * @cssprop --bk-link-underline - Underline colour of a standalone link at rest (default the link colour at 35 %).
  * @cssprop --bk-link-underline-offset - Space between the text and its underline (default 0.15em).
  * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
@@ -46,8 +52,11 @@ export class BkLink extends LitElement implements AriaForwarding {
 
   /** Where the link goes. */
   declare href: string | undefined;
-  /** `standalone` (default): accent colour, faint underline, full on hover. `inline`: the text's colour, underlined. */
-  declare variant: "standalone" | "inline";
+  /**
+   * `standalone` (default): accent colour, faint underline, full on hover. `inline`: the text's colour, underlined.
+   * `quiet`: muted, no underline at rest.
+   */
+  declare variant: "standalone" | "inline" | "quiet";
   declare target: string | undefined;
   declare rel: string | undefined;
   declare download: string | undefined;
@@ -83,6 +92,14 @@ export class BkLink extends LitElement implements AriaForwarding {
       a:hover { color: var(--bk-link-hover-fg, var(--bk-link-fg, var(--bk-accent-text))); text-decoration-color: currentColor; }
     }
     :host([variant="inline"]) a { color: var(--bk-link-inline-fg, inherit); text-decoration-color: currentColor; }
+    /* A quiet link stands in a list of links: each one is a target of the smallest size (WCAG 2.5.8). */
+    :host([variant="quiet"]) a {
+      display: inline-flex; align-items: center; min-block-size: var(--bk-target-min);
+      color: var(--bk-link-quiet-fg, var(--bk-text-muted)); text-decoration-color: transparent;
+    }
+    @media (hover: hover) {
+      :host([variant="quiet"]) a:hover { color: var(--bk-link-quiet-hover-fg, var(--bk-text)); text-decoration-color: currentColor; }
+    }
     a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     @media (forced-colors: active) { a { color: LinkText; } a:focus-visible { outline-color: Highlight; } }
   `];

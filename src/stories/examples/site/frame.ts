@@ -41,7 +41,8 @@ export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} h
   <bk-icon-tile slot="start" icon="bolt" variant="solid" size="sm"></bk-icon-tile>Acme</bk-brand>`;
 
 /**
- * Footer band 1: the brand and the link columns. Each column is a navigation with its own name.
+ * Footer band 1: the brand and the link columns. Each column is a navigation with its own name:
+ * quiet links under their caption, so the columns start on the line of the brand.
  * The `div` keeps the `min` of the inner grid away from the outer one: a grid with `ratio` reads
  * the minimum on each of its items.
  */
@@ -53,9 +54,10 @@ const footerNav = html`<bk-section slot="footer">
     </bk-stack>
     <div>
       <bk-grid min="140px" fit>
-        ${footerLinks.map((column) => html`<bk-nav label=${column.label} density="compact">
-          <bk-nav-group label=${column.label}>${column.links.map((name) => html`<bk-nav-item href="#">${name}</bk-nav-item>`)}</bk-nav-group>
-        </bk-nav>`)}
+        ${footerLinks.map((column) => html`<bk-lines role="navigation" aria-label=${column.label} align="start">
+          <bk-text variant="eyebrow">${column.label}</bk-text>
+          ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
+        </bk-lines>`)}
       </bk-grid>
     </div>
   </bk-grid>

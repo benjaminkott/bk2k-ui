@@ -36,6 +36,16 @@ describe("bk-link", () => {
     expect(i.textDecorationColor).toBe(i.color);
   });
 
+  it("quiet is in the muted text colour and shows no underline at rest", async () => {
+    const host = await mount(`<p style="color: rgb(10, 20, 30)"><bk-link href="#">A</bk-link> <bk-link href="#" variant="quiet" style="--bk-link-quiet-fg: rgb(90, 90, 90)">B</bk-link>
+      <bk-link href="#" variant="quiet">C</bk-link></p>`);
+    const [s, q, d] = [...host.querySelectorAll("bk-link")].map((l) => getComputedStyle(a(l)));
+    expect(q.color).toBe("rgb(90, 90, 90)");
+    expect(q.textDecorationColor).toBe("rgba(0, 0, 0, 0)");
+    expect(d.color).not.toBe(s.color);
+    expect(d.color).not.toBe("rgb(10, 20, 30)");
+  });
+
   it("takes keyboard focus on the inner link and shows the ring", async () => {
     await mount(`<button>before</button><bk-link href="#">Go</bk-link>`);
     (document.querySelector("button") as HTMLButtonElement).focus();
