@@ -4,6 +4,7 @@
   "description": "bk2k UI: generic, composable Lit web components with a token-based theme",
   "type": "module",
   "license": "MIT",
+  "private": true,
   "author": "Benjamin Kott",
   "repository": {
     "type": "git",

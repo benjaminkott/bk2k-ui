@@ -7,7 +7,7 @@ CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in
 ## Install
 
 ```bash
-npm install github:benjaminkott/bk2k-ui#v0.1.0   # a release: a tag that carries the build
+npm install github:benjaminkott/bk2k-ui#v0.2.0   # a release: a tag that carries the build
 ```
 
 npm refuses git packages by default (`allow-git` is `none` from npm 12 on). Allow them for the
