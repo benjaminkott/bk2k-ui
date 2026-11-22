@@ -14,7 +14,8 @@ import "./bk-code.js";
  *
  * `html` is not cleaned here: give it sanitized HTML only (DOMPurify, or HTML that the app made).
  *
- * - Each code block (`<pre>`) becomes a `<bk-code copyable>`: the copy button, its announcement
+ * - Each code block (`<pre>`) becomes a `<bk-code copyable>` (code that a highlighter marked with
+ *   highlight.js class names keeps its colours): the copy button, its announcement
  *   and its label come from `bk-code`. A `language-*` class on the `<code>` is kept as
  *   `data-language` on the block; it shows no label.
  * - Prose keeps a readable line length (`--bk-prose-measure`); code blocks and tables take the
@@ -123,7 +124,10 @@ export class BkProse extends LitElement {
       block.copyable = true;
       const lang = /(?:^|\s)language-([\w+-]+)/.exec(pre.querySelector("code")?.className ?? "")?.[1];
       if (lang) block.dataset.language = lang;
-      block.textContent = pre.textContent ?? "";
+      // Code that a highlighter marked keeps its spans; bk-code keeps only those and the text.
+      const code = pre.querySelector("code");
+      if (code?.querySelector("span[class]")) block.html = code.innerHTML;
+      else block.textContent = pre.textContent ?? "";
       pre.replaceWith(block);
     }
   }

@@ -125,7 +125,7 @@ Do not style scroll bars with `::-webkit-scrollbar`.
 | `bk-meter` | gauge like native `<meter>` (`low`/`high`/`optimum` pick the tone); `variant="ring"`: a small ring in a line of text, `show-value` after it in the tone's text colour |
 | `bk-tree` + `bk-tree-item` | tree view (APG): nested items with `label`, `icon`, `expanded`, `selected`/`current`, `href`, `end` slot; cancelable `select`, item `toggle`; `density` |
 | `bk-swatch` | colour swatch: `color`, `color2` (diagonal two-tone), `size`, `shape="square\|circle"`; `label` makes it an image; `variant="hatched|outline|dashed"` for parts of a whole |
-| `bk-code` | code block or `variant="terminal"`; `language` label (no highlighting), `wrap`, `copyable`, `live` (growing output keeps its end in view) |
+| `bk-code` | code block or `variant="terminal"`; `language` label; `.html` takes the result of the app's highlighter (highlight.js class names, only spans and text are kept, colours from `--bk-code-token-*`); `wrap`, `copyable`, `live` (growing output keeps its end in view) |
 | `bk-disclosure` | a line that shows and hides more below it (APG disclosure): `label` or `summary` slot, `end` slot for a status after the triangle; `variant="inline"` (quiet, as wide as its text) or `row` (full width, a line between rows, in a `bk-surface`) |
 | `bk-prose` | formatted text from Markdown or a CMS: `html` (sanitized by the app) in the type registers; code blocks become copyable `bk-code`; `images` for a viewer |
 | `bk-diff` | changes to files: per file a heading (path cut at its start, new/deleted, +/− counts) that opens and closes its lines, added and removed lines tinted; `.files` of `{ path, kind?, lines }`, build `lines` with `lineDiff(before, after)` from `@bk2k/ui/bk-diff.js`; `collapsed` |

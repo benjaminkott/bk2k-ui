@@ -43,6 +43,38 @@ export const Terminal: Story = {
 };
 
 /** `label` is a caption in the header ("Command", "Result"); `tone="danger"` marks output that failed. */
+const highlightedTs = [
+  `<span class="hljs-keyword">import</span> { html } <span class="hljs-keyword">from</span> <span class="hljs-string">"lit"</span>;`,
+  ``,
+  `<span class="hljs-comment">// The app highlights, the block shows it.</span>`,
+  `<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(name: <span class="hljs-built_in">string</span>, times = <span class="hljs-number">2</span>) {`,
+  `  <span class="hljs-keyword">return</span> html\`&lt;p&gt;<span class="hljs-string">Hello</span> \${name}&lt;/p&gt;\`;`,
+  `}`,
+].join("\n");
+
+const highlightedYaml = [
+  `<span class="hljs-attr">name:</span> <span class="hljs-string">Deploy</span>`,
+  `<span class="hljs-attr">on:</span>`,
+  `  <span class="hljs-attr">push:</span>`,
+  `    <span class="hljs-attr">branches:</span> [<span class="hljs-string">main</span>]`,
+  `<span class="hljs-attr">jobs:</span>`,
+  `  <span class="hljs-attr">build:</span>`,
+  `    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-latest</span> <span class="hljs-comment"># one runner</span>`,
+].join("\n");
+
+/**
+ * Highlighted code: the app runs its highlighter and sets `html` to the result (the class names of highlight.js).
+ * The colours are tokens that follow the theme, also on the dark terminal. Copy gives the plain text.
+ */
+export const Highlighted: Story = {
+  argTypes: { variant: { control: false }, language: { control: false }, label: { control: false }, tone: { control: false }, wrap: { control: false }, copyable: { control: false } },
+  render: () => html`<bk-stack>
+    <bk-code language="TypeScript" copyable .html=${highlightedTs}></bk-code>
+    <bk-code language="YAML" copyable .html=${highlightedYaml}></bk-code>
+    <bk-code variant="terminal" language="YAML" .html=${highlightedYaml}></bk-code>
+  </bk-stack>`,
+};
+
 export const LabelAndTone: Story = {
   name: "Label and tone",
   render: () => html`<bk-stack>

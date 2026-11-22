@@ -19,6 +19,26 @@ afterEach(() => {
 });
 
 describe("bk-code", () => {
+  it("html shows highlighted code: spans and text only, in token colours; copy gives the plain text", async () => {
+    const el = await mount<BkCode>(`<bk-code language="ts" copyable>ignored while html is set</bk-code>`);
+    el.html = `<span class="hljs-keyword">const</span> a = <span class="hljs-string" onclick="x()" style="color:red">"b"</span>;<img src=x onerror="window.__bad = 1"><script>window.__bad = 1</script><a href="#">link</a>\n<span class="hljs-comment">// done</span>`;
+    await el.updateComplete;
+    const code = el.shadowRoot!.querySelector("code")!;
+    expect(el.code).toBe(`const a = "b";window.__bad = 1link\n// done`);
+    expect([...code.querySelectorAll("*")].map((n) => n.localName)).toEqual(["span", "span", "span"]);
+    const [keyword, text] = [...code.querySelectorAll("span")];
+    expect(text.attributes.length).toBe(1);
+    expect((window as unknown as { __bad?: number }).__bad).toBeUndefined();
+    expect(getComputedStyle(keyword).color).not.toBe(getComputedStyle(code).color);
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await el.copy();
+    expect(write).toHaveBeenCalledWith(el.code);
+    // Without html the text content shows again.
+    el.html = undefined;
+    await el.updateComplete;
+    expect(el.code).toBe("ignored while html is set");
+  });
+
   it("dedents and trims the text", () => {
     expect(dedent("\n    a\n      b\n    c\n  ")).toBe("a\n  b\nc");
   });

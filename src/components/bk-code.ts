@@ -14,6 +14,35 @@ export function dedent(text: string) {
 }
 
 /**
+ * The nodes of highlighted code: the text and the `<span class>` elements of `html`, nothing else. The markup is parsed
+ * in a document of its own (nothing in it runs or loads) and built again from text and spans.
+ */
+function highlighted(html: string): Node[] {
+  const parsed = new DOMParser().parseFromString(`<body><div>${html}</div>`, "text/html");
+  const out = document.createDocumentFragment();
+  const copy = (from: Node, to: Node) => {
+    for (const node of from.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) to.appendChild(document.createTextNode(node.nodeValue ?? ""));
+      else if (node.nodeType === Node.ELEMENT_NODE) {
+        const el = node as Element;
+        if (el.localName !== "span") {
+          copy(el, to);
+          continue;
+        }
+        const span = document.createElement("span");
+        const names = (el.getAttribute("class") ?? "").split(/\s+/).filter((name) => /^[\w-]+$/.test(name));
+        if (names.length) span.className = names.join(" ");
+        copy(el, span);
+        to.appendChild(span);
+      }
+    }
+  };
+  const root = parsed.body.firstElementChild;
+  if (root) copy(root, out);
+  return [...out.childNodes];
+}
+
+/**
  * A block of code or terminal output, in the monospace font. The text is the content of the
  * element; blank lines at the start and end and the shared indentation are removed, so the code
  * can be indented with the markup around it. `verbatim` shows the text exactly as it is, for output
@@ -26,8 +55,8 @@ export function dedent(text: string) {
  * ```
  *
  * `variant="block"` (default) sits on the sunken layer like a field; `variant="terminal"` is dark
- * in both themes, like a real terminal. `language` only shows a label: there is no syntax
- * highlighting. Long lines scroll sideways (the block is then reachable with Tab to scroll it by
+ * in both themes, like a real terminal. `language` only shows a label. The library has no
+ * highlighter: an app that has one sets `html` to its result (see below). Long lines scroll sideways (the block is then reachable with Tab to scroll it by
  * keyboard); `wrap` breaks them instead. `label` is a caption in the same place ("Input", "Result")
  * and takes the place of the language name. `tone="danger"` marks output that failed (an error, a
  * failed command) with the danger border and text. `copyable` adds a button that copies the text and
@@ -37,12 +66,29 @@ export function dedent(text: string) {
  * keeps its end in view as text arrives. A reader who scrolls up stops it; back at the end it follows
  * again. It is reachable with Tab, also with `wrap`, to scroll it by keyboard. It announces nothing.
  *
+ * Highlighting: set the `html` property to the markup a highlighter gives for the code, with the
+ * class names of highlight.js (`hljs-keyword`, `hljs-string`, …). It takes the place of the text
+ * content. Only `<span class>` and text are kept, so the markup can not bring anything else into
+ * the page. The colours are tokens (`--bk-code-token-*`) that follow the theme; the copy button
+ * copies the plain text.
+ *
+ * ```ts
+ * import hljs from "highlight.js/lib/common";
+ * html`<bk-code language="ts" copyable .html=${hljs.highlight(source, { language: "ts" }).value}></bk-code>`;
+ * ```
+ *
  * @slot - The code, as text.
  * @csspart base - The block.
  * @csspart header - The row with the label (only with `label` or `language`).
  * @csspart language - The language label.
  * @csspart copy - The copy button.
  * @csspart pre - The `<pre>` that scrolls.
+ * @cssprop --bk-code-token-keyword - Keywords, types and literals of highlighted code (default --bk-accent-text).
+ * @cssprop --bk-code-token-string - Strings and added lines (default --bk-success-text).
+ * @cssprop --bk-code-token-number - Numbers, symbols and attributes (default --bk-warning-text).
+ * @cssprop --bk-code-token-title - Names of functions, classes and sections, built-ins (default --bk-info-text).
+ * @cssprop --bk-code-token-name - Tag names, selectors and removed lines (default --bk-danger-text).
+ * @cssprop --bk-code-token-comment - Comments and meta lines (default the muted colour of the block).
  * @cssprop --bk-code-bg - Background of `block` (default --bk-layer-sunken-bg).
  * @cssprop --bk-code-fg - Text colour of `block` (default --bk-text).
  * @cssprop --bk-code-border - Border colour of `block` (default --bk-line).
@@ -74,6 +120,7 @@ export class BkCode extends LitElement {
     verbatim: { type: Boolean, reflect: true },
     copyLabel: { attribute: "copy-label" },
     copiedLabel: { attribute: "copied-label" },
+    html: { attribute: false },
     text: { state: true },
   };
 
@@ -97,7 +144,14 @@ export class BkCode extends LitElement {
   declare copyLabel: string | undefined;
   /** Text of the button and the announcement after a copy (default: i18n `copied`). */
   declare copiedLabel: string | undefined;
+  /**
+   * Highlighted code: the markup of a highlighter with the class names of highlight.js. It takes the place of the text
+   * content; only `<span class>` and text are kept.
+   */
+  declare html: string | undefined;
   private declare text: string;
+  /** The nodes of `html`, built once for each value. */
+  private marked: Node[] | undefined;
 
   private i18n = new LocalizeController(this);
   private clip = new CopyController(this);
@@ -133,6 +187,7 @@ export class BkCode extends LitElement {
   }
 
   private readText() {
+    if (this.html !== undefined) return;
     const raw = this.textContent ?? "";
     const text = this.verbatim ? raw : dedent(raw);
     if (text !== this.text) this.text = text;
@@ -142,6 +197,11 @@ export class BkCode extends LitElement {
   private atEnd = true;
 
   protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has("html")) {
+      this.marked = this.html === undefined ? undefined : highlighted(this.html);
+      if (this.marked) this.text = this.marked.map((n) => n.textContent ?? "").join("");
+      else if (this.isConnected) this.readText();
+    }
     if (changed.has("verbatim") && this.isConnected) this.readText();
     if (!this.live || !changed.has("text" as keyof BkCode)) return;
     const pre = this.renderRoot?.querySelector("pre");
@@ -189,6 +249,15 @@ export class BkCode extends LitElement {
       border-radius: var(--bk-code-radius, var(--bk-radius-md));
       font-family: var(--bk-font-mono); font-size: var(--bk-code-font-size, var(--bk-text-sm));
     }
+    /* Highlighted code (html): the class names of highlight.js, in the text colours of the tones. */
+    .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: var(--bk-code-token-keyword, var(--bk-accent-text)); }
+    .hljs-string, .hljs-regexp, .hljs-addition { color: var(--bk-code-token-string, var(--bk-success-text)); }
+    .hljs-number, .hljs-symbol, .hljs-bullet, .hljs-attr, .hljs-attribute, .hljs-property { color: var(--bk-code-token-number, var(--bk-warning-text)); }
+    .hljs-title, .hljs-section, .hljs-built_in, .hljs-variable, .hljs-template-variable { color: var(--bk-code-token-title, var(--bk-info-text)); }
+    .hljs-name, .hljs-selector-id, .hljs-selector-class, .hljs-deletion { color: var(--bk-code-token-name, var(--bk-danger-text)); }
+    .hljs-comment, .hljs-quote, .hljs-meta, .hljs-doctag { color: var(--bk-code-token-comment, var(--_muted)); }
+    .hljs-emphasis { font-style: italic; }
+    .hljs-strong { font-weight: var(--bk-weight-semibold); }
     .header {
       display: flex; align-items: center; gap: var(--bk-space-2);
       padding: var(--_pad-b) var(--_pad-i) 0;
@@ -228,7 +297,7 @@ export class BkCode extends LitElement {
         <span class="language" part="language">${caption}</span>
         ${this.copyable ? this.renderCopy("") : nothing}
       </div>` : this.copyable ? this.renderCopy("float") : nothing}
-      <pre part="pre" tabindex=${this.wrap && !this.live ? nothing : "0"}><code>${this.text}</code></pre>
+      <pre part="pre" tabindex=${this.wrap && !this.live ? nothing : "0"}><code>${this.marked ?? this.text}</code></pre>
       <slot hidden></slot>
       <span class="sr-only" aria-live="polite">${this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : ""}</span>
     </div>`;
