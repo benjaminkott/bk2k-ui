@@ -383,7 +383,8 @@ export class BkButton extends LitElement implements AriaForwarding {
     .reason { display: flex; flex: 1; min-width: 0; }
     .reason::part(anchor) { flex: 1; min-width: 0; }
     :host([loading]) .control { cursor: progress; }
-    :host([loading]) .content { opacity: 0; } /* not visibility: the label stays the accessible name */
+    /* The content has no box of its own (display: contents), so each part hides. Not visibility: the label stays the accessible name. */
+    :host([loading]) .label, :host([loading]) .content bk-icon, :host([loading]) .content ::slotted(*) { opacity: 0; }
     .spinner { position: absolute; inset: 0; display: grid; place-items: center; }
     @media (forced-colors: active) { .control { border-color: ButtonText; } :host([pressed]) .control, :host([aria-current]:not([aria-current="false"])) .control { outline: 2px solid Highlight; } }
 

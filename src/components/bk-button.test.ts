@@ -210,4 +210,26 @@ describe("bk-button: pressed", () => {
     expect(control(off).getAttribute("aria-pressed")).toBe("true");
     expect(off.hasAttribute("pressed")).toBe(true);
   });
+
+  it("loading shows only the spinner: the label, the icons and slotted content hide, the name and the size stay", async () => {
+    const host = await mount(`<bk-button icon="save" icon-end="chevron-down">Save</bk-button>
+      <bk-button><span slot="start">★</span>Star</bk-button>
+      <bk-icon-button icon="send" label="Send"></bk-icon-button>`);
+    const [save, star, send] = [...host.querySelectorAll<BkButton>("bk-button, bk-icon-button")];
+    const width = save.offsetWidth;
+    for (const b of [save, star, send]) b.loading = true;
+    await Promise.all([save, star, send].map((b) => b.updateComplete));
+    const opacity = (el: Element) => getComputedStyle(el).opacity;
+    expect(opacity(textSlot(save))).toBe("0");
+    expect([...save.shadowRoot!.querySelectorAll(".content bk-icon")].map(opacity)).toEqual(["0", "0"]);
+    expect(opacity(star.querySelector("[slot=start]")!)).toBe("0");
+    expect(opacity(send.shadowRoot!.querySelector(".content bk-icon")!)).toBe("0");
+    for (const b of [save, star, send]) expect(opacity(b.shadowRoot!.querySelector(".spinner")!)).toBe("1");
+    expect(save.offsetWidth).toBe(width);
+    expect(control(send).getAttribute("aria-label")).toBe("Send");
+    expect(control(save).getAttribute("aria-busy")).toBe("true");
+    save.loading = false;
+    await save.updateComplete;
+    expect(opacity(textSlot(save))).toBe("1");
+  });
 });
