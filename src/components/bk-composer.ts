@@ -60,6 +60,10 @@ let uid = 0;
  * - `busy` means a reply is being written: a stop button shows before the send button and fires
  *   `stop`. The user can still send (a message added to the running turn); cancel `send` if the
  *   app does not allow that.
+ * - `sending` means the app saves the message now: the send button shows a spinner and nothing
+ *   sends a second time. The user can still edit the text. To keep the text until it is saved,
+ *   cancel `send`, set `sending`, and empty `value` when the save is done.
+ * - `maxlength` limits the text as on a `<textarea>`: the field takes no more characters.
  * - The field grows from `rows` lines (default 1) to `max-rows` (default 12) lines, then scrolls.
  * - Slots: `header` above the field (attachment chips), `start` at the start of the toolbar
  *   (attach, mode), `end` at the end before the buttons (model select, context meter).
@@ -77,6 +81,8 @@ let uid = 0;
  *   focus (`aria-activedescendant`). ↑/↓ move, Enter or Tab choose, Esc closes. When the word is
  *   typed out already (`/compact` and the highlighted option's value is `/compact`), Enter sends. Choosing fires a
  *   cancelable `complete`; not cancelled, the option's `value` and a space replace what was typed.
+ *   With `inline` the completions show in the box, under the field, and the box grows with them.
+ *   Use it where a popup has no room: a composer in a frame that is as large as its content.
  * - **Attachments**: files pasted into the field or dropped on the box fire `attach` with
  *   `{ files }`; the box shows a drop target while files are dragged over it. A paste that also
  *   holds text (some screenshot tools copy both) pastes the text too. Show them as chips
@@ -121,7 +127,8 @@ let uid = 0;
  * @cssprop --bk-composer-completions-max-height - Height of the completions before they scroll (default --bk-popup-height-md).
  * @cssprop --bk-composer-completions-max-width - Widest the completions get (default --bk-popup-width-lg).
  * @cssprop --bk-field-* - Shared field tokens: border-hover, border-focus, focus-ring, placeholder, disabled-bg.
- * @csspart completions - The popup of the completions (role=listbox).
+ * @cssprop --bk-composer-completions-border - Line between the field and the completions of `inline` (default --bk-line).
+ * @csspart completions - The completions (role=listbox): a popup, or a list in the box with `inline`.
  * @fires complete - The user chose a completion; `detail` is `{ option, trigger, query, start }`. Cancelable: cancelled, the text stays as typed. Bubbles.
  * @fires attach - Files were pasted into the field or dropped on the box; `detail.files`. Bubbles.
  * @fires send - The user sends the text (Enter or the send button). Cancelable; `detail.value` is the trimmed text. Not cancelled: the field empties.
@@ -138,14 +145,17 @@ export class BkComposer extends FormControl {
     placeholder: {},
     label: {},
     busy: { type: Boolean, reflect: true },
+    sending: { type: Boolean, reflect: true },
     attached: { type: Boolean, reflect: true },
     optional: { type: Boolean, reflect: true },
     sendOn: { attribute: "send-on", reflect: true },
     rows: { type: Number },
     maxRows: { type: Number, attribute: "max-rows" },
+    maxlength: { type: Number },
     sendLabel: { attribute: "send-label" },
     stopLabel: { attribute: "stop-label" },
     triggers: {},
+    inline: { type: Boolean, reflect: true },
     completions: { attribute: false },
     suggestions: { state: true },
     active: { state: true },
@@ -158,6 +168,8 @@ export class BkComposer extends FormControl {
   declare label: string | undefined;
   /** A reply is being written: shows the stop button. */
   declare busy: boolean;
+  /** The app saves the message: the send button shows a spinner and nothing sends. */
+  declare sending: boolean;
   /** The message has attachments: it sends without text too. */
   declare attached: boolean;
   /** The text may stay empty: it sends without one too. */
@@ -168,6 +180,8 @@ export class BkComposer extends FormControl {
   declare rows: number;
   /** Most lines before the field scrolls (default 12). */
   declare maxRows: number;
+  /** Most characters the field takes, like `maxlength` of a `<textarea>`. */
+  declare maxlength: number | undefined;
   /** Accessible name and tooltip of the send button (default: i18n `composerSend`). */
   declare sendLabel: string | undefined;
   /** Accessible name and tooltip of the stop button (default: i18n `composerStop`). */
@@ -175,6 +189,8 @@ export class BkComposer extends FormControl {
 
   /** Characters that start a completion at the start of a word, e.g. `/@`. */
   declare triggers: string;
+  /** The completions show in the box under the field, not in a popup. */
+  declare inline: boolean;
   /** Returns the completions for what the user types after a trigger (sync or async). */
   declare completions: ((q: CompletionQuery) => CompletionOption[] | Promise<CompletionOption[]>) | undefined;
   private declare suggestions: CompletionOption[];
@@ -185,6 +201,8 @@ export class BkComposer extends FormControl {
   /** Answers of earlier queries that come in late are dropped. */
   private ask = 0;
   private stopAnchor?: () => void;
+  /** The next update scrolls the active option into view (set by the arrow keys). */
+  private reveal = false;
   private readonly key = `bk-composer-${++uid}`;
 
   private i18n = new LocalizeController(this);
@@ -197,6 +215,8 @@ export class BkComposer extends FormControl {
     super();
     this.value = "";
     this.busy = false;
+    this.sending = false;
+    this.inline = false;
     this.attached = false;
     this.optional = false;
     this.sendOn = "enter";
@@ -291,6 +311,13 @@ export class BkComposer extends FormControl {
       --_popup-offset: var(--bk-space-1);
       min-width: max(var(--bk-popup-min-width), min(var(--_box-width, 0px), var(--bk-composer-completions-max-width, var(--bk-popup-width-lg))));
     }
+    /* In the box: rows under the field, no surface of their own; a line parts them from the text. */
+    .completions.inline {
+      min-width: 0; max-height: var(--bk-composer-completions-max-height, var(--bk-popup-height-md));
+      overflow: auto; overscroll-behavior: contain; cursor: default;
+      padding-block-start: var(--bk-composer-gap, var(--bk-space-1));
+      border-block-start: var(--bk-border-width) solid var(--bk-composer-completions-border, var(--bk-line));
+    }
     .completions [role="option"].active { background: var(--bk-listbox-option-active-bg, var(--bk-hover)); }
     .completions .check { display: none; }
   `];
@@ -338,7 +365,7 @@ export class BkComposer extends FormControl {
   /** Sends the text like Enter: fires `send`, then empties the field unless the event was cancelled. Returns false if nothing was sent. */
   send() {
     const value = this.value.trim();
-    if ((!value && !this.attached && !this.optional) || this.isDisabled) return false;
+    if ((!value && !this.attached && !this.optional) || this.isDisabled || this.sending) return false;
     if (!emitDetail<ComposerSendDetail>(this, "send", { value }, true)) return false;
     this.value = "";
     this.growFallback();
@@ -394,9 +421,12 @@ export class BkComposer extends FormControl {
     if (!emitDetail<ComposerCompleteDetail>(this, "complete", { ...token, option }, true)) return;
     const end = token.start + 1 + token.query.length;
     const insert = `${option.value} `;
-    this.value = this.value.slice(0, token.start) + insert + this.value.slice(end);
+    const text = this.value.slice(0, token.start) + insert + this.value.slice(end);
+    // Like a paste: text over the limit is cut.
+    const max = this.maxlength !== undefined && this.maxlength >= 0 ? this.maxlength : Infinity;
+    this.value = text.slice(0, max);
     el.value = this.value;
-    const caret = token.start + insert.length;
+    const caret = Math.min(token.start + insert.length, this.value.length);
     el.setSelectionRange(caret, caret);
     el.focus();
     el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
@@ -443,6 +473,7 @@ export class BkComposer extends FormControl {
         e.preventDefault();
         const next = stepOption(this.suggestions, this.active, dir);
         this.active = next === this.active ? edgeOption(this.suggestions, dir === 1 ? 1 : -1) : next;
+        this.reveal = true;
       };
       if (e.key === "ArrowDown") return step(1);
       if (e.key === "ArrowUp") return step(-1);
@@ -507,11 +538,21 @@ export class BkComposer extends FormControl {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (!changed.has("suggestions")) return;
     const panel = this.renderRoot.querySelector<HTMLElement>(".completions");
     const box = this.renderRoot.querySelector<HTMLElement>(".box");
     if (!panel || !box) return;
-    if (this.suggesting && !panel.matches(":popover-open")) {
+    if (!changed.has("suggestions") && !changed.has("inline")) {
+      // An arrow key moved the active option: keep it in view. The pointer does not scroll the list.
+      if (this.reveal) panel.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+      this.reveal = false;
+      return;
+    }
+    this.reveal = false;
+    if (this.inline) {
+      // The popup is gone with its element: only its anchoring is left to stop.
+      this.stopAnchor?.();
+      this.stopAnchor = undefined;
+    } else if (this.suggesting && !panel.matches(":popover-open")) {
       panel.showPopover();
       // As wide as the box, up to the popup's largest width (read once on open, not per key).
       panel.style.setProperty("--_box-width", `${box.offsetWidth}px`);
@@ -531,17 +572,25 @@ export class BkComposer extends FormControl {
     const name = this.forwardedName || this.label || this.i18n.t("composerLabel");
     const listId = `${this.key}-completions`;
     const activeId = this.suggesting && this.active >= 0 ? `${this.key}-opt-${this.active}` : undefined;
+    const options = () => renderOptions(this.suggestions, {
+      prefix: this.key, active: this.active, selected: () => false,
+      pick: (i) => this.choose(i), hover: (i) => { if (!this.suggestions[i]?.disabled) this.active = i; },
+    });
+    const keepFocus = (e: PointerEvent) => e.preventDefault();
     return html`<div class="box ${this.dropping ? "dropping" : ""}" part="box" @pointerdown=${this.onBoxPointerDown}
         @dragover=${this.onDragOver} @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
       <div class="above" part="above" ?hidden=${!this.slots.has("above")}><slot name="above"></slot></div>
       <div class="header" part="header" ?hidden=${!this.slots.has("header")}><slot name="header"></slot></div>
       <textarea part="input" id="control" .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
         rows=${this.rows || 1} style=${rows} placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?required=${this.required}
+        maxlength=${ifDefined(this.maxlength)}
         aria-label=${name} enterkeyhint="send"
         aria-autocomplete=${this.triggers ? "list" : nothing} aria-controls=${this.triggers ? listId : nothing}
         aria-activedescendant=${ifDefined(activeId)}
         @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} @paste=${this.onPaste}
         @blur=${() => this.closeSuggestions()}></textarea>
+      ${this.triggers && this.inline ? html`<div class="completions inline" part="completions" id=${listId} role="listbox"
+        aria-label=${this.i18n.t("composerCompletions")} ?hidden=${!this.suggesting} @pointerdown=${keepFocus}>${options()}</div>` : nothing}
       <div class="toolbar" part="toolbar" @pointerdown=${this.onBoxPointerDown}>
         <div class="start" @pointerdown=${this.onBoxPointerDown}><slot name="start"></slot></div>
         <div class="end" @pointerdown=${this.onBoxPointerDown}>
@@ -549,17 +598,12 @@ export class BkComposer extends FormControl {
           ${this.busy ? html`<bk-icon-button part="stop-button" class="stop" icon="stop" variant="outline" size="sm"
             label=${this.stopLabel || this.i18n.t("composerStop")} ?disabled=${disabled} @click=${this.onStop}></bk-icon-button>` : ""}
           <bk-icon-button part="send-button" class="send" icon="send" variant="solid" tone="accent" size="sm"
-            label=${this.sendLabel || this.i18n.t("composerSend")} ?disabled=${disabled || empty} @click=${this.onSendClick}></bk-icon-button>
+            label=${this.sendLabel || this.i18n.t("composerSend")} ?disabled=${disabled || (empty && !this.sending)} ?loading=${this.sending} @click=${this.onSendClick}></bk-icon-button>
         </div>
       </div>
     </div>
-    ${this.triggers ? html`<div class="completions" part="completions" id=${listId} popover="manual" role="listbox"
-        aria-label=${this.i18n.t("composerCompletions")} @pointerdown=${(e: PointerEvent) => e.preventDefault()}>
-      ${renderOptions(this.suggestions, {
-        prefix: this.key, active: this.active, selected: () => false,
-        pick: (i) => this.choose(i), hover: (i) => { if (!this.suggestions[i]?.disabled) this.active = i; },
-      })}
-    </div>` : nothing}`;
+    ${this.triggers && !this.inline ? html`<div class="completions" part="completions" id=${listId} popover="manual" role="listbox"
+        aria-label=${this.i18n.t("composerCompletions")} @pointerdown=${keepFocus}>${options()}</div>` : nothing}`;
   }
 }
 

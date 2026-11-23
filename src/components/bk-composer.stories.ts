@@ -20,7 +20,7 @@ import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-tooltip.js";
 
-type Args = { placeholder: string; value: string; busy: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string };
+type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string; inline?: boolean; maxlength?: number };
 
 const sent = (e: CustomEvent<ComposerSendDetail>) => void toast(`Sent: “${e.detail.value}”`, { tone: "success" });
 
@@ -35,15 +35,16 @@ const meta = {
   title: "Conversation/Composer",
   component: "bk-composer",
   parameters: { width: "xl" },
-  args: { placeholder: "Message Assistant…", value: "", busy: false, disabled: false, sendOn: "enter", rows: 1, maxRows: 12, toolbar: true },
+  args: { placeholder: "Message Assistant…", value: "", busy: false, sending: false, disabled: false, sendOn: "enter", rows: 1, maxRows: 12, toolbar: true },
   argTypes: {
     sendOn: { control: "inline-radio", options: ["enter", "mod-enter"] },
     rows: { control: { type: "number", min: 1, max: 6 } },
     maxRows: { control: { type: "number", min: 1, max: 20 } },
     toolbar: { description: "Fill the `start` and `end` slots (attach, model)." },
     label: { control: false }, sendLabel: { control: false }, stopLabel: { control: false }, triggers: { control: false },
+    inline: { control: false }, maxlength: { control: false },
   },
-  render: (a) => html`<bk-composer placeholder=${a.placeholder} .value=${a.value} ?busy=${a.busy} ?disabled=${a.disabled}
+  render: (a) => html`<bk-composer placeholder=${a.placeholder} .value=${a.value} ?busy=${a.busy} ?sending=${a.sending} ?disabled=${a.disabled}
     send-on=${a.sendOn} rows=${a.rows} max-rows=${a.maxRows} @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
     ${a.toolbar ? html`${attach}${model}` : nothing}
   </bk-composer>`,
@@ -70,6 +71,13 @@ const complete = ({ trigger, query, start }: CompletionQuery) => {
     ...FILES.filter((f) => f.toLowerCase().includes(q)).map((f) => ({ value: `@${f}`, label: f.split("/").at(-1)!, hint: f, icon: "description", group: "Files" })),
   ];
 };
+
+const PEOPLE = [
+  { value: "@alex", label: "Alex Rivera", meta: "alex@example.com", avatar: "" },
+  { value: "@kim", label: "Kim Tanaka", meta: "kim@example.com", avatar: "" },
+  { value: "@sam", label: "Sam Okafor", meta: "sam@example.com", avatar: "" },
+];
+const people = ({ query }: CompletionQuery) => PEOPLE.filter((p) => `${p.label} ${p.value}`.toLowerCase().includes(query.toLowerCase()));
 
 export const Playground: Story = {};
 
@@ -107,6 +115,29 @@ export const Busy: Story = {
   render: () => html`<bk-composer busy placeholder="Add to the running turn…" @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
     ${attach}${model}
   </bk-composer>`,
+};
+
+/**
+ * `sending`: the app saves the message. The send button shows a spinner and nothing sends a second time. Here `send` is
+ * cancelled, so the text stays until the save is done; then the page empties `value`. `maxlength` limits the text.
+ */
+export const Sending: Story = {
+  render: () => {
+    const save = (e: CustomEvent<ComposerSendDetail>) => {
+      e.preventDefault();
+      const composer = e.currentTarget as BkComposer;
+      composer.sending = true;
+      setTimeout(() => {
+        composer.sending = false;
+        composer.value = "";
+        void toast("Comment saved", { tone: "success" });
+      }, 1500);
+    };
+    return html`<bk-stack>
+      <bk-composer send-on="mod-enter" maxlength="5000" rows="2" placeholder="Write a comment. Ctrl+Enter sends." @send=${save}></bk-composer>
+      <bk-composer sending send-on="mod-enter" rows="2" .value=${"The second chart needs a legend."}></bk-composer>
+    </bk-stack>`;
+  },
 };
 
 /**
@@ -150,6 +181,15 @@ export const Disabled: Story = {
  */
 export const Completion: Story = {
   render: () => html`<bk-composer placeholder="Type / for commands, @ for files" triggers="/@" .completions=${complete} @send=${sent}></bk-composer>`,
+};
+
+/**
+ * `inline`: the completions show in the box, under the field, and the box grows with them. For a composer in a place
+ * where a popup has no room, such as a frame that is as large as its content. Type `@` to mention a person.
+ */
+export const InlineCompletions: Story = {
+  name: "Completions in the box",
+  render: () => html`<bk-composer inline send-on="mod-enter" placeholder="Write a comment, @ mentions a person" triggers="@" .completions=${people} @send=${sent}></bk-composer>`,
 };
 
 /** Paste a picture or drop files on the box: `attach` fires; the page shows them as chips in `header`. With `attached` the message sends without text too. */

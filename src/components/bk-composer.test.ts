@@ -296,6 +296,112 @@ describe("bk-composer completion and attachments", () => {
     expect(el.value).toBe("see @ab.ts ");
   });
 
+  it("the arrow keys keep the active option in view in a long list", async () => {
+    const el = await mount(`<bk-composer triggers="@"></bk-composer>`);
+    el.completions = () => Array.from({ length: 40 }, (_, i) => ({ value: `@person-${i}`, label: `Person ${i}` }));
+    await userEvent.click(field(el));
+    await userEvent.keyboard("@");
+    await el.updateComplete;
+    for (let i = 0; i < 30; i++) await userEvent.keyboard("{ArrowDown}");
+    await el.updateComplete;
+    const list = popup(el).getBoundingClientRect();
+    const row = popup(el).querySelector(".active")!.getBoundingClientRect();
+    expect(popup(el).scrollHeight).toBeGreaterThan(popup(el).clientHeight);
+    expect(row.top).toBeGreaterThanOrEqual(list.top - 1);
+    expect(row.bottom).toBeLessThanOrEqual(list.bottom + 1);
+  });
+
+  it("inline: the completions show in the box under the field, and the box grows with them", async () => {
+    const el = await mount(`<bk-composer triggers="/@" inline></bk-composer>`);
+    el.completions = ({ query }) => COMMANDS.filter((c) => c.value.startsWith(`/${query}`));
+    await el.updateComplete;
+    const box = el.shadowRoot!.querySelector<HTMLElement>(".box")!;
+    const list = popup(el);
+    expect(list.hasAttribute("popover")).toBe(false);
+    expect(list.parentElement).toBe(box);
+    expect(list.hidden).toBe(true);
+    expect(field(el).getAttribute("aria-controls")).toBe(list.id);
+    const rest = box.offsetHeight;
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/re");
+    await el.updateComplete;
+    expect(list.hidden).toBe(false);
+    expect(box.offsetHeight).toBeGreaterThan(rest);
+    // In the flow: under the field, inside the box.
+    expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(field(el).getBoundingClientRect().bottom);
+    expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.getBoundingClientRect().bottom);
+    expect(deepActiveElement()).toBe(field(el));
+    expect(field(el).getAttribute("aria-activedescendant")).toBe(options(el)[0].id);
+    // A click on a row chooses it and keeps the focus in the field.
+    await userEvent.click(options(el)[1]);
+    await el.updateComplete;
+    expect(el.value).toBe("/resume ");
+    expect(list.hidden).toBe(true);
+    expect(box.offsetHeight).toBe(rest);
+    expect(deepActiveElement()).toBe(field(el));
+  });
+
+  it("inline can change while the composer lives: the popup comes back", async () => {
+    const { el } = await withCompletions();
+    el.inline = true;
+    await el.updateComplete;
+    expect(popup(el).hasAttribute("popover")).toBe(false);
+    el.inline = false;
+    await el.updateComplete;
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/re");
+    await el.updateComplete;
+    expect(popup(el).matches(":popover-open")).toBe(true);
+  });
+
+  it("sending: the send button shows a spinner and nothing sends a second time", async () => {
+    const el = await mount(`<bk-composer value="Looks good"></bk-composer>`);
+    const got = sends(el);
+    el.addEventListener("send", (e) => { e.preventDefault(); el.sending = true; });
+    await userEvent.click(field(el));
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(got).toEqual(["Looks good"]);
+    expect(el.value).toBe("Looks good");
+    const send = button(el, "send") as HTMLElement & { loading: boolean; disabled: boolean };
+    expect(send.loading).toBe(true);
+    expect(send.disabled).toBe(false);
+    await userEvent.keyboard("{Enter}");
+    send.click();
+    expect(el.send()).toBe(false);
+    expect(got).toEqual(["Looks good"]);
+    // The text can still change while the app saves.
+    await userEvent.keyboard("!");
+    expect(el.value).toBe("Looks good!");
+    // Saved: the app empties the field. The spinner shows until `sending` ends, also on the empty field.
+    el.value = "";
+    await el.updateComplete;
+    expect(send.loading).toBe(true);
+    expect(send.disabled).toBe(false);
+    el.sending = false;
+    await el.updateComplete;
+    expect(send.loading).toBe(false);
+    expect(send.disabled).toBe(true);
+  });
+
+  it("maxlength: the field takes no more characters, and a completion is cut at the limit", async () => {
+    const { el } = await withCompletions();
+    el.maxlength = 6;
+    await el.updateComplete;
+    expect(field(el).maxLength).toBe(6);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/res");
+    await el.updateComplete;
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe("/resum");
+    await userEvent.keyboard("abc");
+    expect(el.value).toBe("/resum");
+    el.maxlength = undefined;
+    await el.updateComplete;
+    expect(field(el).hasAttribute("maxlength")).toBe(false);
+  });
+
   it("pasted or dropped files fire attach", async () => {
     const el = await mount(`<bk-composer></bk-composer>`);
     const got: string[] = [];
