@@ -18,7 +18,7 @@ const args = parseArgs();
 const ref = args.flags.find((a) => a.startsWith("--base="))?.slice(7) ?? "HEAD";
 const sha = execFileSync("git", ["rev-parse", "--short=12", ref], { encoding: "utf8" }).trim();
 const root = ".run/visual";
-const THRESHOLD = 0.001; // share of noticeably different pixels that counts as a change
+const THRESHOLD = 20; // number of noticeably different pixels that counts as a change: a label that goes away is a few hundred
 const NOW = new Date("2026-06-15T10:00:00Z"); // frozen clock: durations and relative times in stories don't drift between runs
 
 // Sources and screenshots of other commits go after a day.
@@ -46,7 +46,7 @@ function diff(a, b) {
   for (let i = 0; i < pa.data.length; i += 4) {
     if (Math.abs(pa.data[i] - pb.data[i]) + Math.abs(pa.data[i + 1] - pb.data[i + 1]) + Math.abs(pa.data[i + 2] - pb.data[i + 2]) > 24) n++;
   }
-  return { d: n / (pa.width * pa.height) };
+  return { d: n / (pa.width * pa.height), n };
 }
 
 /** Waits until the story stands still enough for a picture. */
@@ -130,7 +130,7 @@ for (const { s, theme, name } of jobs) {
   if (!existsSync(now)) continue;
   if (!existsSync(ref)) { changed.push({ name, title: `${s.title} / ${s.name}`, theme, d: 1, note: "new story" }); continue; }
   const r = diff(readFileSync(now), readFileSync(ref));
-  if (r.d > THRESHOLD) changed.push({ name, title: `${s.title} / ${s.name}`, theme, d: r.d, note: r.size ?? "" });
+  if (r.size || r.n > THRESHOLD) changed.push({ name, title: `${s.title} / ${s.name}`, theme, d: r.d, note: r.size ?? `${r.n} px` });
 }
 changed.sort((a, b) => b.d - a.d);
 for (const b of broken) console.log(`! ${b}`);
