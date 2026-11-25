@@ -90,6 +90,24 @@ describe("bk-steps", () => {
     expect(Math.round(title.right)).toBe(Math.round(row.right));
   });
 
+  it("horizontal: the line runs without a break to the last step's marker, in the colour of the step before", async () => {
+    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:600px"><bk-step state="done" heading="Folder"></bk-step>
+      <bk-step state="current" heading="Session with a long title"></bk-step></bk-steps>`);
+    const [first, last] = el.querySelectorAll("bk-step");
+    const line = (step: Element) => step.shadowRoot!.querySelector(".line")!;
+    const gap = parseFloat(getComputedStyle(line(last)).marginInlineEnd);
+    expect(gap).toBeGreaterThan(0);
+    expect(Math.round(line(first).getBoundingClientRect().right)).toBe(Math.round(line(last).getBoundingClientRect().left));
+    expect(Math.round(line(last).getBoundingClientRect().right + gap)).toBe(Math.round(last.shadowRoot!.querySelector(".marker")!.getBoundingClientRect().left));
+    expect(getComputedStyle(line(last)).backgroundColor).toBe(getComputedStyle(line(first)).backgroundColor);
+
+    // The step before goes back to pending: the last step's part of the line follows.
+    (first as BkStep).state = "pending";
+    await (first as BkStep).updateComplete;
+    await (last as BkStep).updateComplete;
+    expect(getComputedStyle(line(last)).backgroundColor).toBe(getComputedStyle(line(first)).backgroundColor);
+  });
+
   it("horizontal with descriptions: the steps are columns of the same width, each text starts under its marker", async () => {
     const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:800px">
       <bk-step state="done" heading="Connect" description="Sign in and pick the repository."></bk-step>

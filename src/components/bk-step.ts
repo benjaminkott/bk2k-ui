@@ -187,6 +187,17 @@ export class BkStep extends LitElement {
     :host(:state(horizontal):last-child:not(:state(described))) .step { align-items: flex-end; text-align: end; }
     :host(:state(horizontal):last-child:not(:state(described))) .body { padding-inline-end: 0; }
     :host(:state(horizontal):last-child:not(:state(described))) .head { justify-content: flex-end; }
+    /*
+     * Its box is as wide as its text, so the line before it would stop where the box starts. The line runs on through
+     * the box to its marker: the step before ends its line at its edge, the last step draws the rest in the same colour.
+     */
+    :host(:state(before-end)) .line { margin-inline-end: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+    :host(:state(end)) .rail { align-self: stretch; }
+    :host(:state(end)) .line {
+      display: block; order: -1; min-inline-size: 0; background: var(--_line);
+      margin-inline: 0 var(--_lg); border-start-start-radius: 0; border-end-start-radius: 0;
+    }
+    :host(:state(end):state(after-done)) .line { background: var(--bk-step-line-done, var(--bk-success-solid)); }
 
     @media (forced-colors: active) {
       .marker { border-color: CanvasText; }
@@ -204,19 +215,35 @@ export class BkStep extends LitElement {
     super.willUpdate(changed);
     const parent = this.parentElement;
     const inSteps = parent?.localName === "bk-steps";
-    this.position = inSteps ? [...parent!.children].filter((el) => el.localName === "bk-step").indexOf(this) + 1 : 1;
+    const steps = inSteps ? [...parent!.children].filter((el) => el.localName === "bk-step") as BkStep[] : [];
+    const at = steps.indexOf(this);
+    this.position = inSteps ? at + 1 : 1;
     const horizontal = inSteps && parent!.getAttribute("orientation") === "horizontal";
-    horizontal ? this.internals.states.add("horizontal") : this.internals.states.delete("horizontal");
+    this.toggleState("horizontal", horizontal);
     // A row of steps with descriptions is a row of columns: each text starts under its marker.
     const described = (el: Element) => el.localName === "bk-step" && (!!(el as BkStep).description || !!el.querySelector(':scope > [slot="description"]'));
-    horizontal && [...parent!.children].some(described) ? this.internals.states.add("described") : this.internals.states.delete("described");
+    const columns = horizontal && [...parent!.children].some(described);
+    this.toggleState("described", columns);
+    // Titles only: the line to the last marker runs through the last step's box (see the styles).
+    const wizard = horizontal && !columns && steps.length > 1 && parent!.lastElementChild === steps.at(-1);
+    this.toggleState("end", wizard && at === steps.length - 1);
+    this.toggleState("before-end", wizard && at === steps.length - 2);
+    this.toggleState("after-done", wizard && at === steps.length - 1 && steps[at - 1].state === "done");
     this.nudge = described(this) !== this.hadDescription;
     this.hadDescription = described(this);
     this.internals.ariaCurrent = this.state === "current" ? "step" : null;
   }
 
+  private toggleState(name: string, on: boolean) {
+    if (on) this.internals.states.add(name);
+    else this.internals.states.delete(name);
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
+    // The step after this one colours its part of the line by this step's state.
+    const next = this.nextElementSibling;
+    if (changed.has("state") && next?.localName === "bk-step") (next as BkStep).requestUpdate();
     if (!this.nudge) return;
     // The other steps of the row read whether one step has a description.
     this.nudge = false;
