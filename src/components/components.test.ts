@@ -305,7 +305,7 @@ describe("bk-dialog", () => {
     dialog.close();
   });
 
-  it("a heading alone that wraps starts beside the start visual and the close button, which stay on each other's middle", async () => {
+  it("a heading alone that wraps: the start visual, its first line and the close button share one middle line", async () => {
     const dialog = await mount<BkDialog>(`<bk-dialog open style="--bk-dialog-width: 360px"
       heading="End “A session with a title long enough to wrap onto three lines”?"><span slot="start" style="display:block;width:44px;height:44px"></span></bk-dialog>`);
     await new Promise((r) => setTimeout(r, 50));
@@ -313,8 +313,13 @@ describe("bk-dialog", () => {
     const tile = dialog.querySelector("span")!.getBoundingClientRect();
     const heading = dialog.shadowRoot!.querySelector("[part=heading]")!.getBoundingClientRect();
     const close = dialog.shadowRoot!.querySelector("[part=close]")!.getBoundingClientRect();
+    const text = [...dialog.shadowRoot!.querySelector("[part=heading]")!.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!;
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, 1);
+    const firstLine = range.getClientRects()[0];
     expect(heading.height).toBeGreaterThan(2 * tile.height);
-    expect(Math.round(heading.top)).toBe(Math.round(tile.top));
+    expect(Math.abs(mid(firstLine) - mid(tile))).toBeLessThan(1.5);
     expect(Math.abs(mid(close) - mid(tile))).toBeLessThan(1.5);
     expect(heading.left - tile.right).toBeGreaterThan(8);
     expect(close.left - heading.right).toBeGreaterThan(8);

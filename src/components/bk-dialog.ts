@@ -157,16 +157,19 @@ export class BkDialog extends LitElement {
     .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-1); }
     ::slotted([slot="start"]) { flex: none; }
     /*
-     * A heading alone: the start visual and the close button share the first row, on each other's middle. A heading that
-     * fits beside them sits on their middle too; one that wraps starts at the top beside them, not around their middle.
-     * With a description the titles are the taller part: everything starts at the top.
+     * A heading alone: the start visual, the heading's first line and the close button share one middle line; a heading
+     * that wraps runs on below it. The first row is as high as the taller of the start visual and that line. CSS can't
+     * read the start visual's height: the dialog measures it into --_start. With a description the titles are the
+     * taller part: everything starts at the top.
      */
+    .lead, .end { display: contents; }
     .header.single {
-      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0; align-items: center;
+      --_lh: calc(var(--bk-dialog-heading-size, var(--bk-type-h3)) * var(--bk-leading-heading));
+      --_row: max(var(--_start, 0px), var(--_lh));
     }
-    .header.single ::slotted([slot="start"]) { grid-area: 1 / 1; margin-inline-end: var(--bk-space-3); }
-    .header.single .titles { grid-area: 1 / 2 / 3 / 3; }
-    .header.single .close { grid-area: 1 / 3; margin-block-start: 0; margin-inline-start: var(--bk-space-3); }
+    .header.single .lead, .header.single .end { display: flex; align-items: center; flex: none; block-size: var(--_row); }
+    .header.single .titles { padding-block-start: calc((var(--_row) - var(--_lh)) / 2); }
+    .header.single .close { margin-block-start: 0; }
     .heading {
       margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); font-family: var(--bk-font-heading, inherit);
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
@@ -196,6 +199,21 @@ export class BkDialog extends LitElement {
   }
 
   private slots = new SlotController(this);
+
+  /** The start visual's height, for the header's first row (see the styles); it changes with the text size. */
+  private startSize = new ResizeObserver(() => this.measureStart());
+
+  private measureStart() {
+    const start = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="start"]')?.assignedElements()[0];
+    this.startSize.disconnect();
+    if (start) this.startSize.observe(start);
+    this.renderRoot.querySelector<HTMLElement>(".header")?.style.setProperty("--_start", `${start?.getBoundingClientRect().height ?? 0}px`);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.startSize.disconnect();
+  }
 
   /** Opens the dialog modally. */
   show() {
@@ -266,14 +284,14 @@ export class BkDialog extends LitElement {
         aria-label=${bareName ?? nothing}
         aria-describedby=${this.description && !this.bare ? "desc" : nothing} @cancel=${this.onCancel} @close=${this.onNativeClose} @click=${this.onBackdrop}>
       <div class="header ${hasHeader ? "" : "header-empty"} ${this.description || this.slots.has("header") ? "" : "single"}" part="header">
-        <slot name="start"></slot>
+        <span class="lead"><slot name="start" @slotchange=${this.measureStart}></slot></span>
         <div class="titles">
           <slot name="header">
             ${this.heading ? html`<div class="heading" id="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}
             ${this.description ? html`<p class="desc" id="desc" part="description">${this.description}</p>` : nothing}
           </slot>
         </div>
-        ${this.dismissible && !this.bare ? html`<bk-icon-button class="close" part="close" icon="close" size="sm" label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.dismiss()}></bk-icon-button>` : nothing}
+        ${this.dismissible && !this.bare ? html`<span class="end"><bk-icon-button class="close" part="close" icon="close" size="sm" label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.dismiss()}></bk-icon-button></span>` : nothing}
       </div>
       <div class="body ${this.slots.has("footer") ? "has-footer" : ""}" part="body"><slot></slot></div>
       <div class="footer" part="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>
