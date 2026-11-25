@@ -115,7 +115,8 @@ export class BkChip extends LitElement {
     :host([variant="solid"]) .chip { background: var(--_fill, var(--_solid)); color: var(--_on); }
     :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_fg) 40%, transparent)); }
     :host([truncate]) { min-width: 0; }
-    .label { overflow: hidden; text-overflow: ellipsis; }
+    /* The clip of the ellipsis reaches past the line box (line-height 1), so ascenders and descenders (g, y, É) stay whole. */
+    .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; }
     .dot { width: var(--bk-chip-dot-size, var(--bk-space-1-5)); height: var(--bk-chip-dot-size, var(--bk-space-1-5)); border-radius: 50%; background: currentColor; flex: none; }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: 1.15em; }
     .remove {

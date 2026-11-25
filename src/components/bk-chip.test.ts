@@ -26,6 +26,16 @@ describe("bk-chip border", () => {
 describe("bk-chip truncate", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
+  it("keeps descenders whole, at the height of a chip without them", async () => {
+    const host = await mount(`<bk-chip size="sm">Working</bk-chip><bk-chip size="sm">Done</bk-chip>`);
+    const [working, done] = host.querySelectorAll("bk-chip");
+    const label = working.shadowRoot!.querySelector<HTMLElement>(".label")!;
+    expect(label.scrollHeight).toBeLessThanOrEqual(label.clientHeight);
+    const height = (chip: Element) => chip.shadowRoot!.querySelector("[part=base]")!.getBoundingClientRect().height;
+    expect(height(working)).toBe(height(done));
+    expect(height(working)).toBe(parseFloat(base(working).height));
+  });
+
   it("gets narrower than its text and ends in an ellipsis; in a nowrap cluster the rest keeps its width", async () => {
     const host = await mount(`<div style="width: 160px"><bk-cluster nowrap>
       <bk-chip truncate>A model with a very long name that does not fit</bk-chip><span class="rest" style="white-space: nowrap">12k tokens</span></bk-cluster></div>`);
