@@ -156,10 +156,17 @@ export class BkDialog extends LitElement {
     .header { display: flex; align-items: flex-start; gap: var(--bk-space-3); padding: var(--_pad); padding-bottom: 0; }
     .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-1); }
     ::slotted([slot="start"]) { flex: none; }
-    /* A heading alone sits on the middle of the start visual, and so does the close button. With a description the
-       titles are the taller part: everything starts at the top. */
-    .header.single { align-items: center; }
-    .header.single .close { margin-block-start: 0; }
+    /*
+     * A heading alone: the start visual and the close button share the first row, on each other's middle. A heading that
+     * fits beside them sits on their middle too; one that wraps starts at the top beside them, not around their middle.
+     * With a description the titles are the taller part: everything starts at the top.
+     */
+    .header.single {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0; align-items: center;
+    }
+    .header.single ::slotted([slot="start"]) { grid-area: 1 / 1; margin-inline-end: var(--bk-space-3); }
+    .header.single .titles { grid-area: 1 / 2 / 3 / 3; }
+    .header.single .close { grid-area: 1 / 3; margin-block-start: 0; margin-inline-start: var(--bk-space-3); }
     .heading {
       margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); font-family: var(--bk-font-heading, inherit);
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);

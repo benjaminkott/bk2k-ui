@@ -305,6 +305,22 @@ describe("bk-dialog", () => {
     dialog.close();
   });
 
+  it("a heading alone that wraps starts beside the start visual and the close button, which stay on each other's middle", async () => {
+    const dialog = await mount<BkDialog>(`<bk-dialog open style="--bk-dialog-width: 360px"
+      heading="End “A session with a title long enough to wrap onto three lines”?"><span slot="start" style="display:block;width:44px;height:44px"></span></bk-dialog>`);
+    await new Promise((r) => setTimeout(r, 50));
+    const mid = (r: DOMRect) => r.top + r.height / 2;
+    const tile = dialog.querySelector("span")!.getBoundingClientRect();
+    const heading = dialog.shadowRoot!.querySelector("[part=heading]")!.getBoundingClientRect();
+    const close = dialog.shadowRoot!.querySelector("[part=close]")!.getBoundingClientRect();
+    expect(heading.height).toBeGreaterThan(2 * tile.height);
+    expect(Math.round(heading.top)).toBe(Math.round(tile.top));
+    expect(Math.abs(mid(close) - mid(tile))).toBeLessThan(1.5);
+    expect(heading.left - tile.right).toBeGreaterThan(8);
+    expect(close.left - heading.right).toBeGreaterThan(8);
+    dialog.close();
+  });
+
   it("closes from a [data-close] child with its value", async () => {
     const dialog = await mount<BkDialog>(`<bk-dialog heading="Hi" open><bk-button slot="footer" data-close value="ok">OK</bk-button></bk-dialog>`);
     expect(shadow(dialog, "dialog").hasAttribute("open")).toBe(true);
