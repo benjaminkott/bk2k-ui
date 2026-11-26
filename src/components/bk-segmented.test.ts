@@ -197,6 +197,16 @@ describe("bk-segmented additions", () => {
     expect(Math.round(t.width)).toBe(Math.round(b.width));
     expect(Math.round(t.left)).toBe(Math.round(b.left));
   });
+  it("places the thumb right inside a container scaled unevenly", async () => {
+    const el = await mount<HTMLElement>(`<div style="transform: scale(0.5, 2); transform-origin: 0 0"><bk-segmented value="b">
+      <bk-segment value="a">Alpha</bk-segment><bk-segment value="b">Bravo</bk-segment>
+    </bk-segmented></div>`);
+    const group = el.querySelector("bk-segmented")!;
+    await new Promise((r) => requestAnimationFrame(r));
+    const thumb = group.shadowRoot!.querySelector<HTMLElement>("[part=thumb]")!;
+    const b = segs(group)[1].getBoundingClientRect(), t = thumb.getBoundingClientRect();
+    for (const k of ["left", "top", "width", "height"] as const) expect(Math.abs(t[k] - b[k])).toBeLessThan(1.5);
+  });
 });
 
 describe("bk-segmented: a segment with an empty value", () => {

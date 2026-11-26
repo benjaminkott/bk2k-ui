@@ -274,12 +274,14 @@ export class BkSegmented extends FormControl {
     const g = group.getBoundingClientRect();
     const r = seg.getBoundingClientRect();
     if (!r.width) return;
-    // Client rects are scaled by transforms around us (a scaling animation, a zoomed preview); the
-    // thumb is placed in the group's own pixels.
-    const scale = g.width / group.offsetWidth || 1;
-    thumb.style.translate = `${(r.left - g.left) / scale - group.clientLeft}px ${(r.top - g.top) / scale - group.clientTop}px`;
-    thumb.style.width = `${r.width / scale}px`;
-    thumb.style.height = `${r.height / scale}px`;
+    // Client rects are scaled by transforms around us (a scaling animation, a zoomed preview), and
+    // not always evenly (a tile's FLIP move scales width and height apart); the thumb is placed in
+    // the group's own pixels, each axis by its own factor.
+    const sx = g.width / group.offsetWidth || 1;
+    const sy = g.height / group.offsetHeight || 1;
+    thumb.style.translate = `${(r.left - g.left) / sx - group.clientLeft}px ${(r.top - g.top) / sy - group.clientTop}px`;
+    thumb.style.width = `${r.width / sx}px`;
+    thumb.style.height = `${r.height / sy}px`;
     thumb.classList.add("on");
     if (!this.placed) {
       this.placed = true;
