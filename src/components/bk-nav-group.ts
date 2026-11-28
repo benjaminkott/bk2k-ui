@@ -221,6 +221,8 @@ export class BkNavGroup extends LitElement {
     }
     @media (hover: hover) { .interactive:hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); } }
     .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* While renaming, the label is a field whose frame reaches out from the text: the text box does not clip it. */
+    .heading.editing .text { overflow: visible; }
     .chevron { flex: none; --bk-icon-size: var(--bk-icon-sm); transition: rotate var(--bk-duration) var(--bk-ease); }
     :host(:not([open])) .chevron { rotate: -90deg; }
     :host(:not([open]):dir(rtl)) .chevron { rotate: 90deg; }
@@ -255,6 +257,9 @@ export class BkNavGroup extends LitElement {
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); cursor: pointer;
     }
     .toggle .chevron { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
+    /* The toggle stays above the content of the row: a field in the label slot (rename in place) may reach over it with
+       its frame, and the toggle must still take the pointer. */
+    .toggle { position: relative; z-index: 1; }
     /* Without an icon the chevron is the lead: it takes the icon column, the name starts where item names start. */
     .toggle.lead {
       place-items: center start; inline-size: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));

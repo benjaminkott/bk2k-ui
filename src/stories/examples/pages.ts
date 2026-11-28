@@ -178,17 +178,17 @@ export const settingsPage = () => html`<bk-stack class="demo-w-2xl">
           <bk-select label="Language" value="en" class="demo-w-xs" @change=${(e: Event) => (document.documentElement.lang = (e.target as HTMLSelectElement).value)}>
             <option value="en" data-icon="language">English</option><option value="de" data-icon="language">Deutsch</option>
           </bk-select>
-          <bk-switch checked hint="Fewer animations and transitions.">Reduce motion</bk-switch>
-          <bk-switch hint="Smaller paddings in lists and tables.">Compact mode</bk-switch>
+          <bk-switch checked description="Fewer animations and transitions.">Reduce motion</bk-switch>
+          <bk-switch description="Smaller paddings in lists and tables.">Compact mode</bk-switch>
         </bk-stack>
       </bk-card>
     </bk-tabs-panel>
     <bk-tabs-panel value="notifications">
       <bk-card>
         <bk-stack>
-          <bk-checkbox checked hint="When someone comments on your artifacts.">Comments</bk-checkbox>
-          <bk-checkbox checked hint="When you are added to a project.">Invitations</bk-checkbox>
-          <bk-checkbox hint="A summary every Monday.">Weekly digest</bk-checkbox>
+          <bk-checkbox checked description="When someone comments on your artifacts.">Comments</bk-checkbox>
+          <bk-checkbox checked description="When you are added to a project.">Invitations</bk-checkbox>
+          <bk-checkbox description="A summary every Monday.">Weekly digest</bk-checkbox>
           <bk-segmented label="Delivery" value="email"><bk-segmented-item value="email" icon="mail">Email</bk-segmented-item><bk-segmented-item value="app" icon="notifications">In app</bk-segmented-item><bk-segmented-item value="both">Both</bk-segmented-item></bk-segmented>
         </bk-stack>
       </bk-card>

@@ -14,7 +14,7 @@ import { ToggleControl } from "../internal/toggle-control.js";
  * @csspart track - The switch track.
  * @csspart thumb - The moving knob.
  * @csspart label - The label text.
- * @csspart hint - The hint text.
+ * @csspart description - The second line under the label.
  * @csspart error - The validation message.
  * @cssprop --bk-switch-height - Track height at every size (overrides the per-size tokens).
  * @cssprop --bk-switch-height-{sm|md|lg} - Track height per size (default --bk-icon-sm / --bk-icon-md / --bk-icon-lg: 16 / 20 / 24px at text scale 1).

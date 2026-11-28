@@ -4,6 +4,7 @@ import { emit } from "./events.js";
 import { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption } from "./options.js";
 import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
+import { revealInside } from "./scroll.js";
 
 /*
  * The shared part of <bk-select> (select-only combobox) and <bk-combobox> (editable combobox):
@@ -292,7 +293,7 @@ export abstract class ChoiceField extends TextField {
       }
     }
     if ((changed.has("activeIndex") || changed.has("expanded")) && this.expanded && this.activeIndex >= 0) {
-      this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`)?.scrollIntoView({ block: "nearest" });
+      revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
     }
   }
 

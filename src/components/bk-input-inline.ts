@@ -5,9 +5,7 @@ import { emitDetail, emitLifecycle } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
 import { shortcutHint } from "../shortcuts.js";
 import type { BkButton } from "./bk-button.js";
-import type { BkInputText } from "./bk-input-text.js";
 import "./bk-button.js";
-import "./bk-input-text.js";
 
 export interface InputInlineSaveDetail {
   /** The new, trimmed value. */
@@ -27,12 +25,19 @@ export interface InputInlineSaveDetail {
  * <bk-input-inline label="Project name" value="Quarterly report"></bk-input-inline>
  * ```
  *
- * A pencil button next to the text (shown on hover and focus, always on touch screens) opens a
- * `<bk-input-text>`. Enter or the check button saves, Esc or the cross cancels; Esc never reaches a
- * surrounding dialog. Focus returns to the pencil afterwards.
+ * A pencil button next to the text (shown on hover and focus, always on touch screens) makes the
+ * text editable in place; a click on the text does the same. The field takes the focus when it opens;
+ * rendered open from the start (`editing` in the markup) it waits for the user. On hover the text takes a tint where
+ * the frame of the field will stand. The check button takes the pencil's place. Enter or the check saves; Esc
+ * or a click outside cancels; Tab out keeps the field open. Esc never reaches a surrounding dialog. Focus returns to the pencil
+ * afterwards.
  *
- * The pencil does not make the line taller: next to a title or on a tab the text keeps its height and
- * place, and the pencil reaches over the line above and below.
+ * Editing does not change the look of the line. The field takes the font, weight, colour and line
+ * height of the text, the text stays where it is, and the field is as wide as its text. The frame
+ * of the field and the buttons reach over the line around it instead of making it taller or moving
+ * the text, and the check stands where the pencil stood. An error shows under the field, over the
+ * content below it. Use it for a title or a name on its own: in running text the frame reaches
+ * over the space to the word before it.
  *
  * Saving fires `save` with `{ value, done }`. For a server round trip call `preventDefault()`,
  * then `done()` on success or `done("Name already taken")` to keep the field open with that
@@ -41,14 +46,19 @@ export interface InputInlineSaveDetail {
  *
  * @csspart text - The displayed text.
  * @csspart edit-button - The pencil button.
- * @csspart input - The `<bk-input-text>` while editing.
- * @csspart save-button - The check button.
- * @csspart cancel-button - The cross button.
+ * @csspart input - The `<input>` while editing.
+ * @csspart save-button - The check button, in the place of the pencil.
+ * @csspart error - The error under the field.
  * @cssprop --bk-input-inline-gap - Space between text, field and buttons (default --bk-space-1).
+ * @cssprop --bk-input-inline-pad-inline - How far the frame of the field reaches beside the text (default --bk-space-1-5).
+ * @cssprop --bk-input-inline-pad-block - How far it reaches above and below the text (default --bk-space-1).
+ * @cssprop --bk-input-inline-hover-bg - Tint of the text on hover, where the field will stand (default --bk-hover).
  * @cssprop --bk-input-inline-placeholder-color - Text colour of the placeholder (default --bk-text-faint).
  * @cssprop --bk-input-inline-error-color - Error text colour (default --bk-danger-text).
+ * @cssprop --bk-input-inline-error-bg - Background of the error under the field (default --bk-layer-overlay-bg).
+ * @cssprop --bk-input-inline-error-shadow - Shadow of the error under the field (default --bk-layer-overlay-shadow).
  * @fires save - The user confirmed a changed value; `event.detail` is `{ value, done }`.
- * @fires cancel - The field closed without saving (does not bubble, so dialogs around it stay open).
+ * @fires cancel - The field closed without saving: Esc or a click outside (does not bubble, so dialogs around it stay open).
  *
  * @tag bk-input-inline
  */
@@ -103,29 +113,78 @@ export class BkInputInline extends LitElement {
   }
 
   static styles = [base, srOnly, css`
-    :host { display: inline-flex; align-items: center; gap: var(--bk-input-inline-gap, var(--bk-space-1)); min-width: 0; max-width: 100%; vertical-align: middle; }
-    :host([editing]) { display: flex; }
-    :host([size="sm"]) .text { font-size: var(--bk-type-small); }
-    :host([size="lg"]) .text { font-size: var(--bk-type-lead); }
-    .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :host {
+      display: inline-flex; align-items: center; gap: var(--bk-input-inline-gap, var(--bk-space-1)); min-width: 0; max-width: 100%; vertical-align: middle;
+      --_bk-inline-px: var(--bk-input-inline-pad-inline, var(--bk-space-1-5));
+      --_bk-inline-py: var(--bk-input-inline-pad-block, var(--bk-space-1));
+      --_bk-inline-bw: var(--bk-field-border-width, var(--bk-border-width));
+    }
+    :host([size="sm"]) :is(.text, input) { font-size: var(--bk-type-small); }
+    :host([size="lg"]) :is(.text, input) { font-size: var(--bk-type-lead); }
+    /* One line, as tall in both: with line-height normal an input and a span measure their line differently. */
+    .text, input { box-sizing: content-box; block-size: 1lh; }
+    .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: box-shadow var(--bk-duration-fast); }
     .text.empty { color: var(--bk-input-inline-placeholder-color, var(--bk-text-faint)); }
-    /* The pencil is a control, often taller than the line of text it sits on (a title, a tab): it reaches over the
-       line by the same amount above and below instead of making the line taller, so the text stays where it is. */
+    /* A click on the text opens the field too (the pencil is the way for the keyboard). */
+    :host(:not([disabled-reason])) .text { cursor: text; }
+    /* Hover tints the text where the frame of the field will stand. A shadow paints it: it takes no room and catches no
+       pointer, so the text at rest covers nothing next to it. Two shadows, shifted to the sides, reach farther beside
+       the text than above and below it. */
+    @media (hover: hover) {
+      :host(:not([disabled-reason]):hover) .text {
+        --_bk-inline-tint: var(--bk-input-inline-hover-bg, var(--bk-hover));
+        --_bk-inline-sx: calc(var(--_bk-inline-px) - var(--_bk-inline-py));
+        --_bk-inline-spread: calc(var(--_bk-inline-py) + var(--_bk-inline-bw));
+        border-radius: max(0px, calc(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-inline-spread)));
+        box-shadow: calc(-1 * var(--_bk-inline-sx)) 0 0 var(--_bk-inline-spread) var(--_bk-inline-tint), var(--_bk-inline-sx) 0 0 var(--_bk-inline-spread) var(--_bk-inline-tint);
+      }
+    }
+    /* The pencil and the buttons are controls, often taller than the line of text they sit on (a title, a tab): they
+       reach over the line by the same amount above and below instead of making the line taller, so the text stays. */
     .pencil {
-      display: inline-flex; opacity: 0; transition: opacity var(--bk-duration-fast);
+      display: inline-flex;
       --_ctl: var(--bk-control-md);
       margin-block: min(0px, calc((1lh - var(--_ctl)) / 2));
     }
     :host([size="sm"]) .pencil { --_ctl: var(--bk-control-sm); }
     :host([size="lg"]) .pencil { --_ctl: var(--bk-control-lg); }
-    :host(:focus-within) .pencil, .pencil[open] { opacity: 1; }
+    .pencil { opacity: 0; transition: opacity var(--bk-duration-fast); }
+    /* The pencil reaches over the line: its focus ring goes inside it, so it does not touch the text around. */
+    .pencil bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
+    :host(:focus-within) .pencil, :host([editing]) .pencil { opacity: 1; }
     @media (hover: hover) { :host(:hover) .pencil { opacity: 1; } }
     @media (hover: none) { .pencil { opacity: 1; } }
-    .edit { display: grid; gap: var(--bk-space-1); flex: 1; min-width: 0; }
-    .field { display: flex; align-items: center; gap: var(--bk-input-inline-gap, var(--bk-space-1)); min-width: 0; }
-    bk-input-text { flex: 1; min-width: 0; }
-    bk-input-text::part(error) { color: var(--bk-input-inline-error-color, var(--bk-danger-text)); }
-    @media (forced-colors: active) { .pencil { opacity: 1; } }
+
+    .edit { position: relative; display: inline-flex; min-width: 0; }
+    /* The field is the text, framed: the same font and line. Its padding and border reach out from the text, and its
+       negative margin gives both back, so neither the text nor the line moves. It is as wide as its text. */
+    input {
+      margin: calc(-1 * (var(--_bk-inline-py) + var(--_bk-inline-bw))) calc(-1 * (var(--_bk-inline-px) + var(--_bk-inline-bw)));
+      padding: var(--_bk-inline-py) var(--_bk-inline-px);
+      border: var(--_bk-inline-bw) solid;
+      border-radius: var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      font: inherit; letter-spacing: inherit; color: inherit; line-height: inherit; text-transform: inherit;
+      min-inline-size: 4ch; max-inline-size: 100%; field-sizing: content;
+      background: var(--bk-field-bg, var(--bk-field-surface, var(--bk-surface)));
+      border-color: var(--bk-field-border-focus, var(--bk-focus-color, var(--bk-accent-ring)));
+      box-shadow: var(--bk-field-focus-ring, var(--bk-ring-focus));
+      outline: none;
+    }
+    @supports not (field-sizing: content) { input { inline-size: calc(var(--_bk-inline-len, 4) * 1ch); } }
+    input::placeholder { color: var(--bk-input-inline-placeholder-color, var(--bk-field-placeholder, var(--bk-text-faint))); opacity: 1; }
+    input:disabled { opacity: var(--bk-disabled-opacity); }
+    input[aria-invalid="true"] { border-color: var(--bk-danger-solid); }
+    /* The pencil, and the check in its place, stand past the reach of the frame: the frame never covers the check,
+       and the check stands exactly where the pencil stood. */
+    .pencil { margin-inline-start: max(0px, calc(var(--_bk-inline-px) + var(--_bk-inline-bw) - var(--bk-input-inline-gap, var(--bk-space-1)))); }
+    .error {
+      position: absolute; inset-block-start: calc(100% + var(--_bk-inline-py) + var(--bk-space-1)); inset-inline-start: calc(-1 * var(--_bk-inline-px)); z-index: 1;
+      padding: var(--bk-space-1) var(--bk-space-2); border-radius: var(--bk-radius-sm);
+      background: var(--bk-input-inline-error-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-input-inline-error-shadow, var(--bk-layer-overlay-shadow));
+      color: var(--bk-input-inline-error-color, var(--bk-danger-text)); font-size: var(--bk-type-small); font-weight: var(--bk-weight-regular); line-height: var(--bk-leading-tight);
+      white-space: nowrap; text-transform: none; letter-spacing: normal;
+    }
+    @media (forced-colors: active) { .pencil { opacity: 1; } input { border-color: Highlight; } }
   `];
 
   private get controlSize() {
@@ -133,7 +192,7 @@ export class BkInputInline extends LitElement {
   }
 
   private get input() {
-    return this.renderRoot?.querySelector<BkInputText>("bk-input-text") ?? null;
+    return this.renderRoot?.querySelector<HTMLInputElement>("input") ?? null;
   }
 
   private get pencil() {
@@ -166,9 +225,12 @@ export class BkInputInline extends LitElement {
 
   protected async updated(changed: PropertyValues) {
     if (!changed.has("editing")) return;
-    if (this.editing) {
+    if (this.editing) document.addEventListener("pointerdown", this.onOutside, true);
+    else document.removeEventListener("pointerdown", this.onOutside, true);
+    // Rendered open from the start (markup with `editing`): the field takes no focus, so a page does not scroll to it
+    // and no other field loses its focus. It takes focus when it opens later: the pencil, the text, edit() or editing.
+    if (this.editing && changed.get("editing") !== undefined) {
       const input = this.input;
-      await input?.updateComplete;
       input?.focus();
       input?.select();
     } else if (this.restoreFocus) {
@@ -199,7 +261,7 @@ export class BkInputInline extends LitElement {
       this.busy = false;
       if (error) {
         this.error = error;
-        this.updateComplete.then(() => this.input?.updateComplete).then(() => this.input?.focus());
+        this.updateComplete.then(() => this.input?.focus());
       } else {
         this.value = value;
         this.close();
@@ -233,24 +295,39 @@ export class BkInputInline extends LitElement {
     return html`<span class="pencil">${button}</span>`;
   }
 
+  /** The check, in the place of the pencil: the line keeps its length. */
+  private renderSave() {
+    const label = shortcutHint(this.i18n.t("save"), "Enter", { locale: this.i18n.locale });
+    return html`<span class="pencil" @keydown=${{ handleEvent: (e: KeyboardEvent) => this.onKeydown(e), capture: true }}><bk-button variant="ghost" class="save-button" part="save-button" icon="check" size=${this.controlSize}
+      label=${label} ?loading=${this.busy} @click=${() => this.save()}></bk-button></span>`;
+  }
+
+  /** A press outside the element cancels; a save in progress stays. Tab out keeps the field open. */
+  private onOutside = (e: PointerEvent) => {
+    if (this.busy || e.composedPath().includes(this)) return;
+    this.cancel();
+  };
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    document.removeEventListener("pointerdown", this.onOutside, true);
+  }
+
   render() {
     if (!this.editing) {
       const empty = !this.value;
-      return html`<span class="text ${empty ? "empty" : ""}" part="text" title=${this.value || nothing}>${this.value || this.placeholder}</span>${this.renderPencil()}`;
+      return html`<span class="text ${empty ? "empty" : ""}" part="text" title=${this.value || nothing} @click=${() => this.edit()}>${this.value || this.placeholder}</span>${this.renderPencil()}`;
     }
-    const size = this.controlSize;
-    const locale = this.i18n.locale;
-    return html`<div class="edit">
-      <div class="field" @keydown=${{ handleEvent: (e: KeyboardEvent) => this.onKeydown(e), capture: true }}>
-        <bk-input-text part="input" .value=${this.value} placeholder=${this.placeholder || nothing} aria-label=${this.label || this.i18n.t("edit")}
-          size=${size} ?required=${this.required} ?disabled=${this.busy} error=${this.error}></bk-input-text>
-        <bk-button variant="ghost" part="save-button" icon="check" size=${size} label=${shortcutHint(this.i18n.t("save"), "Enter", { locale })}
-          ?loading=${this.busy} @click=${() => this.save()}></bk-button>
-        <bk-button variant="ghost" part="cancel-button" icon="close" size=${size} label=${shortcutHint(this.i18n.t("cancel"), "Escape", { locale })}
-          ?disabled=${this.busy} @click=${() => this.cancel()}></bk-button>
-      </div>
-      <div class="sr-only" role="alert">${this.error}</div>
-    </div>`;
+    const error = this.error;
+    return html`<span class="edit" @keydown=${{ handleEvent: (e: KeyboardEvent) => this.onKeydown(e), capture: true }}>
+        <input part="input" .value=${this.value} placeholder=${this.placeholder || nothing} aria-label=${this.label || this.i18n.t("edit")}
+          aria-description=${shortcutHint(this.i18n.t("cancel"), "Escape", { locale: this.i18n.locale })}
+          ?required=${this.required} ?disabled=${this.busy} aria-invalid=${error ? "true" : nothing} aria-describedby=${error ? "error" : nothing}
+          style="--_bk-inline-len: ${Math.max(this.value.length, this.placeholder.length, 4) + 1}">
+        ${error ? html`<span class="error" id="error" part="error">${error}</span>` : nothing}
+      </span>
+      ${this.renderSave()}
+      <span class="sr-only" role="alert">${error}</span>`;
   }
 }
 

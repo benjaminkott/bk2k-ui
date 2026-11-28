@@ -8,7 +8,8 @@ CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in
 
 0.4 renames elements so that the family comes first (`bk-input-text`, `bk-input-number`,
 `bk-chart-line`, `bk-tabs-item`). The old names are gone. `bk-icon-button` is gone too: a
-`<bk-button>` with `icon` + `label` and no text is the icon button.
+`<bk-button>` with `icon` + `label` and no text is the icon button. The second line of `<bk-checkbox>` and
+`<bk-switch>` is `description` now (as on `<bk-radio>`); `hint` stays the help text of a field or a group.
 
 Run the migration script of the release on your sources. It replaces tags, class names, exported
 types, component tokens and import paths:

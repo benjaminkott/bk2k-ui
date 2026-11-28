@@ -12,7 +12,7 @@ import "./bk-text.js";
 type Args = { label: string; hint: string; error: string; value: string; orientation: string; size: string; variant: string; required: boolean; disabled: boolean };
 
 const meta = {
-  title: "Forms/Radio Group",
+  title: "Forms/Radio",
   component: "bk-radio-group",
   subcomponents: { BkRadio: "bk-radio" },
   args: { label: "Notifications", hint: "", error: "", value: "mentions", orientation: "vertical", size: "md", variant: "default", required: false, disabled: false },
@@ -33,6 +33,15 @@ type Story = StoryObj<Args>;
 
 /** A group of radios with a control for each property. */
 export const Playground: Story = {};
+
+/** `size` scales the circles and the labels. The radios take the size of their group. */
+export const Sizes: Story = {
+  render: () => html`<bk-cluster align="start">
+    ${(["sm", "md", "lg"] as const).map((size) => html`<bk-radio-group label=${size === "sm" ? "Small" : size === "md" ? "Medium" : "Large"} size=${size} value="b">
+      <bk-radio value="a">One</bk-radio><bk-radio value="b">Two</bk-radio>
+    </bk-radio-group>`)}
+  </bk-cluster>`,
+};
 
 /** `orientation="horizontal"` puts the radios in a row. */
 export const Horizontal: Story = {

@@ -30,7 +30,7 @@ afterEach(() => {
 describe("bk-checkbox-group", () => {
   it("variant=card shows every box as a card: bordered, check at the end, the checked one accent", async () => {
     const g = await mount<HTMLElement>(`<bk-checkbox-group label="Pick" variant="card">
-      <bk-checkbox value="a" hint="First option"><span slot="start" id="key">1</span>A</bk-checkbox>
+      <bk-checkbox value="a" description="First option"><span slot="start" id="key">1</span>A</bk-checkbox>
       <bk-checkbox value="b" checked>B</bk-checkbox></bk-checkbox-group>`);
     const [a, b] = [...g.querySelectorAll<BkCheckbox>("bk-checkbox")];
     await flush(g);

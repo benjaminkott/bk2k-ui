@@ -21,7 +21,7 @@ export const signUpForm = () => html`<bk-stack>
           ${plans.map((p) => html`<bk-radio value=${p.id} description=${p.text}>${p.name}
             <bk-text slot="end" variant="small" muted nowrap>${price(p.monthly)}</bk-text></bk-radio>`)}
         </bk-radio-group>
-        <bk-checkbox name="terms" required hint="The terms and the privacy policy are linked below.">I accept the terms and the privacy policy</bk-checkbox>
+        <bk-checkbox name="terms" required description="The terms and the privacy policy are linked below.">I accept the terms and the privacy policy</bk-checkbox>
         <bk-button type="submit" variant="solid" tone="accent" size="lg" block>Create account</bk-button>
         <bk-divider>or</bk-divider>
         <bk-button block icon="key" href="#">Continue with single sign-on</bk-button>

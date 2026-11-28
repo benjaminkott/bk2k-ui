@@ -5,7 +5,6 @@ import "./bk-input-inline.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
 import type { BkInputInline, InputInlineSaveDetail } from "./bk-input-inline.js";
-import type { BkInputText } from "./bk-input-text.js";
 import { settled } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -24,8 +23,7 @@ async function open(el: BkInputInline) {
   await settled(el.shadowRoot!);
 }
 async function type(el: BkInputInline, text: string) {
-  const input = $<BkInputText>(el, "bk-input-text");
-  await userEvent.fill(input.shadowRoot!.querySelector("input")!, text);
+  await userEvent.fill($<HTMLInputElement>(el, "input"), text);
 }
 
 afterEach(() => (document.body.innerHTML = ""));
@@ -36,7 +34,7 @@ describe("bk-input-inline", () => {
     expect(innerButton($(el, ".pencil-button")).getAttribute("aria-label")).toBe("Edit Title");
     await open(el);
     expect(el.editing).toBe(true);
-    const input = $<BkInputText>(el, "bk-input-text").shadowRoot!.querySelector("input")!;
+    const input = $<HTMLInputElement>(el, "input");
     expect(deepActiveElement()).toBe(input);
     expect(input.getAttribute("aria-label")).toBe("Title");
     expect(input.value).toBe("Report");
@@ -71,13 +69,14 @@ describe("bk-input-inline", () => {
     await userEvent.keyboard("{Enter}");
     await el.updateComplete;
     expect(el.editing).toBe(true);
-    expect($(el, "bk-input-text").hasAttribute("disabled")).toBe(true);
+    expect($(el, "input").hasAttribute("disabled")).toBe(true);
     pending!.done("Name taken");
     await el.updateComplete;
     expect(el.editing).toBe(true);
     expect(el.value).toBe("a");
     expect($(el, "[role=alert]").textContent).toBe("Name taken");
-    expect($<BkInputText>(el, "bk-input-text").error).toBe("Name taken");
+    expect($(el, "[part=error]").textContent).toBe("Name taken");
+    expect($(el, "input").getAttribute("aria-invalid")).toBe("true");
     await type(el, "free");
     await userEvent.keyboard("{Enter}");
     pending!.done();
@@ -142,7 +141,8 @@ describe("bk-input-inline", () => {
     const host = await mount(`<div lang="de"><bk-input-inline value="x" label="Name" editing></bk-input-inline></div>`);
     const el = host as unknown as BkInputInline;
     const labels = [...el.shadowRoot!.querySelectorAll("bk-button")].map((b) => b.getAttribute("label"));
-    expect(labels).toEqual(["Speichern (Eingabe)", "Abbrechen (Esc)"]);
+    expect(labels).toEqual(["Speichern (Eingabe)"]);
+    expect(el.shadowRoot!.querySelector("input")!.getAttribute("aria-description")).toBe("Abbrechen (Esc)");
   });
 });
 
@@ -152,5 +152,60 @@ describe("bk-input-inline: the line", () => {
     expect(Math.round(edit.getBoundingClientRect().height)).toBe(20);
     const pencil = edit.shadowRoot!.querySelector("bk-button")!.getBoundingClientRect();
     expect(pencil.height).toBeGreaterThan(20);
+  });
+
+  it("editing keeps the look of the line: the same font, the text in its place, the line as tall", async () => {
+    const el = await mount(`<bk-input-inline value="A title" label="Title" style="font-size: 24px; font-weight: 700; line-height: 32px"></bk-input-inline>`);
+    // Where the glyphs start: past the padding and the border, which reach out from the text.
+    const contentStart = (node: Element) => {
+      const st = getComputedStyle(node);
+      return node.getBoundingClientRect().left + parseFloat(st.paddingLeft) + parseFloat(st.borderLeftWidth);
+    };
+    const textStart = contentStart($(el, ".text"));
+    const height = el.getBoundingClientRect().height;
+    await open(el);
+    const input = $<HTMLInputElement>(el, "input");
+    const style = getComputedStyle(input);
+    expect([style.fontSize, style.fontWeight, style.lineHeight]).toEqual(["24px", "700", "32px"]);
+    // The text starts where it started: the frame reaches out, the padding does not push it.
+    expect(Math.abs(contentStart(input) - textStart)).toBeLessThan(1);
+    expect(Math.abs(textStart - el.getBoundingClientRect().left)).toBeLessThan(1);
+    expect(Math.round(el.getBoundingClientRect().height)).toBe(Math.round(height));
+    // As wide as its text, not as wide as the line.
+    expect(input.getBoundingClientRect().width).toBeLessThan(400);
+  });
+
+  it("the check stands in the pencil's place: the text after it does not move", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-input-inline value="A title" label="Title"></bk-input-inline><span id="after">after</span>`;
+    document.body.append(host);
+    const el = host.querySelector<BkInputInline>("bk-input-inline")!;
+    await el.updateComplete;
+    const before = host.querySelector("#after")!.getBoundingClientRect().left;
+    await open(el);
+    expect(Math.abs(host.querySelector("#after")!.getBoundingClientRect().left - before)).toBeLessThan(1);
+  });
+
+  it("a click outside cancels", async () => {
+    const el = await mount(`<bk-input-inline value="a" label="Name"></bk-input-inline>`);
+    let cancelled = 0;
+    el.addEventListener("cancel", () => cancelled++);
+    await open(el);
+    await type(el, "changed");
+    document.body.insertAdjacentHTML("beforeend", `<button id="outside">x</button>`);
+    await userEvent.click(document.getElementById("outside")!);
+    await el.updateComplete;
+    expect([el.editing, el.value, cancelled]).toEqual([false, "a", 1]);
+  });
+
+  it("rendered open takes no focus, so the page does not scroll to it; opened later it does", async () => {
+    const el = await mount(`<bk-input-inline editing value="a" label="Name"></bk-input-inline>`);
+    await settled(el.shadowRoot!);
+    expect(el.shadowRoot!.activeElement).toBeNull();
+    el.cancel();
+    await el.updateComplete;
+    el.editing = true;
+    await settled(el.shadowRoot!);
+    expect(el.shadowRoot!.activeElement?.localName).toBe("input");
   });
 });

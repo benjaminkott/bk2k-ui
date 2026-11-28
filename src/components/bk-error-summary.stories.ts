@@ -25,7 +25,7 @@ const signup = (heading = "", level = 2) => html`<form @submit=${(e: SubmitEvent
     <bk-radio-group id="signup-plan" name="plan" label="Plan" orientation="horizontal" required>
       <bk-radio value="solo">Solo</bk-radio><bk-radio value="team">Team</bk-radio>
     </bk-radio-group>
-    <bk-checkbox-group id="signup-topics" name="topics" label="Topics" hint="Choose at least two." min="2">
+    <bk-checkbox-group id="signup-topics" name="topics" label="Topics" description="Choose at least two." min="2">
       <bk-checkbox value="design">Design</bk-checkbox><bk-checkbox value="code">Code</bk-checkbox><bk-checkbox value="ops">Operations</bk-checkbox>
     </bk-checkbox-group>
     <bk-cluster>

@@ -16,7 +16,7 @@ export const checkboxSize = {
 
 /**
  * Shared base for checkbox and switch: a native checkbox input in the shadow root, a label slot
- * (or `label` attribute) and an optional hint. Submits `value` (default "on") when checked.
+ * (or `label` attribute) and an optional description, a second line under the label. Submits `value` (default "on") when checked.
  */
 export abstract class ToggleControl extends FormControl {
   static properties = {
@@ -24,7 +24,7 @@ export abstract class ToggleControl extends FormControl {
     checked: { type: Boolean, reflect: true },
     value: {},
     label: {},
-    hint: {},
+    description: {},
     size: { reflect: true },
     labelPosition: { attribute: "label-position", reflect: true },
     variant: { reflect: true },
@@ -36,13 +36,13 @@ export abstract class ToggleControl extends FormControl {
   declare value: string;
   /** Label text; the default slot takes rich label content instead. */
   declare label: string;
-  /** Help text below the label. */
-  declare hint: string;
+  /** A second, muted line under the label (as on `bk-radio` and `bk-menu-item`). */
+  declare description: string;
   /** `sm`, `md` (default) or `lg`: size of the control and of the label text. */
   declare size: "sm" | "md" | "lg";
   /** `end` (default): the label after the control. `start`: the label first and the control at the end of the row (settings lists). */
   declare labelPosition: "start" | "end";
-  /** `card` shows the control as a choice card (bordered box, `start` and `end` slots, hint as its description); unset takes the group's. */
+  /** `card` shows the control as a choice card (bordered box, `start` and `end` slots, the description under the label); unset takes the group's. */
   declare variant: "default" | "card" | undefined;
 
   /** Initial state, restored on form reset. Defaults to the `checked` attribute. */
@@ -56,7 +56,7 @@ export abstract class ToggleControl extends FormControl {
     this.checked = false;
     this.value = "on";
     this.label = "";
-    this.hint = "";
+    this.description = "";
     this.size = "md";
     this.labelPosition = "end";
   }
@@ -154,7 +154,7 @@ export abstract class ToggleControl extends FormControl {
 
   render() {
     const error = this.validationText;
-    const describedBy = error ? "error" : this.hint ? "hint" : undefined;
+    const describedBy = error ? "error" : this.description ? "description" : undefined;
     return html`<label part="base">
       <input type="checkbox" .checked=${this.checked} ?disabled=${this.isDisabled} ?required=${this.required}
         role=${this.inputAttrs().role ?? nothing} aria-describedby=${describedBy ?? nothing}
@@ -165,7 +165,7 @@ export abstract class ToggleControl extends FormControl {
       <slot name="start"></slot>
       <span class="text"><span part="label"><slot>${this.label}</slot>${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
         ? html`<span class="error" part="error" id="error">${error}</span>`
-        : this.hint ? html`<span class="hint" part="hint" id="hint">${this.hint}</span>` : nothing}</span>
+        : this.description ? html`<span class="hint" part="description" id="description">${this.description}</span>` : nothing}</span>
       <slot name="end"></slot>
     </label>`;
   }

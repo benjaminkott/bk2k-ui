@@ -378,7 +378,7 @@ function builder() {
         set(k.prop, Number(n) === k.def ? undefined : `${n}${k.unit ?? ""}`);
       }}></bk-input-slider>`;
   };
-  const switchControl = (k: SwitchKnob) => html`<bk-switch hint=${k.hint ?? ""} .checked=${values[k.prop] === "1"}
+  const switchControl = (k: SwitchKnob) => html`<bk-switch description=${k.hint ?? ""} .checked=${values[k.prop] === "1"}
     @change=${(e: Event) => set(k.prop, (e.target as HTMLInputElement).checked ? "1" : undefined)}>${k.label}</bk-switch>`;
   const selectControl = (k: SelectKnob) => {
     const v = values[k.prop];

@@ -8,6 +8,7 @@
  * - component tokens (`--bk-number-field-gap` → `--bk-input-number-gap`).
  * `bk-input` becomes `bk-input-text`; its tokens keep the name `--bk-input-*`.
  * `bk-icon-button` becomes `bk-button variant="ghost"`; a button with an icon and no text is square.
+ * `hint` on `<bk-checkbox>` and `<bk-switch>` becomes `description` (the part `hint` is `description`).
  *
  * Usage: node rename-elements.mjs [--dry-run] [--files] <file or folder>...
  *   --files   also renames files named after an element (bk-number-field.ts → bk-input-number.ts), with git mv.
@@ -90,6 +91,8 @@ export function rename(text) {
     .replace(/(?<![\w-])bk-icon-button(?![\w-])/g, "bk-button")
     .replace(TOKEN, (_, dashes, tag) => `${dashes}${RENAMES[tag]}-`)
     .replace(TAG, (tag) => RENAMES[tag])
+    // The second line of a checkbox and a switch is `description`, as on a radio.
+    .replace(/<bk-(checkbox|switch)\b[^>]*>/g, (tag) => tag.replace(/(\s)hint=/g, "$1description="))
     .replace(CLASS, (name) => CLASSES[name])
     .replace(TYPE, (name) => TYPES[name]);
 }

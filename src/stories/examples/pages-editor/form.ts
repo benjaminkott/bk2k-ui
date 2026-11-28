@@ -54,10 +54,10 @@ export const appearanceFields = () => html`
       <bk-select name="space-after" label="After" value="lg"><option value="none">None</option><option value="sm">Small</option><option value="md">Medium</option><option value="lg">Large</option></bk-select>
     </bk-grid>
   </bk-fieldset>
-  <bk-switch name="frame" hint="A thin line around the image.">Frame</bk-switch>`;
+  <bk-switch name="frame" description="A thin line around the image.">Frame</bk-switch>`;
 
 export const accessFields = (failed = false) => html`
-  <bk-switch name="visible" checked hint="A hidden block stays in the editor.">Visible on the website</bk-switch>
+  <bk-switch name="visible" checked description="A hidden block stays in the editor.">Visible on the website</bk-switch>
   <bk-fieldset legend="Schedule" hint="Empty: the block shows at once and has no end."
     error=${failed ? "The block ends before it starts." : nothing}>
     <bk-grid cols="2">
@@ -69,7 +69,7 @@ export const accessFields = (failed = false) => html`
       <bk-input-time name="end-time" label="At" value="18:00"></bk-input-time>
     </bk-grid>
   </bk-fieldset>
-  <bk-checkbox-group name="groups" label="Visible for" hint="No choice: for everyone.">
+  <bk-checkbox-group name="groups" label="Visible for" description="No choice: for everyone.">
     <bk-checkbox value="members" checked>Members</bk-checkbox>
     <bk-checkbox value="volunteers" checked>Volunteers</bk-checkbox>
     <bk-checkbox value="board">Board</bk-checkbox>

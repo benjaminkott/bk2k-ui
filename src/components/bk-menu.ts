@@ -10,6 +10,7 @@ import type { BkMenuList } from "./bk-menu-list.js";
 import "./bk-menu-list.js";
 import "./bk-input-text.js";
 import "./bk-icon.js";
+import { revealInside } from "../internal/scroll.js";
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 
@@ -211,7 +212,7 @@ export class BkMenu extends BkPopover {
     const target = intent === "first" || intent === "content" ? checked ?? items[0] : intent === "last" ? items.at(-1) : undefined;
     if (target) {
       target.focus({ preventScroll: true });
-      if (target === checked) checked.scrollIntoView({ block: "nearest" });
+      if (target === checked) revealInside(checked, this);
     }
     else this.panel?.focus({ preventScroll: true });
   }

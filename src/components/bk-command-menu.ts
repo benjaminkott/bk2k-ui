@@ -8,6 +8,7 @@ import { optionStyles } from "../internal/options.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
 import "./bk-spinner.js";
+import { revealInside } from "../internal/scroll.js";
 
 export interface CommandItem {
   /** Unique id (also what `recent-key` stores). */
@@ -361,7 +362,7 @@ export class BkCommandMenu extends LitElement {
 
   protected updated(changed: PropertyValues) {
     if (changed.has("activeIndex") || changed.has("query") || changed.has("results")) {
-      this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`)?.scrollIntoView({ block: "nearest" });
+      revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
     }
   }
 

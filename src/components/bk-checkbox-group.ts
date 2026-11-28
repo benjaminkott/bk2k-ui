@@ -15,7 +15,7 @@ import { BkCheckbox } from "./bk-checkbox.js";
  * share a name).
  *
  * ```html
- * <bk-checkbox-group name="topics" label="Topics" hint="Choose up to three." max="3">
+ * <bk-checkbox-group name="topics" label="Topics" description="Choose up to three." max="3">
  *   <bk-checkbox value="design" checked>Design</bk-checkbox>
  *   <bk-checkbox value="code">Code</bk-checkbox>
  *   <bk-checkbox value="ops">Operations</bk-checkbox>

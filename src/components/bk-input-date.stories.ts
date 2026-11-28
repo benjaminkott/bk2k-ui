@@ -2,9 +2,10 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import type { BkDialog } from "./bk-dialog.js";
-import { addDays, todayIso } from "./bk-calendar.js";
+import { addDays, todayIso, type BkCalendar, type CalendarSelectDetail } from "./bk-calendar.js";
 import { toast } from "./bk-toaster.js";
 import "./bk-button.js";
+import "./bk-calendar.js";
 import "./bk-cluster.js";
 import "./bk-input-date.js";
 import "./bk-input-date-range.js";
@@ -21,7 +22,7 @@ type Args = {
 const meta = {
   title: "Forms/Input Date",
   component: "bk-input-date",
-  subcomponents: { BkInputDateRange: "bk-input-date-range" },
+  subcomponents: { BkInputDateRange: "bk-input-date-range", BkCalendar: "bk-calendar" },
   args: {
     label: "Due date", hint: "Type a date or pick one from the calendar.", error: "", value: "2026-11-12", min: "", max: "",
     locale: "en-GB", size: "md", required: false, disabled: false, readonly: false,
@@ -49,6 +50,18 @@ const submitRange = (e: SubmitEvent) => {
   const data = new FormData(e.target as HTMLFormElement);
   toast(`Submitted: ${new URLSearchParams(data as unknown as Record<string, string>).toString()}`, { tone: "success" });
 };
+
+const announce = (e: Event) => {
+  const cal = e.target as BkCalendar;
+  toast(`Range ${cal.startValue} – ${cal.endValue}`);
+};
+
+const presets = (today: string) => [
+  ["Today", today, today],
+  ["Last 7 days", addDays(today, -6), today],
+  ["Last 30 days", addDays(today, -29), today],
+  ["Next 7 days", today, addDays(today, 6)],
+] as const;
 
 /** One date; the controls change its properties. */
 export const Playground: Story = {};
@@ -109,11 +122,73 @@ export const RangeClearable: Story = {
   render: () => html`<bk-input-date-range label="Filter by date" locale="en-GB" start-value="2026-11-02" end-value="2026-11-08" clearable></bk-input-date-range>`,
 };
 
-/** Hover, keyboard focus, invalid, disabled and required, for one date and for a range. */
+/** The calendar of the field, on its own: a month grid that picks a date inline. */
+export const Calendar: Story = {
+  render: () => html`<div class="demo-inline">
+    <bk-calendar locale="en-GB" value="2026-11-12" @change=${(e: Event) => toast(`Picked ${(e.target as BkCalendar).value}`)}></bk-calendar>
+  </div>`,
+};
+
+/** `size` sets the height of the day cells of the calendar. */
+export const CalendarSizes: Story = {
+  name: "Calendar sizes",
+  render: () => html`<bk-cluster align="start">
+    ${["sm", "md", "lg"].map((s) => html`<bk-calendar size=${s} locale="en-GB" value="2026-11-12"></bk-calendar>`)}
+  </bk-cluster>`,
+};
+
+/** The calendar's `select` is cancelable, e.g. to refuse weekends. */
+export const CalendarNoWeekends: Story = {
+  name: "Calendar: refusing days",
+  render: () => html`<div class="demo-inline">
+    <bk-stack>
+      <strong>Book a slot</strong>
+      <bk-calendar locale="en-GB" value="2026-11-12" @select=${(e: CustomEvent<CalendarSelectDetail>) => {
+        const day = new Date(`${e.detail.value}T00:00:00Z`).getUTCDay();
+        if (day === 0 || day === 6) {
+          e.preventDefault();
+          toast("Weekends are not bookable", { tone: "warning" });
+        }
+      }}></bk-calendar>
+    </bk-stack>
+  </div>`,
+};
+
+/** A range in the calendar: the first pick sets the start, the second the end. Hover or the keyboard focus previews it. */
+export const CalendarRange: Story = {
+  name: "Calendar range",
+  render: () => html`<bk-calendar range locale="en-GB" start-value="2026-11-09" end-value="2026-11-18" @change=${announce}></bk-calendar>`,
+};
+
+/** `months="2"` shows two months side by side; where there is no room they wrap below each other. */
+export const CalendarTwoMonths: Story = {
+  name: "Calendar: two months",
+  render: () => html`<bk-calendar range months="2" locale="en-GB" start-value="2026-11-26" end-value="2026-12-04" @change=${announce}></bk-calendar>`,
+};
+
+/** Buttons in the `presets` slot with `data-start` and `data-end` pick their range. */
+export const CalendarPresets: Story = {
+  name: "Calendar presets",
+  render: () => {
+    const today = todayIso();
+    return html`<bk-calendar range months="2" locale="en-GB" start-value=${addDays(today, -6)} end-value=${today} @change=${announce}>
+      ${presets(today).map(([label, start, end]) => html`<bk-button slot="presets" variant="ghost" size="sm" data-start=${start} data-end=${end}>${label}</bk-button>`)}
+    </bk-calendar>`;
+  },
+};
+
+/** `isDateDisabled` disables single days, here the weekends; the keyboard still reaches them. */
+export const CalendarDisabledDates: Story = {
+  name: "Calendar: disabled dates",
+  render: () => html`<bk-calendar locale="en-GB" value="2026-11-12"
+    .isDateDisabled=${(iso: string) => [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay())}></bk-calendar>`,
+};
+
+/** Hover, keyboard focus, invalid, disabled and required, for one date and for a range; then the days of the calendar. */
 export const States: Story = {
   name: "States",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="260px" class="demo-grid-start">
+  render: () => html`<bk-stack><bk-grid min="260px" class="demo-grid-start">
     <bk-input-date label="Default" locale="en-GB" value="2026-11-01"></bk-input-date>
     <bk-input-date data-state="hover" label="Hover" locale="en-GB" value="2026-11-01"></bk-input-date>
     <bk-input-date data-state="focus" label="Focus" locale="en-GB" value="2026-11-01"></bk-input-date>
@@ -126,7 +201,23 @@ export const States: Story = {
     <bk-input-date-range label="Range, Invalid" error="Something is wrong." locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-input-date-range>
     <bk-input-date-range label="Range, Disabled" disabled locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-input-date-range>
     <bk-input-date-range label="Range, Required" required locale="en-GB"></bk-input-date-range>
-  </bk-grid>`,
+  </bk-grid>
+  <bk-cluster align="start">
+    <bk-stack><strong>Calendar: rest, today, min and max</strong>
+      <bk-calendar size="sm" locale="en-GB" value="2026-11-12" min="2026-11-05" max="2026-11-24"></bk-calendar></bk-stack>
+    <bk-stack><strong>Hover on a day</strong>
+      <bk-calendar data-state="hover" data-state-part='.cell[data-key="2026-11-18"]' size="sm" locale="en-GB" value="2026-11-12"></bk-calendar></bk-stack>
+    <bk-stack><strong>Pressed</strong>
+      <bk-calendar data-state="active" data-state-part='.cell[data-key="2026-11-18"]' size="sm" locale="en-GB" value="2026-11-12"></bk-calendar></bk-stack>
+    <bk-stack><strong>Keyboard focus</strong>
+      <bk-calendar data-state="focus" data-state-part='.cell[tabindex="0"]' size="sm" locale="en-GB" value="2026-11-12"></bk-calendar></bk-stack>
+    <bk-stack><strong>Disabled</strong>
+      <bk-calendar disabled size="sm" locale="en-GB" value="2026-11-12"></bk-calendar></bk-stack>
+    <bk-stack><strong>Range</strong>
+      <bk-calendar range size="sm" locale="en-GB" start-value="2026-11-09" end-value="2026-11-18"></bk-calendar></bk-stack>
+    <bk-stack><strong>Range, hover in range</strong>
+      <bk-calendar data-state="hover" data-state-part='.cell[data-key="2026-11-12"]' range size="sm" locale="en-GB" start-value="2026-11-09" end-value="2026-11-18"></bk-calendar></bk-stack>
+  </bk-cluster></bk-stack>`,
 };
 
 /** In a form: required, submits the date as ISO `yyyy-mm-dd`. */
@@ -174,10 +265,17 @@ export const InADialog: Story = {
     </bk-dialog>`,
 };
 
-/** `locale` sets the format of the field and the calendar. The range box prints shared parts once, in German `01.–07.11.2026`. */
+/** `locale` sets the format of the field and the calendar. The range box prints shared parts once, in German `01.–07.11.2026`. Names, week start and direction of the calendar follow it too. */
 export const Localized: Story = {
-  render: () => html`<bk-stack class="demo-w-sm">
-    <bk-input-date label="Fälligkeitsdatum" hint="Datum eintippen (TT.MM.JJJJ) oder im Kalender wählen." locale="de-DE" value="2026-12-24"></bk-input-date>
-    <bk-input-date-range label="Zeitraum" hint="Zwei Daten eintippen oder im Kalender wählen." locale="de-DE" start-value="2026-12-21" end-value="2026-12-27"></bk-input-date-range>
+  render: () => html`<bk-stack>
+    <bk-stack class="demo-w-sm">
+      <bk-input-date label="Fälligkeitsdatum" hint="Datum eintippen (TT.MM.JJJJ) oder im Kalender wählen." locale="de-DE" value="2026-12-24"></bk-input-date>
+      <bk-input-date-range label="Zeitraum" hint="Zwei Daten eintippen oder im Kalender wählen." locale="de-DE" start-value="2026-12-21" end-value="2026-12-27"></bk-input-date-range>
+    </bk-stack>
+    <bk-cluster align="start">
+      ${["de-DE", "en-US", "ar-EG"].map((l) => html`<div dir=${l === "ar-EG" ? "rtl" : "ltr"}>
+        <bk-stack><strong>${l}</strong><bk-calendar locale=${l} value="2026-11-12"></bk-calendar></bk-stack>
+      </div>`)}
+    </bk-cluster>
   </bk-stack>`,
 };

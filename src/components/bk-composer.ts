@@ -11,6 +11,7 @@ import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlBox, fieldStyles, popupSurface } from "../internal/styles.js";
 import "./bk-button.js";
+import { revealInside } from "../internal/scroll.js";
 
 export interface ComposerSendDetail {
   /** The text to send, trimmed. */
@@ -545,7 +546,7 @@ export class BkComposer extends FormControl {
     if (!panel || !box) return;
     if (!changed.has("suggestions") && !changed.has("inline")) {
       // An arrow key moved the active option: keep it in view. The pointer does not scroll the list.
-      if (this.reveal) panel.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+      if (this.reveal) revealInside(panel.querySelector(".active"), this);
       this.reveal = false;
       return;
     }
@@ -564,7 +565,7 @@ export class BkComposer extends FormControl {
       this.stopAnchor?.();
       this.stopAnchor = undefined;
     }
-    if (this.suggesting) panel.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+    if (this.suggesting) revealInside(panel.querySelector(".active"), this);
   }
 
   render() {

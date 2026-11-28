@@ -7,6 +7,7 @@ import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-spinner.js";
+import { revealInside } from "../internal/scroll.js";
 
 /** One image of the viewer. */
 export interface ImageViewerItem {
@@ -405,7 +406,7 @@ export class BkImageViewer extends LitElement {
       this.apply(false);
       if (!this.ratio) this.watchSize();
       this.preloadNeighbours();
-      this.renderRoot.querySelector('.thumb[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      revealInside(this.renderRoot.querySelector('.thumb[aria-current="true"]'), this);
     }
   }
 

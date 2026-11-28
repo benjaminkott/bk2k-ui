@@ -60,16 +60,18 @@ export const AsHeading: Story = {
   </h2>`,
 };
 
-/** Hover and keyboard focus reveal the pencil; the open field shows its focus ring. Empty, it shows its placeholder; `disabled-reason` locks it and says why. */
+/** Hover tints the text where the field will stand and shows the pencil; the open field keeps the look of the text. `disabled-reason` locks it and says why. */
 export const States: Story = {
   parameters: { width: "md" },
   render: () => html`<bk-stack class="demo-text">
     <bk-input-inline value="Default" label="Name"></bk-input-inline>
-    <bk-input-inline value="" placeholder="Add a description" label="Description"></bk-input-inline>
-    <bk-input-inline data-state="hover" value="Hover" label="Name"></bk-input-inline>
-    <bk-input-inline data-state="focus" value="Keyboard focus" label="Name"></bk-input-inline>
-    <bk-input-inline value="Locked title" label="Title" disabled-reason="Only owners can rename this project"></bk-input-inline>
-    <bk-input-inline data-state="focus" editing value="Editing" label="Name"></bk-input-inline>
+    <bk-input-inline value="" placeholder="Empty: add a description" label="Description"></bk-input-inline>
+    <bk-input-inline data-state="hover" data-state-part=".text" value="Hover on the text" label="Name"></bk-input-inline>
+    <bk-input-inline data-state="hover" value="Hover on the pencil" label="Name"></bk-input-inline>
+    <bk-input-inline data-state="focus" value="Keyboard focus on the pencil" label="Name"></bk-input-inline>
+    <bk-input-inline data-state="hover" value="Locked, hover on the pencil" label="Title" disabled-reason="Only owners can rename this project"></bk-input-inline>
+    <bk-input-inline editing value="Editing" label="Name"></bk-input-inline>
+    <bk-input-inline editing value="" placeholder="Editing, empty" label="Description"></bk-input-inline>
   </bk-stack>`,
 };
 
@@ -82,7 +84,7 @@ export const InADialog: Story = {
     </bk-dialog>`,
 };
 
-/** The labels of the buttons follow the language. */
+/** The labels of the button and the field follow the language. */
 export const Localized: Story = {
   parameters: { width: "md" },
   render: () => html`<div lang="de"><bk-input-inline value="Quartalsbericht" label="Dokumentname" editing></bk-input-inline></div>`,

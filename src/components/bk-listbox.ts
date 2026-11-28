@@ -9,6 +9,7 @@ import { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type 
 import { base, fieldStyles } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
 import "./bk-icon.js";
+import { revealInside } from "../internal/scroll.js";
 
 // The shared option rows live in internal/options.ts (no element registration); re-exported for the public API.
 export { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption, type OptionRenderContext } from "../internal/options.js";
@@ -264,7 +265,7 @@ export class BkListbox extends FormControl {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if (changed.has("activeIndex") && this.activeIndex >= 0 && this.hasFocus) {
-      this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`)?.scrollIntoView({ block: "nearest" });
+      revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
     }
   }
 

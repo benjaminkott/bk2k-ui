@@ -4,14 +4,14 @@ import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-switch.js";
 
-type Args = { label: string; hint: string; checked: boolean; disabled: boolean; size: string; labelPosition: string };
+type Args = { label: string; description: string; checked: boolean; disabled: boolean; size: string; labelPosition: string };
 
 const meta = {
   title: "Forms/Switch",
   component: "bk-switch",
-  args: { label: "Email notifications", hint: "", checked: true, disabled: false, size: "md", labelPosition: "end" },
+  args: { label: "Email notifications", description: "", checked: true, disabled: false, size: "md", labelPosition: "end" },
   argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg"] }, labelPosition: { control: "inline-radio", options: ["end", "start"] } },
-  render: (a) => html`<bk-switch label=${a.label} hint=${a.hint} ?checked=${a.checked} ?disabled=${a.disabled} size=${a.size} label-position=${a.labelPosition}></bk-switch>`,
+  render: (a) => html`<bk-switch label=${a.label} description=${a.description} ?checked=${a.checked} ?disabled=${a.disabled} size=${a.size} label-position=${a.labelPosition}></bk-switch>`,
 } satisfies Meta<Args>;
 export default meta;
 
@@ -27,8 +27,8 @@ export const Sizes: StoryObj<Args> = {
   </bk-stack>`,
 };
 
-/** `hint` adds a line under the label. */
-export const WithHint: StoryObj<Args> = { name: "With hint", args: { hint: "We send at most one digest per day." } };
+/** `description` adds a second line under the label. */
+export const WithDescription: StoryObj<Args> = { name: "With description", args: { description: "We send at most one digest per day." } };
 
 /** Several switches in a list of settings. */
 export const Settings: StoryObj<Args> = {
@@ -44,8 +44,8 @@ export const LabelFirst: StoryObj<Args> = {
   name: "Label first",
   parameters: { width: "md" },
   render: () => html`<bk-stack>
-    <bk-switch label-position="start" checked hint="Keep the database between visits.">Persist changes</bk-switch>
-    <bk-switch label-position="start" hint="Load the demo pages on the first start.">Sample content</bk-switch>
+    <bk-switch label-position="start" checked description="Keep the database between visits.">Persist changes</bk-switch>
+    <bk-switch label-position="start" description="Load the demo pages on the first start.">Sample content</bk-switch>
     <bk-switch label-position="start" checked>Debug toolbar</bk-switch>
   </bk-stack>`,
 };

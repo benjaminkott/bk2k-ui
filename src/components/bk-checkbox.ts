@@ -5,13 +5,13 @@ import { ToggleControl, checkboxSize } from "../internal/toggle-control.js";
 import "./bk-icon.js";
 
 /**
- * A checkbox with a label and an optional hint, for a yes or no choice.
+ * A checkbox with a label and an optional description, for a yes or no choice.
  *
  * Form-associated, supports `indeterminate`, fires native-style `input` and `change`; read
  * `event.target.checked`. Several boxes that belong together go in a `<bk-checkbox-group>`.
  *
  * `variant="card"` (on the box or on its `<bk-checkbox-group>`) shows it as a choice card: a
- * bordered box with an optional leading visual (`start`), the label, the hint as its description,
+ * bordered box with an optional leading visual (`start`), the label, the description,
  * trailing content (`end`) and the check at the end.
  *
  * @slot - Label content (alternative to the `label` attribute).
@@ -20,7 +20,7 @@ import "./bk-icon.js";
  * @csspart base - The `<label>` wrapping everything.
  * @csspart box - The check box.
  * @csspart label - The label text.
- * @csspart hint - The hint text.
+ * @csspart description - The second line under the label.
  * @csspart error - The validation message.
  * @cssprop --bk-checkbox-size - Box size at every size (overrides the per-size tokens). `<bk-radio>` reads it too.
  * @cssprop --bk-checkbox-size-{sm|md|lg} - Box size per size (default --bk-icon-sm / halfway between --bk-icon-sm and --bk-icon-md / --bk-icon-md: 16 / 18 / 20px at text scale 1). `<bk-radio>` reads them too.

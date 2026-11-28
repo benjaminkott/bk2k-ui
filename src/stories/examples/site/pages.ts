@@ -256,7 +256,7 @@ export const contactPage = () => html`
                 placeholder="What do you want to do, and what happens now?"></bk-input-text>
               <bk-input-file name="files" label="Attachments" hint="Screenshots or logs, up to 10 MB each." accept="image/*,.pdf,.txt,.log" multiple></bk-input-file>
             </bk-fieldset>
-            <bk-switch name="copy" checked hint="You get the message and our answer in one thread.">Send a copy to my address</bk-switch>
+            <bk-switch name="copy" checked description="You get the message and our answer in one thread.">Send a copy to my address</bk-switch>
           </bk-stack>
           <bk-cluster slot="footer">
             <bk-button type="reset" variant="ghost">Clear</bk-button>

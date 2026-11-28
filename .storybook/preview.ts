@@ -97,13 +97,12 @@ const preview: Preview = {
           "Navigation", ["Nav", "Tabs", "Breadcrumbs", "Link", "Pagination", "Steps", "Tree", "Folder Browser", "Brand"],
           "Actions", ["Button", "Button Copy", "Toolbar", "Menu List", "Command Menu"],
           "Forms", [
-            "Input Text", "Input Number", "Input Time", "Input Inline",
-            "Select", "Combobox", "Listbox",
-            "Checkbox", "Radio Group", "Switch", "Segmented",
-            "Input Slider",
-            "Input Date", "Calendar",
-            "Input Color", "Swatches",
-            "Input File", "Fieldset", "Error Summary",
+            // Fields that take a value (bk-input-*), together.
+            "Input Text", "Input Number", "Input Time", "Input Date", "Input Color", "Input Slider", "Input File", "Input Inline",
+            // Choices.
+            "Select", "Combobox", "Listbox", "Checkbox", "Radio", "Switch", "Segmented", "Swatches",
+            // The structure of a form.
+            "Fieldset", "Error Summary",
           ],
           "Display", [
             "Text", "Prose", "Code", "Code Diff", "Kbd", "Kbd Shortcuts",

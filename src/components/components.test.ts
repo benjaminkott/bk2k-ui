@@ -283,7 +283,7 @@ describe("form controls", () => {
   });
 
   it("bk-checkbox and bk-switch hints read the shared field tokens", async () => {
-    const cb = await mount(`<bk-checkbox hint="Help" style="--bk-field-hint-color: rgb(1, 2, 3)">C</bk-checkbox>`);
+    const cb = await mount(`<bk-checkbox description="Help" style="--bk-field-hint-color: rgb(1, 2, 3)">C</bk-checkbox>`);
     expect(getComputedStyle(shadow(cb, ".hint")).color).toBe("rgb(1, 2, 3)");
   });
 });
