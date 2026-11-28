@@ -16,7 +16,7 @@ const state = (i: number, current: number, failed: boolean) =>
   i < current ? "done" : i === current ? (failed ? "error" : "current") : "pending";
 
 const meta = {
-  title: "Display/Steps",
+  title: "Navigation/Steps",
   component: "bk-steps",
   subcomponents: { BkStep: "bk-step" },
   parameters: { width: "md" },

@@ -57,8 +57,11 @@ export class BkLink extends LitElement implements AriaForwarding {
    * `quiet`: muted, no underline at rest.
    */
   declare variant: "standalone" | "inline" | "quiet";
+  /** Link target, passed to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
+  /** Link `rel`, passed to the inner `<a>` when `href` is set. */
   declare rel: string | undefined;
+  /** File name for a download, passed to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
 
   private forwarded: { haspopup: string | null; expanded: boolean | null; description: string | null } =

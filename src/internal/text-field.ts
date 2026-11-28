@@ -82,6 +82,7 @@ export abstract class TextField extends FormControl {
 
   static styles: CSSResultGroup = [base, fieldStyles, controlBox, controlIcon, interactive, textFieldStyles];
 
+  /** Visible label of the field. Also its accessible name. */
   declare label: string;
   /** Help text below the box. */
   declare hint: string;

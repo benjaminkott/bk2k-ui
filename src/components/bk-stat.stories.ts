@@ -11,7 +11,7 @@ import "./bk-card.js";
 type Args = { label: string; value: string; unit: string; delta?: number; deltaLabel: string; inverted: boolean; note: string; size: string; notation: string; variant: string; order: string; tone: string };
 
 const meta = {
-  title: "Charts/Stat",
+  title: "Display/Stat",
   component: "bk-stat",
   args: { label: "Monthly active users", value: "12940", unit: "", delta: 0.084, deltaLabel: "vs September", inverted: false, note: "", size: "md", notation: "standard", variant: "default", order: "label-first", tone: "" },
   argTypes: {

@@ -80,7 +80,9 @@ export class BkDialog extends LitElement {
     closeLabel: { attribute: "close-label" },
   };
 
+  /** Whether the dialog is open. Opens and closes it; `show()` and `close()` do the same. */
   declare open: boolean;
+  /** Title of the dialog. It names the dialog for assistive technology. */
   declare heading: string;
   /** Heading level for the document outline (default 2). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;

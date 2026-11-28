@@ -71,8 +71,11 @@ export class BkItem extends LitElement {
   declare truncate: boolean;
   /** `start`: the leading visual and the end sit on the first line, for rows with long text. Unset (default): centred. */
   declare align: "start" | undefined;
+  /** Link target, passed to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
+  /** Link `rel`, passed to the inner `<a>` when `href` is set. */
   declare rel: string | undefined;
+  /** File name for a download, passed to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
 
   private slots = new SlotController(this);

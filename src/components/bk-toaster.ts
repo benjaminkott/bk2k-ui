@@ -59,6 +59,7 @@ export class BkToaster extends LitElement {
 
   /** `bottom-end` (default), `bottom-start`, `bottom-center`, `top-end`, `top-start`, `top-center`. */
   declare position: string;
+  /** The toasts that show now. Internal state: use `toast()` to add one. */
   declare items: ToastItem[];
   /** Remaining time per toast; timers pause while the pointer or focus is on the toasts (WCAG 2.2.1). */
   private timers = new Map<number, { handle?: ReturnType<typeof setTimeout>; remaining: number; started: number }>();

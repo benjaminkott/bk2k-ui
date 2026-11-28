@@ -106,6 +106,7 @@ export class BkRangeSlider extends FormControl {
   declare step: number;
   /** Smallest distance between start and end (default 0: the thumbs may meet). */
   declare minGap: number;
+  /** Visible label of the slider. Also its accessible name. */
   declare label: string;
   /** Help text below the slider. */
   declare hint: string;

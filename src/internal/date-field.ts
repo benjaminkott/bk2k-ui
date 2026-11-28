@@ -135,11 +135,13 @@ export abstract class DateField extends TextField {
   declare max: string | undefined;
   /** Placeholder; defaults to the locale's pattern, e.g. `TT.MM.JJJJ` or `mm/dd/yyyy`. */
   declare placeholder: string | undefined;
+  /** The user cannot change the value, but can still focus and select it. */
   declare readonly: boolean;
   /** BCP 47 locale for date format, names and texts. Defaults to the nearest `lang` (crossing shadow roots), else `<html lang>`. */
   declare locale: string | undefined;
   /** 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
   declare firstDayOfWeek: number | undefined;
+  /** Focuses the field when it connects. */
   declare autofocus: boolean;
   /** The text in the box. */
   protected declare text: string;

@@ -10,7 +10,7 @@ type Args = { divided: boolean; min: string };
 const kpis = [["Models", 242118], ["Creators", 18342], ["Downloads", 408775], ["Boosts", 2832], ["Comments", 9120]] as const;
 
 const meta = {
-  title: "Charts/Stat Group",
+  title: "Display/Stat Group",
   component: "bk-stat-group",
   args: { divided: true, min: "" },
   argTypes: { min: { control: "select", options: ["", "120px", "150px", "200px"] } },

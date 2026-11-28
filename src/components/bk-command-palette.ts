@@ -78,6 +78,7 @@ export class BkCommandPalette extends LitElement {
     emptyText: { attribute: "empty-text" },
   };
 
+  /** Whether the palette is open. Opens and closes the dialog. */
   declare open: boolean;
   /** Commands and links, filtered by the query. */
   declare items: CommandItem[];

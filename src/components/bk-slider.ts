@@ -96,6 +96,7 @@ export class BkSlider extends FormControl {
   declare max: number;
   /** Granularity of the value (default 1); 0 for a continuous value. */
   declare step: number;
+  /** Visible label of the slider. Also its accessible name. */
   declare label: string;
   /** Help text below the slider. */
   declare hint: string;

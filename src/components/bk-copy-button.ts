@@ -71,6 +71,7 @@ export class BkCopyButton extends LitElement implements AriaForwarding {
   declare variant: ButtonVariant | undefined;
   /** Height: `sm`, `md` (default), `lg`. */
   declare size: ButtonSize;
+  /** Disables the button: no focus, no copy. */
   declare disabled: boolean;
 
   private readonly i18n = new LocalizeController(this);

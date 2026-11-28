@@ -83,7 +83,9 @@ export class BkNumberField extends TextField {
   declare max: number | undefined;
   /** Step of the buttons and arrow keys; typed values snap to it (default "1"; "any" does not snap). */
   declare step: string;
+  /** Hint text that shows while the field is empty. */
   declare placeholder: string | undefined;
+  /** The user cannot change the value, but can still focus and select it. */
   declare readonly: boolean;
   /** Intl.NumberFormat options for the printed number (grouping, unit, currency, percent); parsing ignores the extra text and reads a percent as a fraction ("80" → 0.8). */
   declare formatOptions: Intl.NumberFormatOptions | undefined;

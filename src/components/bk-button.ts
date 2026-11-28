@@ -131,11 +131,15 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare type: "button" | "submit" | "reset";
   /** Renders an `<a>` instead of a `<button>`. */
   declare href: string | undefined;
+  /** Link target, passed to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
+  /** Link `rel`, passed to the inner `<a>` when `href` is set. */
   declare rel: string | undefined;
+  /** File name for a download, passed to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
   /** Submitted as name=value when this button submits the form. */
   declare name: string | undefined;
+  /** Submitted as the value of `name` when this button submits the form. */
   declare value: string | undefined;
   /** Leading icon name (shorthand for a `<bk-icon>` in the start slot). */
   declare icon: string | undefined;
@@ -143,6 +147,7 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare iconEnd: string | undefined;
   /** Accessible name and tooltip; needed when the button shows only an icon. */
   declare label: string | undefined;
+  /** Disables the button: no focus, no clicks, no form submit. */
   declare disabled: boolean;
   /** Turns the button off and says why: a tooltip and the accessible description. The button stays focusable. */
   declare disabledReason: string | undefined;

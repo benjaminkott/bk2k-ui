@@ -30,6 +30,7 @@ export abstract class ToggleControl extends FormControl {
     variant: { reflect: true },
   };
 
+  /** Whether the control is on. Reflects to the `checked` attribute. */
   declare checked: boolean;
   /** Submitted value when checked (default "on"). */
   declare value: string;

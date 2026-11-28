@@ -78,18 +78,48 @@ const preview: Preview = {
   argTypesEnhancers: [componentArgTypes],
   parameters: {
     layout: "padded",
-    controls: { expanded: true, sort: "requiredFirst" },
+    // "none": the table keeps the order of componentArgTypes (content, look, state, the rest, links and form, read-only).
+    controls: { expanded: true, sort: "none" },
     backgrounds: { disable: true },
     docs: { toc: true },
     options: {
       // The groups follow the roles of the composition model (AGENTS.md): arrangement, surfaces, the frame of a page,
-      // then content and controls by what they do, then behaviour. Inside a group the names sort by the alphabet.
+      // then content and controls by what they do, then behaviour. Inside a group, related components stand together:
+      // the most used first, then its relatives, helpers last. A name that is not in a list sorts by the alphabet at the end.
       storySort: {
         method: "alphabetical",
-        order: ["Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Consistency"],
-          "Layout", ["Overview"], "Containers", "Page", ["App", "App Shell", "Centered Shell", "Section", "Page Header"],
-          "Navigation", "Actions", "Forms", "Display", "Conversation", "Feedback", "Overlays", "Drag & Drop", "Charts", "Patterns",
-          "Examples", ["Studio", "Workbench", "Metrics", "Pages", "Acme"]],
+        order: [
+          "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Consistency"],
+          "Layout", ["Overview", "Stack", "Lines", "Cluster", "Bar", "Grid", "Tiles", "Columns", "Split", "Pane", "Divider"],
+          "Containers", ["Surface", "Card", "Panel"],
+          "Page", ["App", "App Shell", "Centered Shell", "Section", "Page Header", "Hero", "CTA"],
+          "Navigation", ["Nav", "Tabs", "Breadcrumbs", "Link", "Pagination", "Steps", "Tree", "Folder Browser", "Brand"],
+          "Actions", ["Button", "Icon Button", "Copy Button", "Toolbar", "Menu List", "Command Menu"],
+          "Forms", [
+            "Input", "Number Field", "Time Field", "Inline Edit",
+            "Select", "Combobox", "Listbox",
+            "Checkbox", "Checkbox Group", "Radio Group", "Switch", "Segmented",
+            "Slider", "Range Slider",
+            "Calendar", "Date Picker", "Date Range Picker",
+            "Color Picker", "Color Panel", "Swatches",
+            "File Drop", "Fieldset", "Error Summary",
+          ],
+          "Display", [
+            "Text", "Prose", "Code", "Kbd", "Shortcuts", "Diff",
+            "Icon", "Icon Tile", "Avatar", "Avatar Group", "Logo", "Badged", "Chip", "Status Dot", "Swatch", "Relative Time",
+            "Item", "Fact", "Facts", "Stat", "Stat Group", "Table", "Timeline",
+            "Accordion", "Disclosure",
+            "Preview", "Image Viewer", "Palette Preview",
+            "Visually Hidden",
+          ],
+          "Conversation", ["Message List", "Message", "Composer", "Attachment"],
+          "Feedback", ["Alert", "Toast", "Toaster", "Empty State", "Progress", "Meter", "Spinner", "Skeleton"],
+          "Overlays", ["Dialog", "Drawer", "Popover", "Tooltip", "Menu", "Context Menu", "Command Palette", "Lightbox"],
+          "Drag & Drop", ["Sortable", "Drop Target"],
+          "Charts", ["Line", "Bar", "Stacked Bar", "Bar List", "Histogram", "Sparkline", "Legend"],
+          "Patterns",
+          "Examples", ["Studio", "Workbench", "Metrics", "Pages", "Acme"],
+        ],
       },
     },
   },

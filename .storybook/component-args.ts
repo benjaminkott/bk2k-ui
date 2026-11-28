@@ -90,7 +90,40 @@ function controlFor(typeText: string) {
  * a form (`name`, `value`, the reset defaults `defaultValue`/`defaultChecked`), are results rather
  * than settings (`returnValue`), or accessible names that override a built-in text (`closeLabel`).
  */
-const INVISIBLE = /^(persistKey|scrollKey|storageKey|name|value|form|returnValue)$|^default[A-Z]|.Label$/;
+const INVISIBLE = /^(persistKey|scrollKey|storageKey|name|value|form|htmlFor|returnValue)$|^default[A-Z]|.Label$/;
+
+/**
+ * The order of the properties in the table: what the element says, how it looks, its state; then
+ * everything else in source order; then links and form wiring; read-only members last. Inherited
+ * members (a form field's `label`, `size`, `disabled`) so stand where they belong, not at the end.
+ */
+const FIRST = [
+  // Content
+  "label", "heading", "level", "hint", "description", "value", "placeholder",
+  // Look
+  "variant", "tone", "size", "density",
+  // State
+  "disabled", "disabledReason", "readonly", "required", "optional", "invalid", "error", "loading",
+  "checked", "indeterminate", "selected", "pressed", "current", "open",
+];
+const LAST = ["href", "target", "rel", "download", "name", "form", "htmlFor", "persistKey"];
+
+function rank(key: string, type: { description?: unknown; table?: { readonly?: boolean } }) {
+  const description = typeof type.description === "string" ? type.description : "";
+  if (/\bread-only\b/i.test(description)) return 3000;
+  const first = FIRST.indexOf(key);
+  if (first >= 0) return first;
+  const last = LAST.indexOf(key);
+  if (last >= 0) return 2000 + last;
+  return 1000;
+}
+
+/** Properties in the order of `rank`; the rows of the other categories keep theirs. Stable: equal ranks keep source order. */
+function ordered<T extends Record<string, { description?: unknown; table?: { category?: string } }>>(types: T): T {
+  const entries = Object.entries(types).map(([key, type], i) => ({ key, type, i, r: type.table?.category === "properties" ? rank(key, type) : 0 }));
+  entries.sort((a, b) => a.r - b.r || a.i - b.i);
+  return Object.fromEntries(entries.map((e) => [e.key, e.type])) as T;
+}
 
 export const componentArgTypes: ArgTypesEnhancer = (ctx) => {
   const out = { ...ctx.argTypes };
@@ -120,5 +153,5 @@ export const componentArgTypes: ArgTypesEnhancer = (ctx) => {
     const control = category === "properties" && !/\bread-only\b/i.test(description) && !INVISIBLE.test(key) ? controlFor(typeText) : null;
     out[key] = control ? { ...type, ...control } : { ...type, control: false };
   }
-  return out;
+  return ordered(out);
 };

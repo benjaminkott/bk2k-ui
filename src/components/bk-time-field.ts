@@ -146,9 +146,11 @@ export class BkTimeField extends TextField {
   declare step: number;
   /** Clock: `h12` (with AM/PM) or `h23`. Defaults to the locale's clock. */
   declare hourCycle: "h12" | "h23" | undefined;
+  /** The user cannot change the value, but can still focus and select it. */
   declare readonly: boolean;
   /** BCP 47 locale for the order, clock, digits and texts. Defaults to the nearest `lang`. */
   declare locale: string | undefined;
+  /** Focuses the field when it connects. */
   declare autofocus: boolean;
   /** Segment values in the display clock of `segCycle`. */
   private declare segs: Record<Segment, number | null>;

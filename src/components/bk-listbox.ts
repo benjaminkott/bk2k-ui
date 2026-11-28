@@ -101,7 +101,9 @@ export class BkListbox extends FormControl {
   declare multiple: boolean;
   /** Options as data; used when there are no `<option>` children. */
   declare options: ListboxOption[];
+  /** Visible label of the list. Also its accessible name. */
   declare label: string;
+  /** Help text below the list. */
   declare hint: string;
   /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
   declare optional: boolean;

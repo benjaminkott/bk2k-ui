@@ -6,7 +6,7 @@ import "./bk-fact.js";
 type Args = { label: string; wide: boolean };
 
 const meta = {
-  title: "Display/Facts/Fact",
+  title: "Display/Fact",
   component: "bk-fact",
   parameters: { width: "md" },
   args: { label: "Render time", wide: false },

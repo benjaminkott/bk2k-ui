@@ -120,6 +120,7 @@ export class BkInput extends TextField {
     revealed: { state: true },
   };
 
+  /** The current value. */
   declare value: string;
   /** Text type of the native input: `text` (default), `email`, `password`, `search`, `url`, `tel`. Other types render as `text` (see the class description). */
   declare type: string;
@@ -128,18 +129,27 @@ export class BkInput extends TextField {
   protected get leadIcon(): string | undefined {
     return this.icon ?? (this.type === "search" ? "search" : undefined);
   }
+  /** Hint text that shows while the field is empty. */
   declare placeholder: string | undefined;
+  /** The user cannot change the value, but can still focus and select it. */
   declare readonly: boolean;
   /** Renders a `<textarea>`. */
   declare multiline: boolean;
   /** Shows the value in the monospace font, with tabular numbers: code, keys, IDs, hashes. */
   declare mono: boolean;
+  /** Number of visible lines with `multiline`. */
   declare rows: number | undefined;
+  /** Autofill hint for the browser, like the native `autocomplete`. */
   declare autocomplete: AutoFill | undefined;
+  /** Virtual keyboard hint, like the native `inputmode`. */
   declare inputmode: string | undefined;
+  /** Minimum number of characters for a valid value. */
   declare minlength: number | undefined;
+  /** Maximum number of characters the user can enter. */
   declare maxlength: number | undefined;
+  /** Regular expression that a valid value must match. */
   declare pattern: string | undefined;
+  /** Focuses the field when it connects. */
   declare autofocus: boolean;
   /** Accessible name of the show-password toggle (default: i18n `showPassword`). */
   declare revealLabel: string | undefined;

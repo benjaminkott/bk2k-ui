@@ -166,6 +166,7 @@ export class BkColorPanel extends LitElement {
   declare alpha: boolean;
   /** Colours to pick from: CSS colours, or `{ color, label }` with a name for the button. */
   declare swatches: ColorSwatch[];
+  /** Disables the panel: the user cannot change the colour. */
   declare disabled: boolean;
   /** Accessible name of the panel (default: i18n `colorPicker`). */
   declare label: string;

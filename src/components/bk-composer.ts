@@ -162,7 +162,9 @@ export class BkComposer extends FormControl {
     dropping: { state: true },
   };
 
+  /** The current text. */
   declare value: string;
+  /** Hint text that shows while the field is empty. */
   declare placeholder: string | undefined;
   /** Accessible name of the field when no `<label for>` names it (default: i18n `composerLabel`). */
   declare label: string | undefined;

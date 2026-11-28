@@ -93,13 +93,17 @@ export class BkMenuItem extends LitElement {
   declare checked: boolean;
   /** Stands for what is open or entered now: selected background and `aria-current`. */
   declare current: boolean;
+  /** Disables the item: no focus, no activation. */
   declare disabled: boolean;
   /** Radio group: radio items with the same name exclude each other. */
   declare name: string;
   /** Turns the item into a link. */
   declare href: string | undefined;
+  /** Link target, passed to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
+  /** Link `rel`, passed to the inner `<a>` when `href` is set. */
   declare rel: string | undefined;
+  /** File name for a download, passed to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
   /**
    * Keyboard shortcut hint shown on the right. A key combination such as `Mod+E` renders as
