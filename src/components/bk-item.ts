@@ -7,9 +7,11 @@ import "./bk-icon.js";
 
 /**
  * A row of content: a leading visual, a title with an optional description, and trailing meta or
- * actions. The building block for settings rows, lists of people, files, payment methods or
- * integrations. Content without a surface: put items in a `<bk-item-group>` for list semantics,
- * dividers and density, and in a `<bk-card>`/`<bk-surface>` for a frame.
+ * actions.
+ *
+ * The building block for settings rows, lists of people, files, payment methods or integrations.
+ * Content without a surface: put items in a `<bk-item-group>` for list semantics, dividers and
+ * density, and in a `<bk-card>`/`<bk-surface>` for a frame.
  *
  * ```html
  * <bk-item icon="lock" description="Two-factor authentication is on">

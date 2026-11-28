@@ -10,7 +10,6 @@ import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-grid.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
 import "./bk-input.js";
 import "./bk-nav.js";
 import "./bk-page-header.js";
@@ -62,9 +61,9 @@ const appCss = html`<style>
 const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><span slot="start" class="demo-logo" aria-hidden="true">B</span>Studio</bk-brand>`;
 const search = html`<bk-input slot="header" class="demo-search" data-header-priority size="sm" type="search" aria-label="Search" placeholder="Search projects, artifacts…"><bk-icon slot="start" name="search"></bk-icon></bk-input>`;
 const actions = (aside = false) => html`<div slot="header-end" class="demo-actions">
-  ${aside ? html`<bk-icon-button icon="info" label="Details" data-aside-toggle></bk-icon-button>` : nothing}
-  <bk-icon-button icon="add" label="New artifact"></bk-icon-button>
-  <bk-icon-button icon="notifications" label="Notifications"></bk-icon-button>
+  ${aside ? html`<bk-button variant="ghost" icon="info" label="Details" data-aside-toggle></bk-button>` : nothing}
+  <bk-button variant="ghost" icon="add" label="New artifact"></bk-button>
+  <bk-button variant="ghost" icon="notifications" label="Notifications"></bk-button>
   <bk-avatar name="Alex Rivera" size="sm"></bk-avatar>
 </div>`;
 
@@ -145,7 +144,7 @@ const mains: Record<Content, unknown> = { page: content, pane: paneContent, spli
 const banner = html`<bk-alert slot="banner" banner tone="warning">You are viewing the workspace as <strong>Anna Becker</strong>. <a href="#" class="demo-link-inherit">Stop impersonating</a></bk-alert>`;
 const footer = html`<span slot="footer">© 2026 Studio · Imprint · Privacy</span>`;
 const player = html`<div slot="statusbar" class="demo-player">
-  <bk-icon-button icon="arrow-forward" label="Play"></bk-icon-button>
+  <bk-button variant="ghost" icon="arrow-forward" label="Play"></bk-button>
   <span><strong>Weekly sync</strong> · Recording</span>
   <bk-progress value="38" label="Playback position"></bk-progress>
   <span>12:04 / 31:40</span>
@@ -199,7 +198,7 @@ export const NoHeaderCollapsed: Story = { name: "No header, collapsed", args: { 
 export const PlacedToggle: Story = {
   name: "Placed toggle",
   render: (a) => stage(html`${appCss}<bk-app-shell ?sidebar-collapsed=${a.sidebarCollapsed}>
-    <div slot="sidebar-header" class="demo-row demo-row-fill">${brand("")}<bk-icon-button data-sidebar-toggle></bk-icon-button></div>
+    <div slot="sidebar-header" class="demo-row demo-row-fill">${brand("")}<bk-button variant="ghost" data-sidebar-toggle></bk-button></div>
     ${mainNav}${footerNav}${content}
   </bk-app-shell>`, a.screen),
 };

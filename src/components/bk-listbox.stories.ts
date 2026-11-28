@@ -35,8 +35,10 @@ const submit = (e: SubmitEvent) => {
   toast(`Submitted: ${JSON.stringify([...data.entries()])}`, { tone: "success" });
 };
 
+/** An inline list of options with a control for each property. */
 export const Playground: Story = { parameters: { width: "sm" } };
 
+/** `size` sets the height of the rows. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster align="start">
     ${["sm", "md", "lg"].map((size) => html`<div class="demo-fw-xs">
@@ -47,6 +49,7 @@ export const Sizes: Story = {
   </bk-cluster>`,
 };
 
+/** `density` sets the space around the rows. */
 export const Density: Story = {
   render: () => html`<bk-cluster align="start">
     ${["compact", "default", "comfortable"].map((d) => html`<div class="demo-fw-xs">
@@ -124,6 +127,7 @@ export const States: Story = {
   },
 };
 
+/** In a form: required, submits the chosen value. */
 export const InAForm: Story = {
   name: "In a form (required)",
   parameters: { width: "sm" },

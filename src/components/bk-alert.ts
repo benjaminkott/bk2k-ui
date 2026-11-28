@@ -5,7 +5,7 @@ import { dismissMessage, messageHeading, messageIcon, messageStyles, messageTemp
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 
 export type AlertTone = MessageTone;
 const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo", success: "alertSuccess", warning: "alertWarning", danger: "alertDanger", attention: "alertAttention" } as const;
@@ -136,8 +136,8 @@ export class BkAlert extends LitElement {
       prefix: this.i18n.t(TONE_KEYS[this.tone]),
       actions: "below",
       hasActions: this.slots.has("actions"),
-      close: this.dismissible ? html`<bk-icon-button class="close" part="close" icon="close" size="sm"
-        label=${this.dismissLabel || this.i18n.t("dismiss")} @click=${() => this.dismiss()}></bk-icon-button>` : nothing,
+      close: this.dismissible ? html`<bk-button variant="ghost" class="close" part="close" icon="close" size="sm"
+        label=${this.dismissLabel || this.i18n.t("dismiss")} @click=${() => this.dismiss()}></bk-button>` : nothing,
     });
   }
 }

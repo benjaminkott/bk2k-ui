@@ -19,8 +19,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A text that turns into a field on click, with a control for each property. */
 export const Playground: Story = {};
 
+/** `size` follows the text size of the page. */
 export const Sizes: Story = {
   parameters: { width: "md" },
   render: () => html`<bk-stack class="demo-text">
@@ -49,6 +51,7 @@ export const AsyncSave: Story = {
   parameters: { width: "md" },
 };
 
+/** In a native heading, the text keeps the heading role. */
 export const AsHeading: Story = {
   name: "As a heading",
   parameters: { width: "md" },
@@ -79,6 +82,7 @@ export const InADialog: Story = {
     </bk-dialog>`,
 };
 
+/** The labels of the buttons follow the language. */
 export const Localized: Story = {
   parameters: { width: "md" },
   render: () => html`<div lang="de"><bk-inline-edit value="Quartalsbericht" label="Dokumentname" editing></bk-inline-edit></div>`,

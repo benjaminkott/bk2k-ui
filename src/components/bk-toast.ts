@@ -5,13 +5,14 @@ import { dismissMessage, messageHeading, messageIcon, messageStyles, messageTemp
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 
 export type ToastTone = MessageTone;
 
 /**
- * One notification: icon, optional heading, message, actions and a dismiss button. Content,
- * not a container: it draws no surface, so it sits in whatever frames it. `<bk-toaster>` (and so
+ * One notification: icon, optional heading, message, actions and a dismiss button.
+ *
+ * Content, not a container: it draws no surface, so it sits in whatever frames it. `<bk-toaster>` (and so
  * `toast()`) puts each one on an overlay surface in the corner of the screen; inline it can sit in
  * a `<bk-surface>`, a notification list or a side panel.
  *
@@ -114,8 +115,8 @@ export class BkToast extends LitElement {
       heading: messageHeading(this.heading, this.level),
       actions: "end",
       hasActions: this.slots.has("actions"),
-      close: this.dismissible ? html`<bk-icon-button class="close" part="close" icon="close" size="sm"
-        label=${this.dismissLabel || this.i18n.t("dismiss")} @click=${() => this.dismiss()}></bk-icon-button>` : nothing,
+      close: this.dismissible ? html`<bk-button variant="ghost" class="close" part="close" icon="close" size="sm"
+        label=${this.dismissLabel || this.i18n.t("dismiss")} @click=${() => this.dismiss()}></bk-button>` : nothing,
       boxClass: this.heading || this.slots.has("heading") ? "has-heading" : "",
     });
   }

@@ -24,9 +24,9 @@ export function appFrame(current: Page, content: TemplateResult, opts: { collaps
     </bk-input>
     <bk-cluster slot="header-end" nowrap>
       ${themeMenu({ size: "sm" })}
-      <bk-tooltip content="Notifications"><bk-icon-button icon="notifications" label="Notifications" size="sm" @click=${() => toast("No new notifications")}></bk-icon-button></bk-tooltip>
+      <bk-tooltip content="Notifications"><bk-button variant="ghost" icon="notifications" label="Notifications" size="sm" @click=${() => toast("No new notifications")}></bk-button></bk-tooltip>
       <bk-menu placement="bottom-end">
-        <bk-icon-button slot="trigger" size="sm"><bk-avatar name="Alex Rivera" status="online"></bk-avatar></bk-icon-button>
+        <bk-button variant="ghost" slot="trigger" size="sm"><bk-avatar name="Alex Rivera" status="online"></bk-avatar></bk-button>
         <bk-menu-label>Alex Rivera</bk-menu-label>
         <bk-menu-item icon="person">Profile</bk-menu-item>
         <bk-menu-item icon="settings">Settings</bk-menu-item>

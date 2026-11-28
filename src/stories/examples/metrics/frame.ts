@@ -30,7 +30,7 @@ export function metricsFrame(current: View, content: TemplateResult) {
       ${sites.map((s) => html`<option value=${s}>${s}</option>`)}
     </bk-select>
     ${themeMenu({ size: "sm", slot: "header-end" })}
-    <bk-icon-button slot="header-end" icon="help" label="Help" size="sm" data-header-priority @click=${() => toast("The guide opens in a new tab.")}></bk-icon-button>
+    <bk-button variant="ghost" slot="header-end" icon="help" label="Help" size="sm" data-header-priority @click=${() => toast("The guide opens in a new tab.")}></bk-button>
     <bk-menu slot="header-end" placement="bottom-end">
       <bk-button slot="trigger" size="sm" variant="ghost"><bk-avatar slot="start" name="Alex Rivera" size="xs" decorative></bk-avatar>Alex Rivera</bk-button>
       <bk-menu-label>alex.rivera@example.com</bk-menu-label>

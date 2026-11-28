@@ -6,11 +6,12 @@ import { base, footerRegion } from "../internal/styles.js";
 
 /**
  * A surface that groups related content. Fill the slots you need; empty ones take no space.
+ *
  * With `href` the whole card is a link: a link covers the card, so a click anywhere opens it. Its
  * name is `label`, else the heading, else the card's text. Buttons can still sit on the card: the
- * header `actions`, the `footer`, the media overlays and body elements with `data-card-control`
- * (a scrolling list, a form) lie above the link and work on their own. Tab reaches the link first.
- * For a plain title set `heading` (and `level`); the `header` slot takes rich markup instead.
+ * header `actions`, the `footer`, the media overlays and body elements with `data-card-control` (a
+ * scrolling list, a form) lie above the link and work on their own. Tab reaches the link first. For
+ * a plain title set `heading` (and `level`); the `header` slot takes rich markup instead.
  *
  * Media: `media-ratio` fixes the aspect ratio of the media region (the media covers it).
  * `media-start` and `media-end` put badges or buttons in the top corners over the media,

@@ -8,7 +8,7 @@ import "./bk-menu-list.js";
 import "./bk-stack.js";
 import "./bk-status-dot.js";
 
-type Args = { density: string; label: string };
+type Args = { density: string; label: string; variant?: string };
 
 const onSelect = (e: CustomEvent<MenuSelectDetail>) => toast(`Selected "${e.detail.value}"`);
 
@@ -23,8 +23,9 @@ const items = html`
 const meta = {
   title: "Actions/Menu List",
   component: "bk-menu-list",
+  subcomponents: { BkMenuItem: "bk-menu-item", BkMenuLabel: "bk-menu-label", BkMenuDivider: "bk-menu-divider" },
   args: { density: "default", label: "Actions" },
-  argTypes: { density: { control: "inline-radio", options: ["compact", "default", "comfortable"] } },
+  argTypes: { variant: { control: false }, density: { control: "inline-radio", options: ["compact", "default", "comfortable"] } },
   render: (a) => html`<div class="demo-fw-xs">
     <bk-menu-list label=${a.label} density=${a.density} @select=${onSelect}>${items}</bk-menu-list>
   </div>`,
@@ -32,6 +33,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A list of commands, inline; change the density with the control. */
 export const Playground: Story = {};
 
 /** `density` sets the block padding of the items from --bk-row-pad-compact|default|comfortable. */
@@ -68,6 +70,7 @@ export const SidebarActions: Story = {
   </div>`,
 };
 
+/** Items that act as checkboxes or radios. */
 export const Checkable: Story = {
   name: "Checkbox and radio items",
   render: () => html`<div class="demo-fw-xs">

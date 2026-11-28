@@ -4,7 +4,7 @@ import { repeat } from "lit/directives/repeat.js";
 import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-grid.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-item.js";
 import "./bk-kbd.js";
 import "./bk-sortable.js";
@@ -29,7 +29,7 @@ const row = (t: (typeof tasks)[number]) => html`<bk-surface padding="2" data-sor
 
 const handleRow = (t: (typeof tasks)[number]) => html`<bk-surface padding="2" data-sortable-label=${t.title}>
   <bk-item>
-    <bk-icon-button slot="start" data-sortable-handle icon="drag-indicator" size="sm" variant="ghost" label="Move ${t.title}"></bk-icon-button>
+    <bk-button slot="start" data-sortable-handle icon="drag-indicator" size="sm" variant="ghost" label="Move ${t.title}"></bk-button>
     ${t.title}<bk-chip slot="end" size="sm" tone=${t.tone}>${t.meta}</bk-chip>
   </bk-item>
 </bk-surface>`;
@@ -61,6 +61,7 @@ export const WithHandles: Story = {
   render: () => html`<bk-sortable uncontrolled label="Tasks">${tasks.map(handleRow)}</bk-sortable>`,
 };
 
+/** Items in a row sort with the same keys and pointer. */
 export const Horizontal: Story = {
   parameters: { width: "lg" },
   render: () => html`<bk-sortable uncontrolled orientation="horizontal" label="Filters">

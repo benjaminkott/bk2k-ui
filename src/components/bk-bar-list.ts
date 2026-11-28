@@ -28,8 +28,10 @@ export interface BarListRow {
 
 /**
  * Ranked rows with a bar each: a name (with an optional second line), a bar to the largest value,
- * the share of the total and the value. The answer to "where does it go": cost by model, time by
- * task, visits by page. The rows keep the order of `data`: sort them in the app.
+ * the share of the total and the value.
+ *
+ * The answer to "where does it go": cost by model, time by task, visits by page. The rows keep the
+ * order of `data`: sort them in the app.
  *
  * ```html
  * <bk-bar-list label="Cost by model" share value-format='{"style":"currency","currency":"USD"}'

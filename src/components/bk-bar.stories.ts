@@ -5,7 +5,6 @@ import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-text.js";
-import "./bk-icon-button.js";
 import "./bk-input.js";
 import "./bk-segmented.js";
 import "./bk-stack.js";
@@ -46,16 +45,16 @@ export const Row: Story = {
   render: () => html`<bk-bar>
     <span>quarterly-report.pdf</span>
     <span slot="end" class="demo-note">412 KB</span>
-    <bk-icon-button slot="end" icon="download" label="Download quarterly-report.pdf" size="sm"></bk-icon-button>
+    <bk-button variant="ghost" slot="end" icon="download" label="Download quarterly-report.pdf" size="sm"></bk-button>
   </bk-bar>`,
 };
 
 const priorityRow = () => html`<bk-bar>
   <span class="demo-text">Add Storybook for the Lit components</span>
   <bk-chip slot="end" tone="info" data-bar-priority="2">Working</bk-chip>
-  <bk-icon-button slot="end" data-bar-priority icon="terminal" label="Open a terminal" size="sm"></bk-icon-button>
-  <bk-icon-button slot="end" data-bar-priority icon="view-sidebar" label="Show the sidebar" size="sm"></bk-icon-button>
-  <bk-icon-button slot="end" icon="more-horiz" label="More actions" size="sm"></bk-icon-button>
+  <bk-button variant="ghost" slot="end" data-bar-priority icon="terminal" label="Open a terminal" size="sm"></bk-button>
+  <bk-button variant="ghost" slot="end" data-bar-priority icon="view-sidebar" label="Show the sidebar" size="sm"></bk-button>
+  <bk-button variant="ghost" slot="end" icon="more-horiz" label="More actions" size="sm"></bk-button>
 </bk-bar>`;
 
 /**

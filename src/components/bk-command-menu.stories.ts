@@ -5,7 +5,7 @@ import "./bk-command-menu.js";
 import "./bk-stack.js";
 import type { CommandItem, CommandSelectDetail } from "./bk-command-menu.js";
 
-type Args = { recentKey?: string; placeholder?: string; query: string };
+type Args = { recentKey?: string; placeholder?: string; query: string; debounce?: number };
 
 const items: CommandItem[] = [
   { id: "new-project", label: "New project", group: "Actions", icon: "add", shortcut: "Mod+Shift+N", keywords: ["create"] },
@@ -54,7 +54,7 @@ const meta = {
   title: "Actions/Command Menu",
   component: "bk-command-menu",
   args: { query: "" },
-  argTypes: { recentKey: { control: "text" }, placeholder: { control: "text" }, query: { control: "text" } },
+  argTypes: { debounce: { control: false }, recentKey: { control: "text" }, placeholder: { control: "text" }, query: { control: "text" } },
   render: (a) => frame(html`<bk-command-menu recent-key=${ifDefined(a.recentKey || undefined)} placeholder=${ifDefined(a.placeholder || undefined)}
     query=${a.query} .items=${items} @select=${log}></bk-command-menu>`),
 } satisfies Meta<Args>;
@@ -64,12 +64,14 @@ type Story = StoryObj<Args>;
 /** Inline: the search and list of the command palette, usable on a page or in a panel. */
 export const Playground: Story = {};
 
+/** A search that answers from a server after a short delay; the menu shows a loading state. */
 export const AsyncSearch: Story = {
   name: "Async search",
   parameters: { docs: { description: { story: "`search` is called (debounced) with the query and an AbortSignal; a spinner shows while it runs. Try “an” or “harbour”." } } },
   render: () => frame(html`<bk-command-menu .items=${items} .search=${search} query="an" @select=${log}></bk-command-menu>`),
 };
 
+/** Chosen commands come back as a recent list when the query is empty. */
 export const Recent: Story = {
   name: "Recent items",
   parameters: { docs: { description: { story: "With `recent-key` the last chosen items are listed first while the query is empty (localStorage)." } } },
@@ -81,11 +83,13 @@ export const Recent: Story = {
   },
 };
 
+/** Each word of the query must match. */
 export const Filtered: Story = {
   name: "Multi-word filter",
   render: () => frame(html`<bk-command-menu query="new p" .items=${items} @select=${log}></bk-command-menu>`),
 };
 
+/** A query without a match shows the empty state. */
 export const Empty: Story = {
   name: "No results",
   render: () => frame(html`<bk-command-menu query="xylophone" .items=${items} @select=${log}></bk-command-menu>`),

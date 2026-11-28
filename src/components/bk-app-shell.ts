@@ -8,7 +8,7 @@ import { StateController } from "../internal/state.js";
 import { base } from "../internal/styles.js";
 import "./bk-drawer.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-nav-item.js";
 
 type ShellNav = HTMLElement & { collapsed: boolean; drawer: boolean };
@@ -82,7 +82,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  *   `persist-key` remembers the state in the app state (see `<bk-app>`).
  * - **The toggle is placed, not configured.** Any element in the shell with `data-sidebar-toggle`
  *   collapses/expands the rail on wide screens and opens the drawer on narrow ones (it gets
- *   `aria-expanded`). A `<bk-icon-button>` or `<bk-nav-item>` also gets its icon and text from the
+ *   `aria-expanded`). A `<bk-button variant="ghost">` or `<bk-nav-item>` also gets its icon and text from the
  *   shell, so they follow the state. Without one the shell adds its own: an icon at the start of the
  *   header, or an entry like the nav items at the bottom of the sidebar when there is no header. To
  *   have it there with a header, place a `<bk-nav-item data-sidebar-toggle>` in the `sidebar-footer` nav
@@ -421,7 +421,7 @@ export class BkAppShell extends LitElement {
     .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
     .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_pad); }
     .sidebar-footer:not([hidden]) + .sidebar-toggle { padding-top: 0; }
-    .sidebar-footer ::slotted(bk-icon-button[data-sidebar-toggle]) { margin-block-start: var(--bk-app-bar-padding-block); }
+    .sidebar-footer ::slotted(bk-button[data-sidebar-toggle]) { margin-block-start: var(--bk-app-bar-padding-block); }
     .sidebar-toggle-button { flex: 1; min-width: 0; }
     :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_rail-box); }
 
@@ -520,7 +520,7 @@ export class BkAppShell extends LitElement {
     bk-drawer.end .drawer-body { padding: 0 var(--bk-app-aside-padding) var(--bk-app-aside-padding); }
     .drawer-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
     /* The rail and drawers clip: keyboard rings of their own buttons go inside */
-    .sidebar bk-icon-button, bk-drawer bk-icon-button { --bk-icon-button-focus-offset: var(--bk-focus-offset-inset); }
+    .sidebar bk-button, bk-drawer bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
     @media (forced-colors: active) {
       .header, .sidebar, .sidebar-footer, .aside, .statusbar, .footer-inner ::slotted(:not(bk-section)) { border-color: CanvasText; }
       .skip { border: var(--bk-border-width) solid CanvasText; }
@@ -773,11 +773,11 @@ export class BkAppShell extends LitElement {
     if (this.asideResizable) this.syncAsideResize();
   }
 
-  /** Placed `<bk-icon-button>`s and `<bk-nav-item>`s follow the state like the shell's own toggle. */
+  /** Placed `<bk-button variant="ghost">`s and `<bk-nav-item>`s follow the state like the shell's own toggle. */
   private syncToggleLook() {
     const { icon, label } = this.toggleLook;
     for (const el of this.sidebarTriggers as (HTMLElement & { icon: string; label: string })[]) {
-      if (el.localName === "bk-icon-button") Object.assign(el, { icon, label });
+      if (el.localName === "bk-button") Object.assign(el, { icon, label });
       if (el.localName === "bk-nav-item") {
         el.icon = icon;
         if (el.textContent !== label) el.textContent = label;
@@ -876,7 +876,7 @@ export class BkAppShell extends LitElement {
   }
 
   private focusDrawer(drawer: HTMLElement, first: () => HTMLElement | null = () => null) {
-    (first() ?? drawer.querySelector<HTMLElement>(".drawer-head bk-icon-button"))?.focus();
+    (first() ?? drawer.querySelector<HTMLElement>(".drawer-head bk-button"))?.focus();
   }
 
   private onHostClick = (e: MouseEvent) => {
@@ -937,7 +937,7 @@ export class BkAppShell extends LitElement {
     const nav = !this.narrow && this.has("nav");
     return html`<header class="header ${nav ? "has-nav" : ""}" part="header" role="banner">
       <div class="header-inner">
-        ${toggle ? html`<bk-icon-button class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-icon-button>` : nothing}
+        ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
         <div class="header-start">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}</div>
         ${nav ? html`<div class="nav"><slot name="nav"></slot></div>` : nothing}
         <div class="header-end" ?hidden=${!this.has("header-end")}><slot name="header-end"></slot></div>
@@ -964,7 +964,7 @@ export class BkAppShell extends LitElement {
       <div class="drawer-content">
         <div class="drawer-head">
           <div class="grow">${narrow && !this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : nothing}</div>
-          <bk-icon-button icon="close" label=${this.t("closeNavigation")} @click=${() => this.hideNavigation()}></bk-icon-button>
+          <bk-button variant="ghost" icon="close" label=${this.t("closeNavigation")} @click=${() => this.hideNavigation()}></bk-button>
         </div>
         <div class="drawer-body">${narrow ? html`<slot name="nav"></slot><slot name="sidebar"></slot><slot name="drawer"></slot>` : nothing}</div>
         <div class="drawer-footer" ?hidden=${!this.has("sidebar-footer")}>${narrow ? html`<slot name="sidebar-footer"></slot>` : nothing}</div>
@@ -977,7 +977,7 @@ export class BkAppShell extends LitElement {
         @open=${(e: Event) => this.focusDrawer(e.currentTarget as HTMLElement)} @close=${this.onAsideDrawerClose}>
       <div class="drawer-content">
         <div class="drawer-head"><div class="grow"></div>
-          <bk-icon-button icon="close" label=${this.t("closePanel")} @click=${() => this.toggleAside(false)}></bk-icon-button>
+          <bk-button variant="ghost" icon="close" label=${this.t("closePanel")} @click=${() => this.toggleAside(false)}></bk-button>
         </div>
         <div class="drawer-body">${this.asideOverlay ? html`<slot name="aside"></slot>` : nothing}</div>
       </div>

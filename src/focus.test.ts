@@ -11,7 +11,7 @@ import { settled } from "./test-utils.js";
 const PAGE = `
   <main id="tour" style="display:grid;gap:12px;padding:16px;max-width:900px">
     <bk-button>Button</bk-button>
-    <bk-icon-button icon="settings" label="Settings"></bk-icon-button>
+    <bk-button variant="ghost" icon="settings" label="Settings"></bk-button>
     <bk-input label="Input"></bk-input>
     <bk-select label="Select"><option>A</option><option>B</option></bk-select>
     <bk-date-picker label="Date"></bk-date-picker>
@@ -88,7 +88,7 @@ describe("keyboard focus", () => {
       reached.add(who);
       if (!hasIndicator(el)) missing.push(`${who} > ${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}`);
     }
-    const expected = ["bk-button", "bk-icon-button", "bk-input", "bk-select", "bk-date-picker", "bk-checkbox", "bk-switch",
+    const expected = ["bk-button", "bk-input", "bk-select", "bk-date-picker", "bk-checkbox", "bk-switch",
       "bk-segmented", "bk-chip", "bk-tabs", "bk-menu", "bk-popover", "bk-card", "bk-breadcrumbs", "bk-nav", "bk-split",
       "bk-inline-edit", "bk-alert", "bk-panel"];
     expect(expected.filter((t) => !reached.has(t))).toEqual([]);

@@ -4,12 +4,14 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-spinner.js";
 
 /**
  * One attached file before it is sent: an image as its thumbnail, any other file as an icon and
- * its name, with a button that removes it. Put the attachments of a message in the `header` slot
+ * its name, with a button that removes it.
+ *
+ * Put the attachments of a message in the `header` slot
  * of `<bk-composer>`, in a `<bk-cluster>`.
  *
  * ```html
@@ -139,8 +141,8 @@ export class BkAttachment extends LitElement {
       ${this.state === "uploading" ? html`<span class="busy"><bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner></span>` : nothing}
       ${failed && this.src ? html`<bk-icon class="failed" name="error"></bk-icon>` : nothing}
       ${failed ? html`<span class="sr-only">${failed}</span>` : nothing}
-      <bk-icon-button class="remove" part="remove" size="sm" floating icon="close" label=${this.removeLabel || this.i18n.t("removeItem", { item })}
-        @click=${() => emit(this, "remove")}></bk-icon-button>
+      <bk-button variant="ghost" class="remove" part="remove" size="sm" floating icon="close" label=${this.removeLabel || this.i18n.t("removeItem", { item })}
+        @click=${() => emit(this, "remove")}></bk-button>
     </div>`;
   }
 }

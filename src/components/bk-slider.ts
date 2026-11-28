@@ -11,8 +11,11 @@ import { base, controlIcon, fieldStyles } from "../internal/styles.js";
 import "./bk-number-field.js";
 
 /**
- * A slider: picks a number in a range by dragging or with the keyboard. Follows the WAI-ARIA
- * slider pattern: the thumb is `role="slider"` with `aria-valuenow`/`min`/`max`/`valuetext`.
+ * A slider: picks a number in a range by dragging or with the keyboard. For two values use
+ * `<bk-range-slider>`.
+ *
+ * Follows the WAI-ARIA slider pattern: the thumb is `role="slider"` with
+ * `aria-valuenow`/`min`/`max`/`valuetext`.
  *
  * - **Keyboard**: arrows move by `step` (Left/Right follow the writing direction), PageUp/PageDown
  *   by 10% of the range, Home/End to `min`/`max`.

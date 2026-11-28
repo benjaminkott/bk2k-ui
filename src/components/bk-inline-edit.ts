@@ -4,9 +4,9 @@ import { LocalizeController } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
 import { shortcutHint } from "../shortcuts.js";
-import type { BkIconButton } from "./bk-icon-button.js";
+import type { BkButton } from "./bk-button.js";
 import type { BkInput } from "./bk-input.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-input.js";
 
 export interface InlineEditSaveDetail {
@@ -137,7 +137,7 @@ export class BkInlineEdit extends LitElement {
   }
 
   private get pencil() {
-    return this.renderRoot?.querySelector<BkIconButton>("bk-icon-button.pencil-button") ?? null;
+    return this.renderRoot?.querySelector<BkButton>("bk-button.pencil-button") ?? null;
   }
 
   /** Opens the field. */
@@ -227,8 +227,8 @@ export class BkInlineEdit extends LitElement {
 
   private renderPencil() {
     const name = this.editLabel || (this.label ? this.i18n.t("editItem", { item: this.label }) : this.i18n.t("edit"));
-    const button = html`<bk-icon-button class="pencil-button" part="edit-button" icon="edit" size=${this.controlSize}
-      label=${name} disabled-reason=${this.disabledReason || nothing} @click=${() => this.edit()}></bk-icon-button>`;
+    const button = html`<bk-button variant="ghost" class="pencil-button" part="edit-button" icon="edit" size=${this.controlSize}
+      label=${name} disabled-reason=${this.disabledReason || nothing} @click=${() => this.edit()}></bk-button>`;
     // The button says why editing is off (tooltip and description) and stays focusable.
     return html`<span class="pencil">${button}</span>`;
   }
@@ -244,10 +244,10 @@ export class BkInlineEdit extends LitElement {
       <div class="field" @keydown=${{ handleEvent: (e: KeyboardEvent) => this.onKeydown(e), capture: true }}>
         <bk-input part="input" .value=${this.value} placeholder=${this.placeholder || nothing} aria-label=${this.label || this.i18n.t("edit")}
           size=${size} ?required=${this.required} ?disabled=${this.busy} error=${this.error}></bk-input>
-        <bk-icon-button part="save-button" icon="check" size=${size} label=${shortcutHint(this.i18n.t("save"), "Enter", { locale })}
-          ?loading=${this.busy} @click=${() => this.save()}></bk-icon-button>
-        <bk-icon-button part="cancel-button" icon="close" size=${size} label=${shortcutHint(this.i18n.t("cancel"), "Escape", { locale })}
-          ?disabled=${this.busy} @click=${() => this.cancel()}></bk-icon-button>
+        <bk-button variant="ghost" part="save-button" icon="check" size=${size} label=${shortcutHint(this.i18n.t("save"), "Enter", { locale })}
+          ?loading=${this.busy} @click=${() => this.save()}></bk-button>
+        <bk-button variant="ghost" part="cancel-button" icon="close" size=${size} label=${shortcutHint(this.i18n.t("cancel"), "Escape", { locale })}
+          ?disabled=${this.busy} @click=${() => this.cancel()}></bk-button>
       </div>
       <div class="sr-only" role="alert">${this.error}</div>
     </div>`;

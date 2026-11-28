@@ -4,7 +4,7 @@ import "./bk-accordion.js";
 import "./bk-accordion-item.js";
 import "./bk-chip.js";
 import "./bk-code.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-icon.js";
 import "./bk-input.js";
 import "./bk-stack.js";
@@ -16,6 +16,7 @@ type Args = { multiple: boolean; variant: "divided" | "plain"; density: "compact
 const meta = {
   title: "Display/Accordion",
   component: "bk-accordion",
+  subcomponents: { BkAccordionItem: "bk-accordion-item" },
   parameters: { width: "lg" },
   args: { multiple: false, variant: "divided", density: "default" },
   render: (a) => html`<bk-accordion ?multiple=${a.multiple} variant=${a.variant} density=${a.density}>
@@ -99,13 +100,13 @@ export const Rows: Story = {
   render: (a) => html`<bk-accordion variant="plain" density=${a.density} multiple>
     <bk-accordion-item heading="Start the dev server" description="npm run dev" open>
       <bk-icon slot="start" name="terminal"></bk-icon>
-      <bk-icon-button slot="actions" variant="ghost" size="sm" icon="stop-circle" label="Stop this task"></bk-icon-button>
+      <bk-button slot="actions" variant="ghost" size="sm" icon="stop-circle" label="Stop this task"></bk-button>
       <bk-code wrap>VITE ready in 412 ms
 Local: http://localhost:5173/</bk-code>
     </bk-accordion-item>
     <bk-accordion-item heading="Watch the build" description="npx vite build --watch">
       <bk-icon slot="start" name="terminal"></bk-icon>
-      <bk-icon-button slot="actions" variant="ghost" size="sm" icon="stop-circle" label="Stop this task"></bk-icon-button>
+      <bk-button slot="actions" variant="ghost" size="sm" icon="stop-circle" label="Stop this task"></bk-button>
       <bk-code wrap>built in 1.2 s</bk-code>
     </bk-accordion-item>
     <bk-accordion-item heading="Run the unit tests" description="Completed · 412 passed">

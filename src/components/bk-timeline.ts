@@ -4,10 +4,11 @@ import { base } from "../internal/styles.js";
 import "./bk-timeline-item.js";
 
 /**
- * A vertical list of events in time order: the revisions of a document, the activity of a
- * workspace, the history of an order. Each `<bk-timeline-item>` has a marker on a line that joins
- * the items. Content without a surface: put it in a `<bk-card>` or a `<bk-surface>` for a frame;
- * an item can hold a card of its own.
+ * A vertical list of events in time order: the revisions of a document, the activity of a workspace,
+ * the history of an order.
+ *
+ * Each `<bk-timeline-item>` has a marker on a line that joins the items. Content without a surface:
+ * put it in a `<bk-card>` or a `<bk-surface>` for a frame; an item can hold a card of its own.
  *
  * ```html
  * <bk-timeline label="History">

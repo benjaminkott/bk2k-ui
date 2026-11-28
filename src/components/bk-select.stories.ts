@@ -32,15 +32,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A select with a styled popup, with a control for each property. */
 export const Playground: Story = {};
+/** `placeholder` shows a text while nothing is chosen. */
 export const Placeholder: Story = { args: { value: "", placeholder: "Choose a role…", required: true } };
 
+/** `options` takes an array when the options come from data. */
 export const FromData: Story = {
   name: "Options from data",
   render: () => html`<bk-select class="demo-w-sm" label="Language" value="de"
     .options=${[{ value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }]}></bk-select>`,
 };
 
+/** `optgroup` groups the options under a heading. */
 export const Groups: Story = {
   render: () => html`<bk-select class="demo-w-sm" label="Model" icon="settings">
     <optgroup label="Hosted">
@@ -121,6 +125,7 @@ export const Collapse: Story = {
   </div></bk-stack>`,
 };
 
+/** Every cell shows the state a real pointer or Tab gives. */
 export const States: Story = {
   name: "States",
   render: () => html`<bk-grid min="200px">

@@ -21,7 +21,7 @@ const MENU_HOSTS = "bk-menu, bk-context-menu";
  *
  * ```html
  * <bk-menu>
- *   <bk-icon-button slot="trigger" icon="more-vert" label="More"></bk-icon-button>
+ *   <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More"></bk-button>
  *   <bk-menu-item value="edit" icon="edit">Edit</bk-menu-item>
  *   <bk-menu-divider></bk-menu-divider>
  *   <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>

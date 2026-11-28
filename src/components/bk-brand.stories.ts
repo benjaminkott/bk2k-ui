@@ -15,6 +15,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** The brand mark with its name. */
 export const Playground: Story = {};
 
 /** Without `href` the brand is plain text, as in a footer. */
@@ -32,6 +33,7 @@ export const Suffix: Story = {
   render: () => html`<bk-brand href="#"><bk-icon slot="start" name="deployed-code"></bk-icon>Acme <span class="demo-muted">Insights</span></bk-brand>`,
 };
 
+/** Hover and keyboard focus of a linked brand. */
 export const States: Story = {
   render: () => html`<bk-cluster>
     ${["hover", "active", "focus"].map((state) => html`<bk-brand href="#" data-state=${state}><bk-icon slot="start" name="deployed-code"></bk-icon>${state}</bk-brand>`)}

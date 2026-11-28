@@ -7,7 +7,7 @@ import { base } from "../internal/styles.js";
 import type { BkDialog } from "./bk-dialog.js";
 import type { BkImageViewer, ImageViewerChangeDetail, ImageViewerItem } from "./bk-image-viewer.js";
 import "./bk-dialog.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-image-viewer.js";
 
 /** One image of the viewer. */
@@ -63,7 +63,7 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  *
  * ```js
  * const box = openLightbox(items, 2);
- * const open = Object.assign(document.createElement("bk-icon-button"), { icon: "external", label: "Open in a new tab", target: "_blank" });
+ * const open = Object.assign(document.createElement("bk-button"), { variant: "ghost", icon: "external", label: "Open in a new tab", target: "_blank" });
  * const sync = () => (open.href = box.current?.full ?? box.current?.src);
  * open.slot = "actions";
  * box.append(open);
@@ -244,8 +244,8 @@ export class BkLightbox extends LitElement {
       --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--bk-image-viewer-fg, var(--bk-on-media)));
       --bk-button-neutral-tint: var(--bk-image-viewer-control-hover, var(--bk-hover));
       --bk-button-height-lg: var(--bk-image-viewer-control-size, var(--bk-control-lg));
-      --bk-icon-button-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
-      --bk-icon-button-icon-size: var(--bk-icon-lg);
+      --bk-button-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
+      --bk-button-icon-size: var(--bk-icon-lg);
     }
   `];
 
@@ -390,8 +390,8 @@ export class BkLightbox extends LitElement {
             exportparts="toolbar, counter, zoom-level, stage, image, nav, caption, filmstrip, thumb"
             @change=${this.onChange} @dismiss=${() => this.close()}>
           <slot name="actions" slot="actions"></slot>
-          <bk-icon-button slot="actions" class="close" part="close" size="lg" icon="close" variant="ghost"
-            label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.close()}></bk-icon-button>
+          <bk-button slot="actions" class="close" part="close" size="lg" icon="close" variant="ghost"
+            label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.close()}></bk-button>
         </bk-image-viewer>
       </bk-dialog>`;
   }

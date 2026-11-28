@@ -7,7 +7,7 @@ import "./bk-command-palette.js";
 import "./bk-kbd.js";
 import type { BkCommandPalette, CommandItem, CommandSelectDetail } from "./bk-command-palette.js";
 
-type Args = { shortcut: string; recentKey?: string; placeholder?: string };
+type Args = { shortcut: string; recentKey?: string; placeholder?: string; debounce?: number };
 
 const items: CommandItem[] = [
   { id: "new-project", label: "New project", group: "Actions", icon: "add", shortcut: "Mod+Shift+N", keywords: ["create"] },
@@ -63,6 +63,7 @@ const meta = {
   component: "bk-command-palette",
   args: { shortcut: "Mod+K" },
   argTypes: {
+    debounce: { control: false },
     shortcut: { control: "text" },
     recentKey: { control: "text" },
     placeholder: { control: "text" },
@@ -75,8 +76,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A button opens the palette; the shortcut opens it too. */
 export const Playground: Story = {};
 
+/** The palette with a search that answers from a server. */
 export const AsyncSearch: Story = {
   name: "Async search",
   parameters: { docs: { description: { story: "Open it and type “an” or “harbour”: `search` runs debounced, with a spinner." } } },

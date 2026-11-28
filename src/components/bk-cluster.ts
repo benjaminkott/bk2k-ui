@@ -2,9 +2,11 @@ import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 
 /**
- * Horizontal layout: children in a row that wraps, with even gaps, from the start. For button
- * groups and chip lists. A row with something at the end is a `<bk-bar>`; container regions
- * (`header`/`actions`/`footer`) place their content themselves.
+ * Horizontal layout: children in a row that wraps, with even gaps, from the start. For button groups
+ * and chip lists.
+ *
+ * A row with something at the end is a `<bk-bar>`; container regions (`header`/`actions`/`footer`)
+ * place their content themselves.
  *
  * With `nowrap` the row stays one line. A text in it that may be cut (`<bk-text truncate>`) gives
  * way and ends in an ellipsis; everything else keeps its width. A `truncate` text with

@@ -24,6 +24,15 @@ export type ButtonSize = "sm" | "md" | "lg";
  * button. Content goes in the default slot; icons go in the `start`/`end` slots or, as a shorthand,
  * the `icon`/`icon-end` attributes.
  *
+ * **Icon only**: a button with an icon and no text is a square, e.g.
+ * `<bk-button icon="x" label="Close" variant="ghost">`. `label` is then its accessible name and
+ * tooltip, and it is required. The usual look in toolbars and card actions is `ghost`; next to
+ * labelled buttons give it their variant, usually `outline`.
+ *
+ * **Avatar**: a `<bk-avatar>` alone in the default slot fills the button, and a round avatar makes
+ * the button round. This is the trigger of an account menu. The avatar names the button: leave
+ * `label` out and do not make the avatar `decorative`.
+ *
  * Placement options, so no parent has to restyle the inside:
  * - `block` stretches the button to the width of its container. `block align="start"` is one of a
  *   list of answers: the label starts at the start, and a long label wraps.
@@ -44,7 +53,7 @@ export type ButtonSize = "sm" | "md" | "lg";
  * tooltip is built in: don't wrap such a button in another `<bk-tooltip>`. A menu or popover does
  * not open from a trigger that is off.
  *
- * @slot - Label.
+ * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
  * @slot start - Leading content, usually a `<bk-icon>`.
  * @slot end - Trailing content, e.g. an icon or a `<bk-chip>` count.
  * @csspart control - The native `<button>` or `<a>`.
@@ -88,10 +97,15 @@ export type ButtonSize = "sm" | "md" | "lg";
  * @cssprop --bk-button-text-wrap - `wrap` lets the label of a `block` button wrap, and the button grows with it (default `nowrap`; `wrap` with `align="start"`).
  * @cssprop --bk-button-padding-block - Block padding of a `block` button whose label wraps (default --bk-space-1-5).
  * @cssprop --bk-button-floating-radius - Corner radius of `floating` (default --bk-radius-full).
+ * @cssprop --bk-button-icon-size - Icon size of an icon-only button (default: the icon size of `size`).
+ * @cssprop --bk-button-avatar-inset - Space around an avatar in the button (default --bk-space-0).
  * @fires click - Native click; not fired while disabled or loading.
  *
  * @tag bk-button
  */
+/** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
+const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
+
 export class BkButton extends LitElement implements AriaForwarding {
   static formAssociated = true;
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -175,6 +189,8 @@ export class BkButton extends LitElement implements AriaForwarding {
 
   protected readonly internals: ElementInternals;
   private slots = new SlotController(this);
+  /** The default slot holds only icons or an avatar, no text. */
+  private visualOnly = false;
 
   constructor() {
     super();
@@ -398,7 +414,15 @@ export class BkButton extends LitElement implements AriaForwarding {
     .control.has-start { padding-inline-start: calc(var(--_px) - var(--bk-space-0)); }
     .control.has-end { padding-inline-end: calc(var(--_px) - var(--bk-space-0)); }
     .icon-only { padding: 0; width: var(--_h); }
+    /* Only an icon or an avatar in the default slot: it stands in the middle of the square, like the icon of the icon attribute. */
+    .icon-only .label { display: contents; }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--_icon); }
+    .icon-only bk-icon, .icon-only ::slotted(*) { --bk-icon-size: var(--bk-button-icon-size, var(--_icon)); }
+    /* An avatar is the face of the button: it fills the button, whatever its own size says, and a round one makes the button round. */
+    /* Computed here: in the avatar, --_h is a variable of the avatar's own. */
+    .icon-only { --_bk-button-avatar: calc(var(--_h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
+    .icon-only ::slotted(bk-avatar) { --bk-avatar-size: var(--_bk-button-avatar); }
+    :host(:state(round)) .control { border-radius: var(--bk-radius-full); }
 
     /* collapse: icon only when the nearest size container is narrow (thresholds can't be tokens) */
     @container (max-width: 480px) {
@@ -427,15 +451,44 @@ export class BkButton extends LitElement implements AriaForwarding {
     }
   }
 
-  /** Whether the button shows nothing but an icon (square shape). Subclasses override. */
+  /**
+   * Whether the button shows nothing but an icon or an avatar (a square): an icon and no text, or a
+   * default slot with only icons or an avatar.
+   */
   protected get iconOnly() {
-    return false;
+    if (this.iconEnd || this.slots.has("end")) return false;
+    if (this.slots.has("")) return this.visualOnly;
+    return !!this.icon || this.slots.has("start");
+  }
+
+  /** Checks what the default slot holds: text, or only icons and an avatar. A round avatar makes the button round. */
+  private onDefaultSlot(e: Event) {
+    const nodes = (e.target as HTMLSlotElement).assignedNodes({ flatten: true });
+    const elements = nodes.filter((n): n is Element => n.nodeType === Node.ELEMENT_NODE);
+    const text = nodes.some((n) => n.nodeType === Node.TEXT_NODE && !!n.textContent?.trim());
+    const visual = !text && elements.length > 0 && elements.every((el) => VISUAL.has(el.localName));
+    const avatar = elements.find((el) => el.localName === "bk-avatar");
+    this.internals.states[visual && avatar && avatar.getAttribute("shape") !== "square" ? "add" : "delete"]("round");
+    if (visual !== this.visualOnly || this.collapsible) {
+      this.visualOnly = visual;
+      this.requestUpdate();
+    }
+  }
+
+  protected firstUpdated() {
+    // A button without text has no name but its label. An avatar with a name names the button.
+    // After the first slotchange: only then the button knows what its default slot holds.
+    requestAnimationFrame(() => {
+      if (this.iconOnly && !this.label && !this.querySelector(":scope > bk-avatar[name]:not([decorative])")) {
+        console.warn(`<${this.localName}> shows only an icon and needs a label: it is the accessible name and tooltip.`, this);
+      }
+    });
   }
 
   protected renderContent() {
     return html`
       <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
-      <span class="label"><slot @slotchange=${() => this.collapsible && this.requestUpdate()}></slot></span>
+      <span class="label"><slot @slotchange=${this.onDefaultSlot}></slot></span>
       <slot name="end">${this.iconEnd ? html`<bk-icon name=${this.iconEnd}></bk-icon>` : nothing}</slot>`;
   }
 

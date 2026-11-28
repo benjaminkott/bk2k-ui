@@ -8,6 +8,7 @@ type Args = { min: string };
 const meta = {
   title: "Display/Facts",
   component: "bk-facts",
+  subcomponents: { BkFact: "bk-fact" },
   parameters: { width: "md" },
   args: { min: "160px" },
   render: (a) => html`<bk-facts min=${a.min}>
@@ -21,4 +22,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A grid of facts: a label above a value, as many columns as fit the `min` width. */
 export const Playground: Story = {};
+
+/** `wide` on a `bk-fact` makes it span the whole row. */
+export const Wide: Story = {
+  argTypes: { min: { control: false } },
+  render: () => html`<bk-facts><bk-fact label="Render time">7.4 s</bk-fact><bk-fact label="Quality">High</bk-fact><bk-fact label="Notes" wide>Printed with a 0.4 mm nozzle and a textured plate.</bk-fact></bk-facts>`,
+};

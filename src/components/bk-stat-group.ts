@@ -4,6 +4,7 @@ import { base } from "../internal/styles.js";
 
 /**
  * A row of stats (KPI strip). The stats share the row; when the row is too narrow, they wrap.
+ *
  * Each stat is at least `min` wide.
  *
  * With `divided`, hairlines separate the stats, also across wrapped rows: a line between

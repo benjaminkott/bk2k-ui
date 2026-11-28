@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-stat.js";
+import "./bk-stat-group.js";
 import "./bk-sparkline.js";
 import "./bk-meter.js";
 import "./bk-grid.js";
@@ -10,9 +11,12 @@ import "./bk-card.js";
 
 type Args = { label: string; value: string; unit: string; delta?: number; deltaLabel: string; inverted: boolean; note: string; size: string; notation: string; variant: string; order: string; tone: string };
 
+const kpis = [["Models", 242118], ["Creators", 18342], ["Downloads", 408775], ["Boosts", 2832], ["Comments", 9120]] as const;
+
 const meta = {
   title: "Display/Stat",
   component: "bk-stat",
+  subcomponents: { BkStatGroup: "bk-stat-group" },
   args: { label: "Monthly active users", value: "12940", unit: "", delta: 0.084, deltaLabel: "vs September", inverted: false, note: "", size: "md", notation: "standard", variant: "default", order: "label-first", tone: "" },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
@@ -31,6 +35,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** One figure with its name, change and note. */
 export const Playground: Story = {};
 
 /** A KPI row: value, delta against a named period, and a sparkline in the `chart` slot. */
@@ -49,7 +54,7 @@ export const KpiRow: Story = {
   </bk-grid>`,
 };
 
-/** The hero figure: the one number a view leads with (≥ 48px, same sans, proportional figures). */
+/** The hero figure: the one number a view leads with. */
 export const Hero: Story = {
   parameters: { width: "md" },
   render: () => html`<div>
@@ -57,10 +62,7 @@ export const Hero: Story = {
   </div>`,
 };
 
-/**
- * Numbers in full by default (an insights tool shows 242,118, not 242.1K); `notation="compact"`
- * shortens from 10,000. `variant="chip"` puts the change on a soft tone pill for dense tiles.
- */
+/** Numbers show in full; `notation="compact"` shortens them, `variant="chip"` puts the change on a pill. */
 export const NotationAndChip: Story = {
   name: "Notation and chip",
   parameters: { width: "2xl" },
@@ -72,11 +74,7 @@ export const NotationAndChip: Story = {
   </bk-grid>`,
 };
 
-/**
- * `order="value-first"` puts the figure above its name, `delta-first` the change on top; `tone`
- * colours a value that needs attention. The `start` slot takes a visual before
- * the figures, such as an icon tile. Stat tiles of an inventory app, each in a card.
- */
+/** `order` moves the figure or the change to the top, `tone` colours a value, the `start` slot takes an icon tile. */
 export const StartAndOrder: Story = {
   name: "Start slot and order",
   parameters: { width: "2xl" },
@@ -88,6 +86,29 @@ export const StartAndOrder: Story = {
   </bk-grid>`,
 };
 
+/** `bk-stat-group` puts stats in a row with hairlines between them (`divided`) and wraps them when the row is too narrow. */
+export const Group: Story = {
+  parameters: { width: "2xl" },
+  argTypes: { label: { control: false } },
+  render: () => html`<bk-stat-group divided>${kpis.map(([l, v]) => html`<bk-stat label=${l} value=${v}></bk-stat>`)}</bk-stat-group>`,
+};
+
+/** In a narrow row the stats wrap; the hairlines follow, also between the rows. */
+export const GroupWrapping: Story = {
+  name: "Group wrapping",
+  parameters: { width: "md" },
+  render: () => html`<bk-card>
+    <bk-stat-group divided>${kpis.map(([l, v]) => html`<bk-stat label=${l} value=${v} size="sm" delta="12" delta-label="24 h"></bk-stat>`)}</bk-stat-group>
+  </bk-card>`,
+};
+
+/** Without `divided` the stats share the row with the components gap; `min` sets the narrowest stat. */
+export const GroupPlain: Story = {
+  name: "Group without lines",
+  parameters: { width: "2xl" },
+  render: () => html`<bk-stat-group min="150px">${kpis.slice(0, 4).map(([l, v]) => html`<bk-stat label=${l} value=${v} order="value-first"></bk-stat>`)}</bk-stat-group>`,
+};
+
 /** Sizes and directions: up good, down bad, down good (`inverted`), no change. */
 export const States: Story = {
   parameters: { width: "xl" },
@@ -97,6 +118,15 @@ export const States: Story = {
     <bk-stat size="sm" label="Error rate" value="0.4" unit="%" delta="-0.3" delta-label="vs yesterday" inverted></bk-stat>
     <bk-stat size="sm" label="Open tickets" value="17" delta="0" delta-label="vs yesterday"></bk-stat>
   </bk-grid>`,
+};
+
+/** A KPI strip in a card: hairlines between the stats, none on the outer edges. */
+export const InACard: Story = {
+  name: "In a card",
+  parameters: { width: "2xl" },
+  render: () => html`<bk-card>
+    <bk-stat-group divided>${kpis.map(([l, v]) => html`<bk-stat label=${l} value=${v}></bk-stat>`)}</bk-stat-group>
+  </bk-card>`,
 };
 
 /** German: numbers, percent and the screen-reader direction word follow `lang`. */

@@ -43,7 +43,7 @@ function copyWithSelection(text: string) {
  * for `duration` ms (default 2000), then resets it. Re-renders the host on each change.
  *
  *   private clip = new CopyController(this);
- *   render() { return html`<bk-icon-button icon=${this.clip.copied ? "check" : "copy"} …>`; }
+ *   render() { return html`<bk-button variant="ghost" icon=${this.clip.copied ? "check" : "copy"} …>`; }
  */
 export class CopyController implements ReactiveController {
   private readonly host: ReactiveControllerHost;

@@ -9,8 +9,10 @@ import { BkCheckbox } from "./bk-checkbox.js";
 
 /**
  * A group of checkboxes that is one form field: the user chooses any number of a few visible
- * options, and the group submits one `name` with a value for each checked box (like native
- * checkboxes that share a name).
+ * options.
+ *
+ * The group submits one `name` with a value for each checked box (like native checkboxes that
+ * share a name).
  *
  * ```html
  * <bk-checkbox-group name="topics" label="Topics" hint="Choose up to three." max="3">

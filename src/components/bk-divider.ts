@@ -12,7 +12,7 @@ const SPACED_PARENTS = new Set(["bk-stack", "bk-cluster", "bk-grid", "bk-bar", "
  * ```html
  * <bk-divider></bk-divider>
  * <bk-divider>or</bk-divider>
- * <bk-toolbar label="Format"><bk-icon-button …></bk-icon-button><bk-divider></bk-divider>…</bk-toolbar>
+ * <bk-toolbar label="Format"><bk-button variant="ghost" …></bk-button><bk-divider></bk-divider>…</bk-toolbar>
  * ```
  *
  * Horizontal by default. In a `<bk-toolbar>` it runs across the toolbar (vertical in a horizontal

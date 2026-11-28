@@ -52,8 +52,8 @@ const tile = (t: Task, selected = false) => html`<bk-surface layered padding="0"
     aria-current=${selected ? "true" : nothing}>
   <bk-panel class="demo-grow" density="compact" heading=${t.title} description="${t.project} · ${statusText[t.status]}" level="2"
       tone=${t.status === "attention" ? "attention" : nothing}>
-    <bk-icon-button slot="actions" size="sm" data-tiles-handle icon="drag-indicator" label="Move ${t.title}"></bk-icon-button>
-    <bk-icon-button slot="actions" size="sm" icon="open-in-full" label="Fill the tiles with ${t.title}" @click=${toggleZoom}></bk-icon-button>
+    <bk-button variant="ghost" slot="actions" size="sm" data-tiles-handle icon="drag-indicator" label="Move ${t.title}"></bk-button>
+    <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Fill the tiles with ${t.title}" @click=${toggleZoom}></bk-button>
     <bk-message-list class="demo-grow demo-wb-log" label="Conversation: ${t.title}">${logs[t.id]()}</bk-message-list>
     ${tileComposer(t)}
   </bk-panel>

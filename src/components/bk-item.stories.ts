@@ -6,18 +6,19 @@ import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
 import "./bk-stack.js";
 import "./bk-switch.js";
 
-type Args = { title: string; description: string; icon: string; href: string };
+type Args = { title: string; description: string; icon: string; href: string; target?: string; rel?: string; download?: string };
 
 const meta = {
   title: "Display/Item",
   component: "bk-item",
+  subcomponents: { BkItemGroup: "bk-item-group" },
   parameters: { width: "md" },
+  argTypes: { target: { control: false }, rel: { control: false }, download: { control: false } },
   args: { title: "Security", description: "Two-factor authentication is on", icon: "lock", href: "" },
   render: (a) => html`<bk-item icon=${ifDefined(a.icon || undefined)} description=${a.description} href=${ifDefined(a.href || undefined)}>
     ${a.title}
@@ -27,9 +28,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** One row: an icon, a title, a description and a control at the end. */
 export const Playground: Story = {};
 
-/** A settings list: icons, controls in `end`, dividers from the group. */
+/** `bk-item-group` makes a list of rows: controls in `end`, hairlines with `divided`. */
 export const Settings: Story = {
   render: () => html`<bk-item-group label="Notifications" divided>
     <bk-item icon="mail" description="A summary of the week, every Monday">Email digest<bk-switch slot="end" checked aria-label="Email digest"></bk-switch></bk-item>
@@ -38,7 +40,7 @@ export const Settings: Story = {
   </bk-item-group>`,
 };
 
-/** `heading`: several groups in one panel, each under a small heading in the group label look. */
+/** `heading` puts a small heading above a group, for several groups in one panel. */
 export const GroupHeadings: Story = {
   name: "Group headings",
   render: () => html`<bk-stack>
@@ -53,16 +55,16 @@ export const GroupHeadings: Story = {
   </bk-stack>`,
 };
 
-/** `href`: the whole row is the link; the button in `end` keeps its own action. */
+/** `href` makes the whole row a link; the button in `end` keeps its own action. */
 export const Links: Story = {
   render: () => html`<bk-item-group label="Projects">
     ${["Design review", "Quarterly report", "Onboarding"].map((name, i) => html`<bk-item href="#" icon="folder" description=${`${i + 3} artifacts · updated ${i + 1} days ago`}>
-      ${name}<bk-icon-button slot="end" icon="more-vert" label=${`More for ${name}`} size="sm"></bk-icon-button>
+      ${name}<bk-button variant="ghost" slot="end" icon="more-vert" label=${`More for ${name}`} size="sm"></bk-button>
     </bk-item>`)}
   </bk-item-group>`,
 };
 
-/** `align="start"`: with a long description the icon and the end stay on the first line. */
+/** `align="start"` keeps the icon and the end on the first line of a long description. */
 export const LongText: Story = {
   name: "Long text",
   parameters: { width: "md" },
@@ -74,7 +76,7 @@ export const LongText: Story = {
   </bk-item-group>`,
 };
 
-/** People with avatars in `start` and meta text in `end`; `density` sets the row height. */
+/** Avatars in `start`, meta text in `end`; `density` sets the row height. */
 export const People: Story = {
   render: () => html`<bk-item-group label="Members" density="compact" divided>
     ${[["Ada Lindholm", "Owner"], ["Grace Holt", "Editor"], ["Alan Tran", "Viewer"]].map(([name, role]) => html`<bk-item description=${`${name.split(" ")[0].toLowerCase()}@example.com`}>
@@ -83,7 +85,7 @@ export const People: Story = {
   </bk-item-group>`,
 };
 
-/** In a container: the card gives the frame, the group the rows. Rows without `href` have no inline padding: their text lines up with the card's heading. */
+/** The card gives the frame, the group the rows. */
 export const InACard: Story = {
   name: "In a card",
   render: () => html`<bk-card heading="Connected apps">

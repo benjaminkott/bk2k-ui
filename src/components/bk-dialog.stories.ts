@@ -29,8 +29,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A button opens a modal dialog. */
 export const Playground: Story = {};
 
+/** A form in a dialog with Save and Cancel. */
 export const Form: Story = {
   render: () => html`<bk-button variant="solid" tone="accent" @click=${open}>Invite people</bk-button>
     <bk-dialog heading="Invite people">
@@ -50,6 +52,7 @@ export const Form: Story = {
     </bk-dialog>`,
 };
 
+/** A confirm dialog with a danger action. */
 export const Confirm: Story = {
   name: "confirmDialog()",
   render: () => html`<bk-button variant="solid" tone="danger" icon="delete" @click=${async () => {
@@ -72,6 +75,7 @@ export const Choose: Story = {
   }}>Start fresh</bk-button>`,
 };
 
+/** Esc and backdrop clicks do nothing: the user must choose a button. */
 export const Forced: Story = {
   name: "Not dismissible",
   render: () => html`<bk-button @click=${open}>Open</bk-button>

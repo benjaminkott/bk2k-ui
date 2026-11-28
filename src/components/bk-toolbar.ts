@@ -13,10 +13,10 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
  *
  * ```html
  * <bk-toolbar label="Zoom">
- *   <bk-icon-button icon="zoom-out" label="Zoom out"></bk-icon-button>
- *   <bk-icon-button icon="zoom-in" label="Zoom in"></bk-icon-button>
+ *   <bk-button variant="ghost" icon="zoom-out" label="Zoom out"></bk-button>
+ *   <bk-button variant="ghost" icon="zoom-in" label="Zoom in"></bk-button>
  *   <bk-divider></bk-divider>
- *   <bk-icon-button icon="refresh" label="Reset"></bk-icon-button>
+ *   <bk-button variant="ghost" icon="refresh" label="Reset"></bk-button>
  * </bk-toolbar>
  * ```
  *

@@ -46,7 +46,9 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
 }
 
 /**
- * One entry of a `<bk-nav>`. With `href` it is a real `<a>`, so middle-click, "open in new tab", prefetching and routers
+ * One entry of a `<bk-nav>`.
+ *
+ * With `href` it is a real `<a>`, so middle-click, "open in new tab", prefetching and routers
  * that intercept link clicks all work as usual.
  *
  * ```html

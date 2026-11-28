@@ -194,8 +194,8 @@ describe("story conventions", () => {
     : 3;
   const RENAMED: Record<string, string> = { InteractionStates: "States", InForm: "InAForm", InCard: "InACard", InDialog: "InADialog",
     German: "Localized", Locales: "Localized", Language: "Localized", Colors: "Colours", BrokenPicture: "BrokenImage", TonesAndVariants: "VariantsAndTones" };
-  // bk-toaster has no element to write: its stories are buttons that call toast(). layout.stories.ts is the overview of the group.
-  const NO_PLAYGROUND = ["bk-toaster.stories.ts", "layout.stories.ts"];
+  // layout.stories.ts is the overview of the group.
+  const NO_PLAYGROUND = ["layout.stories.ts"];
   it("component stories start with Playground, use the shared names and keep the shared order", () => {
     const bad: string[] = [];
     for (const [file, src] of Object.entries(stories)) {

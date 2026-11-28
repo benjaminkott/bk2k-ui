@@ -3,7 +3,6 @@ import { userEvent } from "vitest/browser";
 import "./bk-toolbar.js";
 import "./bk-divider.js";
 import "./bk-button.js";
-import "./bk-icon-button.js";
 import "./bk-tooltip.js";
 import "./bk-input.js";
 import type { BkToolbar } from "./bk-toolbar.js";
@@ -28,8 +27,8 @@ const focusedId = () => {
 };
 
 const bar = (attrs = "") => `<bk-toolbar label="Format" ${attrs}>
-  <bk-icon-button id="a" icon="add" label="Add"></bk-icon-button>
-  <bk-tooltip content="Copy"><bk-icon-button id="b" icon="copy" label="Copy"></bk-icon-button></bk-tooltip>
+  <bk-button variant="ghost" id="a" icon="add" label="Add"></bk-button>
+  <bk-tooltip content="Copy"><bk-button variant="ghost" id="b" icon="copy" label="Copy"></bk-button></bk-tooltip>
   <bk-divider id="sep"></bk-divider>
   <bk-button id="c" disabled>Off</bk-button>
   <button id="d">Native</button>

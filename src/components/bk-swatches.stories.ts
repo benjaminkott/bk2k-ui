@@ -30,8 +30,10 @@ type Story = StoryObj<Args>;
 
 const off = { label: { control: false }, hint: { control: false }, size: { control: false }, shape: { control: false }, clearable: { control: false }, required: { control: false }, disabled: { control: false } } as const;
 
+/** A row of colours to choose from, with a control for each property. */
 export const Playground: Story = {};
 
+/** `size` sets the size of the swatches. */
 export const Sizes: Story = {
   argTypes: off,
   render: () => html`<bk-stack>${(["sm", "md", "lg"] as const).map((size) => html`<bk-swatches label=${size} size=${size} value="#1971c2">${options}</bk-swatches>`)}</bk-stack>`,

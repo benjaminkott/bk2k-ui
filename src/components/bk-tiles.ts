@@ -43,8 +43,9 @@ const even = (n: number) => Array<number>(n).fill(1 / n);
 
 /**
  * Tiles: its children side by side in columns and rows, each a tile of the same rank, as a tiling
- * window manager shows windows (documents side by side, dashboards of equal panels). A layout: it
- * draws no surface. Put a container in each tile (`<bk-surface layered padding="0">`).
+ * window manager shows windows (documents side by side, dashboards of equal panels).
+ *
+ * A layout: it draws no surface. Put a container in each tile (`<bk-surface layered padding="0">`).
  *
  * ```html
  * <bk-tiles min="360" stack-below="600" @reorder=${(e) => move(ids, e.detail.from, e.detail.to)}>

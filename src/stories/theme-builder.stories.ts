@@ -142,8 +142,8 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
     <bk-input type="search" size="sm" placeholder="Search…" aria-label="Search" class="demo-fw-2xs demo-tb-search">
       <bk-kbd slot="end" keys="Mod+K"></bk-kbd>
     </bk-input>
-    <bk-icon-button icon="notifications" label="Notifications" size="sm"></bk-icon-button>
-    <bk-icon-button icon="help" label="Help" size="sm"></bk-icon-button>
+    <bk-button variant="ghost" icon="notifications" label="Notifications" size="sm"></bk-button>
+    <bk-button variant="ghost" icon="help" label="Help" size="sm"></bk-button>
     <bk-avatar name="Alex Rivera" size="sm" status="online"></bk-avatar>
   </bk-cluster>
   <bk-nav slot="sidebar" label="Main">

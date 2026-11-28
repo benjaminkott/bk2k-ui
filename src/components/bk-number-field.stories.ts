@@ -23,8 +23,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A number field with steppers, with a control for each property. */
 export const Playground: Story = {};
 
+/** `size` sets the height of the field. */
 export const Sizes: Story = {
   render: () => html`<bk-stack>
     <bk-number-field size="sm" aria-label="Small" value="1"></bk-number-field>

@@ -12,9 +12,11 @@ adoptChartTokens();
 
 /**
  * A KPI: the stat-tile / hero-number form of the dataviz references, for a single current value
- * where a chart would be a one-bar bar chart. Label (sentence case, no colon), value (proportional
- * figures in full: 242,118; `notation="compact"` shortens to 242.1K), optional unit, a signed delta against a named
- * period with a trend icon and text, a note, and a `chart` slot for a sparkline or meter.
+ * where a chart would be a one-bar bar chart.
+ *
+ * Label (sentence case, no colon), value (proportional figures in full: 242,118;
+ * `notation="compact"` shortens to 242.1K), optional unit, a signed delta against a named period
+ * with a trend icon and text, a note, and a `chart` slot for a sparkline or meter.
  *
  * ```html
  * <bk-stat label="Monthly active users" value="12940" delta="0.084" delta-format='{"style":"percent"}'

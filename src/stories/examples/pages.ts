@@ -103,7 +103,7 @@ export const projectDetailPage = () => {
       <bk-button slot="actions" icon="link" @click=${() => toast("Link copied")}>Share</bk-button>
       <bk-button slot="actions" variant="solid" tone="accent" icon="upload">Upload</bk-button>
       <bk-menu slot="actions">
-        <bk-icon-button slot="trigger" variant="outline" icon="more-vert" label="More actions"></bk-icon-button>
+        <bk-button slot="trigger" variant="outline" icon="more-vert" label="More actions"></bk-button>
         <bk-menu-item icon="edit">Rename</bk-menu-item>
         <bk-menu-item icon="copy">Duplicate</bk-menu-item>
         <bk-menu-item icon="archive">Archive</bk-menu-item>
@@ -122,8 +122,8 @@ export const projectDetailPage = () => {
         <bk-card padding="sm"><bk-item-group divided label="Files">
           ${files.map((f, i) => html`<bk-item icon=${f.endsWith(".png") ? "image" : "description"}>${f}
             <span slot="end" class="demo-caption">${(i + 1) * 37} KB</span>
-            <bk-tooltip slot="end" content="Download"><bk-icon-button icon="download" label="Download ${f}" size="sm"></bk-icon-button></bk-tooltip>
-            <bk-tooltip slot="end" content="Delete"><bk-icon-button icon="delete" label="Delete ${f}" size="sm" variant="ghost" tone="danger"></bk-icon-button></bk-tooltip>
+            <bk-tooltip slot="end" content="Download"><bk-button variant="ghost" icon="download" label="Download ${f}" size="sm"></bk-button></bk-tooltip>
+            <bk-tooltip slot="end" content="Delete"><bk-button icon="delete" label="Delete ${f}" size="sm" variant="ghost" tone="danger"></bk-button></bk-tooltip>
           </bk-item>`)}
         </bk-item-group></bk-card>
       </bk-tab-panel>

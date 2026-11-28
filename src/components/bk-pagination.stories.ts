@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { toast } from "./bk-toaster.js";
 import type { BkPagination } from "./bk-pagination.js";
+import "./bk-bar.js";
 import "./bk-card.js";
 import "./bk-pagination.js";
+import "./bk-select.js";
 import "./bk-stack.js";
 import "./bk-table.js";
 
@@ -28,6 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** Pagination; change the page and the page count with the controls. */
 export const Playground: Story = {};
 
 /** Several on one page: give each a `label`, so the landmarks have distinct names. */
@@ -67,6 +70,22 @@ export const Narrow: Story = {
     <bk-pagination label="Narrow" page="5" pages="12"></bk-pagination>
     <bk-pagination label="Narrow, with a summary" page="3" total="312" page-size="20" show-summary></bk-pagination>
   </bk-stack>`,
+};
+
+/** Items per page: a `bk-select` beside the pagination in a `bk-bar`; its `change` sets `page-size` and goes back to page 1. */
+export const PageSize: Story = {
+  name: "Page size",
+  parameters: { width: "xl" },
+  render: () => html`<bk-bar>
+    <bk-select label="Rows per page" size="sm" value="20" @change=${(e: Event) => {
+      const pagination = (e.target as HTMLElement).closest("bk-bar")!.querySelector<BkPagination>("bk-pagination")!;
+      pagination.pageSize = Number((e.target as HTMLSelectElement).value);
+      pagination.page = 1;
+    }}>
+      <option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+    </bk-select>
+    <bk-pagination slot="end" size="sm" page="1" total="312" page-size="20" show-summary></bk-pagination>
+  </bk-bar>`,
 };
 
 /** Under a table in a card: the footer region puts it at the end. */

@@ -35,8 +35,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** Tabs with panels; change the look and activation with the controls. */
 export const Playground: Story = {};
 
+/** The three sizes. */
 export const Sizes: Story = {
   render: () => html`<bk-stack>
     ${(["sm", "md", "lg"] as const).map((size) => html`<bk-tabs value="inbox" size=${size} label=${`Mail (${size})`}>
@@ -47,8 +49,10 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
+/** The pill look. */
 export const Pills: Story = { args: { variant: "pills" } };
 
+/** Icons and counts in the tabs. */
 export const WithIconsAndCounts: Story = {
   name: "With icons and counts",
   render: () => html`<bk-tabs value="inbox" label="Mail">
@@ -63,6 +67,7 @@ export const WithIconsAndCounts: Story = {
   </bk-tabs>`,
 };
 
+/** Tabs with only an icon and a name for assistive technology. */
 export const IconOnly: Story = {
   name: "Icon-only pills",
   render: () => html`<bk-tabs value="preview" variant="pills" label="Mode">
@@ -75,6 +80,7 @@ export const IconOnly: Story = {
   </bk-tabs>`,
 };
 
+/** Tabs stacked at the side of the panels. */
 export const Vertical: Story = {
   render: () => html`<bk-tabs value="profile" orientation="vertical" label="Settings">
     <bk-tab value="profile" icon="person">Profile</bk-tab>
@@ -93,6 +99,7 @@ export const Vertical: Story = {
   </bk-tabs>`,
 };
 
+/** Stacked tabs in the pill look. */
 export const VerticalPills: Story = {
   name: "Vertical pills",
   render: () => html`<bk-tabs value="general" orientation="vertical" variant="pills" label="Workspace">
@@ -105,11 +112,13 @@ export const VerticalPills: Story = {
   </bk-tabs>`,
 };
 
+/** Arrow keys move focus; Enter or Space shows the panel. */
 export const ManualActivation: Story = {
   name: "Manual activation",
   args: { activation: "manual" },
 };
 
+/** Tabs that are links, for a router. */
 export const Links: Story = {
   name: "Links (router-driven)",
   render: () => html`<bk-tabs value="files" label="Repository"
@@ -120,6 +129,7 @@ export const Links: Story = {
   </bk-tabs>`,
 };
 
+/** Actions at the end of the tab bar. */
 export const WithActions: Story = {
   name: "With actions in the bar",
   render: () => html`<bk-tabs value="all" label="Projects">
@@ -133,6 +143,7 @@ export const WithActions: Story = {
   </bk-tabs>`,
 };
 
+/** Hover, pressed, focus, selected and disabled tabs. */
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-tabs value="a" label="Tab states">
@@ -153,6 +164,7 @@ export const States: Story = {
   </bk-stack>`,
 };
 
+/** Tabs in a card. */
 export const InACard: Story = {
   name: "In a card",
   parameters: { width: "md" },

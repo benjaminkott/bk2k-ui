@@ -20,7 +20,7 @@ async function mount(markup: string): Promise<BkInlineEdit> {
 const $ = <T extends Element = HTMLElement>(el: BkInlineEdit, sel: string) => el.shadowRoot!.querySelector<T>(sel)!;
 const innerButton = (el: Element) => el.shadowRoot!.querySelector("button")!;
 async function open(el: BkInlineEdit) {
-  innerButton($(el, "bk-icon-button.pencil-button")).click();
+  innerButton($(el, "bk-button.pencil-button")).click();
   await settled(el.shadowRoot!);
 }
 async function type(el: BkInlineEdit, text: string) {
@@ -141,7 +141,7 @@ describe("bk-inline-edit", () => {
   it("speaks German", async () => {
     const host = await mount(`<div lang="de"><bk-inline-edit value="x" label="Name" editing></bk-inline-edit></div>`);
     const el = host as unknown as BkInlineEdit;
-    const labels = [...el.shadowRoot!.querySelectorAll("bk-icon-button")].map((b) => b.getAttribute("label"));
+    const labels = [...el.shadowRoot!.querySelectorAll("bk-button")].map((b) => b.getAttribute("label"));
     expect(labels).toEqual(["Speichern (Eingabe)", "Abbrechen (Esc)"]);
   });
 });
@@ -150,7 +150,7 @@ describe("bk-inline-edit: the line", () => {
   it("the pencil does not make the line of text taller", async () => {
     const edit = await mount(`<bk-inline-edit value="A title" label="Title" style="font-size: 14px; line-height: 20px"></bk-inline-edit>`);
     expect(Math.round(edit.getBoundingClientRect().height)).toBe(20);
-    const pencil = edit.shadowRoot!.querySelector("bk-icon-button")!.getBoundingClientRect();
+    const pencil = edit.shadowRoot!.querySelector("bk-button")!.getBoundingClientRect();
     expect(pencil.height).toBeGreaterThan(20);
   });
 });

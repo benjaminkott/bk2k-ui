@@ -1,20 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import "./bk-avatar.js";
 import "./bk-button.js";
-import "./bk-icon-button.js";
 import "./bk-surface.js";
 import "./bk-cluster.js";
 import "./bk-icon.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
+import "./bk-menu-label.js";
+import "./bk-menu-divider.js";
 import "./bk-stack.js";
 
-type Args = { label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string };
+type Args = { label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string };
 
 const meta = {
   title: "Actions/Button",
   component: "bk-button",
   args: { label: "Save changes", variant: "solid", tone: "accent", size: "md", disabled: false, loading: false, block: false, pressed: false },
   argTypes: {
+    type: { control: false }, collapse: { control: false }, target: { control: false }, rel: { control: false }, download: { control: false },
     label: { control: "text", description: "Default slot content" },
     variant: { control: "inline-radio", options: ["solid", "soft", "outline", "ghost", "quiet"] },
     tone: { control: "inline-radio", options: ["neutral", "accent", "info", "success", "warning", "danger", "attention"] },
@@ -34,6 +39,7 @@ type Story = StoryObj<Args>;
 const VARIANTS = ["solid", "soft", "outline", "ghost", "quiet"];
 const TONES = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
 
+/** A button; change its look, tone and size with the controls. */
 export const Playground: Story = {};
 
 /** The usual set: one solid accent button for the main action, outline (default) for the rest, ghost and quiet for low weight, danger for destructive actions. */
@@ -59,6 +65,7 @@ export const VariantsAndTones: Story = {
   </bk-stack>`,
 };
 
+/** The three sizes. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster>
     <bk-button size="sm">Small</bk-button>
@@ -67,6 +74,7 @@ export const Sizes: Story = {
   </bk-cluster>`,
 };
 
+/** An icon at the start, at the end, or both. */
 export const WithIcons: Story = {
   name: "With icons",
   render: () => html`<bk-cluster>
@@ -76,6 +84,7 @@ export const WithIcons: Story = {
   </bk-cluster>`,
 };
 
+/** `block` makes the button fill the width of its container. */
 export const Block: Story = { args: { block: true } };
 
 /** A list of answers: `block align="start"` puts the labels at the start and lets a long label wrap. */
@@ -97,7 +106,7 @@ export const DisabledReason: Story = {
   name: "Disabled with a reason",
   render: () => html`<bk-cluster>
     <bk-button icon="add" disabled-reason="A group holds at most 4 sessions">Add session</bk-button>
-    <bk-icon-button icon="delete" label="Delete" disabled-reason="A running session can't be deleted"></bk-icon-button>
+    <bk-button variant="ghost" icon="delete" label="Delete" disabled-reason="A running session can't be deleted"></bk-button>
     <bk-button variant="solid" tone="accent" disabled-reason="Fill in the required fields first" data-state="focus">Publish</bk-button>
   </bk-cluster>`,
 };
@@ -152,6 +161,47 @@ export const Collapse: Story = {
   </div></bk-stack>`,
 };
 
+/** An icon and no text make a square button; `label` is its accessible name and tooltip. */
+export const IconOnly: Story = {
+  render: () => html`<bk-cluster>
+    <bk-button icon="add" label="Add" variant="solid" tone="accent"></bk-button>
+    <bk-button icon="add" label="Add" variant="outline"></bk-button>
+    <bk-button icon="edit" label="Edit" variant="ghost"></bk-button>
+    <bk-button icon="copy" label="Duplicate" variant="ghost"></bk-button>
+    <bk-button icon="star" label="Favourite" variant="ghost" pressed></bk-button>
+    <bk-button icon="delete" label="Delete" variant="ghost" tone="danger"></bk-button>
+    <bk-button icon="more-vert" label="More" variant="ghost"></bk-button>
+  </bk-cluster>`,
+};
+
+/** The three sizes of the square button. */
+export const IconOnlySizes: Story = {
+  name: "Icon only sizes",
+  render: () => html`<bk-cluster>
+    <bk-button icon="search" label="Search" variant="ghost" size="sm"></bk-button>
+    <bk-button icon="search" label="Search" variant="ghost"></bk-button>
+    <bk-button icon="search" label="Search" variant="ghost" size="lg"></bk-button>
+  </bk-cluster>`,
+};
+
+/** An avatar alone in the slot is the face of the button: the trigger of an account menu. A round avatar makes the button round, and the avatar names the button: there is no `label`. */
+export const Avatar: Story = {
+  render: () => html`<bk-cluster>
+    <bk-button variant="ghost" size="sm"><bk-avatar name="Alex Rivera"></bk-avatar></bk-button>
+    <bk-menu placement="bottom-start">
+      <bk-button variant="ghost" slot="trigger"><bk-avatar name="Alex Rivera" status="online"></bk-avatar></bk-button>
+      <bk-menu-label>Alex Rivera</bk-menu-label>
+      <bk-menu-item icon="person">Profile</bk-menu-item>
+      <bk-menu-item icon="settings">Settings</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item icon="logout">Sign out</bk-menu-item>
+    </bk-menu>
+    <bk-button variant="ghost" size="lg"><bk-avatar name="Mina Okafor"></bk-avatar></bk-button>
+    <bk-button variant="outline"><bk-avatar name="Design" shape="square"></bk-avatar></bk-button>
+  </bk-cluster>`,
+};
+
+/** Rest, hover, pressed, focus, disabled, loading and pressed (toggle) states. */
 export const States: Story = {
   render: () => html`<bk-stack>
   <bk-cluster>
@@ -169,9 +219,19 @@ export const States: Story = {
     <bk-button pressed icon="star">Starred</bk-button>
     <bk-button disabled data-state="hover" data-state-still>Disabled, hovered (no hover)</bk-button>
   </bk-cluster>
+  <bk-cluster>
+    <bk-button variant="ghost" icon="edit" label="Hover" data-state="hover"></bk-button>
+    <bk-button variant="ghost" icon="edit" label="Pressed" data-state="active"></bk-button>
+    <bk-button variant="ghost" icon="edit" label="Focus" data-state="focus"></bk-button>
+    <bk-button variant="ghost" icon="star" label="Toggled" pressed></bk-button>
+    <bk-button variant="ghost" icon="edit" label="Disabled" disabled data-state="hover" data-state-still></bk-button>
+    <bk-button variant="ghost" data-state="hover"><bk-avatar name="Alex Rivera"></bk-avatar></bk-button>
+    <bk-button variant="ghost" data-state="focus"><bk-avatar name="Alex Rivera"></bk-avatar></bk-button>
+  </bk-cluster>
   </bk-stack>`,
 };
 
+/** A submit button and a reset button in a form. */
 export const InAForm: Story = {
   name: "In a form",
   render: () => html`<form @submit=${(e: SubmitEvent) => { e.preventDefault(); alert(`submitted by ${(e.submitter as HTMLButtonElement)?.value || "button"}`); }}>

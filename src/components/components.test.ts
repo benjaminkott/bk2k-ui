@@ -349,7 +349,7 @@ describe("bk-dialog", () => {
   it("a cancelled cancel event keeps it open", async () => {
     const dialog = await mount<BkDialog>(`<bk-dialog heading="Hi" open></bk-dialog>`);
     dialog.addEventListener("cancel", (e) => e.preventDefault());
-    shadow(dialog, "bk-icon-button").click();
+    shadow(dialog, "bk-button").click();
     await dialog.updateComplete;
     expect(dialog.open).toBe(true);
   });

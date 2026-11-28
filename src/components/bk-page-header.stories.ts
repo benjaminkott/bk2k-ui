@@ -5,7 +5,6 @@ import "./bk-breadcrumbs.js";
 import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
 import "./bk-icon-tile.js";
 import "./bk-page-header.js";
 import "./bk-stack.js";
@@ -24,7 +23,7 @@ const meta = {
     <span slot="meta">12 artifacts</span>
     <bk-button slot="actions" icon="link">Share</bk-button>
     <bk-button slot="actions" variant="solid" tone="accent" icon="add">New artifact</bk-button>
-    <bk-icon-button slot="actions" variant="outline" icon="more-vert" label="More actions"></bk-icon-button>
+    <bk-button slot="actions" variant="outline" icon="more-vert" label="More actions"></bk-button>
   </bk-page-header>`,
 } satisfies Meta<Args>;
 export default meta;

@@ -25,8 +25,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A row of choices with a control for each property. */
 export const Playground: Story = {};
 
+/** `size` sets the height of the track and the segments. */
 export const Sizes: Story = {
   render: () => html`<bk-stack align="start">
     <bk-segmented size="sm" value="day" aria-label="Range (small)">
@@ -41,6 +43,7 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
+/** `icon` on a segment shows an icon before the label. */
 export const WithIcons: Story = {
   name: "With icons",
   render: () => html`<bk-segmented value="list" aria-label="View">
@@ -50,6 +53,7 @@ export const WithIcons: Story = {
   </bk-segmented>`,
 };
 
+/** A segment with `icon` and `label` and no text shows the label as its name. */
 export const IconOnly: Story = {
   name: "Icon only",
   render: () => html`<bk-cluster>
@@ -66,6 +70,7 @@ export const IconOnly: Story = {
   </bk-cluster>`,
 };
 
+/** `block` makes the track fill the row. */
 export const Block: Story = { args: { block: true } };
 
 /** `count` adds a badge after the label. */
@@ -135,6 +140,7 @@ export const States: Story = {
   </bk-stack>`,
 };
 
+/** In a form: submits the chosen value. */
 export const InAForm: Story = {
   name: "In a form",
   parameters: { width: "sm" },

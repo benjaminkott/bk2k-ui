@@ -3,7 +3,6 @@ import { html, nothing } from "lit";
 import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-chip.js";
-import "./bk-icon-button.js";
 import "./bk-icon.js";
 import "./bk-input.js";
 import "./bk-panel.js";
@@ -60,8 +59,8 @@ const meta = {
   parameters: { docs: { story: { height: "460px" } } },
   render: (a) => html`${css}<bk-surface class="panel-demo demo-w-md" layer="base" bordered padding="0">
     <bk-panel heading=${a.heading} description=${a.description} density=${a.density} tone=${a.tone || nothing} ?collapsible=${a.collapsible} ?collapsed=${a.collapsed}>
-      <bk-icon-button slot="actions" size="sm" icon="add" label="Add element"></bk-icon-button>
-      <bk-icon-button slot="actions" size="sm" icon="more-horiz" label="More"></bk-icon-button>
+      <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element"></bk-button>
+      <bk-button variant="ghost" slot="actions" size="sm" icon="more-horiz" label="More"></bk-button>
       ${rows()}
     </bk-panel>
   </bk-surface>`,
@@ -76,7 +75,7 @@ export const Tones: Story = {
   render: () => html`${css}<bk-grid cols="3">
     ${(["attention", "danger", "success"] as const).map((t) => html`<bk-surface class="panel-demo short" layer="base" bordered padding="0">
       <bk-panel heading=${`Tone: ${t}`} description="The header carries the tint" tone=${t}>
-        <bk-icon-button slot="actions" size="sm" icon="more-horiz" label="More"></bk-icon-button>
+        <bk-button variant="ghost" slot="actions" size="sm" icon="more-horiz" label="More"></bk-button>
         ${rows(3)}
       </bk-panel>
     </bk-surface>`)}
@@ -87,7 +86,7 @@ export const ToolbarAndFooter: Story = {
   name: "Toolbar and footer",
   render: () => html`${css}<bk-surface class="panel-demo demo-w-md" layer="base" bordered padding="0">
     <bk-panel heading="Element library" description="Drag an element onto the page">
-      <bk-icon-button slot="actions" size="sm" icon="filter" label="Filter"></bk-icon-button>
+      <bk-button variant="ghost" slot="actions" size="sm" icon="filter" label="Filter"></bk-button>
       <bk-input slot="toolbar" size="sm" icon="search" placeholder="Search elements" label="" aria-label="Search elements" class="grow"></bk-input>
       <bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>Section · 2 variants</bk-surface>`)}</bk-grid>
       <bk-bar slot="footer">
@@ -112,12 +111,12 @@ export const Workspace: Story = {
   render: () => html`${css}<bk-surface class="panel-demo wide" layer="base" bordered padding="0">
     <bk-split sizes="24 48 28">
       <bk-panel heading="Content" description="Home · 9 elements" collapsible density="compact" data-min="220">
-        <bk-icon-button slot="actions" size="sm" icon="add" label="Add element"></bk-icon-button>
+        <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element"></bk-button>
         ${rows()}
       </bk-panel>
       <bk-panel heading="Preview" description="Desktop · 1280px" density="compact" data-min="320">
         <bk-chip slot="actions" size="sm" tone="success">Saved</bk-chip>
-        <bk-icon-button slot="actions" size="sm" icon="external" label="Open in new tab"></bk-icon-button>
+        <bk-button variant="ghost" slot="actions" size="sm" icon="external" label="Open in new tab"></bk-button>
         <div class="stage">
           <div class="hero">Hero</div>
           <p>Every column scrolls on its own; the footer of a panel stays in view.</p>
@@ -192,7 +191,7 @@ export const States: Story = {
   render: () => html`${css}<bk-grid cols="3">
     ${(["compact", "default", "comfortable"] as const).map((d) => html`<bk-surface class="panel-demo short" layer="base" bordered padding="0">
       <bk-panel heading=${`Density: ${d}`} description="Toggle has hover / focus" density=${d} collapsible>
-        <bk-icon-button slot="actions" size="sm" icon="add" label="Add element" data-state=${d === "default" ? "hover" : d === "comfortable" ? "focus" : "active"}></bk-icon-button>
+        <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element" data-state=${d === "default" ? "hover" : d === "comfortable" ? "focus" : "active"}></bk-button>
         ${rows(3)}
       </bk-panel>
     </bk-surface>`)}

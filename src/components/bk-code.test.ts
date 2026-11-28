@@ -68,7 +68,7 @@ describe("bk-code", () => {
     const write = vi.fn().mockResolvedValue(undefined);
     vi.spyOn(navigator.clipboard, "writeText").mockImplementation(write);
     const el = await mount<BkCode>(`<bk-code copyable lang="de">echo hi</bk-code>`);
-    const button = el.shadowRoot!.querySelector("bk-icon-button")!;
+    const button = el.shadowRoot!.querySelector("bk-button")!;
     expect(button.getAttribute("label")).toBe("Kopieren");
     await el.copy();
     await el.updateComplete;
@@ -79,7 +79,7 @@ describe("bk-code", () => {
 
   it("has no copy button unless copyable", async () => {
     const el = await mount<BkCode>(`<bk-code>x</bk-code>`);
-    expect(el.shadowRoot!.querySelector("bk-icon-button")).toBeNull();
+    expect(el.shadowRoot!.querySelector("bk-button")).toBeNull();
   });
 
   it("live keeps the end in view as text arrives, until the reader scrolls up", async () => {

@@ -5,9 +5,9 @@ import { BkDialog } from "./bk-dialog.js";
 export type DrawerPlacement = "start" | "end" | "top" | "bottom";
 
 /**
- * A modal panel that slides in from an edge of the viewport: filters, details of a selected row,
- * settings, a navigation sheet on a phone. It is a `<bk-dialog>` with another placement, so
- * everything works the same: `open`/`show()`/`close(value)`, `data-close` children, Esc, backdrop,
+ * A modal panel that slides in from an edge of the viewport: filters, details, settings.
+ *
+ * It is a `<bk-dialog>` with another placement, so everything works the same: `open`/`show()`/`close(value)`, `data-close` children, Esc, backdrop,
  * focus trap, `heading`/`description`, `footer` actions, `bare`.
  *
  * ```html

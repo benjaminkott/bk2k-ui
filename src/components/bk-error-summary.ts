@@ -34,8 +34,9 @@ function labelOf(el: Field): string {
 }
 
 /**
- * Lists the invalid fields of a form after a failed submit (the GOV.UK "error summary" pattern).
- * Each entry is a link that moves focus to its field. Place it at the top of the form, or anywhere
+ * Lists the invalid fields of a form after a failed submit, each as a link to its field.
+ *
+ * The GOV.UK "error summary" pattern. Place it at the top of the form, or anywhere
  * with `for` set to the form's id.
  *
  * ```html

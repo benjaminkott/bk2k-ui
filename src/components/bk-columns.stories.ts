@@ -4,7 +4,6 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-columns.js";
-import "./bk-icon-button.js";
 import "./bk-input.js";
 import "./bk-number-field.js";
 import "./bk-page-header.js";

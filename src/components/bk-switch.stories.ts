@@ -15,6 +15,7 @@ const meta = {
 } satisfies Meta<Args>;
 export default meta;
 
+/** A switch with a control for each property. */
 export const Playground: StoryObj<Args> = {};
 
 /** `size` scales the track and the label. */
@@ -26,8 +27,10 @@ export const Sizes: StoryObj<Args> = {
   </bk-stack>`,
 };
 
+/** `hint` adds a line under the label. */
 export const WithHint: StoryObj<Args> = { name: "With hint", args: { hint: "We send at most one digest per day." } };
 
+/** Several switches in a list of settings. */
 export const Settings: StoryObj<Args> = {
   render: () => html`<bk-stack>
     <bk-switch checked>Auto-save</bk-switch>
@@ -47,6 +50,7 @@ export const LabelFirst: StoryObj<Args> = {
   </bk-stack>`,
 };
 
+/** Every cell shows the state a real pointer or Tab gives. */
 export const States: StoryObj<Args> = {
   name: "States",
   render: () => html`<bk-grid min="200px">

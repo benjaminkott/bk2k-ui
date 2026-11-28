@@ -8,7 +8,7 @@ import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 
 /** True if `file` matches an `accept` list like the native file input's (".pdf,image/*,text/plain"). */
 export function acceptsFile(file: File, accept: string) {
@@ -371,7 +371,7 @@ export class BkFileDrop extends FormControl {
     this.removeFile(file);
     // Focus moves to the row that takes the removed one's place, else to the browse button.
     this.updateComplete.then(() => {
-      const buttons = this.renderRoot.querySelectorAll<HTMLElement>(".file bk-icon-button");
+      const buttons = this.renderRoot.querySelectorAll<HTMLElement>(".file bk-button");
       (buttons[Math.min(index, buttons.length - 1)] ?? this.control)?.focus();
     });
   }
@@ -412,8 +412,8 @@ export class BkFileDrop extends FormControl {
         <bk-icon name=${f.type.startsWith("image/") ? "image" : "description"}></bk-icon>
         <span class="name" title=${this.pathOf(f)}>${this.pathOf(f)}</span>
         <span class="size">${this.formatSize(f.size)}</span>
-        <bk-icon-button icon="close" size="sm" label=${this.i18n.t("removeItem", { item: this.pathOf(f) })} ?disabled=${this.isDisabled}
-          @click=${() => this.onRemove(f, i)}></bk-icon-button>
+        <bk-button variant="ghost" icon="close" size="sm" label=${this.i18n.t("removeItem", { item: this.pathOf(f) })} ?disabled=${this.isDisabled}
+          @click=${() => this.onRemove(f, i)}></bk-button>
       </li>`)}
     </ul>` : nothing}
     <span class="sr-only" aria-live="polite">${this.announcement}</span>`;

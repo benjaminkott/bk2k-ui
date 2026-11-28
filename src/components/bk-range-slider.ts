@@ -14,6 +14,7 @@ type Thumb = "start" | "end";
 
 /**
  * A range slider: picks a range (a lowest and a highest value) with two thumbs on one track.
+ *
  * Follows the WAI-ARIA multi-thumb slider pattern: each thumb is `role="slider"` with its own
  * value and name ("Minimum"/"Maximum" after the label, i18n `rangeStart`/`rangeEnd`), and its
  * `aria-valuemin`/`aria-valuemax` stop at the other thumb.

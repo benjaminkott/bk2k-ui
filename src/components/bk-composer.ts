@@ -10,7 +10,7 @@ import { emit, emitDetail } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlBox, fieldStyles, popupSurface } from "../internal/styles.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 
 export interface ComposerSendDetail {
   /** The text to send, trimmed. */
@@ -44,7 +44,7 @@ let uid = 0;
  *
  * ```html
  * <bk-composer placeholder="Write a message…" @send=${(e) => post(e.detail.value)}>
- *   <bk-icon-button slot="start" icon="attach-file" label="Attach files"></bk-icon-button>
+ *   <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files"></bk-button>
  *   <bk-select slot="end" aria-label="Model" size="sm" value="large">…</bk-select>
  * </bk-composer>
  * ```
@@ -106,8 +106,8 @@ let uid = 0;
  * @csspart header - Wrapper of the `header` slot.
  * @csspart input - The native `<textarea>`.
  * @csspart toolbar - The row under the field.
- * @csspart send-button - The send button (`bk-icon-button`).
- * @csspart stop-button - The stop button of `busy` (`bk-icon-button`).
+ * @csspart send-button - The send button (`bk-button`).
+ * @csspart stop-button - The stop button of `busy` (`bk-button`).
  * @cssprop --bk-composer-bg - Background of the box (default --bk-field-bg, else --bk-field-surface).
  * @cssprop --bk-composer-border - Border colour of the box (default --bk-field-border, else --bk-line-mid).
  * @cssprop --bk-composer-radius - Corner radius of the box (default --bk-radius-lg).
@@ -597,10 +597,10 @@ export class BkComposer extends FormControl {
         <div class="start" @pointerdown=${this.onBoxPointerDown}><slot name="start"></slot></div>
         <div class="end" @pointerdown=${this.onBoxPointerDown}>
           <slot name="end"></slot>
-          ${this.busy ? html`<bk-icon-button part="stop-button" class="stop" icon="stop" variant="outline" size="sm"
-            label=${this.stopLabel || this.i18n.t("composerStop")} ?disabled=${disabled} @click=${this.onStop}></bk-icon-button>` : ""}
-          <bk-icon-button part="send-button" class="send" icon="send" variant="solid" tone="accent" size="sm"
-            label=${this.sendLabel || this.i18n.t("composerSend")} ?disabled=${disabled || (empty && !this.sending)} ?loading=${this.sending} @click=${this.onSendClick}></bk-icon-button>
+          ${this.busy ? html`<bk-button part="stop-button" class="stop" icon="stop" variant="outline" size="sm"
+            label=${this.stopLabel || this.i18n.t("composerStop")} ?disabled=${disabled} @click=${this.onStop}></bk-button>` : ""}
+          <bk-button part="send-button" class="send" icon="send" variant="solid" tone="accent" size="sm"
+            label=${this.sendLabel || this.i18n.t("composerSend")} ?disabled=${disabled || (empty && !this.sending)} ?loading=${this.sending} @click=${this.onSendClick}></bk-button>
         </div>
       </div>
     </div>

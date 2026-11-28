@@ -3,7 +3,7 @@ import { html } from "lit";
 import "./bk-attachment.js";
 import "./bk-cluster.js";
 import "./bk-composer.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
@@ -27,6 +27,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A file attachment; change its kind and state with the controls. */
 export const Playground: Story = {};
 
 /** An image is a thumbnail, any other file its icon and name; a long name ends in an ellipsis. */
@@ -66,6 +67,6 @@ export const InAComposer: Story = {
       <bk-attachment name="landscape.png" src=${photo(200)}></bk-attachment>
       <bk-attachment name="notes.md"></bk-attachment>
     </bk-cluster>
-    <bk-icon-button slot="start" icon="attach-file" label="Attach files"></bk-icon-button>
+    <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files"></bk-button>
   </bk-composer>`,
 };

@@ -28,7 +28,9 @@ export function meterTone(o: { value: number; min?: number; max?: number; low?: 
 
 /**
  * A gauge for a value within a known range (disk usage, quota, password strength), like the
- * native `<meter>`: `value`, `min`, `max`, `low`, `high` and `optimum` work the same way and pick
+ * native `<meter>`.
+ *
+ * `value`, `min`, `max`, `low`, `high` and `optimum` work the same way and pick
  * the colour (`success`, `warning`, `danger`) automatically. Set `tone` to choose it yourself.
  *
  * For the progress of a task use `<bk-progress>` instead. Without a visible `label`, name it with

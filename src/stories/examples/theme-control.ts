@@ -6,9 +6,9 @@
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { getTheme, resolvedTheme, setTheme, type Theme } from "../../theme.js";
-import type { BkIconButton } from "../../components/bk-icon-button.js";
+import type { BkButton } from "../../components/bk-button.js";
 import type { MenuSelectDetail } from "../../components/bk-menu.js";
-import "../../components/bk-icon-button.js";
+import "../../components/bk-button.js";
 import "../../components/bk-menu.js";
 import "../../components/bk-menu-item.js";
 import "../../components/bk-segment.js";
@@ -38,10 +38,10 @@ const named = () => `Theme: ${THEMES.find(([value]) => value === getTheme())![2]
 export const themeMenu = (o: Options = {}) => html`<bk-menu class=${ifDefined(o.class)} slot=${ifDefined(o.slot)}
     @select=${(e: CustomEvent<MenuSelectDetail>) => {
       setTheme(e.detail.value as Theme);
-      const button = (e.currentTarget as HTMLElement).querySelector<BkIconButton>("bk-icon-button")!;
+      const button = (e.currentTarget as HTMLElement).querySelector<BkButton>("bk-button")!;
       button.icon = shown();
       button.label = named();
     }}>
-  <bk-icon-button slot="trigger" icon=${shown()} size=${o.size ?? "md"} label=${named()}></bk-icon-button>
+  <bk-button variant="ghost" slot="trigger" icon=${shown()} size=${o.size ?? "md"} label=${named()}></bk-button>
   ${THEMES.map(([value, icon, label]) => html`<bk-menu-item type="radio" name="theme" value=${value} icon=${icon} ?checked=${value === getTheme()}>${label}</bk-menu-item>`)}
 </bk-menu>`;

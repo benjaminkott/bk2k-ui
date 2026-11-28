@@ -40,6 +40,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A button opens a drawer at the edge of the screen. */
 export const Playground: Story = {};
 
 /** The content of a drawer is ordinary inline content; here the same filter form without the drawer. */

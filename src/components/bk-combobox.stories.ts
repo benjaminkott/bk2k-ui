@@ -70,8 +70,10 @@ const submit = (e: SubmitEvent) => {
   toast(`Submitted: ${JSON.stringify([...data.entries()])}`, { tone: "success" });
 };
 
+/** A text field with a list of suggestions, with a control for each property. */
 export const Playground: Story = {};
 
+/** `size` sets the height of the field. */
 export const Sizes: Story = {
   render: () => html`<bk-stack>
     <bk-combobox size="sm" label="Small" value="ber">${cities}</bk-combobox>
@@ -95,6 +97,7 @@ export const Search: Story = {
   </bk-combobox>`,
 };
 
+/** `optgroup` groups the options under a heading. */
 export const Groups: Story = {
   render: () => html`<bk-combobox label="Time zone" value="Europe/Berlin">
     <optgroup label="Europe">

@@ -4,7 +4,7 @@ import type { BkContextMenu, MenuSelectDetail } from "./bk-context-menu.js";
 import type { BkMenuItem } from "./bk-menu-item.js";
 import { toast } from "./bk-toaster.js";
 import "./bk-context-menu.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
 import "./bk-kbd.js";
@@ -15,7 +15,7 @@ import "./bk-menu-label.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { density: string; disabled: boolean; placement?: string };
+type Args = { density: string; disabled: boolean; placement?: string; variant?: string };
 
 const files = [
   { name: "Concept.pdf", icon: "description", meta: "1.2 MB · edited 2 hours ago", locked: false },
@@ -48,6 +48,7 @@ const meta = {
   component: "bk-context-menu",
   args: { density: "default", disabled: false },
   argTypes: {
+    variant: { control: false },
     density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
     // Opens at the pointer or the focused element, not at a placement.
     placement: { control: false },
@@ -135,7 +136,7 @@ export const WithMenuButton: Story = {
       ${files.slice(0, 3).map((f) => html`<bk-item href="#" icon=${f.icon} description=${f.meta} data-name=${f.name} @click=${(e: Event) => e.preventDefault()}>
         ${f.name}
         <bk-menu slot="end" placement="bottom-end" @select=${(e: CustomEvent<MenuSelectDetail>) => { e.stopPropagation(); toast(`${e.detail.value}: ${f.name}`); }}>
-          <bk-icon-button slot="trigger" icon="more-vert" size="sm" label=${`More for ${f.name}`}></bk-icon-button>
+          <bk-button variant="ghost" slot="trigger" icon="more-vert" size="sm" label=${`More for ${f.name}`}></bk-button>
           ${items}
         </bk-menu>
       </bk-item>`)}

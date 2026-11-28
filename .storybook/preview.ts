@@ -13,7 +13,8 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource-variable/source-serif-4";
 import "./preview.css";
-import { applyComponentArgs, componentArgTypes } from "./component-args.js";
+import { applyComponentArgs, componentArgTypes, extractArgTypes } from "./component-args.js";
+import { DocsPage } from "./docs-page.js";
 import { applyStates } from "./states.js";
 import { stage, type Screen } from "../src/stories/stage.js";
 
@@ -81,7 +82,7 @@ const preview: Preview = {
     // "none": the table keeps the order of componentArgTypes (content, look, state, the rest, links and form, read-only).
     controls: { expanded: true, sort: "none" },
     backgrounds: { disable: true },
-    docs: { toc: true },
+    docs: { toc: true, extractArgTypes, page: DocsPage },
     options: {
       // The groups follow the roles of the composition model (AGENTS.md): arrangement, surfaces, the frame of a page,
       // then content and controls by what they do, then behaviour. Inside a group, related components stand together:
@@ -94,26 +95,26 @@ const preview: Preview = {
           "Containers", ["Surface", "Card", "Panel"],
           "Page", ["App", "App Shell", "Centered Shell", "Section", "Page Header", "Hero", "CTA"],
           "Navigation", ["Nav", "Tabs", "Breadcrumbs", "Link", "Pagination", "Steps", "Tree", "Folder Browser", "Brand"],
-          "Actions", ["Button", "Icon Button", "Copy Button", "Toolbar", "Menu List", "Command Menu"],
+          "Actions", ["Button", "Copy Button", "Toolbar", "Menu List", "Command Menu"],
           "Forms", [
             "Input", "Number Field", "Time Field", "Inline Edit",
             "Select", "Combobox", "Listbox",
-            "Checkbox", "Checkbox Group", "Radio Group", "Switch", "Segmented",
-            "Slider", "Range Slider",
-            "Calendar", "Date Picker", "Date Range Picker",
-            "Color Picker", "Color Panel", "Swatches",
+            "Checkbox", "Radio Group", "Switch", "Segmented",
+            "Slider",
+            "Calendar", "Date Picker",
+            "Color Picker", "Swatches",
             "File Drop", "Fieldset", "Error Summary",
           ],
           "Display", [
             "Text", "Prose", "Code", "Kbd", "Shortcuts", "Diff",
-            "Icon", "Icon Tile", "Avatar", "Avatar Group", "Logo", "Badged", "Chip", "Status Dot", "Swatch", "Relative Time",
-            "Item", "Fact", "Facts", "Stat", "Stat Group", "Table", "Timeline",
+            "Icon", "Icon Tile", "Avatar", "Logo", "Badged", "Chip", "Status Dot", "Swatch", "Relative Time",
+            "Item", "Facts", "Stat", "Table", "Timeline",
             "Accordion", "Disclosure",
             "Preview", "Image Viewer", "Palette Preview",
             "Visually Hidden",
           ],
-          "Conversation", ["Message List", "Message", "Composer", "Attachment"],
-          "Feedback", ["Alert", "Toast", "Toaster", "Empty State", "Progress", "Meter", "Spinner", "Skeleton"],
+          "Conversation", ["Message List", "Composer", "Attachment"],
+          "Feedback", ["Alert", "Toast", "Empty State", "Progress", "Meter", "Spinner", "Skeleton"],
           "Overlays", ["Dialog", "Drawer", "Popover", "Tooltip", "Menu", "Context Menu", "Command Palette", "Lightbox"],
           "Drag & Drop", ["Sortable", "Drop Target"],
           "Charts", ["Line", "Bar", "Stacked Bar", "Bar List", "Histogram", "Sparkline", "Legend"],

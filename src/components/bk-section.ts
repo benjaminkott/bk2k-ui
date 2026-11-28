@@ -6,9 +6,11 @@ import { base } from "../internal/styles.js";
 export type SectionWidth = "narrow" | "default" | "wide" | "full";
 
 /**
- * A band of a page: it runs edge to edge (background, a line above it) and holds its content in
- * one of the shared widths. Pages are sections one after another: a hero, a feature row, a page
- * head on its own background; the footer of `<bk-app-shell>` is sections too (links, legal row).
+ * A band of a page: it runs edge to edge (background, a line above it) and holds its content in one
+ * of the shared widths.
+ *
+ * Pages are sections one after another: a hero, a feature row, a page head on its own background;
+ * the footer of `<bk-app-shell>` is sections too (links, legal row).
  *
  * ```html
  * <bk-section width="wide" layer="sunken">…hero…</bk-section>

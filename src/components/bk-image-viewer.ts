@@ -5,7 +5,7 @@ import { LocalizeController } from "../i18n.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-spinner.js";
 
 /** One image of the viewer. */
@@ -46,10 +46,11 @@ const DOUBLE_TAP_MS = 300;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /**
- * An image viewer with zoom, pan, swipe, a counter, captions and an optional filmstrip. It renders
- * inline and fills its container (give it a height); `<bk-lightbox>` shows it full-screen in a
- * modal `<bk-dialog>`. The viewer is dark in both themes (`--bk-media-backdrop`), so photos look
- * the same in light and dark.
+ * An image viewer with zoom, pan, swipe, a counter, captions and an optional filmstrip.
+ *
+ * It renders inline and fills its container (give it a height); `<bk-lightbox>` shows it full-screen
+ * in a modal `<bk-dialog>`. The viewer is dark in both themes (`--bk-media-backdrop`), so photos
+ * look the same in light and dark.
  *
  * ```html
  * <bk-image-viewer style="height: 480px" filmstrip></bk-image-viewer>
@@ -224,8 +225,8 @@ export class BkImageViewer extends LitElement {
       --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--_fg));
       --bk-button-neutral-tint: var(--bk-image-viewer-control-hover, var(--bk-hover));
       --bk-button-height-lg: var(--_control);
-      --bk-icon-button-radius: var(--_control-radius);
-      --bk-icon-button-icon-size: var(--bk-icon-lg);
+      --bk-button-radius: var(--_control-radius);
+      --bk-button-icon-size: var(--bk-icon-lg);
       backdrop-filter: var(--bk-glass); border-radius: var(--_control-radius);
     }
     ::slotted([slot="actions"]) { border-radius: var(--_control-radius); backdrop-filter: var(--bk-glass); }
@@ -673,11 +674,11 @@ export class BkImageViewer extends LitElement {
       <div class="bar" part="toolbar">
         <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${many ? html`<span aria-hidden="true">${this.index + 1} / ${n}</span><span class="sr-only">${this.i18n.t("imageCounter", { index: this.index + 1, total: n })}</span>` : ""}</span>
         <span class="tools">
-          <bk-icon-button class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.scale / ZOOM_STEP)}></bk-icon-button>
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.scale / ZOOM_STEP)}></bk-button>
           <output class="level" part="zoom-level" aria-live="off" aria-label=${this.i18n.t("zoomLevel")}></output>
-          <bk-icon-button class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.scale * ZOOM_STEP)}></bk-icon-button>
-          <bk-icon-button class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.resetZoom()}></bk-icon-button>
-          <bk-icon-button class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.actualSize()}></bk-icon-button>
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.scale * ZOOM_STEP)}></bk-button>
+          <bk-button variant="ghost" class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.resetZoom()}></bk-button>
+          <bk-button variant="ghost" class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.actualSize()}></bk-button>
         </span>
         <span class="actions"><slot name="actions"></slot></span>
       </div>
@@ -695,8 +696,8 @@ export class BkImageViewer extends LitElement {
           ${this.failed ? html`<p class="error" role="alert"><bk-icon name="error" size="md"></bk-icon>${this.errorLabel || this.i18n.t("imageError")}</p>` : nothing}
         </div>
         ${many ? html`
-          <bk-icon-button class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} @click=${() => this.go(this.index - 1)}></bk-icon-button>
-          <bk-icon-button class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} @click=${() => this.go(this.index + 1)}></bk-icon-button>` : nothing}
+          <bk-button variant="ghost" class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} @click=${() => this.go(this.index - 1)}></bk-button>
+          <bk-button variant="ghost" class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} @click=${() => this.go(this.index + 1)}></bk-button>` : nothing}
       </div>
       <div class="foot" ?hidden=${!item.caption && !strip}>
         ${item.caption ? html`<p class="caption" part="caption">${item.caption}</p>` : nothing}

@@ -2,13 +2,13 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-bar.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-surface.js";
 import "./bk-text.js";
 import "./bk-tiles.js";
 import type { BkTiles, TilesReorderDetail } from "./bk-tiles.js";
 
-type Args = { min: number; cols: number; rows: number; areas: string; stackBelow: number; persistKey?: string };
+type Args = { min: number; cols: number; rows: number; areas: string; stackBelow: number; persistKey?: string; label?: string; fit?: number };
 
 const names = ["Build", "Review", "Docs", "Release", "Support", "Research"];
 
@@ -16,7 +16,7 @@ const names = ["Build", "Review", "Docs", "Release", "Support", "Research"];
 const tile = (name: string, i: number, { zoom = false } = {}) => html`<bk-surface layered padding="0" class="demo-tile" data-tiles-label=${name} ?selected=${i === 0}>
   <bk-bar class="demo-tile-head" data-tiles-handle>
     <strong>${name}</strong>
-    ${zoom ? html`<bk-icon-button slot="end" icon="open-in-full" label="Fill the tiles with ${name}" @click=${toggleZoom}></bk-icon-button>` : ""}
+    ${zoom ? html`<bk-button variant="ghost" slot="end" icon="open-in-full" label="Fill the tiles with ${name}" @click=${toggleZoom}></bk-button>` : ""}
   </bk-bar>
   <bk-text class="demo-pad" muted>Session ${i + 1}. Drag the header onto another tile to move it.</bk-text>
 </bk-surface>`;
@@ -47,6 +47,8 @@ const meta = {
     rows: { control: { type: "range", min: 0, max: 4, step: 1 } },
     areas: { control: "select", options: ["", "a b, a c, a d", "a b, c d", "a b c d"] },
     stackBelow: { control: false },
+    label: { control: false },
+    fit: { control: false },
     persistKey: { control: false },
   },
   parameters: { width: "2xl" },
@@ -97,7 +99,7 @@ export const KeyboardHandles: Story = {
   render: () => html`<div class="demo-tiles-frame">
     <bk-tiles min="200" @reorder=${move}>${names.slice(0, 4).map((n, i) => html`<bk-surface layered padding="0" class="demo-tile" data-tiles-label=${n}>
       <bk-bar class="demo-tile-head">
-        <bk-icon-button data-tiles-handle icon="drag-indicator" label="Move ${n}"></bk-icon-button><strong>${n}</strong>
+        <bk-button variant="ghost" data-tiles-handle icon="drag-indicator" label="Move ${n}"></bk-button><strong>${n}</strong>
       </bk-bar>
       <bk-text class="demo-pad" muted>Tile ${i + 1}</bk-text>
     </bk-surface>`)}</bk-tiles>

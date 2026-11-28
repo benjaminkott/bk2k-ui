@@ -3,7 +3,7 @@ import { LocalizeController } from "../i18n.js";
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
 import { base, srOnly } from "../internal/styles.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 
 /** Removes blank lines at the start and end and the indentation all lines share. */
 export function dedent(text: string) {
@@ -43,10 +43,12 @@ function highlighted(html: string): Node[] {
 }
 
 /**
- * A block of code or terminal output, in the monospace font. The text is the content of the
- * element; blank lines at the start and end and the shared indentation are removed, so the code
- * can be indented with the markup around it. `verbatim` shows the text exactly as it is, for output
- * of a program (a command's result, a file) whose indentation and blank lines are part of it.
+ * A block of code or terminal output, in the monospace font.
+ *
+ * The text is the content of the element; blank lines at the start and end and the shared
+ * indentation are removed, so the code can be indented with the markup around it. `verbatim` shows
+ * the text exactly as it is, for output of a program (a command's result, a file) whose indentation
+ * and blank lines are part of it.
  *
  * ```html
  * <bk-code language="bash" copyable>npm install lit</bk-code>
@@ -285,8 +287,8 @@ export class BkCode extends LitElement {
 
   private renderCopy(cls: string) {
     const label = this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : this.copyLabel || this.i18n.t("copy");
-    return html`<bk-icon-button class=${cls} part="copy" size="sm" icon=${this.clip.copied ? "check" : "copy"} label=${label}
-      @click=${() => this.copy()}></bk-icon-button>`;
+    return html`<bk-button variant="ghost" class=${cls} part="copy" size="sm" icon=${this.clip.copied ? "check" : "copy"} label=${label}
+      @click=${() => this.copy()}></bk-button>`;
   }
 
   render() {

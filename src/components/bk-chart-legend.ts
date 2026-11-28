@@ -22,10 +22,11 @@ export interface ChartLegendItem {
 }
 
 /**
- * The legend of a chart: a swatch that mirrors the mark (a rect for bars and areas, a short line
- * for lines, a dot for points) and the series name in text ink, never in the series colour.
- * Every chart with two or more series shows one; the chart components render it themselves, use
- * it directly next to hand-built charts or for one legend shared by a table of sparklines.
+ * The legend of a chart: a swatch that mirrors the mark (a rect for bars and areas, a short line for
+ * lines, a dot for points) and the series name in text ink, never in the series colour.
+ *
+ * Every chart with two or more series shows one; the chart components render it themselves, use it
+ * directly next to hand-built charts or for one legend shared by a table of sparklines.
  *
  * Content, no surface: place it inside the container that holds the chart.
  *

@@ -9,7 +9,6 @@ import "./bk-cluster.js";
 import "./bk-spinner.js";
 import "./bk-chip.js";
 import "./bk-fieldset.js";
-import "./bk-icon-button.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-menu-label.js";
@@ -20,11 +19,11 @@ import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-tooltip.js";
 
-type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string; inline?: boolean; maxlength?: number };
+type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string; inline?: boolean; maxlength?: number; invalid?: boolean };
 
 const sent = (e: CustomEvent<ComposerSendDetail>) => void toast(`Sent: “${e.detail.value}”`, { tone: "success" });
 
-const attach = html`<bk-tooltip slot="start" content="Attach files"><bk-icon-button icon="add" label="Attach files" size="sm"></bk-icon-button></bk-tooltip>`;
+const attach = html`<bk-tooltip slot="start" content="Attach files"><bk-button variant="ghost" icon="add" label="Attach files" size="sm"></bk-button></bk-tooltip>`;
 const model = html`<bk-menu slot="end" placement="top-end">
   <bk-button slot="trigger" variant="ghost" size="sm" icon-end="chevron-down">Large</bk-button>
   <bk-menu-label>Model</bk-menu-label>
@@ -79,6 +78,7 @@ const PEOPLE = [
 ];
 const people = ({ query }: CompletionQuery) => PEOPLE.filter((p) => `${p.label} ${p.value}`.toLowerCase().includes(query.toLowerCase()));
 
+/** A message composer with attach, send and stop. */
 export const Playground: Story = {};
 
 /** Only the field and the send button: Enter sends, Shift+Enter starts a new line. */
@@ -170,7 +170,7 @@ export const LongDraft: Story = {
 /** Disabled: also from a disabled `bk-fieldset` around it. Disable the toolbar items too: the composer does not change its slotted controls. */
 export const Disabled: Story = {
   render: () => html`<bk-composer disabled placeholder="The session has ended">
-    <bk-icon-button slot="start" icon="add" label="Attach files" size="sm" disabled></bk-icon-button>
+    <bk-button variant="ghost" slot="start" icon="add" label="Attach files" size="sm" disabled></bk-button>
   </bk-composer>`,
 };
 

@@ -20,7 +20,7 @@ const sample = (name: PresetName, theme: "light" | "dark") => html`<div data-the
     <bk-cluster>
       <bk-button variant="solid" tone="accent" icon="add">New project</bk-button>
       <bk-button>Cancel</bk-button>
-      <bk-icon-button icon="more-horiz" label="More"></bk-icon-button>
+      <bk-button variant="ghost" icon="more-horiz" label="More"></bk-button>
     </bk-cluster>
     <bk-card heading="Visual Editing" level="3">
       <bk-chip slot="actions" size="sm" tone="success" dot>Published</bk-chip>

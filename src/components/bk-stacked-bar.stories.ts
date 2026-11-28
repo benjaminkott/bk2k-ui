@@ -11,7 +11,7 @@ const storage = [
 ];
 const coverage = [{ label: "Fresh", value: 1180 }, { label: "Stale", value: 420 }, { label: "Never crawled", value: 160 }];
 
-type Args = { heading: string; description: string; variant: string; show: string; bare: boolean };
+type Args = { heading: string; description: string; variant: string; show: string; bare: boolean; max: number };
 
 /**
  * One whole split into ≤ 6 parts. Built instead of a donut: the dataviz references deprioritise
@@ -21,14 +21,14 @@ type Args = { heading: string; description: string; variant: string; show: strin
 const meta = {
   title: "Charts/Stacked Bar",
   component: "bk-stacked-bar",
-  args: { heading: "Storage by type", description: "888 GB of 1 TB used", variant: "tall", show: "share", bare: false },
+  args: { heading: "Storage by type", description: "888 GB of 1 TB used", variant: "tall", show: "share", bare: false, max: 1000 },
   argTypes: {
     variant: { control: "inline-radio", options: ["tall", "thin"] },
     show: { control: "inline-radio", options: ["share", "amount"] },
   },
   parameters: { width: "lg" },
   render: (a) => html`<div>
-    <bk-stacked-bar heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} variant=${a.variant} show=${a.show} ?bare=${a.bare}
+    <bk-stacked-bar heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} variant=${a.variant} show=${a.show} .max=${a.max} ?bare=${a.bare}
       value-format='{"style":"unit","unit":"gigabyte"}' .data=${storage}></bk-stacked-bar>
   </div>`,
 } satisfies Meta<Args>;

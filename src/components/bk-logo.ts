@@ -21,8 +21,9 @@ export function logoInitials(name: string) {
 
 /**
  * The mark of a project, an organisation or a service: its logo, or else up to two initials on a
- * colour from `name`. The image always shows whole (`object-fit: contain`), it is never cropped. Use
- * `bk-avatar` for people and `bk-brand` for the name of the app itself.
+ * colour from `name`. The image always shows whole (`object-fit: contain`), it is never cropped.
+ *
+ * Use `bk-avatar` for people and `bk-brand` for the name of the app itself.
  *
  * ```html
  * <bk-logo name="backoffice" src="/api/project-icon?path=…"></bk-logo>

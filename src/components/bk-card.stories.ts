@@ -7,12 +7,11 @@ import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-grid.js";
-import "./bk-icon-button.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
 import "./bk-text.js";
 
-type Args = { variant: string; padding: string; interactive: boolean; href?: string; tone?: string; edge?: string; selected: boolean; mediaRatio?: string; reveal: boolean };
+type Args = { variant: string; padding: string; interactive: boolean; href?: string; tone?: string; edge?: string; selected: boolean; mediaRatio?: string; reveal: boolean; label?: string };
 
 const img = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6d7cff"/><stop offset="1" stop-color="#c86dff"/></linearGradient></defs><rect width="640" height="320" fill="url(#g)"/></svg>`);
 
@@ -21,6 +20,7 @@ const meta = {
   component: "bk-card",
   args: { variant: "outlined", padding: "md", interactive: false, tone: "", selected: false, mediaRatio: "", reveal: false },
   argTypes: {
+    label: { control: false },
     variant: { control: "inline-radio", options: ["outlined", "elevated", "flat"] },
     padding: { control: "inline-radio", options: ["none", "sm", "md", "lg"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
@@ -63,7 +63,7 @@ export const WithMedia: Story = {
   name: "With media",
   render: () => html`<bk-card class="demo-w-sm">
     <img slot="media" src=${img} alt="" class="demo-media" />
-    <strong slot="header">Gradient study</strong><bk-icon-button slot="actions" icon="more-vert" label="More" size="sm"></bk-icon-button>
+    <strong slot="header">Gradient study</strong><bk-button variant="ghost" slot="actions" icon="more-vert" label="More" size="sm"></bk-button>
     Two colours, one diagonal.
   </bk-card>`,
 };
@@ -88,13 +88,13 @@ export const MediaOverlays: Story = {
     <bk-card padding="sm" media-ratio="1">
       <img slot="media" src=${img} alt="" />
       <bk-chip slot="media-end" size="sm" tone="neutral">Front</bk-chip>
-      <bk-icon-button slot="media-end" data-reveal size="sm" variant="outline" icon="close" label="Delete"></bk-icon-button>
+      <bk-button slot="media-end" data-reveal size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">The chip stays; delete beside it on hover or focus.</bk-text>
     </bk-card>
     <bk-card padding="sm" media-ratio="3/4" reveal>
       <img slot="media" src=${img} alt="" />
-      <bk-icon-button slot="media-start" data-reveal="false" size="sm" variant="solid" tone="warning" icon="star" label="Unfavourite"></bk-icon-button>
-      <bk-icon-button slot="media-end" size="sm" variant="outline" icon="more-vert" label="More"></bk-icon-button>
+      <bk-button slot="media-start" data-reveal="false" size="sm" variant="solid" tone="warning" icon="star" label="Unfavourite"></bk-button>
+      <bk-button slot="media-end" size="sm" variant="outline" icon="more-vert" label="More"></bk-button>
       <bk-text variant="small">All overlays on hover or focus, the favourite stays.</bk-text>
     </bk-card>
     <bk-card padding="sm" media-ratio="4/3">
@@ -105,8 +105,8 @@ export const MediaOverlays: Story = {
     </bk-card>
     <bk-card padding="sm" media-ratio="3/4" reveal>
       <img slot="media" src=${img} alt="" />
-      <bk-icon-button slot="media-start" size="sm" variant="outline" icon="star" label="Favourite"></bk-icon-button>
-      <bk-icon-button slot="media-end" size="sm" variant="outline" icon="more-vert" label="More"></bk-icon-button>
+      <bk-button slot="media-start" size="sm" variant="outline" icon="star" label="Favourite"></bk-button>
+      <bk-button slot="media-end" size="sm" variant="outline" icon="more-vert" label="More"></bk-button>
       <bk-text variant="small">All overlays on hover or focus.</bk-text>
     </bk-card>
     <bk-card href="#" media-ratio="4/3" heading="Link card">
@@ -175,7 +175,7 @@ export const LinkWithControls: Story = {
     <bk-chip slot="actions" size="sm" tone="success">Done</bk-chip>
     The test waits for the page tree now. All 412 tests pass.
     <bk-bar slot="footer"><bk-chip size="sm">large</bk-chip>
-      <bk-icon-button slot="end" variant="ghost" size="sm" icon="close" label="End this session"></bk-icon-button></bk-bar>
+      <bk-button slot="end" variant="ghost" size="sm" icon="close" label="End this session"></bk-button></bk-bar>
   </bk-card>`,
 };
 
@@ -191,17 +191,17 @@ export const States: Story = {
     <bk-card interactive tone="info" heading="Tone, pressed" data-state="active">Tint under the press.</bk-card>
     <bk-card padding="sm" media-ratio="16/9" reveal>
       <img slot="media" src=${img} alt="" />
-      <bk-icon-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-icon-button>
+      <bk-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">Revealed overlay, at rest</bk-text>
     </bk-card>
     <bk-card padding="sm" media-ratio="16/9" reveal data-state="hover">
       <img slot="media" src=${img} alt="" />
-      <bk-icon-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-icon-button>
+      <bk-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">Hover shows it</bk-text>
     </bk-card>
     <bk-card padding="sm" media-ratio="16/9" reveal data-state="focus">
       <img slot="media" src=${img} alt="" />
-      <bk-icon-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-icon-button>
+      <bk-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">Focus shows it</bk-text>
     </bk-card>
   </bk-grid>`,

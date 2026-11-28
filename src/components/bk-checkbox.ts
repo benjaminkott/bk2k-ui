@@ -5,8 +5,10 @@ import { ToggleControl, checkboxSize } from "../internal/toggle-control.js";
 import "./bk-icon.js";
 
 /**
- * A checkbox with label and optional hint. Form-associated, supports `indeterminate`, fires
- * native-style `input` and `change`; read `event.target.checked`.
+ * A checkbox with a label and an optional hint, for a yes or no choice.
+ *
+ * Form-associated, supports `indeterminate`, fires native-style `input` and `change`; read
+ * `event.target.checked`. Several boxes that belong together go in a `<bk-checkbox-group>`.
  *
  * `variant="card"` (on the box or on its `<bk-checkbox-group>`) shows it as a choice card: a
  * bordered box with an optional leading visual (`start`), the label, the hint as its description,

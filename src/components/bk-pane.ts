@@ -8,10 +8,12 @@ import { base, footerRegion } from "../internal/styles.js";
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
 
 /**
- * Vertical layout that fills its container: a `header` and a `footer` region keep their height,
- * the content between them takes the rest and scrolls on its own. The surface-less counterpart of
- * `<bk-panel>`, for a view whose head stays put while its body scrolls or fills: a page in a
- * workspace shell, a conversation log above its composer, a preview under its toolbar.
+ * Vertical layout that fills its container: a `header` and a `footer` region keep their height, the
+ * content between them takes the rest and scrolls on its own.
+ *
+ * The surface-less counterpart of `<bk-panel>`, for a view whose head stays put while its body
+ * scrolls or fills: a page in a workspace shell, a conversation log above its composer, a preview
+ * under its toolbar.
  *
  * ```html
  * <bk-pane>

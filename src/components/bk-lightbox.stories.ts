@@ -5,7 +5,7 @@ import { toast } from "./bk-toaster.js";
 import "./bk-button.js";
 import "./bk-lightbox.js";
 
-type Args = { filmstrip: boolean; thumbSize: number; aspect: string };
+type Args = { filmstrip: boolean; thumbSize: number; aspect: string; variant?: string };
 
 /** A generated landscape "photo" as an SVG data URI: no network, any size. */
 function photo(hue: number, w: number, h: number, seed: number) {
@@ -46,6 +46,7 @@ const meta = {
   component: "bk-lightbox",
   args: { filmstrip: true, thumbSize: 160, aspect: "1" },
   argTypes: {
+    variant: { control: false },
     thumbSize: { control: { type: "range", min: 80, max: 320, step: 10 }, description: "--bk-lightbox-thumb-size in px" },
     aspect: { control: "inline-radio", options: ["1", "4 / 3", "3 / 2", "16 / 9"], description: "--bk-lightbox-thumb-aspect" },
   },
@@ -91,7 +92,7 @@ export const Programmatic: Story = {
 export const Actions: Story = {
   render: () => {
     const show = () => {
-      const open = Object.assign(document.createElement("bk-icon-button"), { icon: "external", label: "Open in a new tab", target: "_blank" });
+      const open = Object.assign(document.createElement("bk-button"), { variant: "ghost", icon: "external", label: "Open in a new tab", target: "_blank" });
       const box = openLightbox(items, 0, { actions: [open] });
       const sync = () => (open.href = box.current?.full ?? box.current?.src);
       box.addEventListener("change", sync);

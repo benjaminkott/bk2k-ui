@@ -8,8 +8,9 @@ import { TextField } from "../internal/text-field.js";
 import "./bk-icon.js";
 
 /**
- * A number field: a text field for a number with − and + buttons inside the box. Follows the
- * WAI-ARIA spinbutton pattern: the field is `role="spinbutton"` with `aria-valuenow`/`min`/`max`/
+ * A number field: a text field for a number with − and + buttons inside the box.
+ *
+ * Follows the WAI-ARIA spinbutton pattern: the field is `role="spinbutton"` with `aria-valuenow`/`min`/`max`/
  * `valuetext`; the buttons are for the pointer and stay out of the tab order.
  *
  * - **Keyboard**: ArrowUp/ArrowDown change the value by `step`, PageUp/PageDown by 10 steps,
@@ -34,7 +35,7 @@ import "./bk-icon.js";
  * `aria-describedby` cannot cross the shadow root). They are read when the field renders.
  *
  * @slot start - Content in the box before the number, e.g. a `<bk-icon>`.
- * @slot end - Content in the box after the number, e.g. a `<bk-icon-button>`. For a unit use `suffix`.
+ * @slot end - Content in the box after the number, e.g. a `<bk-button variant="ghost">`. For a unit use `suffix`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The label.
  * @csspart box - The bordered box.

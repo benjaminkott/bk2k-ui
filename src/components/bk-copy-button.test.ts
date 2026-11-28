@@ -32,7 +32,7 @@ describe("bk-copy-button", () => {
     mockClipboard();
     const host = await mount(`<bk-copy-button value="npm i" lang="de"></bk-copy-button>`);
     const el = host.querySelector("bk-copy-button")!;
-    expect(inner(el).localName).toBe("bk-icon-button");
+    expect(inner(el).localName).toBe("bk-button");
     expect(inner(el).getAttribute("label")).toBe("Kopieren");
     inner(el).click();
     await settle();

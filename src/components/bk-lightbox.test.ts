@@ -113,7 +113,7 @@ describe("bk-lightbox", () => {
     const lb = await mount(gallery);
     lb.show(0);
     await lb.updateComplete;
-    const next = vr(lb).querySelector<HTMLElement>("bk-icon-button.next")!;
+    const next = vr(lb).querySelector<HTMLElement>("bk-button.next")!;
     expect(next.getAttribute("label")).toBe("Next image");
     next.click();
     await lb.updateComplete;
@@ -136,7 +136,7 @@ describe("bk-lightbox", () => {
     await lb.updateComplete;
     expect(document.activeElement).not.toBe(thumb);
     const closed = nextEvent(lb, "close");
-    lb.shadowRoot!.querySelector<HTMLElement>('bk-icon-button[part="close"]')!.click();
+    lb.shadowRoot!.querySelector<HTMLElement>('bk-button[part="close"]')!.click();
     await closed;
     expect(lb.open).toBe(false);
     expect(dialog(lb).open).toBe(false);

@@ -3,7 +3,6 @@ import { html } from "lit";
 import "./bk-visually-hidden.js";
 import "./bk-bar.js";
 import "./bk-button.js";
-import "./bk-icon-button.js";
 import "./bk-text.js";
 
 type Args = { focusable: boolean };
@@ -35,7 +34,7 @@ export const MoveHandle: Story = {
   name: "Move handle",
   argTypes: { focusable: { control: false } },
   render: () => html`<bk-bar>
-    <bk-visually-hidden focusable><bk-icon-button variant="ghost" size="sm" icon="drag-indicator" label="Move this pane"></bk-icon-button></bk-visually-hidden>
+    <bk-visually-hidden focusable><bk-button variant="ghost" size="sm" icon="drag-indicator" label="Move this pane"></bk-button></bk-visually-hidden>
     <bk-text strong>Build</bk-text>
   </bk-bar>`,
 };
@@ -44,7 +43,7 @@ export const MoveHandle: Story = {
 export const States: Story = {
   argTypes: { focusable: { control: false } },
   render: () => html`<bk-bar data-state="focus">
-    <bk-visually-hidden focusable><bk-icon-button variant="ghost" size="sm" icon="drag-indicator" label="Move this pane"></bk-icon-button></bk-visually-hidden>
+    <bk-visually-hidden focusable><bk-button variant="ghost" size="sm" icon="drag-indicator" label="Move this pane"></bk-button></bk-visually-hidden>
     <bk-text strong>Build</bk-text>
   </bk-bar>`,
 };

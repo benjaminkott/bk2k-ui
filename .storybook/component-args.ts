@@ -1,6 +1,7 @@
 import { html, nothing } from "lit";
 import { Directive, directive, type ChildPart } from "lit/directive.js";
 import type { ArgTypesEnhancer, Decorator, StoryContext } from "@storybook/web-components-vite";
+import manifest from "../custom-elements.json";
 
 /**
  * Controls that do something, and only those.
@@ -87,10 +88,11 @@ function controlFor(typeText: string) {
 
 /**
  * Keys with nothing to see when set in a story: they only matter across reloads (`persistKey`), to
- * a form (`name`, `value`, the reset defaults `defaultValue`/`defaultChecked`), are results rather
- * than settings (`returnValue`), or accessible names that override a built-in text (`closeLabel`).
+ * a form (`name`, `value`, `htmlFor`, the reset defaults `defaultValue`/`defaultChecked`), are results rather
+ * than settings (`returnValue`, and `invalid`, which validation sets and clears), or accessible names
+ * that override a built-in text (`closeLabel`).
  */
-const INVISIBLE = /^(persistKey|scrollKey|storageKey|name|value|form|htmlFor|returnValue)$|^default[A-Z]|.Label$/;
+const INVISIBLE = /^(persistKey|scrollKey|storageKey|name|value|form|htmlFor|returnValue|invalid)$|^default[A-Z]|.Label$/;
 
 /**
  * The order of the properties in the table: what the element says, how it looks, its state; then
@@ -108,7 +110,7 @@ const FIRST = [
 ];
 const LAST = ["href", "target", "rel", "download", "name", "form", "htmlFor", "persistKey"];
 
-function rank(key: string, type: { description?: unknown; table?: { readonly?: boolean } }) {
+function rank(key: string, type: { description?: unknown }) {
   const description = typeof type.description === "string" ? type.description : "";
   if (/\bread-only\b/i.test(description)) return 3000;
   const first = FIRST.indexOf(key);
@@ -123,6 +125,88 @@ function ordered<T extends Record<string, { description?: unknown; table?: { cat
   const entries = Object.entries(types).map(([key, type], i) => ({ key, type, i, r: type.table?.category === "properties" ? rank(key, type) : 0 }));
   entries.sort((a, b) => a.r - b.r || a.i - b.i);
   return Object.fromEntries(entries.map((e) => [e.key, e.type])) as T;
+}
+
+interface Item { name?: string; kind?: string; static?: boolean; description?: string; type?: { text?: string }; default?: string; fieldName?: string }
+interface Declaration { tagName?: string; members?: Item[]; attributes?: Item[]; events?: Item[]; slots?: Item[]; cssProperties?: Item[]; cssParts?: Item[] }
+
+const declarations = ((manifest as { modules?: { declarations?: Declaration[] }[] }).modules ?? []).flatMap((m) => m.declarations ?? []);
+const declarationOf = (tag: string) => declarations.find((d) => d.tagName === tag);
+
+/** The group of a property in the table, from its rank (FIRST, LAST, read-only). */
+function subcategory(key: string, description: string) {
+  const r = rank(key, { description });
+  if (r >= 2000) return "Link and form";
+  if (r >= 1000) return "Behaviour";
+  if (r < FIRST.indexOf("variant")) return "Content";
+  if (r < FIRST.indexOf("disabled")) return "Look";
+  return "State";
+}
+
+/**
+ * The properties of a component, from the manifest: the rows of the table and the args of its stories.
+ *
+ * Storybook's own extractor keys every row by its name alone, so a row of a later category replaces
+ * a property of the same name: the attribute `size` replaced the property (and its control), the part
+ * `label` replaced the property `label`. Here the table holds the properties only, in the order of
+ * `rank` and grouped by it; the attribute of a property is a line of its description. Slots, events,
+ * parts and tokens are reference: `apiOf` gives them to the closed API section of the docs page.
+ * Families (`subcomponents`) go through this function too, so their tabs have the same order.
+ */
+export function extractArgTypes(tag: string) {
+  const decl = declarationOf(tag);
+  if (!decl) return null;
+  const out: Record<string, object> = {};
+  const fields = (decl.members ?? []).filter((m) => m.kind === "field" && !m.static && m.name);
+  const rows = fields.map((f, i) => {
+    const attr = (decl.attributes ?? []).find((a) => a.fieldName === f.name);
+    // The attribute is named only where its name differs from the property (`icon-end`).
+    const description = `${attr?.name && attr.name !== f.name ? `Attribute \`${attr.name}\`. ` : ""}${f.description ?? ""}`.trim();
+    return { key: f.name!, i, r: rank(f.name!, { description }), description, f };
+  });
+  rows.sort((a, b) => a.r - b.r || a.i - b.i);
+  // Read-only state (validity, selection) is reference, not a setting: it stands in the API section.
+  for (const { key, description, f } of rows.filter((r) => r.r < 3000)) {
+    out[key] = {
+      name: key,
+      description,
+      type: { name: f.type?.text ?? "" },
+      table: { category: "properties", subcategory: subcategory(key, description), type: { summary: f.type?.text ?? "" }, defaultValue: { summary: f.default } },
+    };
+  }
+  // Events log to the Actions panel; the table lists them in the API section.
+  for (const e of decl.events ?? []) {
+    if (!e.name) continue;
+    const handler = `on${camel(e.name.replace(/[_:.\s]+/g, "-")).replace(/^./, (c) => c.toUpperCase())}`;
+    out[handler] = { name: handler, action: { name: e.name }, table: { disable: true } };
+  }
+  return out;
+}
+
+export interface ApiRow { name: string; description: string }
+
+/** The description of a component: its first paragraph leads the docs page, the rest stands in the API section. */
+export function descriptionOf(tag: string) {
+  const text = (declarationOf(tag) as { description?: string } | undefined)?.description?.trim() ?? "";
+  const [lead = "", ...rest] = text.split(/\n\s*\n/);
+  return { lead, details: rest.join("\n\n") };
+}
+
+/** Read-only properties, slots, events, parts, tokens and attributes without a property: the reference of a component. */
+export function apiOf(tag: string) {
+  const decl = declarationOf(tag);
+  const rows = (items: Item[] | undefined, name = (i: Item) => i.name ?? "") =>
+    (items ?? []).filter((i) => name(i)).map((i) => ({ name: name(i), description: i.description ?? "" }));
+  const fields = new Set((decl?.members ?? []).map((m) => m.name));
+  const readonly = (decl?.members ?? []).filter((m) => m.kind === "field" && !m.static && /\bread-only\b/i.test(m.description ?? ""));
+  return {
+    readonly: rows(readonly),
+    slots: rows(decl?.slots, (i) => i.name || "(default)"),
+    events: rows(decl?.events),
+    parts: rows(decl?.cssParts),
+    tokens: rows(decl?.cssProperties),
+    attributes: rows((decl?.attributes ?? []).filter((a) => !(a.fieldName && fields.has(a.fieldName)))),
+  };
 }
 
 export const componentArgTypes: ArgTypesEnhancer = (ctx) => {
@@ -140,15 +224,6 @@ export const componentArgTypes: ArgTypesEnhancer = (ctx) => {
       continue;
     }
     const description = typeof type.description === "string" ? type.description : "";
-    if (category === "attributes") {
-      const prop = out[camel(key)];
-      if (prop?.table?.category === "properties") {
-        out[key] = { ...type, table: { ...type.table, disable: true } };
-        const propDescription = typeof prop.description === "string" ? prop.description : "";
-        out[camel(key)] = { ...prop, description: `Attribute \`${key}\`. ${propDescription}` };
-        continue;
-      }
-    }
     const typeText = String(type.table?.type?.summary ?? "");
     const control = category === "properties" && !/\bread-only\b/i.test(description) && !INVISIBLE.test(key) ? controlFor(typeText) : null;
     out[key] = control ? { ...type, ...control } : { ...type, control: false };

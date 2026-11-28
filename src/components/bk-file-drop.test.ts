@@ -78,7 +78,7 @@ describe("bk-file-drop", () => {
     expect(button.getAttribute("aria-labelledby")).toBe("label control");
     el.addFiles([file("a.txt"), file("b.txt")]);
     await el.updateComplete;
-    const remove = el.shadowRoot!.querySelector<HTMLElement>(".file bk-icon-button")!;
+    const remove = el.shadowRoot!.querySelector<HTMLElement>(".file bk-button")!;
     expect(remove.getAttribute("label")).toBe("Remove a.txt");
     remove.click();
     await el.updateComplete;

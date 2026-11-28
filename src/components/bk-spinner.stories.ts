@@ -18,11 +18,14 @@ const meta = {
 } satisfies Meta<Args>;
 export default meta;
 
+/** A spinner shows that something works. */
 export const Playground: StoryObj<Args> = {};
+/** A spinner beside a text. */
 export const InlineWithText: StoryObj<Args> = {
   name: "Inline with text",
   render: () => html`<bk-cluster class="demo-muted"><bk-spinner></bk-spinner> Syncing 12 files…</bk-cluster>`,
 };
+/** A spinner in the accent colour. */
 export const Accent: StoryObj<Args> = { render: () => html`<bk-spinner size="lg" style="--bk-spinner-color: var(--bk-accent-solid)"></bk-spinner>` };
 /** A pulse line for something alive that works: an agent, a running job. */
 export const Pulse: StoryObj<Args> = {

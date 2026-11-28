@@ -4,7 +4,6 @@ import "./bk-toolbar.js";
 import "./bk-divider.js";
 import "./bk-button.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
 import "./bk-input.js";
 import "./bk-segmented.js";
 import "./bk-segment.js";
@@ -24,12 +23,12 @@ const meta = {
     label: { control: false },
   },
   render: (a) => html`<bk-toolbar label="Image" orientation=${a.orientation} variant=${a.variant}>
-    <bk-icon-button icon="zoom-out" label="Zoom out"></bk-icon-button>
-    <bk-icon-button icon="zoom-in" label="Zoom in"></bk-icon-button>
+    <bk-button variant="ghost" icon="zoom-out" label="Zoom out"></bk-button>
+    <bk-button variant="ghost" icon="zoom-in" label="Zoom in"></bk-button>
     <bk-divider></bk-divider>
-    <bk-icon-button icon="refresh" label="Rotate"></bk-icon-button>
-    <bk-icon-button icon="download" label="Download"></bk-icon-button>
-    <bk-icon-button icon="delete" label="Delete" tone="danger"></bk-icon-button>
+    <bk-button variant="ghost" icon="refresh" label="Rotate"></bk-button>
+    <bk-button variant="ghost" icon="download" label="Download"></bk-button>
+    <bk-button variant="ghost" icon="delete" label="Delete" tone="danger"></bk-button>
   </bk-toolbar>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -44,8 +43,8 @@ export const Groups: Story = {
     <bk-button variant="ghost" size="sm" icon="visibility" pressed>Preview</bk-button>
     <bk-button variant="ghost" size="sm" icon="edit">Edit</bk-button>
     <bk-divider></bk-divider>
-    <bk-tooltip content="Copy link"><bk-icon-button size="sm" icon="link" label="Copy link"></bk-icon-button></bk-tooltip>
-    <bk-tooltip content="Download"><bk-icon-button size="sm" icon="download" label="Download"></bk-icon-button></bk-tooltip>
+    <bk-tooltip content="Copy link"><bk-button variant="ghost" size="sm" icon="link" label="Copy link"></bk-button></bk-tooltip>
+    <bk-tooltip content="Download"><bk-button variant="ghost" size="sm" icon="download" label="Download"></bk-button></bk-tooltip>
     <bk-divider></bk-divider>
     <bk-button variant="ghost" size="sm" icon="star" disabled>Favourite</bk-button>
   </bk-toolbar>`,
@@ -63,17 +62,17 @@ export const WithFields: Story = {
     <bk-select size="sm" aria-label="Sort" value="new"><option value="new">Newest</option><option value="old">Oldest</option></bk-select>
     <bk-segmented size="sm" value="list" aria-label="View"><bk-segment value="list">List</bk-segment><bk-segment value="grid">Grid</bk-segment></bk-segmented>
     <bk-divider></bk-divider>
-    <bk-icon-button size="sm" icon="filter" label="More filters"></bk-icon-button>
+    <bk-button variant="ghost" size="sm" icon="filter" label="More filters"></bk-button>
   </bk-toolbar>`,
 };
 
 /** `orientation="vertical"`: Up and Down move; dividers run across. */
 export const Vertical: Story = {
   render: () => html`<bk-toolbar label="Zoom" orientation="vertical" variant="floating">
-    <bk-tooltip content="Zoom in" placement="right"><bk-icon-button icon="zoom-in" label="Zoom in"></bk-icon-button></bk-tooltip>
-    <bk-tooltip content="Zoom out" placement="right"><bk-icon-button icon="zoom-out" label="Zoom out"></bk-icon-button></bk-tooltip>
+    <bk-tooltip content="Zoom in" placement="right"><bk-button variant="ghost" icon="zoom-in" label="Zoom in"></bk-button></bk-tooltip>
+    <bk-tooltip content="Zoom out" placement="right"><bk-button variant="ghost" icon="zoom-out" label="Zoom out"></bk-button></bk-tooltip>
     <bk-divider></bk-divider>
-    <bk-tooltip content="Reset" placement="right"><bk-icon-button icon="refresh" label="Reset"></bk-icon-button></bk-tooltip>
+    <bk-tooltip content="Reset" placement="right"><bk-button variant="ghost" icon="refresh" label="Reset"></bk-button></bk-tooltip>
   </bk-toolbar>`,
 };
 
@@ -87,13 +86,13 @@ export const Floating: Story = {
     <div class="demo-media-claim" aria-hidden="true"></div>
     <bk-toolbar label="Viewer" variant="floating" class="demo-float-top-end">
       <bk-select size="sm" aria-label="Printer" value="p2s"><option value="p2s">Bambu Lab P2S</option><option value="a1">Bambu Lab A1</option></bk-select>
-      <bk-tooltip content="Show build plate"><bk-icon-button size="sm" icon="image" label="Show build plate" pressed></bk-icon-button></bk-tooltip>
+      <bk-tooltip content="Show build plate"><bk-button variant="ghost" size="sm" icon="image" label="Show build plate" pressed></bk-button></bk-tooltip>
     </bk-toolbar>
     <bk-toolbar label="Zoom" variant="floating" class="demo-float-bottom">
-      <bk-icon-button size="sm" icon="zoom-out" label="Zoom out"></bk-icon-button>
-      <bk-icon-button size="sm" icon="zoom-in" label="Zoom in"></bk-icon-button>
+      <bk-button variant="ghost" size="sm" icon="zoom-out" label="Zoom out"></bk-button>
+      <bk-button variant="ghost" size="sm" icon="zoom-in" label="Zoom in"></bk-button>
       <bk-divider></bk-divider>
-      <bk-icon-button size="sm" icon="refresh" label="Reset view"></bk-icon-button>
+      <bk-button variant="ghost" size="sm" icon="refresh" label="Reset view"></bk-button>
     </bk-toolbar>
   </bk-surface>`,
 };
@@ -104,8 +103,8 @@ export const Glass: Story = {
   render: () => html`<bk-surface layer="sunken" bordered padding="0" class="demo-float-stage">
     <div class="demo-media-claim" aria-hidden="true"></div>
     <bk-toolbar label="Zoom" variant="floating" class="demo-float-bottom" style="--bk-toolbar-bg: var(--bk-surface-glass); --bk-toolbar-backdrop: var(--bk-glass); --bk-toolbar-radius: var(--bk-radius-full)">
-      <bk-icon-button size="sm" icon="zoom-out" label="Zoom out"></bk-icon-button>
-      <bk-icon-button size="sm" icon="zoom-in" label="Zoom in"></bk-icon-button>
+      <bk-button variant="ghost" size="sm" icon="zoom-out" label="Zoom out"></bk-button>
+      <bk-button variant="ghost" size="sm" icon="zoom-in" label="Zoom in"></bk-button>
     </bk-toolbar>
   </bk-surface>`,
 };

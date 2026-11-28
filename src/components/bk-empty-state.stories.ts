@@ -20,12 +20,16 @@ const meta = {
 } satisfies Meta<Args>;
 export default meta;
 
+/** An empty state with an icon, a heading, a text and an action. */
 export const Playground: StoryObj<Args> = {};
+/** The state of a search without results. */
 export const NoResults: StoryObj<Args> = {
   name: "No results",
   render: () => html`<bk-empty-state icon="search" heading="No matches">Nothing matches “zebra”. Try a shorter search.</bk-empty-state>`,
 };
+/** The dashed variant invites a drop or an upload. */
 export const Dashed: StoryObj<Args> = { args: { variant: "dashed", icon: "upload", heading: "Drop files here" } };
+/** The state while content loads. */
 export const Loading: StoryObj<Args> = {
   render: () => html`<bk-empty-state heading="Loading projects"><bk-spinner slot="icon" size="lg"></bk-spinner></bk-empty-state>`,
 };

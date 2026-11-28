@@ -39,8 +39,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A tree with expandable items. */
 export const Playground: Story = {};
 
+/** The three densities. */
 export const Density: Story = {
   parameters: { width: "2xl" },
   render: () => html`<bk-grid cols="3">

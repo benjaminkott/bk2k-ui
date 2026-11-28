@@ -31,8 +31,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A group of radios with a control for each property. */
 export const Playground: Story = {};
 
+/** `orientation="horizontal"` puts the radios in a row. */
 export const Horizontal: Story = {
   render: () => html`<bk-stack>
     <bk-radio-group label="Size" orientation="horizontal" value="m" size="sm">
@@ -47,6 +49,7 @@ export const Horizontal: Story = {
   </bk-stack>`,
 };
 
+/** `description` adds a second line to a radio; the `end` slot adds content at the end. */
 export const WithDescriptions: Story = {
   name: "With descriptions",
   parameters: { width: "sm" },

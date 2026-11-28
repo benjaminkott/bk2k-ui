@@ -4,9 +4,10 @@ import { base } from "../internal/styles.js";
 import { ToggleControl } from "../internal/toggle-control.js";
 
 /**
- * An on/off switch for settings that apply immediately. Built on a native checkbox
- * (role="switch"), form-associated, fires native-style `input` and `change`; read
- * `event.target.checked`.
+ * An on/off switch for settings that apply immediately.
+ *
+ * Built on a native checkbox (role="switch"), form-associated, fires native-style `input` and
+ * `change`; read `event.target.checked`.
  *
  * @slot - Label content (alternative to the `label` attribute).
  * @csspart base - The `<label>` wrapping everything.

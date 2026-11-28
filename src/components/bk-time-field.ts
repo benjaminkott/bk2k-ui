@@ -101,7 +101,7 @@ let probe: HTMLInputElement | undefined;
  * gets both values under their own names.
  *
  * @slot start - Content in the box before the time, e.g. a `<bk-icon>`.
- * @slot end - Content in the box after the time, e.g. a `<bk-icon-button>`. For short text such as a time zone use `suffix`.
+ * @slot end - Content in the box after the time, e.g. a `<bk-button variant="ghost">`. For short text such as a time zone use `suffix`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The label.
  * @csspart box - The bordered box (`role="group"`).

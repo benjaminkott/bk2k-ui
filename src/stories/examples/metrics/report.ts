@@ -125,7 +125,7 @@ const footer = (s: Report, total: number, change: Change) => html`<bk-bar slot="
         <bk-toolbar label="Chosen rows">
           <bk-button size="sm" icon="download" @click=${() => toast(`${s.selected.size} rows exported`, { tone: "success" })}>Export</bk-button>
           <bk-button size="sm" icon="notifications" @click=${() => toast("Alert created for the chosen pages")}>Create alert</bk-button>
-          <bk-icon-button size="sm" icon="close" label="Clear the choice" @click=${() => change({ selected: new Set() })}></bk-icon-button>
+          <bk-button variant="ghost" size="sm" icon="close" label="Clear the choice" @click=${() => change({ selected: new Set() })}></bk-button>
         </bk-toolbar>
       </bk-cluster>`
     : html`<bk-text variant="small" muted>Choose rows to export them or to create an alert.</bk-text>`}

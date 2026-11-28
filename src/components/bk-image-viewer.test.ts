@@ -99,7 +99,7 @@ describe("bk-image-viewer", () => {
     key(el, "0");
     await frame();
     expect(level()).toBe(`${Math.round(k * 100)}%`);
-    const names = [...sr(el).querySelectorAll(".tools bk-icon-button")].map((b) => b.getAttribute("label"));
+    const names = [...sr(el).querySelectorAll(".tools bk-button")].map((b) => b.getAttribute("label"));
     expect(names).toEqual(["Zoom out", "Zoom in", "Fit to view", "Actual size"]);
     expect(sr(el).querySelector(".level")!.getAttribute("aria-label")).toBe("Zoom level");
     expect(el.current).toBe(items[0]);

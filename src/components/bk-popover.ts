@@ -35,7 +35,7 @@ export type OpenFocus = "content" | "first" | "last" | "panel";
  * Positioned with CSS anchor positioning where available, with a JS fallback elsewhere; it flips
  * to the other side when there is no room.
  *
- * @slot trigger - The element that toggles the popover, usually a `<bk-button>` or `<bk-icon-button>`.
+ * @slot trigger - The element that toggles the popover, usually a `<bk-button>` or `<bk-button variant="ghost">`.
  * @slot - Popover content.
  * @csspart anchor - Wrapper around the trigger slot; the box the panel is positioned against.
  * @csspart panel - The floating panel.

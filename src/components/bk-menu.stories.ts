@@ -13,12 +13,11 @@ import "./bk-card.js";
 import "./bk-bar.js";
 import "./bk-cluster.js";
 import "./bk-dialog.js";
-import "./bk-icon-button.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-menu-list.js";
 
-type Args = { placement: string; density: string };
+type Args = { placement: string; density: string; variant?: string };
 
 const onSelect = (e: CustomEvent<MenuSelectDetail>) => toast(`Selected "${e.detail.value}"`);
 
@@ -33,14 +32,16 @@ const items = html`
 const meta = {
   title: "Overlays/Menu",
   component: "bk-menu",
+  subcomponents: { BkMenuItem: "bk-menu-item", BkMenuLabel: "bk-menu-label", BkMenuDivider: "bk-menu-divider" },
   args: { placement: "bottom-start", density: "default" },
   argTypes: {
+    variant: { control: false },
     placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end", "right-start", "left-start"] },
     density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
   },
   render: (a) => html`<div class="demo-stage" style="--demo-stage-height: 280px">
     <bk-menu placement=${a.placement} density=${a.density} @select=${onSelect}>
-      <bk-icon-button slot="trigger" icon="more-vert" label="More actions"></bk-icon-button>
+      <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More actions"></bk-button>
       ${items}
     </bk-menu>
   </div>`,
@@ -52,6 +53,7 @@ type Story = StoryObj<Args>;
 const panel = (density: string, content: unknown) => html`<div class="demo-fw-xs">
   <bk-menu-list label="Actions (${density})" density=${density}>${content}</bk-menu-list></div>`;
 
+/** A trigger opens a menu; change placement and density with the controls. */
 export const Playground: Story = {};
 
 /** `density` sets the block padding of the items from --bk-row-pad-compact|default|comfortable. Items shown inline. */
@@ -65,6 +67,7 @@ export const Density: Story = {
   </bk-cluster>`,
 };
 
+/** Any button can be the trigger. */
 export const ButtonTrigger: Story = {
   name: "Button trigger",
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 220px">
@@ -79,6 +82,7 @@ export const ButtonTrigger: Story = {
   </div>`,
 };
 
+/** Items that act as checkboxes or radios. */
 export const Checkable: Story = {
   name: "Checkbox and radio items",
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 300px">
@@ -155,19 +159,20 @@ export const States: Story = {
       <bk-menu-item tone="danger" icon="delete">Danger</bk-menu-item>
       <bk-menu-item tone="danger" icon="delete" data-state="hover">Danger hover</bk-menu-item>`)}
     <bk-cluster>
-      <bk-icon-button data-state="hover" icon="more-vert" label="Hovered trigger"></bk-icon-button>
-      <bk-icon-button data-state="focus" icon="more-vert" label="Focused trigger"></bk-icon-button>
+      <bk-button variant="ghost" data-state="hover" icon="more-vert" label="Hovered trigger"></bk-button>
+      <bk-button variant="ghost" data-state="focus" icon="more-vert" label="Focused trigger"></bk-button>
     </bk-cluster>
   </bk-cluster>`,
 };
 
+/** A menu in the header of a card. */
 export const InACard: Story = {
   name: "Inside a clipping card",
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 300px">
     <bk-card class="demo-w-sm demo-clip">
       <strong slot="header">Design review</strong>
       <bk-menu slot="actions" placement="bottom-end" @select=${onSelect}>
-        <bk-icon-button slot="trigger" icon="more-vert" label="Card actions"></bk-icon-button>
+        <bk-button variant="ghost" slot="trigger" icon="more-vert" label="Card actions"></bk-button>
         ${items}
       </bk-menu>
       The card clips its content (overflow: hidden); the menu opens in the top layer and isn't cut off.
@@ -175,6 +180,7 @@ export const InACard: Story = {
   </div>`,
 };
 
+/** A menu inside a dialog opens above it. */
 export const InADialog: Story = {
   name: "In a dialog",
   render: () => html`<bk-button @click=${(e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show()}>Open dialog</bk-button>

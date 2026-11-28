@@ -6,7 +6,7 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { followPointer } from "../internal/slider.js";
 import { base, interactive } from "../internal/styles.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-input.js";
 import "./bk-slider.js";
 import "./bk-swatch.js";
@@ -97,10 +97,11 @@ export function normalizeColor(value: string, format: ColorFormat, alpha: boolea
 const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
 
 /**
- * The content of a colour picker, inline: a saturation/brightness area, a hue slider, an optional
- * opacity slider, a text field for the value and optional swatches. `<bk-color-picker>` shows the
- * same panel in a popup; use the panel on its own where the choice stays on the page (an editor
+ * The content of a colour picker, inline. Use it where the choice stays on the page (an editor
  * sidebar, a theme form).
+ *
+ * It has a saturation/brightness area, a hue slider, an optional opacity slider, a text field for
+ * the value and optional swatches. `<bk-color-picker>` shows the same panel in a popup.
  *
  * - **Area**: a 2D slider (one `role="slider"` thumb with `aria-roledescription` "2D slider";
  *   `aria-valuetext` names both values). Saturation grows in the writing direction (to the left in
@@ -298,7 +299,7 @@ export class BkColorPanel extends LitElement {
 
   /** Every focusable part, in order: area, sliders, field, eyedropper, swatches. */
   get tabStops(): HTMLElement[] {
-    return [...(this.renderRoot?.querySelectorAll<HTMLElement>('.thumb, bk-slider, bk-input, bk-icon-button, .swatch[tabindex="0"]') ?? [])];
+    return [...(this.renderRoot?.querySelectorAll<HTMLElement>('.thumb, bk-slider, bk-input, bk-button, .swatch[tabindex="0"]') ?? [])];
   }
 
   /** Sets the colour from user input; fires `input` when the value changed. */
@@ -435,8 +436,8 @@ export class BkColorPanel extends LitElement {
             aria-label=${t("alpha")} .formatOptions=${{ style: "unit", unit: "percent", maximumFractionDigits: 0 }} ?disabled=${this.disabled}
             @input=${(e: Event) => this.onSlider(e, "a")} @change=${(e: Event) => this.onSlider(e, "a")}></bk-slider>` : nothing}
         </div>
-        ${this.eyedropper ? html`<bk-icon-button part="eyedropper" icon="eyedropper" size="sm" label=${t("eyedropper")}
-          ?disabled=${this.disabled} @click=${this.pickFromScreen}></bk-icon-button>` : nothing}
+        ${this.eyedropper ? html`<bk-button variant="ghost" part="eyedropper" icon="eyedropper" size="sm" label=${t("eyedropper")}
+          ?disabled=${this.disabled} @click=${this.pickFromScreen}></bk-button>` : nothing}
       </div>
       <bk-input part="input" size="sm" mono autocomplete="off" aria-label=${t("colorValue")} .value=${live(this.value)}
         ?disabled=${this.disabled} @input=${(e: Event) => e.stopPropagation()} @change=${this.onFieldChange}>

@@ -157,6 +157,39 @@ describe("bk-pagination", () => {
     expect(p.getBoundingClientRect().width).toBeLessThan(800);
   });
 
+  it("narrow: previous and next first lose their text, then the compact form shows", async () => {
+    const p = await mount(`<div style="width: 800px"><bk-pagination page="5" pages="12"></bk-pagination></div>`);
+    const settle = async () => { for (let i = 0; i < 4; i++) { await new Promise((r) => requestAnimationFrame(r)); await p.updateComplete; } };
+    const arrows = () => [...p.shadowRoot!.querySelectorAll<HTMLElement>("nav > .row :is(.previous, .next)")];
+    await settle();
+    expect(arrows().map((a) => a.textContent!.trim())).toEqual(["Previous", "Next"]);
+    // Narrow the row step by step until the arrows lose their text.
+    let width = 800;
+    while (!p.matches(":state(icons)") && !p.matches(":state(compact)") && width > 100) {
+      width -= 10;
+      p.parentElement!.style.width = `${width}px`;
+      await settle();
+    }
+    expect(p.matches(":state(icons)")).toBe(true);
+    expect(arrows().map((a) => a.textContent!.trim())).toEqual(["", ""]);
+    expect(arrows().map((a) => a.getAttribute("aria-label"))).toEqual(["Previous", "Next"]);
+    expect(p.shadowRoot!.querySelectorAll("nav > .row li").length).toBe(9);
+    expect(p.scrollWidth).toBeLessThanOrEqual(p.clientWidth);
+    p.parentElement!.style.width = "800px";
+    await settle();
+    expect(p.matches(":state(icons)")).toBe(false);
+    expect(arrows().map((a) => a.textContent!.trim())).toEqual(["Previous", "Next"]);
+  });
+
+  it("the summary stands at the start, the buttons at the end", async () => {
+    const p = await mount(`<div style="width: 900px"><bk-pagination page="2" total="100" page-size="10" show-summary></bk-pagination></div>`);
+    const box = p.getBoundingClientRect();
+    const summary = p.shadowRoot!.querySelector("[part=summary]")!.getBoundingClientRect();
+    const list = p.shadowRoot!.querySelector("[part=list]")!.getBoundingClientRect();
+    expect(Math.abs(summary.left - box.left)).toBeLessThan(1);
+    expect(Math.abs(list.right - box.right)).toBeLessThan(1);
+  });
+
   it("shows only the summary with one page, and nothing without it", async () => {
     document.body.insertAdjacentHTML("beforeend", `<bk-pagination id="one" total="12" page-size="25" show-summary></bk-pagination><bk-pagination id="none" total="12" page-size="25"></bk-pagination>`);
     const one = document.getElementById("one") as HTMLElement & { updateComplete: Promise<unknown> };

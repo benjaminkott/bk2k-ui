@@ -3,7 +3,7 @@ import { html } from "lit";
 import "./bk-icon-tile.js";
 import "./bk-cluster.js";
 
-type Args = { icon: string; tone: string; variant: string; size: string };
+type Args = { icon: string; tone: string; variant: string; size: string; label?: string };
 
 const tones = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
 
@@ -11,7 +11,7 @@ const meta = {
   title: "Display/Icon Tile",
   component: "bk-icon-tile",
   args: { icon: "dashboard", tone: "accent", variant: "soft", size: "md" },
-  argTypes: { tone: { control: "inline-radio", options: tones }, variant: { control: "inline-radio", options: ["soft", "solid"] }, size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
+  argTypes: { label: { control: false }, tone: { control: "inline-radio", options: tones }, variant: { control: "inline-radio", options: ["soft", "solid"] }, size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
   render: (a) => html`<bk-icon-tile icon=${a.icon} tone=${a.tone} variant=${a.variant} size=${a.size}></bk-icon-tile>`,
 } satisfies Meta<Args>;
 export default meta;

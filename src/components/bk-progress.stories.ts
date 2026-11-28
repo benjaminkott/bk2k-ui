@@ -22,8 +22,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A progress bar; change its value with the control. */
 export const Playground: Story = {};
 
+/** One bar for each tone. */
 export const Tones: Story = {
   render: () => html`<bk-stack>
     <bk-progress value="35" label="Storage" show-value></bk-progress>
@@ -35,6 +37,7 @@ export const Tones: Story = {
   </bk-stack>`,
 };
 
+/** Without a value the bar shows work of unknown length. */
 export const Indeterminate: Story = { args: { value: undefined, label: "Preparing export", showValue: false, extra: "" } };
 
 /** `hide-label`: the label names the bar for screen readers but does not show. The text around the bar says what it is. */

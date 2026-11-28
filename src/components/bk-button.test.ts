@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-button.js";
 import "./bk-icon-button.js";
+import type { BkIconButton } from "./bk-icon-button.js";
 import type { BkButton } from "./bk-button.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -78,9 +79,9 @@ describe("bk-button: collapse, floating, quiet", () => {
 
   it("floating is a pill on the overlay layer; quiet has no frame", async () => {
     const host = await mount(`<bk-button floating style="--bk-layer-overlay-bg: rgb(9, 9, 9)">Jump</bk-button>
-      <bk-icon-button floating icon="add" label="Add"></bk-icon-button>
+      <bk-button floating icon="add" label="Add"></bk-button>
       <bk-button variant="quiet" style="--bk-text-muted: rgb(1, 2, 3)">Quiet</bk-button>`);
-    const [floating, icon, quiet] = [...host.querySelectorAll<HTMLElement>("bk-button, bk-icon-button")];
+    const [floating, icon, quiet] = [...host.querySelectorAll<HTMLElement>("bk-button")];
     // the pointer may rest where the button renders: :hover would switch quiet to its hover colour
     await userEvent.unhover(quiet);
     [floating, icon, quiet].forEach((b) => control(b).getAnimations().forEach((a) => a.finish()));
@@ -135,8 +136,8 @@ describe("bk-button: disabled-reason", () => {
   });
 
   it("an icon button shows its label before the reason; removing the reason turns it on", async () => {
-    const host = await mount(`<bk-icon-button icon="undo" label="Undo" disabled-reason="Nothing to undo"></bk-icon-button>`);
-    const b = host.querySelector<BkButton>("bk-icon-button")!;
+    const host = await mount(`<bk-button icon="undo" label="Undo" disabled-reason="Nothing to undo"></bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
     expect(b.shadowRoot!.querySelector("bk-tooltip")!.content).toBe("Undo. Nothing to undo");
     expect(control(b).getAttribute("aria-label")).toBe("Undo");
     b.removeAttribute("disabled-reason");
@@ -148,9 +149,12 @@ describe("bk-button: disabled-reason", () => {
 
   it("an icon button with an avatar is round, the avatar fills it and names it", async () => {
     await import("./bk-avatar.js");
-    const host = await mount(`<bk-icon-button size="sm"><bk-avatar name="Alex Rivera" size="xl"></bk-avatar></bk-icon-button>
-      <bk-icon-button><bk-avatar name="Design" shape="square"></bk-avatar></bk-icon-button><bk-icon-button icon="edit" label="Edit"></bk-icon-button>`);
-    const [round, square, plain] = [...host.querySelectorAll<BkButton>("bk-icon-button")];
+    const host = await mount(`<bk-button size="sm"><bk-avatar name="Alex Rivera" size="xl"></bk-avatar></bk-button>
+      <bk-button><bk-avatar name="Design" shape="square"></bk-avatar></bk-button><bk-button icon="edit" label="Edit"></bk-button>`);
+    const [round, square, plain] = [...host.querySelectorAll<BkButton>("bk-button")];
+    // The button learns from slotchange that its slot holds only an avatar.
+    await settle();
+    await Promise.all([round, square, plain].map((b) => b.updateComplete));
     const box = control(round).getBoundingClientRect();
     const avatar = round.querySelector("bk-avatar")!.getBoundingClientRect();
     expect(box.width).toBe(box.height);
@@ -196,7 +200,7 @@ describe("bk-button: block", () => {
 
 describe("bk-button: pressed", () => {
   it("a toggle announces aria-pressed also while off; a plain button has none", async () => {
-    const host = await mount(`<bk-button id="plain">Save</bk-button><bk-icon-button id="off" icon="terminal" label="Terminal"></bk-icon-button><bk-button id="on" pressed>Bold</bk-button>`);
+    const host = await mount(`<bk-button id="plain">Save</bk-button><bk-button id="off" icon="terminal" label="Terminal"></bk-button><bk-button id="on" pressed>Bold</bk-button>`);
     const plain = host.querySelector<BkButton>("#plain")!, off = host.querySelector<BkButton>("#off")!, on = host.querySelector<BkButton>("#on")!;
     off.pressed = false; // as `.pressed=${false}` in a template
     await off.updateComplete;
@@ -214,8 +218,8 @@ describe("bk-button: pressed", () => {
   it("loading shows only the spinner: the label, the icons and slotted content hide, the name and the size stay", async () => {
     const host = await mount(`<bk-button icon="save" icon-end="chevron-down">Save</bk-button>
       <bk-button><span slot="start">★</span>Star</bk-button>
-      <bk-icon-button icon="send" label="Send"></bk-icon-button>`);
-    const [save, star, send] = [...host.querySelectorAll<BkButton>("bk-button, bk-icon-button")];
+      <bk-button icon="send" label="Send"></bk-button>`);
+    const [save, star, send] = [...host.querySelectorAll<BkButton>("bk-button")];
     const width = save.offsetWidth;
     for (const b of [save, star, send]) b.loading = true;
     await Promise.all([save, star, send].map((b) => b.updateComplete));
@@ -231,5 +235,39 @@ describe("bk-button: pressed", () => {
     save.loading = false;
     await save.updateComplete;
     expect(opacity(textSlot(save))).toBe("1");
+  });
+});
+
+describe("bk-button: icon only", () => {
+  it("an icon and no text make a square; text, an end icon or an end slot keep the label form", async () => {
+    const host = await mount(`<bk-button id="icon" icon="edit" label="Edit"></bk-button>
+      <bk-button id="slotted" label="Star"><bk-icon name="star"></bk-icon></bk-button>
+      <bk-button id="text" icon="edit">Edit</bk-button>
+      <bk-button id="end" icon="edit" icon-end="chevron-down" label="Edit"></bk-button>`);
+    await settle();
+    const square = (id: string) => control(host.querySelector(`#${id}`)!).classList.contains("icon-only");
+    expect(square("icon")).toBe(true);
+    expect(square("slotted")).toBe(true);
+    expect(square("text")).toBe(false);
+    expect(square("end")).toBe(false);
+    const box = control(host.querySelector("#icon")!).getBoundingClientRect();
+    expect(box.width).toBe(box.height);
+    expect(control(host.querySelector("#icon")!).getAttribute("aria-label")).toBe("Edit");
+  });
+
+  it("text added later turns the square back into a labelled button", async () => {
+    const host = await mount(`<bk-button icon="edit" label="Edit"></bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
+    b.append("Edit");
+    await settle();
+    await b.updateComplete;
+    expect(control(b).classList.contains("icon-only")).toBe(false);
+  });
+
+  it("the deprecated bk-icon-button still renders a ghost square", async () => {
+    const host = await mount(`<bk-icon-button icon="edit" label="Edit"></bk-icon-button>`);
+    const b = host.querySelector<BkIconButton>("bk-icon-button")!;
+    expect(b.variant).toBe("ghost");
+    expect(control(b).classList.contains("icon-only")).toBe(true);
   });
 });

@@ -14,7 +14,9 @@ let uid = 0;
 const keyOf = (el: BkTab | BkTabPanel, i: number) => el.value || String(i);
 
 /**
- * Tabs following the WAI-ARIA APG Tabs pattern, from plain markup:
+ * Tabs with panels, following the WAI-ARIA APG Tabs pattern.
+ *
+ * Write them as plain markup:
  *
  * ```html
  * <bk-tabs value="a">

@@ -36,7 +36,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
     <bk-bar class="demo-scene-bar">
       <strong>${name}</strong>${layer("sticky", "header, sidebar")}
       <bk-menu slot="end" label="Scene actions">
-        <bk-icon-button slot="trigger" icon="more-vert" label="Open the menu (${who})"></bk-icon-button>
+        <bk-button variant="ghost" slot="trigger" icon="more-vert" label="Open the menu (${who})"></bk-button>
         <bk-menu-item value="edit" icon="edit">Edit</bk-menu-item>
         <bk-menu-item value="duplicate" icon="copy">Duplicate</bk-menu-item>
         <bk-menu-divider></bk-menu-divider>
@@ -157,7 +157,7 @@ export const AppShell: Story = {
           </bk-nav-group>
         </bk-nav>
         <span slot="header">${layer("sticky", "header, sidebar, status bar")}</span>
-        <bk-icon-button slot="header-end" icon="settings" label="Settings"></bk-icon-button>
+        <bk-button variant="ghost" slot="header-end" icon="settings" label="Settings"></bk-button>
         <bk-pane>
           <bk-page-header slot="header" heading="Overview" level="2" description="The page sits on the base layer."></bk-page-header>
           <bk-stack>

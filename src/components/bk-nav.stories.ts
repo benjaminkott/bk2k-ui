@@ -4,11 +4,11 @@ import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-icon.js";
 import "./bk-nav.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-inline-edit.js";
 import "./bk-status-dot.js";
 
-type Args = { label: string; collapsed: boolean };
+type Args = { label: string; collapsed: boolean; orientation?: string };
 
 const frame = (content: unknown, collapsed = false) =>
   html`<div class=${collapsed ? "demo-fit" : "demo-fw-xs"}>${content}</div>`;
@@ -33,17 +33,21 @@ const items = (a: Args) => html`<bk-nav label=${a.label} ?collapsed=${a.collapse
 const meta = {
   title: "Navigation/Nav",
   component: "bk-nav",
+  subcomponents: { BkNavItem: "bk-nav-item", BkNavGroup: "bk-nav-group", BkNavDivider: "bk-nav-divider" },
   args: { label: "", collapsed: false },
+  argTypes: { orientation: { control: false } },
   render: (a) => frame(items(a), a.collapsed),
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A navigation with items and groups; collapse it to a rail with the control. */
 export const Playground: Story = {};
 
 /** Icons only; labels become tooltips, section headings dividers, counts dots. The "Projects" group (it has an icon) opens its items in a flyout on hover, focus or click. */
 export const Rail: Story = { args: { collapsed: true } };
 
+/** Groups that open and close. */
 export const Groups: Story = {
   name: "Collapsible groups",
   render: () => frame(html`<bk-nav label="Docs">
@@ -73,15 +77,15 @@ export const Nested: Story = {
     <bk-nav-item href="#" icon="home">Home</bk-nav-item>
     <bk-nav-group label="Projects" icon="folder" href="#" count="2">
       <bk-nav-group label="Website" href="#" collapsible open current>
-        <bk-icon-button slot="actions" icon="edit" label="Rename Website" size="sm" variant="ghost"></bk-icon-button>
-        <bk-icon-button slot="actions" icon="delete" label="Delete Website" size="sm" variant="ghost"></bk-icon-button>
+        <bk-button slot="actions" icon="edit" label="Rename Website" size="sm" variant="ghost"></bk-button>
+        <bk-button slot="actions" icon="delete" label="Delete Website" size="sm" variant="ghost"></bk-button>
         <bk-nav-item href="#"><bk-status-dot slot="start" tone="attention" label="Needs review"></bk-status-dot>Landing page</bk-nav-item>
         <bk-nav-item href="#"><bk-status-dot slot="start" tone="success" label="Done"></bk-status-dot>Pricing</bk-nav-item>
       </bk-nav-group>
       <bk-nav-group label="Mobile app" href="#" collapsible>
         <bk-status-dot slot="end" tone="attention" label="Needs review"></bk-status-dot>
-        <bk-icon-button slot="actions" icon="edit" label="Rename Mobile app" size="sm" variant="ghost"></bk-icon-button>
-        <bk-icon-button slot="actions" icon="delete" label="Delete Mobile app" size="sm" variant="ghost"></bk-icon-button>
+        <bk-button slot="actions" icon="edit" label="Rename Mobile app" size="sm" variant="ghost"></bk-button>
+        <bk-button slot="actions" icon="delete" label="Delete Mobile app" size="sm" variant="ghost"></bk-button>
         <bk-nav-item href="#"><bk-status-dot slot="start" tone="attention" label="Needs review"></bk-status-dot>Sign-in</bk-nav-item>
       </bk-nav-group>
       <bk-nav-item icon="add">New project</bk-nav-item>
@@ -129,6 +133,7 @@ export const DropTargets: Story = {
   </bk-nav>`),
 };
 
+/** Own content in the `start` and `end` slots of an item. */
 export const CustomSlots: Story = {
   name: "Start and end slots",
   render: () => frame(html`<bk-nav label="Teams">
@@ -175,6 +180,7 @@ export const Dividers: Story = {
   </bk-cluster>`,
 };
 
+/** Hover, pressed, focus, current and disabled items. */
 export const States: Story = {
   render: () => html`<bk-cluster align="start">
     <bk-nav label="States" class="demo-fw-xs">

@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toaster.js";
-import type { BkIconButton } from "../../../components/bk-icon-button.js";
+import type { BkButton } from "../../../components/bk-button.js";
 import type { BkSplit } from "../../../components/bk-split.js";
 import { picture } from "../data.js";
 import { activity, changes, e2eOutput, filesRead, minutesAgo, models, plan, replyCause, replyDiscount, replyFixed, tasks, today, unitTests, type Task } from "./data.js";
@@ -9,8 +9,8 @@ import "../../../index.js";
 /* ---------------------------------------------------------------- the log */
 
 /** The actions of a reply show on hover or focus. `shown`: they always show (the last full reply). */
-const actions = (shown = false) => html`<bk-icon-button slot="actions" icon="copy" label="Copy" size="sm" data-reveal=${shown ? "false" : nothing}></bk-icon-button>
-  <bk-icon-button slot="actions" icon="replay" label="Try again" size="sm" data-reveal=${shown ? "false" : nothing}></bk-icon-button>`;
+const actions = (shown = false) => html`<bk-button variant="ghost" slot="actions" icon="copy" label="Copy" size="sm" data-reveal=${shown ? "false" : nothing}></bk-button>
+  <bk-button variant="ghost" slot="actions" icon="replay" label="Try again" size="sm" data-reveal=${shown ? "false" : nothing}></bk-button>`;
 
 const answered = (e: Event) => void toast(`Answer sent: ${(e.currentTarget as HTMLElement).textContent?.trim()}`, { tone: "success" });
 
@@ -77,7 +77,7 @@ export const composer = (t: Task) => html`<bk-composer slot="footer" class="demo
     <bk-attachment name="cart-total.png" src=${picture(200, 320, 200)}></bk-attachment>
     <bk-attachment name="orders-week-46.csv"></bk-attachment>
   </bk-cluster>
-  <bk-icon-button slot="start" icon="attach-file" label="Attach files" size="sm"></bk-icon-button>
+  <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files" size="sm"></bk-button>
   <bk-menu slot="start" placement="top-start">
     <bk-button slot="trigger" variant="ghost" size="sm" icon="lock" icon-end="chevron-down" collapse>Asks before changes</bk-button>
     <bk-menu-label>Changes</bk-menu-label>
@@ -92,7 +92,7 @@ export const composer = (t: Task) => html`<bk-composer slot="footer" class="demo
 /** The small composer of a tile. */
 export const tileComposer = (t: Task) => html`<bk-composer slot="footer" class="demo-grow" ?busy=${t.status === "running"} label="Message in ${t.title}"
     placeholder=${t.status === "running" ? "Add to the running turn…" : "Reply…"} @send=${sent}>
-  <bk-icon-button slot="start" icon="attach-file" label="Attach files" size="sm"></bk-icon-button>
+  <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files" size="sm"></bk-button>
   ${modelMenu(t.model)}
 </bk-composer>`;
 
@@ -112,7 +112,7 @@ const closeDetails = (e: Event) => {
 /** Keeps the button in step when the column opens or closes, also by itself (it starts closed while it floats). */
 export const syncDetails = (e: Event) => {
   const s = e.currentTarget as BkSplit;
-  const button = s.querySelector<BkIconButton>("[data-wb-details]");
+  const button = s.querySelector<BkButton>("[data-wb-details]");
   if (button) button.pressed = !s.lastElementChild?.hasAttribute("data-collapsed");
 };
 
@@ -128,7 +128,7 @@ const changedFiles = html`<bk-tree aria-label="Changed files" density="compact">
 /** The side column of a conversation: the plan, the facts, what happened last and the files that changed. */
 export const details = (t: Task) => html`<bk-panel heading="Details" description=${t.title} density="compact" level="2"
     data-collapsible="toggle" data-keep-size data-size="340" data-min="280" data-max="480">
-  <bk-icon-button slot="actions" size="sm" icon="close" label="Close the details" @click=${closeDetails}></bk-icon-button>
+  <bk-button variant="ghost" slot="actions" size="sm" icon="close" label="Close the details" @click=${closeDetails}></bk-button>
   <bk-stack>
     <bk-lines>
       <bk-bar>
@@ -186,10 +186,10 @@ const head = (t: Task, open: boolean) => html`<bk-bar slot="header">
     <bk-text variant="small" muted mono truncate data-bar-priority="1">${t.branch}</bk-text>
   </bk-cluster>
   <bk-chip slot="end" size="sm" tone="info" data-bar-priority="2"><bk-spinner slot="start" variant="pulse"></bk-spinner>Working</bk-chip>
-  <bk-icon-button slot="end" size="sm" icon="terminal" label="Terminal" data-bar-priority="3"></bk-icon-button>
-  <bk-icon-button slot="end" size="sm" icon="view-sidebar" label="Details" data-wb-details .pressed=${open} @click=${toggleDetails}></bk-icon-button>
+  <bk-button variant="ghost" slot="end" size="sm" icon="terminal" label="Terminal" data-bar-priority="3"></bk-button>
+  <bk-button variant="ghost" slot="end" size="sm" icon="view-sidebar" label="Details" data-wb-details .pressed=${open} @click=${toggleDetails}></bk-button>
   <bk-menu slot="end" placement="bottom-end">
-    <bk-icon-button slot="trigger" size="sm" icon="more-horiz" label="More"></bk-icon-button>
+    <bk-button variant="ghost" slot="trigger" size="sm" icon="more-horiz" label="More"></bk-button>
     <bk-menu-item icon="edit">Rename</bk-menu-item>
     <bk-menu-item icon="alt-route">Branch off a new task</bk-menu-item>
     <bk-menu-item icon="archive">Archive</bk-menu-item>

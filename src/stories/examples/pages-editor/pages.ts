@@ -137,7 +137,7 @@ const selectFile = (e: Event) => {
 };
 
 const fileMenu = (f: MediaFile, slot?: string) => html`<bk-menu slot=${slot ?? nothing} placement="bottom-end">
-  <bk-icon-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for ${f.name}`}></bk-icon-button>
+  <bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for ${f.name}`}></bk-button>
   <bk-menu-item icon="edit">Rename</bk-menu-item>
   <bk-menu-item icon="swap-horiz">Replace</bk-menu-item>
   <bk-menu-item icon="download">Download</bk-menu-item>

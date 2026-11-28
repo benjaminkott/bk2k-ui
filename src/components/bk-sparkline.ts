@@ -13,11 +13,13 @@ adoptChartTokens();
 const parseValues = (v: string | null) => (v ?? "").split(/[\s,;]+/).filter(Boolean).map(Number).filter(Number.isFinite);
 
 /**
- * A word-sized trend for table cells and stat tiles: a line over a soft fill, or bars, without
- * axes, in the single-series colour. It shows the shape, not the magnitude: the
- * baseline is the lowest value in the data, for the line as for the bars. Its end is the current
- * value, so the number next to it needs no marker. Its accessible name summarises the data ("Downloads: minimum 120,
- * maximum 480, last 455"); mark it `decorative` when the text beside it already says that.
+ * A word-sized trend for table cells and stat tiles: a line over a soft fill, or bars, without axes,
+ * in the single-series colour.
+ *
+ * It shows the shape, not the magnitude: the baseline is the lowest value in the data, for the line
+ * as for the bars. Its end is the current value, so the number next to it needs no marker. Its
+ * accessible name summarises the data ("Downloads: minimum 120, maximum 480, last 455"); mark it
+ * `decorative` when the text beside it already says that.
  *
  * ```html
  * <bk-sparkline label="Downloads" values="120 180 160 240 310 290 455"></bk-sparkline>

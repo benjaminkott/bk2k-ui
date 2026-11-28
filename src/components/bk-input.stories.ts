@@ -3,18 +3,19 @@ import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-copy-button.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-input.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
 
-type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number };
+type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number; rows?: number };
 
 const meta = {
   title: "Forms/Input",
   component: "bk-input",
   args: { label: "Project name", hint: "Shown in the sidebar and in shared links.", error: "", placeholder: "My project", value: "", type: "text", size: "md", required: false, disabled: false, readonly: false, multiline: false, mono: false },
   argTypes: {
+    rows: { control: false },
     // The text types only: numbers, dates, times, colours, files and choices have their own components.
     type: { control: "select", options: ["text", "email", "password", "search", "url", "tel"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
@@ -30,8 +31,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A text field with a control for each property. */
 export const Playground: Story = {};
 
+/** `size` sets the height of the field. */
 export const Sizes: Story = {
   render: () => html`<bk-stack class="demo-w-sm">
     <bk-input size="sm" placeholder="Small"></bk-input>
@@ -40,8 +43,10 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
+/** `error` shows a message and marks the field as invalid. */
 export const WithError: Story = { name: "With error", args: { value: "x", error: "Use at least 3 characters." } };
 
+/** `type="search"` with an icon makes a search field. */
 export const Search: Story = { args: { label: "", hint: "", type: "search", icon: "search", placeholder: "Search projects…" } };
 
 /** `mono` shows the value in the monospace font: codes, keys, IDs. */
@@ -55,8 +60,10 @@ translate([0, 0, 5]) cylinder(h = 10, r = 3);"></bk-input>
   </bk-stack>`,
 };
 
+/** `multiline` renders a text area. */
 export const Multiline: Story = { args: { label: "Description", hint: "", multiline: true, placeholder: "What is this about?" } };
 
+/** The `start` and `end` slots take an icon or a small control. */
 export const Slots: Story = {
   render: () => html`<bk-stack class="demo-w-sm">
     <bk-input label="Share link" value="https://example.com/demo" readonly>

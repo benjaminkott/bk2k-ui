@@ -24,6 +24,7 @@ const sampleFiles = () => [
   new File([new Uint8Array(912)], "notes.txt", { type: "text/plain" }),
 ];
 
+/** A drop zone for files, with a control for each property. */
 export const Playground: Story = {};
 
 /** `size` sets the padding, text size and icon size of the zone. */
@@ -51,6 +52,7 @@ export const Folders: Story = {
   render: () => html`<bk-file-drop name="site" label="Site" hint="A folder with an index.html, or single files" folders></bk-file-drop>`,
 };
 
+/** A disabled zone shows its files and takes no new ones. */
 export const Disabled: Story = {
   render: () => html`<bk-file-drop label="Attachments" disabled multiple .files=${sampleFiles().slice(0, 1)}></bk-file-drop>`,
 };

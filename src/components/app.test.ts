@@ -43,7 +43,7 @@ describe("bk-alert", () => {
     expect(a.getAttribute("role")).toBe("alert");
     let closed = false;
     a.addEventListener("close", () => (closed = true));
-    (a.shadowRoot!.querySelector("bk-icon-button") as HTMLElement).click();
+    (a.shadowRoot!.querySelector("bk-button") as HTMLElement).click();
     expect(closed).toBe(true);
     expect(a.hidden).toBe(true);
   });

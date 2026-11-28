@@ -17,7 +17,7 @@ let lastHidden = 0;
  * A short text label that appears next to an element on hover and keyboard focus.
  *
  * ```html
- * <bk-tooltip content="Copy link"><bk-icon-button icon="link" label="Copy link"></bk-icon-button></bk-tooltip>
+ * <bk-tooltip content="Copy link"><bk-button variant="ghost" icon="link" label="Copy link"></bk-button></bk-tooltip>
  * <bk-tooltip for="save-btn" content="Saves a new version"></bk-tooltip>
  * ```
  *

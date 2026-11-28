@@ -23,7 +23,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * <bk-message author="Assistant" time="2026-11-16T14:19">
  *   <p>Yes. A mock of <code>fetch()</code> answers the API routes from fixtures.</p>
  *   <bk-code language="sh">npm run storybook</bk-code>
- *   <bk-icon-button slot="actions" icon="copy" label="Copy" size="sm"></bk-icon-button>
+ *   <bk-button variant="ghost" slot="actions" icon="copy" label="Copy" size="sm"></bk-button>
  * </bk-message>
  * ```
  *

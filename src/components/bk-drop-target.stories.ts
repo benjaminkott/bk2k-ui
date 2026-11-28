@@ -31,6 +31,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** An area that accepts dropped files. */
 export const Playground: Story = {};
 
 /** While an accepted drag is over it, a dashed outline marks the whole place to drop. */

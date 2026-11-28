@@ -4,7 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { emitLifecycle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 
 export interface DialogCloseDetail {
   /** The `value` of the element that closed the dialog, or "" for Esc, backdrop and close button. */
@@ -293,7 +293,7 @@ export class BkDialog extends LitElement {
             ${this.description ? html`<p class="desc" id="desc" part="description">${this.description}</p>` : nothing}
           </slot>
         </div>
-        ${this.dismissible && !this.bare ? html`<span class="end"><bk-icon-button class="close" part="close" icon="close" size="sm" label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.dismiss()}></bk-icon-button></span>` : nothing}
+        ${this.dismissible && !this.bare ? html`<span class="end"><bk-button variant="ghost" class="close" part="close" icon="close" size="sm" label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.dismiss()}></bk-button></span>` : nothing}
       </div>
       <div class="body ${this.slots.has("footer") ? "has-footer" : ""}" part="body"><slot></slot></div>
       <div class="footer" part="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>

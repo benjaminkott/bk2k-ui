@@ -23,8 +23,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A meter shows a value in a known range. */
 export const Playground: Story = {};
 
+/** The three sizes. */
 export const Sizes: Story = {
   render: () => html`<bk-stack>
     <bk-meter label="Small" value="0.4" size="sm"></bk-meter>

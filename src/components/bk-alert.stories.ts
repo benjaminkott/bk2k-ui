@@ -25,8 +25,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** An alert; change its tone, heading and dismiss button with the controls. */
 export const Playground: Story = {};
 
+/** One alert for each tone. */
 export const Tones: Story = {
   render: () => html`<bk-stack>
     <bk-alert tone="info">A new version is available. Reload to update.</bk-alert>
@@ -49,6 +51,7 @@ export const Soft: Story = {
   </bk-stack>`,
 };
 
+/** The `banner` alert sits flush at the top of a card. */
 export const Banner: Story = {
   render: () => html`<bk-card padding="none">
     <bk-alert slot="media" banner tone="info" dismissible>This project is read-only while the export runs.</bk-alert>

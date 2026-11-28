@@ -302,10 +302,10 @@ describe("bk-app-shell modes", () => {
     expect(s.navigationOpen).toBe(true);
   });
 
-  it("a bk-icon-button as placed toggle follows the state; in sidebar-footer it stays out of the header and the drawer", async () => {
+  it("a bk-button as placed toggle follows the state; in sidebar-footer it stays out of the header and the drawer", async () => {
     const markup = `<bk-app-shell><span slot="header">Brand</span>
       <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav>
-      <bk-icon-button slot="sidebar-footer" data-sidebar-toggle></bk-icon-button><p>x</p></bk-app-shell>`;
+      <bk-button variant="ghost" slot="sidebar-footer" data-sidebar-toggle></bk-button><p>x</p></bk-app-shell>`;
     let s = await mountMarkup("1200px", markup);
     const placed = () => s.querySelector<HTMLElement & { icon: string; label: string }>("[data-sidebar-toggle]")!;
     expect($(s, ".toggle")).toBeNull();
@@ -524,7 +524,7 @@ describe("bk-app-shell modes", () => {
     expect(d.open).toBe(true);
     expect(d.matches(":modal")).toBe(true);
     expect(d.getAttribute("aria-label")).toBe("Side panel");
-    expect(deepActiveElement()).toBe(drawer(s, "end").querySelector("bk-icon-button")!.shadowRoot!.querySelector("button"));
+    expect(deepActiveElement()).toBe(drawer(s, "end").querySelector("bk-button")!.shadowRoot!.querySelector("button"));
     expect((drawer(s, "end").querySelector("slot[name=aside]") as HTMLSlotElement).assignedElements()[0].textContent).toBe("Panel");
     await userEvent.keyboard("{Escape}");
     await s.updateComplete;

@@ -4,10 +4,11 @@ import { SlotController } from "../internal/slots.js";
 
 /**
  * A row with a start and an end: its content sits at the start, anything in the `end` slot at the
- * end, and both wrap onto the next line when there is no room. For section headers (title left,
- * actions right), toolbars and split action rows. Container regions (`header`, `actions`,
- * `footer`) already lay out their content; use a bar where there is no such region, or inside a
- * footer that needs something at its start.
+ * end, and both wrap onto the next line when there is no room.
+ *
+ * For section headers (title left, actions right), toolbars and split action rows. Container regions
+ * (`header`, `actions`, `footer`) already lay out their content; use a bar where there is no such
+ * region, or inside a footer that needs something at its start.
  *
  * ```html
  * <bk-bar>
@@ -33,7 +34,7 @@ import { SlotController } from "../internal/slots.js";
  * ```html
  * <bk-bar>
  *   <h2>Document</h2>
- *   <bk-icon-button slot="end" data-bar-priority icon="history" label="History"></bk-icon-button>
+ *   <bk-button variant="ghost" slot="end" data-bar-priority icon="history" label="History"></bk-button>
  *   <bk-menu slot="end">…</bk-menu>
  * </bk-bar>
  * ```

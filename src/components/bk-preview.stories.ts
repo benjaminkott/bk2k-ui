@@ -27,14 +27,14 @@ const shot = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.
   <rect x="24" y="164" width="180" height="110" rx="8" fill="#e9e9ee"/><rect x="228" y="164" width="180" height="110" rx="8" fill="#e9e9ee"/><rect x="432" y="164" width="180" height="110" rx="8" fill="#e9e9ee"/>
 </svg>`);
 
-type Args = { viewport: number; interactive: boolean; label: string };
+type Args = { viewport: number; interactive: boolean; label: string; src?: string; sandbox?: string; referrerpolicy?: string };
 
 const meta = {
   title: "Display/Preview",
   component: "bk-preview",
   parameters: { width: "lg" },
   args: { viewport: 1280, interactive: false, label: "The demo page" },
-  argTypes: { viewport: { control: { type: "number", min: 320, max: 1920, step: 10 } } },
+  argTypes: { src: { control: false }, sandbox: { control: false }, referrerpolicy: { control: false }, viewport: { control: { type: "number", min: 320, max: 1920, step: 10 } } },
   render: (a) => html`<bk-preview .srcdoc=${page} viewport=${a.viewport} ?interactive=${a.interactive} label=${a.label}></bk-preview>`,
 } satisfies Meta<Args>;
 export default meta;

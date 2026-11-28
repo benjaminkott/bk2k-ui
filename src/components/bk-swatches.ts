@@ -8,9 +8,10 @@ import { swatchRow, swatchRowStyles, type ColorSwatch, type SwatchItem } from ".
 import { LocalizeController } from "../i18n.js";
 
 /**
- * A choice of one colour from a few: a row of swatches (a radio group). For the colour of a
- * project, a label or a category, where the app gives the colours. For any colour use
- * `<bk-color-picker>`.
+ * A choice of one colour from a few: a row of swatches. For any colour use `<bk-color-picker>`.
+ *
+ * A radio group. Use it for the colour of a project, a label or a category, where the app gives the
+ * colours.
  *
  * ```html
  * <bk-swatches name="color" label="Colour" value="#2f9e44" clearable none-label="Automatic">

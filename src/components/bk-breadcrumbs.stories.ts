@@ -15,8 +15,10 @@ const meta = {
 } satisfies Meta<Args>;
 export default meta;
 
+/** A breadcrumb trail; the last item is the current page. */
 export const Playground: StoryObj<Args> = {};
 
+/** A long trail collapses its middle items into a menu. */
 export const LongTrail: StoryObj<Args> = {
   name: "Long trail wraps",
   render: () => html`<bk-breadcrumbs>
@@ -32,6 +34,7 @@ export const Buttons: StoryObj<Args> = {
   </bk-breadcrumbs>`,
 };
 
+/** Hover and keyboard focus of the links. */
 export const States: StoryObj<Args> = {
   render: () => html`<bk-breadcrumbs>
     <a href="#home">Default</a><a href="#hover" data-state="hover">Hover</a><a href="#pressed" data-state="active">Pressed</a>

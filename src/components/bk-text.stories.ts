@@ -7,7 +7,7 @@ import "./bk-icon.js";
 import "./bk-spinner.js";
 import "./bk-status-dot.js";
 
-type Args = { variant: string; tone: string; muted: boolean; faint: boolean; mono: boolean; tabular: boolean; truncate: boolean; lines: number; text: string };
+type Args = { variant: string; tone: string; muted: boolean; faint: boolean; mono: boolean; tabular: boolean; truncate: boolean; ellipsis: string; lines: number; text: string };
 
 const variants = ["display", "h1", "h2", "h3", "page", "lead", "body", "small", "caption", "eyebrow"];
 const tones = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
@@ -15,10 +15,10 @@ const tones = ["neutral", "accent", "info", "success", "warning", "danger", "att
 const meta = {
   title: "Display/Text",
   component: "bk-text",
-  parameters: { width: "md" },
-  args: { variant: "body", tone: "neutral", muted: false, faint: false, mono: false, tabular: false, truncate: false, lines: 0, text: "The quick brown fox jumps over the lazy dog, and then it does that again to fill a second line of text." },
-  argTypes: { variant: { control: "select", options: variants }, tone: { control: "inline-radio", options: tones } },
-  render: (a) => html`<bk-text variant=${a.variant} tone=${a.tone} ?muted=${a.muted} ?faint=${a.faint} ?mono=${a.mono} ?tabular=${a.tabular} ?truncate=${a.truncate} .lines=${a.lines || undefined}>${a.text}</bk-text>`,
+  parameters: { width: "xs" },
+  args: { variant: "body", tone: "neutral", muted: false, faint: false, mono: false, tabular: false, truncate: true, ellipsis: "end", lines: 0, text: "The quick brown fox jumps over the lazy dog, and then it does that again to fill a second line of text." },
+  argTypes: { ellipsis: { control: "inline-radio", options: ["end", "start"] }, variant: { control: "select", options: variants }, tone: { control: "inline-radio", options: tones } },
+  render: (a) => html`<bk-text variant=${a.variant} tone=${a.tone} ?muted=${a.muted} ?faint=${a.faint} ?mono=${a.mono} ?tabular=${a.tabular} ?truncate=${a.truncate} ellipsis=${a.ellipsis} .lines=${a.lines || undefined}>${a.text}</bk-text>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;

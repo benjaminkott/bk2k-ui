@@ -68,7 +68,7 @@ const warned = new Set<string>();
  *   (default 2) up to `max-rows`, and then scroll.
  *
  * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
- * @slot end - Trailing content inside the box, e.g. a `<bk-icon-button>`.
+ * @slot end - Trailing content inside the box, e.g. a `<bk-button variant="ghost">`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.

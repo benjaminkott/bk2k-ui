@@ -115,8 +115,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-breadcrumbs` | `<a>` children → breadcrumb nav, last item is the current page; `<button>` children for a trail inside the page (a folder browser) |
 | `bk-folder-browser` | walks a folder tree: trail of buttons, `places` to jump to, the `folders` of `path` as a menu list; the app owns the tree (cancelable `navigate` `{ path }`, then set `path` and `folders`); `/` and `C:\` paths (`pathSteps()`); `empty` slot |
 | `bk-tabs` + `bk-tab` + `bk-tab-panel` | tabs paired by `value`; `variant="pills"`, `orientation="vertical"`; tabs with `href` become a link nav |
-| `bk-button` | button or link (`href`); `variant` (solid/soft/outline/ghost/quiet) × `tone` (neutral/accent/info/success/warning/danger); `type="submit"` works in forms; `disabled-reason` turns it off, keeps it focusable and says why (tooltip) |
-| `bk-icon-button` | square icon-only button; `label` is required (name + tooltip); a `<bk-avatar>` in it makes the round trigger of an account menu, named by the avatar |
+| `bk-button` | button or link (`href`); `variant` (solid/soft/outline/ghost/quiet) × `tone` (neutral/accent/info/success/warning/danger); `type="submit"` works in forms; `disabled-reason` turns it off, keeps it focusable and says why (tooltip); icon-only: `icon` + `label` and no text makes a square button (`label` is the name and tooltip); a `<bk-avatar>` alone in the slot makes the round trigger of an account menu, named by the avatar; `bk-icon-button` is deprecated, use `bk-button` |
 | `bk-icon` | registry icon (`name`), 1em, `currentColor`; `tone` (text colour of a meaning) or `muted`; the core set (Material Symbols) plus the brand marks `windows` and `linux` |
 | `bk-input` | text field with `label`/`hint`/`error`; `type` takes the text types only (`text`, `email`, `password`, `search`, `url`, `tel`): other types render as text with a warning, use the component for the value (`bk-number-field`, `bk-date-picker`, `bk-time-field`, `bk-color-picker`, `bk-slider`, `bk-file-drop`, `bk-checkbox`, `bk-radio-group`); `multiline` for textarea (`autogrow`, `max-rows`); `mono` for codes and keys; `clearable`; reveal toggle for passwords; `prefix`/`suffix` text; `counter` with `maxlength`; slots `start`/`end` |
 | `bk-select` | styled select; `<option>`/`<optgroup>` children or `.options`; `placeholder`; `multiple` (`values`, the box lists the chosen labels); `clearable` (with `multiple`: empties all values), `prefix`/`suffix`, slots `start`/`end`; `collapse` (`sm`/`md`/`lg`) folds the box to its icon in a narrow size container, like `bk-button collapse` |
@@ -190,7 +189,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-command-palette` | ⌘K palette / global search: `items` and/or async `search(query)`; fires `select` |
 | `bk-shortcuts` | overview of all registered shortcuts (inline content; wrap in `bk-dialog` for a dialog) |
 | `bk-palette-preview` | a small picture of a palette (`palette` or `.colors`) in the scheme around it; its host is a scope root |
-| `bk-tooltip` | wraps the target or `for="id"`: `<bk-tooltip content="Copy"><bk-icon-button …></bk-tooltip>`; `shortcut="Mod+K"` adds keycaps and `aria-keyshortcuts` |
+| `bk-tooltip` | wraps the target or `for="id"`: `<bk-tooltip content="Copy"><bk-button variant="ghost" …></bk-tooltip>`; `shortcut="Mod+K"` adds keycaps and `aria-keyshortcuts` |
 | `bk-visually-hidden` | content for screen readers only; `focusable` shows it while the focus is inside, like a skip link (a pane's move button) |
 | `confirmDialog()` | `await confirmDialog({ heading, message, danger, confirmLabel })` → boolean |
 | `chooseDialog()` | `await chooseDialog({ heading, message, confirmLabel, choices: [{ value, label, icon }] })` → the chosen `value`, `"confirm"` or `null` |
@@ -263,7 +262,7 @@ Build screens from the primitives instead of adding options to them:
 ```html
 <bk-card>
   <strong slot="header">Project</strong>
-  <bk-icon-button slot="actions" icon="more-vert" label="More"></bk-icon-button>
+  <bk-button variant="ghost" slot="actions" icon="more-vert" label="More"></bk-button>
   Body text.
   <bk-button slot="footer" variant="solid" tone="accent">Open</bk-button>
 </bk-card>

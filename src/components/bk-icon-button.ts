@@ -3,26 +3,11 @@ import { define } from "../internal/define.js";
 import { BkButton } from "./bk-button.js";
 
 /**
- * A square button that shows only an icon. `label` is required: it is the accessible name and the
- * tooltip. The exception is a button with an avatar (see below). Everything else (variants, sizes, href, pressed, loading, form submit) works as on
- * `<bk-button>`, and so do all --bk-button-* tokens.
+ * Deprecated: use `<bk-button>`. A button with an icon and no text is a square icon button, and a
+ * `<bk-avatar>` alone in its slot makes the avatar trigger: `<bk-button icon="x" label="Close" variant="ghost">`.
  *
- * Defaults to the `ghost` variant, the usual look for toolbars and card actions where only icons
- * sit. In a row with labelled buttons (page header actions, a dialog footer) give it the variant
- * of its neighbours, usually `outline`: a frameless square next to framed buttons reads as smaller
- * and out of line.
- *
- * A `<bk-avatar>` in the slot makes it the trigger of an account menu: the avatar fills the button,
- * and the button takes its round shape, so hover and the focus ring follow the avatar. The avatar
- * names the button ("Alex Rivera"): leave `label` out and do not make the avatar `decorative`. A
- * label must hold the text that the button shows, and the initials are not in "Account".
- *
- * ```html
- * <bk-menu placement="bottom-end">
- *   <bk-icon-button slot="trigger"><bk-avatar name="Alex Rivera"></bk-avatar></bk-icon-button>
- *   <bk-menu-item icon="logout">Sign out</bk-menu-item>
- * </bk-menu>
- * ```
+ * This element stays for one release so apps can move. It is a `<bk-button>` that is always
+ * icon-only and defaults to the `ghost` variant. It logs a warning once.
  *
  * @slot - Optional custom icon content instead of `icon`, or a `<bk-avatar>`.
  * @csspart control - The native `<button>` or `<a>`.
@@ -33,6 +18,8 @@ import { BkButton } from "./bk-button.js";
  *
  * @tag bk-icon-button
  */
+let warned = false;
+
 export class BkIconButton extends BkButton {
   constructor() {
     super();
@@ -65,8 +52,8 @@ export class BkIconButton extends BkButton {
 
   connectedCallback() {
     super.connectedCallback();
-    // An avatar with a name names the button.
-    if (!this.label && !this.querySelector(":scope > bk-avatar[name]:not([decorative])")) console.warn("<bk-icon-button> needs a label: it is the accessible name and tooltip.", this);
+    if (!warned) console.warn('<bk-icon-button> is deprecated: use <bk-button icon="…" label="…" variant="ghost">.', this);
+    warned = true;
   }
 }
 

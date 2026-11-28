@@ -7,7 +7,6 @@ import { base, srOnly } from "../internal/styles.js";
 import type { ButtonSize, ButtonVariant } from "./bk-button.js";
 import "./bk-button.js";
 import "./bk-icon.js";
-import "./bk-icon-button.js";
 
 /**
  * A button that copies text to the clipboard. The icon turns into a check for two seconds and
@@ -38,7 +37,7 @@ import "./bk-icon-button.js";
  * `label` and `copied-label` override them.
  *
  * @slot - Optional label text; makes it a labelled button (shown as text).
- * @csspart button - The inner `<bk-icon-button>` or `<bk-button>`.
+ * @csspart button - The inner `<bk-button variant="ghost">` or `<bk-button>`.
  * @cssprop --bk-copy-button-copied-color - Colour of the check after a copy (default --bk-success-text).
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
  * @fires copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
@@ -107,7 +106,7 @@ export class BkCopyButton extends LitElement implements AriaForwarding {
   static styles = [base, srOnly, css`
     :host { display: inline-flex; vertical-align: middle; }
     /* After a copy the check (and only the check) takes the success colour. */
-    bk-icon-button.copied { --bk-button-neutral-text: var(--bk-copy-button-copied-color, var(--bk-success-text)); }
+    bk-button.copied { --bk-button-neutral-text: var(--bk-copy-button-copied-color, var(--bk-success-text)); }
     .copied bk-icon { color: var(--bk-copy-button-copied-color, var(--bk-success-text)); }
     @media (forced-colors: active) { .copied bk-icon { color: ButtonText; } }
   `];
@@ -182,8 +181,8 @@ export class BkCopyButton extends LitElement implements AriaForwarding {
           ${copied ? copiedText : this.labelText}
         </bk-button>${live}`;
     }
-    return html`<bk-icon-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "ghost"} size=${this.size}
-        icon=${icon} label=${copied ? copiedText : this.label || this.i18n.t("copy")} ?disabled=${this.disabled} @click=${this.onClick}></bk-icon-button>${live}`;
+    return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "ghost"} size=${this.size}
+        icon=${icon} label=${copied ? copiedText : this.label || this.i18n.t("copy")} ?disabled=${this.disabled} @click=${this.onClick}></bk-button>${live}`;
   }
 }
 

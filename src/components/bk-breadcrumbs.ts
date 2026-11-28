@@ -5,7 +5,7 @@ import { base } from "../internal/styles.js";
 import "./bk-icon.js";
 
 /**
- * Breadcrumb trail. Children are plain links (and a last non-link item for the current page):
+ * A breadcrumb trail: plain links, and a last item for the current page.
  *
  * ```html
  * <bk-breadcrumbs><a href="/">Home</a><a href="/projects">Projects</a><span>Q3 report</span></bk-breadcrumbs>

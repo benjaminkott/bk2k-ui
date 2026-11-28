@@ -11,6 +11,8 @@ import "./bk-icon.js";
 export type PaginationSelectDetail = { page: number };
 
 type Item = { key: string; page?: number };
+/** How much room the row has: all buttons with text, the arrows without text, or the compact form. */
+type Form = "full" | "icons" | "compact";
 
 const formats = new Map<string, Intl.NumberFormat>();
 const numberFormat = (locale: string) => {
@@ -38,14 +40,18 @@ const numberFormat = (locale: string) => {
  * - **Choosing** a page fires a cancelable `select` (`detail.page`). Unless cancelled, `page`
  *   becomes that page and `change` fires; a link then navigates. Cancel it to route links
  *   in the app.
- * - `show-summary` adds the range of items before the buttons, for example "21–40 of 312"
- *   (needs `total`). Numbers are formatted with `Intl` in the element's language.
+ * - `show-summary` adds the range of items, for example "21–40 of 312" (needs `total`). It stands
+ *   at the start and the buttons at the end, across the width of the element. Numbers are
+ *   formatted with `Intl` in the element's language.
  * - The previous/next buttons at the first/last page stay focusable with `aria-disabled`, so the
  *   keyboard focus never drops to the page.
  * - With one page there is nothing to choose: only the summary shows (or nothing without it).
- * - **Narrow places**: the buttons stay in one row. While the row has no room for them, the
- *   compact form shows instead: previous and next as icons, and "Page 5 of 12" between them. The
- *   full form comes back when it fits again.
+ * - **Narrow places**: the buttons stay in one row. While the row has no room for them, it gives
+ *   way in two steps. First previous and next lose their text and show only their arrows (the text
+ *   stays their name). Then the compact form shows: the arrows and "Page 5 of 12" between them.
+ *   Each step goes back when the row has room again.
+ * - **Items per page** is not an option of this element: put a `<bk-select>` beside it in a
+ *   `<bk-bar>` and set `page-size` in its `change`.
  *
  * Content without a surface: put it in a card footer or a `<bk-bar>` beside other controls.
  *
@@ -90,7 +96,7 @@ export class BkPagination extends LitElement {
     previousLabel: { attribute: "previous-label" },
     nextLabel: { attribute: "next-label" },
     showSummary: { type: Boolean, reflect: true, attribute: "show-summary" },
-    compact: { state: true },
+    form: { state: true },
   };
 
   /** The current page, 1-based. */
@@ -115,8 +121,8 @@ export class BkPagination extends LitElement {
   declare nextLabel: string | undefined;
   /** Shows the range of items, e.g. "21–40 of 312" (needs `total`). */
   declare showSummary: boolean;
-  /** The row has no room for the page buttons: the compact form shows. */
-  private declare compact: boolean;
+  /** The form that fits the room of the row. */
+  private declare form: Form;
 
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
@@ -131,7 +137,7 @@ export class BkPagination extends LitElement {
     this.siblings = 1;
     this.size = "md";
     this.showSummary = false;
-    this.compact = false;
+    this.form = "full";
   }
 
   static styles = [base, controlIcon, interactive, css`
@@ -149,15 +155,16 @@ export class BkPagination extends LitElement {
       --_h: var(--bk-pagination-item-size, var(--bk-control-lg));
       --_fs: var(--bk-pagination-font-size, var(--bk-text-lg));
     }
-    /* One row. The full form does not wrap: its width says if it fits. The compact form may wrap its summary. */
-    .row { display: flex; align-items: center; gap: var(--bk-pagination-summary-gap, var(--bk-space-3)); }
+    /* One row. The full form does not wrap: its width says if it fits. The compact form may wrap its summary.
+       The summary stands at the start, the buttons at the end. */
+    .row { display: flex; align-items: center; justify-content: space-between; gap: var(--bk-pagination-summary-gap, var(--bk-space-3)); }
     :host(:state(compact)) nav > .row { flex-wrap: wrap; }
-    /* The compact form keeps the full form at hand, out of view: it holds the width the row needs, so a
-       pagination that is as wide as its content can grow back. */
+    /* A smaller form keeps the next larger form at hand, out of view: it holds the width that form needs,
+       so a pagination that is as wide as its content can grow back. */
     .probe { block-size: 0; overflow: clip; visibility: hidden; }
     .probe > .row { inline-size: max-content; }
     .status { padding-inline: var(--bk-space-1); color: var(--bk-pagination-status-fg, var(--bk-text-muted)); font-size: var(--_fs); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .compact .previous, .compact .next { padding: 0; }
+    .compact .previous, .compact .next, .icons .previous, .icons .next { padding: 0; }
     .summary {
       color: var(--bk-pagination-summary-fg, var(--bk-text-muted)); font-size: var(--bk-pagination-summary-size, var(--bk-text-sm));
       font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -273,12 +280,22 @@ export class BkPagination extends LitElement {
     this.watched = rows;
   }
 
-  /** Compact while the full form is wider than the room of the element. */
+  /**
+   * The largest form that fits: one step smaller while the shown row overflows, one step larger
+   * while the next larger form (the probe out of view) fits. A change renders again, and the
+   * observer measures the new rows, until the form holds.
+   */
   private measure() {
-    const full = this.renderRoot.querySelector<HTMLElement>(this.compact ? ".probe > .row" : "nav > .row");
-    if (!full) return;
-    this.compact = full.scrollWidth > this.clientWidth + 0.5;
-    this.internals.states[this.compact ? "add" : "delete"]("compact");
+    const shown = this.renderRoot.querySelector<HTMLElement>("nav > .row");
+    if (!shown) return;
+    const fits = (row: Element | null) => !!row && row.scrollWidth <= this.clientWidth + 0.5;
+    const probe = this.renderRoot.querySelector(".probe > .row");
+    let form = this.form;
+    if (!fits(shown)) form = this.form === "full" ? "icons" : "compact";
+    else if (probe && fits(probe)) form = this.form === "compact" ? "icons" : "full";
+    if (form === this.form) return;
+    this.form = form;
+    for (const f of ["icons", "compact"] as const) this.internals.states[f === form ? "add" : "delete"](f);
   }
 
   private get summary() {
@@ -291,18 +308,24 @@ export class BkPagination extends LitElement {
     return this.i18n.t("paginationSummary", { from: n.format(from), to: n.format(to), total: n.format(total) });
   }
 
-  /** The full form: previous, the pages, next. */
-  private renderFull(summary: string, single: boolean) {
+  /** The full form: previous, the pages, next. In the `icons` form previous and next show only their arrows. */
+  private renderFull(summary: string, single: boolean, icons = false) {
     const p = this.current;
     const n = numberFormat(this.i18n.locale);
+    const previous = this.previousLabel || this.i18n.t("previousPage");
+    const next = this.nextLabel || this.i18n.t("nextPage");
     return html`<div class="row">
       ${summary ? html`<span class="summary" part="summary">${summary}</span>` : nothing}
-      ${single ? nothing : html`<ul part="list">
-        <li>${this.control(p - 1, "previous", html`<bk-icon name="chevron-left"></bk-icon>${this.previousLabel || this.i18n.t("previousPage")}`)}</li>
+      ${single ? nothing : html`<ul part="list" class=${icons ? "icons" : ""}>
+        <li>${icons
+          ? this.control(p - 1, "previous", html`<bk-icon name="chevron-left"></bk-icon>`, previous)
+          : this.control(p - 1, "previous", html`<bk-icon name="chevron-left"></bk-icon>${previous}`)}</li>
         ${repeat(this.items, (item) => item.key, (item) => item.page == null
           ? html`<li aria-hidden="true"><span part="ellipsis" class="ellipsis">…</span></li>`
           : html`<li>${this.control(item.page, "number", n.format(item.page), this.i18n.t("pageNumber", { page: n.format(item.page) }), item.page === p)}</li>`)}
-        <li>${this.control(p + 1, "next", html`${this.nextLabel || this.i18n.t("nextPage")}<bk-icon name="chevron-right"></bk-icon>`)}</li>
+        <li>${icons
+          ? this.control(p + 1, "next", html`<bk-icon name="chevron-right"></bk-icon>`, next)
+          : this.control(p + 1, "next", html`${next}<bk-icon name="chevron-right"></bk-icon>`)}</li>
       </ul>`}
     </div>`;
   }
@@ -325,10 +348,13 @@ export class BkPagination extends LitElement {
     const summary = this.showSummary ? this.summary : "";
     const single = this.pageCount <= 1;
     if (single && !summary) return nothing;
-    const compact = this.compact && !single;
+    const form: Form = single ? "full" : this.form;
+    const shown = form === "compact" ? this.renderCompact(summary) : this.renderFull(summary, single, form === "icons");
+    // The next larger form, out of view: it says when there is room for it again.
+    const probe = form === "compact" ? this.renderFull(summary, single, true) : form === "icons" ? this.renderFull(summary, single) : null;
     return html`<nav part="nav" aria-label=${this.label || this.i18n.t("pagination")}>
-      ${compact ? this.renderCompact(summary) : this.renderFull(summary, single)}
-      ${compact ? html`<div class="probe" inert>${this.renderFull(summary, single)}</div>` : nothing}
+      ${shown}
+      ${probe ? html`<div class="probe" inert>${probe}</div>` : nothing}
     </nav>`;
   }
 }

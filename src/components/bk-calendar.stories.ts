@@ -41,14 +41,17 @@ const presets = (today: string) => [
   ["Next 7 days", today, addDays(today, 6)],
 ] as const;
 
+/** A month grid for one date, with a control for each property. */
 export const Playground: Story = {};
 
+/** `size` sets the height of the day cells. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster align="start">
     ${["sm", "md", "lg"].map((s) => html`<bk-calendar size=${s} locale="en-GB" value="2026-11-12"></bk-calendar>`)}
   </bk-cluster>`,
 };
 
+/** `min` and `max` disable the days outside of the range. */
 export const MinMax: Story = {
   name: "Min and max",
   args: { value: "2026-11-10", min: "2026-11-05", max: "2026-11-24" },

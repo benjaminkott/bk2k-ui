@@ -30,6 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A placeholder shape while content loads. */
 export const Playground: Story = {};
 
 /**

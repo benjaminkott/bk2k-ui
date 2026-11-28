@@ -19,6 +19,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A link; change its tone and target with the controls. */
 export const Playground: Story = {};
 
 /**

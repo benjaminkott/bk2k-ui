@@ -9,7 +9,7 @@ import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-time-field.js";
 
-type Args = {
+type Args = { autofocus?: boolean;
   label: string; hint: string; error: string; value: string; min: string; max: string; step: number; locale: string;
   size: string; required: boolean; disabled: boolean; readonly: boolean;
 };
@@ -23,6 +23,7 @@ const meta = {
     locale: "en-GB", size: "md", required: false, disabled: false, readonly: false,
   },
   argTypes: {
+    autofocus: { control: false },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     locale: { control: "select", options: ["en-GB", "en-US", "de-DE", "fr-FR", "ja-JP", "ko-KR"] },
     step: { control: "select", options: [1, 15, 60, 300, 900, 1800, 3600] },
@@ -35,6 +36,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A time field with a control for each property. */
 export const Playground: Story = {};
 
 /** Locales with a 12-hour clock get an AM/PM segment; the value stays 24-hour ISO (`14:30`). */
@@ -69,6 +71,7 @@ export const Clearable: Story = {
   </bk-stack>`,
 };
 
+/** `min` and `max` limit the times that the field accepts. */
 export const MinMax: Story = {
   name: "Min and max",
   args: { label: "Opening hours", hint: "Between 08:00 and 18:00.", value: "19:00", min: "08:00", max: "18:00" },

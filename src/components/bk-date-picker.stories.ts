@@ -2,10 +2,12 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import type { BkDialog } from "./bk-dialog.js";
+import { addDays, todayIso } from "./bk-calendar.js";
 import { toast } from "./bk-toaster.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-date-picker.js";
+import "./bk-date-range-picker.js";
 import "./bk-dialog.js";
 import "./bk-input.js";
 import "./bk-stack.js";
@@ -19,6 +21,7 @@ type Args = {
 const meta = {
   title: "Forms/Date Picker",
   component: "bk-date-picker",
+  subcomponents: { BkDateRangePicker: "bk-date-range-picker" },
   args: {
     label: "Due date", hint: "Type a date or pick one from the calendar.", error: "", value: "2026-11-12", min: "", max: "",
     locale: "en-GB", size: "md", required: false, disabled: false, readonly: false,
@@ -41,9 +44,16 @@ const submit = (e: SubmitEvent) => {
   const data = new FormData(e.target as HTMLFormElement);
   toast(`Submitted: ${JSON.stringify(Object.fromEntries(data))}`, { tone: "success" });
 };
+const submitRange = (e: SubmitEvent) => {
+  e.preventDefault();
+  const data = new FormData(e.target as HTMLFormElement);
+  toast(`Submitted: ${new URLSearchParams(data as unknown as Record<string, string>).toString()}`, { tone: "success" });
+};
 
+/** One date; the controls change its properties. */
 export const Playground: Story = {};
 
+/** `size` sets the height of the field. */
 export const Sizes: Story = {
   render: () => html`<bk-stack class="demo-w-sm">
     <bk-date-picker size="sm" aria-label="Small" value="2026-11-01" locale="en-GB"></bk-date-picker>
@@ -52,6 +62,7 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
+/** `min` and `max` limit the dates that the calendar and the field accept. */
 export const MinMax: Story = {
   name: "Min and max",
   args: { label: "Delivery date", hint: "Between Nov 5 and Nov 24.", value: "2026-11-10", min: "2026-11-05", max: "2026-11-24" },
@@ -68,19 +79,57 @@ export const Clearable: Story = {
   </bk-stack>`,
 };
 
-/** Hover, keyboard focus (focus-within ring on the box), invalid, disabled and required side by side. */
+/** `bk-date-range-picker` takes two dates, `start-value` and `end-value`; the calendar shows `months` side by side. */
+export const Range: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-date-range-picker label="Stay" locale="en-GB" start-value="2026-11-12" end-value="2026-11-19"
+    hint="Type two dates or pick them in the calendar."></bk-date-range-picker>`,
+};
+
+/** Preset buttons (`data-start`, `data-end`) in the `presets` slot show beside the months in the popup. */
+export const RangePresets: Story = {
+  parameters: { width: "sm" },
+  render: () => {
+    const today = todayIso();
+    const presets = [
+      ["Last 7 days", addDays(today, -6), today],
+      ["Last 30 days", addDays(today, -29), today],
+      ["Last 90 days", addDays(today, -89), today],
+    ];
+    return html`<bk-date-range-picker label="Report period" locale="en-GB" start-value=${addDays(today, -6)} end-value=${today}
+        hint="Open the calendar for the presets.">
+      ${presets.map(([label, start, end]) => html`<bk-button slot="presets" variant="ghost" size="sm" data-start=${start} data-end=${end}>${label}</bk-button>`)}
+    </bk-date-range-picker>`;
+  },
+};
+
+/** `clearable` shows a clear button while the field has text; it empties both dates. */
+export const RangeClearable: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-date-range-picker label="Filter by date" locale="en-GB" start-value="2026-11-02" end-value="2026-11-08" clearable></bk-date-range-picker>`,
+};
+
+/** Hover, keyboard focus, invalid, disabled and required, for one date and for a range. */
 export const States: Story = {
   name: "States",
-  render: () => html`<bk-grid min="200px" class="demo-grid-start">
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid min="260px" class="demo-grid-start">
     <bk-date-picker label="Default" locale="en-GB" value="2026-11-01"></bk-date-picker>
     <bk-date-picker data-state="hover" label="Hover" locale="en-GB" value="2026-11-01"></bk-date-picker>
     <bk-date-picker data-state="focus" label="Focus" locale="en-GB" value="2026-11-01"></bk-date-picker>
     <bk-date-picker label="Invalid" error="Something is wrong." locale="en-GB" value="2026-11-01"></bk-date-picker>
     <bk-date-picker label="Disabled" disabled locale="en-GB" value="2026-11-01"></bk-date-picker>
     <bk-date-picker label="Required" required locale="en-GB" value="2026-11-01"></bk-date-picker>
+    <bk-date-range-picker label="Range, Default" locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-date-range-picker>
+    <bk-date-range-picker data-state="hover" label="Range, Hover" locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-date-range-picker>
+    <bk-date-range-picker data-state="focus" label="Range, Focus" locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-date-range-picker>
+    <bk-date-range-picker label="Range, Invalid" error="Something is wrong." locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-date-range-picker>
+    <bk-date-range-picker label="Range, Disabled" disabled locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-date-range-picker>
+    <bk-date-range-picker label="Range, Required" required locale="en-GB"></bk-date-range-picker>
   </bk-grid>`,
 };
 
+/** In a form: required, submits the date as ISO `yyyy-mm-dd`. */
 export const InAForm: Story = {
   name: "In a form (required)",
   render: () => html`<form class="demo-w-sm" @submit=${submit}>
@@ -96,6 +145,23 @@ export const InAForm: Story = {
   </form>`,
 };
 
+/** A range submits two entries under its name: `stay=2026-11-12&stay=2026-11-19`. */
+export const InAFormWithRange: Story = {
+  name: "In a form with a range",
+  render: () => html`<form @submit=${submitRange}>
+    <bk-stack>
+      <bk-input label="Guest" name="guest" value="Ada Lindholm"></bk-input>
+      <bk-date-range-picker label="Stay" name="stay" required min="2026-01-01" locale="en-GB"
+        hint="The form submits start and end, ISO yyyy-mm-dd."></bk-date-range-picker>
+      <bk-cluster>
+        <bk-button type="submit" variant="solid" tone="accent">Submit</bk-button>
+        <bk-button type="reset">Reset</bk-button>
+      </bk-cluster>
+    </bk-stack>
+  </form>`,
+};
+
+/** The calendar opens in the top layer, above the dialog. */
 export const InADialog: Story = {
   name: "In a dialog",
   render: () => html`<bk-button @click=${(e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show()}>Schedule…</bk-button>
@@ -108,6 +174,10 @@ export const InADialog: Story = {
     </bk-dialog>`,
 };
 
+/** `locale` sets the format of the field and the calendar. The range box prints shared parts once, in German `01.–07.11.2026`. */
 export const Localized: Story = {
-  args: { label: "Fälligkeitsdatum", hint: "Datum eintippen (TT.MM.JJJJ) oder im Kalender wählen.", locale: "de-DE", value: "2026-12-24" },
+  render: () => html`<bk-stack class="demo-w-sm">
+    <bk-date-picker label="Fälligkeitsdatum" hint="Datum eintippen (TT.MM.JJJJ) oder im Kalender wählen." locale="de-DE" value="2026-12-24"></bk-date-picker>
+    <bk-date-range-picker label="Zeitraum" hint="Zwei Daten eintippen oder im Kalender wählen." locale="de-DE" start-value="2026-12-21" end-value="2026-12-27"></bk-date-range-picker>
+  </bk-stack>`,
 };

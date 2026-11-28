@@ -15,7 +15,7 @@ const storybook = await openStorybook(args);
 const scan = (page) => page.evaluate(() => {
   const shell = document.querySelector("bk-app-shell");
   if (!shell) return null;
-  const LEAF = "bk-button,bk-icon-button,bk-input,bk-select,bk-kbd,bk-chip,bk-segmented,bk-brand,bk-avatar,bk-nav-item,bk-nav-group,a,button,h1,h2,strong";
+  const LEAF = "bk-button,bk-input,bk-select,bk-kbd,bk-chip,bk-segmented,bk-brand,bk-avatar,bk-nav-item,bk-nav-group,a,button,h1,h2,strong";
   const name = (e) => `${e.localName}${typeof e.className === "string" && e.className ? "." + e.className.split(" ")[0] : ""} "${(e.getAttribute("label") || e.getAttribute("aria-label") || e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 20)}"`;
   const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
   const bars = [...shell.children].filter((c) => ["header", "nav", "header-end", "statusbar"].includes(c.slot));

@@ -9,6 +9,7 @@ import "./bk-color-picker.js";
 import "./bk-grid.js";
 import "./bk-input.js";
 import "./bk-stack.js";
+import "./bk-text.js";
 
 type Args = {
   label: string; hint: string; error: string; value: string; format: string; placeholder: string;
@@ -20,6 +21,7 @@ const swatches = ["#e4572e", "#f3a712", "#a8c686", "#669bbc", "#29335c", "#7c3ae
 const meta = {
   title: "Forms/Color Picker",
   component: "bk-color-picker",
+  subcomponents: { BkColorPanel: "bk-color-panel" },
   parameters: { width: "sm" },
   args: {
     label: "Brand colour", hint: "Pick a colour or type any CSS colour.", error: "", value: "#4f46e5", format: "hex", placeholder: "",
@@ -42,8 +44,10 @@ const submit = (e: SubmitEvent) => {
   toast(`Submitted: ${JSON.stringify(Object.fromEntries(data))}`, { tone: "success" });
 };
 
+/** The field with a popup; the controls change its properties. */
 export const Playground: Story = {};
 
+/** `size` sets the height of the field. */
 export const Sizes: Story = {
   render: () => html`<bk-stack>
     <bk-color-picker size="sm" aria-label="Small" value="#4f46e5"></bk-color-picker>
@@ -52,20 +56,39 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
-/** The content of the popup, on its own: `<bk-color-panel>`. Use it where the choice stays on the page. */
-export const InlinePanel: Story = {
-  name: "Inline panel",
+/** The content of the popup, on its own: `bk-color-panel`. Use it where the choice stays on the page. */
+export const Panel: Story = {
   parameters: { width: "xs" },
   render: () => html`<bk-color-panel value="#4f46e5" .swatches=${swatches}></bk-color-panel>`,
 };
 
-/** `swatches` (a property: an array of colours, or `{ color, label }`) shows a row of colours in the panel. */
+/** `swatches` (a property: an array of colours, or `{ color, label }`) shows a row of colours in the panel; the panel takes the same property. */
 export const WithSwatches: Story = {
   name: "With swatches",
   render: () => html`<bk-color-picker label="Label colour" value="#669bbc" .swatches=${[
     { color: "#e4572e", label: "Signal red" }, { color: "#f3a712", label: "Amber" }, { color: "#a8c686", label: "Sage" },
     { color: "#669bbc", label: "Steel blue" }, { color: "#29335c", label: "Navy" },
   ]}></bk-color-picker>`,
+};
+
+/** On the panel, `alpha` adds the opacity slider; the value keeps the alpha channel (`#rrggbbaa`, `rgb(… / a)`, `oklch(… / a)`). */
+export const PanelOpacity: Story = {
+  parameters: { width: "xs" },
+  name: "Panel with opacity",
+  render: () => html`<bk-color-panel alpha format="rgb" value="rgb(219 39 119 / 0.6)"></bk-color-panel>`,
+};
+
+/** The panel reports `input` while the colour changes and `change` on commit. */
+export const PanelLive: Story = {
+  parameters: { width: "xs" },
+  name: "Panel live value",
+  render: () => html`<bk-stack>
+    <bk-color-panel format="oklch" value="oklch(0.6 0.2 250)" @input=${(e: Event) => {
+      const panel = e.target as HTMLElement & { value: string };
+      panel.nextElementSibling!.textContent = panel.value;
+    }}></bk-color-panel>
+    <bk-text mono aria-live="polite">oklch(0.6 0.2 250)</bk-text>
+  </bk-stack>`,
 };
 
 /** `format` sets how the value is written; the text field takes any CSS colour. `alpha` keeps opacity. */
@@ -104,6 +127,7 @@ export const States: Story = {
   </bk-grid>`,
 };
 
+/** In a form: required, submits the colour in the `format` of the field. */
 export const InAForm: Story = {
   name: "In a form (required)",
   render: () => html`<form @submit=${submit}>

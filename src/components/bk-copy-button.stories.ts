@@ -27,6 +27,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A button that copies a text and confirms it. */
 export const Playground: Story = {};
 
 /** All sizes, icon only and labelled. */

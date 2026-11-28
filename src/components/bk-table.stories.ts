@@ -5,10 +5,10 @@ import type { TableSortDetail } from "./bk-table.js";
 import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-checkbox.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 import "./bk-table.js";
 
-type Args = { variant: string; density: string; stickyHeader: boolean; sortable: boolean; sortKey: string; sortDir: string; hoverRows?: boolean };
+type Args = { variant: string; density: string; stickyHeader: boolean; sortable: boolean; sortKey: string; sortDir: string; hoverRows?: boolean; label?: string };
 
 const endpoints = [
   ["/v1/deployments", "us-east-1", 48, "healthy"],
@@ -45,6 +45,7 @@ const meta = {
     sortKey: { control: "inline-radio", options: ["path", "region", "p95"] },
     sortDir: { control: "inline-radio", options: ["asc", "desc"] },
     hoverRows: { control: false },
+    label: { control: false },
   },
   render: (a) => html`<bk-table variant=${a.variant} density=${a.density} ?sticky-header=${a.stickyHeader}
     ?sortable=${a.sortable} sort-key=${a.sortKey} sort-dir=${a.sortDir}>
@@ -127,7 +128,7 @@ export const InACard: Story = {
   name: "In a card",
   parameters: { width: "xl" },
   render: () => html`<bk-card heading="Endpoints">
-    <bk-icon-button slot="actions" icon="refresh" label="Refresh"></bk-icon-button>
+    <bk-button variant="ghost" slot="actions" icon="refresh" label="Refresh"></bk-button>
     <bk-table><table>${head}<tbody>${rows()}</tbody></table></bk-table>
   </bk-card>`,
 };

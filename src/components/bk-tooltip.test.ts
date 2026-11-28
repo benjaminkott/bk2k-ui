@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
-import "./bk-icon-button.js";
 import "./bk-button.js";
 import "./bk-tooltip.js";
 import type { BkTooltip } from "./bk-tooltip.js";
@@ -27,8 +26,8 @@ afterEach(async () => {
 
 describe("bk-tooltip", () => {
   it("describes the target's focusable element and drops its native title", async () => {
-    const t = await mount(`<bk-tooltip content="Copies a share link"><bk-icon-button icon="link" label="Copy link"></bk-icon-button></bk-tooltip>`);
-    const btn = t.querySelector("bk-icon-button")!.shadowRoot!.querySelector("button")!;
+    const t = await mount(`<bk-tooltip content="Copies a share link"><bk-button variant="ghost" icon="link" label="Copy link"></bk-button></bk-tooltip>`);
+    const btn = t.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;
     expect(tip(t).getAttribute("role")).toBe("tooltip");
     expect(btn.getAttribute("aria-description")).toBe("Copies a share link");
     expect(btn.hasAttribute("title")).toBe(false);
@@ -42,8 +41,8 @@ describe("bk-tooltip", () => {
   });
 
   it("does not repeat a label as description", async () => {
-    const t = await mount(`<bk-tooltip content="Copy link"><bk-icon-button icon="link" label="Copy link"></bk-icon-button></bk-tooltip>`);
-    const btn = t.querySelector("bk-icon-button")!.shadowRoot!.querySelector("button")!;
+    const t = await mount(`<bk-tooltip content="Copy link"><bk-button variant="ghost" icon="link" label="Copy link"></bk-button></bk-tooltip>`);
+    const btn = t.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;
     expect(btn.hasAttribute("aria-description")).toBe(false);
   });
 

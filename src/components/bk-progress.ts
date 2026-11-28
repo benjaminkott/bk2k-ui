@@ -8,6 +8,7 @@ import { formatPercent } from "../charts/format.js";
 
 /**
  * Progress of a task: a bar with a known `value`, or an indeterminate animation without one.
+ *
  * Announced as a progressbar named by `label`. With `hide-label` the label names the bar but does
  * not show: for a bar whose context already says what it is (a row in a job list, a card).
  *

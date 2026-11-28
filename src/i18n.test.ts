@@ -23,7 +23,7 @@ describe("i18n", () => {
     document.body.innerHTML = `<div lang="de"><bk-dialog open heading="x"></bk-dialog></div>`;
     const d = document.querySelector<BkDialog>("bk-dialog")!;
     await d.updateComplete;
-    const close = d.shadowRoot!.querySelector("bk-icon-button")!;
+    const close = d.shadowRoot!.querySelector("bk-button")!;
     expect(localeOf(close)).toBe("de");
     expect(close.getAttribute("label")).toBe("Schließen");
   });

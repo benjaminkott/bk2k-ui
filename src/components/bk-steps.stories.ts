@@ -35,6 +35,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** The steps of a process; set the current step with the control. */
 export const Playground: Story = {};
 
 /** `density="compact"`: a checklist, the plan of an agent in a card. */

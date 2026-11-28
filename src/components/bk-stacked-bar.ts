@@ -25,10 +25,12 @@ export interface StackedBarPart {
 interface Seg { i: number; x: number; w: number; share: number; part: StackedBarPart; color: string; slot: number }
 
 /**
- * One whole split into parts, read at a glance: a segmented bar (the dataviz references' answer
- * to "a donut", which they deprioritise). Use it for ≤ 6 parts; fold a tail nobody needs to read
- * into "Other". To compare the parts with each other use ranked horizontal bars
- * (`<bk-bar-chart orientation="horizontal">`); to compare several wholes use a stacked bar chart.
+ * One whole split into parts, read at a glance: a segmented bar (the dataviz references' answer to
+ * "a donut", which they deprioritise).
+ *
+ * Use it for ≤ 6 parts; fold a tail nobody needs to read into "Other". To compare the parts with
+ * each other use ranked horizontal bars (`<bk-bar-chart orientation="horizontal">`); to compare
+ * several wholes use a stacked bar chart.
  *
  * ```html
  * <bk-stacked-bar heading="Keyword coverage"

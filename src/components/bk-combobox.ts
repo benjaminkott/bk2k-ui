@@ -60,8 +60,9 @@ export function matchRanges(label: string, query: string): [number, number][] | 
 }
 
 /**
- * A text field with a list of suggestions to pick from (WAI-ARIA APG "Combobox" with a listbox
- * popup, list autocomplete). Typing filters the options; the matched text is marked.
+ * A text field with a list of suggestions to pick from. Typing filters the options.
+ *
+ * WAI-ARIA APG "Combobox" with a listbox popup, list autocomplete. The matched text is marked.
  *
  * ```html
  * <bk-combobox label="City" name="city" placeholder="Search…">

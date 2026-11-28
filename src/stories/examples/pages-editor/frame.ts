@@ -46,7 +46,7 @@ export function pagesFrame(current: Module, content: TemplateResult, opts: Frame
       <bk-cluster slot="header-end" nowrap>
         <bk-chip data-header-priority="1" icon="language">${site.domain}</bk-chip>
         <bk-tooltip content="Search" data-header-priority="2">
-          <bk-icon-button icon="search" label="Search" size="sm" @click=${() => toast("Search is not part of this example")}></bk-icon-button>
+          <bk-button variant="ghost" icon="search" label="Search" size="sm" @click=${() => toast("Search is not part of this example")}></bk-button>
         </bk-tooltip>
         ${themeMenu({ size: "sm" })}
         <bk-menu placement="bottom-end">

@@ -16,9 +16,10 @@ export { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type 
 let uid = 0;
 
 /**
- * An inline list to pick one or several options from (WAI-ARIA APG "Listbox"). Content, not a
- * container: it draws no surface, so put it in a `<bk-surface>`, a card or a panel. `<bk-select>`
- * shows the same option rows in its popup.
+ * An inline list to pick one or several options from.
+ *
+ * WAI-ARIA APG "Listbox". Content, not a container: it draws no surface, so put it in a
+ * `<bk-surface>`, a card or a panel. `<bk-select>` shows the same option rows in its popup.
  *
  * ```html
  * <bk-listbox label="Role" name="role" value="viewer">

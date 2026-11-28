@@ -7,7 +7,7 @@ import { StateController } from "../internal/state.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
 import type { BkSplit } from "./bk-split.js";
-import "./bk-icon-button.js";
+import "./bk-button.js";
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 
@@ -19,7 +19,7 @@ const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
  * ```html
  * <bk-split sizes="22 50 28">
  *   <bk-panel heading="Pages" description="12 items" collapsible>
- *     <bk-icon-button slot="actions" icon="add" label="New page"></bk-icon-button>
+ *     <bk-button variant="ghost" slot="actions" icon="add" label="New page"></bk-button>
  *     …
  *   </bk-panel>
  *   <bk-panel heading="Preview">…</bk-panel>
@@ -588,7 +588,7 @@ export class BkPanel extends LitElement {
         </div>
         <div class="actions" part="actions" ?hidden=${!f.has("actions") || this.collapsed}><slot name="actions"></slot></div>
         ${this.collapsible
-          ? html`<bk-icon-button class="toggle" part="toggle" size="sm" icon=${icon} label=${toggleLabel} @click=${() => this.toggle()}></bk-icon-button>`
+          ? html`<bk-button variant="ghost" class="toggle" part="toggle" size="sm" icon=${icon} label=${toggleLabel} @click=${() => this.toggle()}></bk-button>`
           : nothing}
       </div>
       <div class="toolbar" part="toolbar" ?hidden=${!f.has("toolbar")}><slot name="toolbar"></slot></div>

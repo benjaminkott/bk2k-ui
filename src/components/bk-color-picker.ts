@@ -13,8 +13,10 @@ import "./bk-swatch.js";
 let uid = 0;
 
 /**
- * A colour field with a fully styled picker, in every browser (the native colour input can not
- * be styled).
+ * A colour field with a fully styled picker, in every browser. For a picker inline on the page
+ * use `<bk-color-panel>`.
+ *
+ * The native colour input can not be styled.
  *
  * The box shows a swatch and the value; it opens a non-modal dialog with a `<bk-color-panel>`:
  * saturation/brightness area, hue slider, optional opacity slider (`alpha`), a text field that
@@ -36,7 +38,7 @@ let uid = 0;
  * value. The `icon` attribute puts an icon in the `start` slot.
  *
  * @slot start - Leading content inside the box, before the swatch.
- * @slot end - Trailing content inside the box, before the chevron, e.g. a `<bk-icon-button>`.
+ * @slot end - Trailing content inside the box, before the chevron, e.g. a `<bk-button variant="ghost">`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.

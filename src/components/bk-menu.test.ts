@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
 import "./bk-button.js";
-import "./bk-icon-button.js";
 import "./bk-menu.js";
 import "./bk-menu-label.js";
 import "./bk-status-dot.js";
@@ -22,7 +21,7 @@ async function mount(markup: string): Promise<BkMenu> {
 }
 
 const markup = `<bk-menu>
-  <bk-icon-button slot="trigger" icon="more-vert" label="More"></bk-icon-button>
+  <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More"></bk-button>
   <bk-menu-item value="edit" icon="edit">Edit</bk-menu-item>
   <bk-menu-item value="copy" disabled>Copy</bk-menu-item>
   <bk-menu-item value="duplicate">Duplicate</bk-menu-item>
@@ -30,7 +29,7 @@ const markup = `<bk-menu>
   <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
 </bk-menu>`;
 
-const triggerButton = (m: BkMenu) => m.querySelector("bk-icon-button")!.shadowRoot!.querySelector("button")!;
+const triggerButton = (m: BkMenu) => m.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;
 const panel = (m: BkMenu) => m.shadowRoot!.querySelector<HTMLElement>("[popover]")!;
 const item = (m: BkMenu, value: string) => m.querySelector<BkMenuItem>(`bk-menu-item[value="${value}"]`)!;
 /** The menu item that has focus, if any. */
@@ -48,7 +47,7 @@ describe("bk-menu", () => {
   it("keeps a section heading in view while its items scroll under it", async () => {
     const rows = Array.from({ length: 30 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
     const m = await mount(`<bk-menu style="--bk-menu-max-height: 200px">
-      <bk-icon-button slot="trigger" icon="more-vert" label="More"></bk-icon-button>
+      <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More"></bk-button>
       <bk-menu-label>Project</bk-menu-label>${rows}</bk-menu>`);
     m.show();
     await frame(m);
@@ -110,7 +109,7 @@ describe("bk-menu", () => {
 
   it("a menu of choices opens on the checked radio item; ArrowUp still opens on the last", async () => {
     const m = await mount(`<bk-menu>
-      <bk-icon-button slot="trigger" icon="tune" label="Mode"></bk-icon-button>
+      <bk-button variant="ghost" slot="trigger" icon="tune" label="Mode"></bk-button>
       <bk-menu-item type="radio" name="mode" value="ask">Ask</bk-menu-item>
       <bk-menu-item type="radio" name="mode" value="auto" checked>Auto</bk-menu-item>
       <bk-menu-item type="radio" name="mode" value="full">Full</bk-menu-item>
@@ -228,10 +227,10 @@ describe("bk-menu", () => {
 
   it("mouse: trigger click opens, a second click closes instead of reopening", async () => {
     const m = await mount(markup);
-    await userEvent.click(m.querySelector("bk-icon-button")!);
+    await userEvent.click(m.querySelector("bk-button")!);
     await frame(m);
     expect(m.open).toBe(true);
-    await userEvent.click(m.querySelector("bk-icon-button")!);
+    await userEvent.click(m.querySelector("bk-button")!);
     await frame(m);
     expect(m.open).toBe(false);
   });
@@ -258,7 +257,7 @@ describe("bk-menu", () => {
     m.show();
     await frame(m);
     panel(m).getAnimations().forEach((a) => a.finish());
-    const t = m.querySelector("bk-icon-button")!.getBoundingClientRect();
+    const t = m.querySelector("bk-button")!.getBoundingClientRect();
     const p = panel(m).getBoundingClientRect();
     expect(Math.abs(p.top - (t.bottom + 4))).toBeLessThan(2);
     expect(Math.abs(p.left - t.left)).toBeLessThan(2);

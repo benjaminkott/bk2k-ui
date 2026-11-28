@@ -39,7 +39,7 @@ const editorHeader = () => html`<bk-page-header slot="header" style="--bk-page-h
   <bk-button slot="actions" icon="check" collapse @click=${() => toast("Saved as version 8", { tone: "success" })}>Save</bk-button>
   <bk-button slot="actions" variant="solid" tone="accent" icon="send" collapse @click=${() => toast("Sent to Mina Okafor for review")}>Publish</bk-button>
   <bk-menu slot="actions" placement="bottom-end">
-    <bk-icon-button slot="trigger" variant="outline" icon="more-vert" label="More page actions"></bk-icon-button>
+    <bk-button slot="trigger" variant="outline" icon="more-vert" label="More page actions"></bk-button>
     <bk-menu-item icon="history">History</bk-menu-item>
     <bk-menu-item icon="tune">Page settings</bk-menu-item>
     <bk-menu-item icon="copy">Duplicate page</bk-menu-item>
@@ -75,7 +75,7 @@ const openPage = (e: CustomEvent<{ item: BkTreeItem }>) => {
 };
 
 const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} density="compact" data-min="220">
-  <bk-icon-button slot="actions" size="sm" icon="add" label="New page"></bk-icon-button>
+  <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="New page"></bk-button>
   <bk-input slot="toolbar" class="demo-grow" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input>
   <bk-tree aria-label="Pages" density="compact" @select=${openPage}>${pageTree.map(treeItem)}</bk-tree>
 </bk-panel>`;
@@ -99,7 +99,7 @@ const blockCard = (b: Block) => {
   const selected = b === selectedBlock;
   return html`<bk-card padding="sm" ?selected=${selected} aria-current=${selected ? "true" : nothing} data-sortable-label=${b.title}>
     <bk-cluster slot="start" nowrap>
-      <bk-icon-button data-sortable-handle size="sm" variant="ghost" icon="drag-indicator" label=${`Move ${b.title}`}></bk-icon-button>
+      <bk-button data-sortable-handle size="sm" variant="ghost" icon="drag-indicator" label=${`Move ${b.title}`}></bk-button>
       <bk-icon-tile icon=${type.icon} tone=${type.tone}></bk-icon-tile>
     </bk-cluster>
     <bk-lines slot="header">
@@ -108,7 +108,7 @@ const blockCard = (b: Block) => {
     </bk-lines>
     ${stateChip(b)}
     <bk-menu slot="actions" placement="bottom-end" @select=${(e: CustomEvent<MenuSelectDetail>) => blockAction(e, b)}>
-      <bk-icon-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for ${b.title}`}></bk-icon-button>
+      <bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for ${b.title}`}></bk-button>
       <bk-menu-item value="Edit" icon="edit">Edit</bk-menu-item>
       <bk-menu-item value="Duplicate" icon="copy">Duplicate</bk-menu-item>
       <bk-menu-item value=${b.state === "hidden" ? "Show" : "Hide"} icon=${b.state === "hidden" ? "visibility" : "visibility-off"}>${b.state === "hidden" ? "Show" : "Hide"}</bk-menu-item>
@@ -142,7 +142,7 @@ const inspectorPanel = (collapsed: boolean) => {
   const type = blockType(selectedBlock.type);
   return html`<bk-panel heading=${type.label} description=${`Block ${blocks.indexOf(selectedBlock) + 1} of ${blocks.length} · ${selectedBlock.title}`}
       collapsible ?collapsed=${collapsed} side="end" density="compact" data-min="320">
-    <bk-icon-button slot="actions" size="sm" icon="open-in-full" label="Edit on a page of its own"></bk-icon-button>
+    <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Edit on a page of its own"></bk-button>
     <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Block applied to the draft", { tone: "success" }); }}>
       <bk-tabs value="content" label="Settings of the block">
         <bk-tab value="content">Content</bk-tab>

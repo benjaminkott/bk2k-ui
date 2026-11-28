@@ -3,7 +3,6 @@ import "../components/bk-button.js";
 import "../components/bk-cluster.js";
 import "../components/bk-date-picker.js";
 import "../components/bk-icon.js";
-import "../components/bk-icon-button.js";
 import "../components/bk-input.js";
 import "../components/bk-menu.js";
 import "../components/bk-menu-item.js";
@@ -21,9 +20,9 @@ export const controlRow = (size: (typeof SIZES)[number]) => html`<bk-cluster dat
   <bk-segmented size=${size} aria-label="View" value="grid"><bk-segment value="grid">Grid</bk-segment><bk-segment value="list">List</bk-segment></bk-segmented>
   <bk-button size=${size} icon="link">Share</bk-button>
   <bk-button size=${size} variant="solid" tone="accent" icon="add">New</bk-button>
-  <bk-icon-button size=${size} variant="outline" icon="filter" label="Filter"></bk-icon-button>
+  <bk-button size=${size} variant="outline" icon="filter" label="Filter"></bk-button>
   <bk-menu>
-    <bk-icon-button slot="trigger" size=${size} variant="outline" icon="more-vert" label="More actions"></bk-icon-button>
+    <bk-button slot="trigger" size=${size} variant="outline" icon="more-vert" label="More actions"></bk-button>
     <bk-menu-item>Rename</bk-menu-item>
   </bk-menu>
 </bk-cluster>`;

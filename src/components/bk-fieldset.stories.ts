@@ -29,6 +29,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A group of fields with one legend, with a control for each property. */
 export const Playground: Story = {};
 
 /** `error` is a message about the whole group; the fields keep their own messages. `required` marks the legend. */

@@ -81,10 +81,11 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Diff
 }
 
 /**
- * Changes to files as a diff: per file a heading (the path, cut at its start so the file name
- * stays; "new" or "deleted"; lines added and removed) and the changed lines with a few around
- * them, added lines tinted in the success tone, removed ones in the danger tone. Content: it sits
- * in a message, a card or a dialog. Build `files` with `lineDiff(before, after)`.
+ * Changes to files as a diff: per file a heading (the path, cut at its start so the file name stays;
+ * "new" or "deleted"; lines added and removed) and the changed lines with a few around them, added
+ * lines tinted in the success tone, removed ones in the danger tone.
+ *
+ * Content: it sits in a message, a card or a dialog. Build `files` with `lineDiff(before, after)`.
  *
  * ```js
  * diff.files = [{ path: "src/app.ts", lines: lineDiff(oldText, newText) }];

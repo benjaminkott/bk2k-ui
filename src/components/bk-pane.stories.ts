@@ -3,7 +3,6 @@ import { html, nothing } from "lit";
 import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-chip.js";
-import "./bk-icon-button.js";
 import "./bk-input.js";
 import "./bk-page-header.js";
 import "./bk-pane.js";

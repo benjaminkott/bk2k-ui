@@ -8,7 +8,6 @@ import "./bk-checkbox.js";
 import "./bk-bar.js";
 import "./bk-cluster.js";
 import "./bk-dialog.js";
-import "./bk-icon-button.js";
 import "./bk-input.js";
 import "./bk-popover.js";
 import "./bk-surface.js";
@@ -45,8 +44,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A button opens a popover beside it. */
 export const Playground: Story = {};
 
+/** A popover takes any content. */
 export const RichContent: Story = {
   name: "Rich content",
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 240px">
@@ -61,6 +62,7 @@ export const RichContent: Story = {
   </div>`,
 };
 
+/** The popover opens on each side of its trigger. */
 export const Placements: Story = {
   render: () => html`<div class="demo-placements">
     ${placements.map((p) => html`<bk-popover placement=${p} label=${p}>
@@ -88,13 +90,14 @@ export const States: Story = {
   </bk-stack>`,
 };
 
+/** A popover on a button in a card. */
 export const InACard: Story = {
   name: "Inside a clipping card",
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 360px">
     <bk-card class="demo-w-sm demo-clip demo-h-short">
       <strong slot="header">Artifacts</strong>
         <bk-popover slot="actions" label="Filters" placement="bottom-end">
-          <bk-icon-button slot="trigger" icon="filter" label="Filters"></bk-icon-button>
+          <bk-button variant="ghost" slot="trigger" icon="filter" label="Filters"></bk-button>
           ${filters}
         </bk-popover>
       The card clips its content (overflow: hidden); the popover is in the top layer and isn't cut off.
@@ -102,6 +105,7 @@ export const InACard: Story = {
   </div>`,
 };
 
+/** A popover inside a dialog opens above it. */
 export const InADialog: Story = {
   name: "In a dialog",
   render: () => html`<bk-button @click=${(e: Event) => ((e.target as HTMLElement).nextElementSibling as BkDialog).show()}>Open dialog</bk-button>
