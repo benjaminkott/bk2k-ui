@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emitLifecycle } from "../internal/events.js";
+import { lockScroll, unlockScroll } from "../internal/scroll-lock.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
 import "./bk-button.js";
@@ -156,7 +157,7 @@ export class BkDialog extends LitElement {
     dialog {
       --_w: var(--bk-dialog-width, var(--bk-dialog-width-md));
       --_pad: var(--bk-dialog-padding, var(--bk-space-6));
-      width: min(var(--_w), var(--bk-dialog-max-width, calc(100vw - 2 * var(--bk-space-4))));
+      width: min(var(--_w), var(--bk-dialog-max-width, calc(100% - 2 * var(--bk-space-4))));
       max-width: none; /* the width above is capped already; the UA cap of a modal dialog (100% - 2em - 6px) would cut it */
       max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--bk-space-8)));
       padding: 0; margin: var(--bk-dialog-margin, auto); display: none; flex-direction: column; overflow: hidden;
@@ -170,7 +171,7 @@ export class BkDialog extends LitElement {
     }
     :host([size="sm"]) dialog { --_w: var(--bk-dialog-width, var(--bk-dialog-width-sm)); }
     :host([size="lg"]) dialog { --_w: var(--bk-dialog-width, var(--bk-dialog-width-lg)); }
-    :host([size="full"]) dialog { width: calc(100vw - 2 * var(--bk-space-6)); height: calc(100dvh - 2 * var(--bk-space-6)); max-height: none; }
+    :host([size="full"]) dialog { width: calc(100% - 2 * var(--bk-space-6)); height: calc(100dvh - 2 * var(--bk-space-6)); max-height: none; }
     dialog[open] { display: flex; opacity: 1; translate: 0 0; scale: 1; }
     dialog:focus { outline: none; } /* it only takes focus as a fallback target; no UA ring around the whole dialog */
     @starting-style { dialog[open] { opacity: 0; translate: 0 var(--bk-space-2); scale: 0.98; } }
@@ -200,12 +201,12 @@ export class BkDialog extends LitElement {
     .header.single .close { margin-block-start: 0; }
     .heading {
       margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); font-family: var(--bk-font-heading, inherit);
-      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
+      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
-    .desc { margin: 0; color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
+    .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
     .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
     .body {
-      position: relative; flex: 1; overflow: auto; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_pad);
+      position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_pad);
       color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
     }
     .footer {
@@ -241,6 +242,7 @@ export class BkDialog extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.startSize.disconnect();
+    unlockScroll(this);
   }
 
   /** Opens the dialog modally. */
@@ -259,10 +261,12 @@ export class BkDialog extends LitElement {
     if (!d || !changed.has("open")) return;
     if (this.open && !d.open) {
       d.showModal();
+      lockScroll(this);
       this.focusFirst();
       emitLifecycle(this, "open");
     } else if (!this.open && changed.get("open") === true) {
       if (d.open) d.close();
+      unlockScroll(this);
       // Like the native <dialog> close: stays on the element. A CustomEvent so the return value travels with it.
       this.dispatchEvent(new CustomEvent<DialogCloseDetail>("close", { detail: { returnValue: this.returnValue } }));
     }

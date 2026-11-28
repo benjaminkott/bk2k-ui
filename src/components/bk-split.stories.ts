@@ -127,6 +127,7 @@ const keptPane = () => html`<bk-stack>
   </bk-split></bk-surface>
 </bk-stack>`;
 
+/** Drag a divider, or click it (no drag): a menu offers 25 %, 50 %, 75 % and Reset size. */
 export const Playground: Story = {};
 
 export const Vertical: Story = {

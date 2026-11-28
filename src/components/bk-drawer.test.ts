@@ -20,6 +20,9 @@ function box(d: BkDrawer) {
   return el.getBoundingClientRect();
 }
 
+// The scroll lock keeps `scrollbar-gutter: stable` on <html>: a fixed box ends at the edge of the page without the gutter, not at innerWidth.
+const viewportWidth = () => document.documentElement.getBoundingClientRect().width; // read while the drawer is open
+
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-drawer", () => {
@@ -37,7 +40,7 @@ describe("bk-drawer", () => {
     const end = await mount(`<bk-drawer heading="End" open style="--bk-drawer-size: 300px"></bk-drawer>`);
     let r = box(end);
     expect(end.placement).toBe("end");
-    expect(Math.round(r.right)).toBe(innerWidth);
+    expect(Math.round(r.right)).toBe(viewportWidth());
     expect(Math.round(r.width)).toBe(300);
     expect(Math.round(r.height)).toBe(innerHeight);
     end.close();
@@ -53,13 +56,13 @@ describe("bk-drawer", () => {
     r = box(bottom);
     expect(Math.round(r.bottom)).toBe(innerHeight);
     expect(Math.round(r.height)).toBe(200);
-    expect(Math.round(r.width)).toBe(innerWidth);
+    expect(Math.round(r.width)).toBe(viewportWidth());
   });
 
   it("size=full covers the viewport", async () => {
     const drawer = await mount(`<bk-drawer heading="Full" size="full" open></bk-drawer>`);
     const r = box(drawer);
-    expect([Math.round(r.width), Math.round(r.height)]).toEqual([innerWidth, innerHeight]);
+    expect([Math.round(r.width), Math.round(r.height)]).toEqual([viewportWidth(), innerHeight]);
   });
 
   it("size picks the global drawer size token", async () => {
@@ -81,7 +84,7 @@ describe("bk-drawer swipe (bottom sheet)", () => {
     const h = handle(d);
     expect(h.getAttribute("part")).toBe("handle");
     expect(h.getAttribute("role")).toBe("separator");
-    expect(h.getAttribute("aria-label")).toBe("Drag to resize or close");
+    expect(h.getAttribute("aria-label")).toBe("Drag or tap to resize, drag down to close");
     expect(h.hidden).toBe(false);
     expect(h.tabIndex).toBe(0);
     settleHeight(d);
@@ -131,6 +134,31 @@ describe("bk-drawer swipe (bottom sheet)", () => {
     expect(height(d)).toBe(600);
     expect(handle(d).getAttribute("aria-valuenow")).toBe(String(Math.round((600 / innerHeight) * 100)));
     handle(d).dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    settleHeight(d);
+    expect(height(d)).toBe(300);
+  });
+
+  it("a tap on the handle, without movement, steps to the next detent and cycles back", async () => {
+    const d = await sheet();
+    settleHeight(d);
+    const tap = () => {
+      pointer("pointerdown", handle(d), 600);
+      pointer("pointerup", window, 600);
+      settleHeight(d);
+    };
+    tap();
+    expect(height(d)).toBe(600);
+    tap();
+    expect(height(d)).toBe(300);
+    expect(d.open).toBe(true);
+  });
+
+  it("a tap on the header is not a step", async () => {
+    const d = await sheet();
+    settleHeight(d);
+    const header = d.shadowRoot!.querySelector(".header")!;
+    pointer("pointerdown", header, 600);
+    pointer("pointerup", window, 600);
     settleHeight(d);
     expect(height(d)).toBe(300);
   });

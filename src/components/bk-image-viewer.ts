@@ -69,9 +69,13 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * double-tap toggles zoom, wheel or pinch zooms around the pointer, drag pans when zoomed, swipe
  * left/right switches images. The full image loads only when shown; its neighbours are preloaded.
  *
+ * **Pan without dragging.** While the image is zoomed, a group of four arrow buttons (`pan` part) at the
+ * bottom of the image moves it in steps (the same step as the arrow keys). A double click or double tap
+ * zooms in at that point, a second one zooms out. The group hides when the image is not zoomed.
+ *
  * i18n keys: `imageViewer` (region name), `imageCounter`, `zoomIn`, `zoomOut`, `zoomFit`,
- * `zoomActual`, `zoomLevel`, `previousImage`, `nextImage`, `imageError`. The `*-label` attributes
- * override per instance.
+ * `zoomActual`, `zoomLevel`, `previousImage`, `nextImage`, `imageError`, `panGroup`, `panLeft`,
+ * `panRight`, `panUp`, `panDown`. The `*-label` attributes override per instance.
  *
  * @slot actions - Extra buttons at the end of the toolbar, after the zoom tools in its middle (the lightbox puts its close button here).
  * @csspart base - The viewer region.
@@ -81,6 +85,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @csspart stage - The area that holds the image and takes the gestures.
  * @csspart image - The full-size `<img>`.
  * @csspart nav - The previous and next buttons.
+ * @csspart pan - The group of pan buttons, shown while the image is zoomed.
  * @csspart caption - The caption under the image.
  * @csspart filmstrip - The row of thumbnails (with `filmstrip`).
  * @csspart thumb - One filmstrip button.
@@ -122,6 +127,7 @@ export class BkImageViewer extends LitElement {
     fitLabel: { attribute: "fit-label" },
     actualSizeLabel: { attribute: "actual-size-label" },
     errorLabel: { attribute: "error-label" },
+    panLabel: { attribute: "pan-label" },
     loading: { state: true },
     failed: { state: true },
     zoomed: { state: true },
@@ -150,6 +156,8 @@ export class BkImageViewer extends LitElement {
   declare actualSizeLabel: string;
   /** Shown when an image fails to load (default from i18n). */
   declare errorLabel: string;
+  /** Accessible name of the pan button group (default from i18n). */
+  declare panLabel: string;
   declare private loading: boolean;
   declare private failed: boolean;
   declare private zoomed: boolean;
@@ -197,6 +205,7 @@ export class BkImageViewer extends LitElement {
     this.fitLabel = "";
     this.actualSizeLabel = "";
     this.errorLabel = "";
+    this.panLabel = "";
     this.loading = false;
     this.failed = false;
     this.zoomed = false;
@@ -281,6 +290,13 @@ export class BkImageViewer extends LitElement {
       position: absolute; inset: 0; margin: auto; z-index: 2; width: fit-content; height: fit-content;
       display: flex; align-items: center; gap: var(--bk-space-2); font-size: var(--bk-type-body);
     }
+    .pan {
+      position: absolute; z-index: 3; inset-block-end: var(--_pad); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
+      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      border-radius: var(--_control-radius); background: var(--_control-bg); backdrop-filter: var(--bk-glass);
+    }
+    .pan[hidden] { display: none; }
+    .pan .control { --bk-button-ghost-bg: transparent; --bk-button-icon-size: var(--bk-icon-md); backdrop-filter: none; }
     .nav { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
     .prev { left: var(--_pad); }
     .next { right: var(--_pad); }
@@ -456,9 +472,14 @@ export class BkImageViewer extends LitElement {
     emitDetail<ImageViewerChangeDetail>(this, "change", { index: next });
   }
 
+  /** How far a key or a pan button moves the image, in px. */
+  private get panStep() {
+    return Math.max(40, this.box.w * 0.1);
+  }
+
   private onKey(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const pan = Math.max(40, this.box.w * 0.1);
+    const pan = this.panStep;
     const keys: Record<string, () => void> = this.zoomed
       ? {
         ArrowLeft: () => this.panBy(pan, 0), ArrowRight: () => this.panBy(-pan, 0),
@@ -696,6 +717,12 @@ export class BkImageViewer extends LitElement {
           ${this.loading ? html`<span class="spinner"><bk-spinner size="lg"></bk-spinner></span>` : nothing}
           ${this.failed ? html`<p class="error" role="alert"><bk-icon name="error" size="md"></bk-icon>${this.errorLabel || this.i18n.t("imageError")}</p>` : nothing}
         </div>
+        <span class="pan" part="pan" role="group" aria-label=${this.panLabel || this.i18n.t("panGroup")} ?hidden=${!this.zoomed}>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-left" label=${this.i18n.t("panLeft")} @click=${() => this.panBy(this.panStep, 0)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-up" label=${this.i18n.t("panUp")} @click=${() => this.panBy(0, this.panStep)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-down" label=${this.i18n.t("panDown")} @click=${() => this.panBy(0, -this.panStep)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-right" label=${this.i18n.t("panRight")} @click=${() => this.panBy(-this.panStep, 0)}></bk-button>
+        </span>
         ${many ? html`
           <bk-button variant="ghost" class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} @click=${() => this.go(this.index - 1)}></bk-button>
           <bk-button variant="ghost" class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} @click=${() => this.go(this.index + 1)}></bk-button>` : nothing}

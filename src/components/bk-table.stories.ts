@@ -64,7 +64,7 @@ export const Striped: Story = { args: { variant: "striped" } };
 
 export const Grid: Story = { args: { variant: "grid", density: "compact" } };
 
-/** `selection="multiple"` adds a checkbox per row and a select-all box; Shift+click takes a range, Space toggles the focused row, the app handles `select`. */
+/** `selection="multiple"` adds a checkbox per row and a select-all box; Shift+click takes a range, ↑/↓ move between the checkboxes, the app handles `select`. The table stays a native table: the checkbox is the state of the row. */
 export const Selection: Story = {
   render: () => html`<bk-table selection="multiple" hover-rows .selectedKeys=${["/v1/webhooks"]}>
     <table><caption>Choose endpoints to restart</caption>
@@ -86,7 +86,7 @@ export const SingleSelection: Story = {
   </bk-table>`,
 };
 
-/** `th[data-resizable]` gets a drag handle; focus it and press Arrow Left or Right (Shift for larger steps). */
+/** `th[data-resizable]` gets a drag handle: focus it and press Arrow Left or Right (Shift for larger steps, Home resets), or click it for a menu with Wider, Narrower and Reset width. */
 export const ResizableColumns: Story = {
   name: "Resizable columns",
   parameters: { width: "xl" },

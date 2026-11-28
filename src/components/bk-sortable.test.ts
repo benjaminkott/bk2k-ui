@@ -340,4 +340,73 @@ describe("bk-sortable", () => {
     await new Promise((res) => setTimeout(res, 350));
     expect(a.hasAttribute("data-sortable-dragging")).toBe(false);
   });
+
+  describe("handle menu (no dragging)", () => {
+    const handled = (attrs = "uncontrolled", label = "List") =>
+      `<bk-sortable ${attrs} label="${label}">${["A", "B", "C"].map((t) => `<div style="height:40px"><span data-sortable-handle style="display:inline-block;width:20px;height:20px"></span>${t}</div>`).join("")}</bk-sortable>`;
+    const click = (target: HTMLElement) => {
+      const r = target.getBoundingClientRect();
+      target.dispatchEvent(new MouseEvent("click", { detail: 1, clientX: r.left + 5, clientY: r.top + 5, bubbles: true, composed: true, cancelable: true }));
+    };
+    const menuOf = (el: BkSortable) => el.shadowRoot!.querySelector<HTMLElement & { updateComplete: Promise<unknown>; open: boolean; items: HTMLElement[] }>("bk-menu-context")!;
+    const choose = async (el: BkSortable, value: string) => {
+      const item = menuOf(el).items.find((i) => (i as HTMLElement & { value: string }).value === value)!;
+      item.click();
+      await settle();
+      await frame();
+    };
+
+    it("a click on the handle, without movement, opens the menu and Move down reorders", async () => {
+      const [el] = await mount(handled());
+      const events = collect(el);
+      const handle = el.items[0].querySelector<HTMLElement>("[data-sortable-handle]")!;
+      expect(handle.getAttribute("aria-haspopup")).toBe("menu");
+      handle.focus();
+      pointer(handle, "pointerdown", 10, 10);
+      pointer(handle, "pointerup", 10, 10);
+      click(handle);
+      await settle();
+      await menuOf(el).updateComplete;
+      await frame();
+      expect(menuOf(el).open).toBe(true);
+      const values = menuOf(el).items.map((i) => (i as HTMLElement & { value: string }).value);
+      expect(values).toEqual(["up", "down", "top", "bottom"]);
+      expect(menuOf(el).items[0].hasAttribute("disabled")).toBe(true); // first item: no Move up
+      await choose(el, "down");
+      expect(events).toHaveLength(1);
+      expect(events[0].detail).toMatchObject({ from: 0, to: 1 });
+      expect(texts(el)).toEqual(["B", "A", "C"]);
+      expect(live(el)).toBe("Dropped A. Position 2 of 3.");
+    });
+
+    it("Move to bottom and Move to top", async () => {
+      const [el] = await mount(handled());
+      click(el.items[1].querySelector<HTMLElement>("[data-sortable-handle]")!);
+      await settle();
+      await menuOf(el).updateComplete;
+      await choose(el, "bottom");
+      expect(texts(el)).toEqual(["A", "C", "B"]);
+    });
+
+    it("a group offers Move to <list> for each other list", async () => {
+      const lists = await mount(`${handled('group="g" uncontrolled', "Todo")}${handled('group="g" uncontrolled', "Done")}`);
+      const [todo, done] = lists;
+      const events = collect(todo);
+      click(todo.items[0].querySelector<HTMLElement>("[data-sortable-handle]")!);
+      await settle();
+      await menuOf(todo).updateComplete;
+      const labels = menuOf(todo).items.map((i) => i.textContent!.trim());
+      expect(labels).toContain("Move to Done");
+      await choose(todo, "list-0");
+      expect(events[0].detail).toMatchObject({ from: 0, to: 3, fromList: todo, toList: done });
+      expect(texts(done)).toEqual(["A", "B", "C", "A"]);
+    });
+
+    it("an item without a handle does not open a menu on click", async () => {
+      const [el] = await mount(rows("uncontrolled"));
+      click(el.items[0]);
+      await settle();
+      expect(el.shadowRoot!.querySelector("bk-menu-context")).toBeNull();
+    });
+  });
 });

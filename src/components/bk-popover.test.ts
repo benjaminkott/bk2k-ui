@@ -55,6 +55,14 @@ describe("bk-popover", () => {
     expect(opens).toBe(1);
   });
 
+  it("the trigger controls the content: aria-controls points at the light-DOM content", async () => {
+    const p = await mount(markup);
+    const controls = (triggerButton(p) as HTMLElement & { ariaControlsElements: Element[] | null }).ariaControlsElements;
+    expect(controls).not.toBeNull();
+    expect(controls!.every((el) => p.contains(el) && el !== p.querySelector("bk-button"))).toBe(true);
+    expect(controls).toContain(p.querySelector("#first"));
+  });
+
   it("[autofocus] wins over the first focusable", async () => {
     const p = await mount(markup.replace(`id="apply"`, `id="apply" autofocus`));
     p.show();

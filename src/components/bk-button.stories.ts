@@ -236,7 +236,7 @@ export const States: Story = {
   <bk-cluster>
     <bk-button variant="ghost" icon="edit" label="Hover" data-state="hover"></bk-button>
     <bk-button variant="ghost" icon="edit" label="Pressed" data-state="active"></bk-button>
-    <bk-button variant="ghost" icon="edit" label="Focus" data-state="focus"></bk-button>
+    <bk-button variant="ghost" icon="edit" data-state="focus">Focus</bk-button>
     <bk-button variant="ghost" icon="star" label="Toggled" pressed></bk-button>
     <bk-button variant="ghost" icon="edit" label="Disabled" disabled data-state="hover" data-state-still></bk-button>
     <bk-button variant="ghost" data-state="hover"><bk-avatar name="Alex Rivera"></bk-avatar></bk-button>

@@ -73,3 +73,28 @@ describe("bk-dialog alert", () => {
     expect(document.activeElement).toBe(el.querySelector('[value="cancel"]'));
   });
 });
+
+describe("bk-dialog scroll", () => {
+  it("locks the page while it is open and lets go on close", async () => {
+    const a = await mount(`<bk-dialog heading="A"></bk-dialog>`);
+    const b = await mount(`<bk-dialog heading="B"></bk-dialog>`);
+    a.show();
+    await a.updateComplete;
+    expect(document.documentElement.hasAttribute("data-bk-scroll-locked")).toBe(true);
+    expect(getComputedStyle(document.documentElement).overflow).toBe("hidden");
+    expect(getComputedStyle(document.documentElement).scrollbarGutter).toContain("stable");
+    b.show();
+    await b.updateComplete;
+    a.close();
+    await a.updateComplete;
+    expect(document.documentElement.hasAttribute("data-bk-scroll-locked")).toBe(true); // b is still open
+    b.close();
+    await b.updateComplete;
+    expect(document.documentElement.hasAttribute("data-bk-scroll-locked")).toBe(false);
+  });
+
+  it("the body does not chain its scroll to the page", async () => {
+    const el = await mount(`<bk-dialog heading="A">text</bk-dialog>`);
+    expect(getComputedStyle(el.shadowRoot!.querySelector(".body")!).overscrollBehaviorY).toBe("contain");
+  });
+});

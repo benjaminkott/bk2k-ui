@@ -84,11 +84,11 @@ export class BkKbd extends LitElement {
 
   render() {
     const source = (this.shortcut || this.keys || "").trim();
-    if (!source) return html`<kbd part="key"><slot></slot></kbd>`;
+    if (!source) return html`<kbd part="key" translate="no"><slot></slot></kbd>`;
     const locale = this.i18n.locale;
     const parts = formatKeys(source, { locale });
     if (!parts.length) return nothing;
-    return html`<span class="caps" aria-hidden="true">${parts.map((k) => html`<kbd part="key">${k}</kbd>`)}</span><span
+    return html`<span class="caps" aria-hidden="true" translate="no">${parts.map((k) => html`<kbd part="key">${k}</kbd>`)}</span><span
       class="sr-only">${describeKeys(source, { locale })}</span>`;
   }
 }

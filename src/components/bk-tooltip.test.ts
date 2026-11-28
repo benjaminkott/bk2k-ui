@@ -25,6 +25,17 @@ afterEach(async () => {
 });
 
 describe("bk-tooltip", () => {
+  it("does not show while its target is the trigger of an open popup", async () => {
+    const t = await mount(`<bk-tooltip content="Filters"><button aria-expanded="true">Filters</button></bk-tooltip>`);
+    t.show();
+    await t.updateComplete;
+    expect(t.open).toBe(false);
+    t.querySelector("button")!.setAttribute("aria-expanded", "false");
+    t.show();
+    await t.updateComplete;
+    expect(t.open).toBe(true);
+  });
+
   it("describes the target's focusable element and drops its native title", async () => {
     const t = await mount(`<bk-tooltip content="Copies a share link"><bk-button variant="ghost" icon="link" label="Copy link"></bk-button></bk-tooltip>`);
     const btn = t.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;

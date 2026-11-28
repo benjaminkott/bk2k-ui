@@ -25,6 +25,8 @@
  *   --bk-icon-sm|md|lg         icon sizes, scale with --bk-text-scale like text and controls
  *   --bk-border-width          every hairline; --bk-indicator-width  bars on current tabs and nav items
  *   --bk-row-height            minimum height of selectable rows (menu items, listbox and select options)
+ *   --bk-target-floor          24px, the least size of a control at any --bk-control-scale
+ *   --bk-heading-wrap, --bk-body-wrap  text-wrap of headings (balance) and running text (pretty)
  *   --bk-target-min            smallest interactive target (WCAG 2.5.8): 24px, 44px on a coarse pointer (touch)
  *   --bk-track                 fill behind progress (meter, progress bar, switch when off)
  *   --bk-count-*               count badges in tabs, segments, nav items and buttons
@@ -51,7 +53,7 @@
  * Preferences of the user:
  *   prefers-reduced-motion: reduce  every duration is 0
  *   prefers-contrast: more          sets --bk-contrast: 1 (stronger lines, darker muted text, stronger tints)
- *   pointer: coarse                 --bk-target-min is 44px (touch targets)
+ *   pointer: coarse                 --bk-target-min is 44px (touch targets), --bk-field-font-min is 16px (no zoom on focus in iOS)
  */
 /**
  * The six base colours and their defaults. Two more are optional and default to the accent:
@@ -235,6 +237,7 @@ export const tokensCss = String.raw`
 
     /* Smallest interactive target (WCAG 2.5.8) */
     --bk-target-min: 24px;
+    --bk-target-floor: 24px; /* the WCAG 2.5.8 minimum, also on touch: controls never get smaller, at any --bk-control-scale */
 
     /* Count badges in tabs, segments, nav items and buttons */
     --bk-count-size: 18px;
@@ -351,6 +354,8 @@ export const tokensCss = String.raw`
     --bk-type-lead: var(--bk-text-lg);
     --bk-type-body: var(--bk-text-md);
     --bk-type-small: var(--bk-text-sm);
+    --bk-heading-wrap: balance; /* text-wrap of headings: even lines, no single word on the last line */
+    --bk-body-wrap: pretty; /* text-wrap of running text: no orphan on the last line */
     --bk-type-eyebrow: var(--bk-text-xs); /* uppercase eyebrows and group labels, with --bk-tracking-label */
     --bk-row-height: calc(32px * var(--bk-text-scale) * var(--bk-control-scale)); /* minimum height of a selectable row at the default size */
     --bk-radius-xs: calc(4px * var(--bk-radius-scale));
@@ -360,9 +365,9 @@ export const tokensCss = String.raw`
     --bk-radius-xl: calc(16px * var(--bk-radius-scale));
     /* Controls and icons are a whole, even number of pixels at every scale: an icon in the middle of a control then
        sits on whole pixels, and its lines are sharp (19.2px in 33.6px puts every icon on a different half pixel). */
-    --bk-control-sm: round(calc(28px * var(--bk-text-scale) * var(--bk-control-scale)), 2px);
-    --bk-control-md: round(calc(36px * var(--bk-text-scale) * var(--bk-control-scale)), 2px);
-    --bk-control-lg: round(calc(44px * var(--bk-text-scale) * var(--bk-control-scale)), 2px);
+    --bk-control-sm: max(round(calc(28px * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
+    --bk-control-md: max(round(calc(36px * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
+    --bk-control-lg: max(round(calc(44px * var(--bk-text-scale) * var(--bk-control-scale)), 2px), var(--bk-target-floor));
 
     /* Icons grow with the text scale, like the controls they sit in */
     --bk-icon-xs: round(calc(12px * var(--bk-text-scale)), 2px);
@@ -629,9 +634,12 @@ ${elevation()}
     :root { --bk-contrast: 1; }
   }
 
+  /* A modal is open (bk-dialog sets the attribute): the page does not scroll behind it and does not jump. */
+  html[data-bk-scroll-locked] { overflow: hidden; scrollbar-gutter: stable; }
+
   /* Touch: every target is at least 44px (WCAG 2.5.5). Components extend the hit area, not the visible control. */
   @media (pointer: coarse) {
-    :root { --bk-target-min: 44px; }
+    :root { --bk-target-min: 44px; --bk-field-font-min: 16px; } /* iOS zooms into a field with text below 16px */
   }
 }
 `;

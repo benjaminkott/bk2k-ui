@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
+import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { base } from "../internal/styles.js";
@@ -26,7 +27,10 @@ import "./bk-carousel-item.js";
  * `autoplay` steps through the slides every `interval` ms and shows a pause button. It stops while the
  * pointer is over the carousel or focus is inside, and it does not start when the user prefers
  * reduced motion (the pause button then shows "start"). While it plays, the slides are not
- * announced; at rest they are. `loop` lets previous and next wrap around; autoplay always wraps.
+ * announced; at rest a change is announced as "Slide n of m" through the shared live region
+ * (`announce()`, also in a modal dialog). Slides other than the current one are `inert`: they stay
+ * visible for the scroll, but their links and fields leave the tab order. The pause button comes
+ * first in the tab order (APG). Each dot has `aria-controls` that points to its slide. `loop` lets previous and next wrap around; autoplay always wraps.
  *
  * Fires `change` when the visible slide changes; read `index`.
  *
@@ -40,6 +44,7 @@ import "./bk-carousel-item.js";
  * @csspart next - The next button.
  * @csspart dots - The tab list of the dots.
  * @csspart dot - One dot.
+ * @csspart rotation - The row above the track with the pause button (first in the tab order).
  * @csspart pause - The pause or start button of `autoplay`.
  * @cssprop --bk-carousel-gap - Space between slides (default --bk-space-4).
  * @cssprop --bk-carousel-controls-gap - Space between the track and the controls (default --bk-space-3).
@@ -115,6 +120,7 @@ export class BkCarousel extends LitElement {
     .track::-webkit-scrollbar { display: none; }
     .track:focus { outline: none; }
     .track:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .rotation { display: flex; justify-content: flex-end; margin-block-end: var(--bk-carousel-controls-gap, var(--bk-space-3)); }
     .controls { display: flex; align-items: center; justify-content: center; gap: var(--bk-carousel-controls-spacing, var(--bk-space-1)); margin-block-start: var(--bk-carousel-controls-gap, var(--bk-space-3)); }
     .dots { display: flex; align-items: center; }
     .dot {
@@ -177,6 +183,7 @@ export class BkCarousel extends LitElement {
     if (i === this.index) return;
     this.index = i;
     emit(this, "change");
+    if (!this.playing) announce(this.i18n.t("slideOf", { n: i + 1, m: this.items.length }));
   }
 
   connectedCallback() {
@@ -248,7 +255,13 @@ export class BkCarousel extends LitElement {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     // Names follow the count and the language.
-    this.items.forEach((el, k) => el.setPosition(this.i18n.t("slideOf", { n: k + 1, m: this.items.length })));
+    const items = this.items;
+    const dotEls = this.renderRoot.querySelectorAll<HTMLElement>(".dot");
+    items.forEach((el, k) => {
+      el.setPosition(this.i18n.t("slideOf", { n: k + 1, m: items.length }));
+      el.inert = k !== this.index;
+      if (dotEls[k]) dotEls[k].ariaControlsElements = [el];
+    });
     clearTimeout(this.timer);
     if (this.playing) {
       this.timer = window.setTimeout(() => {
@@ -288,7 +301,11 @@ export class BkCarousel extends LitElement {
     const atStart = !this.loop && this.index <= 0;
     const atEnd = !this.loop && this.index >= n - 1;
     return html`<section role="region" aria-roledescription="carousel" aria-label=${this.label || t("carousel")}>
-      <div class="track" part="track" tabindex="0" aria-live=${this.playing ? "off" : "polite"} @keydown=${this.onTrackKeydown}
+      ${this.autoplay && n > 1 ? html`<div class="rotation" part="rotation">
+        <bk-button part="pause" variant="quiet" size="sm" icon=${this.userPaused ? "play-circle" : "pause-circle"}
+          label=${this.userPaused ? t("playSlides") : t("pauseSlides")} @click=${() => { this.userPaused = !this.userPaused; }}></bk-button>
+      </div>` : nothing}
+      <div class="track" part="track" tabindex="0" @keydown=${this.onTrackKeydown}
         @scrollend=${() => { this.target = null; }}>
         <slot @slotchange=${this.onSlots}></slot>
       </div>
@@ -300,8 +317,6 @@ export class BkCarousel extends LitElement {
             @click=${() => this.goTo(k)} @keydown=${this.onDotKeydown}></button>`)}
         </div>
         <bk-button part="next" variant="quiet" size="sm" icon="chevron-right" label=${t("nextSlide")} ?disabled=${atEnd} @click=${() => this.next()}></bk-button>
-        ${this.autoplay ? html`<bk-button part="pause" variant="quiet" size="sm" icon=${this.userPaused ? "play-circle" : "pause-circle"}
-          label=${this.userPaused ? t("playSlides") : t("pauseSlides")} @click=${() => { this.userPaused = !this.userPaused; }}></bk-button>` : nothing}
       </div>` : nothing}
     </section>`;
   }

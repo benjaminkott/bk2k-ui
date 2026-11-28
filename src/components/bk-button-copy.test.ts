@@ -44,6 +44,19 @@ describe("bk-button-copy", () => {
     expect(live(el)).toBe("Kopiert");
   });
 
+  it("shows one tooltip only: the built-in one of the icon button, which says Copied after a copy", async () => {
+    mockClipboard();
+    const host = await mount(`<bk-button-copy value="npm i"></bk-button-copy>`);
+    const el = host.querySelector("bk-button-copy")!;
+    expect(el.shadowRoot!.querySelectorAll("bk-tooltip").length).toBe(0);
+    expect(inner(el).shadowRoot!.querySelectorAll("bk-tooltip").length).toBe(1);
+    inner(el).click();
+    await settle();
+    await el.updateComplete;
+    await (inner(el) as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect(inner(el).shadowRoot!.querySelector("bk-tooltip")!.content).toBe("Copied");
+  });
+
   it("goes back to the copy icon after two seconds", async () => {
     mockClipboard();
     const host = await mount(`<bk-button-copy value="x"></bk-button-copy>`);

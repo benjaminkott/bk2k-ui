@@ -23,8 +23,11 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
  * Keyboard: Tab enters the toolbar at the control used last, the arrow keys (Left/Right, or
  * Up/Down with `orientation="vertical"`) move between the controls and wrap, Home and End go to
  * the first and the last control. The controls are the focusable children, also inside wrappers
- * such as `<bk-tooltip>`. Disabled and hidden controls are skipped. In a text field the keys
- * move the caret as usual; a control with its own arrow keys (a `<bk-segmented>`) keeps them.
+ * such as `<bk-tooltip>`. Hidden controls and controls with `disabled` are skipped. A control that
+ * is off but focusable (`aria-disabled="true"`, a `<bk-button disabled-reason>`) stays in the
+ * order, as the APG toolbar asks: keyboard and screen reader users find it and hear why it is off.
+ * In a text field the keys move the caret as usual; a control with its own arrow keys (a
+ * `<bk-segmented>`) keeps them.
  *
  * Name the toolbar with `label` (or `aria-label`). `<bk-divider>`s between groups run across the
  * toolbar and keep --bk-toolbar-divider-spacing on both sides, on top of the gap.
@@ -78,7 +81,7 @@ export class BkToolbar extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden"] });
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "disabled-reason", "hidden"] });
     this.syncItems();
   }
 
@@ -195,8 +198,10 @@ function isControl(el: HTMLElement) {
   return !!el.shadowRoot?.delegatesFocus || el.matches(NATIVE_FOCUSABLE);
 }
 
+/** Off and out of the focus order. `aria-disabled` and `disabled-reason` keep a control focusable. */
 function isDisabled(el: HTMLElement) {
-  return el.matches(":disabled") || (el as HTMLElement & { disabled?: boolean }).disabled === true || el.getAttribute("aria-disabled") === "true";
+  if (el.matches(":disabled")) return true;
+  return (el as HTMLElement & { disabled?: boolean }).disabled === true && !el.getAttribute("disabled-reason");
 }
 
 define("bk-toolbar", BkToolbar);

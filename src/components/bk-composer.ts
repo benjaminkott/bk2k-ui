@@ -4,6 +4,7 @@ import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
+import { announce } from "../internal/announcer.js";
 import { edgeOption, optionStyles, renderOptions, stepOption, type ListboxOption } from "../internal/options.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
@@ -79,7 +80,8 @@ let uid = 0;
  *   commands and mentions). While the user types `/re`, the `completions` function gets
  *   `{ trigger: "/", query: "re", start }` and returns option rows (sync or a promise; `group`,
  *   `icon` and `description` as in `<bk-listbox>`). They show in a popup above the box; the field keeps
- *   focus (`aria-activedescendant`). ↑/↓ move, Enter or Tab choose, Esc closes. When the word is
+ *   focus (`aria-activedescendant`, `aria-haspopup="listbox"`; a polite announcement says how many
+ *   suggestions show, because a textarea takes no combobox role and no `aria-expanded`). ↑/↓ move, Enter or Tab choose, Esc closes. When the word is
  *   typed out already (`/compact` and the highlighted option's value is `/compact`), Enter sends. Choosing fires a
  *   cancelable `complete`; not cancelled, the option's `value` and a space replace what was typed.
  *   With `inline` the completions show in the box, under the field, and the box grows with them.
@@ -110,7 +112,7 @@ let uid = 0;
  * @csspart send-button - The send button (`bk-button`).
  * @csspart stop-button - The stop button of `busy` (`bk-button`).
  * @cssprop --bk-composer-bg - Background of the box (default --bk-field-bg, else --bk-field-surface).
- * @cssprop --bk-composer-border - Border colour of the box (default --bk-field-border, else --bk-line-mid).
+ * @cssprop --bk-composer-border - Border colour of the box (default --bk-field-border, else --bk-line-strong).
  * @cssprop --bk-composer-radius - Corner radius of the box (default --bk-radius-lg).
  * @cssprop --bk-composer-shadow - Shadow of the box (default --bk-field-shadow, else --bk-shadow-control).
  * @cssprop --bk-composer-padding - Space between the box and its content (default --bk-space-2).
@@ -203,6 +205,8 @@ export class BkComposer extends FormControl {
   private token: CompletionQuery | null = null;
   /** Answers of earlier queries that come in late are dropped. */
   private ask = 0;
+  /** The number of suggestions announced last (0: none showed). */
+  private announced = 0;
   private stopAnchor?: () => void;
   /** The next update scrolls the active option into view (set by the arrow keys). */
   private reveal = false;
@@ -248,7 +252,7 @@ export class BkComposer extends FormControl {
       display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: var(--bk-composer-gap, var(--bk-space-1));
       min-height: 0; padding: var(--bk-composer-padding, var(--bk-space-2));
       background: var(--bk-composer-bg, var(--bk-field-bg, var(--bk-field-surface)));
-      border-color: var(--bk-composer-border, var(--bk-field-border, var(--bk-line-mid)));
+      border-color: var(--bk-composer-border, var(--bk-field-border, var(--bk-line-strong)));
       border-radius: var(--bk-composer-radius, var(--bk-radius-lg));
       box-shadow: var(--bk-composer-shadow, var(--bk-field-shadow, var(--bk-shadow-control)));
       cursor: text;
@@ -258,7 +262,7 @@ export class BkComposer extends FormControl {
     }
     /* Focus shows once: the box shows it while the field has focus; a focused button in the toolbar rings itself. */
     .box:focus-within:not(:has(textarea:focus)) {
-      border-color: var(--bk-composer-border, var(--bk-field-border, var(--bk-line-mid)));
+      border-color: var(--bk-composer-border, var(--bk-field-border, var(--bk-line-strong)));
       box-shadow: var(--bk-composer-shadow, var(--bk-field-shadow, var(--bk-shadow-control)));
     }
     textarea {
@@ -539,6 +543,16 @@ export class BkComposer extends FormControl {
     this.growFallback();
   }
 
+  /**
+   * A textarea takes no combobox role (ARIA in HTML), so it cannot say `aria-expanded`. A polite
+   * announcement tells that suggestions show and how many, each time the number changes.
+   */
+  private announceCount() {
+    const count = this.suggestions.length;
+    if (count && count !== this.announced) announce(this.i18n.t("comboboxResults", { count }));
+    this.announced = count;
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     const panel = this.renderRoot.querySelector<HTMLElement>(".completions");
@@ -551,6 +565,7 @@ export class BkComposer extends FormControl {
       return;
     }
     this.reveal = false;
+    this.announceCount();
     if (this.inline) {
       // The popup is gone with its element: only its anchoring is left to stop.
       this.stopAnchor?.();
@@ -589,6 +604,7 @@ export class BkComposer extends FormControl {
         maxlength=${ifDefined(this.maxlength)}
         aria-label=${name} enterkeyhint="send"
         aria-autocomplete=${this.triggers ? "list" : nothing} aria-controls=${this.triggers ? listId : nothing}
+        aria-haspopup=${this.triggers && !this.inline ? "listbox" : nothing}
         aria-activedescendant=${ifDefined(activeId)}
         @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} @paste=${this.onPaste}
         @blur=${() => this.closeSuggestions()}></textarea>

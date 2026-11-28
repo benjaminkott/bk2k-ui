@@ -118,3 +118,10 @@ describe("bk-code", () => {
     expect(el.code).toBe("a\n  b");
   });
 });
+
+describe("bk-code translation", () => {
+  it("the code is not translated by a page translator", async () => {
+    const el = await mount<BkCode>(`<bk-code>const a = 1;</bk-code>`);
+    expect(el.shadowRoot!.querySelector("pre")!.getAttribute("translate")).toBe("no");
+  });
+});

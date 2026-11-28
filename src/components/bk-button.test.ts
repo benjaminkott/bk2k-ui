@@ -140,7 +140,7 @@ describe("bk-button: disabled-reason", () => {
     expect(control(b).getAttribute("aria-label")).toBe("Undo");
     b.removeAttribute("disabled-reason");
     await b.updateComplete;
-    expect(b.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
+    expect(b.shadowRoot!.querySelector("bk-tooltip")!.content).toBe("Undo"); // the label stays a tooltip
     expect(control(b).hasAttribute("aria-disabled")).toBe(false);
     expect(b.inactive).toBe(false);
   });
@@ -184,10 +184,10 @@ describe("bk-button: block", () => {
     expect(c.getBoundingClientRect().width).toBe(200);
   });
 
-  it("stays on one line by default; --bk-button-text-wrap: wrap lets a long label wrap and grow", async () => {
-    const one = await mount(`<div style="width: 200px"><bk-button block>Yes, and don't ask again for this host in any sandbox</bk-button></div>`);
+  it("wraps by default; --bk-button-text-wrap: nowrap keeps one line", async () => {
+    const one = await mount(`<div style="width: 200px; --bk-button-text-wrap: nowrap"><bk-button block>Yes, and don't ask again for this host in any sandbox</bk-button></div>`);
     expect(getComputedStyle(control(one.querySelector("bk-button")!)).textWrapMode).toBe("nowrap");
-    const host = await mount(`<div style="width: 200px; --bk-button-text-wrap: wrap; --bk-button-justify: start"><bk-button block>Yes, and don't ask again for this host in any sandbox</bk-button></div>`);
+    const host = await mount(`<div style="width: 200px; --bk-button-justify: start"><bk-button block>Yes, and don't ask again for this host in any sandbox</bk-button></div>`);
     const c = control(host.querySelector("bk-button")!);
     expect(getComputedStyle(c).textWrapMode).toBe("wrap");
     expect(getComputedStyle(c).justifyContent).toBe("start");
@@ -296,5 +296,50 @@ describe("bk-button: count and dot", () => {
   it("speaks German", async () => {
     const host = await mount(`<div lang="de"><bk-button icon="notifications" label="Hinweise" count="1500"></bk-button></div>`);
     expect(control(host.querySelector("bk-button")!).getAttribute("aria-description")).toBe("1.500 neu");
+  });
+});
+
+describe("bk-button icon-only tooltip and size floor", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("shows the label of an icon-only button as a tooltip, with no native title", async () => {
+    const host = await mount(`<bk-button icon="plus" label="Add item"></bk-button><bk-button>Save</bk-button>`);
+    const [icon, text] = [...host.querySelectorAll("bk-button")] as BkButton[];
+    const tip = icon.shadowRoot!.querySelector("bk-tooltip")!;
+    expect(tip.content).toBe("Add item");
+    expect(icon.shadowRoot!.querySelector("button")!.getAttribute("aria-label")).toBe("Add item");
+    expect(icon.shadowRoot!.querySelector("button")!.hasAttribute("title")).toBe(false);
+    expect(text.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
+  });
+
+  it("hide-tooltip switches off the tooltip and the native title, and keeps the name", async () => {
+    const host = await mount(`<bk-button icon="plus" label="Add item" hide-tooltip></bk-button>`);
+    const b = host.querySelector("bk-button") as BkButton;
+    expect(b.hideTooltip).toBe(true);
+    expect(b.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
+    const c = b.shadowRoot!.querySelector("button")!;
+    expect(c.hasAttribute("title")).toBe(false);
+    expect(c.getAttribute("aria-label")).toBe("Add item");
+  });
+
+  it("a popup trigger gets the tooltip, no native title", async () => {
+    const host = await mount(`<bk-button icon="plus" label="Add item"></bk-button>`);
+    const b = host.querySelector("bk-button") as BkButton;
+    b.forwardAria({ haspopup: "menu", expanded: false });
+    await b.updateComplete;
+    expect(b.shadowRoot!.querySelector("bk-tooltip")).not.toBeNull();
+    expect(b.shadowRoot!.querySelector("button")!.hasAttribute("title")).toBe(false);
+  });
+
+  it("a small control is at least 24px at a low control scale", async () => {
+    const host = await mount(`<bk-button size="sm" style="--bk-control-scale: 0.5">Small</bk-button>`);
+    const control = host.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;
+    expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+  });
+
+  it("a block button lets its label wrap", async () => {
+    const host = await mount(`<div style="width: 120px"><bk-button block>A label that is much too long for one line</bk-button></div>`);
+    const control = host.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;
+    expect(control.getBoundingClientRect().height).toBeGreaterThan(40);
   });
 });

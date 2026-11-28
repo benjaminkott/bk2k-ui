@@ -13,7 +13,7 @@ let probe: HTMLInputElement | undefined;
  *
  * Looks like `<bk-input-text>`: the text stays typeable in the locale's numeric format (`01.11.2026` in
  * German, `11/01/2026` in US English; ISO `2026-11-01` always works). The calendar button opens a
- * non-modal dialog following the WAI-ARIA APG "Date Picker Dialog" pattern. The picker is the
+ * modal dialog (`aria-modal`: Tab stays inside) following the WAI-ARIA APG "Date Picker Dialog" pattern. The picker is the
  * behaviour (field, popup, focus, Esc, Tab kept inside); the calendar in it is a `<bk-calendar>`,
  * which can also be used inline and brings the grid keyboard: ←/→ ±1 day, ↑/↓ ±1 week, Home/End
  * start/end of week, PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick.
@@ -75,7 +75,7 @@ let probe: HTMLInputElement | undefined;
  * @keyboard PageUp, PageDown - In the calendar: the previous or next month (with Shift: year).
  * @keyboard Enter, Space - In the calendar: pick the day.
  * @keyboard Escape - Close the calendar and return to the text.
- * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a non-modal dialog with a `grid` of days, and focus stays inside it until a pick or Escape. The text stays typeable in the locale's format; the expected format is in the description.
+ * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a dialog with a `grid` of days. Focus stays inside it until a pick or Escape, so the dialog says `aria-modal="true"`. The text stays typeable in the locale's format; the expected format is in the description.
  * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-date
  */

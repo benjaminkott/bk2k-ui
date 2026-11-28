@@ -105,6 +105,37 @@ describe("bk-image-viewer", () => {
     expect(el.current).toBe(items[0]);
   });
 
+  it("pans a zoomed image with buttons, no dragging needed; they show only while zoomed", async () => {
+    const el = await mount();
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const img = () => sr(el).querySelector<HTMLImageElement>(".image")!;
+    for (let i = 0; i < 50 && !img().classList.contains("loaded"); i++) await frame();
+    const group = sr(el).querySelector<HTMLElement>("[part=pan]")!;
+    expect(group.getAttribute("role")).toBe("group");
+    expect(group.getAttribute("aria-label")).toBe("Pan the image");
+    expect(group.hidden).toBe(true);
+    key(el, "+");
+    key(el, "+");
+    key(el, "+");
+    await frame();
+    await el.updateComplete;
+    expect(group.hidden).toBe(false);
+    const x = () => new DOMMatrix(sr(el).querySelector<HTMLElement>(".frame")!.style.transform).m41;
+    const names = [...group.querySelectorAll("bk-button")].map((b) => b.getAttribute("label"));
+    expect(names).toEqual(["Pan left", "Pan up", "Pan down", "Pan right"]);
+    const start = x();
+    group.querySelectorAll<HTMLElement>("bk-button")[3].click(); // Pan right: the image moves left
+    await frame();
+    expect(x()).toBeLessThan(start);
+    group.querySelectorAll<HTMLElement>("bk-button")[0].click();
+    await frame();
+    expect(x()).toBeCloseTo(start, 0);
+    key(el, "0");
+    await frame();
+    await el.updateComplete;
+    expect(group.hidden).toBe(true);
+  });
+
   it("cuts the placeholder to the shape of the full image, so nothing jumps when it arrives", async () => {
     const wide = (fill: string) =>
       `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50"><rect width="200" height="50" fill="${fill}"/></svg>`)}`;

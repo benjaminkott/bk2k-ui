@@ -36,6 +36,10 @@ import "./bk-nav-divider.js";
  *
  * i18n keys: `mainNavigation` (landmark name when `label` is not set).
  *
+ * Landmarks need different names: with two or more navs on a page, give each its own `label`
+ * ("Main navigation", "Account", "Footer"). The nav warns in the console when another `<bk-nav>`
+ * of the document has the same name.
+ *
  * @slot - `<bk-nav-item>`, `<bk-nav-group>` and `<bk-nav-divider>` elements.
  * @csspart nav - The `<nav>` element.
  * @csspart list - The list wrapper.
@@ -127,6 +131,12 @@ export class BkNav extends LitElement {
   }
 
   private i18n = new LocalizeController(this);
+  private checkTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The accessible name of the landmark. */
+  private get landmarkName() {
+    return this.label || this.i18n.t("mainNavigation");
+  }
 
   constructor() {
     super();
@@ -152,6 +162,25 @@ export class BkNav extends LitElement {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if (changed.has("collapsed") || changed.has("orientation") || changed.has("drawer")) this.syncLook();
+    if (changed.has("label")) this.checkName();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this.checkTimer);
+  }
+
+  /** Warns once per name when another nav of the document has the same name (after the page settled). */
+  private checkName() {
+    clearTimeout(this.checkTimer);
+    this.checkTimer = setTimeout(() => {
+      if (!this.isConnected) return;
+      const name = this.landmarkName;
+      const same = [...document.querySelectorAll("bk-nav")].filter((n) => n.landmarkName === name);
+      if (same.length < 2 || same[0] !== this || warned.has(name)) return;
+      warned.add(name);
+      console.warn(`bk-nav: ${same.length} navigation landmarks are named "${name}". Give each <bk-nav> its own label.`, same);
+    }, 100);
   }
 
   /** Hands rail / horizontal state to every item, group and divider (also ones nested in groups, see navLook). */
@@ -168,6 +197,9 @@ export class BkNav extends LitElement {
     </nav>`;
   }
 }
+
+/** Names that were reported already: one warning per name and page. */
+const warned = new Set<string>();
 
 define("bk-nav", BkNav);
 

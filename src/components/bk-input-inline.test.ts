@@ -181,6 +181,10 @@ describe("bk-input-inline: the line", () => {
     document.body.append(host);
     const el = host.querySelector<BkInputInline>("bk-input-inline")!;
     await el.updateComplete;
+    // The icon-only pencil wraps its control in a bk-tooltip: wait until button and tooltip rendered.
+    const pencil = $(el, "bk-button.pencil-button") as HTMLElement & { updateComplete: Promise<unknown> };
+    await pencil.updateComplete;
+    await pencil.shadowRoot!.querySelector<HTMLElement & { updateComplete: Promise<unknown> }>("bk-tooltip")?.updateComplete;
     const before = host.querySelector("#after")!.getBoundingClientRect().left;
     await open(el);
     expect(Math.abs(host.querySelector("#after")!.getBoundingClientRect().left - before)).toBeLessThan(1);

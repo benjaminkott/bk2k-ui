@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { frames, settled } from "../test-utils.js";
 import "./bk-carousel.js";
@@ -117,5 +117,25 @@ describe("bk-carousel", () => {
     el.dispatchEvent(new PointerEvent("pointerenter"));
     await el.updateComplete;
     expect(el.playing).toBe(false);
+  });
+});
+
+describe("bk-carousel accessibility", () => {
+  it("makes the other slides inert, links dots to slides and announces the new slide", async () => {
+    const el = await mount();
+    const items = [...el.children] as HTMLElement[];
+    expect(items.map((i) => i.inert)).toEqual([false, true, true]);
+    expect(dots(el)[1].ariaControlsElements).toEqual([items[1]]);
+    el.next();
+    await el.updateComplete;
+    expect(items.map((i) => i.inert)).toEqual([true, false, true]);
+    await vi.waitFor(() => expect(document.querySelector("[data-bk-announcer]")!.textContent).toBe("Slide 2 of 3"));
+  });
+
+  it("puts the pause button before the track in the tab order", async () => {
+    const el = await mount("autoplay");
+    const pause = btn(el, "pause");
+    const track = root(el).querySelector(".track")!;
+    expect(pause.compareDocumentPosition(track) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -228,4 +228,53 @@ describe("bk-tiles", () => {
     await leaving;
     expect(el.tiles.length).toBe(3);
   });
+
+  describe("handle menu (no dragging)", () => {
+    const menuOf = (el: BkTiles) => el.shadowRoot!.querySelector<HTMLElement & { updateComplete: Promise<unknown>; open: boolean; items: (HTMLElement & { value: string })[] }>("bk-menu-context")!;
+    const click = (target: HTMLElement) => target.dispatchEvent(new MouseEvent("click", { detail: 1, clientX: 20, clientY: 20, bubbles: true, composed: true, cancelable: true }));
+    const open = async (el: BkTiles, tile: number) => {
+      click(el.tiles[tile].querySelector<HTMLElement>("[data-tiles-handle]")!);
+      await settle();
+      await menuOf(el).updateComplete;
+      await frame();
+    };
+    const choose = async (el: BkTiles, value: string) => {
+      menuOf(el).items.find((i) => i.value === value)!.click();
+      await settle();
+      await el.updateComplete;
+    };
+
+    it("announces politely", async () => {
+      const el = await mount(`<bk-tiles min="300">${tiles(2)}</bk-tiles>`);
+      expect(el.shadowRoot!.querySelector("[aria-live]")!.getAttribute("aria-live")).toBe("polite");
+    });
+
+    it("a click on the handle opens the menu; Move later fires reorder and announces", async () => {
+      const el = await mount(`<bk-tiles min="300">${tiles(3)}</bk-tiles>`);
+      const events: TilesReorderDetail[] = [];
+      el.addEventListener("reorder", (e) => events.push((e as CustomEvent<TilesReorderDetail>).detail));
+      await open(el, 0);
+      expect(menuOf(el).open).toBe(true);
+      expect(menuOf(el).items.map((i) => i.value)).toEqual(["up", "down", "earlier", "later", "wider", "narrower"]);
+      expect(menuOf(el).items[2].hasAttribute("disabled")).toBe(true); // first tile: no Move earlier
+      await choose(el, "later");
+      expect(events).toEqual([{ item: el.tiles[0], from: 0, to: 1 }]);
+      expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent!.trim()).toBe("Dropped T0. Position 2 of 3.");
+    });
+
+    it("Wider and Narrower step the column by 10 %", async () => {
+      const el = await mount(`<bk-tiles min="200" cols="2">${tiles(2)}</bk-tiles>`);
+      const widths: number[][] = [];
+      el.addEventListener("change", (e) => widths.push((e as CustomEvent<TilesResizeDetail>).detail.sizes));
+      await open(el, 0);
+      await choose(el, "wider");
+      expect(widths[0][0]).toBeCloseTo(0.6, 2);
+      await open(el, 1);
+      await choose(el, "wider"); // the last column takes from the first
+      expect(widths[1][1]).toBeCloseTo(0.5, 2);
+      await open(el, 0);
+      await choose(el, "narrower");
+      expect(widths[2][0]).toBeCloseTo(0.4, 2);
+    });
+  });
 });

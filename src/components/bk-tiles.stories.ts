@@ -61,7 +61,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** As many columns as fit at `min`; the rest move into the next row. Drag a divider between two columns to resize them, double-click it to reset. */
+/** As many columns as fit at `min`; the rest move into the next row. Drag a divider between two columns to resize them, double-click it to reset. A click on a tile's handle opens a menu of moves and Wider / Narrower, so no drag is needed. */
 export const Playground: Story = {};
 
 /** A template: the first tile spans the rows on the left. `default-sizes` makes it the wider column. */

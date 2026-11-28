@@ -1,0 +1,44 @@
+import { css, html, nothing, type LitElement } from "lit";
+import "../components/bk-menu-context.js";
+import "../components/bk-menu-item.js";
+import "../components/bk-menu-divider.js";
+import type { BkMenuContext } from "../components/bk-menu-context.js";
+
+/** One entry of a handle menu: a move or a size step that also exists for the keyboard. */
+export interface HandleAction {
+  key: string;
+  label: string;
+  /** The step does not apply (the item is first, the pane is at its limit). */
+  disabled?: boolean;
+  /** A divider stands before the entry. */
+  divider?: boolean;
+  run: () => void;
+}
+
+/**
+ * The menu behind a handle or a divider: the single-pointer way to do what a drag does (WCAG 2.2
+ * SC 2.5.7). The host renders it in its own shadow root and opens it with `openHandleMenu()`.
+ */
+export function handleMenu(name: string, actions: HandleAction[]) {
+  const choose = (e: CustomEvent<{ value: string }>) => {
+    e.stopPropagation(); // the choice is the host's business, not the page's
+    actions.find((a) => a.key === e.detail.value)?.run();
+  };
+  return html`<bk-menu-context class="handle-menu" label=${name} @select=${choose}>${actions.map((a) =>
+    html`${a.divider ? html`<bk-menu-divider></bk-menu-divider>` : nothing}<bk-menu-item value=${a.key} ?disabled=${a.disabled}>${a.label}</bk-menu-item>`)}</bk-menu-context>`;
+}
+
+/** Styles of the menu element: it takes no room; its panel opens in the top layer. */
+export const handleMenuStyles = css`
+  .handle-menu { position: absolute; inset: 0 auto auto 0; inline-size: 0; block-size: 0; overflow: visible; }
+`;
+
+/** Opens the menu of `host` below `anchor` (a handle, a divider) or at a point. Focus returns to the element that had it. */
+export async function openHandleMenu(host: LitElement, anchor: Element, point?: { x: number; y: number }) {
+  await host.updateComplete;
+  const menu = host.renderRoot.querySelector<BkMenuContext>(".handle-menu");
+  if (!menu) return;
+  await menu.updateComplete;
+  const r = anchor.getBoundingClientRect();
+  await menu.showAt(point?.x ?? r.left, point?.y ?? r.bottom, anchor);
+}

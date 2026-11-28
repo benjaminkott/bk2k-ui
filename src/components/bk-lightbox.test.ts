@@ -39,6 +39,19 @@ describe("bk-lightbox", () => {
     const img = lb.querySelector("img")!;
     expect(img.tabIndex).toBe(0);
     expect(img.getAttribute("role")).toBe("button");
+    expect(img.getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
+  it("makes the image of a figure a button and marks links as dialog triggers", async () => {
+    const lb = await mount(`<bk-lightbox><figure><img src="${items[0].src}" alt="a"><figcaption>A</figcaption></figure>
+      <a href="${items[1].full}"><img src="${items[1].src}" alt="b"></a></bk-lightbox>`);
+    await settle();
+    const [fig, link] = [lb.querySelector("figure img")!, lb.querySelector("a")!];
+    expect(fig.getAttribute("role")).toBe("button");
+    expect(fig.getAttribute("aria-haspopup")).toBe("dialog");
+    expect((fig as HTMLElement).tabIndex).toBe(0);
+    expect(link.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(link.querySelector("img")!.hasAttribute("role")).toBe(false);
   });
 
   it("opens modally at the clicked thumbnail and fires open", async () => {

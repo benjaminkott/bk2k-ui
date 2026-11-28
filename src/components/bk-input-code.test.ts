@@ -81,3 +81,10 @@ describe("bk-input-code", () => {
     expect(el.value).toBe("12");
   });
 });
+
+describe("bk-input-code translation", () => {
+  it("the boxes are not translated by a page translator", async () => {
+    const el = await mount(`<bk-input-code length="4" label="Code"></bk-input-code>`);
+    expect(el.shadowRoot!.querySelector(".group")!.getAttribute("translate")).toBe("no");
+  });
+});

@@ -1,4 +1,4 @@
-import { css, html } from "lit";
+import { css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
@@ -20,10 +20,12 @@ export interface TabRemoveDetail {
  * `removable` adds a close button. It fires a `remove` event that bubbles, is composed and cancelable; the
  * Delete key on the focused tab fires it too. Unless an `remove` listener calls `preventDefault()`, the tabs
  * remove the tab and its panel and select a neighbour. The button is a pointer target only (a control inside a tab is not allowed): the keyboard has Delete.
+ * The tab says so: `aria-keyshortcuts="Delete"` and the description "Press Delete to close".
  *
  * Styled by the `--bk-tabs-*` tokens documented on `<bk-tabs>`.
  *
- * i18n keys: `tabClose` (name of the close button; `close-label` overrides it).
+ * i18n keys: `tabClose` (name of the close button; `close-label` overrides it), `tabCloseHint`
+ * (description of a removable tab).
  *
  * @slot - Label.
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
@@ -55,6 +57,8 @@ export class BkTabsItem extends ChoiceItem {
   declare closeLabel: string | undefined;
 
   private i18n = new LocalizeController(this);
+  /** The tab set the Delete hint on its host (and removes only its own). */
+  private hinted = false;
 
   constructor() {
     super();
@@ -71,6 +75,21 @@ export class BkTabsItem extends ChoiceItem {
   requestRemove() {
     if (!this.removable || this.disabled) return false;
     return emitDetail<TabRemoveDetail>(this, "remove", { value: this.value }, true);
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // The host is the tab (bk-tabs sets the role): the Delete key is on it, so is the hint. Every update: the locale may change.
+    const hint = this.removable && !this.href && !this.disabled;
+    if (hint) {
+      this.setAttribute("aria-keyshortcuts", "Delete");
+      const text = this.i18n.t("tabCloseHint");
+      if (this.getAttribute("aria-description") !== text) this.setAttribute("aria-description", text);
+    } else if (this.hinted) {
+      this.removeAttribute("aria-keyshortcuts");
+      this.removeAttribute("aria-description");
+    }
+    this.hinted = hint;
   }
 
   render() {

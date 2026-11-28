@@ -50,3 +50,16 @@ describe("bk-chip truncate", () => {
     expect(rest.scrollWidth).toBeLessThanOrEqual(rest.clientWidth);
   });
 });
+
+describe("bk-chip remove", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("has no opacity and a hit area of at least --bk-target-min", async () => {
+    const host = await mount(`<bk-chip removable size="sm">Tag</bk-chip>`);
+    const remove = host.querySelector("bk-chip")!.shadowRoot!.querySelector<HTMLElement>("[part=remove]")!;
+    expect(getComputedStyle(remove).opacity).toBe("1");
+    const hit = getComputedStyle(remove, "::before");
+    expect(parseFloat(hit.width)).toBeGreaterThanOrEqual(24);
+    expect(parseFloat(hit.height)).toBeGreaterThanOrEqual(24);
+  });
+});

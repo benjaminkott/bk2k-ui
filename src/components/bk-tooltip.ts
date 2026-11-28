@@ -133,6 +133,8 @@ export class BkTooltip extends LitElement {
 
   /** Shows the tooltip now. */
   show() {
+    // The target is the trigger of an open popup: the popup is the answer, a tooltip would sit on it and swallow the first Esc.
+    if (this.target && focusTarget(this.target).getAttribute("aria-expanded") === "true") return;
     clearTimeout(this.showTimer);
     clearTimeout(this.hideTimer);
     this.open = true;
@@ -201,6 +203,7 @@ export class BkTooltip extends LitElement {
       el.addEventListener("pointerenter", this.onEnter);
       el.addEventListener("pointerleave", this.onLeave);
       el.addEventListener("pointerdown", this.onPointerDown);
+      el.addEventListener("keydown", this.onTargetKeydown);
       el.addEventListener("focusin", this.onFocusIn);
       el.addEventListener("focusout", this.onFocusOut);
     }
@@ -213,6 +216,7 @@ export class BkTooltip extends LitElement {
       el.removeEventListener("pointerenter", this.onEnter);
       el.removeEventListener("pointerleave", this.onLeave);
       el.removeEventListener("pointerdown", this.onPointerDown);
+      el.removeEventListener("keydown", this.onTargetKeydown);
       el.removeEventListener("focusin", this.onFocusIn);
       el.removeEventListener("focusout", this.onFocusOut);
     }
@@ -271,6 +275,11 @@ export class BkTooltip extends LitElement {
   };
 
   private onPointerDown = () => this.hide();
+
+  /** An action key may open a popup: the tooltip gives way. */
+  private onTargetKeydown = (e: KeyboardEvent) => {
+    if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key) && this.target && focusTarget(this.target).hasAttribute("aria-haspopup")) this.hide();
+  };
 
   private onFocusIn = () => {
     // Keyboard focus only: a mouse click focusing the button shouldn't pop a tooltip up.

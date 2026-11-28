@@ -163,6 +163,25 @@ describe("bk-select multiple", () => {
     expect(el.values).toEqual(["b", "a"]);
   });
 
+  it("single: typing while closed opens the list at the match and fires no change (APG)", async () => {
+    const el = await mount(`<bk-select label="Fruit">${fruits}</bk-select>`);
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
+    const before = el.value;
+    $(el, "[role=combobox]").focus();
+    await userEvent.keyboard("d");
+    await el.updateComplete;
+    const box = $(el, "[role=combobox]");
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    expect(el.shadowRoot!.getElementById(box.getAttribute("aria-activedescendant")!)!.textContent).toContain("Date");
+    expect(el.value).toBe(before);
+    expect(changes).toEqual([]);
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe("d");
+    expect(changes).toEqual(["d"]);
+  });
+
   it("submits one form entry per value; selected options are the default; reset restores them", async () => {
     const form = document.createElement("form");
     form.innerHTML = `<bk-select name="f" label="Fruit" multiple><option value="a" selected>Apple</option><option value="b" selected>Banana</option><option value="d">Date</option></bk-select>`;

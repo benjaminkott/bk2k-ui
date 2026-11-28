@@ -60,6 +60,12 @@ export class BkBrand extends LitElement {
     this.collapsed = false;
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    // A brand name is a name: a page translator leaves it alone (the slotted text is the host's own content).
+    if (!this.hasAttribute("translate")) this.setAttribute("translate", "no");
+  }
+
   static styles = [base, srOnly, interactive, css`
     :host { display: inline-flex; min-width: 0; vertical-align: middle; }
     .brand {
@@ -89,8 +95,8 @@ export class BkBrand extends LitElement {
 
   render() {
     const inner = html`<span class="mark" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span><span class="name ${this.collapsed ? "sr-only" : ""}"><slot></slot></span>`;
-    if (this.href === undefined) return html`<span class="brand" part="brand">${inner}</span>`;
-    return html`<a class="brand interactive" part="brand" href=${this.href} target=${ifDefined(this.target)}
+    if (this.href === undefined) return html`<span class="brand" part="brand" translate="no">${inner}</span>`;
+    return html`<a class="brand interactive" part="brand" translate="no" href=${this.href} target=${ifDefined(this.target)}
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
       download=${this.download ?? nothing}>${inner}</a>`;
   }

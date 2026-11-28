@@ -319,6 +319,18 @@ describe("bk-tabs: removable tabs", () => {
     expect(box.width).toBeGreaterThanOrEqual(24);
   });
 
+  it("a removable tab exposes the Delete shortcut and says how to close it", async () => {
+    const el = await mount(closable);
+    const { tabs } = all(el);
+    expect(tabs[0].getAttribute("aria-keyshortcuts")).toBe("Delete");
+    expect(tabs[0].getAttribute("aria-description")).toBe("Press Delete to close");
+    expect(tabs[2].hasAttribute("aria-keyshortcuts")).toBe(false);
+    (tabs[0] as HTMLElement & { removable: boolean }).removable = false;
+    await (tabs[0] as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect(tabs[0].hasAttribute("aria-keyshortcuts")).toBe(false);
+    expect(tabs[0].hasAttribute("aria-description")).toBe(false);
+  });
+
   it("the close button fires a bubbling, composed, cancelable remove; the tab and its panel go, the neighbour is selected", async () => {
     const el = await mount(closable);
     const events: Event[] = [];

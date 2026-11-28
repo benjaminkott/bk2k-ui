@@ -56,3 +56,12 @@ describe("bk-prose", () => {
     expect(getComputedStyle(el.images[1]).cursor).not.toBe("zoom-in");
   });
 });
+
+describe("bk-prose wrapping and anchors", () => {
+  it("balances headings, prettifies text and keeps a heading with an id below a sticky header", async () => {
+    const el = await mount(`<h2 id="x">Title</h2><p>Text</p>`);
+    expect(getComputedStyle(root(el).querySelector("h2")!).textWrapStyle).toBe("balance");
+    expect(getComputedStyle(root(el).querySelector("p")!).textWrapStyle).toBe("pretty");
+    expect(parseFloat(getComputedStyle(root(el).querySelector("h2")!).scrollMarginTop)).toBeGreaterThan(0);
+  });
+});

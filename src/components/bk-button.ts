@@ -4,7 +4,7 @@ import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, countBadge } from "../internal/styles.js";
-import type { AriaForwarding, TriggerAria } from "../internal/anchor.js";
+import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import "./bk-tooltip.js";
@@ -60,6 +60,11 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * tooltip is built in: don't wrap such a button in another `<bk-tooltip>`. A menu or popover does
  * not open from a trigger that is off.
  *
+ * An icon-only button shows its name in a built-in tooltip (hover and keyboard focus, not touch; not
+ * on an open popup trigger, not inside a dialog, drawer or popover). `hide-tooltip` switches it off,
+ * and the native `title` with it, for a button that stands in an app's own tooltip. The name stays
+ * the `aria-label`.
+ *
  * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
  * @slot start - Leading content, usually a `<bk-icon>`.
  * @slot end - Trailing content, e.g. an icon or a `<bk-chip>` count.
@@ -101,7 +106,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-floating-shadow - Shadow of `floating` (default --bk-layer-overlay-shadow).
  * @cssprop --bk-button-focus-offset - Offset of the keyboard focus ring (default --bk-focus-offset; use --bk-focus-offset-inset inside clipping containers).
  * @cssprop --bk-button-justify - Where the content of a `block` button sits (default from `align`: `center`, or `start`).
- * @cssprop --bk-button-text-wrap - `wrap` lets the label of a `block` button wrap, and the button grows with it (default `nowrap`; `wrap` with `align="start"`).
+ * @cssprop --bk-button-text-wrap - `nowrap` keeps the label of a `block` button on one line (default `wrap`: a long label wraps and the button grows with it, text spacing SC 1.4.12).
  * @cssprop --bk-button-padding-block - Block padding of a `block` button whose label wraps (default --bk-space-1-5).
  * @cssprop --bk-button-floating-radius - Corner radius of `floating` (default --bk-radius-full).
  * @cssprop --bk-button-icon-size - Icon size of an icon-only button (default: the icon size of `size`).
@@ -141,6 +146,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     disabled: { type: Boolean, reflect: true },
     disabledReason: { attribute: "disabled-reason", reflect: true },
     loading: { type: Boolean, reflect: true },
+    hideTooltip: { attribute: "hide-tooltip", type: Boolean, reflect: true },
     block: { type: Boolean, reflect: true },
     align: { reflect: true },
     pressed: { type: Boolean, reflect: true },
@@ -183,9 +189,11 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare disabledReason: string | undefined;
   /** Shows a spinner and blocks clicks, keeping the button's width. */
   declare loading: boolean;
+  /** Switches off the built-in tooltip of an icon-only button, and the native `title`. The name stays the `aria-label`. */
+  declare hideTooltip: boolean;
   /** Stretches to the container's full width. */
   declare block: boolean;
-  /** Where the content of a `block` button sits: `center` (default), or `start` for a list of answers. With `start` a long label wraps and the button grows with it. */
+  /** Where the content of a `block` button sits: `center` (default), or `start` for a list of answers. A long label of a `block` button wraps and the button grows with it. */
   declare align: "center" | "start" | undefined;
   /**
    * Toggle state; sets aria-pressed and the pressed style. Unset (the default) the button is no toggle;
@@ -222,6 +230,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     this.type = "button";
     this.disabled = false;
     this.loading = false;
+    this.hideTooltip = false;
     this.block = false;
     this.floating = false;
     this.dot = false;
@@ -257,8 +266,8 @@ export class BkButton extends LitElement implements AriaForwarding {
   get inactive() { return this.disabled || this.loading || !!this.disabledReason; }
 
   /** Trigger ARIA set by popovers, menus and tooltips; rendered onto the inner control. */
-  private forwarded: { haspopup: string | null; expanded: boolean | null; description: string | null; hideTitle: boolean } =
-    { haspopup: null, expanded: null, description: null, hideTitle: false };
+  private forwarded: { haspopup: string | null; expanded: boolean | null; controls: Element | readonly Element[] | null; description: string | null; hideTitle: boolean } =
+    { haspopup: null, expanded: null, controls: null, description: null, hideTitle: false };
 
   /** Used by `<bk-popover>`, `<bk-menu>` and `<bk-tooltip>` (see setTriggerAria). */
   forwardAria(aria: TriggerAria) {
@@ -266,6 +275,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     this.forwarded = {
       haspopup: aria.haspopup === undefined ? f.haspopup : aria.haspopup,
       expanded: aria.expanded === undefined ? f.expanded : aria.expanded,
+      controls: aria.controls === undefined ? f.controls : aria.controls,
       description: aria.description === undefined ? f.description : aria.description,
       hideTitle: aria.hideTitle ?? f.hideTitle,
     };
@@ -313,7 +323,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     :host([block][align="start"]) { --_bk-button-justify: start; --_bk-button-wrap: wrap; }
     /* A block button is a row; with --bk-button-text-wrap: wrap a long label wraps, and the button grows with it. */
     :host([block]) .control {
-      height: auto; min-height: var(--_h); text-wrap-mode: var(--bk-button-text-wrap, var(--_bk-button-wrap, nowrap)); text-align: var(--bk-button-justify, var(--_bk-button-justify, center)); line-height: var(--bk-leading-tight);
+      height: auto; min-height: var(--_h); text-wrap-mode: var(--bk-button-text-wrap, var(--_bk-button-wrap, wrap)); text-align: var(--bk-button-justify, var(--_bk-button-justify, center)); line-height: var(--bk-leading-tight);
       justify-content: var(--bk-button-justify, var(--_bk-button-justify, center));
       padding-block: var(--bk-button-padding-block, var(--bk-space-1-5));
     }
@@ -425,6 +435,9 @@ export class BkButton extends LitElement implements AriaForwarding {
     /* The tooltip that says why the button is off wraps the control and fills the host like it. */
     .reason { display: flex; flex: 1; min-width: 0; }
     .reason::part(anchor) { flex: 1; min-width: 0; }
+    /* The tip of an icon-only button (a square of its own width): the wrapper takes that width, it does not shrink below it. */
+    .labelled { display: flex; flex: 1; }
+    .labelled::part(anchor) { flex: 1; max-width: none; }
     :host([loading]) .control { cursor: progress; }
     /* The content has no box of its own (display: contents), so each part hides. Not visibility: the label stays the accessible name. */
     :host([loading]) .label, :host([loading]) .content bk-icon, :host([loading]) .content ::slotted(*) { opacity: 0; }
@@ -479,8 +492,13 @@ export class BkButton extends LitElement implements AriaForwarding {
     return this.collapse !== null && this.collapse !== undefined;
   }
 
+  /** The button sits in a dialog, drawer or popover (its own, or one it is slotted into). Read once, on connect. */
+  private inOverlay = false;
+
   connectedCallback() {
     super.connectedCallback();
+    const root = this.getRootNode();
+    this.inOverlay = !!this.closest("dialog, bk-dialog, bk-drawer, [popover]") || (root instanceof ShadowRoot && !!root.host.matches("bk-dialog, bk-drawer"));
     if (this.collapsible && !this.icon && !this.querySelector(":scope > [slot=start]")) {
       console.warn("<bk-button collapse> needs an icon (icon attribute or start slot): it is all that stays visible.", this);
     }
@@ -553,33 +571,39 @@ export class BkButton extends LitElement implements AriaForwarding {
     // A collapsible button keeps its text as name and tooltip, since the text may be hidden.
     const name = this.label ?? (this.collapsible ? this.textContent?.replace(/\s+/g, " ").trim() || undefined : undefined);
     // With a reason the built-in tooltip shows the name and the reason instead of a native title.
-    const title = f.hideTitle || reason ? undefined : name;
+    // An icon-only button shows its name in a real tooltip (hover and keyboard focus, not touch): a native title never shows on focus.
+    // Not in an overlay (a close button that gets focus when it opens): the tip would swallow the first Esc that should close it. The title stays there.
+    // The tooltip itself stays quiet while the button is the trigger of an open popup.
+    const labelTip = !reason && !f.hideTitle && !this.hideTooltip && !this.inOverlay && this.iconOnly && name ? name : undefined;
+    const title = f.hideTitle || this.hideTooltip || reason || labelTip ? undefined : name;
     const popup = ifDefined(f.haspopup ?? undefined);
     const expanded = ifDefined(f.expanded === null ? undefined : String(f.expanded));
     const description = ifDefined(reason ? undefined : [f.description, this.badgeDescription].filter(Boolean).join(". ") || undefined);
     const current = ifDefined(this.current ?? undefined);
+    const controls = controlsList(f.controls);
 
     if (this.href) {
-      return this.withReason(reason, name, html`<a part="control" class=${cls}
+      return this.withReason(reason, name, labelTip, html`<a part="control" class=${cls}
         href=${ifDefined(inactive ? undefined : this.href)} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         download=${ifDefined(this.download)} aria-label=${ifDefined(name)} title=${ifDefined(title)}
-        aria-haspopup=${popup} aria-expanded=${expanded} aria-description=${description} aria-current=${current}
+        aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}
         aria-disabled=${ifDefined(inactive ? "true" : undefined)} role=${ifDefined(inactive ? "link" : undefined)}
         tabindex=${ifDefined(reason ? "0" : this.disabled ? "-1" : undefined)}>${inner}</a>`);
     }
     // While loading the button keeps focus (aria-disabled, not disabled), so keyboard users
     // aren't thrown back to <body> mid-action.
-    return this.withReason(reason, name, html`<button part="control" class=${cls} type="button"
+    return this.withReason(reason, name, labelTip, html`<button part="control" class=${cls} type="button"
       ?disabled=${this.disabled && !reason} aria-disabled=${ifDefined(off ? "true" : undefined)}
       aria-busy=${ifDefined(this.loading ? "true" : undefined)}
       aria-pressed=${ifDefined(this.pressed === undefined ? undefined : String(this.pressed))}
       aria-label=${ifDefined(name)} title=${ifDefined(title)}
-      aria-haspopup=${popup} aria-expanded=${expanded} aria-description=${description} aria-current=${current}>${inner}</button>`);
+      aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}>${inner}</button>`);
   }
 
-  /** Wraps the control in the tooltip that says why the button is off. */
-  private withReason(reason: string | undefined, name: string | undefined, control: TemplateResult) {
+  /** Wraps the control in the tooltip that says why the button is off, or that shows the name of an icon-only button. */
+  private withReason(reason: string | undefined, name: string | undefined, labelTip: string | undefined, control: TemplateResult) {
+    if (labelTip) return html`<bk-tooltip class="labelled" content=${labelTip}>${control}</bk-tooltip>`;
     if (!reason) return control;
     return html`<bk-tooltip class="reason" content=${name ? `${name}. ${reason}` : reason}>${control}</bk-tooltip>`;
   }

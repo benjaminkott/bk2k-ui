@@ -456,7 +456,7 @@ export abstract class DateField extends TextField {
             aria-expanded=${this.expanded ? "true" : "false"} aria-controls=${popupId} ?disabled=${this.isDisabled || this.readonly}
             @pointerdown=${this.onTriggerPointerdown} @click=${this.onTriggerClick}><bk-icon name="calendar"></bk-icon></button>
         </div>`)}
-      <div popover="auto" part="calendar" role="dialog" id=${popupId} aria-label=${this.label ? `${choose}: ${this.label}` : choose}
+      <div popover="auto" part="calendar" role="dialog" aria-modal="true" id=${popupId} aria-label=${this.label ? `${choose}: ${this.label}` : choose}
           @toggle=${this.onToggle} @keydown=${this.onPopupKeydown}>
         ${this.opened ? this.renderCalendar() : nothing}
       </div>

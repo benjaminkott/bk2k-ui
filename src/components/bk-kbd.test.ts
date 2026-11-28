@@ -66,3 +66,12 @@ describe("bk-menu-item shortcut", () => {
     expect(plain.shadowRoot!.querySelector("[role=menuitem]")!.hasAttribute("aria-keyshortcuts")).toBe(false);
   });
 });
+
+describe("bk-kbd translation", () => {
+  it("is not translated by a page translator", async () => {
+    const kbd = await mount<BkKbd>(`<bk-kbd keys="Mod+K"></bk-kbd>`);
+    expect(kbd.shadowRoot!.querySelector(".caps")!.getAttribute("translate")).toBe("no");
+    const plain = await mount<BkKbd>(`<bk-kbd>Esc</bk-kbd>`);
+    expect(plain.shadowRoot!.querySelector("kbd")!.getAttribute("translate")).toBe("no");
+  });
+});

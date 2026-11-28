@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import type { AriaForwarding, TriggerAria } from "../internal/anchor.js";
+import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -64,7 +64,7 @@ export class BkLink extends LitElement implements AriaForwarding {
   /** File name for a download, passed to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
 
-  private forwarded: { haspopup: string | null; expanded: boolean | null; description: string | null } =
+  private forwarded: { haspopup: string | null; expanded: boolean | null; controls?: Element | readonly Element[] | null; description: string | null } =
     { haspopup: null, expanded: null, description: null };
 
   constructor() {
@@ -78,6 +78,7 @@ export class BkLink extends LitElement implements AriaForwarding {
     this.forwarded = {
       haspopup: aria.haspopup === undefined ? f.haspopup : aria.haspopup,
       expanded: aria.expanded === undefined ? f.expanded : aria.expanded,
+      controls: aria.controls === undefined ? f.controls : aria.controls,
       description: aria.description === undefined ? f.description : aria.description,
     };
     this.requestUpdate();
@@ -114,7 +115,7 @@ export class BkLink extends LitElement implements AriaForwarding {
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
       download=${ifDefined(this.download)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)}
       aria-expanded=${ifDefined(f.expanded === null ? undefined : String(f.expanded))}
-      aria-description=${ifDefined(f.description ?? undefined)}><slot></slot></a>`;
+      .ariaControlsElements=${controlsList(f.controls)} aria-description=${ifDefined(f.description ?? undefined)}><slot></slot></a>`;
   }
 }
 

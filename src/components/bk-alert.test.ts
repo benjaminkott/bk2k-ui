@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-alert.js";
 import type { BkAlert } from "./bk-alert.js";
 
@@ -25,5 +25,29 @@ describe("bk-alert", () => {
   it("the component tokens win over the variant", async () => {
     const el = await mount(`<bk-alert tone="warning" variant="soft" style="--bk-alert-bg: rgb(7, 8, 9)">x</bk-alert>`);
     expect(box(el).backgroundColor).toBe("rgb(7, 8, 9)");
+  });
+});
+
+describe("bk-alert live", () => {
+  it("announces once through the shared region on connect and on text change, and has no live role", async () => {
+    const el = await mount(`<bk-alert live tone="info">Could not save.</bk-alert>`);
+    const region = () => document.querySelector("[data-bk-announcer='']")!;
+    await vi.waitFor(() => expect(region().textContent).toContain("Could not save."));
+    expect(el.hasAttribute("role")).toBe(false);
+    el.textContent = "Still failing.";
+    await vi.waitFor(() => expect(region().textContent).toContain("Still failing."));
+  });
+
+  it("a danger alert announces assertively", async () => {
+    await mount(`<bk-alert live tone="danger">Payment failed.</bk-alert>`);
+    const region = () => document.querySelector("[data-bk-announcer='assertive']")!;
+    await vi.waitFor(() => expect(region().textContent).toContain("Payment failed."));
+    expect(region().getAttribute("aria-live")).toBe("assertive");
+  });
+
+  it("a static alert does not announce", async () => {
+    await mount(`<bk-alert>Plain</bk-alert>`);
+    await new Promise((r) => setTimeout(r, 250));
+    expect(document.querySelector("[data-bk-announcer]")?.textContent ?? "").not.toContain("Plain");
   });
 });

@@ -34,7 +34,8 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  * The full image comes from `data-full` (on the child or the img), else the link's `href`, else the
  * img's own source. The caption comes from `data-caption`, else a `<figcaption>`. `data-width` and
  * `data-height` give the size of the full image, if known: the placeholder then has its shape at once. Bare `<img>`
- * children get `tabindex="0"` and `role="button"` so they are reachable by keyboard; links keep
+ * children (and the image of a `<figure>` child) get `tabindex="0"`, `role="button"` and
+ * `aria-haspopup="dialog"` so they are reachable by keyboard; links get `aria-haspopup="dialog"` and keep
  * working without JavaScript. The default gallery is a grid of square thumbnails; style it with
  * the `--bk-lightbox-thumb-*` tokens or the `gallery` part.
  *
@@ -303,10 +304,20 @@ export class BkLightbox extends LitElement {
     });
   }
 
-  /** Bare `<img>` children become keyboard-reachable buttons. */
+  /**
+   * Bare `<img>` children (and the image of a child without a link or button, such as a
+   * `<figure>`) become keyboard-reachable buttons. Each trigger says that it opens a dialog.
+   */
   private onSlotChange() {
-    for (const el of this.galleryElements()) {
-      if (!(el instanceof HTMLImageElement)) continue;
+    for (const child of this.galleryElements()) {
+      const link = child instanceof HTMLAnchorElement ? child : null;
+      if (link) {
+        if (!link.hasAttribute("aria-haspopup")) link.setAttribute("aria-haspopup", "dialog");
+        continue;
+      }
+      const el = child instanceof HTMLImageElement ? child
+        : child.querySelector("a[href], button, [tabindex]") ? null : child.querySelector("img");
+      if (!el) continue;
       if (!el.hasAttribute("tabindex")) el.tabIndex = 0;
       if (!el.hasAttribute("role")) el.setAttribute("role", "button");
       if (!el.hasAttribute("aria-haspopup")) el.setAttribute("aria-haspopup", "dialog");

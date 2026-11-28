@@ -105,6 +105,21 @@ describe("bk-toolbar", () => {
     expect(el.querySelector<HTMLElement>("#c")!.tabIndex).toBe(-1);
   });
 
+  it("keeps controls that are off but focusable in the arrow-key order (APG)", async () => {
+    const el = await mount<BkToolbar>(`<bk-toolbar label="Edit">
+      <bk-button id="a">Cut</bk-button>
+      <bk-button id="b" disabled-reason="No clipboard access">Paste</bk-button>
+      <button id="c" aria-disabled="true">Undo</button>
+      <bk-button id="d" disabled>Redo</bk-button>
+    </bk-toolbar>`);
+    expect(el.items.map((i) => i.id)).toEqual(["a", "b", "c"]);
+    el.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedId()).toBe("b");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedId()).toBe("c");
+  });
+
   it("spaces dividers with --bk-toolbar-divider-spacing on top of the gap", async () => {
     const el = await mount<BkToolbar>(bar(`style="--bk-toolbar-divider-spacing: 7px"`));
     const sep = el.querySelector<BkDivider>("#sep")!;

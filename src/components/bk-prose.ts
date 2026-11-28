@@ -46,6 +46,7 @@ import "./bk-code.js";
  * @cssprop --bk-prose-mention-fg - Colour of a mention (default --bk-accent-text).
  * @cssprop --bk-prose-table-border - Cell borders of a table (default --bk-line-mid).
  * @cssprop --bk-prose-image-max-height - Highest an image gets (default none).
+ * @cssprop --bk-prose-scroll-margin - Space above a heading with an id when a link scrolls to it (default the header height plus --bk-space-4).
  * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
  *
  * @tag bk-prose
@@ -87,8 +88,11 @@ export class BkProse extends LitElement {
     .content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); }
     h1, h2, h3, h4, h5, h6 {
       margin: var(--bk-space-4) 0 var(--bk-space-2); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
-      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
+      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
+    /* A heading with an id is a link target: it stops below a sticky header. */
+    :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-block-start: var(--bk-prose-scroll-margin, calc(var(--bk-height-header) + var(--bk-space-4))); }
+    p, li, blockquote { text-wrap-style: var(--bk-body-wrap); }
     h1 { font-size: var(--bk-type-h3); }
     h2, h3 { font-size: var(--bk-type-lead); }
     h4, h5, h6 { font-size: inherit; }

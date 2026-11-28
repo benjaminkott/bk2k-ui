@@ -289,6 +289,14 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     expect(dir.getAttribute("aria-checked")).toBe("true");
   });
 
+  it("says aria-multiselectable with selection=\"multiple\" only", async () => {
+    const tree = await mount(`<bk-tree aria-label="Files" selection="multiple"><bk-tree-item label="a"></bk-tree-item></bk-tree>`);
+    expect(tree.getAttribute("aria-multiselectable")).toBe("true");
+    tree.selection = "single";
+    await tree.updateComplete;
+    expect(tree.hasAttribute("aria-multiselectable")).toBe(false);
+  });
+
   it("fires loadmore at the end; loading shows a skeleton row", async () => {
     const tree = await mount(`<bk-tree aria-label="Files"></bk-tree>`);
     const counts: number[] = [];

@@ -401,6 +401,7 @@ export class BkTree extends LitElement {
     super.updated(changed);
     // The host is the tree (role set on connect): its state as attributes, like the items.
     if (changed.has("loading")) this.loading ? this.setAttribute("aria-busy", "true") : this.removeAttribute("aria-busy");
+    if (changed.has("selection")) this.selection === "multiple" ? this.setAttribute("aria-multiselectable", "true") : this.removeAttribute("aria-multiselectable");
   }
 
   render() {

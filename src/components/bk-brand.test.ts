@@ -70,3 +70,13 @@ describe("bk-brand", () => {
     expect(centre(icon())).toBeCloseTo(expanded, 0);
   });
 });
+
+describe("bk-brand translation", () => {
+  it("is not translated by a page translator", async () => {
+    document.body.innerHTML = `<bk-brand>Backoffice</bk-brand>`;
+    const el = document.body.querySelector<BkBrand>("bk-brand")!;
+    await el.updateComplete;
+    expect(el.getAttribute("translate")).toBe("no");
+    expect(el.shadowRoot!.querySelector(".brand")!.getAttribute("translate")).toBe("no");
+  });
+});

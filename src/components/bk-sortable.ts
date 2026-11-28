@@ -1,8 +1,9 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
+import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { adoptLightStyles } from "../internal/light-styles.js";
 import { base, srOnly } from "../internal/styles.js";
 
@@ -125,6 +126,12 @@ const itemStyles = css`
  * A live region announces each step (pick up, position, drop, cancel). The text of an item in the
  * announcements is its `data-sortable-label`, else its `aria-label`, else its text.
  *
+ * **Menu (no dragging needed).** A click or tap on a handle (no movement), or the ContextMenu key or
+ * Shift+F10 on it, opens a menu with the same moves: Move up, Move down, Move to top, Move to bottom,
+ * and "Move to {list}" for each other list of the `group`. A move that does not apply is disabled.
+ * The menu uses the keyboard move code, so the `reorder` event and the announcement are the same.
+ * It exists for items with a handle: an item without one is the handle and keeps its clicks.
+ *
  * **Groups.** Lists with the same `group` exchange items. Give a list `label`: the announcements
  * name it when an item changes lists. An empty list keeps a drop area with
  * `--bk-sortable-min-block-size`.
@@ -160,6 +167,7 @@ export class BkSortable extends LitElement {
     uncontrolled: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     message: { state: true },
+    moves: { state: true },
   };
 
   /** Layout and arrow keys: `vertical` (default), `horizontal` or `grid`. */
@@ -175,6 +183,9 @@ export class BkSortable extends LitElement {
   /** Turns sorting off. */
   declare disabled: boolean;
   private declare message: string;
+  /** The entries of the handle menu, set when it opens. */
+  private declare moves: HandleAction[];
+  private menuName = "";
 
   private i18n = new LocalizeController(this);
   private pending: Pending | null = null;
@@ -189,13 +200,15 @@ export class BkSortable extends LitElement {
     this.uncontrolled = false;
     this.disabled = false;
     this.message = "";
+    this.moves = [];
     this.addEventListener("pointerdown", this.onPointerDown);
     this.addEventListener("keydown", this.onKeyDown);
+    this.addEventListener("click", this.onClick);
     this.addEventListener("focusout", this.onFocusOut);
     this.addEventListener("dragstart", this.onNativeDrag);
   }
 
-  static styles = [base, srOnly, css`
+  static styles = [base, srOnly, handleMenuStyles, css`
     :host {
       position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0;
       gap: var(--bk-sortable-gap, var(--bk-space-flow));
@@ -280,7 +293,7 @@ export class BkSortable extends LitElement {
       const grip = handle ?? item;
       if (!this.canDrag(item)) {
         grip.removeAttribute("data-sortable-grip");
-        setTriggerAria(grip, { description: null });
+        setTriggerAria(grip, { description: null, haspopup: null });
         continue;
       }
       grip.setAttribute("data-sortable-grip", handle ? "handle" : "item");
@@ -290,7 +303,7 @@ export class BkSortable extends LitElement {
       if (handle && !handle.hasAttribute("aria-label") && !handle.hasAttribute("label") && !handle.textContent?.trim()) {
         handle.setAttribute("aria-label", this.i18n.t("sortableHandle", { item: this.nameOf(item) }));
       }
-      setTriggerAria(grip, { description });
+      setTriggerAria(grip, { description, haspopup: handle ? "menu" : null });
     }
   }
 
@@ -389,7 +402,7 @@ export class BkSortable extends LitElement {
 
   /* ---------------------------------------------------------------- drag lifecycle */
 
-  private begin(mode: Drag["mode"], item: HTMLElement, x = 0, y = 0) {
+  private begin(mode: Drag["mode"], item: HTMLElement, x = 0, y = 0, silent = false) {
     const from = this.items.indexOf(item);
     const r = item.getBoundingClientRect();
     active = { mode, item, origin: this, from, target: this, to: from, x, y, offX: x - r.left, offY: y - r.top, tx: 0, ty: 0, raf: 0, scrollers: [] };
@@ -406,7 +419,7 @@ export class BkSortable extends LitElement {
         active.raf = requestAnimationFrame(loop);
       };
       active.raf = requestAnimationFrame(loop);
-    } else {
+    } else if (!silent) {
       this.announce("sortablePickedUp", item, from, this.items.length);
     }
   }
@@ -500,6 +513,72 @@ export class BkSortable extends LitElement {
     item: HTMLElement, index: number, total: number, list = "") {
     this.message = this.i18n.t(key, { item: this.nameOf(item), position: index + 1, total, list });
   }
+
+  /* ---------------------------------------------------------------- handle menu */
+
+  /** Moves `item` to index `to` of `target` with the keyboard code: `reorder`, announcement and focus are the same. */
+  private moveItem(item: HTMLElement, target: BkSortable, to: number, dir: number) {
+    if (active || !this.canDrag(item)) return;
+    this.begin("keyboard", item, 0, 0, true);
+    const d = active!;
+    const at = target.nearestAllowed(d, to, dir);
+    if (at === null || (target === this && at === d.from)) {
+      this.end(false);
+      return;
+    }
+    d.target = target;
+    d.to = at;
+    this.end(true);
+  }
+
+  /** The moves that apply to `item` now. */
+  private movesOf(item: HTMLElement): HandleAction[] {
+    const from = this.items.indexOf(item);
+    const probe = { item } as Drag;
+    const last = this.rest(probe).length;
+    const can = (to: number, dir: number) => {
+      const at = this.nearestAllowed(probe, to, dir);
+      return at !== null && at !== from;
+    };
+    const t = (key: "sortableMoveUp" | "sortableMoveDown" | "sortableMoveTop" | "sortableMoveBottom") => this.i18n.t(key);
+    const own = (key: string, label: string, to: number, dir: number): HandleAction => ({
+      key, label, disabled: !can(to, dir), run: () => this.moveItem(item, this, to, dir),
+    });
+    const actions = [
+      own("up", t("sortableMoveUp"), from - 1, -1),
+      own("down", t("sortableMoveDown"), from + 1, 1),
+      own("top", t("sortableMoveTop"), 0, 1),
+      own("bottom", t("sortableMoveBottom"), last, -1),
+    ];
+    const others = this.peers().filter((l) => l !== this);
+    others.forEach((list, k) => {
+      const name = list.label || this.i18n.t("sortableListN", { n: this.peers().indexOf(list) + 1 });
+      const end = list.items.length;
+      actions.push({
+        key: `list-${k}`, label: this.i18n.t("sortableMoveToList", { list: name }), divider: k === 0,
+        disabled: list.nearestAllowed(probe, end, -1) === null, run: () => this.moveItem(item, list, end, -1),
+      });
+    });
+    return actions;
+  }
+
+  /** Opens the menu of moves for the item of `handle`. */
+  private openMenu(item: HTMLElement, handle: HTMLElement, point?: { x: number; y: number }) {
+    if (active || !this.canDrag(item)) return;
+    this.menuName = this.i18n.t("sortableHandle", { item: this.nameOf(item) });
+    this.moves = this.movesOf(item);
+    void openHandleMenu(this, handle, point);
+  }
+
+  /** A click on a handle (not the end of a drag: that one is stopped) opens the menu. Keyboard clicks have `detail` 0. */
+  private onClick = (e: MouseEvent) => {
+    if (this.disabled || active || e.detail === 0 || claimed.has(e) || e.button !== 0) return;
+    const item = this.itemOf(e.target);
+    const handle = item && this.handleOf(item);
+    if (!item || !handle || !handle.contains(e.target as Node)) return;
+    claimed.add(e);
+    this.openMenu(item, handle, { x: e.clientX, y: handle.getBoundingClientRect().bottom });
+  };
 
   /* ---------------------------------------------------------------- pointer */
 
@@ -608,6 +687,16 @@ export class BkSortable extends LitElement {
       if (active.origin === this) this.keyboardStep(e, active);
       return;
     }
+    if (!active && !this.disabled && !claimed.has(e) && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
+      const item = this.itemOf(e.target);
+      const handle = item && this.handleOf(item);
+      if (item && handle?.contains(e.target as Node)) {
+        e.preventDefault();
+        claimed.add(e);
+        this.openMenu(item, handle);
+      }
+      return;
+    }
     if (active || this.disabled || claimed.has(e) || (e.key !== " " && e.key !== "Enter") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const item = this.itemOf(e.target);
     if (!item || !this.canDrag(item)) return;
@@ -711,7 +800,8 @@ export class BkSortable extends LitElement {
   render() {
     return html`<slot @slotchange=${() => this.syncItems()}></slot>
       <div class="indicator" part="indicator" hidden></div>
-      <span class="sr-only" aria-live="assertive" aria-atomic="true">${this.message}</span>`;
+      <span class="sr-only" aria-live="polite" aria-atomic="true">${this.message}</span>
+      ${this.moves.length ? handleMenu(this.menuName, this.moves) : nothing}`;
   }
 }
 

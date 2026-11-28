@@ -204,7 +204,11 @@ describe("form controls", () => {
     expect(select.value).toBe("Date");
     expect(box.getAttribute("aria-expanded")).toBe("false");
 
-    await key("b"); // typeahead while closed selects directly
+    await key("b"); // typeahead while closed opens the list at the match (APG), no change yet
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    expect(box.getAttribute("aria-activedescendant")).toMatch(/opt-1$/);
+    expect(select.value).toBe("Date");
+    await key("Enter");
     expect(select.value).toBe("Banana");
     expect(changes).toEqual(["Date", "Banana"]);
 

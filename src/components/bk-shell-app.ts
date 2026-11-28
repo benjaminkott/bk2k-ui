@@ -5,6 +5,7 @@ import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
+import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { StateController } from "../internal/state.js";
 import { base, countBadge, interactive } from "../internal/styles.js";
 import "./bk-drawer.js";
@@ -139,6 +140,12 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * between `--bk-app-aside-min` and `--bk-app-aside-max`. The edge is a `role="separator"`: ←/→
  * move it (Shift: larger steps), Home/End go to the limits, Escape cancels a drag, a double click
  * or Enter goes back to the default width (`--bk-width-panel`). `aside-width` holds the width in px.
+ * A click or tap on the edge (no movement), or the ContextMenu key on it, opens a menu: Wider, Narrower, Reset size.
+ * So no drag is needed. The edge has `aria-controls` for the aside.
+ *
+ * **Focus stays visible.** While the shell is connected it sets `scroll-padding-top` (the header) and
+ * `scroll-padding-bottom` (status bar and bottom bar) on the document, so a focused element scrolls clear of
+ * the sticky bars (WCAG 2.2 SC 2.4.11). The values it found are back when the shell leaves.
  *
  * **State.** With `persist-key` the shell keeps `sidebar-collapsed`, `aside-open` and `aside-width`
  * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
@@ -233,6 +240,7 @@ export class BkShellApp extends LitElement {
     navPlacement: { attribute: "nav-placement", reflect: true },
     asideDrawerOpen: { state: true },
     statusbarHeight: { state: true },
+    asideMoves: { state: true },
     bottomNavHeight: { state: true },
   };
 
@@ -273,6 +281,12 @@ export class BkShellApp extends LitElement {
   private declare statusbarHeight: number;
   /** Measured: the bottom navigation bar, which the sticky status bar and the sticky regions stand above. */
   private declare bottomNavHeight: number;
+  /** The entries of the aside edge menu, set when it opens. */
+  private declare asideMoves: HandleAction[];
+  /** Where the last press on the aside edge started: a click that moved is the end of a drag. */
+  private pressAt = { x: 0, y: 0 };
+  /** The scroll padding the document had before the shell set its own. */
+  private savedPadding: { top: string; bottom: string } | null = null;
 
   private i18n = new LocalizeController(this);
   private used = new Set<string>();
@@ -326,6 +340,7 @@ export class BkShellApp extends LitElement {
     this.asideDrawerOpen = false;
     this.statusbarHeight = 0;
     this.bottomNavHeight = 0;
+    this.asideMoves = [];
     this.navPlacement = "top";
     this.addEventListener("click", this.onHostClick);
   }
@@ -339,6 +354,7 @@ export class BkShellApp extends LitElement {
       this.resizeObserver.observe(this);
       if (this.hasUpdated) this.observeStatusbar();
     }
+    if (this.hasUpdated) this.syncScrollPadding();
   }
 
   disconnectedCallback() {
@@ -348,9 +364,28 @@ export class BkShellApp extends LitElement {
     this.bottomItems.disconnect();
     this.resizeObserver?.disconnect();
     cancelAnimationFrame(this.fitFrame);
+    if (this.savedPadding) {
+      const root = document.documentElement.style;
+      root.scrollPaddingTop = this.savedPadding.top;
+      root.scrollPaddingBottom = this.savedPadding.bottom;
+      this.savedPadding = null;
+    }
   }
 
-  static styles = [base, countBadge, interactive, css`
+  /**
+   * Keeps a focused element clear of the sticky header, the status bar and the bottom bar (WCAG 2.2
+   * SC 2.4.11): the document scrolls it into view past them. Set while the shell is connected.
+   */
+  private syncScrollPadding() {
+    if (!this.isConnected) return;
+    const root = document.documentElement.style;
+    this.savedPadding ??= { top: root.scrollPaddingTop, bottom: root.scrollPaddingBottom };
+    root.scrollPaddingTop = this.showHeader ? "var(--bk-height-header)" : this.savedPadding.top;
+    const bottom = this.statusbarHeight + this.bottomNavHeight;
+    root.scrollPaddingBottom = bottom ? `${bottom}px` : this.savedPadding.bottom;
+  }
+
+  static styles = [base, countBadge, interactive, handleMenuStyles, css`
     :host {
       --_vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
       --_hh: var(--bk-height-header);
@@ -859,6 +894,7 @@ export class BkShellApp extends LitElement {
     this.sidebarTriggers = this.syncTriggers("data-sidebar-toggle", this.sidebarTriggers,
       this.narrow ? { expanded: this.navigationOpen, haspopup: "dialog" } : { expanded: !this.sidebarCollapsed, haspopup: null });
     this.syncToggleLook();
+    this.syncScrollPadding();
     if (this.asideResizable) this.syncAsideResize();
   }
 
@@ -1127,7 +1163,7 @@ export class BkShellApp extends LitElement {
   private renderAsideResize() {
     return html`<div class="aside-resize" part="aside-resize" role="separator" tabindex="0" aria-orientation="vertical"
         aria-controls="aside" aria-label=${this.asideResizeLabel || this.t("resizePanel")}
-        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @dblclick=${this.resetAsideWidth}></div>`;
+        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @click=${this.onResizeClick} @dblclick=${this.resetAsideWidth}></div>`;
   }
 
   // --- aside width ------------------------------------------------------------------------------
@@ -1156,6 +1192,7 @@ export class BkShellApp extends LitElement {
     const limits = this.asideLimits();
     if (!limits) return;
     e.preventDefault(); // no text selection, no focus ring for a mouse drag
+    this.pressAt = { x: e.clientX, y: e.clientY };
     const handle = e.currentTarget as HTMLElement;
     // The aside is at the inline end: dragging towards the start makes it wider.
     const sign = this.matches(":dir(rtl)") ? 1 : -1;
@@ -1215,8 +1252,40 @@ export class BkShellApp extends LitElement {
     window.addEventListener("keydown", key, true);
   }
 
+  /** The steps of the aside width that need no dragging. */
+  private asideStepsOf(): HandleAction[] {
+    const limits = this.asideLimits();
+    const step = (dir: 1 | -1) => () => {
+      const l = this.asideLimits();
+      if (l && this.setAsideWidth(l.now + dir * 64, l)) this.storedWidth.set(this.asideWidth);
+    };
+    return [
+      { key: "wider", label: this.t("sizeWider"), disabled: !limits || limits.now >= limits.max - 0.5, run: step(1) },
+      { key: "narrower", label: this.t("sizeNarrower"), disabled: !limits || limits.now <= limits.min + 0.5, run: step(-1) },
+      { key: "reset", label: this.t("sizeReset"), divider: true, disabled: this.asideWidth === undefined, run: () => this.resetAsideWidth() },
+    ];
+  }
+
+  private openAsideMenu(handle: HTMLElement, point?: { x: number; y: number }) {
+    if (this.draggingAside) return;
+    this.asideMoves = this.asideStepsOf();
+    void openHandleMenu(this, handle, point);
+  }
+
+  /** A click on the edge that did not move (one click: a double click resets) opens the menu. Keyboard clicks have `detail` 0. */
+  private onResizeClick(e: MouseEvent) {
+    if (e.detail !== 1 || e.button !== 0 || this.draggingAside) return;
+    if (Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 4) return;
+    this.openAsideMenu(e.currentTarget as HTMLElement, { x: e.clientX, y: e.clientY });
+  }
+
   private onResizeKey(e: KeyboardEvent) {
     if (this.draggingAside) return;
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      e.preventDefault();
+      this.openAsideMenu(e.currentTarget as HTMLElement);
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
       this.resetAsideWidth();
@@ -1295,6 +1364,7 @@ export class BkShellApp extends LitElement {
       ${this.bottomNav ? this.renderBottomNav() : nothing}
       ${this.renderNavDrawer()}
       ${this.has("aside") ? this.renderAsideDrawer(asideLabel) : nothing}
+      ${this.asideMoves.length ? handleMenu(this.asideResizeLabel || this.t("resizePanel"), this.asideMoves) : nothing}
     </div>`;
   }
 }

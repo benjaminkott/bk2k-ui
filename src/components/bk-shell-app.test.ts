@@ -418,6 +418,25 @@ describe("bk-shell-app modes", () => {
       expect(box.left + box.width / 2).toBeCloseTo($(s, "aside").getBoundingClientRect().left, 0);
     });
 
+    it("a click on the edge without movement opens a menu: Wider steps the width, no drag needed", async () => {
+      const s = await resizable();
+      const edge = handleOf(s);
+      const before = width(s);
+      pointer(edge, "pointerdown", 100);
+      pointer(edge, "pointerup", 100);
+      edge.dispatchEvent(new MouseEvent("click", { detail: 1, clientX: 100, clientY: 10, bubbles: true, composed: true }));
+      await settled(s);
+      const menu = $<HTMLElement & { updateComplete: Promise<unknown>; open: boolean; items: (HTMLElement & { value: string })[] }>(s, "bk-menu-context");
+      await menu.updateComplete;
+      await frame();
+      expect(menu.open).toBe(true);
+      expect(menu.items.map((i) => i.value)).toEqual(["wider", "narrower", "reset"]);
+      menu.items[0].click();
+      await settled(s);
+      await frames(2);
+      expect(width(s)).toBeCloseTo(before + 64, 0);
+    });
+
     it("dragging the edge resizes within min and max, fires resize and persists", async () => {
       const s = await resizable(`persist-key="${KEY}"`);
       const widths: number[] = [];
@@ -824,5 +843,19 @@ describe("bottom navigation (nav-placement=bottom)", () => {
     await shell.updateComplete;
     const marked = [...$(shell, ".bottom-nav").querySelectorAll(".bn-item")].map((i) => i.getAttribute("aria-current"));
     expect(marked).toEqual([null, "page", null]);
+  });
+
+  it("scroll padding keeps a focused element clear of the sticky bars, and is removed with the shell", async () => {
+    document.documentElement.style.scrollPaddingTop = "3px";
+    const s = await mountMarkup("1000px", `<bk-shell-app><span slot="header">Brand</span><div slot="statusbar">Status</div><p>x</p></bk-shell-app>`);
+    await frames(3);
+    await s.updateComplete;
+    const root = getComputedStyle(document.documentElement);
+    expect(parseFloat(root.scrollPaddingTop)).toBeGreaterThan(3);
+    expect(parseFloat(root.scrollPaddingBottom)).toBeGreaterThan(0);
+    s.remove();
+    expect(document.documentElement.style.scrollPaddingTop).toBe("3px");
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("");
+    document.documentElement.style.scrollPaddingTop = "";
   });
 });

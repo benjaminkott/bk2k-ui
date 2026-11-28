@@ -102,13 +102,32 @@ export class BkText extends LitElement {
     this.verbatim = false;
     this.ellipsis = "end";
     this.internals = this.attachInternals();
+    this.addEventListener("pointerenter", this.offerFullText);
   }
+
+  /** Whether the `title` on the host is ours (the full text of a cut text), not the author's. */
+  private autoTitle = false;
+
+  /** Text that is cut (`truncate`, `lines`) offers its full text as `title`. Measured on hover only, never in a hot path. */
+  private offerFullText = () => {
+    if (!this.truncate && !this.lines) return;
+    if (this.hasAttribute("title") && !this.autoTitle) return;
+    const cut = this.lines ? this.scrollHeight > this.clientHeight : this.scrollWidth > this.clientWidth;
+    const text = this.textContent?.replace(/\s+/g, " ").trim();
+    if (cut && text) {
+      this.setAttribute("title", text);
+      this.autoTitle = true;
+    } else if (this.autoTitle) {
+      this.removeAttribute("title");
+      this.autoTitle = false;
+    }
+  };
 
   static styles = [base, css`
     :host {
       --_bk-text-c: var(--bk-text); --_bk-text-w: var(--bk-weight-regular);
       display: inline; min-width: 0;
-      font-size: var(--bk-type-body); line-height: var(--bk-leading-body); letter-spacing: var(--bk-tracking-body);
+      font-size: var(--bk-type-body); line-height: var(--bk-leading-body); letter-spacing: var(--bk-tracking-body); text-wrap-style: var(--bk-body-wrap);
       font-weight: var(--bk-text-font-weight, var(--_bk-text-w)); color: var(--bk-text-color, var(--_bk-text-c));
     }
     :host([level]), :host([truncate]), :host([lines]), :host([verbatim]), :host([variant="eyebrow"]) { display: block; }
@@ -121,15 +140,16 @@ export class BkText extends LitElement {
     }
     :host([variant="h3"]), :host([variant="h2"]), :host([variant="h1"]), :host([variant="page"]), :host([variant="display"]) {
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); --_bk-text-w: var(--bk-weight-heading, var(--bk-weight-semibold));
-      font-family: var(--bk-font-heading, inherit);
+      font-family: var(--bk-font-heading, inherit); text-wrap-style: var(--bk-heading-wrap);
     }
+    :host([level]) { text-wrap-style: var(--bk-heading-wrap); }
     :host([variant="h3"]) { font-size: var(--bk-type-h3); }
     :host([variant="h2"]) { font-size: var(--bk-type-h2); }
     :host([variant="h1"]) { font-size: var(--bk-type-h1); }
     :host([variant="page"]) { font-size: var(--bk-type-page); }
     :host([variant="display"]) { font-size: var(--bk-type-display); line-height: var(--bk-leading-display); letter-spacing: var(--bk-tracking-display); }
     /* Private names of their own, and currentColor: a parent's private variables never leak in. */
-    :host([variant="inherit"]) { font-size: inherit; line-height: inherit; letter-spacing: inherit; --_bk-text-w: inherit; --_bk-text-c: currentColor; }
+    :host([variant="inherit"]) { text-wrap-style: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; --_bk-text-w: inherit; --_bk-text-c: currentColor; }
     :host([strong]) { --_bk-text-w: var(--bk-weight-semibold); }
     :host([muted]) { --_bk-text-c: var(--bk-text-muted); }
     :host([faint]) { --_bk-text-c: var(--bk-text-faint); }

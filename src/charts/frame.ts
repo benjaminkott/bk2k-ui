@@ -225,6 +225,7 @@ export class ChartController implements ReactiveController {
     this.ro?.disconnect();
     this.el = undefined;
     this.tooltip = null;
+    this.syncEscape();
   }
 
   /** Text was measured in the fallback font while the fonts loaded: lay the chart out again. */
@@ -280,13 +281,28 @@ export class ChartController implements ReactiveController {
       this.tipPos = { left, top, below: top < 96, beside, align: beside ? (left > vw - 240 ? "end" : "start") : left < 120 ? "start" : left > vw - 120 ? "end" : "center" };
     }
     this.tooltip = model;
+    this.syncEscape();
     this.host.requestUpdate();
   }
 
   hideTooltip() {
     if (!this.tooltip) return;
     this.tooltip = null;
+    this.syncEscape();
     this.host.requestUpdate();
+  }
+
+  /** Esc closes a shown tooltip without moving the pointer (WCAG 1.4.13). The listener exists only while it shows. */
+  private onEscape = (e: KeyboardEvent) => {
+    if (e.key === "Escape") this.hideTooltip();
+  };
+  private escapeOn = false;
+  private syncEscape() {
+    const want = !!this.tooltip;
+    if (want === this.escapeOn) return;
+    this.escapeOn = want;
+    if (want) document.addEventListener("keydown", this.onEscape);
+    else document.removeEventListener("keydown", this.onEscape);
   }
 
   /** The tooltip popover (aria-hidden: the focused mark's name carries the same text). */

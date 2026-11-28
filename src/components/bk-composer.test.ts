@@ -205,6 +205,17 @@ describe("bk-composer completion and attachments", () => {
     expect(popup(el).matches(":popover-open")).toBe(false);
   });
 
+  it("says that the field has a popup and announces how many suggestions show", async () => {
+    const { el } = await withCompletions();
+    expect(field(el).getAttribute("aria-haspopup")).toBe("listbox");
+    expect(field(el).hasAttribute("role")).toBe(false);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("/re");
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 80));
+    expect(document.querySelector("[data-bk-announcer]")!.textContent).toBe("2 results");
+  });
+
   it("Enter chooses: the value replaces the typed word, nothing is sent", async () => {
     const { el } = await withCompletions();
     const got = sends(el);

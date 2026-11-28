@@ -82,6 +82,19 @@ export const Screenshot: Story = {
   </div>`,
 };
 
+/** Zoomed in, four pan buttons appear at the bottom: they move the image in steps, so no drag is needed. The arrow keys pan too. */
+export const Zoomed: Story = {
+  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 22.5rem">
+    <bk-image-viewer .items=${items.slice(0, 1)}></bk-image-viewer>
+  </div>`,
+  play: async ({ canvasElement }) => {
+    const viewer = canvasElement.querySelector("bk-image-viewer")!;
+    await viewer.updateComplete;
+    const region = viewer.shadowRoot!.querySelector(".viewer")!;
+    for (let i = 0; i < 3; i++) region.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
+  },
+};
+
 /** A broken image shows the error message. */
 export const BrokenImage: Story = {
   render: () => html`<div class="demo-frame" style="--demo-frame-height: 20rem"><bk-image-viewer .items=${[{ src: "data:image/png;base64,broken", alt: "Missing photo", caption: "This file could not be loaded." }]}></bk-image-viewer></div>`,

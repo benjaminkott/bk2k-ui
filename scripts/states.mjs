@@ -100,7 +100,7 @@ const results = await pool({
           return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
         }, c.i);
         if (c.kind === "focus") {
-          await page.mouse.move(0, 0);
+          await page.mouse.move(1279, 899);
           await page.keyboard.press("Shift"); // last interaction was the keyboard: focus() matches :focus-visible
           await page.evaluate((i) => {
             const target = window.__bkStates.stateTarget(document.querySelector(`[data-state-i="${i}"]`));
@@ -113,6 +113,7 @@ const results = await pool({
           if (c.kind === "active") await page.mouse.down();
         }
         await settle();
+        if (c.kind === "hover") await page.waitForTimeout(300); // a tooltip shows after its hover delay (400 ms)
         const real = await page.screenshot({ clip, animations: "disabled", caret: "hide" });
         if (c.kind === "active") await page.mouse.up();
         await page.mouse.move(0, 0);

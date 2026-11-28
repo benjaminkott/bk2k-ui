@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-button.js";
 import "./bk-toast.js";
+import "./bk-dialog.js";
+import type { BkDialog } from "./bk-dialog.js";
 import type { BkToast } from "./bk-toast.js";
 import { toast } from "./bk-toast-group.js";
 
@@ -137,5 +139,37 @@ describe("bk-toast-group with bk-toast", () => {
     const toasts = [...toaster.shadowRoot!.querySelectorAll("bk-toast")];
     expect(toasts.at(-1)!.textContent).toContain("Failed x");
     expect(toasts.at(-1)!.tone).toBe("danger");
+  });
+});
+
+describe("bk-toast-group timing and modals", () => {
+  it("keeps a toast with an action until it is dismissed; one without hides by its duration", async () => {
+    vi.useFakeTimers();
+    try {
+      toast("Deleted", { action: { label: "Undo", onClick: () => {} } });
+      toast("Saved", { duration: 100 });
+      const toaster = document.querySelector("bk-toast-group")!;
+      await vi.advanceTimersByTimeAsync(10000);
+      await toaster.updateComplete;
+      const texts = [...toaster.shadowRoot!.querySelectorAll("bk-toast")].map((t) => t.textContent);
+      expect(texts.length).toBe(1);
+      expect(texts[0]).toContain("Deleted");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("moves into an open modal dialog so toasts are not inert, and back when it closes", async () => {
+    document.body.innerHTML = `<bk-dialog heading="Edit">Body</bk-dialog>`;
+    const dialog = document.querySelector("bk-dialog") as BkDialog;
+    await dialog.updateComplete;
+    dialog.show();
+    await dialog.updateComplete;
+    toast("Saved", { duration: 0 });
+    const toaster = document.querySelector("bk-toast-group")!;
+    await toaster.updateComplete;
+    expect(toaster.parentElement).toBe(dialog);
+    expect(toaster.matches(":popover-open")).toBe(true);
+    expect(toaster.matches(":is([inert], [inert] *)")).toBe(false);
+    dialog.close();
+    await vi.waitFor(() => expect(toaster.parentElement).toBe(document.body));
   });
 });

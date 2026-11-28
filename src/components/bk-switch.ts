@@ -29,7 +29,7 @@ import { ToggleControl } from "../internal/toggle-control.js";
  * @cssprop --bk-switch-track - Track colour when off (default --bk-line-mid).
  * @cssprop --bk-switch-track-on - Track background when on (default --bk-accent-fill).
  * @cssprop --bk-switch-track-on-hover - Track background on hover when on (default --bk-accent-fill-hover).
- * @cssprop --bk-switch-border - Track outline when off (default transparent).
+ * @cssprop --bk-switch-border - Track outline when off (default --bk-line-strong, at least 3:1 on the surface).
  * @cssprop --bk-switch-border-hover - Track outline on hover when off (default --bk-line-hover).
  * @cssprop --bk-switch-thumb - Knob colour (default --bk-thumb).
  * @cssprop --bk-switch-thumb-shadow - Knob shadow (default --bk-shadow-control).
@@ -79,7 +79,7 @@ export class BkSwitch extends ToggleControl {
     .indicator {
       --_inset: var(--bk-switch-inset, var(--bk-space-0));
       flex: none; width: var(--_w); height: var(--_h); border-radius: var(--bk-radius-full);
-      background: var(--bk-switch-track, var(--bk-line-mid)); box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-switch-border, transparent);
+      background: var(--bk-switch-track, var(--bk-line-mid)); box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-switch-border, var(--bk-line-strong));
       transition: background-color var(--bk-duration) var(--bk-ease);
     }
     .thumb {

@@ -52,6 +52,9 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  * - `density` sets the block padding of the items from `--bk-row-pad-compact|default|comfortable`.
  * - `variant="tiles"` shows the items as a grid of tiles (each with its `preview` above the label),
  *   `--bk-menu-tile-columns` per row; ←/→ move to the previous/next tile, ↑/↓ by a row.
+ *   This is a documented deviation from the APG menu, which has one axis. The list stays a `menu`
+ *   (the items are commands, and a `grid` would need rows of cells) and drops `aria-orientation`,
+ *   so no axis is promised. ←/→ still reach every tile in order, Home/End jump to the ends.
  *
  * i18n keys: `menu` (the list's name when there is no `label`).
  *

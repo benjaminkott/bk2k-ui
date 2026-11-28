@@ -17,7 +17,8 @@ export type SelectOption = ListboxOption;
  * `<label for>`), native-style `input` and `change` events, and the keyboard model of the WAI-ARIA
  * "select-only combobox" pattern: Enter/Space/Alt+↓ open, ↑/↓/Home/End/PageUp/PageDown move,
  * typing jumps to a matching option, Enter/Space/Tab pick, Alt+↑ picks and closes, Esc closes.
- * While closed, ↑/↓ open the list (as on macOS) and typing selects directly (as on Windows).
+ * While closed, ↑/↓ open the list, and typing opens it with the matching option highlighted: the
+ * value changes only when the user picks (Enter, Space, Tab or a click), as in the APG pattern.
  *
  * Options come as plain `<option>`/`<optgroup>` children (composable, works from any template
  * language) or through the `options` property. `data-icon` on an `<option>` adds an icon,
@@ -55,7 +56,7 @@ export type SelectOption = ListboxOption;
  *
  * @keyboard Enter, Space, Alt + ↓ - Open the list.
  * @keyboard ↑, ↓, Home, End, PageUp, PageDown - Move the active option.
- * @keyboard A letter - Jump to the next option that starts with the typed text.
+ * @keyboard A letter - Jump to the next option that starts with the typed text (opens the list while closed).
  * @keyboard Enter, Space, Tab - Pick the active option (`multiple`: Enter and Space toggle it).
  * @keyboard Alt + ↑ - Pick and close.
  * @keyboard Escape - Close the list without a change.
@@ -226,14 +227,12 @@ export class BkSelect extends ChoiceField {
         this.showPicker();
         this.activeIndex = edgeOption(this.rows, k === "Home" ? 1 : -1);
       } else if (Typeahead.accepts(e)) {
+        // APG select-only combobox: typing opens the list and moves the highlight to the match.
+        // It never changes the value while closed (no `change` that the user did not confirm).
+        e.preventDefault();
         const i = this.findTyped(k);
-        if (i < 0) return;
-        // Typing selects directly; with `multiple` it opens the list at the match instead.
-        if (!this.multiple) this.choose(i);
-        else {
-          this.showPicker();
-          this.activeIndex = i;
-        }
+        this.showPicker();
+        if (i >= 0) this.activeIndex = i;
       }
       return;
     }

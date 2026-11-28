@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import type { TriggerAria } from "../internal/anchor.js";
+import { controlsList, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -308,16 +308,17 @@ export class BkNavItem extends LitElement {
     `;
     const f = this.forwarded;
     const popup = ifDefined(f.haspopup ?? undefined);
+    const controls = controlsList(f.controls);
     const expanded = ifDefined(f.expanded === undefined || f.expanded === null ? undefined : String(f.expanded));
     // No href: an action, not a place to go.
     const link = this.href === undefined
       ? html`<button type="button" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link" ?disabled=${this.disabled}
-          aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded}>${inner}</button>`
+          aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</button>`
       : html`<a class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link"
         href=${ifDefined(this.disabled ? undefined : this.href)} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         role=${ifDefined(this.disabled ? "link" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
-        aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded}>${inner}</a>`;
+        aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</a>`;
     if (!collapsed) {
       const actions = this.hasActions && !this.disabled;
       return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>`;

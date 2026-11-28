@@ -25,6 +25,8 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 
 /* The `dir` toolbar global (preview.ts): sets the direction, adds no box. */
 .demo-dir { display: contents; }
+/* Room above a story cell for a tooltip that opens upward, so it does not flip under the real focus scroll. */
+.demo-tip-room { padding-block-start: var(--bk-space-10, 2.5rem); }
 
 .demo-w-xs { max-inline-size: 15rem; }
 .demo-w-sm { max-inline-size: 20rem; }

@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
+import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement } from "../internal/anchor.js";
 import { StateController } from "../internal/state.js";
@@ -76,9 +77,13 @@ export function parseSizes(value: string | null): number[] {
  * - **Double-click** a divider to restore a collapsed neighbour, otherwise to reset all panes to
  *   `sizes` (animated unless the user prefers reduced motion).
  * - **Keyboard** (WAI-ARIA window splitter): dividers are focusable `role="separator"` with
- *   `aria-valuenow` = the size of the pane before them in percent. ←/→ (↑/↓ when vertical) move by
+ *   `aria-valuenow` = the size of the pane before them in percent, `aria-controls` that pane. ←/→ (↑/↓ when vertical) move by
  *   1%, with Shift by 10%; Home/End move to the minimum/maximum; Enter collapses or restores a
  *   collapsible neighbour; Escape cancels a drag.
+ * - **Menu (no dragging needed).** A click or tap on a divider (no movement, one click: a double click still resets),
+ *   or the ContextMenu key or Shift+F10 on a focused divider, opens a menu: the pane before the divider gets 25 %,
+ *   50 % or 75 % of the room of the two panes, Collapse or Restore (when a pane beside it is collapsible), and
+ *   Reset size. Sizes the minimums or maximums do not allow are disabled. The choice persists like a drag.
  * - `persist-key` keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`;
  *   localStorage by default); sizes stored there from elsewhere apply right away.
  * - Below `stack-below` px of width the panes stack in one column without dividers.
@@ -132,6 +137,7 @@ export class BkSplit extends LitElement {
     stackBelow: { attribute: "stack-below", type: Number },
     floatBelow: { attribute: "float-below", type: Number },
     resizeLabel: { attribute: "resize-label" },
+    moves: { state: true },
   };
 
   /** `horizontal` (default: panes side by side), `vertical` (panes on top of each other) or `auto` (the one with more room). */
@@ -146,6 +152,11 @@ export class BkSplit extends LitElement {
   declare floatBelow: number | undefined;
   /** Accessible name of the dividers; `{index}` is replaced with the number of the pane before it. */
   declare resizeLabel: string | undefined;
+  /** The entries of the divider menu, set when it opens. */
+  private declare moves: HandleAction[];
+  private menuName = "";
+  /** Where the last press on a divider started: a click that moved is the end of a drag. */
+  private pressAt = { x: 0, y: 0 };
 
   private i18n = new LocalizeController(this);
   /** Direction `auto` chose from the measured size. */
@@ -227,6 +238,7 @@ export class BkSplit extends LitElement {
     super();
     this.orientation = "horizontal";
     this.sizes = [];
+    this.moves = [];
   }
 
   connectedCallback() {
@@ -271,7 +283,7 @@ export class BkSplit extends LitElement {
     if (had && opener?.isConnected) opener.focus();
   }
 
-  static styles = [base, css`
+  static styles = [base, handleMenuStyles, css`
     :host {
       display: block; min-width: 0; min-height: 0;
       --_line: var(--bk-split-divider-width, var(--bk-border-width));
@@ -694,6 +706,7 @@ export class BkSplit extends LitElement {
       if (d.hidden !== hidden) d.hidden = hidden;
       const { lo, hi } = this.pairBounds(i);
       const pct = (x: number) => String(Math.round(x * 100));
+      d.ariaControlsElements = this.panes[i] ? [this.panes[i]] : null;
       d.setAttribute("aria-valuenow", pct(this.fr[i]));
       d.setAttribute("aria-valuemin", pct(this.collapsible(i) ? 0 : lo));
       d.setAttribute("aria-valuemax", pct(this.collapsible(i + 1) ? this.fr[i] + this.fr[i + 1] : hi));
@@ -753,6 +766,7 @@ export class BkSplit extends LitElement {
     const handle = e.currentTarget as HTMLElement;
     const i = Number(handle.dataset.index);
     e.preventDefault(); // no text selection, no focus ring for a mouse drag
+    this.pressAt = { x: e.clientX, y: e.clientY };
     const vertical = this.axis === "vertical";
     const rtl = !vertical && this.matches(":dir(rtl)");
     // One layout read per drag; every pointermove after that is arithmetic.
@@ -843,6 +857,11 @@ export class BkSplit extends LitElement {
     const { pair, lo, hi } = this.pairBounds(i);
     const size = this.fr[i];
     const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      e.preventDefault();
+      this.openMenu(i, e.currentTarget as HTMLElement);
+      return;
+    }
     switch (e.key) {
       case dec:
         if (this.collapsible(i + 1) && near(size, pair)) this.setBorder(i, hi, false);
@@ -950,6 +969,61 @@ export class BkSplit extends LitElement {
     this.commit(before);
   }
 
+  // --- menu ---------------------------------------------------------------------------------
+
+  /** Pane i gets the share `p` of the two panes beside divider i. */
+  private setShare(i: number, p: number) {
+    const before = [...this.fr];
+    this.setBorder(i, this.pairBounds(i).pair * p, false);
+    const next = [...this.fr];
+    this.fr = before;
+    if (same(before, next)) return;
+    this.animateTo(next);
+    this.commit(before);
+  }
+
+  /** Back to `sizes`. */
+  private resetSizes() {
+    const before = [...this.fr];
+    const next = this.fit(this.defaults);
+    if (same(before, next)) return;
+    this.animateTo(next);
+    this.commit(before);
+  }
+
+  private movesOf(i: number): HandleAction[] {
+    const { pair, lo, hi } = this.pairBounds(i);
+    const percent = new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: 0 });
+    const eps = 1e-4;
+    const actions: HandleAction[] = [0.25, 0.5, 0.75].map((p) => ({
+      key: `share-${p}`, label: percent.format(p),
+      disabled: pair * p < lo - eps || pair * p > hi + eps || Math.abs(this.fr[i] - pair * p) < eps,
+      run: () => this.setShare(i, p),
+    }));
+    const k = [i, i + 1].find((x) => this.collapsible(x));
+    if (k !== undefined) {
+      const collapsed = [i, i + 1].some((x) => this.collapsible(x) && this.fr[x] === 0);
+      actions.push({ key: "collapse", label: this.i18n.t(collapsed ? "sizeRestore" : "sizeCollapse"), run: () => this.toggleAt(i) });
+    }
+    actions.push({ key: "reset", label: this.i18n.t("sizeReset"), divider: true, disabled: same(this.fr, this.fit(this.defaults)), run: () => this.resetSizes() });
+    return actions;
+  }
+
+  private openMenu(i: number, divider: HTMLElement, point?: { x: number; y: number }) {
+    if (this.dragging || this.stacked) return;
+    this.menuName = this.label(i + 1);
+    this.moves = this.movesOf(i);
+    void openHandleMenu(this, divider, point);
+  }
+
+  /** A click on a divider that did not move (one click: a double click resets) opens the menu. Keyboard clicks have `detail` 0. */
+  private onClick(e: MouseEvent) {
+    if (e.detail !== 1 || e.button !== 0 || this.dragging) return;
+    if (Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 4) return;
+    const divider = e.currentTarget as HTMLElement;
+    this.openMenu(Number(divider.dataset.index), divider, { x: e.clientX, y: e.clientY });
+  }
+
   private label(index: number) {
     return this.resizeLabel ? this.resizeLabel.replace("{index}", String(index)) : this.i18n.t("resizePane", { index });
   }
@@ -961,8 +1035,8 @@ export class BkSplit extends LitElement {
     return html`<div class="grid">${this.panes.map((_, i) => html`<slot></slot>${i < n - 1
       ? html`<div class="divider" part="divider" role="separator" tabindex="0" data-index=${i} ?hidden=${this.dividerHidden(i, floats)}
           aria-orientation=${orientation} aria-label=${this.label(i + 1)}
-          @pointerdown=${this.onPointerDown} @keydown=${this.onKeydown} @dblclick=${this.onDblclick}></div>`
-      : nothing}`)}</div>`;
+          @pointerdown=${this.onPointerDown} @keydown=${this.onKeydown} @click=${this.onClick} @dblclick=${this.onDblclick}></div>`
+      : nothing}`)}</div>${this.moves.length ? handleMenu(this.menuName, this.moves) : nothing}`;
   }
 }
 

@@ -299,7 +299,7 @@ export class BkCode extends LitElement {
         <span class="language" part="language">${caption}</span>
         ${this.copyable ? this.renderCopy("") : nothing}
       </div>` : this.copyable ? this.renderCopy("float") : nothing}
-      <pre part="pre" tabindex=${this.wrap && !this.live ? nothing : "0"}><code>${this.marked ?? this.text}</code></pre>
+      <pre part="pre" translate="no" tabindex=${this.wrap && !this.live ? nothing : "0"}><code>${this.marked ?? this.text}</code></pre>
       <slot hidden></slot>
       <span class="sr-only" aria-live="polite">${this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : ""}</span>
     </div>`;

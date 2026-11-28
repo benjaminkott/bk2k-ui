@@ -29,7 +29,8 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-font-size - Text size at every size (default --bk-text-2xs / --bk-text-xs / --bk-text-sm by size).
  * @cssprop --bk-chip-font-weight - Text weight (default --bk-weight-medium).
  * @cssprop --bk-chip-dot-size - Diameter of the `dot` (default --bk-space-1-5).
- * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target stays 8px larger (default --bk-icon-sm).
+ * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target is at least --bk-target-min (default --bk-icon-sm).
+ * @cssprop --bk-chip-remove-fg - Colour of the remove button (default: the chip text colour, at least 3:1).
  * @cssprop --bk-chip-{tone}-bg - Background per tone for variant soft (neutral, accent, success, warning, danger, attention, info).
  * @cssprop --bk-chip-{tone}-fg - Text colour per tone for variant soft/outline.
  * @cssprop --bk-chip-{tone}-solid - Background per tone for variant solid.
@@ -144,15 +145,15 @@ export class BkChip extends LitElement {
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: 1.15em; }
     .remove {
       position: relative; display: grid; place-items: center; width: var(--bk-chip-remove-size, var(--bk-icon-sm)); height: var(--bk-chip-remove-size, var(--bk-icon-sm)); margin: 0; margin-inline-end: calc(-1 * var(--bk-space-1)); padding: 0; border: 0;
-      border-radius: 50%; background: none; color: inherit; cursor: pointer; opacity: 0.7;
+      border-radius: 50%; background: none; color: inherit; cursor: pointer; color: var(--bk-chip-remove-fg, inherit);
     }
-    /* 16px visual, 24px target at the default size (WCAG 2.5.8) */
-    .remove::before { content: ""; position: absolute; inset: calc(-1 * var(--bk-space-1)); }
+    /* The visible button stays small. The hit area is at least --bk-target-min (WCAG 2.5.8). */
+    .remove::before { content: ""; position: absolute; inset: min(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2)); }
     @media (forced-colors: active) { .chip { border-color: CanvasText; } :host([selected]) .chip { border-color: Highlight; } }
-    @media (hover: hover) { .remove:hover { opacity: 1; background: color-mix(in oklab, currentColor 15%, transparent); } }
-    .remove:active { opacity: 1; background: color-mix(in oklab, currentColor 25%, transparent); }
+    @media (hover: hover) { .remove:hover { background: color-mix(in oklab, currentColor 15%, transparent); } }
+    .remove:active { background: color-mix(in oklab, currentColor 25%, transparent); }
     .remove:focus { outline: none; }
-    .remove:focus-visible { opacity: 1; outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .remove:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
   `];
 
   private i18n = new LocalizeController(this);

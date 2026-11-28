@@ -4,6 +4,9 @@ import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
 import { BkDialog } from "./bk-dialog.js";
 
+/** A press that moves less than this many px is a tap. */
+const TAP_SLOP = 8;
+
 export type DrawerPlacement = "start" | "end" | "top" | "bottom";
 
 /**
@@ -30,7 +33,8 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * snaps to the nearest detent, or closes when it ends low or is thrown down (the `cancel` event can
  * stop that). The detents are the heights in `--bk-drawer-detents`, a list of lengths or percentages of
  * the viewport height (default `50% 90%`); the sheet opens at the first one. The handle is a
- * focusable `separator` (window splitter): ArrowUp and ArrowDown move to the next detent, Home and
+ * focusable `separator` (window splitter). A tap or click on the handle (no movement) steps to the next detent,
+ * and from the last one back to the first, so a sheet needs no drag. ArrowUp and ArrowDown move to the next detent, Home and
  * End to the first and last one. Esc and the close button work as before. With reduced motion the
  * sheet snaps without animation.
  *
@@ -80,7 +84,7 @@ export class BkDrawer extends BkDialog {
   private detents: number[] = [];
   /** Current height of the sheet in px. */
   private sheet = 0;
-  private drag?: { id: number; y: number; h: number; moves: { t: number; y: number }[] };
+  private drag?: { id: number; y: number; h: number; moves: { t: number; y: number }[]; onHandle: boolean };
 
   constructor() {
     super();
@@ -109,7 +113,7 @@ export class BkDrawer extends BkDialog {
     @starting-style { dialog[open] { opacity: 1; scale: 1; translate: var(--_from); } }
 
     :host([placement="start"]) dialog, :host([placement="end"]) dialog {
-      width: min(var(--_size), 100vw); height: 100dvh; inset-block: 0;
+      width: min(var(--_size), 100%); height: 100dvh; inset-block: 0;
     }
     :host([placement="end"]) dialog {
       inset-inline: auto 0; border-start-start-radius: var(--_r); border-end-start-radius: var(--_r);
@@ -122,7 +126,7 @@ export class BkDrawer extends BkDialog {
     :host([placement="start"]:dir(rtl)) dialog { --_from: 100% 0; }
 
     :host([placement="top"]) dialog, :host([placement="bottom"]) dialog {
-      width: 100vw; height: min(var(--_size), 100dvh); inset-inline: 0;
+      width: 100%; height: min(var(--_size), 100dvh); inset-inline: 0;
     }
     :host([placement="bottom"]) dialog {
       --_from: 0 100%;
@@ -217,7 +221,7 @@ export class BkDrawer extends BkDialog {
     if ((e.target as Element).closest?.("button, bk-button, a, input")) return;
     const dialog = this.sheetDialog!;
     this.readDetents();
-    this.drag = { id: e.pointerId, y: e.clientY, h: this.sheet || dialog.offsetHeight, moves: [{ t: e.timeStamp, y: e.clientY }] };
+    this.drag = { id: e.pointerId, y: e.clientY, h: this.sheet || dialog.offsetHeight, moves: [{ t: e.timeStamp, y: e.clientY }], onHandle: e.currentTarget === this.handle };
     dialog.classList.add("dragging");
     const move = (ev: PointerEvent) => {
       const d = this.drag;
@@ -235,11 +239,19 @@ export class BkDrawer extends BkDialog {
       window.removeEventListener("pointercancel", end);
       this.drag = undefined;
       dialog.classList.remove("dragging");
-      this.release(d.moves);
+      if (d.onHandle && ev.type === "pointerup" && d.moves.every((m) => Math.abs(m.y - d.y) < TAP_SLOP)) this.step();
+      else this.release(d.moves);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
+  }
+
+  /** A tap on the handle: the next detent, the first one after the last. */
+  private step() {
+    const list = this.detents;
+    const at = list.reduce((best, h, k) => (Math.abs(h - this.sheet) < Math.abs(list[best] - this.sheet) ? k : best), 0);
+    this.setSheet(list[(at + 1) % list.length]);
   }
 
   /** Release: closes when the sheet ends below half of the first detent (also by a throw), else snaps to the nearest detent. */

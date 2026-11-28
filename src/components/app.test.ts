@@ -40,7 +40,7 @@ describe("bk-alert", () => {
     expect(a.hasAttribute("role")).toBe(false);
     a.live = true;
     await a.updateComplete;
-    expect(a.getAttribute("role")).toBe("alert");
+    expect(a.hasAttribute("role")).toBe(false); // announced through announce(), not a live role
     let closed = false;
     a.addEventListener("close", () => (closed = true));
     (a.shadowRoot!.querySelector("bk-button") as HTMLElement).click();

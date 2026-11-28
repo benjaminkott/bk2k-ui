@@ -11,6 +11,7 @@
 //   component cancels the pointerdown or mousedown (then the browser moves no focus either);
 // - focus: `:focus` + `:focus-visible` on the target, `:focus` on the shadow hosts it sits in
 //   (delegated focus), `:focus-within` on the whole path.
+// A tooltip around the target shows, as it does for real keyboard focus and for a resting pointer (hover).
 // The target also gets the pointer or focus events a real interaction sends (without pointerup or
 // click, so nothing is chosen), for components that react in script.
 // storybook-addon-pseudo-states rewrites those pseudo-classes into `.pseudo-*` classes (also in
@@ -135,11 +136,15 @@ export function applyState(cell: Element) {
     focused.dispatchEvent(new FocusEvent("focusin", { bubbles: true, composed: true }));
   }
   for (const el of nodes) {
+    // A pointer that rests on a tooltip's target shows the tooltip (make states waits for its delay).
+    if (kind === "hover" && el.localName === "bk-tooltip") (el as HTMLElement & { show?: () => void }).show?.();
     if (kind === "hover" || kind === "active") el.classList.add("pseudo-hover");
     if (kind === "active") el.classList.add("pseudo-active");
   }
   if (focused) {
     for (const el of path(focused, cell)) {
+      // A real Tab onto a tooltip's target shows the tooltip (its focusin handler asks the browser for :focus-visible, which a simulation cannot give).
+      if (kind === "focus" && el.localName === "bk-tooltip") (el as HTMLElement & { show?: () => void }).show?.();
       el.classList.add("pseudo-focus-within");
       if (el === focused) el.classList.add("pseudo-focus", ...(kind === "focus" ? ["pseudo-focus-visible"] : []));
       else if (within(focused, el) && el.shadowRoot) el.classList.add("pseudo-focus");

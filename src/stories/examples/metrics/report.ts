@@ -100,7 +100,7 @@ const tableOf = (s: Report, rows: PageRow[], change: Change, open: (row: PageRow
         <th scope="col" data-sort="status">Status</th>
         <th scope="col"><bk-visually-hidden>Details</bk-visually-hidden></th>
       </tr></thead>
-      <tbody>${rows.map((r) => html`<tr aria-selected=${s.selected.has(r.path) ? "true" : "false"}>
+      <tbody>${rows.map((r) => html`<tr data-selected=${s.selected.has(r.path) ? "" : nothing}>
         <td><bk-checkbox aria-label="Select ${r.path}" .checked=${s.selected.has(r.path)}
           @change=${(e: Event) => select([r.path], (e.target as HTMLInputElement).checked)}></bk-checkbox></td>
         <th scope="row"><bk-text variant="inherit" mono nowrap>${r.path}</bk-text></th>

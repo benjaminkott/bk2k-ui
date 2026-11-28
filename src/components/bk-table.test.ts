@@ -185,14 +185,22 @@ const live = () => document.querySelector("[data-bk-announcer]")!.textContent;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("bk-table selection", () => {
-  it("adds a checkbox column and a select-all box; rows carry aria-selected", async () => {
-    const t = await mount(table(`selection="multiple"`, keyed()));
+  it("adds a checkbox column and a select-all box; rows carry data-selected, no invalid aria-selected", async () => {
+    const t = await mount(table(`selection="multiple" style="--bk-table-selected: rgb(7, 7, 7)"`, keyed()));
     expect(boxes(t)).toHaveLength(5);
     expect(t.querySelector("thead bk-checkbox")).not.toBeNull();
-    expect(t.querySelectorAll("tbody tr")[0].getAttribute("aria-selected")).toBe("false");
+    const body = [...t.querySelectorAll<HTMLElement>("tbody tr")];
+    expect(body[0].hasAttribute("data-selected")).toBe(false);
     t.selectedKeys = ["k1"];
     await t.updateComplete;
-    expect(t.querySelectorAll("tbody tr")[1].getAttribute("aria-selected")).toBe("true");
+    expect(body[1].hasAttribute("data-selected")).toBe(true);
+    expect(getComputedStyle(body[1].lastElementChild!).backgroundColor).toBe("rgb(7, 7, 7)");
+    // A native table: rows have no selected state and are no focus stops; the checkbox is.
+    for (const row of body) {
+      expect(row.hasAttribute("aria-selected")).toBe(false);
+      expect(row.hasAttribute("tabindex")).toBe(false);
+    }
+    expect(t.querySelector("table")!.hasAttribute("role")).toBe(false);
     expect((boxes(t)[1] as HTMLInputElement).checked).toBe(true);
     expect((t.querySelector("thead bk-checkbox") as HTMLInputElement).indeterminate).toBe(true);
     expect(t.selectedKeys).toEqual(["k1"]);
@@ -234,15 +242,14 @@ describe("bk-table selection", () => {
     expect(t.selectedKeys.sort()).toEqual(["k1", "k2", "k3"]);
   });
 
-  it("Space toggles the focused row; arrows move between rows", async () => {
+  it("arrows move between the checkboxes of the rows", async () => {
     const t = await mount(table(`selection="multiple"`, keyed()));
-    const rows = [...t.querySelectorAll<HTMLElement>("tbody tr")];
-    rows[0].focus();
-    rows[0].dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, composed: true, cancelable: true }));
-    await settle();
-    expect(t.selectedKeys).toEqual(["k0"]);
-    rows[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, composed: true, cancelable: true }));
-    expect(document.activeElement).toBe(rows[1]);
+    const rowBoxes = [...t.querySelectorAll<HTMLElement>("tbody bk-checkbox")];
+    rowBoxes[0].focus();
+    rowBoxes[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, composed: true, cancelable: true }));
+    expect(document.activeElement).toBe(rowBoxes[1]);
+    rowBoxes[1].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, composed: true, cancelable: true }));
+    expect(document.activeElement).toBe(rowBoxes[0]);
   });
 
   it("single selection keeps one key and has no select-all box", async () => {
@@ -287,6 +294,51 @@ describe("bk-table columns", () => {
     expect(handle.getAttribute("aria-valuenow")).toBe(String(before + 16));
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true, bubbles: true, composed: true, cancelable: true }));
     expect(th.offsetWidth).toBe(Math.max(48, before + 16 - 64));
+  });
+
+  it("the separator has a range, a spoken value and points at its column", async () => {
+    const t = await mount(wide());
+    const th = t.querySelector<HTMLTableCellElement>("th[data-resizable]")!;
+    const handle = th.querySelector<HTMLElement>(".bk-table-resize")!;
+    expect(handle.getAttribute("aria-valuemin")).toBe("48");
+    expect(Number(handle.getAttribute("aria-valuemax"))).toBeGreaterThanOrEqual(Number(handle.getAttribute("aria-valuenow")));
+    expect(handle.getAttribute("aria-valuetext")).toBe(`${handle.getAttribute("aria-valuenow")} pixels`);
+    expect(handle.getAttribute("aria-controls")).toBe(th.id);
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true, cancelable: true }));
+    expect(handle.getAttribute("aria-valuetext")).toBe(`${th.offsetWidth} pixels`);
+  });
+
+  it("a click on the handle opens a menu: Wider, Narrower, Reset width (no drag needed)", async () => {
+    const t = await mount(wide());
+    const th = t.querySelector<HTMLTableCellElement>("th[data-resizable]")!;
+    const handle = th.querySelector<HTMLElement>(".bk-table-resize")!;
+    const natural = th.offsetWidth;
+    handle.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientX: 100, clientY: 10, pointerId: 1, bubbles: true, cancelable: true }));
+    handle.dispatchEvent(new PointerEvent("pointerup", { clientX: 100, clientY: 10, pointerId: 1, bubbles: true }));
+    await wait(30);
+    const menu = t.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("bk-menu-context")!;
+    expect(menu.open).toBe(true);
+    const item = (v: string) => menu.querySelector<HTMLElement>(`bk-menu-item[value="${v}"]`)!;
+    expect(item("wider").textContent).toBe("Wider");
+    item("wider").click();
+    await wait(0);
+    expect(th.offsetWidth).toBe(natural + 16);
+    expect(menu.open).toBe(true);
+    item("narrower").click();
+    item("narrower").click();
+    expect(th.offsetWidth).toBe(natural - 16);
+    item("reset").click();
+    await wait(0);
+    expect(th.offsetWidth).toBe(natural);
+    expect(th.style.inlineSize).toBe("");
+  });
+
+  it("a sticky header pads the scroller, so a focused cell stays below it", async () => {
+    const t = await mount(`<bk-table sticky-header style="max-block-size: 120px"><table><thead><tr><th scope="col">Name</th></tr></thead>
+      <tbody>${rows(20)}</tbody></table></bk-table>`);
+    await frame();
+    const head = t.querySelector<HTMLElement>("thead")!;
+    expect(scroller(t).style.scrollPaddingBlockStart).toBe(`${head.offsetHeight}px`);
   });
 
   it("resizes with the pointer", async () => {

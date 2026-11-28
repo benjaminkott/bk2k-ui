@@ -198,9 +198,17 @@ export function triggerInactive(el: Element): boolean {
 export interface TriggerAria {
   haspopup?: string | null;
   expanded?: boolean | null;
+  /** The element the trigger controls (`aria-controls`), a light-DOM element the trigger can reach. */
+  controls?: Element | readonly Element[] | null;
   description?: string | null;
   /** Suppress the trigger's native `title` (a tooltip replaces it). */
   hideTitle?: boolean;
+}
+
+/** The `controls` of a TriggerAria as the array that `ariaControlsElements` takes (`null` removes it). */
+export function controlsList(controls: Element | readonly Element[] | null | undefined): Element[] | null {
+  const list = controls instanceof Element ? [controls] : controls ? [...controls] : [];
+  return list.length ? list : null;
 }
 
 /** Components that render trigger ARIA onto their own inner control (bk-button). */
@@ -225,6 +233,9 @@ export function setTriggerAria(el: Element, aria: TriggerAria) {
   };
   set("aria-haspopup", aria.haspopup);
   set("aria-expanded", aria.expanded === undefined ? undefined : aria.expanded === null ? null : String(aria.expanded));
+  if (aria.controls !== undefined) {
+    if ("ariaControlsElements" in c) c.ariaControlsElements = controlsList(aria.controls);
+  }
   if (aria.description !== undefined) c.ariaDescription = aria.description;
 }
 

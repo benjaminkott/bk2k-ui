@@ -46,3 +46,15 @@ describe("state-labels", () => {
     expect(text(off)!.textContent).toBe("On");
   });
 });
+
+describe("bk-switch track boundary", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("draws the off track with a --bk-line-strong boundary", async () => {
+    const host = await mount(`<bk-switch label="A"></bk-switch><bk-switch label="B" checked></bk-switch>`);
+    const [off, on] = [...host.querySelectorAll("bk-switch")].map((s) => getComputedStyle(s.shadowRoot!.querySelector("[part=track]")!).boxShadow);
+    expect(off).not.toBe("none");
+    expect(off).not.toContain("rgba(0, 0, 0, 0)");
+    expect(on).toBe("none");
+  });
+});

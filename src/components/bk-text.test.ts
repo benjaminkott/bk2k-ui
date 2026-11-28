@@ -148,3 +148,23 @@ describe("bk-text ellipsis", () => {
     expect(getComputedStyle(muted).color).not.toBe("rgb(10, 20, 30)");
   });
 });
+
+describe("bk-text wrapping and cut text", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("balances headings and prettifies body text", async () => {
+    const host = await mount(`<bk-text id="h" variant="h2" level="2">Heading</bk-text><bk-text id="b">Body</bk-text>`);
+    expect(getComputedStyle(host.querySelector("#h")!).textWrapStyle).toBe("balance");
+    expect(getComputedStyle(host.querySelector("#b")!).textWrapStyle).toBe("pretty");
+  });
+
+  it("offers the full text as title when it is cut, and only then", async () => {
+    const host = await mount(`<div style="width: 60px"><bk-text id="a" truncate>A text that does not fit into the box</bk-text></div><bk-text id="b" truncate>Short</bk-text>`);
+    const a = host.querySelector("#a")!;
+    const b = host.querySelector("#b")!;
+    a.dispatchEvent(new PointerEvent("pointerenter"));
+    b.dispatchEvent(new PointerEvent("pointerenter"));
+    expect(a.getAttribute("title")).toBe("A text that does not fit into the box");
+    expect(b.hasAttribute("title")).toBe(false);
+  });
+});

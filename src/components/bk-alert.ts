@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { dismissMessage, messageHeading, messageIcon, messageStyles, messageTemplate, type MessageTone } from "../internal/message.js";
@@ -15,7 +16,10 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * that need action. For results of a user action use `toast()`; for decisions use `<bk-dialog>`.
  *
  * Static by default (read in document order). Set `live` when the alert is inserted or changed
- * at runtime and should be announced (danger → assertive, others → polite).
+ * at runtime and should be announced. A live alert has no live role: a role that appears together
+ * with its content is often not read. Instead the alert sends its text (tone, heading, message) once
+ * to the shared live region (`announce()`) when it connects and when its text changes. That region
+ * also works while a modal dialog is open.
  *
  * `variant="soft"` tints the whole box in the tone (background and border), for a message that must
  * stand out from the content around it (an error in a conversation). The default box is the raised
@@ -117,11 +121,38 @@ export class BkAlert extends LitElement {
     @media (forced-colors: active) { .box { border: var(--bk-border-width) solid CanvasText; } }
   `];
 
-  protected willUpdate(changed: PropertyValues) {
-    if (changed.has("live") || changed.has("tone")) {
-      if (this.live) this.setAttribute("role", this.tone === "danger" ? "alert" : "status");
-      else this.removeAttribute("role");
-    }
+  private mutations?: MutationObserver;
+  private announceTimer = 0;
+  private lastText = "";
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.mutations = new MutationObserver(() => this.queueAnnounce());
+    this.mutations.observe(this, { childList: true, characterData: true, subtree: true });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.mutations?.disconnect();
+    clearTimeout(this.announceTimer);
+  }
+
+  /** One announcement for a burst of changes (the text of a message often changes in several steps). */
+  private queueAnnounce() {
+    if (!this.live) return;
+    clearTimeout(this.announceTimer);
+    this.announceTimer = window.setTimeout(() => {
+      const body = (this.querySelector("[slot=heading]")?.textContent ?? "") + " " + [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join(" ");
+      const text = [this.i18n.t(TONE_KEYS[this.tone]), this.heading, body.replace(/\s+/g, " ").trim()].filter(Boolean).join(": ");
+      if (text === this.lastText) return;
+      this.lastText = text;
+      announce(text, { assertive: this.tone === "danger" });
+    }, 100);
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (this.live && (changed.has("live") || changed.has("heading") || changed.has("tone"))) this.queueAnnounce();
   }
 
   /** Dismisses like the close button: `cancel` (cancelable), then hides and fires `close`. */

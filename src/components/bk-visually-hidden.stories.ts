@@ -42,7 +42,7 @@ export const MoveHandle: Story = {
 /** Focused, the content takes its place in the row. */
 export const States: Story = {
   argTypes: { focusable: { control: false } },
-  render: () => html`<bk-bar data-state="focus">
+  render: () => html`<bk-bar class="demo-tip-room" data-state="focus">
     <bk-visually-hidden focusable><bk-button variant="ghost" size="sm" icon="drag-indicator" label="Move this pane"></bk-button></bk-visually-hidden>
     <bk-text strong>Build</bk-text>
   </bk-bar>`,

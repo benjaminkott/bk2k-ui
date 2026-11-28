@@ -20,11 +20,11 @@ export const textFieldStyles = css`
   :host([size="lg"]) { --_fs: var(--_font-size, var(--bk-type-lead)); }
   input, textarea {
     flex: 1; min-width: 0; width: 100%; padding: 0; margin: 0; border: 0; outline: 0; background: none;
-    color: inherit; font: inherit; font-size: var(--_fs);
+    color: inherit; font: inherit; font-size: max(var(--_fs), var(--bk-field-font-min, 0px));
   }
   bk-icon.lead, ::slotted(bk-icon) { color: var(--bk-text-muted); --bk-icon-size: var(--_icon); }
   .affix {
-    flex: none; font-size: var(--_fs); color: var(--bk-field-affix-color, var(--bk-text-muted));
+    flex: none; font-size: max(var(--_fs), var(--bk-field-font-min, 0px)); color: var(--bk-field-affix-color, var(--bk-text-muted));
     white-space: nowrap; user-select: none; cursor: text;
   }
   .action {
@@ -41,7 +41,7 @@ export const textFieldStyles = css`
   .action::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
   /* Focus shows once: a focused button inside the box rings itself, the box stays calm. */
   .box:has(.action:focus) {
-    border-color: var(--bk-field-border, var(--bk-line-mid)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
+    border-color: var(--bk-field-border, var(--bk-line-strong)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
   }
   @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }
 `;

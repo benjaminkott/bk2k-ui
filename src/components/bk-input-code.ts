@@ -244,7 +244,7 @@ export class BkInputCode extends FormControl {
     const chars = this.chars;
     const tab = Math.min(this.value.length, cap - 1);
     const inputmode = this.digitsOnly ? "numeric" : this.inputmode === "latin" ? "text" : this.inputmode;
-    const group = html`<div class="group" part="group" role="group" aria-labelledby=${this.label ? "label" : nothing}
+    const group = html`<div class="group" part="group" translate="no" role="group" aria-labelledby=${this.label ? "label" : nothing}
         aria-label=${this.label ? nothing : this.forwardedName ?? nothing} aria-describedby=${describedBy(this.hint, this.validationText) ?? nothing}>
       ${chars.map((c, i) => html`<input id=${i === 0 ? "box" : nothing} class="box ${this.invalid ? "has-error" : ""}" part="box" type="text" inputmode=${inputmode}
         autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" .value=${c}

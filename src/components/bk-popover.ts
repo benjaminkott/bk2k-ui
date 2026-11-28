@@ -163,7 +163,7 @@ export class BkPopover extends LitElement {
     t.removeEventListener("pointerdown", this.onForPointerDown);
     t.removeEventListener("click", this.onForClick);
     t.removeEventListener("keydown", this.onForKeydown);
-    setTriggerAria(t, { haspopup: null, expanded: null });
+    setTriggerAria(t, { haspopup: null, expanded: null, controls: null });
     this.forTarget = null;
   }
 
@@ -221,7 +221,9 @@ export class BkPopover extends LitElement {
   protected syncTrigger() {
     const t = this.trigger;
     if (!t) return;
-    setTriggerAria(t, { haspopup: this.popupRole, expanded: this.open });
+    // aria-controls points at the content in the light DOM: the panel itself is in the shadow root, which the trigger cannot reach.
+    const content = this.panel?.querySelector<HTMLSlotElement>("slot:not([name])")?.assignedElements() ?? null;
+    setTriggerAria(t, { haspopup: this.popupRole, expanded: this.open, controls: content });
     const panel = this.panel;
     if (panel && "ariaLabelledByElements" in panel) panel.ariaLabelledByElements = this.label ? null : [t];
   }
@@ -230,7 +232,7 @@ export class BkPopover extends LitElement {
     const next = ((e.target as HTMLSlotElement).assignedElements()[0] as HTMLElement | undefined) ?? null;
     if (this.forTarget || next === this.trigger) return;
     if (this.trigger) {
-      setTriggerAria(this.trigger, { haspopup: null, expanded: null });
+      setTriggerAria(this.trigger, { haspopup: null, expanded: null, controls: null });
     }
     this.trigger = next;
     this.requestUpdate();

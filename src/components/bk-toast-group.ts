@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
+import { topModal } from "../internal/announcer.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { ToastTone } from "./bk-toast.js";
 import "./bk-button.js";
@@ -15,7 +16,7 @@ export interface ToastOptions {
   tone?: ToastTone;
   /** Optional bold first line. */
   heading?: string;
-  /** Milliseconds until it hides; 0 keeps it until dismissed. Default 5000 (8000 for danger). */
+  /** Milliseconds until it hides; 0 keeps it until dismissed. Default 5000 (8000 for danger); 0 for a toast with an action or `loading`, so keyboard users have time to reach it (WCAG 2.2.1). */
   duration?: number;
   /** One action button, e.g. Undo. Clicking it runs `onClick` and hides the toast. */
   action?: { label: string; onClick: () => void };
@@ -61,7 +62,9 @@ let nextId = 1;
  *
  * The toaster is the behaviour: a live region in the top layer (popover, so toasts stay visible
  * above open dialogs), timers that pause while the pointer or focus is on the toasts, and one
- * overlay surface per toast. The content of each is a `<bk-toast>`, which can also be used inline.
+ * overlay surface per toast. While a modal dialog is open, everything outside it is inert. Then the
+ * toaster moves into the dialog and returns to its place when the dialog closes, so toasts stay
+ * operable and announced. The content of each is a `<bk-toast>`, which can also be used inline.
  *
  * A toast can change after it showed: `toast()` returns a handle whose `update()` swaps message, tone
  * and heading in place (a pending save turns into "Saved"). Each update is announced once, politely
@@ -93,6 +96,8 @@ export class BkToastGroup extends LitElement {
   /** Remaining time per toast; timers pause while the pointer or focus is on the toasts (WCAG 2.2.1). */
   private timers = new Map<number, { handle?: ReturnType<typeof setTimeout>; remaining: number; started: number }>();
   private paused = false;
+  /** Where the toaster sits while it is in a modal dialog: the way back. */
+  private home?: { parent: Node; next: Node | null };
   private i18n = new LocalizeController(this);
 
   constructor() {
@@ -110,6 +115,28 @@ export class BkToastGroup extends LitElement {
     this.addEventListener("pointerleave", this.resume);
     this.addEventListener("focusin", this.pause);
     this.addEventListener("focusout", this.resume);
+  }
+
+  /** Moves the toaster into the open modal dialog (inert outside it); moves it back when none is open. */
+  private relocate() {
+    const dialog = topModal();
+    const host = dialog ? ((dialog.getRootNode() as ShadowRoot).host ?? dialog) : undefined;
+    // Into the light DOM of a `bk-dialog` (it is slotted into the native dialog), else into the dialog.
+    const target = dialog && host !== dialog ? host : dialog;
+    if (target && target !== this.parentNode) {
+      if (!this.home) this.home = { parent: this.parentNode!, next: this.nextSibling };
+      dialog!.addEventListener("close", () => this.restore(), { once: true });
+      host?.addEventListener("close", () => this.restore(), { once: true });
+      target.append(this);
+    } else if (!target && this.home) this.restore();
+  }
+
+  private restore() {
+    const h = this.home;
+    if (!h || !this.isConnected) return;
+    this.home = undefined;
+    (h.parent.isConnected ? h.parent : document.body).insertBefore(this, h.next?.parentNode === h.parent ? h.next : null);
+    if (this.items.length) this.showPopover();
   }
 
   private pause = () => {
@@ -164,13 +191,14 @@ export class BkToastGroup extends LitElement {
   `];
 
   private defaultDuration(o: ToastOptions) {
-    return o.duration ?? (o.loading ? 0 : o.tone === "danger" ? 8000 : 5000);
+    return o.duration ?? (o.loading || o.action ? 0 : o.tone === "danger" ? 8000 : 5000);
   }
 
   /** Shows a toast and returns its handle: call it to hide the toast, or use `update()` and `close()`. */
   show(message: string, options: ToastOptions = {}): ToastHandle {
     const item: ToastItem = { id: nextId++, message, ...options };
     this.items = [...this.items, item];
+    this.relocate();
     if (!this.matches(":popover-open")) this.showPopover();
     const duration = this.defaultDuration(options);
     if (duration > 0) this.arm(item.id, duration);

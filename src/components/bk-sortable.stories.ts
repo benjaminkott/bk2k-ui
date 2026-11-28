@@ -55,7 +55,7 @@ type Story = StoryObj<Args>;
 /** Drag a row, or focus it with Tab and press Space. The stories set `move`: static markup, so the element moves the nodes. */
 export const Playground: Story = {};
 
-/** The handle starts a drag; the rest of the row stays free for clicks and text selection. On touch the handle drags at once, a row without a handle after a long press. */
+/** The handle starts a drag; a click on it opens a menu of the same moves (Move up, Move down, to top, to bottom), so no drag is needed. The rest of the row stays free for clicks and text selection. On touch the handle drags at once, a row without a handle after a long press. */
 export const WithHandles: Story = {
   name: "With handles",
   render: () => html`<bk-sortable uncontrolled label="Tasks">${tasks.map(handleRow)}</bk-sortable>`,

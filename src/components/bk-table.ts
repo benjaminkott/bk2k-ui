@@ -8,6 +8,9 @@ import { LocalizeController } from "../i18n.js";
 import { base, srOnlyRules } from "../internal/styles.js";
 import "./bk-checkbox.js";
 import "./bk-icon.js";
+import "./bk-menu-context.js";
+import "./bk-menu-item.js";
+import type { BkMenuContext } from "./bk-menu-context.js";
 
 export type TableSortDir = "asc" | "desc";
 /** Detail of the `select` event: the keys (`data-key` of the rows) that are selected after the change. */
@@ -17,6 +20,8 @@ type BoxLike = HTMLElement & { checked: boolean; indeterminate: boolean };
 const MIN_COLUMN = 48;
 const COLUMN_STEP = 16;
 const COLUMN_STEP_LARGE = 64;
+/** How far the pointer moves before a press on a resize handle is a drag, not a click (px). */
+const DRAG_THRESHOLD = 3;
 
 /** Detail of the `sort` event: the column key and the direction the user asks for. */
 export type TableSortDetail = { key: string; dir: TableSortDir };
@@ -34,7 +39,7 @@ const tableStyles = css`
     }
     bk-table > table > caption {
       caption-side: top; text-align: start; padding-block-end: var(--bk-table-caption-gap, var(--bk-space-2));
-      color: var(--bk-table-caption-fg, var(--bk-text-muted)); font-size: var(--bk-type-small);
+      color: var(--bk-table-caption-fg, var(--bk-text-muted)); font-size: var(--bk-table-caption-size, var(--bk-type-small));
     }
     bk-table > table > * > tr > :is(th, td) {
       padding: var(--_bk-table-pad) var(--bk-table-cell-pad-inline, var(--bk-space-3));
@@ -51,12 +56,12 @@ const tableStyles = css`
     bk-table > table > tbody > tr > th { font-weight: var(--bk-table-row-head-weight, var(--bk-weight-medium)); }
     bk-table > table > tbody:last-child > tr:last-child > :is(th, td) { border-block-end: 0; }
     bk-table > table > tfoot > tr > :is(th, td) {
-      font-weight: var(--bk-weight-medium); border-block-start: var(--bk-border-width) solid var(--bk-table-border-strong, var(--bk-line-strong)); border-block-end: 0;
+      font-weight: var(--bk-table-foot-weight, var(--bk-weight-medium)); border-block-start: var(--bk-border-width) solid var(--bk-table-border-strong, var(--bk-line-strong)); border-block-end: 0;
     }
     bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; }
     bk-table[variant="striped"] > table > tbody > tr:nth-child(even) > :is(th, td) { background: var(--bk-table-stripe, var(--bk-hover)); }
     bk-table[variant="grid"] > table > * > tr > :is(th, td):not(:last-child) { border-inline-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line)); }
-    bk-table > table > tbody > tr[aria-selected="true"] > :is(th, td) { background: var(--bk-table-selected, var(--bk-selected)); }
+    bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--bk-table-selected, var(--bk-selected)); }
     @media (hover: hover) {
       /* An overlay, so the hover shows on stripes and selected rows too. */
       bk-table[hover-rows] > table > tbody > tr:hover > :is(th, td) {
@@ -91,24 +96,22 @@ const tableStyles = css`
     bk-table > table > thead > tr > th > .bk-table-sr { ${srOnlyRules} }
     /* Selection column: narrow, the checkbox centred on the row. */
     bk-table > table > * > tr > [data-bk-select] { inline-size: 1px; white-space: nowrap; }
-    bk-table > table > tbody > tr[data-key]:focus { outline: none; }
-    bk-table > table > tbody > tr[data-key]:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Expandable rows: a disclosure button in the first cell. */
     bk-table > table > tbody > tr > * > .bk-table-disclosure {
       display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
       position: relative; inline-size: var(--bk-space-6); block-size: var(--bk-space-6); margin: calc(-1 * var(--bk-space-1)) var(--bk-space-1) calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1));
-      padding: 0; border: 0; border-radius: var(--bk-table-sort-radius, var(--bk-radius-xs));
+      padding: 0; border: 0; border-radius: var(--bk-table-disclosure-radius, var(--bk-radius-xs));
       background: none; color: var(--bk-table-disclosure-fg, var(--bk-text-muted)); cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
     bk-table > table > tbody > tr > * > .bk-table-disclosure::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     bk-table > table > tbody > tr > * > .bk-table-disclosure > bk-icon {
-      --bk-icon-size: var(--bk-table-sort-icon-size, var(--bk-icon-sm));
+      --bk-icon-size: var(--bk-table-disclosure-icon-size, var(--bk-icon-sm));
       transition: rotate var(--bk-duration-fast);
     }
     bk-table > table > tbody > tr > * > .bk-table-disclosure[aria-expanded="true"] > bk-icon { rotate: 90deg; }
     bk-table > table > tbody > tr > * > .bk-table-disclosure:dir(rtl) > bk-icon { scale: -1 1; }
     @media (hover: hover) {
-      bk-table > table > tbody > tr > * > .bk-table-disclosure:hover { background: var(--bk-table-sort-hover, var(--bk-hover)); color: var(--bk-text); }
+      bk-table > table > tbody > tr > * > .bk-table-disclosure:hover { background: var(--bk-table-disclosure-hover, var(--bk-hover)); color: var(--bk-text); }
     }
     bk-table > table > tbody > tr > * > .bk-table-disclosure:active { background: var(--bk-pressed); }
     bk-table > table > tbody > tr > * > .bk-table-disclosure:focus { outline: none; }
@@ -128,7 +131,7 @@ const tableStyles = css`
       bk-table > table > thead > tr > th > .bk-table-resize:hover::after { background: var(--bk-table-resize-active-fg, var(--bk-accent-solid)); inline-size: var(--bk-table-resize-active-size, calc(var(--bk-border-width) * 2)); }
     }
     bk-table > table > thead > tr > th > .bk-table-resize:focus { outline: none; }
-    bk-table > table > thead > tr > th > .bk-table-resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: calc(-1 * var(--bk-space-1)); }
+    bk-table > table > thead > tr > th > .bk-table-resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     bk-table > table > thead > tr > th > .bk-table-resize:focus-visible::after,
     bk-table > table > thead > tr > th > .bk-table-resize[data-dragging]::after { background: var(--bk-table-resize-active-fg, var(--bk-accent-solid)); }
     /* Pinned columns stay at the inline start; opaque, so the scrolled cells pass beneath. */
@@ -137,7 +140,7 @@ const tableStyles = css`
       background: var(--bk-table-pin-bg, var(--bk-layer-base-bg));
     }
     bk-table > table > thead > tr > th[data-pin="start"] { z-index: 2; background: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
-    bk-table > table > tbody > tr[aria-selected="true"] > :is(th, td)[data-pin="start"] {
+    bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td)[data-pin="start"] {
       background: linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected))), var(--bk-table-pin-bg, var(--bk-layer-base-bg));
     }
     bk-table > table > * > tr > :is(th, td)[data-pin-edge] { border-inline-end: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
@@ -159,14 +162,16 @@ const tableStyles = css`
  * ```
  *
  * - `data-type="number"` on a cell aligns it to the end with tabular figures.
- * - `aria-selected="true"` on a body row shows it selected.
+ * - `data-selected` on a body row shows it selected (`aria-selected` is not valid on the rows of
+ *   a table; the look still follows it for older markup).
  * - `variant`: `line` (default, a hairline under each row), `striped` (alternating rows), `grid`
  *   (hairlines between columns too).
  * - `density` sets the row padding from `--bk-row-pad-compact|default|comfortable`.
  * - A wide table scrolls sideways inside the element. While it overflows, the element is a
  *   focusable, named region (from `label`, else the caption), so the keyboard can scroll it.
  * - `sticky-header` keeps the header row in view while the table scrolls vertically; give the
- *   element a height (`max-block-size`, or fill a `<bk-pane>`).
+ *   element a height (`max-block-size`, or fill a `<bk-pane>`). The scroller keeps a scroll padding as
+ *   high as the header, so a focused cell never hides under it.
  * - `hover-rows` shows the row under the pointer (for rows that open or select something).
  *
  * **Sorting.** With `sortable`, every header cell with `data-sort="<key>"` becomes a sort button
@@ -191,10 +196,14 @@ const tableStyles = css`
  *
  * **Selection.** With `selection="multiple"` (or `single`) every body row with `data-key="<key>"` gets a
  * checkbox cell, and the header gets a select-all checkbox (indeterminate while some rows are selected).
- * A click on a checkbox, Space on a focused row, or Shift+click (a range from the last choice) asks for a
+ * A click on a checkbox (or Space on it), or Shift+click (a range from the last choice) asks for a
  * change: the cancelable `select` event has `detail` `{ keys }` (the keys after the change). Unless
- * cancelled, `selectedKeys` takes the keys, the rows get `aria-selected` and the selected look. Arrow Up
- * and Down move between the rows. Set `selectedKeys` (an array of keys) from the app, for example after it
+ * cancelled, `selectedKeys` takes the keys, the rows get `data-selected` and the selected look. Arrow Up
+ * and Down move between the checkboxes of the rows.
+ *
+ * The table stays a native table (role `table`, with its row and column headers): the checkbox of a
+ * row is its only state and its only focus stop. A table row has no `aria-selected` state, and a
+ * `grid` role would turn every cell into a widget and replace the reading keys of a screen reader. Set `selectedKeys` (an array of keys) from the app, for example after it
  * loads another page. The app owns the rows: it acts on the keys, as it does for `sort`.
  *
  * ```html
@@ -206,8 +215,10 @@ const tableStyles = css`
  * </bk-table>
  * ```
  *
- * **Columns.** `th[data-resizable]` gets a drag handle (a focusable separator: Arrow Left and Right
- * change the width, with Shift in larger steps); with `persist-key` the widths stay in the app state
+ * **Columns.** `th[data-resizable]` gets a drag handle: a focusable separator with the width as its
+ * value (`aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext` "240 pixels"). Arrow Left and
+ * Right change the width, with Shift in larger steps, Home resets it. A click on the handle (no drag) opens a
+ * menu with Wider, Narrower and Reset width, so one pointer without a drag can resize too. With `persist-key` the widths stay in the app state
  * (entry `table:<persist-key>:widths`, by the `data-key` of the header cell, else `data-sort`, else its
  * position). `th[data-pin="start"]` keeps that column at the inline start while the table scrolls sideways.
  *
@@ -220,12 +231,14 @@ const tableStyles = css`
  * announces the new state ("Sorted by Name, ascending", "3 selected").
  *
  * i18n keys: `tableSortedAscending`, `tableSortedDescending`, `tableSelectRow`, `tableSelectAll`, `tableSelection`,
- * `tableExpandRow`, `tableCollapseRow`, `tableResizeColumn`, `selectedCount`.
+ * `tableExpandRow`, `tableCollapseRow`, `tableResizeColumn`, `tableColumnWidth`, `tableColumnWider`,
+ * `tableColumnNarrower`, `tableColumnReset`, `selectedCount`.
  *
  * Content without a surface: put it in a `<bk-card>` or `<bk-surface>` for a frame.
  *
  * @slot - The native `<table>`.
  * @csspart scroller - The scroll container around the table.
+ * @csspart column-menu - The menu of a resize handle (Wider, Narrower, Reset width).
  * @cssprop --bk-table-font-size - Font size (default --bk-type-small).
  * @cssprop --bk-table-fg - Text colour (default --bk-text).
  * @cssprop --bk-table-cell-pad-block - Block padding of the cells (default from `density`: --bk-row-pad-*).
@@ -240,6 +253,8 @@ const tableStyles = css`
  * @cssprop --bk-table-row-head-weight - Weight of `<th>` in body rows (default --bk-weight-medium).
  * @cssprop --bk-table-caption-fg - Caption colour (default --bk-text-muted).
  * @cssprop --bk-table-caption-gap - Space under the caption (default --bk-space-2).
+ * @cssprop --bk-table-caption-size - Caption font size (default --bk-type-small).
+ * @cssprop --bk-table-foot-weight - Font weight of the footer cells (default --bk-weight-medium).
  * @cssprop --bk-table-stripe - Background of every other row in `striped` (default --bk-hover).
  * @cssprop --bk-table-selected - Background of rows with `aria-selected="true"` (default --bk-selected).
  * @cssprop --bk-table-row-hover - Overlay of the row under the pointer with `hover-rows` (default --bk-hover).
@@ -251,6 +266,9 @@ const tableStyles = css`
  * @cssprop --bk-table-sort-icon-fg - Icon colour of unsorted columns (default --bk-text-faint; the sorted column: its text colour).
  * @cssprop --bk-table-sort-icon-size - Size of the sort icon (default --bk-icon-sm).
  * @cssprop --bk-table-disclosure-fg - Colour of the disclosure button of expandable rows (default --bk-text-muted).
+ * @cssprop --bk-table-disclosure-radius - Corner radius of the disclosure button (default --bk-radius-xs).
+ * @cssprop --bk-table-disclosure-hover - Disclosure button background on hover (default --bk-hover).
+ * @cssprop --bk-table-disclosure-icon-size - Size of the disclosure icon (default --bk-icon-sm).
  * @cssprop --bk-table-detail-bg - Background of a detail row (default transparent).
  * @cssprop --bk-table-resize-fg - Colour of the resize handle line (default --bk-line-strong).
  * @cssprop --bk-table-resize-active-fg - Colour of the resize handle on hover, focus and drag (default --bk-accent-solid).
@@ -275,6 +293,7 @@ export class BkTable extends LitElement {
     persistKey: { attribute: "persist-key" },
     label: {},
     scrolling: { state: true },
+    resizable: { state: true },
   };
 
   /** `line` (default), `striped` or `grid`. */
@@ -298,11 +317,16 @@ export class BkTable extends LitElement {
   /** Name of the scroll region while the table overflows (default: the caption, else i18n `table`). */
   declare label: string | undefined;
   private declare scrolling: boolean;
+  /** A header cell has `data-resizable`: the column menu is rendered. */
+  private declare resizable: boolean;
+  /** The header cell the column menu is open for. */
+  private menuColumn: HTMLTableCellElement | null = null;
 
   private i18n = new LocalizeController(this);
   private keys = new Set<string>();
   private anchor: string | undefined;
   private shift = false;
+  private shiftDown = false;
   private widths = new StateController<Record<string, number>>(this, () => this.persistKey && `table:${this.persistKey}:widths`);
   private sizes = new ResizeObserver(() => this.measure());
   private observedTable: Element | null = null;
@@ -318,8 +342,13 @@ export class BkTable extends LitElement {
     this.sortable = false;
     this.sortDir = "asc";
     this.scrolling = false;
+    this.resizable = false;
     this.addEventListener("click", this.onClick);
-    this.addEventListener("click", (e) => { this.shift = e.shiftKey; setTimeout(() => (this.shift = false)); }, true);
+    // Shift+click, and Shift+Space on a checkbox (a key press gives its click no shiftKey), choose a range.
+    this.addEventListener("click", (e) => { this.shift = e.shiftKey || this.shiftDown; setTimeout(() => (this.shift = false)); }, true);
+    this.addEventListener("keydown", (e) => (this.shiftDown = e.shiftKey), true);
+    this.addEventListener("keyup", (e) => (this.shiftDown = e.shiftKey), true);
+    this.addEventListener("focusout", () => (this.shiftDown = false));
     this.addEventListener("change", this.onChange);
     this.addEventListener("keydown", this.onKeydown);
   }
@@ -365,6 +394,7 @@ export class BkTable extends LitElement {
       || changed.has("selectedKeys") || changed.has("persistKey")) this.syncAll();
     // An entry that changed elsewhere re-renders without a property change.
     else if (this.persistKey) this.syncColumns();
+    if (changed.has("stickyHeader")) this.measure();
   }
 
   private observe() {
@@ -488,7 +518,7 @@ export class BkTable extends LitElement {
     if (!on) {
       for (const row of [...heads, ...bodies]) {
         lead(row)?.remove();
-        if (row.hasAttribute("data-bk-selectable")) { row.removeAttribute("aria-selected"); row.removeAttribute("data-bk-selectable"); row.removeAttribute("tabindex"); }
+        if (row.hasAttribute("data-bk-selectable")) { row.removeAttribute("data-selected"); row.removeAttribute("data-bk-selectable"); }
       }
       return;
     }
@@ -533,8 +563,7 @@ export class BkTable extends LitElement {
       if (key === undefined) continue;
       const selected = this.keys.has(key);
       row.setAttribute("data-bk-selectable", "");
-      row.setAttribute("tabindex", "-1");
-      row.setAttribute("aria-selected", String(selected));
+      row.toggleAttribute("data-selected", selected);
       const box = this.box(cell);
       box.setAttribute("aria-label", this.i18n.t("tableSelectRow", { row: this.rowName(row) }));
       if (box.checked !== selected) box.checked = selected;
@@ -588,15 +617,12 @@ export class BkTable extends LitElement {
     const row = target.closest("tr[data-bk-selectable]") as HTMLTableRowElement | null;
     if (!row || row.closest("bk-table") !== this) return;
     const box = row.querySelector<BoxLike>(":scope > [data-bk-select] > bk-checkbox");
-    if (e.key === " " && target === row) {
-      e.preventDefault();
-      this.toggleRow(row.dataset.key!, !this.keys.has(row.dataset.key!), e.shiftKey);
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && (target === row || target === box)) {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && target === box) {
       const rows = this.keyedRows;
       const next = rows[rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1)];
       if (!next) return;
       e.preventDefault();
-      (target === box ? next.querySelector<HTMLElement>("bk-checkbox") : next)?.focus();
+      next.querySelector<HTMLElement>(":scope > [data-bk-select] > bk-checkbox")?.focus();
     }
   };
 
@@ -641,13 +667,53 @@ export class BkTable extends LitElement {
     return th.dataset.key ?? th.dataset.sort ?? String(th.cellIndex);
   }
 
-  private setWidth(th: HTMLTableCellElement, width: number) {
+  /** The widest a column can get: the visible width of the table (read on a key, a click or a drag start). */
+  private maxWidth() {
+    return Math.max(MIN_COLUMN * 2, this.clientWidth);
+  }
+
+  private clampWidth(width: number, max = this.maxWidth()) {
+    return Math.round(Math.min(max, Math.max(MIN_COLUMN, width)));
+  }
+
+  /** Writes the value of the separator: now, min, max and a spoken text in pixels. */
+  private setValue(th: HTMLTableCellElement, width: number, max = this.maxWidth()) {
+    const handle = th.querySelector<HTMLElement>(":scope > .bk-table-resize");
+    if (!handle) return;
+    const now = Math.round(width);
+    handle.setAttribute("aria-valuenow", String(now));
+    handle.setAttribute("aria-valuemin", String(MIN_COLUMN));
+    handle.setAttribute("aria-valuemax", String(Math.max(now, Math.round(max))));
+    handle.setAttribute("aria-valuetext", this.i18n.t("tableColumnWidth", { width: this.number.format(now) }));
+  }
+
+  private setWidth(th: HTMLTableCellElement, width: number, max?: number) {
     th.style.inlineSize = th.style.minInlineSize = `${width}px`;
-    th.querySelector(":scope > .bk-table-resize")?.setAttribute("aria-valuenow", String(Math.round(width)));
+    this.setValue(th, width, max);
   }
 
   private saveWidth(th: HTMLTableCellElement, width: number) {
     if (this.persistKey) this.widths.set({ ...this.widths.value, [this.columnKey(th)]: Math.round(width) });
+  }
+
+  /** Sets a width the user chose (keys, menu) and keeps it. */
+  private resizeTo(th: HTMLTableCellElement, width: number) {
+    const next = this.clampWidth(width);
+    this.setWidth(th, next);
+    this.saveWidth(th, next);
+    this.syncPins(th.parentElement as HTMLTableRowElement);
+  }
+
+  /** Gives the column its natural width back and forgets the stored one. */
+  private resetWidth(th: HTMLTableCellElement) {
+    th.style.removeProperty("inline-size");
+    th.style.removeProperty("min-inline-size");
+    if (this.persistKey && this.widths.value && this.columnKey(th) in this.widths.value) {
+      const { [this.columnKey(th)]: _, ...rest } = this.widths.value;
+      this.widths.set(rest);
+    }
+    this.setValue(th, th.offsetWidth);
+    this.syncPins(th.parentElement as HTMLTableRowElement);
   }
 
   /** Resize handles, stored widths and pinned columns. */
@@ -655,15 +721,16 @@ export class BkTable extends LitElement {
     const head = this.querySelector<HTMLTableRowElement>(":scope > table > thead > tr");
     if (!head) return;
     const stored = this.widths.value;
+    let resizable = false;
     for (const th of head.cells) {
       let handle = th.querySelector<HTMLElement>(":scope > .bk-table-resize");
       if (!th.hasAttribute("data-resizable")) {
         handle?.remove();
         continue;
       }
+      resizable = true;
       const name = th.textContent?.replace(/\s+/g, " ").trim() ?? "";
       const saved = stored?.[this.columnKey(th)];
-      if (saved && th.style.inlineSize !== `${saved}px`) this.setWidth(th, saved);
       if (!handle) {
         handle = document.createElement("span");
         handle.className = "bk-table-resize";
@@ -672,10 +739,14 @@ export class BkTable extends LitElement {
         handle.tabIndex = 0;
         handle.addEventListener("pointerdown", (e) => this.onHandleDown(e, th, handle!));
         th.append(handle);
-        handle.setAttribute("aria-valuenow", String(Math.round(th.offsetWidth)));
+        if (!saved) this.setValue(th, th.offsetWidth);
       }
+      if (saved && th.style.inlineSize !== `${saved}px`) this.setWidth(th, saved);
+      if (!th.id) th.id = `bk-table-col-${Math.random().toString(36).slice(2, 9)}`;
+      handle.setAttribute("aria-controls", th.id);
       handle.setAttribute("aria-label", this.i18n.t("tableResizeColumn", { column: name }));
     }
+    if (resizable !== this.resizable) this.resizable = resizable;
     this.syncPins(head);
   }
 
@@ -704,20 +775,26 @@ export class BkTable extends LitElement {
     e.preventDefault();
     handle.focus();
     handle.setPointerCapture(e.pointerId);
-    handle.setAttribute("data-dragging", "");
     const start = th.offsetWidth;
     const from = e.clientX;
+    const max = this.maxWidth();
     const sign = this.matches(":dir(rtl)") ? -1 : 1;
+    let dragged = false;
     const move = (m: PointerEvent) => {
-      this.setWidth(th, Math.max(MIN_COLUMN, start + sign * (m.clientX - from)));
+      if (!dragged && Math.abs(m.clientX - from) < DRAG_THRESHOLD) return;
+      if (!dragged) handle.setAttribute("data-dragging", "");
+      dragged = true;
+      this.setWidth(th, this.clampWidth(start + sign * (m.clientX - from), max), max);
       this.syncPins(th.parentElement as HTMLTableRowElement);
     };
-    const end = () => {
+    const end = (u: PointerEvent) => {
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
       handle.removeEventListener("pointercancel", end);
       handle.removeAttribute("data-dragging");
-      this.saveWidth(th, th.offsetWidth);
+      if (dragged) this.saveWidth(th, th.offsetWidth);
+      // A click without a drag: the menu is the way to resize with one pointer and no drag (WCAG 2.5.7).
+      else if (u.type === "pointerup") this.openColumnMenu(th, u.clientX, u.clientY);
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", end);
@@ -726,20 +803,50 @@ export class BkTable extends LitElement {
 
   private onHandleKey(e: KeyboardEvent, handle: HTMLElement) {
     const th = handle.parentElement as HTMLTableCellElement | null;
-    if (!th || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    if (!th) return;
+    if (e.key === "Home") {
+      e.preventDefault();
+      this.resetWidth(th);
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     e.preventDefault();
     const grow = (e.key === "ArrowRight") !== this.matches(":dir(rtl)");
     const step = e.shiftKey ? COLUMN_STEP_LARGE : COLUMN_STEP;
-    const width = Math.max(MIN_COLUMN, th.offsetWidth + (grow ? step : -step));
-    this.setWidth(th, width);
-    this.saveWidth(th, width);
-    this.syncPins(th.parentElement as HTMLTableRowElement);
+    this.resizeTo(th, th.offsetWidth + (grow ? step : -step));
+  }
+
+  private get columnMenu() {
+    return this.renderRoot.querySelector<BkMenuContext>(".column-menu");
+  }
+
+  /** Opens the column menu at the pointer, for the column of `th`. */
+  private async openColumnMenu(th: HTMLTableCellElement, x: number, y: number) {
+    this.menuColumn = th;
+    await this.updateComplete;
+    // After the pointerup: the menu must not take this release as an outside click.
+    setTimeout(() => this.columnMenu?.showAt(x, y, th));
+  }
+
+  private onColumnMenu(e: CustomEvent<{ value: string }>) {
+    e.stopPropagation();
+    const th = this.menuColumn;
+    if (!th?.isConnected) return;
+    const value = e.detail.value;
+    if (value === "reset") return this.resetWidth(th);
+    // Wider and Narrower keep the menu open: the user clicks again for one more step.
+    e.preventDefault();
+    this.resizeTo(th, th.offsetWidth + (value === "wider" ? COLUMN_STEP : -COLUMN_STEP));
   }
 
   private measure() {
-    const s = this.renderRoot.querySelector(".scroller");
+    const s = this.renderRoot.querySelector<HTMLElement>(".scroller");
     const scrolling = !!s && (s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1);
     if (scrolling !== this.scrolling) this.scrolling = scrolling;
+    // A sticky head covers the first rows: the scroll padding keeps a focused cell below it (WCAG 2.4.11).
+    const thead = this.querySelector<HTMLElement>(":scope > table > thead");
+    const pad = this.stickyHeader && thead ? `${thead.offsetHeight}px` : "";
+    if (s && s.style.scrollPaddingBlockStart !== pad) s.style.scrollPaddingBlockStart = pad;
     const head = this.querySelector<HTMLTableRowElement>(":scope > table > thead > tr");
     if (head && head.querySelector('[data-pin="start"]')) this.syncPins(head);
   }
@@ -750,10 +857,17 @@ export class BkTable extends LitElement {
   }
 
   render() {
+    const column = this.menuColumn?.textContent?.replace(/\s+/g, " ").trim() ?? "";
     return html`<div class="scroller" part="scroller" tabindex=${this.scrolling ? "0" : nothing}
       role=${this.scrolling ? "region" : nothing} aria-label=${this.scrolling ? this.regionName : nothing}>
       <slot @slotchange=${() => { this.observedTable = null; this.observe(); }}></slot>
-    </div>`;
+    </div>
+    ${this.resizable ? html`<bk-menu-context class="column-menu" exportparts="menu: column-menu"
+        label=${this.i18n.t("tableResizeColumn", { column })} @select=${this.onColumnMenu}>
+      <bk-menu-item value="wider" icon="add">${this.i18n.t("tableColumnWider")}</bk-menu-item>
+      <bk-menu-item value="narrower" icon="remove">${this.i18n.t("tableColumnNarrower")}</bk-menu-item>
+      <bk-menu-item value="reset" icon="refresh">${this.i18n.t("tableColumnReset")}</bk-menu-item>
+    </bk-menu-context>` : nothing}`;
   }
 }
 

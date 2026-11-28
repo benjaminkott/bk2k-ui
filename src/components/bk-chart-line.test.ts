@@ -45,6 +45,19 @@ describe("bk-chart-line", () => {
     expect(tip.matches(":popover-open")).toBe(false);
   });
 
+  it("closes the pointer tooltip with Escape without moving the pointer", async () => {
+    const el = await chart();
+    const svg = el.shadowRoot!.querySelector("svg")!;
+    const r = svg.getBoundingClientRect();
+    svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + r.width / 2, clientY: r.top + 40, bubbles: true }));
+    await el.updateComplete;
+    const tip = el.shadowRoot!.querySelector(".tip") as HTMLElement;
+    expect(tip.matches(":popover-open")).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await el.updateComplete;
+    expect(tip.matches(":popover-open")).toBe(false);
+  });
+
   it("reaches every x by keyboard with a named target", async () => {
     const el = await chart();
     const bands = [...el.shadowRoot!.querySelectorAll(".band")] as SVGElement[];

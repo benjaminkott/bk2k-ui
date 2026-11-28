@@ -289,3 +289,18 @@ describe("bk-input-text: label-end", () => {
   });
 });
 
+
+describe("bk-input-text text size and border", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("the border is --bk-line-strong", async () => {
+    const host = await mount(`<bk-input-text label="A"></bk-input-text><div id="probe" style="color: var(--bk-line-strong)"></div>`);
+    const box = host.querySelector("bk-input-text")!.shadowRoot!.querySelector(".box")!;
+    expect(getComputedStyle(box).borderTopColor).toBe(getComputedStyle(host.querySelector("#probe")!).color);
+  });
+
+  it("the text is at least --bk-field-font-min", async () => {
+    const host = await mount(`<bk-input-text size="sm" label="A" style="--bk-field-font-min: 16px"></bk-input-text>`);
+    expect(parseFloat(getComputedStyle(field(host.querySelector("bk-input-text")!)).fontSize)).toBeGreaterThanOrEqual(16);
+  });
+});

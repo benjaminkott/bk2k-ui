@@ -43,7 +43,7 @@ const TONES = ["accent", "success", "warning", "danger", "info", "attention"] as
 
 const TOKENS = [
   "--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float",
-  "--bk-text", "--bk-text-muted", "--bk-text-faint", "--bk-line-strong", "--bk-on-solid",
+  "--bk-text", "--bk-text-muted", "--bk-text-faint", "--bk-line-strong", "--bk-field-surface", "--bk-on-solid",
   "--bk-media-backdrop", "--bk-on-media", "--bk-on-media-muted", "--bk-accent-ring",
   ...[...TONES, "neutral", "accent-2"].flatMap((x) => [`--bk-${x}-solid`, `--bk-${x}-hover`, `--bk-on-${x}`, `--bk-${x}-text`, `--bk-${x}-soft`]),
 ];
@@ -113,6 +113,8 @@ function check(get: (name: string) => Rgba, { lightAccent = false } = {}) {
   need("focus ring (accent-ring) vs bg", get("--bk-accent-ring"), get("--bk-bg"), 3);
   need("focus ring (accent-ring) vs surface", get("--bk-accent-ring"), surface, 3);
   need("line-strong vs surface", get("--bk-line-strong"), surface, 3);
+  // Field and switch borders default to --bk-line-strong: it must hold on the field background too (default --bk-field-fill).
+  need("field border (line-strong) vs field-surface", get("--bk-line-strong"), get("--bk-field-surface"), 3);
   // Media viewer: dark in both themes, whatever is behind it.
   for (const [name, behind] of [["white", [1, 1, 1, 1]], ["black", [0, 0, 0, 1]]] as [string, Rgba][]) {
     const backdrop = over(get("--bk-media-backdrop"), behind);

@@ -1,7 +1,9 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { containsDeep, deepActiveElement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
+import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { LocalizeController } from "../i18n.js";
 import { StateController } from "../internal/state.js";
 import { base, srOnly } from "../internal/styles.js";
@@ -76,6 +78,10 @@ const even = (n: number) => Array<number>(n).fill(1 / n);
  *   app, which changes its order and renders again. A live region announces each step; a tile's
  *   name there is its `data-tiles-label`, else its `aria-label`. A drag that does not come from a
  *   handle (a file, an item from another list) passes through to the page.
+ * - **Menu (no dragging needed).** A click or tap on a handle (no movement), or the ContextMenu key or
+ *   Shift+F10 on it, opens a menu: Move up, Move down, Move earlier, Move later, and Wider and Narrower
+ *   (the column of the tile grows or shrinks by 10 %, at the cost of its neighbour). Steps that do not
+ *   apply are disabled. The moves fire the same `reorder` event and announcement as the keyboard.
  * - **Motion.** Tiles glide to their new place when the tiles change, a new tile grows in.
  *   `leave(tiles)` fades tiles out before the app removes them. No motion with reduced motion.
  * - Below `stack-below` px of width the tiles stack in one column, each at least
@@ -126,6 +132,7 @@ export class BkTiles extends LitElement {
     fit: { state: true },
     fr: { state: true },
     message: { state: true },
+    moves: { state: true },
   };
 
   /** Narrowest a column gets, in px. Default 320. */
@@ -153,6 +160,9 @@ export class BkTiles extends LitElement {
   declare fit: number;
   private declare fr: number[];
   private declare message: string;
+  /** The entries of the handle menu, set when it opens. */
+  private declare moves: HandleAction[];
+  private menuName = "";
 
   private i18n = new LocalizeController(this);
   private stored = new StateController<number[]>(this, () => this.persistKey && `tiles:${this.persistKey}:${this.layoutKey}`);
@@ -176,6 +186,7 @@ export class BkTiles extends LitElement {
     this.fit = 0;
     this.fr = [];
     this.message = "";
+    this.moves = [];
     this.scrolling = false;
   }
 
@@ -558,6 +569,97 @@ export class BkTiles extends LitElement {
     if (commit && d.to !== d.from) emitDetail<TilesReorderDetail>(this, "reorder", { item: d.tile, from: d.from, to: d.to }, true);
   }
 
+  /* ---------------------------------------------------------------- handle menu */
+
+  /** The column index of tile `at` in the layout. */
+  private columnOf(at: number) {
+    const template = this.template;
+    if (template) {
+      const letter = this.letters(template)[at];
+      const row = template.map((r) => r.split(" ")).find((r) => r.includes(letter));
+      return row ? row.indexOf(letter) : 0;
+    }
+    return at % this.columnCount;
+  }
+
+  /** Grows (`dir` 1) or shrinks (-1) the column of a tile by 10 % at the cost of its neighbour. */
+  private resizeColumn(column: number, dir: 1 | -1) {
+    const n = this.fr.length;
+    const room = this.room;
+    const last = column === n - 1;
+    const i = last ? column - 1 : column; // the divider that moves
+    const before = this.fr.join();
+    // Wider: the column takes from its neighbour. For the last column the divider before it moves back.
+    this.setBorder(i, this.fr[i] + (last ? -dir : dir) * 0.1, room);
+    if (this.fr.join() === before) return false;
+    this.emitSizes("resize");
+    this.commit();
+    return true;
+  }
+
+  /** The steps that apply to the tile at index `at`. */
+  private movesOf(tile: HTMLElement): HandleAction[] {
+    const at = this.shown.indexOf(tile);
+    const last = this.shown.length - 1;
+    const move = (to: number) => () => this.moveTile(tile, to);
+    const up = this.vertical(at, -1);
+    const down = this.vertical(at, 1);
+    const actions: HandleAction[] = [
+      { key: "up", label: this.i18n.t("sortableMoveUp"), disabled: up === at, run: move(up) },
+      { key: "down", label: this.i18n.t("sortableMoveDown"), disabled: down === at, run: move(down) },
+      { key: "earlier", label: this.i18n.t("tilesMoveEarlier"), disabled: at === 0, run: move(at - 1) },
+      { key: "later", label: this.i18n.t("tilesMoveLater"), disabled: at === last, run: move(at + 1) },
+    ];
+    if (this.fr.length > 1 && !this.zoomedTile && !this.stacked) {
+      const column = this.columnOf(at);
+      const room = this.room;
+      const can = (dir: 1 | -1) => {
+        const n = this.fr.length;
+        const i = column === n - 1 ? column - 1 : column;
+        const { lo, hi } = this.bounds(i, room);
+        const want = this.fr[i] + (column === n - 1 ? -dir : dir) * 0.1;
+        return Math.abs(Math.min(Math.max(want, lo), hi) - this.fr[i]) > 1e-6;
+      };
+      actions.push(
+        { key: "wider", label: this.i18n.t("sizeWider"), divider: true, disabled: !can(1), run: () => this.resizeColumn(column, 1) },
+        { key: "narrower", label: this.i18n.t("sizeNarrower"), disabled: !can(-1), run: () => this.resizeColumn(column, -1) },
+      );
+    }
+    return actions;
+  }
+
+  /** Moves a tile to index `to` like a keyboard drop: `reorder`, announcement, and the focus stays with the tile's handle. */
+  private moveTile(tile: HTMLElement, to: number) {
+    const from = this.shown.indexOf(tile);
+    if (from < 0 || to === from || this.drag) return;
+    const handle = this.menuHandle;
+    this.drag = { tile, from, to, keyboard: true };
+    this.finish(true);
+    // The app renders its new order; a node it moves loses the focus.
+    this.updateComplete.then(() => requestAnimationFrame(() => {
+      if (handle?.isConnected && !containsDeep(tile, deepActiveElement())) handle.focus({ preventScroll: true });
+    }));
+  }
+
+  private menuHandle: HTMLElement | null = null;
+
+  private openMenu(tile: HTMLElement, handle: HTMLElement, point?: { x: number; y: number }) {
+    if (this.drag || this.zoomedTile || this.shown.length < 2) return;
+    this.menuHandle = handle;
+    this.menuName = this.i18n.t("sortableHandle", { item: this.nameOf(tile) });
+    this.moves = this.movesOf(tile);
+    void openHandleMenu(this, handle, point);
+  }
+
+  /** A click on a handle (a drag ends without one; keyboard clicks have `detail` 0) opens the menu. */
+  private onClick(e: MouseEvent) {
+    if (e.detail === 0 || e.button !== 0) return;
+    const tile = this.tileOf(e);
+    const handle = tile && this.handleOf(e, tile);
+    if (!tile || !handle) return;
+    this.openMenu(tile, handle, { x: e.clientX, y: handle.getBoundingClientRect().bottom });
+  }
+
   /** The handle a key event comes from: the handle itself, or the focused control inside its own shadow root. */
   private keyHandle(e: KeyboardEvent, tile: HTMLElement) {
     const handle = this.handleOf(e, tile);
@@ -571,6 +673,13 @@ export class BkTiles extends LitElement {
     if (!tile) return;
     const d = this.drag;
     if (!d) {
+      if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+        const handle = this.keyHandle(e, tile);
+        if (!handle) return;
+        e.preventDefault();
+        this.openMenu(tile, handle);
+        return;
+      }
       if ((e.key !== " " && e.key !== "Enter") || !this.keyHandle(e, tile) || this.zoomedTile || this.shown.length < 2) return;
       e.preventDefault();
       e.stopPropagation();
@@ -647,7 +756,7 @@ export class BkTiles extends LitElement {
     if (!to || !this.drag.tile.contains(to)) this.finish(false);
   }
 
-  static styles = [base, srOnly, css`
+  static styles = [base, srOnly, handleMenuStyles, css`
     :host {
       --_gap: var(--bk-tiles-gap, var(--bk-space-components));
       display: flex; min-width: 0; min-height: 0;
@@ -713,7 +822,7 @@ export class BkTiles extends LitElement {
     return html`<div class="scroller" part="scroller" role=${this.scrolling ? "region" : nothing} tabindex=${this.scrolling ? "0" : nothing}
         aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><div class="grid ${stacked ? "stacked" : ""}" style="grid-template-columns: ${columns}; min-width: ${minWidth}; ${rows} ${template}"
         @pointerdown=${this.onPointerDown} @dragstart=${this.onDragStart} @dragover=${this.onDragOver} @drop=${this.onDrop}
-        @dragend=${this.onDragEnd} @keydown=${this.onKeydown} @focusin=${this.onFocusIn} @focusout=${this.onFocusOut}>
+        @dragend=${this.onDragEnd} @keydown=${this.onKeydown} @click=${this.onClick} @focusin=${this.onFocusIn} @focusout=${this.onFocusOut}>
         ${repeat(tiles, (t) => t, (t, i) => html`<div class="cell ${d?.tile === t ? "dragging" : ""} ${d && d.to === i && d.from !== i ? "target" : ""}"
           part="cell" style=${areas ? `grid-area: ${letters[i]}` : ""} ?hidden=${!!zoom && zoom !== t}><slot></slot></div>`)}
         ${dividers.map((left, i) => {
@@ -724,7 +833,8 @@ export class BkTiles extends LitElement {
             @pointerdown=${this.onDividerDown} @keydown=${this.onDividerKey} @dblclick=${this.onDividerReset}></div>`;
         })}
       </div></div>
-      <span class="sr-only" aria-live="assertive" aria-atomic="true">${this.message}</span>`;
+      <span class="sr-only" aria-live="polite" aria-atomic="true">${this.message}</span>
+      ${this.moves.length ? handleMenu(this.menuName, this.moves) : nothing}`;
   }
 }
 

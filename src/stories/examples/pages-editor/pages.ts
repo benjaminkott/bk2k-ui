@@ -128,8 +128,8 @@ const selectFile = (e: Event) => {
   for (const el of page.querySelectorAll<HTMLElement & { checked: boolean; selected: boolean }>(`[data-file="${file}"]`)) {
     if (el.localName === "bk-checkbox") el.checked = box.checked;
     else if (el.localName === "bk-card") el.selected = box.checked;
-    else if (box.checked) el.setAttribute("aria-selected", "true");
-    else el.removeAttribute("aria-selected");
+    else if (box.checked) el.setAttribute("data-selected", "");
+    else el.removeAttribute("data-selected");
   }
   // The property: the attribute follows only with the next render of the card.
   const count = [...page.querySelectorAll("bk-card")].filter((card) => card.selected).length;
@@ -158,7 +158,7 @@ const fileCard = (f: MediaFile) => html`<bk-card padding="sm" media-ratio="4/3" 
   </bk-lines>
 </bk-card>`;
 
-const fileRow = (f: MediaFile) => html`<tr data-file=${f.name} aria-selected=${selectedMedia.has(f.name) ? "true" : nothing}>
+const fileRow = (f: MediaFile) => html`<tr data-file=${f.name} data-selected=${selectedMedia.has(f.name) ? "" : nothing}>
   <td><bk-checkbox data-file=${f.name} aria-label=${`Select ${f.name}`} ?checked=${selectedMedia.has(f.name)}></bk-checkbox></td>
   <th scope="row"><bk-cluster nowrap><img class="demo-pg-thumb" src=${picture(f.hue, 160, 120)} alt="" />${f.name}</bk-cluster></th>
   <td>${kind(f)}</td>

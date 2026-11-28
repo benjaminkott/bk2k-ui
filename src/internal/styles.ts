@@ -75,11 +75,12 @@ export const fieldStyles = css`
  * The control box shared by input, select and date picker so they line up with buttons.
  * Fields sit on a surface: background --bk-field-surface (--bk-surface, or the page colour with --bk-field-fill), disabled on the sunken layer.
  * Shared tokens (one set themes every text-like control):
- *   --bk-field-bg, --bk-field-fg, --bk-field-border, --bk-field-border-hover (default --bk-line-hover),
+ *   --bk-field-bg, --bk-field-fg, --bk-field-border (default --bk-line-strong, >= 3:1), --bk-field-border-hover (default --bk-line-hover),
  *   --bk-field-border-focus (default --bk-focus-color, else --bk-accent-ring), --bk-field-focus-ring (default --bk-ring-focus,
  *   a soft halo), --bk-field-shadow (default --bk-shadow-control), --bk-field-radius, --bk-field-border-width,
  *   --bk-field-height-{sm|md|lg} (default --bk-control-*), --bk-field-padding-{sm|md|lg},
- *   --bk-field-gap-inline, --bk-field-placeholder, --bk-field-disabled-bg (default --bk-layer-sunken-bg)
+ *   --bk-field-gap-inline, --bk-field-font-min (16px on a coarse pointer, else none: the text of a field never gets smaller),
+ *   --bk-field-placeholder, --bk-field-disabled-bg (default --bk-layer-sunken-bg)
  */
 export const controlBox = css`
   .box {
@@ -87,9 +88,10 @@ export const controlBox = css`
     min-height: var(--bk-field-height-md, var(--bk-control-md));
     padding-inline: var(--bk-field-padding-md, var(--bk-space-3));
     background: var(--bk-field-bg, var(--bk-field-surface)); color: var(--bk-field-fg, var(--bk-text));
-    border: var(--bk-field-border-width, var(--bk-border-width)) solid var(--bk-field-border, var(--bk-line-mid));
+    border: var(--bk-field-border-width, var(--bk-border-width)) solid var(--bk-field-border, var(--bk-line-strong));
     border-radius: var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md)));
     box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
+    font-size: max(1em, var(--bk-field-font-min, 0px)); /* on touch: at least 16px, or iOS zooms in on focus */
     transition: border-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
   }
   @media (hover: hover) { :host(:not([disabled])) .box:hover:not(:focus-within) { border-color: var(--bk-field-border-hover, var(--bk-line-hover)); } }
@@ -102,11 +104,11 @@ export const controlBox = css`
   @media (forced-colors: active) { .box:focus-within, .box:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; } }
   :host([size="sm"]) .box {
     min-height: var(--bk-field-height-sm, var(--bk-control-sm));
-    padding-inline: var(--bk-field-padding-sm, var(--bk-space-2)); font-size: var(--bk-type-small);
+    padding-inline: var(--bk-field-padding-sm, var(--bk-space-2)); font-size: max(var(--bk-type-small), var(--bk-field-font-min, 0px));
   }
   :host([size="lg"]) .box {
     min-height: var(--bk-field-height-lg, var(--bk-control-lg));
-    padding-inline: var(--bk-field-padding-lg, var(--bk-space-4)); font-size: var(--bk-type-lead);
+    padding-inline: var(--bk-field-padding-lg, var(--bk-space-4)); font-size: max(var(--bk-type-lead), var(--bk-field-font-min, 0px));
   }
   .box.has-error { border-color: var(--bk-danger-solid); }
   :host([disabled]) .box { opacity: var(--bk-disabled-opacity); cursor: not-allowed; background: var(--bk-field-disabled-bg, var(--bk-layer-sunken-bg)); }

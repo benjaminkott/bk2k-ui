@@ -65,7 +65,7 @@ export const Placements: Story = {
 
 /**
  * `swipe` on `placement="bottom"` makes a bottom sheet: drag the handle or the header, swipe down to close,
- * or step through the detents with the arrow keys on the handle. The detents come from `--bk-drawer-detents`.
+ * a tap on the handle steps to the next detent, or use the arrow keys on it. The detents come from `--bk-drawer-detents`.
  */
 export const BottomSheet: Story = {
   name: "Bottom sheet",

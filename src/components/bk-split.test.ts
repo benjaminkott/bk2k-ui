@@ -520,4 +520,58 @@ describe("bk-split floating dismiss and release()", () => {
     expect(pane.hasAttribute("data-collapsed")).toBe(false);
     expect(changes).toBe(0);
   });
+
+  it("each divider controls the pane before it", async () => {
+    const el = await mount(three());
+    const ds = dividers(el);
+    expect(ds[0].ariaControlsElements).toEqual([el.children[0]]);
+    expect(ds[1].ariaControlsElements).toEqual([el.children[1]]);
+  });
+
+  describe("menu (no dragging)", () => {
+    const menuOf = (el: BkSplit) => el.shadowRoot!.querySelector<HTMLElement & { updateComplete: Promise<unknown>; open: boolean; items: (HTMLElement & { value: string })[] }>("bk-menu-context")!;
+    const click = (d: HTMLElement, detail = 1) => d.dispatchEvent(new MouseEvent("click", { detail, clientX: 10, clientY: 100, bubbles: true, composed: true }));
+    const open = async (el: BkSplit, i = 0) => {
+      const d = dividers(el)[i];
+      pointer(d, "pointerdown", 10);
+      pointer(d, "pointerup", 10);
+      click(d);
+      await settle();
+      await menuOf(el).updateComplete;
+      await frame();
+    };
+
+    it("a click without movement opens the menu; 75 % sets the size and fires change", async () => {
+      const el = await mount(`<bk-split ><div>A</div><div>B</div></bk-split>`);
+      const changes: number[][] = [];
+      el.addEventListener("change", (e) => changes.push((e as CustomEvent<SplitEventDetail>).detail.sizes));
+      await open(el);
+      expect(menuOf(el).open).toBe(true);
+      expect(menuOf(el).items.map((i) => i.value)).toEqual(["share-0.25", "share-0.5", "share-0.75", "reset"]);
+      expect(menuOf(el).items[1].hasAttribute("disabled")).toBe(true); // already 50 %
+      menuOf(el).items[2].click();
+      await settle();
+      expect(rounded(changes[0])).toEqual([75, 25]);
+    });
+
+    it("a click that ended a drag does not open the menu", async () => {
+      const el = await mount(`<bk-split><div>A</div><div>B</div></bk-split>`);
+      const d = dividers(el)[0];
+      pointer(d, "pointerdown", 10);
+      pointer(d, "pointermove", 200);
+      pointer(d, "pointerup", 200);
+      d.dispatchEvent(new MouseEvent("click", { detail: 1, clientX: 200, clientY: 100, bubbles: true, composed: true }));
+      await settle();
+      expect(menuOf(el)).toBeNull();
+    });
+
+    it("offers Collapse for a collapsible pane and Reset size", async () => {
+      const el = await mount(`<bk-split sizes="30 70"><div data-collapsible>A</div><div>B</div></bk-split>`);
+      await open(el);
+      expect(menuOf(el).items.map((i) => i.value)).toContain("collapse");
+      menuOf(el).items.find((i) => i.value === "collapse")!.click();
+      await settle();
+      expect(el.children[0].hasAttribute("data-collapsed")).toBe(true);
+    });
+  });
 });

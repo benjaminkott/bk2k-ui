@@ -129,6 +129,7 @@ describe("bk-input-date", () => {
     const pop = $(el, "[role=dialog]");
     expect(pop.matches(":popover-open")).toBe(true);
     expect($(el, ".trigger").getAttribute("aria-expanded")).toBe("true");
+    expect(pop.getAttribute("aria-modal")).toBe("true");
     expect(focused(el).dataset.key).toBe("2026-11-12");
     expect(focused(el).getAttribute("aria-selected")).toBe("true");
     expect($c(el, "#heading").textContent).toContain("November 2026");

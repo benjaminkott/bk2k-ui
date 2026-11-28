@@ -272,6 +272,23 @@ describe("bk-nav", () => {
   });
 });
 
+describe("bk-nav landmark names", () => {
+  it("warns when two navs have the same name, not when the names differ", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await mount(`<bk-nav label="Docs"></bk-nav><bk-nav label="Account"></bk-nav>`);
+      await new Promise((r) => setTimeout(r, 150));
+      expect(warn).not.toHaveBeenCalled();
+      await mount(`<bk-nav label="Shop"></bk-nav><bk-nav label="Shop"></bk-nav>`);
+      await new Promise((r) => setTimeout(r, 150));
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain(`"Shop"`);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
 describe("bk-nav nested groups", () => {
   const tree = `<bk-nav>
     <bk-nav-group label="Sessions" icon="home" href="#sessions" collapsible open count="2">
