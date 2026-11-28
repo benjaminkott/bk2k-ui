@@ -269,6 +269,10 @@ export class BkNavGroup extends LitElement {
       .head.swap:hover .end { display: none; }
     }
     @media (hover: none) { .actions { display: flex; } .head.swap .end { display: none; } }
+    /* As in a nav item: the end mark stands in a box as wide as a small icon button, at the end padding of the actions,
+       so heading marks line up with the items' marks and give way to the actions in place. */
+    .head.swap > .heading { padding-inline-end: var(--bk-space-1); }
+    .head.swap .end { min-inline-size: var(--bk-control-sm); justify-content: center; }
     .actions[hidden] { display: none; }
 
     /* Rail button: a count shows as a dot */
@@ -294,11 +298,28 @@ export class BkNavGroup extends LitElement {
     /* A group whose chevron leads (nested, collapsible, no icon): the chevron is the icon column of its
        items, so they line up under the heading, without a guide line. Sub-groups still go one level deeper. */
     :host([nested][collapsible]:not([icon])) .tree {
-      --_nav-indent: var(--_base-indent);
+      --_nav-indent: calc(var(--_base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
       --_nav-sub-indent: calc(var(--_base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
     }
     :host([nested][collapsible]:not([icon])) .tree::before { content: none; }
     :host([nested][collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_nav-indent: var(--_nav-sub-indent); }
+
+    /* A group of a tree (nested, collapsible) is a card: its name in full text and semibold over its items in regular
+       weight, the items' marks under its name; a resting surface with padding around its rows, the rows' radius, and
+       space below it. The card starts at its parent's indent, beside the parent's guide line, not over it. Its padding
+       and that inset come off its rows' indent, so its rows' text stays on the lines of the rows around it.
+       A group inside such a card is a plain row of it; in the rail's flyout, which floats, the card is a tint. */
+    :host([nested][collapsible]) .heading { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
+    :host([nested][collapsible]) .tree { --_nav-tree-item-weight: var(--bk-weight-regular); }
+    :host([nested][collapsible]:not([collapsed])) {
+      --_card-pad: var(--_nav-card-pad, var(--bk-space-1));
+      --_card-inset: var(--_nav-card-inset, var(--_nav-indent, 0px));
+      --_base-indent: calc(var(--_nav-indent, 0px) - var(--_card-inset) - var(--_card-pad));
+      margin-inline-start: var(--_card-inset); margin-block-end: var(--_nav-card-gap, var(--bk-space-2)); padding: var(--_card-pad);
+      background: var(--_nav-card-bg, var(--bk-surface)); box-shadow: var(--_nav-card-shadow, var(--bk-layer-raised-shadow));
+      border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
+    }
+    :host([nested][collapsible]) .tree { --_nav-card-pad: 0px; --_nav-card-inset: 0px; --_nav-card-gap: 0px; --_nav-card-bg: transparent; --_nav-card-shadow: none; }
 
     /* Rail, section group: a divider instead of the heading, items always visible */
     .divider { display: none; height: var(--bk-border-width); margin: var(--bk-space-2) var(--bk-space-1); background: var(--bk-nav-group-guide, var(--bk-line)); }
@@ -325,7 +346,7 @@ export class BkNavGroup extends LitElement {
       --_popup-shadow: var(--bk-nav-flyout-shadow);
       --_popup-padding: var(--bk-nav-flyout-padding);
       --_popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-2));
-      --_popup-max-width: initial;
+      --_popup-max-width: var(--bk-width-sidebar);
       --_popup-max-height: initial;
       min-width: var(--bk-nav-flyout-width, var(--bk-popup-min-width));
     }
@@ -350,7 +371,7 @@ export class BkNavGroup extends LitElement {
     }
     .popup .drop-button .chevron { rotate: 0deg; }
     .popup .drop-button[aria-expanded="true"] .chevron { rotate: 180deg; }
-    .flyout .items { --_nav-indent: 0px; }
+    .flyout .items { --_nav-indent: 0px; --_nav-card-bg: var(--bk-neutral-soft); --_nav-card-shadow: none; }
     .flyout-title {
       display: flex; align-items: center; min-height: var(--bk-control-sm); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
       font-size: var(--bk-nav-group-label-font-size, var(--bk-group-label-size, var(--bk-text-xs))); font-weight: var(--bk-weight-semibold);

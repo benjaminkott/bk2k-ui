@@ -315,12 +315,13 @@ describe("bk-nav nested groups", () => {
     await work.updateComplete;
     expect(work.nested).toBe(true);
     expect(sessions.nested).toBe(false);
-    const pad = (el: Element) => parseFloat(getComputedStyle(el).paddingInlineStart);
+    // Where a row's content starts: a group card's padding comes off its indent, so compare positions.
+    const start = (el: Element) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingInlineStart);
     const loose = nav.querySelector('bk-nav-item[href="#s2"]')!.shadowRoot!.querySelector(".link")!;
     const inner = nav.querySelector('bk-nav-item[href="#s1"]')!.shadowRoot!.querySelector(".link")!;
-    expect(pad(heading(work))).toBe(pad(loose));
-    expect(pad(inner)).toBeGreaterThan(pad(loose));
-    expect(pad(loose)).toBeGreaterThan(pad(heading(sessions)));
+    expect(Math.abs(start(heading(work)) - start(loose))).toBeLessThan(1);
+    expect(start(inner)).toBeGreaterThan(start(loose));
+    expect(start(loose)).toBeGreaterThan(start(heading(sessions)));
     // A nested group adds no section gap.
     expect(getComputedStyle(work).marginBlockStart).toBe("0px");
   });
@@ -345,7 +346,7 @@ describe("bk-nav nested groups", () => {
     expect(getComputedStyle(loose).marginBlockStart).toBe("0px");
   });
 
-  it("items of a group whose chevron leads line up under its heading; a sub-group goes one level deeper", async () => {
+  it("items of a group whose chevron leads stand under its name; a sub-group is a row of them", async () => {
     const nav = await mount(`<bk-nav><bk-nav-group label="Sessions" icon="monitor-heart">
       <bk-nav-group label="Work" collapsible open>
         <bk-nav-item href="#s1" icon="home">One</bk-nav-item>
@@ -358,14 +359,39 @@ describe("bk-nav nested groups", () => {
     await sub.updateComplete;
     const box = (root: Element, sel: string) => root.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
     const one = nav.querySelector('bk-nav-item[href="#s1"]')!;
-    expect(Math.abs(box(one, ".icon").left - box(work, ".heading .chevron").left)).toBeLessThan(1);
-    expect(Math.abs(box(one, ".label").left - box(work, ".text").left)).toBeLessThan(1);
-    // A small mark takes the whole icon column: the name still starts under the group's name.
+    // An item's icon stands under the group's name, its name one column further in.
+    expect(Math.abs(box(one, ".icon").left - box(work, ".text").left)).toBeLessThan(1);
+    expect(box(one, ".label").left).toBeGreaterThan(box(work, ".text").left);
+    // A small mark takes the whole icon column: names line up whatever the mark.
     const two = nav.querySelector('bk-nav-item[href="#s2"]')!;
-    expect(Math.abs(box(two, ".label").left - box(work, ".text").left)).toBeLessThan(1);
+    expect(Math.abs(box(two, ".label").left - box(one, ".label").left)).toBeLessThan(1);
     expect(getComputedStyle(work.shadowRoot!.querySelector(".tree")!, "::before").content).toBe("none");
-    // The sub-group's chevron sits under the item names: one level deeper.
-    expect(Math.abs(box(sub, ".heading .chevron").left - box(one, ".label").left)).toBeLessThan(1);
+    // The sub-group is a row among the items: its chevron in their icon column.
+    expect(Math.abs(box(sub, ".heading .chevron").left - box(one, ".icon").left)).toBeLessThan(1);
+  });
+
+  it("a group of a tree is a card out of the box; a group inside it is a plain row", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-group label="Sessions" icon="monitor-heart">
+      <bk-nav-group label="Work" collapsible open>
+        <bk-nav-item href="#s1">One</bk-nav-item>
+        <bk-nav-group label="Sub" collapsible open><bk-nav-item href="#s2">Two</bk-nav-item></bk-nav-group>
+      </bk-nav-group>
+    </bk-nav-group></bk-nav>`);
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    const sub = nav.querySelector<BkNavGroup>('bk-nav-group[label="Sub"]')!;
+    await sub.updateComplete;
+    const card = getComputedStyle(work);
+    expect(card.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(parseFloat(card.paddingInlineStart)).toBeGreaterThan(0);
+    expect(parseFloat(card.marginBlockEnd)).toBeGreaterThan(0);
+    // One radius for the card and its rows.
+    const row = nav.querySelector('bk-nav-item[href="#s1"]')!.shadowRoot!.querySelector(".link")!;
+    expect(card.borderTopLeftRadius).toBe(getComputedStyle(row).borderTopLeftRadius);
+    // Its name is stronger than its items.
+    expect(Number(getComputedStyle(heading(work)).fontWeight)).toBeGreaterThan(Number(getComputedStyle(row).fontWeight));
+    const plain = getComputedStyle(sub);
+    expect(plain.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(plain.paddingInlineStart).toBe("0px");
   });
 
   it("shows end content and a count on the heading", async () => {

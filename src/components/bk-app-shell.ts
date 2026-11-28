@@ -321,6 +321,8 @@ export class BkAppShell extends LitElement {
       --_main-start: var(--bk-app-page-padding-block-start);
       --_main-end: var(--bk-app-page-padding-block-end);
       --_main-inline: var(--bk-app-page-padding-inline);
+      /* Beside the sidebar, whose own padding is already part of the gap: the gap is the page padding, as on the other side. */
+      --_main-inline-start: max(0px, calc(var(--_main-inline) - var(--_pad)));
       /* Block padding of the brand rows: a control-high first row sits centred in the header band, however many rows follow. */
       --_band-pad: max(0px, calc((var(--_hh) - var(--bk-control-md)) / 2));
       /* Rail icons sit exactly where they sit in the expanded nav, under the toggle button */
@@ -335,6 +337,7 @@ export class BkAppShell extends LitElement {
     :host([sidebar-collapsed]:not([narrow])) { --_sw: var(--_sw-rail); }
     :host([narrow]) {
       --_main-start: var(--bk-app-page-padding-narrow); --_main-end: var(--bk-app-page-padding-narrow); --_main-inline: var(--bk-app-page-padding-narrow);
+      --_main-inline-start: var(--_main-inline);
       --_pad: var(--bk-app-region-padding-narrow, var(--bk-app-region-padding));
     }
     .shell { display: contents; }
@@ -388,7 +391,7 @@ export class BkAppShell extends LitElement {
       transition: grid-template-columns var(--bk-duration) var(--bk-ease);
     }
     /* Without a sidebar the body runs edge to edge: sections and the page width hold the content. */
-    .body.no-sidebar { grid-template-columns: minmax(0, 1fr) auto; max-width: none; }
+    .body.no-sidebar { grid-template-columns: minmax(0, 1fr) auto; max-width: none; --_main-inline-start: var(--_main-inline); }
 
     .sidebar, .aside, .aside-resize {
       position: sticky; top: var(--_top); height: var(--_area);
@@ -405,6 +408,15 @@ export class BkAppShell extends LitElement {
     }
     .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_hh); padding: var(--_band-pad) var(--_pad); }
     .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_pad); display: flex; flex-direction: column; }
+    /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
+       starts to scroll, and stand as far from the sidebar's end as from its start. (--_sbw is measured.) */
+    :host(:not([sidebar-collapsed])) .sidebar-scroll, :host([narrow]) .sidebar-scroll {
+      scrollbar-gutter: stable; padding-inline-end: max(0px, calc(var(--_pad) - var(--_sbw, 0px)));
+    }
+    /* It stands in the gutter beside the page, so it shows while the pointer or the focus is in the sidebar. */
+    @media (hover: hover) {
+      :host(:not([sidebar-collapsed])) .sidebar-scroll:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
+    }
     .sidebar-header:not([hidden]) + .sidebar-scroll { padding-top: 0; }
     .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
     .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_pad); }
@@ -444,7 +456,7 @@ export class BkAppShell extends LitElement {
       min-width: 0; min-height: var(--_area); display: flex; flex-direction: column;
       background: var(--bk-app-content-bg, transparent); border-start-start-radius: var(--bk-app-content-radius, 0px);
     }
-    main { flex: 1; padding: var(--_main-start) var(--_main-inline) var(--_main-end); scroll-margin-top: var(--bk-app-shell-sticky-top); outline: none; min-width: 0; }
+    main { flex: 1; padding: var(--_main-start) var(--_main-inline) var(--_main-end); padding-inline-start: var(--_main-inline-start); scroll-margin-top: var(--bk-app-shell-sticky-top); outline: none; min-width: 0; }
     .main-inner { max-width: var(--bk-width-page); margin-inline: auto; }
     /* The page's own stack separates page parts (header, toolbar, cards) as components; stacks inside it keep the flow. */
     :host(:not([workspace])) .main-inner ::slotted(bk-stack) { gap: var(--bk-app-page-gap); }
@@ -490,7 +502,7 @@ export class BkAppShell extends LitElement {
     :host([workspace]) .main-inner { max-width: none; margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
     /* A bk-pane directly in the main content is the page: it fills <main> with the page padding and gap, its content scrolls inside. */
     /* Through the pane's tokens, so a pane may still set its own (a tool view edge to edge: --bk-pane-padding: 0). */
-    :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_main-start) var(--_main-inline) var(--_main-end); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
+    :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_main-start) var(--_main-inline) var(--_main-end) var(--_main-inline-start); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
     /* Split and columns fill <main> edge to edge. */
     :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) { flex: 1; min-height: 0; }
 
@@ -736,6 +748,7 @@ export class BkAppShell extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
+    this.measureScrollbar();
     // Any change after the first render is the user's (or the app's): keep it.
     for (const flag of ["sidebarCollapsed", "asideOpen"] as const) {
       if (changed.has(flag) && changed.get(flag) !== undefined && !this.fromState.has(flag)) this.persisted[flag].set(this[flag]);
@@ -779,6 +792,14 @@ export class BkAppShell extends LitElement {
     const done = await super.getUpdateComplete();
     await Promise.all([...this.renderRoot.querySelectorAll("bk-drawer")].map((d) => d.updateComplete));
     return done;
+  }
+
+  /** The width of the sidebar's kept scroll bar room, which its end padding gives up. */
+  private measureScrollbar() {
+    const scroll = this.renderRoot.querySelector<HTMLElement>(".sidebar-scroll");
+    if (!scroll || (this.sidebarCollapsed && !this.narrow)) return;
+    const width = scroll.offsetWidth - scroll.clientWidth;
+    if (width >= 0 && `${width}px` !== scroll.style.getPropertyValue("--_sbw")) scroll.style.setProperty("--_sbw", `${width}px`);
   }
 
   protected firstUpdated() {

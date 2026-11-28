@@ -157,7 +157,7 @@ export class BkNavItem extends LitElement {
       padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_nav-indent, 0px));
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
       font: inherit; font-size: var(--bk-nav-item-font-size, var(--bk-text-sm));
-      font-weight: var(--bk-nav-item-font-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-tight);
+      font-weight: var(--_nav-tree-item-weight, var(--bk-nav-item-font-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-tight);
       color: var(--bk-nav-item-fg, var(--bk-text-muted)); text-decoration: none; user-select: none;
       /* Shared interaction states (interactive) with the nav tokens; inside the clipping sidebar / rail the ring goes inside the item */
       --_hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
@@ -230,6 +230,11 @@ export class BkNavItem extends LitElement {
       .row.has-actions:hover .end { display: none; }
     }
     @media (hover: none) { .row.has-actions .actions { display: flex; } .row.has-actions .end { display: none; } }
+    /* An end mark and the actions that take its place share one spot: the end box is as wide as a small icon button and
+       stands where the actions stand, so a dot swaps for the button in place and the label doesn't move. */
+    .row.has-actions > .link { padding-inline-end: var(--bk-space-1); }
+    .row.has-actions .end { min-inline-size: var(--bk-control-sm); justify-content: center; }
+    .row.has-actions .actions { min-inline-size: var(--bk-control-sm); justify-content: center; }
 
     /* Shared count badge (countBadge) with the nav tokens on top */
     .count { background: var(--bk-nav-count-bg, var(--bk-count-bg)); color: var(--bk-nav-count-fg, var(--bk-count-fg)); }
