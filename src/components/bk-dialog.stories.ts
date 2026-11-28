@@ -5,7 +5,7 @@ import { chooseDialog, confirmDialog } from "./confirm.js";
 import { toast } from "./bk-toaster.js";
 import "./bk-button.js";
 import "./bk-dialog.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-stack.js";
 
@@ -21,7 +21,7 @@ const meta = {
   render: (a) => html`<bk-button @click=${open}>Open dialog</bk-button>
     <bk-dialog heading=${a.heading} description=${a.description} size=${a.size} .dismissible=${a.dismissible}
       @close=${(e: CustomEvent) => toast(`closed with "${e.detail.returnValue}"`)}>
-      <bk-input label="Name" value="Design review"></bk-input>
+      <bk-input-text label="Name" value="Design review"></bk-input-text>
       <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
       <bk-button slot="footer" data-close value="save" variant="solid" tone="accent">Save</bk-button>
     </bk-dialog>`,
@@ -38,7 +38,7 @@ export const Form: Story = {
     <bk-dialog heading="Invite people">
       <form id="invite" method="dialog">
         <bk-stack>
-          <bk-input label="Email" type="email" name="email" required placeholder="name@example.com"></bk-input>
+          <bk-input-text label="Email" type="email" name="email" required placeholder="name@example.com"></bk-input-text>
           <bk-select label="Role" name="role" value="viewer"><option value="viewer">Viewer</option><option value="commenter">Commenter</option></bk-select>
         </bk-stack>
       </form>

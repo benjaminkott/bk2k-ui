@@ -23,6 +23,7 @@
     "dist",
     "custom-elements.json",
     "USAGE.md",
+    "scripts/rename-elements.mjs",
     "LICENSE"
   ],
   "exports": {

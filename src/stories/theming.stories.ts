@@ -6,9 +6,9 @@ import "../components/bk-alert.js";
 import "../components/bk-button.js";
 import "../components/bk-card.js";
 import "../components/bk-chip.js";
-import "../components/bk-color-picker.js";
+import "../components/bk-input-color.js";
 import "../components/bk-cluster.js";
-import "../components/bk-input.js";
+import "../components/bk-input-text.js";
 import "../components/bk-select.js";
 import "../components/bk-stack.js";
 import "../components/bk-surface.js";
@@ -16,13 +16,13 @@ import "../components/bk-switch.js";
 import "../components/bk-grid.js";
 import "../components/bk-progress.js";
 import "../components/bk-segmented.js";
-import "../components/bk-segment.js";
+import "../components/bk-segmented-item.js";
 import "../components/bk-text.js";
 
 const sample = html`<bk-card class="demo-w-sm">
   <strong slot="header">Settings</strong><bk-chip slot="actions" tone="accent" size="sm">Beta</bk-chip>
   <bk-stack>
-    <bk-input label="Display name" value="Alex"></bk-input>
+    <bk-input-text label="Display name" value="Alex"></bk-input-text>
     <bk-switch checked>Notifications</bk-switch>
   </bk-stack>
   <bk-button slot="footer" variant="ghost">Cancel</bk-button><bk-button slot="footer" variant="solid" tone="accent">Save</bk-button>
@@ -110,10 +110,10 @@ export const PalettePicker: StoryObj = {
         <bk-select label="Palette" value="indigo" class="demo-min-2xs"
           .options=${Object.entries(palettes).map(([value, p]) => ({ value, label: p.label }))}
           @change=${(e: Event) => update((e.target as HTMLInputElement).value as PaletteName)}></bk-select>
-        <bk-color-picker label="Custom accent" value="#4f46e5" class="demo-min-2xs"
-          @input=${(e: Event) => { custom.accent = (e.target as HTMLInputElement).value; update({ ...custom, neutral: palettes.indigo.colors.neutral }); }}></bk-color-picker>
-        <bk-color-picker label="Second accent" value="#db2777" class="demo-min-2xs"
-          @input=${(e: Event) => { custom["accent-2"] = (e.target as HTMLInputElement).value; update({ ...custom, neutral: palettes.indigo.colors.neutral }); }}></bk-color-picker>
+        <bk-input-color label="Custom accent" value="#4f46e5" class="demo-min-2xs"
+          @input=${(e: Event) => { custom.accent = (e.target as HTMLInputElement).value; update({ ...custom, neutral: palettes.indigo.colors.neutral }); }}></bk-input-color>
+        <bk-input-color label="Second accent" value="#db2777" class="demo-min-2xs"
+          @input=${(e: Event) => { custom["accent-2"] = (e.target as HTMLInputElement).value; update({ ...custom, neutral: palettes.indigo.colors.neutral }); }}></bk-input-color>
         <bk-switch @change=${(e: Event) => root.querySelector<HTMLElement>(".preview")!.style.setProperty("--bk-gradient", (e.target as HTMLInputElement).checked ? "1" : "0")}>Gradient</bk-switch>
       </bk-cluster>
       <div class="warnings" aria-live="polite" class="demo-list-tight"></div>
@@ -147,8 +147,8 @@ export const SecondAccent: StoryObj = {
 const knobSample = html`<bk-card heading="Settings" level="3">
   <bk-chip slot="actions" tone="accent" size="sm">Beta</bk-chip>
   <bk-stack>
-    <bk-input label="Display name" value="Alex"></bk-input>
-    <bk-segmented value="week" label="Range" size="sm"><bk-segment value="day">Day</bk-segment><bk-segment value="week">Week</bk-segment></bk-segmented>
+    <bk-input-text label="Display name" value="Alex"></bk-input-text>
+    <bk-segmented value="week" label="Range" size="sm"><bk-segmented-item value="day">Day</bk-segmented-item><bk-segmented-item value="week">Week</bk-segmented-item></bk-segmented>
     <bk-switch checked>Notifications</bk-switch>
   </bk-stack>
   <bk-button slot="footer" variant="ghost">Cancel</bk-button><bk-button slot="footer" variant="solid" tone="accent">Save</bk-button>

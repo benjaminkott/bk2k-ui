@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "./bk-button.js";
 import "./bk-grid.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-stack.js";
 import "./bk-swatches.js";
 import { toast } from "./bk-toaster.js";
@@ -83,7 +83,7 @@ export const InAForm: Story = {
     toast(`Saved: ${new FormData(e.target as HTMLFormElement).get("color")}`, { tone: "success" });
   }}>
     <bk-stack>
-      <bk-input name="name" label="Project" value="Garden plan" required></bk-input>
+      <bk-input-text name="name" label="Project" value="Garden plan" required></bk-input-text>
       <bk-swatches name="color" label="Colour" required>${options}</bk-swatches>
       <bk-button type="submit" variant="solid" tone="accent">Save</bk-button>
     </bk-stack>

@@ -21,7 +21,7 @@ describe("consistency: controls composed in one row", () => {
       await settled();
       const expected = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--bk-control-${size}`)) ||
         { sm: 28, md: 36, lg: 44 }[size];
-      const controls = [...host.querySelectorAll("bk-input, bk-select, bk-date-picker, bk-segmented, bk-button")];
+      const controls = [...host.querySelectorAll("bk-input-text, bk-select, bk-input-date, bk-segmented, bk-button")];
       const rows = controls.map((el) => ({ tag: el.localName, h: Math.round(box(el).height), top: Math.round(box(el).top) }));
       expect(rows.map((r) => `${r.tag}:${r.h}`)).toEqual(rows.map((r) => `${r.tag}:${Math.round(expected)}`));
       expect(new Set(rows.map((r) => r.top)).size).toBe(1);
@@ -40,7 +40,7 @@ describe("consistency: controls composed in one row", () => {
         return t.top + t.height / 2;
       };
       const button = host.querySelector("bk-button")!;
-      const mids = [textMid(button), textMid(host.querySelector("bk-segment")!)];
+      const mids = [textMid(button), textMid(host.querySelector("bk-segmented-item")!)];
       const icon = button.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
       mids.push(icon.top + icon.height / 2);
       expect(Math.max(...mids) - Math.min(...mids)).toBeLessThanOrEqual(1);
@@ -56,7 +56,7 @@ describe("consistency: controls composed in one row", () => {
       probe.style.width = `var(--bk-control-icon-${size})`;
       document.body.append(probe);
       const expected = Math.round(probe.getBoundingClientRect().width);
-      const controls = [...host.querySelectorAll("bk-input, bk-select, bk-date-picker, bk-segmented, bk-button")];
+      const controls = [...host.querySelectorAll("bk-input-text, bk-select, bk-input-date, bk-segmented, bk-button")];
       const icons = controls.flatMap((el) => [...el.querySelectorAll("bk-icon"), ...el.shadowRoot!.querySelectorAll("bk-icon")]
         .filter((i) => i.getBoundingClientRect().width > 0)
         .map((i) => `${el.localName}:${Math.round(i.getBoundingClientRect().width)}`));

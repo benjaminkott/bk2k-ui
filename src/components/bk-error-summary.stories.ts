@@ -4,12 +4,12 @@ import "./bk-button.js";
 import "./bk-checkbox-group.js";
 import "./bk-cluster.js";
 import "./bk-error-summary.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-radio-group.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 import type { BkErrorSummary } from "./bk-error-summary.js";
-import type { BkInput } from "./bk-input.js";
+import type { BkInputText } from "./bk-input-text.js";
 
 type Args = { heading: string; level: number };
 
@@ -20,8 +20,8 @@ const signup = (heading = "", level = 2) => html`<form @submit=${(e: SubmitEvent
 }}>
   <bk-stack>
     <bk-error-summary heading=${heading} level=${level}></bk-error-summary>
-    <bk-input id="signup-name" name="name" label="Full name" autocomplete="name" required></bk-input>
-    <bk-input id="signup-email" name="email" type="email" label="Email" autocomplete="email" required></bk-input>
+    <bk-input-text id="signup-name" name="name" label="Full name" autocomplete="name" required></bk-input-text>
+    <bk-input-text id="signup-email" name="email" type="email" label="Email" autocomplete="email" required></bk-input-text>
     <bk-radio-group id="signup-plan" name="plan" label="Plan" orientation="horizontal" required>
       <bk-radio value="solo">Solo</bk-radio><bk-radio value="team">Team</bk-radio>
     </bk-radio-group>
@@ -54,8 +54,8 @@ export const Playground: Story = {};
 export const Shown: Story = {
   play: async ({ canvasElement }) => {
     const summary = canvasElement.querySelector<BkErrorSummary>("bk-error-summary")!;
-    await customElements.whenDefined("bk-input");
-    const email = canvasElement.querySelector<BkInput>("#signup-email")!;
+    await customElements.whenDefined("bk-input-text");
+    const email = canvasElement.querySelector<BkInputText>("#signup-email")!;
     email.value = "ada@example.org";
     await email.updateComplete;
     email.setCustomValidity("An account with this email exists already.");
@@ -72,8 +72,8 @@ export const OutsideTheForm: Story = {
     </bk-error-summary>
     <form id="login-form" @submit=${(e: SubmitEvent) => e.preventDefault()}>
       <bk-stack>
-        <bk-input name="user" label="Username" required></bk-input>
-        <bk-input name="password" type="password" label="Password" required></bk-input>
+        <bk-input-text name="user" label="Username" required></bk-input-text>
+        <bk-input-text name="password" type="password" label="Password" required></bk-input-text>
         <bk-cluster><bk-button type="submit" variant="solid" tone="accent">Sign in</bk-button></bk-cluster>
       </bk-stack>
     </form>

@@ -6,7 +6,7 @@ import "../components/bk-card.js";
 import "../components/bk-checkbox.js";
 import "../components/bk-cluster.js";
 import "../components/bk-empty-state.js";
-import "../components/bk-input.js";
+import "../components/bk-input-text.js";
 import "../components/bk-select.js";
 import "../components/bk-stack.js";
 import "../components/bk-switch.js";
@@ -27,8 +27,8 @@ export const SettingsForm: StoryObj = {
     <bk-card>
       <bk-stack slot="header"><strong class="demo-large">Profile</strong><span class="demo-note">How others see you.</span></bk-stack>
       <bk-stack>
-        <bk-input name="name" label="Name" required value="Alex"></bk-input>
-        <bk-input name="email" label="Email" type="email" required placeholder="you@example.com"></bk-input>
+        <bk-input-text name="name" label="Name" required value="Alex"></bk-input-text>
+        <bk-input-text name="email" label="Email" type="email" required placeholder="you@example.com"></bk-input-text>
         <bk-select name="lang" label="Language" value="de"><option value="en">English</option><option value="de">Deutsch</option></bk-select>
         <bk-switch name="digest" checked>Weekly digest</bk-switch>
         <bk-checkbox name="terms" required>I accept the terms</bk-checkbox>

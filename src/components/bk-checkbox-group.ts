@@ -46,7 +46,7 @@ import { BkCheckbox } from "./bk-checkbox.js";
  * @cssprop --bk-checkbox-group-gap - Space between checkboxes stacked vertically (default --bk-space-2).
  * @cssprop --bk-checkbox-group-gap-inline - Space between checkboxes side by side (default --bk-space-4).
  * @cssprop --bk-checkbox-* - Look of each checkbox, see `<bk-checkbox>`.
- * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input>`.
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user checks or unchecks a box.
  * @fires change - When the user checks or unchecks a box.
  *

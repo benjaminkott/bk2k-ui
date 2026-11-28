@@ -246,7 +246,7 @@ export class BkDialog extends LitElement {
   private focusFirst() {
     const auto = this.querySelector<HTMLElement>("[autofocus]");
     if (auto) return auto.focus();
-    const field = this.querySelector<HTMLElement>("bk-input, bk-select, input, select, textarea");
+    const field = this.querySelector<HTMLElement>("bk-input-text, bk-select, input, select, textarea");
     if (field) return field.focus();
     this.dialog?.focus();
   }

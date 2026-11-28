@@ -4,7 +4,7 @@ import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-panel.js";
 import "./bk-split.js";
 import "./bk-grid.js";
@@ -87,7 +87,7 @@ export const ToolbarAndFooter: Story = {
   render: () => html`${css}<bk-surface class="panel-demo demo-w-md" layer="base" bordered padding="0">
     <bk-panel heading="Element library" description="Drag an element onto the page">
       <bk-button variant="ghost" slot="actions" size="sm" icon="filter" label="Filter"></bk-button>
-      <bk-input slot="toolbar" size="sm" icon="search" placeholder="Search elements" label="" aria-label="Search elements" class="grow"></bk-input>
+      <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search elements" label="" aria-label="Search elements" class="grow"></bk-input-text>
       <bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>Section · 2 variants</bk-surface>`)}</bk-grid>
       <bk-bar slot="footer">
         <bk-button variant="ghost" size="sm">Reset</bk-button>
@@ -125,7 +125,7 @@ export const Workspace: Story = {
         </div>
       </bk-panel>
       <bk-panel heading="Library" description="Drag onto the page" collapsible side="end" density="compact" data-min="240">
-        <bk-input slot="toolbar" size="sm" icon="search" placeholder="Search" aria-label="Search the library" class="grow"></bk-input>
+        <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search" aria-label="Search the library" class="grow"></bk-input-text>
         <bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>2 variants</bk-surface>`)}</bk-grid>
       </bk-panel>
     </bk-split>

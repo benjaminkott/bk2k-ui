@@ -5,7 +5,7 @@ import "./bk-cluster.js";
 import "./bk-icon.js";
 import "./bk-nav.js";
 import "./bk-button.js";
-import "./bk-inline-edit.js";
+import "./bk-input-inline.js";
 import "./bk-status-dot.js";
 
 type Args = { label: string; collapsed: boolean; orientation?: string };
@@ -98,7 +98,7 @@ export const Nested: Story = {
 };
 
 /**
- * Rename in place: `editing` makes the heading plain content, so a `<bk-inline-edit editing>` in the
+ * Rename in place: `editing` makes the heading plain content, so a `<bk-input-inline editing>` in the
  * `label` slot is a field there; the chevron and the items stay. Enter saves, Esc cancels.
  */
 export const Renaming: Story = {
@@ -107,7 +107,7 @@ export const Renaming: Story = {
   render: () => frame(html`<bk-nav label="Projects">
     <bk-nav-group label="Projects" icon="folder" href="#">
       <bk-nav-group label="Website" href="#" collapsible open editing>
-        <bk-inline-edit slot="label" size="sm" editing value="Website" label="Rename group"></bk-inline-edit>
+        <bk-input-inline slot="label" size="sm" editing value="Website" label="Rename group"></bk-input-inline>
         <bk-nav-item href="#">Landing page</bk-nav-item>
       </bk-nav-group>
       <bk-nav-group label="Mobile app" href="#" collapsible></bk-nav-group>

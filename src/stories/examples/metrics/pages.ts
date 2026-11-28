@@ -17,12 +17,12 @@ const presets = [["Last 7 days", "2026-11-15"], ["Last 30 days", period.start], 
 
 /** Period, interval and export: the actions of the page header. */
 const overviewActions = (interval: Interval, onInterval?: (value: Interval) => void) => html`
-  <bk-date-range-picker slot="actions" class="demo-fw-xs" aria-label="Period" start-value=${period.start} end-value=${period.end} max=${period.end} ?disabled=${!onInterval}>
+  <bk-input-date-range slot="actions" class="demo-fw-xs" aria-label="Period" start-value=${period.start} end-value=${period.end} max=${period.end} ?disabled=${!onInterval}>
     ${presets.map(([label, start]) => html`<bk-button slot="presets" variant="ghost" size="sm" data-start=${start} data-end=${period.end}>${label}</bk-button>`)}
-  </bk-date-range-picker>
+  </bk-input-date-range>
   <bk-segmented slot="actions" aria-label="Interval" value=${interval} ?disabled=${!onInterval}
       @change=${(e: Event) => onInterval?.((e.target as HTMLElement & { value: Interval }).value)}>
-    <bk-segment value="day">Day</bk-segment><bk-segment value="week">Week</bk-segment><bk-segment value="month">Month</bk-segment>
+    <bk-segmented-item value="day">Day</bk-segmented-item><bk-segmented-item value="week">Week</bk-segmented-item><bk-segmented-item value="month">Month</bk-segmented-item>
   </bk-segmented>
   <bk-button slot="actions" icon="download" ?disabled=${!onInterval} @click=${() => toast("The export is on its way to your inbox.", { tone: "success" })}>Export</bk-button>`;
 
@@ -34,7 +34,7 @@ const kpiStrip = () => html`<bk-card>
   <bk-stat-group divided min="160px">
     ${kpis.map((k) => html`<bk-stat label=${k.label} .value=${k.value} unit=${k.unit ?? nothing} .valueFormat=${k.valueFormat}
         .delta=${k.delta} .deltaFormat=${k.deltaFormat} delta-label=${k.deltaLabel} ?inverted=${!!k.inverted}>
-      <bk-sparkline slot="chart" label="${k.label}, last 30 days" .values=${k.trend}></bk-sparkline>
+      <bk-chart-sparkline slot="chart" label="${k.label}, last 30 days" .values=${k.trend}></bk-chart-sparkline>
     </bk-stat>`)}
   </bk-stat-group>
 </bk-card>`;
@@ -42,14 +42,14 @@ const kpiStrip = () => html`<bk-card>
 const intervalText: Record<Interval, string> = { day: "Per day", week: "Average of a day, per week", month: "Average of a day, per month" };
 
 const visitorsCard = (interval: Interval) => html`<bk-card>
-  <bk-line-chart class="demo-mx-chart-lg" heading="Visitors" description=${intervalText[interval]} level="2" x="date" x-label=${interval === "day" ? "Date" : interval === "week" ? "Week of" : "Month"}
-    reference=${visitorGoal} reference-label="Goal" .data=${trafficBy(interval)} .series=${trafficSeries}></bk-line-chart>
+  <bk-chart-line class="demo-mx-chart-lg" heading="Visitors" description=${intervalText[interval]} level="2" x="date" x-label=${interval === "day" ? "Date" : interval === "week" ? "Week of" : "Month"}
+    reference=${visitorGoal} reference-label="Goal" .data=${trafficBy(interval)} .series=${trafficSeries}></bk-chart-line>
 </bk-card>`;
 
 /** One whole and its parts: a bar, and a legend that carries the numbers. */
 const shareOf = (label: string, parts: { label: string; value: number }[]) => html`<bk-stack>
   <bk-text variant="small" muted>${label}</bk-text>
-  <bk-stacked-bar bare aria-label=${label} .data=${parts}></bk-stacked-bar>
+  <bk-chart-stacked-bar bare aria-label=${label} .data=${parts}></bk-chart-stacked-bar>
   <bk-chart-legend label=${label} .items=${parts.map((p) => ({ label: p.label, value: number.format(p.value) }))}></bk-chart-legend>
 </bk-stack>`;
 
@@ -64,23 +64,23 @@ const audienceCard = () => html`<bk-card heading="Audience" level="2">
 </bk-card>`;
 
 const signupsCard = () => html`<bk-card>
-  <bk-bar-chart heading="Sign-ups by plan" description="Per week" level="2" x="week" x-label="Week of" mode="stacked" labels series-labels="none"
-    .data=${signups} .series=${planSeries}></bk-bar-chart>
+  <bk-chart-bar heading="Sign-ups by plan" description="Per week" level="2" x="week" x-label="Week of" mode="stacked" labels series-labels="none"
+    .data=${signups} .series=${planSeries}></bk-chart-bar>
 </bk-card>`;
 
 const loadTimeCard = () => html`<bk-card>
-  <bk-histogram heading="Load time" description="Page loads by seconds until the page is ready" level="2" count-label="Page loads" range-label="Seconds"
-    .bins=${loadTimes}></bk-histogram>
+  <bk-chart-histogram heading="Load time" description="Page loads by seconds until the page is ready" level="2" count-label="Page loads" range-label="Seconds"
+    .bins=${loadTimes}></bk-chart-histogram>
 </bk-card>`;
 
 const topPagesCard = () => html`<bk-card heading="Top pages" level="2">
   <bk-button slot="actions" size="sm" variant="ghost" icon-end="arrow-forward" href="#">All pages</bk-button>
-  <bk-bar-list label="Top pages" share label-header="Page" share-header="Share" value-header="Views" .data=${topPages}></bk-bar-list>
+  <bk-chart-bar-list label="Top pages" share label-header="Page" share-header="Share" value-header="Views" .data=${topPages}></bk-chart-bar-list>
 </bk-card>`;
 
 const sourcesCard = () => html`<bk-card heading="Sources" level="2">
   <bk-button slot="actions" size="sm" variant="ghost" icon-end="arrow-forward" href="#">All sources</bk-button>
-  <bk-bar-list label="Sources" share label-header="Source" share-header="Share" value-header="Visitors" .data=${sources}></bk-bar-list>
+  <bk-chart-bar-list label="Sources" share label-header="Source" share-header="Share" value-header="Visitors" .data=${sources}></bk-chart-bar-list>
 </bk-card>`;
 
 const overview = (interval: Interval, onInterval: (value: Interval) => void) => html`
@@ -156,8 +156,8 @@ interface Bars {
 /** Ranked horizontal bars with the numbers that sum them up. The chart brings its heading. */
 const barsCard = (b: Bars) => html`<bk-card>
   <bk-stack>
-    <bk-bar-chart heading=${b.heading} description=${b.measure} level="2" orientation="horizontal" labels x=${b.x} x-label=${b.xLabel}
-      .valueFormat=${b.format} .data=${b.data} .series=${[{ key: b.key, label: b.measure }]}></bk-bar-chart>
+    <bk-chart-bar heading=${b.heading} description=${b.measure} level="2" orientation="horizontal" labels x=${b.x} x-label=${b.xLabel}
+      .valueFormat=${b.format} .data=${b.data} .series=${[{ key: b.key, label: b.measure }]}></bk-chart-bar>
     <bk-divider></bk-divider>
     <bk-stat-group min="120px">${b.stats.map((s) => html`<bk-stat size="sm" label=${s.label} .value=${s.value} unit=${s.unit ?? nothing}></bk-stat>`)}</bk-stat-group>
   </bk-stack>
@@ -187,7 +187,7 @@ const mixCard = (heading: string, description: string, names: string[], rows: { 
     <bk-chart-legend .items=${names.map((label, i) => ({ label, color: colors?.[i] }))}></bk-chart-legend>
     ${rows.map((r) => html`<bk-lines>
       <bk-bar><bk-text variant="small">${r.label}</bk-text><bk-text slot="end" variant="small" muted tabular>${number.format(sum(r.parts))}</bk-text></bk-bar>
-      <bk-stacked-bar variant="thin" bare aria-label="${heading}: ${r.label}" .data=${r.parts.map((value, i) => ({ label: names[i], value, color: colors?.[i] }))}></bk-stacked-bar>
+      <bk-chart-stacked-bar variant="thin" bare aria-label="${heading}: ${r.label}" .data=${r.parts.map((value, i) => ({ label: names[i], value, color: colors?.[i] }))}></bk-chart-stacked-bar>
     </bk-lines>`)}
   </bk-stack>
 </bk-card>`;
@@ -228,12 +228,12 @@ export const funnelsPage = (view: FunnelView = "funnel") => html`<bk-stack>
     <bk-button slot="actions" variant="solid" tone="accent" icon="add">New funnel</bk-button>
   </bk-page-header>
   <bk-tabs value=${view} label="Views">
-    <bk-tab value="funnel">Funnel</bk-tab>
-    <bk-tab value="segments">Segments</bk-tab>
-    <bk-tab value="retention">Retention</bk-tab>
-    <bk-tab-panel value="funnel">${funnelView()}</bk-tab-panel>
-    <bk-tab-panel value="segments">${segmentsView()}</bk-tab-panel>
-    <bk-tab-panel value="retention">${retentionView()}</bk-tab-panel>
+    <bk-tabs-item value="funnel">Funnel</bk-tabs-item>
+    <bk-tabs-item value="segments">Segments</bk-tabs-item>
+    <bk-tabs-item value="retention">Retention</bk-tabs-item>
+    <bk-tabs-panel value="funnel">${funnelView()}</bk-tabs-panel>
+    <bk-tabs-panel value="segments">${segmentsView()}</bk-tabs-panel>
+    <bk-tabs-panel value="retention">${retentionView()}</bk-tabs-panel>
   </bk-tabs>
 </bk-stack>`;
 
@@ -242,11 +242,11 @@ export const funnelsPage = (view: FunnelView = "funnel") => html`<bk-stack>
 const thresholdControl = (t: Threshold) => {
   const name = `${t.label}: limit`;
   const format = { style: "unit", unit: "percent" } as const;
-  if (t.control === "slider") return html`<bk-slider slot="end" class="demo-fw-2xs" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} show-value .formatOptions=${format}></bk-slider>`;
-  if (t.control === "range") return html`<bk-range-slider slot="end" class="demo-fw-2xs" aria-label=${name} start-value=${t.value} end-value=${t.end ?? t.max} min=${t.min} max=${t.max} step=${t.step}
-    show-value .formatOptions=${format}></bk-range-slider>`;
-  return html`<bk-number-field slot="end" class="demo-fw-3xs" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} suffix=${t.suffix || nothing}
-    .formatOptions=${{ useGrouping: true }}></bk-number-field>`;
+  if (t.control === "slider") return html`<bk-input-slider slot="end" class="demo-fw-2xs" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} show-value .formatOptions=${format}></bk-input-slider>`;
+  if (t.control === "range") return html`<bk-input-slider-range slot="end" class="demo-fw-2xs" aria-label=${name} start-value=${t.value} end-value=${t.end ?? t.max} min=${t.min} max=${t.max} step=${t.step}
+    show-value .formatOptions=${format}></bk-input-slider-range>`;
+  return html`<bk-input-number slot="end" class="demo-fw-3xs" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} suffix=${t.suffix || nothing}
+    .formatOptions=${{ useGrouping: true }}></bk-input-number>`;
 };
 
 /** A threshold: what it watches, its limit and whether it is on. The limit of a threshold that is off stays editable. */

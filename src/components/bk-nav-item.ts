@@ -57,7 +57,7 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  *
  * `current` marks the page you are on (`aria-current="page"` plus the selected style); set it from
  * your route. In a horizontal nav the item is a tab-row link with an underline when current.
- * Inside a collapsed `<bk-app-shell>` the nav turns into an icon rail: the item shows its icon only,
+ * Inside a collapsed `<bk-shell-app>` the nav turns into an icon rail: the item shows its icon only,
  * the label becomes a tooltip and the count a dot. The accessible name stays the label (plus the
  * count), so nothing is lost for screen readers.
  *
@@ -114,7 +114,7 @@ export class BkNavItem extends LitElement {
   declare current: boolean;
   /** Not navigable; skipped by the Tab key. */
   declare disabled: boolean;
-  /** Icon-only rail look. Set by `<bk-nav>` (from `<bk-app-shell sidebar-collapsed>`); don't set it yourself. */
+  /** Icon-only rail look. Set by `<bk-nav>` (from `<bk-shell-app sidebar-collapsed>`); don't set it yourself. */
   declare collapsed: boolean;
   /** Tab-row look (underline when current). Set by `<bk-nav orientation="horizontal">`; don't set it yourself. */
   declare horizontal: boolean;

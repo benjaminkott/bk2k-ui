@@ -3,7 +3,7 @@ import "./bk-avatar.js";
 import "./bk-avatar-group.js";
 import "./bk-page-header.js";
 import "./bk-progress.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import type { BkAvatar } from "./bk-avatar.js";
 import type { BkProgress } from "./bk-progress.js";
 
@@ -66,7 +66,7 @@ describe("bk-page-header", () => {
 
 describe("inline validation", () => {
   it("suppresses the browser bubble and focuses the first invalid field", async () => {
-    const form = await mount<HTMLFormElement>(`<form><bk-input name="a" value="ok"></bk-input><bk-input name="b" required></bk-input><bk-input name="c" required></bk-input></form>`);
+    const form = await mount<HTMLFormElement>(`<form><bk-input-text name="a" value="ok"></bk-input-text><bk-input-text name="b" required></bk-input-text><bk-input-text name="c" required></bk-input-text></form>`);
     const events: boolean[] = [];
     form.addEventListener("invalid", (e) => events.push(e.defaultPrevented), true);
     form.requestSubmit();

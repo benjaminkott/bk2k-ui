@@ -30,7 +30,7 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * The layout follows the element's own width, not the viewport:
  * - from `split-above` (default 1024px) every column fills the element's height and scrolls on
  *   its own (`mode="split"`). Give the element a height: it fills its container with
- *   `block-size: 100%` (e.g. the main area of a workspace `<bk-app-shell>`);
+ *   `block-size: 100%` (e.g. the main area of a workspace `<bk-shell-app>`);
  * - from `stack-above` (default 768px) the columns stack and scroll together in one area of the
  *   element's height (`mode="stack"`);
  * - below that they stack in the normal document flow, and the page scrolls (`mode="flow"`).

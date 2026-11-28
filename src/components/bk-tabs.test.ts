@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-tabs.js";
-import type { BkTab } from "./bk-tab.js";
-import type { BkTabPanel } from "./bk-tab-panel.js";
+import type { BkTabsItem } from "./bk-tabs-item.js";
+import type { BkTabsPanel } from "./bk-tabs-panel.js";
 import type { BkTabs } from "./bk-tabs.js";
 import { settled } from "../test-utils.js";
 
@@ -15,8 +15,8 @@ async function mount(markup: string): Promise<BkTabs> {
   return host.querySelector("bk-tabs")!;
 }
 const all = (el: BkTabs) => ({
-  tabs: [...el.querySelectorAll<BkTab>(":scope > bk-tab")],
-  panels: [...el.querySelectorAll<BkTabPanel>(":scope > bk-tab-panel")],
+  tabs: [...el.querySelectorAll<BkTabsItem>(":scope > bk-tabs-item")],
+  panels: [...el.querySelectorAll<BkTabsPanel>(":scope > bk-tabs-panel")],
 });
 async function key(el: BkTabs, target: Element, k: string) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
@@ -24,9 +24,9 @@ async function key(el: BkTabs, target: Element, k: string) {
 }
 
 const basic = (attrs = "") => `<bk-tabs ${attrs} label="Project">
-  <bk-tab value="a">A</bk-tab><bk-tab value="b">B</bk-tab><bk-tab value="c" disabled>C</bk-tab><bk-tab value="d">D</bk-tab>
-  <bk-tab-panel value="a">Panel A</bk-tab-panel><bk-tab-panel value="b">Panel B</bk-tab-panel>
-  <bk-tab-panel value="c">Panel C</bk-tab-panel><bk-tab-panel value="d">Panel D</bk-tab-panel>
+  <bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-item value="b">B</bk-tabs-item><bk-tabs-item value="c" disabled>C</bk-tabs-item><bk-tabs-item value="d">D</bk-tabs-item>
+  <bk-tabs-panel value="a">Panel A</bk-tabs-panel><bk-tabs-panel value="b">Panel B</bk-tabs-panel>
+  <bk-tabs-panel value="c">Panel C</bk-tabs-panel><bk-tabs-panel value="d">Panel D</bk-tabs-panel>
 </bk-tabs>`;
 
 afterEach(() => {
@@ -56,20 +56,20 @@ describe("bk-tabs", () => {
   });
 
   it("keeps ids that are already set", async () => {
-    const el = await mount(`<bk-tabs><bk-tab id="t1" value="x">X</bk-tab><bk-tab-panel id="p1" value="x">X</bk-tab-panel></bk-tabs>`);
+    const el = await mount(`<bk-tabs><bk-tabs-item id="t1" value="x">X</bk-tabs-item><bk-tabs-panel id="p1" value="x">X</bk-tabs-panel></bk-tabs>`);
     const { tabs, panels } = all(el);
     expect(tabs[0].getAttribute("aria-controls")).toBe("p1");
     expect(panels[0].getAttribute("aria-labelledby")).toBe("t1");
   });
 
   it("defaults to the first enabled tab", async () => {
-    const el = await mount(`<bk-tabs><bk-tab value="x" disabled>X</bk-tab><bk-tab value="y">Y</bk-tab><bk-tab-panel value="y">Y</bk-tab-panel></bk-tabs>`);
+    const el = await mount(`<bk-tabs><bk-tabs-item value="x" disabled>X</bk-tabs-item><bk-tabs-item value="y">Y</bk-tabs-item><bk-tabs-panel value="y">Y</bk-tabs-panel></bk-tabs>`);
     expect(el.value).toBe("y");
     expect(all(el).panels[0].hidden).toBe(false);
   });
 
   it("pairs tabs and panels by position when values are missing", async () => {
-    const el = await mount(`<bk-tabs><bk-tab>One</bk-tab><bk-tab>Two</bk-tab><bk-tab-panel>1</bk-tab-panel><bk-tab-panel>2</bk-tab-panel></bk-tabs>`);
+    const el = await mount(`<bk-tabs><bk-tabs-item>One</bk-tabs-item><bk-tabs-item>Two</bk-tabs-item><bk-tabs-panel>1</bk-tabs-panel><bk-tabs-panel>2</bk-tabs-panel></bk-tabs>`);
     expect(el.value).toBe("0");
     all(el).tabs[1].click();
     await el.updateComplete;
@@ -176,8 +176,8 @@ describe("bk-tabs", () => {
 
   it("picks up tabs added later", async () => {
     const el = await mount(basic(`value="a"`));
-    const tab = Object.assign(document.createElement("bk-tab"), { value: "e", textContent: "E" });
-    const panel = Object.assign(document.createElement("bk-tab-panel"), { value: "e" });
+    const tab = Object.assign(document.createElement("bk-tabs-item"), { value: "e", textContent: "E" });
+    const panel = Object.assign(document.createElement("bk-tabs-panel"), { value: "e" });
     el.append(tab, panel);
     await settle();
     await el.updateComplete;
@@ -187,7 +187,7 @@ describe("bk-tabs", () => {
   });
 
   it("renders link tabs in a <nav> with aria-current instead of ARIA tabs", async () => {
-    const el = await mount(`<bk-tabs value="b" label="Sections"><bk-tab value="a" href="#a">A</bk-tab><bk-tab value="b" href="#b">B</bk-tab></bk-tabs>`);
+    const el = await mount(`<bk-tabs value="b" label="Sections"><bk-tabs-item value="a" href="#a">A</bk-tabs-item><bk-tabs-item value="b" href="#b">B</bk-tabs-item></bk-tabs>`);
     const { tabs } = all(el);
     const nav = el.shadowRoot!.querySelector("nav")!;
     expect(nav.getAttribute("aria-label")).toBe("Sections");
@@ -200,14 +200,14 @@ describe("bk-tabs", () => {
   });
 
   it("shows a count badge and names icon-only tabs", async () => {
-    const el = await mount(`<bk-tabs><bk-tab value="a" count="3">Inbox</bk-tab><bk-tab value="b" icon="edit" label="Edit"></bk-tab></bk-tabs>`);
+    const el = await mount(`<bk-tabs><bk-tabs-item value="a" count="3">Inbox</bk-tabs-item><bk-tabs-item value="b" icon="edit" label="Edit"></bk-tabs-item></bk-tabs>`);
     const { tabs } = all(el);
     expect(tabs[0].shadowRoot!.querySelector("[part=count]")!.textContent).toBe("3");
     expect(tabs[1].getAttribute("aria-label")).toBe("Edit");
   });
 
   it("size sets the tab height from --bk-tabs-tab-height-{size}", async () => {
-    const el = await mount(`<bk-tabs size="sm" style="--bk-tabs-tab-height-sm: 20px"><bk-tab value="a">A</bk-tab></bk-tabs>`);
+    const el = await mount(`<bk-tabs size="sm" style="--bk-tabs-tab-height-sm: 20px"><bk-tabs-item value="a">A</bk-tabs-item></bk-tabs>`);
     const box = all(el).tabs[0].shadowRoot!.querySelector<HTMLElement>("[part=base]")!;
     expect(box.getBoundingClientRect().height).toBe(20);
     el.size = "lg";
@@ -218,7 +218,7 @@ describe("bk-tabs", () => {
   it("restyles through --bk-tabs-* tokens", async () => {
     // A pointer left over the tab from an earlier test would show the hover background instead.
     await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
-    const el = await mount(`<bk-tabs variant="pills" style="--bk-tabs-pill-bg: rgb(1, 2, 3)"><bk-tab value="a">A</bk-tab></bk-tabs>`);
+    const el = await mount(`<bk-tabs variant="pills" style="--bk-tabs-pill-bg: rgb(1, 2, 3)"><bk-tabs-item value="a">A</bk-tabs-item></bk-tabs>`);
     const box = all(el).tabs[0].shadowRoot!.querySelector("[part=base]")!;
     // The selected background fades in: wait for its end value.
     await vi.waitFor(() => expect(getComputedStyle(box).backgroundColor).toBe("rgb(1, 2, 3)"));

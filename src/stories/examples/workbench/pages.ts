@@ -63,9 +63,9 @@ const tile = (t: Task, selected = false) => html`<bk-surface layered padding="0"
 export const tilesPage = () => html`<bk-pane label="Side by side">
   <bk-page-header slot="header" heading="Side by side" description="Three conversations in view. Move a tile by its handle, drag the line between the columns.">
     <bk-segmented slot="actions" size="sm" value="focus" aria-label="Layout">
-      <bk-segment value="focus" icon="view-sidebar" label="One wide, two small"></bk-segment>
-      <bk-segment value="columns" icon="view-column" label="Columns"></bk-segment>
-      <bk-segment value="rows" icon="view-agenda" label="Rows"></bk-segment>
+      <bk-segmented-item value="focus" icon="view-sidebar" label="One wide, two small"></bk-segmented-item>
+      <bk-segmented-item value="columns" icon="view-column" label="Columns"></bk-segmented-item>
+      <bk-segmented-item value="rows" icon="view-agenda" label="Rows"></bk-segmented-item>
     </bk-segmented>
     <bk-button slot="actions" size="sm" icon="add">Add a conversation</bk-button>
   </bk-page-header>
@@ -88,7 +88,7 @@ const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t
   </bk-badged>
   <bk-stack>
     <bk-lines>
-      <bk-text variant="eyebrow" faint>Last reply · <bk-relative-time datetime=${minutesAgo(t.ago)}></bk-relative-time></bk-text>
+      <bk-text variant="eyebrow" faint>Last reply · <bk-time-relative datetime=${minutesAgo(t.ago)}></bk-time-relative></bk-text>
       <bk-text lines="2">${t.last}</bk-text>
     </bk-lines>
     <bk-meter size="sm" value=${t.done} max=${t.steps} tone=${t.status === "done" ? "success" : "accent"} label="Plan" value-text="${t.done} of ${t.steps} steps" show-value></bk-meter>
@@ -112,7 +112,7 @@ const group = (status: TaskStatus) => {
 
 const count = (status: TaskStatus) => tasks.filter((t) => t.status === status).length;
 
-const firstRun = () => html`<bk-section>
+const firstRun = () => html`<bk-page-section>
   <bk-stack>
     <bk-page-header heading="Tasks" description="A task is a conversation with the Assistant about one change in one project."></bk-page-header>
     <bk-empty-state icon="forum" heading="Start your first task" variant="dashed">
@@ -131,34 +131,34 @@ const firstRun = () => html`<bk-section>
       </bk-grid>
     </bk-stack>
   </bk-stack>
-</bk-section>`;
+</bk-page-section>`;
 
 /** The open tasks as cards, grouped by status. `empty`: the first run, before the first task. */
 export const overviewPage = (empty = false) => (empty ? firstRun() : html`
-  <bk-section>
+  <bk-page-section>
     <bk-page-header heading="Tasks" description="${tasks.length} tasks in 3 projects. ${count("attention")} wait for you.">
       <bk-button slot="actions" icon="tune">Projects</bk-button>
       <bk-button slot="actions" variant="solid" tone="accent" icon="add" @click=${newTask}>New task</bk-button>
     </bk-page-header>
-  </bk-section>
-  <bk-section sticky>
+  </bk-page-section>
+  <bk-page-section sticky>
     <bk-bar>
       <bk-segmented size="sm" value="all" aria-label="Status">
-        <bk-segment value="all" count=${tasks.length}>All</bk-segment>
-        ${(["attention", "running", "done"] as const).map((s) => html`<bk-segment value=${s} count=${count(s)} collapse>
-          <bk-status-dot slot="start" tone=${statusTone[s]}></bk-status-dot>${statusText[s]}</bk-segment>`)}
+        <bk-segmented-item value="all" count=${tasks.length}>All</bk-segmented-item>
+        ${(["attention", "running", "done"] as const).map((s) => html`<bk-segmented-item value=${s} count=${count(s)} collapse>
+          <bk-status-dot slot="start" tone=${statusTone[s]}></bk-status-dot>${statusText[s]}</bk-segmented-item>`)}
       </bk-segmented>
-      <bk-input slot="end" class="demo-fw-xs" type="search" size="sm" clearable placeholder="Search tasks" aria-label="Search tasks"></bk-input>
+      <bk-input-text slot="end" class="demo-fw-xs" type="search" size="sm" clearable placeholder="Search tasks" aria-label="Search tasks"></bk-input-text>
       <bk-select slot="end" size="sm" icon="sort" value="recent" aria-label="Sort by" collapse>
         <option value="recent">Last reply</option>
         <option value="project">Project</option>
         <option value="cost">Cost</option>
       </bk-select>
     </bk-bar>
-  </bk-section>
-  <bk-section>
+  </bk-page-section>
+  <bk-page-section>
     <bk-stack>${(["attention", "running", "done"] as const).map(group)}</bk-stack>
-  </bk-section>`);
+  </bk-page-section>`);
 
 /* ---------------------------------------------------------------- usage */
 
@@ -167,13 +167,13 @@ const percent = '{"style":"percent"}';
 
 /** What the work of the week took: figures, tokens per day, cost by project and a row for each task. */
 export const usagePage = () => html`
-  <bk-section>
+  <bk-page-section>
     <bk-stack>
       <bk-page-header heading="Usage" description="The last seven days, all projects. The budget starts again on Monday.">
         <bk-segmented slot="actions" size="sm" value="week" aria-label="Period">
-          <bk-segment value="day">Day</bk-segment>
-          <bk-segment value="week">Week</bk-segment>
-          <bk-segment value="month">Month</bk-segment>
+          <bk-segmented-item value="day">Day</bk-segmented-item>
+          <bk-segmented-item value="week">Week</bk-segmented-item>
+          <bk-segmented-item value="month">Month</bk-segmented-item>
         </bk-segmented>
         <bk-button slot="actions" size="sm" icon="download">Export</bk-button>
       </bk-page-header>
@@ -189,11 +189,11 @@ export const usagePage = () => html`
       </bk-card>
       <bk-grid ratio="3:2" min="320px">
         <bk-card>
-          <bk-bar-chart heading="Tokens per day" description="Input and output of all tasks" level="2" x="day" mode="stacked"
-            .data=${usageByDay} .series=${[{ key: "input", label: "Input" }, { key: "output", label: "Output" }]}></bk-bar-chart>
+          <bk-chart-bar heading="Tokens per day" description="Input and output of all tasks" level="2" x="day" mode="stacked"
+            .data=${usageByDay} .series=${[{ key: "input", label: "Input" }, { key: "output", label: "Output" }]}></bk-chart-bar>
         </bk-card>
         <bk-card heading="Cost by project" level="2">
-          <bk-bar-list label="Cost by project" share value-format=${usd} .data=${costByProject}></bk-bar-list>
+          <bk-chart-bar-list label="Cost by project" share value-format=${usd} .data=${costByProject}></bk-chart-bar-list>
         </bk-card>
       </bk-grid>
       <bk-card heading="Tasks" level="2">
@@ -220,4 +220,4 @@ export const usagePage = () => html`
         </bk-bar>
       </bk-card>
     </bk-stack>
-  </bk-section>`;
+  </bk-page-section>`;

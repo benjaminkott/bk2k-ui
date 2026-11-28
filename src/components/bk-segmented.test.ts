@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-segmented.js";
-import type { BkSegment } from "./bk-segment.js";
+import type { BkSegmentedItem } from "./bk-segmented-item.js";
 import type { BkSegmented } from "./bk-segmented.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -12,7 +12,7 @@ async function mount<T extends HTMLElement>(markup: string): Promise<T> {
   await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
   return host.firstElementChild as T;
 }
-const segs = (el: Element) => [...el.querySelectorAll<BkSegment>("bk-segment")];
+const segs = (el: Element) => [...el.querySelectorAll<BkSegmentedItem>("bk-segmented-item")];
 const internals = (el: BkSegmented) => (el as unknown as { internals: ElementInternals }).internals;
 async function key(el: BkSegmented, target: Element, k: string) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
@@ -20,7 +20,7 @@ async function key(el: BkSegmented, target: Element, k: string) {
 }
 
 const group = (attrs = "") => `<bk-segmented ${attrs}>
-  <bk-segment value="a">A</bk-segment><bk-segment value="b">B</bk-segment><bk-segment value="c" disabled>C</bk-segment><bk-segment value="d">D</bk-segment>
+  <bk-segmented-item value="a">A</bk-segmented-item><bk-segmented-item value="b">B</bk-segmented-item><bk-segmented-item value="c" disabled>C</bk-segmented-item><bk-segmented-item value="d">D</bk-segmented-item>
 </bk-segmented>`;
 
 afterEach(() => {
@@ -40,7 +40,7 @@ describe("bk-segmented", () => {
   });
 
   it("without a value, Tab enters at the first enabled segment", async () => {
-    const el = await mount<BkSegmented>(`<bk-segmented><bk-segment value="x" disabled>X</bk-segment><bk-segment value="y">Y</bk-segment></bk-segmented>`);
+    const el = await mount<BkSegmented>(`<bk-segmented><bk-segmented-item value="x" disabled>X</bk-segmented-item><bk-segmented-item value="y">Y</bk-segmented-item></bk-segmented>`);
     expect(el.value).toBe("");
     expect(segs(el).map((x) => x.tabIndex)).toEqual([-1, 0]);
   });
@@ -64,7 +64,7 @@ describe("bk-segmented", () => {
     expect(events).toEqual(["input:b", "change:b", "input:d", "change:d", "input:a", "change:a", "input:d", "change:d"]);
     expect(s.map((x) => x.tabIndex)).toEqual([-1, -1, -1, 0]);
 
-    const empty = await mount<BkSegmented>(`<bk-segmented><bk-segment value="x">X</bk-segment></bk-segmented>`);
+    const empty = await mount<BkSegmented>(`<bk-segmented><bk-segmented-item value="x">X</bk-segmented-item></bk-segmented>`);
     await key(empty, segs(empty)[0], " ");
     expect(empty.value).toBe("x");
   });
@@ -129,7 +129,7 @@ describe("bk-segmented", () => {
   });
 
   it("names icon-only segments with label and moves the thumb under the selection", async () => {
-    const el = await mount<BkSegmented>(`<bk-segmented value="b"><bk-segment value="a" icon="edit" label="Edit"></bk-segment><bk-segment value="b" icon="link" label="Share"></bk-segment></bk-segmented>`);
+    const el = await mount<BkSegmented>(`<bk-segmented value="b"><bk-segmented-item value="a" icon="edit" label="Edit"></bk-segmented-item><bk-segmented-item value="b" icon="link" label="Share"></bk-segmented-item></bk-segmented>`);
     const s = segs(el);
     expect(s[0].getAttribute("aria-label")).toBe("Edit");
     await new Promise((r) => requestAnimationFrame(r));
@@ -141,7 +141,7 @@ describe("bk-segmented", () => {
 
 describe("bk-segmented additions", () => {
   it("count renders a badge", async () => {
-    const el = await mount<BkSegmented>(`<bk-segmented value="a"><bk-segment value="a" count="12">Open</bk-segment><bk-segment value="b">Closed</bk-segment></bk-segmented>`);
+    const el = await mount<BkSegmented>(`<bk-segmented value="a"><bk-segmented-item value="a" count="12">Open</bk-segmented-item><bk-segmented-item value="b">Closed</bk-segmented-item></bk-segmented>`);
     const s = segs(el);
     expect(s[0].shadowRoot!.querySelector("[part=count]")!.textContent).toBe("12");
     expect(s[1].shadowRoot!.querySelector("[part=count]")).toBeNull();
@@ -149,7 +149,7 @@ describe("bk-segmented additions", () => {
 
   it("href segments are links in a navigation with aria-current", async () => {
     const el = await mount<BkSegmented>(`<bk-segmented value="b" label="View">
-      <bk-segment value="a" href="#a">A</bk-segment><bk-segment value="b" href="#b">B</bk-segment><bk-segment value="c" href="#c" disabled>C</bk-segment>
+      <bk-segmented-item value="a" href="#a">A</bk-segmented-item><bk-segmented-item value="b" href="#b">B</bk-segmented-item><bk-segmented-item value="c" href="#c" disabled>C</bk-segmented-item>
     </bk-segmented>`);
     const s = segs(el);
     expect(internals(el).role).toBe("navigation");
@@ -173,8 +173,8 @@ describe("bk-segmented additions", () => {
 
   it("wrap breaks segments into rows and the thumb follows to the second row", async () => {
     const el = await mount<BkSegmented>(`<div style="width: 200px"><bk-segmented wrap value="f">
-      <bk-segment value="a">Alpha one</bk-segment><bk-segment value="b">Bravo two</bk-segment><bk-segment value="c">Charlie</bk-segment>
-      <bk-segment value="d">Delta four</bk-segment><bk-segment value="f">Foxtrot</bk-segment>
+      <bk-segmented-item value="a">Alpha one</bk-segmented-item><bk-segmented-item value="b">Bravo two</bk-segmented-item><bk-segmented-item value="c">Charlie</bk-segmented-item>
+      <bk-segmented-item value="d">Delta four</bk-segmented-item><bk-segmented-item value="f">Foxtrot</bk-segmented-item>
     </bk-segmented></div>`);
     const group = el.querySelector("bk-segmented")!;
     const s = segs(group);
@@ -188,7 +188,7 @@ describe("bk-segmented additions", () => {
   });
   it("places the thumb under the selected segment inside a scaled container", async () => {
     const el = await mount<HTMLElement>(`<div style="transform: scale(0.5); transform-origin: 0 0"><bk-segmented value="b">
-      <bk-segment value="a">Alpha</bk-segment><bk-segment value="b">Bravo with a longer label</bk-segment>
+      <bk-segmented-item value="a">Alpha</bk-segmented-item><bk-segmented-item value="b">Bravo with a longer label</bk-segmented-item>
     </bk-segmented></div>`);
     const group = el.querySelector("bk-segmented")!;
     await new Promise((r) => requestAnimationFrame(r));
@@ -199,7 +199,7 @@ describe("bk-segmented additions", () => {
   });
   it("places the thumb right inside a container scaled unevenly", async () => {
     const el = await mount<HTMLElement>(`<div style="transform: scale(0.5, 2); transform-origin: 0 0"><bk-segmented value="b">
-      <bk-segment value="a">Alpha</bk-segment><bk-segment value="b">Bravo</bk-segment>
+      <bk-segmented-item value="a">Alpha</bk-segmented-item><bk-segmented-item value="b">Bravo</bk-segmented-item>
     </bk-segmented></div>`);
     const group = el.querySelector("bk-segmented")!;
     await new Promise((r) => requestAnimationFrame(r));
@@ -211,25 +211,25 @@ describe("bk-segmented additions", () => {
 
 describe("bk-segmented: a segment with an empty value", () => {
   it("is checked by the empty value; segments without a value attribute are not", async () => {
-    const el = await mount<BkSegmented>(`<bk-segmented label="Effort" value=""><bk-segment value="">Default</bk-segment><bk-segment value="high">High</bk-segment></bk-segmented>`);
+    const el = await mount<BkSegmented>(`<bk-segmented label="Effort" value=""><bk-segmented-item value="">Default</bk-segmented-item><bk-segmented-item value="high">High</bk-segmented-item></bk-segmented>`);
     expect(el.selected).toBe(segs(el)[0]);
     expect(segs(el).map((s) => s.checked)).toEqual([true, false]);
-    const links = await mount<BkSegmented>(`<bk-segmented label="Pages"><bk-segment href="#a">A</bk-segment><bk-segment href="#b">B</bk-segment></bk-segmented>`);
+    const links = await mount<BkSegmented>(`<bk-segmented label="Pages"><bk-segmented-item href="#a">A</bk-segmented-item><bk-segmented-item href="#b">B</bk-segmented-item></bk-segmented>`);
     expect(links.selected).toBeUndefined();
   });
 });
 
-describe("bk-segment collapse", () => {
+describe("bk-segmented-item collapse", () => {
   it("folds to its start content and count in a narrow container; the label stays the name and the tooltip", async () => {
     const wrap = document.createElement("div");
     wrap.style.cssText = "container-type: inline-size; width: 900px";
-    wrap.innerHTML = `<bk-segmented value="a" aria-label="Filter"><bk-segment value="a">All</bk-segment>
-      <bk-segment value="b" count="2" collapse><span slot="start">•</span>Needs you</bk-segment></bk-segmented>`;
+    wrap.innerHTML = `<bk-segmented value="a" aria-label="Filter"><bk-segmented-item value="a">All</bk-segmented-item>
+      <bk-segmented-item value="b" count="2" collapse><span slot="start">•</span>Needs you</bk-segmented-item></bk-segmented>`;
     document.body.append(wrap);
     await settle();
-    const [all, you] = [...wrap.querySelectorAll<BkSegment>("bk-segment")];
+    const [all, you] = [...wrap.querySelectorAll<BkSegmentedItem>("bk-segmented-item")];
     await you.updateComplete;
-    const label = (s: BkSegment) => s.shadowRoot!.querySelector(".label")!;
+    const label = (s: BkSegmentedItem) => s.shadowRoot!.querySelector(".label")!;
     expect(getComputedStyle(label(you)).position).not.toBe("absolute");
     wrap.style.width = "500px";
     await settle();

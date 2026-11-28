@@ -1,0 +1,741 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { deepActiveElement } from "../internal/anchor.js";
+import "./bk-shell-app.js";
+import "./bk-page-section.js";
+import "./bk-brand.js";
+import "./bk-nav.js";
+import "./bk-split.js";
+import "./bk-pane.js";
+import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
+import type { BkNav } from "./bk-nav.js";
+import type { BkNavItem } from "./bk-nav-item.js";
+import { frames, settled } from "../test-utils.js";
+
+const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+const KEY = "bk-app-shell-test";
+
+async function mount(width: string, attrs = ""): Promise<BkShellApp> {
+  const host = document.createElement("div");
+  host.style.width = width;
+  host.innerHTML = `<bk-shell-app ${attrs}>
+    <span slot="header">Brand</span>
+    <bk-nav slot="sidebar">
+      <bk-nav-item href="#home" icon="home">Home</bk-nav-item>
+      <bk-nav-item href="#inbox" icon="inbox" current>Inbox</bk-nav-item>
+    </bk-nav>
+    <p>Content</p>
+  </bk-shell-app>`;
+  document.body.append(host);
+  const shell = host.querySelector("bk-shell-app")!;
+  await shell.updateComplete;
+  await frame();
+  await shell.updateComplete;
+  await Promise.all([...host.querySelectorAll("bk-nav, bk-nav-item")].map((el) => (el as BkNav).updateComplete));
+  return shell;
+}
+const $ = <T extends Element = HTMLElement>(s: BkShellApp, sel: string) => s.shadowRoot!.querySelector<T & Element>(sel) as T;
+const drawer = (s: BkShellApp, cls = "start") => $(s, `bk-drawer.${cls}`);
+const drawerDialog = (s: BkShellApp, cls = "start") => drawer(s, cls).shadowRoot!.querySelector("dialog")!;
+const toggleControl = (s: BkShellApp) => $<HTMLElement>(s, ".toggle").shadowRoot!.querySelector("button")!;
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  localStorage.removeItem(KEY);
+  localStorage.removeItem(`bk:app-shell:${KEY}`);
+  localStorage.removeItem(`bk:app-shell:${KEY}.aside`);
+  localStorage.removeItem(`bk:app-shell:${KEY}.aside-width`);
+});
+
+describe("bk-shell-app", () => {
+  it("has banner and main landmarks and a skip link as first focusable that focuses main", async () => {
+    const s = await mount("1200px");
+    expect(s.narrow).toBe(false);
+    expect($(s, "header").getAttribute("role")).toBe("banner");
+    const main = $(s, "main");
+    expect(main.querySelector("slot")!.assignedElements()[0].textContent).toBe("Content");
+    expect($(s, "aside")).toBeNull();
+    document.body.focus();
+    await userEvent.keyboard("{Tab}");
+    const skip = $<HTMLAnchorElement>(s, ".skip");
+    expect(deepActiveElement()).toBe(skip);
+    expect(skip.textContent).toBe("Skip to content");
+    await vi.waitFor(() => expect(getComputedStyle(skip).opacity).toBe("1"));
+    await userEvent.keyboard("{Enter}");
+    expect(deepActiveElement()).toBe(main);
+  });
+
+  it("collapses to a rail with the toggle, fires toggle, sets collapsed on the nav and persists", async () => {
+    const s = await mount("1200px", `persist-key="${KEY}"`);
+    const nav = s.querySelector("bk-nav")!;
+    const sidebar = $(s, ".sidebar");
+    const wide = sidebar.getBoundingClientRect().width;
+    let toggles = 0;
+    let event: ShellAppToggleEvent | undefined;
+    s.addEventListener("toggle", (e) => { toggles++; event = e as ShellAppToggleEvent; });
+    let bubbled = 0;
+    document.body.addEventListener("toggle", () => bubbled++);
+    expect(toggleControl(s).getAttribute("aria-label")).toBe("Collapse sidebar");
+    toggleControl(s).click();
+    await s.updateComplete;
+    await nav.updateComplete;
+    expect(s.sidebarCollapsed).toBe(true);
+    expect(s.hasAttribute("sidebar-collapsed")).toBe(true);
+    expect(toggles).toBe(1);
+    expect(bubbled).toBe(0);
+    expect(event).toBeInstanceOf(ToggleEvent);
+    expect([event!.region, event!.oldState, event!.newState]).toEqual(["sidebar", "open", "closed"]);
+    expect(nav.collapsed).toBe(true);
+    expect(toggleControl(s).getAttribute("aria-label")).toBe("Expand sidebar");
+    expect(localStorage.getItem(`bk:app-shell:${KEY}`)).toBe("true");
+    $(s, ".body").getAnimations({ subtree: true }).forEach((a) => a.finish());
+    await vi.waitFor(() => expect(sidebar.getBoundingClientRect().width).toBeLessThan(wide / 2));
+
+    document.body.innerHTML = "";
+    const again = await mount("1200px", `persist-key="${KEY}"`);
+    expect(again.sidebarCollapsed).toBe(true);
+    expect(again.querySelector("bk-nav")!.collapsed).toBe(true);
+    again.toggleSidebar();
+    await again.updateComplete;
+    expect(localStorage.getItem(`bk:app-shell:${KEY}`)).toBe("false");
+  });
+
+  it("without persist-key nothing is stored", async () => {
+    const s = await mount("1200px");
+    s.toggleSidebar();
+    await s.updateComplete;
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(localStorage.getItem(`bk:app-shell:${KEY}`)).toBeNull();
+  });
+
+  it("changed breakpoints apply right away, without a resize", async () => {
+    const s = await mount("1000px");
+    expect(s.narrow).toBe(false);
+    expect(s.asideOverlay).toBe(true);
+    s.breakpoint = 1100;
+    s.asideBreakpoint = 800;
+    await s.updateComplete;
+    expect(s.narrow).toBe(true);
+    expect(s.asideOverlay).toBe(false);
+  });
+
+  it("--bk-app-viewport-height fits the shell to a frame: sticky sidebar and workspace", async () => {
+    const s = await mount("1200px", `style="--bk-app-viewport-height:400px"`);
+    await frame();
+    const sidebar = $(s, ".sidebar");
+    expect(Math.round(sidebar.getBoundingClientRect().bottom)).toBe(Math.round(s.getBoundingClientRect().top) + 400);
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-shell-app style="--bk-app-viewport-height:300px"><span slot="header">B</span><bk-pane>x</bk-pane></bk-shell-app>`;
+    document.body.append(host);
+    const ws = host.querySelector("bk-shell-app")!;
+    await ws.updateComplete;
+    expect(ws.workspace).toBe(true);
+    expect(Math.round(ws.getBoundingClientRect().height)).toBe(300);
+  });
+
+  it("below the breakpoint the sidebar is a modal drawer: focus moves in, Esc closes and focus returns", async () => {
+    const s = await mount("600px");
+    expect(s.narrow).toBe(true);
+    expect(s.hasAttribute("narrow")).toBe(true);
+    expect($(s, ".sidebar")).toBeNull();
+    const nav = s.querySelector("bk-nav")!;
+    expect(nav.collapsed).toBe(false);
+    const button = toggleControl(s);
+    expect(button.getAttribute("aria-label")).toBe("Open navigation");
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    let opened = 0;
+    let closed = 0;
+    s.addEventListener("open", () => opened++);
+    s.addEventListener("close", () => closed++);
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await s.updateComplete;
+    const dialog = drawerDialog(s);
+    expect(dialog.open).toBe(true);
+    expect(dialog.matches(":modal")).toBe(true);
+    expect(opened).toBe(1);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const current = s.querySelector<BkNavItem>("bk-nav-item[current]")!;
+    expect(deepActiveElement()).toBe(current.shadowRoot!.querySelector("a"));
+    await userEvent.keyboard("{Escape}");
+    await s.updateComplete;
+    expect(dialog.open).toBe(false);
+    expect(s.navigationOpen).toBe(false);
+    expect(closed).toBe(1);
+    expect(deepActiveElement()).toBe(button);
+  });
+
+  it("the drawer closes on a link click and on a scrim click", async () => {
+    const s = await mount("600px");
+    const dialog = drawerDialog(s);
+    s.showNavigation();
+    await s.updateComplete;
+    expect(dialog.open).toBe(true);
+    s.querySelector<BkNavItem>("bk-nav-item")!.shadowRoot!.querySelector("a")!.click();
+    await s.updateComplete;
+    expect(dialog.open).toBe(false);
+
+    s.showNavigation();
+    await s.updateComplete;
+    expect(dialog.open).toBe(true);
+    const r = dialog.getBoundingClientRect();
+    dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.right + 20, clientY: r.top + 20 }));
+    await s.updateComplete;
+    expect(dialog.open).toBe(false);
+  });
+
+  it("leaving narrow mode closes the drawer and moves the nav back into the sidebar", async () => {
+    const s = await mount("600px");
+    s.showNavigation();
+    await s.updateComplete;
+    (s.parentElement as HTMLElement).style.width = "1200px";
+    await frame();
+    await s.updateComplete;
+    expect(s.narrow).toBe(false);
+    expect(drawerDialog(s).open).toBe(false);
+    expect($(s, ".sidebar slot[name=sidebar]")).not.toBeNull();
+    expect(($(s, ".sidebar slot[name=sidebar]") as HTMLSlotElement).assignedElements()[0]).toBe(s.querySelector("bk-nav"));
+  });
+});
+
+async function mountMarkup(width: string, markup: string): Promise<BkShellApp> {
+  const host = document.createElement("div");
+  host.style.width = width;
+  host.innerHTML = markup;
+  document.body.append(host);
+  const shell = host.querySelector("bk-shell-app")!;
+  await shell.updateComplete;
+  await frame();
+  await frame();
+  await shell.updateComplete;
+  await Promise.all([...host.querySelectorAll("bk-nav, bk-nav-item, bk-nav-group")].map((el) => (el as BkNav).updateComplete));
+  return shell;
+}
+
+describe("bk-shell-app modes", () => {
+  it("ordinary content is a page: the document scrolls, workspace is not set", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span><div style="height:3000px">tall</div></bk-shell-app>`);
+    expect(s.workspace).toBe(false);
+    expect(s.hasAttribute("workspace")).toBe(false);
+    expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight);
+  });
+
+  it("filling content (bk-split) makes it a workspace: fills the viewport without document scroll; main has no padding", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span>
+      <bk-split><div><div style="height:3000px">tall</div></div><div>B</div></bk-split>
+      <span slot="statusbar">Ready</span></bk-shell-app>`);
+    expect(s.hasAttribute("workspace")).toBe(true);
+    expect(Math.round(s.getBoundingClientRect().height)).toBe(window.innerHeight);
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight + 1);
+    expect(getComputedStyle($(s, "main")).paddingTop).toBe("0px");
+    const bar = $(s, ".statusbar");
+    expect(Math.round(bar.getBoundingClientRect().bottom)).toBe(window.innerHeight);
+  });
+
+  it("top-nav mode: nav slot in the header; below the breakpoint it moves into the drawer, vertical", async () => {
+    const markup = `<bk-shell-app><span slot="header">Brand</span>
+      <bk-nav slot="nav" orientation="horizontal"><bk-nav-item href="#a" current>A</bk-nav-item><bk-nav-item href="#b">B</bk-nav-item></bk-nav>
+      <div slot="drawer" id="extra">Extra</div><p>Content</p></bk-shell-app>`;
+    let s = await mountMarkup("1200px", markup);
+    const nav = s.querySelector("bk-nav")!;
+    expect($(s, ".header .nav slot[name=nav]")).not.toBeNull();
+    expect($(s, ".header .toggle")).toBeNull(); // no sidebar: nothing to collapse
+    expect(nav.horizontal).toBe(true);
+    expect(s.querySelector("bk-nav-item")!.horizontal).toBe(true);
+    document.body.innerHTML = "";
+    s = await mountMarkup("600px", markup);
+    const narrowNav = s.querySelector("bk-nav")!;
+    await narrowNav.updateComplete;
+    expect(narrowNav.drawer).toBe(true);
+    expect(narrowNav.horizontal).toBe(false);
+    expect($(s, ".header .nav")).toBeNull();
+    const button = toggleControl(s);
+    expect(button.getAttribute("aria-label")).toBe("Open navigation");
+    button.click();
+    await s.updateComplete;
+    expect(drawerDialog(s).open).toBe(true);
+    const slots = [...drawer(s).querySelectorAll("slot")].map((sl) => sl.name);
+    expect(slots).toEqual(expect.arrayContaining(["nav", "drawer"]));
+    expect((drawer(s).querySelector("slot[name=drawer]") as HTMLSlotElement).assignedElements()[0].id).toBe("extra");
+  });
+
+  it("no header content: no header on wide screens, the shell's toggle at the bottom of the sidebar", async () => {
+    const markup = `<bk-shell-app><span slot="sidebar-header">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav>
+      <bk-nav slot="sidebar-footer" label="Account"><bk-nav-item href="#s" icon="settings">Settings</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`;
+    let s = await mountMarkup("1200px", markup);
+    expect($(s, "header")).toBeNull();
+    expect($(s, ".sidebar-header").hidden).toBe(false);
+    expect($(s, ".sidebar-footer").hidden).toBe(false);
+    const sideToggle = $<HTMLElement>(s, ".sidebar-toggle-button");
+    expect(sideToggle).not.toBeNull();
+    sideToggle.shadowRoot!.querySelector("button")!.click();
+    await s.updateComplete;
+    expect(s.sidebarCollapsed).toBe(true);
+    for (const nav of s.querySelectorAll("bk-nav")) expect(nav.collapsed).toBe(true); // footer nav collapses too
+    document.body.innerHTML = "";
+    s = await mountMarkup("600px", markup);
+    expect($(s, "header")).not.toBeNull(); // the menu button needs one
+    expect(toggleControl(s).getAttribute("aria-label")).toBe("Open navigation");
+  });
+
+  it("a placed data-sidebar-toggle replaces the shell's toggle: collapses wide, opens the drawer narrow", async () => {
+    const markup = `<bk-shell-app><span slot="header">Brand</span>
+      <button slot="header-end" data-sidebar-toggle>Menu</button>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`;
+    let s = await mountMarkup("1200px", markup);
+    const placed = () => s.querySelector<HTMLButtonElement>("[data-sidebar-toggle]")!;
+    expect($(s, ".toggle")).toBeNull();
+    expect($(s, ".sidebar-toggle-button")).toBeNull();
+    expect(placed().getAttribute("aria-expanded")).toBe("true");
+    placed().click();
+    await s.updateComplete;
+    expect(s.sidebarCollapsed).toBe(true);
+    expect(placed().getAttribute("aria-expanded")).toBe("false");
+    document.body.innerHTML = "";
+    s = await mountMarkup("600px", markup);
+    expect($(s, ".toggle")).toBeNull(); // the placed one sits in the header: no menu button of the shell
+    expect(placed().getAttribute("aria-haspopup")).toBe("dialog");
+    placed().click();
+    await s.updateComplete;
+    expect(s.navigationOpen).toBe(true);
+  });
+
+  it("a bk-button as placed toggle follows the state; in sidebar-footer it stays out of the header and the drawer", async () => {
+    const markup = `<bk-shell-app><span slot="header">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav>
+      <bk-button variant="ghost" slot="sidebar-footer" data-sidebar-toggle></bk-button><p>x</p></bk-shell-app>`;
+    let s = await mountMarkup("1200px", markup);
+    const placed = () => s.querySelector<HTMLElement & { icon: string; label: string }>("[data-sidebar-toggle]")!;
+    expect($(s, ".toggle")).toBeNull();
+    expect(placed().icon).toBe("sidebar-collapse");
+    expect(placed().label).toBe("Collapse sidebar");
+    placed().click();
+    await s.updateComplete;
+    expect(s.sidebarCollapsed).toBe(true);
+    expect(placed().icon).toBe("sidebar-expand");
+    expect(placed().label).toBe("Expand sidebar");
+    document.body.innerHTML = "";
+    s = await mountMarkup("600px", markup);
+    expect(toggleControl(s).getAttribute("aria-label")).toBe("Open navigation"); // the header's menu button
+    s.showNavigation();
+    await s.updateComplete;
+    expect(getComputedStyle(placed()).display).toBe("none");
+  });
+
+  it("a bk-nav-item as placed toggle is a button with text that follows the state; hidden in the drawer", async () => {
+    const markup = `<bk-shell-app><span slot="header">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav>
+      <bk-nav slot="sidebar-footer" label="App"><bk-nav-item data-sidebar-toggle></bk-nav-item></bk-nav><p>x</p></bk-shell-app>`;
+    let s = await mountMarkup("1200px", markup);
+    const placed = () => s.querySelector<BkNavItem>("bk-nav-item[data-sidebar-toggle]")!;
+    const control = () => placed().shadowRoot!.querySelector("button")!;
+    expect($(s, ".toggle")).toBeNull();
+    expect(placed().textContent).toBe("Collapse sidebar");
+    expect(placed().icon).toBe("sidebar-collapse");
+    expect(control().getAttribute("aria-expanded")).toBe("true");
+    control().click();
+    await s.updateComplete;
+    await placed().updateComplete;
+    await frame();
+    expect(s.sidebarCollapsed).toBe(true);
+    expect(placed().textContent).toBe("Expand sidebar");
+    expect(placed().icon).toBe("sidebar-expand");
+    expect(control().getAttribute("aria-expanded")).toBe("false"); // survives the rail look, which replaces the control
+    expect(control().getAttribute("aria-label")).toBe("Expand sidebar");
+    document.body.innerHTML = "";
+    s = await mountMarkup("600px", markup);
+    expect(placed().hidden).toBe(true);
+  });
+
+  it("the shell's own toggle at the bottom of the sidebar is an entry with text, icon only in the rail", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><span slot="sidebar-header">Brand</span><bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`);
+    const own = $<HTMLElement & { collapsed: boolean; updateComplete: Promise<boolean> }>(s, ".sidebar-toggle-button");
+    expect(own.textContent).toBe("Collapse sidebar");
+    expect(own.collapsed).toBe(false);
+    own.shadowRoot!.querySelector("button")!.click();
+    await s.updateComplete;
+    await own.updateComplete;
+    expect(s.sidebarCollapsed).toBe(true);
+    expect(own.collapsed).toBe(true);
+    expect(own.shadowRoot!.querySelector(".label")!.classList.contains("sr-only")).toBe(true);
+    expect(own.shadowRoot!.querySelector("button")!.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("below the breakpoint the sidebar brand goes to the header, unless the header has its own start", async () => {
+    let s = await mountMarkup("600px", `<bk-shell-app><span slot="sidebar-header" id="brand">Brand</span><bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`);
+    const slot = (sel: string) => s.shadowRoot!.querySelector<HTMLSlotElement>(sel);
+    expect(slot(".header slot[name=sidebar-header]")!.assignedElements()[0].id).toBe("brand");
+    expect(slot(".drawer-head slot[name=sidebar-header]")).toBeNull();
+    document.body.innerHTML = "";
+    s = await mountMarkup("600px", `<bk-shell-app><span slot="header">Top</span><span slot="sidebar-header" id="brand">Brand</span><bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`);
+    expect(slot(".header slot[name=sidebar-header]")).toBeNull();
+    expect(slot(".drawer-head slot[name=sidebar-header]")!.assignedElements()[0].id).toBe("brand");
+  });
+
+  it("aside: data-aside-toggle docks it, sets aria-expanded, fires toggle and persists", async () => {
+    const markup = `<bk-shell-app persist-key="${KEY}"><button slot="header-end" data-aside-toggle>Details</button>
+      <div slot="aside">Panel</div><p>Content</p></bk-shell-app>`;
+    const s = await mountMarkup("1400px", markup);
+    const trigger = s.querySelector("button")!;
+    expect($(s, "aside")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    const regions: string[] = [];
+    s.addEventListener("toggle", (e) => regions.push((e as ShellAppToggleEvent).region));
+    trigger.click();
+    await s.updateComplete;
+    expect(s.asideOpen).toBe(true);
+    const aside = $(s, "aside");
+    expect(aside.getAttribute("aria-label")).toBe("Side panel");
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(regions).toEqual(["aside"]);
+    expect(localStorage.getItem(`bk:app-shell:${KEY}.aside`)).toBe("true");
+  });
+
+  describe("aside-resizable", () => {
+    const resizable = (attrs = "") => mountMarkup("1400px", `<bk-shell-app aside-open aside-resizable ${attrs}>
+      <div slot="aside">Panel</div><p>Content</p></bk-shell-app>`);
+    const pointer = (target: EventTarget, type: string, x: number) =>
+      target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 10, pointerId: 7, button: 0, bubbles: true, composed: true, cancelable: true }));
+    const width = (s: BkShellApp) => $(s, "aside").getBoundingClientRect().width;
+    const handleOf = (s: BkShellApp) => $(s, ".aside-resize");
+
+    it("has no edge without the attribute, a separator on the aside line with it", async () => {
+      const plain = await mountMarkup("1400px", `<bk-shell-app aside-open><div slot="aside">Panel</div><p>x</p></bk-shell-app>`);
+      expect($(plain, ".aside-resize")).toBeNull();
+      document.body.innerHTML = "";
+      const s = await resizable();
+      const handle = handleOf(s);
+      expect(handle.getAttribute("role")).toBe("separator");
+      expect(handle.getAttribute("aria-orientation")).toBe("vertical");
+      expect(handle.getAttribute("aria-label")).toBe("Resize side panel");
+      expect(handle.getAttribute("aria-controls")).toBe("aside");
+      expect(handle.getAttribute("aria-valuenow")).toBe("320");
+      expect(handle.getAttribute("aria-valuemin")).toBe("240");
+      expect(handle.getAttribute("aria-valuemax")).toBe("640");
+      const box = handle.getBoundingClientRect();
+      expect(box.left + box.width / 2).toBeCloseTo($(s, "aside").getBoundingClientRect().left, 0);
+    });
+
+    it("dragging the edge resizes within min and max, fires resize and persists", async () => {
+      const s = await resizable(`persist-key="${KEY}"`);
+      const widths: number[] = [];
+      s.addEventListener("resize", (e) => widths.push((e as unknown as CustomEvent<{ width: number }>).detail.width));
+      const x = handleOf(s).getBoundingClientRect().left + 4;
+      pointer(handleOf(s), "pointerdown", x);
+      expect(s.hasAttribute("resizing")).toBe(true);
+      pointer(window, "pointermove", x - 100);
+      await frames(2);
+      await s.updateComplete;
+      expect(width(s)).toBe(420);
+      pointer(window, "pointermove", x - 1000);
+      await frames(2);
+      await s.updateComplete;
+      expect(width(s)).toBe(640);
+      pointer(window, "pointerup", x - 1000);
+      await s.updateComplete;
+      expect(s.hasAttribute("resizing")).toBe(false);
+      expect(widths).toEqual([420, 640]);
+      expect(handleOf(s).getAttribute("aria-valuenow")).toBe("640");
+      expect(localStorage.getItem(`bk:app-shell:${KEY}.aside-width`)).toBe("640");
+      // Too narrow: held at the minimum.
+      const x2 = handleOf(s).getBoundingClientRect().left + 4;
+      pointer(handleOf(s), "pointerdown", x2);
+      pointer(window, "pointermove", x2 + 1000);
+      await frames(2);
+      pointer(window, "pointerup", x2 + 1000);
+      await s.updateComplete;
+      expect(width(s)).toBe(240);
+    });
+
+    it("Escape during a drag restores the width and stores nothing", async () => {
+      const s = await resizable(`persist-key="${KEY}"`);
+      const x = handleOf(s).getBoundingClientRect().left + 4;
+      pointer(handleOf(s), "pointerdown", x);
+      pointer(window, "pointermove", x - 80);
+      await frames(2);
+      await s.updateComplete;
+      expect(width(s)).toBe(400);
+      await userEvent.keyboard("{Escape}");
+      await s.updateComplete;
+      expect(width(s)).toBe(320);
+      expect(s.asideWidth).toBeUndefined();
+      expect(s.hasAttribute("resizing")).toBe(false);
+      expect(localStorage.getItem(`bk:app-shell:${KEY}.aside-width`)).toBeNull();
+    });
+
+    it("keyboard: arrows move the edge, Shift larger, Home/End to the limits, Enter back to the default", async () => {
+      const s = await resizable();
+      const handle = handleOf(s);
+      handle.focus();
+      await userEvent.keyboard("{ArrowLeft}");
+      await s.updateComplete;
+      expect(width(s)).toBe(336);
+      await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+      await s.updateComplete;
+      expect(width(s)).toBe(272);
+      await userEvent.keyboard("{End}");
+      await s.updateComplete;
+      expect(width(s)).toBe(640);
+      expect(handle.getAttribute("aria-valuenow")).toBe("640");
+      await userEvent.keyboard("{Home}");
+      await s.updateComplete;
+      expect(width(s)).toBe(240);
+      await userEvent.keyboard("{Enter}");
+      await s.updateComplete;
+      expect(s.asideWidth).toBeUndefined();
+      expect(width(s)).toBe(320);
+    });
+
+    it("restores the stored width; aside-width and the tokens set the start and the limits", async () => {
+      localStorage.setItem(`bk:app-shell:${KEY}.aside-width`, "500");
+      const s = await resizable(`persist-key="${KEY}" aside-width="400"`);
+      expect(width(s)).toBe(500);
+      document.body.innerHTML = "";
+      localStorage.removeItem(`bk:app-shell:${KEY}.aside-width`);
+      const t = await resizable(`aside-width="400" style="--bk-app-aside-min: 320px; --bk-app-aside-max: 480px"`);
+      expect(width(t)).toBe(400);
+      expect(handleOf(t).getAttribute("aria-valuemax")).toBe("480");
+      handleOf(t).focus();
+      await userEvent.keyboard("{Home}");
+      await t.updateComplete;
+      expect(width(t)).toBe(320);
+    });
+
+    it("the overlay drawer takes the width too; no edge there", async () => {
+      const s = await mountMarkup("1000px", `<bk-shell-app aside-open aside-resizable aside-width="380"><div slot="aside">Panel</div><p>x</p></bk-shell-app>`);
+      expect(s.asideOverlay).toBe(true);
+      expect($(s, ".aside-resize")).toBeNull();
+      expect(getComputedStyle(drawer(s, "end")).getPropertyValue("--bk-drawer-size")).toContain("380px");
+    });
+  });
+
+  it("aside below aside-breakpoint opens as an overlay drawer", async () => {
+    const s = await mountMarkup("1000px", `<bk-shell-app aside-open><button slot="header-end" data-aside-toggle>Details</button>
+      <div slot="aside">Panel</div><p>Content</p></bk-shell-app>`);
+    expect(s.asideOverlay).toBe(true);
+    expect($(s, "aside")).toBeNull(); // not docked
+    const trigger = s.querySelector("button")!;
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    trigger.click();
+    await s.updateComplete;
+    const d = drawerDialog(s, "end");
+    expect(d.open).toBe(true);
+    expect(d.matches(":modal")).toBe(true);
+    expect(d.getAttribute("aria-label")).toBe("Side panel");
+    expect(deepActiveElement()).toBe(drawer(s, "end").querySelector("bk-button")!.shadowRoot!.querySelector("button"));
+    expect((drawer(s, "end").querySelector("slot[name=aside]") as HTMLSlotElement).assignedElements()[0].textContent).toBe("Panel");
+    await userEvent.keyboard("{Escape}");
+    await s.updateComplete;
+    expect(d.open).toBe(false);
+    expect(s.asideVisible).toBe(false);
+  });
+
+  it("the sticky offsets are right from the first render, before the header is measured", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-shell-app><span slot="header">Brand</span><bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`;
+    document.body.append(host);
+    const s = host.querySelector("bk-shell-app")!;
+    await s.updateComplete;
+    expect(getComputedStyle($(s, ".sidebar")).top).toBe(getComputedStyle($(s, ".header")).height);
+  });
+
+  it("--bk-shell-app-sticky-top is the header height; banner, status bar and frame width", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-frame-width: 1000px"><span slot="banner">Notice</span><span slot="header">Brand</span>
+      <div id="probe" style="height: var(--bk-shell-app-sticky-top)"></div><span slot="statusbar">Ready</span></bk-shell-app>`);
+    await settled();
+    expect(s.querySelector("#probe")!.getBoundingClientRect().height).toBe($(s, "header").getBoundingClientRect().height);
+    expect($(s, ".banner").hidden).toBe(false);
+    expect($(s, ".statusbar").hidden).toBe(false);
+    expect($(s, ".header-inner").getBoundingClientRect().width).toBe(1000);
+  });
+
+  it("sidebar and aside end above the status bar", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app style="height: auto"><span slot="header">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p><span slot="statusbar">Ready</span></bk-shell-app>`);
+    await settled();
+    const bar = $(s, ".statusbar").getBoundingClientRect().height;
+    const header = $(s, "header").getBoundingClientRect().height;
+    expect(bar).toBeGreaterThan(0);
+    expect($(s, ".sidebar").getBoundingClientRect().height).toBeCloseTo(window.innerHeight - header - bar, 0);
+  });
+
+  it("page padding with different sides: the footer takes only the inline padding", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-page-padding-block-start: 5px; --bk-app-page-padding-block-end: 7px; --bk-app-page-padding-inline: 9px; --bk-app-footer-padding-block: 3px">
+      <span slot="header">Brand</span><p>x</p><span id="f" slot="footer">F</span></bk-shell-app>`);
+    const main = getComputedStyle($(s, "main"));
+    expect([main.paddingTop, main.paddingRight, main.paddingBottom, main.paddingLeft]).toEqual(["5px", "9px", "7px", "9px"]);
+    const footer = getComputedStyle(s.querySelector("#f")!);
+    expect([footer.paddingTop, footer.paddingRight, footer.paddingBottom, footer.paddingLeft]).toEqual(["3px", "9px", "3px", "9px"]);
+  });
+
+  it("a page without padding (full bleed) can keep its footer off the edge", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-page-padding-inline: 0px; --bk-app-footer-padding-inline: 24px">
+      <span slot="header">Brand</span><p>x</p><span id="f" slot="footer">F</span></bk-shell-app>`);
+    expect(getComputedStyle($(s, "main")).paddingLeft).toBe("0px");
+    expect(getComputedStyle(s.querySelector("#f")!).paddingLeft).toBe("24px");
+  });
+
+  it("without a sidebar the footer runs across the window, its content in the frame; with one it stays under the content", async () => {
+    let s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-footer-padding-inline: 0px"><span slot="header">Brand</span><p>x</p>
+      <bk-page-section id="a" slot="footer" style="--bk-page-section-width-default: 1000px">Links</bk-page-section><bk-page-section id="b" slot="footer" style="--bk-page-section-width-default: 1000px">Legal</bk-page-section></bk-shell-app>`);
+    await s.updateComplete;
+    const bar = (id: string) => s.querySelector<HTMLElement>(`#${id}`)!;
+    await (bar("b") as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;
+    // Each section is a band edge to edge, its content in its width, each with the footer line.
+    expect($(s, ".footer").getBoundingClientRect().width).toBe(s.getBoundingClientRect().width);
+    expect(bar("b").getBoundingClientRect().width).toBe(s.getBoundingClientRect().width);
+    expect(bar("b").shadowRoot!.querySelector(".inner")!.getBoundingClientRect().width).toBe(1000);
+    expect(getComputedStyle(bar("a")).borderTopWidth).toBe("1px");
+    expect(getComputedStyle(bar("b")).borderTopWidth).toBe("1px");
+    document.body.innerHTML = "";
+    s = await mountMarkup("1400px", `<bk-shell-app><bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p><span slot="footer">F</span></bk-shell-app>`);
+    expect($(s, "[part=content] .footer")).not.toBeNull();
+  });
+
+  it("a nav that does not fit the header counts as narrow, and comes back when there is room", async () => {
+    const items = Array.from({ length: 12 }, (_, i) => `<bk-nav-item href="#${i}">Navigation entry ${i}</bk-nav-item>`).join("");
+    const host = document.createElement("div");
+    host.style.width = "1600px";
+    host.innerHTML = `<bk-shell-app><span slot="header">Brand</span><bk-nav slot="nav" orientation="horizontal">${items}</bk-nav><p>x</p></bk-shell-app>`;
+    document.body.append(host);
+    const s = host.querySelector("bk-shell-app")!;
+    await vi.waitFor(() => expect(s.narrow).toBe(true)); // far wider than the breakpoint, still too small for this nav
+    expect($(s, ".nav")).toBeNull();
+    host.style.width = "4000px";
+    await vi.waitFor(() => expect(s.narrow).toBe(false));
+    expect($(s, ".nav").scrollWidth).toBeLessThanOrEqual($(s, ".nav").clientWidth + 1);
+    host.remove();
+  });
+
+  it("a page of sections: no page padding, the sections take it; other content keeps the page", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-page-padding-inline: 21px; --bk-app-page-padding-narrow: 7px"><span slot="header">Brand</span>
+      <style>p { margin: 0 }</style><bk-page-section id="a">A</bk-page-section><bk-page-section id="b" width="full">B</bk-page-section></bk-shell-app>`);
+    await settled();
+    expect(s.sections).toBe(true);
+    const main = getComputedStyle($(s, "main"));
+    expect([main.paddingTop, main.paddingLeft, main.paddingBottom]).toEqual(["0px", "0px", "0px"]);
+    const b = s.querySelector<HTMLElement>("#b")!;
+    expect(b.getBoundingClientRect().width).toBe(s.getBoundingClientRect().width);
+    expect(getComputedStyle(b.shadowRoot!.querySelector(".inner")!).paddingLeft).toBe("21px");
+    s.breakpoint = 2000;
+    await vi.waitFor(() => expect(getComputedStyle(b.shadowRoot!.querySelector(".inner")!).paddingLeft).toBe("7px"));
+    s.append(Object.assign(document.createElement("p"), { textContent: "loose" }));
+    await vi.waitFor(() => expect(s.sections).toBe(false));
+    expect(getComputedStyle($(s, "main")).paddingLeft).toBe("7px");
+  });
+
+  it("header priority: items give way lowest first while the header does not fit, and come back", async () => {
+    const chip = (id: string, p: string) => `<div id="${id}" data-header-priority="${p}" style="width:200px;flex:none">${id}</div>`;
+    const host = document.createElement("div");
+    host.style.width = "1400px";
+    host.innerHTML = `<bk-shell-app breakpoint="0"><span slot="header" style="flex:none;width:300px">Brand</span>
+      <div slot="header-end" style="display:flex">${chip("low", "1")}${chip("mid", "2")}${chip("high", "3")}<div id="always" style="width:200px;flex:none">x</div></div><p>x</p></bk-shell-app>`;
+    document.body.append(host);
+    const s = host.querySelector("bk-shell-app")!;
+    await settled();
+    const shown = () => ["low", "mid", "high"].filter((id) => !host.querySelector<HTMLElement>(`#${id}`)!.hidden);
+    expect(shown()).toEqual(["low", "mid", "high"]);
+    host.style.width = "1000px"; // 300 + 4 × 200 plus gaps and padding: one item must go
+    await vi.waitFor(() => expect(shown()).toEqual(["mid", "high"]));
+    host.style.width = "900px";
+    await vi.waitFor(() => expect(shown()).toEqual(["high"]));
+    const inner = $(s, ".header-inner");
+    expect(inner.scrollWidth).toBeLessThanOrEqual(inner.clientWidth + 1);
+    host.style.width = "1400px";
+    await vi.waitFor(() => expect(shown()).toEqual(["low", "mid", "high"]));
+    expect(s.narrow).toBe(false);
+    host.remove();
+  });
+
+  it("header priority: items give way before the brand name has to end with an ellipsis", async () => {
+    const host = document.createElement("div");
+    host.style.width = "1200px";
+    host.innerHTML = `<bk-shell-app breakpoint="0"><bk-brand slot="header" href="#">A rather long application name</bk-brand>
+      <div slot="header-end" style="display:flex"><div id="extra" data-header-priority style="width:200px;flex:none">extra</div></div><p>x</p></bk-shell-app>`;
+    document.body.append(host);
+    const brand = host.querySelector("bk-brand")!;
+    const extra = host.querySelector<HTMLElement>("#extra")!;
+    await settled();
+    expect(extra.hidden).toBe(false);
+    expect(brand.truncated).toBe(false);
+    // The free room between name and item, less 100px: with the item the name would be cut, without it fits.
+    const free = extra.getBoundingClientRect().left - brand.getBoundingClientRect().right;
+    host.style.width = `${Math.floor(1200 - free - 100)}px`;
+    await vi.waitFor(() => expect(extra.hidden).toBe(true));
+    expect(brand.truncated).toBe(false);
+    host.style.width = "1200px";
+    await vi.waitFor(() => expect(extra.hidden).toBe(false));
+    host.remove();
+  });
+
+  it("header priority: items give way before the nav moves to the drawer; an item the app hid stays hidden", async () => {
+    const items = Array.from({ length: 6 }, (_, i) => `<bk-nav-item href="#${i}">Entry ${i}</bk-nav-item>`).join("");
+    const host = document.createElement("div");
+    host.style.width = "1600px";
+    host.innerHTML = `<bk-shell-app breakpoint="0"><span slot="header">Brand</span><bk-nav slot="nav" orientation="horizontal">${items}</bk-nav>
+      <div slot="header-end" style="display:flex"><div id="extra" data-header-priority style="width:240px;flex:none">extra</div><span id="own" data-header-priority hidden>own</span></div><p>x</p></bk-shell-app>`;
+    document.body.append(host);
+    const s = host.querySelector("bk-shell-app")!;
+    await settled();
+    const extra = host.querySelector<HTMLElement>("#extra")!;
+    const navWidth = s.querySelector("bk-nav")!.scrollWidth;
+    expect(extra.hidden).toBe(false);
+    // Room for the nav, but not for the nav and the extra item.
+    host.style.width = `${Math.ceil(navWidth + 200)}px`;
+    await vi.waitFor(() => expect(extra.hidden).toBe(true));
+    expect(s.narrow).toBe(false);
+    expect(host.querySelector<HTMLElement>("#own")!.hidden).toBe(true);
+    host.style.width = "1600px";
+    await vi.waitFor(() => expect(extra.hidden).toBe(false));
+    expect(host.querySelector<HTMLElement>("#own")!.hidden).toBe(true);
+    host.remove();
+  });
+
+  it("the drawer parts stay public and modified link clicks keep the navigation drawer open", async () => {
+    const s = await mount("600px");
+    expect(drawer(s).getAttribute("exportparts")).toBe("dialog:drawer");
+    s.showNavigation();
+    await s.updateComplete;
+    s.querySelector<BkNavItem>("bk-nav-item")!.shadowRoot!.querySelector("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, ctrlKey: true }));
+    await s.updateComplete;
+    expect(drawerDialog(s).open).toBe(true);
+    s.hideNavigation();
+    await s.updateComplete;
+    expect(drawerDialog(s).open).toBe(false);
+  });
+
+  it("one flat surface: no frame, radius or shadow around the content, a line between regions", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app aside-open><span slot="header">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><div slot="aside">Panel</div><p>x</p></bk-shell-app>`);
+    const css = (sel: string) => getComputedStyle($(s, sel));
+    const content = css("[part=content]");
+    expect(content.borderTopWidth).toBe("0px");
+    expect(content.borderLeftWidth).toBe("0px");
+    expect(content.borderTopLeftRadius).toBe("0px");
+    expect(content.boxShadow).toBe("none");
+    expect(content.backgroundColor).toBe("rgba(0, 0, 0, 0)"); // the app background shows through
+    expect(css(".body").paddingRight).toBe("0px");
+    expect(css(".header").borderBottomWidth).toBe("1px");
+    expect(css(".header").borderBottomColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(css(".sidebar").borderRightWidth).toBe("1px");
+    expect(css("aside").borderLeftWidth).toBe("1px");
+    expect(css("aside").borderTopWidth).toBe("0px");
+    expect($(s, "aside").getBoundingClientRect().right).toBe(s.getBoundingClientRect().right);
+  });
+
+  it("the document scrolls under the sticky header; sidebar and aside stay, content moves", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app aside-open><span slot="header">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><div slot="aside">Panel</div>
+      <div style="height: 3000px">x</div></bk-shell-app>`);
+    const before = $(s, "[part=content]").getBoundingClientRect().top;
+    window.scrollTo(0, 300);
+    await frames(1);
+    expect($(s, "[part=content]").getBoundingClientRect().top).toBe(before - 300);
+    expect($(s, ".header").getBoundingClientRect().top).toBe(0);
+    expect($(s, ".sidebar").getBoundingClientRect().top).toBe($(s, ".header").getBoundingClientRect().bottom);
+    expect($(s, "aside").getBoundingClientRect().top).toBe($(s, ".header").getBoundingClientRect().bottom);
+    window.scrollTo(0, 0);
+  });
+});

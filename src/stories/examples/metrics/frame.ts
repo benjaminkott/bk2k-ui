@@ -21,7 +21,7 @@ const views: readonly (readonly [View, string, string])[] = [
  * the shell: the shell is the root of the example.
  */
 export function metricsFrame(current: View, content: TemplateResult) {
-  return html`<bk-app-shell ${ref((el) => el && applyPreset("soft", el as HTMLElement))}>
+  return html`<bk-shell-app ${ref((el) => el && applyPreset("soft", el as HTMLElement))}>
     <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="monitoring" tone="accent" variant="solid" size="sm"></bk-icon-tile>Metrics</bk-brand>
     <bk-nav slot="nav" orientation="horizontal">
       ${views.map(([view, label, icon]) => html`<bk-nav-item href="#" icon=${icon} ?current=${view === current} count=${view === "alerts" ? "1" : ""}>${label}</bk-nav-item>`)}
@@ -44,5 +44,5 @@ export function metricsFrame(current: View, content: TemplateResult) {
       <bk-nav-item href="#" icon="help">Help</bk-nav-item>
     </bk-nav>
     ${content}
-  </bk-app-shell>`;
+  </bk-shell-app>`;
 }

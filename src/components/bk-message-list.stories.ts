@@ -10,7 +10,7 @@ import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-stack.js";
 import "./bk-table.js";
-import "./bk-relative-time.js";
+import "./bk-time-relative.js";
 import "./bk-chip.js";
 import "./bk-avatar.js";
 
@@ -94,7 +94,7 @@ export const RichContent: Story = {
 
 /**
  * Slots: an avatar in `start` (at the end for a user bubble), an icon and a model chip in
- * `header`, a `bk-relative-time` in `meta`. A message without `author`, `time` and these slots
+ * `header`, a `bk-time-relative` in `meta`. A message without `author`, `time` and these slots
  * has no header: the next message of the same author.
  */
 export const Slots: Story = {
@@ -106,7 +106,7 @@ export const Slots: Story = {
     <bk-message author="Assistant">
       <bk-avatar slot="start" name="Assistant" size="sm" decorative></bk-avatar>
       <span slot="header">Assistant</span><bk-chip slot="header" size="sm">Large</bk-chip>
-      <bk-relative-time slot="meta" datetime=${new Date(Date.now() - 4 * 60_000).toISOString()}></bk-relative-time>
+      <bk-time-relative slot="meta" datetime=${new Date(Date.now() - 4 * 60_000).toISOString()}></bk-time-relative>
       Three decisions: the launch moves to March, the beta stays open, and pricing gets a team plan.
     </bk-message>
     <bk-message>

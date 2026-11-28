@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "../index.js";
 import type { BkDialog } from "./bk-dialog.js";
-import type { BkInput } from "./bk-input.js";
+import type { BkInputText } from "./bk-input-text.js";
 import type { BkSelect } from "./bk-select.js";
 import type { BkSwitch } from "./bk-switch.js";
 import { chooseDialog, confirmDialog } from "./confirm.js";
@@ -60,9 +60,9 @@ describe("tokens", () => {
   it("knobs restyle every component: focus colour, label, group label, control weight, row radius", async () => {
     const root = await mount(`<div data-bk-scope style="--bk-focus-color: rgb(1, 2, 3); --bk-label-color: rgb(4, 5, 6);
       --bk-group-label-transform: uppercase; --bk-control-weight: 700; --bk-radius-row: 9px; --bk-motion: 0">
-      <bk-input label="Name"></bk-input><bk-button>Go</bk-button>
+      <bk-input-text label="Name"></bk-input-text><bk-button>Go</bk-button>
       <bk-table><table><thead><tr><th>Head</th></tr></thead><tbody><tr><td>x</td></tr></tbody></table></bk-table></div>`);
-    const input = root.querySelector("bk-input")!;
+    const input = root.querySelector("bk-input-text")!;
     expect(getComputedStyle(shadow(input, ".label")).color).toBe("rgb(4, 5, 6)");
     expect(getComputedStyle(shadow(input, ".label")).textTransform).toBe("none");
     expect(getComputedStyle(root.querySelector("th")!).textTransform).toBe("uppercase");
@@ -134,8 +134,8 @@ describe("bk-button", () => {
 
 describe("form controls", () => {
   it("checkValidity() only answers: no inline message, no focus; reportValidity() shows both", async () => {
-    const form = await mount<HTMLFormElement>(`<form><button>x</button><bk-input name="a" label="A" required></bk-input></form>`);
-    const field = form.querySelector("bk-input")!;
+    const form = await mount<HTMLFormElement>(`<form><button>x</button><bk-input-text name="a" label="A" required></bk-input-text></form>`);
+    const field = form.querySelector("bk-input-text")!;
     const other = form.querySelector("button")!;
     other.focus();
     expect(field.checkValidity()).toBe(false);
@@ -149,9 +149,9 @@ describe("form controls", () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it("bk-input takes part in FormData, validity and reset", async () => {
-    const form = await mount<HTMLFormElement>(`<form><bk-input name="email" type="email" required value="a@b.c"></bk-input></form>`);
-    const input = form.querySelector<BkInput>("bk-input")!;
+  it("bk-input-text takes part in FormData, validity and reset", async () => {
+    const form = await mount<HTMLFormElement>(`<form><bk-input-text name="email" type="email" required value="a@b.c"></bk-input-text></form>`);
+    const input = form.querySelector<BkInputText>("bk-input-text")!;
     expect(new FormData(form).get("email")).toBe("a@b.c");
     input.value = "";
     await input.updateComplete;
@@ -162,10 +162,10 @@ describe("form controls", () => {
     expect(input.checkValidity()).toBe(true);
   });
 
-  it("bk-input updates value on typing and fires input/change from the host", async () => {
-    const input = await mount<BkInput>(`<bk-input></bk-input>`);
+  it("bk-input-text updates value on typing and fires input/change from the host", async () => {
+    const input = await mount<BkInputText>(`<bk-input-text></bk-input-text>`);
     const events: string[] = [];
-    input.addEventListener("input", (e) => events.push(`input:${(e.target as BkInput).value}`));
+    input.addEventListener("input", (e) => events.push(`input:${(e.target as BkInputText).value}`));
     input.addEventListener("change", () => events.push("change"));
     const native = shadow(input, "input") as HTMLInputElement;
     native.value = "hi";
@@ -223,24 +223,24 @@ describe("form controls", () => {
     expect(select.checkValidity()).toBe(true);
   });
 
-  it("bk-input: Enter submits the form (implicit submission)", async () => {
-    const form = await mount<HTMLFormElement>(`<form><bk-input name="q" value="x"></bk-input></form>`);
+  it("bk-input-text: Enter submits the form (implicit submission)", async () => {
+    const form = await mount<HTMLFormElement>(`<form><bk-input-text name="q" value="x"></bk-input-text></form>`);
     const submitted = new Promise<boolean>((r) => form.addEventListener("submit", (e) => { e.preventDefault(); r(true); }));
-    shadow(form.querySelector("bk-input")!, "input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true }));
+    shadow(form.querySelector("bk-input-text")!, "input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true }));
     expect(await submitted).toBe(true);
   });
 
   it("forwards an outer <label for> as the inner control's accessible name", async () => {
-    const wrap = await mount<HTMLDivElement>(`<div><label for="em">Email address</label><bk-input id="em"></bk-input></div>`);
-    const input = wrap.querySelector<BkInput>("bk-input")!;
+    const wrap = await mount<HTMLDivElement>(`<div><label for="em">Email address</label><bk-input-text id="em"></bk-input-text></div>`);
+    const input = wrap.querySelector<BkInputText>("bk-input-text")!;
     await new Promise((r) => setTimeout(r, 0));
     await input.updateComplete;
     expect(shadow(input, "input").getAttribute("aria-label")).toBe("Email address");
   });
 
   it("shows the browser's validation message after a failed submit", async () => {
-    const form = await mount<HTMLFormElement>(`<form><bk-input name="n" required></bk-input></form>`);
-    const input = form.querySelector<BkInput>("bk-input")!;
+    const form = await mount<HTMLFormElement>(`<form><bk-input-text name="n" required></bk-input-text></form>`);
+    const input = form.querySelector<BkInputText>("bk-input-text")!;
     form.requestSubmit();
     await input.updateComplete;
     expect(input.invalid).toBe(true);

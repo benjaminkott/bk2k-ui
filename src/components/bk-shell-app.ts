@@ -1,0 +1,1165 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
+import { define } from "../internal/define.js";
+import { LocalizeController, type MessageKey } from "../i18n.js";
+import { emitDetail, emitLifecycle } from "../internal/events.js";
+import { StateController } from "../internal/state.js";
+import { base } from "../internal/styles.js";
+import "./bk-drawer.js";
+import "./bk-icon.js";
+import "./bk-button.js";
+import "./bk-nav-item.js";
+
+type ShellNav = HTMLElement & { collapsed: boolean; drawer: boolean };
+type PersistedFlag = "sidebarCollapsed" | "asideOpen";
+/** Detail of the `resize` event: the new width of the aside in px. */
+export interface ShellAppResizeDetail {
+  width: number;
+}
+export interface ShellAppToggleDetail {
+  /** Which part changed: the sidebar rail or the aside panel. */
+  region: "sidebar" | "aside";
+}
+
+/**
+ * The `toggle` event of `<bk-shell-app>`: a native `ToggleEvent` (does not bubble) plus `region`.
+ * Sidebar: `newState` is "open" when expanded, "closed" when collapsed to the rail. Aside:
+ * "open" when shown (docked or overlay), "closed" when hidden. `detail.region` stays for
+ * listeners written against the earlier CustomEvent.
+ */
+export class ShellAppToggleEvent extends ToggleEvent {
+  readonly region: ShellAppToggleDetail["region"];
+  constructor(region: ShellAppToggleDetail["region"], open: boolean) {
+    super("toggle", { oldState: open ? "closed" : "open", newState: open ? "open" : "closed" });
+    this.region = region;
+  }
+  get detail(): ShellAppToggleDetail {
+    return { region: this.region };
+  }
+}
+
+/** Slots whose content moves into the navigation drawer below the breakpoint, in drawer order. */
+const DRAWER_SLOTS = ["sidebar-header", "nav", "sidebar", "sidebar-footer", "drawer"];
+/** Slots that make up the sidebar column (and whose `<bk-nav>`s collapse to the rail). */
+const SIDEBAR_SLOTS = ["sidebar-header", "sidebar", "sidebar-footer"];
+/** Main content that fills the space it is given and scrolls inside: with it the shell fills the viewport. */
+const FILLING = new Set(["bk-pane", "bk-split", "bk-columns"]);
+/** Bands of a page: they run edge to edge and hold their content in its width. */
+const BANDS = new Set(["bk-page-section", "bk-page-hero"]);
+/** Elements in the main slot that are not page content. */
+const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
+
+/**
+ * The frame of an app page: header, navigation, main content, side panel, status bar.
+ *
+ * ```html
+ * <bk-shell-app persist-key="app.shell">
+ *   <bk-brand slot="header" href="/">Brand</bk-brand>
+ *   <bk-nav slot="sidebar">…</bk-nav>
+ *   …page content…
+ * </bk-shell-app>
+ * ```
+ *
+ * **Page or workspace: the content decides.** With ordinary content the document scrolls as a
+ * whole (browser find, scroll restoration and anchor links keep working); header, sub-header and
+ * sidebar stay in place with `position: sticky`. A `<bk-stack>` directly in the main content is the
+ * page: its parts are spaced by `--bk-space-components`, not per page.
+ * **A page of sections.** When the main content is only `<bk-page-section>`s and `<bk-page-hero>`s (`sections` is reflected),
+ * the sections are the page: each runs edge to edge and holds its content in its width, with the
+ * page padding beside it (`--bk-app-page-padding-inline`, below the breakpoint
+ * `--bk-app-page-padding-narrow`), like the footer. `<main>` adds no padding, no page width and no gap.
+ * When the main content fills the space it is given (a `<bk-pane>`, `<bk-split>` or `<bk-columns>`
+ * directly in it), the shell is a workspace (`workspace` is reflected): it fills the viewport
+ * (`--bk-app-viewport-height`, 100dvh), nothing scrolls the document, `<main>` has no padding or max width and the content
+ * scrolls inside. A `<bk-pane>` there is the page: it gets the page padding and gap, holds its header and content in the page width (`--bk-width-page`, in the middle; a split or columns in it fill), its `header`
+ * (page header, breadcrumbs) stays in view and its content scrolls or fills the rest (a
+ * `<bk-tabs>` whose panel holds a preview, a `<bk-split>`). Split and columns fill edge to edge.
+ *
+ * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with optional `sidebar-header` brand row and
+ * `sidebar-footer` items pinned to the bottom), or a horizontal one in `nav` (top-nav apps), or both.
+ * - `sidebar-collapsed` turns the sidebar into an icon rail; every `<bk-nav>` and `<bk-brand>` in it gets `collapsed`.
+ *   `persist-key` remembers the state in the app state (see `<bk-app>`).
+ * - **The toggle is placed, not configured.** Any element in the shell with `data-sidebar-toggle`
+ *   collapses/expands the rail on wide screens and opens the drawer on narrow ones (it gets
+ *   `aria-expanded`). A `<bk-button variant="ghost">` or `<bk-nav-item>` also gets its icon and text from the
+ *   shell, so they follow the state. Without one the shell adds its own: an icon at the start of the
+ *   header, or an entry like the nav items at the bottom of the sidebar when there is no header. To
+ *   have it there with a header, place a `<bk-nav-item data-sidebar-toggle>` in the `sidebar-footer` nav
+ *   (not shown in the drawer, which has its own close button).
+ * - Below `breakpoint` (the shell's own width, default 900px), or when the `nav` doesn't fit beside the rest of the header, a menu button in the header opens a
+ *   modal drawer holding `sidebar-header`, `nav`, `sidebar`, `sidebar-footer` and `drawer` (content
+ *   only shown there). Navs in the drawer get `drawer` (vertical, full labels). Focus moves to the
+ *   current nav item; Esc, the scrim or following a link closes it. `narrow` is reflected meanwhile.
+ * - **No header content, no header.** Leave `header`, `nav` and `header-end` empty (brand in
+ *   `sidebar-header`) and wide screens show none; below the breakpoint a header with the menu
+ *   button appears anyway, and without a `header` slot it shows the `sidebar-header` brand.
+ *
+ * **Title bar.** In an installed app with the window controls overlay (a PWA with
+ * `display_override: ["window-controls-overlay"]`, Electron's `titleBarOverlay`) the header is the
+ * title bar: its empty space drags the window, it is as tall as the title bar area and it leaves
+ * the window controls their room (`env(titlebar-area-*)`). Its content stays clickable.
+ *
+ * **Header priority.** Nothing in the header overlaps. While the header content does not fit,
+ *   elements in it with `data-header-priority` give way: the shell sets `hidden` on them, the
+ *   lowest number first (no value counts as 1; among equals the last one first), and removes it
+ *   when the header has room again. The attribute works at any depth (a subtitle in a
+ *   `<bk-brand>`, a chip in a cluster). Items give way before the `nav` moves into the drawer. Show
+ *   what gave way in the drawer through the `drawer` slot, or reach it another way (a menu).
+ *
+ * **Aside.** The `aside` slot is a complementary panel on the right, shown while `aside-open` is
+ * set. Any element in the shell with a `data-aside-toggle` attribute toggles it (and gets
+ * `aria-expanded`); or call `toggleAside()`. Below `aside-breakpoint` (default 1200px) it opens as
+ * an overlay drawer from the right instead of taking a column. `persist-key` remembers it too.
+ *
+ * With `aside-resizable` the user drags the inner edge of the docked aside to change its width,
+ * between `--bk-app-aside-min` and `--bk-app-aside-max`. The edge is a `role="separator"`: ←/→
+ * move it (Shift: larger steps), Home/End go to the limits, Escape cancels a drag, a double click
+ * or Enter goes back to the default width (`--bk-width-panel`). `aside-width` holds the width in px.
+ *
+ * **State.** With `persist-key` the shell keeps `sidebar-collapsed`, `aside-open` and `aside-width`
+ * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app>`; localStorage by
+ * default). Changing those entries elsewhere (the app, another tab) applies right away.
+ *
+ * **Other regions.** `banner` above everything takes an element that brings its own look
+ * (`<bk-alert banner>`); the shell only places it. `footer` closes the main content, `statusbar`
+ * runs along the bottom (sticky in a page, fixed in a workspace). Breadcrumbs or a tab row belong
+ * to the page: the `header` of a `<bk-pane>` or the top of the page stack.
+ *
+ * **Surfaces.** One flat surface: every region sits on the app background (`--bk-app-bg`), with a
+ * line between regions (`--bk-app-header-border`, `--bk-app-sidebar-border`, `--bk-app-aside-border`,
+ * `--bk-app-statusbar-border`, `--bk-app-footer-border`). The shell draws no card around the page: a
+ * surface inside it is a `<bk-card>` or `<bk-surface>` of the page. The drawers are `<bk-drawer>`s on
+ * the modal layer. Recipes: a centred frame is `--bk-app-frame-width: 1440px`; a translucent header is
+ * `--bk-app-header-bg: var(--bk-surface-glass); --bk-app-header-backdrop: var(--bk-glass)`; the frame
+ * of a public site is a `nav` and no sidebar.
+ *
+ * **Sticky offset.** `--bk-shell-app-sticky-top` is the height of the header, for page-level sticky
+ * elements (`top: var(--bk-shell-app-sticky-top)`) and `scroll-margin-top`.
+ *
+ * Landmarks: header = banner, `<main>`, aside = complementary, footer = contentinfo; navigation
+ * landmarks come from `<bk-nav>`. A "Skip to content" link is the first focusable element.
+ *
+ * i18n keys: `collapseSidebar`, `expandSidebar`, `openNavigation`, `closeNavigation`,
+ * `skipToContent`, `mainNavigation` (drawer name), `sidePanel` (aside name), `closePanel`,
+ * `resizePanel` (the aside edge). `skip-label`, `aside-label` and `aside-resize-label` win.
+ *
+ * @slot - Main content, rendered inside `<main>`.
+ * @slot banner - Full-width notice above the header, an element with its own look: `<bk-alert banner>`.
+ * @slot header - Start of the header: `<bk-brand>`, search. Grows unless there is a `nav`.
+ * @slot nav - Horizontal navigation in the header (e.g. `<bk-nav orientation="horizontal">`); moves into the drawer below the breakpoint.
+ * @slot header-end - End of the header: actions, account.
+ * @slot sidebar-header - Top of the sidebar (`<bk-brand>` or a brand row, optionally more rows such as a search under it); also the top of the drawer. A first row of control height (`--bk-control-md`) sits centred in the header band.
+ * @slot sidebar - Sidebar navigation, usually a `<bk-nav>`. Scrolls on its own.
+ * @slot sidebar-footer - Bottom of the sidebar (pinned items such as Settings, account).
+ * @slot drawer - Extra content only shown in the narrow-screen drawer.
+ * @slot aside - Right panel (complementary), shown while `aside-open`.
+ * @slot footer - Footer under the main content; without a sidebar it runs across the window. Put `<bk-page-section>`s in it, one per band (links, a legal row): each gets the footer line and spacing and holds its content in its width.
+ * @slot statusbar - Full-width bar along the bottom (player, editor status).
+ * @csspart skip-link - The skip link.
+ * @csspart banner - The banner row.
+ * @csspart header - The header.
+ * @csspart toggle - The header button: collapse toggle (wide) or menu button (narrow).
+ * @csspart sidebar-toggle - The shell's own collapse entry at the bottom of the sidebar (no header, no `data-sidebar-toggle`).
+ * @csspart sidebar - The sidebar column.
+ * @csspart content - The column holding `<main>` and the footer.
+ * @csspart main - The `<main>` element.
+ * @csspart aside - The docked right column.
+ * @csspart aside-resize - The drag edge of a resizable aside (the separator).
+ * @csspart footer - The footer.
+ * @csspart statusbar - The status bar.
+ * @csspart drawer - The navigation drawer (`<dialog>`).
+ * @csspart aside-drawer - The aside overlay drawer (`<dialog>`).
+ * @cssprop --bk-shell-app-sticky-top - Output, read-only: height of the header, for sticky content.
+ *
+ * Styling: the frame reads the global app tokens from tokens.ts (`--bk-app-bg`,
+ * `--bk-app-header-*`, `--bk-app-nav-offset`, `--bk-app-sidebar-*`, `--bk-app-aside-*`,
+ * `--bk-app-page-*`, `--bk-app-footer-*`, `--bk-app-statusbar-*`, `--bk-app-bar-*`, `--bk-app-drawer-*`,
+ * `--bk-app-region-padding`, `--bk-app-frame-width`, `--bk-app-viewport-height`, `--bk-app-rail-width`)
+ * and the layout sizes `--bk-width-sidebar`, `--bk-width-panel`, `--bk-width-page`, `--bk-height-header`.
+ * It has no tokens of its own: the frame exists once per app.
+ * @fires toggle - An `ShellAppToggleEvent` (a `ToggleEvent`, `oldState`/`newState`) after the sidebar was collapsed/expanded or the aside opened/closed; `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
+ * @fires resize - An `ShellAppResizeDetail` while the user drags the aside edge (once per frame) or moves it by keyboard; `detail.width` in px. Bubbles.
+ * @fires open - After the navigation drawer opened. Does not bubble.
+ * @fires close - After the navigation drawer closed. Does not bubble.
+ *
+ * @tag bk-shell-app
+ */
+export class BkShellApp extends LitElement {
+  static properties = {
+    sidebarCollapsed: { type: Boolean, reflect: true, attribute: "sidebar-collapsed" },
+    persistKey: { attribute: "persist-key" },
+    breakpoint: { type: Number },
+    asideBreakpoint: { type: Number, attribute: "aside-breakpoint" },
+    asideOpen: { type: Boolean, reflect: true, attribute: "aside-open" },
+    asideResizable: { type: Boolean, reflect: true, attribute: "aside-resizable" },
+    asideWidth: { type: Number, attribute: "aside-width" },
+    navigationOpen: { type: Boolean, reflect: true, attribute: "navigation-open" },
+    narrow: { type: Boolean, reflect: true },
+    workspace: { type: Boolean, reflect: true },
+    sections: { type: Boolean, reflect: true },
+    asideOverlay: { type: Boolean, reflect: true, attribute: "aside-overlay" },
+    skipLabel: { attribute: "skip-label" },
+    asideLabel: { attribute: "aside-label" },
+    asideResizeLabel: { attribute: "aside-resize-label" },
+    asideDrawerOpen: { state: true },
+    statusbarHeight: { state: true },
+  };
+
+  /** Sidebar shows as a narrow icon rail. */
+  declare sidebarCollapsed: boolean;
+  /** Keeps `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app>`). Unset: nothing is stored. */
+  declare persistKey: string | undefined;
+  /** Shell width in px below which the navigation becomes a drawer (default 900). */
+  declare breakpoint: number;
+  /** Shell width in px below which the aside opens as an overlay drawer (default 1200). */
+  declare asideBreakpoint: number;
+  /** The aside panel is shown (docked) on wide screens. */
+  declare asideOpen: boolean;
+  /** The user can drag the inner edge of the docked aside to change its width. */
+  declare asideResizable: boolean;
+  /** Width of the aside in px, kept between `--bk-app-aside-min` and `--bk-app-aside-max`. Unset: `--bk-width-panel`. */
+  declare asideWidth: number | undefined;
+  /** The navigation drawer is open (narrow only). Use `showNavigation()` / `hideNavigation()`. */
+  declare navigationOpen: boolean;
+  /** Reflected while the shell is narrower than `breakpoint` or its `nav` doesn't fit the header. Read-only. */
+  declare narrow: boolean;
+  /** Reflected while the shell is narrower than `aside-breakpoint` (aside as overlay). Read-only. */
+  declare asideOverlay: boolean;
+  /** Reflected while the main content fills the shell (a `<bk-pane>`, `<bk-split>` or `<bk-columns>` directly in it): the shell fills the viewport. Read-only. */
+  declare workspace: boolean;
+  /** Reflected while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections hold the page, `<main>` adds no padding. Read-only. */
+  declare sections: boolean;
+  /** Text of the skip link (default: i18n `skipToContent`). */
+  declare skipLabel: string | undefined;
+  /** Accessible name of the aside panel (default: i18n `sidePanel`). */
+  declare asideLabel: string | undefined;
+  /** Accessible name of the aside's drag edge (default: i18n `resizePanel`). */
+  declare asideResizeLabel: string | undefined;
+  private declare asideDrawerOpen: boolean;
+  /** Measured: the sticky sidebar and aside end above the status bar. */
+  private declare statusbarHeight: number;
+
+  private i18n = new LocalizeController(this);
+  private used = new Set<string>();
+  /** `sidebar-collapsed` / `aside-open` as the markup set them: back to them when the stored entries are removed. */
+  private authored?: Record<PersistedFlag, boolean>;
+  /** Changes that came from the store: not written back. */
+  private fromState = new Set<PersistedFlag>();
+  private persisted = {
+    sidebarCollapsed: this.persistedFlag("sidebarCollapsed", ""),
+    asideOpen: this.persistedFlag("asideOpen", ".aside"),
+  };
+  /** `aside-width` as the markup set it (null: unset): back to it when the stored entry is removed. */
+  private authoredWidth?: number | null;
+  private storedWidth = new StateController<number>(this, () => this.persistKey && `app-shell:${this.persistKey}.aside-width`, {
+    onChange: (v) => {
+      this.authoredWidth ??= this.asideWidth ?? null;
+      this.asideWidth = typeof v === "number" ? v : (this.authoredWidth ?? undefined);
+    },
+  });
+  /** True while the user drags the aside edge. */
+  private draggingAside = false;
+  private resizeObserver?: ResizeObserver;
+  private children$ = new MutationObserver(() => this.requestUpdate());
+  /** Elements with `data-aside-toggle` / `data-sidebar-toggle` we put ARIA on. */
+  private asideTriggers: Element[] = [];
+  private sidebarTriggers: Element[] = [];
+
+  private persistedFlag(flag: PersistedFlag, suffix: string) {
+    return new StateController<boolean>(this, () => this.persistKey && `app-shell:${this.persistKey}${suffix}`, {
+      onChange: (v) => {
+        this.authored ??= { sidebarCollapsed: this.sidebarCollapsed, asideOpen: this.asideOpen };
+        const next = typeof v === "boolean" ? v : this.authored[flag];
+        if (next !== this[flag]) this.fromState.add(flag);
+        this[flag] = next;
+      },
+    });
+  }
+
+  constructor() {
+    super();
+    this.sidebarCollapsed = false;
+    this.breakpoint = 900;
+    this.asideBreakpoint = 1200;
+    this.asideOpen = false;
+    this.asideResizable = false;
+    this.navigationOpen = false;
+    this.narrow = false;
+    this.asideOverlay = false;
+    this.workspace = false;
+    this.sections = false;
+    this.asideDrawerOpen = false;
+    this.statusbarHeight = 0;
+    this.addEventListener("click", this.onHostClick);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // Direct children only: slot assignment changes; deep content changes must not re-render the shell.
+    this.children$.observe(this, { childList: true, attributes: true, attributeFilter: ["slot"] });
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver ??= new ResizeObserver(this.onResize);
+      this.resizeObserver.observe(this);
+      if (this.hasUpdated) this.observeStatusbar();
+    }
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.children$.disconnect();
+    this.navContent.disconnect();
+    this.resizeObserver?.disconnect();
+    cancelAnimationFrame(this.fitFrame);
+  }
+
+  static styles = [base, css`
+    :host {
+      --_vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
+      --_hh: var(--bk-height-header);
+      --_pad: var(--bk-app-region-padding);
+      --_main-start: var(--bk-app-page-padding-block-start);
+      --_main-end: var(--bk-app-page-padding-block-end);
+      --_main-inline: var(--bk-app-page-padding-inline);
+      /* Beside the sidebar, whose own padding is already part of the gap: the gap is the page padding, as on the other side. */
+      --_main-inline-start: max(0px, calc(var(--_main-inline) - var(--_pad)));
+      /* Block padding of the brand rows: a control-high first row sits centred in the header band, however many rows follow. */
+      --_band-pad: max(0px, calc((var(--_hh) - var(--bk-control-md)) / 2));
+      /* Rail icons sit exactly where they sit in the expanded nav, under the toggle button */
+      --_sw-rail: var(--bk-app-rail-width,
+        calc(2 * (var(--_pad) + var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--bk-nav-item-icon-size, var(--bk-icon-sm))));
+      /* The box in the rail that icons and marks are centred in. It is fixed, so they don't move while the sidebar changes width. */
+      --_rail-box: calc(var(--_sw-rail) - 2 * var(--_pad));
+      --_sw: var(--bk-width-sidebar);
+      display: block; min-height: var(--_vh);
+      background: var(--bk-app-bg); color: var(--bk-text);
+    }
+    :host([sidebar-collapsed]:not([narrow])) { --_sw: var(--_sw-rail); }
+    :host([narrow]) {
+      --_main-start: var(--bk-app-page-padding-narrow); --_main-end: var(--bk-app-page-padding-narrow); --_main-inline: var(--bk-app-page-padding-narrow);
+      --_main-inline-start: var(--_main-inline);
+      --_pad: var(--bk-app-region-padding-narrow, var(--bk-app-region-padding));
+    }
+    .shell { display: contents; }
+
+    .skip {
+      position: absolute; z-index: calc(var(--bk-z-sticky) + 1); inset-inline-start: var(--bk-space-2); top: var(--bk-space-2);
+      padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--bk-radius-md);
+      background: var(--bk-accent-solid); color: var(--bk-on-accent); box-shadow: var(--bk-layer-overlay-shadow);
+      font-size: var(--bk-text-sm); font-weight: var(--bk-weight-medium); text-decoration: none;
+      opacity: 0; pointer-events: none; translate: 0 calc(-100% - var(--bk-space-4));
+      transition: translate var(--bk-duration-fast) var(--bk-ease), opacity var(--bk-duration-fast);
+    }
+    .skip:focus { opacity: 1; pointer-events: auto; translate: 0 0; outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+
+    /* The banner element brings its own look (bk-alert banner); the shell only places it. */
+    .banner { display: block; }
+
+    /* Regions: all on the app background, a line between neighbours. */
+    .header {
+      position: sticky; top: 0; z-index: var(--bk-z-sticky); height: var(--_hh);
+      background: var(--bk-app-header-bg, var(--bk-app-bg));
+      backdrop-filter: var(--bk-app-header-backdrop, none); -webkit-backdrop-filter: var(--bk-app-header-backdrop, none);
+      border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
+      box-shadow: var(--bk-app-header-shadow, none);
+    }
+    .header-inner {
+      display: flex; align-items: center; gap: var(--bk-app-header-gap); height: 100%;
+      max-width: var(--bk-app-frame-width); margin-inline: auto; padding-inline: var(--_pad);
+    }
+    /* In an installed app whose window controls sit over the page (window controls overlay: a PWA,
+       Electron's titleBarOverlay) the header is the title bar: it drags the window, is as tall as the
+       title bar area at least, and keeps clear of the controls. Elsewhere the env() values are unset,
+       so nothing changes. What sits in the header stays clickable. */
+    .header { -webkit-app-region: drag; app-region: drag; height: max(var(--_hh), env(titlebar-area-height, 0px)); }
+    .header-inner {
+      padding-inline-start: max(var(--_pad), env(titlebar-area-x, 0px));
+      padding-inline-end: max(var(--_pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+    }
+    .header-inner ::slotted(*), .header-inner button { -webkit-app-region: no-drag; app-region: no-drag; }
+    .header-start { display: flex; align-items: center; gap: var(--bk-app-header-gap); min-width: 0; flex: 1; }
+    .header.has-nav .header-start { flex: none; }
+    .nav { display: flex; align-items: center; flex: 1; min-width: 0; margin-inline-start: var(--bk-app-nav-offset); }
+    .header-end { display: flex; align-items: center; gap: var(--bk-app-header-end-gap); flex: none; }
+    .toggle { flex: none; }
+
+    .body {
+      display: grid; grid-template-columns: var(--_sw) minmax(0, 1fr) auto; align-items: start;
+      max-width: var(--bk-app-frame-width); width: 100%; margin-inline: auto;
+      /* The screen without header and status bar: what sidebar and aside fill, and the least the content takes. */
+      --_area: calc(var(--_vh) - var(--_top) - var(--_bottom));
+      transition: grid-template-columns var(--bk-duration) var(--bk-ease);
+    }
+    /* Without a sidebar the body runs edge to edge: sections and the page width hold the content. */
+    .body.no-sidebar { grid-template-columns: minmax(0, 1fr) auto; max-width: none; --_main-inline-start: var(--_main-inline); }
+
+    .sidebar, .aside, .aside-resize {
+      position: sticky; top: var(--_top); height: var(--_area);
+      overflow-x: hidden; overscroll-behavior: contain;
+    }
+    /* A brand lines up with the nav below it: the mark sits over the icons. */
+    .sidebar, bk-drawer.start {
+      --bk-nav-rail-size: var(--_rail-box);
+      --bk-brand-mark-box: var(--_rail-box);
+    }
+    .sidebar {
+      display: flex; flex-direction: column; background: var(--bk-app-sidebar-bg);
+      border-inline-end: var(--bk-border-width) solid var(--bk-app-sidebar-border);
+    }
+    .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_hh); padding: var(--_band-pad) var(--_pad); }
+    .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_pad); display: flex; flex-direction: column; }
+    /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
+       starts to scroll, and stand as far from the sidebar's end as from its start. (--_sbw is measured.) */
+    :host(:not([sidebar-collapsed])) .sidebar-scroll, :host([narrow]) .sidebar-scroll {
+      scrollbar-gutter: stable; padding-inline-end: max(0px, calc(var(--_pad) - var(--_sbw, 0px)));
+    }
+    /* It stands in the gutter beside the page, so it shows while the pointer or the focus is in the sidebar. */
+    @media (hover: hover) {
+      :host(:not([sidebar-collapsed])) .sidebar-scroll:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
+    }
+    .sidebar-header:not([hidden]) + .sidebar-scroll { padding-top: 0; }
+    .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
+    .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_pad); }
+    .sidebar-footer:not([hidden]) + .sidebar-toggle { padding-top: 0; }
+    .sidebar-footer ::slotted(bk-button[data-sidebar-toggle]) { margin-block-start: var(--bk-app-bar-padding-block); }
+    .sidebar-toggle-button { flex: 1; min-width: 0; }
+    :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_rail-box); }
+
+    .aside {
+      width: var(--_aw); overflow-y: auto; padding: var(--bk-app-aside-padding);
+      background: var(--bk-app-aside-bg, var(--bk-app-bg));
+      border-inline-start: var(--bk-border-width) solid var(--bk-app-aside-border, var(--bk-line));
+    }
+    :host([aside-resizable]) .aside { min-width: var(--bk-app-aside-min); max-width: var(--bk-app-aside-max); }
+    /* The aside and its drag edge share the last column; the edge sits on the line, over the aside. */
+    .aside, .aside-resize { grid-row: 1; grid-column: -2 / -1; }
+    .aside-resize {
+      z-index: 1; justify-self: start; width: var(--bk-space-2); translate: -50% 0;
+      overflow: visible; cursor: col-resize; touch-action: none; outline: none;
+    }
+    .aside-resize:dir(rtl) { translate: 50% 0; }
+    /* The line lights up over the aside's border: after a short delay on hover, at once while dragging or focused. */
+    .aside-resize::after {
+      content: ""; position: absolute; inset-block: 0; left: 50%; width: var(--bk-border-width); translate: -50% 0;
+      transition: background-color var(--bk-duration-fast) var(--bk-ease), width var(--bk-duration-fast) var(--bk-ease);
+    }
+    @media (hover: hover) {
+      .aside-resize:hover::after { transition-delay: 150ms; background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
+    }
+    .aside-resize:focus-visible::after, :host([resizing]) .aside-resize::after { background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
+    .aside-resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+    :host([resizing]) ::slotted(*) { pointer-events: none; }
+
+    /* Flat by default; an app that sets its work area apart (the backend of a CMS) gives it a background and a corner. */
+    .content {
+      min-width: 0; min-height: var(--_area); display: flex; flex-direction: column;
+      background: var(--bk-app-content-bg, transparent); border-start-start-radius: var(--bk-app-content-radius, 0px);
+    }
+    main { flex: 1; padding: var(--_main-start) var(--_main-inline) var(--_main-end); padding-inline-start: var(--_main-inline-start); scroll-margin-top: var(--bk-shell-app-sticky-top); outline: none; min-width: 0; }
+    .main-inner { max-width: var(--bk-width-page); margin-inline: auto; }
+    /* The page's own stack separates page parts (header, toolbar, cards) as components; stacks inside it keep the flow. */
+    :host(:not([workspace])) .main-inner ::slotted(bk-stack) { gap: var(--bk-app-page-gap); }
+    /* A page of sections: each section runs edge to edge and holds its content in its width, with the
+       page padding beside it (like the footer). <main> adds no padding and no page width. */
+    :host([sections]) main { padding: 0; }
+    :host([sections]) .main-inner { max-width: none; }
+    :host([sections]) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: var(--_main-inline); }
+    :host([sections]) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: var(--_main-inline); }
+    /* The footer is sections (bk-page-section), each a band of its own with the footer's line and spacing.
+       Other content gets the same as one band in the page padding. */
+    .footer-inner {
+      display: flex; flex-direction: column;
+      --bk-page-section-border: var(--bk-border-width) solid var(--bk-app-footer-border, var(--bk-line));
+      --bk-page-section-padding-inline: var(--bk-app-footer-padding-inline, var(--_main-inline));
+    }
+    .footer-inner ::slotted(:not(bk-page-section)) {
+      padding: var(--bk-app-footer-padding-block) var(--bk-app-footer-padding-inline, var(--_main-inline));
+      border-block-start: var(--bk-page-section-border);
+    }
+    :host([workspace]) .footer { flex: none; }
+    .footer {
+      background: var(--bk-app-footer-bg, transparent);
+      font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
+    }
+    .statusbar {
+      position: sticky; bottom: 0; z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
+      padding: var(--bk-app-bar-padding-block) var(--bk-app-statusbar-padding-inline);
+      background: var(--bk-app-statusbar-bg, var(--bk-app-bg)); border-block-start: var(--bk-border-width) solid var(--bk-app-statusbar-border);
+      font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
+      /* A bk-bar in the status bar keeps its facts as far apart as the bar keeps its items. */
+      --bk-bar-gap: var(--bk-app-statusbar-gap);
+    }
+
+    /* Workspace: the shell is the viewport, content scrolls inside */
+    :host([workspace]) { display: flex; flex-direction: column; height: var(--_vh); min-height: 0; overflow: hidden; }
+    :host([workspace]) .banner, :host([workspace]) .header, :host([workspace]) .statusbar { flex: none; position: relative; }
+    :host([workspace]) .body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+    :host([workspace]) .sidebar, :host([workspace]) .aside, :host([workspace]) .aside-resize { position: relative; top: 0; height: auto; min-height: 0; }
+    :host([workspace]) .content { min-height: 0; overflow: hidden; }
+    /* Scroll containers are also containing blocks: absolute content (sr-only text) must not escape them and scroll the page. */
+    :host([workspace]) main { position: relative; padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+    :host([workspace]) .main-inner { max-width: none; margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    /* A bk-pane directly in the main content is the page: it fills <main> with the page padding and gap, its content scrolls inside. */
+    /* Through the pane's tokens, so a pane may still set its own (a tool view edge to edge: --bk-pane-padding: 0). */
+    :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_main-start) var(--_main-inline) var(--_main-end) var(--_main-inline-start); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
+    /* Split and columns fill <main> edge to edge. */
+    :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) { flex: 1; min-height: 0; }
+
+    /* Drawers: bk-drawer gives surface, motion and modality; here they have square corners and a line only towards the page. */
+    bk-drawer { --bk-drawer-radius: 0px; --bk-drawer-size: min(var(--bk-app-drawer-width), calc(100vw - var(--bk-space-12))); }
+    bk-drawer.end { --bk-drawer-size: min(var(--_aw), calc(100vw - var(--bk-space-12))); }
+    bk-drawer::part(dialog) { border-width: 0; }
+    bk-drawer.start::part(dialog) { border-inline-end-width: var(--bk-border-width); }
+    bk-drawer.end::part(dialog) { border-inline-start-width: var(--bk-border-width); }
+    .drawer-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .drawer-head { display: flex; align-items: center; gap: var(--bk-space-2); flex: none; min-height: var(--_hh); padding: var(--_band-pad) var(--_pad); }
+    .drawer-head .grow { flex: 1; min-width: 0; display: flex; align-items: center; }
+    .drawer-body { position: relative; flex: 1; overflow-y: auto; padding: 0 var(--_pad) var(--_pad); display: flex; flex-direction: column; gap: var(--bk-app-drawer-gap); }
+    bk-drawer.end .drawer-head { padding-inline: var(--bk-app-aside-padding); }
+    bk-drawer.end .drawer-body { padding: 0 var(--bk-app-aside-padding) var(--bk-app-aside-padding); }
+    .drawer-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
+    /* The rail and drawers clip: keyboard rings of their own buttons go inside */
+    .sidebar bk-button, bk-drawer bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
+    @media (forced-colors: active) {
+      .header, .sidebar, .sidebar-footer, .aside, .statusbar, .footer-inner ::slotted(:not(bk-page-section)) { border-color: CanvasText; }
+      .skip { border: var(--bk-border-width) solid CanvasText; }
+    }
+  `];
+
+  private t(key: MessageKey) {
+    return this.i18n.t(key);
+  }
+
+  private has(slot: string) {
+    return this.used.has(slot);
+  }
+
+  private get hasSidebar() {
+    return SIDEBAR_SLOTS.some((s) => this.has(s));
+  }
+
+  private get hasDrawer() {
+    return ["nav", "sidebar", "sidebar-footer", "drawer"].some((s) => this.has(s));
+  }
+
+  /** Header content was placed; without it wide screens show no header. */
+  private get hasHeaderContent() {
+    return ["header", "nav", "header-end"].some((s) => this.has(s));
+  }
+
+  private get showHeader() {
+    return this.hasHeaderContent || (this.narrow && this.hasDrawer);
+  }
+
+  /** The slot an element of the shell's light DOM sits in, however deep. */
+  private slotOf(el: Element) {
+    return [...this.children].find((c) => c.contains(el))?.getAttribute("slot") ?? "";
+  }
+
+  /** `data-sidebar-toggle` elements the app placed, and whether one sits in the header. */
+  private get placedToggles() {
+    const all = [...this.querySelectorAll("[data-sidebar-toggle]")];
+    return { all, inHeader: all.some((el) => ["header", "nav", "header-end"].includes(this.slotOf(el))) };
+  }
+
+  /** Whether the aside is visible right now (docked or as overlay). */
+  get asideVisible() {
+    return this.asideOverlay ? this.asideDrawerOpen : this.asideOpen;
+  }
+
+  private onResize = (entries: ResizeObserverEntry[]) => {
+    for (const entry of entries) {
+      if (entry.target === this) {
+        const width = entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+        if (width <= 0) continue;
+        this.width = width;
+        this.applyWidth();
+        continue;
+      }
+      if (!(entry.target as Element).classList.contains("statusbar")) {
+        // The nav, a header item or the room for them changed (items, locale, a late font). Next frame:
+        // giving way resizes observed elements, which must not happen inside this observer callback.
+        cancelAnimationFrame(this.fitFrame);
+        this.fitFrame = requestAnimationFrame(() => this.applyWidth());
+        continue;
+      }
+      const height = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height);
+      // Next frame: applying the offset resizes the shell, which must not happen inside this observer callback.
+      cancelAnimationFrame(this.sizeFrame);
+      this.sizeFrame = requestAnimationFrame(() => (this.statusbarHeight = height));
+    }
+  };
+  private sizeFrame = 0;
+  private fitFrame = 0;
+  /** Last measured width of the shell (0 until measured). */
+  private width = 0;
+  /** Shell width from which the `nav` slot fits the header (0 until it overflowed once). */
+  private navFitsFrom = 0;
+
+  /** Header items that gave way (the shell set `hidden` on them). */
+  private gaveWay = new Set<HTMLElement>();
+
+  /** The slots that are in the header now. */
+  private get headerSlots() {
+    return this.brandInHeader ? ["sidebar-header", "nav", "header-end"] : ["header", "nav", "header-end"];
+  }
+
+  /** `data-header-priority` items in the header, in the order they give way: lowest priority first, the last of equals first. */
+  private get optionalItems() {
+    const slots = this.headerSlots;
+    return [...this.querySelectorAll<HTMLElement>("[data-header-priority]")]
+      .filter((el) => slots.includes(this.slotOf(el)))
+      .map((el, i) => ({ el, i, p: Number(el.dataset.headerPriority) || 1 }))
+      .sort((a, b) => a.p - b.p || b.i - a.i)
+      .map((x) => x.el);
+  }
+
+  /**
+   * How far the header content overflows its row (px). Geometric: boxes, not scroll widths, so an
+   * intended bleed (a hover area with negative margins) does not count. Layout read: only on resize.
+   */
+  private headerOverflow() {
+    const inner = this.renderRoot.querySelector<HTMLElement>(".header-inner");
+    if (!inner) return 0;
+    // The start region shrinks: its content overflows when the slotted elements need more than its box.
+    const start = inner.querySelector<HTMLElement>(".header-start");
+    let startOver = 0;
+    if (start) {
+      const els = [...start.querySelectorAll("slot")].flatMap((slot) => slot.assignedElements());
+      const widths = els.map((el) => el.getBoundingClientRect().width).filter((w) => w > 0);
+      const gap = parseFloat(getComputedStyle(start).columnGap) || 0;
+      startOver = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1) - start.clientWidth;
+      // A name that ends with an ellipsis (a `bk-brand`, `truncated`) does not fit either, though its box does.
+      if (els.some((el) => (el as HTMLElement & { truncated?: boolean }).truncated === true)) startOver = Math.max(startOver, 2);
+    }
+    const nav = inner.querySelector(".nav");
+    const navOver = nav ? nav.scrollWidth - nav.clientWidth : 0;
+    // The end region does not shrink: it overflows the row past the inner padding edge.
+    const last = [...inner.children].filter((el) => !(el as HTMLElement).hidden).at(-1);
+    const edge = inner.getBoundingClientRect().right - (parseFloat(getComputedStyle(inner).paddingInlineEnd) || 0);
+    const rowOver = last ? last.getBoundingClientRect().right - edge : 0;
+    return Math.max(rowOver, Math.max(0, startOver) + Math.max(0, navOver));
+  }
+
+  /**
+   * Header priority: while the header content does not fit, `data-header-priority` items give way
+   * (get `hidden`), lowest priority first. Each fit starts with all items shown, so an item comes
+   * back as soon as there is room; it all happens before the next paint. Items give way before the
+   * nav moves to the drawer.
+   */
+  private fitHeader() {
+    for (const el of this.gaveWay) el.hidden = false;
+    this.gaveWay.clear();
+    // An item the app hid itself stays as it is.
+    const items = this.optionalItems.filter((el) => !el.hidden);
+    for (const el of items) {
+      if (this.headerOverflow() <= 1) break;
+      el.hidden = true;
+      this.gaveWay.add(el);
+    }
+  }
+
+  /** narrow / aside-overlay from the measured width and the current breakpoints. */
+  private applyWidth() {
+    if (!this.width) return;
+    this.fitHeader();
+    // A nav that doesn't fit beside the rest of the header counts as narrow. The width at which it fits is
+    // the current width plus the overflow, so the shell does not go wide again only to measure.
+    const nav = this.renderRoot.querySelector(".nav");
+    const over = nav ? nav.scrollWidth - nav.clientWidth : 0;
+    if (nav && over > 1) {
+      const inner = nav.parentElement!.getBoundingClientRect().width;
+      // A header in a centred frame gets no wider with the window: the nav fits only when its content changes.
+      this.navFitsFrom = inner < this.width - 1 ? Infinity : Math.ceil(this.width + over);
+    }
+    const narrow = this.width < Math.max(this.breakpoint, this.navFitsFrom);
+    const overlay = this.width < this.asideBreakpoint;
+    if (narrow !== this.narrow) this.narrow = narrow;
+    if (overlay !== this.asideOverlay) this.asideOverlay = overlay;
+  }
+
+  /** Collapses or expands the sidebar rail (like the toggle button, incl. the `toggle` event); `force` sets the state. */
+  toggleSidebar(force?: boolean) {
+    const next = force ?? !this.sidebarCollapsed;
+    if (next === this.sidebarCollapsed) return;
+    this.sidebarCollapsed = next;
+    this.fireToggle("sidebar");
+  }
+
+  /** Shows or hides the aside: docked on wide screens, as overlay below `aside-breakpoint`. Fires `toggle`. */
+  toggleAside(force?: boolean) {
+    if (this.asideOverlay) {
+      const next = force ?? !this.asideDrawerOpen;
+      if (next === this.asideDrawerOpen) return;
+      this.asideDrawerOpen = next;
+    } else {
+      const next = force ?? !this.asideOpen;
+      if (next === this.asideOpen) return;
+      this.asideOpen = next;
+    }
+    this.fireToggle("aside");
+  }
+
+  /** Opens the navigation drawer (narrow only). */
+  showNavigation() {
+    if (this.narrow) this.navigationOpen = true;
+  }
+
+  /** Closes the navigation drawer. */
+  hideNavigation() {
+    this.navigationOpen = false;
+  }
+
+  private fireToggle(region: ShellAppToggleDetail["region"]) {
+    const open = region === "sidebar" ? !this.sidebarCollapsed : this.asideVisible;
+    this.dispatchEvent(new ShellAppToggleEvent(region, open));
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    // Which slots have content: read from the light DOM (slots that aren't rendered can't tell).
+    const used = new Set<string>();
+    let workspace = false;
+    let sectionCount = 0;
+    let other = false;
+    for (const node of this.childNodes) {
+      if (node instanceof Element) {
+        const slot = node.getAttribute("slot") || "default";
+        used.add(slot);
+        if (slot !== "default" || NOT_CONTENT.has(node.localName)) continue;
+        if (FILLING.has(node.localName)) workspace = true;
+        if (BANDS.has(node.localName)) sectionCount++;
+        else other = true;
+      } else if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
+        used.add("default");
+        other = true;
+      }
+    }
+    this.used = used;
+    if (workspace !== this.workspace) this.workspace = workspace;
+    const sections = !workspace && !other && sectionCount > 0;
+    if (sections !== this.sections) this.sections = sections;
+    // New breakpoints apply right away, not only on the next resize.
+    if (changed.has("breakpoint") || changed.has("asideBreakpoint")) this.applyWidth();
+    if (!this.narrow && this.navigationOpen) this.navigationOpen = false;
+    if (!this.asideOverlay && this.asideDrawerOpen) this.asideDrawerOpen = false;
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    this.measureScrollbar();
+    // Any change after the first render is the user's (or the app's): keep it.
+    for (const flag of ["sidebarCollapsed", "asideOpen"] as const) {
+      if (changed.has(flag) && changed.get(flag) !== undefined && !this.fromState.has(flag)) this.persisted[flag].set(this[flag]);
+    }
+    this.fromState.clear();
+    this.syncNavs();
+    // The nav left or came back: the room in the header changed, so every item gets a new chance.
+    // Back from narrow, the nav is rendered again, and only now can it tell whether it fits.
+    if (changed.has("narrow") && changed.get("narrow") !== undefined) {
+      this.fitHeader();
+      requestAnimationFrame(() => this.applyWidth());
+    }
+    this.observeNav();
+    const toggle = this.renderRoot.querySelector<HTMLElement>(".header .toggle");
+    if (toggle) setTriggerAria(toggle, this.narrow ? { haspopup: "dialog", expanded: this.navigationOpen } : { haspopup: null, expanded: null });
+    this.asideTriggers = this.syncTriggers("data-aside-toggle", this.asideTriggers,
+      this.has("aside") ? { expanded: this.asideVisible, haspopup: this.asideOverlay ? "dialog" : null } : undefined);
+    // Expanded = sidebar expanded (wide) or drawer open (narrow).
+    this.sidebarTriggers = this.syncTriggers("data-sidebar-toggle", this.sidebarTriggers,
+      this.narrow ? { expanded: this.navigationOpen, haspopup: "dialog" } : { expanded: !this.sidebarCollapsed, haspopup: null });
+    this.syncToggleLook();
+    if (this.asideResizable) this.syncAsideResize();
+  }
+
+  /** Placed `<bk-button variant="ghost">`s and `<bk-nav-item>`s follow the state like the shell's own toggle. */
+  private syncToggleLook() {
+    const { icon, label } = this.toggleLook;
+    for (const el of this.sidebarTriggers as (HTMLElement & { icon: string; label: string })[]) {
+      if (el.localName === "bk-button") Object.assign(el, { icon, label });
+      if (el.localName === "bk-nav-item") {
+        el.icon = icon;
+        if (el.textContent !== label) el.textContent = label;
+      }
+      // At the bottom of the sidebar it would only repeat the drawer's close button.
+      el.hidden = this.narrow && this.slotOf(el) === "sidebar-footer";
+    }
+  }
+
+  /** `updateComplete` includes the drawers: they open and close in their own update. */
+  protected async getUpdateComplete() {
+    const done = await super.getUpdateComplete();
+    await Promise.all([...this.renderRoot.querySelectorAll("bk-drawer")].map((d) => d.updateComplete));
+    return done;
+  }
+
+  /** The width of the sidebar's kept scroll bar room, which its end padding gives up. */
+  private measureScrollbar() {
+    const scroll = this.renderRoot.querySelector<HTMLElement>(".sidebar-scroll");
+    if (!scroll || (this.sidebarCollapsed && !this.narrow)) return;
+    const width = scroll.offsetWidth - scroll.clientWidth;
+    if (width >= 0 && `${width}px` !== scroll.style.getPropertyValue("--_sbw")) scroll.style.setProperty("--_sbw", `${width}px`);
+  }
+
+  protected firstUpdated() {
+    this.observeStatusbar();
+  }
+
+  /** Watches the nav: its box and the room for it while it is in the header, its content while it is in the drawer. */
+  private observeNav() {
+    const box = this.renderRoot.querySelector(".nav");
+    if (box) this.resizeObserver?.observe(box);
+    this.navContent.disconnect();
+    // Header items: a change of their size can make the header overflow or give room back.
+    const slots = this.headerSlots;
+    for (const child of this.children) {
+      if (slots.includes(child.getAttribute("slot") ?? "")) this.resizeObserver?.observe(child);
+      else if (child.getAttribute("slot") !== "nav") this.resizeObserver?.unobserve(child);
+    }
+    for (const child of this.children) {
+      if (child.getAttribute("slot") !== "nav") continue;
+      if (box) this.resizeObserver?.observe(child);
+      else this.resizeObserver?.unobserve(child);
+      // In the drawer the nav cannot be measured: when its content changes, measure again in the header.
+      if (!box && this.navFitsFrom) this.navContent.observe(child, { childList: true, subtree: true, characterData: true });
+    }
+  }
+  private navContent = new MutationObserver(() => {
+    this.navFitsFrom = 0;
+    this.applyWidth();
+  });
+
+  private observeStatusbar() {
+    const bar = this.renderRoot.querySelector(".statusbar");
+    if (bar) this.resizeObserver?.observe(bar);
+  }
+
+  /** Rail state for navs and brands in the sidebar; `drawer` for navs that are in the drawer right now. */
+  private syncNavs() {
+    const rail = this.sidebarCollapsed && !this.narrow;
+    const own = this.renderRoot.querySelector<ShellNav>(".sidebar-toggle-button");
+    if (own) {
+      own.collapsed = rail;
+      setTriggerAria(own, { expanded: !this.sidebarCollapsed });
+    }
+    for (const child of this.children) {
+      const slot = child.getAttribute("slot") ?? "";
+      if (!DRAWER_SLOTS.includes(slot)) continue;
+      const parts = [...(child.matches("bk-nav, bk-brand") ? [child] : []), ...child.querySelectorAll("bk-nav, bk-brand")] as ShellNav[];
+      for (const part of parts) {
+        if (part.localName === "bk-nav") part.drawer = this.narrow;
+        part.collapsed = rail && SIDEBAR_SLOTS.includes(slot);
+      }
+    }
+  }
+
+  /** ARIA for the elements with `attr`; ones that lost the attribute are cleaned up. Returns the current set. */
+  private syncTriggers(attr: string, known: Element[], aria?: TriggerAria) {
+    const now = [...this.querySelectorAll(`[${attr}]`)];
+    for (const el of known) if (!now.includes(el)) setTriggerAria(el, { expanded: null, haspopup: null });
+    if (aria) for (const el of now) setTriggerAria(el, aria);
+    return now;
+  }
+
+  /** Focus moves to the current nav item in the drawer, if any, otherwise to the close button. */
+  private onNavDrawerOpen(e: Event) {
+    this.focusDrawer(e.currentTarget as HTMLElement, () => {
+      for (const child of this.children) {
+        if (!DRAWER_SLOTS.includes(child.getAttribute("slot") ?? "")) continue;
+        const current = child.matches("[current]") ? child : child.querySelector("[current]");
+        if (current instanceof HTMLElement) return current;
+      }
+      return null;
+    });
+    emitLifecycle(this, "open");
+  }
+
+  private focusDrawer(drawer: HTMLElement, first: () => HTMLElement | null = () => null) {
+    (first() ?? drawer.querySelector<HTMLElement>(".drawer-head bk-button"))?.focus();
+  }
+
+  private onHostClick = (e: MouseEvent) => {
+    const path = e.composedPath() as Element[];
+    const aside = path.find((n) => n instanceof Element && n.hasAttribute?.("data-aside-toggle"));
+    if (aside && this.contains(aside)) this.toggleAside();
+    const sidebar = path.find((n) => n instanceof Element && n.hasAttribute?.("data-sidebar-toggle"));
+    if (!sidebar || !this.contains(sidebar)) return;
+    if (this.narrow) this.navigationOpen ? this.hideNavigation() : this.showNavigation();
+    else this.toggleSidebar();
+  };
+
+  private onSkip(e: MouseEvent) {
+    // The fragment can't reach into the shadow root, so move focus ourselves.
+    e.preventDefault();
+    this.renderRoot.querySelector<HTMLElement>("main")?.focus();
+  }
+
+  private onHeaderToggle() {
+    if (this.narrow) this.showNavigation();
+    else this.toggleSidebar();
+  }
+
+  /** Following a link closes the navigation drawer (modified clicks open elsewhere and keep it open). */
+  private onNavDrawerClick(e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (e.composedPath().some((n) => n instanceof HTMLAnchorElement && n.hasAttribute("href"))) this.hideNavigation();
+  }
+
+  private onNavDrawerClose() {
+    if (this.navigationOpen) this.navigationOpen = false;
+    emitLifecycle(this, "close");
+  }
+
+  private onAsideDrawerClose() {
+    if (!this.asideDrawerOpen) return;
+    this.asideDrawerOpen = false;
+    this.fireToggle("aside");
+  }
+
+  /** Icon and label of what toggles the sidebar: the menu button below the breakpoint, else the rail's collapse and expand. */
+  private get toggleLook() {
+    if (this.narrow) return { icon: "menu", label: this.t("openNavigation") };
+    return this.sidebarCollapsed
+      ? { icon: "sidebar-expand", label: this.t("expandSidebar") }
+      : { icon: "sidebar-collapse", label: this.t("collapseSidebar") };
+  }
+
+  /** The sidebar's brand row goes to the header below the breakpoint, unless the app gave the header its own start. */
+  private get brandInHeader() {
+    return this.narrow && !this.has("header") && this.has("sidebar-header");
+  }
+
+  private renderHeader() {
+    const placed = this.placedToggles;
+    const toggle = this.narrow ? this.hasDrawer && !placed.inHeader : this.hasSidebar && !placed.all.length;
+    const { icon, label } = this.toggleLook;
+    const nav = !this.narrow && this.has("nav");
+    return html`<header class="header ${nav ? "has-nav" : ""}" part="header" role="banner">
+      <div class="header-inner">
+        ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
+        <div class="header-start">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}</div>
+        ${nav ? html`<div class="nav"><slot name="nav"></slot></div>` : nothing}
+        <div class="header-end" ?hidden=${!this.has("header-end")}><slot name="header-end"></slot></div>
+      </div>
+    </header>`;
+  }
+
+  private renderSidebar() {
+    // The shell's own toggle at the bottom of the sidebar: an entry like the nav items around it.
+    const own = !this.hasHeaderContent && !this.placedToggles.all.length;
+    const { icon, label } = this.toggleLook;
+    return html`<div class="sidebar" part="sidebar">
+      <div class="sidebar-header" ?hidden=${!this.has("sidebar-header")}><slot name="sidebar-header"></slot></div>
+      <div class="sidebar-scroll"><slot name="sidebar"></slot></div>
+      <div class="sidebar-footer" ?hidden=${!this.has("sidebar-footer")}><slot name="sidebar-footer"></slot></div>
+      ${own ? html`<div class="sidebar-toggle"><bk-nav-item class="sidebar-toggle-button" part="sidebar-toggle" role="none" icon=${icon} @click=${() => this.toggleSidebar()}>${label}</bk-nav-item></div>` : nothing}
+    </div>`;
+  }
+
+  private renderNavDrawer() {
+    const narrow = this.narrow;
+    return html`<bk-drawer class="start" placement="start" bare exportparts="dialog:drawer" heading=${this.t("mainNavigation")} .open=${this.navigationOpen}
+        @click=${this.onNavDrawerClick} @open=${this.onNavDrawerOpen} @close=${this.onNavDrawerClose}>
+      <div class="drawer-content">
+        <div class="drawer-head">
+          <div class="grow">${narrow && !this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : nothing}</div>
+          <bk-button variant="ghost" icon="close" label=${this.t("closeNavigation")} @click=${() => this.hideNavigation()}></bk-button>
+        </div>
+        <div class="drawer-body">${narrow ? html`<slot name="nav"></slot><slot name="sidebar"></slot><slot name="drawer"></slot>` : nothing}</div>
+        <div class="drawer-footer" ?hidden=${!this.has("sidebar-footer")}>${narrow ? html`<slot name="sidebar-footer"></slot>` : nothing}</div>
+      </div>
+    </bk-drawer>`;
+  }
+
+  private renderAsideDrawer(label: string) {
+    return html`<bk-drawer class="end" placement="end" bare exportparts="dialog:aside-drawer" heading=${label} .open=${this.asideDrawerOpen}
+        @open=${(e: Event) => this.focusDrawer(e.currentTarget as HTMLElement)} @close=${this.onAsideDrawerClose}>
+      <div class="drawer-content">
+        <div class="drawer-head"><div class="grow"></div>
+          <bk-button variant="ghost" icon="close" label=${this.t("closePanel")} @click=${() => this.toggleAside(false)}></bk-button>
+        </div>
+        <div class="drawer-body">${this.asideOverlay ? html`<slot name="aside"></slot>` : nothing}</div>
+      </div>
+    </bk-drawer>`;
+  }
+
+  private renderAsideResize() {
+    return html`<div class="aside-resize" part="aside-resize" role="separator" tabindex="0" aria-orientation="vertical"
+        aria-controls="aside" aria-label=${this.asideResizeLabel || this.t("resizePanel")}
+        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @dblclick=${this.resetAsideWidth}></div>`;
+  }
+
+  // --- aside width ------------------------------------------------------------------------------
+
+  /** The limits of the aside width in px, from the computed min-width / max-width of the aside. */
+  private asideLimits() {
+    const aside = this.renderRoot.querySelector<HTMLElement>(".aside");
+    if (!aside) return null;
+    const cs = getComputedStyle(aside);
+    const min = parseFloat(cs.minWidth) || 0;
+    const max = Math.max(min, parseFloat(cs.maxWidth) || Infinity);
+    return { min, max, now: aside.getBoundingClientRect().width };
+  }
+
+  /** Sets the width (kept in the limits), shows it, fires `resize`. Returns whether it changed. */
+  private setAsideWidth(width: number, limits: { min: number; max: number }) {
+    const next = Math.round(Math.min(limits.max, Math.max(limits.min, width)));
+    if (next === this.asideWidth) return false;
+    this.asideWidth = next;
+    emitDetail<ShellAppResizeDetail>(this, "resize", { width: next });
+    return true;
+  }
+
+  private onResizeStart(e: PointerEvent) {
+    if (e.button !== 0 || this.draggingAside) return;
+    const limits = this.asideLimits();
+    if (!limits) return;
+    e.preventDefault(); // no text selection, no focus ring for a mouse drag
+    const handle = e.currentTarget as HTMLElement;
+    // The aside is at the inline end: dragging towards the start makes it wider.
+    const sign = this.matches(":dir(rtl)") ? 1 : -1;
+    const before = this.asideWidth;
+    const start = limits.now;
+    let captured = true;
+    try {
+      handle.setPointerCapture(e.pointerId);
+    } catch {
+      captured = false; // synthetic pointer (tests): follow it on the window instead
+    }
+    const target: EventTarget = captured ? handle : window;
+    this.draggingAside = true;
+    this.toggleAttribute("resizing", true);
+    let pending: number | null = null;
+    let frame = 0;
+    let cancelled = false;
+    const flush = () => {
+      frame = 0;
+      if (pending === null || cancelled) return;
+      this.setAsideWidth(start + sign * (pending - e.clientX), limits);
+      pending = null;
+    };
+    const move = (ev: Event) => {
+      const pe = ev as PointerEvent;
+      if (pe.pointerId !== e.pointerId) return;
+      pending = pe.clientX;
+      if (!frame) frame = requestAnimationFrame(flush);
+    };
+    const end = () => {
+      if (!this.draggingAside) return;
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", end);
+      target.removeEventListener("pointercancel", end);
+      handle.removeEventListener("lostpointercapture", end);
+      window.removeEventListener("keydown", key, true);
+      if (frame) cancelAnimationFrame(frame);
+      if (!cancelled) flush();
+      this.draggingAside = false;
+      this.toggleAttribute("resizing", false);
+      if (!cancelled && this.asideWidth !== before) this.storedWidth.set(this.asideWidth);
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      cancelled = true;
+      this.asideWidth = before;
+      emitDetail<ShellAppResizeDetail>(this, "resize", { width: before ?? start });
+      end(); // lostpointercapture would only follow with the next pointer event
+      if (captured && handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+    };
+    target.addEventListener("pointermove", move, { passive: true });
+    target.addEventListener("pointerup", end, { passive: true });
+    target.addEventListener("pointercancel", end, { passive: true });
+    if (captured) handle.addEventListener("lostpointercapture", end, { once: true });
+    window.addEventListener("keydown", key, true);
+  }
+
+  private onResizeKey(e: KeyboardEvent) {
+    if (this.draggingAside) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      this.resetAsideWidth();
+      return;
+    }
+    const limits = this.asideLimits();
+    if (!limits) return;
+    const rtl = this.matches(":dir(rtl)");
+    const step = e.shiftKey ? 64 : 16;
+    const wider = rtl ? "ArrowRight" : "ArrowLeft";
+    const narrower = rtl ? "ArrowLeft" : "ArrowRight";
+    let next: number;
+    switch (e.key) {
+      case wider: next = limits.now + step; break;
+      case narrower: next = limits.now - step; break;
+      case "Home": next = limits.min; break;
+      case "End": next = limits.max; break;
+      default: return;
+    }
+    e.preventDefault();
+    if (this.setAsideWidth(next, limits)) this.storedWidth.set(this.asideWidth);
+  }
+
+  /** Back to the default width (`--bk-width-panel`): removes the stored entry. */
+  private resetAsideWidth = () => {
+    if (this.asideWidth === undefined) return;
+    this.asideWidth = undefined;
+    this.storedWidth.set(undefined);
+    this.updateComplete.then(() => {
+      const now = this.asideLimits()?.now;
+      if (now) emitDetail<ShellAppResizeDetail>(this, "resize", { width: Math.round(now) });
+    });
+  };
+
+  /** The separator reports the width and its limits (px). */
+  private syncAsideResize() {
+    const handle = this.renderRoot.querySelector<HTMLElement>(".aside-resize");
+    if (!handle) return;
+    // While dragging only the width changes: no style or layout reads in the frame loop.
+    if (this.draggingAside && this.asideWidth) {
+      handle.setAttribute("aria-valuenow", String(this.asideWidth));
+      return;
+    }
+    const limits = this.asideLimits();
+    if (!limits) return;
+    handle.setAttribute("aria-valuenow", String(Math.round(limits.now)));
+    handle.setAttribute("aria-valuemin", String(Math.round(limits.min)));
+    handle.setAttribute("aria-valuemax", String(Math.round(Math.min(limits.max, 1e6))));
+  }
+
+  render() {
+    const sidebar = !this.narrow && this.hasSidebar;
+    const header = this.showHeader;
+    const asideLabel = this.asideLabel || this.t("sidePanel");
+    const docked = this.has("aside") && !this.asideOverlay && this.asideOpen;
+    const top = header ? "var(--bk-height-header)" : "0px";
+    const footer = html`<footer class="footer" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;
+    const vars = {
+      "--_top": top, "--_bottom": `${this.statusbarHeight}px`, "--bk-shell-app-sticky-top": top,
+      "--_aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)",
+    };
+    return html`<div class="shell" style=${styleMap(vars)}>
+      <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>
+      <div class="banner" part="banner" ?hidden=${!this.has("banner")}><slot name="banner"></slot></div>
+      ${header ? this.renderHeader() : nothing}
+      <div class="body ${sidebar ? "" : "no-sidebar"}">
+        ${sidebar ? this.renderSidebar() : nothing}
+        <div class="content" part="content">
+          <main id="main" part="main" tabindex="-1"><div class="main-inner"><slot></slot></div></main>
+          ${footer}
+        </div>
+        ${docked ? html`<aside class="aside" part="aside" id="aside" aria-label=${asideLabel}><slot name="aside"></slot></aside>` : nothing}
+        ${docked && this.asideResizable ? this.renderAsideResize() : nothing}
+      </div>
+      <div class="statusbar" part="statusbar" ?hidden=${!this.has("statusbar")}><slot name="statusbar"></slot></div>
+      ${this.renderNavDrawer()}
+      ${this.has("aside") ? this.renderAsideDrawer(asideLabel) : nothing}
+    </div>`;
+  }
+}
+
+define("bk-shell-app", BkShellApp);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-shell-app": BkShellApp; }
+}

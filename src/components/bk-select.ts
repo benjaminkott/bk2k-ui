@@ -30,7 +30,7 @@ export type SelectOption = ListboxOption;
  * the form gets one entry per value, and `values` holds them. For removable tags or search, use
  * `<bk-combobox multiple>`.
  *
- * The box is the shared text box of `<bk-input>`: the `icon` attribute and the `start` slot,
+ * The box is the shared text box of `<bk-input-text>`: the `icon` attribute and the `start` slot,
  * `prefix` and `suffix` (short fixed text next to the value), the `end` slot and `clearable`.
  * A trigger (role=combobox) covers the box, so a click anywhere opens the list. The clear button
  * sits next to the trigger: it shows while a value is chosen, is not in the tab order, empties
@@ -73,7 +73,7 @@ export type SelectOption = ListboxOption;
  * @cssprop --bk-select-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
  * @cssprop --bk-select-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (height, padding, radius, font size, hover, pressed and selected colours, icon and hint colour; the selected background defaults to transparent here).
- * @cssprop --bk-field-* - Shared field tokens, see `<bk-input>`.
+ * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @fires input - When the user picks a different option, and when the field is cleared.
  * @fires change - When the user picks a different option, and when the field is cleared.
  */

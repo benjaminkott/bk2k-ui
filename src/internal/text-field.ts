@@ -44,8 +44,8 @@ export const textFieldStyles = css`
 `;
 
 /**
- * Base class of the fields that show a text box: `bk-input`, `bk-number-field`, `bk-time-field`,
- * `bk-date-picker`, `bk-date-range-picker`, `bk-color-picker`, and through ChoiceField
+ * Base class of the fields that show a text box: `bk-input-text`, `bk-input-number`, `bk-input-time`,
+ * `bk-input-date`, `bk-input-date-range`, `bk-input-color`, and through ChoiceField
  * `bk-select` and `bk-combobox`. It adds to FormControl what every
  * text box has, so the fields look and behave the same:
  *
@@ -148,7 +148,7 @@ export abstract class TextField extends FormControl {
     return this.showInvalid ? "box has-error" : "box";
   }
 
-  /** Shows prefix and suffix. bk-input turns them off for `multiline`. */
+  /** Shows prefix and suffix. bk-input-text turns them off for `multiline`. */
   protected get showAffixes() {
     return true;
   }

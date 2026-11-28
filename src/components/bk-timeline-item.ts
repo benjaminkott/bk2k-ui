@@ -22,7 +22,7 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * ```
  *
  * `time` takes an ISO date or date-time and shows it in the page locale (`Intl`) in a `<time>`
- * element; the `end` slot replaces it, e.g. with a `<bk-relative-time>`. The marker is a dot in
+ * element; the `end` slot replaces it, e.g. with a `<bk-time-relative>`. The marker is a dot in
  * the colour of `tone`; the `marker` slot replaces it with an avatar, an icon or an icon tile
  * (keep them the size of --bk-timeline-marker-size so the line stays straight). `current` marks
  * the item that is live now: the dot gets a halo and the item is `aria-current`.

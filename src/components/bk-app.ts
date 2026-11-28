@@ -4,11 +4,11 @@ import { storeOf, type StateAdapter, type StateHandle, type StateScope } from ".
 
 /**
  * The root of an app: holds its state. Invisible (`display: contents`); put it around everything,
- * usually around the `<bk-app-shell>`.
+ * usually around the `<bk-shell-app>`.
  *
  * ```html
  * <bk-app storage-key="studio">
- *   <bk-app-shell persist-key="shell">…</bk-app-shell>
+ *   <bk-shell-app persist-key="shell">…</bk-shell-app>
  * </bk-app>
  * ```
  *

@@ -23,7 +23,7 @@ export const Text: Story = {
   render: () => html`<bk-brand><bk-icon slot="start" name="deployed-code"></bk-icon>Studio</bk-brand>`,
 };
 
-/** The rail of a collapsed `bk-app-shell`: only the mark shows, the name still names the link. */
+/** The rail of a collapsed `bk-shell-app`: only the mark shows, the name still names the link. */
 export const Collapsed: Story = {
   render: () => html`<bk-brand href="#" collapsed><bk-icon slot="start" name="deployed-code"></bk-icon>Studio</bk-brand>`,
 };

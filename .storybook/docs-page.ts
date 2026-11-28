@@ -16,6 +16,8 @@ export function DocsPage() {
   const tags = [preparedMeta.component, ...Object.values(preparedMeta.subcomponents ?? {})].filter((t): t is string => typeof t === "string");
   return h(Fragment, null,
     h(Title),
+    // The element to write: the name of the entry is a title, the tag is what goes into the markup.
+    tags.length ? h("p", { className: "bk-docs-tags" }, ...tags.flatMap((t, i) => [i ? " " : "", h("code", { key: t }, `<${t}>`)])) : null,
     tags[0] ? h(Markdown, null, descriptionOf(tags[0]).lead) : null,
     h(Primary),
     h(Controls),

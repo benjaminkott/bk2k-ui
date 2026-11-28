@@ -1,5 +1,5 @@
 // Sample data of the Workbench example. All names are invented.
-import { lineDiff, type DiffFile } from "../../../components/bk-diff.js";
+import { lineDiff, type CodeDiffFile } from "../../../components/bk-code-diff.js";
 
 export type TaskStatus = "attention" | "running" | "done";
 
@@ -79,7 +79,7 @@ export const today = (h: number, m: number) => {
   return d.toISOString();
 };
 
-/** A time some minutes before now, for `bk-relative-time`. */
+/** A time some minutes before now, for `bk-time-relative`. */
 export const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 /* The change of the conversation. */
@@ -105,7 +105,7 @@ const testAfter = `it("rounds a discount on whole cents", () => {
 });
 `;
 
-export const changes: DiffFile[] = [
+export const changes: CodeDiffFile[] = [
   { path: "src/cart/total.ts", kind: "update", lines: lineDiff(before, after) },
   { path: "src/cart/total.test.ts", kind: "add", lines: lineDiff("", testAfter) },
 ];

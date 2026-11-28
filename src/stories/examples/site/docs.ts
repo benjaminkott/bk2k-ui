@@ -16,17 +16,17 @@ const anchor = (name: string) => `#${name.toLowerCase().replaceAll(" ", "-")}`;
 const article = html`<bk-stack>
   <bk-prose .html=${articleIntro}></bk-prose>
   <bk-tabs value="npm" label="Package manager">
-    <bk-tab value="npm">npm</bk-tab>
-    <bk-tab value="pnpm">pnpm</bk-tab>
-    <bk-tab-panel value="npm"><bk-code language="bash" copyable>${snippets.npm}</bk-code></bk-tab-panel>
-    <bk-tab-panel value="pnpm"><bk-code language="bash" copyable>${snippets.pnpm}</bk-code></bk-tab-panel>
+    <bk-tabs-item value="npm">npm</bk-tabs-item>
+    <bk-tabs-item value="pnpm">pnpm</bk-tabs-item>
+    <bk-tabs-panel value="npm"><bk-code language="bash" copyable>${snippets.npm}</bk-code></bk-tabs-panel>
+    <bk-tabs-panel value="pnpm"><bk-code language="bash" copyable>${snippets.pnpm}</bk-code></bk-tabs-panel>
   </bk-tabs>
   <bk-alert tone="info" heading="Behind a proxy?">Set <code>HTTPS_PROXY</code> before you sign in. The command line uses it for every request.</bk-alert>
   <bk-prose .html=${articleConnect}></bk-prose>
   <bk-code variant="terminal" verbatim>${snippets.deploy}</bk-code>
-  <bk-input readonly mono label="Preview address" value="https://quickstart-7f3a.preview.example.com" hint="Share it with the people who review the change.">
-    <bk-copy-button slot="end"></bk-copy-button>
-  </bk-input>
+  <bk-input-text readonly mono label="Preview address" value="https://quickstart-7f3a.preview.example.com" hint="Share it with the people who review the change.">
+    <bk-button-copy slot="end"></bk-button-copy>
+  </bk-input-text>
   <bk-prose .html=${articleConfig}></bk-prose>
   <bk-code language="json" label="acme.config.json" copyable>${snippets.config}</bk-code>
   <bk-prose .html=${articleNext}></bk-prose>
@@ -58,17 +58,17 @@ const pageNav = html`<bk-nav class="demo-site-toc" label="On this page" density=
 </bk-nav>`;
 
 export const docsPage = () => html`
-  <bk-section style="--bk-section-padding-block: var(--bk-space-8)">
+  <bk-page-section style="--bk-page-section-padding-block: var(--bk-space-8)">
     <bk-page-header heading="Quickstart" description="From a repository to a public address in five minutes.">
       <bk-breadcrumbs slot="breadcrumbs"><a href="#">Docs</a><a href="#">Get started</a><span>Quickstart</span></bk-breadcrumbs>
       <bk-chip slot="badges" size="sm" icon="schedule">5 min</bk-chip>
-      <span slot="meta">Updated <bk-relative-time datetime=${daysAgo(6)}></bk-relative-time></span>
+      <span slot="meta">Updated <bk-time-relative datetime=${daysAgo(6)}></bk-time-relative></span>
       <span slot="meta">Acme CLI 4.2</span>
       <bk-button slot="actions" size="sm" icon="edit" href="#">Edit this page</bk-button>
     </bk-page-header>
-  </bk-section>
+  </bk-page-section>
 
-  <bk-section style="--bk-section-border: var(--bk-border-width) solid var(--bk-line)">
+  <bk-page-section style="--bk-page-section-border: var(--bk-border-width) solid var(--bk-line)">
     <div class="demo-site-docs">${article}${pageNav}</div>
-  </bk-section>
+  </bk-page-section>
 `;

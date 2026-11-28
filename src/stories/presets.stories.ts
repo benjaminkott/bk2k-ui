@@ -26,15 +26,15 @@ const sample = (name: PresetName, theme: "light" | "dark") => html`<div data-the
       <bk-chip slot="actions" size="sm" tone="success" dot>Published</bk-chip>
       <bk-stack>
         <bk-text variant="small" muted>Concept paper and field test, updated 2 hours ago.</bk-text>
-        <bk-input label="Name" value="Visual Editing"></bk-input>
+        <bk-input-text label="Name" value="Visual Editing"></bk-input-text>
         <bk-select label="Access" value="people"><option value="private">Private</option><option value="people">Selected people</option><option value="public">Public</option></bk-select>
         <bk-checkbox checked>Notify people</bk-checkbox>
         <bk-switch checked>Allow comments</bk-switch>
       </bk-stack>
     </bk-card>
-    <bk-segmented value="week" label="Range"><bk-segment value="day">Day</bk-segment><bk-segment value="week">Week</bk-segment><bk-segment value="month">Month</bk-segment></bk-segmented>
-    <bk-tabs value="files" label="Sections"><bk-tab value="files">Files</bk-tab><bk-tab value="history">History</bk-tab><bk-tab value="people">People</bk-tab></bk-tabs>
-    <bk-facts><bk-fact label="Owner">Alex</bk-fact><bk-fact label="Size">45.9 MB</bk-fact></bk-facts>
+    <bk-segmented value="week" label="Range"><bk-segmented-item value="day">Day</bk-segmented-item><bk-segmented-item value="week">Week</bk-segmented-item><bk-segmented-item value="month">Month</bk-segmented-item></bk-segmented>
+    <bk-tabs value="files" label="Sections"><bk-tabs-item value="files">Files</bk-tabs-item><bk-tabs-item value="history">History</bk-tabs-item><bk-tabs-item value="people">People</bk-tabs-item></bk-tabs>
+    <bk-facts><bk-facts-item label="Owner">Alex</bk-facts-item><bk-facts-item label="Size">45.9 MB</bk-facts-item></bk-facts>
     <bk-alert tone="warning" heading="Trial ends in 3 days">Add a payment method to keep your projects.</bk-alert>
     <bk-progress value="62" label="Upload" tone="accent"></bk-progress>
     <bk-cluster><bk-chip tone="accent" variant="solid">New</bk-chip><bk-chip>Draft</bk-chip><bk-chip tone="info">In review</bk-chip><bk-chip tone="danger" variant="solid">Failed</bk-chip></bk-cluster>

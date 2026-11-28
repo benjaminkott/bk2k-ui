@@ -12,21 +12,21 @@ const PAGE = `
   <main id="tour" style="display:grid;gap:12px;padding:16px;max-width:900px">
     <bk-button>Button</bk-button>
     <bk-button variant="ghost" icon="settings" label="Settings"></bk-button>
-    <bk-input label="Input"></bk-input>
+    <bk-input-text label="Input"></bk-input-text>
     <bk-select label="Select"><option>A</option><option>B</option></bk-select>
-    <bk-date-picker label="Date"></bk-date-picker>
+    <bk-input-date label="Date"></bk-input-date>
     <bk-checkbox>Check</bk-checkbox>
     <bk-switch>Switch</bk-switch>
-    <bk-segmented aria-label="View" value="a"><bk-segment value="a">A</bk-segment><bk-segment value="b">B</bk-segment></bk-segmented>
+    <bk-segmented aria-label="View" value="a"><bk-segmented-item value="a">A</bk-segmented-item><bk-segmented-item value="b">B</bk-segmented-item></bk-segmented>
     <bk-chip removable>Tag</bk-chip>
-    <bk-tabs value="one"><bk-tab value="one">One</bk-tab><bk-tab value="two">Two</bk-tab><bk-tab-panel value="one">1</bk-tab-panel><bk-tab-panel value="two">2</bk-tab-panel></bk-tabs>
+    <bk-tabs value="one"><bk-tabs-item value="one">One</bk-tabs-item><bk-tabs-item value="two">Two</bk-tabs-item><bk-tabs-panel value="one">1</bk-tabs-panel><bk-tabs-panel value="two">2</bk-tabs-panel></bk-tabs>
     <bk-menu><bk-button slot="trigger">Menu</bk-button><bk-menu-item>Item</bk-menu-item></bk-menu>
     <bk-popover><bk-button slot="trigger">Popover</bk-button><p>Content</p></bk-popover>
     <bk-card href="#card"><strong slot="header">Card link</strong>Body</bk-card>
     <bk-breadcrumbs><a href="#a">Home</a><span>Here</span></bk-breadcrumbs>
     <bk-nav label="Tour nav"><bk-nav-item href="#n" icon="home">Nav item</bk-nav-item></bk-nav>
     <div style="height:120px"><bk-split><div>Left</div><div>Right</div></bk-split></div>
-    <bk-inline-edit label="Name" value="Draft"></bk-inline-edit>
+    <bk-input-inline label="Name" value="Draft"></bk-input-inline>
     <bk-alert dismissible>Alert</bk-alert>
     <bk-panel heading="Panel" collapsible style="height:120px">Panel body</bk-panel>
   </main>`;
@@ -88,9 +88,9 @@ describe("keyboard focus", () => {
       reached.add(who);
       if (!hasIndicator(el)) missing.push(`${who} > ${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}`);
     }
-    const expected = ["bk-button", "bk-input", "bk-select", "bk-date-picker", "bk-checkbox", "bk-switch",
+    const expected = ["bk-button", "bk-input-text", "bk-select", "bk-input-date", "bk-checkbox", "bk-switch",
       "bk-segmented", "bk-chip", "bk-tabs", "bk-menu", "bk-popover", "bk-card", "bk-breadcrumbs", "bk-nav", "bk-split",
-      "bk-inline-edit", "bk-alert", "bk-panel"];
+      "bk-input-inline", "bk-alert", "bk-panel"];
     expect(expected.filter((t) => !reached.has(t))).toEqual([]);
     expect([...new Set(missing)]).toEqual([]);
   });

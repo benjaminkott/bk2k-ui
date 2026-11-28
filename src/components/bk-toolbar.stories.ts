@@ -4,9 +4,9 @@ import "./bk-toolbar.js";
 import "./bk-divider.js";
 import "./bk-button.js";
 import "./bk-icon.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-segmented.js";
-import "./bk-segment.js";
+import "./bk-segmented-item.js";
 import "./bk-select.js";
 import "./bk-surface.js";
 import "./bk-tooltip.js";
@@ -58,9 +58,9 @@ export const WithFields: Story = {
   name: "With fields",
   parameters: { width: "xl" },
   render: () => html`<bk-toolbar label="Filter">
-    <bk-input size="sm" aria-label="Search" placeholder="Search"><bk-icon slot="start" name="search"></bk-icon></bk-input>
+    <bk-input-text size="sm" aria-label="Search" placeholder="Search"><bk-icon slot="start" name="search"></bk-icon></bk-input-text>
     <bk-select size="sm" aria-label="Sort" value="new"><option value="new">Newest</option><option value="old">Oldest</option></bk-select>
-    <bk-segmented size="sm" value="list" aria-label="View"><bk-segment value="list">List</bk-segment><bk-segment value="grid">Grid</bk-segment></bk-segmented>
+    <bk-segmented size="sm" value="list" aria-label="View"><bk-segmented-item value="list">List</bk-segmented-item><bk-segmented-item value="grid">Grid</bk-segmented-item></bk-segmented>
     <bk-divider></bk-divider>
     <bk-button variant="ghost" size="sm" icon="filter" label="More filters"></bk-button>
   </bk-toolbar>`,

@@ -1,0 +1,257 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+import "./bk-input-text.js";
+
+async function mount(markup: string) {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  for (const el of host.querySelectorAll("*")) await (el as unknown as { updateComplete?: Promise<boolean> }).updateComplete;
+  return host;
+}
+const field = (el: Element) => el.shadowRoot!.querySelector<HTMLElement>("[part=input]")!;
+
+describe("bk-input-text mono", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("shows the value in the monospace font with tabular numbers, also as a textarea", async () => {
+    const host = await mount(`<bk-input-text id="a" value="abc"></bk-input-text><bk-input-text id="b" mono value="abc"></bk-input-text><bk-input-text id="c" mono multiline></bk-input-text>`);
+    const css = (id: string) => getComputedStyle(field(host.querySelector(`#${id}`)!));
+    expect(css("b").fontFamily).not.toBe(css("a").fontFamily);
+    expect(css("b").fontVariantNumeric).toBe("tabular-nums");
+    expect(css("c").fontFamily).toBe(css("b").fontFamily);
+  });
+});
+
+const root = (el: Element) => el.shadowRoot!;
+const input = async (markup: string) => {
+  const host = await mount(markup);
+  return host.querySelector("bk-input-text")!;
+};
+const press = (target: HTMLElement, key: string) =>
+  target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true }));
+
+describe("bk-input-text clearable", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("optional shows the word after the label; a required field shows only its own marker", async () => {
+    const host = await mount(`<bk-input-text id="a" label="Company" optional></bk-input-text><bk-input-text id="b" label="Name" optional required></bk-input-text>
+      <div lang="de"><bk-input-text id="c" label="Firma" optional></bk-input-text></div>`);
+    const label = (id: string) => host.querySelector(`#${id}`)!.shadowRoot!.querySelector("label")!;
+    expect(label("a").textContent).toBe("Company (optional)");
+    expect(label("b").querySelector(".opt")).toBeNull();
+    expect(label("b").querySelector(".req")).not.toBeNull();
+    expect(label("c").querySelector(".opt")!.textContent).toContain("optional");
+  });
+
+  it("shows the clear button only with a value, outside the tab order, and not when disabled or readonly", async () => {
+    const el = await input(`<bk-input-text clearable label="Name"></bk-input-text>`);
+    expect(root(el).querySelector("[part=clear-button]")).toBeNull();
+    el.value = "abc";
+    await el.updateComplete;
+    const btn = root(el).querySelector<HTMLButtonElement>("[part=clear-button]")!;
+    expect(btn.getAttribute("aria-label")).toBe("Clear");
+    expect(btn.tabIndex).toBe(-1);
+    expect(btn.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+    el.readonly = true;
+    await el.updateComplete;
+    expect(root(el).querySelector("[part=clear-button]")).toBeNull();
+    el.readonly = false;
+    el.disabled = true;
+    await el.updateComplete;
+    expect(root(el).querySelector("[part=clear-button]")).toBeNull();
+  });
+
+  it("clears, refocuses the field and fires input and change", async () => {
+    const el = await input(`<bk-input-text clearable label="Name" value="abc" clear-label="Reset name"></bk-input-text>`);
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push(`input:${el.value}`));
+    el.addEventListener("change", () => events.push(`change:${el.value}`));
+    const btn = root(el).querySelector<HTMLButtonElement>("[part=clear-button]")!;
+    expect(btn.getAttribute("aria-label")).toBe("Reset name");
+    btn.click();
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect((field(el) as HTMLInputElement).value).toBe("");
+    expect(root(el).activeElement).toBe(field(el));
+    expect(events).toEqual(["input:", "change:"]);
+    expect(root(el).querySelector("[part=clear-button]")).toBeNull();
+  });
+
+  it("Escape clears a search field (also without clearable) and lets Escape through when empty", async () => {
+    const el = await input(`<bk-input-text type="search" aria-label="Search" value="query"></bk-input-text>`);
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push("input"));
+    el.addEventListener("change", () => events.push("change"));
+    let outside = 0;
+    document.addEventListener("keydown", () => outside++, { once: true });
+    expect(press(field(el), "Escape")).toBe(false);
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect(events).toEqual(["input", "change"]);
+    expect(outside).toBe(0);
+    expect(press(field(el), "Escape")).toBe(true);
+    expect(outside).toBe(1);
+  });
+
+  it("after a typed edit and a clear, blur fires no second change", async () => {
+    const el = await input(`<bk-input-text clearable type="search" aria-label="Search"></bk-input-text>`);
+    const events: string[] = [];
+    el.addEventListener("change", () => events.push(`change:${el.value}`));
+    await userEvent.click(field(el));
+    await userEvent.keyboard("abc");
+    await el.updateComplete;
+    await userEvent.click(root(el).querySelector<HTMLButtonElement>("[part=clear-button]")!);
+    await el.updateComplete;
+    expect(root(el).activeElement).toBe(field(el));
+    field(el).blur();
+    expect(events).toEqual(["change:"]);
+  });
+
+  it("Escape does not clear other types", async () => {
+    const el = await input(`<bk-input-text aria-label="Name" value="abc"></bk-input-text>`);
+    press(field(el), "Escape");
+    await el.updateComplete;
+    expect(el.value).toBe("abc");
+  });
+});
+
+describe("bk-input-text password reveal", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("toggles the type, keeps value and selection, and hides again on form reset", async () => {
+    const host = await mount(`<form><bk-input-text type="password" label="Password" value="secret"></bk-input-text></form>`);
+    const el = host.querySelector("bk-input-text")!;
+    const btn = root(el).querySelector<HTMLButtonElement>("[part=reveal-button]")!;
+    expect(btn.getAttribute("aria-label")).toBe("Show password");
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.tabIndex).toBe(0);
+    const native = field(el) as HTMLInputElement;
+    native.focus();
+    native.setSelectionRange(2, 4);
+    btn.click();
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(native.type).toBe("text");
+    expect(native.value).toBe("secret");
+    expect([native.selectionStart, native.selectionEnd]).toEqual([2, 4]);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    btn.click();
+    await el.updateComplete;
+    expect(native.type).toBe("password");
+    btn.click();
+    await el.updateComplete;
+    host.querySelector("form")!.reset();
+    await el.updateComplete;
+    expect(native.type).toBe("password");
+  });
+
+  it("has no reveal toggle for other types", async () => {
+    const el = await input(`<bk-input-text label="Name"></bk-input-text>`);
+    expect(root(el).querySelector("[part=reveal-button]")).toBeNull();
+  });
+});
+
+describe("bk-input-text prefix and suffix", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("renders the affixes as text in the box and in the description, not in the value", async () => {
+    const el = await input(`<bk-input-text label="Price" prefix="€" suffix="per month" hint="Net" value="12"></bk-input-text>`);
+    expect(root(el).querySelector("[part=prefix]")!.textContent).toBe("€");
+    expect(root(el).querySelector("[part=suffix]")!.textContent).toBe("per month");
+    expect(field(el).getAttribute("aria-describedby")).toBe("prefix suffix hint");
+    expect(el.value).toBe("12");
+    expect(el.prefix).toBeNull(); // the platform member stays untouched
+  });
+
+  it("are not shown with multiline", async () => {
+    const el = await input(`<bk-input-text multiline prefix="€"></bk-input-text>`);
+    expect(root(el).querySelector("[part=prefix]")).toBeNull();
+  });
+});
+
+describe("bk-input-text counter", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("shows count / max, describes it and announces only near the limit", async () => {
+    const el = await input(`<bk-input-text label="Title" counter maxlength="80" value="Hello"></bk-input-text>`);
+    const live = () => root(el).querySelector("[aria-live]")!.textContent;
+    expect(root(el).querySelector("[part=counter]")!.textContent).toBe("5 / 80");
+    expect(root(el).querySelector("#counter")!.textContent).toBe("5 of 80 characters");
+    expect(field(el).getAttribute("aria-describedby")).toBe("counter");
+    expect(live()).toBe("");
+    el.value = "x".repeat(75);
+    await el.updateComplete;
+    expect(live()).toBe("5 characters left");
+    el.value = "x".repeat(79);
+    await el.updateComplete;
+    expect(live()).toBe("1 character left");
+  });
+
+  it("formats numbers in the locale, works for multiline and without maxlength", async () => {
+    const host = await mount(`<div lang="de"><bk-input-text multiline counter maxlength="2000" value="abc"></bk-input-text><bk-input-text counter value="abcd"></bk-input-text></div>`);
+    const [a, b] = host.querySelectorAll("bk-input-text");
+    expect(root(a).querySelector("[part=counter]")!.textContent).toBe("3 / 2.000");
+    expect(root(a).querySelector("#counter")!.textContent).toBe("3 von 2.000 Zeichen");
+    expect(root(b).querySelector("[part=counter]")!.textContent).toBe("4");
+  });
+});
+
+describe("bk-input-text autogrow", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("grows with the content up to max-rows", async () => {
+    const el = await input(`<bk-input-text multiline autogrow max-rows="4" aria-label="Note"></bk-input-text>`);
+    const ta = field(el) as HTMLTextAreaElement;
+    const h0 = ta.getBoundingClientRect().height;
+    el.value = "1\n2\n3";
+    await el.updateComplete;
+    const h3 = ta.getBoundingClientRect().height;
+    expect(h3).toBeGreaterThan(h0);
+    el.value = "1\n2\n3\n4\n5\n6\n7\n8";
+    await el.updateComplete;
+    const h8 = ta.getBoundingClientRect().height;
+    const lh = parseFloat(getComputedStyle(ta).lineHeight);
+    expect(h8).toBeLessThanOrEqual(4 * lh + 1);
+    expect(h8).toBeGreaterThan(h3);
+  });
+});
+
+describe("bk-input-text types", () => {
+  it("renders only text types: other types render as text and warn once per type", async () => {
+    const warn = console.warn;
+    const messages: string[] = [];
+    console.warn = (m: string) => { messages.push(String(m)); };
+    try {
+      const host = await mount(`<bk-input-text type="number" value="4"></bk-input-text><bk-input-text type="number"></bk-input-text>
+        <bk-input-text type="color"></bk-input-text><bk-input-text type="email"></bk-input-text>`);
+      const [num, num2, color, email] = host.querySelectorAll("bk-input-text");
+      expect((field(num) as HTMLInputElement).type).toBe("text");
+      expect((field(num2) as HTMLInputElement).type).toBe("text");
+      expect((field(color) as HTMLInputElement).type).toBe("text");
+      expect((field(email) as HTMLInputElement).type).toBe("email");
+      expect(num.getAttribute("type")).toBe("number");
+      expect(messages.filter((m) => m.includes('type="number"')).length).toBeLessThanOrEqual(1);
+      expect(messages.some((m) => m.includes('type="color"') && m.includes("<bk-input-color>"))).toBe(true);
+      expect(messages.some((m) => m.includes('type="email"'))).toBe(false);
+    } finally {
+      console.warn = warn;
+      document.body.innerHTML = "";
+    }
+  });
+  it("a search field shows a magnifier; its own icon replaces it, icon=\"\" removes it", async () => {
+    document.body.insertAdjacentHTML("beforeend", `<bk-input-text id="s1" type="search" label="Search"></bk-input-text>
+      <bk-input-text id="s2" type="search" icon="filter-list" label="Filter"></bk-input-text>
+      <bk-input-text id="s3" type="search" icon="" label="Plain"></bk-input-text><bk-input-text id="s4" label="Text"></bk-input-text>`);
+    const lead = async (id: string) => {
+      const el = document.getElementById(id) as HTMLElement & { updateComplete: Promise<unknown> };
+      await el.updateComplete;
+      return el.shadowRoot!.querySelector("bk-icon.lead")?.getAttribute("name") ?? null;
+    };
+    expect(await lead("s1")).toBe("search");
+    expect(await lead("s2")).toBe("filter-list");
+    expect(await lead("s3")).toBeNull();
+    expect(await lead("s4")).toBeNull();
+    ["s1", "s2", "s3", "s4"].forEach((id) => document.getElementById(id)!.remove());
+  });
+});

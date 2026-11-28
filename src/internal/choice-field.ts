@@ -10,7 +10,7 @@ import { TextField } from "./text-field.js";
  * a form control that chooses one or more values from a list of options in an anchored popup.
  *
  * - Text box: a TextField, so `label`, `hint`, `error`, `size`, `icon`, the `start`/`end` slots,
- *   `prefix`/`suffix` and `clearable` work as in `<bk-input>`. By default the clear button
+ *   `prefix`/`suffix` and `clearable` work as in `<bk-input-text>`. By default the clear button
  *   empties all values (`filled`: a value is chosen; `emptyValue()`).
  * - Options: `<option>`/`<optgroup>` children (observed) or the `options` property.
  * - Value: `value`, and with `multiple` `values`; form value (one entry per value), state restore,

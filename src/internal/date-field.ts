@@ -108,7 +108,7 @@ export function parseDateRange(text: string, locale: string): [string, string] |
 let uid = 0;
 
 /**
- * Shared behaviour of `bk-date-picker` and `bk-date-range-picker`: a typeable text field with a
+ * Shared behaviour of `bk-input-date` and `bk-input-date-range`: a typeable text field with a
  * calendar button that opens a non-modal dialog with a `bk-calendar` (WAI-ARIA APG "Date Picker
  * Dialog": focus moves into the calendar, Tab stays inside, Escape and a pick return focus to the
  * text). The box has the shared text field extras (TextField): `prefix`, `suffix`, `clearable`,

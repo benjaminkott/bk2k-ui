@@ -42,7 +42,7 @@ function labelOf(el: Field): string {
  * ```html
  * <form id="signup">
  *   <bk-error-summary></bk-error-summary>
- *   <bk-input name="email" type="email" label="Email" required></bk-input>
+ *   <bk-input-text name="email" type="email" label="Email" required></bk-input-text>
  *   <bk-button type="submit">Sign up</bk-button>
  * </form>
  * ```

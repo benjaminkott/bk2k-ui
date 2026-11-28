@@ -8,8 +8,8 @@ import "./bk-split.js";
 import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-tabs.js";
-import "./bk-tab.js";
-import "./bk-tab-panel.js";
+import "./bk-tabs-item.js";
+import "./bk-tabs-panel.js";
 import type { BkApp } from "./bk-app.js";
 
 /** The entries the components of this story keep in the app. */
@@ -75,17 +75,17 @@ const meta = {
   render: () => html`${styles}<bk-app storage-key="bk-storybook-app" class="app-demo">
     <bk-stack>
       <bk-tabs persist-key="view">
-        <bk-tab value="files">Files</bk-tab>
-        <bk-tab value="history">History</bk-tab>
-        <bk-tab-panel value="files">
+        <bk-tabs-item value="files">Files</bk-tabs-item>
+        <bk-tabs-item value="history">History</bk-tabs-item>
+        <bk-tabs-panel value="files">
           <bk-surface class="stage" layer="sunken" bordered padding="0">
             <bk-split persist-key="files" sizes="30 70">
               <div class="pane" tabindex="0" role="region" aria-label="Folders"><demo-share></demo-share>Drag the divider (or focus it and use the arrow keys)</div>
               <div class="pane" tabindex="0" role="region" aria-label="Files"><demo-share></demo-share></div>
             </bk-split>
           </bk-surface>
-        </bk-tab-panel>
-        <bk-tab-panel value="history"><p>Choose a tab and reload: it comes back.</p></bk-tab-panel>
+        </bk-tabs-panel>
+        <bk-tabs-panel value="history"><p>Choose a tab and reload: it comes back.</p></bk-tabs-panel>
       </bk-tabs>
       <bk-panel heading="Details" persist-key="details" collapsible>Collapse me, then reload.</bk-panel>
       <bk-bar>

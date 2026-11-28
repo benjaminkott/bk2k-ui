@@ -81,7 +81,7 @@ describe("token naming", () => {
   // same state and the same property with the same words: --bk-<c>-hover-bg, -pressed-bg,
   // -icon-color, -fg, -font-size, -font-weight (the state before the property).
   const ROW_ITEMS = ["bk-item", "bk-menu-item", "bk-nav", "bk-nav-item", "bk-nav-group", "bk-accordion", "bk-accordion-item",
-    "bk-tabs", "bk-tab", "bk-segmented", "bk-segment", "bk-listbox", "bk-command-menu"];
+    "bk-tabs", "bk-tabs-item", "bk-segmented", "bk-segmented-item", "bk-listbox", "bk-command-menu"];
   const OLD: [RegExp, string][] = [
     [/-(?:bg|fg|color|border)-(?:hover|pressed|active)$/, "put the state before the property (-hover-fg)"],
     [/-(?:hover|pressed|active)$/, "name the property (-hover-bg, -pressed-bg)"],

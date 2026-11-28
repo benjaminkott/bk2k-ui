@@ -8,7 +8,7 @@ import "./bk-checkbox.js";
 import "./bk-bar.js";
 import "./bk-cluster.js";
 import "./bk-dialog.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-popover.js";
 import "./bk-surface.js";
 import "./bk-select.js";
@@ -54,7 +54,7 @@ export const RichContent: Story = {
     <bk-popover label="Share">
       <bk-button slot="trigger" variant="solid" tone="accent" icon="link">Share</bk-button>
       <bk-stack class="demo-fw-sm">
-        <bk-input label="Link" size="sm" value="https://example.com/design/review" readonly></bk-input>
+        <bk-input-text label="Link" size="sm" value="https://example.com/design/review" readonly></bk-input-text>
         <span class="demo-note">Anyone with the link can view. Sign-in is required to comment.</span>
         <bk-bar><bk-button slot="end" size="sm" icon="copy">Copy link</bk-button></bk-bar>
       </bk-stack>

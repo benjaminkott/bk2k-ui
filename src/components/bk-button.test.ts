@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-button.js";
-import "./bk-icon-button.js";
-import type { BkIconButton } from "./bk-icon-button.js";
 import type { BkButton } from "./bk-button.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -264,10 +262,4 @@ describe("bk-button: icon only", () => {
     expect(control(b).classList.contains("icon-only")).toBe(false);
   });
 
-  it("the deprecated bk-icon-button still renders a ghost square", async () => {
-    const host = await mount(`<bk-icon-button icon="edit" label="Edit"></bk-icon-button>`);
-    const b = host.querySelector<BkIconButton>("bk-icon-button")!;
-    expect(b.variant).toBe("ghost");
-    expect(control(b).classList.contains("icon-only")).toBe(true);
-  });
 });

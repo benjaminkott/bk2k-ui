@@ -1,6 +1,6 @@
 /**
- * Chart tokens: colours and mark specs shared by every chart component (bk-bar-chart,
- * bk-line-chart, bk-sparkline, bk-histogram, bk-stacked-bar, bk-stat, bk-chart-legend).
+ * Chart tokens: colours and mark specs shared by every chart component (bk-chart-bar,
+ * bk-chart-line, bk-chart-sparkline, bk-chart-histogram, bk-chart-stacked-bar, bk-stat, bk-chart-legend).
  *
  * Kept in its own module until it is merged into tokens.ts; every chart module calls
  * adoptChartTokens(), which injects the block right after the global tokens (same @layer, so app

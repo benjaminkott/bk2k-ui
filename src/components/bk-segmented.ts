@@ -5,15 +5,15 @@ import { emit } from "../internal/events.js";
 import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
-import { BkSegment } from "./bk-segment.js";
+import { BkSegmentedItem } from "./bk-segmented-item.js";
 
 /**
  * A segmented control: a compact, always-visible choice of one option, e.g. a view switcher.
  *
  * ```html
  * <bk-segmented name="view" value="list" aria-label="View">
- *   <bk-segment value="list" icon="menu">List</bk-segment>
- *   <bk-segment value="grid" icon="image">Grid</bk-segment>
+ *   <bk-segmented-item value="list" icon="menu">List</bk-segmented-item>
+ *   <bk-segmented-item value="grid" icon="image">Grid</bk-segmented-item>
  * </bk-segmented>
  * ```
  *
@@ -29,7 +29,7 @@ import { BkSegment } from "./bk-segment.js";
  * between them, the selected one gets `aria-current="page"`); set `value` from your route.
  * `wrap` lets many segments break into rows that fill the width, e.g. in a narrow panel.
  *
- * @slot - `<bk-segment>` elements.
+ * @slot - `<bk-segmented-item>` elements.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The visible label.
  * @csspart group - The track holding the segments.
@@ -56,7 +56,7 @@ import { BkSegment } from "./bk-segment.js";
  * @cssprop --bk-segmented-count-fg - Count badge text colour (default --bk-count-fg).
  * @cssprop --bk-segmented-count-selected-bg - Count badge background on the selected segment (default --bk-count-selected-bg).
  * @cssprop --bk-segmented-count-selected-fg - Count badge text colour on the selected segment (default --bk-count-selected-fg).
- * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input>`.
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user picks another segment.
  * @fires change - When the user picks another segment.
  *
@@ -92,7 +92,7 @@ export class BkSegmented extends FormControl {
   /** Initial value, restored on form reset. Defaults to the `value` attribute. */
   defaultValue = "";
 
-  private segments: BkSegment[] = [];
+  private segments: BkSegmentedItem[] = [];
   private placed = false;
   private observer = new MutationObserver((records) => {
     if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
@@ -203,7 +203,7 @@ export class BkSegmented extends FormControl {
    * The selected segment, if any. A radio segment with `value=""` is chosen by the empty value (a
    * "Default" choice); links need a value.
    */
-  get selected(): BkSegment | undefined {
+  get selected(): BkSegmentedItem | undefined {
     const empty = !this.value && this.linkMode;
     return empty ? undefined : this.segments.find((s) => s.value === this.value);
   }
@@ -220,10 +220,10 @@ export class BkSegmented extends FormControl {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    this.segments = [...this.children].filter((el): el is BkSegment => el instanceof BkSegment);
+    this.segments = [...this.children].filter((el): el is BkSegmentedItem => el instanceof BkSegmentedItem);
     // Segments change size without the host (labels load, the row wraps): the thumb follows them.
     for (const seg of this.segments) this.resizer.observe(seg);
-    // The host is the radiogroup, so the <bk-segment> children are its radios and an outer
+    // The host is the radiogroup, so the <bk-segmented-item> children are its radios and an outer
     // <label for> or aria-label names it natively. The visible label and hint live in the shadow
     // root, out of reach of aria-labelledby: mirror their text instead.
     const i = this.internals;
@@ -291,11 +291,11 @@ export class BkSegmented extends FormControl {
   }
 
   private segmentFrom(e: Event) {
-    const seg = (e.target as Element | null)?.closest?.("bk-segment");
-    return seg instanceof BkSegment && seg.parentElement === this ? seg : null;
+    const seg = (e.target as Element | null)?.closest?.("bk-segmented-item");
+    return seg instanceof BkSegmentedItem && seg.parentElement === this ? seg : null;
   }
 
-  private pick(seg: BkSegment) {
+  private pick(seg: BkSegmentedItem) {
     if (this.isDisabled || seg.disabled || seg.value === this.value) return;
     this.value = seg.value;
     emit(this, "input");

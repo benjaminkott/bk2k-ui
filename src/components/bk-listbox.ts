@@ -76,7 +76,7 @@ let uid = 0;
  * @cssprop --bk-listbox-option-selected-fg - Selected option text and check colour (default --bk-accent-text).
  * @cssprop --bk-listbox-group-color - Group heading colour (default --bk-group-label-color, else --bk-text-muted).
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
- * @cssprop --bk-field-* - Shared field tokens (label, hint, error), see `<bk-input>`.
+ * @cssprop --bk-field-* - Shared field tokens (label, hint, error), see `<bk-input-text>`.
  * @fires input - When the user changes the selection.
  * @fires change - When the user changes the selection.
  */

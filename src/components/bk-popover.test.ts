@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { anchorPopover, computePosition, deepActiveElement, popupOffset } from "../internal/anchor.js";
 import "./bk-button.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-popover.js";
 import type { BkPopover } from "./bk-popover.js";
 import { frames } from "../test-utils.js";

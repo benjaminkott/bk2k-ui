@@ -46,7 +46,7 @@ export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} h
  * The `div` keeps the `min` of the inner grid away from the outer one: a grid with `ratio` reads
  * the minimum on each of its items.
  */
-const footerNav = html`<bk-section slot="footer">
+const footerNav = html`<bk-page-section slot="footer">
   <bk-grid ratio="1:3" min="220px">
     <bk-stack>
       ${brand()}
@@ -61,15 +61,15 @@ const footerNav = html`<bk-section slot="footer">
       </bk-grid>
     </div>
   </bk-grid>
-</bk-section>`;
+</bk-page-section>`;
 
 /** Footer band 2: the legal row. One more row is one more section. */
-const footerLegal = html`<bk-section slot="footer" style="--bk-section-padding-block: var(--bk-space-4)">
+const footerLegal = html`<bk-page-section slot="footer" style="--bk-page-section-padding-block: var(--bk-space-4)">
   <bk-bar>
     <span>© 2026 Acme, Inc. All rights reserved.</span>
     <bk-chip slot="end" size="sm" tone="success" dot>All systems normal</bk-chip>
   </bk-bar>
-</bk-section>`;
+</bk-page-section>`;
 
 /**
  * The frame of every page of the site: a flat app shell with the brand, a top navigation and the
@@ -79,7 +79,7 @@ const footerLegal = html`<bk-section slot="footer" style="--bk-section-padding-b
  */
 export function siteFrame(current: Page, content: unknown, opts: { sidebar?: unknown } = {}) {
   const item = (page: Page, label: string) => html`<bk-nav-item href="#" ?current=${current === page}>${label}</bk-nav-item>`;
-  return html`<bk-app-shell ${acmeLook()}>
+  return html`<bk-shell-app ${acmeLook()}>
     ${brand("header")}
     <bk-nav slot="nav" orientation="horizontal">
       ${item("home", "Product")}
@@ -101,11 +101,11 @@ export function siteFrame(current: Page, content: unknown, opts: { sidebar?: unk
     ${opts.sidebar ?? nothing}
     ${content}
     ${footerNav}${footerLegal}
-  </bk-app-shell>`;
+  </bk-shell-app>`;
 }
 
 /** The frame of a page with one thing to do (sign up, an error): brand on top, the content in the middle. */
-export const centeredFrame = (content: unknown, media: unknown = nothing) => html`<bk-centered-shell ${acmeLook()}>
+export const centeredFrame = (content: unknown, media: unknown = nothing) => html`<bk-shell-centered ${acmeLook()}>
   ${brand("header")}
   ${content}
   <bk-cluster slot="footer">
@@ -116,4 +116,4 @@ export const centeredFrame = (content: unknown, media: unknown = nothing) => htm
     ${themeMenu({ size: "sm" })}
   </bk-cluster>
   ${media}
-</bk-centered-shell>`;
+</bk-shell-centered>`;

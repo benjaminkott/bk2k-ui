@@ -20,7 +20,7 @@ adoptChartTokens();
  *
  * ```html
  * <bk-stat label="Monthly active users" value="12940" delta="0.084" delta-format='{"style":"percent"}'
- *   delta-label="vs September"><bk-sparkline slot="chart" label="Monthly active users" .values=${trend}></bk-sparkline></bk-stat>
+ *   delta-label="vs September"><bk-chart-sparkline slot="chart" label="Monthly active users" .values=${trend}></bk-chart-sparkline></bk-stat>
  * ```
  *
  * The delta's colour says whether the change is good: up is good by default, `inverted` for

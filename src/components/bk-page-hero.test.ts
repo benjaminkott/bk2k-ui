@@ -1,0 +1,80 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-page-hero.js";
+import "./bk-page-cta.js";
+import "./bk-button.js";
+
+async function mount(markup: string, width = 1200) {
+  const host = document.createElement("div");
+  host.style.width = `${width}px`;
+  host.innerHTML = markup;
+  document.body.append(host);
+  await new Promise((r) => setTimeout(r, 0));
+  for (const el of host.querySelectorAll("*")) await (el as unknown as { updateComplete?: Promise<boolean> }).updateComplete;
+  return host;
+}
+const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`)!;
+
+describe("bk-page-hero", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("renders a level-1 heading from the attribute and hides empty regions", async () => {
+    const host = await mount(`<bk-page-hero heading="Hello">Lead</bk-page-hero>`);
+    const hero = host.querySelector("bk-page-hero")!;
+    const h = part(hero, "heading");
+    expect(h.getAttribute("role")).toBe("heading");
+    expect(h.getAttribute("aria-level")).toBe("1");
+    expect(h.textContent!.trim()).toBe("Hello");
+    expect(part(hero, "eyebrow").hidden).toBe(true);
+    expect(part(hero, "actions").hidden).toBe(true);
+    expect(part(hero, "media").hidden).toBe(true);
+    expect(part(hero, "lead").hidden).toBe(false);
+    expect(getComputedStyle(hero).textAlign).toBe("center");
+  });
+
+  it("the heading slot keeps the heading role; level changes it", async () => {
+    const host = await mount(`<bk-page-hero level="2"><span slot="heading">Rich <b>title</b></span></bk-page-hero>`);
+    const hero = host.querySelector("bk-page-hero")!;
+    const h = part(hero, "heading");
+    expect(h.hidden).toBe(false);
+    expect(h.getAttribute("aria-level")).toBe("2");
+  });
+
+  it("align=start puts the media beside the text when wide, below it when narrow", async () => {
+    const markup = `<bk-page-hero align="start" heading="Hi">Lead<div slot="media" style="height: 100px">M</div></bk-page-hero>`;
+    let host = await mount(markup, 1200);
+    let hero = host.querySelector("bk-page-hero")!;
+    expect(part(hero, "media").getBoundingClientRect().left).toBeGreaterThan(part(hero, "copy").getBoundingClientRect().right - 1);
+    document.body.innerHTML = "";
+    host = await mount(markup, 500);
+    hero = host.querySelector("bk-page-hero")!;
+    expect(part(hero, "media").getBoundingClientRect().top).toBeGreaterThanOrEqual(part(hero, "copy").getBoundingClientRect().bottom);
+  });
+
+  it("holds the content in --bk-page-hero-width and paints --bk-page-hero-bg edge to edge", async () => {
+    const host = await mount(`<bk-page-hero heading="Hi" style="--bk-page-hero-width: 600px; --bk-page-hero-padding-inline: 20px; --bk-page-hero-bg: rgb(1, 2, 3)"></bk-page-hero>`);
+    const hero = host.querySelector("bk-page-hero")!;
+    expect(part(hero, "inner").getBoundingClientRect().width).toBe(640);
+    expect(hero.getBoundingClientRect().width).toBe(1200);
+    expect(getComputedStyle(hero).backgroundColor).toBe("rgb(1, 2, 3)");
+  });
+});
+
+describe("bk-page-cta", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("is a narrow, centred surface with a level-2 heading, text and actions", async () => {
+    const host = await mount(`<bk-page-cta heading="Go" style="--bk-page-cta-width: 400px">Text<bk-button slot="actions">Do it</bk-button></bk-page-cta>`);
+    const cta = host.querySelector("bk-page-cta")!;
+    const box = cta.getBoundingClientRect();
+    expect(box.width).toBe(400);
+    expect(box.left).toBe(400);
+    expect(part(cta, "heading").getAttribute("aria-level")).toBe("2");
+    expect(part(cta, "actions").hidden).toBe(false);
+    expect(getComputedStyle(part(cta, "base")).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("hides the heading without heading content", async () => {
+    const host = await mount(`<bk-page-cta>Text only</bk-page-cta>`);
+    expect(part(host.querySelector("bk-page-cta")!, "heading").hidden).toBe(true);
+  });
+});

@@ -31,7 +31,7 @@ export const Colours: Story = {
   render: () => html`<bk-cluster>${colors.map(([c, name]) => html`<bk-swatch color=${c} label=${name}></bk-swatch>`)}</bk-cluster>`,
 };
 
-/** `variant`: filled, striped (a reserve), empty (free room) and a dashed ring (outside the whole), as a legend of a `bk-stacked-bar`. */
+/** `variant`: filled, striped (a reserve), empty (free room) and a dashed ring (outside the whole), as a legend of a `bk-chart-stacked-bar`. */
 export const Variants: Story = {
   render: () => html`<bk-cluster>
     <bk-swatch color="var(--bk-chart-1)" label="Used"></bk-swatch>

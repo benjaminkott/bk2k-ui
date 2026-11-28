@@ -3,7 +3,7 @@ import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-stat.js";
 import "./bk-stat-group.js";
-import "./bk-sparkline.js";
+import "./bk-chart-sparkline.js";
 import "./bk-meter.js";
 import "./bk-grid.js";
 import "./bk-icon-tile.js";
@@ -44,10 +44,10 @@ export const KpiRow: Story = {
   parameters: { width: "2xl" },
   render: () => html`<bk-grid min="200px">
     <bk-stat label="Monthly active users" value="12940" delta="0.084" delta-format='{"style":"percent"}' delta-label="vs September">
-      <bk-sparkline slot="chart" label="Monthly active users" .values=${[10200, 10480, 10900, 11050, 11320, 11800, 11760, 12100, 12350, 12500, 12710, 12940]}></bk-sparkline></bk-stat>
+      <bk-chart-sparkline slot="chart" label="Monthly active users" .values=${[10200, 10480, 10900, 11050, 11320, 11800, 11760, 12100, 12350, 12500, 12710, 12940]}></bk-chart-sparkline></bk-stat>
     <bk-stat label="Revenue" value="48210" value-format='{"style":"currency","currency":"EUR","notation":"compact","maximumFractionDigits":1}'
       delta="-0.021" delta-format='{"style":"percent"}' delta-label="vs September">
-      <bk-sparkline slot="chart" label="Revenue per month" .values=${[42, 44, 47, 45, 49, 51, 50, 52, 49, 50, 49.2, 48.2]}></bk-sparkline></bk-stat>
+      <bk-chart-sparkline slot="chart" label="Revenue per month" .values=${[42, 44, 47, 45, 49, 51, 50, 52, 49, 50, 49.2, 48.2]}></bk-chart-sparkline></bk-stat>
     <bk-stat label="p95 latency" value="182" unit="ms" delta="-24" delta-label="vs last week" inverted note="Lower is better"></bk-stat>
     <bk-stat label="Storage" value="888" unit="GB" note="of 1 TB">
       <bk-meter slot="chart" label="Storage used" value="88.8" max="100" low="70" high="90" optimum="0"></bk-meter></bk-stat>

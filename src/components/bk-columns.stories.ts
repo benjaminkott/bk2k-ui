@@ -4,8 +4,8 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-columns.js";
-import "./bk-input.js";
-import "./bk-number-field.js";
+import "./bk-input-text.js";
+import "./bk-input-number.js";
 import "./bk-page-header.js";
 import "./bk-panel.js";
 import "./bk-select.js";
@@ -30,11 +30,11 @@ const css = html`<style>
 
 const form = html`<div class="form" slot="start">
   <bk-page-header heading="Generate" description="Describe the image and pick a model." level="2"></bk-page-header>
-  <bk-input label="Prompt" multiline rows="5" value="A quiet harbour at dawn, soft fog, film grain"></bk-input>
+  <bk-input-text label="Prompt" multiline rows="5" value="A quiet harbour at dawn, soft fog, film grain"></bk-input-text>
   <bk-select label="Model" value="flux"><option value="flux">Flux 2</option><option value="sdxl">SDXL</option></bk-select>
   <bk-select label="Aspect ratio" value="43"><option value="11">1:1</option><option value="43">4:3</option><option value="169">16:9</option></bk-select>
-  <bk-number-field label="Seed" min="0" value="42"></bk-number-field>
-  <bk-input label="Negative prompt" multiline rows="3"></bk-input>
+  <bk-input-number label="Seed" min="0" value="42"></bk-input-number>
+  <bk-input-text label="Negative prompt" multiline rows="3"></bk-input-text>
   <bk-button variant="solid" tone="accent" block>Generate</bk-button>
 </div>`;
 
@@ -81,7 +81,7 @@ export const WithPanels: Story = {
     <bk-columns start-width="320" end-width="300">
       <bk-panel slot="start" heading="Filters" description="3 active" collapsible density="compact">
         <div class="form">
-          <bk-input label="Search" icon="search" size="sm"></bk-input>
+          <bk-input-text label="Search" icon="search" size="sm"></bk-input-text>
           <bk-select label="Model" size="sm" value="all"><option value="all">All models</option><option value="flux">Flux 2</option></bk-select>
           <bk-select label="Sort" size="sm" value="new"><option value="new">Newest first</option><option value="old">Oldest first</option></bk-select>
         </div>

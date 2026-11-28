@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { APPEARANCE_CHANGE_EVENT, PALETTE_STORAGE_KEY, TEXT_SCALE_STORAGE_KEY, getPalette, getTextScale, initAppearance, setPalette, setTextScale } from "./appearance.js";
 import { palettes } from "./palettes.js";
-import "./components/bk-palette-preview.js";
+import "./components/bk-swatch-palette.js";
 
 const root = document.documentElement;
 afterEach(() => {
@@ -57,10 +57,10 @@ describe("appearance", () => {
   });
 });
 
-describe("bk-palette-preview", () => {
+describe("bk-swatch-palette", () => {
   it("a preview derives the palette's colours inside its own shadow tree", async () => {
-    document.body.innerHTML = `<bk-palette-preview palette="ocean"></bk-palette-preview><bk-palette-preview palette="sunset"></bk-palette-preview>`;
-    const [a, b] = [...document.querySelectorAll("bk-palette-preview")];
+    document.body.innerHTML = `<bk-swatch-palette palette="ocean"></bk-swatch-palette><bk-swatch-palette palette="sunset"></bk-swatch-palette>`;
+    const [a, b] = [...document.querySelectorAll("bk-swatch-palette")];
     await a.updateComplete;
     await b.updateComplete;
     const fill = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector(".side i")!).backgroundColor;

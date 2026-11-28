@@ -5,7 +5,7 @@ import { toast } from "../../../components/bk-toaster.js";
 import { themeMenu } from "../theme-control.js";
 import { site } from "./data.js";
 import "../../../index.js";
-import "../../../components/bk-app-shell.js";
+import "../../../components/bk-shell-app.js";
 
 export type Module = "editor" | "media" | "history";
 
@@ -31,7 +31,7 @@ export function pagesFrame(current: Module, content: TemplateResult, opts: Frame
   const item = (module: Module | "", label: string, icon: string) =>
     html`<bk-nav-item href="#" icon=${icon} ?current=${current === module}>${label}</bk-nav-item>`;
   return html`<div lang="en-GB" ${look}>
-    <bk-app-shell>
+    <bk-shell-app>
       ${opts.banner ?? nothing}
       <bk-brand slot="header" href="#">
         <bk-icon-tile slot="start" icon="account-tree" variant="solid" tone="accent" size="sm"></bk-icon-tile>Pages
@@ -61,7 +61,7 @@ export function pagesFrame(current: Module, content: TemplateResult, opts: Frame
       </bk-cluster>
       ${content}
       ${opts.statusbar ?? nothing}
-    </bk-app-shell>
+    </bk-shell-app>
     <bk-toaster></bk-toaster>
   </div>`;
 }

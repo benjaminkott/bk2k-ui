@@ -3,7 +3,7 @@ import { html } from "lit";
 import { CHART_PALETTE, CHART_PALETTE_VALIDATION, adoptChartTokens } from "../charts/chart-tokens.js";
 import "../components/bk-surface.js";
 import "../components/bk-stack.js";
-import "../components/bk-bar-chart.js";
+import "../components/bk-chart-bar.js";
 
 adoptChartTokens();
 
@@ -121,9 +121,9 @@ export const Furniture: Story = {
         <code>--bk-chart-area-opacity</code> 0.1 (<code>--bk-chart-area-fill-opacity</code> 0.3 for a single-series gradient), <code>--bk-chart-hit-min</code> 24px.</p>
     </bk-stack>
     <bk-surface layer="raised" padding="4" class="demo-w-lg">
-      <bk-bar-chart heading="All eight slots" x="s" mode="stacked" bare
+      <bk-chart-bar heading="All eight slots" x="s" mode="stacked" bare
         .data=${[{ s: "A", ...Object.fromEntries(CHART_PALETTE.map((p) => [`s${p.slot}`, 10 + p.slot])) }, { s: "B", ...Object.fromEntries(CHART_PALETTE.map((p) => [`s${p.slot}`, 20 - p.slot])) }]}
-        .series=${CHART_PALETTE.map((p) => ({ key: `s${p.slot}`, label: `${p.slot} ${p.hue}` }))}></bk-bar-chart>
+        .series=${CHART_PALETTE.map((p) => ({ key: `s${p.slot}`, label: `${p.slot} ${p.hue}` }))}></bk-chart-bar>
     </bk-surface>
   </div>`,
 };

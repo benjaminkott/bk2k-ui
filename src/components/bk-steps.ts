@@ -1,7 +1,7 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
-import "./bk-step.js";
+import "./bk-steps-item.js";
 
 /**
  * A list of steps with their state: the phases of a boot or a deployment, the steps of a
@@ -10,9 +10,9 @@ import "./bk-step.js";
  *
  * ```html
  * <bk-steps label="Boot">
- *   <bk-step state="done" heading="Download packages"></bk-step>
- *   <bk-step state="current" heading="Run composer install"></bk-step>
- *   <bk-step heading="Set up the database"></bk-step>
+ *   <bk-steps-item state="done" heading="Download packages"></bk-steps-item>
+ *   <bk-steps-item state="current" heading="Run composer install"></bk-steps-item>
+ *   <bk-steps-item heading="Set up the database"></bk-steps-item>
  * </bk-steps>
  * ```
  *
@@ -22,7 +22,7 @@ import "./bk-step.js";
  * close together, small titles): a plan in a card. `comfortable` gives the rows more room. The list is an ordered list for assistive tech; each step announces its
  * position, its title and its state, and the current step is `aria-current="step"`.
  *
- * @slot - `<bk-step>` elements.
+ * @slot - `<bk-steps-item>` elements.
  * @csspart base - The list.
  *
  * @tag bk-steps
@@ -81,7 +81,7 @@ export class BkSteps extends LitElement {
   /** Steps read their number and direction from the list: render them again when either changes. */
   private refreshSteps() {
     let count = 0;
-    for (const el of this.children) if (el.localName === "bk-step") { count++; (el as LitElement).requestUpdate(); }
+    for (const el of this.children) if (el.localName === "bk-steps-item") { count++; (el as LitElement).requestUpdate(); }
     // The steps of a row read their number: the last one takes at most one share of the row.
     this.style.setProperty("--_bk-steps-count", String(Math.max(count, 1)));
   }

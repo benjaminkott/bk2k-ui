@@ -23,7 +23,7 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * ```
  *
  * Like `<bk-columns>` and `<bk-split>`, the pane is `block-size: 100%`: give its container a
- * height (in a workspace `<bk-app-shell>`, a pane directly in the main content is the page and
+ * height (in a workspace `<bk-shell-app>`, a pane directly in the main content is the page and
  * fills it). In a container without a height it is as tall as its content.
  *
  * **Content width.** With `--bk-pane-content-width` the header, the content and the footer stay in

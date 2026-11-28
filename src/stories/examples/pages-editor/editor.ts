@@ -29,11 +29,11 @@ const editorHeader = () => html`<bk-page-header slot="header" style="--bk-page-h
   <bk-breadcrumbs slot="breadcrumbs">
     ${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span>
   </bk-breadcrumbs>
-  <h1 slot="heading"><bk-inline-edit label="Page title" value=${currentPage.title} required
-    @save=${(e: CustomEvent<{ value: string }>) => toast(`Page renamed to “${e.detail.value}”`, { tone: "success" })}></bk-inline-edit></h1>
+  <h1 slot="heading"><bk-input-inline label="Page title" value=${currentPage.title} required
+    @save=${(e: CustomEvent<{ value: string }>) => toast(`Page renamed to “${e.detail.value}”`, { tone: "success" })}></bk-input-inline></h1>
   <bk-chip slot="badges" size="sm" tone="info" dot>In review</bk-chip>
   <bk-segmented slot="actions" aria-label="Language" value="en">
-    <bk-segment value="en">EN</bk-segment><bk-segment value="de">DE</bk-segment><bk-segment value="fr">FR</bk-segment>
+    <bk-segmented-item value="en">EN</bk-segmented-item><bk-segmented-item value="de">DE</bk-segmented-item><bk-segmented-item value="fr">FR</bk-segmented-item>
   </bk-segmented>
   <bk-button slot="actions" icon="visibility" collapse>Preview</bk-button>
   <bk-button slot="actions" icon="check" collapse @click=${() => toast("Saved as version 8", { tone: "success" })}>Save</bk-button>
@@ -76,7 +76,7 @@ const openPage = (e: CustomEvent<{ item: BkTreeItem }>) => {
 
 const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} density="compact" data-min="220">
   <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="New page"></bk-button>
-  <bk-input slot="toolbar" class="demo-grow" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input>
+  <bk-input-text slot="toolbar" class="demo-grow" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input-text>
   <bk-tree aria-label="Pages" density="compact" @select=${openPage}>${pageTree.map(treeItem)}</bk-tree>
 </bk-panel>`;
 
@@ -145,12 +145,12 @@ const inspectorPanel = (collapsed: boolean) => {
     <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Edit on a page of its own"></bk-button>
     <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Block applied to the draft", { tone: "success" }); }}>
       <bk-tabs value="content" label="Settings of the block">
-        <bk-tab value="content">Content</bk-tab>
-        <bk-tab value="appearance">Appearance</bk-tab>
-        <bk-tab value="access">Access</bk-tab>
-        <bk-tab-panel value="content"><bk-stack>${textFields()}${imageFields()}</bk-stack></bk-tab-panel>
-        <bk-tab-panel value="appearance"><bk-stack>${appearanceFields()}</bk-stack></bk-tab-panel>
-        <bk-tab-panel value="access"><bk-stack>${accessFields()}</bk-stack></bk-tab-panel>
+        <bk-tabs-item value="content">Content</bk-tabs-item>
+        <bk-tabs-item value="appearance">Appearance</bk-tabs-item>
+        <bk-tabs-item value="access">Access</bk-tabs-item>
+        <bk-tabs-panel value="content"><bk-stack>${textFields()}${imageFields()}</bk-stack></bk-tabs-panel>
+        <bk-tabs-panel value="appearance"><bk-stack>${appearanceFields()}</bk-stack></bk-tabs-panel>
+        <bk-tabs-panel value="access"><bk-stack>${accessFields()}</bk-stack></bk-tabs-panel>
       </bk-tabs>
     </form>
     <bk-bar slot="footer">

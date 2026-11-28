@@ -1,0 +1,54 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import { lineDiff, type CodeDiffFile } from "./bk-code-diff.js";
+import "./bk-code-diff.js";
+
+type Args = { collapsed: boolean };
+
+const before = `import { LitElement, html } from "lit";
+
+export class Greeting extends LitElement {
+  static properties = { name: {} };
+  declare name: string;
+
+  constructor() {
+    super();
+    this.name = "world";
+  }
+
+  render() {
+    return html\`<p>Hello, \${this.name}!</p>\`;
+  }
+}`;
+const after = before
+  .replace('this.name = "world";', 'this.name = "world";\n    this.excited = false;')
+  .replace("static properties = { name: {} };", "static properties = { name: {}, excited: { type: Boolean } };")
+  .replace("return html`<p>Hello, ${this.name}!</p>`;", 'return html`<p>Hello, ${this.name}${this.excited ? "!!" : "!"}</p>`;');
+
+const files: CodeDiffFile[] = [
+  { path: "src/components/greeting/x-greeting.ts", kind: "update", lines: lineDiff(before, after) },
+  { path: "docs/greeting.md", kind: "add", lines: ["# Greeting", "", "Says hello to `name`."].map((text) => ({ type: "add" as const, text })) },
+  { path: "src/legacy/hello.js", kind: "delete", lines: ["export const hello = (n) => `Hello ${n}`;"].map((text) => ({ type: "del" as const, text })) },
+];
+
+const meta = {
+  title: "Display/Code Diff",
+  component: "bk-code-diff",
+  args: { collapsed: false },
+  parameters: { width: "lg" },
+  render: (a) => html`<bk-code-diff ?collapsed=${a.collapsed} .files=${files}></bk-code-diff>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** Three files: a change (built with `lineDiff(before, after)`: changed lines with three around them, the rest folded into gaps), a new file and a deleted one. */
+export const Playground: Story = {};
+
+/** `collapsed`: only the headings; each opens on its own. */
+export const Collapsed: Story = { args: { collapsed: true } };
+
+/** A file whose lines did not change (a rename, a mode change). */
+export const NoLineChanges: Story = {
+  name: "No line changes",
+  render: () => html`<bk-code-diff .files=${[{ path: "scripts/build.sh", kind: "update", lines: [] }]}></bk-code-diff>`,
+};

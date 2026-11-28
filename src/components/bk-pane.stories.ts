@@ -3,16 +3,16 @@ import { html, nothing } from "lit";
 import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-chip.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-page-header.js";
 import "./bk-pane.js";
 import "./bk-segmented.js";
-import "./bk-segment.js";
+import "./bk-segmented-item.js";
 import "./bk-split.js";
 import "./bk-surface.js";
 import "./bk-tabs.js";
-import "./bk-tab.js";
-import "./bk-tab-panel.js";
+import "./bk-tabs-item.js";
+import "./bk-tabs-panel.js";
 
 type Args = { header: boolean; footer: boolean; label: string };
 
@@ -59,7 +59,7 @@ export const LogAndComposer: Story = {
     <bk-pane label="Conversation" style="--bk-pane-footer-divider: var(--bk-border-width) solid var(--bk-line); --bk-pane-footer-padding: var(--bk-space-3) 0 0">
       ${Array.from({ length: 8 }, (_, i) => html`<p class="msg"><strong>${i % 2 ? "Agent" : "You"}</strong>${i % 2 ? "Done: the headline now reads “Visual Editing: a proposal”." : "Please sharpen the headline and keep the subline."}</p>`)}
       <bk-bar slot="footer">
-        <bk-input aria-label="Message" placeholder="Reply…"></bk-input>
+        <bk-input-text aria-label="Message" placeholder="Reply…"></bk-input-text>
         <bk-button slot="end" variant="solid" tone="accent" icon="arrow-forward">Send</bk-button>
       </bk-bar>
     </bk-pane>
@@ -93,22 +93,22 @@ export const WithTabs: Story = {
     <bk-pane>
       <bk-page-header slot="header" heading="Concept paper" description="Revision #3 · updated 12 minutes ago"></bk-page-header>
       <bk-tabs value="preview">
-        <bk-tab value="preview" icon="visibility">Preview</bk-tab>
-        <bk-tab value="notes" icon="description">Notes</bk-tab>
-        <bk-tab-panel value="preview">
+        <bk-tabs-item value="preview" icon="visibility">Preview</bk-tabs-item>
+        <bk-tabs-item value="notes" icon="description">Notes</bk-tabs-item>
+        <bk-tabs-panel value="preview">
           <bk-pane>
             <bk-bar slot="header">
               <bk-chip tone="success" dot>Live</bk-chip>
               <bk-segmented slot="end" size="sm" value="desktop" aria-label="Device">
-                <bk-segment value="desktop">Desktop</bk-segment><bk-segment value="mobile">Mobile</bk-segment>
+                <bk-segmented-item value="desktop">Desktop</bk-segmented-item><bk-segmented-item value="mobile">Mobile</bk-segmented-item>
               </bk-segmented>
             </bk-bar>
             <bk-surface class="preview" layer="sunken" bordered padding="0" radius="lg">
               <bk-pane label="Preview of Concept paper"><div class="doc"><h2>Visual Editing: a proposal</h2>${paragraphs}</div></bk-pane>
             </bk-surface>
           </bk-pane>
-        </bk-tab-panel>
-        <bk-tab-panel value="notes"><ol>${steps}</ol></bk-tab-panel>
+        </bk-tabs-panel>
+        <bk-tabs-panel value="notes"><ol>${steps}</ol></bk-tabs-panel>
       </bk-tabs>
     </bk-pane>
   </div>`,

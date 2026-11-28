@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import "./bk-app-shell.js";
+import "./bk-shell-app.js";
 import "./bk-pane.js";
 import "./bk-split.js";
 import "./bk-stack.js";
 import "./bk-tabs.js";
-import "./bk-tab.js";
-import "./bk-tab-panel.js";
+import "./bk-tabs-item.js";
+import "./bk-tabs-panel.js";
 import type { BkPane } from "./bk-pane.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -83,9 +83,9 @@ describe("bk-pane", () => {
 
   it("tabs in a pane fill it and give the selected panel the height for a pane of its own", async () => {
     const host = await mount(`<bk-pane><div slot="header" style="height:40px">h</div>
-      <bk-tabs value="a"><bk-tab value="a">A</bk-tab><bk-tab value="b">B</bk-tab>
-        <bk-tab-panel value="a"><bk-pane id="inner"><div slot="header" style="height:20px">bar</div>${tall}</bk-pane></bk-tab-panel>
-        <bk-tab-panel value="b">b</bk-tab-panel>
+      <bk-tabs value="a"><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-item value="b">B</bk-tabs-item>
+        <bk-tabs-panel value="a"><bk-pane id="inner"><div slot="header" style="height:20px">bar</div>${tall}</bk-pane></bk-tabs-panel>
+        <bk-tabs-panel value="b">b</bk-tabs-panel>
       </bk-tabs></bk-pane>`);
     const outer = host.querySelector("bk-pane")!;
     const inner = host.querySelector<BkPane>("#inner")!;
@@ -96,16 +96,16 @@ describe("bk-pane", () => {
   });
 
   it("tabs without a height around them are as tall as their content", async () => {
-    const host = await mount(`<bk-tabs value="a"><bk-tab value="a">A</bk-tab><bk-tab-panel value="a"><div style="height:50px"></div></bk-tab-panel></bk-tabs>`, "width:400px");
+    const host = await mount(`<bk-tabs value="a"><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-panel value="a"><div style="height:50px"></div></bk-tabs-panel></bk-tabs>`, "width:400px");
     expect(height(host.querySelector("bk-tabs")!)).toBeLessThan(150);
   });
 
   it("is the page of a workspace shell: fills <main>, nothing scrolls the document", async () => {
-    const host = await mount(`<bk-app-shell style="height:500px;min-height:0">
+    const host = await mount(`<bk-shell-app style="height:500px;min-height:0">
       <span slot="header">Brand</span>
       <bk-pane><div slot="header" style="height:60px">page header</div>${tall}</bk-pane>
-    </bk-app-shell>`, "width:1000px");
-    const shell = host.querySelector("bk-app-shell")!;
+    </bk-shell-app>`, "width:1000px");
+    const shell = host.querySelector("bk-shell-app")!;
     const pane = host.querySelector("bk-pane")!;
     const main = part(shell, "main");
     expect(Math.round(pane.getBoundingClientRect().bottom)).toBe(Math.round(main.getBoundingClientRect().bottom));
@@ -153,7 +153,7 @@ describe("bk-pane: content width", () => {
   });
 
   it("the page pane of a workspace shell gives a stack in it the page gap", async () => {
-    const host = await mount(`<bk-app-shell><bk-pane><bk-stack><div>a</div><div>b</div></bk-stack></bk-pane></bk-app-shell>`, "height:600px;width:1600px");
+    const host = await mount(`<bk-shell-app><bk-pane><bk-stack><div>a</div><div>b</div></bk-stack></bk-pane></bk-shell-app>`, "height:600px;width:1600px");
     await settle();
     const stack = host.querySelector("bk-stack")!;
     expect(getComputedStyle(stack).rowGap).toBe("24px"); // --bk-app-page-gap, not the stack's 16px

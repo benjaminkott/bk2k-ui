@@ -7,7 +7,7 @@ import "./bk-nav-group.js";
 import "./bk-nav-divider.js";
 
 /**
- * Vertical app navigation, usually in the `sidebar` slot of a `<bk-app-shell>`.
+ * Vertical app navigation, usually in the `sidebar` slot of a `<bk-shell-app>`.
  *
  * ```html
  * <bk-nav>
@@ -24,14 +24,14 @@ import "./bk-nav-divider.js";
  * Put `<bk-nav-item>` and `<bk-nav-group>` elements directly inside (they become the list items).
  * A `<bk-nav-divider>` draws a hairline between zones; it is decoration and stays out of the list.
  *
- * `orientation="horizontal"` makes it a tab row (e.g. in the `nav` slot of `<bk-app-shell>`): the
+ * `orientation="horizontal"` makes it a tab row (e.g. in the `nav` slot of `<bk-shell-app>`): the
  * current item gets an underline and each `<bk-nav-group>` becomes a dropdown (a disclosure button
  * with a panel of links, the APG "disclosure navigation" pattern, not a menu).
  *
  * `density="compact|default|comfortable"` sets the item height from `--bk-row-pad-*`
  * (icon size + 1.5 × row padding: 26, 32 or 38px by default).
  *
- * Inside a collapsed `<bk-app-shell>` the shell sets `collapsed`: items show only their icons,
+ * Inside a collapsed `<bk-shell-app>` the shell sets `collapsed`: items show only their icons,
  * labels turn into tooltips, group headings into dividers and counts into dots.
  *
  * i18n keys: `mainNavigation` (landmark name when `label` is not set).
@@ -80,7 +80,7 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-count-dot-ring - Ring colour around the count dot (default --bk-app-sidebar-bg, else the --bk-ring-separator ring).
  * @cssprop --bk-nav-tooltip-count-bg - Count badge background inside a rail tooltip (default --bk-surface).
  * @cssprop --bk-nav-tooltip-count-fg - Count badge text colour inside a rail tooltip (default --bk-text).
- * @cssprop --bk-nav-rail-size - Width of the box the items are centred in while collapsed (default 100%; `<bk-app-shell>` sets it so they don't move during the transition).
+ * @cssprop --bk-nav-rail-size - Width of the box the items are centred in while collapsed (default 100%; `<bk-shell-app>` sets it so they don't move during the transition).
  * @cssprop --bk-nav-horizontal-gap - Space between items in a horizontal nav (default --bk-space-1).
  * @cssprop --bk-nav-horizontal-indicator - Underline colour of the current item in a horizontal nav (default --bk-accent-solid).
  * @cssprop --bk-nav-horizontal-indicator-width - Underline thickness (default --bk-indicator-width).
@@ -107,11 +107,11 @@ export class BkNav extends LitElement {
 
   /** Accessible name of the navigation landmark (default: i18n `mainNavigation`). Needed when a page has several navs. */
   declare label: string;
-  /** Icon-only rail. Set by `<bk-app-shell sidebar-collapsed>`; set it yourself when using the nav elsewhere. */
+  /** Icon-only rail. Set by `<bk-shell-app sidebar-collapsed>`; set it yourself when using the nav elsewhere. */
   declare collapsed: boolean;
   /** `vertical` (default, sidebar) or `horizontal` (a tab row, e.g. in the header; groups become dropdowns). */
   declare orientation: "vertical" | "horizontal";
-  /** Set by `<bk-app-shell>` while the nav sits in its drawer: always vertical with full labels. */
+  /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. */
   declare drawer: boolean;
   /** Item height: `compact`, `default` or `comfortable` (from --bk-row-pad-*). */
   declare density: "compact" | "default" | "comfortable";
@@ -142,7 +142,7 @@ export class BkNav extends LitElement {
     :host([density="compact"]) { --_nav-row-pad: var(--bk-row-pad-compact); }
     :host([density="comfortable"]) { --_nav-row-pad: var(--bk-row-pad-comfortable); }
     .list { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
-    /* A fixed box (from bk-app-shell): the items are centred in it from the first frame, so they stay put while the rail animates. */
+    /* A fixed box (from bk-shell-app): the items are centred in it from the first frame, so they stay put while the rail animates. */
     :host([collapsed]:not([orientation="horizontal"]):not([drawer])) .list { align-items: center; inline-size: var(--bk-nav-rail-size, 100%); }
     :host([orientation="horizontal"]:not([drawer])) .list {
       flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-1));

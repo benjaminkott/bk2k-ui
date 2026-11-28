@@ -11,7 +11,7 @@ presets and five complete example apps.
 <bk-card heading="Profile">
   <bk-chip slot="actions" tone="accent">Beta</bk-chip>
   <bk-stack>
-    <bk-input label="Display name" name="name" required></bk-input>
+    <bk-input-text label="Display name" name="name" required></bk-input-text>
     <bk-switch name="digest">Weekly digest</bk-switch>
   </bk-stack>
   <bk-button slot="footer" variant="solid" tone="accent" type="submit">Save</bk-button>

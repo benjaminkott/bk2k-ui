@@ -297,13 +297,13 @@ describe("bk-menu filter, footer, tiles", () => {
     <bk-menu-item value="b1" description="Nested nav">Cleo</bk-menu-item>
     <span slot="footer" class="note">Shown in the open group</span>
   </bk-menu>`;
-  const field = (m: BkMenu) => m.shadowRoot!.querySelector<HTMLElement & { value: string }>(".filter bk-input")!;
+  const field = (m: BkMenu) => m.shadowRoot!.querySelector<HTMLElement & { value: string }>(".filter bk-input-text")!;
 
   it("focuses the field on open; typing hides what doesn't match, with empty sections", async () => {
     const m = await mount(long);
     m.show();
     await frame(m);
-    expect(deepActiveElement()?.closest?.("bk-input") ?? (deepActiveElement()?.getRootNode() as ShadowRoot).host).toBe(field(m));
+    expect(deepActiveElement()?.closest?.("bk-input-text") ?? (deepActiveElement()?.getRootNode() as ShadowRoot).host).toBe(field(m));
     expect(panel(m).getAttribute("role")).toBe("dialog");
     expect(m.shadowRoot!.querySelector("bk-menu-list")!.hasAttribute("role")).toBe(false);
     await userEvent.keyboard("nested");
@@ -401,7 +401,7 @@ describe("bk-menu filter, footer, tiles", () => {
     const host = document.createElement("div");
     host.innerHTML = `<bk-menu><button slot="trigger">Open</button><bk-menu-label>Model</bk-menu-label>
       <bk-menu-item value="a">Large</bk-menu-item>
-      <bk-segmented slot="footer" label="Reasoning" value="low"><bk-segment value="low">Low</bk-segment><bk-segment value="high">High</bk-segment></bk-segmented></bk-menu>`;
+      <bk-segmented slot="footer" label="Reasoning" value="low"><bk-segmented-item value="low">Low</bk-segmented-item><bk-segmented-item value="high">High</bk-segmented-item></bk-segmented></bk-menu>`;
     document.body.append(host);
     await import("./bk-segmented.js");
     const m = host.querySelector<BkMenu>("bk-menu")!;

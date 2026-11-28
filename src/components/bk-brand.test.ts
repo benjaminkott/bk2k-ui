@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import "./bk-app-shell.js";
+import "./bk-shell-app.js";
 import "./bk-brand.js";
-import type { BkAppShell } from "./bk-app-shell.js";
+import type { BkShellApp } from "./bk-shell-app.js";
 import type { BkBrand } from "./bk-brand.js";
 
 async function mount<T extends HTMLElement>(markup: string, selector: string) {
@@ -36,11 +36,11 @@ describe("bk-brand", () => {
   });
 
   it("the shell collapses a brand in the sidebar, nested too, but not one in the header", async () => {
-    const s = await mount<BkAppShell>(`<bk-app-shell style="width: 1400px" sidebar-collapsed>
+    const s = await mount<BkShellApp>(`<bk-shell-app style="width: 1400px" sidebar-collapsed>
       <bk-brand id="head" slot="header">Head</bk-brand>
       <bk-brand id="side" slot="sidebar-header">Side</bk-brand>
       <div slot="sidebar-footer"><bk-brand id="foot">Foot</bk-brand></div>
-      <p>x</p></bk-app-shell>`, "bk-app-shell");
+      <p>x</p></bk-shell-app>`, "bk-shell-app");
     await new Promise((r) => requestAnimationFrame(r));
     await s.updateComplete;
     const brand = (id: string) => s.querySelector<BkBrand>(`#${id}`)!;
@@ -53,9 +53,9 @@ describe("bk-brand", () => {
   });
 
   it("the mark does not move between sidebar and rail, and sits over the nav icons", async () => {
-    const s = await mount<BkAppShell>(`<bk-app-shell style="width: 1400px">
+    const s = await mount<BkShellApp>(`<bk-shell-app style="width: 1400px">
       <bk-brand slot="sidebar-header"><span id="mark" slot="start" style="display: block; width: 30px; height: 30px"></span>Name</bk-brand>
-      <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav><p>x</p></bk-app-shell>`, "bk-app-shell");
+      <bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`, "bk-shell-app");
     const centre = (el: Element) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; };
     const mark = s.querySelector("#mark")!;
     const icon = () => s.querySelector("bk-nav-item")!.shadowRoot!.querySelector("bk-icon")!;

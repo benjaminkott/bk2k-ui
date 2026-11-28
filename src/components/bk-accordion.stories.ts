@@ -6,7 +6,7 @@ import "./bk-chip.js";
 import "./bk-code.js";
 import "./bk-button.js";
 import "./bk-icon.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-switch.js";
@@ -40,7 +40,7 @@ export const RichItems: Story = {
     <bk-accordion-item heading="Profile" open>
       <bk-icon slot="start" name="person"></bk-icon>
       <bk-stack>
-        <bk-input label="Display name" value="Alex"></bk-input>
+        <bk-input-text label="Display name" value="Alex"></bk-input-text>
         <bk-switch checked>Show my status</bk-switch>
       </bk-stack>
     </bk-accordion-item>

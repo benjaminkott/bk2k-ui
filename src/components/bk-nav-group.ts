@@ -60,7 +60,7 @@ const CLOSE_DELAY = 150;
  * (a status dot, say) in the chevron's column, their names under the group's name. In the collapsed rail the outer group with an icon is one rail button, and
  * its flyout shows the whole tree (nested groups open and close in it as usual).
  *
- * **Rename in place:** set `editing` and put a `<bk-inline-edit editing>` in the `label` slot; the
+ * **Rename in place:** set `editing` and put a `<bk-input-inline editing>` in the `label` slot; the
  * heading is plain content meanwhile (no link, no button), the chevron and the items stay.
  *
  * **Drag and drop:** rows drag as links do; the app reads the drag and sets `drop` (`into`,
@@ -107,7 +107,7 @@ export class BkNavGroup extends LitElement {
   declare label: string;
   /**
    * The heading is being renamed: it is no link or button meanwhile, so the `label` slot can hold a
-   * field (a `<bk-inline-edit editing>`). The chevron and the items stay.
+   * field (a `<bk-input-inline editing>`). The chevron and the items stay.
    */
   declare editing: boolean;
   /** Where a dragged thing would land on this group while the app's drag is over it: `into`, `before` or `after`. */

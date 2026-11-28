@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toaster.js";
-import { lineDiff } from "../../../components/bk-diff.js";
+import { lineDiff } from "../../../components/bk-code-diff.js";
 import { formatDateTime } from "../../../format.js";
 import { picture } from "../data.js";
 import { blockTypes, compare, currentPage, media, selectedBlock, selectedMedia, site, versions, type BlockType } from "./data.js";
@@ -51,7 +51,7 @@ const choice = (t: BlockType, level: number) => html`<bk-card href="#" padding="
  * heading level of the groups.
  */
 export const elementPicker = (level = 2) => html`<bk-grid cols="1" data-picker>
-  <bk-input type="search" clearable icon="search" placeholder="Search the content elements…" aria-label="Search the content elements" @input=${filterPicker}></bk-input>
+  <bk-input-text type="search" clearable icon="search" placeholder="Search the content elements…" aria-label="Search the content elements" @input=${filterPicker}></bk-input-text>
   ${groups.map((g) => html`<bk-stack data-group>
     <bk-text variant="eyebrow" level=${level}>${g}</bk-text>
     <bk-grid min="220px" fit>${blockTypes.filter((t) => t.group === g).map((t) => choice(t, level + 1))}</bk-grid>
@@ -183,8 +183,8 @@ export const mediaPage = (view: View = "grid") => html`<bk-stack @change=${selec
   <bk-bar>
     <bk-toolbar label="View, sort and upload">
       <bk-segmented aria-label="View" value=${view} @change=${switchView}>
-        <bk-segment value="grid" icon="apps" label="Grid"></bk-segment>
-        <bk-segment value="list" icon="view-agenda" label="List"></bk-segment>
+        <bk-segmented-item value="grid" icon="apps" label="Grid"></bk-segmented-item>
+        <bk-segmented-item value="list" icon="view-agenda" label="List"></bk-segmented-item>
       </bk-segmented>
       <bk-select aria-label="Sort" value="changed" class="demo-fw-2xs">
         <option value="changed">Newest first</option><option value="name">Name</option><option value="size">Largest first</option><option value="used">Most used</option>
@@ -216,8 +216,8 @@ export const mediaPage = (view: View = "grid") => html`<bk-stack @change=${selec
     </bk-card>
   </bk-drop-target>
   <bk-pagination page="1" total="96" page-size="12" show-summary></bk-pagination>
-  <bk-file-drop name="upload" label="Upload" multiple accept="image/*,.pdf" hint="Images and PDF files, at most 5 MB each. You can also drop files on the files above."
-    @change=${(e: Event) => { e.stopPropagation(); uploaded((e.currentTarget as HTMLElement & { files: File[] }).files.length); }}></bk-file-drop>
+  <bk-input-file name="upload" label="Upload" multiple accept="image/*,.pdf" hint="Images and PDF files, at most 5 MB each. You can also drop files on the files above."
+    @change=${(e: Event) => { e.stopPropagation(); uploaded((e.currentTarget as HTMLElement & { files: File[] }).files.length); }}></bk-input-file>
 </bk-stack>`;
 
 /* ---------------------------------------------------------------- history and workflow */
@@ -243,10 +243,10 @@ export const historyPage = () => html`<bk-stack>
   <bk-card heading="Review of version 7" level="2">
     <bk-chip slot="actions" size="sm">Step 3 of 4</bk-chip>
     <bk-steps orientation="horizontal" label="Review of version 7">
-      <bk-step state="done" heading="Draft" description="Alex Rivera · 14 April, 09:42"></bk-step>
-      <bk-step state="done" heading="Checks" description="Links, images and texts are complete"></bk-step>
-      <bk-step state="current" heading="Review" description="Waits for Mina Okafor"></bk-step>
-      <bk-step heading="Published" description="Planned for 15 April, 08:00"></bk-step>
+      <bk-steps-item state="done" heading="Draft" description="Alex Rivera · 14 April, 09:42"></bk-steps-item>
+      <bk-steps-item state="done" heading="Checks" description="Links, images and texts are complete"></bk-steps-item>
+      <bk-steps-item state="current" heading="Review" description="Waits for Mina Okafor"></bk-steps-item>
+      <bk-steps-item heading="Published" description="Planned for 15 April, 08:00"></bk-steps-item>
     </bk-steps>
     <bk-bar slot="footer">
       <bk-text variant="small" muted>Mina Okafor got a message on 14 April at 09:43.</bk-text>
@@ -265,7 +265,7 @@ export const historyPage = () => html`<bk-stack>
           <bk-select label="From" value="5">${versionOptions()}</bk-select>
           <bk-select label="To" value="7">${versionOptions()}</bk-select>
         </bk-grid>
-        <bk-diff .files=${compare.map((c) => ({ path: c.path, lines: lineDiff(c.before, c.after) }))}></bk-diff>
+        <bk-code-diff .files=${compare.map((c) => ({ path: c.path, lines: lineDiff(c.before, c.after) }))}></bk-code-diff>
       </bk-stack>
     </bk-card>
   </bk-grid>

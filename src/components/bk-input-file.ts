@@ -1,0 +1,427 @@
+import { css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { repeat } from "lit/directives/repeat.js";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emit } from "../internal/events.js";
+import { describedBy, fieldTemplate } from "../internal/field.js";
+import { FormControl } from "../internal/form-control.js";
+import { base, fieldStyles } from "../internal/styles.js";
+import "./bk-icon.js";
+import "./bk-button.js";
+
+/** True if `file` matches an `accept` list like the native file input's (".pdf,image/*,text/plain"). */
+export function acceptsFile(file: File, accept: string) {
+  const rules = accept.split(",").map((r) => r.trim().toLowerCase()).filter(Boolean);
+  if (!rules.length) return true;
+  const name = file.name.toLowerCase();
+  const type = (file.type || "").toLowerCase();
+  return rules.some((r) => r.startsWith(".") ? name.endsWith(r) : r.endsWith("/*") ? type.startsWith(r.slice(0, -1)) : type === r);
+}
+
+const UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
+const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
+/**
+ * A drop zone for files with a button that opens the file dialog. The chosen files show as a list
+ * below the zone, each with a remove button.
+ *
+ * ```html
+ * <bk-input-file name="attachments" label="Attachments" accept="image/*,.pdf" multiple></bk-input-file>
+ * ```
+ *
+ * Form-associated like a native `<input type="file">`: the files are the form value (each one
+ * under `name` in the submitted `FormData`), `required` blocks the submit while no file is chosen,
+ * form reset clears the list, a disabled `<fieldset>` disables it. Files dropped or pasted that do
+ * not match `accept` are left out. Without `multiple` a new file replaces the chosen one; with it,
+ * new files are added to the list. Read the files from `files`.
+ *
+ * With `folders` the zone takes folders too: a dropped folder gives all the files in it, and a
+ * second button opens the folder dialog. Each file keeps its path below the folder
+ * (`pathOf(file)`, "site/css/main.css"): the list shows it, and it is the file name in the
+ * submitted `FormData`. `folders` takes many files, as `multiple` does.
+ *
+ * The browse button is the control: it takes focus, opens the file dialog with Enter or Space and
+ * carries the label. A click anywhere on the zone opens the dialog too. Paste files into the
+ * focused control to add them.
+ *
+ * @slot - Prompt in the zone before the browse button (default: i18n `fileDropPrompt`).
+ * @csspart field - Wrapper of label, zone, hint and list.
+ * @csspart label - The visible label.
+ * @csspart zone - The dashed drop zone.
+ * @csspart browse - The button that opens the file dialog.
+ * @csspart browse-folder - The button that opens the folder dialog (`folders`).
+ * @csspart files - The list of chosen files.
+ * @csspart file - One row of the list.
+ * @csspart hint - Hint text.
+ * @csspart error - Error text.
+ * @cssprop --bk-input-file-bg - Zone background (default --bk-layer-sunken-bg).
+ * @cssprop --bk-input-file-fg - Zone text colour (default --bk-text-muted).
+ * @cssprop --bk-input-file-border - Zone border colour, dashed (default --bk-line-mid).
+ * @cssprop --bk-input-file-hover-border - Zone border colour on hover (default --bk-line-hover).
+ * @cssprop --bk-input-file-active-bg - Zone background while files are dragged over it (default --bk-accent-soft).
+ * @cssprop --bk-input-file-active-border - Zone border colour while files are dragged over it, and on focus (default --bk-accent-solid).
+ * @cssprop --bk-input-file-radius - Zone corner radius (default --bk-radius-control, else --bk-radius-md).
+ * @cssprop --bk-input-file-padding-block - Space above and below the zone content (default from `size`: --bk-space-3, --bk-space-5, --bk-space-8).
+ * @cssprop --bk-input-file-padding-inline - Space before and after the zone content (default from `size`: --bk-space-3, --bk-space-4, --bk-space-6).
+ * @cssprop --bk-input-file-gap - Space between icon and prompt (default --bk-space-1).
+ * @cssprop --bk-input-file-font-size - Zone text size (default from `size`: --bk-type-small, --bk-type-small, --bk-type-body).
+ * @cssprop --bk-input-file-icon-size - Zone icon size (default from `size`: --bk-icon-md, --bk-icon-lg, 1.5 × --bk-icon-lg).
+ * @cssprop --bk-input-file-icon-color - Zone icon colour (default: the text colour).
+ * @cssprop --bk-input-file-browse-fg - Browse button text colour (default --bk-accent-text).
+ * @cssprop --bk-input-file-list-gap - Space between the field and the list of files (default --bk-space-2).
+ * @cssprop --bk-input-file-file-gap - Space between icon, name, size and button in a row (default --bk-space-2).
+ * @cssprop --bk-input-file-file-meta - Size text colour in a row (default --bk-text-muted).
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
+ * @fires input - When the user adds or removes files.
+ * @fires change - When the user adds or removes files.
+ *
+ * @tag bk-input-file
+ */
+export class BkInputFile extends FormControl {
+  static properties = {
+    ...FormControl.properties,
+    optional: { type: Boolean, reflect: true },
+    label: {},
+    hint: {},
+    accept: {},
+    multiple: { type: Boolean, reflect: true },
+    folders: { type: Boolean, reflect: true },
+    icon: {},
+    size: { reflect: true },
+    browseLabel: { attribute: "browse-label" },
+    folderLabel: { attribute: "folder-label" },
+    files: { attribute: false },
+    dragging: { state: true },
+    announcement: { state: true },
+  };
+
+  /** Visible label above the zone. */
+  declare label: string;
+  /** Help text below the zone, e.g. the allowed types and sizes. */
+  declare hint: string;
+  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  declare optional: boolean;
+  /** Allowed file types, as on the native input: extensions (`.pdf`), MIME types (`image/png`) or `type/*`. */
+  declare accept: string;
+  /** Allows more than one file. */
+  declare multiple: boolean;
+  /** Takes folders too: a dropped or chosen folder gives all its files, each with its path (`pathOf`). */
+  declare folders: boolean;
+  /** Icon in the zone (default `upload`). */
+  declare icon: string;
+  /** Size of the zone (padding, text and icon): `sm`, `md` (default), `lg`. */
+  declare size: "sm" | "md" | "lg";
+  /** Text of the browse button (default: i18n `fileBrowse`). */
+  declare browseLabel: string;
+  /** Text of the button that opens the folder dialog (default: i18n `fileBrowseFolder`). */
+  declare folderLabel: string;
+  /** The chosen files, in the order they were added. */
+  declare files: File[];
+  private declare dragging: boolean;
+  private declare announcement: string;
+
+  private i18n = new LocalizeController(this);
+  /** The path of a file below the folder it came with. */
+  private paths = new WeakMap<File, string>();
+  private dragDepth = 0;
+
+  constructor() {
+    super();
+    this.optional = false;
+    this.label = "";
+    this.hint = "";
+    this.accept = "";
+    this.multiple = false;
+    this.folders = false;
+    this.folderLabel = "";
+    this.icon = "upload";
+    this.size = "md";
+    this.browseLabel = "";
+    this.files = [];
+    this.dragging = false;
+    this.announcement = "";
+    this.addEventListener("paste", this.onPaste);
+  }
+
+  static styles = [base, fieldStyles, css`
+    :host {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-input-file-list-gap, var(--bk-space-2));
+      --_pad-block: var(--bk-input-file-padding-block, var(--bk-space-5));
+      --_pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-4));
+      --_font: var(--bk-input-file-font-size, var(--bk-type-small));
+      --_icon-size: var(--bk-input-file-icon-size, var(--bk-icon-lg));
+    }
+    :host([size="sm"]) {
+      --_pad-block: var(--bk-input-file-padding-block, var(--bk-space-3));
+      --_pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-3));
+      --_icon-size: var(--bk-input-file-icon-size, var(--bk-icon-md));
+    }
+    :host([size="lg"]) {
+      --_pad-block: var(--bk-input-file-padding-block, var(--bk-space-8));
+      --_pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-6));
+      --_font: var(--bk-input-file-font-size, var(--bk-type-body));
+      --_icon-size: var(--bk-input-file-icon-size, calc(1.5 * var(--bk-icon-lg)));
+    }
+    .zone {
+      position: relative; display: grid; place-items: center; gap: var(--bk-input-file-gap, var(--bk-space-1));
+      padding: var(--_pad-block) var(--_pad-inline);
+      background: var(--bk-input-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-input-file-fg, var(--bk-text-muted));
+      border: var(--bk-border-width) dashed var(--bk-input-file-border, var(--bk-line-mid));
+      border-radius: var(--bk-input-file-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      font-size: var(--_font); line-height: var(--bk-leading-tight); text-align: center;
+      cursor: pointer; transition: border-color var(--bk-duration-fast), background-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
+    }
+    .zone bk-icon { --bk-icon-size: var(--_icon-size); color: var(--bk-input-file-icon-color, currentColor); }
+    @media (hover: hover) { :host(:not([disabled])) .zone:hover:not(:focus-within) { border-color: var(--bk-input-file-hover-border, var(--bk-line-hover)); } }
+    /* The zone is the field: it shows focus on any focus, like the box of an input. */
+    .zone:focus-within {
+      border-color: var(--bk-input-file-active-border, var(--bk-accent-solid));
+      box-shadow: var(--bk-field-focus-ring, var(--bk-ring-focus));
+    }
+    .zone.dragging {
+      border-style: solid; border-color: var(--bk-input-file-active-border, var(--bk-accent-solid));
+      background: var(--bk-input-file-active-bg, var(--bk-accent-soft));
+    }
+    .zone.has-error { border-color: var(--bk-danger-solid); }
+    :host([disabled]) .zone { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+    .prompt { display: inline; }
+    .browse {
+      display: inline-flex; align-items: center; min-block-size: var(--bk-target-min); padding: 0; margin: 0; border: 0; background: none;
+      font: inherit; font-weight: var(--bk-weight-medium); color: var(--bk-input-file-browse-fg, var(--bk-accent-text));
+      text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; outline: none;
+    }
+    .browse:disabled { cursor: not-allowed; }
+    input[type="file"] { display: none; }
+    .files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--bk-space-0); }
+    .file {
+      display: flex; align-items: center; gap: var(--bk-input-file-file-gap, var(--bk-space-2));
+      padding-inline-start: var(--bk-space-2); min-block-size: var(--bk-control-sm);
+      font-size: var(--bk-type-small); color: var(--bk-text);
+    }
+    .file bk-icon { flex: none; --bk-icon-size: var(--bk-icon-sm); color: var(--bk-text-muted); }
+    .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .size { flex: none; color: var(--bk-input-file-file-meta, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-variant-numeric: tabular-nums; }
+    @media (forced-colors: active) {
+      .zone { border-color: CanvasText; }
+      .zone:focus-within, .zone.dragging { border-color: Highlight; outline: 2px solid Highlight; }
+      .browse { color: LinkText; }
+    }
+  `];
+
+  protected get control() {
+    return this.renderRoot?.querySelector<HTMLButtonElement>("#control") ?? null;
+  }
+
+  protected formValue() {
+    if (!this.files.length || !this.name) return null;
+    const data = new FormData();
+    // A file of a folder goes with its path as the file name, as a native folder input sends it.
+    for (const f of this.files) data.append(this.name, f, this.pathOf(f));
+    return data;
+  }
+
+  protected resetValue() {
+    this.files = [];
+    this.announcement = "";
+  }
+
+  protected restoreValue() {
+    // Files can't be restored from a saved string state, as with the native file input.
+  }
+
+  protected computeValidity() {
+    return this.required && !this.files.length
+      ? { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("fileRequired") }
+      : { flags: {}, message: "" };
+  }
+
+  /** Focuses the browse button. */
+  focus(options?: FocusOptions) {
+    this.control?.focus(options);
+  }
+
+  /** Opens the file dialog, like `showPicker()` of a native file input. */
+  showPicker() {
+    if (this.isDisabled) return;
+    this.renderRoot.querySelector<HTMLInputElement>("input[type=file]:not([webkitdirectory])")?.click();
+  }
+
+  /** Opens the folder dialog (`folders`). */
+  showFolderPicker() {
+    if (this.isDisabled || !this.folders) return;
+    this.renderRoot.querySelector<HTMLInputElement>("input[webkitdirectory]")?.click();
+  }
+
+  /** The path of a file below the folder it came with ("site/css/main.css"); the name of a file that came alone. */
+  pathOf(file: File) {
+    return this.paths.get(file) || file.webkitRelativePath || file.name;
+  }
+
+  /** Adds files as if the user chose them (filtered by `accept`); fires `input` and `change`. */
+  addFiles(list: Iterable<File>) {
+    const incoming = [...list].filter((f) => acceptsFile(f, this.accept));
+    if (!incoming.length || this.isDisabled) return;
+    const same = (a: File, b: File) => sameFile(a, b) && this.pathOf(a) === this.pathOf(b);
+    const next = this.multiple || this.folders
+      ? [...this.files, ...incoming.filter((f) => !this.files.some((g) => same(f, g)))]
+      : [incoming[0]];
+    this.commit(next);
+  }
+
+  /** The files of dropped entries, folders walked to the end. Each file gets its path below the dropped folder. */
+  private async walk(entries: FileSystemEntry[]): Promise<File[]> {
+    const out: File[] = [];
+    for (const entry of entries) {
+      if (entry.isFile) {
+        const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
+        this.paths.set(file, entry.fullPath.replace(/^\//, ""));
+        out.push(file);
+      } else if (entry.isDirectory) {
+        const reader = (entry as FileSystemDirectoryEntry).createReader();
+        // A reader gives its entries in parts: read until a part is empty.
+        for (;;) {
+          const part = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+          if (!part.length) break;
+          out.push(...await this.walk(part));
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Removes one file; fires `input` and `change`. */
+  removeFile(file: File) {
+    if (!this.files.includes(file)) return;
+    this.commit(this.files.filter((f) => f !== file));
+  }
+
+  private commit(files: File[]) {
+    this.files = files;
+    this.announcement = this.i18n.t("filesSelected", { count: files.length });
+    emit(this, "input");
+    emit(this, "change");
+  }
+
+  private formatSize(bytes: number) {
+    let n = bytes;
+    let u = 0;
+    while (n >= 1000 && u < UNITS.length - 1) {
+      n /= 1000;
+      u++;
+    }
+    return new Intl.NumberFormat(this.i18n.locale, { style: "unit", unit: UNITS[u], unitDisplay: "short", maximumFractionDigits: u ? 1 : 0 }).format(n);
+  }
+
+  private onPick(e: Event) {
+    const input = e.target as HTMLInputElement;
+    if (input.files) this.addFiles(input.files);
+    input.value = "";
+  }
+
+  private onZoneClick(e: MouseEvent) {
+    if ((e.target as Element).closest?.(".browse")) return;
+    this.showPicker();
+  }
+
+  private hasFiles(e: DragEvent) {
+    return !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  }
+
+  private onDragEnter(e: DragEvent) {
+    if (!this.hasFiles(e)) return;
+    e.preventDefault();
+    this.dragDepth++;
+    if (!this.isDisabled) this.dragging = true;
+  }
+
+  private onDragOver(e: DragEvent) {
+    if (!this.hasFiles(e)) return;
+    // Always cancelled, so a drop on a disabled zone does not open the file in the browser.
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = this.isDisabled ? "none" : "copy";
+  }
+
+  private onDragLeave() {
+    this.dragDepth = Math.max(0, this.dragDepth - 1);
+    if (!this.dragDepth) this.dragging = false;
+  }
+
+  private onDrop(e: DragEvent) {
+    if (!this.hasFiles(e)) return;
+    e.preventDefault();
+    this.dragDepth = 0;
+    this.dragging = false;
+    const data = e.dataTransfer;
+    if (!data) return;
+    // The entries are only there during the event: take them now, read them after.
+    const entries = this.folders ? [...data.items].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x) : [];
+    if (!entries.some((x) => x.isDirectory)) this.addFiles(data.files);
+    else void this.walk(entries).then((files) => this.addFiles(files));
+  }
+
+  private onPaste = (e: ClipboardEvent) => {
+    const files = e.clipboardData?.files;
+    if (!files?.length || this.isDisabled) return;
+    e.preventDefault();
+    this.addFiles(files);
+  };
+
+  private onRemove(file: File, index: number) {
+    this.removeFile(file);
+    // Focus moves to the row that takes the removed one's place, else to the browse button.
+    this.updateComplete.then(() => {
+      const buttons = this.renderRoot.querySelectorAll<HTMLElement>(".file bk-button");
+      (buttons[Math.min(index, buttons.length - 1)] ?? this.control)?.focus();
+    });
+  }
+
+  render() {
+    const error = this.validationText;
+    const desc = describedBy(this.hint, error);
+    const many = this.multiple || this.folders;
+    const browse = this.browseLabel || this.i18n.t(many ? "fileBrowseMany" : "fileBrowse");
+    const folder = this.folderLabel || this.i18n.t("fileBrowseFolder");
+    const external = this.label ? undefined : this.forwardedName;
+    const zone = html`<div class="zone ${this.dragging ? "dragging" : ""} ${this.invalid ? "has-error" : ""}" part="zone"
+        aria-disabled=${ifDefined(this.isDisabled ? "true" : undefined)}
+        @click=${this.onZoneClick} @dragenter=${this.onDragEnter} @dragover=${this.onDragOver}
+        @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
+      <bk-icon name=${this.icon}></bk-icon>
+      <span><span class="prompt" id="prompt"><slot>${this.i18n.t(this.folders ? "fileDropPromptFolders" : this.multiple ? "fileDropPromptMany" : "fileDropPrompt")}</slot></span>
+        <button type="button" class="browse" part="browse" id="control" ?disabled=${this.isDisabled}
+          aria-labelledby=${ifDefined(this.label ? "label control" : undefined)}
+          aria-label=${ifDefined(external ? `${external}, ${browse}` : undefined)}
+          aria-describedby=${ifDefined(desc)} aria-invalid=${this.invalid ? "true" : "false"}
+          @click=${() => this.showPicker()}>${browse}</button>${this.folders ? html`<span aria-hidden="true"> · </span><button type="button"
+          class="browse" part="browse-folder" id="folder" ?disabled=${this.isDisabled}
+          aria-labelledby=${ifDefined(this.label ? "label folder" : undefined)}
+          aria-label=${ifDefined(external ? `${external}, ${folder}` : undefined)}
+          @click=${() => this.showFolderPicker()}>${folder}</button>` : nothing}</span>
+      <input type="file" tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${many}
+        ?disabled=${this.isDisabled} @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />
+      ${this.folders ? html`<input type="file" webkitdirectory tabindex="-1" aria-hidden="true" ?disabled=${this.isDisabled}
+        @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />` : nothing}
+    </div>`;
+    return html`${fieldTemplate({
+      label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
+      control: zone,
+    })}
+    ${this.files.length ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
+      ${repeat(this.files, (f) => f, (f, i) => html`<li class="file" part="file">
+        <bk-icon name=${f.type.startsWith("image/") ? "image" : "description"}></bk-icon>
+        <span class="name" title=${this.pathOf(f)}>${this.pathOf(f)}</span>
+        <span class="size">${this.formatSize(f.size)}</span>
+        <bk-button variant="ghost" icon="close" size="sm" label=${this.i18n.t("removeItem", { item: this.pathOf(f) })} ?disabled=${this.isDisabled}
+          @click=${() => this.onRemove(f, i)}></bk-button>
+      </li>`)}
+    </ul>` : nothing}
+    <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
+  }
+}
+
+define("bk-input-file", BkInputFile);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-input-file": BkInputFile; }
+}

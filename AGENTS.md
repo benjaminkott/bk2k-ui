@@ -11,7 +11,7 @@ Read USAGE.md for the consumer view; this file is for changing the library itsel
    select between token sets (variants, sizes). Document every component token with `@cssprop`.
    Never hard-code a colour, radius, space or font size in a component.
    Exception: things that exist once per app (the app frame) are configured globally:
-   `bk-app-shell` and `bk-centered-shell` have no tokens of their own and read `--bk-app-*` and `--bk-width-*`/`--bk-height-header`
+   `bk-shell-app` and `bk-shell-centered` have no tokens of their own and read `--bk-app-*` and `--bk-width-*`/`--bk-height-header`
    from `tokens.ts` directly.
 2. **Global tokens live only in `src/tokens.ts`**, inside `@layer bk.tokens`, injected as the first
    `<style>` in `<head>` so any app CSS beats them. Colours: six base colours (`--bk-accent`,
@@ -58,7 +58,7 @@ role:
 | Role | Gives | Examples |
 |---|---|---|
 | **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
-| **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-shortcuts` |
+| **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-kbd-shortcuts` |
 | **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toaster` (region) |
 | **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-columns`, `bk-split` |
 
@@ -161,6 +161,13 @@ role:
 
 ## Conventions
 
+- **Names put the family first, then the kind.** A field that takes a value is `bk-input-<kind>`
+  (`bk-input-text`, `bk-input-number`, `bk-input-date`). An item takes the name of its family
+  (`bk-tabs-item`, `bk-steps-item`). A family with several kinds puts the family first
+  (`bk-chart-line`, `bk-shell-app`, `bk-page-section`). A choice keeps its ARIA name (`bk-select`,
+  `bk-checkbox`, `bk-radio`, `bk-switch`). A single element without a family has a plain name
+  (`bk-card`). Exported types and the component tokens follow the name (`--bk-input-number-*`).
+  The Storybook title is the name without `bk-` and without the word of its group (`Charts/Line`).
 - One component per file: `src/components/bk-<name>.ts`, class `Bk<Name>`, registered with
   `define("bk-<name>", Bk<Name>)` (guarded, injects tokens) and an `HTMLElementTagNameMap` entry.
 - `static properties` + `declare` fields + defaults in the constructor (no decorators).
@@ -311,7 +318,7 @@ These rules come from decisions of the owner. Obey them in each task.
 **Structure**
 - The app shell is flat. The document scrolls. The shell draws no frame around the page. A
   workspace fills the viewport and scrolls inside.
-- A page is a sequence of `bk-section` elements. Each section runs from edge to edge and holds
+- A page is a sequence of `bk-page-section` elements. Each section runs from edge to edge and holds
   its content in its width. The footer of the app shell is a sequence of sections too. For one
   more footer row, add one more section.
 - Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit

@@ -4,10 +4,10 @@ import { axisFormatter, timeTickFormatter } from "./format.js";
 import { chartT } from "./i18n.js";
 import { CHART_PALETTE, adoptChartTokens } from "./chart-tokens.js";
 import { barPath, measureText } from "./frame.js";
-import "../components/bk-line-chart.js";
-import type { BkLineChart } from "../components/bk-line-chart.js";
+import "../components/bk-chart-line.js";
+import type { BkChartLine } from "../components/bk-chart-line.js";
 import interUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import { binValues } from "../components/bk-histogram.js";
+import { binValues } from "../components/bk-chart-histogram.js";
 import { registerTranslations, type MessageKey } from "../i18n.js";
 
 afterEach(() => document.querySelectorAll("[data-theme]").forEach((n) => n.remove()));
@@ -119,7 +119,7 @@ describe("text measuring", () => {
   });
 
   it("lays a chart out again when fonts finish loading", async () => {
-    const chart = document.createElement("bk-line-chart") as BkLineChart;
+    const chart = document.createElement("bk-chart-line") as BkChartLine;
     document.body.append(chart);
     await chart.updateComplete;
     let updates = 0;

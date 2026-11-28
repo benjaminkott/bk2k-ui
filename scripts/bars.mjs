@@ -1,4 +1,4 @@
-// Bars check: in every app frame (stories with a bk-app-shell), nothing in the header, nav or
+// Bars check: in every app frame (stories with a bk-shell-app), nothing in the header, nav or
 // status bar overlaps something else or sticks out of the shell, at widths from desktop to phone.
 // A bar that runs out of room has to give way (collapse labels, hide extras, go to the menu); this
 // finds the places where it doesn't.
@@ -13,9 +13,9 @@ const storybook = await openStorybook(args);
 
 /** Overlaps and overflow of the bar contents, as readable lines. */
 const scan = (page) => page.evaluate(() => {
-  const shell = document.querySelector("bk-app-shell");
+  const shell = document.querySelector("bk-shell-app");
   if (!shell) return null;
-  const LEAF = "bk-button,bk-input,bk-select,bk-kbd,bk-chip,bk-segmented,bk-brand,bk-avatar,bk-nav-item,bk-nav-group,a,button,h1,h2,strong";
+  const LEAF = "bk-button,bk-input-text,bk-select,bk-kbd,bk-chip,bk-segmented,bk-brand,bk-avatar,bk-nav-item,bk-nav-group,a,button,h1,h2,strong";
   const name = (e) => `${e.localName}${typeof e.className === "string" && e.className ? "." + e.className.split(" ")[0] : ""} "${(e.getAttribute("label") || e.getAttribute("aria-label") || e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 20)}"`;
   const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
   const bars = [...shell.children].filter((c) => ["header", "nav", "header-end", "statusbar"].includes(c.slot));
@@ -43,7 +43,7 @@ const add = (s, p, w) => {
   problems.set(key, [...(problems.get(key) ?? []), w]);
 };
 // Only story files that use the app shell (directly or in a frame module) can show one.
-const frames = new Set(storyFilesUsing("bk-app-shell"));
+const frames = new Set(storyFilesUsing("bk-shell-app"));
 await pool({
   jobs: storybook.stories.filter((s) => frames.has(s.importPath)),
   workers: args.workers,

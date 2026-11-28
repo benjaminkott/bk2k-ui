@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 
 /**
- * Shared parts of bk-slider and bk-range-slider: the styles of row, track, rail, fill, thumb and
+ * Shared parts of bk-input-slider and bk-input-slider-range: the styles of row, track, rail, fill, thumb and
  * the number fields of `editable`, the keyboard model of a thumb, the pointer drag and the
  * templates of a thumb and of a number field.
  *
@@ -12,11 +12,11 @@ import { live } from "lit/directives/live.js";
  * ends, so a thumb never leaves the track.
  */
 export const sliderStyles = css`
-  :host { display: block; --_thumb: var(--bk-slider-thumb-size, var(--bk-icon-md)); --_h: var(--bk-slider-height, var(--bk-control-md)); }
-  :host([size="sm"]) { --_thumb: var(--bk-slider-thumb-size, var(--bk-icon-sm)); --_h: var(--bk-slider-height, var(--bk-control-sm)); }
-  :host([size="lg"]) { --_thumb: var(--bk-slider-thumb-size, var(--bk-icon-lg)); --_h: var(--bk-slider-height, var(--bk-control-lg)); }
+  :host { display: block; --_thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-md)); --_h: var(--bk-input-slider-height, var(--bk-control-md)); }
+  :host([size="sm"]) { --_thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-sm)); --_h: var(--bk-input-slider-height, var(--bk-control-sm)); }
+  :host([size="lg"]) { --_thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-lg)); --_h: var(--bk-input-slider-height, var(--bk-control-lg)); }
   .row {
-    display: flex; align-items: center; gap: var(--bk-slider-gap, var(--bk-space-inline)); min-height: var(--_h);
+    display: flex; align-items: center; gap: var(--bk-input-slider-gap, var(--bk-space-inline)); min-height: var(--_h);
   }
   ::slotted([slot="start"]), ::slotted([slot="end"]) { flex: none; color: var(--bk-text-muted); --bk-icon-size: var(--_icon); }
   slot[hidden] { display: none; }
@@ -28,43 +28,43 @@ export const sliderStyles = css`
   /* The rail runs between the thumb centres at both ends. */
   .rail {
     position: absolute; inset-inline: calc(var(--_thumb) / 2); top: 50%; translate: 0 -50%;
-    height: var(--bk-slider-track-height, var(--bk-space-1)); border-radius: var(--bk-slider-track-radius, var(--bk-radius-full));
-    background: var(--bk-slider-track, var(--bk-track)); overflow: hidden;
+    height: var(--bk-input-slider-track-height, var(--bk-space-1)); border-radius: var(--bk-input-slider-track-radius, var(--bk-radius-full));
+    background: var(--bk-input-slider-track, var(--bk-track)); overflow: hidden;
   }
   .fill {
     position: absolute; inset-block: 0; inset-inline-start: calc(var(--_from) * 100%); width: calc((var(--_to) - var(--_from)) * 100%);
-    background: var(--bk-slider-fill, var(--bk-accent-fill));
+    background: var(--bk-input-slider-fill, var(--bk-accent-fill));
   }
   /* The thumb element is at least the minimum target; the visible knob is drawn inside it. */
   .thumb {
     --_hit: max(var(--_thumb), var(--bk-target-min));
     position: absolute; top: 50%; inset-inline-start: calc(var(--_pos) * (100% - var(--_thumb)) + var(--_thumb) / 2);
     width: var(--_hit); height: var(--_hit); translate: -50% -50%;
-    display: grid; place-items: center; border-radius: var(--bk-slider-thumb-radius, var(--bk-radius-full)); outline: none;
+    display: grid; place-items: center; border-radius: var(--bk-input-slider-thumb-radius, var(--bk-radius-full)); outline: none;
   }
   :host(:dir(rtl)) .thumb { translate: 50% -50%; }
   /* The thumb in use lies on top of the other one. */
   .thumb.dragging, .thumb:focus-visible { z-index: 1; }
   /* The halo (--_ring) shows hover and press; it is transparent at rest. */
   .knob {
-    width: var(--_thumb); height: var(--_thumb); border-radius: var(--bk-slider-thumb-radius, var(--bk-radius-full));
-    background: var(--bk-slider-thumb-bg, var(--bk-thumb));
-    border: var(--bk-slider-thumb-border-width, calc(2 * var(--bk-border-width))) solid var(--bk-slider-thumb-border, var(--bk-slider-fill, var(--bk-accent-solid)));
-    box-shadow: 0 0 0 var(--bk-slider-halo, var(--bk-space-1)) var(--_ring, transparent), var(--bk-slider-thumb-shadow, var(--bk-shadow-control));
+    width: var(--_thumb); height: var(--_thumb); border-radius: var(--bk-input-slider-thumb-radius, var(--bk-radius-full));
+    background: var(--bk-input-slider-thumb-bg, var(--bk-thumb));
+    border: var(--bk-input-slider-thumb-border-width, calc(2 * var(--bk-border-width))) solid var(--bk-input-slider-thumb-border, var(--bk-input-slider-fill, var(--bk-accent-solid)));
+    box-shadow: 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_ring, transparent), var(--bk-input-slider-thumb-shadow, var(--bk-shadow-control));
     transition: box-shadow var(--bk-duration-fast);
   }
   @media (hover: hover) {
-    :host(:not([disabled])) .thumb:hover .knob { --_ring: var(--bk-slider-thumb-hover, var(--bk-hover)); }
+    :host(:not([disabled])) .thumb:hover .knob { --_ring: var(--bk-input-slider-thumb-hover, var(--bk-hover)); }
   }
-  .thumb.dragging .knob, :host(:not([disabled])) .thumb:active .knob { --_ring: var(--bk-slider-thumb-pressed, var(--bk-pressed)); }
+  .thumb.dragging .knob, :host(:not([disabled])) .thumb:active .knob { --_ring: var(--bk-input-slider-thumb-pressed, var(--bk-pressed)); }
   .thumb:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
   .value {
-    flex: none; min-width: var(--bk-slider-value-min-width, 4ch); text-align: end; font-variant-numeric: tabular-nums;
-    font-size: var(--bk-slider-value-size, var(--bk-type-small)); color: var(--bk-slider-value-color, var(--bk-text));
+    flex: none; min-width: var(--bk-input-slider-value-min-width, 4ch); text-align: end; font-variant-numeric: tabular-nums;
+    font-size: var(--bk-input-slider-value-size, var(--bk-type-small)); color: var(--bk-input-slider-value-color, var(--bk-text));
   }
-  :host([size="lg"]) .value { font-size: var(--bk-slider-value-size, var(--bk-type-body)); }
+  :host([size="lg"]) .value { font-size: var(--bk-input-slider-value-size, var(--bk-type-body)); }
   /* The number fields of editable: narrow, the track takes the rest of the row. */
-  .input { flex: none; inline-size: var(--bk-slider-input-width, calc(2 * var(--_h) + 5ch)); }
+  .input { flex: none; inline-size: var(--bk-input-slider-input-width, calc(2 * var(--_h) + 5ch)); }
   /* The number fields dim themselves when disabled. */
   :host([disabled]) slot, :host([disabled]) .track, :host([disabled]) .value { opacity: var(--bk-disabled-opacity); }
   :host([disabled]) .track { cursor: not-allowed; }
@@ -195,8 +195,8 @@ export function inputTemplate(o: {
   const onKeydown = (e: KeyboardEvent) => {
     if (e.key === "Enter" && !e.isComposing && o.form) setTimeout(() => o.form?.requestSubmit());
   };
-  return html`<bk-number-field class="input" part=${o.part} size=${o.size} .value=${live(String(o.value))}
+  return html`<bk-input-number class="input" part=${o.part} size=${o.size} .value=${live(String(o.value))}
     .min=${o.min} .max=${o.max} step=${o.step > 0 ? String(o.step) : "any"} .formatOptions=${o.formatOptions}
     aria-label=${ifDefined(o.label || undefined)} aria-description=${ifDefined(o.description || undefined)} ?disabled=${o.disabled}
-    @input=${onInput} @change=${onChange} @keydown=${onKeydown}></bk-number-field>`;
+    @input=${onInput} @change=${onChange} @keydown=${onKeydown}></bk-input-number>`;
 }

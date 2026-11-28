@@ -41,7 +41,7 @@ export const messages = () => html`
   <bk-message from="user" author="You" time=${today(14, 9)}>Good. Fix it that way and run the checkout tests before I review the change.</bk-message>
   <bk-message author="Assistant" time=${today(14, 9)}>
     <bk-prose .html=${replyFixed}></bk-prose>
-    <bk-disclosure label="Changed 2 files" open><bk-icon slot="start" name="edit-note"></bk-icon><bk-diff .files=${changes}></bk-diff></bk-disclosure>
+    <bk-disclosure label="Changed 2 files" open><bk-icon slot="start" name="edit-note"></bk-icon><bk-code-diff .files=${changes}></bk-code-diff></bk-disclosure>
     <bk-disclosure label="Ran the unit tests"><bk-icon slot="start" name="terminal"></bk-icon>
       <bk-text slot="end" variant="small" tone="success">23 passed</bk-text>
       <bk-code variant="terminal">${unitTests}</bk-code></bk-disclosure>
@@ -136,21 +136,21 @@ export const details = (t: Task) => html`<bk-panel heading="Details" description
         <bk-text slot="end" variant="small" muted tabular>${t.done} of ${t.steps}</bk-text>
       </bk-bar>
       <bk-steps label="Plan" density="compact">
-        ${plan.map((p) => html`<bk-step state=${p.state} heading=${p.heading} description=${"description" in p ? p.description : nothing}>
+        ${plan.map((p) => html`<bk-steps-item state=${p.state} heading=${p.heading} description=${"description" in p ? p.description : nothing}>
           ${"end" in p ? html`<bk-text slot="end" variant="small" faint tabular>${p.end}</bk-text>` : nothing}
-        </bk-step>`)}
+        </bk-steps-item>`)}
       </bk-steps>
     </bk-lines>
     <bk-divider></bk-divider>
     <bk-lines>
       <bk-text variant="eyebrow" level="3">Facts</bk-text>
       <bk-facts min="7rem">
-        <bk-fact label="Project">${t.project}</bk-fact>
-        <bk-fact label="Model">${t.model}</bk-fact>
-        <bk-fact label="Branch" wide><bk-text variant="inherit" mono>${t.branch}</bk-text></bk-fact>
-        <bk-fact label="Started"><bk-relative-time datetime=${minutesAgo(16)}></bk-relative-time></bk-fact>
-        <bk-fact label="Cost">$0.84</bk-fact>
-        <bk-fact label="Context" wide><bk-meter size="sm" value="42" max="100" low="70" high="90" optimum="0" aria-label="Context used">84,200 of 200,000 tokens</bk-meter></bk-fact>
+        <bk-facts-item label="Project">${t.project}</bk-facts-item>
+        <bk-facts-item label="Model">${t.model}</bk-facts-item>
+        <bk-facts-item label="Branch" wide><bk-text variant="inherit" mono>${t.branch}</bk-text></bk-facts-item>
+        <bk-facts-item label="Started"><bk-time-relative datetime=${minutesAgo(16)}></bk-time-relative></bk-facts-item>
+        <bk-facts-item label="Cost">$0.84</bk-facts-item>
+        <bk-facts-item label="Context" wide><bk-meter size="sm" value="42" max="100" low="70" high="90" optimum="0" aria-label="Context used">84,200 of 200,000 tokens</bk-meter></bk-facts-item>
       </bk-facts>
     </bk-lines>
     <bk-divider></bk-divider>
@@ -158,7 +158,7 @@ export const details = (t: Task) => html`<bk-panel heading="Details" description
       <bk-text variant="eyebrow" level="3">Activity</bk-text>
       <bk-timeline label="Activity" density="compact">
         ${activity.map((a) => html`<bk-timeline-item heading=${a.heading} tone=${a.tone} ?current=${"current" in a}>
-          <bk-relative-time slot="end" datetime=${minutesAgo(a.ago)}></bk-relative-time>
+          <bk-time-relative slot="end" datetime=${minutesAgo(a.ago)}></bk-time-relative>
         </bk-timeline-item>`)}
       </bk-timeline>
     </bk-lines>

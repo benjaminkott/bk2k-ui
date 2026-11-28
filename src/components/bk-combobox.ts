@@ -95,7 +95,7 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  * - **Forms**: form-associated like a native control: `name`, `value` (with `multiple`: `values`,
  *   one entry per value), `required`, reset, disabled fieldsets, `<label for>`. Fires `input` and
  *   `change` when the value changes (not on every keystroke; the typed text is `query`).
- * - **Box**: the shared text box of `<bk-input>`: the `icon` attribute and the `start` slot,
+ * - **Box**: the shared text box of `<bk-input-text>`: the `icon` attribute and the `start` slot,
  *   `prefix` and `suffix` (with tags, the prefix comes before the tags), the `end` slot and
  *   `clearable`. The clear button shows while there is text or a chosen value. It is not in the
  *   tab order; it empties the value, the text and the tags, and fires `input` and `change` when
@@ -141,7 +141,7 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  * @cssprop --bk-combobox-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
  * @cssprop --bk-combobox-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (the selected background defaults to transparent here).
- * @cssprop --bk-field-* - Shared field tokens, see `<bk-input>`. The clear button reads `--bk-field-button-*` (they replace `--bk-combobox-clear-color` and `--bk-combobox-clear-hover-bg`).
+ * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`. The clear button reads `--bk-field-button-*` (they replace `--bk-combobox-clear-color` and `--bk-combobox-clear-hover-bg`).
  * @fires input - When the value changes by the user (pick, tag added or removed, cleared).
  * @fires change - When the value changes by the user.
  */

@@ -8,7 +8,7 @@ import { swatchRow, swatchRowStyles, type ColorSwatch, type SwatchItem } from ".
 import { LocalizeController } from "../i18n.js";
 
 /**
- * A choice of one colour from a few: a row of swatches. For any colour use `<bk-color-picker>`.
+ * A choice of one colour from a few: a row of swatches. For any colour use `<bk-input-color>`.
  *
  * A radio group. Use it for the colour of a project, a label or a category, where the app gives the
  * colours.
@@ -39,7 +39,7 @@ import { LocalizeController } from "../i18n.js";
  * @cssprop --bk-swatches-size - Width and height of a swatch button (default from `size`: --bk-control-sm|md|lg).
  * @cssprop --bk-swatches-gap - Space between the swatches (default --bk-space-1).
  * @cssprop --bk-swatches-radius - Corner radius of a swatch button (default --bk-radius-sm; a circle with `shape="circle"`).
- * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input>`.
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user chooses a colour.
  * @fires change - When the user chooses a colour.
  *

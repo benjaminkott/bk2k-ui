@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import "./bk-steps.js";
 import "./bk-timeline.js";
 import "./bk-card.js";
-import type { BkStep } from "./bk-step.js";
+import type { BkStepsItem } from "./bk-steps-item.js";
 import type { BkSteps } from "./bk-steps.js";
 import type { BkTimelineItem } from "./bk-timeline-item.js";
 
@@ -25,16 +25,16 @@ afterEach(() => {
 });
 
 const list = (attrs = "") => `<bk-steps label="Boot" ${attrs}>
-  <bk-step state="done" heading="Download"></bk-step>
-  <bk-step state="current" heading="Install"></bk-step>
-  <bk-step heading="Database" description="MariaDB 11"></bk-step>
-  <bk-step state="error" heading="Warm up"></bk-step>
+  <bk-steps-item state="done" heading="Download"></bk-steps-item>
+  <bk-steps-item state="current" heading="Install"></bk-steps-item>
+  <bk-steps-item heading="Database" description="MariaDB 11"></bk-steps-item>
+  <bk-steps-item state="error" heading="Warm up"></bk-steps-item>
 </bk-steps>`;
 
 describe("bk-steps", () => {
   it("is a named list of list items; the current step is aria-current=step", async () => {
     const el = await mount<BkSteps>(list());
-    const steps = [...el.querySelectorAll<BkStep>("bk-step")];
+    const steps = [...el.querySelectorAll<BkStepsItem>("bk-steps-item")];
     expect(internals(el).role).toBe("list");
     expect(internals(el).ariaLabel).toBe("Boot");
     expect(steps.map((s) => internals(s).role)).toEqual(["listitem", "listitem", "listitem", "listitem"]);
@@ -43,7 +43,7 @@ describe("bk-steps", () => {
 
   it("marks each state and announces it after the title", async () => {
     const el = await mount<BkSteps>(list());
-    const [done, current, pending, error] = [...el.querySelectorAll<BkStep>("bk-step")];
+    const [done, current, pending, error] = [...el.querySelectorAll<BkStepsItem>("bk-steps-item")];
     expect(done.shadowRoot!.querySelector(".marker bk-icon")!.getAttribute("name")).toBe("check");
     expect(current.shadowRoot!.querySelector(".marker bk-spinner")).not.toBeNull();
     expect(text(pending, ".marker")).toBe("3");
@@ -56,33 +56,33 @@ describe("bk-steps", () => {
   it("speaks German", async () => {
     document.documentElement.lang = "de";
     const el = await mount<BkSteps>(list());
-    expect(text(el.querySelector("bk-step")!, ".title .sr-only")).toBe(", abgeschlossen");
+    expect(text(el.querySelector("bk-steps-item")!, ".title .sr-only")).toBe(", abgeschlossen");
   });
 
   it("numbers steps again when one is added, and has no line after the last", async () => {
     const el = await mount<BkSteps>(list());
-    const added = document.createElement("bk-step");
+    const added = document.createElement("bk-steps-item");
     el.prepend(added);
     await settle();
-    const last = el.querySelector<BkStep>("bk-step:last-child")!;
+    const last = el.querySelector<BkStepsItem>("bk-steps-item:last-child")!;
     await last.updateComplete;
     expect(text(added, ".marker")).toBe("1");
-    expect(text(el.querySelectorAll("bk-step")[3], ".marker")).toBe("4");
+    expect(text(el.querySelectorAll("bk-steps-item")[3], ".marker")).toBe("4");
     expect(getComputedStyle(last.shadowRoot!.querySelector(".line")!).display).toBe("none");
   });
 
   it("horizontal puts the steps in a row", async () => {
     const el = await mount<BkSteps>(list(`orientation="horizontal"`));
-    const [a, b] = [...el.querySelectorAll("bk-step")];
+    const [a, b] = [...el.querySelectorAll("bk-steps-item")];
     expect(a.getBoundingClientRect().top).toBe(b.getBoundingClientRect().top);
     expect(a.getBoundingClientRect().right).toBeLessThanOrEqual(b.getBoundingClientRect().left + 1);
     expect(getComputedStyle(a.shadowRoot!.querySelector(".step")!).flexDirection).toBe("column");
   });
 
   it("horizontal: the last step's marker closes the row, its title ends under it", async () => {
-    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:600px"><bk-step state="current" heading="Folder"></bk-step>
-      <bk-step heading="Session with a long title"></bk-step></bk-steps>`);
-    const last = el.querySelectorAll("bk-step")[1];
+    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:600px"><bk-steps-item state="current" heading="Folder"></bk-steps-item>
+      <bk-steps-item heading="Session with a long title"></bk-steps-item></bk-steps>`);
+    const last = el.querySelectorAll("bk-steps-item")[1];
     const marker = last.shadowRoot!.querySelector(".marker")!.getBoundingClientRect();
     const title = last.shadowRoot!.querySelector(".title")!.getBoundingClientRect();
     const row = el.getBoundingClientRect();
@@ -91,9 +91,9 @@ describe("bk-steps", () => {
   });
 
   it("horizontal: the line runs without a break to the last step's marker, in the colour of the step before", async () => {
-    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:600px"><bk-step state="done" heading="Folder"></bk-step>
-      <bk-step state="current" heading="Session with a long title"></bk-step></bk-steps>`);
-    const [first, last] = el.querySelectorAll("bk-step");
+    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:600px"><bk-steps-item state="done" heading="Folder"></bk-steps-item>
+      <bk-steps-item state="current" heading="Session with a long title"></bk-steps-item></bk-steps>`);
+    const [first, last] = el.querySelectorAll("bk-steps-item");
     const line = (step: Element) => step.shadowRoot!.querySelector(".line")!;
     const gap = parseFloat(getComputedStyle(line(last)).marginInlineEnd);
     expect(gap).toBeGreaterThan(0);
@@ -102,18 +102,18 @@ describe("bk-steps", () => {
     expect(getComputedStyle(line(last)).backgroundColor).toBe(getComputedStyle(line(first)).backgroundColor);
 
     // The step before goes back to pending: the last step's part of the line follows.
-    (first as BkStep).state = "pending";
-    await (first as BkStep).updateComplete;
-    await (last as BkStep).updateComplete;
+    (first as BkStepsItem).state = "pending";
+    await (first as BkStepsItem).updateComplete;
+    await (last as BkStepsItem).updateComplete;
     expect(getComputedStyle(line(last)).backgroundColor).toBe(getComputedStyle(line(first)).backgroundColor);
   });
 
   it("horizontal with descriptions: the steps are columns of the same width, each text starts under its marker", async () => {
     const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:800px">
-      <bk-step state="done" heading="Connect" description="Sign in and pick the repository."></bk-step>
-      <bk-step state="current" heading="Push" description="Every push starts a build."></bk-step>
-      <bk-step heading="Go live" description="Merge."></bk-step></bk-steps>`);
-    const steps = [...el.querySelectorAll("bk-step")];
+      <bk-steps-item state="done" heading="Connect" description="Sign in and pick the repository."></bk-steps-item>
+      <bk-steps-item state="current" heading="Push" description="Every push starts a build."></bk-steps-item>
+      <bk-steps-item heading="Go live" description="Merge."></bk-steps-item></bk-steps>`);
+    const steps = [...el.querySelectorAll("bk-steps-item")];
     for (const s of steps) await (s as unknown as { updateComplete: Promise<unknown> }).updateComplete;
     const widths = steps.map((s) => Math.round(s.getBoundingClientRect().width));
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
@@ -126,11 +126,11 @@ describe("bk-steps", () => {
 
   it("horizontal: a last step with a long text takes one share of the row and leaves the others their room", async () => {
     const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:390px">
-      <bk-step state="done" heading="Connect" description="Pick the repository."></bk-step>
-      <bk-step state="done" heading="Push" description="Every push starts a build."></bk-step>
-      <bk-step state="current" heading="Review" description="Share the preview."></bk-step>
-      <bk-step heading="Go live" description="Merge. The release is online and the address stays the same."></bk-step></bk-steps>`);
-    const steps = [...el.querySelectorAll("bk-step")].map((s) => s.getBoundingClientRect());
+      <bk-steps-item state="done" heading="Connect" description="Pick the repository."></bk-steps-item>
+      <bk-steps-item state="done" heading="Push" description="Every push starts a build."></bk-steps-item>
+      <bk-steps-item state="current" heading="Review" description="Share the preview."></bk-steps-item>
+      <bk-steps-item heading="Go live" description="Merge. The release is online and the address stays the same."></bk-steps-item></bk-steps>`);
+    const steps = [...el.querySelectorAll("bk-steps-item")].map((s) => s.getBoundingClientRect());
     const row = el.getBoundingClientRect();
     expect(steps[3].width).toBeLessThanOrEqual(row.width / 4 + 1);
     for (const s of steps.slice(0, 3)) expect(s.width).toBeGreaterThan(row.width / 5);
@@ -138,15 +138,15 @@ describe("bk-steps", () => {
   });
 
   it("uses the state tokens", async () => {
-    const el = await mount<BkSteps>(`<bk-steps style="--bk-step-done-bg: rgb(1, 2, 3)"><bk-step state="done"></bk-step></bk-steps>`);
-    expect(getComputedStyle(el.querySelector("bk-step")!.shadowRoot!.querySelector(".marker")!).backgroundColor).toBe("rgb(1, 2, 3)");
+    const el = await mount<BkSteps>(`<bk-steps style="--bk-steps-item-done-bg: rgb(1, 2, 3)"><bk-steps-item state="done"></bk-steps-item></bk-steps>`);
+    expect(getComputedStyle(el.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".marker")!).backgroundColor).toBe("rgb(1, 2, 3)");
   });
 
   it("highlights the current row and colours done titles with tokens; rows stay aligned", async () => {
-    const el = await mount<BkSteps>(`<bk-steps style="--bk-step-current-row-bg: rgb(9, 8, 7); --bk-step-row-padding-block: 4px; --bk-step-row-padding-inline: 6px; --bk-step-done-title-fg: rgb(1, 1, 1); --bk-step-spacing: 0px">
-      <bk-step state="done" heading="A"></bk-step><bk-step state="current" heading="B"></bk-step><bk-step heading="C"></bk-step></bk-steps>`);
-    const [done, current, pending] = [...el.querySelectorAll<BkStep>("bk-step")];
-    const row = (s: BkStep) => getComputedStyle(s.shadowRoot!.querySelector(".step")!);
+    const el = await mount<BkSteps>(`<bk-steps style="--bk-steps-item-current-row-bg: rgb(9, 8, 7); --bk-steps-item-row-padding-block: 4px; --bk-steps-item-row-padding-inline: 6px; --bk-steps-item-done-title-fg: rgb(1, 1, 1); --bk-steps-item-spacing: 0px">
+      <bk-steps-item state="done" heading="A"></bk-steps-item><bk-steps-item state="current" heading="B"></bk-steps-item><bk-steps-item heading="C"></bk-steps-item></bk-steps>`);
+    const [done, current, pending] = [...el.querySelectorAll<BkStepsItem>("bk-steps-item")];
+    const row = (s: BkStepsItem) => getComputedStyle(s.shadowRoot!.querySelector(".step")!);
     expect(row(current).backgroundColor).toBe("rgb(9, 8, 7)");
     expect(row(done).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(row(pending).paddingLeft).toBe("6px");
@@ -214,11 +214,11 @@ describe("bk-timeline", () => {
   });
 });
 
-describe("bk-step: hidden state text in a scroll area", () => {
+describe("bk-steps-item: hidden state text in a scroll area", () => {
   it("does not make an element around the scroll area scroll", async () => {
     const outer = await mount<HTMLElement>(`<div style="position: relative; overflow: auto; block-size: 200px; display: flex; flex-direction: column">
       <div style="flex: 1; min-block-size: 0; overflow: auto">
-        <bk-steps label="Tools">${Array.from({ length: 20 }, (_, i) => `<bk-step state="done" heading="Step ${i}"></bk-step>`).join("")}</bk-steps>
+        <bk-steps label="Tools">${Array.from({ length: 20 }, (_, i) => `<bk-steps-item state="done" heading="Step ${i}"></bk-steps-item>`).join("")}</bk-steps>
       </div></div>`);
     const inner = outer.firstElementChild as HTMLElement;
     expect(inner.scrollHeight).toBeGreaterThan(inner.clientHeight);
@@ -228,14 +228,14 @@ describe("bk-step: hidden state text in a scroll area", () => {
   it("density compact gives smaller markers, closer rows and small titles; a step's own token still wins", async () => {
     const steps = await mount<BkSteps>(`<div>${list('density="compact"')}${list()}</div>`);
     const [compact, normal] = steps.querySelectorAll<BkSteps>("bk-steps");
-    const marker = (l: Element) => l.querySelector<BkStep>("bk-step")!.shadowRoot!.querySelector<HTMLElement>(".marker")!.getBoundingClientRect().height;
-    const pitch = (l: Element) => { const [a, b] = l.querySelectorAll("bk-step"); return b.getBoundingClientRect().top - a.getBoundingClientRect().top; };
+    const marker = (l: Element) => l.querySelector<BkStepsItem>("bk-steps-item")!.shadowRoot!.querySelector<HTMLElement>(".marker")!.getBoundingClientRect().height;
+    const pitch = (l: Element) => { const [a, b] = l.querySelectorAll("bk-steps-item"); return b.getBoundingClientRect().top - a.getBoundingClientRect().top; };
     expect(marker(compact)).toBeLessThan(marker(normal));
     expect(pitch(compact)).toBeLessThan(pitch(normal));
-    expect(parseFloat(getComputedStyle(compact.querySelector("bk-step")!.shadowRoot!.querySelector(".title")!).fontSize))
-      .toBeLessThan(parseFloat(getComputedStyle(normal.querySelector("bk-step")!.shadowRoot!.querySelector(".title")!).fontSize));
-    const first = compact.querySelector<BkStep>("bk-step")!;
-    first.style.setProperty("--bk-step-marker-size", "40px");
+    expect(parseFloat(getComputedStyle(compact.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".title")!).fontSize))
+      .toBeLessThan(parseFloat(getComputedStyle(normal.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".title")!).fontSize));
+    const first = compact.querySelector<BkStepsItem>("bk-steps-item")!;
+    first.style.setProperty("--bk-steps-item-marker-size", "40px");
     expect(marker(compact)).toBe(40);
   });
 });

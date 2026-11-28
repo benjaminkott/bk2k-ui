@@ -251,8 +251,8 @@ export const tokensCss = String.raw`
 
     /* Layout widths and heights */
     --bk-width-page: 1200px;
-    --bk-width-narrow: 720px;   /* a reading column (bk-section width="narrow") */
-    --bk-width-wide: 1440px;    /* bk-section width="wide" */
+    --bk-width-narrow: 720px;   /* a reading column (bk-page-section width="narrow") */
+    --bk-width-wide: 1440px;    /* bk-page-section width="wide" */
     --bk-width-sidebar: 248px;
     --bk-width-panel: 320px;
     --bk-dialog-width-sm: 400px;
@@ -277,13 +277,13 @@ export const tokensCss = String.raw`
     --bk-popup-height-lg: 480px;
 
     /*
-     * App frame (bk-app-shell). The frame exists once per app, so its values are global; the shell
+     * App frame (bk-shell-app). The frame exists once per app, so its values are global; the shell
      * only reads them. Widths: --bk-width-sidebar, --bk-width-panel (aside), --bk-width-page (page
      * max width); header height: --bk-height-header. Unset optional ones fall back as noted.
      *   --bk-app-header-bg       header background (unset: --bk-app-bg); glass: --bk-surface-glass
      *   --bk-app-header-backdrop header backdrop-filter (unset: none); glass: --bk-glass
      *   --bk-app-header-shadow   shadow under the header (unset: none)
-     *   --bk-app-centered-media-bg  media area of bk-centered-shell (unset: --bk-layer-sunken-bg)
+     *   --bk-app-centered-media-bg  media area of bk-shell-centered (unset: --bk-layer-sunken-bg)
      *   --bk-app-aside-bg        docked aside (unset: --bk-app-bg)
      *   --bk-app-aside-border    line before the aside (unset: --bk-line)
      *   --bk-app-footer-border   line above the footer (unset: --bk-line)
@@ -298,7 +298,7 @@ export const tokensCss = String.raw`
     --bk-app-viewport-height: 100dvh; /* a frame the app lives in (embedded preview) sets its height */
     --bk-app-frame-width: none; /* centres the header content, and the body of an app with a sidebar */
     --bk-app-sidebar-bg: transparent;
-    --bk-app-centered-width: var(--bk-dialog-width-sm); /* content column of bk-centered-shell */
+    --bk-app-centered-width: var(--bk-dialog-width-sm); /* content column of bk-shell-centered */
   }
 
 

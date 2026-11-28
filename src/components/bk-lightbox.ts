@@ -227,7 +227,7 @@ export class BkLightbox extends LitElement {
     }
     /* Full screen, the toolbar runs along the top edge of the window. In an installed app whose window
        controls sit over the page (window controls overlay: a PWA, Electron's titleBarOverlay) it keeps
-       clear of them and is as tall as the title bar area at least, like the header of bk-app-shell. Both
+       clear of them and is as tall as the title bar area at least, like the header of bk-shell-app. Both
        sides keep the same room, so the zoom tools stay in the middle of the window.
        Elsewhere the env() values are unset, so nothing changes. */
     bk-image-viewer::part(toolbar) {

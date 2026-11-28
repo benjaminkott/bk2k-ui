@@ -5,7 +5,7 @@ import { comparison, customers, daysAgo, deploys, faq, features, plans, releases
 import "../../../index.js";
 
 /*
- * Every page is a sequence of bands: `bk-hero` and `bk-section` elements, direct children of the
+ * Every page is a sequence of bands: `bk-page-hero` and `bk-page-section` elements, direct children of the
  * app shell. Each band runs from edge to edge and holds its content in its width.
  */
 
@@ -21,14 +21,14 @@ const submit = (message: string) => (e: SubmitEvent) => {
   toast(message, { tone: "success" });
 };
 
-const callToAction = (heading: unknown, text: string, primary: string, secondary: string) => html`<bk-section>
-  <bk-cta style="--bk-cta-bg: ${glow}, var(--bk-layer-raised-bg)">
+const callToAction = (heading: unknown, text: string, primary: string, secondary: string) => html`<bk-page-section>
+  <bk-page-cta style="--bk-page-cta-bg: ${glow}, var(--bk-layer-raised-bg)">
     <span slot="heading">${heading}</span>
     ${text}
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">${primary}</bk-button>
     <bk-button slot="actions" size="lg" href="#">${secondary}</bk-button>
-  </bk-cta>
-</bk-section>`;
+  </bk-page-cta>
+</bk-page-section>`;
 
 /* ---------------------------------------------------------------- home */
 
@@ -38,14 +38,14 @@ const product = html`<bk-card slot="media" variant="elevated" heading="acme-web 
   <bk-chip slot="actions" size="sm" tone="success" dot>Healthy</bk-chip>
   <bk-stack>
     <bk-stat label="Requests per second" value="372" variant="chip" .delta=${0.12} delta-format='{"style":"percent"}' delta-label="in the last hour">
-      <bk-sparkline slot="chart" label="Requests per second, last 16 minutes" .values=${requests}></bk-sparkline>
+      <bk-chart-sparkline slot="chart" label="Requests per second, last 16 minutes" .values=${requests}></bk-chart-sparkline>
     </bk-stat>
     <bk-divider></bk-divider>
     <bk-item-group label="Latest deploys" density="compact">
       ${deploys.map((d) => html`<bk-item truncate>
         <bk-avatar slot="start" name=${d.who} size="sm" decorative></bk-avatar>
         ${d.what}
-        <span slot="description">${d.who} · ${d.branch} · <bk-relative-time datetime=${daysAgo(d.days)}></bk-relative-time></span>
+        <span slot="description">${d.who} · ${d.branch} · <bk-time-relative datetime=${daysAgo(d.days)}></bk-time-relative></span>
         <bk-chip slot="end" size="sm" tone=${d.tone}>${d.state}</bk-chip>
       </bk-item>`)}
     </bk-item-group>
@@ -61,25 +61,25 @@ const product = html`<bk-card slot="media" variant="elevated" heading="acme-web 
  * `bk-steps` does not change its orientation by itself.
  */
 export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => html`
-  <bk-hero align="start" style="--bk-hero-bg: ${glow}">
+  <bk-page-hero align="start" style="--bk-page-hero-bg: ${glow}">
     <bk-chip slot="eyebrow" tone="accent"><bk-status-dot slot="start" tone="accent"></bk-status-dot>New: comments on previews</bk-chip>
     <span slot="heading">Ship every change with <bk-text variant="inherit" gradient>confidence</bk-text>.</span>
     Acme builds, tests and deploys your project on every push. Each change gets a preview, and each release can go back with one click.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Get started for free</bk-button>
     <bk-button slot="actions" size="lg" href="#" icon="book-2">Read the docs</bk-button>
     ${product}
-  </bk-hero>
+  </bk-page-hero>
 
-  <bk-section layer="sunken" style="--bk-section-padding-block: var(--bk-space-8)">
+  <bk-page-section layer="sunken" style="--bk-page-section-padding-block: var(--bk-space-8)">
     <bk-stack>
       <bk-text variant="small" muted>More than 12,000 teams ship with Acme, from the first product to the public company.</bk-text>
       <bk-grid min="150px" fit>
         ${customers.map((name) => html`<bk-cluster nowrap><bk-logo name=${name} size="lg" decorative></bk-logo><bk-text strong muted nowrap>${name}</bk-text></bk-cluster>`)}
       </bk-grid>
     </bk-stack>
-  </bk-section>
+  </bk-page-section>
 
-  <bk-section heading="Everything between a push and production."
+  <bk-page-section heading="Everything between a push and production."
       description="One pipeline for the whole way. You keep the tools you have; Acme takes the steps nobody wants to own.">
     ${eyebrow("Features")}
     <bk-grid min="320px">
@@ -88,25 +88,25 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
         <bk-text muted>${f.text}</bk-text>
       </bk-card>`)}
     </bk-grid>
-  </bk-section>
+  </bk-page-section>
 
-  <bk-section layer="sunken" heading="Built for the day it matters.">
+  <bk-page-section layer="sunken" heading="Built for the day it matters.">
     ${eyebrow("In numbers")}
     <bk-stat-group divided min="200px">
       ${stats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} unit=${"unit" in s ? s.unit : nothing}
         .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
     </bk-stat-group>
-  </bk-section>
+  </bk-page-section>
 
-  <bk-section heading="Online in four steps."
+  <bk-page-section heading="Online in four steps."
       description="No build servers to set up and no scripts to keep alive.">
     ${eyebrow("How it works")}
-    <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} style="--bk-step-title-pending-fg: var(--bk-text)">
-      ${steps.map((s) => html`<bk-step heading=${s.name} description=${s.text} level="3"></bk-step>`)}
+    <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} style="--bk-steps-item-title-pending-fg: var(--bk-text)">
+      ${steps.map((s) => html`<bk-steps-item heading=${s.name} description=${s.text} level="3"></bk-steps-item>`)}
     </bk-steps>
-  </bk-section>
+  </bk-page-section>
 
-  <bk-section layer="sunken" heading="Teams that stopped thinking about deploys.">
+  <bk-page-section layer="sunken" heading="Teams that stopped thinking about deploys.">
     ${eyebrow("Customers")}
     <bk-grid min="260px">
       ${testimonials.map((t) => html`<bk-card>
@@ -116,7 +116,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
         </bk-stack>
       </bk-card>`)}
     </bk-grid>
-  </bk-section>
+  </bk-page-section>
 
   ${callToAction(html`Ready to <bk-text variant="inherit" gradient>ship</bk-text>?`,
     "Connect a repository and see the first preview in a few minutes. Starter is free for ever.", "Get started for free", "Talk to sales")}
@@ -129,7 +129,7 @@ const usd: Intl.NumberFormatOptions = { style: "currency", currency: "USD", maxi
 /** Monthly or yearly: the prices are properties of the stats, so the choice sets them. */
 const setPeriod = (e: Event) => {
   const control = e.target as HTMLElement & { value: "monthly" | "yearly" };
-  for (const price of control.closest("bk-app-shell")!.querySelectorAll<BkStat>("bk-stat[data-monthly]")) price.value = Number(price.dataset[control.value]);
+  for (const price of control.closest("bk-shell-app")!.querySelectorAll<BkStat>("bk-stat[data-monthly]")) price.value = Number(price.dataset[control.value]);
 };
 
 const planCard = (p: (typeof plans)[number]) => {
@@ -153,20 +153,20 @@ const cell = (value: string | boolean) => html`<td>${typeof value === "string" ?
   : value ? html`<bk-icon name="check" tone="success" label="Included"></bk-icon>` : html`<bk-icon name="remove" muted label="Not included"></bk-icon>`}</td>`;
 
 export const pricingPage = () => html`
-  <bk-hero heading="One price for every stage." style="--bk-hero-bg: ${glow}">
+  <bk-page-hero heading="One price for every stage." style="--bk-page-hero-bg: ${glow}">
     ${eyebrow("Pricing")}
     Start for free. Pay per member when the team grows. Change or cancel the plan at any time.
     <bk-segmented slot="actions" value="yearly" aria-label="Billing period" @change=${setPeriod}>
-      <bk-segment value="monthly">Monthly</bk-segment>
-      <bk-segment value="yearly">Yearly<bk-chip slot="end" size="sm" tone="success">Save 20 %</bk-chip></bk-segment>
+      <bk-segmented-item value="monthly">Monthly</bk-segmented-item>
+      <bk-segmented-item value="yearly">Yearly<bk-chip slot="end" size="sm" tone="success">Save 20 %</bk-chip></bk-segmented-item>
     </bk-segmented>
-  </bk-hero>
+  </bk-page-hero>
 
-  <bk-section>
+  <bk-page-section>
     <bk-grid min="230px" fit>${plans.map(planCard)}</bk-grid>
-  </bk-section>
+  </bk-page-section>
 
-  <bk-section layer="sunken" heading="Every plan in detail.">
+  <bk-page-section layer="sunken" heading="Every plan in detail.">
     ${eyebrow("Compare")}
     <bk-card padding="sm">
       <bk-table hover-rows>
@@ -180,14 +180,14 @@ export const pricingPage = () => html`
         </table>
       </bk-table>
     </bk-card>
-  </bk-section>
+  </bk-page-section>
 
-  <bk-section width="narrow" heading="Asked before every sign-up.">
+  <bk-page-section width="narrow" heading="Asked before every sign-up.">
     ${eyebrow("Questions")}
     <bk-accordion>
       ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
     </bk-accordion>
-  </bk-section>
+  </bk-page-section>
 
   ${callToAction("Not sure which plan fits?", "Tell us about the team and the project. We answer within one working day, and we do not push.", "Talk to sales", "Start for free")}
 `;
@@ -197,7 +197,7 @@ export const pricingPage = () => html`
 const release = (r: (typeof releases)[number], latest: boolean) => html`<bk-timeline-item ?current=${latest} tone=${latest ? "accent" : "neutral"}>
   <bk-card heading=${r.name} level="2">
     <bk-bar slot="eyebrow">
-      <bk-text variant="small" muted>Version ${r.version} · <bk-relative-time datetime=${daysAgo(r.days)}></bk-relative-time></bk-text>
+      <bk-text variant="small" muted>Version ${r.version} · <bk-time-relative datetime=${daysAgo(r.days)}></bk-time-relative></bk-text>
       <bk-cluster slot="end">${r.tags.map(([tag, tone]) => html`<bk-chip size="sm" tone=${tone}>${tag}</bk-chip>`)}</bk-cluster>
     </bk-bar>
     <bk-prose .html=${`<p>${r.text}</p><ul>${r.changes.map((c) => `<li>${c}</li>`).join("")}</ul>`}></bk-prose>
@@ -209,40 +209,40 @@ const release = (r: (typeof releases)[number], latest: boolean) => html`<bk-time
 </bk-timeline-item>`;
 
 export const changelogPage = () => html`
-  <bk-hero align="start" heading="Changelog" style="--bk-hero-bg: ${glow}; --bk-hero-width: var(--bk-width-narrow)">
+  <bk-page-hero align="start" heading="Changelog" style="--bk-page-hero-bg: ${glow}; --bk-page-hero-width: var(--bk-width-narrow)">
     ${eyebrow("What is new")}
     Every release of Acme, the newest first. We ship about twice a month.
     <bk-button slot="actions" variant="solid" tone="accent" icon="mail" @click=${() => toast("We send you a mail for every release", { tone: "success" })}>Subscribe</bk-button>
     <bk-button slot="actions" href="#" icon="history">All versions</bk-button>
-  </bk-hero>
+  </bk-page-hero>
 
-  <bk-section width="narrow">
+  <bk-page-section width="narrow">
     <bk-stack>
       <bk-timeline label="Releases">${releases.map((r, i) => release(r, i === 0))}</bk-timeline>
       <bk-pagination page="1" total="34" page-size="4" show-summary label="Pages of releases"></bk-pagination>
     </bk-stack>
-  </bk-section>
+  </bk-page-section>
 `;
 
 /* ---------------------------------------------------------------- contact */
 
 export const contactPage = () => html`
-  <bk-hero align="start" heading="Talk to the people who build Acme." style="--bk-hero-bg: ${glow}">
+  <bk-page-hero align="start" heading="Talk to the people who build Acme." style="--bk-page-hero-bg: ${glow}">
     <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Contact</bk-text>
     A question about a plan, a problem with a deploy or an idea for the product: write to us. A person answers within one working day.
-  </bk-hero>
+  </bk-page-hero>
 
-  <bk-section>
+  <bk-page-section>
     <bk-grid ratio="3:2" min="320px" align="start">
       <form @submit=${submit("Message sent. We answer within one working day.")}>
         <bk-card heading="Send us a message" level="2">
           <bk-stack>
             <bk-fieldset legend="About you">
               <bk-grid min="220px">
-                <bk-input name="name" label="Name" required autocomplete="name"></bk-input>
-                <bk-input name="email" type="email" label="Work email" required autocomplete="email" hint="We answer to this address."></bk-input>
+                <bk-input-text name="name" label="Name" required autocomplete="name"></bk-input-text>
+                <bk-input-text name="email" type="email" label="Work email" required autocomplete="email" hint="We answer to this address."></bk-input-text>
               </bk-grid>
-              <bk-input name="company" label="Company" autocomplete="organization" hint="Optional"></bk-input>
+              <bk-input-text name="company" label="Company" autocomplete="organization" hint="Optional"></bk-input-text>
             </bk-fieldset>
             <bk-divider></bk-divider>
             <bk-fieldset legend="Your message">
@@ -252,9 +252,9 @@ export const contactPage = () => html`
                 <option value="security" data-icon="shield">Security</option>
                 <option value="other" data-icon="chat">Something else</option>
               </bk-select>
-              <bk-input name="message" label="Message" multiline rows="5" maxlength="600" counter required
-                placeholder="What do you want to do, and what happens now?"></bk-input>
-              <bk-file-drop name="files" label="Attachments" hint="Screenshots or logs, up to 10 MB each." accept="image/*,.pdf,.txt,.log" multiple></bk-file-drop>
+              <bk-input-text name="message" label="Message" multiline rows="5" maxlength="600" counter required
+                placeholder="What do you want to do, and what happens now?"></bk-input-text>
+              <bk-input-file name="files" label="Attachments" hint="Screenshots or logs, up to 10 MB each." accept="image/*,.pdf,.txt,.log" multiple></bk-input-file>
             </bk-fieldset>
             <bk-switch name="copy" checked hint="You get the message and our answer in one thread.">Send a copy to my address</bk-switch>
           </bk-stack>
@@ -267,12 +267,12 @@ export const contactPage = () => html`
       <bk-stack>
         <bk-card heading="Reach us directly" level="2">
           <bk-facts min="180px">
-            <bk-fact label="Sales"><bk-link href="mailto:sales@example.com">sales@example.com</bk-link></bk-fact>
-            <bk-fact label="Support"><bk-link href="mailto:support@example.com">support@example.com</bk-link></bk-fact>
-            <bk-fact label="Phone">+1 555 0100</bk-fact>
-            <bk-fact label="Hours">Mon to Fri, 9:00 to 18:00</bk-fact>
-            <bk-fact label="Office" wide>Acme, Inc. · 100 Example Street · Example City</bk-fact>
-            <bk-fact label="Answer time" wide>One working day. One hour on the Scale plan.</bk-fact>
+            <bk-facts-item label="Sales"><bk-link href="mailto:sales@example.com">sales@example.com</bk-link></bk-facts-item>
+            <bk-facts-item label="Support"><bk-link href="mailto:support@example.com">support@example.com</bk-link></bk-facts-item>
+            <bk-facts-item label="Phone">+1 555 0100</bk-facts-item>
+            <bk-facts-item label="Hours">Mon to Fri, 9:00 to 18:00</bk-facts-item>
+            <bk-facts-item label="Office" wide>Acme, Inc. · 100 Example Street · Example City</bk-facts-item>
+            <bk-facts-item label="Answer time" wide>One working day. One hour on the Scale plan.</bk-facts-item>
           </bk-facts>
         </bk-card>
         <bk-card heading="Other ways to get help" level="2">
@@ -285,5 +285,5 @@ export const contactPage = () => html`
         </bk-card>
       </bk-stack>
     </bk-grid>
-  </bk-section>
+  </bk-page-section>
 `;

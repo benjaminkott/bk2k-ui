@@ -4,14 +4,14 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { base } from "../internal/styles.js";
-import { BkTab } from "./bk-tab.js";
-import { BkTabPanel } from "./bk-tab-panel.js";
+import { BkTabsItem } from "./bk-tabs-item.js";
+import { BkTabsPanel } from "./bk-tabs-panel.js";
 
 export type TabsVariant = "underline" | "pills";
 export type TabsOrientation = "horizontal" | "vertical";
 
 let uid = 0;
-const keyOf = (el: BkTab | BkTabPanel, i: number) => el.value || String(i);
+const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i);
 
 /**
  * Tabs with panels, following the WAI-ARIA APG Tabs pattern.
@@ -20,14 +20,14 @@ const keyOf = (el: BkTab | BkTabPanel, i: number) => el.value || String(i);
  *
  * ```html
  * <bk-tabs value="a">
- *   <bk-tab value="a">Overview</bk-tab>
- *   <bk-tab value="b" icon="settings">Settings</bk-tab>
- *   <bk-tab-panel value="a">…</bk-tab-panel>
- *   <bk-tab-panel value="b">…</bk-tab-panel>
+ *   <bk-tabs-item value="a">Overview</bk-tabs-item>
+ *   <bk-tabs-item value="b" icon="settings">Settings</bk-tabs-item>
+ *   <bk-tabs-panel value="a">…</bk-tabs-panel>
+ *   <bk-tabs-panel value="b">…</bk-tabs-panel>
  * </bk-tabs>
  * ```
  *
- * The `<bk-tab>` children go into the tab list, the `<bk-tab-panel>` children below it; a tab and a
+ * The `<bk-tabs-item>` children go into the tab list, the `<bk-tabs-panel>` children below it; a tab and a
  * panel belong together by `value` (or by position when values are missing). Ids,
  * `aria-controls`/`aria-labelledby`, `aria-selected` and the roving `tabindex` are wired up for
  * you. Keyboard: ←/→ (↑/↓ when vertical) move between tabs and wrap, Home/End jump to the ends,
@@ -41,7 +41,7 @@ const keyOf = (el: BkTab | BkTabPanel, i: number) => el.value || String(i);
  * a `<nav>` of real links (Tab key moves between them, the selected one gets
  * `aria-current="page"`); set `value` from your route.
  *
- * @slot - `<bk-tab>` and `<bk-tab-panel>` elements (assigned automatically; no `slot` attribute needed).
+ * @slot - `<bk-tabs-item>` and `<bk-tabs-panel>` elements (assigned automatically; no `slot` attribute needed).
  * @slot end - Content at the end of the tab bar, e.g. a button (set `slot="end"`).
  * @csspart bar - The bar holding the tab list and the end slot.
  * @csspart tablist - The element with role="tablist" (a `<nav>` for link tabs).
@@ -103,8 +103,8 @@ export class BkTabs extends LitElement {
   /** Remembers the selected tab in the app state (entry `tabs:<persist-key>`, see `<bk-app>`). */
   declare persistKey: string | undefined;
 
-  private tabs: BkTab[] = [];
-  private panels: BkTabPanel[] = [];
+  private tabs: BkTabsItem[] = [];
+  private panels: BkTabsPanel[] = [];
   private others: Element[] = [];
   private ends: Element[] = [];
   private readonly key = `bk-tabs-${++uid}`;
@@ -186,7 +186,7 @@ export class BkTabs extends LitElement {
     }
     .end { display: flex; align-items: center; gap: var(--bk-space-cluster); flex: none; }
     .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-    .panels ::slotted(bk-tab-panel) { flex: 1; min-height: 0; }
+    .panels ::slotted(bk-tabs-panel) { flex: 1; min-height: 0; }
 
     :host([orientation="vertical"]) {
       --_panel-padding: 0 0 0 var(--bk-space-5);
@@ -228,8 +228,8 @@ export class BkTabs extends LitElement {
     this.ends = [];
     for (const el of this.children) {
       if (el.getAttribute("slot") === "end") this.ends.push(el);
-      else if (el instanceof BkTab) this.tabs.push(el);
-      else if (el instanceof BkTabPanel) this.panels.push(el);
+      else if (el instanceof BkTabsItem) this.tabs.push(el);
+      else if (el instanceof BkTabsPanel) this.panels.push(el);
       else this.others.push(el);
     }
     const enabled = this.tabs.filter((t) => !t.disabled);
@@ -252,7 +252,7 @@ export class BkTabs extends LitElement {
 
     const link = this.linkMode;
     const panelFor = new Map(this.panels.map((p, i) => [keyOf(p, i), p]));
-    const tabFor = new Map<string, BkTab>();
+    const tabFor = new Map<string, BkTabsItem>();
     this.tabs.forEach((tab, i) => {
       const k = keyOf(tab, i);
       const selected = k === this.value;
@@ -286,11 +286,11 @@ export class BkTabs extends LitElement {
 
   /** The direct-child tab an event target is in, if any. */
   private tabFrom(target: EventTarget | null) {
-    const tab = (target as Element | null)?.closest?.("bk-tab");
-    return tab instanceof BkTab && tab.parentElement === this ? tab : null;
+    const tab = (target as Element | null)?.closest?.("bk-tabs-item");
+    return tab instanceof BkTabsItem && tab.parentElement === this ? tab : null;
   }
 
-  private select(tab: BkTab) {
+  private select(tab: BkTabsItem) {
     if (tab.disabled) return;
     const k = keyOf(tab, this.tabs.indexOf(tab));
     if (k === this.value) return;
@@ -325,7 +325,7 @@ export class BkTabs extends LitElement {
     const next = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
     const enabled = this.tabs.filter((t) => !t.disabled);
     if (!enabled.length) return;
-    let target: BkTab | undefined;
+    let target: BkTabsItem | undefined;
     const at = enabled.indexOf(tab);
     switch (e.key) {
       case prev: target = enabled[(at - 1 + enabled.length) % enabled.length]; break;

@@ -43,7 +43,7 @@ import { BkRadio } from "./bk-radio.js";
  * @cssprop --bk-radio-group-gap - Space between radios stacked vertically (default --bk-space-1; cards: --bk-space-2).
  * @cssprop --bk-radio-group-gap-inline - Space between radios side by side (default --bk-space-4; cards: --bk-space-2).
  * @cssprop --bk-radio-* - Look of each radio, see `<bk-radio>`.
- * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input>`.
+ * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user chooses another radio.
  * @fires change - When the user chooses another radio.
  *

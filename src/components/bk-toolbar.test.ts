@@ -4,7 +4,7 @@ import "./bk-toolbar.js";
 import "./bk-divider.js";
 import "./bk-button.js";
 import "./bk-tooltip.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import type { BkToolbar } from "./bk-toolbar.js";
 import type { BkDivider } from "./bk-divider.js";
 
@@ -90,7 +90,7 @@ describe("bk-toolbar", () => {
   });
 
   it("leaves arrow keys to a text field", async () => {
-    const el = await mount<BkToolbar>(`<bk-toolbar label="Find"><bk-input id="q" aria-label="Find" value="abc"></bk-input><bk-button id="go">Go</bk-button></bk-toolbar>`);
+    const el = await mount<BkToolbar>(`<bk-toolbar label="Find"><bk-input-text id="q" aria-label="Find" value="abc"></bk-input-text><bk-button id="go">Go</bk-button></bk-toolbar>`);
     el.focus();
     expect(focusedId()).toBe("q");
     await userEvent.keyboard("{ArrowRight}");

@@ -7,7 +7,7 @@
  * on the root. Generated names (`--bk-elev-1`, `--bk-chart-3`) count as well. Only names of the
  * global families count (the first word after `--bk-` of a token in tokens.ts or chart-tokens.ts).
  * Component tokens (`--bk-<component>-…`) are left out: they are undefined on purpose and read
- * with a fallback, or a component sets them at runtime (`--bk-app-shell-sticky-top`).
+ * with a fallback, or a component sets them at runtime (`--bk-shell-app-sticky-top`).
  */
 import { describe, expect, it } from "vitest";
 import { adoptTokens } from "./tokens.js";

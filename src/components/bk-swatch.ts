@@ -14,7 +14,7 @@ import { base } from "../internal/styles.js";
  * `variant` draws what a part of a whole is, as a chart legend needs it: `solid` (default) fills the
  * swatch, `hatched` stripes it in the colour (a reserve, a buffer), `outline` leaves it empty (free
  * room) and `dashed` gives it a dashed ring (something outside the whole, loaded on demand). They
- * match the parts of a `<bk-stacked-bar>` with the same `pattern`.
+ * match the parts of a `<bk-chart-stacked-bar>` with the same `pattern`.
  *
  * A hairline ring (`--bk-line-strong`) frames the colour, so white swatches show on a light page
  * and black swatches on a dark one. With `label` the swatch is an image with that accessible name;

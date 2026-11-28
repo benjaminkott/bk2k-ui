@@ -32,15 +32,15 @@ export interface Shortcut {
   id: string;
   /** "Mod+Shift+P" (see the module docs for the syntax). */
   keys: string;
-  /** What the command does, shown in `<bk-shortcuts>` and tooltips. */
+  /** What the command does, shown in `<bk-kbd-shortcuts>` and tooltips. */
   label: string;
-  /** Heading it is listed under in `<bk-shortcuts>`. */
+  /** Heading it is listed under in `<bk-kbd-shortcuts>`. */
   group?: string;
   /** Also runs while typing in a field or inside `[data-own-keys]` (use for Mod+S, Mod+K and the like). */
   global?: boolean;
   /** Also runs while typing in a field, but not inside `[data-own-keys]` (a terminal keeps Ctrl+L). */
   fields?: boolean;
-  /** Works but is left out of `<bk-shortcuts>`. */
+  /** Works but is left out of `<bk-kbd-shortcuts>`. */
   hidden?: boolean;
 }
 

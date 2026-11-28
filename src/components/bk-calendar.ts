@@ -134,8 +134,8 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * An inline month calendar to pick a date or a range.
  *
  * It has month and year grids (WAI-ARIA APG grid keyboard model). Content, not a container: no
- * surface of its own, so it sits in a `<bk-surface>`, a card or a side panel; `<bk-date-picker>` and
- * `<bk-date-range-picker>` show it in their popup.
+ * surface of its own, so it sits in a `<bk-surface>`, a card or a side panel; `<bk-input-date>` and
+ * `<bk-input-date-range>` show it in their popup.
  *
  * ```html
  * <bk-calendar value="2026-11-12" min="2026-11-01"></bk-calendar>

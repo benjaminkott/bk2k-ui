@@ -6,7 +6,7 @@ import "./bk-button.js";
 import "./bk-checkbox.js";
 import "./bk-cluster.js";
 import "./bk-drawer.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-stack.js";
 
@@ -15,7 +15,7 @@ type Args = { heading: string; description: string; placement: string; size: str
 const open = (e: Event) => ((e.target as HTMLElement).closest("bk-button")!.nextElementSibling as BkDrawer).show();
 
 const filters = html`<bk-stack>
-  <bk-input label="Search" type="search" placeholder="Name or tag"></bk-input>
+  <bk-input-text label="Search" type="search" placeholder="Name or tag"></bk-input-text>
   <bk-select label="Status" value="any"><option value="any">Any</option><option value="draft">Draft</option><option value="published">Published</option></bk-select>
   <bk-checkbox checked>Only my projects</bk-checkbox>
   <bk-checkbox>Include archived</bk-checkbox>

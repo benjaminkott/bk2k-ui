@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, render } from "lit";
 import { ref } from "lit/directives/ref.js";
 import "../index.js";
-import "../components/bk-app-shell.js";
+import "../components/bk-shell-app.js";
 import { normalizeColor } from "../components/bk-color-panel.js";
 import type { TableSortDetail } from "../components/bk-table.js";
 import { presets, type PresetName } from "../presets.js";
@@ -131,7 +131,7 @@ const chips = (["neutral", "accent", "info", "success", "warning", "danger", "at
 
 let dialog: (HTMLElement & { show(): void; close(): void }) | undefined;
 
-const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail) => void) => html`<bk-app-shell>
+const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail) => void) => html`<bk-shell-app>
   <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="bolt" variant="solid" size="sm"></bk-icon-tile>Acme</bk-brand>
   <bk-nav slot="nav" orientation="horizontal" label="Sections">
     <bk-nav-item href="#" current>Workspace</bk-nav-item>
@@ -139,9 +139,9 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
     <bk-nav-item href="#">Billing</bk-nav-item>
   </bk-nav>
   <bk-cluster slot="header-end" nowrap>
-    <bk-input type="search" size="sm" placeholder="Search…" aria-label="Search" class="demo-fw-2xs demo-tb-search">
+    <bk-input-text type="search" size="sm" placeholder="Search…" aria-label="Search" class="demo-fw-2xs demo-tb-search">
       <bk-kbd slot="end" keys="Mod+K"></bk-kbd>
-    </bk-input>
+    </bk-input-text>
     <bk-button variant="ghost" icon="notifications" label="Notifications" size="sm"></bk-button>
     <bk-button variant="ghost" icon="help" label="Help" size="sm"></bk-button>
     <bk-avatar name="Alex Rivera" size="sm" status="online"></bk-avatar>
@@ -171,10 +171,10 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
       <bk-button slot="actions" variant="solid" tone="accent" icon="add">New project</bk-button>
     </bk-page-header>
     <bk-tabs value="overview" label="Views">
-      <bk-tab value="overview" icon="dashboard">Overview</bk-tab>
-      <bk-tab value="activity" icon="schedule" count="8">Activity</bk-tab>
-      <bk-tab value="people" icon="group">People</bk-tab>
-      <bk-tab value="settings" icon="settings">Settings</bk-tab>
+      <bk-tabs-item value="overview" icon="dashboard">Overview</bk-tabs-item>
+      <bk-tabs-item value="activity" icon="schedule" count="8">Activity</bk-tabs-item>
+      <bk-tabs-item value="people" icon="group">People</bk-tabs-item>
+      <bk-tabs-item value="settings" icon="settings">Settings</bk-tabs-item>
     </bk-tabs>
 
     <bk-card>
@@ -182,14 +182,14 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
         ${stats.map((s) => html`<bk-stat label=${s.label} .value=${s.value} .delta=${s.delta} variant="chip"
           .valueFormat=${"money" in s ? { style: "currency", currency: "EUR", maximumFractionDigits: 0 } : undefined}
           .deltaFormat=${s.format} ?inverted=${!!s.inverted} delta-label="vs. last week">
-          <bk-sparkline slot="chart" .values=${s.values} label="${s.label}, last 7 days"></bk-sparkline>
+          <bk-chart-sparkline slot="chart" .values=${s.values} label="${s.label}, last 7 days"></bk-chart-sparkline>
         </bk-stat>`)}
       </bk-stat-group>
     </bk-card>
 
     <bk-card heading="Projects" level="2">
       <bk-segmented slot="actions" size="sm" value="all" aria-label="Filter projects">
-        <bk-segment value="all">All</bk-segment><bk-segment value="mine">Mine</bk-segment><bk-segment value="shared">Shared</bk-segment>
+        <bk-segmented-item value="all">All</bk-segmented-item><bk-segmented-item value="mine">Mine</bk-segmented-item><bk-segmented-item value="shared">Shared</bk-segmented-item>
       </bk-segmented>
       <bk-button slot="actions" size="sm" variant="ghost" icon="filter">Filter</bk-button>
       <bk-table hover-rows sortable sort-key=${sort.key} sort-dir=${sort.dir} @sort=${(e: CustomEvent<TableSortDetail>) => onSort(e.detail)}>
@@ -216,15 +216,15 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
         <bk-card heading="Project settings" level="2">
           <bk-stack>
             <bk-grid min="12rem">
-              <bk-input label="Name" value="Design review" required></bk-input>
-              <bk-input label="Slug" value="design-review" hint="Part of the link."></bk-input>
+              <bk-input-text label="Name" value="Design review" required></bk-input-text>
+              <bk-input-text label="Slug" value="design-review" hint="Part of the link."></bk-input-text>
               <bk-select label="Visibility" value="team">
                 <option value="private">Private</option><option value="team">Team</option><option value="public">Public</option>
               </bk-select>
-              <bk-number-field label="Seats" value="12" min="1" max="100"></bk-number-field>
+              <bk-input-number label="Seats" value="12" min="1" max="100"></bk-input-number>
             </bk-grid>
-            <bk-slider label="Monthly budget" value="400" min="0" max="1000" step="50" show-value
-              .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-slider>
+            <bk-input-slider label="Monthly budget" value="400" min="0" max="1000" step="50" show-value
+              .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider>
             <bk-radio-group label="Plan" value="team" variant="card" orientation="horizontal">
               <bk-radio value="free" description="3 projects">Free</bk-radio>
               <bk-radio value="team" description="Unlimited">Team</bk-radio>
@@ -242,7 +242,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
                 <bk-switch disabled>Archive (owner only)</bk-switch>
               </bk-stack>
             </bk-grid>
-            <bk-file-drop label="Cover image" hint="PNG or JPG, up to 5 MB." accept="image/*"></bk-file-drop>
+            <bk-input-file label="Cover image" hint="PNG or JPG, up to 5 MB." accept="image/*"></bk-input-file>
           </bk-stack>
           <bk-button slot="footer" type="reset" variant="ghost">Cancel</bk-button>
           <bk-button slot="footer" type="submit" variant="solid" tone="accent">Save</bk-button>
@@ -264,10 +264,10 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
         </bk-card>
         <bk-card heading="Onboarding" level="2">
           <bk-steps label="Onboarding">
-            <bk-step state="done" heading="Create workspace" description="Done yesterday"></bk-step>
-            <bk-step state="done" heading="Invite the team" description="4 of 6 joined"></bk-step>
-            <bk-step state="current" heading="Connect a domain"></bk-step>
-            <bk-step state="pending" heading="Publish"></bk-step>
+            <bk-steps-item state="done" heading="Create workspace" description="Done yesterday"></bk-steps-item>
+            <bk-steps-item state="done" heading="Invite the team" description="4 of 6 joined"></bk-steps-item>
+            <bk-steps-item state="current" heading="Connect a domain"></bk-steps-item>
+            <bk-steps-item state="pending" heading="Publish"></bk-steps-item>
           </bk-steps>
         </bk-card>
       </bk-stack>
@@ -289,7 +289,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
           ${(["soft", "solid", "outline"] as const).map((v) => html`<bk-cluster>
             ${chips.map((t) => html`<bk-chip tone=${t} variant=${v} size="sm">${t}</bk-chip>`)}</bk-cluster>`)}
           <bk-segmented label="Range" value="week">
-            <bk-segment value="day">Day</bk-segment><bk-segment value="week">Week</bk-segment><bk-segment value="month">Month</bk-segment><bk-segment value="year">Year</bk-segment>
+            <bk-segmented-item value="day">Day</bk-segmented-item><bk-segmented-item value="week">Week</bk-segmented-item><bk-segmented-item value="month">Month</bk-segmented-item><bk-segmented-item value="year">Year</bk-segmented-item>
           </bk-segmented>
           <bk-cluster>
             <bk-button variant="solid" tone="accent">Solid</bk-button>
@@ -326,14 +326,14 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
 
     <bk-dialog heading="Invite people" description="They get an email with a link to the workspace." ${ref((el) => (dialog = el as typeof dialog))}>
       <bk-stack>
-        <bk-input label="Email" type="email" placeholder="name@example.com"></bk-input>
+        <bk-input-text label="Email" type="email" placeholder="name@example.com"></bk-input-text>
         <bk-select label="Role" value="commenter"><option value="viewer">Viewer</option><option value="commenter">Commenter</option><option value="editor">Editor</option></bk-select>
       </bk-stack>
       <bk-button slot="footer" variant="ghost" @click=${() => dialog?.close()}>Cancel</bk-button>
       <bk-button slot="footer" variant="solid" tone="accent" @click=${() => dialog?.close()}>Send invite</bk-button>
     </bk-dialog>
   </bk-stack>
-</bk-app-shell>`;
+</bk-shell-app>`;
 
 /* -------------------------------------------------------------------------------------- story */
 
@@ -371,12 +371,12 @@ function builder() {
 
   const rangeControl = (k: RangeKnob) => {
     const v = values[k.prop] !== undefined ? parseFloat(values[k.prop]) : k.def;
-    return html`<bk-slider label=${k.label} hint=${k.hint ?? ""} min=${k.min} max=${k.max} step=${k.step} editable size="sm"
+    return html`<bk-input-slider label=${k.label} hint=${k.hint ?? ""} min=${k.min} max=${k.max} step=${k.step} editable size="sm"
       .value=${v} .formatOptions=${k.unit ? { style: "unit", unit: "degree" } : { maximumFractionDigits: 3 }}
       @input=${(e: Event) => {
         const n = (e.target as HTMLInputElement & { value: number }).value;
         set(k.prop, Number(n) === k.def ? undefined : `${n}${k.unit ?? ""}`);
-      }}></bk-slider>`;
+      }}></bk-input-slider>`;
   };
   const switchControl = (k: SwitchKnob) => html`<bk-switch hint=${k.hint ?? ""} .checked=${values[k.prop] === "1"}
     @change=${(e: Event) => set(k.prop, (e.target as HTMLInputElement).checked ? "1" : undefined)}>${k.label}</bk-switch>`;
@@ -389,9 +389,9 @@ function builder() {
   };
   const control = (k: Knob) => (k.kind === "range" ? rangeControl(k) : k.kind === "switch" ? switchControl(k) : selectControl(k));
 
-  const colourInput = (prop: string, label: string, fallback: string, disabled = false) => html`<bk-color-picker size="sm" label=${label}
+  const colourInput = (prop: string, label: string, fallback: string, disabled = false) => html`<bk-input-color size="sm" label=${label}
     .value=${values[prop] ?? fallback} ?disabled=${disabled}
-    @input=${(e: Event) => set(prop, (e.target as HTMLInputElement).value)}></bk-color-picker>`;
+    @input=${(e: Event) => set(prop, (e.target as HTMLInputElement).value)}></bk-input-color>`;
   /** A colour that is unset by default (it follows another token): a switch and a colour input. */
   const optionalColour = (prop: string, label: string, switchLabel: string) => {
     const accent = values["--bk-accent"] ?? COLOUR_DEFAULTS["--bk-accent"];
@@ -413,7 +413,7 @@ function builder() {
           @change=${(e: Event) => { preset = (e.target as HTMLInputElement).value as PresetName; values = { ...presets[preset].tokens }; update(); }}></bk-select>
         <bk-segmented label="Preview theme" block .value=${theme}
           @change=${(e: Event) => { theme = (e.target as HTMLInputElement).value as "light" | "dark"; update(); }}>
-          <bk-segment value="light" icon="light-mode">Light</bk-segment><bk-segment value="dark" icon="dark-mode">Dark</bk-segment>
+          <bk-segmented-item value="light" icon="light-mode">Light</bk-segmented-item><bk-segmented-item value="dark" icon="dark-mode">Dark</bk-segmented-item>
         </bk-segmented>
         <bk-accordion multiple>
           ${section("Colours", html`<bk-grid min="7rem">

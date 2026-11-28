@@ -13,8 +13,8 @@ const meta = {
     docs: {
       description: {
         component: `The public site of a product that does not exist: a home page, pricing, documentation, a changelog, a contact
-form, sign-up and an error page. Every page is a flat \`bk-app-shell\` with a top navigation and a sequence of \`bk-hero\` and
-\`bk-section\` bands; the footer is sections too. The look is a few knobs on the root of the example (\`look\` in
+form, sign-up and an error page. Every page is a flat \`bk-shell-app\` with a top navigation and a sequence of \`bk-page-hero\` and
+\`bk-page-section\` bands; the footer is sections too. The look is a few knobs on the root of the example (\`look\` in
 \`src/stories/examples/site/frame.ts\`): two accents, the gradient, round corners, bold headings.`,
       },
     },

@@ -11,7 +11,7 @@ import { base, interactive, srOnly } from "../internal/styles.js";
  * <bk-brand slot="sidebar-header" href="/"><img slot="start" src="/logo.svg" alt="" />Gallery</bk-brand>
  * ```
  *
- * In the `sidebar-header` of a collapsed `<bk-app-shell>` the shell sets `collapsed`: the mark stays
+ * In the `sidebar-header` of a collapsed `<bk-shell-app>` the shell sets `collapsed`: the mark stays
  * where it is, over the rail icons, and the name is only hidden visually, so it still names the link. Give the
  * mark an empty `alt` or `aria-hidden`: the name is the brand's accessible name.
  *
@@ -22,7 +22,7 @@ import { base, interactive, srOnly } from "../internal/styles.js";
  * @cssprop --bk-brand-fg - Text colour (default --bk-text).
  * @cssprop --bk-brand-font-size - Font size of the name (default --bk-text-md).
  * @cssprop --bk-brand-font-weight - Font weight of the name (default --bk-weight-semibold).
- * @cssprop --bk-brand-mark-box - Width of the box the mark is centred in (default: the mark's own width; `<bk-app-shell>` sets it in the sidebar, so marks of any size sit over the nav icons).
+ * @cssprop --bk-brand-mark-box - Width of the box the mark is centred in (default: the mark's own width; `<bk-shell-app>` sets it in the sidebar, so marks of any size sit over the nav icons).
  * @cssprop --bk-brand-mark-size - Size of a slotted `img`, `svg` or `bk-icon` (default --bk-icon-lg).
  * @cssprop --bk-brand-padding - Room around a link for its hover background and focus ring; it takes no space in the layout (default --bk-space-1).
  * @cssprop --bk-brand-radius - Corners of the hover background and focus ring (default --bk-radius-sm).
@@ -50,7 +50,7 @@ export class BkBrand extends LitElement {
   declare rel: string | undefined;
   /** Downloads the link target, optionally under this file name. */
   declare download: string | undefined;
-  /** Only the mark shows. Set by `<bk-app-shell>` in the rail; set it yourself when using the brand elsewhere. */
+  /** Only the mark shows. Set by `<bk-shell-app>` in the rail; set it yourself when using the brand elsewhere. */
   declare collapsed: boolean;
 
   private slots = new SlotController(this);
@@ -81,7 +81,7 @@ export class BkBrand extends LitElement {
     }
   `];
 
-  /** Read-only: the name does not fit and ends with an ellipsis. `<bk-app-shell>` reads it to let header items give way first. */
+  /** Read-only: the name does not fit and ends with an ellipsis. `<bk-shell-app>` reads it to let header items give way first. */
   get truncated() {
     const name = this.renderRoot?.querySelector<HTMLElement>(".name");
     return !!name && !this.collapsed && name.scrollWidth > name.clientWidth + 1;

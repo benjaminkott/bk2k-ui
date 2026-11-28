@@ -8,13 +8,13 @@ import { BkMenuItem } from "./bk-menu-item.js";
 import { BkMenuLabel } from "./bk-menu-label.js";
 import type { BkMenuList } from "./bk-menu-list.js";
 import "./bk-menu-list.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-icon.js";
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 
 /** Elements that own the menu items inside them (a menu and a context menu, which extends it). */
-const MENU_HOSTS = "bk-menu, bk-context-menu";
+const MENU_HOSTS = "bk-menu, bk-menu-context";
 
 /**
  * An action menu behind a button, following the WAI-ARIA APG "Menu Button" pattern.
@@ -161,7 +161,7 @@ export class BkMenu extends BkPopover {
       background: var(--bk-menu-bg, var(--bk-layer-overlay-bg));
     }
     .filter { flex: none; padding-block-end: var(--bk-space-1); }
-    .filter bk-input { inline-size: 100%; }
+    .filter bk-input-text { inline-size: 100%; }
     .empty { padding: var(--bk-space-2) var(--bk-row-pad-inline); color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
     .footer {
       flex: none; margin: var(--bk-space-1) calc(-1 * var(--_bk-menu-bleed)) calc(-1 * var(--_bk-menu-bleed));
@@ -231,7 +231,7 @@ export class BkMenu extends BkPopover {
   }
 
   private get filterField() {
-    return this.filter ? (this.renderRoot?.querySelector<HTMLElement>(".filter bk-input") ?? null) : null;
+    return this.filter ? (this.renderRoot?.querySelector<HTMLElement>(".filter bk-input-text") ?? null) : null;
   }
 
   private visibleItems() {
@@ -350,8 +350,8 @@ export class BkMenu extends BkPopover {
     const label = this.filterLabel || this.i18n.t("menuFilter");
     const empty = this.filter && this.query.trim() && !this.visibleItems().length;
     return html`${this.filter ? html`<div class="filter" part="filter">
-        <bk-input type="search" size="sm" aria-label=${label} placeholder=${label} autocomplete="off"
-          @input=${this.onFilterInput} @keydown=${this.onFilterKeydown}><bk-icon slot="start" name="search"></bk-icon></bk-input></div>` : nothing}
+        <bk-input-text type="search" size="sm" aria-label=${label} placeholder=${label} autocomplete="off"
+          @input=${this.onFilterInput} @keydown=${this.onFilterKeydown}><bk-icon slot="start" name="search"></bk-icon></bk-input-text></div>` : nothing}
       <bk-menu-list part="list" role=${ifDefined(this.filter ? undefined : "none")} label=${ifDefined(this.filter ? this.label || undefined : undefined)} density=${this.density} variant=${ifDefined(this.variant === "tiles" ? "tiles" : undefined)}><slot></slot></bk-menu-list>
       ${empty ? html`<div class="empty" role="status">${this.i18n.t("menuNoMatches")}</div>` : nothing}
       <div class="footer" part="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>`;

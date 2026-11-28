@@ -3,7 +3,7 @@ import "./bk-text.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
 import "./bk-facts.js";
-import "./bk-fact.js";
+import "./bk-facts-item.js";
 
 async function mount(markup: string) {
   const host = document.createElement("div");
@@ -104,7 +104,7 @@ describe("bk-text, bk-icon-tile, bk-facts", () => {
   });
 
   it("bk-facts: facts go in columns, a wide fact takes the full width", async () => {
-    const host = await mount(`<bk-facts min="150px"><bk-fact id="a" label="A">1</bk-fact><bk-fact id="b" label="B">2</bk-fact><bk-fact id="w" label="W" wide>3</bk-fact></bk-facts>`);
+    const host = await mount(`<bk-facts min="150px"><bk-facts-item id="a" label="A">1</bk-facts-item><bk-facts-item id="b" label="B">2</bk-facts-item><bk-facts-item id="w" label="W" wide>3</bk-facts-item></bk-facts>`);
     const box = (id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect();
     expect(box("b").left).toBeGreaterThan(box("a").left);
     expect(box("b").top).toBe(box("a").top);

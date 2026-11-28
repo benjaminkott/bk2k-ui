@@ -11,7 +11,7 @@ import type { MenuSelectDetail } from "../../components/bk-menu.js";
 import "../../components/bk-button.js";
 import "../../components/bk-menu.js";
 import "../../components/bk-menu-item.js";
-import "../../components/bk-segment.js";
+import "../../components/bk-segmented-item.js";
 import "../../components/bk-segmented.js";
 
 const THEMES: readonly (readonly [Theme, string, string])[] = [["system", "contrast", "System"], ["light", "light-mode", "Light"], ["dark", "dark-mode", "Dark"]];
@@ -27,7 +27,7 @@ interface Options {
 /** Three options that are always in view (a settings row, a drawer). */
 export const themeSegmented = (o: Options = {}) => html`<bk-segmented class=${ifDefined(o.class)} slot=${ifDefined(o.slot)} size=${o.size ?? "md"}
     value=${getTheme()} aria-label="Theme" @change=${(e: Event) => setTheme((e.target as HTMLElement & { value: Theme }).value)}>
-  ${THEMES.map(([value, icon, label]) => html`<bk-segment value=${value} icon=${icon} label=${label}>${o.labels ? label : ""}</bk-segment>`)}
+  ${THEMES.map(([value, icon, label]) => html`<bk-segmented-item value=${value} icon=${icon} label=${label}>${o.labels ? label : ""}</bk-segmented-item>`)}
 </bk-segmented>`;
 
 // The button shows what is on screen now; the menu marks the choice.

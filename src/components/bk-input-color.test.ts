@@ -1,0 +1,297 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { formatColor, hsvaToRgb, normalizeColor, parseCssColor, rgbToHsva, type BkColorPanel } from "./bk-color-panel.js";
+import type { BkInputColor } from "./bk-input-color.js";
+import "./bk-input-color.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount<T extends HTMLElement = HTMLElement>(markup: string): Promise<T> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  return host.firstElementChild as T;
+}
+const $ = (el: Element, sel: string) => el.shadowRoot!.querySelector(sel) as HTMLElement;
+const thumb = (p: BkColorPanel) => $(p, ".thumb");
+
+async function key(target: HTMLElement, el: HTMLElement & { updateComplete: Promise<unknown> }, k: string, init: KeyboardEventInit = {}) {
+  target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, ...init }));
+  await el.updateComplete;
+}
+
+function record(el: HTMLElement) {
+  const log: string[] = [];
+  el.addEventListener("input", () => log.push("input"));
+  el.addEventListener("change", () => log.push("change"));
+  return log;
+}
+
+/** Types into the panel's text field and commits it (Enter or blur). */
+async function type(p: BkColorPanel, text: string) {
+  const field = $(p, "bk-input-text") as HTMLElement & { value: string; updateComplete: Promise<unknown> };
+  field.value = text;
+  field.dispatchEvent(new Event("change", { bubbles: true }));
+  await p.updateComplete;
+  await field.updateComplete;
+  return field;
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("colour maths", () => {
+  it("parses the CSS colour syntaxes through the browser", () => {
+    const hex = (t: string) => { const c = parseCssColor(t); return c && formatColor(c, "hex"); };
+    expect(hex("#f00")).toBe("#ff0000");
+    expect(hex("rgb(0 128 255)")).toBe("#0080ff");
+    expect(hex("hsl(120 100% 25%)")).toBe("#008000");
+    expect(hex("rebeccapurple")).toBe("#663399");
+    expect(hex("oklch(0.628 0.258 29.23)")).toBe("#ff0000");
+    expect(hex("rgb(255 0 0 / 0.5)")).toBe("#ff000080");
+    expect(parseCssColor("not a colour")).toBeNull();
+    expect(parseCssColor("currentcolor")).toBeNull();
+    expect(parseCssColor("")).toBeNull();
+  });
+
+  it("writes hex, rgb and oklch", () => {
+    expect(formatColor([1, 0, 0, 1], "hex")).toBe("#ff0000");
+    expect(formatColor([1, 0, 0, 0.5], "rgb")).toBe("rgb(255 0 0 / 0.5)");
+    expect(formatColor([1, 0, 0, 1], "oklch")).toBe("oklch(0.628 0.258 29.2)");
+    expect(formatColor([1, 1, 1, 1], "oklch")).toBe("oklch(1 0 0)");
+    expect(normalizeColor("RED", "rgb", false)).toBe("rgb(255 0 0)");
+    expect(normalizeColor("#ff000080", "hex", false)).toBe("#ff0000");
+    expect(normalizeColor("nope", "hex", false)).toBe("");
+  });
+
+  it("round-trips HSV and keeps the hue of greys", () => {
+    const hsv = rgbToHsva([0.2, 0.4, 0.8, 1]);
+    expect(formatColor(hsvaToRgb(hsv))).toBe(formatColor([0.2, 0.4, 0.8, 1]));
+    expect(rgbToHsva([0.5, 0.5, 0.5, 1], { h: 200, s: 0.5, v: 0.5, a: 1 }).h).toBe(200);
+    expect(rgbToHsva([0, 0, 0, 1], { h: 200, s: 0.7, v: 0.5, a: 1 })).toMatchObject({ h: 200, s: 0.7, v: 0 });
+  });
+});
+
+describe("bk-color-panel", () => {
+  it("area keyboard: arrows change saturation and brightness, with valuetext", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel value="#ff0000"></bk-color-panel>`);
+    const t = thumb(p);
+    expect(t.getAttribute("role")).toBe("slider");
+    expect(t.getAttribute("aria-roledescription")).toBe("2D slider");
+    expect(t.getAttribute("aria-valuetext")).toBe("saturation 100%, brightness 100%");
+    const log = record(p);
+    await key(t, p, "ArrowLeft");
+    expect(t.getAttribute("aria-valuenow")).toBe("99");
+    await key(t, p, "ArrowDown", { shiftKey: true });
+    expect(t.getAttribute("aria-valuetext")).toBe("saturation 99%, brightness 90%");
+    await key(t, p, "PageDown");
+    await key(t, p, "Home");
+    expect(t.getAttribute("aria-valuetext")).toBe("saturation 0%, brightness 80%");
+    expect(p.value).toBe("#cccccc");
+    expect(log).toEqual(["input", "change", "input", "change", "input", "change", "input", "change"]);
+    // At the edge nothing changes and nothing fires.
+    await key(t, p, "ArrowLeft");
+    expect(log.length).toBe(8);
+    // The hue survives the grey: back to saturation 100% is red again.
+    await key(t, p, "End");
+    expect(p.value).toBe("#cc0000");
+  });
+
+  it("area pointer: press jumps, drag fires input, release fires change", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel value="#ff0000"></bk-color-panel>`);
+    const area = $(p, ".area");
+    const box = area.getBoundingClientRect();
+    const log = record(p);
+    const at = (type: string, fx: number, fy: number) => (type === "pointerdown" ? area : window).dispatchEvent(new PointerEvent(type,
+      { pointerId: 7, button: 0, clientX: box.left + fx * box.width, clientY: box.top + fy * box.height, bubbles: true, composed: true }));
+    at("pointerdown", 0, 0);
+    await p.updateComplete;
+    expect(p.value).toBe("#ffffff");
+    at("pointermove", 1, 1);
+    await p.updateComplete;
+    expect(p.value).toBe("#000000");
+    at("pointerup", 1, 1);
+    await p.updateComplete;
+    expect(log).toEqual(["input", "input", "change"]);
+    expect(p.shadowRoot!.activeElement).toBe(thumb(p));
+  });
+
+  it("right-to-left: the area mirrors; saturation grows to the left, Left/Right follow", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel dir="rtl" value="#ff8080"></bk-color-panel>`);
+    const t = thumb(p);
+    const area = $(p, ".area");
+    const box = area.getBoundingClientRect();
+    // Saturation 50%: the thumb sits in the middle; at 100% it sits at the left edge.
+    await key(t, p, "End");
+    const tb = t.getBoundingClientRect();
+    expect(Math.round(tb.left + tb.width / 2)).toBe(Math.round(box.left));
+    await key(t, p, "ArrowLeft");
+    expect(t.getAttribute("aria-valuenow")).toBe("100");
+    await key(t, p, "ArrowRight");
+    expect(t.getAttribute("aria-valuenow")).toBe("99");
+    expect(getComputedStyle(area).backgroundImage).toContain("to left");
+    // A press at the right edge is saturation 0%.
+    area.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 8, button: 0, clientX: box.right - 1, clientY: box.top + 1, bubbles: true, composed: true }));
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 8, button: 0, clientX: box.right - 1, clientY: box.top + 1 }));
+    await p.updateComplete;
+    expect(Number(t.getAttribute("aria-valuenow"))).toBeLessThanOrEqual(1);
+  });
+
+  it("hue and opacity sliders change the colour; their own events stay inside", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel alpha value="#ff0000"></bk-color-panel>`);
+    const log = record(p);
+    const hue = $(p, "bk-input-slider.hue") as HTMLElement & { updateComplete: Promise<unknown> };
+    const hueThumb = $(hue, ".thumb");
+    expect(hueThumb.getAttribute("aria-label")).toBe("Hue");
+    await key(hueThumb, p, "End");
+    await hue.updateComplete;
+    await p.updateComplete;
+    expect(p.value).toBe("#ff0000"); // 360° is red again
+    expect(log).toEqual([]); // the hue moved, the colour did not
+    await key(hueThumb, p, "PageDown");
+    await hue.updateComplete;
+    await p.updateComplete;
+    expect(p.value).toBe("#ff0099"); // 324°
+    expect(log).toEqual(["input", "change"]);
+    const alpha = $(p, "bk-input-slider.alpha") as HTMLElement & { updateComplete: Promise<unknown> };
+    $(alpha, ".thumb").dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, composed: true }));
+    await alpha.updateComplete;
+    await p.updateComplete;
+    expect(p.value.endsWith("00")).toBe(true);
+    expect(p.value).toHaveLength(9);
+  });
+
+  it("typing a value: any CSS colour, written in the format; invalid text goes back", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel format="rgb" value="#000"></bk-color-panel>`);
+    expect(p.value).toBe("rgb(0 0 0)");
+    const log = record(p);
+    await type(p, "hsl(240 100% 50%)");
+    expect(p.value).toBe("rgb(0 0 255)");
+    expect(log).toEqual(["input", "change"]);
+    const field = await type(p, "banana");
+    expect(p.value).toBe("rgb(0 0 255)");
+    expect(field.value).toBe("rgb(0 0 255)");
+    expect(log).toHaveLength(2);
+    await type(p, "oklch(0.7 0.1 150)");
+    expect(p.value).toMatch(/^rgb\(\d+ \d+ \d+\)$/);
+  });
+
+  it("swatches: a radio group; click and arrows pick", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel value="#00ff00"></bk-color-panel>`);
+    p.swatches = ["#ff0000", { color: "#00ff00", label: "Green" }, "#0000ff"];
+    await p.updateComplete;
+    const group = $(p, ".swatches");
+    expect(group.getAttribute("role")).toBe("radiogroup");
+    const radios = [...p.shadowRoot!.querySelectorAll<HTMLElement>(".swatch")];
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+    expect(radios[0].getAttribute("aria-label")).toBe("Colour #ff0000");
+    expect(radios[1].getAttribute("aria-label")).toBe("Green");
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+    const log = record(p);
+    radios[0].click();
+    await p.updateComplete;
+    expect(p.value).toBe("#ff0000");
+    await key(radios[0], p, "ArrowLeft");
+    expect(p.value).toBe("#0000ff");
+    expect(log).toEqual(["input", "change", "input", "change"]);
+  });
+});
+
+describe("bk-input-color", () => {
+  it("normalises the value to the format and shows it in the box", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="RED"></bk-input-color>`);
+    expect(el.value).toBe("#ff0000");
+    expect($(el, ".value").textContent).toBe("#ff0000");
+    el.format = "oklch";
+    await el.updateComplete;
+    expect(el.value).toBe("oklch(0.628 0.258 29.2)");
+    el.value = "nonsense";
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect($(el, ".value").textContent).toBe("No colour");
+  });
+
+  it("opens the panel on click, focuses the area, Esc closes and returns focus", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699"></bk-input-color>`);
+    const box = $(el, "#control");
+    expect(box.getAttribute("aria-haspopup")).toBe("dialog");
+    box.click();
+    await el.updateComplete;
+    await el.updateComplete;
+    await settle();
+    const pop = $(el, "[popover]");
+    expect(pop.matches(":popover-open")).toBe(true);
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    const panel = $(el, "bk-color-panel") as BkColorPanel;
+    expect(panel.shadowRoot!.activeElement).toBe(thumb(panel));
+    await key(thumb(panel), el, "Escape");
+    expect(pop.matches(":popover-open")).toBe(false);
+    expect(el.shadowRoot!.activeElement).toBe(box);
+  });
+
+  it("keyboard on the box: ArrowDown opens", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699"></bk-input-color>`);
+    await key($(el, "#control"), el, "ArrowDown");
+    await el.updateComplete;
+    expect($(el, "[popover]").matches(":popover-open")).toBe(true);
+  });
+
+  it("panel changes become the picker's value and events, once", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" format="rgb" value="#ff0000"></bk-input-color>`);
+    const log = record(el);
+    el.showPicker();
+    await el.updateComplete;
+    await el.updateComplete;
+    const panel = $(el, "bk-color-panel") as BkColorPanel;
+    await key(thumb(panel), panel, "Home");
+    await el.updateComplete;
+    expect(el.value).toBe("rgb(255 255 255)");
+    expect(log).toEqual(["input", "change"]);
+  });
+
+  it("form: submits the value, required, reset, disabled fieldset, label for", async () => {
+    const form = await mount<HTMLFormElement>(`<form><fieldset>
+      <label for="c">Accent</label>
+      <bk-input-color id="c" name="accent" value="#00ff00"></bk-input-color>
+      <bk-input-color name="other" required></bk-input-color>
+    </fieldset></form>`);
+    await settle();
+    const [a, b] = form.querySelectorAll("bk-input-color");
+    await a.updateComplete;
+    expect(new FormData(form).get("accent")).toBe("#00ff00");
+    expect(new FormData(form).has("other")).toBe(false);
+    expect(b.checkValidity()).toBe(false);
+    expect(b.validity.valueMissing).toBe(true);
+    expect($(a, "#control").getAttribute("aria-label")).toBe("Accent, #00ff00");
+    a.value = "#123456";
+    await a.updateComplete;
+    form.reset();
+    await a.updateComplete;
+    expect(a.value).toBe("#00ff00");
+    form.querySelector("fieldset")!.disabled = true;
+    await a.updateComplete;
+    expect(($(a, "#control") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("bk-input-color text field extras", () => {
+  it("clearable sets no colour, fires input and change, keeps focus on the trigger; the trigger still opens", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Highlight" value="#f3a712" clearable></bk-input-color>`);
+    const log = record(el);
+    const clear = $(el, "[part=clear-button]") as HTMLButtonElement;
+    expect(clear.tabIndex).toBe(-1);
+    expect(clear.closest("button#control")).toBeNull();
+    clear.click();
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect($(el, ".value").textContent).toBe("No colour");
+    expect(log).toEqual(["input", "change"]);
+    expect(el.shadowRoot!.activeElement).toBe($(el, "#control"));
+    expect($(el, "[part=clear-button]")).toBeNull();
+    $(el, "#control").click();
+    await el.updateComplete;
+    await settle();
+    expect($(el, "[popover]").matches(":popover-open")).toBe(true);
+  });
+});

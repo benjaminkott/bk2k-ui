@@ -41,8 +41,8 @@ const sorted = (rows: PageRow[], key: SortKey, dir: "asc" | "desc") =>
 type Change = (patch: Partial<Report>) => void;
 
 const filters = (s: Report, change: Change) => html`<bk-bar>
-  <bk-input class="demo-fw-xs" type="search" clearable icon="search" placeholder="Search pages…" aria-label="Search pages" .value=${s.query}
-    @input=${(e: Event) => change({ query: (e.target as HTMLInputElement).value })}></bk-input>
+  <bk-input-text class="demo-fw-xs" type="search" clearable icon="search" placeholder="Search pages…" aria-label="Search pages" .value=${s.query}
+    @input=${(e: Event) => change({ query: (e.target as HTMLInputElement).value })}></bk-input-text>
   <bk-select class="demo-fw-2xs" multiple placeholder="All sections" aria-label="Section" .values=${s.sections}
       @change=${(e: Event) => change({ sections: (e.target as HTMLElement & { values: Section[] }).values })}>
     ${sections.map(([value, label]) => html`<option value=${value}>${label}</option>`)}
@@ -109,7 +109,7 @@ const tableOf = (s: Report, rows: PageRow[], change: Change, open: (row: PageRow
         <td data-type="number">${number.format(r.views)}</td>
         <td data-type="number">${number.format(r.visitors)}</td>
         <td data-type="number">${percent.format(r.bounce)}</td>
-        <td><bk-sparkline label="Views of ${r.path}, last 14 days" .values=${r.trend} style="--bk-sparkline-width: 6rem"></bk-sparkline></td>
+        <td><bk-chart-sparkline label="Views of ${r.path}, last 14 days" .values=${r.trend} style="--bk-chart-sparkline-width: 6rem"></bk-chart-sparkline></td>
         <td><bk-chip size="sm" tone=${statuses[r.status][1]} dot>${statuses[r.status][0]}</bk-chip></td>
         <td><bk-button size="sm" variant="ghost" label="Details of ${r.path}" @click=${() => open(r)}>Details</bk-button></td>
       </tr>`)}</tbody>
@@ -141,17 +141,17 @@ const details = (r: PageRow) => html`<bk-stack>
     <bk-chip>${sectionName[r.section]}</bk-chip>
   </bk-cluster>
   <bk-facts min="140px">
-    <bk-fact label="Title">${r.title}</bk-fact>
-    <bk-fact label="Owner">${r.owner}</bk-fact>
-    <bk-fact label="Views">${number.format(r.views)}</bk-fact>
-    <bk-fact label="Visitors">${number.format(r.visitors)}</bk-fact>
-    <bk-fact label="Bounce rate">${percent.format(r.bounce)}</bk-fact>
-    <bk-fact label="Load time, p75">${seconds.format(r.load)} s</bk-fact>
-    <bk-fact label="Address" wide><bk-link href="#">https://${site}${r.path}</bk-link></bk-fact>
+    <bk-facts-item label="Title">${r.title}</bk-facts-item>
+    <bk-facts-item label="Owner">${r.owner}</bk-facts-item>
+    <bk-facts-item label="Views">${number.format(r.views)}</bk-facts-item>
+    <bk-facts-item label="Visitors">${number.format(r.visitors)}</bk-facts-item>
+    <bk-facts-item label="Bounce rate">${percent.format(r.bounce)}</bk-facts-item>
+    <bk-facts-item label="Load time, p75">${seconds.format(r.load)} s</bk-facts-item>
+    <bk-facts-item label="Address" wide><bk-link href="#">https://${site}${r.path}</bk-link></bk-facts-item>
   </bk-facts>
   <bk-divider></bk-divider>
-  <bk-bar-chart heading="Views" description="Last 14 days" level="3" variant="minimal" x="day" x-label="Day" style="--bk-chart-height: 9rem"
-    .data=${r.trend.map((views, i) => ({ day: String(8 + i), views }))} .series=${[{ key: "views", label: "Views" }]}></bk-bar-chart>
+  <bk-chart-bar heading="Views" description="Last 14 days" level="3" variant="minimal" x="day" x-label="Day" style="--bk-chart-height: 9rem"
+    .data=${r.trend.map((views, i) => ({ day: String(8 + i), views }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
   <bk-divider></bk-divider>
   <bk-text strong level="3">History</bk-text>
   <bk-timeline label="History" density="compact">

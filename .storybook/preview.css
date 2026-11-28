@@ -189,7 +189,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-preset { padding: var(--bk-space-6); background: var(--bk-bg); color: var(--bk-text); font-family: var(--bk-font); }
 .demo-preset-grid { --bk-grid-gap: 0px; }
 .demo-preset-col { display: grid; align-content: start; }
-/* A narrow number field beside a slider (bk-slider exact entry, bk-number-field stepper). */
+/* A narrow number field beside a slider (bk-input-slider exact entry, bk-input-number stepper). */
 .demo-w-number { inline-size: 7.5rem; }
 /*
  * Foundations/Theme builder: the control panel stays in view and scrolls its own body; the document
@@ -204,7 +204,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
   .demo-tb-panel { position: static; block-size: auto; max-block-size: 70dvh; border-inline-end: 0; border-block-end: var(--bk-border-width) solid var(--bk-line); }
 }
 /* The search gives way when the shell is narrow, so nothing in the header overlaps. */
-.demo-tb-preview bk-app-shell[narrow] .demo-tb-search { display: none; }
+.demo-tb-preview bk-shell-app[narrow] .demo-tb-search { display: none; }
 
 /* A small picture of a pane layout: the preview of a tile in a menu. */
 .demo-layout { display: grid; gap: var(--bk-space-0); inline-size: 3rem; block-size: 2rem; }
@@ -257,7 +257,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-site-toc { display: none; }
 @container (min-width: 75rem) {
   .demo-site-docs { grid-template-columns: minmax(0, 1fr) 13rem; }
-  .demo-site-toc { display: block; position: sticky; inset-block-start: calc(var(--bk-app-shell-sticky-top, 0px) + var(--bk-space-6)); }
+  .demo-site-toc { display: block; position: sticky; inset-block-start: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-space-6)); }
 }
 /* Sign up: the content of the media area, in its middle. */
 .demo-site-media { display: grid; grid-template-columns: minmax(0, 28rem); place-content: center; block-size: 100%; padding: var(--bk-space-12); }
@@ -268,3 +268,4 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .bk-docs-api-table { width: 100%; }
 .bk-docs-api-table td:first-child { white-space: nowrap; width: 1%; vertical-align: top; }
 .bk-docs-api-table p { margin: 0; }
+.bk-docs-tags { margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }

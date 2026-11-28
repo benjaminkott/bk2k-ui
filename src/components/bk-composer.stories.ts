@@ -14,7 +14,7 @@ import "./bk-menu-item.js";
 import "./bk-menu-label.js";
 import "./bk-meter.js";
 import "./bk-segmented.js";
-import "./bk-segment.js";
+import "./bk-segmented-item.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-tooltip.js";
@@ -101,9 +101,9 @@ export const Toolbar: Story = {
     <bk-chip slot="header" size="sm" icon="description" removable>api.ts</bk-chip>
     ${attach}
     <bk-segmented slot="start" aria-label="Mode" value="ask" size="sm">
-      <bk-segment value="ask">Ask</bk-segment>
-      <bk-segment value="edit">Edit</bk-segment>
-      <bk-segment value="plan">Plan</bk-segment>
+      <bk-segmented-item value="ask">Ask</bk-segmented-item>
+      <bk-segmented-item value="edit">Edit</bk-segmented-item>
+      <bk-segmented-item value="plan">Plan</bk-segmented-item>
     </bk-segmented>
     <bk-text slot="end" variant="small" muted>24 %</bk-text>
     ${model}

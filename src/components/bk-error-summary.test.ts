@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-checkbox-group.js";
 import "./bk-error-summary.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import type { BkErrorSummary } from "./bk-error-summary.js";
-import type { BkInput } from "./bk-input.js";
+import type { BkInputText } from "./bk-input-text.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function flush(el: Element) {
@@ -22,7 +22,7 @@ const links = (s: BkErrorSummary) => [...s.shadowRoot!.querySelectorAll("a")];
 
 const markup = `<form id="f">
   <bk-error-summary></bk-error-summary>
-  <bk-input id="name" name="name" label="Full name" required></bk-input>
+  <bk-input-text id="name" name="name" label="Full name" required></bk-input-text>
   <label for="mail">Email</label><input id="mail" name="mail" type="email" required>
   <bk-checkbox-group name="t" label="Topics" required><bk-checkbox value="a">A</bk-checkbox></bk-checkbox-group>
   <button>Send</button>
@@ -72,7 +72,7 @@ describe("bk-error-summary", () => {
     const form = host.querySelector("form")!;
     form.requestSubmit();
     await flush(host);
-    const name = host.querySelector<BkInput>("bk-input")!;
+    const name = host.querySelector<BkInputText>("bk-input-text")!;
     name.value = "Ada";
     name.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     await flush(host);
@@ -89,10 +89,10 @@ describe("bk-error-summary", () => {
 
   it("reset clears it; report() lists custom errors; `for` finds a form elsewhere", async () => {
     const host = await mount(`<bk-error-summary for="other"></bk-error-summary>
-      <form id="other"><bk-input name="x" label="Code" value="1"></bk-input></form>`);
+      <form id="other"><bk-input-text name="x" label="Code" value="1"></bk-input-text></form>`);
     const s = host.querySelector("bk-error-summary")!;
     expect(s.form).toBe(host.querySelector("form"));
-    const x = host.querySelector<BkInput>("bk-input")!;
+    const x = host.querySelector<BkInputText>("bk-input-text")!;
     x.setCustomValidity("This code is taken.");
     expect(s.report()).toBe(1);
     await flush(host);
@@ -106,7 +106,7 @@ describe("bk-error-summary", () => {
     const host = await mount(markup);
     const s = host.querySelector("bk-error-summary")!;
     const mail = host.querySelector<HTMLInputElement>("#mail")!;
-    const name = host.querySelector<BkInput>("bk-input")!;
+    const name = host.querySelector<BkInputText>("bk-input-text")!;
     const other = document.createElement("button");
     document.body.append(other);
     other.focus();

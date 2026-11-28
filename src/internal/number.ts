@@ -1,4 +1,4 @@
-/** Number helpers shared by bk-slider and bk-number-field. */
+/** Number helpers shared by bk-input-slider and bk-input-number. */
 
 /** Number of decimals of a step, so values and labels keep its precision (0.05 → 2). */
 export function stepDecimals(step: number) {

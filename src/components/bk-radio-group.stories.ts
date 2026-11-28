@@ -4,7 +4,7 @@ import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-grid.js";
 import "./bk-icon-tile.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-radio-group.js";
 import "./bk-stack.js";
 import "./bk-text.js";
@@ -124,7 +124,7 @@ export const InAForm: Story = {
     out.textContent = new URLSearchParams(new FormData(e.currentTarget as HTMLFormElement) as unknown as Record<string, string>).toString();
   }}>
     <bk-stack>
-      <bk-input name="project" label="Project name" value="Website"></bk-input>
+      <bk-input-text name="project" label="Project name" value="Website"></bk-input-text>
       <bk-radio-group name="visibility" label="Visibility" required>
         <bk-radio value="private" description="Only you and the people you invite.">Private</bk-radio>
         <bk-radio value="internal" description="Everyone in the organization.">Internal</bk-radio>

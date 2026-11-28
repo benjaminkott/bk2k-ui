@@ -43,11 +43,11 @@ const conversations = (status: TaskStatus, current: boolean) => {
  * its own, "New task" is in the navigation, and the budget is on the usage page.
  */
 export function appFrame(current: Page, content: TemplateResult, opts: FrameOptions = {}) {
-  return html`<bk-app-shell ${look}>
+  return html`<bk-shell-app ${look}>
     <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="build" variant="solid" size="sm"></bk-icon-tile>Workbench</bk-brand>
-    <bk-input slot="header" class="demo-header-search" data-header-priority="2" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search">
+    <bk-input-text slot="header" class="demo-header-search" data-header-priority="2" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
-    </bk-input>
+    </bk-input-text>
     <bk-cluster slot="header-end" nowrap>
       <bk-meter data-header-priority="1" variant="ring" value=${opts.empty ? 0 : 64} max="100" low="70" high="90" optimum="0" label="Budget of this week" show-value></bk-meter>
       <bk-button data-header-priority="3" size="sm" variant="solid" tone="accent" icon="add" @click=${newTask}>New task</bk-button>
@@ -69,11 +69,11 @@ export function appFrame(current: Page, content: TemplateResult, opts: FrameOpti
       <bk-nav-item href="#" icon="monitoring" ?current=${current === "usage"}>Usage</bk-nav-item>
       ${opts.empty ? nothing : (["attention", "running", "done"] as const).map((s) => conversations(s, current === "conversation"))}
     </bk-nav>
-    <bk-input slot="drawer" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search"></bk-input>
+    <bk-input-text slot="drawer" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search"></bk-input-text>
     <bk-nav slot="sidebar-footer" label="Workspace">
       <bk-nav-item href="#" icon="extension">Connections</bk-nav-item>
       <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
     </bk-nav>
     ${content}
-  </bk-app-shell>`;
+  </bk-shell-app>`;
 }

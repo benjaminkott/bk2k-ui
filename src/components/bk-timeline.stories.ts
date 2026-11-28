@@ -9,7 +9,7 @@ import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
-import "./bk-relative-time.js";
+import "./bk-time-relative.js";
 import "./bk-text.js";
 
 type Args = { density: string; tone: string; current: boolean; heading: string; description: string; time: string; label?: string };
@@ -58,7 +58,7 @@ export const Activity: Story = {
       html`<bk-timeline-item description=${`${what} ${target}`}>
         <bk-avatar slot="marker" name=${who} size="xs" decorative></bk-avatar>
         <span slot="heading">${who}</span>
-        <bk-relative-time slot="end" datetime=${ago(min as number)}></bk-relative-time>
+        <bk-time-relative slot="end" datetime=${ago(min as number)}></bk-time-relative>
       </bk-timeline-item>`)}
   </bk-timeline>`,
 };
@@ -91,7 +91,7 @@ export const Revisions: Story = {
         <bk-icon-tile slot="marker" size="sm" tone=${r.live ? "success" : "neutral"} variant=${r.live ? "solid" : "soft"} style="--bk-icon-tile-radius: var(--bk-radius-full)">${r.n}</bk-icon-tile>
         <bk-card>
           <bk-cluster slot="header"><bk-text strong>${r.msg}</bk-text>${r.live ? html`<bk-chip size="sm" tone="success" dot>Live</bk-chip>` : nothing}</bk-cluster>
-          <bk-text variant="small" muted>${r.who} · <bk-relative-time datetime=${ago(r.min)}></bk-relative-time></bk-text>
+          <bk-text variant="small" muted>${r.who} · <bk-time-relative datetime=${ago(r.min)}></bk-time-relative></bk-text>
           <bk-cluster slot="footer">
             <bk-button size="sm" variant="ghost" icon="visibility">View</bk-button>
             ${r.live ? nothing : html`<bk-button size="sm" variant="ghost" icon="refresh">Restore</bk-button>`}
@@ -108,7 +108,7 @@ export const RichItems: Story = {
   render: () => html`<bk-timeline label="Deployments">
     <bk-timeline-item tone="success" current>
       <bk-cluster slot="heading">Deploy 42<bk-chip size="sm" tone="success" dot>Live</bk-chip></bk-cluster>
-      <bk-relative-time slot="end" datetime=${ago(12)}></bk-relative-time>
+      <bk-time-relative slot="end" datetime=${ago(12)}></bk-time-relative>
       <span slot="description">Ada Lindholm</span>
       <bk-cluster><bk-button size="sm" variant="ghost" icon="visibility">Logs</bk-button></bk-cluster>
     </bk-timeline-item>

@@ -35,7 +35,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * - `author` and `time` make the header ("Assistant · 14:19") and the accessible name of the
  *   message. `time` takes an ISO date-time and shows it in the page locale (`Intl`): only the time
  *   for today, else the date and the time. The `header` slot replaces the author text (an icon, a
- *   model chip), the `meta` slot the time (a `bk-relative-time`, "edited"). Without `author`,
+ *   model chip), the `meta` slot the time (a `bk-time-relative`, "edited"). Without `author`,
  *   `time` and these slots the message has no header: use this for the next message of the same
  *   author. The accessible name then uses the default author of `from` (i18n `messageFromUser` …).
  *   A message with a header has the custom state `headed` (`bk-message:state(headed)`):
@@ -58,7 +58,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * @slot - The content: text, paragraphs, lists, `bk-code`, tables.
  * @slot start - An avatar or icon beside the message (at the end for a user bubble).
  * @slot header - Rich author content (icon, name, model chip). Replaces the `author` text.
- * @slot meta - Meta after the author (a `bk-relative-time`, "edited"). Replaces the formatted `time`.
+ * @slot meta - Meta after the author (a `bk-time-relative`, "edited"). Replaces the formatted `time`.
  * @slot actions - Buttons for the message (copy, retry, rate), shown on hover or focus.
  * @slot status - A custom status line. Replaces the built-in one of `status`.
  * @csspart base - The `article` (row of `start` and the message).

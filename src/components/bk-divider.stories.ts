@@ -3,7 +3,7 @@ import { html } from "lit";
 import "./bk-divider.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
@@ -54,8 +54,8 @@ export const Vertical: Story = {
 export const InAStack: Story = {
   name: "In a stack",
   render: () => html`<bk-stack>
-    <bk-input label="Name" value="Ada Lindholm"></bk-input>
-    <bk-input label="Email" type="email" value="ada@example.com"></bk-input>
+    <bk-input-text label="Name" value="Ada Lindholm"></bk-input-text>
+    <bk-input-text label="Email" type="email" value="ada@example.com"></bk-input-text>
     <bk-divider></bk-divider>
     <bk-text level="3" variant="h3">Delete account</bk-text>
     <bk-text muted>Deleting your account is permanent.</bk-text>

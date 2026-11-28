@@ -5,7 +5,7 @@ import "./bk-button.js";
 import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-text.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import "./bk-segmented.js";
 import "./bk-stack.js";
 
@@ -26,9 +26,9 @@ export const Playground: Story = {};
 /** Filters at the start, a view switch at the end. On a narrow screen the end wraps onto its own line. */
 export const Toolbar: Story = {
   render: () => html`<bk-bar>
-    <bk-input type="search" placeholder="Search projects…" aria-label="Search projects" class="demo-fw-xs"></bk-input>
+    <bk-input-text type="search" placeholder="Search projects…" aria-label="Search projects" class="demo-fw-xs"></bk-input-text>
     <bk-segmented slot="end" value="grid" aria-label="Layout" size="sm">
-      <bk-segment value="grid" icon="dashboard" label="Grid"></bk-segment><bk-segment value="list" icon="menu" label="List"></bk-segment>
+      <bk-segmented-item value="grid" icon="dashboard" label="Grid"></bk-segmented-item><bk-segmented-item value="list" icon="menu" label="List"></bk-segmented-item>
     </bk-segmented>
   </bk-bar>`,
 };

@@ -1,0 +1,181 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-chart-bar.js";
+import type { BkChartBar } from "./bk-chart-bar.js";
+import { mount, press, until } from "../charts/test-utils.js";
+
+const data = [
+  { q: "Q1", web: 4200, ios: 3100 },
+  { q: "Q2", web: 4650, ios: 3380 },
+  { q: "Q3", web: 5120, ios: 3510 },
+];
+const series = [{ key: "web", label: "Web" }, { key: "ios", label: "iOS" }];
+
+async function chart(attrs = "", d: unknown[] = data, s: unknown[] = series) {
+  const el = await mount<BkChartBar>(`<bk-chart-bar heading="Users" x="q" ${attrs}></bk-chart-bar>`, "bk-chart-bar", (e) => {
+    e.data = d as BkChartBar["data"];
+    e.series = s as BkChartBar["series"];
+  });
+  await until(() => el.shadowRoot!.querySelector("path.mark"));
+  return el;
+}
+const $$ = (el: Element, sel: string) => [...el.shadowRoot!.querySelectorAll(sel)];
+
+afterEach(() => (document.body.innerHTML = ""));
+
+describe("bk-chart-bar", () => {
+  it("names a stacked series at the last column only where its segment is tall enough to read as its own", async () => {
+    const d = [{ q: "Q1", web: 4200, ios: 3100 }, { q: "Q2", web: 4650, ios: 3380 }, { q: "Q3", web: 5120, ios: 4 }];
+    const el = await chart(`mode="stacked"`, d);
+    const names = $$(el, "g[aria-hidden] text").map((t) => t.textContent);
+    expect(names).toContain("Web");
+    expect(names).not.toContain("iOS");
+  });
+
+  it("series-labels=none leaves the names of stacked series to the legend", async () => {
+    const d = [{ q: "Q1", web: 4200, ios: 3100 }, { q: "Q2", web: 4650, ios: 3380 }];
+    const names = (el: Element) => $$(el, "g[aria-hidden] text").map((t) => t.textContent);
+    const auto = await chart(`mode="stacked"`, d);
+    const none = await chart(`mode="stacked" series-labels="none"`, d);
+    expect(names(auto)).toEqual(expect.arrayContaining(["Web", "iOS"]));
+    expect(names(none)).not.toContain("Web");
+    expect(none.shadowRoot!.querySelector("bk-chart-legend")).not.toBeNull();
+  });
+
+  it("keeps long category labels inside the plot, clear of the value axis", async () => {
+    const days = Array.from({ length: 12 }, (_, i) => ({ q: `Wednesday, Oct ${10 + i}`, web: 100 + i * 10 }));
+    const el = await chart("", days, [series[0]]);
+    const svgEl = el.shadowRoot!.querySelector("svg")!;
+    const ticks = [...svgEl.querySelectorAll<SVGTextElement>("text.tick")];
+    const axisRight = Math.max(...ticks.map((t) => t.getBoundingClientRect().right));
+    const labels = [...svgEl.querySelectorAll<SVGTextElement>("g[aria-hidden] text:not(.tick)")].filter((t) => t.textContent);
+    const plot = svgEl.getBoundingClientRect();
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels[0].getBoundingClientRect().left).toBeGreaterThanOrEqual(axisRight);
+    expect(labels.at(-1)!.getBoundingClientRect().right).toBeLessThanOrEqual(plot.right + 0.5);
+  });
+
+  // 640px: the labels fit at 12px but not at the drawn 18px. 480px: every other one fits, until the ends move inward.
+  for (const width of [640, 480]) it(`thins out category labels by their drawn size, also when it is a calc() (${width}px)`, async () => {
+    const days = Array.from({ length: 7 }, (_, i) => ({ q: `Wed, Nov ${15 + i}`, web: 100 + i * 10 }));
+    const el = await chart(`style="inline-size: ${width}px; --demo-size: 12px; --bk-chart-label-size: calc(var(--demo-size) * 1.5)"`, days, [series[0]]);
+    const labels = [...el.shadowRoot!.querySelectorAll<SVGTextElement>("g[aria-hidden] text:not(.tick)")].filter((t) => t.textContent);
+    const boxes = labels.map((t) => t.getBoundingClientRect());
+    expect(parseFloat(getComputedStyle(labels[0]).fontSize)).toBe(18);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right);
+  });
+
+  it("draws one bar per value, colours by slot and caps the thickness", async () => {
+    const el = await chart();
+    const marks = $$(el, "path.mark") as SVGPathElement[];
+    expect(marks.length).toBe(6);
+    expect(marks[0].getAttribute("style")).toContain("--bk-chart-1");
+    expect(marks[1].getAttribute("style")).toContain("--bk-chart-2");
+    for (const m of marks) expect(m.getBBox().width).toBeLessThanOrEqual(24.01);
+  });
+
+  it("has a value axis with round ticks from zero", async () => {
+    const el = await chart();
+    const ticks = ($$(el, "text.tick") as SVGTextElement[]).map((t) => t.textContent);
+    expect(ticks[0]).toBe("0");
+    expect(ticks).toContain("6,000");
+  });
+
+  it("shows a legend for two or more series and none for one", async () => {
+    const two = await chart();
+    const legend = two.shadowRoot!.querySelector("bk-chart-legend")!;
+    expect(legend.items.map((i) => i.label)).toEqual(["Web", "iOS"]);
+    document.body.innerHTML = "";
+    const one = await chart("", data, [series[0]]);
+    expect(one.shadowRoot!.querySelector("bk-chart-legend")).toBeNull();
+  });
+
+  it("names every bar and moves focus and tooltip with the arrow keys", async () => {
+    const el = await chart();
+    const hits = $$(el, ".hit") as SVGElement[];
+    expect(hits[0].getAttribute("role")).toBe("img");
+    expect(hits[0].getAttribute("aria-label")).toBe("Q1, Web: 4,200");
+    expect(hits.filter((h) => h.getAttribute("tabindex") === "0").length).toBe(1);
+    hits[0].focus();
+    await el.updateComplete;
+    const tip = el.shadowRoot!.querySelector(".tip") as HTMLElement;
+    expect(tip.matches(":popover-open")).toBe(true);
+    expect(tip.textContent).toContain("Q1");
+    press(hits[0], "ArrowRight");
+    await until(() => el.shadowRoot!.activeElement?.getAttribute("data-i") === "1");
+    expect(tip.textContent).toContain("Q2");
+    press(el.shadowRoot!.activeElement!, "ArrowDown");
+    await until(() => el.shadowRoot!.activeElement?.getAttribute("aria-label") === "Q2, iOS: 3,380");
+    press(el.shadowRoot!.activeElement!, "End");
+    await until(() => el.shadowRoot!.activeElement?.getAttribute("data-i") === "2");
+    (el.shadowRoot!.activeElement as SVGElement).blur();
+    await el.updateComplete;
+    expect(tip.matches(":popover-open")).toBe(false);
+  });
+
+  it("keeps a hidden data table and toggles a visible one", async () => {
+    const el = await chart('x-label="Quarter"');
+    const hidden = el.shadowRoot!.querySelector("table.sr-only")!;
+    expect([...hidden.querySelectorAll("thead th")].map((t) => t.textContent)).toEqual(["Quarter", "Web", "iOS"]);
+    expect(hidden.querySelectorAll("tbody tr").length).toBe(3);
+    const toggle = el.shadowRoot!.querySelector(".toggle") as HTMLButtonElement;
+    expect(toggle.textContent!.trim()).toBe("Show as table");
+    toggle.click();
+    await el.updateComplete;
+    expect(el.table).toBe(true);
+    expect(el.shadowRoot!.querySelector("table.data")).not.toBeNull();
+    expect(el.shadowRoot!.querySelector("svg")).toBeNull();
+    expect((el.shadowRoot!.querySelector(".toggle") as HTMLElement).textContent!.trim()).toBe("Show as chart");
+  });
+
+  it("names the figure by its heading", async () => {
+    const el = await chart();
+    const fig = el.shadowRoot!.querySelector("figure")!;
+    expect(el.shadowRoot!.getElementById(fig.getAttribute("aria-labelledby")!)!.textContent).toBe("Users");
+  });
+
+  it("stacks with totals and normalises to 100 % in percent mode", async () => {
+    const el = await chart("mode=\"stacked\"");
+    const hidden = el.shadowRoot!.querySelector("table.sr-only")!;
+    expect(hidden.querySelector("tbody tr")!.lastElementChild!.textContent).toBe("7,300");
+    document.body.innerHTML = "";
+    const pct = await chart("mode=\"percent\"");
+    expect(($$(pct, "text.tick") as SVGTextElement[]).map((t) => t.textContent)).toContain("100%");
+    expect(($$(pct, ".hit")[0] as SVGElement).getAttribute("aria-label")).toMatch(/^Q1, Web: 57\.5% \(4,200\)$/);
+  });
+
+  it("lays out horizontal bars and grows from zero for negatives", async () => {
+    const el = await chart('orientation="horizontal"', [{ q: "A", v: 5 }, { q: "B", v: -3 }], [{ key: "v", label: "V" }]);
+    const [a, b] = ($$(el, "path.mark") as SVGPathElement[]).map((m) => m.getBBox());
+    expect(Math.round(a.x)).toBe(Math.round(b.x + b.width)); // both meet at the zero line
+  });
+
+  it("formats in the element's locale", async () => {
+    const host = document.createElement("div");
+    host.lang = "de";
+    document.body.append(host);
+    const el = document.createElement("bk-chart-bar");
+    el.x = "q";
+    el.data = data;
+    el.series = series;
+    host.append(el);
+    await until(() => el.shadowRoot!.querySelector(".hit"));
+    expect(el.shadowRoot!.querySelector(".hit")!.getAttribute("aria-label")).toBe("Q1, Web: 4.200");
+    expect(el.shadowRoot!.querySelector("table caption")!.textContent).toBe("Diagrammdaten");
+  });
+
+  it("draws a single series in the app accent, several in categorical slots", async () => {
+    const el = await chart("", data, [series[0]]);
+    const marks = $$(el, "path.mark");
+    expect(marks[0].getAttribute("style")).toContain("--bk-chart-single");
+    const pinned = await chart("", data, [{ ...series[0], slot: 3 }]);
+    expect($$(pinned, "path.mark")[0].getAttribute("style")).toContain("--bk-chart-3");
+  });
+
+  it("minimal: baseline and categories only, no grid and no value ticks", async () => {
+    const el = await chart('variant="minimal" labels', data, [series[0]]);
+    expect($$(el, "line.grid").length).toBe(0);
+    expect($$(el, "text.tick").length).toBe(0);
+    expect($$(el, "line.axis").length).toBe(1);
+    expect($$(el, "text.value-label").length).toBe(3);
+  });
+});

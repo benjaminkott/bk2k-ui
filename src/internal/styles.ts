@@ -185,7 +185,7 @@ export const popupMotion = css`
  *   `--bk-<popup>-offset`   gap between the anchor and the popup, a length (default --bk-space-1)
  * The prefix is the component when the component is the popup (`--bk-popover-`, `--bk-menu-`),
  * and the component plus its popup part when the popup is a part of a control
- * (`--bk-select-popup-`, `--bk-date-picker-popup-`, `--bk-nav-flyout-`).
+ * (`--bk-select-popup-`, `--bk-input-date-popup-`, `--bk-nav-flyout-`).
  *
  * The component maps its tokens to the private hooks on the `[popover]`, e.g.
  * `[popover] { --_popup-bg: var(--bk-select-popup-bg); }`. An unset token leaves the hook

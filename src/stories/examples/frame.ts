@@ -2,7 +2,7 @@ import { html, type TemplateResult } from "lit";
 import { themeMenu } from "./theme-control.js";
 import { toast } from "../../components/bk-toaster.js";
 import "../../index.js";
-import "../../components/bk-app-shell.js";
+import "../../components/bk-shell-app.js";
 import "../../components/bk-nav.js";
 import "../../components/bk-nav-item.js";
 import "../../components/bk-nav-group.js";
@@ -17,11 +17,11 @@ export type Page = "dashboard" | "projects" | "project" | "gallery" | "settings"
 export function appFrame(current: Page, content: TemplateResult, opts: { collapsed?: boolean } = {}) {
   const item = (page: Page, label: string, icon: string, count?: number) =>
     html`<bk-nav-item href="#" icon=${icon} ?current=${current === page} count=${count ?? ""}>${label}</bk-nav-item>`;
-  return html`<bk-app-shell ?sidebar-collapsed=${opts.collapsed}>
+  return html`<bk-shell-app ?sidebar-collapsed=${opts.collapsed}>
     <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
-    <bk-input slot="header" class="demo-header-search" data-header-priority type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
+    <bk-input-text slot="header" class="demo-header-search" data-header-priority type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
-    </bk-input>
+    </bk-input-text>
     <bk-cluster slot="header-end" nowrap>
       ${themeMenu({ size: "sm" })}
       <bk-tooltip content="Notifications"><bk-button variant="ghost" icon="notifications" label="Notifications" size="sm" @click=${() => toast("No new notifications")}></bk-button></bk-tooltip>
@@ -47,5 +47,5 @@ export function appFrame(current: Page, content: TemplateResult, opts: { collaps
       ${item("settings", "Settings", "settings")}
     </bk-nav>
     ${content}
-  </bk-app-shell>`;
+  </bk-shell-app>`;
 }

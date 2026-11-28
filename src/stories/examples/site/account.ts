@@ -12,11 +12,11 @@ export const signUpForm = () => html`<bk-stack>
     <bk-card heading="Create your account" level="1">
       <bk-stack>
         <bk-text muted>Team is free for 14 days. You need no card.</bk-text>
-        <bk-input name="name" label="Full name" required autocomplete="name"></bk-input>
-        <bk-input name="email" type="email" label="Work email" icon="mail" required autocomplete="email" placeholder="you@example.com"
-          hint="We send a link to confirm this address."></bk-input>
-        <bk-input name="password" type="password" label="Password" required minlength="12" autocomplete="new-password"
-          hint="At least 12 characters. A sentence works well."></bk-input>
+        <bk-input-text name="name" label="Full name" required autocomplete="name"></bk-input-text>
+        <bk-input-text name="email" type="email" label="Work email" icon="mail" required autocomplete="email" placeholder="you@example.com"
+          hint="We send a link to confirm this address."></bk-input-text>
+        <bk-input-text name="password" type="password" label="Password" required minlength="12" autocomplete="new-password"
+          hint="At least 12 characters. A sentence works well."></bk-input-text>
         <bk-radio-group name="plan" label="Plan" variant="card" value="team" hint="You can change the plan at any time.">
           ${plans.map((p) => html`<bk-radio value=${p.id} description=${p.text}>${p.name}
             <bk-text slot="end" variant="small" muted nowrap>${price(p.monthly)}</bk-text></bk-radio>`)}

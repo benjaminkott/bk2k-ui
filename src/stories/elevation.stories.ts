@@ -58,7 +58,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
         <bk-card heading="Card" level="3">
           ${layer("raised", "bk-card, bk-panel")}
           <bk-surface layer="sunken" padding="3" radius="md" class="demo-scene-well">${layer("sunken", "wells, tracks")}</bk-surface>
-          <bk-segmented value="a" size="sm" aria-label="View (${who})"><bk-segment value="a">List</bk-segment><bk-segment value="b">Grid</bk-segment></bk-segmented>
+          <bk-segmented value="a" size="sm" aria-label="View (${who})"><bk-segmented-item value="a">List</bk-segmented-item><bk-segmented-item value="b">Grid</bk-segmented-item></bk-segmented>
           <bk-cluster slot="footer">
             <bk-button size="sm">Secondary</bk-button>
             <bk-button size="sm" floating icon="chevron-down">Floating</bk-button>
@@ -134,7 +134,7 @@ export const Presets: Story = {
 };
 
 /**
- * A real `<bk-app-shell>` under the same knobs: header, sidebar and status bar on the sticky layer,
+ * A real `<bk-shell-app>` under the same knobs: header, sidebar and status bar on the sticky layer,
  * the page on the base layer, cards and a panel raised, the drawers (narrow width) modal.
  * One shell per story, so the page keeps a single banner and main landmark.
  */
@@ -147,7 +147,7 @@ export const AppShell: Story = {
     const theme = (a as Args & { theme?: Theme }).theme ?? "light";
     const k = settingsOf(a);
     return html`<div data-theme=${theme} data-bk-scope style="--bk-shadow-strength:${k.shadowStrength};--bk-surface-lift:${k.surfaceLift};--bk-layer-border:${k.layerBorder}">
-      <bk-app-shell>
+      <bk-shell-app>
         <bk-brand slot="sidebar-header">Studio</bk-brand>
         <bk-nav slot="sidebar" label="App navigation">
           <bk-nav-item href="#home" icon="home" current>Home</bk-nav-item>
@@ -172,7 +172,7 @@ export const AppShell: Story = {
           </bk-stack>
         </bk-pane>
         <span slot="statusbar">Ready</span>
-      </bk-app-shell>
+      </bk-shell-app>
     </div>`;
   },
 };

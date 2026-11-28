@@ -1,0 +1,165 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-button.js";
+import "./bk-cluster.js";
+import "./bk-grid.js";
+import "./bk-icon.js";
+import "./bk-input-slider-range.js";
+import "./bk-input-slider.js";
+import "./bk-stack.js";
+import "./bk-text.js";
+
+type Args = { label: string; hint: string; value: number; min: number; max: number; step: number; size: string; showValue: boolean; editable: boolean; inputPosition: string; disabled: boolean };
+
+const meta = {
+  title: "Forms/Input Slider",
+  component: "bk-input-slider",
+  subcomponents: { BkInputSliderRange: "bk-input-slider-range" },
+  parameters: { width: "sm" },
+  args: { label: "Volume", hint: "", value: 60, min: 0, max: 100, step: 1, size: "md", showValue: true, editable: false, inputPosition: "end", disabled: false },
+  argTypes: {
+    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    // Only with editable; the Editable story shows both positions.
+    inputPosition: { control: false },
+  },
+  render: (a) => html`<bk-input-slider label=${a.label} hint=${a.hint} .value=${a.value} min=${a.min} max=${a.max} step=${a.step}
+    size=${a.size} ?show-value=${a.showValue} ?editable=${a.editable} input-position=${a.inputPosition} ?disabled=${a.disabled}></bk-input-slider>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** One thumb; the controls change its properties. */
+export const Playground: Story = {};
+
+/** `size` scales the track, the thumb and the field; one row each for the slider, the range slider and the editable ones. */
+export const Sizes: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    <bk-input-slider size="sm" aria-label="Small" value="30" show-value></bk-input-slider>
+    <bk-input-slider aria-label="Medium" value="50" show-value></bk-input-slider>
+    <bk-input-slider size="lg" aria-label="Large" value="70" show-value></bk-input-slider>
+    <bk-input-slider size="sm" aria-label="Small, editable" value="30" editable></bk-input-slider>
+    <bk-input-slider aria-label="Medium, editable" value="50" editable></bk-input-slider>
+    <bk-input-slider size="lg" aria-label="Large, editable" value="70" editable></bk-input-slider>
+    <bk-input-slider-range size="sm" aria-label="Small" start-value="20" end-value="60" show-value></bk-input-slider-range>
+    <bk-input-slider-range aria-label="Medium" start-value="30" end-value="70" show-value></bk-input-slider-range>
+    <bk-input-slider-range size="lg" aria-label="Large" start-value="40" end-value="80" show-value></bk-input-slider-range>
+    <bk-input-slider-range size="sm" aria-label="Small, editable" start-value="20" end-value="60" editable></bk-input-slider-range>
+    <bk-input-slider-range aria-label="Medium, editable" start-value="30" end-value="70" editable></bk-input-slider-range>
+    <bk-input-slider-range size="lg" aria-label="Large, editable" start-value="40" end-value="80" editable></bk-input-slider-range>
+  </bk-stack>`,
+};
+
+/** `hint` adds a line under the label. */
+export const WithHint: Story = { name: "With hint", args: { label: "Layer height", hint: "Smaller layers print finer and slower.", min: 0.08, max: 0.32, step: 0.04, value: 0.2 } };
+
+/** Icons in the `start` and `end` slots name the ends of the range. */
+export const WithIcons: Story = {
+  name: "With icons",
+  render: () => html`<bk-input-slider aria-label="Volume" value="40">
+    <bk-icon slot="start" name="remove"></bk-icon>
+    <bk-icon slot="end" name="add"></bk-icon>
+  </bk-input-slider>`,
+};
+
+/**
+ * `editable` adds a number field for an exact value. Dragging and keys update the field; a number
+ * typed in the field moves the thumb and is clamped and snapped on commit (blur or Enter). The slider
+ * stays one form value. `input-position="start"` puts the field before the track.
+ */
+export const Editable: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-input-slider editable label="Wall thickness" min="0.4" max="4" step="0.2" value="1.2"></bk-input-slider>
+    <bk-input-slider editable input-position="start" label="Width" hint="Outer width of the box, in millimetres" min="20" max="200" value="80"></bk-input-slider>
+    <bk-input-slider editable label="Opacity" min="0" max="1" step="0.05" value="0.8" .formatOptions=${{ style: "percent" }}></bk-input-slider>
+  </bk-stack>`,
+};
+
+/** `formatOptions` formats the printed value and `aria-valuetext` with Intl, in the locale of the page. */
+export const Formatted: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-slider label="Opacity" show-value min="0" max="1" step="0.05" value="0.8" .formatOptions=${{ style: "percent" }}></bk-input-slider>
+    <bk-input-slider label="Budget" show-value min="0" max="5000" step="250" value="1500" .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider>
+    <bk-input-slider lang="de" label="Tempo" show-value min="0.6" max="1.4" step="0.05" value="0.95"></bk-input-slider>
+  </bk-stack>`,
+};
+
+/** `bk-input-slider-range` has two thumbs and two values, `start-value` and `end-value`; it submits two entries under its name. */
+export const Range: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-input-slider-range label="Price" show-value start-value="20" end-value="80"></bk-input-slider-range>`,
+};
+
+/**
+ * `editable` adds a number field for the start before the track and one for the end after it. A
+ * number typed in a field moves its thumb and is clamped at the other thumb on commit.
+ */
+export const RangeEditable: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-input-slider-range editable label="Price" hint="Price per night" min="0" max="500" step="10" start-value="80" end-value="240"
+    .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider-range>`,
+};
+
+/** `formatOptions` formats the printed range and `aria-valuetext` with Intl, in the locale of the page. */
+export const RangeFormatted: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-slider-range label="Budget" show-value min="0" max="5000" step="250" start-value="1000" end-value="3500"
+      .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider-range>
+    <bk-input-slider-range label="Humidity" show-value min="0" max="1" step="0.05" start-value="0.4" end-value="0.6"
+      .formatOptions=${{ style: "percent" }}></bk-input-slider-range>
+    <bk-input-slider-range lang="de" label="Temperatur" show-value min="0" max="35" step="0.5" start-value="16.5" end-value="24"
+      .formatOptions=${{ style: "unit", unit: "celsius" }}></bk-input-slider-range>
+  </bk-stack>`,
+};
+
+/** `min-gap` keeps the thumbs apart: here a booking spans at least two hours. */
+export const MinGap: Story = {
+  name: "Min gap",
+  render: () => html`<bk-input-slider-range label="Opening hours" hint="At least two hours" show-value min="6" max="22" min-gap="2" start-value="9" end-value="17"
+    .formatOptions=${{ style: "unit", unit: "hour", unitDisplay: "narrow" }}>
+    <bk-icon slot="start" name="schedule"></bk-icon>
+  </bk-input-slider-range>`,
+};
+
+/** Hover, pressed and keyboard focus land on a thumb, as a real pointer or Tab does; the cells of `editable` focus its field. */
+export const States: Story = {
+  name: "States",
+  parameters: { width: "lg" },
+  render: () => html`<bk-grid min="200px">
+    <bk-input-slider-range label="Range" start-value="30" end-value="70"></bk-input-slider-range>
+    <bk-input-slider-range data-state="hover" data-state-part="#thumb-end" label="Range, Hover" start-value="30" end-value="70"></bk-input-slider-range>
+    <bk-input-slider-range data-state="focus" data-state-part="#thumb-start" label="Range, Focus" start-value="30" end-value="70"></bk-input-slider-range>
+    <bk-input-slider-range label="Range, Disabled" start-value="30" end-value="70" disabled></bk-input-slider-range>
+    <bk-input-slider-range label="Range, thumbs together" start-value="50" end-value="50" show-value></bk-input-slider-range>
+    <bk-input-slider label="Default" value="40"></bk-input-slider>
+    <bk-input-slider data-state="hover" label="Hover" value="40"></bk-input-slider>
+    <bk-input-slider data-state="active" label="Pressed" value="40"></bk-input-slider>
+    <bk-input-slider data-state="focus" label="Focus" value="40"></bk-input-slider>
+    <bk-input-slider label="Disabled" value="40" disabled></bk-input-slider>
+    <bk-input-slider label="At the minimum" value="0" show-value></bk-input-slider>
+    <bk-input-slider label="Editable" value="40" editable></bk-input-slider>
+    <bk-input-slider data-state="focus" data-state-part="input" label="Editable, field focused" value="40" editable></bk-input-slider>
+    <bk-input-slider label="Editable, disabled" value="40" editable disabled></bk-input-slider>
+  </bk-grid>`,
+};
+
+/** The range slider submits two entries under its name (`price=80&price=240`); Reset restores the attributes. */
+export const InAForm: Story = {
+  name: "In a form",
+  parameters: { width: "lg" },
+  render: () => html`<form @submit=${(e: SubmitEvent) => {
+    e.preventDefault();
+    const out = (e.currentTarget as HTMLFormElement).querySelector("output")!;
+    out.textContent = new URLSearchParams(new FormData(e.currentTarget as HTMLFormElement) as unknown as Record<string, string>).toString();
+  }}>
+    <bk-stack>
+      <bk-input-slider-range name="price" label="Price" editable min="0" max="500" step="10" start-value="80" end-value="240"></bk-input-slider-range>
+      <bk-cluster>
+        <bk-button type="submit" variant="solid" tone="accent">Search</bk-button>
+        <bk-button type="reset">Reset</bk-button>
+      </bk-cluster>
+      <bk-text variant="small" muted><output></output></bk-text>
+    </bk-stack>
+  </form>`,
+};

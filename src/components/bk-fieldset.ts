@@ -20,8 +20,8 @@ function isFormControl(el: Element) {
  *
  * ```html
  * <bk-fieldset legend="Delivery address" hint="We only ship within the EU." required>
- *   <bk-input name="street" label="Street" required></bk-input>
- *   <bk-input name="city" label="City" required></bk-input>
+ *   <bk-input-text name="street" label="Street" required></bk-input-text>
+ *   <bk-input-text name="city" label="City" required></bk-input-text>
  * </bk-fieldset>
  * ```
  *
@@ -35,7 +35,7 @@ function isFormControl(el: Element) {
  * `required`).
  *
  * `disabled` disables every form control inside, like a native disabled `<fieldset>`: native
- * controls and form-associated elements (`<bk-input>`, `<bk-checkbox>`, `<bk-button>`, ...) get
+ * controls and form-associated elements (`<bk-input-text>`, `<bk-checkbox>`, `<bk-button>`, ...) get
  * `disabled` and do not submit. Controls added while the fieldset is disabled are disabled too.
  * Enabling the fieldset again enables only the controls it disabled.
  *
@@ -53,7 +53,7 @@ function isFormControl(el: Element) {
  * @cssprop --bk-fieldset-legend-font-size - Legend size (default --bk-type-body).
  * @cssprop --bk-fieldset-legend-font-weight - Legend weight (default --bk-weight-semibold).
  * @cssprop --bk-fieldset-legend-fg - Legend colour (default --bk-text).
- * @cssprop --bk-field-* - Shared hint, error and required marker tokens, see `<bk-input>`.
+ * @cssprop --bk-field-* - Shared hint, error and required marker tokens, see `<bk-input-text>`.
  *
  * @tag bk-fieldset
  */

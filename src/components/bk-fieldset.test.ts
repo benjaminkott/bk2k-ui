@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-button.js";
 import "./bk-fieldset.js";
-import "./bk-input.js";
+import "./bk-input-text.js";
 import type { BkFieldset } from "./bk-fieldset.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe("bk-fieldset", () => {
   it("is a group named by its legend and described by hint or error", async () => {
-    const el = await mount<BkFieldset>(`<bk-fieldset legend="Address" hint="EU only" required><bk-input label="Street"></bk-input></bk-fieldset>`);
+    const el = await mount<BkFieldset>(`<bk-fieldset legend="Address" hint="EU only" required><bk-input-text label="Street"></bk-input-text></bk-fieldset>`);
     const fs = el.shadowRoot!.querySelector("fieldset")!;
     const legend = el.shadowRoot!.querySelector("legend")!;
     expect(legend.textContent).toContain("Address");
@@ -38,11 +38,11 @@ describe("bk-fieldset", () => {
 
   it("disabled disables native and library controls, which then submit nothing", async () => {
     const form = await mount<HTMLFormElement>(`<form><bk-fieldset legend="Contact" disabled>
-      <input name="a" value="1"><bk-input name="b" value="2"></bk-input><bk-button type="submit">Go</bk-button>
+      <input name="a" value="1"><bk-input-text name="b" value="2"></bk-input-text><bk-button type="submit">Go</bk-button>
     </bk-fieldset><input name="c" value="3"></form>`);
     const el = form.querySelector("bk-fieldset")!;
     expect(form.querySelector<HTMLInputElement>("[name=a]")!.disabled).toBe(true);
-    expect(form.querySelector("bk-input")!.disabled).toBe(true);
+    expect(form.querySelector("bk-input-text")!.disabled).toBe(true);
     expect(form.querySelector("bk-button")!.hasAttribute("disabled")).toBe(true);
     expect([...new FormData(form).keys()]).toEqual(["c"]);
     expect(el.shadowRoot!.querySelector("fieldset")!.disabled).toBe(true);
@@ -50,7 +50,7 @@ describe("bk-fieldset", () => {
     el.disabled = false;
     await flush(form);
     expect(form.querySelector<HTMLInputElement>("[name=a]")!.disabled).toBe(false);
-    expect(form.querySelector("bk-input")!.disabled).toBe(false);
+    expect(form.querySelector("bk-input-text")!.disabled).toBe(false);
     expect([...new FormData(form).keys()]).toEqual(["a", "b", "c"]);
   });
 

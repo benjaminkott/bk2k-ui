@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { base, countBadge } from "./styles.js";
 
 /**
- * Styles of one option in a row of choices (`<bk-tab>`, `<bk-segment>`). The box has the class
+ * Styles of one option in a row of choices (`<bk-tabs-item>`, `<bk-segmented-item>`). The box has the class
  * `item`; the subclass maps its public tokens to these private variables on `:host`:
  *   --_ci-height, --_ci-min-width, --_ci-padding, --_ci-gap, --_ci-justify, --_ci-radius,
  *   --_ci-font-size, --_ci-font-weight, --_ci-icon-size, --_ci-icon-color,
@@ -44,8 +44,8 @@ export const choiceItemStyles = [base, countBadge, css`
 `];
 
 /**
- * Base of one option in a row of choices: `<bk-tab>` (role tab, state `selected`) and
- * `<bk-segment>` (role radio, state `checked`). The parent sets the role, the ARIA state, the
+ * Base of one option in a row of choices: `<bk-tabs-item>` (role tab, state `selected`) and
+ * `<bk-segmented-item>` (role radio, state `checked`). The parent sets the role, the ARIA state, the
  * roving `tabindex` and the state property. The subclass declares the state property and returns
  * it from `current`.
  *

@@ -32,7 +32,7 @@ let uid = 0;
  * - **Running** an item fires the menu's cancelable `select` (`detail.item`, it bubbles out of the
  *   palette); unless cancelled, an item with `href` is followed and the palette closes.
  * - **Opening**: the `open` attribute, `show()` / `toggle()`, or the `shortcut` (default `Mod+K`,
- *   registered in the shortcut registry so it is listed in `<bk-shortcuts>`; `shortcut=""` turns
+ *   registered in the shortcut registry so it is listed in `<bk-kbd-shortcuts>`; `shortcut=""` turns
  *   it off). Esc and a click on the backdrop close it; focus returns to where it was.
  *
  * i18n keys: `commandPalette` (dialog name), `openCommandPalette` (shortcut label),

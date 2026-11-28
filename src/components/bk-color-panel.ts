@@ -7,8 +7,8 @@ import { emit } from "../internal/events.js";
 import { followPointer } from "../internal/slider.js";
 import { base, interactive } from "../internal/styles.js";
 import "./bk-button.js";
-import "./bk-input.js";
-import "./bk-slider.js";
+import "./bk-input-text.js";
+import "./bk-input-slider.js";
 import "./bk-swatch.js";
 import { swatchRow, swatchRowStyles, type ColorSwatch } from "../internal/swatches.js";
 
@@ -101,7 +101,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * sidebar, a theme form).
  *
  * It has a saturation/brightness area, a hue slider, an optional opacity slider, a text field for
- * the value and optional swatches. `<bk-color-picker>` shows the same panel in a popup.
+ * the value and optional swatches. `<bk-input-color>` shows the same panel in a popup.
  *
  * - **Area**: a 2D slider (one `role="slider"` thumb with `aria-roledescription` "2D slider";
  *   `aria-valuetext` names both values). Saturation grows in the writing direction (to the left in
@@ -109,7 +109,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  *   with Shift by 10%. PageUp/PageDown change the brightness by 10%, Home/End set the saturation
  *   to 0% or 100%. Press anywhere on the area to jump there, then drag; Escape during a drag
  *   restores the colour from before it.
- * - **Hue and opacity**: `<bk-slider>` elements with the slider keyboard; the tracks show the hue
+ * - **Hue and opacity**: `<bk-input-slider>` elements with the slider keyboard; the tracks show the hue
  *   circle and the opacity ramp.
  * - **Text**: type any CSS colour (hex, `rgb()`, `hsl()`, `oklch()`, a colour name) and press
  *   Enter or leave the field. Text that is not a colour goes back to the current value.
@@ -122,9 +122,9 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  *
  * @csspart area - The saturation/brightness area.
  * @csspart area-thumb - The thumb of the area (`role="slider"`), takes focus.
- * @csspart hue - The hue `<bk-slider>`.
- * @csspart alpha - The opacity `<bk-slider>`.
- * @csspart input - The `<bk-input>` with the value text.
+ * @csspart hue - The hue `<bk-input-slider>`.
+ * @csspart alpha - The opacity `<bk-input-slider>`.
+ * @csspart input - The `<bk-input-text>` with the value text.
  * @csspart swatches - The group of swatches.
  * @csspart swatch - Each swatch button.
  * @csspart eyedropper - The eyedropper button.
@@ -141,7 +141,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @cssprop --bk-color-panel-checker-size - Size of one checkerboard square (default --bk-space-1-5).
  * @cssprop --bk-color-panel-swatch-gap - Space between swatches (default --bk-space-1).
  * @cssprop --bk-color-panel-swatch-radius - Corner radius of the swatch buttons (default --bk-radius-sm).
- * @cssprop --bk-slider-* - The hue and opacity sliders read the `<bk-slider>` tokens for thumb and halo.
+ * @cssprop --bk-input-slider-* - The hue and opacity sliders read the `<bk-input-slider>` tokens for thumb and halo.
  * @fires input - While the colour changes (drag, keys, a typed value, a swatch, the eyedropper).
  * @fires change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch or the eyedropper.
  *
@@ -229,7 +229,7 @@ export class BkColorPanel extends LitElement {
     .knob {
       inline-size: var(--_thumb); block-size: var(--_thumb); border-radius: var(--bk-radius-full);
       background: var(--_rgb); border: calc(2 * var(--bk-border-width)) solid var(--_thumb-border);
-      box-shadow: 0 0 0 var(--bk-border-width) var(--_thumb-ring), 0 0 0 var(--bk-slider-halo, var(--bk-space-1)) var(--_ring, transparent), var(--bk-shadow-control);
+      box-shadow: 0 0 0 var(--bk-border-width) var(--_thumb-ring), 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_ring, transparent), var(--bk-shadow-control);
       transition: box-shadow var(--bk-duration-fast);
     }
     @media (hover: hover) {
@@ -240,25 +240,25 @@ export class BkColorPanel extends LitElement {
 
     .sliders { display: flex; align-items: center; gap: var(--bk-space-inline); }
     .tracks { flex: 1; min-width: 0; display: grid; }
-    bk-slider {
-      --bk-slider-fill: transparent;
-      --bk-slider-track-height: var(--bk-color-panel-track-height, var(--bk-space-3));
-      --bk-slider-thumb-border: var(--_thumb-border);
-      --bk-slider-thumb-shadow: 0 0 0 var(--bk-border-width) var(--_thumb-ring), var(--bk-shadow-control);
+    bk-input-slider {
+      --bk-input-slider-fill: transparent;
+      --bk-input-slider-track-height: var(--bk-color-panel-track-height, var(--bk-space-3));
+      --bk-input-slider-thumb-border: var(--_thumb-border);
+      --bk-input-slider-thumb-shadow: 0 0 0 var(--bk-border-width) var(--_thumb-ring), var(--bk-shadow-control);
     }
     .hue {
-      --bk-slider-thumb-bg: hsl(var(--_h) 100% 50%);
+      --bk-input-slider-thumb-bg: hsl(var(--_h) 100% 50%);
       --_hues: hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%);
-      --bk-slider-track: linear-gradient(to right, var(--_hues));
+      --bk-input-slider-track: linear-gradient(to right, var(--_hues));
     }
-    :host(:dir(rtl)) .hue { --bk-slider-track: linear-gradient(to left, var(--_hues)); }
+    :host(:dir(rtl)) .hue { --bk-input-slider-track: linear-gradient(to left, var(--_hues)); }
     .alpha {
-      --bk-slider-thumb-bg: linear-gradient(var(--_rgba), var(--_rgba)), var(--_checker), var(--bk-thumb);
-      --bk-slider-track: linear-gradient(to right, transparent, var(--_rgb)), var(--_checker), var(--bk-thumb);
+      --bk-input-slider-thumb-bg: linear-gradient(var(--_rgba), var(--_rgba)), var(--_checker), var(--bk-thumb);
+      --bk-input-slider-track: linear-gradient(to right, transparent, var(--_rgb)), var(--_checker), var(--bk-thumb);
     }
-    :host(:dir(rtl)) .alpha { --bk-slider-track: linear-gradient(to left, transparent, var(--_rgb)), var(--_checker), var(--bk-thumb); }
-    bk-input { font-variant-numeric: tabular-nums; }
-    bk-input bk-swatch { --bk-swatch-size-sm: var(--bk-control-icon-sm); }
+    :host(:dir(rtl)) .alpha { --bk-input-slider-track: linear-gradient(to left, transparent, var(--_rgb)), var(--_checker), var(--bk-thumb); }
+    bk-input-text { font-variant-numeric: tabular-nums; }
+    bk-input-text bk-swatch { --bk-swatch-size-sm: var(--bk-control-icon-sm); }
 
     :host([disabled]) .area, :host([disabled]) .swatches { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
     @media (forced-colors: active) {
@@ -299,7 +299,7 @@ export class BkColorPanel extends LitElement {
 
   /** Every focusable part, in order: area, sliders, field, eyedropper, swatches. */
   get tabStops(): HTMLElement[] {
-    return [...(this.renderRoot?.querySelectorAll<HTMLElement>('.thumb, bk-slider, bk-input, bk-button, .swatch[tabindex="0"]') ?? [])];
+    return [...(this.renderRoot?.querySelectorAll<HTMLElement>('.thumb, bk-input-slider, bk-input-text, bk-button, .swatch[tabindex="0"]') ?? [])];
   }
 
   /** Sets the colour from user input; fires `input` when the value changed. */
@@ -429,20 +429,20 @@ export class BkColorPanel extends LitElement {
       </div>
       <div class="sliders" style="--_h: ${h}; --_rgb: rgb(${r} ${g} ${b}); --_rgba: rgb(${r} ${g} ${b} / ${a})">
         <div class="tracks">
-          <bk-slider class="hue" part="hue" size="sm" min="0" max="360" step="1" .value=${Math.round(h)} aria-label=${t("hue")}
+          <bk-input-slider class="hue" part="hue" size="sm" min="0" max="360" step="1" .value=${Math.round(h)} aria-label=${t("hue")}
             .formatOptions=${{ style: "unit", unit: "degree", maximumFractionDigits: 0 }} ?disabled=${this.disabled}
-            @input=${(e: Event) => this.onSlider(e, "h")} @change=${(e: Event) => this.onSlider(e, "h")}></bk-slider>
-          ${this.alpha ? html`<bk-slider class="alpha" part="alpha" size="sm" min="0" max="100" step="1" .value=${Math.round(a * 100)}
+            @input=${(e: Event) => this.onSlider(e, "h")} @change=${(e: Event) => this.onSlider(e, "h")}></bk-input-slider>
+          ${this.alpha ? html`<bk-input-slider class="alpha" part="alpha" size="sm" min="0" max="100" step="1" .value=${Math.round(a * 100)}
             aria-label=${t("alpha")} .formatOptions=${{ style: "unit", unit: "percent", maximumFractionDigits: 0 }} ?disabled=${this.disabled}
-            @input=${(e: Event) => this.onSlider(e, "a")} @change=${(e: Event) => this.onSlider(e, "a")}></bk-slider>` : nothing}
+            @input=${(e: Event) => this.onSlider(e, "a")} @change=${(e: Event) => this.onSlider(e, "a")}></bk-input-slider>` : nothing}
         </div>
         ${this.eyedropper ? html`<bk-button variant="ghost" part="eyedropper" icon="eyedropper" size="sm" label=${t("eyedropper")}
           ?disabled=${this.disabled} @click=${this.pickFromScreen}></bk-button>` : nothing}
       </div>
-      <bk-input part="input" size="sm" mono autocomplete="off" aria-label=${t("colorValue")} .value=${live(this.value)}
+      <bk-input-text part="input" size="sm" mono autocomplete="off" aria-label=${t("colorValue")} .value=${live(this.value)}
         ?disabled=${this.disabled} @input=${(e: Event) => e.stopPropagation()} @change=${this.onFieldChange}>
         <bk-swatch slot="start" size="sm" color=${this.value}></bk-swatch>
-      </bk-input>
+      </bk-input-text>
       ${this.swatches.length ? swatchRow({
         host: this, checked, disabled: this.disabled, label: t("colorSwatches"),
         items: this.swatches.map((sw) => ({ color: swatchColor(sw), label: (typeof sw === "string" ? "" : sw.label) || t("colorSwatch", { value: swatchColor(sw) }) })),

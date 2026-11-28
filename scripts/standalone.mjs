@@ -1,7 +1,7 @@
 // Builds dist/standalone/: the library for a page without a bundler.
 //
 // The modules in dist/ import "lit" by its bare name, so a browser can not load them from a plain
-// folder. Here every element is a file that holds all it needs: bk-button.js, bk-input.js, …,
+// folder. Here every element is a file that holds all it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
 // each bk-* element of the page (src/auto.ts), all.js is the whole library. tokens.css lies beside
 // them, so the folder is all a server has to serve.
