@@ -11,6 +11,15 @@ CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in
 `<bk-button>` with `icon` + `label` and no text is the icon button. The second line of `<bk-checkbox>` and
 `<bk-switch>` is `description` now (as on `<bk-radio>`); `hint` stays the help text of a field or a group.
 
+The second line of an option is `description` too. The script does not change this, as it can not
+find keys in app data. Rename them by hand:
+
+- option data of `bk-listbox`, `bk-select`, `bk-combobox` and `bk-composer` completions: `{ label, hint }` → `{ label, description }`;
+- items of `bk-command-menu` and `bk-command-palette` (`CommandItem`, also the saved recent items): `{ label, hint }` → `{ label, description }`; the part of the second text: `::part(hint)` → `::part(description)`;
+- `<option data-hint="…">` → `<option data-description="…">`;
+- the part of the second line: `::part(hint)` → `::part(description)` (`part="hint"` stays the help text under a field);
+- the token `--bk-listbox-option-hint-color` → `--bk-listbox-option-description-color`.
+
 Run the migration script of the release on your sources. It replaces tags, class names, exported
 types, component tokens and import paths:
 
@@ -55,7 +64,7 @@ import "@bk2k/ui";                 // everything
 // or only what a view needs:
 import "@bk2k/ui/bk-button.js";
 import "@bk2k/ui/bk-dialog.js";
-import { toast } from "@bk2k/ui/bk-toaster.js";
+import { toast } from "@bk2k/ui/bk-toast-group.js";
 import { chooseDialog, confirmDialog } from "@bk2k/ui/confirm.js";
 import { registerIcons } from "@bk2k/ui/icons.js";
 import { registerTranslations } from "@bk2k/ui/i18n.js";
@@ -105,8 +114,8 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 
 | Tag | For |
 |---|---|
-| `bk-app` | root of an app: holds the central state store (UI state of the components below and app data), persisted through one adapter (localStorage by default); see [State](#state) |
-| `bk-shell-app` | app frame: slots `header`/`header-end`/`nav`/`sidebar`/`sidebar-header`/`sidebar-footer`/`aside`/`statusbar`/`banner` (a `bk-alert banner`)/`footer`; one flat surface with a line between regions, no frame around the page (with a top nav and no sidebar also the frame of a public site), styled by the global `--bk-app-*` tokens; no header content = no header; any `data-sidebar-toggle` element is the toggle; header items with `data-header-priority="N"` give way (lowest first) while the header does not fit; page by default, a page of sections when the main content is only `bk-page-section`s and `bk-page-hero`s (no page padding, the sections take it; `sections` reflected), a workspace (fills the viewport) when the main content is a `bk-pane`/`bk-split`/`bk-columns`, collapsible rail (`sidebar-collapsed`, `persist-key`), mobile drawer, `aside-open` (+ `data-aside-toggle`), `aside-resizable` (drag or arrow keys on its inner edge, between `--bk-app-aside-min`/`-max`; `aside-width`, persisted, fires `resize`) |
+| `bk-app-state` | root of an app: holds the central state store (UI state of the components below and app data), persisted through one adapter (localStorage by default); see [State](#state) |
+| `bk-shell-app` | app frame: slots `header`/`header-end`/`nav`/`sidebar`/`sidebar-header`/`sidebar-footer`/`aside`/`statusbar`/`banner` (a `bk-alert banner`)/`footer`; one flat surface with a line between regions, no frame around the page (with a top nav and no sidebar also the frame of a public site), styled by the global `--bk-app-*` tokens; no header content = no header; any `data-sidebar-toggle` element is the toggle; header items with `data-header-priority="N"` give way (lowest first) while the header does not fit; page by default, a page of sections when the main content is only `bk-page-section`s and `bk-page-hero`s (no page padding, the sections take it; `sections` reflected), a workspace (fills the viewport) when the main content is a `bk-pane`/`bk-split`/`bk-columns`, collapsible rail (`sidebar-collapsed`, `persist-key`), mobile drawer, `aside-open` (+ `data-aside-toggle`), `aside-resizable` (drag or arrow keys on its inner edge, between `--bk-app-aside-min`/`-max`; `aside-width`, persisted, fires `resize`); `nav-placement="bottom"` shows the `nav` items as a bar at the bottom of a phone (icon over label, 3–5 items; the drawer keeps the rest) |
 | `bk-shell-centered` | frame of a page with one thing to do (sign in, onboarding, error page): `header`, centred content, `footer`, optional `media` beside it from 900px up; styled by the global `--bk-app-*` tokens |
 | `bk-nav` + `bk-nav-item` + `bk-nav-group` + `bk-nav-divider` | app navigation (an item with `href` is a link, without one a button for an action); vertical (sidebar, rail with tooltips/flyouts) or `orientation="horizontal"` (tab row, groups as dropdowns); `current`, `count`, `icon`; an item's `description` is a second line, its `actions` slot shows on hover/focus; groups nest (a sub-tree, one rail button with the whole tree in its flyout) and take `href`/`current` (the name links, a separate chevron opens), `count`, an `end` slot (what a closed group summarises) and `actions`; `bk-nav-divider` is a decorative hairline between zones |
 | `bk-text` | text in a type register: `variant` (body, small, caption, lead, eyebrow, h3 … display), `muted`, `tone`, `mono`, `tabular`, `truncate` (`ellipsis="start"` keeps the end of a path), `lines`; with `level` a heading; an icon, spinner or status dot in `start` leads the text |
@@ -130,48 +139,53 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-page-header` | page title with `eyebrow`, `description`, slots `breadcrumbs`/`badges`/`meta`/`actions` |
 | `bk-breadcrumbs` | `<a>` children → breadcrumb nav, last item is the current page; `<button>` children for a trail inside the page (a folder browser) |
 | `bk-folder-browser` | walks a folder tree: trail of buttons, `places` to jump to, the `folders` of `path` as a menu list; the app owns the tree (cancelable `navigate` `{ path }`, then set `path` and `folders`); `/` and `C:\` paths (`pathSteps()`); `empty` slot |
-| `bk-tabs` + `bk-tabs-item` + `bk-tabs-panel` | tabs paired by `value`; `variant="pills"`, `orientation="vertical"`; tabs with `href` become a link nav |
-| `bk-button` | button or link (`href`); `variant` (solid/soft/outline/ghost/quiet) × `tone` (neutral/accent/info/success/warning/danger); `type="submit"` works in forms; `disabled-reason` turns it off, keeps it focusable and says why (tooltip); icon-only: `icon` + `label` and no text makes a square button (`label` is the name and tooltip); a `<bk-avatar>` alone in the slot makes the round trigger of an account menu, named by the avatar |
+| `bk-tabs` + `bk-tabs-item` + `bk-tabs-panel` | tabs paired by `value`; tabs that do not fit move into a "More" menu; `removable` on an item shows a close button and fires `remove` (Delete too); `variant="pills"`, `orientation="vertical"`; tabs with `href` become a link nav |
+| `bk-button` | button or link (`href`); `variant` (solid/soft/outline/ghost/quiet) × `tone` (neutral/accent/info/success/warning/danger); `type="submit"` works in forms; `disabled-reason` turns it off, keeps it focusable and says why (tooltip); icon-only: `icon` + `label` and no text makes a square button (`label` is the name and tooltip); a `<bk-avatar>` alone in the slot makes the round trigger of an account menu, named by the avatar; an icon-only button takes `count` (badge, `99+`) or `dot` (new activity) |
+| `bk-button-group` | joins `bk-button`s and `bk-menu` triggers into one shape (no gap, shared borders), `orientation="vertical"`; a split button is a button + a menu with an icon trigger; `selection="single\|multiple"` makes a toggle group (`aria-pressed`, arrow keys, `name`, `value`/`values`) |
 | `bk-icon` | registry icon (`name`), 1em, `currentColor`; `tone` (text colour of a meaning) or `muted`; the core set (Material Symbols) plus the brand marks `windows` and `linux` |
 | `bk-input-text` | text field with `label`/`hint`/`error`; `type` takes the text types only (`text`, `email`, `password`, `search`, `url`, `tel`): other types render as text with a warning, use the component for the value (`bk-input-number`, `bk-input-date`, `bk-input-time`, `bk-input-color`, `bk-input-slider`, `bk-input-file`, `bk-checkbox`, `bk-radio-group`); `multiline` for textarea (`autogrow`, `max-rows`); `mono` for codes and keys; `clearable`; reveal toggle for passwords; `prefix`/`suffix` text; `counter` with `maxlength`; slots `start`/`end` |
-| `bk-select` | styled select; `<option>`/`<optgroup>` children or `.options`; `placeholder`; `multiple` (`values`, the box lists the chosen labels); `clearable` (with `multiple`: empties all values), `prefix`/`suffix`, slots `start`/`end`; `collapse` (`sm`/`md`/`lg`) folds the box to its icon in a narrow size container, like `bk-button collapse` |
-| `bk-combobox` | searchable select (APG combobox): typing filters `<option>` children or `.options` (case/diacritic-insensitive, matches marked); `multiple` (tags, `max`), `allow-custom` (free text; with `multiple` a tag input), `clearable` (value, text and tags), `prefix`/`suffix` (the prefix before the tags), slots `start`/`end`, async `.search(query, signal)` with `loading`; a pasted list gives one tag for each part; `data-avatar` on an option shows the picture of a person (empty: initials) |
+| `bk-select` | styled select; `<option>`/`<optgroup>` children or `.options`; `placeholder`; `multiple` (`values`, the box lists the chosen labels); `clearable` (with `multiple`: empties all values), `prefix`/`suffix`, slots `start`/`end`; `collapse` (`sm`/`md`/`lg`) folds the box to its icon in a narrow size container, like `bk-button collapse`; `select-all` with `multiple` (a tri-state row on top); long lists render only the rows in view (above 100); cancelable `loadmore` at the end of the list, `loading` (skeleton row) |
+| `bk-combobox` | searchable select (APG combobox): typing filters `<option>` children or `.options` (`Intl.Collator` in the locale: case and accents ignored by the rules of the language, matches marked; `matchRanges(label, query, locale)`); `multiple` (tags, `max`), `allow-custom` (free text; with `multiple` a tag input), `clearable` (value, text and tags), `prefix`/`suffix` (the prefix before the tags), slots `start`/`end`, async `.search(query, signal)` with `loading`; long lists render only the rows in view, cancelable `loadmore` at the end (`loading` with options: a skeleton row); a pasted list gives one tag for each part; `data-avatar` on an option shows the picture of a person (empty: initials) |
 | `bk-input-number` | number field with − / + buttons (APG spinbutton); `min`/`max`/`step`; typing in the locale's format; value is a plain number string; units and currency with `prefix`/`suffix` (`€`, `mm`); `clearable` |
-| `bk-input-slider` | range slider (APG slider); `min`/`max`/`step`, `show-value` (Intl, `formatOptions`); `editable` adds a synced number field for exact entry (`input-position="start\|end"`, width `--bk-input-slider-input-width`); slots `start`/`end`; `input` while dragging, `change` on release |
-| `bk-input-slider-range` | two thumbs for a range (APG multi-thumb slider): `start-value`/`end-value`, `min`/`max`/`step`, `min-gap` (thumbs never cross), `show-value` ("20–80" with Intl), `editable` (a number field before and after the track); submits `name=start&name=end`; styled by the `--bk-input-slider-*` tokens |
-| `bk-input-date` | date field with styled calendar; value is ISO `yyyy-mm-dd`; `min`/`max`; typing in the locale's format works; `clearable`, `prefix`/`suffix` |
+| `bk-input-slider` | range slider (APG slider); `min`/`max`/`step`, `show-value` (Intl, `formatOptions`); `editable` adds a synced number field for exact entry (`input-position="start\|end"`, width `--bk-input-slider-input-width`); slots `start`/`end`; `input` while dragging, `change` on release; `marks` (`true` = every `step`, or `[{ value, label }]`) puts ticks on the track and labels under it |
+| `bk-input-slider-range` | two thumbs for a range (APG multi-thumb slider): `start-value`/`end-value`, `min`/`max`/`step`, `min-gap` (thumbs never cross), `show-value` ("20–80" with Intl), `editable` (a number field before and after the track); submits `name=start&name=end`; styled by the `--bk-input-slider-*` tokens; `marks` as on `bk-input-slider` |
+| `bk-input-rating` | star rating (radio group): `value`, `max` (5), `step="0.5"` for half stars, `readonly` display, hover preview, arrow keys; `icon` from the registry (`star`); form-associated, `input`/`change` |
+| `bk-input-code` | one-time code, one box per character: `length` (6), `inputmode` (`numeric`), paste spreads over the boxes, Backspace goes back, `autocomplete="one-time-code"`; `change` fires when complete; invalid while incomplete |
+| `bk-input-date` | date field with styled calendar; value is ISO `yyyy-mm-dd`; `min`/`max`; typing in the locale's format works; `clearable`, `prefix`/`suffix`; `first-day` and `week-numbers` pass through to the calendar; for date and time put a `bk-input-time` beside it in a `bk-fieldset` (`toDateTimeLocal()` writes a `datetime-local` value) |
 | `bk-input-date-range` | start and end date in one field (`start-value`/`end-value`, ISO); shows the range with `Intl` `formatRange`, typeable; popup with a two-month range calendar (`months`), `presets` slot (buttons with `data-start`/`data-end`); submits `name=start&name=end`; `clearable`, `prefix`/`suffix` |
 | `bk-input-time` | time of day like `<input type="time">`, styled: one spinbutton per segment (hours, minutes, seconds with `step` < 60, AM/PM in 12-hour locales or `hour-cycle`); value `HH:MM[:SS]` (24 h); `min`/`max`/`step`; for date and time put it next to a `bk-input-date` in a `bk-cluster`; `clearable`, `prefix`/`suffix` (e.g. a time zone) |
-| `bk-listbox` | inline (multi-)select list, form-associated; `<option>` children with `data-icon`/`data-hint` (also the content of `bk-select`) |
-| `bk-input-file` | drop zone + browse button for files, form-associated (files in `FormData` under `name`); `accept`, `multiple`, `required`; `folders` takes folders too (dropped or chosen, every file with its path: `pathOf(file)`, the file name in `FormData`); list of chosen files with remove buttons |
-| `bk-calendar` | inline month/year grid, ISO `value`, `min`/`max`, `isDateDisabled`; `range` (`start-value`/`end-value`, hover preview), `months="2"` side by side, `presets` slot (also the content of `bk-input-date` and `bk-input-date-range`) |
+| `bk-listbox` | inline (multi-)select list, form-associated; `<option>` children with `data-icon`/`data-description` (also the content of `bk-select`); `select-all` with `multiple` (a tri-state row on top); above 100 options only the rows in view render (fixed row height, `aria-posinset`/`aria-setsize`); cancelable `loadmore` (`{ count }`) at the end of the list, `loading` shows a skeleton row and sets `aria-busy` |
+| `bk-input-file` | drop zone + browse button for files, form-associated (files in `FormData` under `name`); `accept`, `multiple`, `required`; `folders` takes folders too (dropped or chosen, every file with its path: `pathOf(file)`, the file name in `FormData`); list of chosen files with remove buttons; `max-size` (bytes) flags larger files; `setFileState(file, { state: "uploading"\|"done"\|"failed", progress, error })` shows upload progress in the `bk-attachment` look, a failed file has a retry button (fires `retry`, `detail.file`) |
+| `bk-calendar` | inline month/year grid, ISO `value`, `min`/`max`, `isDateDisabled`; `range` (`start-value`/`end-value`, hover preview), `months="2"` side by side, `presets` slot (also the content of `bk-input-date` and `bk-input-date-range`); `week-numbers` (ISO week column), `first-day` (0 Sunday … 6 Saturday), `selection="multiple"` with `values` (toggle days; `select` carries `detail.values`) |
 | `bk-input-color` | colour field with a styled picker popup (the native colour input can not be styled); `value` is a CSS colour in `format="hex\|rgb\|oklch"`, `alpha` adds opacity, `swatches` (array) a row of colours; typing takes any CSS colour; eyedropper where the browser has one; `clearable` (sets "", no colour) |
-| `bk-swatches` | a choice of one colour from a few the app gives: a row of swatches (APG radio group), form-associated; `<option value="#e03131">Red</option>` children or `.colors`; `clearable` adds a swatch for no colour (`none-label`); `shape`, `size` |
+| `bk-swatch-group` | a choice of one colour from a few the app gives: a row of swatches (APG radio group), form-associated; `<option value="#e03131">Red</option>` children or `.colors`; `clearable` adds a swatch for no colour (`none-label`); `shape`, `size` |
 | `bk-color-panel` | inline colour picker: saturation/brightness area (2D slider), hue and opacity sliders, value field, swatches (also the content of `bk-input-color`) |
 | `bk-segmented` + `bk-segmented-item` | segmented control (one of a few options), form-associated; segments with `href` become link nav, `count` badges; `collapse` on a segment folds it to its icon or dot and count in a narrow size container |
 | `bk-input-inline` | text that turns into a field; `save` event with `{ value, done(error?) }` for async saves |
 | `bk-radio-group` + `bk-radio` | radio buttons (one of a few visible options), form-associated; `description` line, `start`/`end` slots, `orientation="horizontal"`, `variant="card"` for choice cards, `readonly` for a given answer |
-| `bk-checkbox`, `bk-switch` | boolean fields; label as text content or `label`; `size="sm\|md\|lg"`; `label-position="start"` puts the label first and the control at the end |
-| `bk-checkbox-group` | several `bk-checkbox` as one field: one `name`, a value per checked box; `label`/`hint`/`error`, `required` (at least one), `min`/`max`, `orientation="horizontal"`; `variant="card"` shows every box as a choice card (`start`/`end` slots, the hint as description); `readonly` |
+| `bk-checkbox`, `bk-switch` | boolean fields; label as text content or `label`; `size="sm\|md\|lg"`; `label-position="start"` puts the label first and the control at the end; `state-labels` on a switch writes On/Off in the track |
+| `bk-checkbox-group` | several `bk-checkbox` as one field: one `name`, a value per checked box; `label`/`hint`/`error`, `required` (at least one), `min`/`max`, `orientation="horizontal"`; `variant="card"` shows every box as a choice card (`start`/`end` slots, the hint as description); `readonly`; `select-all` (a tri-state box above the others) |
 | `bk-fieldset` | group of fields with `legend` (or slot), `hint`, group `error`, `required` marker; `disabled` disables every control inside like a native fieldset; no surface (put it in a `bk-card` for a box) |
 | `bk-error-summary` | error summary of a form (GOV.UK pattern): after a failed submit lists the invalid fields as links that focus them, takes focus, updates while the user corrects; `for` = form id, else the closest form; `report()` for server-side errors |
 | `bk-chip` | status/tag; `tone` × `variant` (soft/solid/outline); `removable` fires `remove` |
-| `bk-attachment` | an attached file before it is sent: image thumbnail (fires `select`) or icon and name, `state` uploading/failed, remove button fires `remove`; in `bk-composer`'s `header` slot |
+| `bk-chip-group` | chips as one Tab stop (arrow keys); Backspace/Delete fires a removable chip's `remove` and moves the focus on; `selection="multiple"` (toggle buttons, `aria-pressed`) or `"single"` (listbox) for filter chips, then form-associated (`name`, `value`/`values`, `required`); a chip's value is its `value` attribute, else its text |
+| `bk-attachment` | an attached file before it is sent: image thumbnail (fires `select`) or icon and name, `state` uploading/failed, `progress` (0..1) shows an upload bar and percent, `retryable` adds a retry button (fires `retry`), remove button fires `remove`; in `bk-composer`'s `header` slot |
 | `bk-card` | surface with `media`/`header`/default/`footer` slots; `href` makes it a link that covers the card (header `actions`, `footer`, overlays and `data-card-control` children stay clickable; `label` names the link); `media-start`/`media-end` and `media-bottom-start`/`media-bottom-end` overlays (`reveal` for all, `data-reveal` per item), `media-ratio`, `tone`, `edge`, `selected` |
-| `bk-item` + `bk-item-group` | content row: `start` visual (or `icon`), title, `description`, `end` meta/actions; `href` makes the row a link; the group adds list semantics, `density`, `divided` and a visible `heading` (+ `level`) |
-| `bk-table` | wraps a native `<table>`: `variant` line/striped/grid, `density`, `sticky-header`, `hover-rows`, `data-type="number"` cells, `aria-selected` rows; `sortable` + `th[data-sort]` give sort buttons (`sort-key`/`sort-dir`, cancelable `sort` event; the app sorts the rows); scrolls sideways as a focusable region |
-| `bk-pagination` | page navigation: `page`, `pages` or `total` + `page-size`, `siblings`, ellipsis; `href="?page={page}"` for links, else buttons; cancelable `select`, then `change`; `show-summary` ("21–40 of 312"); in a narrow place it shows a compact form by itself |
+| `bk-item` + `bk-item-group` | content row: `start` visual (or `icon`), title, `description`, `end` meta/actions; `href` makes the row a link; the group adds list semantics, `density`, `divided` and a visible `heading` (+ `level`); `selection="single\|multiple"` makes it a grid of rows to select (APG grid: one Tab stop, ↑/↓, Space/Enter, → into the `end` controls), cancelable `select` with `{ values }` (the items' `value`) |
+| `bk-table` | wraps a native `<table>`: `variant` line/striped/grid, `density`, `sticky-header`, `hover-rows`, `data-type="number"` cells, `aria-selected` rows; `sortable` + `th[data-sort]` give sort buttons (`sort-key`/`sort-dir`, cancelable `sort` event; the app sorts the rows); scrolls sideways as a focusable region; `selection="single|multiple"` + `tr[data-key]` add checkboxes (cancelable `select` `{ keys }`, `selectedKeys`, Shift+click range, Space); `th[data-resizable]` (drag or arrow keys, `persist-key`), `th[data-pin="start"]`, `tr[data-expandable]` + `tr[data-detail]`; announces sort and selection |
+| `bk-pagination` | page navigation: `page`, `pages` or `total` + `page-size`, `siblings`, ellipsis; `href="?page={page}"` for links, else buttons; cancelable `select`, then `change`; `show-summary` ("21–40 of 312"); in a narrow place it shows a compact form by itself; announces "Page 3 of 12" |
 | `bk-accordion` + `bk-accordion-item` | sections that show and hide content (APG accordion); one open at a time unless `multiple`; arrow keys; item `persist-key`, `description` (second line), `actions` slot beside the button; `variant="plain"` (rows without hairlines, chevron leads) and `density` |
+| `bk-carousel` + `bk-carousel-item` | slides in a scroll-snap track (APG carousel): previous/next, dots as tabs, `loop`, `autoplay` with a pause button (stops on hover and focus, off for reduced motion); `change` event, `index`, `goTo()` |
 | `bk-avatar`, `bk-avatar-group` | picture or initials (colour from `name`), `status` dot; group with `max` → "+N" |
 | `bk-logo` | the mark of a project, organisation or service: the image whole (never cropped), else up to two initials on a colour from `name`; `size` sm/md/lg |
-| `bk-badged` | a visual with a small badge on its corner (the owner on a project's logo) |
+| `bk-badge` | a visual with a small badge on its corner (the owner on a project's logo) |
 | `bk-lightbox` | image gallery + viewer (zoom, swipe, keyboard); children are `<img>`/`<a>`; `variant="strip"` (a row at one height, for chat messages); with `items`, a `data-index` child (a "+5" tile) opens that image; or `openLightbox(items, index, { actions })`; `actions` slot for toolbar buttons, `current` is the shown image |
 | `bk-empty-state` | `icon`, `heading`, text, `actions` slot |
 | `bk-spinner` | loading indicator (1em); `variant="pulse"`: a pulse line with a running beat, for something alive that works |
 | `bk-skeleton` | loading placeholder: `variant` text (`lines`, last one shorter)/block/circle, `size`; shimmer (static with reduced motion); decorative: the region sets `aria-busy` and one status text |
-| `bk-progress` | progress bar; no `value` = indeterminate; `hide-label` keeps the label as name only |
+| `bk-progress` | progress bar or `variant="ring"` (circle); no `value` = indeterminate; `hide-label` keeps the label as name only |
 | `bk-meter` | gauge like native `<meter>` (`low`/`high`/`optimum` pick the tone); `variant="ring"`: a small ring in a line of text, `show-value` after it in the tone's text colour |
-| `bk-tree` + `bk-tree-item` | tree view (APG): nested items with `label`, `icon`, `expanded`, `selected`/`current`, `href`, `end` slot; cancelable `select`, item `toggle`; `density` |
+| `bk-tree` + `bk-tree-item` | tree view (APG): nested items with `label`, `icon`, `expanded`, `selected`/`current`, `href`, `end` slot; cancelable `select`, item `toggle`; `density`; `selection="multiple"` (a check box per item, tri-state branches, `selectedItems`); lazy children: `has-children` on an item shows the expander, the app appends children on `toggle`, `loading` on the item shows progress; cancelable `loadmore` at the end of the tree, `loading` on the tree (skeleton row) |
 | `bk-swatch` | colour swatch: `color`, `color2` (diagonal two-tone), `size`, `shape="square\|circle"`; `label` makes it an image; `variant="hatched|outline|dashed"` for parts of a whole |
 | `bk-code` | code block or `variant="terminal"`; `language` label; `.html` takes the result of the app's highlighter (highlight.js class names, only spans and text are kept, colours from `--bk-code-token-*`); `wrap`, `copyable`, `live` (growing output keeps its end in view) |
 | `bk-disclosure` | a line that shows and hides more below it (APG disclosure): `label` or `summary` slot, `end` slot for a status after the triangle; `variant="inline"` (quiet, as wide as its text) or `row` (full width, a line between rows, in a `bk-surface`) |
@@ -181,21 +195,23 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-button-copy` | copies `value`, the element in `for`, or its parent field (in a `bk-input-text` `end` slot) to the clipboard; icon button, labelled with slot content; check + "Copied" announcement; cancelable native `copy` event |
 | `bk-status-dot` | status dot with `tone`, `pulse` |
 | `bk-steps` + `bk-steps-item` | progress or phase list: step `state` done/current/pending/error (check, spinner, number, cross), `heading`, `description`, `end` meta; `orientation="horizontal"` for a wizard row (with descriptions: columns of the same width); tokens for a highlighted current row and a bare spinner |
-| `bk-timeline` + `bk-timeline-item` | events on a line: `heading`, `description`, `time` (formatted with `Intl`) or `end`, `tone` dot or `marker` slot, `current`; default slot for content below, or a `bk-card` beside the marker (no heading; the current card takes the tone border) |
+| `bk-timeline` + `bk-timeline-item` | events on a line: `heading`, `description`, `time` (formatted with `Intl`) or `end`, `tone` dot or `marker` slot, `current`; default slot for content below, or a `bk-card` beside the marker (no heading; the current card takes the tone border); `time-zone` on an item writes its date-time in that zone |
 | `bk-divider` | separator line, `orientation`, optional label in the middle ("or"); runs across a `bk-toolbar` |
 | `bk-toolbar` | one tab stop for a row of controls (APG toolbar: arrow keys, Home/End), `label`, `orientation`; `variant="floating"` for a small raised bar over media |
-| `bk-time-relative` | self-updating "3 minutes ago" / durations / dates in the page locale |
+| `bk-action-bar` | floating bar for a selection: `count` ("3 selected", hidden at 0), actions in the default slot, a clear button that fires `close`; put it over a `bk-table selection` |
+| `bk-time-relative` | self-updating "3 minutes ago" / durations / dates in the page locale; `time-zone` (IANA) writes the absolute date in that zone |
 | `bk-kbd` | keycaps, platform-aware: `<bk-kbd keys="Mod+K">` |
 | `bk-link` | text link, a real `<a>` in the size of the text around it: `variant="standalone"` (accent, faint underline, full on hover; the end of a row), `inline` (the text's colour, underlined; in a sentence) or `quiet` (muted, no underline at rest; a list of links such as the link columns of a footer) |
 | `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone |
-| `bk-dialog` | modal; `open`/`show()`/`close(value)`; children with `data-close value="…"` close it |
-| `bk-drawer` | modal panel sliding in from an edge (`placement` start/end/top/bottom, `size`); a `bk-dialog` otherwise |
+| `bk-dialog` | modal; `open`/`show()`/`close(value)`; children with `data-close value="…"` close it; `role="alert"` makes it an alert dialog (`alertdialog`, focus on Cancel, no backdrop dismiss) |
+| `bk-drawer` | modal panel sliding in from an edge (`placement` start/end/top/bottom, `size`); a `bk-dialog` otherwise; `swipe` with `placement="bottom"` is a bottom sheet: drag handle (`handle` part), swipe down to close, snap to the heights of `--bk-drawer-detents` |
 | `bk-toast` | one notification as inline content (tone, heading, actions, dismiss) |
-| `bk-toaster` + `toast()` | notifications; `toast("Saved", { tone: "success" })` |
-| `bk-popover` | non-modal panel: `<bk-button slot="trigger">` + content; `placement` |
+| `bk-toast-group` + `toast()` | notifications; `toast("Saved", { tone: "success" })`; returns a handle (call it or `close()` to hide, `update(message, options)` to change it); `toast.promise(promise, { loading, success, error })` |
+| `bk-popover` | non-modal panel: `<bk-button slot="trigger">` + content; `placement`; `for="<id>"` anchors it to an element by id without a trigger slot (a coachmark) |
+| `bk-popover-help` | info button that opens a short note on click (toggletip): `heading`, `label`, default slot |
 | `bk-drop-target` | wraps content that takes a drop: `accept` (data types), `effect`; dashed outline while an accepted drag is over it (`:state(receiving)`); the `drop` event is native |
 | `bk-menu-list` | inline menu of `bk-menu-item`s (e.g. an actions list in a sidebar); `bk-menu` shows the same in a popover; `variant="tiles"`: a grid of pictures (items' `preview`) with captions; an item with `current` stands for what is open or entered now |
-| `bk-menu` + `bk-menu-item` (+ `-divider`, `-label`) | menu button; fires `select` with `{ value }`; items with `icon`, `tone="danger"`, `type="checkbox"`, `href`, `shortcut`, `description` (second line); `filter` adds a search field (label, description and section label; Enter picks the first match), the `footer` slot stays below the scrolling items, `variant="tiles"` |
+| `bk-menu` + `bk-menu-item` (+ `-divider`, `-label`) | menu button; fires `select` with `{ value }`; items with `icon`, `tone="danger"`, a nested `bk-menu-list` in `slot="submenu"` (submenu), `type="checkbox"`, `href`, `shortcut`, `description` (second line); `filter` adds a search field (label, description and section label; Enter picks the first match), the `footer` slot stays below the scrolling items, `variant="tiles"` |
 | `bk-menu-context` | right-click / long-press / Shift+F10 menu for the area in `slot="target"`; the items of a `bk-menu`; `contextTarget` (set before `open`), `showAt(x, y)`, `disabled`; innermost wins |
 | `bk-message` + `bk-message-list` | chat messages: `from` user/assistant/system, `variant` auto (user bubble at the end, others plain)/bubble/plain, `author` + `time` (Intl) header, slots `start`/`header`/`meta`/`actions` (on hover or focus)/`status`; `status` sending/streaming/error (fires `retry`); the list is a scrolling `role="log"` that keeps the newest message in view while the reader is at the end, shows a floating "Jump to latest" (with the count of new messages) above it, and with `pin-prompt` pins the user's message the visible part answers as a bar on top |
 | `bk-composer` | chat input: autogrowing field + toolbar (`start`/`end`/`header` slots; `above`: a strip with its own surface at the top of the box) + send button; Enter sends (`send-on="mod-enter"` for Ctrl/⌘+Enter), cancelable `send` with `{ value }` empties the field; `busy` adds a stop button (`stop`); `sending` shows a spinner in the send button and sends nothing a second time (the app saves the message); `maxlength` limits the text; `triggers="/@"` + a `completions({ trigger, query, start })` function show option rows above the box (Enter/Tab choose, cancelable `complete`), with `inline` in the box under the field (where a popup has no room); pasted or dropped files fire `attach` with `{ files }` (chips go in `header`); `optional` sends without text; form-associated |
@@ -207,30 +223,30 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-swatch-palette` | a small picture of a palette (`palette` or `.colors`) in the scheme around it; its host is a scope root |
 | `bk-tooltip` | wraps the target or `for="id"`: `<bk-tooltip content="Copy"><bk-button variant="ghost" …></bk-tooltip>`; `shortcut="Mod+K"` adds keycaps and `aria-keyshortcuts` |
 | `bk-visually-hidden` | content for screen readers only; `focusable` shows it while the focus is inside, like a skip link (a pane's move button) |
-| `confirmDialog()` | `await confirmDialog({ heading, message, danger, confirmLabel })` → boolean |
+| `confirmDialog()` | `await confirmDialog({ heading, message, danger, confirmLabel })` → boolean; `danger` opens an alert dialog |
 | `chooseDialog()` | `await chooseDialog({ heading, message, confirmLabel, choices: [{ value, label, icon }] })` → the chosen `value`, `"confirm"` or `null` |
 
 ## State
 
-`<bk-app>` at the root holds the state of everything below it: the UI state library components
+`<bk-app-state>` at the root holds the state of everything below it: the UI state library components
 keep under their `persist-key` (sidebar, aside, split sizes, chosen tab, collapsed panels and nav
 groups, column scroll positions, command-menu recents) and the app's own data. Elements below can
 read, update and subscribe; persistence, reset and snapshots belong to the root.
 
 ```html
-<bk-app storage-key="studio">
+<bk-app-state storage-key="studio">
   <bk-shell-app persist-key="shell">…</bk-shell-app>
-</bk-app>
+</bk-app-state>
 ```
 
 ```ts
 import { StateController } from "@bk2k/ui/state.js";
 
-const app = document.querySelector("bk-app")!;
+const app = document.querySelector("bk-app-state")!;
 app.state.set("filters", { status: "open" });          // from anywhere
 app.addEventListener("change", (e) => console.log(e.detail)); // { key, value, scope }
 
-// In a Lit element below <bk-app>: re-renders when the entry changes
+// In a Lit element below <bk-app-state>: re-renders when the entry changes
 class Inbox extends LitElement {
   private filters = new StateController(this, "filters", { fallback: { status: "all" } });
 }
@@ -240,7 +256,7 @@ app.useAdapter({ load: () => fetch("/state").then((r) => r.json()), write: (key,
 ```
 
 Entries of library components are `<component>:<persist-key>` (`app-shell:shell`, `split:ide`, …).
-Scopes: `local` (persisted, default), `session`, `memory`. Without `<bk-app>` components use a
+Scopes: `local` (persisted, default), `session`, `memory`. Without `<bk-app-state>` components use a
 default store in localStorage (`bk:<key>`).
 
 ## Forms behave like native forms
@@ -368,6 +384,7 @@ Each knob changes one quality across all components:
 | `--bk-control-scale` | `1` | height of controls and rows |
 | `--bk-line-strength` | `1` | contrast of lines and field borders |
 | `--bk-motion` | `1` | duration of all transitions (`0` = none) |
+| `--bk-contrast` | `0` | `1` = more contrast: stronger lines, darker muted text, stronger tints (set by `prefers-contrast: more`) |
 | `--bk-tint` | `0` | style of the soft tints (`0` = translucent, `1` = light and vivid) |
 | `--bk-control-shadow-strength` | `1` | shadow of controls only (`0` = flat controls, popups keep theirs) |
 | `--bk-line-translucent` | `0` | `1` = translucent ink lines that show on any surface |
@@ -387,6 +404,13 @@ Each knob changes one quality across all components:
 
 The knobs work on a subtree too: set them on an element with `data-bk-scope` or `data-theme`.
 
+**Preferences of the user** need no code: `prefers-reduced-motion: reduce` sets every
+`--bk-duration-*` to 0, `prefers-contrast: more` sets `--bk-contrast: 1`, and a coarse pointer
+(touch) sets `--bk-target-min` to 44px. Motion: `--bk-ease` for a change in place,
+`--bk-ease-enter` for something that comes in, `--bk-ease-exit` for something that goes,
+`--bk-ease-emphasized` for a large movement; durations `--bk-duration-fast` (120ms),
+`--bk-duration` (200ms), `--bk-duration-slow` (320ms), all × `--bk-motion`.
+
 **Presets:** `@bk2k/ui/presets.js` ships complete looks made only of knobs and base colours
 (`neutral`, `ink`, `soft`, `graphite`): `applyPreset("ink")` or `applyPreset("soft", element)`.
 Storybook shows them side by side under Foundations/Presets. Read a preset as an example: an app
@@ -398,7 +422,8 @@ sets its own 10 to 15 properties in CSS.
 `--bk-border-width`, `--bk-indicator-width`, `--bk-row-height`, `--bk-target-min`, `--bk-track`,
 `--bk-count-{bg,fg,selected-bg,selected-fg,size,padding}`,
 `--bk-popup-{min-width,width-sm..lg,height-sm..lg}`, `--bk-type-eyebrow`,
-`--bk-focus-width`, `--bk-focus-offset(-inset)`, `--bk-duration(-fast)`, `--bk-ease`, `--bk-selected`,
+`--bk-focus-width`, `--bk-focus-offset(-inset)`, `--bk-duration-fast|-|slow`, `--bk-ease`,
+`--bk-ease-enter|exit|emphasized`, `--bk-selected`,
 `--bk-line-mid`, `--bk-line-hover`, `--bk-glass` + `--bk-surface-glass`, `--bk-blur-scrim`,
 `--bk-media-backdrop` / `--bk-on-media`, `--bk-z-sticky`, `--bk-z-dropdown`,
 `--bk-scrollbar-thumb` / `--bk-scrollbar-track` (every scroll bar: thin, in line colours; `--bk-scrollbar-width`
@@ -473,7 +498,7 @@ Keys match the physical key (`KeyboardEvent.code`), so shortcuts work on every k
 
 ## Formatting
 
-`@bk2k/ui/format.js`: `formatRelative`, `formatDuration`, `formatCompactNumber`, `formatDateTime`
+`@bk2k/ui/format.js`: `formatRelative`, `formatDuration`, `formatCompactNumber`, `formatDateTime`, `formatBytes`
 (all `Intl`, cached, locale from the element or `<html lang>`). `<bk-time-relative>` keeps itself up to date.
 
 ## Translations
@@ -492,9 +517,32 @@ messages, calendar and lightbox controls) is translated. English and German ship
   ```
 
   The keys (with English defaults) are the `Messages` type in `i18n.ts`; TypeScript completes them.
+- A text that depends on a number is a plural message, one text per `Intl.PluralRules`
+  category of the language, exact values first. A plain string still works:
+
+  ```ts
+  registerTranslations("pl", { comboboxResults: { one: "{count} wynik", few: "{count} wyniki", many: "{count} wyników", other: "{count} wyniku" } });
+  registerTranslations("fr", { filesSelected: { "=0": "Aucun fichier choisi", one: "{count} fichier choisi", other: "{count} fichiers choisis" } });
+  ```
 - Per-instance attributes beat the catalog: `close-label`, `remove-label`, `label`, ….
 - Numbers and dates use `Intl` in the same locale; `bk-input-date` also takes a `locale` attribute.
 - Texts you pass in (labels, headings, slot content) are yours to translate.
+
+## Testing an app
+
+`@bk2k/ui/testing.js` drives the components in a browser test (Vitest browser mode, Playwright
+component tests, any real DOM) as a user does, so `input` and `change` fire as in the app:
+
+```ts
+import { chooseOption, fill, fillDate, settled, toggle, updated } from "@bk2k/ui/testing.js";
+
+await settled(form);                                  // every element defined and rendered
+await chooseOption(form.querySelector("bk-select")!, "Germany"); // by label or by value; bk-combobox too
+await fillDate(form.querySelector("bk-input-date")!, "2026-11-01");
+await fill(form.querySelector("bk-input-text")!, "Alex Rivera");
+await toggle(form.querySelector("bk-checkbox")!);     // bk-switch too
+await updated(element);                               // one element finished its update
+```
 
 ## Icons
 

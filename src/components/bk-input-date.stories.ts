@@ -3,12 +3,14 @@ import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import type { BkDialog } from "./bk-dialog.js";
 import { addDays, todayIso, type BkCalendar, type CalendarSelectDetail } from "./bk-calendar.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-calendar.js";
 import "./bk-cluster.js";
 import "./bk-input-date.js";
 import "./bk-input-date-range.js";
+import "./bk-input-time.js";
+import "./bk-fieldset.js";
 import "./bk-dialog.js";
 import "./bk-input-text.js";
 import "./bk-stack.js";
@@ -16,7 +18,7 @@ import "./bk-grid.js";
 
 type Args = {
   label: string; hint: string; error: string; value: string; min: string; max: string; locale: string;
-  firstDayOfWeek?: number; size: string; required: boolean; disabled: boolean; readonly: boolean;
+  firstDay?: number; firstDayOfWeek?: number; weekNumbers: boolean; size: string; required: boolean; disabled: boolean; readonly: boolean;
 };
 
 const meta = {
@@ -25,16 +27,17 @@ const meta = {
   subcomponents: { BkInputDateRange: "bk-input-date-range", BkCalendar: "bk-calendar" },
   args: {
     label: "Due date", hint: "Type a date or pick one from the calendar.", error: "", value: "2026-11-12", min: "", max: "",
-    locale: "en-GB", size: "md", required: false, disabled: false, readonly: false,
+    locale: "en-GB", weekNumbers: false, size: "md", required: false, disabled: false, readonly: false,
   },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     locale: { control: "select", options: ["en-GB", "en-US", "de-DE", "fr-FR", "ja-JP", "ar-EG"] },
-    firstDayOfWeek: { control: { type: "number", min: 0, max: 7 } },
+    firstDay: { control: { type: "number", min: 0, max: 7 } },
+    firstDayOfWeek: { control: false },
   },
   render: (a) => html`<bk-input-date class="demo-w-sm" label=${a.label} hint=${a.hint} error=${a.error} value=${a.value}
       min=${ifDefined(a.min || undefined)} max=${ifDefined(a.max || undefined)} locale=${ifDefined(a.locale || undefined)}
-      first-day-of-week=${ifDefined(a.firstDayOfWeek)} size=${a.size} ?required=${a.required} ?disabled=${a.disabled}
+      first-day=${ifDefined(a.firstDay)} ?week-numbers=${a.weekNumbers} size=${a.size} ?required=${a.required} ?disabled=${a.disabled}
       ?readonly=${a.readonly}></bk-input-date>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -184,6 +187,25 @@ export const CalendarDisabledDates: Story = {
     .isDateDisabled=${(iso: string) => [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay())}></bk-calendar>`,
 };
 
+/** `week-numbers` adds the ISO week number as a first column; `first-day` sets the first day of the week (here Sunday). The field passes both to its calendar. */
+export const CalendarWeekNumbers: Story = {
+  name: "Calendar: week numbers",
+  render: () => html`<bk-stack>
+    <bk-cluster align="start">
+      <bk-calendar week-numbers locale="en-GB" value="2026-11-12"></bk-calendar>
+      <bk-calendar week-numbers first-day="0" locale="en-US" value="2026-11-12"></bk-calendar>
+    </bk-cluster>
+    <bk-input-date class="demo-w-xs" label="With week numbers" locale="en-GB" value="2026-11-12" week-numbers first-day="1"></bk-input-date>
+  </bk-stack>`,
+};
+
+/** `selection="multiple"` toggles days in `values`; `change` fires on each toggle. */
+export const CalendarMultiple: Story = {
+  name: "Calendar: several days",
+  render: () => html`<bk-calendar selection="multiple" locale="en-GB" values="2026-11-05,2026-11-12,2026-11-19"
+    @change=${(e: Event) => toast(`Picked ${(e.target as BkCalendar).values.join(", ") || "(none)"}`)}></bk-calendar>`,
+};
+
 /** Hover, keyboard focus, invalid, disabled and required, for one date and for a range; then the days of the calendar. */
 export const States: Story = {
   name: "States",
@@ -244,6 +266,34 @@ export const InAFormWithRange: Story = {
       <bk-input-text label="Guest" name="guest" value="Ada Lindholm"></bk-input-text>
       <bk-input-date-range label="Stay" name="stay" required min="2026-01-01" locale="en-GB"
         hint="The form submits start and end, ISO yyyy-mm-dd."></bk-input-date-range>
+      <bk-cluster>
+        <bk-button type="submit" variant="solid" tone="accent">Submit</bk-button>
+        <bk-button type="reset">Reset</bk-button>
+      </bk-cluster>
+    </bk-stack>
+  </form>`,
+};
+
+/** A date and a time in one fieldset. A `formdata` listener joins them into one `datetime-local` value: `starts=2026-11-12T09:30`. */
+export const InAFormWithTime: Story = {
+  name: "In a form with a time",
+  render: () => html`<form class="demo-w-sm" @formdata=${(e: FormDataEvent) => {
+      const date = e.formData.get("starts-date");
+      const time = e.formData.get("starts-time");
+      e.formData.delete("starts-date");
+      e.formData.delete("starts-time");
+      if (date && time) e.formData.set("starts", `${date}T${time}`);
+    }} @submit=${(e: SubmitEvent) => {
+      e.preventDefault();
+      toast(`Submitted: ${new URLSearchParams(new FormData(e.target as HTMLFormElement) as unknown as Record<string, string>).toString()}`);
+    }}>
+    <bk-stack>
+      <bk-fieldset legend="Starts" hint="One value: the form submits ISO yyyy-mm-ddThh:mm.">
+        <bk-cluster align="start">
+          <bk-input-date name="starts-date" label="Date" required locale="en-GB" value="2026-11-12"></bk-input-date>
+          <bk-input-time name="starts-time" label="Time" required locale="en-GB" value="09:30"></bk-input-time>
+        </bk-cluster>
+      </bk-fieldset>
       <bk-cluster>
         <bk-button type="submit" variant="solid" tone="accent">Submit</bk-button>
         <bk-button type="reset">Reset</bk-button>

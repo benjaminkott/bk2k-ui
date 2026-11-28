@@ -88,7 +88,7 @@ export class BkCommandPalette extends LitElement {
   declare query: string;
   /** Keys that toggle the palette (default `Mod+K`); empty turns the shortcut off. */
   declare shortcut: string;
-  /** Keeps recently chosen items in the app state (entry `command-menu:<key>`, see `<bk-app>`). */
+  /** Keeps recently chosen items in the app state (entry `command-menu:<key>`, see `<bk-app-state>`). */
   declare recentKey: string | undefined;
   /** Delay in ms before the async `search` runs (default 150). */
   declare debounce: number;

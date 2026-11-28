@@ -28,7 +28,7 @@ export function fieldTemplate(o: {
   const message = o.error ? html`<div class="error" part="error" id="error">${o.error}</div>`
     : o.hint ? html`<div class="hint" part="hint" id="hint">${o.hint}</div>` : nothing;
   return html`<div class="field" part="field">
-    ${o.label ? html`<label class="label" part="label" id="label" for=${o.labelFor}>${o.label}${o.required ? requiredMarker(o.requiredText || "required") : o.optional ? optionalMarker(o.optionalText || "optional") : nothing}</label>` : nothing}
+    ${o.label ? html`<div class="label-row"><label class="label" part="label" id="label" for=${o.labelFor}>${o.label}${o.required ? requiredMarker(o.requiredText || "required") : o.optional ? optionalMarker(o.optionalText || "optional") : nothing}</label><slot name="label-end"></slot></div>` : nothing}
     ${o.control}
     ${o.footEnd ? html`<div class="foot">${message}<div class="foot-end">${o.footEnd}</div></div>` : message}
   </div>`;

@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import { plans, testimonials } from "./data.js";
 import "../../../index.js";
 

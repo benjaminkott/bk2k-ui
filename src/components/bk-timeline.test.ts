@@ -17,6 +17,15 @@ const items = `<bk-timeline-item heading="One" time="2026-11-14"></bk-timeline-i
 
 afterEach(() => (document.body.innerHTML = ""));
 
+describe("bk-timeline-item time-zone", () => {
+  it("writes the time in the zone, with its name", async () => {
+    const host = await mount(`<bk-timeline label="T"><bk-timeline-item heading="A" time="2026-11-12T09:30:00Z" time-zone="Asia/Tokyo"></bk-timeline-item></bk-timeline>`);
+    const t = host.querySelector("bk-timeline-item")!.shadowRoot!.querySelector("time")!;
+    expect(t.textContent).toMatch(/6:30|18:30/);
+    expect(t.textContent).toMatch(/GMT\+9|JST/);
+  });
+});
+
 describe("bk-timeline", () => {
   it("is a named list", async () => {
     const host = await mount(`<bk-timeline label="History">${items}</bk-timeline>`);

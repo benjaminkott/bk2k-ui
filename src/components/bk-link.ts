@@ -20,7 +20,7 @@ import { base } from "../internal/styles.js";
  *   a sentence, where the underline marks it.
  * - `variant="quiet"`: in the muted text colour without an underline; hover gives it the text
  *   colour and the underline. For a list of links whose place marks them as links (the link
- *   columns of a footer, a sitemap). Each link is at least `--bk-target-min` tall. Do not use it
+ *   columns of a footer, a sitemap). Each link is at least `--bk-space-6` tall, and its hit area is at least `--bk-target-min`. Do not use it
  *   inside a sentence.
  *
  * It takes the font size of the text around it and does not wrap inside. With `target="_blank"` it
@@ -97,9 +97,10 @@ export class BkLink extends LitElement implements AriaForwarding {
     :host([variant="inline"]) a { color: var(--bk-link-inline-fg, inherit); text-decoration-color: currentColor; }
     /* A quiet link stands in a list of links: each one is a target of the smallest size (WCAG 2.5.8). */
     :host([variant="quiet"]) a {
-      display: inline-flex; align-items: center; min-block-size: var(--bk-target-min);
+      position: relative; display: inline-flex; align-items: center; min-block-size: var(--bk-space-6);
       color: var(--bk-link-quiet-fg, var(--bk-text-muted)); text-decoration-color: transparent;
     }
+    :host([variant="quiet"]) a::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     @media (hover: hover) {
       :host([variant="quiet"]) a:hover { color: var(--bk-link-quiet-hover-fg, var(--bk-text)); text-decoration-color: currentColor; }
     }

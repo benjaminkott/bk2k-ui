@@ -11,6 +11,11 @@ import "./bk-button.js";
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 
+/** Content that fills the body instead of scrolling in it. */
+const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
+/** The minimums `<bk-split>` reads; a collapsed panel replaces them with its strip size. */
+const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
+
 /**
  * The frame of one pane in a workspace layout (a column of `<bk-split>`, `<bk-columns>` or an app
  * shell): a header with heading, description and actions, an optional toolbar row, a body that
@@ -49,7 +54,7 @@ const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
  * - **Tone**: `tone` tints the header (and the collapsed strip) with the soft colour of the tone,
  *   for a panel whose meaning is in its head: a task that waits for an answer, a failed job.
  * - **Persistence**: with `persist-key` the collapsed state the user chose is kept in the app state
- *   (entry `panel:<key>`, see `<bk-app>`; localStorage by default) and restored on load.
+ *   (entry `panel:<key>`, see `<bk-app-state>`; localStorage by default) and restored on load.
  * - **Density**: `density="compact|default|comfortable"` sets header height and the vertical
  *   padding of header, toolbar and footer from `--bk-row-pad-*`.
  *
@@ -93,11 +98,6 @@ const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
  *
  * @tag bk-panel
  */
-/** Content that fills the body instead of scrolling in it. */
-const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
-/** The minimums `<bk-split>` reads; a collapsed panel replaces them with its strip size. */
-const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
-
 export class BkPanel extends LitElement {
   static properties = {
     heading: {},
@@ -134,7 +134,7 @@ export class BkPanel extends LitElement {
   declare expandLabel: string;
   /** Tints the header. Unset (default): no tint. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
-  /** Remembers the collapsed state in the app state (entry `panel:<persist-key>`, see `<bk-app>`). */
+  /** Remembers the collapsed state in the app state (entry `panel:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
   private declare scrollable: boolean;
   /** Collapsed horizontally (vertical strip) rather than to the header only. */

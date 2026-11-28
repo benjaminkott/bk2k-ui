@@ -7,9 +7,9 @@ import { storeOf, type StateAdapter, type StateHandle, type StateScope } from ".
  * usually around the `<bk-shell-app>`.
  *
  * ```html
- * <bk-app storage-key="studio">
+ * <bk-app-state storage-key="studio">
  *   <bk-shell-app persist-key="shell">…</bk-shell-app>
- * </bk-app>
+ * </bk-app-state>
  * ```
  *
  * **One place for state.** Library components below keep their UI state here: the shell's sidebar
@@ -27,16 +27,16 @@ import { storeOf, type StateAdapter, type StateHandle, type StateScope } from ".
  * sessionStorage, each as its own item `bk:<storage-key>:<key>`; other tabs stay in sync.
  * `useAdapter()` plugs in another backend (a server, IndexedDB): synchronous `read`, or `load()`
  * that delivers everything up front (`ready` resolves after it; components show their defaults
- * until then). Elements outside any `<bk-app>` use a default store under `bk:<key>`.
+ * until then). Elements outside any `<bk-app-state>` use a default store under `bk:<key>`.
  *
- * Nested `<bk-app>`s each have their own store; an element uses the closest one.
+ * Nested `<bk-app-state>`s each have their own store; an element uses the closest one.
  *
  * @slot - The app.
  * @fires change - After an entry changed, whoever changed it (an element, the app, another tab, a load); `detail` is `{ key, value, scope }`. Bubbles.
  *
- * @tag bk-app
+ * @tag bk-app-state
  */
-export class BkApp extends LitElement {
+export class BkAppState extends LitElement {
   static properties = {
     storageKey: { attribute: "storage-key", reflect: true },
   };
@@ -76,8 +76,8 @@ export class BkApp extends LitElement {
   }
 }
 
-define("bk-app", BkApp);
+define("bk-app-state", BkAppState);
 
 declare global {
-  interface HTMLElementTagNameMap { "bk-app": BkApp; }
+  interface HTMLElementTagNameMap { "bk-app-state": BkAppState; }
 }

@@ -147,3 +147,21 @@ describe("bk-menu-list", () => {
     expect((l as unknown as { internals: ElementInternals }).internals.ariaLabel).toBe("Menü");
   });
 });
+
+describe("bk-menu-list: submenu", () => {
+  it("works inline: Arrow keys open and close, the nested items are not items of the list", async () => {
+    const l = await mount(`<bk-menu-list label="Actions"><bk-menu-item value="a">A</bk-menu-item>
+      <bk-menu-item value="b">B<bk-menu-list slot="submenu" label="B"><bk-menu-item value="b1">B1</bk-menu-item></bk-menu-list></bk-menu-item></bk-menu-list>`);
+    expect(l.items.map((i) => i.value)).toEqual(["a", "b"]);
+    item(l, "a").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("b");
+    await userEvent.keyboard("{ArrowRight}");
+    await settle();
+    expect(focusedItem()).toBe("b1");
+    await userEvent.keyboard("{ArrowLeft}");
+    await settle();
+    expect(focusedItem()).toBe("b");
+    expect(item(l, "b").submenuOpen).toBe(false);
+  });
+});

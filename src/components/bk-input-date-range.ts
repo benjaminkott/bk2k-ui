@@ -22,6 +22,7 @@ let probe: HTMLInputElement | undefined;
  *
  * - **Presets**: put buttons with `data-start`/`data-end` (ISO) in the `presets` slot; they show
  *   beside the months, take part in the popup's Tab order and pick their range.
+ * - **Calendar**: `first-day` and `week-numbers` pass through to the calendar, as on `bk-input-date`.
  * - **Form**: submits two entries under `name` (`name=start&name=end`, ISO `yyyy-mm-dd`), like
  *   `<bk-input-slider-range>`. `required` needs both dates. Validity: `valueMissing`, `badInput` (text
  *   that is not a range), `rangeUnderflow` (start before `min`), `rangeOverflow` (end after `max`).
@@ -66,6 +67,7 @@ let probe: HTMLInputElement | undefined;
  * @fires input - On every edit of the text, when a range is picked and when the field is cleared.
  * @fires change - When an edit is committed (blur, Enter), a range is picked or the field is cleared.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-date-range
  */
 export class BkInputDateRange extends DateField {
@@ -215,7 +217,7 @@ export class BkInputDateRange extends DateField {
   protected renderCalendar() {
     return html`<bk-calendar range exportparts="heading, nav, day" .months=${this.months} .startValue=${this._start}
       .endValue=${this._end} .min=${this.min} .max=${this.max} .isDateDisabled=${this.isDateDisabled} .locale=${this.locale}
-      .firstDayOfWeek=${this.firstDayOfWeek} @select=${(e: Event) => e.stopPropagation()}
+      .firstDay=${this.firstDay} .firstDayOfWeek=${this.firstDayOfWeek} .weekNumbers=${this.weekNumbers} @select=${(e: Event) => e.stopPropagation()}
       @change=${this.onCalendarChange}><slot name="presets" slot="presets"></slot></bk-calendar>`;
   }
 }

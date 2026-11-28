@@ -7,7 +7,7 @@ import { Typeahead } from "../internal/typeahead.js";
 import { collapseRules, visuallyHidden } from "../internal/styles.js";
 import "./bk-icon.js";
 
-/** One option: `value`, `label`, optional `disabled`, `icon`, `hint` (second line) and `group`. */
+/** One option: `value`, `label`, optional `disabled`, `icon`, `description` (second line) and `group`. */
 export type SelectOption = ListboxOption;
 
 /**
@@ -21,14 +21,21 @@ export type SelectOption = ListboxOption;
  *
  * Options come as plain `<option>`/`<optgroup>` children (composable, works from any template
  * language) or through the `options` property. `data-icon` on an `<option>` adds an icon,
- * `data-hint` a second line of muted text. The list opens in the top layer, so it is never
+ * `data-description` a second line of muted text (`description` in the data). The list opens in the top layer, so it is never
  * clipped by dialogs or cards.
  *
  * `multiple` keeps several values, like `<select multiple>` in a dropdown: the list is
  * multi-selectable, Enter, Space and a click toggle an option and the list stays open; Tab and Esc
  * close it. The box shows the chosen labels as one list ("Viewer, Editor"; `Intl.ListFormat`),
  * the form gets one entry per value, and `values` holds them. For removable tags or search, use
- * `<bk-combobox multiple>`.
+ * `<bk-combobox multiple>`. `select-all` adds a "Select all" row on top of the list: its check
+ * shows all, some (a dash, `aria-checked="mixed"`) or none of the enabled options chosen, and it
+ * chooses all or none.
+ *
+ * Long lists: above 100 options the list renders only the rows in view; the keyboard reaches every
+ * option. When the end of the list comes into view, the select fires a cancelable `loadmore`
+ * (`{ count }`): set `loading` while you append options (a skeleton row at the end, `aria-busy`),
+ * and cancel the event when there is nothing more.
  *
  * The box is the shared text box of `<bk-input-text>`: the `icon` attribute and the `start` slot,
  * `prefix` and `suffix` (short fixed text next to the value), the `end` slot and `clearable`.
@@ -46,6 +53,14 @@ export type SelectOption = ListboxOption;
  * The rows live in the select's own shadow root because the combobox keeps DOM focus and points
  * `aria-activedescendant` at them, and ARIA id references can't reach into a nested shadow root.
  *
+ * @keyboard Enter, Space, Alt + ↓ - Open the list.
+ * @keyboard ↑, ↓, Home, End, PageUp, PageDown - Move the active option.
+ * @keyboard A letter - Jump to the next option that starts with the typed text.
+ * @keyboard Enter, Space, Tab - Pick the active option (`multiple`: Enter and Space toggle it).
+ * @keyboard Alt + ↑ - Pick and close.
+ * @keyboard Escape - Close the list without a change.
+ * @a11y WAI-ARIA APG select-only combobox: the trigger is `role="combobox"`, the list a `role="listbox"`, and `aria-activedescendant` marks the active option. Focus stays on the trigger.
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-select
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
@@ -62,7 +77,9 @@ export type SelectOption = ListboxOption;
  * @csspart listbox - The dropdown list.
  * @csspart option - Each option.
  * @csspart group - Each group heading.
- * @csspart hint - Hint text under the box, and the `data-hint` line of each option.
+ * @csspart hint - Hint text under the box.
+ * @csspart description - The `data-description` line of an option.
+ * @csspart loading - The skeleton row at the end while `loading`.
  * @csspart error - Error text.
  * @cssprop --bk-select-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-select-popup-bg - Popup background (default --bk-layer-overlay-bg).
@@ -71,19 +88,37 @@ export type SelectOption = ListboxOption;
  * @cssprop --bk-select-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-select-popup-padding - Space between popup edge and options (default --bk-space-1).
  * @cssprop --bk-select-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
+ * @cssprop --bk-select-loadmore-distance - How near the end the list fires `loadmore` (default --bk-space-16).
  * @cssprop --bk-select-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (height, padding, radius, font size, hover, pressed and selected colours, icon and hint colour; the selected background defaults to transparent here).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @fires input - When the user picks a different option, and when the field is cleared.
  * @fires change - When the user picks a different option, and when the field is cleared.
+ * @fires loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
  */
 export class BkSelect extends ChoiceField {
-  static properties = { ...ChoiceField.properties, collapse: { reflect: true } };
+  static properties = {
+    ...ChoiceField.properties,
+    collapse: { reflect: true },
+    selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
+    selectAllLabel: { attribute: "select-all-label" },
+  };
 
   /** Fold to icon and chevron when the nearest size container is narrow: `""`/`md` (640px), `sm` (480px), `lg` (960px). */
   declare collapse: "" | "sm" | "md" | "lg" | null | undefined;
+  /** With `multiple`: a "Select all" row on top of the list that chooses all or none of the enabled options. */
+  declare selectAll: boolean;
+  /** Text of the "Select all" row (default: i18n `selectAll`). */
+  declare selectAllLabel: string;
 
   private typeahead = new Typeahead();
+  private rowCache?: { opts: ListboxOption[]; all: boolean; label: string; rows: ListboxOption[] };
+
+  constructor() {
+    super();
+    this.selectAll = false;
+    this.selectAllLabel = "";
+  }
 
   /** Initial value, restored on form reset (with `multiple`: the first of `defaultValues`). */
   get defaultValue() {
@@ -94,13 +129,26 @@ export class BkSelect extends ChoiceField {
     this.defaultValues = v ? [v] : [];
   }
 
+  /** The options in list order, after the "Select all" row (with `select-all` and `multiple`). */
   protected get rows() {
-    return this.allOptions;
+    const opts = this.allOptions;
+    const all = this.multiple && this.selectAll;
+    const label = this.selectAllLabel || this.i18n.t("selectAll");
+    const c = this.rowCache;
+    if (c && c.opts === opts && c.all === all && c.label === label) return c.rows;
+    const rows: ListboxOption[] = all ? [{ value: "", label, all: true }, ...opts] : opts;
+    this.rowCache = { opts, all, label, rows };
+    return rows;
   }
 
   /** The selected option (with `multiple`: the first one), if any. */
   get selectedOption() {
     return this.allOptions.find((o) => o.value === this.value);
+  }
+
+  /** Index in `rows` of the selected option (-1 if none). */
+  private rowOfValue() {
+    return this.rows.findIndex((o) => !o.all && o.value === this.value);
   }
 
   /** Index of the selected option (-1 if none), like HTMLSelectElement.selectedIndex. */
@@ -139,8 +187,9 @@ export class BkSelect extends ChoiceField {
   /** Opens the list. */
   showPicker() {
     if (this.isDisabled || this.expanded) return;
-    const idx = this.selectedIndex;
-    this.activeIndex = idx >= 0 ? idx : edgeOption(this.rows, 1);
+    const rows = this.rows;
+    const idx = this.rowOfValue();
+    this.activeIndex = idx >= 0 ? idx : edgeOption(rows, 1);
     this.expanded = true;
   }
 
@@ -148,7 +197,8 @@ export class BkSelect extends ChoiceField {
   private choose(i: number) {
     const o = this.rows[i];
     if (!o || o.disabled) return;
-    if (this.multiple) this.toggleValue(o.value);
+    if (o.all) this.toggleAll();
+    else if (this.multiple) this.toggleValue(o.value);
     else this.commit([o.value]);
   }
 
@@ -160,7 +210,7 @@ export class BkSelect extends ChoiceField {
   /** Typeahead: repeated first letters cycle, longer strings match prefixes. */
   private findTyped(char: string) {
     const opts = this.rows;
-    const start = this.expanded ? this.activeIndex : this.selectedIndex;
+    const start = this.expanded ? this.activeIndex : this.rowOfValue();
     return this.typeahead.find(char, opts.map((o) => o.label), start, (i) => !opts[i].disabled);
   }
 

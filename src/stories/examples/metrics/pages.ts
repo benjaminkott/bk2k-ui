@@ -1,6 +1,6 @@
 import { html, nothing, render } from "lit";
 import { ref } from "lit/directives/ref.js";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import {
   cohortColors, cohortNames, cohorts, deviceNames, devices, engagement, fired, funnel, funnelDevices, funnelStats, goals, kpis, loadTimes, loyalty,
   onboarding, period, planNames, planRetention, planSeries, planVisitors, recipients, regionPlans, regions, retention, retentionStats, segmentStats,

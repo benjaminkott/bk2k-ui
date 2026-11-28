@@ -50,7 +50,7 @@ import "./bk-icon.js";
  * @cssprop --bk-input-number-align - Alignment of the number (default center; end with a `suffix`, start with only a `prefix`).
  * @cssprop --bk-input-number-font-size - Text size (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
  * @cssprop --bk-input-number-padding - Space between the box edge and the buttons (default --bk-space-1).
- * @cssprop --bk-input-number-button-size - Size of the − and + buttons (default: box height minus the padding, at least --bk-target-min).
+ * @cssprop --bk-input-number-button-size - Size of the − and + buttons (default: box height minus the padding).
  * @cssprop --bk-input-number-button-radius - Corners of the buttons (default --bk-radius-sm).
  * @cssprop --bk-input-number-button-fg - Icon colour of the buttons (default --bk-text-muted).
  * @cssprop --bk-input-number-button-hover - Button background on hover (default --bk-hover).
@@ -59,6 +59,7 @@ import "./bk-icon.js";
  * @fires input - On every edit and every step, and when the field is cleared.
  * @fires change - When a value is committed: blur or Enter after typing, every step, clearing.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-number
  */
 export class BkInputNumber extends TextField {
@@ -129,12 +130,14 @@ export class BkInputNumber extends TextField {
     .step {
       --_hover: var(--bk-input-number-button-hover, var(--bk-hover));
       --_pressed: var(--bk-input-number-button-pressed, var(--bk-pressed));
-      --_size: var(--bk-input-number-button-size, max(var(--bk-target-min), calc(var(--_h) - 2 * var(--bk-input-number-padding, var(--bk-space-1)) - 2 * var(--bk-field-border-width, var(--bk-border-width)))));
+      --_size: var(--bk-input-number-button-size, calc(var(--_h) - 2 * var(--bk-input-number-padding, var(--bk-space-1)) - 2 * var(--bk-field-border-width, var(--bk-border-width))));
       flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); padding: 0; margin: 0; border: 0;
       border-radius: var(--bk-input-number-button-radius, var(--bk-radius-sm)); background: transparent;
       color: var(--bk-input-number-button-fg, var(--bk-text-muted)); font: inherit;
     }
     .step bk-icon { --bk-icon-size: var(--_icon); }
+    .step { position: relative; }
+    .step::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     :host([disabled]) .step, :host([readonly]) .step { pointer-events: none; }
     ::slotted([slot="start"]), ::slotted([slot="end"]) { --bk-icon-size: var(--_icon); }
     @media (forced-colors: active) { .step { color: ButtonText; } .step:disabled { color: GrayText; } }

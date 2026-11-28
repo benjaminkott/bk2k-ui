@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import "./bk-tree.js";
 import type { BkTree } from "./bk-tree.js";
 import type { BkTreeItem } from "./bk-tree-item.js";
+import { frames } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkTree> {
@@ -75,6 +76,20 @@ describe("bk-tree", () => {
     expect(document.activeElement).toBe(item(tree, "src"));
     expect(item(tree, "src").tabIndex).toBe(0);
     expect(item(tree, "README.md").tabIndex).toBe(-1);
+  });
+
+  it("in right-to-left, Left opens and enters; Right closes and goes to the parent", async () => {
+    const tree = await mount(markup.replace("<bk-tree ", `<bk-tree dir="rtl" `));
+    const lib = item(tree, "lib");
+    lib.focus();
+    await press(tree, "ArrowLeft");
+    expect(lib.expanded).toBe(true);
+    await press(tree, "ArrowLeft");
+    expect(document.activeElement).toBe(item(tree, "util.ts"));
+    await press(tree, "ArrowRight");
+    expect(document.activeElement).toBe(lib);
+    await press(tree, "ArrowRight");
+    expect(lib.expanded).toBe(false);
   });
 
   it("Right opens, then enters; Left closes, then goes to the parent", async () => {
@@ -194,5 +209,110 @@ describe("bk-tree", () => {
     const comfortable = item(tree, "a").shadowRoot!.querySelector(".row")!.getBoundingClientRect().height;
     expect(compact).toBeGreaterThanOrEqual(24);
     expect(comfortable).toBeGreaterThan(compact);
+  });
+});
+
+describe("bk-tree: lazy children, multiple selection, load more", () => {
+  it("has-children shows the expander; toggle lets the app append children; loading shows progress", async () => {
+    const tree = await mount(`<bk-tree aria-label="Files"><bk-tree-item label="remote" has-children></bk-tree-item></bk-tree>`);
+    const remote = item(tree, "remote");
+    expect(remote.isBranch).toBe(true);
+    expect(remote.getAttribute("aria-expanded")).toBe("false");
+    expect(remote.shadowRoot!.querySelector(".chevron bk-icon")).not.toBeNull();
+    remote.addEventListener("toggle", () => {
+      remote.loading = true;
+    });
+    remote.focus();
+    await press(tree, "ArrowRight");
+    await remote.updateComplete;
+    expect(remote.expanded).toBe(true);
+    expect(remote.getAttribute("aria-busy")).toBe("true");
+    expect(remote.shadowRoot!.querySelector(".loading")!.textContent).toContain("Loading");
+    const child = document.createElement("bk-tree-item") as BkTreeItem;
+    child.label = "a.txt";
+    remote.append(child);
+    remote.loading = false;
+    await settle();
+    await remote.updateComplete;
+    expect(remote.getAttribute("aria-busy")).toBeNull();
+    expect(child.getAttribute("aria-level")).toBe("2");
+    await press(tree, "ArrowRight");
+    expect(document.activeElement).toBe(child);
+  });
+
+  it("selection=multiple: check boxes, tri-state branches, select carries the items", async () => {
+    const tree = await mount(`<bk-tree aria-label="Files" selection="multiple">
+      <bk-tree-item label="src" expanded>
+        <bk-tree-item label="a.ts"></bk-tree-item>
+        <bk-tree-item label="b.ts"></bk-tree-item>
+      </bk-tree-item>
+      <bk-tree-item label="README.md"></bk-tree-item>
+    </bk-tree>`);
+    const src = item(tree, "src"), a = item(tree, "a.ts"), b = item(tree, "b.ts");
+    expect(a.getAttribute("aria-checked")).toBe("false");
+    expect(a.hasAttribute("aria-selected")).toBe(false);
+    expect(a.shadowRoot!.querySelector("[part=checkbox]")).not.toBeNull();
+    const details: string[][] = [];
+    tree.addEventListener("select", (e) => details.push((e as CustomEvent<{ items: BkTreeItem[] }>).detail.items.map((i) => i.label)));
+    a.focus();
+    await press(tree, " ");
+    await src.updateComplete;
+    expect(src.getAttribute("aria-checked")).toBe("mixed");
+    expect(details.at(-1)).toEqual(["a.ts"]);
+    await press(tree, "ArrowDown");
+    await press(tree, " ");
+    await src.updateComplete;
+    expect(src.getAttribute("aria-checked")).toBe("true");
+    expect(details.at(-1)).toEqual(["src", "a.ts", "b.ts"]);
+    // A click on the branch unchecks it and everything below it.
+    src.shadowRoot!.querySelector<HTMLElement>(".row")!.click();
+    await settle();
+    await Promise.all([src, a, b].map((i) => i.updateComplete));
+    expect([src.selected, a.selected, b.selected]).toEqual([false, false, false]);
+    // Cancelled: the state stays.
+    tree.addEventListener("select", (e) => e.preventDefault(), { once: true });
+    a.shadowRoot!.querySelector<HTMLElement>(".row")!.click();
+    await settle();
+    expect(a.selected).toBe(false);
+    expect(src.mixed).toBe(false);
+  });
+
+  it("children that arrive under a checked branch are checked", async () => {
+    const tree = await mount(`<bk-tree aria-label="Files" selection="multiple"><bk-tree-item label="dir" has-children selected></bk-tree-item></bk-tree>`);
+    const dir = item(tree, "dir");
+    const child = document.createElement("bk-tree-item") as BkTreeItem;
+    child.label = "x";
+    dir.append(child);
+    await settle();
+    await child.updateComplete;
+    expect(child.selected).toBe(true);
+    expect(dir.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("fires loadmore at the end; loading shows a skeleton row", async () => {
+    const tree = await mount(`<bk-tree aria-label="Files"></bk-tree>`);
+    const counts: number[] = [];
+    tree.addEventListener("loadmore", (e) => counts.push((e as CustomEvent<{ count: number }>).detail.count));
+    const one = document.createElement("bk-tree-item") as BkTreeItem;
+    one.label = "one";
+    tree.append(one);
+    await settle();
+    await tree.updateComplete;
+    await frames(3);
+    expect(counts).toEqual([1]);
+    tree.loading = true;
+    await tree.updateComplete;
+    expect(tree.getAttribute("aria-busy")).toBe("true");
+    expect(tree.shadowRoot!.querySelector(".loading-row bk-skeleton")).not.toBeNull();
+    const more = document.createElement("bk-tree-item") as BkTreeItem;
+    more.label = "two";
+    tree.append(more);
+    tree.loading = false;
+    await settle();
+    await tree.updateComplete;
+    await frames(3);
+    expect(counts).toEqual([1, 2]);
+    expect(more.getAttribute("aria-posinset")).toBe("2");
+    expect(more.getAttribute("aria-setsize")).toBe("2");
   });
 });

@@ -108,6 +108,17 @@ export const ReadOnly: StoryObj<Args> = {
   </bk-checkbox-group>`,
 };
 
+/** `select-all` on the group: a box above the others checks all or none; it is mixed while some are checked. */
+export const SelectAll: StoryObj<Args> = {
+  name: "Select all",
+  parameters: { width: "sm" },
+  render: () => html`<bk-checkbox-group label="Export" select-all .value=${["pages"]}>
+    <bk-checkbox value="pages">Pages</bk-checkbox>
+    <bk-checkbox value="files">Files</bk-checkbox>
+    <bk-checkbox value="comments">Comments</bk-checkbox>
+  </bk-checkbox-group>`,
+};
+
 /** Every cell shows the state a real pointer or Tab gives: single boxes first, then groups. */
 export const States: StoryObj<Args> = {
   render: () => html`<bk-grid min="200px" class="demo-grid-start">

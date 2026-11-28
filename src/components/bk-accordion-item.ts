@@ -25,7 +25,7 @@ import "./bk-icon.js";
  * items inside its content keep the row look: the variant is an attribute, it does not inherit.
  *
  * Click, Enter or Space toggles it. With `persist-key` the open state the user chose is kept in the
- * app state (entry `accordion-item:<persist-key>`, see `<bk-app>`).
+ * app state (entry `accordion-item:<persist-key>`, see `<bk-app-state>`).
  *
  * @slot - The content shown when open.
  * @slot heading - Rich heading instead of the `heading` attribute.
@@ -85,7 +85,7 @@ export class BkAccordionItem extends LitElement {
   declare open: boolean;
   /** The button can't be used; the item keeps its open state. */
   declare disabled: boolean;
-  /** Remembers `open` in the app state (entry `accordion-item:<persist-key>`, see `<bk-app>`). */
+  /** Remembers `open` in the app state (entry `accordion-item:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
   private slots = new SlotController(this);

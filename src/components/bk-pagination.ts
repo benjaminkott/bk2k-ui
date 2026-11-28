@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
+import { announce } from "../internal/announcer.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, interactive } from "../internal/styles.js";
@@ -54,6 +55,8 @@ const numberFormat = (locale: string) => {
  *   `<bk-bar>` and set `page-size` in its `change`.
  *
  * Content without a surface: put it in a card footer or a `<bk-bar>` beside other controls.
+ *
+ * After the user chose a page, a polite live region announces "Page 3 of 12" (i18n `pageOf`).
  *
  * i18n keys: `pagination` (name of the landmark), `previousPage`, `nextPage`, `pageNumber`,
  * `pageOf` (the compact form), `paginationSummary`, `paginationEmpty`.
@@ -244,6 +247,8 @@ export class BkPagination extends LitElement {
     }
     this.page = page;
     emit(this, "change");
+    const n = numberFormat(this.i18n.locale);
+    announce(this.i18n.t("pageOf", { page: n.format(page), pages: n.format(this.pageCount) }));
   }
 
   private control(page: number, cls: string, content: TemplateResult | string, name?: string, current = false) {

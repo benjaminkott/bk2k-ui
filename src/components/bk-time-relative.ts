@@ -58,6 +58,9 @@ function onVisibility() {
  * would change (every second near "now", then every few seconds, minutes or hours) and pauses
  * while the page is hidden. Content in the default slot shows while `datetime` is missing or invalid.
  *
+ * `time-zone` (an IANA zone such as `Europe/Berlin`) writes the absolute date and time (the tooltip and
+ * `format="datetime"`) in that zone, with its name ("CET"). A relative text does not depend on a zone.
+ *
  * The same formatting is available as pure functions in `src/format.ts` (`formatRelative`,
  * `formatDuration`, `formatDateTime`).
  *
@@ -71,6 +74,7 @@ export class BkTimeRelative extends LitElement {
     datetime: {},
     format: { reflect: true },
     numeric: {},
+    timeZone: { attribute: "time-zone" },
   };
 
   /** The date: an ISO string (attribute), or a Date / epoch ms (property). */
@@ -79,6 +83,8 @@ export class BkTimeRelative extends LitElement {
   declare format: "relative" | "duration" | "datetime";
   /** `auto` (default): "yesterday", "now"; `always`: "1 day ago". */
   declare numeric: "auto" | "always";
+  /** IANA time zone of the absolute date and time (`Europe/Berlin`, `UTC`). Default: the zone of the browser. */
+  declare timeZone: string | undefined;
 
   /** When this instance needs its next update (ms epoch); read by the shared timer. */
   nextUpdate = Infinity;
@@ -144,8 +150,10 @@ export class BkTimeRelative extends LitElement {
     const now = Date.now();
     const diff = d.getTime() - now;
     this.nextUpdate = now + this.interval(diff);
-    const absolute = formatDateTime(d, { locale, dateStyle: "full", timeStyle: "short" });
-    const text = this.format === "datetime" ? formatDateTime(d, { locale })
+    const zone = this.timeZone || undefined;
+    const absolute = formatDateTime(d, zone ? { locale, dateStyle: "full", timeStyle: "long", timeZone: zone } : { locale, dateStyle: "full", timeStyle: "short" });
+    const text = this.format === "datetime"
+      ? formatDateTime(d, zone ? { locale, year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: zone } : { locale })
       : this.format === "duration" ? formatDuration(diff, { locale })
       : formatRelative(d, { locale, numeric: this.numeric, now });
     return html`<time part="time" datetime=${d.toISOString()} title=${absolute}>${text}</time>`;

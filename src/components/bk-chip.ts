@@ -11,6 +11,9 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * A small label for status, tags, counts and filters. Combine `tone` (meaning) with `variant`
  * (weight). `removable` adds a remove button that fires `remove`.
  *
+ * A chip in a `bk-chip-group` is one Tab stop of the group: its remove button leaves the tab order (Backspace or Delete removes it).
+ * `selected` marks a chosen chip (a filter): the accent tint, the accent border and a check mark.
+ *
  * @slot - Text.
  * @slot start - Leading content, e.g. a `<bk-icon>` or `<bk-avatar>`.
  * @csspart base - The chip box.
@@ -30,6 +33,9 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-{tone}-bg - Background per tone for variant soft (neutral, accent, success, warning, danger, attention, info).
  * @cssprop --bk-chip-{tone}-fg - Text colour per tone for variant soft/outline.
  * @cssprop --bk-chip-{tone}-solid - Background per tone for variant solid.
+ * @cssprop --bk-chip-selected-bg - Background of a `selected` chip (default --bk-accent-soft).
+ * @cssprop --bk-chip-selected-fg - Text colour of a `selected` chip (default --bk-accent-text).
+ * @cssprop --bk-chip-selected-border - Border of a `selected` chip (default --bk-accent-solid).
  * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning).
  * @fires remove - When the remove button is clicked.
  *
@@ -44,6 +50,8 @@ export class BkChip extends LitElement {
     dot: { type: Boolean, reflect: true },
     removable: { type: Boolean, reflect: true },
     truncate: { type: Boolean, reflect: true },
+    selected: { type: Boolean, reflect: true },
+    grouped: { state: true },
     removeLabel: { attribute: "remove-label" },
   };
 
@@ -61,6 +69,10 @@ export class BkChip extends LitElement {
   declare dot: boolean;
   /** Shows a remove button that fires `remove`. */
   declare removable: boolean;
+  /** Marks a chosen chip: accent tint, accent border and a check mark. A `bk-chip-group` with `selection` sets it. */
+  declare selected: boolean;
+  /** The chip is in a `bk-chip-group`: its remove button is not a Tab stop. */
+  protected declare grouped: boolean;
   /** Accessible name of the remove button (default: i18n `removeItem`, "Remove {item}" with the chip text). */
   declare removeLabel: string;
 
@@ -72,7 +84,14 @@ export class BkChip extends LitElement {
     this.dot = false;
     this.removable = false;
     this.truncate = false;
+    this.selected = false;
+    this.grouped = false;
     this.removeLabel = "";
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.grouped = !!this.closest("bk-chip-group");
   }
 
   static styles = [base, focusRing, css`
@@ -114,6 +133,10 @@ export class BkChip extends LitElement {
     }
     :host([variant="solid"]) .chip { background: var(--_fill, var(--_solid)); color: var(--_on); }
     :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_fg) 40%, transparent)); }
+    :host([selected]) .chip {
+      background: var(--bk-chip-selected-bg, var(--bk-accent-soft)); color: var(--bk-chip-selected-fg, var(--bk-accent-text));
+      border-color: var(--bk-chip-selected-border, var(--bk-accent-solid));
+    }
     :host([truncate]) { min-width: 0; }
     /* The clip of the ellipsis reaches past the line box (line-height 1), so ascenders and descenders (g, y, É) stay whole. */
     .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; }
@@ -125,7 +148,7 @@ export class BkChip extends LitElement {
     }
     /* 16px visual, 24px target at the default size (WCAG 2.5.8) */
     .remove::before { content: ""; position: absolute; inset: calc(-1 * var(--bk-space-1)); }
-    @media (forced-colors: active) { .chip { border-color: CanvasText; } }
+    @media (forced-colors: active) { .chip { border-color: CanvasText; } :host([selected]) .chip { border-color: Highlight; } }
     @media (hover: hover) { .remove:hover { opacity: 1; background: color-mix(in oklab, currentColor 15%, transparent); } }
     .remove:active { opacity: 1; background: color-mix(in oklab, currentColor 25%, transparent); }
     .remove:focus { outline: none; }
@@ -142,9 +165,10 @@ export class BkChip extends LitElement {
   render() {
     return html`<span class="chip" part="base">
       ${this.dot ? html`<span class="dot"></span>` : nothing}
+      ${this.selected ? html`<bk-icon class="check" name="check"></bk-icon>` : nothing}
       <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
       <span class="label"><slot></slot></span>
-      ${this.removable ? html`<button class="remove focusable" part="remove" type="button" aria-label=${this.removeName} title=${this.removeName}
+      ${this.removable ? html`<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : nothing} aria-label=${this.removeName} title=${this.removeName}
         @click=${() => emit(this, "remove")}><bk-icon name="close"></bk-icon></button>` : nothing}
     </span>`;
   }

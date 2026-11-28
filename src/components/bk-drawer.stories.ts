@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import type { BkDrawer } from "./bk-drawer.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-checkbox.js";
 import "./bk-cluster.js";
@@ -10,7 +10,7 @@ import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-stack.js";
 
-type Args = { heading: string; description: string; placement: string; size: string; dismissible: boolean };
+type Args = { heading: string; description: string; placement: string; size: string; dismissible: boolean; swipe: boolean };
 
 const open = (e: Event) => ((e.target as HTMLElement).closest("bk-button")!.nextElementSibling as BkDrawer).show();
 
@@ -24,13 +24,13 @@ const filters = html`<bk-stack>
 const meta = {
   title: "Overlays/Drawer",
   component: "bk-drawer",
-  args: { heading: "Filters", description: "Narrow down the project list.", placement: "end", size: "md", dismissible: true },
+  args: { heading: "Filters", description: "Narrow down the project list.", placement: "end", size: "md", dismissible: true, swipe: false },
   argTypes: {
     placement: { control: "inline-radio", options: ["start", "end", "top", "bottom"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg", "full"] },
   },
   render: (a) => html`<bk-button icon="filter" @click=${open}>Filters</bk-button>
-    <bk-drawer heading=${a.heading} description=${a.description} placement=${a.placement} size=${a.size} .dismissible=${a.dismissible}
+    <bk-drawer heading=${a.heading} description=${a.description} placement=${a.placement} size=${a.size} .dismissible=${a.dismissible} ?swipe=${a.swipe}
       @close=${(e: CustomEvent) => toast(`closed with "${e.detail.returnValue}"`)}>
       ${filters}
       <bk-button slot="footer" data-close value="reset">Reset</bk-button>
@@ -61,4 +61,17 @@ export const Placements: Story = {
       </bk-drawer>
     </span>`)}
   </bk-cluster>`,
+};
+
+/**
+ * `swipe` on `placement="bottom"` makes a bottom sheet: drag the handle or the header, swipe down to close,
+ * or step through the detents with the arrow keys on the handle. The detents come from `--bk-drawer-detents`.
+ */
+export const BottomSheet: Story = {
+  name: "Bottom sheet",
+  render: () => html`<bk-button icon="filter" @click=${open}>Open the sheet</bk-button>
+    <bk-drawer heading="Filters" description="Drag the handle up or down." placement="bottom" swipe>
+      ${filters}
+      <bk-button slot="footer" data-close variant="solid" tone="accent">Apply</bk-button>
+    </bk-drawer>`,
 };

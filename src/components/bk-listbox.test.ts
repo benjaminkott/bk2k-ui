@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-listbox.js";
 import type { BkListbox } from "./bk-listbox.js";
+import { frames } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount<T extends HTMLElement = HTMLElement>(markup: string): Promise<T> {
@@ -31,15 +32,15 @@ afterEach(() => {
 });
 
 describe("bk-listbox", () => {
-  it("renders options from children with icons, hints, groups and disabled state", async () => {
+  it("renders options from children with icons, descriptions, groups and disabled state", async () => {
     const el = await mount<BkListbox>(`<bk-listbox label="Role">
-      <option value="viewer" data-icon="visibility" data-hint="Can open and read">Viewer</option>
+      <option value="viewer" data-icon="visibility" data-description="Can open and read">Viewer</option>
       <optgroup label="Admin"><option value="owner" disabled>Owner</option></optgroup>
     </bk-listbox>`);
     expect(list(el).getAttribute("aria-labelledby")).toBe("label");
     const [viewer, owner] = options(el);
     expect(viewer.querySelector("bk-icon.icon")!.getAttribute("name")).toBe("visibility");
-    expect(viewer.querySelector(".hint")!.textContent).toBe("Can open and read");
+    expect(viewer.querySelector(".description")!.textContent).toBe("Can open and read");
     expect(owner.getAttribute("aria-disabled")).toBe("true");
     const group = owner.closest("[role=group]")!;
     expect(el.shadowRoot!.getElementById(group.getAttribute("aria-labelledby")!)!.textContent).toBe("Admin");
@@ -47,7 +48,7 @@ describe("bk-listbox", () => {
 
   it("takes options from the `options` property", async () => {
     const el = await mount<BkListbox>(`<bk-listbox aria-label="Lang"></bk-listbox>`);
-    el.options = [{ value: "en", label: "English" }, { value: "de", label: "Deutsch", hint: "German" }];
+    el.options = [{ value: "en", label: "English" }, { value: "de", label: "Deutsch", description: "German" }];
     el.value = "de";
     await el.updateComplete;
     expect(options(el).map((o) => o.getAttribute("aria-selected"))).toEqual(["false", "true"]);
@@ -169,5 +170,127 @@ describe("bk-listbox", () => {
     await lb.updateComplete;
     const opt = lb.shadowRoot!.querySelector<HTMLElement>("[role=option].active")!;
     expect(getComputedStyle(opt).outlineStyle).not.toBe("none");
+  });
+});
+
+describe("bk-listbox: long lists", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ value: `v${i}`, label: `Item ${i + 1}` }));
+
+  it("renders only a window of 10 000 options and keeps their place in the list", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Items"></bk-listbox>`);
+    el.options = many(10_000);
+    await el.updateComplete;
+    await frames(2);
+    await el.updateComplete;
+    expect(options(el).length).toBeLessThan(80);
+    expect(options(el)[0].getAttribute("aria-setsize")).toBe("10000");
+    expect(options(el)[0].getAttribute("aria-posinset")).toBe("1");
+    expect(list(el).classList.contains("virtual")).toBe(true);
+  });
+
+  it("keeps the active option rendered while the keyboard moves through the list", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Items"></bk-listbox>`);
+    el.options = many(10_000);
+    await el.updateComplete;
+    list(el).focus();
+    await el.updateComplete;
+    await press(el, "{End}");
+    await frames(2);
+    await el.updateComplete;
+    expect(active(el)).toBe("Item 10000");
+    const id = list(el).getAttribute("aria-activedescendant")!;
+    expect(el.shadowRoot!.getElementById(id)!.getAttribute("aria-posinset")).toBe("10000");
+    await press(el, "{Home}");
+    await frames(2);
+    await el.updateComplete;
+    expect(active(el)).toBe("Item 1");
+    await press(el, "{PageDown}");
+    await el.updateComplete;
+    expect(active(el)).toBe("Item 11");
+    await press(el, " ");
+    expect(el.value).toBe("v10");
+  });
+});
+
+describe("bk-listbox: select all", () => {
+  it("a tri-state row chooses all enabled options or none", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Fruit" multiple select-all>${fruit}</bk-listbox>`);
+    const all = () => options(el)[0];
+    expect(all().textContent).toContain("Select all");
+    expect(all().getAttribute("aria-checked")).toBe("false");
+    expect(all().hasAttribute("aria-selected")).toBe(false);
+    options(el)[1].click();
+    await el.updateComplete;
+    expect(all().getAttribute("aria-checked")).toBe("mixed");
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    all().click();
+    await el.updateComplete;
+    expect(el.values).toEqual(["Apple", "Banana", "Date", "Elderberry"]);
+    expect(all().getAttribute("aria-checked")).toBe("true");
+    expect(changes).toBe(1);
+    // Keyboard: Home goes to the row, Space chooses none.
+    list(el).focus();
+    await press(el, "{Home}");
+    expect(active(el)).toBe("Select all");
+    await press(el, " ");
+    expect(el.values).toEqual([]);
+    expect(all().getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("says it in German", async () => {
+    const el = await mount<BkListbox>(`<div lang="de"><bk-listbox label="Obst" multiple select-all>${fruit}</bk-listbox></div>`);
+    const lb = el.querySelector("bk-listbox")!;
+    await lb.updateComplete;
+    expect(options(lb)[0].textContent).toContain("Alle auswählen");
+  });
+});
+
+describe("bk-listbox: load more", () => {
+  it("fires loadmore at the end; loading shows a skeleton row and aria-busy", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Items" style="--bk-listbox-max-height: 120px"></bk-listbox>`);
+    const events: number[] = [];
+    el.addEventListener("loadmore", (e) => events.push((e as CustomEvent<{ count: number }>).detail.count));
+    el.options = Array.from({ length: 30 }, (_, i) => ({ value: `v${i}`, label: `Item ${i + 1}` }));
+    await el.updateComplete;
+    await frames(3);
+    expect(events).toEqual([]);
+    list(el).scrollTop = list(el).scrollHeight;
+    await frames(3);
+    expect(events).toEqual([30]);
+    el.loading = true;
+    await el.updateComplete;
+    expect(list(el).getAttribute("aria-busy")).toBe("true");
+    expect(el.shadowRoot!.querySelector(".loading-row bk-skeleton")).not.toBeNull();
+    expect(el.shadowRoot!.querySelector("[role=status]")!.textContent).toContain("Loading more");
+    el.options = [...el.options, { value: "x", label: "Next" }];
+    el.loading = false;
+    await el.updateComplete;
+    list(el).scrollTop = list(el).scrollHeight;
+    await frames(3);
+    expect(events).toEqual([30, 31]);
+  });
+
+  it("a cancelled loadmore fires again only after the options change", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Items"></bk-listbox>`);
+    let count = 0;
+    el.addEventListener("loadmore", (e) => {
+      count++;
+      e.preventDefault();
+    });
+    el.options = [{ value: "a", label: "A" }];
+    await el.updateComplete;
+    await frames(3);
+    expect(count).toBe(1);
+    el.loading = true;
+    await el.updateComplete;
+    el.loading = false;
+    await el.updateComplete;
+    await frames(3);
+    expect(count).toBe(1);
+    el.options = [{ value: "a", label: "A" }, { value: "b", label: "B" }];
+    await el.updateComplete;
+    await frames(3);
+    expect(count).toBe(2);
   });
 });

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { elevationPresets, type ElevationPreset } from "../elevation.js";
 import type { BkDialog } from "../components/bk-dialog.js";
-import type { BkToaster } from "../components/bk-toaster.js";
+import type { BkToastGroup } from "../components/bk-toast-group.js";
 import "../index.js";
 
 type Args = { preset: ElevationPreset | "custom"; shadowStrength: number; surfaceLift: number; borders: boolean };
@@ -20,7 +20,7 @@ const layer = (name: string, note: string) => html`<div class="demo-caption"><co
 /** The scene root of the element an event came from (each theme has its own dialog and toaster). */
 const sceneOf = (e: Event) => (e.currentTarget as HTMLElement).closest<HTMLElement>("[data-scene]")!;
 const openDialog = (e: Event) => sceneOf(e).querySelector<BkDialog>("bk-dialog")!.show();
-const showToast = (e: Event) => sceneOf(e).querySelector<BkToaster>("bk-toaster")!.show("Saved. Toasts sit on the overlay layer.");
+const showToast = (e: Event) => sceneOf(e).querySelector<BkToastGroup>("bk-toast-group")!.show("Saved. Toasts sit on the overlay layer.");
 
 /**
  * One composed scene of real components, one per layer. Every surface comes from the layer tokens,
@@ -91,7 +91,7 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
     <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
     <bk-button slot="footer" data-close value="delete" variant="solid" tone="danger">Delete</bk-button>
   </bk-dialog>
-  <bk-toaster position="bottom-end"></bk-toaster>
+  <bk-toast-group position="bottom-end"></bk-toast-group>
 </div>`;
 };
 

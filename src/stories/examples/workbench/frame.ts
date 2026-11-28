@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { ref } from "lit/directives/ref.js";
 import { applyPreset, presets } from "../../../presets.js";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { statusText, statusTone, tasks, user, type Task, type TaskStatus } from "./data.js";
 import "../../../index.js";

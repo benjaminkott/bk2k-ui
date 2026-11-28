@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { LitElement, css, html } from "lit";
-import "./bk-app.js";
+import "./bk-app-state.js";
 import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-panel.js";
@@ -10,12 +10,12 @@ import "./bk-surface.js";
 import "./bk-tabs.js";
 import "./bk-tabs-item.js";
 import "./bk-tabs-panel.js";
-import type { BkApp } from "./bk-app.js";
+import type { BkAppState } from "./bk-app-state.js";
 
 /** The entries the components of this story keep in the app. */
 const ENTRIES = ["tabs:view", "split:files", "panel:details"];
 
-/** Story-only: the entries of the closest bk-app, live (its `change` event); unset ones show the markup default. */
+/** Story-only: the entries of the closest bk-app-state, live (its `change` event); unset ones show the markup default. */
 class DemoStateView extends LitElement {
   static styles = css`
     dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--bk-space-1) var(--bk-space-4); margin: 0; font: var(--bk-text-sm) / 1.6 var(--bk-font-mono); }
@@ -23,11 +23,11 @@ class DemoStateView extends LitElement {
     dd { margin: 0; color: var(--bk-text); }
     .unset { color: var(--bk-text-muted); font-family: var(--bk-font); }
   `;
-  private app: BkApp | null = null;
+  private app: BkAppState | null = null;
   private onChange = () => this.requestUpdate();
   connectedCallback() {
     super.connectedCallback();
-    this.app = this.closest("bk-app");
+    this.app = this.closest("bk-app-state");
     this.app?.addEventListener("change", this.onChange);
   }
   disconnectedCallback() {
@@ -67,12 +67,12 @@ class DemoShare extends HTMLElement {
 }
 if (!customElements.get("demo-share")) customElements.define("demo-share", DemoShare);
 
-const app = (e: Event) => (e.target as HTMLElement).closest("bk-app")!;
+const app = (e: Event) => (e.target as HTMLElement).closest("bk-app-state")!;
 
 const meta = {
-  title: "Page/App",
-  component: "bk-app",
-  render: () => html`${styles}<bk-app storage-key="bk-storybook-app" class="app-demo">
+  title: "Page/App State",
+  component: "bk-app-state",
+  render: () => html`${styles}<bk-app-state storage-key="bk-storybook-app" class="app-demo">
     <bk-stack>
       <bk-tabs persist-key="view">
         <bk-tabs-item value="files">Files</bk-tabs-item>
@@ -97,7 +97,7 @@ const meta = {
       </bk-bar>
       <demo-state-view></demo-state-view>
     </bk-stack>
-  </bk-app>`,
+  </bk-app-state>`,
 } satisfies Meta;
 export default meta;
 type Story = StoryObj;

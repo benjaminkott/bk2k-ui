@@ -1,5 +1,5 @@
 import { html, nothing } from "lit";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import type { BkStat } from "../../../components/bk-stat.js";
 import { comparison, customers, daysAgo, deploys, faq, features, plans, releases, requests, stats, steps, testimonials } from "./data.js";
 import "../../../index.js";

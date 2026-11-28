@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import type { MenuSelectDetail } from "./bk-menu-list.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import "./bk-cluster.js";
 import "./bk-menu-item.js";
 import "./bk-menu-list.js";
@@ -117,6 +117,23 @@ export const Tiles: Story = {
     <bk-menu-item value="three"><span slot="preview" class="demo-layout cols-3"><span></span><span></span><span></span></span>Three columns</bk-menu-item>
     <bk-menu-item value="four"><span slot="preview" class="demo-layout grid-4"><span></span><span></span><span></span><span></span></span>Grid</bk-menu-item>
   </bk-menu-list>`,
+};
+
+/** Inline, a submenu opens as a panel beside its item; the keys and the pointer work as in a menu button. */
+export const Submenus: Story = {
+  render: () => html`<div class="demo-fw-xs">
+    <bk-menu-list label="Project actions">
+      <bk-menu-item value="rename" icon="edit">Rename</bk-menu-item>
+      <bk-menu-item icon="folder">Move to
+        <bk-menu-list slot="submenu" label="Move to">
+          <bk-menu-item value="inbox" icon="inbox">Inbox</bk-menu-item>
+          <bk-menu-item value="archive" icon="archive">Archive</bk-menu-item>
+        </bk-menu-list>
+      </bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
+    </bk-menu-list>
+  </div>`,
 };
 
 /** Every item state: hover, keyboard focus (inset ring), pressed, checked, disabled, danger. Pseudo states target single items. */

@@ -113,8 +113,30 @@ export async function openStorybook({ filter = "", changed = null } = {}, dir = 
   return { base, stories, all, close };
 }
 
-/** The address of a story in the preview. */
-export const storyUrl = (base, id, theme) => `${base}/iframe.html?viewMode=story&id=${id}${theme ? `&globals=theme:${theme}` : ""}`;
+/**
+ * The address of a story in the preview. `dir: "rtl"` sets the `dir` toolbar global (.storybook/preview.ts):
+ * the story renders right to left.
+ */
+export const storyUrl = (base, id, theme, { dir } = {}) => {
+  const globals = [theme && `theme:${theme}`, dir && `dir:${dir}`].filter(Boolean).join(";");
+  return `${base}/iframe.html?viewMode=story&id=${id}${globals ? `&globals=${globals}` : ""}`;
+};
+
+/**
+ * Stories that the checks also run right to left: components with arrow keys or a start/end
+ * placement, whose keyboard model and look flip in RTL. A story id that starts with one of these
+ * prefixes gets an RTL pass (scripts/states.mjs). Add a component here when it has arrow keys.
+ */
+export const RTL_STORIES = [
+  "forms-input-slider--",
+  "forms-segmented--",
+  "forms-input-date--",
+  "navigation-tabs--",
+  "navigation-tree--",
+  "layout-split--",
+  "display-carousel--",
+];
+export const isRtlStory = (id) => RTL_STORIES.some((p) => id.startsWith(p));
 
 /**
  * Opens a story and waits until it stands: rendered, or failed, the fonts in and the simulated

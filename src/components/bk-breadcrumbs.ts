@@ -73,11 +73,13 @@ export class BkBreadcrumbs extends LitElement {
     li { display: inline-flex; align-items: center; gap: var(--bk-breadcrumbs-gap, var(--bk-space-1)); min-width: 0; }
     .sep { color: var(--bk-breadcrumbs-separator-color, var(--bk-text-faint)); --bk-icon-size: 1.1em; }
     ::slotted(*) {
-      display: inline-block; box-sizing: border-box; line-height: var(--bk-target-min); /* minimum target (WCAG 2.5.8), the text centred in it */
+      display: inline-block; box-sizing: border-box; line-height: var(--bk-space-6);
+      /* The hit area grows to --bk-target-min with padding and an equal negative margin: the line keeps its height. */
+      padding-block: calc(max(0px, var(--bk-target-min) - var(--bk-space-6)) / 2); margin-block: calc(-1 * max(0px, var(--bk-target-min) - var(--bk-space-6)) / 2);
       color: var(--bk-breadcrumbs-fg, var(--bk-text-muted)); text-decoration: none; border-radius: var(--bk-radius-xs);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24ch;
     }
-    ::slotted(button) { margin: 0; padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; font-weight: inherit; cursor: pointer; }
+    ::slotted(button) { margin-inline: 0; padding-inline: 0; border: 0; background: none; font-family: inherit; font-size: inherit; font-weight: inherit; cursor: pointer; }
     @media (hover: hover) { ::slotted(:is(a, button):hover) { color: var(--bk-breadcrumbs-fg-hover, var(--bk-text)); text-decoration: underline; } }
     ::slotted(:is(a, button):active) { color: var(--bk-breadcrumbs-fg-hover, var(--bk-text)); background: var(--bk-pressed); }
     ::slotted(:is(a, button):focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }

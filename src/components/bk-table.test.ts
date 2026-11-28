@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-table.js";
-import type { BkTable, TableSortDetail } from "./bk-table.js";
+import type { BkTable, TableSelectDetail, TableSortDetail } from "./bk-table.js";
+import "./bk-checkbox.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -168,5 +169,162 @@ describe("bk-table", () => {
       await t.updateComplete;
       expect(t.hasAttribute("hover-rows")).toBe(true);
     });
+  });
+});
+
+const keyed = (n = 5, extra = "") => Array.from({ length: n }, (_, i) =>
+  `<tr data-key="k${i}" ${extra}><th scope="row">Row ${i}</th><td data-type="number">${i * 10}</td></tr>`).join("");
+const boxes = (t: BkTable) => [...t.querySelectorAll<HTMLElement>("tbody bk-checkbox")];
+const input = (box: Element) => box.shadowRoot!.querySelector("input")!;
+const clickBox = async (t: BkTable, box: Element, init: MouseEventInit = {}) => {
+  input(box).dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, ...init }));
+  await t.updateComplete;
+  await settle();
+};
+const live = () => document.querySelector("[data-bk-announcer]")!.textContent;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("bk-table selection", () => {
+  it("adds a checkbox column and a select-all box; rows carry aria-selected", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed()));
+    expect(boxes(t)).toHaveLength(5);
+    expect(t.querySelector("thead bk-checkbox")).not.toBeNull();
+    expect(t.querySelectorAll("tbody tr")[0].getAttribute("aria-selected")).toBe("false");
+    t.selectedKeys = ["k1"];
+    await t.updateComplete;
+    expect(t.querySelectorAll("tbody tr")[1].getAttribute("aria-selected")).toBe("true");
+    expect((boxes(t)[1] as HTMLInputElement).checked).toBe(true);
+    expect((t.querySelector("thead bk-checkbox") as HTMLInputElement).indeterminate).toBe(true);
+    expect(t.selectedKeys).toEqual(["k1"]);
+  });
+
+  it("fires a cancelable select with the keys and announces the count", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed()));
+    const seen: string[][] = [];
+    t.addEventListener("select", (e) => seen.push((e as CustomEvent<TableSelectDetail>).detail.keys));
+    await clickBox(t, boxes(t)[2]);
+    await clickBox(t, boxes(t)[0]);
+    expect(seen).toEqual([["k2"], ["k2", "k0"]]);
+    await wait(80);
+    expect(live()).toBe("2 selected");
+  });
+
+  it("keeps the old selection when select is cancelled", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed()));
+    t.addEventListener("select", (e) => e.preventDefault());
+    await clickBox(t, boxes(t)[1]);
+    expect(t.selectedKeys).toEqual([]);
+    expect((boxes(t)[1] as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("select-all selects every row, a second click clears them", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed(3)));
+    const all = t.querySelector("thead bk-checkbox")!;
+    await clickBox(t, all);
+    expect(t.selectedKeys).toEqual(["k0", "k1", "k2"]);
+    expect((all as HTMLInputElement).checked).toBe(true);
+    await clickBox(t, all);
+    expect(t.selectedKeys).toEqual([]);
+  });
+
+  it("Shift+click selects a range from the last choice", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed()));
+    await clickBox(t, boxes(t)[1]);
+    await clickBox(t, boxes(t)[3], { shiftKey: true });
+    expect(t.selectedKeys.sort()).toEqual(["k1", "k2", "k3"]);
+  });
+
+  it("Space toggles the focused row; arrows move between rows", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed()));
+    const rows = [...t.querySelectorAll<HTMLElement>("tbody tr")];
+    rows[0].focus();
+    rows[0].dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, composed: true, cancelable: true }));
+    await settle();
+    expect(t.selectedKeys).toEqual(["k0"]);
+    rows[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, composed: true, cancelable: true }));
+    expect(document.activeElement).toBe(rows[1]);
+  });
+
+  it("single selection keeps one key and has no select-all box", async () => {
+    const t = await mount(table(`selection="single"`, keyed()));
+    expect(t.querySelector("thead bk-checkbox")).toBeNull();
+    await clickBox(t, boxes(t)[1]);
+    await clickBox(t, boxes(t)[2]);
+    expect(t.selectedKeys).toEqual(["k2"]);
+  });
+
+  it("names each checkbox by its row", async () => {
+    const t = await mount(table(`selection="multiple"`, keyed(2)));
+    expect(boxes(t)[1].getAttribute("aria-label")).toBe("Select Row 1");
+  });
+});
+
+describe("bk-table announcements", () => {
+  it("announces a new sort order", async () => {
+    const t = await mount(`<bk-table sortable><table><thead><tr><th scope="col" data-sort="name">Name</th></tr></thead><tbody>${keyed(1)}</tbody></table></bk-table>`);
+    t.querySelector<HTMLButtonElement>("th button")!.click();
+    await wait(80);
+    expect(live()).toBe("Sorted by Name, ascending");
+    t.querySelector<HTMLButtonElement>("th button")!.click();
+    await wait(80);
+    expect(live()).toBe("Sorted by Name, descending");
+  });
+});
+
+describe("bk-table columns", () => {
+  const head = `<thead><tr><th scope="col" data-resizable data-key="name">Name</th><th scope="col" data-pin="start" data-key="id">Id</th><th scope="col">Other</th></tr></thead>`;
+  const wide = (attrs = "") => `<bk-table ${attrs}><table>${head}<tbody><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table></bk-table>`;
+
+  it("resizes with the arrow keys and keeps the width with persist-key", async () => {
+    const t = await mount(wide(`persist-key="cols-${Math.random()}"`));
+    const th = t.querySelector<HTMLTableCellElement>("th[data-resizable]")!;
+    const handle = th.querySelector<HTMLElement>(".bk-table-resize")!;
+    expect(handle.getAttribute("role")).toBe("separator");
+    expect(handle.getAttribute("aria-label")).toBe("Resize column Name");
+    const before = th.offsetWidth;
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true, cancelable: true }));
+    expect(th.offsetWidth).toBe(before + 16);
+    expect(handle.getAttribute("aria-valuenow")).toBe(String(before + 16));
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true, bubbles: true, composed: true, cancelable: true }));
+    expect(th.offsetWidth).toBe(Math.max(48, before + 16 - 64));
+  });
+
+  it("resizes with the pointer", async () => {
+    const t = await mount(wide());
+    const th = t.querySelector<HTMLTableCellElement>("th[data-resizable]")!;
+    const handle = th.querySelector<HTMLElement>(".bk-table-resize")!;
+    const before = th.offsetWidth;
+    handle.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientX: 100, pointerId: 1, bubbles: true, cancelable: true }));
+    handle.dispatchEvent(new PointerEvent("pointermove", { clientX: 140, pointerId: 1, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent("pointerup", { clientX: 140, pointerId: 1, bubbles: true }));
+    expect(th.offsetWidth).toBe(before + 40);
+  });
+
+  it("pins a column: its cells are sticky at the inline start", async () => {
+    const t = await mount(wide());
+    const cells = [...t.querySelectorAll("th[data-pin], td[data-pin]")];
+    expect(cells).toHaveLength(2);
+    for (const c of cells) expect(getComputedStyle(c).position).toBe("sticky");
+    expect(t.querySelector("tbody td[data-pin]")!.textContent).toBe("b");
+  });
+});
+
+describe("bk-table expandable rows", () => {
+  const markup = `<bk-table><table><thead><tr><th scope="col">Name</th></tr></thead><tbody>
+    <tr data-expandable><td>Alpha</td></tr><tr data-detail><td>More about Alpha</td></tr></tbody></table></bk-table>`;
+
+  it("puts a disclosure button in the first cell and toggles the detail row", async () => {
+    const t = await mount(markup);
+    const button = t.querySelector<HTMLButtonElement>("button.bk-table-disclosure")!;
+    const detail = t.querySelector<HTMLElement>("tr[data-detail]")!;
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("aria-controls")).toBe(detail.id);
+    expect(detail.hidden).toBe(true);
+    button.click();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(detail.hidden).toBe(false);
+    expect(button.getAttribute("aria-label")).toBe("Collapse row");
+    button.click();
+    expect(detail.hidden).toBe(true);
   });
 });

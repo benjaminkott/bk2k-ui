@@ -143,6 +143,20 @@ for (const theme of THEMES)
         const knobs = { tint: "1", "accent-light": "1", "line-translucent": "1" } as Partial<BaseColors>;
         expectAll(check(resolve(theme, { ...bases, neutral, ...knobs }), { lightAccent: true }));
       });
+      // More contrast (prefers-contrast: more sets --bk-contrast: 1): the same guarantees with the stronger tints,
+      // and muted text reaches 7:1 on the surface.
+      it.each(SWEEP)("knob contrast; base colours = %s", (_, colour) => {
+        const bases = Object.fromEntries(TONES.map((x) => [x, colour])) as Partial<BaseColors>;
+        const get = resolve(theme, { ...bases, neutral, contrast: "1" } as Partial<BaseColors>);
+        const fails = check(get);
+        const muted = contrast(get("--bk-text-muted"), get("--bk-surface"));
+        if (muted < 7) fails.push(`text-muted on surface: ${muted.toFixed(2)} < 7`);
+        expectAll(fails);
+      });
+      it("knob contrast with tint 1 keeps the tone texts readable on their soft tints", () => {
+        const get = resolve(theme, { neutral, contrast: "1", tint: "1" } as Partial<BaseColors>);
+        expectAll(check(get));
+      });
     });
 
 describe("palettes", () => {

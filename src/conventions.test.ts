@@ -187,6 +187,7 @@ describe("story conventions", () => {
     name === "Playground" ? 0
     : ["Variants", "VariantsAndTones", "Tones", "Colours"].includes(name) ? 1
     : ["Sizes", "Density"].includes(name) ? 2
+    : /^Do(nt)?[A-Z]/.test(name) ? 3 // usage guidance: the docs page shows each DoX beside its DontX
     : name === "States" ? 4
     : /^In(A|An|The)?[A-Z]/.test(name) && name !== "InTheMiddle" ? 5
     : name === "Localized" ? 6
@@ -204,6 +205,22 @@ describe("story conventions", () => {
       if (names[0] !== "Playground" && !NO_PLAYGROUND.some((f) => file.endsWith(f))) bad.push(`${file}: the first story is ${names[0]}, not Playground`);
       for (const n of names) if (RENAMED[n]) bad.push(`${file}: ${n} is called ${RENAMED[n]}`);
       names.forEach((n, k) => { if (k && RANK(n) < RANK(names[k - 1])) bad.push(`${file}: ${n} comes before ${names[k - 1]}`); });
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("usage stories come in pairs: every DoX has a DontX right after it, and the reverse", () => {
+    const bad: string[] = [];
+    for (const [file, src] of Object.entries(stories)) {
+      const names = [...src.matchAll(/^export const (\w+): Story\w*/gm)].map((m) => m[1]);
+      names.forEach((n, k) => {
+        const m = /^(Do|Dont)([A-Z]\w*)$/.exec(n);
+        if (!m) return;
+        const partner = m[1] === "Do" ? `Dont${m[2]}` : `Do${m[2]}`;
+        const at = names.indexOf(partner);
+        if (at < 0) bad.push(`${file}: ${n} has no ${partner}`);
+        else if (m[1] === "Do" && at !== k + 1) bad.push(`${file}: ${partner} does not follow ${n}`);
+      });
     }
     expect(bad).toEqual([]);
   });

@@ -7,8 +7,8 @@ import "./bk-cluster.js";
 import "./bk-stack.js";
 
 type Args = { collapse?: string; label: string; hint: string; error: string; placeholder?: string; value: string; size: string; required: boolean; disabled: boolean;
-  /** Manifest row without a control (no visible effect in the Playground). */
-  multiple?: boolean;
+  /** Manifest rows without a control (no visible effect in the Playground). */
+  multiple?: boolean; selectAll?: boolean; loading?: boolean;
 };
 
 const meta = {
@@ -21,6 +21,8 @@ const meta = {
     multiple: { control: false },
     // Needs a size container; the Collapse story shows it.
     collapse: { control: false },
+    // Only with `multiple`, and in the open list: the Select All and Long List stories show them.
+    selectAll: { control: false }, loading: { control: false },
   },
   render: (a) => html`<bk-select class="demo-w-sm" label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} size=${a.size}
       placeholder=${ifDefined(a.placeholder)} ?required=${a.required} ?disabled=${a.disabled}>
@@ -54,14 +56,14 @@ export const Groups: Story = {
   </bk-select>`,
 };
 
-/** `data-icon` and `data-hint` on an `<option>`: an icon and a second line in the list (the box shows the label). */
+/** `data-icon` and `data-description` on an `<option>`: an icon and a second line in the list (the box shows the label). */
 export const RichOptions: Story = {
-  name: "Icons and hints",
+  name: "Icons and descriptions",
   render: () => html`<bk-select class="demo-w-sm" label="Role" value="commenter">
-    <option value="viewer" data-icon="visibility" data-hint="Can open and read">Viewer</option>
-    <option value="commenter" data-icon="mail" data-hint="Can also leave feedback">Commenter</option>
-    <option value="editor" data-icon="edit" data-hint="Can change content">Editor</option>
-    <option value="owner" data-icon="lock" data-hint="Only one per project" disabled>Owner</option>
+    <option value="viewer" data-icon="visibility" data-description="Can open and read">Viewer</option>
+    <option value="commenter" data-icon="mail" data-description="Can also leave feedback">Commenter</option>
+    <option value="editor" data-icon="edit" data-description="Can change content">Editor</option>
+    <option value="owner" data-icon="lock" data-description="Only one per project" disabled>Owner</option>
   </bk-select>`,
 };
 
@@ -73,6 +75,24 @@ export const Multiple: Story = {
     <option value="commenters">Commenters</option>
     <option value="viewers">Viewers</option>
   </bk-select>`,
+};
+
+/** `select-all` with `multiple`: a row on top of the list chooses all enabled options or none; its check shows all, some (a dash) or none. */
+export const SelectAll: Story = {
+  name: "Select all",
+  render: () => html`<bk-select class="demo-w-sm" label="Notify" placeholder="Nobody" multiple select-all>
+    <option value="owner" selected>Owner</option>
+    <option value="editors">Editors</option>
+    <option value="commenters">Commenters</option>
+    <option value="viewers" disabled>Viewers</option>
+  </bk-select>`,
+};
+
+/** 10 000 options: the list renders only the rows in view; the keyboard reaches every option (End, PageDown, typing). */
+export const LongList: Story = {
+  name: "Long list",
+  render: () => html`<bk-select class="demo-w-sm" label="Member" value="u5000"
+    .options=${Array.from({ length: 10_000 }, (_, i) => ({ value: `u${i + 1}`, label: `Member ${String(i + 1).padStart(5, "0")}` }))}></bk-select>`,
 };
 
 /** `clearable`: a clear button shows while a value is chosen. It is not in the tab order. With `multiple` it empties all values. */

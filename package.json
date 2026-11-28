@@ -86,6 +86,10 @@
     "./presets.js": {
       "types": "./dist/presets.d.ts",
       "default": "./dist/presets.js"
+    },
+    "./testing.js": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
     }
   },
   "sideEffects": [

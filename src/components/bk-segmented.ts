@@ -60,6 +60,11 @@ import { BkSegmentedItem } from "./bk-segmented-item.js";
  * @fires input - When the user picks another segment.
  * @fires change - When the user picks another segment.
  *
+ * @keyboard Tab - Enter the group at the selected segment, and leave it.
+ * @keyboard ←, →, ↑, ↓ - Move to the previous or next segment and select it (wrapping, skipping disabled ones).
+ * @keyboard Space - Select the focused segment.
+ * @a11y Like native radio buttons: the host is a `radiogroup`, each segment a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. Link segments are links with `aria-current="page"`.
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-segmented
  */
 export class BkSegmented extends FormControl {

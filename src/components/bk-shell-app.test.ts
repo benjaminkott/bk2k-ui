@@ -739,3 +739,90 @@ describe("bk-shell-app modes", () => {
     window.scrollTo(0, 0);
   });
 });
+
+describe("bottom navigation (nav-placement=bottom)", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  async function bottom(width: string, attrs = "nav-placement=bottom") {
+    const host = document.createElement("div");
+    host.style.width = width;
+    host.innerHTML = `<bk-shell-app ${attrs}>
+      <span slot="header">Brand</span>
+      <bk-nav slot="nav" orientation="horizontal">
+        <bk-nav-item href="#home" icon="home" current>Home</bk-nav-item>
+        <bk-nav-item href="#inbox" icon="inbox" count="3">Inbox</bk-nav-item>
+        <bk-nav-item icon="settings">Settings</bk-nav-item>
+      </bk-nav>
+      <bk-nav slot="drawer" label="Account"><bk-nav-item href="#out" icon="logout">Sign out</bk-nav-item></bk-nav>
+      <p>Content</p>
+    </bk-shell-app>`;
+    document.body.append(host);
+    const shell = host.querySelector("bk-shell-app")!;
+    await settled(host);
+    await frame();
+    await shell.updateComplete;
+    return shell;
+  }
+
+  it("below the breakpoint the nav is a bar at the bottom: icon over label, one entry per item, current marked", async () => {
+    const shell = await bottom("500px");
+    const bar = $(shell, ".bottom-nav");
+    expect(bar).toBeTruthy();
+    expect(bar.getAttribute("aria-label")).toBe("Main navigation");
+    const items = [...bar.querySelectorAll<HTMLElement>(".bn-item")];
+    expect(items.map((i) => i.querySelector(".bn-label")!.textContent)).toEqual(["Home", "Inbox", "Settings"]);
+    expect(items[0].getAttribute("aria-current")).toBe("page");
+    expect(items[1].getAttribute("href")).toBe("#inbox");
+    expect(items[2].tagName).toBe("BUTTON");
+    expect(bar.querySelector(".bn-count")!.textContent).toBe("3");
+    const r = items.map((i) => i.getBoundingClientRect());
+    expect(Math.round(r[0].width)).toBe(Math.round(r[1].width));
+    expect(r[0].top).toBeLessThan(r[0].bottom - 20);
+    const icon = items[0].querySelector(".bn-icon")!.getBoundingClientRect();
+    expect(icon.bottom).toBeLessThanOrEqual(items[0].querySelector(".bn-label")!.getBoundingClientRect().top + 1);
+  });
+
+  it("the drawer keeps the rest and no longer holds the nav; the bar sits below the page and nothing overlaps", async () => {
+    const shell = await bottom("500px");
+    expect($(shell, ".toggle")).toBeTruthy();
+    const slots = [...drawer(shell).querySelectorAll("slot")].map((s) => s.name);
+    expect(slots).toContain("drawer");
+    expect(slots).not.toContain("nav");
+    const bar = $(shell, ".bottom-nav").getBoundingClientRect();
+    const main = $(shell, "main").getBoundingClientRect();
+    expect(bar.top).toBeGreaterThanOrEqual(main.bottom - 1);
+  });
+
+  it("without a nav the bar shows the first items of the sidebar, which stays in the drawer", async () => {
+    const shell = await mount("500px", "nav-placement=bottom");
+    const bar = $(shell, ".bottom-nav");
+    expect([...bar.querySelectorAll(".bn-label")].map((l) => l.textContent)).toEqual(["Home", "Inbox"]);
+    expect([...drawer(shell).querySelectorAll("slot")].map((s) => s.name)).toContain("sidebar");
+  });
+
+  it("wide shells keep the nav in the header and show no bar; default placement shows none", async () => {
+    const wide = await bottom("1200px");
+    expect($(wide, ".bottom-nav")).toBeNull();
+    expect($(wide, ".nav")).toBeTruthy();
+    document.body.innerHTML = "";
+    const top = await bottom("500px", "");
+    expect($(top, ".bottom-nav")).toBeNull();
+  });
+
+  it("follows changes of the items and a click acts on the real item", async () => {
+    const shell = await bottom("500px");
+    const items = [...shell.querySelectorAll<BkNavItem>("bk-nav slot, bk-nav-item")].filter((e) => e.localName === "bk-nav-item");
+    const settings = items.find((i) => i.textContent === "Settings")!;
+    let clicked = 0;
+    settings.addEventListener("click", () => clicked++);
+    $(shell, ".bottom-nav").querySelectorAll<HTMLElement>(".bn-item")[2].click();
+    await shell.updateComplete;
+    expect(clicked).toBeGreaterThan(0);
+    items[0].removeAttribute("current");
+    items[1].setAttribute("current", "");
+    await frame();
+    await shell.updateComplete;
+    const marked = [...$(shell, ".bottom-nav").querySelectorAll(".bn-item")].map((i) => i.getAttribute("aria-current"));
+    expect(marked).toEqual([null, "page", null]);
+  });
+});

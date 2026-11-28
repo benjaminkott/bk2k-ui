@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import { themeSegmented } from "./theme-control.js";
-import { toast } from "../../components/bk-toaster.js";
+import { toast } from "../../components/bk-toast-group.js";
 import { confirmDialog } from "../../components/confirm.js";
 import { activity, people, picture, projects } from "./data.js";
 import "../../index.js";

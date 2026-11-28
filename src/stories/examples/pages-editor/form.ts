@@ -11,7 +11,7 @@ import "../../../index.js";
 
 /** Every page with the pages above it as the hint, for the link field. */
 const pageOptions = (nodes: PageNode[] = pageTree, trail: string[] = []): unknown[] => nodes.flatMap((n) => [
-  html`<option value=${n.id} data-icon=${n.icon ?? "description"} data-hint=${trail.join(" › ") || nothing}>${n.title}</option>`,
+  html`<option value=${n.id} data-icon=${n.icon ?? "description"} data-description=${trail.join(" › ") || nothing}>${n.title}</option>`,
   ...pageOptions(n.children ?? [], [...trail, n.title]),
 ]);
 
@@ -45,7 +45,7 @@ export const appearanceFields = () => html`
     <bk-radio value="start">Start</bk-radio><bk-radio value="end">End</bk-radio><bk-radio value="above">Above</bk-radio>
   </bk-radio-group>
   <bk-select name="width" label="Width" value="text">
-    <option value="text" data-hint="720 px">Text column</option><option value="page" data-hint="1200 px">Page</option><option value="full">Full window</option>
+    <option value="text" data-description="720 px">Text column</option><option value="page" data-description="1200 px">Page</option><option value="full">Full window</option>
   </bk-select>
   <bk-input-color name="background" label="Background" value="#f3efe6" clearable .swatches=${backgrounds}></bk-input-color>
   <bk-fieldset legend="Space" hint="The distance to the blocks around it.">

@@ -161,3 +161,29 @@ describe("bk-checkbox-group", () => {
     expect(boxes(el).map((b) => b.checked)).toEqual([false, true, false]);
   });
 });
+
+describe("bk-checkbox-group: select all", () => {
+  it("a tri-state box checks all enabled boxes or none", async () => {
+    const f = await mount<HTMLFormElement>(`<form><bk-checkbox-group name="t" label="Topics" select-all>
+      <bk-checkbox value="a" checked>A</bk-checkbox><bk-checkbox value="b">B</bk-checkbox><bk-checkbox value="c" disabled>C</bk-checkbox>
+    </bk-checkbox-group></form>`);
+    const group = f.querySelector("bk-checkbox-group")!;
+    await flush(group);
+    const all = group.shadowRoot!.querySelector<BkCheckbox>("bk-checkbox[part=select-all]")!;
+    expect(all.textContent).toContain("Select all");
+    expect(all.indeterminate).toBe(true);
+    let changes = 0;
+    group.addEventListener("change", () => changes++);
+    input(all).click();
+    await flush(group);
+    expect(group.value).toEqual(["a", "b"]);
+    expect(all.checked).toBe(true);
+    expect(all.indeterminate).toBe(false);
+    expect(changes).toBe(1);
+    expect(new FormData(f).getAll("t")).toEqual(["a", "b"]);
+    input(all).click();
+    await flush(group);
+    expect(group.value).toEqual([]);
+    expect(all.checked).toBe(false);
+  });
+});

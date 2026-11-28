@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCompactNumber, formatDateTime, formatDuration, formatRelative, toDate } from "./format.js";
+import { formatBytes, formatCompactNumber, formatDateTime, formatDuration, formatRelative, toDate, toDateTimeLocal } from "./format.js";
 
 const now = Date.UTC(2026, 10, 1, 12, 0, 0);
 const MIN = 60_000;
@@ -36,5 +36,23 @@ describe("format", () => {
     expect(toDate(new Date(now))?.getTime()).toBe(now);
     expect(toDate("")).toBeUndefined();
     expect(formatDateTime(now, { locale: "de", timeZone: "UTC", dateStyle: "short", timeStyle: "short" })).toBe("01.11.26, 12:00");
+  });
+
+  it("formatDateTime writes the date in an IANA time zone", () => {
+    expect(formatDateTime("2026-11-12T23:30:00Z", { locale: "en-GB", timeZone: "Asia/Tokyo", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })).toBe("13/11, 08:30");
+  });
+
+  it("toDateTimeLocal gives the value of a datetime-local input in a zone", () => {
+    expect(toDateTimeLocal("2026-11-12T09:30:00Z", { timeZone: "UTC" })).toBe("2026-11-12T09:30");
+    expect(toDateTimeLocal("2026-11-12T09:30:00Z", { timeZone: "Asia/Tokyo" })).toBe("2026-11-12T18:30");
+    expect(toDateTimeLocal("2026-11-12T00:05:07Z", { timeZone: "UTC" })).toBe("2026-11-12T00:05:07");
+    expect(toDateTimeLocal("nope")).toBe("");
+  });
+
+  it("formatBytes picks a unit and follows the locale", () => {
+    expect(formatBytes(512, { locale: "en" })).toMatch(/^512\s?byte/);
+    expect(formatBytes(1_500_000, { locale: "en" })).toBe("1.5 MB");
+    expect(formatBytes(1_500_000, { locale: "de" })).toMatch(/^1,5\s?MB$/);
+    expect(formatBytes(5_000_000_000_000, { locale: "en" })).toMatch(/GB$/);
   });
 });

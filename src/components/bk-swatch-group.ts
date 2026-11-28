@@ -14,11 +14,11 @@ import { LocalizeController } from "../i18n.js";
  * colours.
  *
  * ```html
- * <bk-swatches name="color" label="Colour" value="#2f9e44" clearable none-label="Automatic">
+ * <bk-swatch-group name="color" label="Colour" value="#2f9e44" clearable none-label="Automatic">
  *   <option value="#e03131">Red</option>
  *   <option value="#2f9e44">Green</option>
  *   <option value="#1971c2">Blue</option>
- * </bk-swatches>
+ * </bk-swatch-group>
  * ```
  *
  * - The colours are `<option>` children (the value is a CSS colour, the text its name) or the
@@ -36,16 +36,17 @@ import { LocalizeController } from "../i18n.js";
  * @csspart swatch - Each swatch button.
  * @csspart hint - Hint text.
  * @csspart error - Error text.
- * @cssprop --bk-swatches-size - Width and height of a swatch button (default from `size`: --bk-control-sm|md|lg).
- * @cssprop --bk-swatches-gap - Space between the swatches (default --bk-space-1).
- * @cssprop --bk-swatches-radius - Corner radius of a swatch button (default --bk-radius-sm; a circle with `shape="circle"`).
+ * @cssprop --bk-swatch-group-size - Width and height of a swatch button (default from `size`: --bk-control-sm|md|lg).
+ * @cssprop --bk-swatch-group-gap - Space between the swatches (default --bk-space-1).
+ * @cssprop --bk-swatch-group-radius - Corner radius of a swatch button (default --bk-radius-sm; a circle with `shape="circle"`).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user chooses a colour.
  * @fires change - When the user chooses a colour.
  *
- * @tag bk-swatches
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @tag bk-swatch-group
  */
-export class BkSwatches extends FormControl {
+export class BkSwatchGroup extends FormControl {
   static properties = {
     ...FormControl.properties,
     optional: { type: Boolean, reflect: true },
@@ -99,9 +100,9 @@ export class BkSwatches extends FormControl {
   }
 
   static styles = [base, interactive, fieldStyles, swatchRowStyles("--bk-swatches"), css`
-    :host { display: block; --_bk-swatch-row-size: var(--bk-swatches-size, var(--bk-control-md)); }
-    :host([size="sm"]) { --_bk-swatch-row-size: var(--bk-swatches-size, var(--bk-control-sm)); }
-    :host([size="lg"]) { --_bk-swatch-row-size: var(--bk-swatches-size, var(--bk-control-lg)); }
+    :host { display: block; --_bk-swatch-row-size: var(--bk-swatch-group-size, var(--bk-control-md)); }
+    :host([size="sm"]) { --_bk-swatch-row-size: var(--bk-swatch-group-size, var(--bk-control-sm)); }
+    :host([size="lg"]) { --_bk-swatch-row-size: var(--bk-swatch-group-size, var(--bk-control-lg)); }
     :host([disabled]) .swatches { opacity: var(--bk-disabled-opacity); }
     slot { display: none; }
   `];
@@ -178,8 +179,8 @@ export class BkSwatches extends FormControl {
   }
 }
 
-define("bk-swatches", BkSwatches);
+define("bk-swatch-group", BkSwatchGroup);
 
 declare global {
-  interface HTMLElementTagNameMap { "bk-swatches": BkSwatches; }
+  interface HTMLElementTagNameMap { "bk-swatch-group": BkSwatchGroup; }
 }

@@ -23,6 +23,9 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .sbdocs .demo-screen { block-size: var(--demo-screen-height); overflow: auto; }
 .sbdocs .demo-screen-full { --demo-screen-height: 45rem; }
 
+/* The `dir` toolbar global (preview.ts): sets the direction, adds no box. */
+.demo-dir { display: contents; }
+
 .demo-w-xs { max-inline-size: 15rem; }
 .demo-w-sm { max-inline-size: 20rem; }
 .demo-w-md { max-inline-size: 26rem; }
@@ -268,4 +271,11 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .bk-docs-api-table { width: 100%; }
 .bk-docs-api-table td:first-child { white-space: nowrap; width: 1%; vertical-align: top; }
 .bk-docs-api-table p { margin: 0; }
+.bk-docs-keyboard td:first-child { white-space: normal; width: 30%; }
+.bk-docs-keyboard kbd { font: 12px/1.4 ui-monospace, monospace; padding: 1px 5px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 4px; }
+/* Usage: Do and Don't stories side by side, each marked by the colour of its whole frame. */
+.bk-docs-usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 16px; align-items: start; }
+.bk-docs-do, .bk-docs-dont { border: 2px solid; border-radius: 8px; padding: 0 12px; }
+.bk-docs-do { border-color: #2e7d32; }
+.bk-docs-dont { border-color: #c62828; }
 .bk-docs-tags { margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }

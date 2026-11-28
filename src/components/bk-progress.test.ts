@@ -22,3 +22,32 @@ describe("bk-progress hide-label", () => {
     expect(track.getAttribute("aria-valuenow")).toBe("40");
   });
 });
+
+describe("bk-progress ring", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("is a progressbar with the percentage as value text and a fill that follows the value", async () => {
+    const host = await mount(`<bk-progress variant="ring" value="25" label="Upload" show-value></bk-progress>`);
+    const root = host.querySelector("bk-progress")!.shadowRoot!;
+    const bar = root.querySelector("[role=progressbar]")!;
+    expect(bar.getAttribute("aria-valuenow")).toBe("25");
+    expect(bar.getAttribute("aria-valuetext")).toBe("25%");
+    expect(root.querySelector(".rvalue")!.textContent).toBe("25%");
+    expect(getComputedStyle(root.querySelector(".rfill")!).strokeDasharray).toMatch(/^(calc\()?25(px)?\)?[, ]/);
+  });
+
+  it("without a value it is indeterminate: no valuenow, spinning", async () => {
+    const host = await mount(`<bk-progress variant="ring" label="Wait" hide-label></bk-progress>`);
+    const root = host.querySelector("bk-progress")!.shadowRoot!;
+    const bar = root.querySelector("[role=progressbar]")!;
+    expect(bar.hasAttribute("aria-valuenow")).toBe(false);
+    expect(bar.getAttribute("aria-label")).toBe("Wait");
+    expect(bar.classList.contains("indeterminate")).toBe(true);
+  });
+
+  it("size changes the diameter through --bk-progress-ring-size", async () => {
+    const host = await mount(`<bk-progress variant="ring" value="10" size="sm"></bk-progress><bk-progress variant="ring" value="10" size="lg"></bk-progress>`);
+    const [a, b] = [...host.querySelectorAll("bk-progress")].map((e) => e.shadowRoot!.querySelector(".ring")!.getBoundingClientRect().width);
+    expect(b).toBeGreaterThan(a);
+  });
+});

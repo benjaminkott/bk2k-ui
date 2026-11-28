@@ -1,12 +1,12 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
 /**
- * The central state store: one per `<bk-app>`, plus a default store for elements outside any
- * `<bk-app>`. Library components keep their UI state in it (sidebar, split sizes, tabs, …) and apps
+ * The central state store: one per `<bk-app-state>`, plus a default store for elements outside any
+ * `<bk-app-state>`. Library components keep their UI state in it (sidebar, split sizes, tabs, …) and apps
  * their own data; everything is persisted in one place through an exchangeable adapter.
  *
  * Elements only ever get a `StateHandle` (read, write, subscribe). Adapters, reset and snapshot are
- * reserved for the root (`<bk-app>`).
+ * reserved for the root (`<bk-app-state>`).
  */
 
 /** Where an entry lives: `local` is persisted by the adapter, `session` for the tab's session, `memory` not at all. */
@@ -35,7 +35,7 @@ export interface StateAdapter {
   watch?(notify: (key: string, value: unknown) => void): () => void;
 }
 
-/** Detail of the `change` event of `<bk-app>`. */
+/** Detail of the `change` event of `<bk-app-state>`. */
 export interface StateChangeDetail {
   key: string;
   value: unknown;
@@ -217,19 +217,19 @@ export class StateStore {
 const stores = new WeakMap<Element, StateStore>();
 let fallback: StateStore | undefined;
 
-/** The `<bk-app>` an element belongs to: the closest one, also across shadow roots (itself included). */
+/** The `<bk-app-state>` an element belongs to: the closest one, also across shadow roots (itself included). */
 function appOf(el: Element): Element | null {
   let node: Node | null = el;
   while (node) {
-    if (node instanceof Element && node.localName === "bk-app") return node;
+    if (node instanceof Element && node.localName === "bk-app-state") return node;
     node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null);
   }
   return null;
 }
 
 /**
- * The store of an `<bk-app>` element, created on first use from its `storage-key`, so lookups work
- * even before the element is upgraded. Exposed for `<bk-app>`; elements use `stateFor()`.
+ * The store of an `<bk-app-state>` element, created on first use from its `storage-key`, so lookups work
+ * even before the element is upgraded. Exposed for `<bk-app-state>`; elements use `stateFor()`.
  */
 export function storeOf(app: Element): StateStore {
   let store = stores.get(app);
@@ -241,12 +241,12 @@ export function storeOf(app: Element): StateStore {
   return store;
 }
 
-/** The default store for elements outside any `<bk-app>`: entries under `bk:<key>`. */
+/** The default store for elements outside any `<bk-app-state>`: entries under `bk:<key>`. */
 export function defaultStore(): StateStore {
   return (fallback ??= new StateStore(""));
 }
 
-/** Read/write access to the state of the `<bk-app>` an element is in (the default store outside one). */
+/** Read/write access to the state of the `<bk-app-state>` an element is in (the default store outside one). */
 export function stateFor(el: Element): StateHandle {
   const app = appOf(el);
   return (app ? storeOf(app) : defaultStore()).handle;
@@ -314,7 +314,7 @@ export class StateController<T = unknown> implements ReactiveController {
   }
 
   hostConnected() {
-    // The element may have moved into another <bk-app>.
+    // The element may have moved into another <bk-app-state>.
     this.state = undefined;
     this.key = undefined;
     this.sync();

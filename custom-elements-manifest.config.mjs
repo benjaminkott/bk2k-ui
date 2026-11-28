@@ -35,10 +35,38 @@ const publicApiOnly = () => ({
   },
 });
 
+/**
+ * Keyboard and accessibility notes from the class JSDoc, for the docs page (.storybook/docs-page.ts):
+ *
+ *     @keyboard ArrowLeft, ArrowRight - Move to the previous or next tab.
+ *     @a11y The tab list is a `tablist`; each tab names its panel with `aria-controls`.
+ *
+ * `@keyboard <keys> - <action>` becomes a row of `keyboard: [{ keys, action }]`, `@a11y <text>` a
+ * paragraph of `a11y: [text]` on the declaration. The analyzer does not keep unknown tags itself.
+ */
+const keyboardAndA11y = () => ({
+  name: "bk-keyboard-a11y",
+  analyzePhase({ ts, node, moduleDoc }) {
+    if (!ts.isClassDeclaration(node) || !node.name) return;
+    const decl = moduleDoc.declarations?.find((d) => d.name === node.name.getText());
+    if (!decl) return;
+    const text = (comment) => (ts.getTextOfJSDocComment?.(comment) ?? (typeof comment === "string" ? comment : "")).trim();
+    for (const tag of ts.getJSDocTags(node)) {
+      const name = tag.tagName.getText();
+      const body = text(tag.comment).replace(/\s+/g, " ");
+      if (!body) continue;
+      if (name === "keyboard") {
+        const at = body.search(/\s-\s/);
+        (decl.keyboard ??= []).push(at < 0 ? { keys: body, action: "" } : { keys: body.slice(0, at).trim(), action: body.slice(at + 3).trim() });
+      } else if (name === "a11y") (decl.a11y ??= []).push(body);
+    }
+  },
+});
+
 export default {
   globs: ['src/components/*.ts', 'src/internal/*.ts'],
   exclude: ['src/**/*.stories.ts', 'src/**/*.test.ts'],
   outdir: '.',
   litelement: true,
-  plugins: [publicApiOnly()],
+  plugins: [publicApiOnly(), keyboardAndA11y()],
 };

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { registerTranslations } from "../i18n.js";
-import { toast } from "../components/bk-toaster.js";
+import { toast } from "../components/bk-toast-group.js";
 import "../components/bk-button.js";
 import "../components/bk-chip.js";
 import "../components/bk-cluster.js";

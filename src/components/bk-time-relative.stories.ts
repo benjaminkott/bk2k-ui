@@ -53,6 +53,17 @@ export const Duration: Story = {
   </bk-stack>`,
 };
 
+/** `time-zone` writes the absolute date and time in an IANA zone, with its name. Hover a relative value for the absolute one. */
+export const TimeZones: Story = {
+  name: "Time zones",
+  render: () => html`<bk-stack class="demo-text">
+    <span>Berlin: <bk-time-relative datetime="2026-11-12T09:30:00Z" format="datetime" time-zone="Europe/Berlin"></bk-time-relative></span>
+    <span>New York: <bk-time-relative datetime="2026-11-12T09:30:00Z" format="datetime" time-zone="America/New_York"></bk-time-relative></span>
+    <span>Tokyo: <bk-time-relative datetime="2026-11-12T09:30:00Z" format="datetime" time-zone="Asia/Tokyo"></bk-time-relative></span>
+    <span lang="de">Hover: <bk-time-relative datetime=${at(-3 * MIN)} time-zone="Europe/Berlin"></bk-time-relative></span>
+  </bk-stack>`,
+};
+
 /** The pure helpers from src/format.ts, for places that aren't elements (tables, charts, aria text). */
 export const Helpers: Story = {
   render: () => {

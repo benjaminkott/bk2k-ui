@@ -1,6 +1,6 @@
 import { html, type TemplateResult } from "lit";
 import { themeMenu } from "./theme-control.js";
-import { toast } from "../../components/bk-toaster.js";
+import { toast } from "../../components/bk-toast-group.js";
 import "../../index.js";
 import "../../components/bk-shell-app.js";
 import "../../components/bk-nav.js";

@@ -127,6 +127,16 @@ export const Dates: Story = {
   </bk-timeline>`,
 };
 
+/** `time-zone` writes a date-time in an IANA zone, with its name: the same moment in two zones. */
+export const TimeZones: Story = {
+  name: "Time zones",
+  render: () => html`<bk-timeline label="Release">
+    <bk-timeline-item tone="success" heading="Deployed in Berlin" time="2026-11-12T09:30:00Z" time-zone="Europe/Berlin"></bk-timeline-item>
+    <bk-timeline-item heading="Seen in New York" time="2026-11-12T09:30:00Z" time-zone="America/New_York"></bk-timeline-item>
+    <bk-timeline-item heading="Ordered" time="2026-11-11"></bk-timeline-item>
+  </bk-timeline>`,
+};
+
 /** In a container: the card gives the frame. */
 export const InACard: Story = {
   name: "In a card",

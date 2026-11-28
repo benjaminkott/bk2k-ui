@@ -2,7 +2,8 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { base, controlIcon } from "../internal/styles.js";
+import { LocalizeController } from "../i18n.js";
+import { base, controlIcon, countBadge } from "../internal/styles.js";
 import type { AriaForwarding, TriggerAria } from "../internal/anchor.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
@@ -11,6 +12,9 @@ import "./bk-tooltip.js";
 export type ButtonVariant = "solid" | "soft" | "outline" | "ghost" | "quiet";
 export type ButtonTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
 export type ButtonSize = "sm" | "md" | "lg";
+
+/** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
+const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
 
 /**
  * A button, or a link styled as one when `href` is set.
@@ -32,6 +36,9 @@ export type ButtonSize = "sm" | "md" | "lg";
  * **Avatar**: a `<bk-avatar>` alone in the default slot fills the button, and a round avatar makes
  * the button round. This is the trigger of an account menu. The avatar names the button: leave
  * `label` out and do not make the avatar `decorative`.
+ *
+ * **Count and dot**: an icon-only button can carry a `count` (a badge at its corner, capped at `99+`; 0 or unset
+ * shows none) or a `dot` (new activity, e.g. an unread bell). Both join the accessible description ("3 new").
  *
  * Placement options, so no parent has to restyle the inside:
  * - `block` stretches the button to the width of its container. `block align="start"` is one of a
@@ -57,7 +64,7 @@ export type ButtonSize = "sm" | "md" | "lg";
  * @slot start - Leading content, usually a `<bk-icon>`.
  * @slot end - Trailing content, e.g. an icon or a `<bk-chip>` count.
  * @csspart control - The native `<button>` or `<a>`.
- * @cssprop --bk-button-radius - Corner radius (default --bk-radius-control, else --bk-radius-md).
+ * @cssprop --bk-button-radius - Corner radius (default --bk-radius-control, else --bk-radius-md). Inside a `bk-button-group` the group sets the corners.
  * @cssprop --bk-button-font-weight - Label weight (default --bk-weight-medium).
  * @cssprop --bk-button-letter-spacing - Label letter spacing.
  * @cssprop --bk-button-text-transform - Label text transform.
@@ -99,13 +106,20 @@ export type ButtonSize = "sm" | "md" | "lg";
  * @cssprop --bk-button-floating-radius - Corner radius of `floating` (default --bk-radius-full).
  * @cssprop --bk-button-icon-size - Icon size of an icon-only button (default: the icon size of `size`).
  * @cssprop --bk-button-avatar-inset - Space around an avatar in the button (default --bk-space-0).
+ * @cssprop --bk-button-count-bg - Background of the count badge (default --bk-count-bg).
+ * @cssprop --bk-button-count-fg - Text colour of the count badge (default --bk-count-fg).
+ * @cssprop --bk-button-count-ring - Ring that separates the badge and the dot from the button (default --bk-surface).
+ * @cssprop --bk-button-count-offset - How far the badge and the dot sit outside the corner of the button (default --bk-space-1).
+ * @cssprop --bk-button-dot-bg - Colour of the dot (default --bk-attention-solid).
+ * @cssprop --bk-button-dot-size - Size of the dot (default --bk-space-2).
+ * @csspart count - The count badge or the dot.
  * @fires click - Native click; not fired while disabled or loading.
  *
+ * @keyboard Enter, Space - Activate the button (a link button: Enter follows the link).
+ * @keyboard Tab - Move focus to the button, also when it is disabled with a `disabled-reason`.
+ * @a11y A native `<button>` (or `<a>` with `href`) inside. An icon-only button takes its accessible name from `label`. A disabled button with `disabled-reason` stays focusable (`aria-disabled`) and has the reason as its description. `aria-*` on the host goes to the inner control.
  * @tag bk-button
  */
-/** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
-const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
-
 export class BkButton extends LitElement implements AriaForwarding {
   static formAssociated = true;
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -133,6 +147,8 @@ export class BkButton extends LitElement implements AriaForwarding {
     floating: { type: Boolean, reflect: true },
     collapse: { reflect: true },
     current: { attribute: "aria-current" },
+    count: { type: Number },
+    dot: { type: Boolean, reflect: true },
   };
 
   /** Visual weight: `solid`, `soft`, `outline` (default), `ghost`, `quiet` (muted, framed on hover; rows of actions). */
@@ -186,9 +202,14 @@ export class BkButton extends LitElement implements AriaForwarding {
    * pager or the current step; a toggle uses `pressed`.
    */
   declare current: string | undefined;
+  /** Count badge on an icon-only button (unread items); `99+` above 99, none for 0 or unset. */
+  declare count: number | undefined;
+  /** A dot on an icon-only button: something new, without a number. */
+  declare dot: boolean;
 
   protected readonly internals: ElementInternals;
   private slots = new SlotController(this);
+  private i18n = new LocalizeController(this);
   /** The default slot holds only icons or an avatar, no text. */
   private visualOnly = false;
 
@@ -203,6 +224,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     this.loading = false;
     this.block = false;
     this.floating = false;
+    this.dot = false;
     // Swallow clicks while inactive, including ones on the host box itself.
     this.addEventListener("click", (e) => {
       if (this.inactive) {
@@ -252,7 +274,7 @@ export class BkButton extends LitElement implements AriaForwarding {
 
   // Every visual value reads a public --bk-button-* token that falls back to a global token.
   // The private --_* variables only pick the token set for the current variant/size.
-  static styles = [base, controlIcon, css`
+  static styles = [base, controlIcon, countBadge, css`
     :host {
       --_fill: initial; --_fill-hover: initial;
       display: inline-flex; vertical-align: middle;
@@ -388,7 +410,7 @@ export class BkButton extends LitElement implements AriaForwarding {
       letter-spacing: var(--bk-button-letter-spacing, normal); text-transform: var(--bk-button-text-transform, none);
       line-height: 1; white-space: nowrap;
       color: var(--_fg); background: var(--_bg); border: var(--bk-button-border-width, var(--bk-border-width)) solid var(--_bd);
-      border-radius: var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md))); box-shadow: var(--_shadow);
+      border-radius: var(--_bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md)))); box-shadow: var(--_shadow);
       text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
       transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast), color var(--bk-duration-fast);
     }
@@ -422,6 +444,19 @@ export class BkButton extends LitElement implements AriaForwarding {
     /* Computed here: in the avatar, --_h is a variable of the avatar's own. */
     .icon-only { --_bk-button-avatar: calc(var(--_h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
     .icon-only ::slotted(bk-avatar) { --bk-avatar-size: var(--_bk-button-avatar); }
+    /* Count and dot sit at the top end corner of the square, outside it. */
+    .count, .dot {
+      position: absolute; inset-block-start: calc(-1 * var(--bk-button-count-offset, var(--bk-space-1))); inset-inline-end: calc(-1 * var(--bk-button-count-offset, var(--bk-space-1)));
+      box-shadow: 0 0 0 var(--bk-border-width) var(--bk-button-count-ring, var(--bk-surface)); pointer-events: none;
+    }
+    /* The number is generated content: the description says it, so it must not count as visible text of the name. */
+    .count::before { content: attr(data-count); }
+    .count { background: var(--bk-button-count-bg, var(--bk-count-bg)); color: var(--bk-button-count-fg, var(--bk-count-fg)); }
+    .dot {
+      inline-size: var(--bk-button-dot-size, var(--bk-space-2)); block-size: var(--bk-button-dot-size, var(--bk-space-2));
+      border-radius: var(--bk-radius-full); background: var(--bk-button-dot-bg, var(--bk-attention-solid));
+    }
+    @media (forced-colors: active) { .count, .dot { border: var(--bk-border-width) solid CanvasText; } .dot { background: Highlight; } }
     :host(:state(round)) .control { border-radius: var(--bk-radius-full); }
 
     /* collapse: icon only when the nearest size container is narrow (thresholds can't be tokens) */
@@ -485,6 +520,18 @@ export class BkButton extends LitElement implements AriaForwarding {
     });
   }
 
+  /** The count as the badge shows it: `99+` above 99. */
+  private get countText() {
+    return this.count && this.count > 0 ? (this.count > 99 ? "99+" : String(this.count)) : "";
+  }
+
+  /** What count and dot say to assistive tech ("3 new"), for the description. */
+  private get badgeDescription() {
+    if (!this.iconOnly) return undefined;
+    if (this.count && this.count > 0) return this.i18n.t("buttonCount", { count: new Intl.NumberFormat(this.i18n.locale).format(this.count) });
+    return this.dot ? this.i18n.t("buttonDot") : undefined;
+  }
+
   protected renderContent() {
     return html`
       <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
@@ -494,7 +541,8 @@ export class BkButton extends LitElement implements AriaForwarding {
 
   render() {
     const inner = html`<span class="content">${this.renderContent()}</span>
-      ${this.loading ? html`<span class="spinner"><bk-spinner></bk-spinner></span>` : nothing}`;
+      ${this.loading ? html`<span class="spinner"><bk-spinner></bk-spinner></span>` : nothing}
+      ${!this.iconOnly ? nothing : this.countText ? html`<span class="count" part="count" aria-hidden="true" data-count=${this.countText}></span>` : this.dot ? html`<span class="dot" part="count" aria-hidden="true"></span>` : nothing}`;
     const start = !this.iconOnly && (!!this.icon || this.slots.has("start"));
     const end = !this.iconOnly && (!!this.iconEnd || this.slots.has("end"));
     const cls = `control${this.iconOnly ? " icon-only" : ""}${start ? " has-start" : ""}${end ? " has-end" : ""}`;
@@ -508,7 +556,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     const title = f.hideTitle || reason ? undefined : name;
     const popup = ifDefined(f.haspopup ?? undefined);
     const expanded = ifDefined(f.expanded === null ? undefined : String(f.expanded));
-    const description = ifDefined(reason ? undefined : f.description ?? undefined);
+    const description = ifDefined(reason ? undefined : [f.description, this.badgeDescription].filter(Boolean).join(". ") || undefined);
     const current = ifDefined(this.current ?? undefined);
 
     if (this.href) {

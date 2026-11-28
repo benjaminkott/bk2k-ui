@@ -47,6 +47,8 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  *   cancelable `select` on the list (`detail` `{ value, item }`). Checkbox items toggle and radio
  *   items (same `name`) check themselves before `select` fires. A hosting `<bk-menu>` closes after an
  *   uncancelled `select`.
+ * - **Submenus**: an item with a nested `<bk-menu-list slot="submenu">` opens it beside the item, see `<bk-menu-item>`.
+ *   Its items are not items of this list: the arrow keys here skip them.
  * - `density` sets the block padding of the items from `--bk-row-pad-compact|default|comfortable`.
  * - `variant="tiles"` shows the items as a grid of tiles (each with its `preview` above the label),
  *   `--bk-menu-tile-columns` per row; ←/→ move to the previous/next tile, ↑/↓ by a row.
@@ -236,6 +238,11 @@ export class BkMenuList extends LitElement {
   private onClick(e: MouseEvent) {
     const item = this.itemFromEvent(e);
     if (!item || item.disabled) return;
+    // The parent of a submenu opens it; it is no command. A pointer click leaves focus where it is, Enter and Space go in.
+    if (item.hasSubmenu) {
+      item.openSubmenu(e.detail === 0 ? "first" : "none");
+      return;
+    }
     if (item.type === "checkbox") item.checked = !item.checked;
     else if (item.type === "radio") for (const o of this.items) if (o.type === "radio" && o.name === item.name) o.checked = o === item;
     emitDetail<MenuSelectDetail>(this, "select", { value: item.effectiveValue, item }, true);

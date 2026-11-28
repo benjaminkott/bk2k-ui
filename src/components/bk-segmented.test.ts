@@ -45,6 +45,16 @@ describe("bk-segmented", () => {
     expect(segs(el).map((x) => x.tabIndex)).toEqual([-1, 0]);
   });
 
+  it("in right-to-left, Left moves to the next segment and Right to the previous", async () => {
+    const el = await mount<BkSegmented>(group(`value="a" dir="rtl"`));
+    const s = segs(el);
+    s[0].focus();
+    await key(el, s[0], "ArrowLeft");
+    expect(el.value).toBe("b");
+    await key(el, s[1], "ArrowRight");
+    expect(el.value).toBe("a");
+  });
+
   it("arrow keys move and select, wrap and skip disabled; Space selects", async () => {
     const el = await mount<BkSegmented>(group(`value="a"`));
     const s = segs(el);

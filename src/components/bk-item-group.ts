@@ -1,6 +1,21 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
 import { base, groupLabel } from "../internal/styles.js";
+import { BkItem } from "./bk-item.js";
+
+export interface ItemGroupSelectDetail {
+  /** The values of the selected rows after the change, in row order. */
+  values: string[];
+  /** The row the user selected or unselected. */
+  item: BkItem;
+}
+
+/** A control of its own in the `end` of a row: a native focusable element or a component that delegates focus. */
+const FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not(slot), [contenteditable]:not([contenteditable=false])";
+const isControl = (el: Element): el is HTMLElement =>
+  el instanceof HTMLElement && !el.hidden && (!!el.shadowRoot?.delegatesFocus || el.matches(FOCUSABLE))
+  && !el.matches(":disabled") && (el as HTMLElement & { disabled?: boolean }).disabled !== true;
 
 /**
  * A list of `<bk-item>`s: list semantics (`list` / `listitem`), row density and, with `divided`,
@@ -21,11 +36,27 @@ import { base, groupLabel } from "../internal/styles.js";
  * <bk-item-group heading="This project" density="compact">…</bk-item-group>
  * ```
  *
+ * `selection="single"` or `"multiple"` makes it a list to select rows from (WAI-ARIA APG grid:
+ * `role="grid"`, each item a `row` with `aria-selected`). The rows are one Tab stop: ↑/↓ move
+ * between rows, Home/End go to the first and last row, Space or Enter (or a click) selects; with
+ * `multiple` they add or remove the row. → moves into the controls in the `end` of a row, ← and
+ * → move between them, ← from the first one goes back to the row. Every change fires a cancelable
+ * `select` with the new `values` (the `value` of each selected item); unless cancelled, the group
+ * takes them.
+ *
+ * ```html
+ * <bk-item-group label="Files" selection="multiple" .values=${["a"]}>
+ *   <bk-item value="a" icon="description">Report.pdf<bk-button slot="end" icon="more-vert" label="More"></bk-button></bk-item>
+ * </bk-item-group>
+ * ```
+ *
  * @slot - The `<bk-item>`s.
  * @csspart heading - The heading above the rows.
  * @csspart list - The list that holds the rows.
  * @cssprop --bk-item-group-divider - Hairline between rows with `divided` (default --bk-line).
+ * @cssprop --bk-item-selected-bg - Selected rows, see `<bk-item>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
+ * @fires select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`). Cancelable: cancel it to keep the selection.
  *
  * @tag bk-item-group
  */
@@ -36,6 +67,8 @@ export class BkItemGroup extends LitElement {
     label: {},
     heading: {},
     level: { type: Number },
+    selection: { reflect: true },
+    values: { attribute: false },
   };
 
   /** Block padding of the rows: `compact`, `default`, `comfortable` (--bk-row-pad-*). */
@@ -48,14 +81,47 @@ export class BkItemGroup extends LitElement {
   declare heading: string | undefined;
   /** Heading level of `heading` (default 4: a group inside a card or a section). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Rows the user selects: `single` (one) or `multiple` (any). Unset: a plain list. */
+  declare selection: "single" | "multiple" | undefined;
+  /** The `value`s of the selected rows (with `selection`). */
+  declare values: string[];
 
   private internals = this.attachInternals();
+  /** The row with the Tab stop. */
+  private active: BkItem | null = null;
+  private observer = new MutationObserver(() => this.syncRows());
 
   constructor() {
     super();
     this.density = "default";
     this.divided = false;
     this.level = 4;
+    this.values = [];
+    this.addEventListener("keydown", this.onKeydown);
+    this.addEventListener("click", this.onClick);
+    this.addEventListener("focusin", this.onFocusIn);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.observer.observe(this, { childList: true });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.observer.disconnect();
+  }
+
+  /** The items of the group, in order. */
+  get items(): BkItem[] {
+    return [...this.children].filter((el): el is BkItem => el instanceof BkItem && !el.hidden);
+  }
+
+  /** Focuses the row with the Tab stop. */
+  focus(options?: FocusOptions) {
+    if (!this.selection) return super.focus(options);
+    this.syncRows();
+    this.active?.focus(options);
   }
 
   static styles = [base, groupLabel, css`
@@ -68,18 +134,144 @@ export class BkItemGroup extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues) {
-    // Without a heading the element itself is the list. With one, the heading stands before an inner list (a list
-    // holds list items only).
-    if (changed.has("label") || changed.has("heading")) {
-      this.internals.role = this.heading ? null : "list";
+    // Without a heading the element itself is the list (or grid). With one, the heading stands before an inner list (a
+    // list holds list items only).
+    if (changed.has("label") || changed.has("heading") || changed.has("selection")) {
+      this.internals.role = this.heading ? null : this.selection ? "grid" : "list";
       this.internals.ariaLabel = this.heading ? null : this.label || null;
+      this.internals.ariaMultiSelectable = !this.heading && this.selection ? String(this.selection === "multiple") : null;
     }
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (changed.has("selection") || changed.has("values")) this.syncRows();
+  }
+
+  /** Tells each row its state and keeps one Tab stop: the focused row, else the first selected, else the first. */
+  private syncRows() {
+    const items = this.items;
+    if (!this.selection) {
+      for (const it of items) it.setSelectState(null);
+      return;
+    }
+    const chosen = new Set(this.values);
+    if (this.active && !items.includes(this.active)) this.active = null;
+    const entry = this.active ?? items.find((it) => chosen.has(it.itemValue)) ?? items[0] ?? null;
+    this.active = entry;
+    for (const it of items) {
+      it.setSelectState({ selected: chosen.has(it.itemValue) });
+      const t = it === entry ? 0 : -1;
+      if (it.tabIndex !== t) it.tabIndex = t;
+      // The controls of a row are reached with →, not with Tab.
+      for (const c of this.controlsOf(it)) if (c.tabIndex !== -1) c.tabIndex = -1;
+    }
+  }
+
+  /** The controls in the `end` of a row, in order. */
+  private controlsOf(item: BkItem): HTMLElement[] {
+    const found: HTMLElement[] = [];
+    const walk = (parent: Element) => {
+      for (const el of parent.children) {
+        if (isControl(el)) found.push(el);
+        else walk(el);
+      }
+    };
+    for (const el of item.children) if (el.slot === "end") isControl(el) ? found.push(el) : walk(el);
+    return found;
+  }
+
+  private rowOf(e: Event): BkItem | null {
+    const items = this.items;
+    return (e.composedPath().find((n) => items.includes(n as BkItem)) as BkItem | undefined) ?? null;
+  }
+
+  /** Selects (`single`) or flips (`multiple`) the row: fires the cancelable `select`, then takes the values. */
+  private pick(item: BkItem) {
+    const v = item.itemValue;
+    const next = this.selection === "multiple"
+      ? (this.values.includes(v) ? this.values.filter((x) => x !== v) : this.items.map((it) => it.itemValue).filter((x) => x === v || this.values.includes(x)))
+      : [v];
+    if (next.join("\u0000") === this.values.join("\u0000")) return;
+    if (!emitDetail<ItemGroupSelectDetail>(this, "select", { values: next, item }, true)) return;
+    this.values = next;
+  }
+
+  private onFocusIn = (e: FocusEvent) => {
+    if (!this.selection) return;
+    const item = this.rowOf(e);
+    if (item && item !== this.active) {
+      this.active = item;
+      this.syncRows();
+    }
+  };
+
+  private onClick = (e: MouseEvent) => {
+    if (!this.selection) return;
+    const item = this.rowOf(e);
+    if (!item) return;
+    // A control in the end of the row has its own action.
+    const path = e.composedPath();
+    if (path.some((n) => n instanceof Element && (n.classList.contains("end") || (n.parentElement === item && n.slot === "end")))) return;
+    this.pick(item);
+    item.focus();
+  };
+
+  private onKeydown = (e: KeyboardEvent) => {
+    if (!this.selection || e.altKey || e.ctrlKey || e.metaKey) return;
+    const item = this.rowOf(e);
+    if (!item) return;
+    const items = this.items;
+    const onRow = e.composedPath()[0] === item || e.target === item;
+    const controls = this.controlsOf(item);
+    const at = onRow ? -1 : controls.findIndex((c) => e.composedPath().includes(c));
+    const rtl = this.matches(":dir(rtl)");
+    const key = e.key === "ArrowRight" ? (rtl ? "Left" : "Right") : e.key === "ArrowLeft" ? (rtl ? "Right" : "Left") : e.key;
+    const go = (el: HTMLElement | undefined) => {
+      if (!el) return;
+      e.preventDefault();
+      el.focus();
+    };
+    switch (key) {
+      case "ArrowDown":
+      case "ArrowUp": {
+        const next = items[items.indexOf(item) + (key === "ArrowDown" ? 1 : -1)];
+        if (next) this.moveTo(next);
+        go(next);
+        return;
+      }
+      case "Home":
+      case "End":
+        if (!onRow) return;
+        this.moveTo(key === "Home" ? items[0] : items[items.length - 1]);
+        go(this.active ?? undefined);
+        return;
+      case "Right":
+        go(controls[at + 1]);
+        return;
+      case "Left":
+        if (at > 0) go(controls[at - 1]);
+        else if (at === 0) go(item);
+        return;
+      case " ":
+      case "Enter":
+        if (!onRow) return;
+        e.preventDefault();
+        this.pick(item);
+        return;
+    }
+  };
+
+  private moveTo(item: BkItem) {
+    this.active = item;
+    this.syncRows();
   }
 
   render() {
     if (!this.heading) return html`<slot></slot>`;
     return html`<div class="group-label" part="heading" id="heading" role="heading" aria-level=${this.level}>${this.heading}</div>
-      <div part="list" role="list" aria-label=${this.label || nothing} aria-labelledby=${this.label ? nothing : "heading"}><slot></slot></div>`;
+      <div part="list" role=${this.selection ? "grid" : "list"} aria-label=${this.label || nothing} aria-labelledby=${this.label ? nothing : "heading"}
+        aria-multiselectable=${this.selection ? String(this.selection === "multiple") : nothing}><slot></slot></div>`;
   }
 }
 

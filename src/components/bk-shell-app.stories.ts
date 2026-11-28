@@ -17,7 +17,7 @@ import "./bk-progress.js";
 import "./bk-split.js";
 import "./bk-pane.js";
 import "./bk-stack.js";
-import "./bk-app.js";
+import "./bk-app-state.js";
 import { SCREENS, stage, type Screen } from "../stories/stage.js";
 
 type Content = "page" | "pane" | "split";
@@ -30,6 +30,7 @@ type Args = {
   breakpoint: number;
   asideBreakpoint: number;
   navigationOpen?: boolean;
+  navPlacement?: string;
 };
 
 /** Which regions a story composes; stories differ by composition, not by switches. */
@@ -178,6 +179,8 @@ const meta = {
     content: { ...demo, control: "inline-radio", options: ["page", "pane", "split"], description: "Main content: ordinary content (a page, the document scrolls), a `bk-pane` or a `bk-split` (a workspace)." },
     // Only below the breakpoint, where the menu button opens it: see the Mobile story.
     navigationOpen: { control: false },
+    // Only on a phone: see the "Mobile, bottom nav" story.
+    navPlacement: { control: false },
   },
   render: (a) => stage(shell(a), a.screen),
 } satisfies Meta<Args>;
@@ -275,10 +278,27 @@ export const MobileTopNav: Story = {
   </bk-shell-app>`, "phone"),
 };
 
-/** Inside a `bk-app`: collapse the sidebar or toggle the details panel and reload; both come back from the app's state (entries `app-shell:shell` and `app-shell:shell.aside`, stored as `bk:bk-storybook:…`). */
+/** `nav-placement="bottom"`: on a phone the `nav` becomes a bar at the bottom (icon over label); the menu button still opens the drawer with the rest. Wide screens keep the nav in the header. */
+export const MobileBottomNav: Story = {
+  name: "Mobile, bottom nav",
+  render: () => stage(html`${appCss}<bk-shell-app nav-placement="bottom">
+    ${brand("header")}
+    <bk-nav slot="nav" orientation="horizontal">
+      <bk-nav-item href="#" icon="home" current>Home</bk-nav-item>
+      <bk-nav-item href="#" icon="inbox" count="3">Inbox</bk-nav-item>
+      <bk-nav-item href="#" icon="folder">Projects</bk-nav-item>
+      <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
+    </bk-nav>
+    <bk-nav slot="drawer" label="Account"><bk-nav-item href="#" icon="settings">Preferences</bk-nav-item><bk-nav-item href="#" icon="logout">Sign out</bk-nav-item></bk-nav>
+    ${actions()}
+    ${content}
+  </bk-shell-app>`, "phone"),
+};
+
+/** Inside a `bk-app-state`: collapse the sidebar or toggle the details panel and reload; both come back from the app's state (entries `app-shell:shell` and `app-shell:shell.aside`, stored as `bk:bk-storybook:…`). */
 export const Persisted: Story = {
   name: "Persisted state",
-  render: () => stage(html`${appCss}<bk-app storage-key="bk-storybook"><bk-shell-app persist-key="shell">${brand("header")}${actions(true)}${mainNav}${aside}
+  render: () => stage(html`${appCss}<bk-app-state storage-key="bk-storybook"><bk-shell-app persist-key="shell">${brand("header")}${actions(true)}${mainNav}${aside}
     <bk-page-header heading="Remembered" description="Collapse the sidebar or toggle the details panel and reload: both come back from the app state."></bk-page-header>
-  </bk-shell-app></bk-app>`),
+  </bk-shell-app></bk-app-state>`),
 };

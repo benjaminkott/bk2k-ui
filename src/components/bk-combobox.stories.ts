@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import type { ComboboxOption } from "./bk-combobox.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
@@ -85,15 +85,15 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
-/** Matching ignores case and diacritics ("malmo" finds Malmö) and needs every typed word; the matched text is marked. Icons and hints come from `data-icon` and `data-hint`. */
+/** Matching ignores case and diacritics ("malmo" finds Malmö) and needs every typed word; the matched text is marked. Icons and descriptions come from `data-icon` and `data-description`. */
 export const Search: Story = {
   render: () => html`<bk-combobox label="Person" placeholder="Name or role…" icon="search" clearable>
-    <option value="ada" data-icon="person" data-hint="Engineering">Ada Lindholm</option>
-    <option value="ana" data-icon="person" data-hint="Design">Ana Müller</option>
-    <option value="bjo" data-icon="person" data-hint="Support">Björn Åkesson</option>
-    <option value="cle" data-icon="person" data-hint="Sales">Clémence Dubois</option>
-    <option value="gra" data-icon="person" data-hint="Engineering">Grace Holt</option>
-    <option value="zoe" data-icon="person" data-hint="Marketing" disabled>Zoë Martín</option>
+    <option value="ada" data-icon="person" data-description="Engineering">Ada Lindholm</option>
+    <option value="ana" data-icon="person" data-description="Design">Ana Müller</option>
+    <option value="bjo" data-icon="person" data-description="Support">Björn Åkesson</option>
+    <option value="cle" data-icon="person" data-description="Sales">Clémence Dubois</option>
+    <option value="gra" data-icon="person" data-description="Engineering">Grace Holt</option>
+    <option value="zoe" data-icon="person" data-description="Marketing" disabled>Zoë Martín</option>
   </bk-combobox>`,
 };
 
@@ -146,18 +146,25 @@ export const Tags: Story = {
 };
 
 /**
- * People: an option with `data-avatar` shows the picture of a person (empty: the initials of its label), `data-hint` the address.
+ * People: an option with `data-avatar` shows the picture of a person (empty: the initials of its label), `data-description` the address.
  * With `multiple` and `allow-custom` a pasted list of addresses (commas, semicolons or line breaks between them) gives one tag for each.
  */
 export const People: Story = {
   name: "People (addresses)",
   render: () => html`<bk-combobox label="Share with" multiple allow-custom placeholder="Name or address…" hint="Paste several addresses at once."
       .values=${["mina@example.com"]}>
-    <option value="mina@example.com" data-avatar="" data-hint="mina@example.com">Mina Okafor</option>
-    <option value="jonas@example.com" data-avatar="" data-hint="jonas@example.com">Jonas Lindqvist</option>
-    <option value="priya@example.com" data-avatar="" data-hint="priya@example.com">Priya Raman</option>
-    <option value="alex@example.com" data-avatar="" data-hint="alex@example.com">Alex Rivera</option>
+    <option value="mina@example.com" data-avatar="" data-description="mina@example.com">Mina Okafor</option>
+    <option value="jonas@example.com" data-avatar="" data-description="jonas@example.com">Jonas Lindqvist</option>
+    <option value="priya@example.com" data-avatar="" data-description="priya@example.com">Priya Raman</option>
+    <option value="alex@example.com" data-avatar="" data-description="alex@example.com">Alex Rivera</option>
   </bk-combobox>`,
+};
+
+/** 10 000 options: typing filters them in the locale of the page, and the list renders only the rows in view. */
+export const LongList: Story = {
+  name: "Long list",
+  render: () => html`<bk-combobox label="Member" placeholder="Search 10 000 members…"
+    .options=${Array.from({ length: 10_000 }, (_, i) => ({ value: `u${i + 1}`, label: `Member ${String(i + 1).padStart(5, "0")}`, description: `member${i + 1}@example.com` }))}></bk-combobox>`,
 };
 
 /** Hover, keyboard focus (focus-within ring on the box), value, tags, invalid, disabled, read-only and required side by side. */

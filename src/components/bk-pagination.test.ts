@@ -201,3 +201,12 @@ describe("bk-pagination", () => {
     one.remove(); none.remove();
   });
 });
+
+describe("bk-pagination announcements", () => {
+  it("announces the new page", async () => {
+    const p = await mount(`<bk-pagination page="1" pages="5"></bk-pagination>`);
+    control(p, ".next").click();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(document.querySelector("[data-bk-announcer]")!.textContent).toBe("Page 2 of 5");
+  });
+});

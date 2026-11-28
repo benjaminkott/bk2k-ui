@@ -26,6 +26,13 @@ export interface DialogCloseDetail {
  * </bk-dialog>
  * ```
  *
+ * A dialog that needs an answer (a destructive confirm, an error that blocks) takes `role="alert"`
+ * (or `alert`): the native dialog gets `role="alertdialog"` and the body is its description. First
+ * focus goes to the least destructive action: the `[autofocus]` element, else the button with
+ * `value="cancel"`, else the first `data-close` button. A click on the backdrop does not close it
+ * (Esc and the close button still do; add `dismissible="false"` to forbid them too). The attribute
+ * `role` is read once and removed from the host, so the host itself does not announce as an alert.
+ *
  * For a one-line yes/no question, use `confirmDialog()` from the same module.
  *
  * The dialog is behaviour plus a little chrome. Content components (a `<bk-command-menu>`, a
@@ -66,6 +73,9 @@ export interface DialogCloseDetail {
  * @fires cancel - Before closing by Esc, backdrop or close button; cancelable to keep it open. Does not bubble.
  * @fires open - After the dialog opened. Does not bubble.
  *
+ * @keyboard Escape - Close the dialog (fires a cancelable `cancel`; not with `dismissible="false"`).
+ * @keyboard Tab, Shift + Tab - Move focus inside the dialog; it does not leave it.
+ * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It takes its name from `heading`. First focus goes to the `[autofocus]` element, else the first field; an alert dialog (`role="alert"`) is an `alertdialog` and focuses the least destructive action. On close, focus returns to the element that opened it.
  * @tag bk-dialog
  */
 export class BkDialog extends LitElement {
@@ -77,6 +87,7 @@ export class BkDialog extends LitElement {
     bare: { type: Boolean, reflect: true },
     size: { reflect: true },
     dismissible: { type: Boolean },
+    alert: { type: Boolean, reflect: true },
     closeLabel: { attribute: "close-label" },
   };
 
@@ -94,6 +105,8 @@ export class BkDialog extends LitElement {
   declare size: "sm" | "md" | "lg" | "full";
   /** Esc, backdrop click and the close button dismiss the dialog (default true). Set `dismissible="false"` or the property to false for forced choices. */
   declare dismissible: boolean;
+  /** Alert dialog: `role="alertdialog"`, first focus on the least destructive action, no light dismiss. `role="alert"` on the element sets it. */
+  declare alert: boolean;
   /** Accessible name of the close button (default: i18n `close`). */
   declare closeLabel: string;
 
@@ -109,6 +122,7 @@ export class BkDialog extends LitElement {
     this.description = "";
     this.size = "md";
     this.dismissible = true;
+    this.alert = false;
     this.closeLabel = "";
     this.addEventListener("click", (e) => {
       const trigger = (e.composedPath() as Element[]).find((n) => n instanceof Element && n.hasAttribute?.("data-close"));
@@ -116,7 +130,19 @@ export class BkDialog extends LitElement {
     });
   }
 
+  static get observedAttributes() {
+    return [...super.observedAttributes, "role"];
+  }
+
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    // role="alert" sets `alert` and leaves the host: a role on the host would announce the whole dialog as a live region.
+    if (name === "role") {
+      if (value === "alert" || value === "alertdialog") {
+        this.alert = true;
+        this.removeAttribute("role");
+      }
+      return;
+    }
     // dismissible="false" in markup should mean false.
     if (name === "dismissible") {
       this.dismissible = value !== "false" && value !== null;
@@ -242,13 +268,21 @@ export class BkDialog extends LitElement {
     }
   }
 
-  /** Focus the [autofocus] child, else the first field in the body, else the dialog itself (not the close button). */
+  /**
+   * Focus the [autofocus] child, else (alert) the cancel button, else the first field in the body,
+   * else the dialog itself (not the close button).
+   */
   private focusFirst() {
-    const auto = this.querySelector<HTMLElement>("[autofocus]");
-    if (auto) return auto.focus();
-    const field = this.querySelector<HTMLElement>("bk-input-text, bk-select, input, select, textarea");
-    if (field) return field.focus();
-    this.dialog?.focus();
+    const target = this.querySelector<HTMLElement>("[autofocus]")
+      ?? (this.alert ? this.querySelector<HTMLElement>('[data-close][value="cancel"]') ?? this.querySelector<HTMLElement>("[data-close]") : null)
+      ?? this.querySelector<HTMLElement>("bk-input-text, bk-select, input, select, textarea");
+    if (!target) return this.dialog?.focus();
+    target.focus();
+    // A dialog built and opened in one task has no rendered buttons yet and a hidden footer: try again once they are there.
+    // (the dialog itself holds focus meanwhile)
+    if (document.activeElement !== target) {
+      void this.updateComplete.then(() => requestAnimationFrame(() => { if (this.open && document.activeElement === this) target.focus(); }));
+    }
   }
 
   /** Esc, backdrop or close button. */
@@ -272,6 +306,7 @@ export class BkDialog extends LitElement {
   }
 
   private onBackdrop(e: MouseEvent) {
+    if (this.alert) return; // an alert needs an answer: no light dismiss
     if (e.target !== this.dialog) return;
     const r = this.dialog!.getBoundingClientRect();
     const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
@@ -282,9 +317,9 @@ export class BkDialog extends LitElement {
     const hasHeader = this.heading || this.description || this.dismissible || this.slots.has("start");
     // A bare dialog shows no heading; `heading` becomes its aria-label.
     const bareName = this.bare ? this.heading || undefined : undefined;
-    return html`<dialog part="dialog" tabindex="-1" aria-labelledby=${this.heading && !this.bare ? "heading" : nothing}
+    return html`<dialog part="dialog" tabindex="-1" role=${this.alert ? "alertdialog" : nothing} aria-labelledby=${this.heading && !this.bare ? "heading" : nothing}
         aria-label=${bareName ?? nothing}
-        aria-describedby=${this.description && !this.bare ? "desc" : nothing} @cancel=${this.onCancel} @close=${this.onNativeClose} @click=${this.onBackdrop}>
+        aria-describedby=${this.description && !this.bare ? "desc" : this.alert && !this.bare ? "body" : nothing} @cancel=${this.onCancel} @close=${this.onNativeClose} @click=${this.onBackdrop}>
       <div class="header ${hasHeader ? "" : "header-empty"} ${this.description || this.slots.has("header") ? "" : "single"}" part="header">
         <span class="lead"><slot name="start" @slotchange=${this.measureStart}></slot></span>
         <div class="titles">
@@ -295,7 +330,7 @@ export class BkDialog extends LitElement {
         </div>
         ${this.dismissible && !this.bare ? html`<span class="end"><bk-button variant="ghost" class="close" part="close" icon="close" size="sm" label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.dismiss()}></bk-button></span>` : nothing}
       </div>
-      <div class="body ${this.slots.has("footer") ? "has-footer" : ""}" part="body"><slot></slot></div>
+      <div class="body ${this.slots.has("footer") ? "has-footer" : ""}" part="body" id="body"><slot></slot></div>
       <div class="footer" part="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>
     </dialog>`;
   }

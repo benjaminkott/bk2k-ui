@@ -3,12 +3,14 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
 import { define } from "../internal/define.js";
-import { edgeOption, type ListboxOption } from "../internal/options.js";
+import { edgeOption, matchRanges, sameText, type ListboxOption } from "../internal/options.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 
-/** One option: the same shape as a `<bk-select>` option (`value`, `label`, `disabled`, `icon`, `hint`, `group`). */
+export { matchRanges } from "../internal/options.js";
+
+/** One option: the same shape as a `<bk-select>` option (`value`, `label`, `disabled`, `icon`, `description`, `group`). */
 export type ComboboxOption = ListboxOption;
 
 /** Async option provider: called with the query (debounced) and a signal that aborts outdated calls. */
@@ -19,45 +21,6 @@ export type ComboboxFilter = (option: ComboboxOption, query: string) => boolean;
 
 /** A row of the list: an option, or the "Add …" row of `allow-custom` (`custom`). */
 type Row = ComboboxOption & { custom?: boolean };
-
-/** Lower case without diacritics: "Zürich" and "zurich" match. */
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
-/** Words of a query, folded. */
-const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
-
-/**
- * Where the query words occur in `label` (case and diacritic insensitive), as ranges of the
- * original string; null when a word is missing.
- */
-export function matchRanges(label: string, query: string): [number, number][] | null {
-  const q = words(query);
-  if (!q.length) return [];
-  let norm = "";
-  const map: number[] = [];
-  let pos = 0;
-  for (const ch of label) {
-    const f = fold(ch);
-    for (let k = 0; k < f.length; k++) map.push(pos);
-    norm += f;
-    pos += ch.length;
-  }
-  map.push(pos);
-  const ranges: [number, number][] = [];
-  for (const w of q) {
-    const at = norm.indexOf(w);
-    if (at < 0) return null;
-    ranges.push([map[at], map[at + w.length]]);
-  }
-  ranges.sort((a, b) => a[0] - b[0]);
-  const merged: [number, number][] = [];
-  for (const r of ranges) {
-    const last = merged.at(-1);
-    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
-    else merged.push([...r]);
-  }
-  return merged;
-}
 
 /**
  * A text field with a list of suggestions to pick from. Typing filters the options.
@@ -71,13 +34,17 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  * </bk-combobox>
  * ```
  *
- * - **Options** are `<option>`/`<optgroup>` children (read as data, `data-icon` and `data-hint`
+ * - **Options** are `<option>`/`<optgroup>` children (read as data, `data-icon` and `data-description`
  *   as in `<bk-select>`, `data-avatar` for the picture of a person: an address, or empty for the initials) or the `options` property. The built-in match ignores case and
- *   diacritics and needs every typed word; `filter` replaces it.
+ *   accents by the rules of the locale (`Intl.Collator` with `sensitivity: "base"`, `usage: "search"`:
+ *   "zurich" finds "Zürich", but in Swedish "a" does not find "å") and needs every typed word; `filter` replaces it.
  * - **Async**: set `search` to `async (query, signal) => options`. It runs debounced (`debounce`
  *   ms) when the query changes and when the list opens; its result replaces the options, outdated
  *   calls are aborted, and a spinner row shows while it runs. Apps that load options themselves
  *   set `loading` and `options`.
+ * - **Long lists and load more**: above 100 rows only the rows in view render. When the end of the
+ *   list comes into view the combobox fires a cancelable `loadmore` (`{ count }`); set `loading`
+ *   while you append options: with options in the list, `loading` shows a skeleton row at the end.
  * - **Free text**: with `allow-custom` the typed text becomes the value when it matches no option
  *   (on Enter or when the field loses focus). While the text matches no option label exactly, the
  *   list ends with an "Add “text”" row that commits it (`add-label` overrides the text, `{query}`
@@ -105,6 +72,14 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  * `comboboxAdd`, `clear`, `removeItem`, `options`, `selectRequired`, `valueRequired`.
  * `clear-label`, `empty-text` and `add-label` override per instance.
  *
+ * @keyboard ↓, ↑ - Open the list and move down or up.
+ * @keyboard Alt + ↓, Alt + ↑ - Open the list without a move, close it.
+ * @keyboard PageUp, PageDown - Jump in the list.
+ * @keyboard Enter - Pick the active option (or add the typed text with `allow-custom`).
+ * @keyboard Escape - Close the list, then clear the text.
+ * @keyboard Backspace - In an empty field, remove the last tag (`multiple`).
+ * @a11y WAI-ARIA APG combobox with list autocomplete. Focus stays in the text field; `aria-activedescendant` marks the option. The number of results is announced in a live region.
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-combobox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
@@ -123,7 +98,9 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  * @csspart option - Each option.
  * @csspart group - Each group heading.
  * @csspart status - The loading and empty rows.
- * @csspart hint - Hint text under the box, and the `data-hint` line of each option.
+ * @csspart hint - Hint text under the box.
+ * @csspart description - The `data-description` line of an option.
+ * @csspart loading - The skeleton row at the end while `loading` (with options in the list).
  * @csspart error - Error text.
  * @cssprop --bk-combobox-font-size - Text size in the box (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
  * @cssprop --bk-combobox-tag-gap - Space between the tags and the text (default --bk-space-1).
@@ -139,11 +116,13 @@ export function matchRanges(label: string, query: string): [number, number][] | 
  * @cssprop --bk-combobox-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-combobox-popup-padding - Space between popup edge and options (default --bk-space-1).
  * @cssprop --bk-combobox-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
+ * @cssprop --bk-combobox-loadmore-distance - How near the end the list fires `loadmore` (default --bk-space-16).
  * @cssprop --bk-combobox-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (the selected background defaults to transparent here).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`. The clear button reads `--bk-field-button-*` (they replace `--bk-combobox-clear-color` and `--bk-combobox-clear-hover-bg`).
  * @fires input - When the value changes by the user (pick, tag added or removed, cleared).
  * @fires change - When the value changes by the user.
+ * @fires loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
  */
 export class BkCombobox extends ChoiceField {
   static properties = {
@@ -190,6 +169,8 @@ export class BkCombobox extends ChoiceField {
   private visible: Row[] = [];
   /** Labels of values chosen before, also when the option list changed since (async results). */
   private labelCache = new Map<string, string>();
+  /** The options that match the query, kept while query and options stay the same. */
+  private matched?: { q: string; opts: ComboboxOption[]; filter?: ComboboxFilter; locale: string; list: ComboboxOption[] };
   private timer?: ReturnType<typeof setTimeout>;
   private controller?: AbortController;
 
@@ -317,7 +298,16 @@ export class BkCombobox extends ChoiceField {
   private computeVisible(): Row[] {
     const q = this.query.trim();
     let list: Row[] = this.allOptions;
-    if (q && !this.search) list = list.filter((o) => (this.filter ? this.filter(o, q) : matchRanges(o.label, q) !== null));
+    if (q && !this.search) {
+      const locale = this.i18n.locale;
+      const m = this.matched;
+      if (m && m.q === q && m.opts === list && m.filter === this.filter && m.locale === locale) list = m.list;
+      else {
+        const opts = list;
+        list = opts.filter((o) => (this.filter ? this.filter(o, q) : matchRanges(o.label, q, locale) !== null));
+        this.matched = { q, opts, filter: this.filter, locale, list };
+      }
+    }
     if (this.maxed) list = list.map((o) => (this.selection.includes(o.value) || o.disabled ? o : { ...o, disabled: true }));
     if (this.allowCustom && q && !this.maxed && !this.loading && !this.resolve(q) && !this.selection.includes(q)) {
       const label = this.addLabel ? this.addLabel.replaceAll("{query}", q) : this.i18n.t("comboboxAdd", { query: q });
@@ -326,10 +316,11 @@ export class BkCombobox extends ChoiceField {
     return list;
   }
 
-  /** The option whose label equals `text` (case and diacritics ignored). */
+  /** The option whose label equals `text` (case and accents ignored, by the rules of the locale). */
   private resolve(text: string) {
-    const t = fold(text.trim());
-    return t ? this.allOptions.find((o) => !o.disabled && fold(o.label) === t) : undefined;
+    const t = text.trim();
+    const locale = this.i18n.locale;
+    return t ? this.allOptions.find((o) => !o.disabled && sameText(o.label, t, locale)) : undefined;
   }
 
   protected willUpdate(changed: PropertyValues) {
@@ -340,6 +331,7 @@ export class BkCombobox extends ChoiceField {
     if (!this.multiple && (changed.has("value") || changed.has("values") || (optionsChanged && !this.query))) this.text = this.labelOf(this.value);
     this.visible = this.computeVisible();
     if (this.activeIndex >= this.visible.length) this.activeIndex = -1;
+    this.frameRows(changed.has("activeIndex") || changed.has("expanded") || changed.has("query"));
   }
 
   private scheduleSearch() {
@@ -590,7 +582,7 @@ export class BkCombobox extends ChoiceField {
 
   private markLabel = (o: ListboxOption) => {
     if ((o as Row).custom) return o.label;
-    const ranges = matchRanges(o.label, this.query);
+    const ranges = matchRanges(o.label, this.query, this.i18n.locale);
     if (!ranges?.length) return o.label;
     const out: unknown[] = [];
     let pos = 0;
@@ -629,6 +621,8 @@ export class BkCombobox extends ChoiceField {
     const expanded = this.popupShown;
     const opts = this.visible;
     const empty = !this.loading && !opts.length && !!this.query.trim() && !this.allowCustom;
+    // Loading with options in the list: more are on the way (a skeleton row at the end). Without: the spinner row.
+    const more = this.loading && opts.length > 0;
 
     return html`<div @focusout=${this.onFocusOut}>
       ${this.renderField(html`<div class="${this.boxClass}${tags ? " has-tags" : ""}${expanded ? " open" : ""}" part="box" @click=${this.onBoxClick}>
@@ -651,10 +645,10 @@ export class BkCombobox extends ChoiceField {
           <bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>
         </div>`)}
       <div popover="manual" part="popup" @toggle=${this.onPopupToggle} @mousedown=${(e: Event) => e.preventDefault()}>
-        ${this.loading ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
+        ${this.loading && !more ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
         <div role="listbox" part="listbox" id=${listId} aria-label=${this.label || name || this.i18n.t("options")}
             aria-multiselectable=${this.multiple ? "true" : nothing} aria-busy=${this.loading ? "true" : nothing}>
-          ${this.renderRows(this.markLabel)}
+          ${this.renderRows(this.markLabel, more)}
         </div>
         ${empty ? html`<div class="status" part="status">${this.emptyText || this.i18n.t("comboboxNoResults")}</div>` : nothing}
       </div>

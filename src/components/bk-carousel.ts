@@ -1,0 +1,314 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emit } from "../internal/events.js";
+import { base } from "../internal/styles.js";
+import type { BkCarouselItem } from "./bk-carousel-item.js";
+import "./bk-button.js";
+import "./bk-carousel-item.js";
+
+/**
+ * A row of slides that the user steps through: pictures, cards, tips. Content without a surface:
+ * a slide takes any content, and a `<bk-card>` in a slide brings its own frame.
+ *
+ * ```html
+ * <bk-carousel label="Highlights">
+ *   <bk-carousel-item>…</bk-carousel-item>
+ *   <bk-carousel-item>…</bk-carousel-item>
+ * </bk-carousel>
+ * ```
+ *
+ * Follows the WAI-ARIA APG carousel pattern with tabbed controls: a region named by `label`
+ * (`aria-roledescription="carousel"`), slides named "Slide n of m", previous and next buttons, and
+ * pagination dots as a tab list (arrow keys, Home and End move between the dots). The slides sit
+ * in a scroll-snap track, so a swipe, a trackpad or the arrow keys on the track also move them.
+ *
+ * `autoplay` steps through the slides every `interval` ms and shows a pause button. It stops while the
+ * pointer is over the carousel or focus is inside, and it does not start when the user prefers
+ * reduced motion (the pause button then shows "start"). While it plays, the slides are not
+ * announced; at rest they are. `loop` lets previous and next wrap around; autoplay always wraps.
+ *
+ * Fires `change` when the visible slide changes; read `index`.
+ *
+ * i18n keys: `carousel` (default name), `slideOf`, `slides`, `previousSlide`, `nextSlide`, `goToSlide`,
+ * `pauseSlides`, `playSlides`.
+ *
+ * @slot - `<bk-carousel-item>` elements.
+ * @csspart track - The scrolling track.
+ * @csspart controls - The row with buttons and dots.
+ * @csspart previous - The previous button.
+ * @csspart next - The next button.
+ * @csspart dots - The tab list of the dots.
+ * @csspart dot - One dot.
+ * @csspart pause - The pause or start button of `autoplay`.
+ * @cssprop --bk-carousel-gap - Space between slides (default --bk-space-4).
+ * @cssprop --bk-carousel-controls-gap - Space between the track and the controls (default --bk-space-3).
+ * @cssprop --bk-carousel-controls-spacing - Space between the buttons and dots (default --bk-space-1).
+ * @cssprop --bk-carousel-dot-size - Visible size of a dot (default --bk-space-2).
+ * @cssprop --bk-carousel-dot-color - Colour of a dot (default --bk-line-strong).
+ * @cssprop --bk-carousel-dot-current-color - Colour of the current dot (default --bk-accent-solid).
+ * @cssprop --bk-carousel-dot-hover-color - Colour of a dot on hover (default --bk-text-muted).
+ * @cssprop --bk-carousel-radius - Corner radius of the track and its focus ring (default --bk-radius-md).
+ * @cssprop --bk-carousel-duration - Duration of the slide animation of the dots (default --bk-duration).
+ * @fires change - The visible slide changed (swipe, buttons, dots, keys, autoplay). Bubbles, composed.
+ *
+ * @tag bk-carousel
+ */
+export class BkCarousel extends LitElement {
+  static properties = {
+    label: {},
+    autoplay: { type: Boolean, reflect: true },
+    interval: { type: Number },
+    loop: { type: Boolean, reflect: true },
+    index: { type: Number },
+    count: { state: true },
+    userPaused: { state: true },
+    hold: { state: true },
+  };
+
+  /** Accessible name of the carousel (default: i18n `carousel`). */
+  declare label: string | undefined;
+  /** Steps through the slides on its own and shows a pause button. Stops on hover and focus; off for reduced motion. */
+  declare autoplay: boolean;
+  /** Time between two slides in ms with `autoplay` (default 5000). */
+  declare interval: number;
+  /** Previous on the first slide goes to the last, and next on the last goes to the first. */
+  declare loop: boolean;
+  /** Index of the visible slide (0-based). Set it to move; `goTo()` does the same. */
+  declare index: number;
+  private declare count: number;
+  /** The user pressed pause (or reduced motion keeps autoplay off). */
+  private declare userPaused: boolean;
+  /** Pointer or focus is in the carousel: autoplay waits. */
+  private declare hold: boolean;
+
+  private readonly i18n = new LocalizeController(this);
+  private observer?: IntersectionObserver;
+  private timer = 0;
+  private reduced = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+  private pointerIn = false;
+  private focusIn = false;
+  private visible = new Map<Element, number>();
+  /** The slide a scroll goes to (set by code); the scroll position is ignored until it is there. */
+  private target: number | null = null;
+  private targetTimer = 0;
+  /** The slides were set up once (a start `index` scrolled there). */
+  private started = false;
+
+  constructor() {
+    super();
+    this.autoplay = false;
+    this.interval = 5000;
+    this.loop = false;
+    this.index = 0;
+    this.count = 0;
+    this.userPaused = this.reduced?.matches ?? false;
+    this.hold = false;
+  }
+
+  static styles = [base, css`
+    :host { display: block; }
+    .track {
+      display: flex; gap: var(--bk-carousel-gap, var(--bk-space-4)); overflow-x: auto; overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--bk-carousel-radius, var(--bk-radius-md));
+    }
+    .track::-webkit-scrollbar { display: none; }
+    .track:focus { outline: none; }
+    .track:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .controls { display: flex; align-items: center; justify-content: center; gap: var(--bk-carousel-controls-spacing, var(--bk-space-1)); margin-block-start: var(--bk-carousel-controls-gap, var(--bk-space-3)); }
+    .dots { display: flex; align-items: center; }
+    .dot {
+      all: unset; box-sizing: border-box; display: grid; place-items: center; cursor: pointer;
+      inline-size: var(--bk-target-min); block-size: var(--bk-target-min); border-radius: var(--bk-radius-full);
+    }
+    .dot::before {
+      content: ""; inline-size: var(--bk-carousel-dot-size, var(--bk-space-2)); block-size: var(--bk-carousel-dot-size, var(--bk-space-2));
+      border-radius: var(--bk-radius-full); background: var(--bk-carousel-dot-color, var(--bk-line-strong));
+      transition: background-color var(--bk-carousel-duration, var(--bk-duration)) var(--bk-ease);
+    }
+    @media (hover: hover) { .dot:hover::before { background: var(--bk-carousel-dot-hover-color, var(--bk-text-muted)); } }
+    .dot[aria-selected="true"]::before { background: var(--bk-carousel-dot-current-color, var(--bk-accent-solid)); }
+    .dot:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    @media (prefers-reduced-motion: reduce) { .dot::before { transition: none; } }
+    @media (forced-colors: active) {
+      .dot::before { background: GrayText; }
+      .dot[aria-selected="true"]::before { background: Highlight; }
+    }
+  `];
+
+  private get track() {
+    return this.renderRoot?.querySelector<HTMLElement>(".track") ?? null;
+  }
+
+  private get items() {
+    return [...this.children].filter((c): c is BkCarouselItem => c.localName === "bk-carousel-item");
+  }
+
+  /** Whether the slides advance on their own right now. */
+  get playing() {
+    return this.autoplay && !this.userPaused && !this.hold && this.count > 1;
+  }
+
+  /** Scrolls to slide `i` (0-based; out-of-range values wrap with `loop`, else clamp). */
+  goTo(i: number) {
+    const n = this.items.length;
+    if (!n) return;
+    const next = this.loop ? ((i % n) + n) % n : Math.min(n - 1, Math.max(0, i));
+    this.scrollToSlide(next);
+    this.setIndex(next);
+  }
+
+  /** Scrolls to slide `i`. Until it arrives, the scroll position does not set `index` back. */
+  private scrollToSlide(i: number) {
+    const el = this.items[i];
+    if (!el) return;
+    this.target = i;
+    clearTimeout(this.targetTimer);
+    this.targetTimer = window.setTimeout(() => { this.target = null; }, 1000);
+    el.scrollIntoView({ behavior: this.reduced?.matches ? "auto" : "smooth", inline: "start", block: "nearest" });
+  }
+
+  /** Goes to the next slide. */
+  next() { this.goTo(this.index + 1); }
+  /** Goes to the previous slide. */
+  previous() { this.goTo(this.index - 1); }
+
+  private setIndex(i: number) {
+    if (i === this.index) return;
+    this.index = i;
+    emit(this, "change");
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.addEventListener("pointerenter", this.onEnter);
+    this.addEventListener("pointerleave", this.onLeave);
+    this.addEventListener("focusin", this.onFocusIn);
+    this.addEventListener("focusout", this.onFocusOut);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.removeEventListener("pointerenter", this.onEnter);
+    this.removeEventListener("pointerleave", this.onLeave);
+    this.removeEventListener("focusin", this.onFocusIn);
+    this.removeEventListener("focusout", this.onFocusOut);
+    this.observer?.disconnect();
+    this.observer = undefined;
+    clearTimeout(this.timer);
+    clearTimeout(this.targetTimer);
+  }
+
+  private onEnter = () => { this.pointerIn = true; this.hold = true; };
+  private onLeave = () => { this.pointerIn = false; this.hold = this.focusIn; };
+  private onFocusIn = () => { this.focusIn = true; this.hold = true; };
+  private onFocusOut = (e: FocusEvent) => {
+    if (e.relatedTarget instanceof Node && this.contains(e.relatedTarget)) return;
+    this.focusIn = false;
+    this.hold = this.pointerIn;
+  };
+
+  /** The slides changed: name them, observe them. */
+  private onSlots() {
+    const items = this.items;
+    this.count = items.length;
+    items.forEach((el, k) => el.setPosition(this.i18n.t("slideOf", { n: k + 1, m: items.length })));
+    this.observer?.disconnect();
+    this.visible.clear();
+    // A start `index` shows its slide at once.
+    if (!this.started && this.index > 0 && items[this.index]) items[this.index].scrollIntoView({ behavior: "instant", inline: "start", block: "nearest" });
+    this.started = items.length > 0;
+    const track = this.track;
+    if (!track || typeof IntersectionObserver === "undefined") return;
+    this.observer = new IntersectionObserver((entries) => {
+      for (const e of entries) this.visible.set(e.target, e.intersectionRatio);
+      let best = -1;
+      let ratio = 0.5;
+      this.items.forEach((el, k) => {
+        const r = this.visible.get(el) ?? 0;
+        if (r > ratio) { best = k; ratio = r; }
+      });
+      if (this.target !== null) {
+        if (best !== this.target) return;
+        this.target = null;
+      }
+      if (best >= 0) this.setIndex(best);
+    }, { root: track, threshold: [0.5, 0.6, 0.75, 1] });
+    for (const el of items) this.observer.observe(el);
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("index") && changed.get("index") !== undefined && this.track && this.items[this.index]) {
+      // A set `index` scrolls there; a scroll or `goTo()` that set it is already on its way.
+      if (this.target !== this.index && (this.visible.get(this.items[this.index]) ?? 0) < 0.99) this.scrollToSlide(this.index);
+    }
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // Names follow the count and the language.
+    this.items.forEach((el, k) => el.setPosition(this.i18n.t("slideOf", { n: k + 1, m: this.items.length })));
+    clearTimeout(this.timer);
+    if (this.playing) {
+      this.timer = window.setTimeout(() => {
+        const n = this.items.length;
+        this.goTo(this.index + 1 >= n ? 0 : this.index + 1);
+        this.requestUpdate();
+      }, this.interval);
+    }
+  }
+
+  private onTrackKeydown(e: KeyboardEvent) {
+    const rtl = this.matches(":dir(rtl)");
+    if (e.key === "ArrowRight") rtl ? this.previous() : this.next();
+    else if (e.key === "ArrowLeft") rtl ? this.next() : this.previous();
+    else return;
+    e.preventDefault();
+  }
+
+  private onDotKeydown(e: KeyboardEvent) {
+    const n = this.count;
+    const rtl = this.matches(":dir(rtl)");
+    let to = -1;
+    if (e.key === "ArrowRight") to = this.index + (rtl ? -1 : 1);
+    else if (e.key === "ArrowLeft") to = this.index + (rtl ? 1 : -1);
+    else if (e.key === "Home") to = 0;
+    else if (e.key === "End") to = n - 1;
+    else return;
+    e.preventDefault();
+    to = ((to % n) + n) % n;
+    this.goTo(to);
+    this.updateComplete.then(() => this.renderRoot.querySelectorAll<HTMLElement>(".dot")[to]?.focus());
+  }
+
+  render() {
+    const n = this.count;
+    const t = (k: Parameters<typeof this.i18n.t>[0], p?: Record<string, string | number>) => this.i18n.t(k, p);
+    const atStart = !this.loop && this.index <= 0;
+    const atEnd = !this.loop && this.index >= n - 1;
+    return html`<section role="region" aria-roledescription="carousel" aria-label=${this.label || t("carousel")}>
+      <div class="track" part="track" tabindex="0" aria-live=${this.playing ? "off" : "polite"} @keydown=${this.onTrackKeydown}
+        @scrollend=${() => { this.target = null; }}>
+        <slot @slotchange=${this.onSlots}></slot>
+      </div>
+      ${n > 1 ? html`<div class="controls" part="controls">
+        <bk-button part="previous" variant="quiet" size="sm" icon="chevron-left" label=${t("previousSlide")} ?disabled=${atStart} @click=${() => this.previous()}></bk-button>
+        <div class="dots" part="dots" role="tablist" aria-label=${t("slides")}>
+          ${this.items.map((_, k) => html`<button class="dot" part="dot" type="button" role="tab" aria-selected=${k === this.index ? "true" : "false"}
+            tabindex=${k === this.index ? "0" : "-1"} aria-label=${t("goToSlide", { n: k + 1 })}
+            @click=${() => this.goTo(k)} @keydown=${this.onDotKeydown}></button>`)}
+        </div>
+        <bk-button part="next" variant="quiet" size="sm" icon="chevron-right" label=${t("nextSlide")} ?disabled=${atEnd} @click=${() => this.next()}></bk-button>
+        ${this.autoplay ? html`<bk-button part="pause" variant="quiet" size="sm" icon=${this.userPaused ? "play-circle" : "pause-circle"}
+          label=${this.userPaused ? t("playSlides") : t("pauseSlides")} @click=${() => { this.userPaused = !this.userPaused; }}></bk-button>` : nothing}
+      </div>` : nothing}
+    </section>`;
+  }
+}
+
+define("bk-carousel", BkCarousel);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-carousel": BkCarousel; }
+}

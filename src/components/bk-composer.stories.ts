@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
 import type { BkComposer, ComposerAttachDetail, ComposerSendDetail, CompletionQuery } from "./bk-composer.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import "./bk-composer.js";
 import "./bk-bar.js";
 import "./bk-button.js";

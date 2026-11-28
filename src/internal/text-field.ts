@@ -30,12 +30,15 @@ export const textFieldStyles = css`
   .action {
     --_hover: var(--bk-field-button-hover-bg, var(--bk-hover));
     --_pressed: var(--bk-field-button-pressed-bg, var(--bk-pressed));
-    --_size: var(--bk-field-button-size, max(var(--bk-target-min), calc(var(--_icon) + 2 * var(--bk-space-1))));
+    --_size: var(--bk-field-button-size, calc(var(--_icon) + 2 * var(--bk-space-1)));
     flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); padding: 0; margin: 0; border: 0;
     border-radius: var(--bk-field-button-radius, var(--bk-radius-sm)); background: transparent;
     color: var(--bk-field-button-fg, var(--bk-text-muted)); font: inherit;
   }
   .action bk-icon { color: inherit; --bk-icon-size: var(--_icon); }
+  /* The visible button keeps its size. On a coarse pointer the hit area grows up and down only: buttons sit side by side. */
+  .action { position: relative; }
+  .action::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
   /* Focus shows once: a focused button inside the box rings itself, the box stays calm. */
   .box:has(.action:focus) {
     border-color: var(--bk-field-border, var(--bk-line-mid)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));

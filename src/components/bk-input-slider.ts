@@ -5,7 +5,7 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { followPointer, inputTemplate, keyValue, sliderStyles, thumbTemplate, trackScale } from "../internal/slider.js";
+import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles } from "../internal/styles.js";
 import "./bk-input-number.js";
@@ -39,6 +39,12 @@ import "./bk-input-number.js";
  * slider, the label as its name and the hint as its description. The slider stays one form value and fires `input` and `change`
  * for both ways of editing; the field's own events stay inside.
  *
+ * `marks` puts ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
+ * and labels the values (about ten labels at most); set the property to an array
+ * `[{ value: 0, label: "Low" }, { value: 100, label: "High" }]` for your own marks (a mark without a
+ * label is a tick only). In HTML, pass the array as JSON in the attribute. Labels are decorative:
+ * the thumb announces the value.
+ *
  * @slot start - Content before the track, e.g. a `<bk-icon>` for the low end.
  * @slot end - Content after the track, e.g. a `<bk-icon>` for the high end.
  * @csspart field - Wrapper of label, control row and hint.
@@ -48,6 +54,9 @@ import "./bk-input-number.js";
  * @csspart fill - The filled part of the track, from `min` to the value.
  * @csspart thumb - The thumb (`role="slider"`), takes focus.
  * @csspart value - The printed value (`show-value`).
+ * @csspart tick - A tick of `marks`, on the track.
+ * @csspart marks - The row of mark labels under the track.
+ * @csspart mark - One mark label.
  * @csspart input - The `bk-input-number` of `editable`.
  * @csspart hint - Hint text.
  * @cssprop --bk-input-slider-height - Height of the control row (default from `size`: --bk-control-sm|md|lg).
@@ -64,6 +73,11 @@ import "./bk-input-number.js";
  * @cssprop --bk-input-slider-thumb-hover - Halo around the thumb on hover (default --bk-hover).
  * @cssprop --bk-input-slider-thumb-pressed - Halo around the thumb while pressed or dragged (default --bk-pressed).
  * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1).
+ * @cssprop --bk-input-slider-mark - Colour of the ticks of `marks` (default --bk-line-strong).
+ * @cssprop --bk-input-slider-mark-size - Width of a tick (default --bk-border-width).
+ * @cssprop --bk-input-slider-mark-color - Colour of the mark labels (default --bk-text-muted).
+ * @cssprop --bk-input-slider-mark-font-size - Size of the mark labels (default --bk-text-xs).
+ * @cssprop --bk-input-slider-mark-gap - Space between the thumb and the mark labels (default --bk-space-1).
  * @cssprop --bk-input-slider-gap - Space between slots, track and value (default --bk-space-inline).
  * @cssprop --bk-input-slider-value-color - Colour of the printed value (default --bk-text).
  * @cssprop --bk-input-slider-value-size - Size of the printed value (default --bk-type-small).
@@ -72,6 +86,13 @@ import "./bk-input-number.js";
  * @fires input - While the value changes (drag, keys, typing or stepping in the field of `editable`).
  * @fires change - When a change is committed: on release of a drag, on each key press, on a commit in the field.
  *
+ * @keyboard ←, → - Decrease or increase by `step`; the arrows follow the writing direction.
+ * @keyboard ↓, ↑ - Decrease or increase by `step`.
+ * @keyboard PageDown, PageUp - Decrease or increase by 10% of the range.
+ * @keyboard Home, End - Go to `min` or `max`.
+ * @keyboard Escape - During a drag: return to the value before the drag.
+ * @a11y WAI-ARIA APG slider: the thumb is `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext` (the formatted value). The hit area is at least `--bk-target-min`.
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-slider
  */
 export class BkInputSlider extends FormControl {
@@ -88,6 +109,7 @@ export class BkInputSlider extends FormControl {
     editable: { type: Boolean, reflect: true },
     inputPosition: { attribute: "input-position", reflect: true },
     formatOptions: { attribute: false },
+    marks: { converter: marksConverter },
     dragging: { state: true },
   };
 
@@ -113,6 +135,8 @@ export class BkInputSlider extends FormControl {
   declare inputPosition: "start" | "end";
   /** Intl.NumberFormat options for the printed value, the number field and `aria-valuetext` (unit, percent, currency). Replace the default, which prints the precision of `step`. */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
+  /** Marks on the track: `true` for one on every `step`, or an array of `{ value, label? }`. */
+  declare marks: boolean | SliderMark[] | undefined;
   /** True while a pointer drags the thumb. */
   private declare dragging: boolean;
 
@@ -275,18 +299,20 @@ export class BkInputSlider extends FormControl {
       })
       : nothing;
     const before = this.inputPosition === "start";
+    const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(v));
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
-      control: html`<div class="row" part="control" style="--_from: 0; --_to: ${pos}">
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_from: 0; --_to: ${pos}">
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>
-          <div class="rail"><div class="fill" part="fill"></div></div>
+          <div class="rail"><div class="fill" part="fill"></div>${ticksTemplate(marks, this.lo, this.hi)}</div>
           ${thumbTemplate({
             id: "thumb", part: "thumb", pos, value: this.value, min: this.lo, max: this.hi, text, disabled, dragging: this.dragging,
             labelledby: this.label ? "label" : undefined, label: this.forwardedName,
             describedby: describedBy(this.hint, this.validationText), onKeydown: (e) => this.onKeydown(e),
           })}
+          ${marksTemplate(marks, this.lo, this.hi)}
         </div>
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${before ? nothing : field}

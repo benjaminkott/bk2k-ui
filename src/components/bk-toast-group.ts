@@ -5,6 +5,7 @@ import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { ToastTone } from "./bk-toast.js";
 import "./bk-button.js";
+import "./bk-spinner.js";
 import "./bk-toast.js";
 
 export type { ToastTone } from "./bk-toast.js";
@@ -20,6 +21,30 @@ export interface ToastOptions {
   action?: { label: string; onClick: () => void };
   /** Custom icon name; `false` for none. */
   icon?: string | false;
+  /** Shows a spinner in place of the icon and keeps the toast until it is updated or closed (`duration` defaults to 0). */
+  loading?: boolean;
+}
+
+/**
+ * What `toast()` returns. Call it to hide the toast (as before); `update()` changes it in place;
+ * `close()` hides it like the call. `id` is the number for `toaster.hide(id)`.
+ */
+export interface ToastHandle {
+  (): void;
+  readonly id: number;
+  /** Changes the message and merges `options` into the toast. The new text is announced once. Omitted `duration` restarts the default for the new tone. */
+  update(message: string, options?: ToastOptions): void;
+  /** Hides the toast. */
+  close(): void;
+}
+
+export interface ToastPromiseMessages<T> {
+  /** Shown while the promise is pending (with a spinner). */
+  loading: string;
+  /** Shown when it resolves. A function gets the result. */
+  success: string | ((result: T) => string);
+  /** Shown when it rejects. A function gets the error. */
+  error: string | ((error: unknown) => string);
 }
 
 interface ToastItem extends ToastOptions {
@@ -32,11 +57,15 @@ let nextId = 1;
 
 /**
  * Shows toasts. Usually you never write this element: `toast()` creates one on first use.
- * Place your own `<bk-toaster>` to pick the position; `toast()` then uses it.
+ * Place your own `<bk-toast-group>` to pick the position; `toast()` then uses it.
  *
  * The toaster is the behaviour: a live region in the top layer (popover, so toasts stay visible
  * above open dialogs), timers that pause while the pointer or focus is on the toasts, and one
  * overlay surface per toast. The content of each is a `<bk-toast>`, which can also be used inline.
+ *
+ * A toast can change after it showed: `toast()` returns a handle whose `update()` swaps message, tone
+ * and heading in place (a pending save turns into "Saved"). Each update is announced once, politely
+ * (danger: assertively). `toast.promise()` does this for a promise.
  *
  * i18n keys: `notifications` (region name), plus `dismiss` of `<bk-toast>`.
  *
@@ -47,14 +76,14 @@ let nextId = 1;
  * @cssprop --bk-toast-radius - Corner radius (default --bk-radius-lg).
  * @cssprop --bk-toast-shadow - Shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-toast-padding - Padding of a toast's surface (default --bk-space-3, --bk-space-4 at the start).
- * @cssprop --bk-toaster-gap - Space between toasts (default --bk-space-2).
+ * @cssprop --bk-toast-group-gap - Space between toasts (default --bk-space-2).
  * @cssprop --bk-toast-width - Width (default --bk-popup-width-lg).
- * @cssprop --bk-toaster-offset - Distance from the viewport edge (default --bk-space-4).
+ * @cssprop --bk-toast-group-offset - Distance from the viewport edge (default --bk-space-4).
  * @cssprop --bk-toast-* - Content tokens of each `<bk-toast>` (fg, icon colour, inner gap).
  *
- * @tag bk-toaster
+ * @tag bk-toast-group
  */
-export class BkToaster extends LitElement {
+export class BkToastGroup extends LitElement {
   static properties = { position: { reflect: true }, items: { state: true } };
 
   /** `bottom-end` (default), `bottom-start`, `bottom-center`, `top-end`, `top-start`, `top-center`. */
@@ -110,8 +139,8 @@ export class BkToaster extends LitElement {
   static styles = [base, srOnly, css`
     :host {
       position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible;
-      display: flex; flex-direction: column; gap: var(--bk-toaster-gap, var(--bk-space-2)); pointer-events: none;
-      --_o: var(--bk-toaster-offset, var(--bk-space-4));
+      display: flex; flex-direction: column; gap: var(--bk-toast-group-gap, var(--bk-space-2)); pointer-events: none;
+      --_o: var(--bk-toast-group-offset, var(--bk-space-4));
       bottom: var(--_o); right: var(--_o); width: min(var(--bk-toast-width, var(--bk-popup-width-lg)), calc(100vw - 2 * var(--_o)));
     }
     :host(:not(:popover-open)) { display: none; }
@@ -134,15 +163,38 @@ export class BkToaster extends LitElement {
     @media (forced-colors: active) { .toast { border-color: CanvasText; } }
   `];
 
-  /** Shows a toast and returns a function that hides it. */
-  show(message: string, options: ToastOptions = {}) {
+  private defaultDuration(o: ToastOptions) {
+    return o.duration ?? (o.loading ? 0 : o.tone === "danger" ? 8000 : 5000);
+  }
+
+  /** Shows a toast and returns its handle: call it to hide the toast, or use `update()` and `close()`. */
+  show(message: string, options: ToastOptions = {}): ToastHandle {
     const item: ToastItem = { id: nextId++, message, ...options };
     this.items = [...this.items, item];
     if (!this.matches(":popover-open")) this.showPopover();
-    const duration = options.duration ?? (options.tone === "danger" ? 8000 : 5000);
+    const duration = this.defaultDuration(options);
     if (duration > 0) this.arm(item.id, duration);
     this.announce(item);
-    return () => this.hide(item.id);
+    const id = item.id;
+    const handle = (() => this.hide(id)) as unknown as { -readonly [K in keyof ToastHandle]: ToastHandle[K] };
+    handle.id = id;
+    handle.close = () => this.hide(id);
+    handle.update = (m, o) => this.updateToast(id, m, o);
+    return handle as ToastHandle;
+  }
+
+  /** Changes a toast that shows: new message, merged options. Does nothing once it is hiding. */
+  updateToast(id: number, message: string, options: ToastOptions = {}) {
+    const old = this.items.find((t) => t.id === id);
+    if (!old || old.leaving) return;
+    // `loading` ends with an update unless it is set again.
+    const next: ToastItem = { ...old, loading: false, action: undefined, ...options, id, message };
+    this.items = this.items.map((t) => (t.id === id ? next : t));
+    clearTimeout(this.timers.get(id)?.handle);
+    this.timers.delete(id);
+    const duration = this.defaultDuration({ ...options, tone: next.tone, loading: next.loading });
+    if (duration > 0) this.arm(id, duration);
+    this.announce(next);
   }
 
   /**
@@ -176,37 +228,54 @@ export class BkToaster extends LitElement {
 
   private renderToasts() {
     return repeat(this.items, (t) => t.id, (t) => html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast">
-      <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false ? "none" : (t.icon || nothing)} dismissible
+      <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || t.loading ? "none" : (t.icon || nothing)} dismissible
           @cancel=${(e: Event) => {
             // The toaster animates the toast out and removes it instead of the toast hiding itself.
             e.preventDefault();
             this.hide(t.id);
           }}>
-        ${t.message}
+        ${t.loading ? html`<bk-spinner slot="icon" aria-hidden="true"></bk-spinner>` : nothing}${t.message}
         ${t.action ? html`<bk-button slot="actions" size="sm" variant="ghost" @click=${() => { t.action!.onClick(); this.hide(t.id); }}>${t.action.label}</bk-button>` : nothing}
       </bk-toast>
     </div>`);
   }
 }
 
-define("bk-toaster", BkToaster);
+define("bk-toast-group", BkToastGroup);
 
 /**
- * Shows a toast. Creates a `<bk-toaster>` on first use unless the page has one.
- * Returns a function that hides the toast early.
+ * Shows a toast. Creates a `<bk-toast-group>` on first use unless the page has one.
+ * Returns a handle: call it (or `close()`) to hide the toast early, `update()` to change it.
  *
  *   toast("Saved");
  *   toast("Could not save", { tone: "danger", action: { label: "Retry", onClick: save } });
+ *   const t = toast("Uploading", { loading: true });
+ *   t.update("Uploaded", { tone: "success" });
  */
-export function toast(message: string, options?: ToastOptions) {
-  let toaster = document.querySelector("bk-toaster");
+export function toast(message: string, options?: ToastOptions): ToastHandle {
+  let toaster = document.querySelector("bk-toast-group");
   if (!toaster) {
-    toaster = document.createElement("bk-toaster");
+    toaster = document.createElement("bk-toast-group");
     document.body.append(toaster);
   }
   return toaster.show(message, options);
 }
 
+/**
+ * Shows a loading toast (spinner) for a promise, then turns it into a success or danger toast.
+ * Returns the promise, so `await toast.promise(save(), {...})` works and a rejection still rejects.
+ *
+ *   toast.promise(save(), { loading: "Saving", success: "Saved", error: (e) => `Failed: ${e}` });
+ */
+toast.promise = <T>(promise: Promise<T>, messages: ToastPromiseMessages<T>, options?: ToastOptions): Promise<T> => {
+  const handle = toast(messages.loading, { ...options, loading: true });
+  promise.then(
+    (result) => handle.update(typeof messages.success === "function" ? messages.success(result) : messages.success, { tone: "success", loading: false }),
+    (error) => handle.update(typeof messages.error === "function" ? messages.error(error) : messages.error, { tone: "danger", loading: false }),
+  );
+  return promise;
+};
+
 declare global {
-  interface HTMLElementTagNameMap { "bk-toaster": BkToaster; }
+  interface HTMLElementTagNameMap { "bk-toast-group": BkToastGroup; }
 }

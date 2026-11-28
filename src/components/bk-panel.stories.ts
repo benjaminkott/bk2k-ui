@@ -12,7 +12,7 @@ import "./bk-surface.js";
 import "./bk-pane.js";
 import "./bk-stack.js";
 
-type Args = { heading: string; description: string; density: string; tone: string; collapsible: boolean; collapsed: boolean };
+type Args = { heading: string; description: string; density: string; tone: string; collapsible: boolean; collapsed: boolean; side: string };
 
 const css = html`<style>
   .panel-demo { height: 420px; overflow: hidden; }
@@ -51,14 +51,15 @@ const rows = (n = elements.length, selected = 1) => html`<ul class="rows">${elem
 const meta = {
   title: "Containers/Panel",
   component: "bk-panel",
-  args: { heading: "Content", description: "9 elements on this page", density: "default", tone: "", collapsible: false, collapsed: false },
+  args: { heading: "Content", description: "9 elements on this page", density: "default", tone: "", collapsible: false, collapsed: false, side: "start" },
   argTypes: {
     density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+    side: { control: "inline-radio", options: ["start", "end"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
   },
   parameters: { docs: { story: { height: "460px" } } },
   render: (a) => html`${css}<bk-surface class="panel-demo demo-w-md" layer="base" bordered padding="0">
-    <bk-panel heading=${a.heading} description=${a.description} density=${a.density} tone=${a.tone || nothing} ?collapsible=${a.collapsible} ?collapsed=${a.collapsed}>
+    <bk-panel heading=${a.heading} description=${a.description} density=${a.density} tone=${a.tone || nothing} ?collapsible=${a.collapsible} ?collapsed=${a.collapsed} side=${a.side}>
       <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element"></bk-button>
       <bk-button variant="ghost" slot="actions" size="sm" icon="more-horiz" label="More"></bk-button>
       ${rows()}

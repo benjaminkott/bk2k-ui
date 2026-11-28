@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import type { BkDialog } from "../../../components/bk-dialog.js";
 import type { BkTreeItem } from "../../../components/bk-tree-item.js";
 import type { MenuSelectDetail } from "../../../components/bk-menu.js";

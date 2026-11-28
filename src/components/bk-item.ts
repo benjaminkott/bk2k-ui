@@ -24,6 +24,10 @@ import "./bk-icon.js";
  * the row); controls in `end` stay clickable on their own. Only a linked row has inline padding: a row
  * without `href` has no hover background, so its text lines up with the text around it.
  *
+ * In a `<bk-item-group selection="single|multiple">` the item is a row of a grid that the user
+ * selects (`aria-selected`): it takes the hover, pressed and selected looks and a check at the
+ * end when selected. `value` is the value the group reports.
+ *
  * @slot - The title.
  * @slot start - Leading visual: `<bk-avatar>`, `<bk-logo>`, `<bk-icon>`, an image (instead of `icon`).
  * @slot description - Rich secondary line instead of the `description` attribute.
@@ -33,6 +37,7 @@ import "./bk-icon.js";
  * @csspart title - The title (the `<a>` with `href`).
  * @csspart description - The secondary line.
  * @csspart end - The trailing wrapper.
+ * @csspart check - The check of a selected row in a selectable group.
  * @cssprop --bk-item-pad-block - Block padding (default from the group's `density`: --bk-row-pad-*).
  * @cssprop --bk-item-pad-inline - Inline padding (default 0, so the text lines up with the content around it;
  *   --bk-space-3 with `href`, room for the hover background).
@@ -46,8 +51,10 @@ import "./bk-icon.js";
  * @cssprop --bk-item-description-fg - Description colour (default --bk-text-muted).
  * @cssprop --bk-item-description-font-size - Description size (default --bk-type-small).
  * @cssprop --bk-item-icon-color - Colour of the `icon` (default --bk-text-muted).
- * @cssprop --bk-item-hover-bg - Hover background of a linked row (default --bk-hover).
- * @cssprop --bk-item-pressed-bg - Pressed background of a linked row (default --bk-pressed).
+ * @cssprop --bk-item-hover-bg - Hover background of a linked or selectable row (default --bk-hover).
+ * @cssprop --bk-item-pressed-bg - Pressed background of a linked or selectable row (default --bk-pressed).
+ * @cssprop --bk-item-selected-bg - Background of a selected row in a selectable group (default --bk-selected).
+ * @cssprop --bk-item-selected-fg - Title and check colour of a selected row (default --bk-accent-text).
  *
  * @tag bk-item
  */
@@ -61,6 +68,9 @@ export class BkItem extends LitElement {
     target: {},
     rel: {},
     download: {},
+    value: {},
+    selectable: { state: true },
+    selected: { state: true },
   };
 
   /** Leading icon name (shorthand for a `<bk-icon>` in `start`). */
@@ -79,6 +89,12 @@ export class BkItem extends LitElement {
   declare rel: string | undefined;
   /** File name for a download, passed to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
+  /** The value a selectable `<bk-item-group>` reports for this row (default: the title text). */
+  declare value: string | undefined;
+  /** In a selectable group: the row is one row of a grid. Set by `<bk-item-group>`. */
+  private declare selectable: boolean;
+  /** In a selectable group: the row is selected. Set by `<bk-item-group>`. */
+  private declare selected: boolean;
 
   private slots = new SlotController(this);
   private internals = this.attachInternals();
@@ -87,11 +103,37 @@ export class BkItem extends LitElement {
     super();
     this.truncate = false;
     this.description = "";
+    this.selectable = false;
+    this.selected = false;
   }
 
   connectedCallback() {
     super.connectedCallback();
-    this.internals.role = this.parentElement?.localName === "bk-item-group" ? "listitem" : null;
+    if (!this.selectable) this.internals.role = this.parentElement?.localName === "bk-item-group" ? "listitem" : null;
+  }
+
+  /** The value of the row: `value`, else the title text. */
+  get itemValue() {
+    return this.value ?? [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join("").trim();
+  }
+
+  /**
+   * Makes the item a row of a selectable grid (`state`) or a list item again (null). Called by
+   * `<bk-item-group>`.
+   */
+  setSelectState(state: { selected: boolean } | null) {
+    const i = this.internals;
+    this.selectable = !!state;
+    this.selected = !!state?.selected;
+    i.role = state ? "row" : this.parentElement?.localName === "bk-item-group" ? "listitem" : null;
+    i.ariaSelected = state ? String(this.selected) : null;
+    if (state) {
+      i.states.add("selectable");
+      this.selected ? i.states.add("selected") : i.states.delete("selected");
+    } else {
+      i.states.delete("selectable");
+      i.states.delete("selected");
+    }
   }
 
   static styles = [base, css`
@@ -142,7 +184,22 @@ export class BkItem extends LitElement {
     @media (hover: hover) { :host([href]) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }
     :host([href]) .row:active { background: var(--bk-item-pressed-bg, var(--bk-pressed)); }
     .row:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
-    @media (forced-colors: active) { .row:has(.link:focus-visible) { outline-color: Highlight; } }
+
+    /* A row of a selectable group: the host takes focus, the ring sits on the row. */
+    :host(:state(selectable)) { outline: none; }
+    :host(:state(selectable)) .row { --_item-pad-inline: var(--bk-space-3); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    @media (hover: hover) { :host(:state(selectable)) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }
+    :host(:state(selectable)) .row:active { background: var(--bk-item-pressed-bg, var(--bk-pressed)); }
+    :host(:state(selected)) .row { background: var(--bk-item-selected-bg, var(--bk-selected)); }
+    :host(:state(selected)) .title { color: var(--bk-item-selected-fg, var(--bk-accent-text)); }
+    :host(:state(selectable):focus-visible) .row { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .check { flex: none; display: inline-flex; visibility: hidden; color: var(--bk-item-selected-fg, var(--bk-accent-text)); --bk-icon-size: var(--bk-icon-sm); }
+    :host(:state(selected)) .check { visibility: inherit; }
+    @media (forced-colors: active) {
+      .row:has(.link:focus-visible), :host(:state(selectable):focus-visible) .row { outline-color: Highlight; }
+      :host(:state(selected)) .row { outline: var(--bk-border-width) solid Highlight; }
+      :host(:state(selected)) .check { color: Highlight; }
+    }
   `];
 
   render() {
@@ -153,13 +210,16 @@ export class BkItem extends LitElement {
           rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
           download=${ifDefined(this.download)}><slot></slot></a>`
       : html`<span class="title" part="title"><slot></slot></span>`;
+    // A row of a grid holds cells: the content, and the end with its controls.
+    const cell = this.selectable ? "gridcell" : nothing;
     return html`<div class="row" part="base">
-      <span class="lead"><span class="start" part="start" ?hidden=${!hasStart}><slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
+      <span class="lead" role=${cell}><span class="start" part="start" ?hidden=${!hasStart}><slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
       <span class="text">
         ${title}
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
       </span></span>
-      <span class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+      <span class="end" part="end" role=${cell} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+      ${this.selectable ? html`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}
     </div>`;
   }
 }

@@ -4,14 +4,14 @@ import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-switch.js";
 
-type Args = { label: string; description: string; checked: boolean; disabled: boolean; size: string; labelPosition: string };
+type Args = { label: string; description: string; checked: boolean; disabled: boolean; size: string; labelPosition: string; stateLabels: boolean };
 
 const meta = {
   title: "Forms/Switch",
   component: "bk-switch",
-  args: { label: "Email notifications", description: "", checked: true, disabled: false, size: "md", labelPosition: "end" },
+  args: { label: "Email notifications", description: "", checked: true, disabled: false, size: "md", labelPosition: "end", stateLabels: false },
   argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg"] }, labelPosition: { control: "inline-radio", options: ["end", "start"] } },
-  render: (a) => html`<bk-switch label=${a.label} description=${a.description} ?checked=${a.checked} ?disabled=${a.disabled} size=${a.size} label-position=${a.labelPosition}></bk-switch>`,
+  render: (a) => html`<bk-switch label=${a.label} description=${a.description} ?checked=${a.checked} ?disabled=${a.disabled} size=${a.size} label-position=${a.labelPosition} ?state-labels=${a.stateLabels}></bk-switch>`,
 } satisfies Meta<Args>;
 export default meta;
 
@@ -47,6 +47,18 @@ export const LabelFirst: StoryObj<Args> = {
     <bk-switch label-position="start" checked description="Keep the database between visits.">Persist changes</bk-switch>
     <bk-switch label-position="start" description="Load the demo pages on the first start.">Sample content</bk-switch>
     <bk-switch label-position="start" checked>Debug toolbar</bk-switch>
+  </bk-stack>`,
+};
+
+/** `state-labels` writes "On" or "Off" in the track; the text follows the page language. */
+export const StateLabels: StoryObj<Args> = {
+  name: "State labels",
+  render: () => html`<bk-stack>
+    <bk-switch state-labels size="sm" checked>Small</bk-switch>
+    <bk-switch state-labels checked>Medium, on</bk-switch>
+    <bk-switch state-labels>Medium, off</bk-switch>
+    <bk-switch state-labels size="lg" checked>Large</bk-switch>
+    <bk-switch state-labels lang="de">Deutsch, aus</bk-switch>
   </bk-stack>`,
 };
 

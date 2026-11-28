@@ -19,6 +19,17 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+describe("time-zone", () => {
+  it("writes the absolute date and time in the zone, with its name", async () => {
+    const el = await mount(`<bk-time-relative lang="en-GB" datetime="2026-11-12T09:30:00Z" format="datetime" time-zone="Asia/Tokyo"></bk-time-relative>`);
+    const text = time(el)!.textContent!;
+    expect(text).toMatch(/18:30/);
+    expect(text).toMatch(/GMT\+9|JST/);
+    const berlin = await mount(`<bk-time-relative lang="en-GB" datetime="2026-11-12T09:30:00Z" time-zone="Europe/Berlin"></bk-time-relative>`);
+    expect(time(berlin)!.title).toMatch(/10:30/);
+  });
+});
+
 describe("bk-time-relative", () => {
   it("renders <time> in the element's locale with the absolute date as title", async () => {
     const iso = new Date(Date.now() - 3 * 60_000).toISOString();

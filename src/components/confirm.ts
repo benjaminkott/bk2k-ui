@@ -16,7 +16,7 @@ export interface ConfirmOptions {
   confirmLabel?: string;
   /** Cancel button label (default: i18n `cancel`). */
   cancelLabel?: string;
-  /** Styles the confirm button as destructive. */
+  /** Styles the confirm button as destructive and opens an alert dialog (`role="alertdialog"`): focus starts on Cancel and a click on the backdrop does not dismiss it. */
   danger?: boolean;
 }
 
@@ -48,10 +48,10 @@ export function confirmDialog(o: ConfirmOptions): Promise<boolean> {
   const host = document.createElement("div");
   const locale = localeOf(document.body);
   document.body.append(host);
-  render(html`<bk-dialog size="sm" heading=${o.heading}>
+  render(html`<bk-dialog size="sm" heading=${o.heading} ?alert=${o.danger}>
       ${icon(o)}${message(o.message)}
-      <bk-button slot="footer" data-close value="cancel">${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
-      <bk-button slot="footer" data-close value="confirm" autofocus variant="solid" tone=${o.danger ? "danger" : "accent"}>${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
+      <bk-button slot="footer" data-close value="cancel" ?autofocus=${o.danger}>${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
+      <bk-button slot="footer" data-close value="confirm" ?autofocus=${!o.danger} variant="solid" tone=${o.danger ? "danger" : "accent"}>${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
     </bk-dialog>`, host);
   const dialog = host.firstElementChild as BkDialog;
   return new Promise((resolve) => {
@@ -75,11 +75,11 @@ export function chooseDialog(o: ChooseOptions): Promise<string | null> {
   const host = document.createElement("div");
   const locale = localeOf(document.body);
   document.body.append(host);
-  render(html`<bk-dialog size="md" heading=${o.heading}>
+  render(html`<bk-dialog size="md" heading=${o.heading} ?alert=${o.danger}>
       ${icon(o)}${message(o.message)}
-      <bk-button slot="footer" data-close value="cancel">${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
+      <bk-button slot="footer" data-close value="cancel" ?autofocus=${o.danger}>${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
       ${o.choices.map((c) => html`<bk-button slot="footer" data-close value=${`choice:${c.value}`} icon=${c.icon ?? nothing}>${c.label}</bk-button>`)}
-      <bk-button slot="footer" data-close value="confirm" autofocus variant="solid" tone=${o.danger ? "danger" : "accent"}>${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
+      <bk-button slot="footer" data-close value="confirm" ?autofocus=${!o.danger} variant="solid" tone=${o.danger ? "danger" : "accent"}>${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
     </bk-dialog>`, host);
   const dialog = host.firstElementChild as BkDialog;
   return new Promise((resolve) => {

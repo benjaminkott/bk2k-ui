@@ -1,4 +1,4 @@
-import { LitElement, css, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { barStyles, barTemplate } from "../internal/bar.js";
@@ -7,7 +7,10 @@ import { SlotController } from "../internal/slots.js";
 import { formatPercent } from "../charts/format.js";
 
 /**
- * Progress of a task: a bar with a known `value`, or an indeterminate animation without one.
+ * Progress of a task: a bar or a ring with a known `value`, or an indeterminate animation without one.
+ *
+ * `variant="ring"` draws a circle for tight places (a button row, a card corner, a file row): the
+ * label sits beside it and `show-value` puts the percentage in its centre.
  *
  * Announced as a progressbar named by `label`. With `hide-label` the label names the bar but does
  * not show: for a bar whose context already says what it is (a row in a job list, a card).
@@ -22,6 +25,10 @@ import { formatPercent } from "../charts/format.js";
  * @cssprop --bk-progress-radius - Corner radius (default --bk-radius-full).
  * @cssprop --bk-progress-fill - Fill colour, overriding the tone.
  * @cssprop --bk-progress-{tone} - Fill per tone (default --bk-{tone}-solid; accent --bk-accent-fill, a gradient with --bk-gradient; neutral --bk-text-muted).
+ * @cssprop --bk-progress-ring-size - Ring diameter (default from `size`: --bk-control-sm, --bk-control-md, --bk-control-lg).
+ * @cssprop --bk-progress-ring-width - Ring stroke width in units of a 24 box (default 3).
+ * @cssprop --bk-progress-ring-track - Ring track colour (default --bk-progress-track, else --bk-track).
+ * @cssprop --bk-progress-ring-value-size - Size of the percentage in the ring (default --bk-text-xs).
  * @cssprop --bk-progress-label-color - Label colour (default --bk-text).
  * @cssprop --bk-progress-value-color - Value colour (default --bk-text-muted).
  */
@@ -34,6 +41,7 @@ export class BkProgress extends LitElement {
     hideLabel: { type: Boolean, attribute: "hide-label", reflect: true },
     tone: { reflect: true },
     size: { reflect: true },
+    variant: { reflect: true },
   };
 
   /** Current value; omit for an indeterminate bar. */
@@ -50,6 +58,8 @@ export class BkProgress extends LitElement {
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
   /** Bar height: `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
+  /** `bar` (default) or `ring`. */
+  declare variant: "bar" | "ring";
 
   constructor() {
     super();
@@ -59,12 +69,34 @@ export class BkProgress extends LitElement {
     this.hideLabel = false;
     this.tone = "accent";
     this.size = "md";
+    this.variant = "bar";
   }
 
   static styles = [base, barStyles("progress"), css`
     .indeterminate .bar { width: 40%; transform: none; animation: slide 1.4s var(--bk-ease) infinite; }
     @keyframes slide { from { translate: -100% 0; } to { translate: 250% 0; } }
     @media (prefers-reduced-motion: reduce) { .indeterminate .bar { animation-duration: 3s; } }
+
+    /* Ring: an SVG circle drawn with pathLength 100, so the fill is a dash of --_p * 100. */
+    :host([variant="ring"]) { display: inline-block; --_ring: var(--bk-progress-ring-size, var(--bk-control-md)); }
+    :host([variant="ring"][size="sm"]) { --_ring: var(--bk-progress-ring-size, var(--bk-control-sm)); }
+    :host([variant="ring"][size="lg"]) { --_ring: var(--bk-progress-ring-size, var(--bk-control-lg)); }
+    .ringrow { display: flex; align-items: center; gap: var(--bk-space-2); }
+    .ring { position: relative; flex: none; display: grid; place-items: center; inline-size: var(--_ring); block-size: var(--_ring); }
+    .ring svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; transform: rotate(-90deg); overflow: visible; }
+    .ring circle { fill: none; stroke-width: var(--bk-progress-ring-width, 3); }
+    .rtrack { stroke: var(--bk-progress-ring-track, var(--bk-progress-track, var(--bk-track))); }
+    .rfill {
+      stroke: var(--bk-progress-fill, var(--_fill)); stroke-linecap: round;
+      stroke-dasharray: calc(var(--_p, 0) * 100) 100; transition: stroke-dasharray var(--bk-duration) var(--bk-ease);
+    }
+    .ring.indeterminate svg { animation: spin 1.2s linear infinite; }
+    .ring.indeterminate .rfill { stroke-dasharray: 25 75; transition: none; }
+    @keyframes spin { to { transform: rotate(270deg); } }
+    @media (prefers-reduced-motion: reduce) { .ring.indeterminate svg { animation-duration: 4s; } }
+    .rvalue { position: relative; font-size: var(--bk-progress-ring-value-size, var(--bk-text-xs)); color: var(--bk-progress-value-color, var(--bk-text-muted)); font-variant-numeric: tabular-nums; }
+    .rlabel { display: grid; gap: var(--bk-space-0); min-width: 0; font-size: var(--bk-type-small); color: var(--bk-progress-label-color, var(--bk-text)); }
+    @media (forced-colors: active) { .rtrack { stroke: GrayText; } .rfill { stroke: Highlight; } }
   `];
 
   private i18n = new LocalizeController(this);
@@ -79,9 +111,24 @@ export class BkProgress extends LitElement {
     if (changed.has("value") || changed.has("max")) this.style.setProperty("--_p", String(this.pct ?? 0));
   }
 
+  private renderRing(p: number | undefined, text: string | undefined) {
+    const label = this.hideLabel ? "" : this.label;
+    return html`<div class="ringrow">
+      <div class="ring ${this.tone} ${p === undefined ? "indeterminate" : ""}" part="track" role="progressbar"
+        aria-labelledby=${label ? "label" : nothing} aria-label=${label ? nothing : (this.hideLabel && this.label) || this.i18n.t("progress")}
+        aria-valuemin="0" aria-valuemax=${p === undefined ? nothing : this.max} aria-valuenow=${p === undefined ? nothing : this.value ?? nothing}
+        aria-valuetext=${text ?? nothing}>
+        ${svg`<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="rtrack" cx="12" cy="12" r="10.5"></circle><circle class="rfill" part="indicator" cx="12" cy="12" r="10.5" pathLength="100"></circle></svg>`}
+        ${this.showValue && text ? html`<span class="rvalue" aria-hidden="true">${text}</span>` : nothing}
+      </div>
+      ${label || this.slots.has() ? html`<div class="rlabel"><span id="label" part="label">${label}</span><span class="extra" ?hidden=${!this.slots.has()}><slot></slot></span></div>` : nothing}
+    </div>`;
+  }
+
   render() {
     const p = this.pct;
     const text = p === undefined ? undefined : formatPercent(this.i18n.locale, p);
+    if (this.variant === "ring") return this.renderRing(p, text);
     return barTemplate({
       role: "progressbar", label: this.hideLabel ? "" : this.label, fallbackName: (this.hideLabel && this.label) || this.i18n.t("progress"),
       shown: this.showValue ? text : undefined, tone: this.tone, trackClass: p === undefined ? "indeterminate" : "",

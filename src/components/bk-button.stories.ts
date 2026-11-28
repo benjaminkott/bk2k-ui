@@ -12,7 +12,7 @@ import "./bk-menu-label.js";
 import "./bk-menu-divider.js";
 import "./bk-stack.js";
 
-type Args = { label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string };
+type Args = { label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean };
 
 const meta = {
   title: "Actions/Button",
@@ -27,6 +27,7 @@ const meta = {
     icon: { control: "text" },
     iconEnd: { control: "text", name: "icon-end" },
     align: { control: false },
+    count: { control: false }, dot: { control: false },
   },
   render: (a) => html`<bk-button variant=${a.variant} tone=${a.tone} size=${a.size} icon=${ifDefined(a.icon || undefined)}
     icon-end=${ifDefined(a.iconEnd || undefined)} href=${ifDefined(a.href || undefined)}
@@ -181,6 +182,19 @@ export const IconOnlySizes: Story = {
     <bk-button icon="search" label="Search" variant="ghost" size="sm"></bk-button>
     <bk-button icon="search" label="Search" variant="ghost"></bk-button>
     <bk-button icon="search" label="Search" variant="ghost" size="lg"></bk-button>
+  </bk-cluster>`,
+};
+
+/** An icon-only button with a `count` (capped at `99+`) or a `dot`: an unread bell. Both join the accessible description. */
+export const CountAndDot: Story = {
+  name: "Count and dot",
+  render: () => html`<bk-cluster>
+    <bk-button variant="ghost" icon="notifications" label="Notifications" count="3"></bk-button>
+    <bk-button variant="ghost" icon="notifications" label="Notifications" count="128"></bk-button>
+    <bk-button variant="ghost" icon="notifications" label="Notifications" dot></bk-button>
+    <bk-button variant="outline" icon="mail" label="Inbox" count="12"></bk-button>
+    <bk-button variant="outline" size="sm" icon="mail" label="Inbox" count="2"></bk-button>
+    <bk-button variant="outline" size="lg" icon="mail" label="Inbox" dot></bk-button>
   </bk-cluster>`,
 };
 

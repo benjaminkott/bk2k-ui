@@ -60,6 +60,14 @@ export function addMonths(iso: string, n: number) {
 
 const weekday = (iso: string) => utc(iso).getUTCDay();
 
+/** The ISO 8601 week number (1–53) of a day: the week that holds its Thursday (weeks start on Monday). */
+export function isoWeek(iso: string) {
+  const d = utc(iso);
+  const thursday = new Date(d.getTime() + (4 - (d.getUTCDay() || 7)) * 86400000);
+  const jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  return Math.ceil(((thursday.getTime() - jan1) / 86400000 + 1) / 7);
+}
+
 /** Today in the local time zone, ISO. */
 export function todayIso() {
   const now = new Date();
@@ -121,6 +129,8 @@ export function dateLocaleData(tag: string): DateLocaleData {
 export interface CalendarSelectDetail {
   /** The picked day, ISO `yyyy-mm-dd`. */
   value: string;
+  /** Multiple mode: all picked days after this pick, ISO, sorted. */
+  values?: string[];
   /** Range mode: the start of the range after this pick. */
   start?: string;
   /** Range mode: the end of the range after this pick ("" while the calendar waits for the end). */
@@ -150,7 +160,7 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  *   keyboard stays inside). `isDateDisabled` disables single days (weekends, holidays); the
  *   keyboard still reaches them, but they cannot be picked. Month and weekday names come from
  *   `Intl` in `locale` (default: the nearest `lang`), the week starts by locale unless
- *   `first-day-of-week` is set. Today is marked.
+ *   `first-day` is set. Today is marked.
  * - **Picking** a day fires a cancelable `select` (`detail.value`, also when it is the selected day
  *   again); unless cancelled, `value` becomes that day and `change` fires if it changed.
  * - **Range** (`range`): the first pick sets `startValue`, the second `endValue` (a day before the
@@ -159,6 +169,12 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  *   `aria-selected="true"`; the start and the end say so in their names, and a live region
  *   announces each step. `select` carries `detail.start`/`detail.end`; `change` fires when a range
  *   is complete. `value` is not used in range mode.
+ * - **Multiple days** (`selection="multiple"`): a pick toggles the day in `values` (an array of ISO dates; in
+ *   HTML a comma separated list). All picked days have `aria-selected="true"` and the grid is
+ *   `aria-multiselectable`. `select` carries `detail.values` (the days after the pick); `change` fires
+ *   when the set changed. `range` wins over `selection`; `value` is not used.
+ * - **Week numbers** (`week-numbers`): a first column with the ISO 8601 week number of each row
+ *   (the week that holds its Thursday). Each number is a row header named "Week 47". Not a click target.
  * - **Months** (`months="2"`): shows that many months side by side; they wrap below each other
  *   where there is no room. Then the headings are text (no month/year grids) and the previous/next
  *   buttons move by one month.
@@ -167,7 +183,7 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  *   day, with the same `select` and `change` events as a pick in the grid.
  *
  * i18n keys: `previousMonth`, `nextMonth`, `previousYear`, `nextYear`, `previousYears`,
- * `nextYears`, `selectMonthYear`, `rangeStartDate`, `rangeEndDate`, `rangeStartChosen`,
+ * `nextYears`, `selectMonthYear`, `week`, `weekNumber`, `weekNumberOf`, `rangeStartDate`, `rangeEndDate`, `rangeStartChosen`,
  * `rangeChosen` (in `locale` when set, else the inherited language).
  *
  * @tag bk-calendar
@@ -176,6 +192,7 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @csspart heading - The month/year button in the header (the month name with `months` > 1).
  * @csspart nav - The previous/next buttons.
  * @csspart grid - The grid (days, months or years); one per month.
+ * @csspart week - A week number of `week-numbers`.
  * @csspart day - Each day cell (also month and year cells in those views).
  * @csspart presets - The column that holds the presets slot.
  * @cssprop --bk-calendar-fg - Text colour (default --bk-text).
@@ -183,6 +200,9 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @cssprop --bk-calendar-header-gap - Space between the header and the grid (default --bk-space-2).
  * @cssprop --bk-calendar-month-gap - Space between the months and between presets and months (default --bk-space-components).
  * @cssprop --bk-calendar-presets-gap - Space between the preset buttons (default --bk-space-1).
+ * @cssprop --bk-calendar-week-color - Colour of the week numbers and their header (default --bk-text-muted).
+ * @cssprop --bk-calendar-week-size - Text size of the week numbers (default --bk-text-xs).
+ * @cssprop --bk-calendar-week-width - Width of the week number column (default --bk-control-sm).
  * @cssprop --bk-calendar-weekday-color - Weekday header colour (default --bk-text-muted).
  * @cssprop --bk-calendar-day-size - Day cell size (default from `size`: --bk-control-sm, --bk-control-md, --bk-control-lg).
  * @cssprop --bk-calendar-day-gap - Space between cells (default --bk-space-0; in range mode only between weeks, so the range is one band).
@@ -217,6 +237,10 @@ export class BkCalendar extends LitElement {
     isDateDisabled: { attribute: false },
     locale: {},
     firstDayOfWeek: { type: Number, attribute: "first-day-of-week" },
+    firstDay: { type: Number, attribute: "first-day" },
+    weekNumbers: { type: Boolean, attribute: "week-numbers", reflect: true },
+    selection: { reflect: true },
+    values: { converter: { fromAttribute: (v: string | null) => (v ? v.split(/[\s,]+/).filter(Boolean) : []) } },
     size: { reflect: true },
     disabled: { type: Boolean, reflect: true },
     view: { state: true },
@@ -238,8 +262,16 @@ export class BkCalendar extends LitElement {
   declare isDateDisabled: ((iso: string) => boolean) | undefined;
   /** BCP 47 locale for names and texts. Defaults to the nearest `lang` (crossing shadow roots), else `<html lang>`. */
   declare locale: string | undefined;
-  /** 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
+  /** First day of the week: 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
+  declare firstDay: number | undefined;
+  /** Same as `first-day` (the older name); `first-day` wins. */
   declare firstDayOfWeek: number | undefined;
+  /** Shows the ISO week number in a first column. */
+  declare weekNumbers: boolean;
+  /** `single` (default) or `multiple`: picks toggle days in `values`. */
+  declare selection: "single" | "multiple";
+  /** Multiple mode: the picked days, ISO `yyyy-mm-dd`, sorted. Invalid and double entries drop out. */
+  declare values: string[];
   /** Cell size: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Shows the calendar without letting anyone pick or navigate. */
@@ -266,6 +298,9 @@ export class BkCalendar extends LitElement {
   constructor() {
     super();
     this.range = false;
+    this.weekNumbers = false;
+    this.selection = "single";
+    this.values = [];
     this.months = 1;
     this.size = "md";
     this.disabled = false;
@@ -369,6 +404,11 @@ export class BkCalendar extends LitElement {
       font-weight: var(--bk-weight-medium); color: var(--bk-calendar-weekday-color, var(--bk-text-muted));
       text-transform: capitalize;
     }
+    /* Week numbers: a first column of row headers (spans, so the day cells stay the first and last div of a row). */
+    .weeks { --_wn: var(--bk-calendar-week-width, var(--bk-control-sm)); inline-size: calc(var(--_wn) + var(--_gap) + 7 * var(--_day) + 6 * var(--_gap)); }
+    .weeks [role="row"] { grid-template-columns: var(--_wn) repeat(7, 1fr); }
+    .week-no { display: grid; place-items: center; block-size: var(--_day); font-size: var(--bk-calendar-week-size, var(--bk-text-xs)); font-variant-numeric: tabular-nums; color: var(--bk-calendar-week-color, var(--bk-text-muted)); }
+    .week-head { color: var(--bk-calendar-week-color, var(--bk-text-muted)); }
     .cell, .blank { block-size: var(--_day); min-inline-size: var(--_day); }
     .cell {
       position: relative; display: grid; place-items: center;
@@ -411,10 +451,10 @@ export class BkCalendar extends LitElement {
     }
     .cell.range-start:not(.range-end) { border-start-end-radius: 0; border-end-end-radius: 0; }
     .cell.range-end:not(.range-start) { border-start-start-radius: 0; border-end-start-radius: 0; }
-    [role="row"] > .cell.in-range:first-child, [role="row"] > .cell.range-end:first-child, .cell.month-first:is(.in-range, .range-end) {
+    [role="row"] > .cell.in-range:first-of-type, [role="row"] > .cell.range-end:first-of-type, .cell.month-first:is(.in-range, .range-end) {
       border-start-start-radius: var(--_radius); border-end-start-radius: var(--_radius);
     }
-    [role="row"] > .cell.in-range:last-child, [role="row"] > .cell.range-start:last-child, .cell.month-last:is(.in-range, .range-start) {
+    [role="row"] > .cell.in-range:last-of-type, [role="row"] > .cell.range-start:last-of-type, .cell.month-last:is(.in-range, .range-start) {
       border-start-end-radius: var(--_radius); border-end-end-radius: var(--_radius);
     }
 
@@ -435,7 +475,7 @@ export class BkCalendar extends LitElement {
   /** Shows the month of the selection (else today) in the day view, as on opening a fresh calendar. */
   reset() {
     this.view = "days";
-    this.focusDate = this.clamp((this.range ? this._start : this._value) || todayIso());
+    this.focusDate = this.clamp((this.range ? this._start : this.multiple ? this.values[0] : this._value) || todayIso());
     this.pageStart = "";
     this.previewDate = "";
   }
@@ -463,8 +503,19 @@ export class BkCalendar extends LitElement {
     return Math.max(1, Math.min(12, Math.floor(this.months) || 1));
   }
 
+  /** Multiple days mode (`range` wins). */
+  private get multiple() {
+    return this.selection === "multiple" && !this.range;
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    if (changed.has("values")) {
+      const clean = [...new Set((this.values ?? []).map((v) => validIso(v)).filter((v): v is string => !!v))].sort();
+      if (clean.length !== this.values.length || clean.some((v, i) => v !== this.values[i])) this.values = clean;
+      // Days that arrive in an empty calendar show their month.
+      if (clean.length && this.multiple && !(changed.get("values") as string[] | undefined)?.length) this.focusDate = this.clamp(clean[0]);
+    }
     // The visible months always contain the focused day; they move as little as possible.
     const month = `${this.focusDate.slice(0, 7)}-01`;
     const n = this.monthCount;
@@ -497,7 +548,7 @@ export class BkCalendar extends LitElement {
   }
 
   private get weekStart() {
-    const f = this.firstDayOfWeek;
+    const f = this.firstDay ?? this.firstDayOfWeek;
     return typeof f === "number" && f >= 0 && f <= 7 ? f % 7 : this.loc.firstDay;
   }
 
@@ -537,6 +588,13 @@ export class BkCalendar extends LitElement {
       const s = this._start;
       const [start, end] = !this.pending ? [iso, ""] : iso < s ? [iso, s] : [s, iso];
       this.applyRange(iso, start, end);
+      return;
+    }
+    if (this.multiple) {
+      const next = this.values.includes(iso) ? this.values.filter((v) => v !== iso) : [...this.values, iso].sort();
+      if (!emitDetail<CalendarSelectDetail>(this, "select", { value: iso, values: next }, true)) return;
+      this.values = next;
+      emit(this, "change");
       return;
     }
     if (!emitDetail<CalendarSelectDetail>(this, "select", { value: iso }, true)) return;
@@ -719,7 +777,8 @@ export class BkCalendar extends LitElement {
     const today = todayIso();
     const [lo, hi, preview] = this.band();
     const committed = this.range && !!this._end;
-    const header = [];
+    const weeks = this.weekNumbers;
+    const header = weeks ? [html`<div role="columnheader" class="week-head"><span aria-hidden="true">${this.tr("weekNumber")}</span><span class="sr-only">${this.tr("week")}</span></div>`] : [];
     for (let i = 0; i < 7; i++) {
       const d = utc(addDays(start, i));
       header.push(html`<div role="columnheader"><span aria-hidden="true">${loc.weekdayShort.format(d).replace(/\.$/, "")}</span><span class="sr-only">${loc.weekdayLong.format(d)}</span></div>`);
@@ -729,6 +788,14 @@ export class BkCalendar extends LitElement {
     let day = start;
     for (let w = 0; w < 6; w++) {
       const cells = [];
+      // The week number is the ISO week of the Thursday of the row; a row without a day of this month (several months) has none.
+      if (weeks) {
+        const thursday = addDays(day, (4 - this.weekStart + 7) % 7);
+        const shown = !multi || [0, 1, 2, 3, 4, 5, 6].some((i) => dateParts(addDays(day, i)).m === m);
+        const n = isoWeek(thursday);
+        cells.push(shown ? html`<span role="rowheader" class="week-no" part="week"><span aria-hidden="true">${loc.num.format(n)}</span><span class="sr-only">${this.tr("weekNumberOf", { n: loc.num.format(n) })}</span></span>`
+          : html`<span role="gridcell" class="week-no"></span>`);
+      }
       for (let i = 0; i < 7; i++) {
         const { m: dm, d } = dateParts(day);
         if (multi && dm !== m) {
@@ -737,7 +804,7 @@ export class BkCalendar extends LitElement {
         } else {
           let label = loc.full.format(utc(day));
           let cls = dm !== m ? "muted" : "";
-          let selected = day === this._value && !this.range;
+          let selected = this.multiple ? this.values.includes(day) : day === this._value && !this.range;
           if (lo && hi) {
             if (day === lo) cls += " range-start";
             if (day === hi) cls += " range-end";
@@ -827,7 +894,7 @@ export class BkCalendar extends LitElement {
           : html`<span class="heading text" part="heading" id=${id}>${heading}</span>`}</h2>
         ${index === count - 1 ? html`<button type="button" class="nav" part="nav" tabindex=${ifDefined(off)} aria-label=${next} @click=${() => this.page(1)}><bk-icon name="chevron-right"></bk-icon></button>` : space}
       </div>
-      <div role="grid" part="grid" class=${view} aria-labelledby=${id} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
+      <div role="grid" part="grid" class=${view === "days" && this.weekNumbers ? "days weeks" : view} aria-labelledby=${id} aria-multiselectable=${ifDefined(this.multiple ? "true" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
           @click=${this.onGridClick} @keydown=${this.onGridKeydown}>
         ${view === "days" ? this.renderDays(first, count > 1) : view === "months" ? this.renderMonths() : this.renderYears()}
       </div>

@@ -40,6 +40,9 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * @slot - Content below the title and description.
  * @slot heading - Rich title instead of `heading`.
  * @slot description - Rich secondary line instead of `description`.
+ * `time-zone` (an IANA zone such as `Europe/Berlin`) writes a date-time in that zone, with its name
+ * ("CET"); a date without a time stays a calendar day.
+ *
  * @slot end - Trailing meta instead of the formatted `time`.
  * @slot marker - Marker instead of the dot.
  * @csspart base - The item.
@@ -74,6 +77,7 @@ export class BkTimelineItem extends LitElement {
     heading: {},
     description: {},
     time: {},
+    timeZone: { attribute: "time-zone" },
     tone: { reflect: true },
     current: { type: Boolean, reflect: true },
     level: { type: Number },
@@ -85,6 +89,8 @@ export class BkTimelineItem extends LitElement {
   declare description: string;
   /** ISO date or date-time of the event, shown in the page locale. */
   declare time: string;
+  /** IANA time zone the date-time is written in (`Europe/Berlin`, `UTC`). Default: the zone of the browser. */
+  declare timeZone: string | undefined;
   /** Colour of the dot: `neutral` (default), `accent`, `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: TimelineTone;
   /** Marks the item that is live or current now. */
@@ -180,7 +186,9 @@ export class BkTimelineItem extends LitElement {
     const locale = this.i18n.locale;
     return DATE_ONLY.test(this.time)
       ? formatDateTime(this.time, { locale, dateStyle: "medium", timeZone: "UTC" })
-      : formatDateTime(this.time, { locale, dateStyle: "medium", timeStyle: "short" });
+      : formatDateTime(this.time, this.timeZone
+        ? { locale, year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: this.timeZone }
+        : { locale, dateStyle: "medium", timeStyle: "short" });
   }
 
   render() {

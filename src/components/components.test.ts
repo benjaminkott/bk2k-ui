@@ -420,9 +420,9 @@ describe("display", () => {
   });
 
   it("toast() creates a toaster in the top layer", async () => {
-    const { toast } = await import("./bk-toaster.js");
+    const { toast } = await import("./bk-toast-group.js");
     toast("Saved", { tone: "success" });
-    const toaster = document.querySelector("bk-toaster")!;
+    const toaster = document.querySelector("bk-toast-group")!;
     await toaster.updateComplete;
     expect(toaster.matches(":popover-open")).toBe(true);
     expect(toaster.shadowRoot!.textContent).toContain("Saved");

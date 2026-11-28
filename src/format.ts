@@ -142,11 +142,46 @@ export function formatCompactNumber(n: number, options: CompactOptions = {}): st
     new Intl.NumberFormat(locale, { notation: "compact", compactDisplay: display, maximumFractionDigits: digits })).format(n);
 }
 
-/** A date (and time) as the locale writes it: "1 Nov 2026, 14:05" (en-GB), "01.11.2026, 14:05" (de). */
+/**
+ * A date (and time) as the locale writes it: "1 Nov 2026, 14:05" (en-GB), "01.11.2026, 14:05" (de).
+ * `timeZone` takes an IANA zone ("Europe/Berlin", "America/New_York", "UTC") and writes the date in
+ * that zone, not in the zone of the browser; add `timeZoneName: "short"` to print its name ("CET").
+ */
 export function formatDateTime(value: DateInput, options: { locale?: string } & Intl.DateTimeFormatOptions = {}): string {
   const d = toDate(value);
   if (!d) return "";
   const { locale, ...fmt } = options;
   const opts: Intl.DateTimeFormatOptions = Object.keys(fmt).length ? fmt : { dateStyle: "medium", timeStyle: "short" };
   return cached(`dtf|${locale ?? defaultLocale()}|${JSON.stringify(opts)}`, () => new Intl.DateTimeFormat(locale ?? defaultLocale(), opts)).format(d);
+}
+
+const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
+
+/** A size in bytes as the locale writes it, in steps of 1000: "512 byte", "1.5 MB" ("1,5 MB" in German). Units stop at gigabyte. */
+export function formatBytes(bytes: number, options: { locale?: string } = {}): string {
+  const locale = options.locale ?? defaultLocale();
+  let n = Math.max(0, bytes);
+  let u = 0;
+  while (n >= 1000 && u < BYTE_UNITS.length - 1) {
+    n /= 1000;
+    u++;
+  }
+  return cached(`nf-b|${locale}|${u}`, () =>
+    new Intl.NumberFormat(locale, { style: "unit", unit: BYTE_UNITS[u], unitDisplay: "short", maximumFractionDigits: u ? 1 : 0 })).format(n);
+}
+
+/**
+ * A date and time as the value of an `<input type="datetime-local">`: "2026-11-12T09:30" (seconds only
+ * when they are not zero). It is written in `timeZone` (an IANA zone, default: the zone of the
+ * browser), without an offset, like the native input. Returns "" for an invalid date.
+ */
+export function toDateTimeLocal(value: DateInput, options: { timeZone?: string } = {}): string {
+  const d = toDate(value);
+  if (!d) return "";
+  const parts = cached(`dtl|${options.timeZone ?? ""}`, () =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: options.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }))
+    .formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  const time = `${get("hour")}:${get("minute")}`;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("second") === "00" ? time : `${time}:${get("second")}`}`;
 }

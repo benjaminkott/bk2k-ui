@@ -7,7 +7,7 @@ import "./bk-menu-label.js";
 import "./bk-status-dot.js";
 import "./bk-stack.js";
 import "./bk-text.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-bar.js";
@@ -140,6 +140,30 @@ export const Tiles: Story = {
       <bk-menu-item value="two"><span slot="preview" class="demo-layout cols-2"><span></span><span></span></span>Side by side</bk-menu-item>
       <bk-menu-item value="three"><span slot="preview" class="demo-layout cols-3"><span></span><span></span><span></span></span>Three columns</bk-menu-item>
       <bk-menu-item value="four"><span slot="preview" class="demo-layout grid-4"><span></span><span></span><span></span><span></span></span>Grid</bk-menu-item>
+    </bk-menu>
+  </div>`,
+};
+
+/** An item with a nested `bk-menu-list` in its `submenu` slot opens it beside the item: → or Enter, hover with hover intent; ← or Esc close it. */
+export const Submenus: Story = {
+  render: () => html`<div class="demo-stage" style="--demo-stage-height: 280px">
+    <bk-menu @select=${onSelect}>
+      <bk-button slot="trigger" icon="more-vert" label="Actions"></bk-button>
+      <bk-menu-item value="open" icon="folder-open">Open</bk-menu-item>
+      <bk-menu-item icon="send">Share
+        <bk-menu-list slot="submenu" label="Share">
+          <bk-menu-item value="share-email" icon="mail">By email</bk-menu-item>
+          <bk-menu-item value="share-link" icon="link">Copy link</bk-menu-item>
+          <bk-menu-item icon="folder">Move to
+            <bk-menu-list slot="submenu" label="Move to">
+              <bk-menu-item value="move-inbox" icon="inbox">Inbox</bk-menu-item>
+              <bk-menu-item value="move-archive" icon="archive">Archive</bk-menu-item>
+            </bk-menu-list>
+          </bk-menu-item>
+        </bk-menu-list>
+      </bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
     </bk-menu>
   </div>`,
 };

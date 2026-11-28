@@ -4,7 +4,7 @@ import "../components/bk-swatch.js";
 
 /*
  * A row of colours to choose one from: a radio group of swatch buttons (arrow keys move and pick).
- * Shared by <bk-swatches> (the control) and <bk-color-panel> (its row of swatches).
+ * Shared by <bk-swatch-group> (the control) and <bk-color-panel> (its row of swatches).
  */
 
 /** A swatch: a CSS colour, or a colour with a name (the accessible name of its button). */
@@ -36,18 +36,18 @@ export interface SwatchRow {
 /**
  * Styles of the row. `prefix` is the start of the component's tokens: `<prefix>-gap` is the space between the
  * swatches, `<prefix>-radius` the corner radius of a button. `--_bk-swatch-row-size` is the size of a button
- * (default --bk-target-min).
+ * (default --bk-space-6).
  */
 export const swatchRowStyles = (prefix: string) => css`
   .swatches { display: flex; flex-wrap: wrap; gap: var(${unsafeCSS(prefix)}-gap, var(--bk-space-1)); }
   .swatch {
     display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: none; font: inherit;
-    inline-size: var(--_bk-swatch-row-size, var(--bk-target-min)); block-size: var(--_bk-swatch-row-size, var(--bk-target-min));
+    inline-size: var(--_bk-swatch-row-size, var(--bk-space-6)); block-size: var(--_bk-swatch-row-size, var(--bk-space-6));
     border-radius: var(${unsafeCSS(prefix)}-radius, var(--bk-radius-sm));
     --_focus-offset: var(--bk-focus-offset-inset);
   }
   .swatch.round { border-radius: var(--bk-radius-full); }
-  .swatch bk-swatch { --bk-swatch-size-sm: calc(var(--_bk-swatch-row-size, var(--bk-target-min)) - 2 * var(--bk-space-0)); pointer-events: none; }
+  .swatch bk-swatch { --bk-swatch-size-sm: calc(var(--_bk-swatch-row-size, var(--bk-space-6)) - 2 * var(--bk-space-0)); pointer-events: none; }
   .swatch[aria-checked="true"] bk-swatch { --bk-swatch-ring: var(--bk-text); --bk-swatch-ring-width: calc(2 * var(--bk-border-width)); }
   .swatch:disabled { cursor: not-allowed; }
   @media (forced-colors: active) {

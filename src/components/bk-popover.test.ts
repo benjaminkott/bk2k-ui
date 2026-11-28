@@ -182,3 +182,26 @@ describe("anchorPopover (JS fallback)", () => {
     p.parentElement!.remove();
   });
 });
+
+describe("bk-popover for", () => {
+  it("anchors to an element by id and opens on its click", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<button id="coach-target">Target</button><bk-popover for="coach-target" label="Tip">Tip text</bk-popover>`;
+    document.body.append(host);
+    const pop = host.querySelector("bk-popover")!;
+    await pop.updateComplete;
+    const target = host.querySelector<HTMLButtonElement>("#coach-target")!;
+    target.click();
+    await frame(pop);
+    const panel = pop.shadowRoot!.querySelector<HTMLElement>(".panel")!;
+    expect(panel.matches(":popover-open")).toBe(true);
+    expect(target.getAttribute("aria-expanded")).toBe("true");
+    const t = target.getBoundingClientRect();
+    const p = panel.getBoundingClientRect();
+    expect(p.top).toBeGreaterThanOrEqual(t.bottom - 1);
+    pop.hide();
+    await frame(pop);
+    expect(panel.matches(":popover-open")).toBe(false);
+    host.remove();
+  });
+});

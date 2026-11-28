@@ -238,3 +238,49 @@ describe("bk-calendar", () => {
     expect($(el, ".presets").hidden).toBe(true);
   });
 });
+
+describe("bk-calendar week numbers, first-day and multiple", () => {
+  it("isoWeek follows ISO 8601", async () => {
+    const { isoWeek } = await import("./bk-calendar.js");
+    expect(isoWeek("2026-01-01")).toBe(1);
+    expect(isoWeek("2026-11-12")).toBe(46);
+    expect(isoWeek("2021-01-03")).toBe(53);
+    expect(isoWeek("2024-12-30")).toBe(1);
+  });
+
+  it("week-numbers adds a row header for each week, named 'Week n'", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" week-numbers value="2026-11-12"></bk-calendar>`);
+    const heads = [...el.shadowRoot!.querySelectorAll<HTMLElement>('[role="rowheader"]')];
+    expect(heads).toHaveLength(6);
+    // Monday 9 Nov 2026 starts ISO week 46.
+    const named = heads.find((h) => h.querySelector("[aria-hidden]")?.textContent === "46")!;
+    expect(named.querySelector(".sr-only")!.textContent).toBe("Week 46");
+    expect($(el, ".week-head").textContent).toContain("Wk");
+    expect(el.shadowRoot!.querySelectorAll('.cell[tabindex="0"]').length).toBe(1);
+  });
+
+  it("first-day sets the week start; Sunday-first rows still show the week of their Thursday", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" first-day="0" week-numbers value="2026-11-12"></bk-calendar>`);
+    const firstHeader = el.shadowRoot!.querySelector('[role="columnheader"]:not(.week-head) .sr-only')!;
+    expect(firstHeader.textContent).toBe("Sunday");
+    const sunday = $(el, '.cell[data-key="2026-11-08"]');
+    expect(sunday.parentElement!.querySelector('[role="rowheader"] [aria-hidden]')!.textContent).toBe("46");
+  });
+
+  it("selection=multiple toggles days in values and fires select and change", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" selection="multiple" values="2026-11-05, 2026-11-12"></bk-calendar>`);
+    expect(el.values).toEqual(["2026-11-05", "2026-11-12"]);
+    expect($(el, '[role="grid"]').getAttribute("aria-multiselectable")).toBe("true");
+    expect($(el, '.cell[data-key="2026-11-05"]').getAttribute("aria-selected")).toBe("true");
+    const log: string[] = [];
+    el.addEventListener("select", (e) => log.push(`select:${(e as CustomEvent<CalendarSelectDetail>).detail.values?.join("|")}`));
+    el.addEventListener("change", () => log.push("change"));
+    $(el, '.cell[data-key="2026-11-19"]').click();
+    await el.updateComplete;
+    $(el, '.cell[data-key="2026-11-05"]').click();
+    await el.updateComplete;
+    expect(el.values).toEqual(["2026-11-12", "2026-11-19"]);
+    expect(log).toEqual(["select:2026-11-05|2026-11-12|2026-11-19", "change", "select:2026-11-12|2026-11-19", "change"]);
+    expect($(el, '.cell[data-key="2026-11-05"]').getAttribute("aria-selected")).toBe("false");
+  });
+});

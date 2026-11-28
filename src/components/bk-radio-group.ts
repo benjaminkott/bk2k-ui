@@ -47,6 +47,7 @@ import { BkRadio } from "./bk-radio.js";
  * @fires input - When the user chooses another radio.
  * @fires change - When the user chooses another radio.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-radio-group
  */
 export class BkRadioGroup extends FormControl {

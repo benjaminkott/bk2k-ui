@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { toast } from "../components/bk-toaster.js";
+import { toast } from "../components/bk-toast-group.js";
 import "../components/bk-button.js";
 import "../components/bk-card.js";
 import "../components/bk-checkbox.js";

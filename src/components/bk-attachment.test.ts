@@ -59,4 +59,23 @@ describe("bk-attachment", () => {
     expect(internals.role).toBe("group");
     expect(internals.ariaLabel).toBe("notes.md");
   });
+
+  it("progress shows the bar and percentage instead of the spinner on a file", async () => {
+    const el = await mount(`<bk-attachment name="a.pdf" state="uploading" progress="0.25"></bk-attachment>`);
+    const root = el.shadowRoot!;
+    expect(root.querySelector("bk-spinner")).toBeNull();
+    expect(root.querySelector(".pct")!.textContent).toBe("25%");
+    expect(root.querySelector("bk-progress")!.getAttribute("value")).toBe("25");
+  });
+
+  it("retryable shows a retry button on a failed file that fires retry", async () => {
+    const el = await mount(`<bk-attachment name="a.pdf" state="failed" retryable></bk-attachment>`);
+    let n = 0;
+    el.addEventListener("retry", () => n++);
+    el.shadowRoot!.querySelector<HTMLElement>(".retry")!.click();
+    expect(n).toBe(1);
+    el.retryable = false;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".retry")).toBeNull();
+  });
 });

@@ -1,15 +1,29 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
-import { base } from "../internal/styles.js";
+import { base, countBadge, interactive } from "../internal/styles.js";
 import "./bk-drawer.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
+
+/** An item of the `nav` as the bottom bar shows it. */
+interface BottomNavItem {
+  el: HTMLElement;
+  label: string;
+  icon?: string;
+  href?: string;
+  target?: string;
+  rel?: string;
+  count?: string | number;
+  current: boolean;
+  disabled: boolean;
+}
 
 type ShellNav = HTMLElement & { collapsed: boolean; drawer: boolean };
 type PersistedFlag = "sidebarCollapsed" | "asideOpen";
@@ -79,7 +93,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with optional `sidebar-header` brand row and
  * `sidebar-footer` items pinned to the bottom), or a horizontal one in `nav` (top-nav apps), or both.
  * - `sidebar-collapsed` turns the sidebar into an icon rail; every `<bk-nav>` and `<bk-brand>` in it gets `collapsed`.
- *   `persist-key` remembers the state in the app state (see `<bk-app>`).
+ *   `persist-key` remembers the state in the app state (see `<bk-app-state>`).
  * - **The toggle is placed, not configured.** Any element in the shell with `data-sidebar-toggle`
  *   collapses/expands the rail on wide screens and opens the drawer on narrow ones (it gets
  *   `aria-expanded`). A `<bk-button variant="ghost">` or `<bk-nav-item>` also gets its icon and text from the
@@ -91,6 +105,15 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  *   modal drawer holding `sidebar-header`, `nav`, `sidebar`, `sidebar-footer` and `drawer` (content
  *   only shown there). Navs in the drawer get `drawer` (vertical, full labels). Focus moves to the
  *   current nav item; Esc, the scrim or following a link closes it. `narrow` is reflected meanwhile.
+ * - **Bottom navigation.** `nav-placement="bottom"` shows a bar at the bottom of the screen on a phone (below
+ *   `breakpoint`, or when the `nav` does not fit the header): each top-level `<bk-nav-item>` of the `nav` (else of the
+ *   `sidebar`) becomes an entry with its icon above its label, all of the same width. The `nav` moves into the bar and
+ *   leaves the header and the drawer; a `sidebar` stays in the drawer, so the bar is the quick way to its first items.
+ *   Use three to five items with an `icon` and a short label; the bar shows the first five, so put the rest in the
+ *   `drawer` slot (or the `sidebar`), which the menu button still opens. The bar reads the items (label, `icon`, `href`, `count`, `current`, `disabled`) and
+ *   follows their changes; a click acts on the real item. It stays at the bottom edge (below the status bar, above
+ *   the home bar of a phone) and moves nothing in the header or the page: nothing overlaps at any width. Wide screens
+ *   show the `nav` in the header as before.
  * - **No header content, no header.** Leave `header`, `nav` and `header-end` empty (brand in
  *   `sidebar-header`) and wide screens show none; below the breakpoint a header with the menu
  *   button appears anyway, and without a `header` slot it shows the `sidebar-header` brand.
@@ -118,7 +141,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * or Enter goes back to the default width (`--bk-width-panel`). `aside-width` holds the width in px.
  *
  * **State.** With `persist-key` the shell keeps `sidebar-collapsed`, `aside-open` and `aside-width`
- * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app>`; localStorage by
+ * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
  * default). Changing those entries elsewhere (the app, another tab) applies right away.
  *
  * **Other regions.** `banner` above everything takes an element that brings its own look
@@ -168,6 +191,9 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * @csspart aside-resize - The drag edge of a resizable aside (the separator).
  * @csspart footer - The footer.
  * @csspart statusbar - The status bar.
+ * @csspart bottom-nav - The bottom navigation bar (`nav-placement="bottom"`, narrow).
+ * @csspart bottom-nav-item - An entry of the bottom bar.
+ * @csspart bottom-nav-count - The count badge of an entry.
  * @csspart drawer - The navigation drawer (`<dialog>`).
  * @csspart aside-drawer - The aside overlay drawer (`<dialog>`).
  * @cssprop --bk-shell-app-sticky-top - Output, read-only: height of the header, for sticky content.
@@ -177,7 +203,9 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * `--bk-app-page-*`, `--bk-app-footer-*`, `--bk-app-statusbar-*`, `--bk-app-bar-*`, `--bk-app-drawer-*`,
  * `--bk-app-region-padding`, `--bk-app-frame-width`, `--bk-app-viewport-height`, `--bk-app-rail-width`)
  * and the layout sizes `--bk-width-sidebar`, `--bk-width-panel`, `--bk-width-page`, `--bk-height-header`.
- * It has no tokens of its own: the frame exists once per app.
+ * It has no tokens of its own: the frame exists once per app. The bottom bar reads these `--bk-app-bottom-nav-*`
+ * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
+ * `-icon-size`, `-font-size`, `-gap`.
  * @fires toggle - An `ShellAppToggleEvent` (a `ToggleEvent`, `oldState`/`newState`) after the sidebar was collapsed/expanded or the aside opened/closed; `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
  * @fires resize - An `ShellAppResizeDetail` while the user drags the aside edge (once per frame) or moves it by keyboard; `detail.width` in px. Bubbles.
  * @fires open - After the navigation drawer opened. Does not bubble.
@@ -202,13 +230,15 @@ export class BkShellApp extends LitElement {
     skipLabel: { attribute: "skip-label" },
     asideLabel: { attribute: "aside-label" },
     asideResizeLabel: { attribute: "aside-resize-label" },
+    navPlacement: { attribute: "nav-placement", reflect: true },
     asideDrawerOpen: { state: true },
     statusbarHeight: { state: true },
+    bottomNavHeight: { state: true },
   };
 
   /** Sidebar shows as a narrow icon rail. */
   declare sidebarCollapsed: boolean;
-  /** Keeps `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app>`). Unset: nothing is stored. */
+  /** Keeps `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app-state>`). Unset: nothing is stored. */
   declare persistKey: string | undefined;
   /** Shell width in px below which the navigation becomes a drawer (default 900). */
   declare breakpoint: number;
@@ -230,6 +260,8 @@ export class BkShellApp extends LitElement {
   declare workspace: boolean;
   /** Reflected while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections hold the page, `<main>` adds no padding. Read-only. */
   declare sections: boolean;
+  /** Where the `nav` goes on a phone: `top` (default: into the navigation drawer) or `bottom` (a bar at the bottom of the screen, see "Bottom navigation"). */
+  declare navPlacement: "top" | "bottom";
   /** Text of the skip link (default: i18n `skipToContent`). */
   declare skipLabel: string | undefined;
   /** Accessible name of the aside panel (default: i18n `sidePanel`). */
@@ -239,6 +271,8 @@ export class BkShellApp extends LitElement {
   private declare asideDrawerOpen: boolean;
   /** Measured: the sticky sidebar and aside end above the status bar. */
   private declare statusbarHeight: number;
+  /** Measured: the bottom navigation bar, which the sticky status bar and the sticky regions stand above. */
+  private declare bottomNavHeight: number;
 
   private i18n = new LocalizeController(this);
   private used = new Set<string>();
@@ -291,6 +325,8 @@ export class BkShellApp extends LitElement {
     this.sections = false;
     this.asideDrawerOpen = false;
     this.statusbarHeight = 0;
+    this.bottomNavHeight = 0;
+    this.navPlacement = "top";
     this.addEventListener("click", this.onHostClick);
   }
 
@@ -309,11 +345,12 @@ export class BkShellApp extends LitElement {
     super.disconnectedCallback();
     this.children$.disconnect();
     this.navContent.disconnect();
+    this.bottomItems.disconnect();
     this.resizeObserver?.disconnect();
     cancelAnimationFrame(this.fitFrame);
   }
 
-  static styles = [base, css`
+  static styles = [base, countBadge, interactive, css`
     :host {
       --_vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
       --_hh: var(--bk-height-header);
@@ -483,7 +520,7 @@ export class BkShellApp extends LitElement {
       font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
     }
     .statusbar {
-      position: sticky; bottom: 0; z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
+      position: sticky; bottom: var(--_bottom-nav, 0px); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
       padding: var(--bk-app-bar-padding-block) var(--bk-app-statusbar-padding-inline);
       background: var(--bk-app-statusbar-bg, var(--bk-app-bg)); border-block-start: var(--bk-border-width) solid var(--bk-app-statusbar-border);
       font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
@@ -491,9 +528,37 @@ export class BkShellApp extends LitElement {
       --bk-bar-gap: var(--bk-app-statusbar-gap);
     }
 
+    /* Bottom navigation: the items of the nav as a bar at the foot of the screen, icon over label, as wide as each other. It sits below
+       the status bar, which stands above it while both stick to the viewport. It keeps clear of the home bar of a phone. */
+    .bottom-nav {
+      position: sticky; bottom: 0; z-index: var(--bk-z-sticky);
+      padding-block-end: env(safe-area-inset-bottom, 0px);
+      background: var(--bk-app-bottom-nav-bg, var(--bk-app-statusbar-bg, var(--bk-app-bg)));
+      border-block-start: var(--bk-border-width) solid var(--bk-app-bottom-nav-border, var(--bk-app-statusbar-border));
+    }
+    .bottom-list { display: flex; margin: 0; padding: 0; list-style: none; }
+    .bottom-list li { flex: 1 1 0; min-width: 0; display: flex; }
+    .bn-item {
+      --_hover: var(--bk-app-bottom-nav-hover, var(--bk-hover)); --_pressed: var(--bk-app-bottom-nav-pressed, var(--bk-pressed)); --_focus-offset: var(--bk-focus-offset-inset);
+      flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bk-app-bottom-nav-gap, var(--bk-space-0));
+      min-block-size: var(--bk-app-bottom-nav-height, calc(var(--bk-icon-lg) + 1.4 * var(--bk-text-xs) + 2 * var(--bk-space-2)));
+      padding: var(--bk-space-1) var(--bk-space-1); border: 0; border-radius: 0; background: transparent; font: inherit; text-decoration: none;
+      color: var(--bk-app-bottom-nav-fg, var(--bk-nav-item-fg, var(--bk-text-muted)));
+    }
+    .bn-icon { position: relative; display: inline-flex; --bk-icon-size: var(--bk-app-bottom-nav-icon-size, var(--bk-icon-md)); }
+    .bn-label {
+      max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4;
+      font-size: var(--bk-app-bottom-nav-font-size, var(--bk-text-xs)); font-weight: var(--bk-weight-medium);
+    }
+    .bn-count { position: absolute; inset-block-start: calc(-1 * var(--bk-space-1)); inset-inline-start: 60%; }
+    .bn-item[aria-current="page"] { color: var(--bk-app-bottom-nav-current-fg, var(--bk-nav-item-current-icon-color, var(--bk-accent-text))); }
+    .bn-item[aria-current="page"] .bn-label { font-weight: var(--bk-weight-semibold); }
+    .bn-item:disabled, .bn-item[aria-disabled="true"] { opacity: var(--bk-disabled-opacity); }
+    @media (forced-colors: active) { .bottom-nav { border-color: CanvasText; } .bn-item[aria-current="page"] { color: Highlight; } }
+
     /* Workspace: the shell is the viewport, content scrolls inside */
     :host([workspace]) { display: flex; flex-direction: column; height: var(--_vh); min-height: 0; overflow: hidden; }
-    :host([workspace]) .banner, :host([workspace]) .header, :host([workspace]) .statusbar { flex: none; position: relative; }
+    :host([workspace]) .banner, :host([workspace]) .header, :host([workspace]) .statusbar, :host([workspace]) .bottom-nav { flex: none; position: relative; }
     :host([workspace]) .body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
     :host([workspace]) .sidebar, :host([workspace]) .aside, :host([workspace]) .aside-resize { position: relative; top: 0; height: auto; min-height: 0; }
     :host([workspace]) .content { min-height: 0; overflow: hidden; }
@@ -540,12 +605,27 @@ export class BkShellApp extends LitElement {
   }
 
   private get hasDrawer() {
-    return ["nav", "sidebar", "sidebar-footer", "drawer"].some((s) => this.has(s));
+    return ["nav", "sidebar", "sidebar-footer", "drawer"].some((s) => this.has(s) && !(s === "nav" && this.navMoved));
+  }
+
+  /** The bottom bar shows: `nav-placement="bottom"` on a narrow shell with a `nav` or a `sidebar`. */
+  private get bottomNav() {
+    return this.navPlacement === "bottom" && this.narrow && (this.has("nav") || this.has("sidebar"));
+  }
+
+  /** The slot whose items the bottom bar shows: the `nav`, else the `sidebar`. */
+  private get bottomSource() {
+    return this.has("nav") ? "nav" : "sidebar";
+  }
+
+  /** The `nav` slot is the bar now, so it does not show in the header or the drawer; a `sidebar` stays in the drawer. */
+  private get navMoved() {
+    return this.bottomNav && this.has("nav");
   }
 
   /** Header content was placed; without it wide screens show no header. */
   private get hasHeaderContent() {
-    return ["header", "nav", "header-end"].some((s) => this.has(s));
+    return ["header", "nav", "header-end"].some((s) => this.has(s) && !(s === "nav" && this.navMoved));
   }
 
   private get showHeader() {
@@ -577,6 +657,12 @@ export class BkShellApp extends LitElement {
         this.applyWidth();
         continue;
       }
+      if ((entry.target as Element).classList.contains("bottom-nav")) {
+        const bar = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height);
+        cancelAnimationFrame(this.barFrame);
+        this.barFrame = requestAnimationFrame(() => (this.bottomNavHeight = bar));
+        continue;
+      }
       if (!(entry.target as Element).classList.contains("statusbar")) {
         // The nav, a header item or the room for them changed (items, locale, a late font). Next frame:
         // giving way resizes observed elements, which must not happen inside this observer callback.
@@ -591,6 +677,7 @@ export class BkShellApp extends LitElement {
     }
   };
   private sizeFrame = 0;
+  private barFrame = 0;
   private fitFrame = 0;
   /** Last measured width of the shell (0 until measured). */
   private width = 0;
@@ -762,6 +849,8 @@ export class BkShellApp extends LitElement {
       requestAnimationFrame(() => this.applyWidth());
     }
     this.observeNav();
+    this.watchBottomItems();
+    this.observeStatusbar();
     const toggle = this.renderRoot.querySelector<HTMLElement>(".header .toggle");
     if (toggle) setTriggerAria(toggle, this.narrow ? { haspopup: "dialog", expanded: this.navigationOpen } : { haspopup: null, expanded: null });
     this.asideTriggers = this.syncTriggers("data-aside-toggle", this.asideTriggers,
@@ -833,6 +922,57 @@ export class BkShellApp extends LitElement {
   private observeStatusbar() {
     const bar = this.renderRoot.querySelector(".statusbar");
     if (bar) this.resizeObserver?.observe(bar);
+    const nav = this.renderRoot.querySelector(".bottom-nav");
+    if (nav) this.resizeObserver?.observe(nav);
+    else if (this.bottomNavHeight) this.bottomNavHeight = 0;
+  }
+
+  /** The bottom bar copies its items from the `nav`: when they change, it renders again. */
+  private bottomItems = new MutationObserver(() => this.requestUpdate());
+
+  private watchBottomItems() {
+    this.bottomItems.disconnect();
+    if (!this.bottomNav) return;
+    for (const child of this.children) {
+      if (child.getAttribute("slot") === this.bottomSource) this.bottomItems.observe(child, { subtree: true, attributes: true, childList: true, characterData: true });
+    }
+  }
+
+  /** The items of the `nav` slot (else the `sidebar`) for the bottom bar: top-level `bk-nav-item`s with a name, at most five. */
+  private bottomNavItems(): BottomNavItem[] {
+    const out: BottomNavItem[] = [];
+    for (const child of this.children) {
+      if (child.getAttribute("slot") !== this.bottomSource) continue;
+      const items = child.matches("bk-nav-item") ? [child] : [...child.querySelectorAll("bk-nav-item:not(bk-nav-group bk-nav-item)")];
+      for (const el of items as (HTMLElement & Omit<BottomNavItem, "el" | "label">)[]) {
+        const label = [...el.childNodes].filter((n) => !(n instanceof Element && n.hasAttribute("slot"))).map((n) => n.textContent).join("").replace(/\s+/g, " ").trim();
+        if (label) out.push({ el, label, icon: el.icon, href: el.href, target: el.target, rel: el.rel, count: el.count, current: el.current, disabled: el.disabled });
+      }
+    }
+    return out.slice(0, 5);
+  }
+
+  /** A click on a bar item acts as a click on the real item: its link is followed or its action runs, and listeners on the nav hear it. */
+  private onBottomItem(e: MouseEvent, item: BottomNavItem) {
+    if (item.href !== undefined && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || item.target === "_blank")) return;
+    e.preventDefault();
+    item.el.shadowRoot?.querySelector<HTMLElement>("[part=link]")?.click();
+  }
+
+  private renderBottomNav() {
+    const items = this.bottomNavItems();
+    return html`<nav class="bottom-nav" part="bottom-nav" aria-label=${this.t("mainNavigation")}>
+      <ul class="bottom-list">${items.map((item) => {
+        const body = html`<span class="bn-icon">${item.icon ? html`<bk-icon name=${item.icon}></bk-icon>` : nothing}${item.count !== undefined && item.count !== "" && item.count !== 0
+          ? html`<span class="count bn-count" part="bottom-nav-count">${item.count}</span>` : nothing}</span><span class="bn-label">${item.label}</span>`;
+        const cur = item.current ? "page" : undefined;
+        return html`<li>${item.href === undefined
+          ? html`<button type="button" class="bn-item interactive" part="bottom-nav-item" ?disabled=${item.disabled} aria-current=${ifDefined(cur)} @click=${(e: MouseEvent) => this.onBottomItem(e, item)}>${body}</button>`
+          : html`<a class="bn-item interactive" part="bottom-nav-item" href=${ifDefined(item.disabled ? undefined : item.href)} target=${ifDefined(item.target)}
+              rel=${ifDefined(item.rel ?? (item.target === "_blank" ? "noopener noreferrer" : undefined))} aria-disabled=${ifDefined(item.disabled ? "true" : undefined)}
+              aria-current=${ifDefined(cur)} @click=${(e: MouseEvent) => this.onBottomItem(e, item)}>${body}</a>`}</li>`;
+      })}</ul>
+    </nav>`;
   }
 
   /** Rail state for navs and brands in the sidebar; `drawer` for navs that are in the drawer right now. */
@@ -966,7 +1106,7 @@ export class BkShellApp extends LitElement {
           <div class="grow">${narrow && !this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : nothing}</div>
           <bk-button variant="ghost" icon="close" label=${this.t("closeNavigation")} @click=${() => this.hideNavigation()}></bk-button>
         </div>
-        <div class="drawer-body">${narrow ? html`<slot name="nav"></slot><slot name="sidebar"></slot><slot name="drawer"></slot>` : nothing}</div>
+        <div class="drawer-body">${narrow ? html`${this.navMoved ? nothing : html`<slot name="nav"></slot>`}<slot name="sidebar"></slot><slot name="drawer"></slot>` : nothing}</div>
         <div class="drawer-footer" ?hidden=${!this.has("sidebar-footer")}>${narrow ? html`<slot name="sidebar-footer"></slot>` : nothing}</div>
       </div>
     </bk-drawer>`;
@@ -1135,7 +1275,7 @@ export class BkShellApp extends LitElement {
     const top = header ? "var(--bk-height-header)" : "0px";
     const footer = html`<footer class="footer" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;
     const vars = {
-      "--_top": top, "--_bottom": `${this.statusbarHeight}px`, "--bk-shell-app-sticky-top": top,
+      "--_top": top, "--_bottom": `${this.statusbarHeight + this.bottomNavHeight}px`, "--_bottom-nav": `${this.bottomNavHeight}px`, "--bk-shell-app-sticky-top": top,
       "--_aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)",
     };
     return html`<div class="shell" style=${styleMap(vars)}>
@@ -1152,6 +1292,7 @@ export class BkShellApp extends LitElement {
         ${docked && this.asideResizable ? this.renderAsideResize() : nothing}
       </div>
       <div class="statusbar" part="statusbar" ?hidden=${!this.has("statusbar")}><slot name="statusbar"></slot></div>
+      ${this.bottomNav ? this.renderBottomNav() : nothing}
       ${this.renderNavDrawer()}
       ${this.has("aside") ? this.renderAsideDrawer(asideLabel) : nothing}
     </div>`;

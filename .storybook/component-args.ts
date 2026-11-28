@@ -192,6 +192,16 @@ export function descriptionOf(tag: string) {
   return { lead, details: rest.join("\n\n") };
 }
 
+/** The `@keyboard` rows of a component (custom-elements-manifest.config.mjs keeps them): keys and what they do. */
+export function keyboardOf(tag: string): { keys: string; action: string }[] {
+  return (declarationOf(tag) as { keyboard?: { keys: string; action: string }[] } | undefined)?.keyboard ?? [];
+}
+
+/** The `@a11y` notes of a component: one paragraph each. */
+export function a11yOf(tag: string): string[] {
+  return (declarationOf(tag) as { a11y?: string[] } | undefined)?.a11y ?? [];
+}
+
 /** Read-only properties, slots, events, parts, tokens and attributes without a property: the reference of a component. */
 export function apiOf(tag: string) {
   const decl = declarationOf(tag);

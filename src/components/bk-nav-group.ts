@@ -67,7 +67,7 @@ const CLOSE_DELAY = 150;
  * `before`, `after`) on the group or item the pointer is over, which shows where it lands.
  *
  * With `persist-key` the open state the user chose is kept in the app state (entry `nav-group:<key>`,
- * see `<bk-app>`; localStorage by default).
+ * see `<bk-app-state>`; localStorage by default).
  *
  * @slot - `<bk-nav-item>` and nested `<bk-nav-group>` elements.
  * @slot label - Rich label instead of the `label` attribute.
@@ -124,7 +124,7 @@ export class BkNavGroup extends LitElement {
   declare horizontal: boolean;
   /** Inside another group. Set by the group itself; don't set it yourself. */
   declare nested: boolean;
-  /** Remembers `open` of a collapsible group in the app state (entry `nav-group:<persist-key>`, see `<bk-app>`). */
+  /** Remembers `open` of a collapsible group in the app state (entry `nav-group:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
   /** Link of the heading: the group's own page. A collapsible group gets a separate chevron button. */
   declare href: string | undefined;

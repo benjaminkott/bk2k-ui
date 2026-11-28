@@ -30,6 +30,10 @@ export type OpenFocus = "content" | "first" | "last" | "panel";
  * The panel is a non-modal `role="dialog"` named by `label`, or else by the trigger.
  * (aria-controls is not set: ARIA references can't point into a shadow root.)
  *
+ * `for` anchors the popover to an element by id (same document or shadow root) instead of a
+ * `trigger` slot: a click on that element toggles it, and `show()` opens it from code. Use it for a
+ * coachmark, a tip that points at a part of the page.
+ *
  * i18n keys: `dialog` (panel name when there is no `label` and no trigger). `label` wins.
  *
  * Positioned with CSS anchor positioning where available, with a JS fallback elsewhere; it flips
@@ -60,6 +64,7 @@ export class BkPopover extends LitElement {
     open: { type: Boolean, reflect: true },
     placement: { reflect: true },
     label: {},
+    htmlFor: { attribute: "for" },
   };
 
   /** Whether the panel is showing. Set it, or use `show()`, `hide()` and `toggle()`. */
@@ -68,6 +73,8 @@ export class BkPopover extends LitElement {
   declare placement: Placement;
   /** Accessible name of the panel. Defaults to the trigger's name, else the i18n text `dialog`. */
   declare label: string | undefined;
+  /** Id of an element that anchors the popover and toggles it on click, instead of the `trigger` slot. */
+  declare htmlFor: string | undefined;
 
   protected readonly i18n = new LocalizeController(this);
   /** i18n key of the panel's name when there is neither `label` nor a trigger. */
@@ -79,6 +86,8 @@ export class BkPopover extends LitElement {
   /** Where focus goes on the next open. */
   protected openFocus: OpenFocus = "content";
   private stopAnchor?: () => void;
+  /** The element found by `for`; it replaces the trigger slot. */
+  private forTarget: HTMLElement | null = null;
   private openAtPointerDown = false;
   private restoreFocus = false;
   /** Set right before a close that must not move focus back (e.g. Tab out of a menu). */
@@ -133,14 +142,50 @@ export class BkPopover extends LitElement {
     this.open = force ?? !this.open;
   }
 
+  /** Finds the element of `for` and listens on it like on a slotted trigger. */
+  private resolveFor() {
+    const next = this.htmlFor ? (this.getRootNode() as Document | ShadowRoot).getElementById?.(this.htmlFor) ?? null : null;
+    if (next === this.forTarget) return;
+    this.unlistenFor();
+    this.forTarget = next;
+    if (next) {
+      next.addEventListener("pointerdown", this.onForPointerDown);
+      next.addEventListener("click", this.onForClick);
+      next.addEventListener("keydown", this.onForKeydown);
+      this.trigger = next;
+    } else if (this.trigger && !this.trigger.assignedSlot) this.trigger = null;
+    this.syncTrigger();
+  }
+
+  private unlistenFor() {
+    const t = this.forTarget;
+    if (!t) return;
+    t.removeEventListener("pointerdown", this.onForPointerDown);
+    t.removeEventListener("click", this.onForClick);
+    t.removeEventListener("keydown", this.onForKeydown);
+    setTriggerAria(t, { haspopup: null, expanded: null });
+    this.forTarget = null;
+  }
+
+  private onForPointerDown = () => this.onTriggerPointerDown();
+  private onForClick = (e: MouseEvent) => this.onTriggerClick(e);
+  private onForKeydown = (e: KeyboardEvent) => this.onTriggerKeydown(e);
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.htmlFor) this.resolveFor();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.unlistenFor();
     this.stopAnchor?.();
     this.stopAnchor = undefined;
   }
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
+    if (changed.has("htmlFor") || (changed.has("open") && this.open && this.htmlFor)) this.resolveFor();
     if (!changed.has("open")) return;
     const panel = this.panel;
     if (!panel || !this.isConnected) return;
@@ -152,7 +197,7 @@ export class BkPopover extends LitElement {
         panel.showPopover();
       }
       this.stopAnchor?.();
-      this.stopAnchor = anchorPopover(panel, this.anchorEl!, { placement: this.placement, offset: popupOffset(panel) });
+      this.stopAnchor = anchorPopover(panel, this.forTarget ?? this.anchorEl!, { placement: this.placement, offset: popupOffset(panel) });
       this.syncTrigger();
       this.focusOnOpen(this.openFocus);
       this.openFocus = "content";
@@ -183,7 +228,7 @@ export class BkPopover extends LitElement {
 
   private async onTriggerSlot(e: Event) {
     const next = ((e.target as HTMLSlotElement).assignedElements()[0] as HTMLElement | undefined) ?? null;
-    if (next === this.trigger) return;
+    if (this.forTarget || next === this.trigger) return;
     if (this.trigger) {
       setTriggerAria(this.trigger, { haspopup: null, expanded: null });
     }

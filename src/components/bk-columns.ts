@@ -36,7 +36,7 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * - below that they stack in the normal document flow, and the page scrolls (`mode="flow"`).
  *
  * With `scroll-key` every column keeps its scroll position per key in the app state (entry
- * `columns:<key>`, session scope, see `<bk-app>`; e.g. the router's history key): a key seen before
+ * `columns:<key>`, session scope, see `<bk-app-state>`; e.g. the router's history key): a key seen before
  * restores its positions, a new one starts at the top.
  *
  * A `<bk-panel>` as start or end column fills it edge to edge (no column padding) and scrolls its own

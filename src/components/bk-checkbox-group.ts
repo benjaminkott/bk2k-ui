@@ -1,6 +1,7 @@
 import { css, html, type PropertyValues } from "lit";
+import { live } from "lit/directives/live.js";
 import { define } from "../internal/define.js";
-import { localeOf, translate } from "../i18n.js";
+import { LocalizeController, localeOf, translate } from "../i18n.js";
 import { emit } from "../internal/events.js";
 import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
@@ -34,6 +35,10 @@ import { BkCheckbox } from "./bk-checkbox.js";
  *
  * `readonly` keeps the checked boxes at full strength but takes no change (a given answer).
  *
+ * `select-all` adds a "Select all" box above the boxes (`select-all-label` names it). It is checked
+ * when all enabled boxes are, mixed when some are, and checks all or none; the group fires `input`
+ * and `change` once. In a vertical group the boxes stand indented below it.
+ *
  * Form-associated: `name`, `required` (at least one), `min`/`max` (number of checked boxes),
  * reset, disabled fieldsets, `<label for>` and state restore work as on a native control.
  *
@@ -41,15 +46,18 @@ import { BkCheckbox } from "./bk-checkbox.js";
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The visible label.
  * @csspart group - The box that lays out the checkboxes.
+ * @csspart select-all - The "Select all" `<bk-checkbox>` of `select-all`.
  * @csspart hint - The hint text.
  * @csspart error - The validation message.
  * @cssprop --bk-checkbox-group-gap - Space between checkboxes stacked vertically (default --bk-space-2).
  * @cssprop --bk-checkbox-group-gap-inline - Space between checkboxes side by side (default --bk-space-4).
+ * @cssprop --bk-checkbox-group-indent - Indent of the boxes below "Select all" in a vertical group (default --bk-space-6).
  * @cssprop --bk-checkbox-* - Look of each checkbox, see `<bk-checkbox>`.
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user checks or unchecks a box.
  * @fires change - When the user checks or unchecks a box.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-checkbox-group
  */
 export class BkCheckboxGroup extends FormControl {
@@ -66,6 +74,8 @@ export class BkCheckboxGroup extends FormControl {
     size: { reflect: true },
     variant: { reflect: true },
     readonly: { type: Boolean, reflect: true },
+    selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
+    selectAllLabel: { attribute: "select-all-label" },
   };
 
   /** Values of the checked boxes, in document order. */
@@ -90,6 +100,10 @@ export class BkCheckboxGroup extends FormControl {
   declare orientation: "vertical" | "horizontal";
   /** `sm`, `md` (default) or `lg`: size of every checkbox and of the label. */
   declare size: "sm" | "md" | "lg";
+  /** A "Select all" box above the boxes: checked, mixed or unchecked; it checks all or none. */
+  declare selectAll: boolean;
+  /** Text of the "Select all" box (default: i18n `selectAll`). */
+  declare selectAllLabel: string;
 
   /** Initial value, restored on form reset. Defaults to the boxes with a `checked` attribute. */
   defaultValue: string[] = [];
@@ -97,6 +111,7 @@ export class BkCheckboxGroup extends FormControl {
   private boxes: BkCheckbox[] = [];
   private initialized = false;
   private observer = new MutationObserver(() => this.requestUpdate());
+  private i18n = new LocalizeController(this);
 
   constructor() {
     super();
@@ -108,6 +123,8 @@ export class BkCheckboxGroup extends FormControl {
     this.error = "";
     this.orientation = "vertical";
     this.size = "md";
+    this.selectAll = false;
+    this.selectAllLabel = "";
     this.addEventListener("input", this.onBoxEvent);
     this.addEventListener("change", this.onBoxEvent);
     this.addEventListener("click", this.onClick);
@@ -144,7 +161,28 @@ export class BkCheckboxGroup extends FormControl {
     :host([orientation="horizontal"][variant="card"]) .group { align-items: stretch; column-gap: var(--bk-checkbox-group-gap-inline, var(--bk-space-2)); }
     :host([orientation="horizontal"][variant="card"]) ::slotted(bk-checkbox) { flex: 1 1 0; min-width: min(100%, 7rem); }
     :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
+    .all-group { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-checkbox-group-gap, var(--bk-space-2)); }
+    :host(:not([orientation="horizontal"])) .all-group .group { padding-inline-start: var(--bk-checkbox-group-indent, var(--bk-space-6)); }
+    :host([variant="card"]) .all-group { align-items: stretch; }
   `];
+
+  /** All, some or none of the enabled boxes are checked (the state of "Select all"). */
+  private get allState(): "all" | "some" | "none" {
+    const enabled = this.boxes.filter((b) => !b.disabled);
+    const on = enabled.filter((b) => this.value.includes(b.value)).length;
+    return enabled.length && on === enabled.length ? "all" : on ? "some" : "none";
+  }
+
+  /** "Select all" changed: check all enabled boxes, or none; disabled boxes keep their state. */
+  private onAll(e: Event) {
+    e.stopPropagation();
+    if (e.type !== "change") return;
+    const enabled = this.boxes.filter((b) => !b.disabled);
+    const on = this.allState !== "all";
+    this.value = this.boxes.filter((b) => (enabled.includes(b) ? on : this.value.includes(b.value))).map((b) => b.value);
+    emit(this, "input");
+    emit(this, "change");
+  }
 
   protected get control() {
     return this.renderRoot?.querySelector<HTMLElement>(".group") ?? null;
@@ -241,8 +279,16 @@ export class BkCheckboxGroup extends FormControl {
     const error = this.error || this.validationText;
     return fieldTemplate({
       label: this.label, hint: this.hint, error, required: this.required || (this.min ?? 0) > 0, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
-      control: html`<div class="group" part="group" id="control"><slot></slot></div>`,
+      control: this.selectAll
+        ? html`<div class="all-group">${this.renderAll()}<div class="group" part="group" id="control"><slot></slot></div></div>`
+        : html`<div class="group" part="group" id="control"><slot></slot></div>`,
     });
+  }
+
+  private renderAll() {
+    const state = this.allState;
+    return html`<bk-checkbox part="select-all" size=${this.size} .checked=${live(state === "all")} .indeterminate=${live(state === "some")}
+      ?disabled=${this.isDisabled || this.readonly} @input=${this.onAll} @change=${this.onAll}>${this.selectAllLabel || this.i18n.t("selectAll")}</bk-checkbox>`;
   }
 }
 

@@ -1,13 +1,18 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { base } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
+import { LoadMoreController } from "../internal/virtual.js";
 import { BkTreeItem } from "./bk-tree-item.js";
+import "./bk-skeleton.js";
 
 export interface TreeSelectDetail {
+  /** The item the user selected (with `selection="multiple"`: checked or unchecked). */
   item: BkTreeItem;
+  /** The selected items after the change, in document order. */
+  items: BkTreeItem[];
 }
 
 /**
@@ -34,8 +39,21 @@ export interface TreeSelectDetail {
  * `event.detail.item`. Unless cancelled, the tree marks that node `selected` (one at a time). For a
  * navigation tree, set `current` on the node of the page from your route instead.
  *
+ * `selection="multiple"` gives every row a check box (`aria-checked`). A click or Space checks or
+ * unchecks an item and all items below it; Enter acts as a click. A branch is checked when all
+ * items below it are, mixed (a dash, `aria-checked="mixed"`) when some are. Set `selected` on the
+ * leaves; children that arrive under a checked branch are checked too. `select` carries the
+ * changed item and all `selectedItems` (`event.detail.items`); cancel it to keep the state.
+ *
+ * Lazy children: an item with `has-children` shows the expander before it has children. Opening it
+ * fires its `toggle`; append the children then, and set `loading` on the item while they load.
+ *
+ * Load more: when the end of the tree comes into view, the tree fires a cancelable `loadmore`
+ * (`{ count }`: the number of items). Set `loading` on the tree while you append items: a skeleton
+ * row at the end and `aria-busy`. Cancel the event when there is nothing more.
+ *
  * Persistence: with `persist-key` the tree keeps the branches the user opened in the app state
- * (entry `tree:<persist-key>`, see `<bk-app>`). It stores the key of each open branch: its `value`,
+ * (entry `tree:<persist-key>`, see `<bk-app-state>`). It stores the key of each open branch: its `value`,
  * else its `id`, else its `href`, else the path of labels from the top. Give the items a `value` when
  * labels can repeat or change.
  *
@@ -43,8 +61,9 @@ export interface TreeSelectDetail {
  * panel or a sidebar.
  *
  * @slot - `<bk-tree-item>` elements.
+ * @csspart loading - The skeleton row at the end while `loading`.
  * @cssprop --bk-tree-indent - Indent per level (default --bk-space-4).
- * @cssprop --bk-tree-item-height - Row height (default --bk-icon-sm + 2 × --bk-row-pad-{density}, at least --bk-target-min).
+ * @cssprop --bk-tree-item-height - Row height (default --bk-icon-sm + 2 × --bk-row-pad-{density}, at least --bk-space-6).
  * @cssprop --bk-tree-item-padding - Inline padding of a row (default --bk-row-pad-inline).
  * @cssprop --bk-tree-item-gap - Space between chevron, icon, label and end (default --bk-space-1-5).
  * @cssprop --bk-tree-item-radius - Corner radius of a row (default --bk-row-radius).
@@ -63,27 +82,52 @@ export interface TreeSelectDetail {
  * @cssprop --bk-tree-item-chevron-size - Chevron size (default --bk-icon-sm).
  * @cssprop --bk-tree-item-chevron-color - Chevron colour (default --bk-text-faint).
  * @cssprop --bk-tree-item-end-color - Colour of the end slot, e.g. counts (default --bk-text-muted).
- * @fires select - `CustomEvent<{ item }>` when the user selects a node (click, Enter, Space). Cancelable: cancel it to keep the selection (a link still opens unless you cancel it too, which cancels the navigation).
+ * @cssprop --bk-tree-item-checkbox-size - Size of the check box with `selection="multiple"` (default --bk-checkbox-size-sm). The box reads the --bk-checkbox-* colours.
+ * @cssprop --bk-tree-item-loading-color - Text colour of the loading row of an item with `loading` (default --bk-text-muted).
+ * @cssprop --bk-tree-loading-width - Width of the skeleton in the loading row at the end (default 60%).
+ * @cssprop --bk-tree-loadmore-distance - How near the end the tree fires `loadmore` (default --bk-space-16).
+ * @fires select - `CustomEvent<{ item, items }>` when the user selects a node (click, Enter, Space). Cancelable: cancel it to keep the selection (a link still opens unless you cancel it too, which cancels the navigation).
+ * @fires loadmore - `CustomEvent<{ count }>` when the end of the tree comes into view. Cancelable: cancel it when there is nothing more to load.
  *
+ * @keyboard ↑, ↓ - Move between the visible nodes.
+ * @keyboard → - Open a closed branch, then move to its first child.
+ * @keyboard ← - Close an open branch, else move to the parent.
+ * @keyboard Home, End - Move to the first or last node.
+ * @keyboard * - Open all branches beside the focused one.
+ * @keyboard A letter - Move to the next node that starts with it.
+ * @keyboard Enter - Act as a click: follow the link, else select the node and open or close it.
+ * @keyboard Space - Select the node.
+ * @a11y WAI-ARIA APG tree view: one Tab stop (the selected node, else the first), `aria-expanded` on branches, `aria-level`, `aria-setsize` and `aria-posinset` on every node. Name the tree with `aria-label`.
  * @tag bk-tree
  */
 export class BkTree extends LitElement {
   static properties = {
     density: { reflect: true },
+    selection: { reflect: true },
+    loading: { type: Boolean, reflect: true },
     persistKey: { attribute: "persist-key" },
   };
 
   /** Row height: `compact`, `default` or `comfortable` (from --bk-row-pad-*). */
   declare density: "compact" | "default" | "comfortable";
-  /** Remembers the open branches in the app state (entry `tree:<persist-key>`, see `<bk-app>`). */
+  /** `single` (default): one selected item. `multiple`: a check box per item, branches tri-state. */
+  declare selection: "single" | "multiple";
+  /** More items are on the way: a skeleton row at the end, `aria-busy`. */
+  declare loading: boolean;
+  /** Remembers the open branches in the app state (entry `tree:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
   private active: BkTreeItem | null = null;
   private typeahead = new Typeahead();
   private observer = new MutationObserver(() => {
     this.restore();
+    this.syncItems();
     this.syncFocus();
+    // The load-more controller counts the items after an update.
+    this.requestUpdate();
   });
+  /** Items the tree has seen: a new item under a checked branch is checked too. */
+  private known = new WeakSet<BkTreeItem>();
   /** `expanded` as the markup set it: back to it when the stored entry is removed. */
   private authored = new WeakMap<BkTreeItem, boolean>();
   /** Items that have the stored state already; new items get it when they arrive. */
@@ -98,6 +142,14 @@ export class BkTree extends LitElement {
   constructor() {
     super();
     this.density = "default";
+    this.selection = "single";
+    this.loading = false;
+    // Fires `loadmore` when the end of the tree comes into view.
+    new LoadMoreController(this, {
+      sentinel: () => this.renderRoot?.querySelector(".sentinel") ?? null,
+      loading: () => this.loading,
+      count: () => this.items.length,
+    });
     this.addEventListener("keydown", this.onKeydown);
     this.addEventListener("focusin", this.onFocusIn);
     // `toggle` does not bubble: the capture phase still reaches the tree.
@@ -107,9 +159,10 @@ export class BkTree extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     if (!this.hasAttribute("role")) this.setAttribute("role", "tree");
-    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["expanded", "selected", "current", "disabled"] });
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["expanded", "selected", "current", "disabled", "has-children"] });
     queueMicrotask(() => {
       this.restore();
+      this.syncItems();
       this.syncFocus();
     });
   }
@@ -123,6 +176,16 @@ export class BkTree extends LitElement {
     :host { display: block; --_tree-row-pad: var(--bk-row-pad-default); }
     :host([density="compact"]) { --_tree-row-pad: var(--bk-row-pad-compact); }
     :host([density="comfortable"]) { --_tree-row-pad: var(--bk-row-pad-comfortable); }
+    .loading-row {
+      display: flex; align-items: center; min-block-size: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--_tree-row-pad))));
+      padding-inline: var(--bk-tree-item-padding, var(--bk-row-pad-inline));
+    }
+    .loading-row bk-skeleton { flex: 1; --bk-skeleton-width: var(--bk-tree-loading-width, 60%); }
+    /* It covers the last stretch of the tree: the tree loads more when that stretch comes into view. */
+    .sentinel {
+      block-size: var(--bk-tree-loadmore-distance, var(--bk-space-16)); margin-block-start: calc(-1 * var(--bk-tree-loadmore-distance, var(--bk-space-16)));
+      pointer-events: none;
+    }
   `];
 
   /** All items in document order. */
@@ -138,9 +201,14 @@ export class BkTree extends LitElement {
     });
   }
 
-  /** The selected item, if any. */
+  /** The selected item, if any (with `selection="multiple"`: the first one). */
   get selectedItem(): BkTreeItem | null {
     return this.items.find((i) => i.selected) ?? null;
+  }
+
+  /** All selected items in document order (with `selection="multiple"`: the checked ones, branches included). */
+  get selectedItems(): BkTreeItem[] {
+    return this.items.filter((i) => i.selected);
   }
 
   /** Focuses the item that Tab would enter at. */
@@ -155,9 +223,73 @@ export class BkTree extends LitElement {
    */
   choose(item: BkTreeItem) {
     if (item.disabled) return true;
-    if (!emitDetail<TreeSelectDetail>(this, "select", { item }, true)) return false;
-    for (const i of this.items) i.selected = i === item;
+    if (this.selection !== "multiple") {
+      if (!emitDetail<TreeSelectDetail>(this, "select", { item, items: [item] }, true)) return false;
+      for (const i of this.items) i.selected = i === item;
+      return true;
+    }
+    // Multiple: the item and every enabled item below it take the new state; the branches above follow.
+    const on = !(item.selected && !item.mixed);
+    const below = [item, ...item.querySelectorAll("bk-tree-item")].filter((i): i is BkTreeItem => i instanceof BkTreeItem && (i === item || !i.disabled));
+    const before = new Map(this.items.map((i) => [i, [i.selected, i.mixed] as const]));
+    for (const i of below) i.selected = on;
+    this.syncChecks();
+    if (!emitDetail<TreeSelectDetail>(this, "select", { item, items: this.selectedItems }, true)) {
+      for (const [i, [sel, mixed]] of before) {
+        i.selected = sel;
+        i.mixed = mixed;
+      }
+      return false;
+    }
     return true;
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("selection")) this.syncItems();
+  }
+
+  /** Tells the items their place among their siblings and, with `selection="multiple"`, their check state. */
+  private syncItems() {
+    const items = this.items;
+    const multiple = this.selection === "multiple";
+    const siblings = new Map<Element, BkTreeItem[]>();
+    for (const i of items) {
+      const parent = i.parentItem ?? this;
+      if (!siblings.has(parent)) siblings.set(parent, []);
+      siblings.get(parent)!.push(i);
+      if (i.checkable !== multiple) i.checkable = multiple;
+      if (!multiple && i.mixed) i.mixed = false;
+    }
+    for (const list of siblings.values()) list.forEach((i, n) => i.setPlace(n + 1, list.length));
+    if (multiple) {
+      // New items under a checked branch are checked too (lazy children of a chosen folder).
+      for (const i of items) {
+        if (this.known.has(i)) continue;
+        this.known.add(i);
+        const p = i.parentItem;
+        if (p?.selected && !p.mixed && !i.disabled) i.selected = true;
+      }
+      this.syncChecks();
+    } else for (const i of items) this.known.add(i);
+  }
+
+  /** Derives the state of every branch from the items below it: all checked, some (mixed) or none. */
+  private syncChecks() {
+    const items = this.items;
+    // Deepest first: a branch reads its children after they are final.
+    for (let k = items.length - 1; k >= 0; k--) {
+      const i = items[k];
+      const kids = i.childItems.filter((c) => !c.disabled);
+      if (!kids.length) {
+        if (i.mixed) i.mixed = false;
+        continue;
+      }
+      const all = kids.every((c) => c.selected && !c.mixed);
+      const some = kids.some((c) => c.selected || c.mixed);
+      if (i.selected !== all) i.selected = all;
+      if (i.mixed !== (!all && some)) i.mixed = !all && some;
+    }
   }
 
   /** Applies the stored open branches to the items that do not have them yet. */
@@ -265,8 +397,16 @@ export class BkTree extends LitElement {
     e.preventDefault();
   };
 
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // The host is the tree (role set on connect): its state as attributes, like the items.
+    if (changed.has("loading")) this.loading ? this.setAttribute("aria-busy", "true") : this.removeAttribute("aria-busy");
+  }
+
   render() {
-    return html`<slot></slot>`;
+    return html`<slot></slot>
+      ${this.loading ? html`<div class="loading-row" part="loading" aria-hidden="true"><bk-skeleton></bk-skeleton></div>` : ""}
+      <div class="sentinel" aria-hidden="true"></div>`;
   }
 }
 

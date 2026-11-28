@@ -1,5 +1,5 @@
 import { html, nothing } from "lit";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import { lineDiff } from "../../../components/bk-code-diff.js";
 import { formatDateTime } from "../../../format.js";
 import { picture } from "../data.js";
@@ -232,7 +232,7 @@ const versionItem = (v: (typeof versions)[number]) => html`<bk-timeline-item tim
   </bk-cluster>`}
 </bk-timeline-item>`;
 
-const versionOptions = () => versions.map((v) => html`<option value=${v.n} data-hint=${v.state}>Version ${v.n}</option>`);
+const versionOptions = () => versions.map((v) => html`<option value=${v.n} data-description=${v.state}>Version ${v.n}</option>`);
 
 export const historyPage = () => html`<bk-stack>
   <bk-page-header heading="History" description="Every save is a version. A version goes to the website after a review.">

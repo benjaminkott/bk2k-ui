@@ -84,7 +84,7 @@ const warned = new Set<string>();
  * @cssprop --bk-input-mono-font - Font of the value with `mono` (default --bk-font-mono).
  * @cssprop --bk-input-textarea-min-height - Minimum textarea height (default 5lh; with `autogrow` the `rows` lines).
  * @cssprop --bk-input-affix-color - Colour of the `prefix` and `suffix` text (default --bk-field-affix-color, else --bk-text-muted).
- * @cssprop --bk-input-button-size - Size of the clear and reveal buttons (default --bk-field-button-size, else the icon plus --bk-space-1 on each side, at least --bk-target-min).
+ * @cssprop --bk-input-button-size - Size of the clear and reveal buttons (default --bk-field-button-size, else the icon plus --bk-space-1 on each side).
  * @cssprop --bk-input-button-fg - Icon colour of the clear and reveal buttons (default --bk-field-button-fg, else --bk-text-muted).
  * @cssprop --bk-input-button-hover-bg - Hover background of the buttons (default --bk-field-button-hover-bg, else --bk-hover).
  * @cssprop --bk-input-button-pressed-bg - Pressed background of the buttons (default --bk-field-button-pressed-bg, else --bk-pressed).
@@ -95,6 +95,10 @@ const warned = new Set<string>();
  * @fires input - On every edit.
  * @fires change - When an edit is committed (blur or Enter), and when the field is cleared.
  *
+ * @keyboard Enter - Commit the edit (fires `change`); in a form, submit it.
+ * @keyboard Escape - Clear a `type="search"` field.
+ * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the count is announced near the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-text
  */
 export class BkInputText extends TextField {
@@ -199,7 +203,7 @@ export class BkInputText extends TextField {
     .action {
       --_hover: var(--bk-input-button-hover-bg, var(--bk-field-button-hover-bg, var(--bk-hover)));
       --_pressed: var(--bk-input-button-pressed-bg, var(--bk-field-button-pressed-bg, var(--bk-pressed)));
-      --_size: var(--bk-input-button-size, var(--bk-field-button-size, max(var(--bk-target-min), calc(var(--_icon) + 2 * var(--bk-space-1)))));
+      --_size: var(--bk-input-button-size, var(--bk-field-button-size, calc(var(--_icon) + 2 * var(--bk-space-1))));
       border-radius: var(--bk-input-button-radius, var(--bk-field-button-radius, var(--bk-radius-sm)));
       color: var(--bk-input-button-fg, var(--bk-field-button-fg, var(--bk-text-muted)));
     }

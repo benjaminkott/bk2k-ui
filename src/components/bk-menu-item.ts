@@ -1,10 +1,29 @@
 import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
-import { base } from "../internal/styles.js";
+import { anchorPopover, popupOffset } from "../internal/anchor.js";
+import { SlotController } from "../internal/slots.js";
+import { base, popupMotion, popupSurface } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeyCombo } from "../shortcuts.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
+
+/** Items whose submenu is open: a menu asks them whether the pointer is on its way to the submenu. */
+const openSubmenus = new Set<BkMenuItem>();
+/** Wait before a hovered item opens its submenu, and before a pointer that left it closes it. */
+const HOVER_DELAY = 150;
+/** How long a pointer may rest inside the hover-intent triangle before the submenu closes. */
+const INTENT_DELAY = 300;
+
+type Point = { x: number; y: number };
+const side = (p: Point, a: Point, b: Point) => (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+/** Whether `p` lies inside the triangle `a`, `b`, `c`. */
+function inTriangle(p: Point, a: Point, b: Point, c: Point) {
+  const d1 = side(p, a, b);
+  const d2 = side(p, b, c);
+  const d3 = side(p, c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
 
 /**
  * One entry of a `<bk-menu-list>` (and so of a `<bk-menu>`, which shows one in a popover).
@@ -26,12 +45,22 @@ import "./bk-kbd.js";
  * `variant="tiles"` the item is a tile: its `preview` (a small picture of the choice) above the label
  * as its caption.
  *
+ * **Submenu**: a `<bk-menu-list>` in the `submenu` slot makes the item a submenu parent. It shows a chevron at
+ * its end and `aria-haspopup="menu"` + `aria-expanded`. →, Enter and Space open the submenu and focus its first item
+ * (← in RTL); ← or Esc inside it close it and return to the parent item. Hovering the item opens it after a short
+ * delay, and a pointer that moves diagonally towards the submenu does not close it (hover intent). Choosing an item of
+ * the submenu fires `select` like any item; choosing the parent only opens it. Works in `<bk-menu>` and in an inline
+ * `<bk-menu-list>`; the submenu is an overlay panel beside the item.
+ *
  * @slot - Label.
+ * @slot submenu - A `<bk-menu-list>` that opens beside the item.
  * @slot description - Second line under the label instead of `description`.
  * @slot preview - Picture of the choice, shown in a `variant="tiles"` list.
  * @slot start - Leading content instead of `icon`, centred in the icon column: a status dot lines up with the icons of
  *   other items and with the picture of a `<bk-menu-label>`.
  * @slot end - Trailing content instead of `shortcut`, e.g. a `<bk-chip>`.
+ * @csspart submenu - The overlay panel of the submenu.
+ * @csspart chevron - The chevron of an item with a submenu.
  * @csspart item - The focusable row (a `<div>`, or an `<a>` with href).
  * @csspart check - The check mark of checkbox/radio items.
  * @csspart shortcut - The shortcut hint (a `<bk-kbd>` for key combinations).
@@ -54,6 +83,15 @@ import "./bk-kbd.js";
  * @cssprop --bk-menu-item-description-color - Colour of the second line (default --bk-text-muted).
  * @cssprop --bk-menu-item-description-font-size - Size of the second line (default --bk-text-sm).
  * @cssprop --bk-menu-item-tile-padding - Padding of a tile (default --bk-space-1-5).
+ * @cssprop --bk-menu-submenu-bg - Background of the submenu panel (default --bk-menu-bg, else --bk-layer-overlay-bg).
+ * @cssprop --bk-menu-submenu-border - Border colour of the submenu panel (default --bk-menu-border).
+ * @cssprop --bk-menu-submenu-radius - Corner radius of the submenu panel (default --bk-menu-radius).
+ * @cssprop --bk-menu-submenu-shadow - Shadow of the submenu panel (default --bk-menu-shadow).
+ * @cssprop --bk-menu-submenu-padding - Padding of the submenu panel (default --bk-menu-padding, else --bk-space-1).
+ * @cssprop --bk-menu-submenu-offset - Gap between the item and its submenu, read on open (default --bk-space-1).
+ * @cssprop --bk-menu-submenu-min-width - Minimum width of the submenu panel (default --bk-popup-min-width).
+ * @cssprop --bk-menu-submenu-max-height - Maximum height before the submenu scrolls (default --bk-popup-height-md).
+ * @cssprop --bk-menu-item-chevron-color - Colour of the submenu chevron (default --bk-text-muted).
  * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-danger-soft).
  * @fires click - Native click; not fired while disabled.
  *
@@ -79,6 +117,7 @@ export class BkMenuItem extends LitElement {
     description: {},
     tile: { type: Boolean, reflect: true },
     tabStop: { attribute: false },
+    expanded: { state: true },
   };
 
   /** Passed in the menu's `select` event. Defaults to the label text. */
@@ -118,7 +157,18 @@ export class BkMenuItem extends LitElement {
   /** Set by the hosting list: this item is the list's Tab stop (roving tabindex). */
   declare tabStop: boolean;
 
+  /** The submenu is open. */
+  private declare expanded: boolean;
+
   private readonly internals: ElementInternals;
+  private slots = new SlotController(this);
+  private stopAnchor: (() => void) | undefined;
+  private openTimer = 0;
+  private closeTimer = 0;
+  /** Where the pointer last was over the row, and the near edge of the submenu: the hover-intent triangle. */
+  private lastPoint: Point | null = null;
+  private edge: [Point, Point] | null = null;
+  private owner: Element | null = null;
 
   constructor() {
     super();
@@ -131,6 +181,7 @@ export class BkMenuItem extends LitElement {
     this.name = "";
     this.tile = false;
     this.tabStop = false;
+    this.expanded = false;
     // The inner row carries the menuitem role; the host is just structure.
     this.internals = this.attachInternals();
     this.internals.role = "none";
@@ -139,7 +190,144 @@ export class BkMenuItem extends LitElement {
       e.preventDefault();
       e.stopImmediatePropagation();
     });
+    this.addEventListener("keydown", this.onKeydown);
+    this.addEventListener("focusout", this.onFocusout);
   }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.closeSubmenu();
+  }
+
+  /** Whether the item holds a submenu. */
+  get hasSubmenu() {
+    return this.slots.has("submenu");
+  }
+
+  /** Whether the submenu is open. */
+  get submenuOpen() {
+    return this.expanded;
+  }
+
+  private get submenuPanel() {
+    return this.renderRoot?.querySelector<HTMLElement>(".submenu") ?? null;
+  }
+
+  private get submenuList() {
+    return this.querySelector<HTMLElement & { focusItem(which: "first" | "last"): boolean }>(":scope > [slot=\"submenu\"]");
+  }
+
+  /** Opens the submenu beside the item. `focus` moves focus into it (`first` or `last` item); `none` leaves it where it is. */
+  openSubmenu(focus: "first" | "last" | "none" = "first") {
+    if (!this.hasSubmenu || this.disabled) return;
+    clearTimeout(this.openTimer);
+    clearTimeout(this.closeTimer);
+    if (!this.expanded) {
+      const panel = this.submenuPanel;
+      const row = this.control;
+      if (!panel || !row) return;
+      this.expanded = true;
+      panel.showPopover();
+      const rtl = getComputedStyle(this).direction === "rtl";
+      this.stopAnchor = anchorPopover(panel, row, { placement: rtl ? "left-start" : "right-start", offset: popupOffset(panel) });
+      openSubmenus.add(this);
+      document.addEventListener("pointermove", this.onDocumentPointerMove, { passive: true });
+      // A menu that closes takes its submenus with it (a manual popover does not close with its ancestor).
+      this.owner = this.parentElement?.closest("bk-menu, bk-popover") ?? null;
+      this.owner?.addEventListener("close", this.onOwnerClose);
+    }
+    if (focus !== "none") this.submenuList?.focusItem(focus);
+  }
+
+  /** Closes the submenu. `returnFocus` puts focus back on the item. */
+  closeSubmenu(returnFocus = false) {
+    clearTimeout(this.openTimer);
+    clearTimeout(this.closeTimer);
+    this.lastPoint = this.edge = null;
+    if (this.expanded) {
+      this.expanded = false;
+      this.stopAnchor?.();
+      this.stopAnchor = undefined;
+      const panel = this.submenuPanel;
+      if (panel?.matches(":popover-open")) panel.hidePopover();
+      openSubmenus.delete(this);
+      document.removeEventListener("pointermove", this.onDocumentPointerMove);
+      this.owner?.removeEventListener("close", this.onOwnerClose);
+      this.owner = null;
+      for (const nested of this.querySelectorAll<BkMenuItem>("bk-menu-item")) nested.closeSubmenu();
+    }
+    if (returnFocus) this.focus();
+  }
+
+  private onOwnerClose = () => this.closeSubmenu();
+
+  /** Whether a pointer outside this item is moving towards its open submenu (inside the hover-intent triangle). */
+  private transit(p: Point) {
+    if (!this.lastPoint || !this.expanded) return false;
+    if (!this.edge) {
+      // Read once, when the pointer leaves: the near edge of the submenu.
+      const r = this.submenuPanel!.getBoundingClientRect();
+      const x = getComputedStyle(this).direction === "rtl" ? r.right : r.left;
+      this.edge = [{ x, y: r.top }, { x, y: r.bottom }];
+    }
+    return inTriangle(p, this.lastPoint, this.edge[0], this.edge[1]);
+  }
+
+  /** Asked by a menu before its highlight follows the pointer: true while the pointer is on its way to an open submenu. */
+  static pointerInTransit(e: PointerEvent) {
+    for (const item of openSubmenus) if (!e.composedPath().includes(item) && item.transit({ x: e.clientX, y: e.clientY })) return true;
+    return false;
+  }
+
+  private onDocumentPointerMove = (e: PointerEvent) => {
+    const p = { x: e.clientX, y: e.clientY };
+    if (e.composedPath().includes(this)) {
+      // On the row or in the submenu: stay open. The row records where the pointer leaves from.
+      clearTimeout(this.closeTimer);
+      this.edge = null;
+      if (e.composedPath().includes(this.control!)) this.lastPoint = p;
+      return;
+    }
+    clearTimeout(this.closeTimer);
+    this.closeTimer = window.setTimeout(() => this.closeSubmenu(), this.transit(p) ? INTENT_DELAY : HOVER_DELAY / 3);
+  };
+
+  private onRowPointerEnter = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || !this.hasSubmenu || this.disabled || this.expanded) return;
+    clearTimeout(this.openTimer);
+    this.openTimer = window.setTimeout(() => this.openSubmenu("none"), HOVER_DELAY);
+  };
+
+  private onRowPointerLeave = () => clearTimeout(this.openTimer);
+
+  private onKeydown = (e: KeyboardEvent) => {
+    if (!this.hasSubmenu || this.disabled || e.defaultPrevented) return;
+    const rtl = this.matches(":dir(rtl)");
+    const open = rtl ? "ArrowLeft" : "ArrowRight";
+    const close = rtl ? "ArrowRight" : "ArrowLeft";
+    const fromRow = !!this.control && e.composedPath().includes(this.control);
+    if (fromRow) {
+      if (e.key === open) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.openSubmenu("first");
+      } else if (e.key === close && this.expanded) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.closeSubmenu();
+      }
+    } else if (this.expanded && (e.key === close || e.key === "Escape")) {
+      e.preventDefault();
+      e.stopPropagation(); // the submenu closes, not the menu around it
+      this.closeSubmenu(true);
+    }
+  };
+
+  private onFocusout = (e: FocusEvent) => {
+    const to = e.relatedTarget as Node | null;
+    if (!this.expanded || !to || this.contains(to)) return;
+    this.closeSubmenu();
+  };
 
   /** The label text, used for typeahead (without the content of the named slots). */
   get text() {
@@ -174,7 +362,7 @@ export class BkMenuItem extends LitElement {
     else super.click();
   }
 
-  static styles = [base, css`
+  static styles = [base, popupSurface, popupMotion, css`
     :host {
       display: block;
       --_fg: var(--bk-menu-item-fg, var(--bk-text));
@@ -232,6 +420,24 @@ export class BkMenuItem extends LitElement {
     }
     /* Keycaps stay inside the text line, so rows with and without a shortcut are equally tall. */
     bk-kbd.shortcut { --bk-kbd-fg: var(--bk-menu-item-shortcut-color, var(--bk-text-muted)); margin-block: calc(-1 * var(--bk-space-0)); }
+    .chevron { flex: none; margin-inline-start: var(--bk-space-2); color: var(--bk-menu-item-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-sm); }
+    :host(:dir(rtl)) .chevron { scale: -1 1; }
+    /* The parent of an open submenu keeps its highlight while focus is in the submenu. */
+    .item.open { background: var(--_highlight); }
+    .submenu {
+      --_popup-bg: var(--bk-menu-submenu-bg, var(--bk-menu-bg));
+      --_popup-fg: var(--bk-menu-fg);
+      --_popup-border: var(--bk-menu-submenu-border, var(--bk-menu-border));
+      --_popup-radius: var(--bk-menu-submenu-radius, var(--bk-menu-radius));
+      --_popup-shadow: var(--bk-menu-submenu-shadow, var(--bk-menu-shadow));
+      --_popup-padding: var(--bk-menu-submenu-padding, var(--bk-menu-padding));
+      --_popup-offset: var(--bk-menu-submenu-offset);
+      --_popup-max-width: var(--bk-popup-width-md);
+      --_popup-max-height: var(--bk-menu-submenu-max-height, var(--bk-popup-height-md));
+      min-width: var(--bk-menu-submenu-min-width, var(--bk-popup-min-width));
+      /* The items of the submenu are rows of a list: the panel itself takes no focus ring. */
+      outline: none;
+    }
     :host([disabled]) .item { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
     :host([disabled]) .item:focus, :host([disabled]) .item:active { background: none; }
     @media (forced-colors: active) {
@@ -259,14 +465,22 @@ export class BkMenuItem extends LitElement {
         ? html`<bk-kbd class="shortcut" part="shortcut" size="sm" keys=${this.shortcut} aria-hidden="true"></bk-kbd>`
         : html`<span class="shortcut" part="shortcut">${this.shortcut}</span>`}</slot>`;
     const tabindex = this.tabStop && !this.disabled ? "0" : "-1";
+    const sub = this.hasSubmenu;
+    const chevron = sub ? html`<bk-icon class="chevron" part="chevron" name="chevron-right"></bk-icon>` : nothing;
+    const popup = sub ? "menu" : nothing;
+    const expanded = sub ? String(this.expanded) : nothing;
+    const cls = `item${this.expanded ? " open" : ""}`;
+    const panel = html`<div class="submenu" part="submenu" popover="manual"><slot name="submenu"></slot></div>`;
     if (this.href && !this.disabled) {
-      return html`<a class="item" part="item" role=${role} tabindex=${tabindex} href=${this.href} target=${ifDefined(this.target)}
+      return html`<a class=${cls} part="item" role=${role} tabindex=${tabindex} href=${this.href} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}
-        aria-checked=${checkable ? String(this.checked) : nothing} aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}>${inner}</a>`;
+        aria-checked=${checkable ? String(this.checked) : nothing} aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}>${inner}</a>${panel}`;
     }
-    return html`<div class="item" part="item" role=${role} tabindex=${tabindex}
+    return html`<div class=${cls} part="item" role=${role} tabindex=${tabindex}
       aria-checked=${checkable ? String(this.checked) : nothing} aria-disabled=${this.disabled ? "true" : nothing}
-      aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}>${inner}</div>`;
+      aria-haspopup=${popup} aria-expanded=${expanded}
+      aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}
+      @pointerenter=${this.onRowPointerEnter} @pointerleave=${this.onRowPointerLeave}>${inner}${chevron}</div>${panel}`;
   }
 }
 

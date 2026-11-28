@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-select.js";
 import type { BkSelect } from "./bk-select.js";
+import { frames } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkSelect> {
@@ -23,10 +24,10 @@ afterEach(() => {
 describe("bk-select (shared listbox rows)", () => {
   it("shows data-icon and data-hint in the list, only the label in the box", async () => {
     const el = await mount(`<bk-select label="Role" value="b">
-      <option value="a" data-icon="visibility" data-hint="Can open and read">Viewer</option>
-      <option value="b" data-hint="Can change content">Editor</option></bk-select>`);
-    expect(el.allOptions[0]).toMatchObject({ icon: "visibility", hint: "Can open and read" });
-    expect(options(el)[0].querySelector(".hint")!.textContent).toBe("Can open and read");
+      <option value="a" data-icon="visibility" data-description="Can open and read">Viewer</option>
+      <option value="b" data-description="Can change content">Editor</option></bk-select>`);
+    expect(el.allOptions[0]).toMatchObject({ icon: "visibility", description: "Can open and read" });
+    expect(options(el)[0].querySelector(".description")!.textContent).toBe("Can open and read");
     expect($(el, "#value").textContent!.trim()).toBe("Editor");
   });
 
@@ -278,5 +279,72 @@ describe("bk-select collapse", () => {
     expect(el.getBoundingClientRect().width).toBeLessThan(wide);
     expect(trigger.getAttribute("title")).toBe("Name");
     wrap.remove();
+  });
+});
+
+describe("bk-select: long lists, select all, load more", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ value: `v${i}`, label: `Item ${i + 1}` }));
+  const trigger = (el: BkSelect) => $(el, "[role=combobox]");
+  const activeRow = (el: BkSelect) => {
+    const id = trigger(el).getAttribute("aria-activedescendant");
+    return id ? el.shadowRoot!.getElementById(id) : null;
+  };
+
+  it("10 000 options: a window renders, End reaches the last option", async () => {
+    const el = await mount(`<bk-select label="Item"></bk-select>`);
+    el.options = many(10_000);
+    el.value = "v5000";
+    await el.updateComplete;
+    trigger(el).focus();
+    el.showPicker();
+    await el.updateComplete;
+    await frames(2);
+    await el.updateComplete;
+    expect(options(el).length).toBeLessThan(80);
+    expect(activeRow(el)!.querySelector(".label")!.textContent).toBe("Item 5001");
+    await userEvent.keyboard("{End}");
+    await el.updateComplete;
+    await frames(2);
+    await el.updateComplete;
+    expect(activeRow(el)!.getAttribute("aria-posinset")).toBe("10000");
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe("v9999");
+  });
+
+  it("select-all with multiple: tri-state row on top", async () => {
+    const el = await mount(`<bk-select label="Roles" multiple select-all>
+      <option value="a">Alpha</option><option value="b">Bravo</option><option value="c" disabled>Charlie</option></bk-select>`);
+    el.showPicker();
+    await el.updateComplete;
+    const all = () => options(el)[0];
+    expect(all().getAttribute("aria-checked")).toBe("false");
+    all().click();
+    await el.updateComplete;
+    expect(el.values).toEqual(["a", "b"]);
+    expect(all().getAttribute("aria-checked")).toBe("true");
+    options(el)[1].click();
+    await el.updateComplete;
+    expect(all().getAttribute("aria-checked")).toBe("mixed");
+    expect(all().querySelector(".check")!.getAttribute("name")).toBe("remove");
+  });
+
+  it("fires loadmore when the end of the open list shows; loading adds a skeleton row", async () => {
+    const el = await mount(`<bk-select label="Item"></bk-select>`);
+    const counts: number[] = [];
+    el.addEventListener("loadmore", (e) => counts.push((e as CustomEvent<{ count: number }>).detail.count));
+    el.options = many(40);
+    await el.updateComplete;
+    await frames(2);
+    expect(counts).toEqual([]);
+    el.showPicker();
+    await el.updateComplete;
+    const popup = $(el, "[popover]");
+    popup.scrollTop = popup.scrollHeight;
+    await frames(3);
+    expect(counts).toEqual([40]);
+    el.loading = true;
+    await el.updateComplete;
+    expect(popup.querySelector(".loading-row")).not.toBeNull();
   });
 });

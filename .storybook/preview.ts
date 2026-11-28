@@ -14,7 +14,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource-variable/source-serif-4";
 import "./preview.css";
 import { applyComponentArgs, componentArgTypes, extractArgTypes } from "./component-args.js";
-import { DocsPage } from "./docs-page.js";
+import { DocsPage, isUsageStory } from "./docs-page.js";
 import { applyStates } from "./states.js";
 import { stage, type Screen } from "../src/stories/stage.js";
 
@@ -42,8 +42,22 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    // Writing direction of the stories: components with arrow keys and start/end placement are checked in RTL too
+    // (scripts/states.mjs runs the stories in RTL_STORIES with `globals=dir:rtl`).
+    dir: {
+      description: "Writing direction",
+      toolbar: {
+        title: "Direction",
+        icon: "transfer",
+        items: [
+          { value: "ltr", title: "Left to right" },
+          { value: "rtl", title: "Right to left" },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: "system" },
+  initialGlobals: { theme: "system", dir: "ltr" },
   decorators: [
     (story, ctx) => {
       const theme = ctx.globals.theme;
@@ -62,6 +76,9 @@ const preview: Preview = {
       const screen = ctx.parameters.stage as Screen | undefined;
       return screen ? stage(story(), screen) : story();
     },
+    // The `dir` global sets the direction on a wrapper without a box of its own (`display: contents`), so the
+    // layout of the story does not change.
+    (story, ctx) => (ctx.globals.dir === "rtl" ? html`<div dir="rtl" class="demo-dir">${story()}</div>` : story()),
     // Cells with `data-state` show their interaction state as it really happens (states.ts).
     // `bk-states=rest` in the URL shows them at rest (scripts/states.mjs compares the two).
     (story, ctx) => {
@@ -82,7 +99,7 @@ const preview: Preview = {
     // "none": the table keeps the order of componentArgTypes (content, look, state, the rest, links and form, read-only).
     controls: { expanded: true, sort: "none" },
     backgrounds: { disable: true },
-    docs: { toc: true, extractArgTypes, page: DocsPage },
+    docs: { toc: true, extractArgTypes, page: DocsPage, stories: { filter: (story: { id: string }) => !isUsageStory(story.id) } },
     options: {
       // The groups follow the roles of the composition model (AGENTS.md): arrangement, surfaces, the frame of a page,
       // then content and controls by what they do, then behaviour. Inside a group, related components stand together:
@@ -90,34 +107,34 @@ const preview: Preview = {
       storySort: {
         method: "alphabetical",
         order: [
-          "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Consistency"],
+          "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Content Guidelines", "Consistency"],
           "Layout", ["Overview", "Stack", "Lines", "Cluster", "Bar", "Grid", "Tiles", "Columns", "Split", "Pane", "Divider"],
           "Containers", ["Surface", "Card", "Panel"],
-          "Page", ["App", "Shell App", "Shell Centered", "Section", "Page Header", "Hero", "CTA"],
+          "Page", ["App State", "Shell App", "Shell Centered", "Section", "Page Header", "Hero", "CTA"],
           "Navigation", ["Nav", "Tabs", "Breadcrumbs", "Link", "Pagination", "Steps", "Tree", "Folder Browser", "Brand"],
-          "Actions", ["Button", "Button Copy", "Toolbar", "Menu List", "Command Menu"],
+          "Actions", ["Button", "Button Group", "Button Copy", "Toolbar", "Action Bar", "Menu List", "Command Menu"],
           "Forms", [
             // Fields that take a value (bk-input-*), together.
-            "Input Text", "Input Number", "Input Time", "Input Date", "Input Color", "Input Slider", "Input File", "Input Inline",
+            "Input Text", "Input Number", "Input Time", "Input Date", "Input Color", "Input Slider", "Input Rating", "Input Code", "Input File", "Input Inline",
             // Choices.
-            "Select", "Combobox", "Listbox", "Checkbox", "Radio", "Switch", "Segmented", "Swatches",
+            "Select", "Combobox", "Listbox", "Checkbox", "Radio", "Switch", "Segmented", "Swatch Group",
             // The structure of a form.
             "Fieldset", "Error Summary",
           ],
           "Display", [
             "Text", "Prose", "Code", "Code Diff", "Kbd", "Kbd Shortcuts",
-            "Icon", "Icon Tile", "Avatar", "Logo", "Badged", "Chip", "Status Dot", "Swatch", "Time Relative",
+            "Icon", "Icon Tile", "Avatar", "Logo", "Badge", "Chip", "Chip Group", "Status Dot", "Swatch", "Time Relative",
             "Item", "Facts", "Stat", "Table", "Timeline",
             "Accordion", "Disclosure",
-            "Preview", "Image Viewer", "Swatch Palette",
+            "Preview", "Image Viewer", "Carousel", "Swatch Palette",
             "Visually Hidden",
           ],
           "Conversation", ["Message List", "Composer", "Attachment"],
           "Feedback", ["Alert", "Toast", "Empty State", "Progress", "Meter", "Spinner", "Skeleton"],
-          "Overlays", ["Dialog", "Drawer", "Popover", "Tooltip", "Menu", "Menu Context", "Command Palette", "Lightbox"],
+          "Overlays", ["Dialog", "Drawer", "Popover", "Popover Help", "Tooltip", "Menu", "Menu Context", "Command Palette", "Lightbox"],
           "Drag & Drop", ["Sortable", "Drop Target"],
           "Charts", ["Line", "Bar", "Stacked Bar", "Bar List", "Histogram", "Sparkline", "Legend"],
-          "Patterns",
+          "Patterns", ["Composition", "Loading", "Validation Timing", "Empty States"],
           "Examples", ["Studio", "Workbench", "Metrics", "Pages", "Acme"],
         ],
       },

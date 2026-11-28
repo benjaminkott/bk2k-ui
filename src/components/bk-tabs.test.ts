@@ -4,7 +4,8 @@ import "./bk-tabs.js";
 import type { BkTabsItem } from "./bk-tabs-item.js";
 import type { BkTabsPanel } from "./bk-tabs-panel.js";
 import type { BkTabs } from "./bk-tabs.js";
-import { settled } from "../test-utils.js";
+import { frames, settled } from "../test-utils.js";
+import { deepActiveElement } from "../internal/anchor.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkTabs> {
@@ -98,6 +99,16 @@ describe("bk-tabs", () => {
     expect(el.value).toBe("d");
     expect(changes).toEqual(["b", "d", "a", "d", "a", "d"]);
     expect(tabs.map((t) => t.tabIndex)).toEqual([-1, -1, -1, 0]);
+  });
+
+  it("in a right-to-left row, Left moves to the next tab and Right to the previous", async () => {
+    const el = await mount(basic(`value="a" dir="rtl"`));
+    const { tabs } = all(el);
+    tabs[0].focus();
+    await key(el, tabs[0], "ArrowLeft");
+    expect(el.value).toBe("b");
+    await key(el, tabs[1], "ArrowRight");
+    expect(el.value).toBe("a");
   });
 
   it("vertical orientation uses Up/Down and ignores Left/Right", async () => {
@@ -222,5 +233,142 @@ describe("bk-tabs", () => {
     const box = all(el).tabs[0].shadowRoot!.querySelector("[part=base]")!;
     // The selected background fades in: wait for its end value.
     await vi.waitFor(() => expect(getComputedStyle(box).backgroundColor).toBe("rgb(1, 2, 3)"));
+  });
+});
+
+describe("bk-tabs: overflow", () => {
+  const many = (width: string, attrs = "") => `<div style="width: ${width}"><bk-tabs ${attrs} label="Files">
+    ${["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].map((n) => `<bk-tabs-item value="${n}">Document ${n}</bk-tabs-item>`).join("")}
+    ${["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].map((n) => `<bk-tabs-panel value="${n}">${n} content</bk-tabs-panel>`).join("")}</bk-tabs></div>`;
+  const more = (el: BkTabs) => el.shadowRoot!.querySelector<HTMLElement>(".more")!;
+  const hiddenValues = (el: BkTabs) => all(el).tabs.filter((t) => t.hasAttribute("data-bk-overflow")).map((t) => t.value);
+  const settleLayout = async (el: BkTabs) => { await frames(3); await el.updateComplete; await frames(2); };
+
+  it("tabs that do not fit move into a More menu at the end; the rest stay in order", async () => {
+    const el = await mount(many("420px"));
+    await settleLayout(el);
+    const hidden = hiddenValues(el);
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(hidden).toEqual(["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].slice(-hidden.length));
+    expect(more(el).classList.contains("off")).toBe(false);
+    const trigger = more(el).querySelector("bk-button")!;
+    expect(trigger.getAttribute("label")).toBe("More");
+    expect(more(el).querySelectorAll("bk-menu-item").length).toBe(hidden.length);
+    expect(more(el).querySelector("bk-menu-item")!.textContent!.trim()).toBe(`Document ${hidden[0]}`);
+    // the visible tabs fit, and the More button lies after them
+    const bar = el.shadowRoot!.querySelector(".bar")!.getBoundingClientRect();
+    const last = all(el).tabs.filter((t) => !hidden.includes(t.value)).at(-1)!.getBoundingClientRect();
+    expect(last.right).toBeLessThanOrEqual(more(el).getBoundingClientRect().left + 1);
+    expect(more(el).getBoundingClientRect().right).toBeLessThanOrEqual(bar.right + 1);
+  });
+
+  it("everything fits: no More menu", async () => {
+    const el = await mount(many("2000px"));
+    await settleLayout(el);
+    expect(hiddenValues(el)).toEqual([]);
+    expect(more(el).classList.contains("off")).toBe(true);
+    expect(getComputedStyle(more(el)).visibility).toBe("hidden");
+  });
+
+  it("choosing a hidden tab selects it and brings it into the row", async () => {
+    const el = await mount(many("420px"));
+    await settleLayout(el);
+    const target = hiddenValues(el).at(-1)!;
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    more(el).querySelector<HTMLElement>(`bk-menu-item[value="${target}"]`)!.click();
+    await settleLayout(el);
+    expect(el.value).toBe(target);
+    expect(changes).toBe(1);
+    expect(hiddenValues(el)).not.toContain(target);
+    expect(all(el).panels.find((p) => p.value === target)!.hidden).toBe(false);
+  });
+
+  it("widening the row brings tabs back", async () => {
+    const el = await mount(many("420px"));
+    await settleLayout(el);
+    const before = hiddenValues(el).length;
+    (el.parentElement as HTMLElement).style.width = "700px";
+    await settleLayout(el);
+    expect(hiddenValues(el).length).toBeLessThan(before);
+  });
+
+  it("arrow keys move along the tabs in the row only", async () => {
+    const el = await mount(many("420px"));
+    await settleLayout(el);
+    const visible = all(el).tabs.filter((t) => !t.hasAttribute("data-bk-overflow"));
+    visible.at(-1)!.focus();
+    await key(el, visible.at(-1)!, "ArrowRight");
+    expect(el.value).toBe(visible[0].value);
+  });
+});
+
+describe("bk-tabs: removable tabs", () => {
+  const closable = `<bk-tabs value="b" label="Files">
+    <bk-tabs-item value="a" removable>A</bk-tabs-item><bk-tabs-item value="b" removable>B</bk-tabs-item><bk-tabs-item value="c">C</bk-tabs-item>
+    <bk-tabs-panel value="a">PA</bk-tabs-panel><bk-tabs-panel value="b">PB</bk-tabs-panel><bk-tabs-panel value="c">PC</bk-tabs-panel></bk-tabs>`;
+  const close = (t: Element) => t.shadowRoot!.querySelector<HTMLElement>("[part=close]")!;
+
+  it("shows a close button only on removable tabs, named with the tab text", async () => {
+    const el = await mount(closable);
+    const { tabs } = all(el);
+    expect(close(tabs[0])).not.toBeNull();
+    expect(close(tabs[2])).toBeNull();
+    expect(close(tabs[0]).getAttribute("title")).toBe("Close A");
+    const box = close(tabs[0]).getBoundingClientRect();
+    expect(box.width).toBeGreaterThanOrEqual(24);
+  });
+
+  it("the close button fires a bubbling, composed, cancelable remove; the tab and its panel go, the neighbour is selected", async () => {
+    const el = await mount(closable);
+    const events: Event[] = [];
+    document.addEventListener("remove", (e) => events.push(e));
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
+    close(all(el).tabs[1]).click();
+    await settle();
+    await el.updateComplete;
+    expect(events).toHaveLength(1);
+    expect(events[0].bubbles && events[0].composed && events[0].cancelable).toBe(true);
+    expect((events[0] as CustomEvent).detail).toEqual({ value: "b" });
+    const { tabs, panels } = all(el);
+    expect(tabs.map((t) => t.value)).toEqual(["a", "c"]);
+    expect(panels.map((p) => p.value)).toEqual(["a", "c"]);
+    expect(el.value).toBe("c");
+    expect(changes).toEqual(["c"]);
+    expect(panels[1].hidden).toBe(false);
+  });
+
+  it("preventDefault keeps the tab", async () => {
+    const el = await mount(closable);
+    el.addEventListener("remove", (e) => e.preventDefault());
+    close(all(el).tabs[0]).click();
+    await settle();
+    expect(all(el).tabs).toHaveLength(3);
+  });
+
+  it("Delete on the focused tab removes it and focus moves to the selected neighbour", async () => {
+    const el = await mount(closable);
+    const b = all(el).tabs[1];
+    b.focus();
+    await key(el, b, "Delete");
+    await settle();
+    await el.updateComplete;
+    await frames(2);
+    expect(all(el).tabs.map((t) => t.value)).toEqual(["a", "c"]);
+    expect((deepActiveElement() as HTMLElement)?.closest?.("bk-tabs-item")?.getAttribute("value") ?? (deepActiveElement()?.getRootNode() as ShadowRoot)?.host?.getAttribute("value")).toBe("c");
+    // a tab that is not removable ignores Delete
+    await key(el, all(el).tabs[1], "Delete");
+    await settle();
+    expect(all(el).tabs).toHaveLength(2);
+  });
+
+  it("removing a tab that is not selected keeps the selection", async () => {
+    const el = await mount(closable);
+    close(all(el).tabs[0]).click();
+    await settle();
+    await el.updateComplete;
+    expect(el.value).toBe("b");
+    expect(all(el).tabs.map((t) => t.value)).toEqual(["b", "c"]);
   });
 });

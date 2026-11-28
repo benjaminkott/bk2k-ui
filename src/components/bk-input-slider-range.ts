@@ -5,7 +5,7 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { followPointer, inputTemplate, keyValue, sliderStyles, thumbTemplate, trackScale } from "../internal/slider.js";
+import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles } from "../internal/styles.js";
 import "./bk-input-number.js";
@@ -38,6 +38,9 @@ type Thumb = "start" | "end";
  * currency). `editable` puts a `bk-input-number` for the start before the track and one for the end
  * after it, synced like the field of `bk-input-slider editable`; the hint describes both fields.
  *
+ * `marks` works as on `bk-input-slider`: ticks on the track and labels under it (`true` for every `step`, or an
+ * array of `{ value, label? }`).
+ *
  * The `--bk-input-slider-*` tokens of `bk-input-slider` style this element too.
  *
  * @slot start - Content before the track, e.g. a `<bk-icon>` for the low end.
@@ -49,6 +52,9 @@ type Thumb = "start" | "end";
  * @csspart fill - The filled part of the track, between the thumbs.
  * @csspart thumb - Both thumbs (`role="slider"`); also `thumb-start` and `thumb-end`.
  * @csspart value - The printed range (`show-value`).
+ * @csspart tick - A tick of `marks`, on the track.
+ * @csspart marks - The row of mark labels under the track.
+ * @csspart mark - One mark label.
  * @csspart input - Both number fields of `editable`; also `input-start` and `input-end`.
  * @csspart hint - Hint text.
  * @cssprop --bk-input-slider-height - Height of the control row (default from `size`: --bk-control-sm|md|lg).
@@ -73,6 +79,7 @@ type Thumb = "start" | "end";
  * @fires input - While a value changes (drag, keys, typing or stepping in a field).
  * @fires change - When a change is committed: on release of a drag, on each key press, on a commit in a field.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-slider-range
  */
 export class BkInputSliderRange extends FormControl {
@@ -90,11 +97,14 @@ export class BkInputSliderRange extends FormControl {
     showValue: { type: Boolean, attribute: "show-value", reflect: true },
     editable: { type: Boolean, reflect: true },
     formatOptions: { attribute: false },
+    marks: { converter: marksConverter },
     startLabel: { attribute: "start-label" },
     endLabel: { attribute: "end-label" },
     dragging: { state: true },
   };
 
+  /** Marks on the track: `true` for one on every `step`, or an array of `{ value, label? }`. */
+  declare marks: boolean | SliderMark[] | undefined;
   /** Low end of the chosen range (default `min`). Stays at least `min-gap` below `endValue`. */
   declare startValue: number;
   /** High end of the chosen range (default `max`). Stays at least `min-gap` above `startValue`. */
@@ -338,6 +348,7 @@ export class BkInputSliderRange extends FormControl {
     const pos = (v: number) => (span > 0 ? (v - this.lo) / span : 0);
     const disabled = this.isDisabled;
     const f = this.format;
+    const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => f.format(v));
     const words = { start: this.startLabel || this.i18n.t("rangeStart"), end: this.endLabel || this.i18n.t("rangeEnd") };
     const outer = this.label || this.forwardedName || "";
     const desc = describedBy(this.hint, this.validationText);
@@ -353,12 +364,13 @@ export class BkInputSliderRange extends FormControl {
     };
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb-start",
-      control: html`<div class="row" part="control" style="--_from: ${pos(this.startValue)}; --_to: ${pos(this.endValue)}">
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_from: ${pos(this.startValue)}; --_to: ${pos(this.endValue)}">
         ${this.editable ? this.field("start", `${outer} ${words.start}`.trim()) : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>
-          <div class="rail"><div class="fill" part="fill"></div></div>
+          <div class="rail"><div class="fill" part="fill"></div>${ticksTemplate(marks, this.lo, this.hi)}</div>
           ${thumb("start")}${thumb("end")}
+          ${marksTemplate(marks, this.lo, this.hi)}
         </div>
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${this.editable ? this.field("end", `${outer} ${words.end}`.trim()) : nothing}

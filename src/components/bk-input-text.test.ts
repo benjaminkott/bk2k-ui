@@ -255,3 +255,37 @@ describe("bk-input-text types", () => {
     ["s1", "s2", "s3", "s4"].forEach((id) => document.getElementById(id)!.remove());
   });
 });
+
+describe("bk-input-text: touch target", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("a coarse pointer grows the hit area of the clear button, not the field or the button", async () => {
+    const host = await mount(`<bk-input-text clearable label="Name" value="abc"></bk-input-text>`);
+    const el = host.querySelector("bk-input-text")!;
+    const clear = el.shadowRoot!.querySelector<HTMLElement>(".action")!;
+    const size = () => [el.getBoundingClientRect().height, clear.getBoundingClientRect().height, clear.getBoundingClientRect().width];
+    const fine = size();
+    document.documentElement.style.setProperty("--bk-target-min", "44px");
+    try {
+      expect(size()).toEqual(fine);
+      expect(getComputedStyle(clear, "::before").height).toBe("44px");
+    } finally {
+      document.documentElement.style.removeProperty("--bk-target-min");
+    }
+  });
+});
+
+describe("bk-input-text: label-end", () => {
+  it("content in label-end stands in the label row and does not make the field taller", async () => {
+    document.body.insertAdjacentHTML("beforeend", `<div id="lend"><bk-input-text id="with" label="Token"><button slot="label-end" style="block-size: 28px">?</button></bk-input-text>
+      <bk-input-text id="without" label="Name"></bk-input-text></div>`);
+    const withEnd = document.getElementById("with") as HTMLElement & { updateComplete: Promise<unknown> };
+    const without = document.getElementById("without") as HTMLElement & { updateComplete: Promise<unknown> };
+    await withEnd.updateComplete; await without.updateComplete;
+    const row = withEnd.shadowRoot!.querySelector(".label-row")!;
+    expect(row.querySelector<HTMLSlotElement>("slot[name=label-end]")!.assignedElements()).toHaveLength(1);
+    expect(Math.round(withEnd.getBoundingClientRect().height)).toBe(Math.round(without.getBoundingClientRect().height));
+    document.getElementById("lend")!.remove();
+  });
+});
+

@@ -9,10 +9,10 @@ import { base } from "../internal/styles.js";
  * the layer, so it stays apart from the visual.
  *
  * ```html
- * <bk-badged>
+ * <bk-badge>
  *   <bk-avatar name="Anton" shape="square"></bk-avatar>
  *   <bk-icon slot="badge" name="smart-toy"></bk-icon>
- * </bk-badged>
+ * </bk-badge>
  * ```
  *
  * The badge reaches past the corner of the visual. The badged element keeps that room at its end,
@@ -23,27 +23,27 @@ import { base } from "../internal/styles.js";
  * @slot - The visual: an avatar, an icon tile, an image.
  * @slot badge - The badge: a small icon or image.
  * @csspart badge - The plate of the badge.
- * @cssprop --bk-badged-offset-inline - How far the badge reaches past the end edge of the visual (default --bk-space-1-5).
- * @cssprop --bk-badged-offset-block - How far the badge reaches past the bottom edge of the visual (default --bk-space-1).
- * @cssprop --bk-badged-bg - Plate behind the badge, any background value (default --bk-layer-raised-bg).
- * @cssprop --bk-badged-ring - Ring around the plate, any box-shadow (default --bk-ring-separator).
- * @cssprop --bk-badged-radius - Corner radius of the plate (default --bk-radius-sm).
+ * @cssprop --bk-badge-offset-inline - How far the badge reaches past the end edge of the visual (default --bk-space-1-5).
+ * @cssprop --bk-badge-offset-block - How far the badge reaches past the bottom edge of the visual (default --bk-space-1).
+ * @cssprop --bk-badge-bg - Plate behind the badge, any background value (default --bk-layer-raised-bg).
+ * @cssprop --bk-badge-ring - Ring around the plate, any box-shadow (default --bk-ring-separator).
+ * @cssprop --bk-badge-radius - Corner radius of the plate (default --bk-radius-sm).
  *
- * @tag bk-badged
+ * @tag bk-badge
  */
-export class BkBadged extends LitElement {
+export class BkBadge extends LitElement {
   private slots = new SlotController(this);
 
   static styles = [base, css`
     :host {
       position: relative; display: inline-flex; flex: none; vertical-align: middle;
-      padding-inline-end: var(--bk-badged-offset-inline, var(--bk-space-1-5));
+      padding-inline-end: var(--bk-badge-offset-inline, var(--bk-space-1-5));
     }
     .badge {
-      position: absolute; inset-inline-end: 0; bottom: calc(-1 * var(--bk-badged-offset-block, var(--bk-space-1)));
-      display: inline-flex; border-radius: var(--bk-badged-radius, var(--bk-radius-sm));
-      background: var(--bk-badged-bg, var(--bk-layer-raised-bg));
-      box-shadow: var(--bk-badged-ring, var(--bk-ring-separator));
+      position: absolute; inset-inline-end: 0; bottom: calc(-1 * var(--bk-badge-offset-block, var(--bk-space-1)));
+      display: inline-flex; border-radius: var(--bk-badge-radius, var(--bk-radius-sm));
+      background: var(--bk-badge-bg, var(--bk-layer-raised-bg));
+      box-shadow: var(--bk-badge-ring, var(--bk-ring-separator));
     }
     .badge[hidden] { display: none; }
     @media (forced-colors: active) { .badge { box-shadow: none; outline: var(--bk-border-width) solid Canvas; } }
@@ -54,8 +54,8 @@ export class BkBadged extends LitElement {
   }
 }
 
-define("bk-badged", BkBadged);
+define("bk-badge", BkBadge);
 
 declare global {
-  interface HTMLElementTagNameMap { "bk-badged": BkBadged; }
+  interface HTMLElementTagNameMap { "bk-badge": BkBadge; }
 }

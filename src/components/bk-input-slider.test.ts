@@ -269,3 +269,31 @@ describe("bk-input-slider", () => {
     });
   });
 });
+
+describe("marks", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  it("`marks` ticks every step and labels the values", async () => {
+    const el = await mount(`<bk-input-slider min="0" max="4" step="1" value="2" marks></bk-input-slider>`);
+    expect(el.marks).toBe(true);
+    expect(el.shadowRoot!.querySelectorAll(".tick")).toHaveLength(5);
+    expect([...el.shadowRoot!.querySelectorAll(".mark-label")].map((m) => m.textContent)).toEqual(["0", "1", "2", "3", "4"]);
+    expect(el.shadowRoot!.querySelector(".marks")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("takes an array with labels, and puts the labels under the track", async () => {
+    const el = await mount(`<bk-input-slider value="50"></bk-input-slider>`);
+    el.marks = [{ value: 0, label: "Low" }, { value: 100, label: "High" }, { value: 500 }];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll(".tick")).toHaveLength(2);
+    const labels = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".mark-label")];
+    expect(labels.map((m) => m.textContent)).toEqual(["Low", "High"]);
+    expect(labels[0].getBoundingClientRect().top).toBeGreaterThan(thumb(el).getBoundingClientRect().bottom - 8);
+    expect(labels[0].getBoundingClientRect().left).toBeLessThan(labels[1].getBoundingClientRect().left);
+  });
+
+  it("reads JSON from the attribute", async () => {
+    const el = await mount(`<bk-input-slider marks='[{"value":0,"label":"A"},{"value":100,"label":"B"}]'></bk-input-slider>`);
+    expect([...el.shadowRoot!.querySelectorAll(".mark-label")].map((m) => m.textContent)).toEqual(["A", "B"]);
+  });
+});

@@ -3,7 +3,7 @@ import { userEvent } from "vitest/browser";
 import "./bk-button.js";
 import "./bk-toast.js";
 import type { BkToast } from "./bk-toast.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkToast> {
@@ -65,10 +65,10 @@ describe("bk-toast", () => {
   });
 });
 
-describe("bk-toaster with bk-toast", () => {
+describe("bk-toast-group with bk-toast", () => {
   it("renders each toast as a bk-toast on its own overlay surface", async () => {
     toast("Upload failed", { tone: "danger", heading: "Error", duration: 0 });
-    const toaster = document.querySelector("bk-toaster")!;
+    const toaster = document.querySelector("bk-toast-group")!;
     await toaster.updateComplete;
     const surface = toaster.shadowRoot!.querySelector<HTMLElement>(".toast")!;
     const item = surface.querySelector("bk-toast")!;
@@ -84,7 +84,7 @@ describe("bk-toaster with bk-toast", () => {
     let ran = 0;
     toast("Comment deleted", { duration: 0, action: { label: "Undo", onClick: () => ran++ } });
     toast("Second", { duration: 0, icon: false });
-    const toaster = document.querySelector("bk-toaster")!;
+    const toaster = document.querySelector("bk-toast-group")!;
     await toaster.updateComplete;
     const [first, second] = toaster.shadowRoot!.querySelectorAll("bk-toast");
     await second.updateComplete;
@@ -99,5 +99,43 @@ describe("bk-toaster with bk-toast", () => {
     expect(toaster.shadowRoot!.querySelectorAll(".toast.leaving").length).toBe(2);
     await vi.waitFor(() => expect(toaster.shadowRoot!.querySelectorAll("bk-toast").length).toBe(0));
     expect(toaster.matches(":popover-open")).toBe(false);
+  });
+
+  it("the handle still hides the toast when called, and update() changes it in place", async () => {
+    const handle = toast("Uploading", { loading: true });
+    const toaster = document.querySelector("bk-toast-group")!;
+    await toaster.updateComplete;
+    expect(typeof handle).toBe("function");
+    expect(typeof handle.id).toBe("number");
+    expect(toaster.shadowRoot!.querySelector("bk-spinner")).not.toBeNull();
+    handle.update("Uploaded", { tone: "success" });
+    await toaster.updateComplete;
+    const el = toaster.shadowRoot!.querySelector("bk-toast")!;
+    expect(el.textContent).toContain("Uploaded");
+    expect(el.tone).toBe("success");
+    expect(toaster.shadowRoot!.querySelector("bk-spinner")).toBeNull();
+    expect(toaster.shadowRoot!.querySelectorAll("bk-toast").length).toBe(1);
+    await vi.waitFor(() => expect(toaster.shadowRoot!.querySelector("#polite")!.textContent).toContain("Uploaded"));
+    handle();
+    await toaster.updateComplete;
+    expect(toaster.shadowRoot!.querySelectorAll(".toast.leaving").length).toBe(1);
+  });
+
+  it("toast.promise shows loading, then success or error from the result", async () => {
+    const ok = toast.promise(Promise.resolve(2), { loading: "Saving", success: (n) => `Saved ${n}`, error: "No" });
+    const toaster = document.querySelector("bk-toast-group")!;
+    await toaster.updateComplete;
+    expect(toaster.shadowRoot!.querySelector("bk-toast")!.textContent).toContain("Saving");
+    await ok;
+    await settle();
+    await toaster.updateComplete;
+    expect(toaster.shadowRoot!.querySelector("bk-toast")!.textContent).toContain("Saved 2");
+    const bad = toast.promise(Promise.reject(new Error("x")), { loading: "Saving", success: "Ok", error: (e) => `Failed ${(e as Error).message}` });
+    await bad.catch(() => {});
+    await settle();
+    await toaster.updateComplete;
+    const toasts = [...toaster.shadowRoot!.querySelectorAll("bk-toast")];
+    expect(toasts.at(-1)!.textContent).toContain("Failed x");
+    expect(toasts.at(-1)!.tone).toBe("danger");
   });
 });

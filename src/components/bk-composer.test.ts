@@ -170,8 +170,8 @@ describe("bk-composer", () => {
 
 describe("bk-composer completion and attachments", () => {
   const COMMANDS = [
-    { value: "/review", label: "/review", hint: "Review the changes", group: "Commands" },
-    { value: "/resume", label: "/resume", hint: "Continue a conversation", group: "Commands" },
+    { value: "/review", label: "/review", description: "Review the changes", group: "Commands" },
+    { value: "/resume", label: "/resume", description: "Continue a conversation", group: "Commands" },
     { value: "/clear", label: "/clear", group: "Commands" },
   ];
   async function withCompletions() {

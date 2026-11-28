@@ -15,9 +15,24 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
  * - Changing `<html lang>` or registering translations re-renders every component.
  * - Per-instance attributes (`close-label`, `remove-label`, ...) still win over the catalog.
  *
- * Messages are strings with {placeholders}, or functions for plurals and the like.
+ * Messages are strings with {placeholders}. A message that depends on a number is a plural message:
+ * one text per `Intl.PluralRules` category of the language (`zero`, `one`, `two`, `few`, `many`,
+ * `other`; `other` is required), and exact values (`"=0"`) before the categories. The number is the
+ * parameter `count`, or the one that `by` names:
+ *
+ *     registerTranslations("pl", { comboboxResults: { one: "{count} wynik", few: "{count} wyniki", many: "{count} wyników", other: "{count} wyniku" } });
+ *     registerTranslations("fr", { filesSelected: { "=0": "Aucun fichier", one: "{count} fichier", other: "{count} fichiers" } });
+ *
+ * The category comes from the language of the catalog that has the message (French: 0 and 1 are
+ * `one`). A function message returns a string or a plural message (for texts that change otherwise).
  */
-export type Message = string | ((params: Record<string, string | number>) => string);
+export type PluralMessage = { [K in Intl.LDMLPluralRule | `=${number}`]?: string } & {
+  other: string;
+  /** The parameter that holds the number (default `count`). */
+  by?: string;
+};
+type Params = Record<string, string | number>;
+export type Message = string | PluralMessage | ((params: Params) => string | PluralMessage);
 
 const en = {
   // generic
@@ -26,6 +41,9 @@ const en = {
   options: "Options",
   loading: "Loading",
   more: "More",
+  // option lists, trees, chip groups
+  selectAll: "Select all",
+  loadingMore: "Loading more…",
   // chip
   remove: "Remove",
   removeItem: "Remove {item}",
@@ -54,8 +72,8 @@ const en = {
   invalidValue: "Please enter a valid value.",
   // checkbox group / error summary
   checkAtLeastOne: "Please check at least one option.",
-  checkAtLeast: "Please check at least {min} options.",
-  checkAtMost: "Please check no more than {max} options.",
+  checkAtLeast: { by: "min", one: "Please check at least {min} option.", other: "Please check at least {min} options." },
+  checkAtMost: { by: "max", one: "Please check no more than {max} option.", other: "Please check no more than {max} options." },
   errorSummaryHeading: "There is a problem",
   errorSummaryEntry: "{label}: {message}",
   // dialog
@@ -123,9 +141,31 @@ const en = {
   noColor: "No colour",
   colorRequired: "Please choose a colour.",
   colorInvalid: "Please enter a valid colour.",
+  // popover help, carousel, rating, code input, sheet, switch, calendar
+  moreInformation: "More information",
+  carousel: "Carousel",
+  slideOf: "Slide {n} of {m}",
+  slides: "Slides",
+  previousSlide: "Previous slide",
+  nextSlide: "Next slide",
+  goToSlide: "Go to slide {n}",
+  pauseSlides: "Pause automatic slide show",
+  playSlides: "Start automatic slide show",
+  rating: "Rating",
+  ratingOf: "{value} of {max}",
+  codeCharacter: "Character {n} of {m}",
+  resizeSheet: "Drag to resize or close",
+  switchOn: "On",
+  switchOff: "Off",
+  week: "Week",
+  weekNumber: "Wk",
+  weekNumberOf: "Week {n}",
   // tabs / menu / popover / tooltip
   tabs: "Tabs",
   menu: "Menu",
+  tabClose: "Close {item}",
+  buttonCount: "{count} new",
+  buttonDot: "New activity",
   contextMenu: "Context menu",
   // app shell / nav
   collapseSidebar: "Collapse sidebar",
@@ -178,12 +218,12 @@ const en = {
   clear: "Clear",
   showPassword: "Show password",
   characterCount: "{count} / {max}",
-  characterCountLabel: ({ count, max }: Record<string, string | number>) => (max === "" ? `${count} characters` : `${count} of ${max} characters`),
-  charactersLeft: ({ count, left }: Record<string, string | number>) => (count === 1 ? "1 character left" : `${left} characters left`),
+  characterCountLabel: ({ max }: Params): string | PluralMessage => (max === "" ? { one: "{count} character", other: "{count} characters" } : "{count} of {max} characters"),
+  charactersLeft: { one: "{left} character left", other: "{left} characters left" },
   // combobox
   comboboxLoading: "Loading…",
   comboboxNoResults: "No results",
-  comboboxResults: ({ count }: Record<string, string | number>) => (count === 1 ? "1 result" : `${count} results`),
+  comboboxResults: { one: "{count} result", other: "{count} results" },
   comboboxSelected: "Selected: {items}",
   comboboxAdd: "Add “{query}”",
   // range slider: names of the two thumbs and fields
@@ -219,13 +259,24 @@ const en = {
   folderBrowserEmpty: "No folders in here.",
   details: "Details",
   table: "Table",
+  tableSortedAscending: "Sorted by {column}, ascending",
+  tableSortedDescending: "Sorted by {column}, descending",
+  tableSelectRow: "Select {row}",
+  tableSelectAll: "Select all rows",
+  tableSelection: "Selection",
+  tableExpandRow: "Expand row",
+  tableCollapseRow: "Collapse row",
+  tableResizeColumn: "Resize column {column}",
+  selectedCount: "{count} selected",
+  clearSelection: "Clear selection",
+  selectionActions: "Actions for the selection",
   commandPalette: "Command palette",
   openCommandPalette: "Open command palette",
   commandPlaceholder: "Search or run a command…",
   commandResults: "Results",
   commandNoResults: "No results",
   commandNoResultsFor: "No results for “{query}”",
-  commandResultCount: "{count} results",
+  commandResultCount: { one: "{count} result", other: "{count} results" },
   commandRecent: "Recent",
   commandNavigate: "to navigate",
   commandSelect: "to select",
@@ -255,7 +306,9 @@ const en = {
   fileDropPromptFolders: "Drop files or folders here or",
   fileList: "Chosen files",
   fileRequired: "Please choose a file.",
-  filesSelected: ({ count }: Record<string, string | number>) => (count === 0 ? "No file chosen" : count === 1 ? "1 file chosen" : `${count} files chosen`),
+  fileTooLarge: "{name} is larger than {max}.",
+  fileRetryItem: "Retry {item}",
+  filesSelected: { "=0": "No file chosen", one: "{count} file chosen", other: "{count} files chosen" },
   // sortable
   sortableInstructions: "Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel.",
   sortableHandle: "Move {item}",
@@ -276,7 +329,7 @@ const en = {
   messageRetry: "Retry",
   conversation: "Conversation",
   jumpToLatest: "Jump to latest",
-  newMessages: ({ count }: Record<string, string | number>) => (count === 1 ? "1 new message" : `${count} new messages`),
+  newMessages: { one: "{count} new message", other: "{count} new messages" },
   pinnedPrompt: "Your message",
   composerLabel: "Message",
   composerSend: "Send",
@@ -286,7 +339,7 @@ const en = {
   diffDeleted: "deleted",
   diffAdded: "added",
   diffRemoved: "removed",
-  diffCounts: ({ added, removed }: Record<string, string | number>) => `${added} ${added === 1 ? "line" : "lines"} added, ${removed} removed`,
+  diffCounts: { by: "added", one: "{added} line added, {removed} removed", other: "{added} lines added, {removed} removed" },
   diffNoChanges: "No line changes",
 };
 
@@ -299,6 +352,8 @@ const de: Messages = {
   options: "Optionen",
   loading: "Wird geladen",
   more: "Mehr",
+  selectAll: "Alle auswählen",
+  loadingMore: "Weitere werden geladen …",
   remove: "Entfernen",
   removeItem: "{item} entfernen",
   viewItem: "{item} ansehen",
@@ -320,8 +375,8 @@ const de: Messages = {
   selectOption: "Bitte wähle eine dieser Optionen.",
   invalidValue: "Bitte gib einen gültigen Wert ein.",
   checkAtLeastOne: "Bitte wähle mindestens eine Option.",
-  checkAtLeast: "Bitte wähle mindestens {min} Optionen.",
-  checkAtMost: "Bitte wähle höchstens {max} Optionen.",
+  checkAtLeast: { by: "min", one: "Bitte wähle mindestens {min} Option.", other: "Bitte wähle mindestens {min} Optionen." },
+  checkAtMost: { by: "max", one: "Bitte wähle höchstens {max} Option.", other: "Bitte wähle höchstens {max} Optionen." },
   errorSummaryHeading: "Es gibt ein Problem",
   errorSummaryEntry: "{label}: {message}",
   dialog: "Dialog",
@@ -384,7 +439,28 @@ const de: Messages = {
   colorInvalid: "Bitte geben Sie eine gültige Farbe ein.",
   tabs: "Tabs",
   menu: "Menü",
+  tabClose: "{item} schließen",
+  buttonCount: "{count} neu",
+  buttonDot: "Neue Aktivität",
   contextMenu: "Kontextmenü",
+  moreInformation: "Weitere Informationen",
+  carousel: "Karussell",
+  slideOf: "Folie {n} von {m}",
+  slides: "Folien",
+  previousSlide: "Vorherige Folie",
+  nextSlide: "Nächste Folie",
+  goToSlide: "Zu Folie {n}",
+  pauseSlides: "Automatische Wiedergabe anhalten",
+  playSlides: "Automatische Wiedergabe starten",
+  rating: "Bewertung",
+  ratingOf: "{value} von {max}",
+  codeCharacter: "Zeichen {n} von {m}",
+  resizeSheet: "Ziehen zum Ändern der Größe oder Schließen",
+  switchOn: "An",
+  switchOff: "Aus",
+  week: "Woche",
+  weekNumber: "KW",
+  weekNumberOf: "Kalenderwoche {n}",
   collapseSidebar: "Seitenleiste einklappen",
   expandSidebar: "Seitenleiste ausklappen",
   openNavigation: "Navigation öffnen",
@@ -428,11 +504,11 @@ const de: Messages = {
   clear: "Leeren",
   showPassword: "Passwort anzeigen",
   characterCount: "{count} / {max}",
-  characterCountLabel: ({ count, max }) => (max === "" ? `${count} Zeichen` : `${count} von ${max} Zeichen`),
-  charactersLeft: ({ count, left }) => (count === 1 ? "1 Zeichen übrig" : `${left} Zeichen übrig`),
+  characterCountLabel: ({ max }) => (max === "" ? "{count} Zeichen" : "{count} von {max} Zeichen"),
+  charactersLeft: "{left} Zeichen übrig",
   comboboxLoading: "Wird geladen …",
   comboboxNoResults: "Keine Treffer",
-  comboboxResults: ({ count }) => (count === 1 ? "1 Treffer" : `${count} Treffer`),
+  comboboxResults: "{count} Treffer",
   comboboxSelected: "Ausgewählt: {items}",
   comboboxAdd: "„{query}“ hinzufügen",
   rangeStart: "Minimum",
@@ -465,6 +541,17 @@ const de: Messages = {
   folderBrowserEmpty: "Hier sind keine Ordner.",
   details: "Details",
   table: "Tabelle",
+  tableSortedAscending: "Sortiert nach {column}, aufsteigend",
+  tableSortedDescending: "Sortiert nach {column}, absteigend",
+  tableSelectRow: "{row} auswählen",
+  tableSelectAll: "Alle Zeilen auswählen",
+  tableSelection: "Auswahl",
+  tableExpandRow: "Zeile aufklappen",
+  tableCollapseRow: "Zeile zuklappen",
+  tableResizeColumn: "Breite von Spalte {column} ändern",
+  selectedCount: "{count} ausgewählt",
+  clearSelection: "Auswahl aufheben",
+  selectionActions: "Aktionen für die Auswahl",
   commandPalette: "Befehlspalette",
   openCommandPalette: "Befehlspalette öffnen",
   commandPlaceholder: "Suchen oder Befehl ausführen …",
@@ -497,7 +584,9 @@ const de: Messages = {
   fileDropPromptFolders: "Dateien oder Ordner hier ablegen oder",
   fileList: "Ausgewählte Dateien",
   fileRequired: "Bitte wählen Sie eine Datei aus.",
-  filesSelected: ({ count }) => (count === 0 ? "Keine Datei ausgewählt" : count === 1 ? "1 Datei ausgewählt" : `${count} Dateien ausgewählt`),
+  fileTooLarge: "{name} ist größer als {max}.",
+  fileRetryItem: "{item} erneut versuchen",
+  filesSelected: { "=0": "Keine Datei ausgewählt", one: "{count} Datei ausgewählt", other: "{count} Dateien ausgewählt" },
   sortableInstructions: "Leertaste oder Eingabetaste zum Aufnehmen. Mit den Pfeiltasten verschieben, mit Leertaste oder Eingabetaste ablegen, mit Escape abbrechen.",
   sortableHandle: "{item} verschieben",
   sortablePickedUp: "{item} aufgenommen. Position {position} von {total}.",
@@ -516,7 +605,7 @@ const de: Messages = {
   messageRetry: "Erneut senden",
   conversation: "Unterhaltung",
   jumpToLatest: "Zur neuesten Nachricht",
-  newMessages: ({ count }) => (count === 1 ? "1 neue Nachricht" : `${count} neue Nachrichten`),
+  newMessages: { one: "{count} neue Nachricht", other: "{count} neue Nachrichten" },
   pinnedPrompt: "Ihre Nachricht",
   composerLabel: "Nachricht",
   composerSend: "Senden",
@@ -526,7 +615,7 @@ const de: Messages = {
   diffDeleted: "gelöscht",
   diffAdded: "hinzugefügt",
   diffRemoved: "entfernt",
-  diffCounts: ({ added, removed }) => `${added} ${added === 1 ? "Zeile" : "Zeilen"} hinzugefügt, ${removed} entfernt`,
+  diffCounts: { by: "added", one: "{added} Zeile hinzugefügt, {removed} entfernt", other: "{added} Zeilen hinzugefügt, {removed} entfernt" },
   diffNoChanges: "Keine Zeilen geändert",
 };
 
@@ -554,11 +643,36 @@ export function localeOf(el: Element): string {
   return globalThis.document?.documentElement.lang || "en";
 }
 
-/** Translates `key` for `locale`, filling {placeholders} from `params`. */
-export function translate(locale: string, key: MessageKey, params: Record<string, string | number> = {}): string {
+const pluralRules = new Map<string, Intl.PluralRules>();
+/** The plural category of `n` in `locale` ("one", "few", ...), with cached rules. */
+export function pluralCategory(locale: string, n: number): Intl.LDMLPluralRule {
+  let rules = pluralRules.get(locale);
+  if (!rules) {
+    try {
+      rules = new Intl.PluralRules(locale);
+    } catch {
+      rules = new Intl.PluralRules("en");
+    }
+    pluralRules.set(locale, rules);
+  }
+  return rules.select(n);
+}
+
+/** The text of a plural message for the number in `params` (exact value, then category, then `other`). */
+function pluralText(msg: PluralMessage, locale: string, params: Params): string {
+  const n = Number(params[msg.by ?? "count"]);
+  if (!Number.isFinite(n)) return msg.other;
+  return msg[`=${n}`] ?? msg[pluralCategory(locale, n)] ?? msg.other;
+}
+
+/** Translates `key` for `locale`, filling {placeholders} from `params`. Plural messages pick their form in the language of their catalog. */
+export function translate(locale: string, key: MessageKey, params: Params = {}): string {
   const tag = locale.toLowerCase();
-  const msg = catalogs.get(tag)?.[key] ?? catalogs.get(tag.split("-")[0])?.[key] ?? en[key];
-  const text = typeof msg === "function" ? msg(params) : msg;
+  const lang = tag.split("-")[0];
+  const [msg, from] = ([[catalogs.get(tag)?.[key], tag], [catalogs.get(lang)?.[key], lang], [en[key] as Message, "en"]] as [Message | undefined, string][])
+    .find(([m]) => m !== undefined)!;
+  const resolved = typeof msg === "function" ? msg(params) : msg!;
+  const text = typeof resolved === "string" ? resolved : pluralText(resolved, from, params);
   return text.replace(/\{(\w+)\}/g, (_, p) => String(params[p] ?? `{${p}}`));
 }
 

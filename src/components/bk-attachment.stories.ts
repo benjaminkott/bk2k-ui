@@ -7,7 +7,7 @@ import "./bk-button.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { name: string; image: boolean; state: string; error: string };
+type Args = { name: string; image: boolean; state: string; error: string; progress?: number; retryable?: boolean };
 
 /** A small demo picture as a data URL: a sky and a hill. */
 const photo = (hue: number) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" width="160" height="100">
@@ -21,6 +21,8 @@ const meta = {
   argTypes: {
     image: { description: "Demo: set `src` to a picture (thumbnail) or leave it empty (file)." },
     state: { control: "inline-radio", options: ["", "uploading", "failed"] },
+    progress: { control: false },
+    retryable: { control: false },
   },
   render: (a) => html`<bk-attachment name=${a.name} src=${a.image ? photo(200) : ""} state=${a.state} error=${a.error}></bk-attachment>`,
 } satisfies Meta<Args>;
@@ -38,6 +40,16 @@ export const ImagesAndFiles: Story = {
     <bk-attachment name="sunset.jpg" src=${photo(20)}></bk-attachment>
     <bk-attachment name="notes.md"></bk-attachment>
     <bk-attachment name="a-very-long-file-name-from-the-export-2026-11-19.csv"></bk-attachment>
+  </bk-cluster>`,
+};
+
+/** `progress` (0 to 1) replaces the spinner with a bar along the bottom edge and the percentage; `retryable` adds a retry button to a failed file. */
+export const UploadProgress: Story = {
+  name: "Upload progress",
+  render: () => html`<bk-cluster>
+    <bk-attachment name="report.pdf" state="uploading" progress="0.35"></bk-attachment>
+    <bk-attachment name="landscape.png" src=${photo(200)} state="uploading" progress="0.7"></bk-attachment>
+    <bk-attachment name="backup.zip" state="failed" error="The connection was lost." retryable></bk-attachment>
   </bk-cluster>`,
 };
 

@@ -1,16 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import { createRef, ref } from "lit/directives/ref.js";
+import type { BkInputFile } from "./bk-input-file.js";
 import "./bk-input-file.js";
 import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-stack.js";
 
-type Args = { label: string; hint: string; accept: string; size: "sm" | "md" | "lg"; multiple: boolean; required: boolean; disabled: boolean };
+type Args = { maxSize?: number; label: string; hint: string; accept: string; size: "sm" | "md" | "lg"; multiple: boolean; required: boolean; disabled: boolean };
 
 const meta = {
   title: "Forms/Input File",
   component: "bk-input-file",
   args: { label: "Attachments", hint: "PNG, JPG or PDF, up to 10 MB each", accept: "image/png,image/jpeg,.pdf", size: "md", multiple: true, required: false, disabled: false },
+  argTypes: { maxSize: { control: false } },
   parameters: { width: "md" },
   render: (a) => html`<bk-input-file name="attachments" label=${a.label} hint=${a.hint} accept=${a.accept} size=${a.size}
     ?multiple=${a.multiple} ?required=${a.required} ?disabled=${a.disabled}></bk-input-file>`,
@@ -50,6 +53,35 @@ export const Single: Story = {
 /** `folders`: the zone takes folders too. A dropped or chosen folder gives all its files, and each keeps its path. */
 export const Folders: Story = {
   render: () => html`<bk-input-file name="site" label="Site" hint="A folder with an index.html, or single files" folders></bk-input-file>`,
+};
+
+/** `setFileState()` shows the upload of each file in the look of `bk-attachment`: a progress bar with the percentage, `done`, or `failed` with its error and a retry button. The app uploads; the field reports. */
+export const UploadProgress: Story = {
+  name: "Upload progress",
+  render: () => {
+    const files = sampleFiles();
+    const field = createRef<BkInputFile>();
+    const run = (f: File, fail: boolean) => {
+      let p = 0;
+      const tick = setInterval(() => {
+        p += 0.1;
+        if (fail && p >= 0.5) { clearInterval(tick); field.value?.setFileState(f, { state: "failed", error: "The connection was lost" }); }
+        else if (p >= 1) { clearInterval(tick); field.value?.setFileState(f, { state: "done" }); }
+        else field.value?.setFileState(f, { state: "uploading", progress: p });
+      }, 400);
+    };
+    return html`<bk-stack>
+      <bk-input-file ${ref(field)} label="Documents" multiple .files=${files}
+        @retry=${(e: CustomEvent<{ file: File }>) => { field.value?.setFileState(e.detail.file, { state: "uploading", progress: 0 }); run(e.detail.file, false); }}></bk-input-file>
+      <bk-button @click=${() => files.forEach((f, i) => { field.value?.setFileState(f, { state: "uploading", progress: 0 }); run(f, i === 2); })}>Start upload</bk-button>
+    </bk-stack>`;
+  },
+};
+
+/** `max-size` (in bytes): a larger file stays in the list and the field reports its size limit until the file is removed. */
+export const MaxSize: Story = {
+  name: "Max size",
+  render: () => html`<bk-input-file name="files" label="Documents" hint="Up to 1 MB each" multiple max-size="1000000" .files=${sampleFiles()}></bk-input-file>`,
 };
 
 /** A disabled zone shows its files and takes no new ones. */

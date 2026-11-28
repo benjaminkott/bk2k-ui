@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
 import "./bk-button.js";
 import "./bk-menu.js";
 import "./bk-menu-label.js";
 import "./bk-status-dot.js";
+import "./bk-menu-list.js";
 import type { BkMenu, MenuSelectDetail } from "./bk-menu.js";
+import { BkMenuItem as BkMenuItemCtor } from "./bk-menu-item.js";
 import type { BkMenuItem } from "./bk-menu-item.js";
 import { frames } from "../test-utils.js";
 
@@ -489,5 +491,143 @@ describe("bk-menu: a trigger that is off", () => {
     await frame(m);
     expect(m.open).toBe(false);
     expect(panel(m).matches(":popover-open")).toBe(false);
+  });
+});
+
+describe("bk-menu: submenus", () => {
+  const sub = `<bk-menu>
+    <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More"></bk-button>
+    <bk-menu-item value="edit">Edit</bk-menu-item>
+    <bk-menu-item value="move">Move to
+      <bk-menu-list slot="submenu" label="Move to"><bk-menu-item value="inbox">Inbox</bk-menu-item><bk-menu-item value="archive">Archive</bk-menu-item></bk-menu-list>
+    </bk-menu-item>
+    <bk-menu-item value="delete">Delete</bk-menu-item>
+  </bk-menu>`;
+  // Park the real pointer in a corner: a pointer left over a menu of an earlier test would move the highlight.
+  beforeEach(async () => {
+    const park = document.createElement("div");
+    park.style.cssText = "position: fixed; right: 0; bottom: 0; width: 8px; height: 8px";
+    document.body.append(park);
+    await userEvent.hover(park);
+  });
+  const parent = (m: BkMenu) => item(m, "move");
+  const row = (i: BkMenuItem) => i.shadowRoot!.querySelector<HTMLElement>(".item")!;
+  const submenuPanel = (i: BkMenuItem) => i.shadowRoot!.querySelector<HTMLElement>(".submenu")!;
+  async function openMenu(m: BkMenu) {
+    triggerButton(m).click();
+    await frame(m);
+  }
+
+  it("the parent row announces a menu popup, its state and shows a chevron; nested items are not items of the menu", async () => {
+    const m = await mount(sub);
+    await openMenu(m);
+    expect(row(parent(m)).getAttribute("aria-haspopup")).toBe("menu");
+    expect(row(parent(m)).getAttribute("aria-expanded")).toBe("false");
+    expect(parent(m).shadowRoot!.querySelector("[part=chevron]")).not.toBeNull();
+    expect(row(item(m, "edit")).hasAttribute("aria-haspopup")).toBe(false);
+    expect(m.items.map((i) => i.value)).toEqual(["edit", "move", "delete"]);
+  });
+
+  it("ArrowRight opens the submenu and focuses its first item; ArrowLeft and Escape return to the parent", async () => {
+    const m = await mount(sub);
+    await openMenu(m);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("move");
+    await userEvent.keyboard("{ArrowRight}");
+    await frame(m);
+    expect(row(parent(m)).getAttribute("aria-expanded")).toBe("true");
+    expect(submenuPanel(parent(m)).matches(":popover-open")).toBe(true);
+    expect(focusedItem()).toBe("inbox");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedItem()).toBe("archive");
+    // the submenu sits beside the parent
+    const p = row(parent(m)).getBoundingClientRect();
+    const s = submenuPanel(parent(m)).getBoundingClientRect();
+    expect(s.left).toBeGreaterThanOrEqual(p.right - 1);
+    await userEvent.keyboard("{ArrowLeft}");
+    await frame(m);
+    expect(row(parent(m)).getAttribute("aria-expanded")).toBe("false");
+    expect(focusedItem()).toBe("move");
+    expect(m.open).toBe(true);
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    expect(focusedItem()).toBe("inbox");
+    await userEvent.keyboard("{Escape}");
+    await frame(m);
+    expect(focusedItem()).toBe("move");
+    expect(m.open).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await frame(m);
+    expect(m.open).toBe(false);
+  });
+
+  it("choosing a submenu item fires select and closes everything; the parent only opens", async () => {
+    const m = await mount(sub);
+    const values: string[] = [];
+    m.addEventListener("select", (e) => values.push((e as CustomEvent<MenuSelectDetail>).detail.value));
+    await openMenu(m);
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await frame(m);
+    expect(values).toEqual([]);
+    expect(focusedItem()).toBe("inbox");
+    await userEvent.keyboard("{Enter}");
+    await frame(m);
+    expect(values).toEqual(["inbox"]);
+    expect(m.open).toBe(false);
+    expect(submenuPanel(parent(m)).matches(":popover-open")).toBe(false);
+  });
+
+  it("opens on hover after a delay and closes when the pointer goes to another item", async () => {
+    const m = await mount(sub);
+    await openMenu(m);
+    row(parent(m)).dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(row(parent(m)).getAttribute("aria-expanded")).toBe("true");
+    const r = row(item(m, "delete")).getBoundingClientRect();
+    document.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + 5, clientY: r.top + 5, bubbles: true, composed: true }));
+    await new Promise((res) => setTimeout(res, 300));
+    expect(row(parent(m)).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("a pointer moving towards the submenu inside the hover-intent triangle keeps it open", async () => {
+    const m = await mount(sub);
+    await openMenu(m);
+    const p = parent(m);
+    p.openSubmenu("none");
+    await frame(m);
+    const pr = row(p).getBoundingClientRect();
+    const sr = submenuPanel(p).getBoundingClientRect();
+    const at = (x: number, y: number, el: Element) => el.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y, bubbles: true, composed: true }));
+    // inside the row, near its top end corner
+    at(pr.right - 10, pr.top + 2, row(p));
+    // below the row, on the line to the submenu's lower near corner
+    const x = pr.right + 2;
+    const y = pr.bottom + (sr.bottom - pr.bottom) * 0.02 + 1;
+    const other = row(item(m, "delete"));
+    const evt = new PointerEvent("pointermove", { clientX: x, clientY: y, bubbles: true, composed: true });
+    expect(BkMenuItemCtor.pointerInTransit(evt)).toBe(true);
+    at(x, y, other);
+    await new Promise((res) => setTimeout(res, 100));
+    expect(row(p).getAttribute("aria-expanded")).toBe("true");
+    // far away from the triangle it closes
+    at(pr.left + 2, pr.bottom + 60, other);
+    await new Promise((res) => setTimeout(res, 150));
+    expect(row(p).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("closing the menu closes the submenu; in RTL the keys flip", async () => {
+    const m = await mount(`<div dir="rtl">${sub}</div>`);
+    await openMenu(m);
+    await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+    await frame(m);
+    expect(row(parent(m)).getAttribute("aria-expanded")).toBe("false");
+    await userEvent.keyboard("{ArrowLeft}");
+    await frame(m);
+    expect(row(parent(m)).getAttribute("aria-expanded")).toBe("true");
+    const p = row(parent(m)).getBoundingClientRect();
+    expect(submenuPanel(parent(m)).getBoundingClientRect().right).toBeLessThanOrEqual(p.left + 1);
+    m.hide();
+    await frame(m);
+    expect(submenuPanel(parent(m)).matches(":popover-open")).toBe(false);
   });
 });

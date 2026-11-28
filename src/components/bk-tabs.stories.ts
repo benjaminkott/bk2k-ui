@@ -143,6 +143,29 @@ export const WithActions: Story = {
   </bk-tabs>`,
 };
 
+/** Tabs that do not fit the row move into a "More" menu at the end; the selected tab stays in the row. Narrow the story to see it. */
+export const Overflow: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-tabs value="mon" label="Days">
+    ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => html`<bk-tabs-item value=${d.toLowerCase().slice(0, 3)}>${d}</bk-tabs-item>`)}
+    ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => html`<bk-tabs-panel value=${d.toLowerCase().slice(0, 3)}>${p(`${d} schedule.`)}</bk-tabs-panel>`)}
+  </bk-tabs>`,
+};
+
+/** `removable` shows a close button and fires a cancelable `remove`; Delete on a tab does the same. The tabs remove the tab and its panel. */
+export const Closable: Story = {
+  render: () => html`<bk-tabs value="index" label="Open files">
+    <bk-tabs-item value="index" removable>index.html</bk-tabs-item>
+    <bk-tabs-item value="app" removable>app.ts</bk-tabs-item>
+    <bk-tabs-item value="styles" removable>styles.css</bk-tabs-item>
+    <bk-tabs-item value="readme">README.md</bk-tabs-item>
+    <bk-tabs-panel value="index">${p("The page. Press Delete on a tab, or use its close button.")}</bk-tabs-panel>
+    <bk-tabs-panel value="app">${p("The script.")}</bk-tabs-panel>
+    <bk-tabs-panel value="styles">${p("The styles.")}</bk-tabs-panel>
+    <bk-tabs-panel value="readme">${p("This tab stays: it is not removable.")}</bk-tabs-panel>
+  </bk-tabs>`,
+};
+
 /** Hover, pressed, focus, selected and disabled tabs. */
 export const States: Story = {
   render: () => html`<bk-stack>
@@ -152,8 +175,9 @@ export const States: Story = {
       <bk-tabs-item value="c" data-state="active">Pressed</bk-tabs-item>
       <bk-tabs-item value="d" data-state="focus">Focus</bk-tabs-item>
       <bk-tabs-item value="e" disabled>Disabled</bk-tabs-item>
+      <bk-tabs-item value="f" removable>Removable</bk-tabs-item>
       <bk-tabs-panel value="a">Panel A</bk-tabs-panel><bk-tabs-panel value="b">B</bk-tabs-panel><bk-tabs-panel value="c">C</bk-tabs-panel>
-      <bk-tabs-panel value="d">D</bk-tabs-panel><bk-tabs-panel value="e">E</bk-tabs-panel>
+      <bk-tabs-panel value="d">D</bk-tabs-panel><bk-tabs-panel value="e">E</bk-tabs-panel><bk-tabs-panel value="f">F</bk-tabs-panel>
     </bk-tabs>
     <bk-tabs value="a" variant="pills" label="Pill states">
       <bk-tabs-item value="a">Selected</bk-tabs-item>

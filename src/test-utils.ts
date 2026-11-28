@@ -1,17 +1,14 @@
 /**
- * Shared helpers for the browser tests (not part of the library).
+ * Shared helpers for the browser tests (not part of the library). The ones that apps need too
+ * (`frames`, `settled`, `nextEvent`) live in testing.ts (`@bk2k/ui/testing.js`).
  * They wait for a known condition, never for a fixed time.
  */
 
-type Updating = Element & { updateComplete?: Promise<unknown> };
+import { frames, nextEvent, settled } from "./testing.js";
 
-/** Resolves after `n` animation frames (layout, ResizeObserver and rAF callbacks ran). */
-export function frames(n = 2): Promise<void> {
-  return new Promise((resolve) => {
-    const step = (left: number) => (left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
-    step(n);
-  });
-}
+export { frames, nextEvent, settled };
+
+type Updating = Element & { updateComplete?: Promise<unknown> };
 
 /** All elements below `root`, also inside open shadow roots. */
 function deepElements(root: ParentNode): Updating[] {
@@ -24,29 +21,6 @@ function deepElements(root: ParentNode): Updating[] {
   };
   walk(root);
   return out;
-}
-
-/**
- * Resolves when every custom element below `root` (also in shadow roots) is defined and has
- * finished its Lit update, and the next frame ran. Repeats while an update starts new ones.
- */
-export async function settled(root: ParentNode = document.body): Promise<void> {
-  await document.fonts.ready;
-  for (let round = 0; round < 10; round++) {
-    const els = deepElements(root);
-    const undefinedTags = [...new Set(els.filter((el) => el.localName.includes("-") && !customElements.get(el.localName)).map((el) => el.localName))];
-    // An import may still register the tag; do not block on tags that never register.
-    await Promise.race([Promise.all(undefinedTags.map((t) => customElements.whenDefined(t))), frames(1)]);
-    const results = await Promise.all(els.map((el) => el.updateComplete));
-    await frames(1);
-    // updateComplete resolves to false when another update is pending.
-    if (results.every((r) => r !== false) && deepElements(root).length === els.length) return;
-  }
-}
-
-/** Resolves when `event` fires on `target`. */
-export function nextEvent(target: EventTarget, event: string): Promise<Event> {
-  return new Promise((resolve) => target.addEventListener(event, resolve, { once: true }));
 }
 
 /** Resolves when every running animation inside `el` (also in its shadow root) has finished. */

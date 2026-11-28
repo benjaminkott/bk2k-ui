@@ -29,3 +29,20 @@ describe("label-position", () => {
     }
   });
 });
+
+describe("state-labels", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("shows On and Off in the track, hidden from assistive tech", async () => {
+    const host = await mount(`<bk-switch state-labels>Option</bk-switch><bk-switch state-labels lang="de" checked>Option</bk-switch><bk-switch>Plain</bk-switch>`);
+    const [off, on, plain] = [...host.querySelectorAll("bk-switch")];
+    const text = (el: Element) => el.shadowRoot!.querySelector(".state");
+    expect(text(off)!.textContent).toBe("Off");
+    expect(text(off)!.getAttribute("aria-hidden")).toBe("true");
+    expect(text(on)!.textContent).toBe("An");
+    expect(text(plain)).toBeNull();
+    (off as HTMLElement & { toggle(): void }).toggle();
+    await (off as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(text(off)!.textContent).toBe("On");
+  });
+});

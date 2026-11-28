@@ -114,10 +114,11 @@ export class BkRadio extends LitElement {
     :host(:state(readonly)) { cursor: default; }
     .base {
       flex: 1; display: flex; align-items: flex-start; gap: var(--bk-radio-gap, var(--bk-space-inline)); min-width: 0;
-      min-height: var(--bk-target-min); padding-block: var(--bk-space-0);
+      position: relative; min-height: var(--bk-space-6); padding-block: var(--bk-space-0);
       color: var(--bk-radio-fg, var(--bk-text)); font-size: var(--_fs); line-height: var(--bk-leading-tight);
       user-select: none;
     }
+    .base::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     :host([disabled]) .base, :host(:state(disabled)) .base { opacity: var(--bk-disabled-opacity); }
     .control {
       flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); margin-top: -1px;

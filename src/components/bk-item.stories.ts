@@ -5,20 +5,22 @@ import "./bk-avatar.js";
 import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-chip.js";
+import "./bk-grid.js";
 import "./bk-icon.js";
 import "./bk-item.js";
 import "./bk-item-group.js";
 import "./bk-stack.js";
 import "./bk-switch.js";
 
-type Args = { title: string; description: string; icon: string; href: string; target?: string; rel?: string; download?: string };
+type Args = { title: string; description: string; icon: string; href: string; target?: string; rel?: string; download?: string; value?: string };
 
 const meta = {
   title: "Display/Item",
   component: "bk-item",
   subcomponents: { BkItemGroup: "bk-item-group" },
   parameters: { width: "md" },
-  argTypes: { target: { control: false }, rel: { control: false }, download: { control: false } },
+  // `value` counts only in a selectable group: the Selection story shows it.
+  argTypes: { target: { control: false }, rel: { control: false }, download: { control: false }, value: { control: false } },
   args: { title: "Security", description: "Two-factor authentication is on", icon: "lock", href: "" },
   render: (a) => html`<bk-item icon=${ifDefined(a.icon || undefined)} description=${a.description} href=${ifDefined(a.href || undefined)}>
     ${a.title}
@@ -83,6 +85,42 @@ export const People: Story = {
       <bk-avatar slot="start" name=${name} size="sm"></bk-avatar>${name}<span slot="end">${role}</span>
     </bk-item>`)}
   </bk-item-group>`,
+};
+
+/**
+ * `selection="single"` or `"multiple"` on the group: a grid of rows to select (one Tab stop, ↑/↓, Space or Enter).
+ * → reaches the controls in `end`. The group fires a cancelable `select` with the new `values`.
+ */
+export const Selection: Story = {
+  render: () => html`<bk-stack>
+    <bk-item-group label="Plan" selection="single" divided .values=${["team"]}>
+      <bk-item value="free" icon="person" description="One project">Free</bk-item>
+      <bk-item value="team" icon="group" description="Shared workspaces">Team</bk-item>
+      <bk-item value="enterprise" icon="domain" description="Single sign-on and audit log">Enterprise</bk-item>
+    </bk-item-group>
+    <bk-item-group label="Files" selection="multiple" density="compact" .values=${["report"]}>
+      ${[["report", "Quarterly report.pdf", "2.4 MB"], ["slides", "Kick-off slides.pdf", "8.1 MB"], ["notes", "Meeting notes.md", "4 kB"]].map(([value, name, size]) => html`<bk-item value=${value} icon="description" description=${size}>
+        ${name}<bk-button slot="end" variant="ghost" size="sm" icon="more-vert" label=${`More for ${name}`}></bk-button>
+      </bk-item>`)}
+    </bk-item-group>
+  </bk-stack>`,
+};
+
+/** Rows of a selectable group: hover, pressed, keyboard focus and selected. */
+export const States: Story = {
+  render: () => {
+    const row = (label: string, selected = false) => html`<bk-item-group label=${label} selection="multiple" .values=${selected ? ["a"] : []}>
+      <bk-item value="a" icon="description" description="Row of a grid">${label}</bk-item>
+    </bk-item-group>`;
+    return html`<bk-grid min="220px" class="demo-grid-start">
+      ${row("Rest")}
+      <div data-state="hover" data-state-part=".row">${row("Hover")}</div>
+      <div data-state="active" data-state-part=".row">${row("Pressed")}</div>
+      <div data-state="focus">${row("Keyboard focus")}</div>
+      ${row("Selected", true)}
+      <div data-state="focus">${row("Selected, focus", true)}</div>
+    </bk-grid>`;
+  },
 };
 
 /** The card gives the frame, the group the rows. */

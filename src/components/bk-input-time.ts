@@ -122,6 +122,7 @@ let probe: HTMLInputElement | undefined;
  * @fires input - On every edit of a segment, and when the field is cleared.
  * @fires change - When the value changes (a complete time, or cleared), and when the field is cleared.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-time
  */
 export class BkInputTime extends TextField {
@@ -497,11 +498,12 @@ export class BkInputTime extends TextField {
       font-size: var(--_fs); font-variant-numeric: tabular-nums;
     }
     .segment {
-      display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--bk-target-min);
+      display: inline-flex; align-items: center; justify-content: center; position: relative; min-block-size: var(--bk-space-6);
       padding-inline: var(--bk-input-time-segment-padding, var(--bk-space-0));
       border-radius: var(--bk-input-time-segment-radius, var(--bk-radius-xs));
       caret-color: transparent; outline: none; text-align: center; -webkit-tap-highlight-color: transparent;
     }
+    .segment::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     .segment[data-seg="hour"], .segment[data-seg="minute"], .segment[data-seg="second"] { min-inline-size: 2ch; }
     .segment::selection { background: transparent; }
     .segment.empty { color: var(--bk-input-time-placeholder, var(--bk-field-placeholder, var(--bk-text-faint))); }

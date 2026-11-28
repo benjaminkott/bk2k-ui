@@ -18,7 +18,10 @@ let probe: HTMLInputElement | undefined;
  * which can also be used inline and brings the grid keyboard: ←/→ ±1 day, ↑/↓ ±1 week, Home/End
  * start/end of week, PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick.
  * The heading switches to month and year grids. Alt+↓ in the text opens the calendar too. Month
- * and weekday names come from `Intl`, so every locale works.
+ * and weekday names come from `Intl`, so every locale works. `first-day` (0 Sunday … 6 Saturday, else the
+ * locale's) and `week-numbers` (an ISO week column) pass through to the calendar. For a date and a time
+ * put a `bk-input-time` beside it in a `bk-fieldset`; `toDateTimeLocal()` in `format.ts` writes the value of an
+ * `<input type="datetime-local">`.
  *
  * Behaves like `<input type="date">`: `value`, `min`, `max` are ISO `yyyy-mm-dd`; form-associated
  * (`name`, `required`, reset, disabled fieldsets, `<label for>`); validity reports `valueMissing`,
@@ -65,6 +68,15 @@ let probe: HTMLInputElement | undefined;
  * @fires input - On every edit of the text, when a date is picked and when the field is cleared.
  * @fires change - When an edit is committed (blur, Enter), a date is picked or the field is cleared.
  *
+ * @keyboard Alt + ↓ - In the text: open the calendar.
+ * @keyboard ←, → - In the calendar: the previous or next day.
+ * @keyboard ↑, ↓ - In the calendar: the same day a week before or after.
+ * @keyboard Home, End - In the calendar: the start or end of the week.
+ * @keyboard PageUp, PageDown - In the calendar: the previous or next month (with Shift: year).
+ * @keyboard Enter, Space - In the calendar: pick the day.
+ * @keyboard Escape - Close the calendar and return to the text.
+ * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a non-modal dialog with a `grid` of days, and focus stays inside it until a pick or Escape. The text stays typeable in the locale's format; the expected format is in the description.
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-date
  */
 export class BkInputDate extends DateField {
@@ -172,7 +184,7 @@ export class BkInputDate extends DateField {
 
   protected renderCalendar() {
     return html`<bk-calendar exportparts="heading, nav, day" .value=${this._value} .min=${this.min} .max=${this.max}
-      .locale=${this.locale} .firstDayOfWeek=${this.firstDayOfWeek} @select=${this.onCalendarSelect}
+      .locale=${this.locale} .firstDay=${this.firstDay} .firstDayOfWeek=${this.firstDayOfWeek} .weekNumbers=${this.weekNumbers} @select=${this.onCalendarSelect}
       @change=${(e: Event) => e.stopPropagation()}></bk-calendar>`;
   }
 }

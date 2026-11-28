@@ -1,6 +1,6 @@
-import { createElement as h, Fragment, type ReactNode } from "react";
-import { Controls, Markdown, Primary, Stories, Title, useOf } from "@storybook/addon-docs/blocks";
-import { apiOf, descriptionOf, type ApiRow } from "./component-args.js";
+import { createElement as h, Fragment, useContext, type ReactNode } from "react";
+import { Controls, DocsContext, DocsStory, Markdown, Primary, Stories, Title, useOf } from "@storybook/addon-docs/blocks";
+import { a11yOf, apiOf, descriptionOf, keyboardOf, type ApiRow } from "./component-args.js";
 
 /**
  * The docs page of a component: short at the top, complete at the end.
@@ -8,8 +8,10 @@ import { apiOf, descriptionOf, type ApiRow } from "./component-args.js";
  * - The first paragraph of the description and the Playground with its properties. A family (`subcomponents` in the
  *   meta: a group and its items) shows one tab per element.
  * - The stories. They show the component in use; the page has no other prose.
- * - What a reader looks up rarely in a closed section: the rest of the description, read-only state,
- *   slots, events, parts, tokens.
+ * - Usage: the `DoX` and `DontX` stories side by side, a pair per row (the Stories block leaves them out,
+ *   see `isUsageStory`).
+ * - What a reader looks up rarely in a closed section: the rest of the description, the keyboard
+ *   (`@keyboard`) and accessibility (`@a11y`) notes, read-only state, slots, events, parts, tokens.
  */
 export function DocsPage() {
   const { preparedMeta } = useOf("meta", ["meta"]);
@@ -22,8 +24,27 @@ export function DocsPage() {
     h(Primary),
     h(Controls),
     h(Stories, { includePrimary: false }),
+    h(Usage),
     api(tags),
   );
+}
+
+/** A `DoX` or `DontX` story (id `…--do-x`, `…--dont-x`): it stands under Usage, not in the list of stories. */
+export const isUsageStory = (id: string) => /--(do|dont)-/.test(id);
+
+/** The Do and Don't stories side by side: each `DoX` with its `DontX`. */
+function Usage() {
+  const context = useContext(DocsContext);
+  const stories = context.componentStories().filter((s) => isUsageStory(s.id));
+  if (!stories.length) return null;
+  const topic = (id: string) => id.replace(/^.*--(do|dont)-/, "");
+  const topics = [...new Set(stories.map((s) => topic(s.id)))];
+  return h(Fragment, null,
+    h("h2", { className: "bk-docs-usage-heading" }, "Usage"),
+    ...topics.map((t) => h("div", { key: t, className: "bk-docs-usage" },
+      ...stories.filter((s) => topic(s.id) === t).sort((a, b) => (a.id.includes("--do-") ? -1 : 1) - (b.id.includes("--do-") ? -1 : 1))
+        .map((s) => h("div", { key: s.id, className: s.id.includes("--dont-") ? "bk-docs-dont" : "bk-docs-do" },
+          h(DocsStory, { of: s.moduleExport, expanded: true, __forceInitialArgs: true }))))));
 }
 
 const SECTIONS: [keyof ReturnType<typeof apiOf>, string][] = [
@@ -41,8 +62,15 @@ function api(tags: string[]): ReactNode {
   const blocks = tags.flatMap((tag) => {
     const a = apiOf(tag);
     const { details } = descriptionOf(tag);
+    const keyboard = keyboardOf(tag);
+    const a11y = a11yOf(tag);
     const parts = [
       ...(details ? [h(Fragment, { key: "details" }, h("h4", null, "Details"), h(Markdown, null, details))] : []),
+      ...(keyboard.length ? [h(Fragment, { key: "keyboard" }, h("h4", null, "Keyboard"), h("table", { className: "bk-docs-api-table bk-docs-keyboard" },
+        h("tbody", null, ...keyboard.map((k) => h("tr", { key: k.keys },
+          h("td", null, ...k.keys.split(/\s*,\s*/).flatMap((key, i) => [i ? ", " : "", ...key.split(/\s*\+\s*/).flatMap((part, j) => [j ? " + " : "", h("kbd", { key: `${i}-${j}` }, part)])])),
+          h("td", null, h(Markdown, null, k.action)))))))] : []),
+      ...(a11y.length ? [h(Fragment, { key: "a11y" }, h("h4", null, "Accessibility"), ...a11y.map((text, i) => h(Markdown, { key: i }, text)))] : []),
       ...SECTIONS.filter(([key]) => a[key].length).map(([key, label]) => h(Fragment, { key },
       h("h4", null, label),
       table(a[key]))),
@@ -50,5 +78,5 @@ function api(tags: string[]): ReactNode {
     return parts.length ? [h(Fragment, { key: tag }, tags.length > 1 ? h("h3", null, h("code", null, `<${tag}>`)) : null, ...parts)] : [];
   });
   if (!blocks.length) return null;
-  return h("details", { className: "bk-docs-api" }, h("summary", null, "Details and API: read-only properties, slots, events, parts, tokens"), ...blocks);
+  return h("details", { className: "bk-docs-api" }, h("summary", null, "Details and API: keyboard, accessibility, read-only properties, slots, events, parts, tokens"), ...blocks);
 }

@@ -1,6 +1,6 @@
 import { html, nothing, render } from "lit";
 import { ref } from "lit/directives/ref.js";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import type { BkDrawer } from "../../../components/bk-drawer.js";
 import type { TableSortDetail } from "../../../components/bk-table.js";
 import { owners, pageHistory, pages, sections, site, statuses, type PageRow, type Section, type Status } from "./data.js";

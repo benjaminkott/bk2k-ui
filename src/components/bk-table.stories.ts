@@ -6,6 +6,7 @@ import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-checkbox.js";
 import "./bk-button.js";
+import "./bk-stack.js";
 import "./bk-table.js";
 
 type Args = { variant: string; density: string; stickyHeader: boolean; sortable: boolean; sortKey: string; sortDir: string; hoverRows?: boolean; label?: string };
@@ -63,18 +64,59 @@ export const Striped: Story = { args: { variant: "striped" } };
 
 export const Grid: Story = { args: { variant: "grid", density: "compact" } };
 
-/** `aria-selected="true"` on rows, with a checkbox column to choose them. */
+/** `selection="multiple"` adds a checkbox per row and a select-all box; Shift+click takes a range, Space toggles the focused row, the app handles `select`. */
 export const Selection: Story = {
-  render: () => html`<bk-table @change=${(e: Event) => {
-      const box = e.target as HTMLInputElement & HTMLElement;
-      box.closest("tr")?.setAttribute("aria-selected", String(box.checked));
-    }}>
+  render: () => html`<bk-table selection="multiple" hover-rows .selectedKeys=${["/v1/webhooks"]}>
     <table><caption>Choose endpoints to restart</caption>
-      <thead><tr><th scope="col"><span class="demo-sr-only">Selected</span></th><th scope="col">Endpoint</th><th scope="col">Region</th><th scope="col" data-type="number">p95</th></tr></thead>
-      <tbody>${endpoints.map(([path, region, p95], i) => html`<tr aria-selected=${i === 1 ? "true" : "false"}>
-        <td><bk-checkbox aria-label=${`Select ${path}`} ?checked=${i === 1}></bk-checkbox></td>
+      <thead><tr><th scope="col">Endpoint</th><th scope="col">Region</th><th scope="col" data-type="number">p95</th></tr></thead>
+      <tbody>${endpoints.map(([path, region, p95]) => html`<tr data-key=${path}>
         <th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td>
       </tr>`)}</tbody>
+    </table>
+  </bk-table>`,
+};
+
+/** With `selection="single"` one row is chosen at a time and there is no select-all box. */
+export const SingleSelection: Story = {
+  name: "Single selection",
+  render: () => html`<bk-table selection="single" hover-rows>
+    <table><caption>Choose one endpoint</caption>${head}<tbody>${endpoints.map(([path, region, p95, status]) => html`<tr data-key=${path}>
+      <th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td><td><bk-chip size="sm" tone=${tone[status]}>${status}</bk-chip></td>
+    </tr>`)}</tbody></table>
+  </bk-table>`,
+};
+
+/** `th[data-resizable]` gets a drag handle; focus it and press Arrow Left or Right (Shift for larger steps). */
+export const ResizableColumns: Story = {
+  name: "Resizable columns",
+  parameters: { width: "xl" },
+  render: () => html`<bk-table>
+    <table><caption>Endpoints</caption>
+      <thead><tr><th scope="col" data-resizable data-key="path">Endpoint</th><th scope="col" data-resizable data-key="region">Region</th><th scope="col" data-type="number">p95</th><th scope="col">Status</th></tr></thead>
+      <tbody>${rows()}</tbody></table>
+  </bk-table>`,
+};
+
+/** `th[data-pin="start"]` keeps a column at the inline start while the table scrolls sideways. */
+export const PinnedColumn: Story = {
+  name: "Pinned column",
+  parameters: { width: "sm" },
+  render: () => html`<bk-table density="compact">
+    <table><caption>Requests per region</caption>
+      <thead><tr><th scope="col" data-pin="start">Region</th>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => html`<th scope="col" data-type="number">${d}</th>`)}</tr></thead>
+      <tbody>${["us-east-1", "eu-central-1", "ap-south-1"].map((r, i) => html`<tr><th scope="row">${r}</th>${[1, 2, 3, 4, 5, 6, 7].map((d) => html`<td data-type="number">${((i + 1) * 1234 * d).toLocaleString("en")}</td>`)}</tr>`)}</tbody>
+    </table>
+  </bk-table>`,
+};
+
+/** `tr[data-expandable]` followed by `tr[data-detail]` gets a disclosure button; the state is `data-expanded`. */
+export const ExpandableRows: Story = {
+  name: "Expandable rows",
+  render: () => html`<bk-table>
+    <table><caption>Endpoints with details</caption>${head}
+      <tbody>${endpoints.slice(0, 3).map(([path, region, p95, status], i) => html`<tr data-expandable ?data-expanded=${i === 0}>
+        <th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td><td><bk-chip size="sm" tone=${tone[status]}>${status}</bk-chip></td>
+      </tr><tr data-detail><td colspan="4">Last deploy to ${region} finished without errors; p95 stayed at ${p95} ms.</td></tr>`)}</tbody>
     </table>
   </bk-table>`,
 };
@@ -123,6 +165,23 @@ export const HoverRows: Story = {
   </bk-table>`,
 };
 
+/** The keyboard focus of the parts the table adds: the sort button, the disclosure button and the resize handle (their styles are light DOM, so Storybook cannot simulate hover). */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-table sortable sort-key="p95" data-state="focus" data-state-part="th button.bk-table-sort">
+      <table><caption>Sort button, focus</caption>${sortHead}<tbody>${rows(endpoints.slice(0, 1))}</tbody></table>
+    </bk-table>
+    <bk-table data-state="focus" data-state-part="button.bk-table-disclosure">
+      <table><caption>Disclosure button, focus</caption>${head}<tbody><tr data-expandable><th scope="row">/v1/search</th><td>us-west-2</td><td data-type="number">205 ms</td><td>down</td></tr>
+        <tr data-detail><td colspan="4">Details</td></tr></tbody></table>
+    </bk-table>
+    <bk-table data-state="focus" data-state-part=".bk-table-resize">
+      <table><caption>Resize handle, focus</caption>
+        <thead><tr><th scope="col" data-resizable>Endpoint</th><th scope="col">Region</th></tr></thead><tbody><tr><td>/v1/search</td><td>us-west-2</td></tr></tbody></table>
+    </bk-table>
+  </bk-stack>`,
+};
+
 /** In a container: the card gives the frame, the table the rows. */
 export const InACard: Story = {
   name: "In a card",
@@ -131,4 +190,14 @@ export const InACard: Story = {
     <bk-button variant="ghost" slot="actions" icon="refresh" label="Refresh"></bk-button>
     <bk-table><table>${head}<tbody>${rows()}</tbody></table></bk-table>
   </bk-card>`,
+};
+
+/** With `persist-key` the widths of resizable columns stay in the app state and come back on the next visit. */
+export const Persisted: Story = {
+  parameters: { width: "xl" },
+  render: () => html`<bk-table persist-key="docs-table-widths">
+    <table><caption>Endpoints</caption>
+      <thead><tr><th scope="col" data-resizable data-key="path">Endpoint</th><th scope="col" data-resizable data-key="region">Region</th><th scope="col" data-type="number">p95</th><th scope="col">Status</th></tr></thead>
+      <tbody>${rows()}</tbody></table>
+  </bk-table>`,
 };

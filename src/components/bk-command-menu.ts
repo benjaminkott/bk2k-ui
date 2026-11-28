@@ -4,7 +4,7 @@ import { emitDetail } from "../internal/events.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { StateController } from "../internal/state.js";
 import { base, srOnly } from "../internal/styles.js";
-import { optionStyles } from "../internal/options.js";
+import { matchRanges, matchesText, optionStyles } from "../internal/options.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
 import "./bk-spinner.js";
@@ -19,7 +19,7 @@ export interface CommandItem {
   /** Icon name shown before the label. */
   icon?: string;
   /** Secondary text after the label (a path, a description). */
-  hint?: string;
+  description?: string;
   /** More words the filter matches (synonyms, ids). */
   keywords?: string[];
   /** Followed when the item is chosen (unless `select` is cancelled). */
@@ -38,15 +38,9 @@ export interface CommandSelectDetail {
 const RECENT_MAX = 5;
 let uid = 0;
 
-/** Splits a query into lower-case words. */
-const words = (q: string) => q.toLowerCase().trim().split(/\s+/).filter(Boolean);
-
-/** Whether every word occurs in the item's label or keywords. */
-export function matchesQuery(item: CommandItem, query: string | string[]): boolean {
-  const list = Array.isArray(query) ? query : words(query);
-  if (!list.length) return true;
-  const hay = `${item.label} ${(item.keywords ?? []).join(" ")}`.toLowerCase();
-  return list.every((w) => hay.includes(w));
+/** Whether every word of the query occurs in the item's label or keywords (case and accents do not count, the rules of `locale` apply). */
+export function matchesQuery(item: CommandItem, query: string, locale?: string): boolean {
+  return matchesText(`${item.label} ${(item.keywords ?? []).join(" ")}`, query, locale);
 }
 
 interface Row { item: CommandItem; index: number }
@@ -73,7 +67,7 @@ interface Group { label: string; rows: Row[] }
  * - **Running** an item fires a cancelable `select` (`detail.item`); unless cancelled, it is
  *   remembered (with `recent-key`) and an item with `href` is followed.
  * - **Recent**: with `recent-key` the last chosen items are kept in the app state
- *   (entry `command-menu:<key>`, see `<bk-app>`) and listed first while the query is empty.
+ *   (entry `command-menu:<key>`, see `<bk-app-state>`) and listed first while the query is empty.
  *
  * i18n keys: `commandPlaceholder`, `commandResults` (list name), `commandNoResults`,
  * `commandNoResultsFor`, `commandResultCount` (announced), `commandRecent`, `commandNavigate`,
@@ -87,6 +81,7 @@ interface Group { label: string; rows: Row[] }
  * @csspart listbox - The result list.
  * @csspart group - Each group heading.
  * @csspart option - Each result.
+ * @csspart description - The second text of a result (its `description`).
  * @csspart empty - The empty / loading message.
  * @csspart footer - The hint row.
  * @cssprop --bk-command-menu-bg - Background (default transparent: the container gives the surface).
@@ -131,7 +126,7 @@ export class BkCommandMenu extends LitElement {
   declare search: CommandSearch | undefined;
   /** The search text. */
   declare query: string;
-  /** Keeps recently chosen items in the app state (entry `command-menu:<key>`, see `<bk-app>`). */
+  /** Keeps recently chosen items in the app state (entry `command-menu:<key>`, see `<bk-app-state>`). */
   declare recentKey: string | undefined;
   /** Delay in ms before the async `search` runs (default 150). */
   declare debounce: number;
@@ -208,7 +203,7 @@ export class BkCommandMenu extends LitElement {
     [role="option"].active .icon { color: currentColor; }
     [role="option"] .text { display: flex; align-items: baseline; gap: var(--bk-space-2); overflow: hidden; }
     [role="option"] .label { flex: none; max-inline-size: 100%; white-space: nowrap; }
-    [role="option"] .hint { flex: 1; min-width: 0; white-space: nowrap; font-size: var(--bk-type-small); }
+    [role="option"] .description { flex: 1; min-width: 0; white-space: nowrap; font-size: var(--bk-type-small); }
     mark { background: none; color: var(--bk-command-menu-match-color, var(--bk-accent-text)); font-weight: var(--bk-weight-semibold); }
     .end { flex: none; display: flex; align-items: center; gap: var(--bk-space-2); color: var(--bk-text-muted); }
     .end bk-icon { --bk-icon-size: var(--bk-icon-sm); visibility: hidden; }
@@ -283,8 +278,8 @@ export class BkCommandMenu extends LitElement {
 
   private remember(item: CommandItem) {
     if (!this.recentKey) return;
-    const { id, label, group, icon, hint, href, shortcut, keywords } = item;
-    const next = [{ id, label, group, icon, hint, href, shortcut, keywords }, ...this.recent.filter((r) => r.id !== id)].slice(0, RECENT_MAX);
+    const { id, label, group, icon, description, href, shortcut, keywords } = item;
+    const next = [{ id, label, group, icon, description, href, shortcut, keywords }, ...this.recent.filter((r) => r.id !== id)].slice(0, RECENT_MAX);
     this.recent = next;
     this.stored.set(next);
   }
@@ -299,7 +294,7 @@ export class BkCommandMenu extends LitElement {
 
   /** Builds groups and the flat order; recents (fresh items win by id) lead while the query is empty. */
   private compute(resetActive: boolean) {
-    const q = words(this.query);
+    const q = this.query.trim();
     const groups = new Map<string, Row[]>();
     const flat: CommandItem[] = [];
     const seen = new Set<string>();
@@ -310,12 +305,12 @@ export class BkCommandMenu extends LitElement {
       if (!rows) groups.set(group, (rows = []));
       rows.push({ item, index: -1 });
     };
-    if (!q.length && this.recentKey) {
+    if (!q && this.recentKey) {
       const byId = new Map(this.items.map((i) => [i.id, i]));
       for (const r of this.recent) add(`\u0000recent`, { ...(byId.get(r.id) ?? r) });
     }
-    for (const item of this.items) if (matchesQuery(item, q)) add(item.group ?? "", item);
-    if (q.length) for (const item of this.results) add(item.group ?? "", item);
+    for (const item of this.items) if (matchesQuery(item, q, this.i18n.locale)) add(item.group ?? "", item);
+    if (q) for (const item of this.results) add(item.group ?? "", item);
     // Recent first, then ungrouped items, then the groups in order of appearance.
     const order = [...groups.keys()].sort((a, b) => rank(a) - rank(b));
     this.groups = order.map((key) => {
@@ -409,14 +404,10 @@ export class BkCommandMenu extends LitElement {
 
   /** The label with the first occurrence of every query word marked. */
   private highlight(label: string) {
-    const q = words(this.query);
+    const q = this.query.trim().split(/\s+/).filter(Boolean);
     if (!q.length) return label;
-    const lower = label.toLowerCase();
-    const ranges: [number, number][] = [];
-    for (const w of q) {
-      const at = lower.indexOf(w);
-      if (at >= 0) ranges.push([at, at + w.length]);
-    }
+    // A word that only a keyword has is not marked.
+    const ranges = q.flatMap((w) => matchRanges(label, w, this.i18n.locale) ?? []);
     if (!ranges.length) return label;
     ranges.sort((a, b) => a[0] - b[0]);
     const merged: [number, number][] = [];
@@ -442,7 +433,7 @@ export class BkCommandMenu extends LitElement {
         aria-selected=${active ? "true" : "false"}
         @click=${() => this.run(index)} @mousemove=${() => this.activeIndex !== index && (this.activeIndex = index)}>
       ${item.icon ? html`<bk-icon class="icon" name=${item.icon}></bk-icon>` : nothing}
-      <span class="text"><span class="label">${this.highlight(item.label)}</span>${item.hint ? html`<span class="hint">${item.hint}</span>` : nothing}</span>
+      <span class="text"><span class="label">${this.highlight(item.label)}</span>${item.description ? html`<span class="description" part="description">${item.description}</span>` : nothing}</span>
       <span class="end">
         ${item.shortcut ? html`<bk-kbd size="sm" keys=${item.shortcut}></bk-kbd>` : nothing}
         <bk-icon name=${item.href ? "arrow-forward" : "chevron-right"}></bk-icon>

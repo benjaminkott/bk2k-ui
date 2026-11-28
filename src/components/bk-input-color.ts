@@ -67,6 +67,7 @@ let uid = 0;
  * @fires input - While the colour changes in the panel, and when the field is cleared.
  * @fires change - When a change in the panel is committed, and when the field is cleared.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-color
  */
 export class BkInputColor extends TextField {

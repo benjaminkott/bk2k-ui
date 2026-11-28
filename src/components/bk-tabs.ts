@@ -1,11 +1,17 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { containsDeep, deepActiveElement } from "../internal/anchor.js";
 import { emit } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
 import { StateController } from "../internal/state.js";
 import { base } from "../internal/styles.js";
 import { BkTabsItem } from "./bk-tabs-item.js";
 import { BkTabsPanel } from "./bk-tabs-panel.js";
+import type { MenuSelectDetail } from "./bk-menu.js";
+import "./bk-button.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
 
 export type TabsVariant = "underline" | "pills";
 export type TabsOrientation = "horizontal" | "vertical";
@@ -35,18 +41,28 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * `"manual"` Enter or Space selects.
  *
  * With `persist-key` the tab the user chose is kept in the app state (entry `tabs:<key>`, see
- * `<bk-app>`; persisted in localStorage by default) and selected again on load (not for link tabs, whose route decides).
+ * `<bk-app-state>`; persisted in localStorage by default) and selected again on load (not for link tabs, whose route decides).
  *
  * Router-driven tabs: give the tabs an `href` and leave out the panels. The list then renders as
  * a `<nav>` of real links (Tab key moves between them, the selected one gets
  * `aria-current="page"`); set `value` from your route.
  *
+ * **Overflow**: tabs that do not fit the row (horizontal tabs) move into a "More" menu at the end of the row,
+ * in order. Choosing one selects it and it takes its place in the row. The selected tab always stays in the row.
+ * Arrow keys move along the tabs in the row; the More button is the next Tab stop. i18n key: `more`.
+ *
+ * **Closable tabs**: a `<bk-tabs-item removable>` shows a close button and fires `remove` (also on Delete). Unless a
+ * listener cancels it, the tabs remove the tab and its panel and select the next tab.
+ *
  * @slot - `<bk-tabs-item>` and `<bk-tabs-panel>` elements (assigned automatically; no `slot` attribute needed).
  * @slot end - Content at the end of the tab bar, e.g. a button (set `slot="end"`).
  * @csspart bar - The bar holding the tab list and the end slot.
  * @csspart tablist - The element with role="tablist" (a `<nav>` for link tabs).
+ * @csspart more - The "More" menu of the tabs that do not fit.
  * @csspart panels - Wrapper of the panels.
  * @cssprop --bk-tabs-gap - Space between tabs (default --bk-space-1).
+ * @cssprop --bk-tabs-more-gap - Space between the tabs and the "More" menu (default --bk-space-cluster).
+ * @cssprop --bk-tabs-close-* - Close button of a removable tab, see `<bk-tabs-item>`.
  * @cssprop --bk-tabs-border - Colour of the line under (beside, when vertical) the tabs in the underline variant (default --bk-line).
  * @cssprop --bk-tabs-border-width - Width of that line (default --bk-border-width).
  * @cssprop --bk-tabs-indicator - Colour of the selected tab's bar (default --bk-accent-solid).
@@ -71,8 +87,15 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @cssprop --bk-tabs-count-selected-bg - Count badge background on the selected tab (default --bk-count-selected-bg).
  * @cssprop --bk-tabs-count-selected-fg - Count badge text colour on the selected tab (default --bk-count-selected-fg).
  * @cssprop --bk-tabs-panel-padding - Panel padding (default --bk-space-4 on the side facing the tabs).
- * @fires change - When the user selects another tab; read `event.target.value`.
+ * @fires change - When the user selects another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`.
+ * @fires remove - From a `removable` tab, see `<bk-tabs-item>`. Bubbles, composed, cancelable.
  *
+ * @keyboard ←, → - Move to the previous or next tab (↑, ↓ when vertical); wraps.
+ * @keyboard Home, End - Move to the first or last tab.
+ * @keyboard Enter, Space - Select the focused tab (`activation="manual"`).
+ * @keyboard Tab - Move from the tab list into the panel.
+ * @keyboard Delete - Remove a `removable` tab (fires a cancelable `remove`).
+ * @a11y WAI-ARIA APG tabs: a `tablist` of `tab` elements with a roving `tabindex`; each tab controls its `tabpanel` (`aria-controls`, `aria-labelledby`). Link tabs are a `<nav>` of links with `aria-current="page"`.
  * @tag bk-tabs
  */
 export class BkTabs extends LitElement {
@@ -86,6 +109,7 @@ export class BkTabs extends LitElement {
     activation: {},
     label: {},
     persistKey: { attribute: "persist-key" },
+    overflowed: { state: true },
   };
 
   /** Value of the selected tab. Defaults to the first enabled tab. */
@@ -100,9 +124,12 @@ export class BkTabs extends LitElement {
   declare activation: "automatic" | "manual";
   /** Accessible name of the tab list (or of the `<nav>` for link tabs). */
   declare label: string | undefined;
-  /** Remembers the selected tab in the app state (entry `tabs:<persist-key>`, see `<bk-app>`). */
+  /** Remembers the selected tab in the app state (entry `tabs:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
+  private declare overflowed: BkTabsItem[];
+  private i18n = new LocalizeController(this);
+  private resizer = new ResizeObserver(() => this.measureOverflow());
   private tabs: BkTabsItem[] = [];
   private panels: BkTabsPanel[] = [];
   private others: Element[] = [];
@@ -130,6 +157,8 @@ export class BkTabs extends LitElement {
     this.size = "md";
     this.orientation = "horizontal";
     this.activation = "automatic";
+    this.overflowed = [];
+    this.addEventListener("remove", this.onRemove);
     this.addEventListener("click", this.onClick);
     this.addEventListener("keydown", this.onKeydown);
     this.addEventListener("focusout", this.onFocusout);
@@ -144,6 +173,7 @@ export class BkTabs extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.observer.disconnect();
+    this.resizer.disconnect();
   }
 
   /** True when the tabs are links (router-driven) rather than ARIA tabs. */
@@ -177,13 +207,18 @@ export class BkTabs extends LitElement {
     }
     .tabs { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
     .bar {
-      display: flex; align-items: center; gap: var(--bk-space-cluster); min-width: 0;
+      position: relative; display: flex; align-items: center; gap: var(--bk-space-cluster); min-width: 0;
       box-shadow: inset 0 calc(-1 * var(--bk-tabs-border-width, var(--bk-border-width))) 0 var(--bk-tabs-border, var(--bk-line));
     }
     .list {
       display: flex; flex: 1; min-width: 0; gap: var(--bk-tabs-gap, var(--bk-space-1));
-      overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+      position: relative; overflow-x: hidden;
     }
+    /* A tab that does not fit leaves the row but keeps its size, so the row can measure it. */
+    ::slotted([data-bk-overflow]) { position: absolute; inset-block-start: 0; inset-inline-start: 0; visibility: hidden; pointer-events: none; }
+    .more { flex: none; display: flex; align-items: center; margin-inline-start: calc(var(--bk-tabs-more-gap, var(--bk-space-cluster)) - var(--bk-space-cluster)); }
+    .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
+    :host([orientation="vertical"]) .more { display: none; }
     .end { display: flex; align-items: center; gap: var(--bk-space-cluster); flex: none; }
     .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
     .panels ::slotted(bk-tabs-panel) { flex: 1; min-height: 0; }
@@ -249,6 +284,15 @@ export class BkTabs extends LitElement {
     root.querySelector<HTMLSlotElement>("slot[name=tab]")?.assign(...this.tabs);
     root.querySelector<HTMLSlotElement>("slot[name=panel]")?.assign(...this.panels, ...this.others);
     root.querySelector<HTMLSlotElement>("slot[name=end]")?.assign(...this.ends);
+
+    const hiddenTabs = new Set(this.overflowed);
+    const bar = root.querySelector<HTMLElement>(".bar");
+    if (bar) this.resizer.observe(bar);
+    for (const tab of this.tabs) {
+      tab.toggleAttribute("data-bk-overflow", hiddenTabs.has(tab));
+      this.resizer.observe(tab);
+    }
+    this.measureOverflow();
 
     const link = this.linkMode;
     const panelFor = new Map(this.panels.map((p, i) => [keyOf(p, i), p]));
@@ -323,7 +367,12 @@ export class BkTabs extends LitElement {
     const rtl = this.matches(":dir(rtl)");
     const prev = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
     const next = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
-    const enabled = this.tabs.filter((t) => !t.disabled);
+    if (e.key === "Delete" && tab.removable) {
+      e.preventDefault();
+      tab.requestRemove();
+      return;
+    }
+    const enabled = this.tabs.filter((t) => !t.disabled && !t.hasAttribute("data-bk-overflow"));
     if (!enabled.length) return;
     let target: BkTabsItem | undefined;
     const at = enabled.indexOf(tab);
@@ -351,14 +400,95 @@ export class BkTabs extends LitElement {
     this.tabs.forEach((t, i) => { if (!t.href) t.tabIndex = keyOf(t, i) === this.value ? 0 : -1; });
   };
 
+  /** Moves the tabs that do not fit the row into the "More" menu. The selected tab stays in the row. */
+  private measureOverflow() {
+    const root = this.renderRoot as ShadowRoot | undefined;
+    const bar = root?.querySelector<HTMLElement>(".bar");
+    const list = root?.querySelector<HTMLElement>(".list");
+    const more = root?.querySelector<HTMLElement>(".more");
+    if (!bar || !list || !more) return;
+    let hidden: BkTabsItem[] = [];
+    if (this.orientation !== "vertical" && bar.clientWidth > 0 && this.tabs.length > 1) {
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      const barGap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+      const end = root!.querySelector<HTMLElement>(".end");
+      const room = bar.clientWidth - (end ? end.offsetWidth + barGap : 0);
+      const widths = this.tabs.map((t) => t.offsetWidth);
+      const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+      if (total > room) {
+        const avail = room - more.offsetWidth - barGap;
+        const selected = this.tabs.findIndex((t, i) => keyOf(t, i) === this.value);
+        const shown = new Set<number>();
+        let used = 0;
+        if (selected >= 0) {
+          shown.add(selected);
+          used = widths[selected];
+        }
+        for (let i = 0; i < this.tabs.length; i++) {
+          if (shown.has(i)) continue;
+          const next = used + (shown.size ? gap : 0) + widths[i];
+          if (next > avail) break;
+          shown.add(i);
+          used = next;
+        }
+        hidden = this.tabs.filter((_, i) => !shown.has(i));
+      }
+    }
+    if (hidden.length !== this.overflowed.length || hidden.some((t, i) => t !== this.overflowed[i])) this.overflowed = hidden;
+  }
+
+  private onMoreSelect = (e: CustomEvent<MenuSelectDetail>) => {
+    e.stopPropagation(); // a choice in the tabs, not a command for the page
+    const tab = this.tabs.find((t, i) => keyOf(t, i) === e.detail.value);
+    if (!tab) return;
+    this.select(tab);
+    // The tab takes its place in the row after the update; focus follows it.
+    this.updateComplete.then(() => requestAnimationFrame(() => tab.focus()));
+  };
+
+  private onRemove = (e: Event) => {
+    const tab = this.tabFrom(e.target);
+    if (!tab) return;
+    // Listeners further up may cancel: they run after this one.
+    queueMicrotask(() => {
+      if (!e.defaultPrevented) this.removeTab(tab);
+    });
+  };
+
+  /** Removes a tab and its panel; a removed selected tab hands over to its neighbour. */
+  private removeTab(tab: BkTabsItem) {
+    const i = this.tabs.indexOf(tab);
+    if (i < 0) return;
+    const k = keyOf(tab, i);
+    const panel = this.panels.find((p, j) => keyOf(p, j) === k);
+    const hadFocus = containsDeep(tab, deepActiveElement());
+    const selected = k === this.value;
+    const others = this.tabs.map((t, j) => ({ t, j })).filter(({ t }) => t !== tab && !t.disabled);
+    const next = others.find(({ j }) => j > i) ?? others.at(-1);
+    const nextKey = next ? next.t.value || String(next.j > i ? next.j - 1 : next.j) : "";
+    tab.remove();
+    panel?.remove();
+    if (selected) {
+      this.value = nextKey;
+      if (next) emit(this, "change");
+    }
+    if (hadFocus && next) this.updateComplete.then(() => next.t.focus());
+  }
+
   render() {
     const vertical = this.orientation === "vertical";
     const list = this.linkMode
       ? html`<nav class="list" part="tablist" aria-label=${ifDefined(this.label)}><slot name="tab"></slot></nav>`
       : html`<div class="list" part="tablist" role="tablist" aria-orientation=${vertical ? "vertical" : "horizontal"}
           aria-label=${ifDefined(this.label)}><slot name="tab"></slot></div>`;
+    const hidden = this.overflowed;
+    const more = html`<bk-menu class="more ${hidden.length ? "" : "off"}" part="more" placement="bottom-end" @select=${this.onMoreSelect}>
+      <bk-button slot="trigger" variant="ghost" size=${this.size} icon="more-horiz" label=${this.i18n.t("more")}></bk-button>
+      ${hidden.map((t) => html`<bk-menu-item value=${keyOf(t, this.tabs.indexOf(t))} icon=${ifDefined(t.icon)} ?disabled=${t.disabled}
+        href=${ifDefined(t.href)}>${t.text}</bk-menu-item>`)}
+    </bk-menu>`;
     return html`<div class="tabs">
-      <div class="bar" part="bar">${list}${this.ends.length ? html`<div class="end"><slot name="end"></slot></div>` : nothing}</div>
+      <div class="bar" part="bar">${list}${more}${this.ends.length ? html`<div class="end"><slot name="end"></slot></div>` : nothing}</div>
       <div class="panels" part="panels"><slot name="panel"></slot></div>
     </div>`;
   }

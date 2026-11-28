@@ -122,6 +122,19 @@ export const MinGap: Story = {
   </bk-input-slider-range>`,
 };
 
+/** `marks` puts ticks on the track and labels under it: on every `step`, or at values you choose. */
+export const Marks: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-slider label="Quality" min="0" max="5" step="1" value="3" marks></bk-input-slider>
+    <bk-input-slider label="Volume" value="40" .marks=${[{ value: 0, label: "Mute" }, { value: 50, label: "Half" }, { value: 100, label: "Max" }]}></bk-input-slider>
+    <bk-input-slider-range label="Price" min="0" max="100" step="10" start-value="20" end-value="70" show-value
+      .marks=${[{ value: 0 }, { value: 25, label: "25" }, { value: 50, label: "50" }, { value: 75, label: "75" }, { value: 100 }]}></bk-input-slider-range>
+    <bk-input-slider size="sm" label="With a field and icons" editable min="0" max="10" step="2" value="4" marks>
+      <bk-icon slot="start" name="remove"></bk-icon><bk-icon slot="end" name="add"></bk-icon>
+    </bk-input-slider>
+  </bk-stack>`,
+};
+
 /** Hover, pressed and keyboard focus land on a thumb, as a real pointer or Tab does; the cells of `editable` focus its field. */
 export const States: Story = {
   name: "States",

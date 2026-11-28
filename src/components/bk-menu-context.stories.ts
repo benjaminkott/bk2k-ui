@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import type { BkMenuContext, MenuSelectDetail } from "./bk-menu-context.js";
 import type { BkMenuItem } from "./bk-menu-item.js";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import "./bk-menu-context.js";
 import "./bk-button.js";
 import "./bk-item.js";

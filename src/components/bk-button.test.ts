@@ -263,3 +263,38 @@ describe("bk-button: icon only", () => {
   });
 
 });
+
+describe("bk-button: count and dot", () => {
+  it("shows a count badge capped at 99+ and adds it to the description", async () => {
+    const host = await mount(`<bk-button icon="notifications" label="Alerts" count="3"></bk-button><bk-button icon="notifications" label="Alerts" count="150"></bk-button>
+      <bk-button icon="notifications" label="Alerts" count="0"></bk-button>`);
+    const [a, b, c] = [...host.querySelectorAll<BkButton>("bk-button")];
+    const badge = (x: Element) => x.shadowRoot!.querySelector<HTMLElement>("[part=count]");
+    expect(badge(a)!.getAttribute("data-count")).toBe("3");
+    expect(badge(b)!.getAttribute("data-count")).toBe("99+");
+    expect(badge(c)).toBeNull();
+    expect(control(a).getAttribute("aria-description")).toBe("3 new");
+    expect(control(b).getAttribute("aria-description")).toBe("150 new");
+    expect(control(a).getAttribute("aria-label")).toBe("Alerts");
+    const box = control(a).getBoundingClientRect();
+    expect(box.width).toBe(box.height);
+    const r = badge(a)!.getBoundingClientRect();
+    expect(r.top).toBeLessThan(box.top + box.height / 2);
+    expect(r.left).toBeGreaterThan(box.left + box.width / 2);
+  });
+
+  it("shows a dot and says so", async () => {
+    const host = await mount(`<bk-button icon="notifications" label="Alerts" dot></bk-button><bk-button label="Save" dot>Save</bk-button>`);
+    const [a, b] = [...host.querySelectorAll<BkButton>("bk-button")];
+    expect(a.shadowRoot!.querySelector(".dot")).not.toBeNull();
+    expect(control(a).getAttribute("aria-description")).toBe("New activity");
+    // only an icon-only button carries badges
+    expect(b.shadowRoot!.querySelector(".dot")).toBeNull();
+    expect(control(b).hasAttribute("aria-description")).toBe(false);
+  });
+
+  it("speaks German", async () => {
+    const host = await mount(`<div lang="de"><bk-button icon="notifications" label="Hinweise" count="1500"></bk-button></div>`);
+    expect(control(host.querySelector("bk-button")!).getAttribute("aria-description")).toBe("1.500 neu");
+  });
+});

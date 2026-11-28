@@ -10,6 +10,7 @@ import type { BkMenuList } from "./bk-menu-list.js";
 import "./bk-menu-list.js";
 import "./bk-input-text.js";
 import "./bk-icon.js";
+import { matchesText } from "../internal/options.js";
 import { revealInside } from "../internal/scroll.js";
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
@@ -46,6 +47,9 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * Opens in the top layer (never clipped by cards or dialogs) and flips when there is no room.
  * Everything else (`open`, `placement`, `show()`/`hide()`/`toggle()`, `open`/`close`/`toggle`
  * events, which don't bubble) is inherited from `<bk-popover>`.
+ *
+ * An item can hold a **submenu**: a nested `<bk-menu-list slot="submenu">` that opens beside it (→ / ← keys,
+ * hover with hover intent), see `<bk-menu-item>`. Closing the menu closes its submenus.
  *
  * `density` sets the block padding of the items from `--bk-row-pad-compact|default|comfortable`.
  * `variant="tiles"` shows the items as a grid of tiles (see `<bk-menu-list>`).
@@ -88,6 +92,15 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @fires close - After the menu closed. Does not bubble.
  * @fires toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
  *
+ * @keyboard Enter, Space, ↓ - On the trigger: open the menu and focus the first item (or the checked radio item).
+ * @keyboard ↑ - On the trigger: open the menu and focus the last item.
+ * @keyboard ↑, ↓, Home, End - Move between the items (wrapping).
+ * @keyboard A letter - Jump to the next item that starts with the typed text.
+ * @keyboard Enter, Space - Choose the item.
+ * @keyboard →, ← - Open a submenu, close it.
+ * @keyboard Escape - Close the menu and return focus to the trigger.
+ * @keyboard Tab - Close the menu and move on.
+ * @a11y WAI-ARIA APG menu button: the trigger gets `aria-haspopup` and `aria-expanded`, the list is a `role="menu"` of `menuitem`, `menuitemcheckbox` and `menuitemradio`. Disabled items are skipped.
  * @tag bk-menu
  */
 export class BkMenu extends BkPopover {
@@ -187,7 +200,7 @@ export class BkMenu extends BkPopover {
 
   /** All items of this menu (not of nested menus), in order. */
   get items(): BkMenuItem[] {
-    return [...this.querySelectorAll("bk-menu-item")].filter((i) => i.closest(MENU_HOSTS) === this);
+    return [...this.querySelectorAll("bk-menu-item")].filter((i) => i.closest(MENU_HOSTS) === this && !i.parentElement?.closest("bk-menu-item"));
   }
 
   private itemFromEvent(e: Event) {
@@ -244,9 +257,9 @@ export class BkMenu extends BkPopover {
     this.query = query;
     for (const el of this.filtered) el.hidden = false;
     this.filtered.clear();
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return;
-    const matches = (text: string) => { const t = text.toLowerCase(); return words.every((w) => t.includes(w)); };
+    if (!query.trim()) return;
+    const locale = this.i18n.locale;
+    const matches = (text: string) => matchesText(text, query, locale);
     const hide = (el: HTMLElement) => {
       if (el.hidden) return;
       el.hidden = true;
@@ -331,6 +344,8 @@ export class BkMenu extends BkPopover {
   }
 
   private onPointerMove(e: PointerEvent) {
+    // On its way to an open submenu the pointer crosses other items: the highlight stays.
+    if (BkMenuItem.pointerInTransit(e)) return;
     const item = this.itemFromEvent(e);
     if (item && !item.disabled && !containsDeep(item, deepActiveElement())) item.focus({ preventScroll: true });
   }

@@ -4,26 +4,37 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
 
-type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; extra: string };
+type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string };
 
 const meta = {
   title: "Feedback/Progress",
   component: "bk-progress",
-  args: { value: 62, max: 100, label: "Uploading 3 files", showValue: true, hideLabel: false, tone: "accent", size: "md", extra: "About 20 seconds left" },
+  args: { value: 62, max: 100, label: "Uploading 3 files", showValue: true, hideLabel: false, tone: "accent", size: "md", variant: "bar", extra: "About 20 seconds left" },
   argTypes: {
     value: { control: { type: "range", min: 0, max: 100 } },
     tone: { control: "inline-radio", options: ["accent", "neutral", "info", "success", "warning", "danger", "attention"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    variant: { control: "inline-radio", options: ["bar", "ring"] },
   },
   parameters: { width: "md" },
   render: (a) => html`<bk-progress value=${ifDefined(a.value)} max=${a.max} label=${a.label}
-    ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size}>${a.extra}</bk-progress>`,
+    ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size} variant=${a.variant}>${a.extra}</bk-progress>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
 
 /** A progress bar; change its value with the control. */
 export const Playground: Story = {};
+
+/** `variant="ring"`: a circle for tight places, determinate or indeterminate, in three sizes. */
+export const Variants: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-progress variant="ring" value="62" label="Uploading" show-value>3 of 5 files</bk-progress>
+    <bk-progress variant="ring" label="Preparing export"></bk-progress>
+    <bk-progress variant="ring" value="100" tone="success" label="Done" show-value></bk-progress>
+  </bk-stack>`,
+};
 
 /** One bar for each tone. */
 export const Tones: Story = {
@@ -34,6 +45,15 @@ export const Tones: Story = {
     <bk-progress value="100" tone="success" label="Backup complete" show-value></bk-progress>
     <bk-progress value="82" tone="warning" label="Monthly quota" show-value></bk-progress>
     <bk-progress value="97" tone="danger" label="Disk" show-value size="lg"></bk-progress>
+  </bk-stack>`,
+};
+
+/** Bar and ring come in `sm`, `md` and `lg`. */
+export const Sizes: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    ${["sm", "md", "lg"].map((size) => html`<bk-progress size=${size} value="45" label=${`Bar ${size}`} show-value></bk-progress>
+      <bk-progress variant="ring" size=${size} value="45" label=${`Ring ${size}`} show-value></bk-progress>`)}
   </bk-stack>`,
 };
 

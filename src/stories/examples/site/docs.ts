@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import { articleConfig, articleConnect, articleIntro, articleNext, chapters, daysAgo, onThisPage, snippets } from "./data.js";
 import "../../../index.js";
 

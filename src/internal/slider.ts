@@ -1,4 +1,4 @@
-import { css, html } from "lit";
+import { css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 
@@ -63,6 +63,21 @@ export const sliderStyles = css`
     font-size: var(--bk-input-slider-value-size, var(--bk-type-small)); color: var(--bk-input-slider-value-color, var(--bk-text));
   }
   :host([size="lg"]) .value { font-size: var(--bk-input-slider-value-size, var(--bk-type-body)); }
+  /* Marks: a tick on the rail for each mark, its label under the track. The row makes room for the labels. */
+  :host { --_mark-fs: var(--bk-input-slider-mark-font-size, var(--bk-text-xs)); --_mark-gap: var(--bk-input-slider-mark-gap, var(--bk-space-1)); }
+  .row.marked { margin-block-end: max(0px, calc(var(--_thumb) / 2 + var(--_mark-gap) + 1.4 * var(--_mark-fs) - var(--_h) / 2)); }
+  .tick {
+    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_at) * 100%); translate: -50% 0; inline-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
+    background: var(--bk-input-slider-mark, var(--bk-line-strong));
+  }
+  :host(:dir(rtl)) .tick { translate: 50% 0; }
+  .marks { position: absolute; inset-inline: calc(var(--_thumb) / 2); inset-block-start: calc(50% + var(--_thumb) / 2 + var(--_mark-gap)); pointer-events: none; }
+  .mark-label {
+    position: absolute; inset-inline-start: calc(var(--_at) * 100%); translate: -50% 0; white-space: nowrap; line-height: 1.4;
+    font-size: var(--_mark-fs); font-variant-numeric: tabular-nums; color: var(--bk-input-slider-mark-color, var(--bk-text-muted));
+  }
+  :host(:dir(rtl)) .mark-label { translate: 50% 0; }
+  :host([disabled]) .marks { opacity: var(--bk-disabled-opacity); }
   /* The number fields of editable: narrow, the track takes the rest of the row. */
   .input { flex: none; inline-size: var(--bk-input-slider-input-width, calc(2 * var(--_h) + 5ch)); }
   /* The number fields dim themselves when disabled. */
@@ -200,3 +215,48 @@ export function inputTemplate(o: {
     aria-label=${ifDefined(o.label || undefined)} aria-description=${ifDefined(o.description || undefined)} ?disabled=${o.disabled}
     @input=${onInput} @change=${onChange} @keydown=${onKeydown}></bk-input-number>`;
 }
+
+/** A mark of a slider: a tick on the rail and, with a `label`, text under the track. */
+export interface SliderMark { value: number; label?: string }
+
+/**
+ * The marks as a list. `true` gives a mark on every `step` (a label for most of them, no more than
+ * about ten, formatted with `format`); an array is used as it is, restricted to the range.
+ */
+export function resolveMarks(marks: boolean | SliderMark[] | undefined, lo: number, hi: number, step: number, format: (v: number) => string): SliderMark[] {
+  if (!marks) return [];
+  if (Array.isArray(marks)) return marks.filter((m) => Number.isFinite(m.value) && m.value >= lo && m.value <= hi);
+  if (!(step > 0) || !(hi > lo)) return [];
+  const n = Math.min(500, Math.floor((hi - lo) / step + 1e-9));
+  const stride = Math.max(1, Math.ceil((n + 1) / 10));
+  return Array.from({ length: n + 1 }, (_, k) => ({ value: lo + k * step, label: k % stride === 0 ? format(lo + k * step) : undefined }));
+}
+
+/** The ticks of the marks, for the inside of the `.rail`. */
+export function ticksTemplate(marks: SliderMark[], lo: number, hi: number) {
+  const span = hi - lo;
+  return marks.map((m) => html`<span class="tick" part="tick" style="--_at: ${span > 0 ? (m.value - lo) / span : 0}"></span>`);
+}
+
+/** The labels of the marks, for the `.track`. Decorative: the thumb announces the value. */
+export function marksTemplate(marks: SliderMark[], lo: number, hi: number) {
+  const span = hi - lo;
+  const labelled = marks.filter((m) => m.label);
+  return labelled.length
+    ? html`<div class="marks" part="marks" aria-hidden="true">${labelled.map((m) => html`<span class="mark-label" part="mark" style="--_at: ${span > 0 ? (m.value - lo) / span : 0}">${m.label}</span>`)}</div>`
+    : nothing;
+}
+
+/** Attribute converter of `marks`: an empty or `true` attribute is `true`, else JSON of `[{ "value": 50, "label": "Half" }]`. */
+export const marksConverter = {
+  fromAttribute(v: string | null): boolean | SliderMark[] | undefined {
+    if (v === null) return undefined;
+    if (v === "" || v === "true") return true;
+    try {
+      const parsed = JSON.parse(v);
+      return Array.isArray(parsed) ? parsed : undefined;
+    } catch {
+      return undefined;
+    }
+  },
+};

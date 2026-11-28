@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import "./bk-swatches.js";
-import type { BkSwatches } from "./bk-swatches.js";
+import "./bk-swatch-group.js";
+import type { BkSwatchGroup } from "./bk-swatch-group.js";
 
 const options = `<option value="#e03131">Red</option><option value="#2f9e44">Green</option><option value="#1971c2">Blue</option>`;
 
@@ -9,18 +9,18 @@ async function mount(markup: string): Promise<HTMLElement> {
   const host = document.createElement("div");
   host.innerHTML = markup;
   document.body.append(host);
-  for (const el of host.querySelectorAll("bk-swatches")) await (el as BkSwatches).updateComplete;
+  for (const el of host.querySelectorAll("bk-swatch-group")) await (el as BkSwatchGroup).updateComplete;
   return host;
 }
-const radios = (el: BkSwatches) => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>("[role=radio]")];
-const checked = (el: BkSwatches) => radios(el).map((r) => r.getAttribute("aria-checked") === "true");
+const radios = (el: BkSwatchGroup) => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>("[role=radio]")];
+const checked = (el: BkSwatchGroup) => radios(el).map((r) => r.getAttribute("aria-checked") === "true");
 
 afterEach(() => (document.body.innerHTML = ""));
 
-describe("bk-swatches", () => {
+describe("bk-swatch-group", () => {
   it("is a radio group of the colours, named by its label; each swatch is named by its colour", async () => {
-    const host = await mount(`<bk-swatches label="Colour" hint="For lists" value="#2f9e44">${options}</bk-swatches>`);
-    const el = host.querySelector<BkSwatches>("bk-swatches")!;
+    const host = await mount(`<bk-swatch-group label="Colour" hint="For lists" value="#2f9e44">${options}</bk-swatch-group>`);
+    const el = host.querySelector<BkSwatchGroup>("bk-swatch-group")!;
     const group = el.shadowRoot!.querySelector("[role=radiogroup]")!;
     expect(group.getAttribute("aria-labelledby")).toBe("label");
     expect(el.shadowRoot!.getElementById("label")!.textContent).toBe("Colour");
@@ -32,8 +32,8 @@ describe("bk-swatches", () => {
   });
 
   it("a click and the arrow keys choose; input and change fire; the focus follows", async () => {
-    const host = await mount(`<bk-swatches label="Colour">${options}</bk-swatches>`);
-    const el = host.querySelector<BkSwatches>("bk-swatches")!;
+    const host = await mount(`<bk-swatch-group label="Colour">${options}</bk-swatch-group>`);
+    const el = host.querySelector<BkSwatchGroup>("bk-swatch-group")!;
     const events: string[] = [];
     el.addEventListener("input", () => events.push("input"));
     el.addEventListener("change", () => events.push("change"));
@@ -59,8 +59,8 @@ describe("bk-swatches", () => {
   });
 
   it("clearable adds a swatch for no colour; colors takes the place of the options", async () => {
-    const host = await mount(`<bk-swatches label="Colour" value="#1971c2" clearable none-label="Automatic">${options}</bk-swatches>`);
-    const el = host.querySelector<BkSwatches>("bk-swatches")!;
+    const host = await mount(`<bk-swatch-group label="Colour" value="#1971c2" clearable none-label="Automatic">${options}</bk-swatch-group>`);
+    const el = host.querySelector<BkSwatchGroup>("bk-swatch-group")!;
     expect(radios(el).map((r) => r.getAttribute("aria-label"))).toEqual(["Automatic", "Red", "Green", "Blue"]);
     radios(el)[0].click();
     await el.updateComplete;
@@ -72,9 +72,9 @@ describe("bk-swatches", () => {
   });
 
   it("submits the colour, validates required, resets, and follows options that change", async () => {
-    const host = await mount(`<form><bk-swatches name="color" label="Colour" required>${options}</bk-swatches></form>`);
+    const host = await mount(`<form><bk-swatch-group name="color" label="Colour" required>${options}</bk-swatch-group></form>`);
     const form = host.querySelector("form")!;
-    const el = host.querySelector<BkSwatches>("bk-swatches")!;
+    const el = host.querySelector<BkSwatchGroup>("bk-swatch-group")!;
     expect(form.checkValidity()).toBe(false);
     expect(new FormData(form).get("color")).toBeNull();
     radios(el)[2].click();
@@ -91,8 +91,8 @@ describe("bk-swatches", () => {
   });
 
   it("disabled: nothing is chosen and no swatch takes focus", async () => {
-    const host = await mount(`<bk-swatches label="Colour" disabled value="#e03131">${options}</bk-swatches>`);
-    const el = host.querySelector<BkSwatches>("bk-swatches")!;
+    const host = await mount(`<bk-swatch-group label="Colour" disabled value="#e03131">${options}</bk-swatch-group>`);
+    const el = host.querySelector<BkSwatchGroup>("bk-swatch-group")!;
     radios(el)[1].click();
     await el.updateComplete;
     expect(el.value).toBe("#e03131");

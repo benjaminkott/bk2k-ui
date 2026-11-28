@@ -27,8 +27,9 @@ Read USAGE.md for the consumer view; this file is for changing the library itsel
 4. **No unstyled browser UI.** If the native popup can't be styled everywhere (select dropdowns),
    build it, following the WAI-ARIA APG pattern including the full keyboard model.
 5. **Accessibility is part of done**: correct roles/names, visible focus (`--bk-focus-ring`),
-   targets ≥ 24px, contrast ≥ 4.5:1 in both themes, reduced motion, forced colors. `make verify`
-   must pass.
+   targets ≥ `--bk-target-min` (24px, 44px on a coarse pointer: extend the hit area, not the
+   visible control), contrast ≥ 4.5:1 in both themes and with `--bk-contrast: 1`, reduced motion,
+   forced colors, right to left (arrow keys follow the writing direction). `make verify` must pass.
 6. **Performance**: no DOM writes in `render()` (use `willUpdate`), share parsed templates and
    constructed stylesheets, no layout reads in hot paths, no runtime dependencies besides `lit`.
    Code that needs a token as a number (charts, layout) reads it through a hidden probe element:
@@ -36,17 +37,22 @@ Read USAGE.md for the consumer view; this file is for changing the library itsel
    resolved px or colour (`readSpecs()` in `src/charts/frame.ts`). Never use
    `parseFloat(getPropertyValue())`: tokens are `calc()` expressions, relative colours and
    `light-dark()`, and a custom property keeps them unresolved.
-7. **Always the latest packages.** `make outdated` must be empty; update instead of pinning old.
-8. **Composable over configurable.** Prefer slots and small primitives to new boolean options.
+7. **Lit web components only.** The library ships custom elements built on Lit, and nothing else:
+   no wrappers or packages for React, Vue, Angular or other frameworks. Apps use the elements
+   directly. Tooling that only describes the elements (the manifest, editor data) is allowed.
+8. **Always the latest packages.** `make outdated` must be empty; update instead of pinning old.
+9. **Composable over configurable.** Prefer slots and small primitives to new boolean options.
    Rich form elements are generic: no component knows one setting of an app (theme, palette,
    text size). The app composes a generic control (`bk-segmented`, `bk-radio-group variant="card"`,
    a `bk-menu` of radio items) and applies the choice in `change`.
-9. **Every built-in text is translatable and overridable.** No hard-coded user-facing string:
+10. **Every built-in text is translatable and overridable.** No hard-coded user-facing string:
    add a key to `src/i18n.ts` (English + German), render it with
    `private i18n = new LocalizeController(this)` → `this.i18n.t("key")`, and offer a per-instance
    attribute (`close-label`, …) for strings a page may want to change locally. Format numbers and
-   dates with `Intl` in `this.i18n.locale`.
-10. **ARIA on triggers goes through `setTriggerAria()`** (`src/internal/anchor.ts`); focusable
+   dates with `Intl` in `this.i18n.locale`. A text that depends on a number is a plural message
+   (`{ one: "{count} file", other: "{count} files" }`, `by` names another parameter, `"=0"` an exact
+   value), never `count === 1 ? … : …`: `translate` picks the form with `Intl.PluralRules`.
+11. **ARIA on triggers goes through `setTriggerAria()`** (`src/internal/anchor.ts`); focusable
    components with an inner control implement `forwardAria()` like `bk-button`, never patch
    another component's shadow DOM.
 
@@ -59,7 +65,7 @@ role:
 |---|---|---|
 | **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
 | **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-kbd-shortcuts` |
-| **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toaster` (region) |
+| **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toast-group` (region) |
 | **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-columns`, `bk-split` |
 
 - Content never draws a card look (no own background/border/shadow/outer padding); put it in a
@@ -91,6 +97,8 @@ role:
   or Tab lands; never `parameters.pseudo` or `st-*` classes. `make states` compares every cell with
   the real interaction and with the cell at rest, and must pass. Mark a cell whose state changes
   nothing on purpose (a disabled button under the pointer) with `data-state-still`.
+  The States stories of components with arrow keys also run right to left (`RTL_STORIES` in
+  `scripts/storybook.mjs`; the `dir` toolbar global in Storybook). Add a new component with arrow keys there.
   `data-state-part` points at the inner control (`button[part='control']`), not at the host of a
   nested component: the focus ring sits on the inner control.
 
@@ -172,7 +180,9 @@ role:
   `define("bk-<name>", Bk<Name>)` (guarded, injects tokens) and an `HTMLElementTagNameMap` entry.
 - `static properties` + `declare` fields + defaults in the constructor (no decorators).
 - JSDoc on the class is the documentation: description, `@tag`, `@slot`, `@csspart`, `@cssprop`,
-  `@fires`. `custom-elements.json` and Storybook docs are generated from it.
+  `@fires`, and for interactive components `@keyboard <keys> - <action>` (one per row; keys
+  separated by `,`, chords with `+`) and `@a11y <text>` (roles, names, focus). `custom-elements.json`
+  and Storybook docs are generated from it; the docs page shows Keyboard and Accessibility in "Details and API".
 - Shadow DOM with `delegatesFocus` for focusable controls; `:host([hidden]) { display: none }`
   comes from the shared `base` styles.
 - Every component has `bk-<name>.stories.ts`: CSF3, `component: "bk-<name>"`, a `Playground`
@@ -186,7 +196,8 @@ role:
   name for the same thing and keep this order: `Playground`; `Variants`, `VariantsAndTones`, `Tones`,
   `Colours`; `Sizes`, `Density`; the stories of its features; `States` (one story: the states of its
   properties and the interaction cells); the stories that put it in something (`InAForm`, `InACard`,
-  `InADialog`, …); `Localized`; `Persisted`, `Tokens`.
+  `InADialog`, …); `Localized`; `Persisted`, `Tokens`. Usage guidance is a pair `DoX` + `DontX`
+  (`DontX` right after `DoX`, among the feature stories): the docs page shows the pair side by side under "Usage".
 - The Storybook groups follow the roles. Give a story the title `<Group>/<Name>`, the name in Title Case:
   `Layout` (arrangement, no surface), `Containers` (a surface), `Page` (the frame and the bands of a
   page), `Navigation`, `Actions`, `Forms`, `Display`, `Conversation` (the parts of a chat), `Feedback`,
@@ -201,13 +212,15 @@ role:
 - A rule that shows something on focus uses a positive `:focus-within`. Do not use
   `:not(:focus-within)` to hide it: the pseudo-states addon rewrites that selector too, and the
   content is then hidden under real focus.
-- Add behaviour tests to `src/components/*.test.ts` (Vitest browser mode, real Chromium).
+- Add behaviour tests to `src/components/*.test.ts` (Vitest browser mode, real Chromium). The
+  helpers that apps need too (`settled`, `chooseOption`, `fill`, `fillDate`, `toggle`) are in
+  `src/testing.ts` (`@bk2k/ui/testing.js`); keep them working when a control changes its shadow DOM.
 - `getByRole` does not find a role or a name that `ElementInternals` sets. Assert them on
   `internals` in the tests.
 - axe does not see a heading that `ElementInternals` sets. A page title that the user can edit needs
   a native heading element.
 - `toast()` and `confirmDialog()` render in `document.body`. Inside a scope with its own look
-  (`data-theme`, `data-bk-scope`, a preset on an element), put a `bk-toaster` or a `bk-dialog` in
+  (`data-theme`, `data-bk-scope`, a preset on an element), put a `bk-toast-group` or a `bk-dialog` in
   the scope.
 - New component → also export it from `src/index.ts` and list it in USAGE.md.
 
@@ -302,7 +315,7 @@ These rules come from decisions of the owner. Obey them in each task.
   `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
   `--bk-space-scale`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
   `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`, `--bk-field-fill`,
-  `--bk-glow-strength`, `--bk-gradient`, `--bk-gradient-angle`, and the optional
+  `--bk-glow-strength`, `--bk-gradient`, `--bk-gradient-angle`, `--bk-contrast`, and the optional
   knobs `--bk-radius-control|chip|container`, `--bk-label-transform|tracking|weight|size|color`,
   `--bk-group-label-transform|tracking|weight|size|color`, `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`,
   `--bk-font-heading`, `--bk-weight-heading`, `--bk-focus-color`. The presets in `presets.ts`

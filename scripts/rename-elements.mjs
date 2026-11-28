@@ -6,7 +6,8 @@
  * - tag names (`<bk-number-field>`, `"bk-number-field"`, CSS selectors, import paths),
  * - class names (`BkNumberField` → `BkInputNumber`) and exported types (`AppShellToggleEvent` → `ShellAppToggleEvent`),
  * - component tokens (`--bk-number-field-gap` → `--bk-input-number-gap`).
- * `bk-input` becomes `bk-input-text`; its tokens keep the name `--bk-input-*`.
+ * `bk-input` becomes `bk-input-text`; its tokens keep the name `--bk-input-*`. `bk-app` becomes
+ * `bk-app-state`; the global app frame tokens keep the name `--bk-app-*`.
  * `bk-icon-button` becomes `bk-button variant="ghost"`; a button with an icon and no text is square.
  * `hint` on `<bk-checkbox>` and `<bk-switch>` becomes `description` (the part `hint` is `description`).
  *
@@ -51,6 +52,10 @@ export const RENAMES = {
   "bk-relative-time": "bk-time-relative",
   "bk-diff": "bk-code-diff",
   "bk-shortcuts": "bk-kbd-shortcuts",
+  "bk-swatches": "bk-swatch-group",
+  "bk-toaster": "bk-toast-group",
+  "bk-app": "bk-app-state",
+  "bk-badged": "bk-badge",
 };
 /** Exported types named after an element. */
 export const TYPES = {
@@ -68,7 +73,7 @@ export const TYPES = {
   DiffFile: "CodeDiffFile",
 };
 /** Tokens that keep their name although the tag changes. */
-const KEEP_TOKENS = new Set(["bk-input"]);
+const KEEP_TOKENS = new Set(["bk-input", "bk-app"]);
 
 const pascal = (tag) => tag.split("-").map((p) => p[0].toUpperCase() + p.slice(1)).join("");
 // Longest names first, so `bk-tab-panel` wins over `bk-tab`.

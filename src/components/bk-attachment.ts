@@ -3,8 +3,10 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
+import { formatPercent } from "../charts/format.js";
 import "./bk-icon.js";
 import "./bk-button.js";
+import "./bk-progress.js";
 import "./bk-spinner.js";
 
 /**
@@ -27,6 +29,9 @@ import "./bk-spinner.js";
  * - `state="uploading"` dims the thumbnail and shows a spinner; `state="failed"` draws the danger
  *   border and an error mark (a file's icon becomes it), with `error` as the tooltip and for screen
  *   readers.
+ * - `progress` (0..1) with `state="uploading"` draws a progress bar along the bottom edge and the
+ *   percentage (a file) instead of the spinner; without it the spinner shows.
+ * - `retryable` with `state="failed"` shows a retry button that fires `retry`.
  * - The thumbnail is a button that fires `select`: show the image, e.g. in a `<bk-lightbox>`.
  *   The remove button fires `remove`. Both bubble.
  *
@@ -37,6 +42,8 @@ import "./bk-spinner.js";
  * @csspart base - The tile.
  * @csspart thumb - The thumbnail button (only with `src`).
  * @csspart remove - The remove button.
+ * @csspart retry - The retry button (`retryable`, failed).
+ * @csspart progress - The upload bar (`progress`).
  * @cssprop --bk-attachment-height - Height of the tile (default 2 × --bk-control-sm).
  * @cssprop --bk-attachment-bg - Background (default --bk-layer-sunken-bg).
  * @cssprop --bk-attachment-fg - Text colour of a file's name (default --bk-text).
@@ -47,6 +54,9 @@ import "./bk-spinner.js";
  * @cssprop --bk-attachment-file-max-width - Widest a file tile gets; the name ends in an ellipsis (default 3 × --bk-measure-min).
  * @cssprop --bk-attachment-image-max-width - Widest a thumbnail gets (default 2.5 × the height).
  * @cssprop --bk-attachment-busy-bg - Veil over a tile while it uploads (default --bk-layer-base-bg at 60 %).
+ * @cssprop --bk-attachment-progress-height - Height of the upload bar (default --bk-space-1).
+ * @cssprop --bk-attachment-progress-pct-color - Colour of the percentage (default --bk-text-muted).
+ * @fires retry - The user activated the retry button of a failed file (`retryable`).
  * @fires select - The user activated the thumbnail to view the image.
  * @fires remove - The user activated the remove button.
  *
@@ -58,6 +68,9 @@ export class BkAttachment extends LitElement {
     src: {},
     state: { reflect: true },
     error: {},
+    progress: { type: Number },
+    retryable: { type: Boolean, reflect: true },
+    retryLabel: { attribute: "retry-label" },
     removeLabel: { attribute: "remove-label" },
     viewLabel: { attribute: "view-label" },
   };
@@ -70,6 +83,12 @@ export class BkAttachment extends LitElement {
   declare state: "" | "uploading" | "failed";
   /** Why the file could not be attached: tooltip and screen reader text of `failed`. */
   declare error: string;
+  /** Upload progress from 0 to 1 while `state="uploading"`: shows a bar and the percentage. Unset: the spinner. */
+  declare progress: number | undefined;
+  /** Shows a retry button when `state="failed"`; it fires `retry`. */
+  declare retryable: boolean;
+  /** Accessible name of the retry button (default: i18n `fileRetryItem`, "Retry {item}"). */
+  declare retryLabel: string;
   /** Accessible name of the remove button (default: i18n `removeItem`, "Remove {item}" with the name). */
   declare removeLabel: string;
   /** Accessible name of the thumbnail (default: i18n `viewItem`, "View {item}" with the name). */
@@ -84,6 +103,9 @@ export class BkAttachment extends LitElement {
     this.src = "";
     this.state = "";
     this.error = "";
+    this.progress = undefined;
+    this.retryable = false;
+    this.retryLabel = "";
     this.removeLabel = "";
     this.viewLabel = "";
     this.internals.role = "group";
@@ -122,6 +144,14 @@ export class BkAttachment extends LitElement {
       background: var(--bk-attachment-busy-bg, color-mix(in oklab, var(--bk-layer-base-bg) 60%, transparent));
     }
     .failed { position: absolute; inset-inline-start: var(--bk-space-1); inset-block-end: var(--bk-space-1); --bk-icon-size: var(--bk-icon-md); color: var(--bk-danger-text); }
+    .pct { flex: none; font-size: var(--bk-text-xs); font-family: var(--bk-font); font-variant-numeric: tabular-nums; color: var(--bk-attachment-progress-pct-color, var(--bk-text-muted)); }
+    .busy .pct { color: var(--bk-attachment-fg, var(--bk-text)); }
+    .progress {
+      position: absolute; inset-inline: 0; inset-block-end: 0;
+      --bk-progress-height: var(--bk-attachment-progress-height, var(--bk-space-1)); --bk-progress-radius: 0;
+    }
+    .retry { flex: none; margin-inline-start: calc(-1 * var(--bk-space-1)); }
+    .tile.image .retry { position: absolute; inset-inline-end: var(--bk-space-0); inset-block-end: var(--bk-space-1); }
     .remove { position: absolute; inset-block-start: var(--bk-space-0); inset-inline-end: var(--bk-space-0); }
     @media (forced-colors: active) { .tile { border-color: CanvasText; } }
   `];
@@ -133,14 +163,22 @@ export class BkAttachment extends LitElement {
   render() {
     const item = this.name;
     const failed = this.state === "failed" ? this.error || this.i18n.t("attachmentFailed") : "";
+    const p = this.state === "uploading" && this.progress !== undefined && !Number.isNaN(this.progress) ? Math.min(1, Math.max(0, this.progress)) : undefined;
+    const pct = p === undefined ? "" : formatPercent(this.i18n.locale, p);
     return html`<div class="tile ${this.src ? "image" : "file"}" part="base" title=${this.error || item}>
       ${this.src
         ? html`<button class="thumb" part="thumb" type="button" aria-label=${this.viewLabel || this.i18n.t("viewItem", { item })}
             @click=${() => emit(this, "select")}><img src=${this.src} alt=""></button>`
-        : html`<bk-icon class="kind" name=${failed ? "error" : "description"}></bk-icon><span class="name">${item}</span>`}
-      ${this.state === "uploading" ? html`<span class="busy"><bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner></span>` : nothing}
+        : html`<bk-icon class="kind" name=${failed ? "error" : "description"}></bk-icon><span class="name">${item}</span>${p !== undefined ? html`<span class="pct" aria-hidden="true">${pct}</span>` : nothing}`}
+      ${this.state === "uploading" && !(p !== undefined && !this.src) ? html`<span class="busy">${p !== undefined
+        ? html`<span class="pct" aria-hidden="true">${pct}</span>`
+        : html`<bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>`}</span>` : nothing}
+      ${p !== undefined ? html`<bk-progress class="progress" part="progress" size="sm" hide-label value=${p * 100}
+        label=${`${this.i18n.t("attachmentUploading")}: ${item}`}></bk-progress>` : nothing}
       ${failed && this.src ? html`<bk-icon class="failed" name="error"></bk-icon>` : nothing}
       ${failed ? html`<span class="sr-only">${failed}</span>` : nothing}
+      ${failed && this.retryable ? html`<bk-button variant="ghost" class="retry" part="retry" size="sm" icon="refresh"
+        label=${this.retryLabel || this.i18n.t("fileRetryItem", { item })} @click=${() => emit(this, "retry")}></bk-button>` : nothing}
       <bk-button variant="ghost" class="remove" part="remove" size="sm" floating icon="close" label=${this.removeLabel || this.i18n.t("removeItem", { item })}
         @click=${() => emit(this, "remove")}></bk-button>
     </div>`;

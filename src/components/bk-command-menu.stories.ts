@@ -10,11 +10,11 @@ type Args = { recentKey?: string; placeholder?: string; query: string; debounce?
 const items: CommandItem[] = [
   { id: "new-project", label: "New project", group: "Actions", icon: "add", shortcut: "Mod+Shift+N", keywords: ["create"] },
   { id: "new-page", label: "New page", group: "Actions", icon: "description", shortcut: "Mod+N", keywords: ["create", "document"] },
-  { id: "upload", label: "Upload files", group: "Actions", icon: "upload", hint: "Images, PDFs, folders" },
+  { id: "upload", label: "Upload files", group: "Actions", icon: "upload", description: "Images, PDFs, folders" },
   { id: "theme", label: "Toggle dark mode", group: "Actions", icon: "dark-mode", shortcut: "Mod+Shift+L", keywords: ["theme", "light"] },
   { id: "dashboard", label: "Dashboard", group: "Go to", icon: "dashboard", href: "#dashboard" },
-  { id: "projects", label: "Projects", group: "Go to", icon: "folder", href: "#projects", hint: "12 projects" },
-  { id: "inbox", label: "Inbox", group: "Go to", icon: "inbox", href: "#inbox", hint: "3 unread" },
+  { id: "projects", label: "Projects", group: "Go to", icon: "folder", href: "#projects", description: "12 projects" },
+  { id: "inbox", label: "Inbox", group: "Go to", icon: "inbox", href: "#inbox", description: "3 unread" },
   { id: "settings", label: "Settings", group: "Go to", icon: "settings", href: "#settings", shortcut: "Mod+," },
   { id: "account", label: "Account and billing", group: "Go to", icon: "person", href: "#account", keywords: ["invoice", "plan"] },
   { id: "help", label: "Keyboard shortcuts", group: "Help", icon: "help", shortcut: "Shift+/" },
@@ -29,8 +29,8 @@ const search = (query: string, signal: AbortSignal) => new Promise<CommandItem[]
   const id = setTimeout(() => {
     const q = query.toLowerCase();
     resolve([
-      ...people.filter((p) => p.toLowerCase().includes(q)).map((p) => ({ id: `p-${p}`, label: p, group: "People", icon: "person", hint: "Member" })),
-      ...models.filter((m) => m.toLowerCase().includes(q)).map((m) => ({ id: `m-${m}`, label: m, group: "Renders", icon: "image", hint: "Render" })),
+      ...people.filter((p) => p.toLowerCase().includes(q)).map((p) => ({ id: `p-${p}`, label: p, group: "People", icon: "person", description: "Member" })),
+      ...models.filter((m) => m.toLowerCase().includes(q)).map((m) => ({ id: `m-${m}`, label: m, group: "Renders", icon: "image", description: "Render" })),
     ]);
   }, 450);
   signal.addEventListener("abort", () => {
@@ -77,7 +77,7 @@ export const Recent: Story = {
   parameters: { docs: { description: { story: "With `recent-key` the last chosen items are listed first while the query is empty (localStorage)." } } },
   render: () => {
     try {
-      localStorage.setItem("bk-command-palette:story", JSON.stringify([items[5], items[1]].map(({ id, label, icon, group, href, hint }) => ({ id, label, icon, group, href, hint }))));
+      localStorage.setItem("bk-command-palette:story", JSON.stringify([items[5], items[1]].map(({ id, label, icon, group, href, description }) => ({ id, label, icon, group, href, description }))));
     } catch { /* storage blocked */ }
     return frame(html`<bk-command-menu recent-key="story" .items=${items} @select=${log}></bk-command-menu>`);
   },

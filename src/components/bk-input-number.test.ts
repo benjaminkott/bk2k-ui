@@ -245,3 +245,19 @@ describe("bk-input-number text field extras", () => {
     expect(el.shadowRoot!.querySelector("[part=clear-button]")).toBeNull();
   });
 });
+
+describe("bk-input-number: touch target", () => {
+  it("a coarse pointer grows the hit area, not the box or the buttons", async () => {
+    const el = await mount(`<bk-input-number label="Qty" value="1"></bk-input-number>`);
+    const inc = button(el, "increment");
+    const box = () => [el.getBoundingClientRect().height, inc.getBoundingClientRect().height];
+    const fine = box();
+    document.documentElement.style.setProperty("--bk-target-min", "44px");
+    try {
+      expect(box()).toEqual(fine);
+      expect(getComputedStyle(inc, "::before").height).toBe("44px");
+    } finally {
+      document.documentElement.style.removeProperty("--bk-target-min");
+    }
+  });
+});

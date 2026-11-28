@@ -1,19 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { toast } from "./bk-toaster.js";
+import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-listbox.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
 
-type Args = { label: string; hint: string; error: string; value: string; multiple: boolean; size: string; density: string; required: boolean; disabled: boolean };
+type Args = { label: string; hint: string; error: string; value: string; multiple: boolean; size: string; density: string; required: boolean; disabled: boolean; selectAll?: boolean };
 
 const roles = html`
-  <option value="viewer" data-icon="visibility" data-hint="Can open and read">Viewer</option>
-  <option value="commenter" data-icon="mail" data-hint="Can also leave feedback">Commenter</option>
-  <option value="editor" data-icon="edit" data-hint="Can change content">Editor</option>
-  <option value="owner" data-icon="lock" data-hint="Only one per project" disabled>Owner</option>`;
+  <option value="viewer" data-icon="visibility" data-description="Can open and read">Viewer</option>
+  <option value="commenter" data-icon="mail" data-description="Can also leave feedback">Commenter</option>
+  <option value="editor" data-icon="edit" data-description="Can change content">Editor</option>
+  <option value="owner" data-icon="lock" data-description="Only one per project" disabled>Owner</option>`;
 
 const meta = {
   title: "Forms/Listbox",
@@ -22,6 +22,8 @@ const meta = {
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+    // Only with `multiple`: the Select All story shows it.
+    selectAll: { control: false },
   },
   render: (a) => html`<bk-listbox label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} size=${a.size} density=${a.density}
     ?multiple=${a.multiple} ?required=${a.required} ?disabled=${a.disabled}>${roles}</bk-listbox>`,
@@ -60,13 +62,13 @@ export const Density: Story = {
   </bk-cluster>`,
 };
 
-/** `<optgroup>` makes labelled groups; options without hints stay one line. */
+/** `<optgroup>` makes labelled groups; options without descriptions stay one line. */
 export const Groups: Story = {
   render: () => html`<bk-listbox label="Model" value="medium">
     <optgroup label="Hosted">
-      <option value="large" data-hint="Most capable">Large</option>
-      <option value="medium" data-hint="Balanced">Medium</option>
-      <option value="small" data-hint="Fastest">Small</option>
+      <option value="large" data-description="Most capable">Large</option>
+      <option value="medium" data-description="Balanced">Medium</option>
+      <option value="small" data-description="Fastest">Small</option>
     </optgroup>
     <optgroup label="Other"><option value="local">Local</option></optgroup>
   </bk-listbox>`,
@@ -75,13 +77,13 @@ export const Groups: Story = {
 
 /**
  * `data-meta` puts quiet text at the end of a row, `data-badge` a short tag, `data-status` a status
- * dot before the label. The dot only adds colour: the hint says the status in words.
+ * dot before the label. The dot only adds colour: the description says the status in words.
  */
 export const MetaAndBadges: Story = {
   name: "Meta, badges and status",
   render: () => html`<bk-listbox label="Send to">
-    <option value="fix-login" data-status="attention" data-hint="Needs you" data-meta="Assistant · web">fix-login</option>
-    <option value="docs-sync" data-status="info" data-hint="Working" data-meta="Codex · docs">docs-sync</option>
+    <option value="fix-login" data-status="attention" data-description="Needs you" data-meta="Assistant · web">fix-login</option>
+    <option value="docs-sync" data-status="info" data-description="Working" data-meta="Codex · docs">docs-sync</option>
     <option value="release" data-icon="description" data-badge="skill">/release-notes</option>
     <option value="review" data-icon="search" data-badge="project">/review</option>
   </bk-listbox>`,
@@ -108,6 +110,50 @@ export const Scrolling: Story = {
   parameters: { width: "sm" },
 };
 
+/** `select-all` with `multiple`: a row on top chooses all enabled options or none; its check shows all, some (a dash) or none. */
+export const SelectAll: Story = {
+  name: "Select all",
+  render: () => html`<bk-listbox label="Notify me about" multiple select-all name="notify" density="compact" .values=${["comments"]}>
+    <option value="comments" data-icon="mail">Comments</option>
+    <option value="mentions" data-icon="person">Mentions</option>
+    <option value="shares" data-icon="link">Shares</option>
+    <option value="billing" data-icon="lock" disabled>Billing (admins only)</option>
+  </bk-listbox>`,
+  parameters: { width: "sm" },
+};
+
+const people = Array.from({ length: 10_000 }, (_, i) => ({ value: `u${i + 1}`, label: `Member ${String(i + 1).padStart(5, "0")}`, description: `member${i + 1}@example.com` }));
+
+/** 10 000 options: above 100 the list renders only the rows in view and scrolls inside `--bk-listbox-max-height`; the keyboard reaches every row. */
+export const LongList: Story = {
+  name: "Long list",
+  render: () => html`<bk-listbox label="Member" value="u5000" .options=${people}></bk-listbox>`,
+  parameters: { width: "sm" },
+};
+
+/** A fake server: 30 more rows a second after the end comes into view, 120 rows in all. */
+const loadMore = (e: CustomEvent<{ count: number }>) => {
+  const list = e.target as HTMLElement & { options: { value: string; label: string }[]; loading: boolean };
+  if (list.options.length >= 120) {
+    e.preventDefault();
+    return;
+  }
+  list.loading = true;
+  setTimeout(() => {
+    const from = list.options.length;
+    list.options = [...list.options, ...Array.from({ length: 30 }, (_, i) => ({ value: `r${from + i + 1}`, label: `Report ${from + i + 1}` }))];
+    list.loading = false;
+  }, 1000);
+};
+
+/** `loadmore` fires when the end of the list comes into view; `loading` shows a skeleton row while the next rows load. */
+export const LoadMore: Story = {
+  name: "Load more",
+  render: () => html`<bk-listbox label="Report" style="--bk-listbox-max-height: 240px" @loadmore=${loadMore}
+    .options=${Array.from({ length: 30 }, (_, i) => ({ value: `r${i + 1}`, label: `Report ${i + 1}` }))}></bk-listbox>`,
+  parameters: { width: "sm" },
+};
+
 /**
  * Hover and pressed (per option), keyboard focus (ring on the highlighted option), selected,
  * disabled options, invalid and a disabled list.
@@ -123,6 +169,8 @@ export const States: Story = {
       <bk-listbox label="Disabled option" value="b"><option disabled>Disabled</option><option value="b">Selected</option></bk-listbox>
       <bk-listbox label="Invalid" error="Pick one of these.">${one("Option")}</bk-listbox>
       <bk-listbox label="Disabled" disabled value="b">${one("Option")}</bk-listbox>
+      <bk-listbox label="Select all (some)" multiple select-all .values=${["b"]}>${one("Option")}</bk-listbox>
+      <bk-listbox label="Loading" loading>${one("Option")}</bk-listbox>
     </bk-grid>`;
   },
 };
@@ -134,9 +182,9 @@ export const InAForm: Story = {
   render: () => html`<form @submit=${submit}>
     <bk-stack>
       <bk-listbox label="Plan" name="plan" required hint="Pick one to continue.">
-        <option value="free" data-hint="1 project">Free</option>
-        <option value="pro" data-hint="Unlimited projects">Pro</option>
-        <option value="team" data-hint="Shared workspaces">Team</option>
+        <option value="free" data-description="1 project">Free</option>
+        <option value="pro" data-description="Unlimited projects">Pro</option>
+        <option value="team" data-description="Shared workspaces">Team</option>
       </bk-listbox>
       <bk-cluster>
         <bk-button type="submit" variant="solid" tone="accent">Submit</bk-button>

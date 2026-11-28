@@ -79,7 +79,7 @@ export function parseSizes(value: string | null): number[] {
  *   `aria-valuenow` = the size of the pane before them in percent. ←/→ (↑/↓ when vertical) move by
  *   1%, with Shift by 10%; Home/End move to the minimum/maximum; Enter collapses or restores a
  *   collapsible neighbour; Escape cancels a drag.
- * - `persist-key` keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app>`;
+ * - `persist-key` keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`;
  *   localStorage by default); sizes stored there from elsewhere apply right away.
  * - Below `stack-below` px of width the panes stack in one column without dividers.
  * - `orientation="auto"` puts the panes side by side or on top of each other, whichever gives the
@@ -138,7 +138,7 @@ export class BkSplit extends LitElement {
   declare orientation: SplitOrientation;
   /** Pane sizes as fractions. The attribute takes any ratio ("30 70", "1fr 2fr"); missing → equal sizes. */
   declare sizes: number[];
-  /** Keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app>`) and restores them. */
+  /** Keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`) and restores them. */
   declare persistKey: string | undefined;
   /** Container width in px below which the panes stack in one column without dividers. */
   declare stackBelow: number | undefined;

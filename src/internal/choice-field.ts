@@ -1,10 +1,11 @@
 import { css, html, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { anchorPopover, popupOffset } from "./anchor.js";
 import { emit } from "./events.js";
-import { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption } from "./options.js";
+import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow } from "./options.js";
 import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
 import { revealInside } from "./scroll.js";
+import { LoadMoreController, VirtualController } from "./virtual.js";
 
 /*
  * The shared part of <bk-select> (select-only combobox) and <bk-combobox> (editable combobox):
@@ -21,6 +22,9 @@ import { revealInside } from "./scroll.js";
  * - Keyboard: the list keys of the active-descendant model (`listKey()`), Escape (`escape()`).
  * - Rows: `renderRows()` renders `rows` with the shared listbox template (options.ts). The rows
  *   live in this shadow root because the focused control points `aria-activedescendant` at them.
+ *   Above 100 rows only the rows in view render (`VirtualController`); the active row always does.
+ * - Load more: `loadmore` fires when the end of the list comes into view (`LoadMoreController`);
+ *   `loading` shows a skeleton row at the end (`renderListEnd()`) and sets `aria-busy`.
  *
  * The subclass renders the box (`.box`, class `open` while the list shows) and the `[popover]`,
  * gives `rows` (the options in list order) and `pickRow()` (what a click or Enter on a row does),
@@ -54,6 +58,7 @@ export function choiceFieldStyles(prefix: string) {
       transition: rotate var(--bk-duration-fast) var(--bk-ease);
     }
     .box.open .chevron { rotate: 180deg; }
+    [popover] { --_bk-loadmore-distance: var(${p}-loadmore-distance); }
     :host([disabled]) .chevron, :host([readonly]) .chevron { cursor: inherit; }
     slot:not([name]) { display: none; }
     [popover] {
@@ -78,6 +83,7 @@ export abstract class ChoiceField extends TextField {
     options: { attribute: false },
     placeholder: {},
     multiple: { type: Boolean, reflect: true },
+    loading: { type: Boolean, reflect: true },
     expanded: { state: true },
     activeIndex: { state: true },
     childOptions: { state: true },
@@ -89,6 +95,8 @@ export abstract class ChoiceField extends TextField {
   declare placeholder: string | undefined;
   /** Keeps several values; read them from `values`. */
   declare multiple: boolean;
+  /** Options are on the way: a loading row in the list, `aria-busy`. */
+  declare loading: boolean;
   protected declare expanded: boolean;
   /** Index in `rows` of the highlighted option (the active descendant), -1 for none. */
   protected declare activeIndex: number;
@@ -102,11 +110,25 @@ export abstract class ChoiceField extends TextField {
   protected readonly key = `${this.localName}-${++uid}`;
   private observer = new MutationObserver(() => (this.childOptions = readOptions(this)));
   private stopAnchor?: () => void;
+  protected virtual = new VirtualController(this, {
+    scroller: () => this.popup,
+    track: () => this.renderRoot?.querySelector<HTMLElement>(".vtrack") ?? null,
+    rowHeight: "var(--_bk-options-vrow)",
+  });
+  /** The rows of a virtual list (`optionRows`), set in `willUpdate`. */
+  private layout: OptionRow[] = [];
 
   constructor() {
     super();
+    // Fires `loadmore` when the end of the list comes into view.
+    new LoadMoreController(this, {
+      sentinel: () => this.renderRoot?.querySelector("[popover] .sentinel") ?? null,
+      loading: () => this.loading,
+      count: () => this.allOptions.length,
+    });
     this.options = [];
     this.multiple = false;
+    this.loading = false;
     this.expanded = false;
     this.activeIndex = -1;
     this.childOptions = [];
@@ -280,6 +302,19 @@ export abstract class ChoiceField extends TextField {
     this.activeIndex = -1;
   }
 
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    this.frameRows(changed.has("activeIndex") || changed.has("expanded"));
+  }
+
+  /** Sets the rows of a virtual list; `reveal` moves its window to the active row. Subclasses that change `rows` in `willUpdate` call it again. */
+  protected frameRows(reveal: boolean) {
+    const rows = this.rows;
+    this.layout = rows.length > 100 ? optionRows(rows) : [];
+    this.virtual.setCount(this.layout.length || rows.length);
+    if (reveal) this.virtual.reveal(this.layout.length ? rowOfOption(this.layout, this.activeIndex) : this.activeIndex);
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     const popup = this.popup;
@@ -379,13 +414,36 @@ export abstract class ChoiceField extends TextField {
     this.control?.focus();
   }
 
-  /** The option rows of `rows`, grouped; a click picks, the pointer moves the highlight. */
-  protected renderRows(label?: (o: ListboxOption) => unknown): TemplateResult {
+  /** State of the "Select all" row, if `rows` has one: all, some or none of the enabled options are chosen. */
+  protected get allState(): "true" | "mixed" | "false" {
+    const chosen = new Set(this.selection);
+    let some = false, every = true;
+    for (const o of this.allOptions) {
+      if (o.disabled) continue;
+      if (chosen.has(o.value)) some = true;
+      else every = false;
+    }
+    return some && every ? "true" : some ? "mixed" : "false";
+  }
+
+  /** Chooses all enabled options, or none when all are chosen (the "Select all" row). */
+  protected toggleAll() {
+    const enabled = this.allOptions.filter((o) => !o.disabled).map((o) => o.value);
+    if (this.allState === "true") {
+      const drop = new Set(enabled);
+      this.commit(this.selection.filter((v) => !drop.has(v)));
+    } else this.commit([...new Set([...this.selection, ...enabled])]);
+  }
+
+  /** The option rows of `rows`, grouped; a click picks, the pointer moves the highlight. Ends with the loading row and the load-more sentinel. */
+  protected renderRows(label?: (o: ListboxOption) => unknown, loadingRow = this.loading): TemplateResult {
     const rows = this.rows;
+    const chosen = new Set(this.selection);
+    const none = !this.multiple && !this.selection.length;
     return html`${renderOptions(rows, {
-      prefix: this.key, active: this.popupShown ? this.activeIndex : -1, selected: (o) => this.isChosen(o.value),
+      prefix: this.key, active: this.popupShown ? this.activeIndex : -1, selected: (o) => chosen.has(o.value) || (none && o.value === ""),
       pick: (i) => this.onRowClick(i), hover: (i) => !rows[i]?.disabled && this.activeIndex !== i && (this.activeIndex = i),
-      label,
-    })}`;
+      label, allState: rows[0]?.all ? this.allState : undefined, virtual: this.virtual.active ? this.virtual : undefined, rows: this.layout,
+    })}${renderListEnd(loadingRow)}`;
   }
 }

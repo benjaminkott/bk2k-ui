@@ -221,3 +221,16 @@ describe("bk-input-slider-range", () => {
     });
   });
 });
+
+describe("marks", () => {
+  it("shows ticks and labels like the single slider", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-input-slider-range min="0" max="100" step="50" start-value="0" end-value="100" marks></bk-input-slider-range>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-input-slider-range")!;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll(".tick")).toHaveLength(3);
+    expect([...el.shadowRoot!.querySelectorAll(".mark-label")].map((m) => m.textContent)).toEqual(["0", "50", "100"]);
+    host.remove();
+  });
+});

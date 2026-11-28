@@ -126,3 +126,78 @@ describe("bk-item-group", () => {
     host.remove();
   });
 });
+
+describe("bk-item-group: selection", () => {
+  const internalsOf = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
+  const markup = (sel: string) => `<bk-item-group label="Files" selection="${sel}">
+    <bk-item value="a">Alpha<bk-button slot="end" size="sm">Open</bk-button><bk-button slot="end" size="sm">Share</bk-button></bk-item>
+    <bk-item value="b">Bravo</bk-item>
+    <bk-item value="c">Charlie</bk-item>
+  </bk-item-group>`;
+  const key = async (k: string) => {
+    (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+    await settle();
+  };
+
+  it("is a grid of rows with one Tab stop; arrows move, Space selects", async () => {
+    const host = await mount(markup("single"));
+    const group = host.querySelector("bk-item-group")!;
+    const [a, b, c] = [...host.querySelectorAll<BkItem>("bk-item")];
+    await group.updateComplete;
+    expect(internalsOf(group).role).toBe("grid");
+    expect(internalsOf(group).ariaMultiSelectable).toBe("false");
+    expect(internalsOf(a).role).toBe("row");
+    expect([a.tabIndex, b.tabIndex, c.tabIndex]).toEqual([0, -1, -1]);
+    expect(a.querySelector("bk-button")!.tabIndex).toBe(-1);
+    const seen: string[][] = [];
+    group.addEventListener("select", (e) => seen.push((e as CustomEvent<{ values: string[] }>).detail.values));
+    a.focus();
+    await key("ArrowDown");
+    expect(document.activeElement).toBe(b);
+    expect(b.tabIndex).toBe(0);
+    await key(" ");
+    expect(seen).toEqual([["b"]]);
+    expect(group.values).toEqual(["b"]);
+    expect(internalsOf(b).ariaSelected).toBe("true");
+    await key("End");
+    expect(document.activeElement).toBe(c);
+    await key("Enter");
+    expect(group.values).toEqual(["c"]);
+  });
+
+  it("multiple: rows add and remove; a cancelled select keeps the values; → reaches the end controls", async () => {
+    const host = await mount(markup("multiple"));
+    const group = host.querySelector("bk-item-group")!;
+    const [a, b] = [...host.querySelectorAll<BkItem>("bk-item")];
+    await group.updateComplete;
+    b.shadowRoot!.querySelector<HTMLElement>(".row")!.click();
+    a.shadowRoot!.querySelector<HTMLElement>(".row")!.click();
+    await settle();
+    expect(group.values).toEqual(["a", "b"]);
+    group.addEventListener("select", (e) => e.preventDefault(), { once: true });
+    a.click();
+    await settle();
+    expect(group.values).toEqual(["a", "b"]);
+    a.focus();
+    const [open, share] = [...a.querySelectorAll("bk-button")];
+    await key("ArrowRight");
+    expect(document.activeElement).toBe(open);
+    await key("ArrowRight");
+    expect(document.activeElement).toBe(share);
+    await key("ArrowLeft");
+    await key("ArrowLeft");
+    expect(document.activeElement).toBe(a);
+    // A click on an end control does not select the row.
+    open.click();
+    await settle();
+    expect(group.values).toEqual(["a", "b"]);
+  });
+
+  it("without selection the rows stay a list", async () => {
+    const host = await mount(`<bk-item-group label="L"><bk-item>One</bk-item></bk-item-group>`);
+    const it1 = host.querySelector<BkItem>("bk-item")!;
+    expect(internalsOf(host.querySelector("bk-item-group")!).role).toBe("list");
+    expect(internalsOf(it1).role).toBe("listitem");
+    expect(it1.hasAttribute("tabindex")).toBe(false);
+  });
+});

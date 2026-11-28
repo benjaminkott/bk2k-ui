@@ -25,7 +25,7 @@
  *   --bk-icon-sm|md|lg         icon sizes, scale with --bk-text-scale like text and controls
  *   --bk-border-width          every hairline; --bk-indicator-width  bars on current tabs and nav items
  *   --bk-row-height            minimum height of selectable rows (menu items, listbox and select options)
- *   --bk-target-min            smallest interactive target (WCAG 2.5.8)
+ *   --bk-target-min            smallest interactive target (WCAG 2.5.8): 24px, 44px on a coarse pointer (touch)
  *   --bk-track                 fill behind progress (meter, progress bar, switch when off)
  *   --bk-count-*               count badges in tabs, segments, nav items and buttons
  *   --bk-popup-width-sm|md|lg|xl, --bk-popup-height-sm|md|lg, --bk-popup-min-width  anchored popups
@@ -42,6 +42,16 @@
  *   --bk-media-backdrop, --bk-on-media(-muted)  image/video viewer, dark in both themes;
  *                              --bk-media-control-bg  translucent round buttons over the media
  *                              --bk-media-line  edge of such a surface, shows on a dark page only
+ *   --bk-duration-fast|-|slow  transition lengths (120, 200, 320ms × --bk-motion; 0 with reduced motion)
+ *   --bk-ease                  standard easing: a state change in place (hover, a thumb that moves)
+ *   --bk-ease-enter            something comes in (a popup opens, a toast appears): it slows down at the end
+ *   --bk-ease-exit             something goes away (a popup closes): it speeds up at the end
+ *   --bk-ease-emphasized       a large movement the eye follows (a drawer, a panel that expands)
+ *
+ * Preferences of the user:
+ *   prefers-reduced-motion: reduce  every duration is 0
+ *   prefers-contrast: more          sets --bk-contrast: 1 (stronger lines, darker muted text, stronger tints)
+ *   pointer: coarse                 --bk-target-min is 44px (touch targets)
  */
 /**
  * The six base colours and their defaults. Two more are optional and default to the accent:
@@ -134,6 +144,8 @@ export const tokensCss = String.raw`
      *   --bk-control-scale  height of controls and rows, apart from the text size
      *   --bk-line-strength  how strong lines and frames are (0.6 = quiet, 1 = default, 1.6 = strong)
      *   --bk-motion         length of transitions (0 = none, 1 = default, 1.5 = slower)
+     *   --bk-contrast       0 = default, 1 = more contrast: lines at least twice as strong, darker
+     *                       muted and faint text, stronger soft tints. prefers-contrast: more sets 1.
      *   --bk-tint           style of the soft tints (0 = translucent, 1 = light and vivid)
      *   --bk-control-shadow-strength  shadow of buttons, fields, checkboxes, switches (0 = flat
      *                       controls; popups and cards keep --bk-shadow-strength)
@@ -171,6 +183,7 @@ export const tokensCss = String.raw`
     --bk-control-scale: 1;
     --bk-line-strength: 1;
     --bk-motion: 1;
+    --bk-contrast: 0;
     --bk-tint: 0;
     --bk-control-shadow-strength: 1;
     --bk-line-translucent: 0;
@@ -242,8 +255,11 @@ export const tokensCss = String.raw`
     --bk-blur-scrim: blur(3px);
     --bk-glass: blur(14px) saturate(1.4);
 
-    /* Motion */
+    /* Motion: easings (the durations scale with --bk-motion: scope block below) */
     --bk-ease: cubic-bezier(0.2, 0, 0, 1);
+    --bk-ease-enter: cubic-bezier(0, 0, 0, 1);
+    --bk-ease-exit: cubic-bezier(0.3, 0, 1, 1);
+    --bk-ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
 
     /* Layers (top-layer elements such as dialogs and popovers need none) */
     --bk-z-sticky: 10;
@@ -294,6 +310,9 @@ export const tokensCss = String.raw`
      *   --bk-app-statusbar-bg    status bar (unset: --bk-app-bg)
      *   --bk-app-bar-fg          text of footer and status bar (unset: --bk-text-muted)
      *   --bk-app-rail-width      collapsed sidebar (unset: icons stay where they are expanded)
+     *   --bk-app-bottom-nav-*    bottom bar of nav-placement="bottom": bg (unset: the status bar bg), border
+     *                            (unset: the status bar border), fg, current-fg, hover, pressed, height, icon-size,
+     *                            font-size, gap (unset: the nav item values)
      */
     --bk-app-viewport-height: 100dvh; /* a frame the app lives in (embedded preview) sets its height */
     --bk-app-frame-width: none; /* centres the header content, and the body of an app with a sidebar */
@@ -369,6 +388,7 @@ export const tokensCss = String.raw`
     --bk-space-3: calc(12px * var(--bk-space-scale));
     --bk-space-4: calc(16px * var(--bk-space-scale));
     --bk-duration: calc(200ms * var(--bk-motion));
+    --bk-duration-slow: calc(320ms * var(--bk-motion));
     --bk-space-8: calc(32px * var(--bk-space-scale));
     --bk-space-2-5: calc(10px * var(--bk-space-scale));
     --bk-space-1-5: calc(6px * var(--bk-space-scale));
@@ -428,13 +448,14 @@ export const tokensCss = String.raw`
 
     /* Text */
     --bk-text: light-dark(oklch(from var(--bk-neutral) 0.22 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.95 calc(c * 0.35) h));
-    --bk-text-muted: light-dark(oklch(from var(--bk-neutral) 0.46 c h), oklch(from var(--bk-neutral) 0.74 calc(c * 0.8) h));
-    --bk-text-faint: light-dark(oklch(from var(--bk-neutral) 0.54 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.64 calc(c * 0.8) h)); /* >= 4.5:1 on surface: placeholders */
+    --bk-text-muted: light-dark(oklch(from var(--bk-neutral) calc(0.46 - 0.1 * var(--bk-contrast)) c h), oklch(from var(--bk-neutral) calc(0.74 + 0.1 * var(--bk-contrast)) calc(c * 0.8) h));
+    --bk-text-faint: light-dark(oklch(from var(--bk-neutral) calc(0.54 - 0.12 * var(--bk-contrast)) calc(c * 0.8) h), oklch(from var(--bk-neutral) calc(0.64 + 0.14 * var(--bk-contrast)) calc(c * 0.8) h)); /* >= 4.5:1 on surface: placeholders */
 
-    /* Lines */
-    --bk-line: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.075 * var(--bk-line-strength)) + (0.2 - (var(--bk-base-light) - 0.075 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.35) h / calc(1 - var(--bk-line-translucent) * (1 - 0.075 * var(--bk-line-strength) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.14 * var(--bk-line-strength)) + (0.98 - (var(--bk-base-dark) + 0.14 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.65) h / calc(1 - var(--bk-line-translucent) * (1 - 0.14 * var(--bk-line-strength) / (0.98 - var(--bk-base-dark))))));
-    --bk-line-strong: light-dark(oklch(from var(--bk-neutral) 0.64 calc(c * 0.7) h), oklch(from var(--bk-neutral) 0.53 calc(c * 0.8) h)); /* >= 3:1 on surface: input and checkbox borders */
-    --bk-line-mid: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: buttons, keycaps, dashed areas */
+    /* Lines. --bk-line-strength-used: the line strength in effect; --bk-contrast: 1 makes it at least 2. */
+    --bk-line-strength-used: calc(var(--bk-line-strength) + var(--bk-contrast) * max(0, 2 - var(--bk-line-strength)));
+    --bk-line: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.075 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.075 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.35) h / calc(1 - var(--bk-line-translucent) * (1 - 0.075 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.65) h / calc(1 - var(--bk-line-translucent) * (1 - 0.14 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark))))));
+    --bk-line-strong: light-dark(oklch(from var(--bk-neutral) calc(0.64 - 0.14 * var(--bk-contrast)) calc(c * 0.7) h), oklch(from var(--bk-neutral) calc(0.53 + 0.12 * var(--bk-contrast)) calc(c * 0.8) h)); /* >= 3:1 on surface: input and checkbox borders */
+    --bk-line-mid: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: buttons, keycaps, dashed areas */
     /* Scroll bars: thin, no arrow buttons, in line colours. scrollbar-color inherits, also into shadow roots;
        it is set here so a theme or scope root computes it again. */
     --bk-scrollbar-thumb: var(--bk-line-mid);
@@ -518,8 +539,8 @@ ${elevation()}
     --bk-accent-ring: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.32 * var(--bk-accent-light)) c h), var(--bk-accent-solid));
     --bk-on-accent: light-dark(oklch(from var(--bk-accent) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), oklch(from var(--bk-accent) 0.18 calc(c * 0.2) h));
     --bk-accent-hover: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) calc(l + 0.05) c h));
-    --bk-accent-soft: oklch(from var(--bk-accent-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-accent-text: light-dark(oklch(from var(--bk-accent) min(l, ${cyan(0.48, 0.04)}) c h), oklch(from var(--bk-accent) max(0.8, 1.13 - l) c h));
+    --bk-accent-soft: oklch(from var(--bk-accent-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-accent-text: light-dark(oklch(from var(--bk-accent) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent) max(0.8, 1.13 - l) c h));
 
     /* Press state of solid fills and links */
     --bk-accent-active: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) calc(l + 0.09) c h));
@@ -531,8 +552,8 @@ ${elevation()}
     --bk-on-accent-2: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), oklch(from var(--bk-accent-2, var(--bk-accent)) 0.18 calc(c * 0.2) h));
     --bk-accent-2-hover: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) calc(l + 0.05) c h));
     --bk-accent-2-active: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) calc(l + 0.09) c h));
-    --bk-accent-2-soft: oklch(from var(--bk-accent-2-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-accent-2-text: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) min(l, ${cyan(0.48, 0.04)}) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) max(0.8, 1.13 - l) c h));
+    --bk-accent-2-soft: oklch(from var(--bk-accent-2-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-accent-2-text: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) max(0.8, 1.13 - l) c h));
     /* Gradients from the accent to the second accent (fills: --bk-on-accent on top; text: on surfaces) */
     --bk-accent-gradient: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-solid), var(--bk-accent-2-solid));
     --bk-accent-gradient-hover: linear-gradient(var(--bk-gradient-angle), var(--bk-accent-hover), var(--bk-accent-2-hover));
@@ -546,27 +567,27 @@ ${elevation()}
     --bk-success-solid: light-dark(oklch(from var(--bk-success) clamp(0.38, l, 0.5) c h), oklch(from var(--bk-success) clamp(0.66, l, 0.8) c h));
     --bk-on-success: light-dark(oklch(1 0 0), oklch(from var(--bk-success) 0.18 calc(c * 0.2) h));
     --bk-success-hover: light-dark(oklch(from var(--bk-success-solid) calc(l - 0.05) c h), oklch(from var(--bk-success-solid) calc(l + 0.05) c h));
-    --bk-success-soft: oklch(from var(--bk-success-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-success-text: light-dark(oklch(from var(--bk-success) 0.42 c h), oklch(from var(--bk-success) 0.82 c h));
+    --bk-success-soft: oklch(from var(--bk-success-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-success-text: light-dark(oklch(from var(--bk-success) calc(0.42 - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-success) 0.82 c h));
 
     /* Warning fills stay bright in both themes, so their text is dark in both */
     --bk-warning-solid: light-dark(oklch(from var(--bk-warning) clamp(0.7, l, 0.84) c h), oklch(from var(--bk-warning) clamp(0.74, l, 0.86) c h));
     --bk-on-warning: oklch(from var(--bk-warning) 0.22 calc(c * 0.3) h);
     --bk-warning-hover: oklch(from var(--bk-warning-solid) calc(l - 0.05) c h);
-    --bk-warning-soft: oklch(from var(--bk-warning-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.12 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-warning-text: light-dark(oklch(from var(--bk-warning) 0.45 c h), oklch(from var(--bk-warning) 0.86 c h));
+    --bk-warning-soft: oklch(from var(--bk-warning-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.12 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-warning-text: light-dark(oklch(from var(--bk-warning) calc(0.45 - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-warning) 0.86 c h));
 
     --bk-danger-solid: light-dark(oklch(from var(--bk-danger) clamp(0.38, l, ${cyan(0.54, 0.05)}) c h), oklch(from var(--bk-danger) clamp(0.66, l, 0.8) c h));
     --bk-on-danger: light-dark(oklch(1 0 0), oklch(from var(--bk-danger) 0.18 calc(c * 0.2) h));
     --bk-danger-hover: light-dark(oklch(from var(--bk-danger-solid) calc(l - 0.05) c h), oklch(from var(--bk-danger-solid) calc(l + 0.05) c h));
-    --bk-danger-soft: oklch(from var(--bk-danger-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-danger-text: light-dark(oklch(from var(--bk-danger) 0.46 c h), oklch(from var(--bk-danger) 0.8 c h));
+    --bk-danger-soft: oklch(from var(--bk-danger-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-danger-text: light-dark(oklch(from var(--bk-danger) calc(0.46 - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-danger) 0.8 c h));
 
     --bk-info-solid: light-dark(oklch(from var(--bk-info) clamp(0.38, l, 0.5) c h), oklch(from var(--bk-info) clamp(0.66, l, 0.8) c h));
     --bk-on-info: light-dark(oklch(1 0 0), oklch(from var(--bk-info) 0.18 calc(c * 0.2) h));
     --bk-info-hover: light-dark(oklch(from var(--bk-info-solid) calc(l - 0.05) c h), oklch(from var(--bk-info-solid) calc(l + 0.05) c h));
-    --bk-info-soft: oklch(from var(--bk-info-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-info-text: light-dark(oklch(from var(--bk-info) 0.44 c h), oklch(from var(--bk-info) 0.84 c h));
+    --bk-info-soft: oklch(from var(--bk-info-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-info-text: light-dark(oklch(from var(--bk-info) calc(0.44 - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-info) 0.84 c h));
 
     /*
      * Attention: an optional base colour --bk-attention (default: the accent) for "this waits for
@@ -576,14 +597,14 @@ ${elevation()}
     --bk-attention-solid: light-dark(oklch(from var(--bk-attention, var(--bk-accent)) clamp(0.38, l, ${cyan(0.5, 0.05)}) c h), oklch(from var(--bk-attention, var(--bk-accent)) clamp(0.66, l, 0.8) c h));
     --bk-on-attention: light-dark(oklch(1 0 0), oklch(from var(--bk-attention, var(--bk-accent)) 0.18 calc(c * 0.2) h));
     --bk-attention-hover: light-dark(oklch(from var(--bk-attention-solid) calc(l - 0.05) c h), oklch(from var(--bk-attention-solid) calc(l + 0.05) c h));
-    --bk-attention-soft: oklch(from var(--bk-attention-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-attention-text: light-dark(oklch(from var(--bk-attention, var(--bk-accent)) ${cyan(0.46, 0.04)} c h), oklch(from var(--bk-attention, var(--bk-accent)) 0.84 c h));
+    --bk-attention-soft: oklch(from var(--bk-attention-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
+    --bk-attention-text: light-dark(oklch(from var(--bk-attention, var(--bk-accent)) calc(${cyan(0.46, 0.04)} - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-attention, var(--bk-accent)) 0.84 c h));
 
     /* Neutral as a tone (solid/soft buttons): a fill in the text colour, the surface on top */
     --bk-neutral-solid: light-dark(oklch(from var(--bk-neutral) 0.28 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.9 calc(c * 0.35) h));
     --bk-on-neutral: light-dark(oklch(1 0 0), oklch(from var(--bk-neutral) 0.17 calc(c * 0.5) h));
     --bk-neutral-hover: light-dark(oklch(from var(--bk-neutral-solid) calc(l + 0.08) c h), oklch(from var(--bk-neutral-solid) calc(l - 0.06) c h));
-    --bk-neutral-soft: oklch(from var(--bk-neutral-solid) l c h / 0.09);
+    --bk-neutral-soft: oklch(from var(--bk-neutral-solid) l c h / calc(0.09 * (1 + 0.8 * var(--bk-contrast))));
     --bk-neutral-text: var(--bk-text);
 
     /* Generic text on any solid status fill except warning */
@@ -600,7 +621,17 @@ ${elevation()}
 
   /* Also on the scope roots: they compute the durations again from --bk-motion. */
   @media (prefers-reduced-motion: reduce) {
-    :root, [data-theme], [data-bk-scope] { --bk-duration-fast: 0ms; --bk-duration: 0ms; }
+    :root, [data-theme], [data-bk-scope] { --bk-duration-fast: 0ms; --bk-duration: 0ms; --bk-duration-slow: 0ms; }
+  }
+
+  /* More contrast: the knob, so every derived colour follows (an app can also set it). */
+  @media (prefers-contrast: more) {
+    :root { --bk-contrast: 1; }
+  }
+
+  /* Touch: every target is at least 44px (WCAG 2.5.5). Components extend the hit area, not the visible control. */
+  @media (pointer: coarse) {
+    :root { --bk-target-min: 44px; }
   }
 }
 `;

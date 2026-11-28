@@ -78,7 +78,7 @@ let uid = 0;
  * - **Completion**: `triggers` lists characters that start one at the start of a word (`/@`:
  *   commands and mentions). While the user types `/re`, the `completions` function gets
  *   `{ trigger: "/", query: "re", start }` and returns option rows (sync or a promise; `group`,
- *   `icon` and `hint` as in `<bk-listbox>`). They show in a popup above the box; the field keeps
+ *   `icon` and `description` as in `<bk-listbox>`). They show in a popup above the box; the field keeps
  *   focus (`aria-activedescendant`). ↑/↓ move, Enter or Tab choose, Esc closes. When the word is
  *   typed out already (`/compact` and the highlighted option's value is `/compact`), Enter sends. Choosing fires a
  *   cancelable `complete`; not cancelled, the option's `value` and a space replace what was typed.

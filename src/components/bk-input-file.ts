@@ -3,10 +3,12 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
-import { emit } from "../internal/events.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { formatBytes } from "../format.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
+import "./bk-attachment.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 
@@ -19,7 +21,19 @@ export function acceptsFile(file: File, accept: string) {
   return rules.some((r) => r.startsWith(".") ? name.endsWith(r) : r.endsWith("/*") ? type.startsWith(r.slice(0, -1)) : type === r);
 }
 
-const UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
+/** The upload state of one file, set with `setFileState()`. */
+export interface FileUploadState {
+  state: "uploading" | "done" | "failed";
+  /** 0 to 1, for `uploading`. Unset: a spinner. */
+  progress?: number;
+  /** Why it failed (`failed`). */
+  error?: string;
+}
+
+export interface FileRetryDetail {
+  file: File;
+}
+
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 /**
@@ -40,6 +54,12 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * second button opens the folder dialog. Each file keeps its path below the folder
  * (`pathOf(file)`, "site/css/main.css"): the list shows it, and it is the file name in the
  * submitted `FormData`. `folders` takes many files, as `multiple` does.
+ *
+ * Show the upload of each file with `setFileState(file, { state, progress, error })`: the row then
+ * takes the look of `<bk-attachment>` with a progress bar and the percentage; a failed file shows
+ * its error and a retry button that fires `retry` (`event.detail.file`). The component does not
+ * upload: the app does, and reports. `max-size` (bytes) marks a file that is larger as invalid,
+ * with a message that names the size limit.
  *
  * The browse button is the control: it takes focus, opens the file dialog with Enter or Space and
  * carries the label. A click anywhere on the zone opens the dialog too. Paste files into the
@@ -75,7 +95,9 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user adds or removes files.
  * @fires change - When the user adds or removes files.
+ * @fires retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
  *
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-input-file
  */
 export class BkInputFile extends FormControl {
@@ -87,6 +109,7 @@ export class BkInputFile extends FormControl {
     accept: {},
     multiple: { type: Boolean, reflect: true },
     folders: { type: Boolean, reflect: true },
+    maxSize: { type: Number, attribute: "max-size" },
     icon: {},
     size: { reflect: true },
     browseLabel: { attribute: "browse-label" },
@@ -94,6 +117,7 @@ export class BkInputFile extends FormControl {
     files: { attribute: false },
     dragging: { state: true },
     announcement: { state: true },
+    uploads: { state: true },
   };
 
   /** Visible label above the zone. */
@@ -108,6 +132,8 @@ export class BkInputFile extends FormControl {
   declare multiple: boolean;
   /** Takes folders too: a dropped or chosen folder gives all its files, each with its path (`pathOf`). */
   declare folders: boolean;
+  /** Largest allowed file in bytes. A larger file stays in the list and makes the field invalid (`rangeOverflow`) until the user removes it. Unset: no limit. */
+  declare maxSize: number | undefined;
   /** Icon in the zone (default `upload`). */
   declare icon: string;
   /** Size of the zone (padding, text and icon): `sm`, `md` (default), `lg`. */
@@ -120,6 +146,7 @@ export class BkInputFile extends FormControl {
   declare files: File[];
   private declare dragging: boolean;
   private declare announcement: string;
+  private declare uploads: Map<File, FileUploadState>;
 
   private i18n = new LocalizeController(this);
   /** The path of a file below the folder it came with. */
@@ -141,6 +168,8 @@ export class BkInputFile extends FormControl {
     this.files = [];
     this.dragging = false;
     this.announcement = "";
+    this.maxSize = undefined;
+    this.uploads = new Map();
     this.addEventListener("paste", this.onPaste);
   }
 
@@ -187,10 +216,11 @@ export class BkInputFile extends FormControl {
     :host([disabled]) .zone { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
     .prompt { display: inline; }
     .browse {
-      display: inline-flex; align-items: center; min-block-size: var(--bk-target-min); padding: 0; margin: 0; border: 0; background: none;
+      position: relative; display: inline-flex; align-items: center; min-block-size: var(--bk-space-6); padding: 0; margin: 0; border: 0; background: none;
       font: inherit; font-weight: var(--bk-weight-medium); color: var(--bk-input-file-browse-fg, var(--bk-accent-text));
       text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; outline: none;
     }
+    .browse::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     .browse:disabled { cursor: not-allowed; }
     input[type="file"] { display: none; }
     .files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--bk-space-0); }
@@ -202,6 +232,7 @@ export class BkInputFile extends FormControl {
     .file bk-icon { flex: none; --bk-icon-size: var(--bk-icon-sm); color: var(--bk-text-muted); }
     .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .size { flex: none; color: var(--bk-input-file-file-meta, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-variant-numeric: tabular-nums; }
+    .upload { display: flex; min-width: 0; }
     @media (forced-colors: active) {
       .zone { border-color: CanvasText; }
       .zone:focus-within, .zone.dragging { border-color: Highlight; outline: 2px solid Highlight; }
@@ -224,6 +255,7 @@ export class BkInputFile extends FormControl {
   protected resetValue() {
     this.files = [];
     this.announcement = "";
+    this.uploads = new Map();
   }
 
   protected restoreValue() {
@@ -231,6 +263,11 @@ export class BkInputFile extends FormControl {
   }
 
   protected computeValidity() {
+    const big = this.maxSize === undefined ? undefined : this.files.find((f) => f.size > this.maxSize!);
+    if (big) {
+      const locale = this.i18n.locale;
+      return { flags: { rangeOverflow: true } as ValidityStateFlags, message: this.i18n.t("fileTooLarge", { name: this.pathOf(big), max: formatBytes(this.maxSize!, { locale }) }) };
+    }
     return this.required && !this.files.length
       ? { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("fileRequired") }
       : { flags: {}, message: "" };
@@ -290,6 +327,18 @@ export class BkInputFile extends FormControl {
     return out;
   }
 
+  /**
+   * Shows the upload of a file in its row (look of `<bk-attachment>`): `uploading` with `progress`
+   * (0 to 1), `done`, or `failed` with `error` and a retry button. The file must be in `files`.
+   * Does not fire `input` or `change`.
+   */
+  setFileState(file: File, state: FileUploadState | null) {
+    const next = new Map(this.uploads);
+    if (state) next.set(file, state);
+    else next.delete(file);
+    this.uploads = next;
+  }
+
   /** Removes one file; fires `input` and `change`. */
   removeFile(file: File) {
     if (!this.files.includes(file)) return;
@@ -298,19 +347,10 @@ export class BkInputFile extends FormControl {
 
   private commit(files: File[]) {
     this.files = files;
+    if (this.maxSize !== undefined && files.some((f) => f.size > this.maxSize!)) this.invalid = true;
     this.announcement = this.i18n.t("filesSelected", { count: files.length });
     emit(this, "input");
     emit(this, "change");
-  }
-
-  private formatSize(bytes: number) {
-    let n = bytes;
-    let u = 0;
-    while (n >= 1000 && u < UNITS.length - 1) {
-      n /= 1000;
-      u++;
-    }
-    return new Intl.NumberFormat(this.i18n.locale, { style: "unit", unit: UNITS[u], unitDisplay: "short", maximumFractionDigits: u ? 1 : 0 }).format(n);
   }
 
   private onPick(e: Event) {
@@ -371,9 +411,22 @@ export class BkInputFile extends FormControl {
     this.removeFile(file);
     // Focus moves to the row that takes the removed one's place, else to the browse button.
     this.updateComplete.then(() => {
-      const buttons = this.renderRoot.querySelectorAll<HTMLElement>(".file bk-button");
-      (buttons[Math.min(index, buttons.length - 1)] ?? this.control)?.focus();
+      const rows = this.renderRoot.querySelectorAll<HTMLElement>(".files > li");
+      const row = rows[Math.min(index, rows.length - 1)];
+      const target = row?.querySelector<HTMLElement>("bk-button") ?? row?.querySelector("bk-attachment")?.shadowRoot?.querySelector<HTMLElement>(".remove");
+      (target ?? this.control)?.focus();
     });
+  }
+
+  private renderUpload(f: File, i: number) {
+    const u = this.uploads.get(f)!;
+    const stop = (e: Event) => e.stopPropagation(); // the inner events re-emit as the field's own
+    return html`<li class="upload" part="file">
+      <bk-attachment name=${this.pathOf(f)} state=${u.state === "done" ? "" : u.state} progress=${ifDefined(u.state === "uploading" ? u.progress : undefined)}
+        error=${u.error ?? ""} ?retryable=${u.state === "failed" && !this.isDisabled}
+        @remove=${(e: Event) => { stop(e); if (!this.isDisabled) this.onRemove(f, i); }}
+        @retry=${(e: Event) => { stop(e); emitDetail<FileRetryDetail>(this, "retry", { file: f }); }}></bk-attachment>
+    </li>`;
   }
 
   render() {
@@ -408,10 +461,10 @@ export class BkInputFile extends FormControl {
       control: zone,
     })}
     ${this.files.length ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
-      ${repeat(this.files, (f) => f, (f, i) => html`<li class="file" part="file">
+      ${repeat(this.files, (f) => f, (f, i) => this.uploads.has(f) ? this.renderUpload(f, i) : html`<li class="file" part="file">
         <bk-icon name=${f.type.startsWith("image/") ? "image" : "description"}></bk-icon>
         <span class="name" title=${this.pathOf(f)}>${this.pathOf(f)}</span>
-        <span class="size">${this.formatSize(f.size)}</span>
+        <span class="size">${formatBytes(f.size, { locale: this.i18n.locale })}</span>
         <bk-button variant="ghost" icon="close" size="sm" label=${this.i18n.t("removeItem", { item: this.pathOf(f) })} ?disabled=${this.isDisabled}
           @click=${() => this.onRemove(f, i)}></bk-button>
       </li>`)}

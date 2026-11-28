@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-combobox.js";
 import { matchRanges, type BkCombobox, type ComboboxOption } from "./bk-combobox.js";
+import { frames } from "../test-utils.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkCombobox> {
@@ -374,7 +375,7 @@ describe("bk-combobox multiple", () => {
   });
 
   it("an option with data-avatar shows the picture of a person, or the initials of its label", async () => {
-    const el = await mount(`<bk-combobox label="To"><option value="mina@example.com" data-avatar="" data-hint="mina@example.com">Mina Okafor</option>
+    const el = await mount(`<bk-combobox label="To"><option value="mina@example.com" data-avatar="" data-description="mina@example.com">Mina Okafor</option>
       <option value="team">Team</option></bk-combobox>`);
     input(el).focus();
     await type(el, "{ArrowDown}");
@@ -489,5 +490,56 @@ describe("bk-combobox multiple", () => {
     el.values = ["apple"];
     await el.updateComplete;
     expect(el.checkValidity()).toBe(true);
+  });
+});
+
+describe("bk-combobox: locale and long lists", () => {
+  it("matches by the rules of the locale (Intl.Collator, base sensitivity)", () => {
+    expect(matchRanges("Zürich", "zurich", "en")).toEqual([[0, 6]]);
+    // German search rules: "ue" finds "ü".
+    expect(matchRanges("Zürich", "zuerich", "de")).toEqual([[0, 6]]);
+    // The plain letter and the umlaut find it in German too (the collator alone would not find "zurich").
+    expect(matchRanges("Zürich", "zurich", "de")).toEqual([[0, 6]]);
+    expect(matchRanges("Zürich", "zürich", "de")).toEqual([[0, 6]]);
+    expect(matchRanges("Zürich", "zurich", "de-CH")).toEqual([[0, 6]]);
+    expect(matchRanges("Straße", "strasse", "de")).toEqual([[0, 6]]);
+    // In Swedish å is a letter of its own: "a" does not find it.
+    expect(matchRanges("Åre", "are", "sv")).toBeNull();
+    expect(matchRanges("Åre", "are", "en")).toEqual([[0, 3]]);
+  });
+
+  it("filters in the locale of the element", async () => {
+    const cb = await mount(`<div lang="sv"><bk-combobox label="Ort"><option>Åre</option><option>Arvika</option></bk-combobox></div>`);
+    input(cb).focus();
+    await type(cb, "ar");
+    expect(labels(cb)).toEqual(["Arvika"]);
+  });
+
+  it("10 000 options: filters, renders a window and keeps the active option in the DOM", async () => {
+    const el = await mount(`<bk-combobox label="Item"></bk-combobox>`);
+    el.options = Array.from({ length: 10_000 }, (_, i) => ({ value: `v${i}`, label: `Item ${i + 1}` }));
+    await el.updateComplete;
+    input(el).focus();
+    await type(el, "{ArrowUp}");
+    await frames(2);
+    await el.updateComplete;
+    expect(popupOpen(el)).toBe(true);
+    expect(options(el).length).toBeLessThan(80);
+    expect(active(el)).toBe("Item 10000");
+    await type(el, "item 99");
+    expect(active(el)).toBe("Item 99");
+    // "item" and "99" anywhere: 99, 199 … 990–999 … 9999.
+    expect(options(el)[0].getAttribute("aria-setsize")).toBe("280");
+  });
+
+  it("loading with options in the list shows a skeleton row at the end", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    el.loading = true;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[role=listbox] .loading-row")).not.toBeNull();
+    expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
+    expect(el.shadowRoot!.querySelector(".status")).toBeNull();
   });
 });

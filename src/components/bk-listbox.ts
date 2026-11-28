@@ -5,14 +5,16 @@ import { LocalizeController } from "../i18n.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
-import { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption } from "../internal/options.js";
+import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow } from "../internal/options.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
+import { LoadMoreController, VirtualController } from "../internal/virtual.js";
 import "./bk-icon.js";
 import { revealInside } from "../internal/scroll.js";
 
 // The shared option rows live in internal/options.ts (no element registration); re-exported for the public API.
 export { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption, type OptionRenderContext } from "../internal/options.js";
+export type { LoadMoreDetail } from "../internal/virtual.js";
 
 let uid = 0;
 
@@ -24,17 +26,29 @@ let uid = 0;
  *
  * ```html
  * <bk-listbox label="Role" name="role" value="viewer">
- *   <option value="viewer" data-icon="visibility" data-hint="Can open and read">Viewer</option>
- *   <option value="editor" data-hint="Can change content">Editor</option>
+ *   <option value="viewer" data-icon="visibility" data-description="Can open and read">Viewer</option>
+ *   <option value="editor" data-description="Can change content">Editor</option>
  *   <optgroup label="Admin"><option value="owner" disabled>Owner</option></optgroup>
  * </bk-listbox>
  * ```
  *
  * - **Options** are `<option>`/`<optgroup>` children (read as data) or the `options` property.
- *   `data-icon` adds an icon, `data-hint` a second line; disabled options are skipped.
+ *   `data-icon` adds an icon, `data-description` a second line (`description` in the data);
+ *   disabled options are skipped.
  *   `data-meta` puts quiet text at the end of the row (where an item lives), `data-badge` a short
  *   tag (the kind of an item), `data-status` a status dot in that tone before the label. The dot
- *   only adds colour: say the status in the label or hint too.
+ *   only adds colour: say the status in the label or description too.
+ * - **Select all**: `select-all` with `multiple` adds a "Select all" row on top. Its check shows
+ *   all, some (a dash, `aria-checked="mixed"`) or none of the enabled options chosen; Space, Enter
+ *   or a click chooses all or none.
+ * - **Long lists**: above 100 options the list renders only the rows in view (fixed row height,
+ *   `--bk-listbox-virtual-row-height`) and scrolls inside `--bk-listbox-max-height` (default
+ *   --bk-popup-height-md). The headings of groups are then rows of their own; each option keeps
+ *   its place in the list (`aria-posinset`/`aria-setsize`), and the keyboard reaches every option.
+ * - **Load more**: when the end of the list comes into view, the list fires a cancelable `loadmore`
+ *   (`{ count }`). Set `loading` while you fetch the next options and append them; `loading` shows
+ *   a skeleton row at the end, sets `aria-busy` and announces "Loading more…". Cancel the event
+ *   when there is nothing more.
  * - **Keyboard** (focus stays on the list, `aria-activedescendant` marks the option): ↑/↓ move,
  *   Home/End and PageUp/PageDown jump, typing jumps to a matching option, Space/Enter select.
  *   With `multiple`: Space/Enter toggle, Shift+↑/↓/Home/End/PageUp/PageDown select the range
@@ -44,8 +58,16 @@ let uid = 0;
  *   `multiple`, submitted as one entry per value), `required`, reset, disabled fieldsets,
  *   `<label for>`. Fires `input` and `change` when the user changes the selection.
  *
- * i18n keys: `options` (list name without label), `selectRequired` (valueMissing message).
+ * i18n keys: `options` (list name without label), `selectRequired` (valueMissing message),
+ * `selectAll` (`select-all-label` overrides it), `loadingMore`.
  *
+ * @keyboard ↑, ↓ - Move the active option.
+ * @keyboard Home, End, PageUp, PageDown - Jump to the ends or by a page.
+ * @keyboard A letter - Jump to the next option that starts with the typed text.
+ * @keyboard Space, Enter - Select the active option (`multiple`: toggle it).
+ * @keyboard Shift + ↑, Shift + ↓ - Extend the selection (`multiple`).
+ * @a11y WAI-ARIA APG listbox. Focus stays on the list; `aria-activedescendant` marks the active option. Name it with `label` or `aria-label`.
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
  * @tag bk-listbox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @csspart field - Wrapper of label, list and hint.
@@ -53,7 +75,9 @@ let uid = 0;
  * @csspart listbox - The list (role=listbox).
  * @csspart option - Each option.
  * @csspart group - Each group heading.
- * @csspart hint - The hint under the list, and the `data-hint` line of each option.
+ * @csspart hint - The hint under the list.
+ * @csspart description - The `data-description` line of an option.
+ * @csspart loading - The skeleton row at the end while `loading`.
  * @csspart meta - The `data-meta` text at the end of an option.
  * @csspart badge - The `data-badge` tag of an option.
  * @csspart error - Error text.
@@ -66,7 +90,7 @@ let uid = 0;
  * @cssprop --bk-listbox-option-radius - Option corner radius (default --bk-row-radius).
  * @cssprop --bk-listbox-option-font-size - Option text size (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
  * @cssprop --bk-listbox-option-icon-color - Option icon colour (default --bk-text-muted).
- * @cssprop --bk-listbox-option-hint-color - Colour of the `data-hint` line (default --bk-text-muted).
+ * @cssprop --bk-listbox-option-description-color - Colour of the `data-description` line (default --bk-text-muted).
  * @cssprop --bk-listbox-option-meta-color - Colour of the `data-meta` text (default --bk-text-muted).
  * @cssprop --bk-listbox-option-badge-fg - Text colour of the `data-badge` tag (default --bk-text-muted).
  * @cssprop --bk-listbox-option-badge-bg - Background of the `data-badge` tag (default --bk-neutral-soft).
@@ -75,11 +99,16 @@ let uid = 0;
  * @cssprop --bk-listbox-option-pressed-bg - Option background while pressed (default --bk-pressed).
  * @cssprop --bk-listbox-option-selected-bg - Selected option background (default --bk-selected).
  * @cssprop --bk-listbox-option-selected-fg - Selected option text and check colour (default --bk-accent-text).
+ * @cssprop --bk-listbox-virtual-row-height - Height of every row of a long (virtual) list (default the option height; with descriptions one line more).
+ * @cssprop --bk-listbox-select-all-font-weight - Weight of the "Select all" row (default --bk-weight-medium).
+ * @cssprop --bk-listbox-loading-width - Width of the skeleton in the loading row (default 60%).
+ * @cssprop --bk-listbox-loadmore-distance - How near the end the list fires `loadmore` (default --bk-space-16).
  * @cssprop --bk-listbox-group-color - Group heading colour (default --bk-group-label-color, else --bk-text-muted).
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
  * @cssprop --bk-field-* - Shared field tokens (label, hint, error), see `<bk-input-text>`.
  * @fires input - When the user changes the selection.
  * @fires change - When the user changes the selection.
+ * @fires loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
  */
 export class BkListbox extends FormControl {
   static properties = {
@@ -94,6 +123,9 @@ export class BkListbox extends FormControl {
     error: {},
     size: { reflect: true },
     density: { reflect: true },
+    selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
+    selectAllLabel: { attribute: "select-all-label" },
+    loading: { type: Boolean, reflect: true },
     childOptions: { state: true },
     activeIndex: { state: true },
     hasFocus: { state: true },
@@ -115,7 +147,14 @@ export class BkListbox extends FormControl {
   declare size: "sm" | "md" | "lg";
   /** Block padding of the options: `compact`, `default` or `comfortable`. */
   declare density: "compact" | "default" | "comfortable";
+  /** With `multiple`: a "Select all" row on top that chooses all or none of the enabled options. */
+  declare selectAll: boolean;
+  /** Text of the "Select all" row (default: i18n `selectAll`). */
+  declare selectAllLabel: string;
+  /** More options are on the way: a skeleton row at the end, `aria-busy`, announced. */
+  declare loading: boolean;
   private declare childOptions: ListboxOption[];
+  /** Index in `rows` of the highlighted option, -1 for none. */
   private declare activeIndex: number;
   private declare hasFocus: boolean;
 
@@ -129,9 +168,25 @@ export class BkListbox extends FormControl {
   private observer = new MutationObserver(() => (this.childOptions = readOptions(this)));
   private typeahead = new Typeahead();
   private i18n = new LocalizeController(this);
+  private virtual = new VirtualController(this, {
+    scroller: () => this.control,
+    track: () => this.renderRoot?.querySelector<HTMLElement>(".vtrack") ?? null,
+    rowHeight: "var(--_bk-options-vrow)",
+    gap: "var(--_bk-options-gap)",
+  });
+  /** The rows of a virtual list (`optionRows`), set in `willUpdate`. */
+  private layout: OptionRow[] = [];
+  private rowCache?: { opts: ListboxOption[]; all: boolean; label: string; rows: ListboxOption[] };
+  private chosenCache?: { from: string[]; set: Set<string> };
 
   constructor() {
     super();
+    // Fires `loadmore` when the end of the list comes into view.
+    new LoadMoreController(this, {
+      sentinel: () => this.renderRoot?.querySelector(".sentinel") ?? null,
+      loading: () => this.loading,
+      count: () => this.allOptions.length,
+    });
     this.optional = false;
     this.multiple = false;
     this.options = [];
@@ -140,6 +195,9 @@ export class BkListbox extends FormControl {
     this.error = "";
     this.size = "md";
     this.density = "default";
+    this.selectAll = false;
+    this.selectAllLabel = "";
+    this.loading = false;
     this.childOptions = [];
     this.activeIndex = -1;
     this.hasFocus = false;
@@ -158,8 +216,10 @@ export class BkListbox extends FormControl {
 
   /** All selected values, in option order. */
   get values(): string[] {
-    const order = this.allOptions.map((o) => o.value);
-    return [...this.selection].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const order = new Map<string, number>();
+    this.allOptions.forEach((o, i) => order.has(o.value) || order.set(o.value, i));
+    const at = (v: string) => order.get(v) ?? Number.MAX_SAFE_INTEGER;
+    return [...this.selection].sort((a, b) => at(a) - at(b));
   }
 
   set values(v: string[]) {
@@ -176,7 +236,38 @@ export class BkListbox extends FormControl {
 
   /** Index of the (first) selected option, -1 if none. */
   get selectedIndex() {
-    return this.allOptions.findIndex((o) => this.selection.includes(o.value));
+    const chosen = this.chosen;
+    return this.allOptions.findIndex((o) => chosen.has(o.value));
+  }
+
+  /** The rows in list order: the "Select all" row (with `select-all` and `multiple`), then the options. */
+  private get rows(): ListboxOption[] {
+    const opts = this.allOptions;
+    const all = this.multiple && this.selectAll;
+    const label = this.selectAllLabel || this.i18n.t("selectAll");
+    const c = this.rowCache;
+    if (c && c.opts === opts && c.all === all && c.label === label) return c.rows;
+    const rows = all ? [{ value: "", label, all: true }, ...opts] : opts;
+    this.rowCache = { opts, all, label, rows };
+    return rows;
+  }
+
+  /** The selected values as a set (for the rows of long lists). */
+  private get chosen() {
+    if (this.chosenCache?.from !== this.selection) this.chosenCache = { from: this.selection, set: new Set(this.selection) };
+    return this.chosenCache.set;
+  }
+
+  /** All, some or none of the enabled options are selected (the check of "Select all"). */
+  private get allState(): "true" | "mixed" | "false" {
+    const chosen = this.chosen;
+    let some = false, every = true;
+    for (const o of this.allOptions) {
+      if (o.disabled) continue;
+      if (chosen.has(o.value)) some = true;
+      else every = false;
+    }
+    return some && every ? "true" : some ? "mixed" : "false";
   }
 
   connectedCallback() {
@@ -206,6 +297,8 @@ export class BkListbox extends FormControl {
       --_opt-pressed: var(--bk-listbox-option-pressed-bg, var(--bk-pressed));
       --_opt-selected-fg: var(--bk-listbox-option-selected-fg, var(--bk-accent-text));
       --_opt-selected-bg: var(--bk-listbox-option-selected-bg, var(--bk-selected));
+      --_bk-options-gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing));
+      --_bk-loadmore-distance: var(--bk-listbox-loadmore-distance);
     }
     :host([size="sm"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-small)); }
     :host([size="lg"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
@@ -218,6 +311,7 @@ export class BkListbox extends FormControl {
     }
     /* The list has no box: label, hint and error line up with the option content, not the row edge. */
     .field > .label, .field > .hint, .field > .error { padding-inline: var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline)); }
+    .listbox.virtual { max-height: var(--bk-listbox-max-height, var(--bk-popup-height-md)); }
     .listbox:focus { outline: none; }
     /* Keyboard focus: the ring sits on the highlighted option (inset, the list may scroll), or on the list while none is. */
     .listbox:focus-visible .active { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
@@ -262,16 +356,25 @@ export class BkListbox extends FormControl {
     this.control?.blur();
   }
 
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    const rows = this.rows;
+    this.layout = rows.length > 100 ? optionRows(rows) : [];
+    this.virtual.setCount(this.layout.length || rows.length);
+    // The active descendant must be a row in the DOM: the window moves to it first.
+    if (changed.has("activeIndex") || changed.has("hasFocus")) this.virtual.reveal(this.layout.length ? rowOfOption(this.layout, this.activeIndex) : this.activeIndex);
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("activeIndex") && this.activeIndex >= 0 && this.hasFocus) {
+    if ((changed.has("activeIndex") || changed.has("hasFocus")) && this.activeIndex >= 0 && this.hasFocus) {
       revealInside(this.renderRoot.querySelector(`#${this.key}-opt-${this.activeIndex}`), this);
     }
   }
 
   /* ---------- selection ---------- */
 
-  private isSelected = (o: ListboxOption) => this.selection.includes(o.value);
+  private isSelected = (o: ListboxOption) => this.chosen.has(o.value);
 
   private commit(next: string[]) {
     const before = this.values.join("\u0000");
@@ -283,33 +386,46 @@ export class BkListbox extends FormControl {
   }
 
   private choose(i: number) {
-    const o = this.allOptions[i];
-    if (!o || o.disabled) return;
+    const o = this.rows[i];
+    if (!o || o.disabled || o.all) return;
     this.anchor = i;
     this.commit([o.value]);
   }
 
   private toggle(i: number) {
-    const o = this.allOptions[i];
+    const o = this.rows[i];
     if (!o || o.disabled) return;
+    if (o.all) {
+      this.toggleAll();
+      return;
+    }
     this.anchor = i;
-    this.commit(this.selection.includes(o.value) ? this.selection.filter((v) => v !== o.value) : [...this.selection, o.value]);
+    this.commit(this.chosen.has(o.value) ? this.selection.filter((v) => v !== o.value) : [...this.selection, o.value]);
+  }
+
+  /** Selects all enabled options, or none when all are selected. Disabled options keep their state. */
+  private toggleAll() {
+    const enabled = this.allOptions.filter((o) => !o.disabled).map((o) => o.value);
+    if (this.allState === "true") {
+      const drop = new Set(enabled);
+      this.commit(this.selection.filter((v) => !drop.has(v)));
+    } else this.commit([...new Set([...this.selection, ...enabled])]);
   }
 
   /** Selects the enabled options between the anchor and `to`; `add` keeps the current selection. */
   private selectRange(to: number, add: boolean) {
-    const opts = this.allOptions;
+    const rows = this.rows;
     const from = this.anchor >= 0 ? this.anchor : to;
     const [a, b] = from < to ? [from, to] : [to, from];
-    const range = opts.slice(a, b + 1).filter((o) => !o.disabled).map((o) => o.value);
+    const range = rows.slice(a, b + 1).filter((o) => !o.disabled && !o.all).map((o) => o.value);
     this.commit(add ? [...new Set([...this.selection, ...range])] : range);
   }
 
   private pick = (i: number, e: MouseEvent) => {
-    if (this.isDisabled || this.allOptions[i]?.disabled) return;
+    if (this.isDisabled || this.rows[i]?.disabled) return;
     this.activeIndex = i;
     if (!this.multiple) this.choose(i);
-    else if (e.shiftKey) this.selectRange(i, e.ctrlKey || e.metaKey);
+    else if (e.shiftKey && !this.rows[i]?.all) this.selectRange(i, e.ctrlKey || e.metaKey);
     else this.toggle(i);
   };
 
@@ -317,15 +433,17 @@ export class BkListbox extends FormControl {
 
   private onFocus() {
     this.hasFocus = true;
-    if (this.activeIndex < 0 || this.allOptions[this.activeIndex]?.disabled) {
-      const sel = this.selectedIndex;
-      this.activeIndex = sel >= 0 ? sel : edgeOption(this.allOptions, 1);
+    const rows = this.rows;
+    if (this.activeIndex < 0 || rows[this.activeIndex]?.disabled) {
+      const chosen = this.chosen;
+      const sel = rows.findIndex((o) => !o.all && chosen.has(o.value));
+      this.activeIndex = sel >= 0 ? sel : edgeOption(rows, 1);
     }
   }
 
   private onKeydown(e: KeyboardEvent) {
     if (this.isDisabled) return;
-    const opts = this.allOptions;
+    const opts = this.rows;
     if (!opts.length) return;
     const k = e.key;
     const mod = e.ctrlKey || e.metaKey;
@@ -350,14 +468,13 @@ export class BkListbox extends FormControl {
         if (from < 0) return;
         e.preventDefault();
         if (!this.multiple) this.choose(from);
-        else if (e.shiftKey) this.selectRange(from, mod);
+        else if (e.shiftKey && !opts[from]?.all) this.selectRange(from, mod);
         else this.toggle(from);
         return;
       default:
         if (this.multiple && mod && k.toLowerCase() === "a") {
           e.preventDefault();
-          const all = opts.filter((o) => !o.disabled).map((o) => o.value);
-          this.commit(all.every((v) => this.selection.includes(v)) ? [] : all);
+          this.toggleAll();
           return;
         }
         if (Typeahead.accepts(e)) {
@@ -372,14 +489,14 @@ export class BkListbox extends FormControl {
     e.preventDefault();
     if (next < 0) return;
     this.activeIndex = next;
-    if (this.multiple && e.shiftKey) {
-      if (this.anchor < 0) this.anchor = from >= 0 ? from : next;
+    if (this.multiple && e.shiftKey && !opts[next].all) {
+      if (this.anchor < 0 || opts[this.anchor]?.all) this.anchor = from >= 0 && !opts[from]?.all ? from : next;
       this.selectRange(next, mod);
     }
   }
 
   private findTyped(char: string) {
-    const opts = this.allOptions;
+    const opts = this.rows;
     return this.typeahead.find(char, opts.map((o) => o.label), this.activeIndex, (i) => !opts[i].disabled);
   }
 
@@ -393,20 +510,28 @@ export class BkListbox extends FormControl {
     const name = this.label ? undefined : (this.forwardedName ?? this.i18n.t("options"));
     const active = this.hasFocus ? this.activeIndex : -1;
     const invalid = this.invalid || !!this.error;
+    const rows = this.rows;
+    const virtual = this.virtual.active;
     return html`<div @click=${(e: Event) => (e.target as Element).matches?.("label") && this.onLabelClick()}>
       ${fieldTemplate({
         label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
-        control: html`<div class="listbox ${active >= 0 ? "has-active" : ""}" part="listbox" id="control"
+        control: html`<div class="listbox ${active >= 0 ? "has-active" : ""} ${virtual ? "virtual" : ""}" part="listbox" id="control"
             role="listbox" tabindex=${this.isDisabled ? "-1" : "0"}
             aria-multiselectable=${this.multiple ? "true" : nothing}
             aria-activedescendant=${ifDefined(active >= 0 ? `${this.key}-opt-${active}` : undefined)}
             aria-labelledby=${ifDefined(this.label ? "label" : undefined)} aria-label=${ifDefined(name)}
             aria-describedby=${ifDefined(desc)} aria-required=${this.required ? "true" : nothing}
             aria-invalid=${invalid ? "true" : nothing} aria-disabled=${this.isDisabled ? "true" : nothing}
+            aria-busy=${this.loading ? "true" : nothing}
             @keydown=${this.onKeydown} @focus=${this.onFocus} @blur=${() => (this.hasFocus = false)}>
-          ${renderOptions(this.allOptions, { prefix: this.key, active, selected: this.isSelected, pick: this.pick })}
+          ${renderOptions(rows, {
+            prefix: this.key, active, selected: this.isSelected, pick: this.pick, allState: rows[0]?.all ? this.allState : undefined,
+            virtual: virtual ? this.virtual : undefined, rows: this.layout,
+          })}
+          ${renderListEnd(this.loading)}
         </div>`,
       })}
+      <div class="sr-only" role="status">${this.loading ? this.i18n.t("loadingMore") : ""}</div>
       <slot></slot>
     </div>`;
   }

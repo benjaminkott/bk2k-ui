@@ -160,4 +160,42 @@ describe("bk-input-file", () => {
     const el = (await mount(`<bk-input-file lang="de"></bk-input-file>`)) as BkInputFile;
     expect(el.shadowRoot!.querySelector("button.browse")!.textContent).toBe("auswählen");
   });
+
+  it("max-size keeps a larger file in the list and reports it with the formatted limit; removing it clears the error", async () => {
+    const el = await mount(`<bk-input-file label="Files" multiple max-size="1000000"></bk-input-file>`) as BkInputFile;
+    const big = file("big.bin", "", 2_500_000);
+    el.addFiles([file("small.txt", "text/plain", 100), big]);
+    await el.updateComplete;
+    expect(el.validity.rangeOverflow).toBe(true);
+    expect(el.validationMessage).toBe("big.bin is larger than 1 MB.");
+    await settle();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=error]")?.textContent).toContain("1 MB");
+    el.removeFile(big);
+    await el.updateComplete;
+    expect(el.validity.valid).toBe(true);
+  });
+
+  it("setFileState shows progress with a percentage, done, and failed with a retry that fires retry", async () => {
+    const el = await mount(`<bk-input-file label="Files" multiple></bk-input-file>`) as BkInputFile;
+    const a = file("a.txt", "text/plain");
+    const b = file("b.txt", "text/plain");
+    el.addFiles([a, b]);
+    el.setFileState(a, { state: "uploading", progress: 0.4 });
+    el.setFileState(b, { state: "failed", error: "Offline" });
+    await el.updateComplete;
+    const [ua, ub] = [...el.shadowRoot!.querySelectorAll("bk-attachment")];
+    await Promise.all([ua.updateComplete, ub.updateComplete]);
+    expect(ua.state).toBe("uploading");
+    expect(ua.shadowRoot!.querySelector(".pct")!.textContent).toBe("40%");
+    expect(ua.shadowRoot!.querySelector("bk-progress")).not.toBeNull();
+    expect(ub.state).toBe("failed");
+    let retried: File | undefined;
+    el.addEventListener("retry", (e) => (retried = (e as CustomEvent<{ file: File }>).detail.file));
+    ub.shadowRoot!.querySelector<HTMLElement>(".retry")!.click();
+    expect(retried).toBe(b);
+    el.setFileState(a, { state: "done" });
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("bk-attachment")!.state).toBe("");
+  });
 });

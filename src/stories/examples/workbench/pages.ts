@@ -1,5 +1,5 @@
 import { html, nothing } from "lit";
-import { toast } from "../../../components/bk-toaster.js";
+import { toast } from "../../../components/bk-toast-group.js";
 import type { BkTiles, TilesReorderDetail } from "../../../components/bk-tiles.js";
 import { messages, tileComposer } from "./conversation.js";
 import { costByProject, minutesAgo, statusIcon, statusText, statusTone, suggestions, tasks, today, usageByDay, usageRows, type Task, type TaskStatus } from "./data.js";
@@ -82,10 +82,10 @@ const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t
     <bk-text variant="small" mono muted truncate>${t.project} · ${t.branch}</bk-text>
     <bk-chip slot="end" size="sm" tone=${statusTone[t.status]} dot>${statusText[t.status]}</bk-chip>
   </bk-bar>
-  <bk-badged slot="start">
+  <bk-badge slot="start">
     <bk-logo name=${t.project} style="--bk-logo-size: var(--bk-avatar-size-md)" decorative></bk-logo>
     <bk-icon slot="badge" name=${statusIcon[t.status]} size="sm" tone=${statusTone[t.status]}></bk-icon>
-  </bk-badged>
+  </bk-badge>
   <bk-stack>
     <bk-lines>
       <bk-text variant="eyebrow" faint>Last reply · <bk-time-relative datetime=${minutesAgo(t.ago)}></bk-time-relative></bk-text>

@@ -124,6 +124,8 @@ export abstract class DateField extends TextField {
     readonly: { type: Boolean, reflect: true },
     locale: {},
     firstDayOfWeek: { type: Number, attribute: "first-day-of-week" },
+    firstDay: { type: Number, attribute: "first-day" },
+    weekNumbers: { type: Boolean, attribute: "week-numbers", reflect: true },
     autofocus: { type: Boolean },
     text: { state: true },
     expanded: { state: true },
@@ -139,8 +141,12 @@ export abstract class DateField extends TextField {
   declare readonly: boolean;
   /** BCP 47 locale for date format, names and texts. Defaults to the nearest `lang` (crossing shadow roots), else `<html lang>`. */
   declare locale: string | undefined;
-  /** 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
+  /** First day of the week in the calendar: 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
+  declare firstDay: number | undefined;
+  /** Same as `first-day` (the older name); `first-day` wins. */
   declare firstDayOfWeek: number | undefined;
+  /** Shows the ISO week number in a first column of the calendar. */
+  declare weekNumbers: boolean;
   /** Focuses the field when it connects. */
   declare autofocus: boolean;
   /** The text in the box. */
@@ -158,6 +164,7 @@ export abstract class DateField extends TextField {
   constructor() {
     super();
     this.readonly = false;
+    this.weekNumbers = false;
     this.autofocus = false;
     this.text = "";
     this.expanded = false;

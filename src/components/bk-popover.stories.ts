@@ -9,6 +9,8 @@ import "./bk-bar.js";
 import "./bk-cluster.js";
 import "./bk-dialog.js";
 import "./bk-input-text.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
 import "./bk-popover.js";
 import "./bk-surface.js";
 import "./bk-select.js";
@@ -69,6 +71,55 @@ export const Placements: Story = {
       <bk-button slot="trigger" size="sm">${p}</bk-button>
       <span class="demo-small">Placed <code>${p}</code></span>
     </bk-popover>`)}
+  </div>`,
+};
+
+const tourStep = (n: number, heading: string, text: string, target: string, next?: string) => html`<bk-popover for=${target} id=${`tour-${n}`} label=${heading} placement="bottom">
+  <bk-stack class="demo-fw-xs">
+    <strong>${heading}</strong>
+    <span class="demo-note">${text}</span>
+    <bk-bar>
+      <span class="demo-note">${n} of 3</span>
+      <bk-button slot="end" size="sm" variant="ghost" @click=${(e: Event) => ((e.target as HTMLElement).closest("bk-popover") as BkPopover).hide()}>Skip</bk-button>
+      <bk-button slot="end" size="sm" variant="solid" tone="accent" @click=${(e: Event) => {
+        const pop = (e.target as HTMLElement).closest("bk-popover") as BkPopover;
+        pop.hide();
+        if (next) (pop.getRootNode() as Document | ShadowRoot).querySelector<BkPopover>(`#${next}`)?.show();
+      }}>${next ? "Next" : "Done"}</bk-button>
+    </bk-bar>
+  </bk-stack>
+</bk-popover>`;
+
+/**
+ * A coachmark: `for` anchors each popover to an element by id, without a trigger slot. A button
+ * starts the tour; Next closes one step and opens the next.
+ */
+export const Coachmark: Story = {
+  render: () => html`<div class="demo-stage">
+    <bk-stack>
+      <bk-button variant="solid" tone="accent" @click=${(e: Event) => ((e.target as HTMLElement).closest(".demo-stage")!.querySelector("#tour-1") as BkPopover).show()}>Start the tour</bk-button>
+      <bk-cluster>
+        <bk-button id="tour-a" icon="search">Search</bk-button>
+        <bk-button id="tour-b" icon="filter">Filter</bk-button>
+        <bk-button id="tour-c" icon="link">Share</bk-button>
+      </bk-cluster>
+      ${tourStep(1, "Search", "Find any artifact by name or owner.", "tour-a", "tour-2")}
+      ${tourStep(2, "Filter", "Narrow the list by status.", "tour-b", "tour-3")}
+      ${tourStep(3, "Share", "Send a link to your team.", "tour-c")}
+    </bk-stack>
+  </div>`,
+};
+
+/** A floating action button opens a `bk-menu`: the trigger is a `bk-button floating`. */
+export const FloatingActionButton: Story = {
+  name: "Floating action button",
+  render: () => html`<div class="demo-float-stage demo-w-sm">
+    <bk-menu class="demo-float-top-end" placement="bottom-end" label="Create">
+      <bk-button slot="trigger" floating variant="solid" tone="accent" icon="add" label="Create"></bk-button>
+      <bk-menu-item value="doc" icon="description">New document</bk-menu-item>
+      <bk-menu-item value="folder" icon="folder">New folder</bk-menu-item>
+      <bk-menu-item value="upload" icon="upload">Upload file</bk-menu-item>
+    </bk-menu>
   </div>`,
 };
 

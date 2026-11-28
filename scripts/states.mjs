@@ -4,12 +4,13 @@
 // keyboard focus). Writes a side-by-side review page (.run/states/index.html) and fails on every
 // cell whose two looks differ, and on every cell whose real state looks like the cell at rest: a
 // state that shows nothing (an element that stays hidden on focus) would match its simulation too.
+// Stories of components with arrow keys (RTL_STORIES in storybook.mjs) get a third pass: light, right to left.
 // Usage: node scripts/states.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
 // Parallel pages are safe: Playwright sends mouse and keyboard input to one page, and headless
 // Chromium gives every page its own focus.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { PNG } from "pngjs";
-import { openStory, openStorybook, parseArgs, pool, storyUrl } from "./storybook.mjs";
+import { isRtlStory, openStory, openStorybook, parseArgs, pool, storyUrl } from "./storybook.mjs";
 
 const args = parseArgs();
 const storybook = await openStorybook(args);
@@ -43,10 +44,12 @@ const results = await pool({
   newPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }),
   run: async (page, s) => {
     const rows = [];
-    for (const theme of ["light", "dark"]) {
+    const passes = [{ theme: "light" }, { theme: "dark" }, ...(isRtlStory(s.id) ? [{ theme: "light", dir: "rtl" }] : [])];
+    for (const { theme, dir } of passes) {
+      const pass = dir ? `${theme}-${dir}` : theme;
       // At rest first: the story without simulated states (a simulated press can leave a component in its state, a
       // slider that waits for the pointerup of its drag).
-      await openStory(page, `${storyUrl(base, s.id, theme)}&bk-states=rest`);
+      await openStory(page, `${storyUrl(base, s.id, theme, { dir })}&bk-states=rest`);
       const cells = await page.evaluate(() => {
         const st = window.__bkStates;
         if (!st) return [];
@@ -67,7 +70,7 @@ const results = await pool({
       const rests = [];
       for (const c of cells) rests[c.i] = await page.screenshot({ clip: await clipOf(c.i), animations: "disabled", caret: "hide" });
       // Then the story as Storybook shows it, with the states simulated.
-      await openStory(page, storyUrl(base, s.id, theme));
+      await openStory(page, storyUrl(base, s.id, theme, { dir }));
       await page.evaluate(async () => {
         const st = window.__bkStates;
         await st.applyStates(document); // waits until everything rendered
@@ -117,10 +120,10 @@ const results = await pool({
         // Any change counts here: a quiet state (a soft press halo) is still a state.
         const still = !c.still && diff(rests[c.i], real, 0) === 0;
         const bad = d > THRESHOLD || still;
-        const name = `${s.id}-${theme}-${c.i}`;
+        const name = `${s.id}-${pass}-${c.i}`;
         writeFileSync(`${out}/${name}-sim.png`, sim);
         writeFileSync(`${out}/${name}-real.png`, real);
-        rows.push({ story: `${s.title} / ${s.name}`, theme, kind: c.kind, label: c.label, d, still, bad, name });
+        rows.push({ story: `${s.title} / ${s.name}`, theme: pass, kind: c.kind, label: c.label, d, still, bad, name });
       }
     }
     return rows;

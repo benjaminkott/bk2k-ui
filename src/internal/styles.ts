@@ -58,6 +58,10 @@ export const fieldStyles = css`
     text-transform: var(--bk-label-transform, none); letter-spacing: var(--bk-label-tracking, normal);
     color: var(--bk-field-label-color, var(--bk-label-color, var(--bk-text)));
   }
+  /* The label and the label-end slot (a bk-popover-help) share one row. The slotted control reaches over the line above
+     and below instead of making the row taller, so a field with help lines up with one without. */
+  .label-row { display: flex; align-items: center; gap: var(--bk-space-1); min-width: 0; }
+  .label-row ::slotted(*) { margin-block: min(0px, calc((1lh - var(--bk-control-sm)) / 2)); }
   .req { color: var(--bk-field-required-color, var(--bk-danger-text)); margin-inline-start: var(--bk-space-0); }
   .opt { color: var(--bk-field-optional-color, var(--bk-text-muted)); font-weight: var(--bk-weight-regular); text-transform: none; letter-spacing: normal; }
   .hint { font-size: var(--bk-text-xs); color: var(--bk-field-hint-color, var(--bk-text-muted)); }

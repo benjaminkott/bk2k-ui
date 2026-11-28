@@ -12,7 +12,7 @@ export type ToastTone = MessageTone;
 /**
  * One notification: icon, optional heading, message, actions and a dismiss button.
  *
- * Content, not a container: it draws no surface, so it sits in whatever frames it. `<bk-toaster>` (and so
+ * Content, not a container: it draws no surface, so it sits in whatever frames it. `<bk-toast-group>` (and so
  * `toast()`) puts each one on an overlay surface in the corner of the screen; inline it can sit in
  * a `<bk-surface>`, a notification list or a side panel.
  *
@@ -28,7 +28,7 @@ export type ToastTone = MessageTone;
  * The heading is plain bold text by default; set `level` (1-6) to expose it as a heading of that
  * level, e.g. in a notification list.
  *
- * The toast itself is static (not a live region): `<bk-toaster>` announces its toasts through its
+ * The toast itself is static (not a live region): `<bk-toast-group>` announces its toasts through its
  * own live regions. Dismissing fires a cancelable `cancel`, then hides the element and fires
  * `close` (like `<bk-alert>`); a host can cancel `cancel` to run its own exit animation.
  *
