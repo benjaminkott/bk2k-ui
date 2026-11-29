@@ -323,6 +323,18 @@ describe("bk-steps-item output", () => {
     expect(parts(item).output.hidden).toBe(true);
   });
 
+  it("title and description are the hit area and the tinted row; marker, rail and output stay outside", async () => {
+    const steps = await mount<BkSteps>(job());
+    const root = steps.querySelector("bk-steps-item")!.shadowRoot!;
+    const summary = root.querySelector<HTMLElement>(".summary")!;
+    expect(getComputedStyle(root.querySelector(".step")!).position).toBe("static");
+    expect(getComputedStyle(summary).position).toBe("relative");
+    expect(summary.contains(root.querySelector(".output"))).toBe(false);
+    const box = summary.getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(root.querySelector(".marker")!.getBoundingClientRect().right);
+    expect(Math.round(box.right)).toBeLessThanOrEqual(Math.round(root.querySelector(".body")!.getBoundingClientRect().right));
+  });
+
   it("a step with href keeps its link and gets a separate toggle named Output", async () => {
     const steps = await mount<BkSteps>(job("error", 'href="#job"'));
     const item = steps.querySelector("bk-steps-item")!;

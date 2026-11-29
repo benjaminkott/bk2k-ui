@@ -106,6 +106,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-hover-bg - Row background under the pointer of a step with `href` or `selectable` (default --bk-hover).
  * @cssprop --bk-steps-item-pressed-bg - Row background while pressed (default --bk-pressed).
  * @cssprop --bk-steps-item-description-size - Description size (default --bk-type-small).
+ * @cssprop --bk-steps-item-summary-padding-inline - Inline padding of the title and description of a step whose title opens its output; the tint reaches this far into the gap before the title (default --bk-space-1-5).
  * @cssprop --bk-steps-item-output-gap - Space between the text and the output (default --bk-space-2).
  * @cssprop --bk-steps-item-ended-fg - Symbol colour of a skipped or cancelled step (default --bk-text-muted).
  *
@@ -186,17 +187,30 @@ export class BkStepsItem extends LitElement {
     :host([disabled]) .step { opacity: var(--bk-disabled-opacity); }
     /* A step the user can open: the link covers the row, like bk-item. */
     :host([href]) .step, :host([selectable]) .step { position: relative; }
-    :host(:state(expandable)) .step { position: relative; }
-    :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step, :host(:state(expandable)) .step {
+    :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step {
       --_rpi: var(--bk-steps-item-row-padding-inline, var(--bk-space-2));
       padding-inline: var(--_rpi); margin-inline: calc(-1 * var(--_rpi));
     }
     .link { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
     .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
     .link:focus { outline: none; }
-    .step:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
-    .step:has(.link:not([aria-disabled="true"]):active) { background: var(--bk-steps-item-pressed-bg, var(--bk-pressed)); }
-    @media (hover: hover) { .step:has(.link:not([aria-disabled="true"]):hover) { background: var(--bk-steps-item-hover-bg, var(--bk-hover)); } }
+    :host(:not(:state(expandable))) .step:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    :host(:not(:state(expandable))) .step:has(.link:not([aria-disabled="true"]):active) { background: var(--bk-steps-item-pressed-bg, var(--bk-pressed)); }
+    @media (hover: hover) { :host(:not(:state(expandable))) .step:has(.link:not([aria-disabled="true"]):hover) { background: var(--bk-steps-item-hover-bg, var(--bk-hover)); } }
+    /*
+     * A step whose title opens its output: the title and the description are the hit area, the tint and the focus
+     * ring. The marker, the rail and the output stay outside. The tint reaches into the gap before the title, never
+     * under the marker, and its end stays inside the column.
+     */
+    .summary { display: block; }
+    :host(:state(expandable)) .summary {
+      --_bk-steps-item-sp: var(--bk-steps-item-summary-padding-inline, var(--bk-space-1-5));
+      position: relative; padding-inline: var(--_bk-steps-item-sp); margin-inline-start: calc(-1 * var(--_bk-steps-item-sp));
+      border-radius: var(--bk-steps-item-row-radius, var(--bk-radius-sm));
+    }
+    :host(:state(expandable)) .summary:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    :host(:state(expandable)) .summary:has(.link:active) { background: var(--bk-steps-item-pressed-bg, var(--bk-pressed)); }
+    @media (hover: hover) { :host(:state(expandable)) .summary:has(.link:hover) { background: var(--bk-steps-item-hover-bg, var(--bk-hover)); } }
     .link[aria-disabled="true"] { cursor: not-allowed; }
     :host([state="current"]) .step { background: var(--bk-steps-item-current-row-bg, transparent); }
     .rail { flex: none; display: flex; flex-direction: column; align-items: center; }
@@ -293,7 +307,7 @@ export class BkStepsItem extends LitElement {
       .marker { border-color: CanvasText; }
       :host([state="current"]) .marker { border-color: Highlight; }
       .line { background: CanvasText; }
-      .step:has(.link:focus-visible) { outline-color: Highlight; }
+      .step:has(.link:focus-visible), .summary:has(.link:focus-visible) { outline-color: Highlight; }
       .toggle:focus-visible { outline-color: Highlight; }
     }
   `];
@@ -390,6 +404,7 @@ export class BkStepsItem extends LitElement {
     return html`<div class="step" part="base">
       <span class="rail"><span class="marker" part="marker" aria-hidden="true"><slot name="marker">${this.symbol()}</slot></span><span class="line" part="line"></span></span>
       <span class="body">
+        <span class="summary">
         <span class="head">
           <span class="title" part="title" role=${this.level ? "heading" : nothing} aria-level=${this.level || nothing}>${title}</span>
           <span class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
@@ -399,6 +414,7 @@ export class BkStepsItem extends LitElement {
             : chevron}
         </span>
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
+        </span>
         <span class="output" id="output" part="output" ?hidden=${!open}><slot name="output"></slot></span>
       </span>
     </div>`;
