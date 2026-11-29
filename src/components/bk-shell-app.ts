@@ -492,17 +492,19 @@ export class BkShellApp extends LitElement {
     .header-inner {
       display: flex; align-items: center; gap: var(--bk-app-header-gap); height: 100%;
       max-width: var(--bk-app-frame-width); margin-inline: auto;
-      /* --bk-app-header-width: the content keeps that width in the middle, in line with the page sections. */
-      padding-inline: max(var(--_pad), calc((100% - var(--bk-app-header-width, 100%)) / 2));
+      --_bk-shell-header-pad: var(--_pad);
     }
+    /* --bk-app-header-width: the content keeps that width in the middle, in line with the page sections.
+       Not with a sidebar: there the header lines up with the sidebar at the start. */
+    .header-inner.page-width { --_bk-shell-header-pad: max(var(--_pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
     /* In an installed app whose window controls sit over the page (window controls overlay: a PWA,
        Electron's titleBarOverlay) the header is the title bar: it drags the window, is as tall as the
        title bar area at least, and keeps clear of the controls. Elsewhere the env() values are unset,
        so nothing changes. What sits in the header stays clickable. */
     .header { -webkit-app-region: drag; app-region: drag; height: calc(max(var(--_hh), env(titlebar-area-height, 0px)) + var(--bk-safe-top)); }
     .header-inner {
-      padding-inline-start: max(var(--_pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
-      padding-inline-end: max(var(--_pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
+      padding-inline-start: max(var(--_bk-shell-header-pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
+      padding-inline-end: max(var(--_bk-shell-header-pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
     }
     /* The heading of a collapsed page header (snap): its room is kept, so nothing moves when it fades in. It gives way first. */
     .title {
@@ -1252,7 +1254,7 @@ export class BkShellApp extends LitElement {
     const nav = !this.narrow && this.has("nav");
     const search = this.narrow && this.hasSearch;
     return html`<header class="header ${nav ? "has-nav" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
-      <div class="header-inner">
+      <div class="header-inner ${this.hasSidebar ? "" : "page-width"}">
         ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
         <div class="header-start">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}${this.snapTitle
           ? html`<span class="title ${this.snapCollapsed ? "shown" : ""}" part="title" aria-hidden="true">${this.snapTitle}</span>` : nothing}</div>

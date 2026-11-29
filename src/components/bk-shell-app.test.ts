@@ -573,6 +573,20 @@ describe("bk-shell-app modes", () => {
     expect($(s, ".header-inner").getBoundingClientRect().width).toBe(1000);
   });
 
+  it("--bk-app-header-width keeps the header content in that width, in the middle", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-header-width: 1000px"><span slot="header" id="brand">Brand</span><p>x</p></bk-shell-app>`);
+    await settled();
+    const shell = s.getBoundingClientRect();
+    expect(s.querySelector("#brand")!.getBoundingClientRect().left - shell.left).toBeCloseTo((shell.width - 1000) / 2, 0);
+  });
+
+  it("--bk-app-header-width leaves the header of a shell with a sidebar at the start", async () => {
+    const s = await mountMarkup("1400px", `<bk-shell-app style="--bk-app-header-width: 1000px"><span slot="header" id="brand">Brand</span>
+      <bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p></bk-shell-app>`);
+    await settled();
+    expect(s.querySelector("#brand")!.getBoundingClientRect().left - s.getBoundingClientRect().left).toBeLessThan(120);
+  });
+
   it("sidebar and aside end above the status bar", async () => {
     const s = await mountMarkup("1400px", `<bk-shell-app style="height: auto"><span slot="header">Brand</span>
       <bk-nav slot="sidebar"><bk-nav-item href="#a">A</bk-nav-item></bk-nav><p>x</p><span slot="statusbar">Ready</span></bk-shell-app>`);

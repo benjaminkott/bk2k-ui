@@ -377,6 +377,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *   --bk-app-header-shadow   shadow under the header (unset: none)
      *   --bk-app-header-width    width of the header content, in the middle (unset: the full width);
      *                            a site sets var(--bk-width-page): the header lines up with its sections
+     *                            (not with a sidebar: the header then starts at the sidebar)
      *   --bk-app-centered-media-bg  media area of bk-shell-centered (unset: --bk-layer-sunken-bg)
      *   --bk-app-aside-bg        docked aside (unset: --bk-app-bg)
      *   --bk-app-aside-border    line before the aside (unset: --bk-line)
