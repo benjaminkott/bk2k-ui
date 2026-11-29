@@ -193,6 +193,12 @@ export class BkNavItem extends LitElement {
     :host([current]) .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
     .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /*
+     * The row's content is not hit by the pointer: a press on it lands on the link. Chromium starts no link drag from
+     * text that is slotted into a link in a shadow root, so a row that an app drags (a session into a group) would only
+     * drag from its empty parts. Interactive content belongs in the actions slot, outside the link.
+     */
+    .link :is(.icon, .label, .text) { pointer-events: none; }
     /* Two lines: the label on the first, the description cut on the second. */
     .text { flex: 1; min-width: 0; display: grid; padding-block: var(--bk-space-1); }
     .text .label { white-space: normal; overflow-wrap: anywhere; }

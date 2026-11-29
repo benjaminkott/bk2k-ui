@@ -589,3 +589,19 @@ describe("bk-nav-group panel (mega menu)", () => {
     expect(slot.assignedElements()[0].getBoundingClientRect().height).toBeGreaterThan(0);
   });
 });
+
+describe("bk-nav-item content and the pointer", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("a press on the row's text lands on the link, so the row drags like a link; actions stay hit", async () => {
+    const nav = await mount(`<bk-nav label="Main"><bk-nav-item href="/s/1"><span class="t">Release notes</span><span slot="description">Done</span>
+      <button slot="actions" class="act">Remove</button></bk-nav-item></bk-nav>`);
+    const item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+    expect(getComputedStyle(item.querySelector(".t")!).pointerEvents).toBe("none");
+    expect(getComputedStyle(item.querySelector('[slot="description"]')!).pointerEvents).toBe("none");
+    expect(getComputedStyle(item.querySelector(".act")!).pointerEvents).toBe("auto");
+    const r = item.querySelector(".t")!.getBoundingClientRect();
+    const hit = item.shadowRoot!.elementFromPoint(r.left + 4, r.top + r.height / 2);
+    expect(hit?.closest("a")).not.toBeNull();
+  });
+});

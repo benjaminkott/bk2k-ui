@@ -290,6 +290,8 @@ export class BkItem extends LitElement {
     /* href: the title link covers the row; end controls sit above it */
     .link { outline: none; }
     .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    /* A press on the title text lands on the link, so the row drags like a link (Chromium starts no drag from text slotted into a link). */
+    .link slot { pointer-events: none; }
     .end { position: relative; z-index: 1; }
     :host([href]) .row, :host([unread]) .row { --_item-pad-inline: var(--bk-space-3); }
     :host([unread]) .row { background: var(--bk-item-unread-bg, var(--bk-accent-soft)); }
