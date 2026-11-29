@@ -1,0 +1,130 @@
+import { o as e, p as t, s as n, t as r, u as i } from "./chunks/define-DLAUWXzs.js";
+import { t as a } from "./chunks/announcer-haFcvqbe.js";
+import { t as o } from "./chunks/i18n-BacjvcFA.js";
+import { a as s, i as c, n as l, r as u, t as d } from "./chunks/message-DE6yZ2-3.js";
+import { t as f } from "./chunks/slots-CS9tU4ID.js";
+import { _ as p, t as m } from "./chunks/styles-BOJehZUz.js";
+import "./chunks/bk-icon-KeVg0loG.js";
+import "./bk-button.js";
+// dist/components/bk-alert.js
+var h = {
+	neutral: "alertInfo",
+	accent: "alertInfo",
+	info: "alertInfo",
+	success: "alertSuccess",
+	warning: "alertWarning",
+	danger: "alertDanger",
+	attention: "alertAttention"
+}, g = class extends e {
+	static properties = {
+		tone: { reflect: !0 },
+		variant: { reflect: !0 },
+		heading: {},
+		level: { type: Number },
+		icon: {},
+		dismissible: {
+			type: Boolean,
+			reflect: !0
+		},
+		banner: {
+			type: Boolean,
+			reflect: !0
+		},
+		live: {
+			type: Boolean,
+			reflect: !0
+		},
+		dismissLabel: { attribute: "dismiss-label" }
+	};
+	i18n = new o(this);
+	internals = this.attachInternals();
+	slots = new f(this);
+	constructor() {
+		super(), this.tone = "info", this.variant = "plain", this.heading = "", this.dismissible = !1, this.banner = !1, this.live = !1, this.dismissLabel = "";
+	}
+	static styles = [
+		m,
+		p,
+		c,
+		t`
+    :host {
+      display: block;
+      --_msg-gap: var(--bk-alert-gap, var(--bk-space-3));
+      --_msg-content-gap: var(--bk-alert-content-gap, var(--bk-space-1));
+      --_msg-icon-color: var(--bk-alert-icon-color, var(--_tone-text));
+    }
+    .box {
+      padding: var(--bk-alert-padding, var(--bk-space-3) var(--bk-space-4));
+      background: var(--bk-alert-bg, var(--bk-layer-raised-bg)); color: var(--bk-alert-fg, var(--bk-text));
+      border: var(--bk-border-width) solid var(--bk-alert-border, var(--bk-layer-border));
+      border-radius: var(--bk-alert-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+      font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+    }
+    :host([variant="soft"]) .box {
+      background: var(--bk-alert-bg, var(--_tone-soft));
+      border-color: var(--bk-alert-border, color-mix(in oklab, var(--_tone-text) 30%, transparent));
+    }
+    :host([banner]) .box { border-radius: var(--bk-alert-radius, 0); border-inline: 0; }
+    :host(:focus) { outline: none; }
+    :host(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .actions { margin-top: var(--bk-space-1); }
+    .close { margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-1)) 0; }
+    @media (forced-colors: active) { .box { border: var(--bk-border-width) solid CanvasText; } }
+  `
+	];
+	mutations;
+	announceTimer = 0;
+	lastText = "";
+	connectedCallback() {
+		super.connectedCallback(), this.mutations = new MutationObserver(() => this.queueAnnounce()), this.mutations.observe(this, {
+			childList: !0,
+			characterData: !0,
+			subtree: !0
+		});
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.mutations?.disconnect(), clearTimeout(this.announceTimer);
+	}
+	queueAnnounce() {
+		this.live && (clearTimeout(this.announceTimer), this.announceTimer = window.setTimeout(() => {
+			let e = (this.querySelector("[slot=heading]")?.textContent ?? "") + " " + [...this.childNodes].filter((e) => !(e instanceof Element && e.slot)).map((e) => e.textContent).join(" "), t = [
+				this.i18n.t(h[this.tone]),
+				this.heading,
+				e.replace(/\s+/g, " ").trim()
+			].filter(Boolean).join(": ");
+			t !== this.lastText && (this.lastText = t, a(t, { assertive: this.tone === "danger" }));
+		}, 100));
+	}
+	firstUpdated() {
+		this.autofocus && this.takeFocus();
+	}
+	takeFocus() {
+		if (this.hasAttribute("tabindex")) return;
+		let e = this.heading || this.querySelector("[slot=heading]")?.textContent?.replace(/\s+/g, " ").trim();
+		this.internals.role = "region", this.internals.ariaLabel = e || this.i18n.t(h[this.tone]), this.setAttribute("tabindex", "-1"), this.addEventListener("blur", () => {
+			this.removeAttribute("tabindex"), this.internals.role = null, this.internals.ariaLabel = null;
+		}, { once: !0 }), this.focus({ preventScroll: !0 }), this.scrollIntoView({
+			block: "nearest",
+			behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+		});
+	}
+	updated(e) {
+		super.updated(e), this.live && (e.has("live") || e.has("heading") || e.has("tone")) && this.queueAnnounce();
+	}
+	dismiss() {
+		d(this);
+	}
+	render() {
+		return s({
+			icon: u(this.tone, this.icon),
+			heading: l(this.heading, this.level),
+			prefix: this.i18n.t(h[this.tone]),
+			actions: "below",
+			hasActions: this.slots.has("actions"),
+			close: this.dismissible ? i`<bk-button variant="ghost" class="close" part="close" icon="close" size="sm"
+        label=${this.dismissLabel || this.i18n.t("dismiss")} @click=${() => this.dismiss()}></bk-button>` : n
+		});
+	}
+};
+r("bk-alert", g);
+export { g as BkAlert };
