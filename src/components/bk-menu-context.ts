@@ -80,6 +80,8 @@ export class BkMenuContext extends BkMenu {
     super();
     this.disabled = false;
     this.fallbackNameKey = "contextMenu";
+    // It opens at the pointer: no sheet.
+    this.sheet = "never";
     // A tap that ended a long press must not also activate what is under the finger.
     this.addEventListener("click", (e) => {
       if (performance.now() > this.suppressClickUntil) return;

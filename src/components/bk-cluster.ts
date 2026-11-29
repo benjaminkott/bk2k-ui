@@ -8,7 +8,7 @@ import { define } from "../internal/define.js";
  * A row with something at the end is a `<bk-bar>`; container regions (`header`/`actions`/`footer`)
  * place their content themselves.
  *
- * With `nowrap` the row stays one line. A text in it that may be cut (`<bk-text truncate>`) gives
+ * With `nowrap` the row stays one line. A text in it that may be cut (`<bk-text overflow="ellipsis">`) gives
  * way and ends in an ellipsis; everything else keeps its width. A `truncate` text with
  * `data-bar-uncut` (a name beside a path) is cut last.
  *
@@ -43,9 +43,9 @@ export class BkCluster extends LitElement {
        width. A text that is cut only last (data-bar-uncut) gives way after the others. */
     /* The ratio is large on purpose: a loss of a fraction of a pixel already shows an ellipsis. The smaller factor
        is 1, not a fraction: factors that add up to less than 1 take only a part of the loss, and the row overflows. */
-    :host([nowrap]) ::slotted([truncate]) { flex-shrink: 10000000; min-width: 0; }
-    :host([nowrap]) ::slotted([truncate][data-bar-uncut]) { flex-shrink: 1; }
-    :host([nowrap]:state(cut)) ::slotted(:not([truncate])) { flex-shrink: 0; }
+    :host([nowrap]) ::slotted([overflow="ellipsis"]) { flex-shrink: 10000000; min-width: 0; }
+    :host([nowrap]) ::slotted([overflow="ellipsis"][data-bar-uncut]) { flex-shrink: 1; }
+    :host([nowrap]:state(cut)) ::slotted(:not([overflow="ellipsis"])) { flex-shrink: 0; }
     :host([align="start"]) { align-items: flex-start; }
     :host([align="end"]) { align-items: flex-end; }
     :host([align="baseline"]) { align-items: baseline; }
@@ -56,7 +56,7 @@ export class BkCluster extends LitElement {
 
   /** The state `cut` says that a child may be cut (`truncate`): then the other children keep their width. */
   private onSlotChange(e: Event) {
-    const cut = (e.target as HTMLSlotElement).assignedElements().some((el) => el.hasAttribute("truncate"));
+    const cut = (e.target as HTMLSlotElement).assignedElements().some((el) => el.hasAttribute("truncate") || el.getAttribute("overflow") === "ellipsis");
     if (cut) this.internals.states.add("cut");
     else this.internals.states.delete("cut");
   }

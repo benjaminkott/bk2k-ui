@@ -66,3 +66,17 @@ describe("bk-chart-bar-list", () => {
     expect(el.shadowRoot!.querySelector(".empty")!.textContent!.trim()).toBe("No data");
   });
 });
+
+describe("bk-chart-bar-list summary", () => {
+  it("describes the table with a generated summary; show-summary shows it, summary replaces it", async () => {
+    const el = await mount(`<bk-chart-bar-list label="Cost"></bk-chart-bar-list>`, rows);
+    const p = el.shadowRoot!.querySelector<HTMLElement>("#summary")!;
+    expect(p.textContent).toContain("Highest: Large (300)");
+    expect(p.classList.contains("sr-only")).toBe(true);
+    expect(el.shadowRoot!.querySelector("[role=table]")!.getAttribute("aria-describedby")).toBe("summary");
+    el.showSummary = true;
+    el.summary = "Large leads.";
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=summary]")!.textContent).toBe("Large leads.");
+  });
+});

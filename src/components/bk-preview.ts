@@ -1,7 +1,9 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
+import "./bk-icon.js";
 
 /**
  * A page shown small: an `<iframe>` that lays the page out at a fixed width (`viewport`) and is
@@ -28,13 +30,25 @@ import { base } from "../internal/styles.js";
  * - `sandbox` and `referrerpolicy` go to the frame as they are. The element shows a page of
  *   another origin as the browser does: what the page may do is the frame's business.
  *
+ * - With `facade` the box shows the `poster` and a real play button (named "Play: label") and loads nothing else. The
+ *   page, usually a video player of another origin, is created only when the button is activated: it then gets the focus
+ *   and is a stage (`interactive`). A heavy player does not cost anything before a click. Nothing plays by itself.
+ *   Audio does not need this element: a native `<audio controls>` with a `<bk-disclosure>` for its transcript (pattern
+ *   story "Patterns/Media").
+ *
+ * i18n keys: `play`, `playMedia` (name of the facade button).
+ *
  * Content, no surface: it draws no border, no shadow and no device around the page. Put it in the
  * `media` slot of a `<bk-card>` or in a `<bk-surface>`.
  *
  * @csspart frame - The `<iframe>`.
  * @csspart poster - The picture of `poster`.
+ * @csspart facade - The play button of a `facade`.
+ * @csspart play - The round play mark in it.
  * @cssprop --bk-preview-ratio - Width to height of the box (default 16 / 10; `auto`: the element's own `block-size`).
  * @cssprop --bk-preview-bg - Background behind the page and while it loads (default --bk-layer-sunken-bg).
+ * @cssprop --bk-preview-poster-radius - Corner radius of the box and its poster (default 0: a card clips it).
+ * @cssprop --bk-preview-play-size - Size of the play mark of a `facade` (default --bk-control-lg).
  * @fires load - The page in the frame is there. Does not bubble, like the `load` of an `<iframe>`.
  *
  * @tag bk-preview
@@ -47,9 +61,11 @@ export class BkPreview extends LitElement {
     interactive: { type: Boolean, reflect: true },
     label: {},
     poster: {},
+    facade: { type: Boolean, reflect: true },
     sandbox: {},
     referrerpolicy: {},
     loaded: { state: true },
+    activated: { state: true },
   };
 
   /** Address of the page. */
@@ -64,12 +80,16 @@ export class BkPreview extends LitElement {
   declare label: string;
   /** Address of a picture that shows until the page is there. Without `src` and `srcdoc` only the picture shows. */
   declare poster: string | undefined;
+  /** The box shows the `poster` and a play button; the page loads when it is activated (a video player that costs nothing before a click). */
+  declare facade: boolean;
   /** The `sandbox` of the frame, as on an `<iframe>`. */
   declare sandbox: string | undefined;
   /** The `referrerpolicy` of the frame, as on an `<iframe>`. */
   declare referrerpolicy: string | undefined;
   private declare loaded: boolean;
+  private declare activated: boolean;
 
+  private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
   private sizer = new ResizeObserver(([entry]) => this.fit(entry.contentRect.width, entry.contentRect.height));
   private box = { width: 0, height: 0 };
@@ -80,13 +100,15 @@ export class BkPreview extends LitElement {
     this.interactive = false;
     this.label = "";
     this.loaded = false;
+    this.activated = false;
+    this.facade = false;
   }
 
   static styles = [base, css`
     :host {
       display: block; position: relative; overflow: hidden; min-inline-size: 0;
       aspect-ratio: var(--bk-preview-ratio, 16 / 10);
-      background: var(--bk-preview-bg, var(--bk-layer-sunken-bg));
+      background: var(--bk-preview-bg, var(--bk-layer-sunken-bg)); border-radius: var(--bk-preview-poster-radius, 0);
     }
     /* The view is as large as the scaled page; the frame in it has the size of the viewport and is scaled from its corner. */
     .view { position: relative; inline-size: var(--_bk-preview-w, 100%); block-size: 100%; margin-inline: auto; overflow: hidden; }
@@ -96,9 +118,25 @@ export class BkPreview extends LitElement {
       transform: scale(var(--_bk-preview-s, 1)); transform-origin: 0 0;
     }
     :host(:dir(rtl)) iframe { transform-origin: 100% 0; }
-    :host(:not([interactive])) iframe { pointer-events: none; }
+    :host(:not([interactive]):not([facade])) iframe { pointer-events: none; }
     .poster { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
-    @media (forced-colors: active) { :host { border: var(--bk-border-width) solid CanvasText; } }
+    .facade {
+      position: absolute; inset: 0; display: grid; place-items: center; inline-size: 100%; block-size: 100%; padding: 0; border: 0; cursor: pointer;
+      background: none; color: inherit; font: inherit;
+    }
+    /* The ring lies on a layer of its own: the poster and the mark are positioned and would paint over the outline of the button. */
+    .facade:focus { outline: none; }
+    .facade:focus-visible::after { content: ""; position: absolute; inset: 0; outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .play {
+      position: relative; display: grid; place-items: center; inline-size: var(--bk-preview-play-size, var(--bk-control-lg)); block-size: var(--bk-preview-play-size, var(--bk-control-lg));
+      border-radius: var(--bk-radius-full); background: var(--bk-accent-solid); color: var(--bk-on-accent); box-shadow: var(--bk-layer-overlay-shadow);
+      transition: scale var(--bk-duration-fast) var(--bk-ease);
+    }
+    /* The triangle fills about half the mark: a play symbol reads at a glance. */
+    .play bk-icon { --bk-icon-size: calc(var(--bk-preview-play-size, var(--bk-control-lg)) * 0.55); }
+    @media (hover: hover) { .facade:hover .play { scale: 1.08; } }
+    @media (prefers-reduced-motion: reduce) { .play { transition: none; } .facade:hover .play { scale: none; } }
+    @media (forced-colors: active) { .play { background: ButtonText; color: ButtonFace; } :host { border: var(--bk-border-width) solid CanvasText; } }
   `];
 
   connectedCallback() {
@@ -113,9 +151,10 @@ export class BkPreview extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("src") || changed.has("srcdoc")) this.loaded = false;
-    if (changed.has("viewport") || changed.has("interactive")) this.fit(this.box.width, this.box.height);
+    if (changed.has("facade") || changed.has("src") || changed.has("srcdoc")) this.activated = false;
+    if (changed.has("viewport") || changed.has("interactive") || changed.has("facade")) this.fit(this.box.width, this.box.height);
     // A picture of the page: an image with the label as its name. A stage names its frame itself.
-    const picture = !this.interactive && !!this.label;
+    const picture = !this.interactive && !!this.label && !this.facade;
     this.internals.role = picture ? "img" : null;
     this.internals.ariaLabel = picture ? this.label : null;
   }
@@ -126,12 +165,21 @@ export class BkPreview extends LitElement {
     const viewport = this.viewport > 0 ? this.viewport : 1280;
     if (width <= 0 || height <= 0) return;
     const fill = width / viewport;
-    const scale = this.interactive ? Math.min(1, fill) : fill;
+    const scale = this.interactive || this.facade ? Math.min(1, fill) : fill;
     const set = (name: string, value: string) => this.style.setProperty(`--_bk-preview-${name}`, value);
     set("s", String(scale));
     set("w", `${Math.round(viewport * scale)}px`);
     set("vw", `${viewport}px`);
     set("vh", `${Math.ceil(height / scale)}px`);
+  }
+
+  private activate() {
+    this.activated = true;
+  }
+
+  protected updated(changed: PropertyValues<this>) {
+    // The facade button is gone: focus goes to the page, so a keyboard user lands in the player.
+    if ((changed as Map<string, unknown>).has("activated") && this.activated) this.renderRoot.querySelector<HTMLIFrameElement>("iframe")?.focus();
   }
 
   private onLoad() {
@@ -141,10 +189,19 @@ export class BkPreview extends LitElement {
 
   render() {
     const page = this.src !== undefined || this.srcdoc !== undefined;
-    const still = !this.interactive;
+    // A facade is a stage once it is activated; before that no page exists.
+    const stage = this.interactive || (this.facade && this.activated);
+    const still = !stage;
+    if (this.facade && !this.activated) {
+      const name = this.label ? this.i18n.t("playMedia", { label: this.label }) : this.i18n.t("play");
+      return html`<button class="facade" part="facade" type="button" aria-label=${name} @click=${this.activate}>
+        ${this.poster ? html`<img class="poster" part="poster" src=${this.poster} alt="" />` : nothing}
+        <span class="play" part="play"><bk-icon name="play-arrow-fill"></bk-icon></span>
+      </button>`;
+    }
     return html`<div class="view">
       ${page ? html`<iframe part="frame" src=${ifDefined(this.srcdoc === undefined ? this.src : undefined)} srcdoc=${ifDefined(this.srcdoc)}
-        title=${this.interactive ? this.label : ""} loading=${still ? "lazy" : "eager"} scrolling=${still ? "no" : nothing}
+        title=${stage ? this.label : ""} loading=${still ? "lazy" : "eager"} scrolling=${still ? "no" : nothing}
         tabindex=${still ? "-1" : nothing} aria-hidden=${still ? "true" : nothing} ?inert=${still}
         sandbox=${ifDefined(this.sandbox)} referrerpolicy=${ifDefined(this.referrerpolicy)} @load=${this.onLoad}></iframe>` : nothing}
     </div>

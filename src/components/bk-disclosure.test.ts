@@ -52,7 +52,7 @@ describe("bk-disclosure", () => {
     const host = await mount(`<bk-disclosure label="Ran git log"><span slot="end" class="status">1</span><pre>log</pre></bk-disclosure>`);
     const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
     expect(button(d).getAttribute("aria-expanded")).toBe("false");
-    expect(content(d).hidden).toBe(true);
+    expect(content(d).getAttribute("hidden")).toBe("until-found");
     expect(button(d).textContent).toContain("Ran git log");
     expect(button(d).contains(d.shadowRoot!.querySelector('slot[name="end"]'))).toBe(true);
     const toggled = vi.fn();
@@ -60,7 +60,7 @@ describe("bk-disclosure", () => {
     button(d).click();
     await d.updateComplete;
     expect(d.open).toBe(true);
-    expect(content(d).hidden).toBe(false);
+    expect(content(d).hasAttribute("hidden")).toBe(false);
     expect((toggled.mock.calls[0][0] as ToggleEvent).newState).toBe("open");
     button(d).focus();
     await userEvent.keyboard("{Enter}");
@@ -81,9 +81,20 @@ describe("bk-disclosure", () => {
     expect(Math.abs(text - host.getBoundingClientRect().left)).toBeLessThan(1);
   });
 
+  it("opens when find-in-page reaches the closed content (beforematch) and fires toggle", async () => {
+    const host = await mount(`<bk-disclosure label="Ran git log"><pre>log</pre></bk-disclosure>`);
+    const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
+    const toggled = vi.fn();
+    d.addEventListener("toggle", toggled);
+    content(d).dispatchEvent(new Event("beforematch", { bubbles: true }));
+    await d.updateComplete;
+    expect(d.open).toBe(true);
+    expect((toggled.mock.calls[0][0] as ToggleEvent).newState).toBe("open");
+  });
+
   it("a text in the end content that may be cut gives way before the rest of it", async () => {
     const host = await mount(`<div style="width: 260px"><bk-disclosure label="Ran 3 commands">
-      <bk-text slot="end" variant="inherit" truncate>Running a very long command that does not fit into this line at all</bk-text>
+      <bk-text slot="end" variant="inherit" overflow="ellipsis">Running a very long command that does not fit into this line at all</bk-text>
       <span slot="end" class="time" style="white-space: nowrap">1 min 42 s</span></bk-disclosure></div>`);
     const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
     const cut = host.querySelector<HTMLElement>("bk-text")!;

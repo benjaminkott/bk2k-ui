@@ -1,30 +1,81 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, render, type PropertyValues, type TemplateResult } from "lit";
 import { define } from "../internal/define.js";
 import { announce } from "../internal/announcer.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { adoptLightStyles } from "../internal/light-styles.js";
+import { SlotController } from "../internal/slots.js";
+import { BusyController, busyStyles } from "../internal/busy.js";
+import { LoadMoreController, VirtualController } from "../internal/virtual.js";
+import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
+import { containsDeep, deepActiveElement, setTriggerAria } from "../internal/anchor.js";
+import { copyText } from "../internal/clipboard.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnlyRules } from "../internal/styles.js";
+import "./bk-button.js";
 import "./bk-checkbox.js";
+import "./bk-filter-bar.js";
 import "./bk-icon.js";
+import "./bk-input-number.js";
+import "./bk-input-text.js";
 import "./bk-menu-context.js";
+import "./bk-menu-divider.js";
 import "./bk-menu-item.js";
+import "./bk-menu-label.js";
+import "./bk-popover.js";
+import "./bk-skeleton.js";
 import type { BkMenuContext } from "./bk-menu-context.js";
+import type { BkPopover } from "./bk-popover.js";
+import type { FilterBarItem, FilterBarRemoveDetail } from "./bk-filter-bar.js";
 
 export type TableSortDir = "asc" | "desc";
 /** Detail of the `select` event: the keys (`data-key` of the rows) that are selected after the change. */
 export type TableSelectDetail = { keys: string[] };
+/** Detail of the `sort` event: the column key and the direction the user asks for. */
+export type TableSortDetail = { key: string; dir: TableSortDir };
+/** The filter values by column key (`data-filter` of the header cell). A missing or empty value is no filter. */
+export type TableFilters = Record<string, unknown>;
+/** Detail of the `filter` event: all filters after the change. */
+export type TableFilterDetail = { filters: TableFilters };
+/** Detail of the `columns` event after the change: the hidden column keys, the pinned columns and the widths in px of the columns that have one (by key). */
+export type TableColumnsDetail = { hidden: string[]; pinned: Record<string, "start" | "end">; widths: Record<string, number> };
+/** Detail of the `reorder` event. `from` and `to` are positions (0-based) among the rows or columns; `order` (columns only) is the new key order. */
+export type TableReorderDetail = { type: "row" | "column"; key: string | undefined; from: number; to: number; order?: string[] };
+/** Detail of the `edit` event: the row key, the column key, the new and the old value of a cell. */
+export type TableEditDetail = { key: string | undefined; column: string; value: string; oldValue: string };
+/** Options of `toCSV()`. */
+export type TableCSVOptions = {
+  /** Only the selected rows (default false: all rows). */
+  selectedOnly?: boolean;
+  /** Field separator (default `,`). */
+  delimiter?: string;
+  /** Start with the header row (default true). */
+  header?: boolean;
+};
+
 type BoxLike = HTMLElement & { checked: boolean; indeterminate: boolean };
+type FieldLike = HTMLElement & { value: unknown; values?: unknown; multiple?: boolean; checkValidity?: () => boolean; reportValidity?: () => boolean; updateComplete?: Promise<unknown> };
+type ColumnsState = { hidden?: string[]; pinned?: Record<string, "start" | "end" | "none">; order?: string[] };
+type Lift = { row: HTMLTableRowElement; rows: HTMLTableRowElement[]; from: number; to: number; mode: "keyboard" | "pointer" };
 
 const MIN_COLUMN = 48;
 const COLUMN_STEP = 16;
 const COLUMN_STEP_LARGE = 64;
-/** How far the pointer moves before a press on a resize handle is a drag, not a click (px). */
+/** How far the pointer moves before a press on a handle is a drag, not a click (px). */
 const DRAG_THRESHOLD = 3;
+/** Rows a Page Up or Page Down moves in cell navigation when the scroller has no height. */
+const PAGE_ROWS = 10;
+/** Cells the element adds to every row. */
+const GENERATED = "[data-bk-select], [data-bk-handle]";
+/** Elements in a cell that take focus (cell navigation makes them part of the grid). */
+const WIDGETS = "button, a[href], input, select, textarea, bk-checkbox, bk-button, bk-switch, bk-link, bk-select, .bk-table-resize, [tabindex]:not(td, th, tr)";
+/** Rows of the own table that hold data or headers (not the rows the element adds). */
+const OWN_ROWS = ":scope > table > :is(thead, tbody:not([data-bk-state]), tfoot) > tr:not([data-bk-spacer])";
 
-/** Detail of the `sort` event: the column key and the direction the user asks for. */
-export type TableSortDetail = { key: string; dir: TableSortDir };
+const squash = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+const isEmptyValue = (v: unknown) => v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0);
+/** One field of RFC 4180: quoted when it holds the delimiter, a quote or a line break. */
+const csvField = (s: string, delimiter: string) => (s.includes(delimiter) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 /**
  * Styles of the slotted native table, adopted into the root the element lives in. Its cells are
@@ -57,6 +108,7 @@ const tableStyles = css`
     bk-table > table > tbody:last-child > tr:last-child > :is(th, td) { border-block-end: 0; }
     bk-table > table > tfoot > tr > :is(th, td) {
       font-weight: var(--bk-table-foot-weight, var(--bk-weight-medium)); border-block-start: var(--bk-border-width) solid var(--bk-table-border-strong, var(--bk-line-strong)); border-block-end: 0;
+      background: var(--bk-table-foot-bg, transparent);
     }
     bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; }
     bk-table[variant="striped"] > table > tbody > tr:nth-child(even) > :is(th, td) { background: var(--bk-table-stripe, var(--bk-hover)); }
@@ -93,9 +145,48 @@ const tableStyles = css`
       position: sticky; inset-block-start: 0; z-index: 1;
       background: var(--bk-table-head-bg, var(--bk-layer-sticky-bg));
     }
-    bk-table > table > thead > tr > th > .bk-table-sr { ${srOnlyRules} }
-    /* Selection column: narrow, the checkbox centred on the row. */
-    bk-table > table > * > tr > [data-bk-select] { inline-size: 1px; white-space: nowrap; }
+    bk-table[sticky-footer] > table > tfoot > tr > :is(th, td) {
+      position: sticky; inset-block-end: 0; z-index: 1;
+      background: var(--bk-table-foot-bg, var(--bk-layer-sticky-bg));
+    }
+    bk-table > table > * > tr > * > .bk-table-sr { ${srOnlyRules} }
+    /* Header tools: the filter button and the column menu button, ghost icon buttons after the label. */
+    bk-table > table > thead > tr > th > .bk-table-tool,
+    bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle {
+      display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; position: relative;
+      inline-size: var(--bk-table-tool-size, var(--bk-space-6)); block-size: var(--bk-table-tool-size, var(--bk-space-6));
+      margin-block: calc(-1 * var(--bk-space-1)); padding: 0; border: 0;
+      border-radius: var(--bk-table-tool-radius, var(--bk-radius-xs)); background: none;
+      color: var(--bk-table-tool-fg, var(--bk-text-muted)); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    bk-table > table > thead > tr > th > .bk-table-tool { margin-inline-start: var(--bk-table-tool-gap, var(--bk-space-1)); }
+    bk-table > table > thead > tr > th > .bk-table-tool::before,
+    bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    bk-table > table > thead > tr > th > .bk-table-tool > bk-icon,
+    bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle > bk-icon { --bk-icon-size: var(--bk-table-tool-icon-size, var(--bk-icon-sm)); }
+    @media (hover: hover) {
+      bk-table > table > thead > tr > th > .bk-table-tool:hover,
+      bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle:hover { background: var(--bk-table-tool-hover, var(--bk-hover)); color: var(--bk-text); }
+      /* The menu button shows where the pointer or the focus is; on touch it always shows. */
+      bk-table > table > thead > tr > th > .bk-table-menu { opacity: 0; }
+      bk-table > table > thead > tr > th:is(:hover, :focus-within) > .bk-table-menu,
+      bk-table > table > thead > tr > th > .bk-table-menu[aria-expanded="true"] { opacity: 1; }
+    }
+    bk-table > table > thead > tr > th > .bk-table-tool:active,
+    bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle:active { background: var(--bk-pressed); }
+    bk-table > table > thead > tr > th > .bk-table-tool:focus,
+    bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle:focus { outline: none; }
+    bk-table > table > thead > tr > th > .bk-table-tool:focus-visible,
+    bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    bk-table > table > thead > tr > th > .bk-table-filter[data-active] { color: var(--bk-table-filter-active-fg, var(--bk-accent-text)); }
+    /* Selection and handle columns: narrow. */
+    bk-table > table > * > tr > :is([data-bk-select], [data-bk-handle]) { inline-size: 1px; white-space: nowrap; }
+    bk-table > table > * > tr > [data-bk-handle] { padding-inline-end: 0; }
+    bk-table > table > tbody > tr > [data-bk-handle] > .bk-table-handle { cursor: grab; touch-action: none; }
+    bk-table > table > tbody > tr[data-bk-lifted] > :is(th, td) { background: var(--bk-table-lifted-bg, var(--bk-layer-raised-bg)); }
+    bk-table > table > tbody > tr[data-bk-lifted] > [data-bk-handle] > .bk-table-handle { cursor: grabbing; color: var(--bk-text); }
+    bk-table > table > tbody > tr[data-bk-drop="before"] > :is(th, td) { box-shadow: inset 0 calc(var(--bk-border-width) * 2) 0 0 var(--bk-table-drop-line, var(--bk-accent-solid)); }
+    bk-table > table > tbody > tr[data-bk-drop="after"] > :is(th, td) { box-shadow: inset 0 calc(var(--bk-border-width) * -2) 0 0 var(--bk-table-drop-line, var(--bk-accent-solid)); }
     /* Expandable rows: a disclosure button in the first cell. */
     bk-table > table > tbody > tr > * > .bk-table-disclosure {
       display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
@@ -108,7 +199,8 @@ const tableStyles = css`
       --bk-icon-size: var(--bk-table-disclosure-icon-size, var(--bk-icon-sm));
       transition: rotate var(--bk-duration-fast);
     }
-    bk-table > table > tbody > tr > * > .bk-table-disclosure[aria-expanded="true"] > bk-icon { rotate: 90deg; }
+    bk-table > table > tbody > tr > * > .bk-table-disclosure[aria-expanded="true"] > bk-icon,
+    bk-table > table > tbody > tr[aria-expanded="true"] > * > .bk-table-disclosure > bk-icon { rotate: 90deg; }
     bk-table > table > tbody > tr > * > .bk-table-disclosure:dir(rtl) > bk-icon { scale: -1 1; }
     @media (hover: hover) {
       bk-table > table > tbody > tr > * > .bk-table-disclosure:hover { background: var(--bk-table-disclosure-hover, var(--bk-hover)); color: var(--bk-text); }
@@ -117,6 +209,27 @@ const tableStyles = css`
     bk-table > table > tbody > tr > * > .bk-table-disclosure:focus { outline: none; }
     bk-table > table > tbody > tr > * > .bk-table-disclosure:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     bk-table > table > tbody > tr[data-detail] > td { background: var(--bk-table-detail-bg, transparent); }
+    /* Tree rows: the first cell moves in by the level; a leaf keeps the place of the disclosure button. */
+    bk-table > table > tbody > tr[data-bk-tree] > [data-bk-indent] {
+      padding-inline-start: calc(var(--bk-table-cell-pad-inline, var(--bk-space-3)) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)));
+    }
+    bk-table > table > tbody > tr[data-bk-tree]:not([data-bk-parent]) > [data-bk-indent] {
+      padding-inline-start: calc(var(--bk-table-cell-pad-inline, var(--bk-space-3)) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)) + var(--bk-space-6));
+    }
+    bk-table > table > tbody > tr[data-group] > :is(th, td) {
+      background: var(--bk-table-group-bg, var(--bk-layer-sunken-bg)); font-weight: var(--bk-table-group-weight, var(--bk-weight-medium));
+    }
+    bk-table > table > tbody > tr[data-bk-tree]:focus { outline: none; }
+    bk-table > table > tbody > tr[data-bk-tree]:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    /* Cell navigation: one cell (or the one control in it) has the focus. */
+    bk-table[navigation="cell"] > table > * > tr > :is(th, td):focus { outline: none; }
+    bk-table[navigation="cell"] > table > * > tr > :is(th, td):focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    bk-table > table > * > tr > td[data-bk-editing] { position: relative; }
+    bk-table > table > * > tr > td > .bk-table-editor {
+      position: absolute; inset: 0; z-index: 2; display: grid; align-content: center;
+      padding-inline: var(--bk-table-edit-pad, var(--bk-space-1)); background: var(--bk-table-edit-bg, var(--bk-layer-base-bg));
+      text-align: start; font-weight: var(--bk-weight-regular, normal);
+    }
     /* Resizable columns: a separator handle on the end edge of the header cell. */
     :where(bk-table > table > thead > tr > th[data-resizable]) { position: relative; }
     bk-table > table > thead > tr > th > .bk-table-resize {
@@ -134,16 +247,73 @@ const tableStyles = css`
     bk-table > table > thead > tr > th > .bk-table-resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     bk-table > table > thead > tr > th > .bk-table-resize:focus-visible::after,
     bk-table > table > thead > tr > th > .bk-table-resize[data-dragging]::after { background: var(--bk-table-resize-active-fg, var(--bk-accent-solid)); }
-    /* Pinned columns stay at the inline start; opaque, so the scrolled cells pass beneath. */
+    /* Pinned columns stay at the inline start or end; opaque, so the scrolled cells pass beneath. */
     bk-table > table > * > tr > :is(th, td)[data-pin="start"] {
       position: sticky; inset-inline-start: var(--_bk-table-pin, 0); z-index: 1;
       background: var(--bk-table-pin-bg, var(--bk-layer-base-bg));
     }
-    bk-table > table > thead > tr > th[data-pin="start"] { z-index: 2; background: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
-    bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td)[data-pin="start"] {
+    bk-table > table > * > tr > :is(th, td)[data-pin="end"] {
+      position: sticky; inset-inline-end: var(--_bk-table-pin, 0); z-index: 1;
+      background: var(--bk-table-pin-bg, var(--bk-layer-base-bg));
+    }
+    bk-table > table > thead > tr > th[data-pin] { z-index: 2; background: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
+    bk-table[sticky-footer] > table > tfoot > tr > [data-pin] { z-index: 2; background: var(--bk-table-pin-bg, var(--bk-layer-sticky-bg)); }
+    bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td)[data-pin] {
       background: linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected))), var(--bk-table-pin-bg, var(--bk-layer-base-bg));
     }
-    bk-table > table > * > tr > :is(th, td)[data-pin-edge] { border-inline-end: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
+    bk-table > table > * > tr > :is(th, td)[data-pin="start"][data-pin-edge] { border-inline-end: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
+    bk-table > table > * > tr > :is(th, td)[data-pin="end"][data-pin-edge] { border-inline-start: var(--bk-border-width) solid var(--bk-table-pin-border, var(--bk-line-strong)); }
+    /* Hidden columns (column menu). */
+    bk-table > table > * > tr > [data-bk-hidden] { display: none; }
+    /* Loading: the old rows fade under the veil; the first load shows skeleton rows. */
+    bk-table[busy] > table > tbody:not([data-bk-state]) > tr > :is(th, td) { opacity: var(--bk-table-busy-opacity, 1); }
+    bk-table > table > tbody[data-bk-state] > tr > td { border-block-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line)); }
+    bk-table > table > tbody[data-bk-state] > tr > td > bk-skeleton { --bk-skeleton-width: var(--bk-table-skeleton-width, 70%); }
+    /* An error replaces the rows: they are out of date. */
+    bk-table:has(> [slot="error"]) > table > tbody { display: none; }
+    /* Virtual rows: one fixed height, so the window can be computed. */
+    bk-table[virtual] > table > tbody > tr:not([data-bk-spacer]) { block-size: var(--bk-table-row-height, var(--bk-control-lg)); }
+    bk-table[virtual] > table > tbody > tr:not([data-bk-spacer]) > :is(th, td) { white-space: nowrap; padding-block: 0; }
+    bk-table > table > tbody > tr[data-bk-spacer] > td { padding: 0; border: 0; }
+    /* Cards on a narrow screen: every row is a card of label and value pairs; the header row keeps its controls. */
+    bk-table[data-bk-cards] > table,
+    bk-table[data-bk-cards] > table > :is(thead, tbody, tfoot),
+    bk-table[data-bk-cards] > table > * > tr { display: block; }
+    bk-table[data-bk-cards] > table > caption { display: block; }
+    bk-table[data-bk-cards] > table > thead > tr {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-table-card-gap, var(--bk-space-2));
+      padding-block-end: var(--bk-table-card-gap, var(--bk-space-2));
+    }
+    bk-table[data-bk-cards] > table > thead > tr > th { display: block; position: static; padding: 0; border: 0; background: none; inline-size: auto; }
+    bk-table[data-bk-cards] > table > thead > tr > th:not(:has(> button, > bk-checkbox)) { ${srOnlyRules} }
+    bk-table[data-bk-cards] > table > thead > tr > th > .bk-table-resize { display: none; }
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr {
+      margin-block-end: var(--bk-table-card-gap, var(--bk-space-2)); padding: var(--bk-table-card-padding, var(--bk-space-3));
+      border: var(--bk-border-width) solid var(--bk-table-card-border, var(--bk-layer-raised-border));
+      border-radius: var(--bk-table-card-radius, var(--bk-radius-container, var(--bk-radius-md)));
+      background: var(--bk-table-card-bg, var(--bk-layer-raised-bg));
+    }
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > :is(th, td) {
+      display: flex; justify-content: space-between; align-items: baseline; gap: var(--bk-table-card-label-gap, var(--bk-space-3));
+      position: static; padding: var(--bk-table-card-row-pad, var(--bk-space-1)) 0; border: 0; text-align: end; inline-size: auto;
+    }
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-label]::before {
+      content: attr(data-bk-label) / ""; text-align: start; color: var(--bk-table-head-fg, var(--bk-text-muted));
+      font-weight: var(--bk-table-head-weight, var(--bk-weight-medium));
+    }
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-card="title"] {
+      justify-content: start; text-align: start; font-size: var(--bk-table-card-title-size, var(--bk-type-body, 1em));
+      font-weight: var(--bk-table-card-title-weight, var(--bk-weight-semibold, var(--bk-weight-medium)));
+    }
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > :is([data-bk-card="hidden"], [data-bk-handle]) { display: none; }
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-select] { justify-content: start; }
+    @media (forced-colors: active) {
+      bk-table > table > tbody > tr[data-bk-drop] { outline: calc(var(--bk-border-width) * 2) solid Highlight; }
+      bk-table > table > thead > tr > th > .bk-table-filter[data-active] { color: Highlight; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      bk-table > table > tbody > tr > * > .bk-table-disclosure > bk-icon { transition: none; }
+    }
   }
 `;
 
@@ -169,10 +339,14 @@ const tableStyles = css`
  * - `density` sets the row padding from `--bk-row-pad-compact|default|comfortable`.
  * - A wide table scrolls sideways inside the element. While it overflows, the element is a
  *   focusable, named region (from `label`, else the caption), so the keyboard can scroll it.
- * - `sticky-header` keeps the header row in view while the table scrolls vertically; give the
- *   element a height (`max-block-size`, or fill a `<bk-pane>`). The scroller keeps a scroll padding as
- *   high as the header, so a focused cell never hides under it.
+ * - `sticky-header` keeps the header row in view while the table scrolls vertically, `sticky-footer`
+ *   the footer row (a total); give the element a height (`max-block-size`, or fill a `<bk-pane>`).
+ *   The scroller keeps a scroll padding as high as the header and the footer, so a focused cell never
+ *   hides under them.
  * - `hover-rows` shows the row under the pointer (for rows that open or select something).
+ *
+ * The app owns the data: the element never sorts, filters, moves or edits rows itself. It fires an
+ * event (`sort`, `filter`, `reorder`, `edit`), and the app changes its data and renders the rows again.
  *
  * **Sorting.** With `sortable`, every header cell with `data-sort="<key>"` becomes a sort button
  * (the WAI-ARIA APG sortable table): the element puts the cell content into a native `<button>`
@@ -182,9 +356,6 @@ const tableStyles = css`
  * a new key starts with `data-sort-dir` of the cell (default `asc`). Unless cancelled, `sort-key`
  * and `sort-dir` take the new values.
  *
- * The element does not reorder the rows: the app owns the data (it often sorts on the server, or
- * pages through it), so it sorts in the `sort` handler and renders the rows again.
- *
  * ```html
  * <bk-table sortable sort-key="name">
  *   <table>
@@ -193,6 +364,30 @@ const tableStyles = css`
  *   </table>
  * </bk-table>
  * ```
+ *
+ * **Filters.** `th[data-filter="<key>"]` gets a filter button after its label. It opens a popover
+ * with the fields of the element's child with `slot="filter-<key>"` (a `bk-listbox`, a
+ * `bk-input-text`, a `bk-chip-group selection`), and Apply and Clear filter buttons. Apply reads the
+ * value of the field (`values` of a `multiple` field, else `value`) and fires a cancelable `filter`
+ * event with `detail` `{ filters }` (all filters after the change). Unless cancelled, `filters`
+ * takes it. Active filters show as removable chips in a `bk-filter-bar` above the table; removing one
+ * fires `filter` too. The chip text is the column name and the text of the chosen options. The button of
+ * an active filter has the accent colour; Esc closes the popover and the focus returns to the button.
+ *
+ * ```html
+ * <bk-table @filter=${(e) => load(e.detail.filters)}>
+ *   <table><thead><tr><th scope="col" data-filter="status">Status</th>…</tr></thead>…</table>
+ *   <bk-listbox slot="filter-status" label="Status" multiple>…</bk-listbox>
+ * </bk-table>
+ * ```
+ *
+ * **Column menu.** `column-menu` gives every header cell a menu button (on a device with a pointer it
+ * shows on hover and focus). The menu has the actions that apply to the column: Sort ascending and
+ * descending (`data-sort`), Pin to start, Pin to end, Unpin, Move left and Move right
+ * (`th[data-reorderable]`), Hide column (`th[data-hideable]`), a checkbox item for every hideable column,
+ * and Reset columns. The last visible column cannot be hidden. A change fires a cancelable `columns`
+ * event with `detail` `{ hidden, pinned, widths }` (`widths`: px by column key); `hiddenColumns` holds the keys of the hidden columns.
+ * The key of a column is its `data-key`, else `data-sort`, else `data-filter`, else its position.
  *
  * **Selection.** With `selection="multiple"` (or `single`) every body row with `data-key="<key>"` gets a
  * checkbox cell, and the header gets a select-all checkbox (indeterminate while some rows are selected).
@@ -206,39 +401,97 @@ const tableStyles = css`
  * `grid` role would turn every cell into a widget and replace the reading keys of a screen reader. Set `selectedKeys` (an array of keys) from the app, for example after it
  * loads another page. The app owns the rows: it acts on the keys, as it does for `sort`.
  *
- * ```html
- * <bk-table selection="multiple" @select=${(e) => (selected = e.detail.keys)}>
- *   <table>
- *     <thead><tr><th scope="col">Name</th></tr></thead>
- *     <tbody><tr data-key="a"><th scope="row">Alpha</th></tr></tbody>
- *   </table>
- * </bk-table>
- * ```
+ * **Copy and export.** Ctrl+C (⌘C) with the focus in the table copies the selected rows as tab
+ * separated text, for a spreadsheet (without a selection: the focused cell in cell navigation), and
+ * announces it. A text the user selected is copied as usual. `toCSV({ selectedOnly, delimiter })`
+ * returns the rows as CSV (RFC 4180): the header row first, without the checkbox, handle and hidden
+ * columns; the text of each cell, or its `data-value` (put the raw number there, so the file is not
+ * formatted for one locale).
  *
  * **Columns.** `th[data-resizable]` gets a drag handle: a focusable separator with the width as its
  * value (`aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext` "240 pixels"). Arrow Left and
  * Right change the width, with Shift in larger steps, Home resets it. A click on the handle (no drag) opens a
  * menu with Wider, Narrower and Reset width, so one pointer without a drag can resize too. With `persist-key` the widths stay in the app state
- * (entry `table:<persist-key>:widths`, by the `data-key` of the header cell, else `data-sort`, else its
- * position). `th[data-pin="start"]` keeps that column at the inline start while the table scrolls sideways.
+ * (entry `table:<persist-key>:widths`, by the column key). `th[data-pin="start"]` keeps that column at the inline start
+ * while the table scrolls sideways, `th[data-pin="end"]` at the inline end (an actions column).
+ *
+ * **Reordering.** `reorderable` adds a handle cell to every body row (the WAI-ARIA pattern of `bk-sortable`):
+ * Space or Enter lifts the row, Arrow Up and Down (Home, End) move it, Space or Enter drops it, Esc cancels;
+ * each step is announced. A drag with the pointer does the same, and a click on the handle (no drag) opens a menu
+ * with Move up, Move down, Move to top and Move to bottom. A drop fires a cancelable `reorder` event with
+ * `detail` `{ type: "row", key, from, to }`; the app moves the row. Columns with `th[data-reorderable]`
+ * move with Move left and Move right in the column menu: `reorder` has `{ type: "column", key, from, to, order }`
+ * (the keys in the new order, also in `columnOrder`); the app renders the columns in that order. A column
+ * does not move past a pinned one.
  *
  * **Expandable rows.** A `tr[data-expandable]` followed by a `tr[data-detail]` gets a disclosure button in
  * its first cell (`aria-expanded`, `aria-controls`). The state is the `data-expanded` attribute of the row;
  * the detail row is hidden until then. The row fires a `toggle` event (`ToggleEvent`, no bubbling). Let
  * the detail cell span the table (`colspan`).
  *
- * **Announcements.** After a sort, a selection change or a page the user chose, a polite live region
- * announces the new state ("Sorted by Name, ascending", "3 selected").
+ * **Groups and tree rows.** `tr[data-level="<n>"]` nests a row (0 is the top level, the default) and
+ * `tr[data-group]` marks a group row (a sum, a month). A row followed by rows of a higher level is a parent:
+ * it opens and closes them (state `data-expanded`, a `toggle` event). Then the table is a WAI-ARIA
+ * `treegrid`: the rows take the focus (one Tab stop), with `aria-level`, `aria-setsize`, `aria-posinset` and
+ * `aria-expanded`. Arrow Down and Up move between the visible rows, Arrow Right opens a closed row (or goes to
+ * the first cell in cell navigation), Arrow Left closes an open row or goes to the parent, Home and End go to
+ * the first and the last row, Enter opens and closes, Space selects. The first cell moves in by
+ * `--bk-table-indent` for each level.
+ *
+ * **Cell navigation and editing.** `navigation="cell"` makes the table a WAI-ARIA `grid` with one Tab stop: the
+ * arrow keys move between the cells, Home and End to the first and the last cell of the row, Ctrl+Home and
+ * Ctrl+End to the first and the last cell of the table, Page Up and Page Down by the rows in view. A cell with one
+ * control (a checkbox, a button) gives the focus to that control; in a cell with more controls Enter or F2 goes
+ * into them and Esc back to the cell. A `td[data-editable]` (with `data-field="number"` for a number) opens a field
+ * on Enter, F2 or a double click: Enter or leaving the cell saves, Esc cancels and the focus returns to the cell.
+ * Saving fires a cancelable `edit` event with `detail` `{ key, column, value, oldValue }` (`key`: `data-key` of the
+ * row, `column`: the column key); the app stores the value and renders the row again. Cancel it to keep the old
+ * value. The value of a cell is its `data-value`, else its text.
+ *
+ * **Loading, empty and error.** `busy` marks a table that loads: `aria-busy`, the shared loading text is announced
+ * once. On the first load (no rows yet) the body shows skeleton rows (`skeleton-rows`, default 5); on a reload a veil
+ * with a spinner covers the old rows (as `busy` on `bk-card`). A child with `slot="empty"` (a `bk-empty-state`) shows
+ * under the header when the body has no rows. A child with `slot="error"` (a `bk-alert` with a retry button) shows
+ * in place of the rows while it is there (`role="alert"`); remove it when the app loads again.
+ *
+ * **Cards.** `responsive="cards"` shows every row as a card of label and value pairs when the element is
+ * narrower than `--bk-table-cards-below` (default 1.5 × --bk-width-panel). The label of a value is the text of
+ * its header cell. `th[data-card="title"]` marks the column that is the title of a card (default: the row headers,
+ * `th` in the body), `th[data-card="hidden"]` leaves a column out. The header row stays as a row of its
+ * controls (sort buttons, select-all, filters). The table keeps its roles (set explicitly while it shows cards).
+ *
+ * **Virtual rows.** For long lists, `virtual` with the properties `rows` (the data) and `renderRow` (a function
+ * that returns the `<tr>` template of one item) renders only the rows in view into the first `<tbody>` (leave it
+ * empty). All rows have one height, `--bk-table-row-height` (default --bk-control-lg); the cells do not wrap. The
+ * table has `aria-rowcount`, the rows `aria-rowindex`. The keyboard reaches every row (cell navigation,
+ * selection), selection keys stay valid for rows out of the DOM (`rowKey` gives select-all the keys of all
+ * rows). Near the end the element fires `loadmore` (as `bk-listbox`); set `busy` while the app fetches. Give the
+ * element a height. The search of the browser finds only the rows in the DOM.
+ *
+ * **Announcements.** After a sort, a selection change, a filter, a column change or a move the user chose, a polite
+ * live region announces the new state ("Sorted by Name, ascending", "3 selected").
  *
  * i18n keys: `tableSortedAscending`, `tableSortedDescending`, `tableSelectRow`, `tableSelectAll`, `tableSelection`,
  * `tableExpandRow`, `tableCollapseRow`, `tableResizeColumn`, `tableColumnWidth`, `tableColumnWider`,
- * `tableColumnNarrower`, `tableColumnReset`, `selectedCount`.
+ * `tableColumnNarrower`, `tableColumnReset`, `selectedCount`, `tableFilterColumn`, `tableFilterColumnActive`,
+ * `tableFilterApply`, `tableFilterClear`, `filtersActive`, `tableColumnMenu`, `tableSortAscending`,
+ * `tableSortDescending`, `tablePinStart`, `tablePinEnd`, `tableUnpin`, `tableMoveLeft`, `tableMoveRight`,
+ * `tableHideColumn`, `tableColumns`, `tableResetColumns`, `tableColumnHidden`, `tableColumnShown`,
+ * `tableColumnPinned`, `tableColumnUnpinned`, `tableColumnsReset`, `tableOrder`, `tableCopiedRows`, `copied`,
+ * `tableCellChanged`, `loading`, the `sortable*` keys (moving rows).
  *
  * Content without a surface: put it in a `<bk-card>` or `<bk-surface>` for a frame.
  *
  * @slot - The native `<table>`.
+ * @slot empty - Shown under the header when the body has no rows, for example a `bk-empty-state`.
+ * @slot error - Shown in place of the rows while it has content (`role="alert"`), for example a `bk-alert` with a retry button.
+ * @slot filter-{key} - The field of the filter of the column with `data-filter="{key}"`, shown in its popover.
  * @csspart scroller - The scroll container around the table.
- * @csspart column-menu - The menu of a resize handle (Wider, Narrower, Reset width).
+ * @csspart state - The box of the empty and the error slot.
+ * @csspart filter-bar - The `bk-filter-bar` with the active filters.
+ * @csspart filter-popover - The `bk-popover` of a filter.
+ * @csspart column-menu - The menu of a column (column menu button, or a click on a resize handle).
+ * @csspart busy - The veil over the rows while `busy` reloads them.
  * @cssprop --bk-table-font-size - Font size (default --bk-type-small).
  * @cssprop --bk-table-fg - Text colour (default --bk-text).
  * @cssprop --bk-table-cell-pad-block - Block padding of the cells (default from `density`: --bk-row-pad-*).
@@ -250,13 +503,14 @@ const tableStyles = css`
  * @cssprop --bk-table-head-size - Header font size (default: --bk-group-label-size, else the table size).
  * @cssprop --bk-table-head-leading - Header line height (default --bk-leading-heading).
  * @cssprop --bk-table-head-bg - Header background (default transparent; --bk-layer-sticky-bg with `sticky-header`).
+ * @cssprop --bk-table-foot-bg - Footer background (default transparent; --bk-layer-sticky-bg with `sticky-footer`).
  * @cssprop --bk-table-row-head-weight - Weight of `<th>` in body rows (default --bk-weight-medium).
  * @cssprop --bk-table-caption-fg - Caption colour (default --bk-text-muted).
  * @cssprop --bk-table-caption-gap - Space under the caption (default --bk-space-2).
  * @cssprop --bk-table-caption-size - Caption font size (default --bk-type-small).
  * @cssprop --bk-table-foot-weight - Font weight of the footer cells (default --bk-weight-medium).
  * @cssprop --bk-table-stripe - Background of every other row in `striped` (default --bk-hover).
- * @cssprop --bk-table-selected - Background of rows with `aria-selected="true"` (default --bk-selected).
+ * @cssprop --bk-table-selected - Background of selected rows (default --bk-selected).
  * @cssprop --bk-table-row-hover - Overlay of the row under the pointer with `hover-rows` (default --bk-hover).
  * @cssprop --bk-table-sort-gap - Space between a sort label and its icon (default --bk-space-1).
  * @cssprop --bk-table-sort-pad - Inline padding of a sort button, given back by a negative margin (default --bk-space-1).
@@ -265,18 +519,55 @@ const tableStyles = css`
  * @cssprop --bk-table-sort-active-fg - Text colour of the sorted column and of a hovered sort button (default --bk-text).
  * @cssprop --bk-table-sort-icon-fg - Icon colour of unsorted columns (default --bk-text-faint; the sorted column: its text colour).
  * @cssprop --bk-table-sort-icon-size - Size of the sort icon (default --bk-icon-sm).
+ * @cssprop --bk-table-tool-size - Size of the filter, column menu and row handle buttons (default --bk-space-6; the target is at least --bk-target-min).
+ * @cssprop --bk-table-tool-gap - Space before a header button (default --bk-space-1).
+ * @cssprop --bk-table-tool-radius - Corner radius of the header and handle buttons (default --bk-radius-xs).
+ * @cssprop --bk-table-tool-fg - Icon colour of the header and handle buttons (default --bk-text-muted).
+ * @cssprop --bk-table-tool-hover - Background of a header or handle button on hover (default --bk-hover).
+ * @cssprop --bk-table-tool-icon-size - Icon size of the header and handle buttons (default --bk-icon-sm).
+ * @cssprop --bk-table-filter-active-fg - Icon colour of the filter button of an active filter (default --bk-accent-text).
+ * @cssprop --bk-table-filter-bar-gap - Space between the filter bar and the table (default --bk-space-2).
+ * @cssprop --bk-table-filter-gap - Space between the field and the buttons in a filter popover (default --bk-space-3).
  * @cssprop --bk-table-disclosure-fg - Colour of the disclosure button of expandable rows (default --bk-text-muted).
  * @cssprop --bk-table-disclosure-radius - Corner radius of the disclosure button (default --bk-radius-xs).
  * @cssprop --bk-table-disclosure-hover - Disclosure button background on hover (default --bk-hover).
  * @cssprop --bk-table-disclosure-icon-size - Size of the disclosure icon (default --bk-icon-sm).
  * @cssprop --bk-table-detail-bg - Background of a detail row (default transparent).
+ * @cssprop --bk-table-indent - Indent of the first cell for each level of a tree row (default --bk-space-4).
+ * @cssprop --bk-table-group-bg - Background of a group row, `tr[data-group]` (default --bk-layer-sunken-bg).
+ * @cssprop --bk-table-group-weight - Font weight of a group row (default --bk-weight-medium).
  * @cssprop --bk-table-resize-fg - Colour of the resize handle line (default --bk-line-strong).
  * @cssprop --bk-table-resize-active-fg - Colour of the resize handle on hover, focus and drag (default --bk-accent-solid).
  * @cssprop --bk-table-resize-active-size - Width of the handle line on hover (default twice --bk-border-width).
  * @cssprop --bk-table-pin-bg - Background of pinned columns (default --bk-layer-base-bg; the header cells --bk-layer-sticky-bg).
- * @cssprop --bk-table-pin-border - Line at the end of the last pinned column (default --bk-line-strong).
+ * @cssprop --bk-table-pin-border - Line at the inner edge of the pinned columns (default --bk-line-strong).
+ * @cssprop --bk-table-lifted-bg - Background of a row that the user moves (default --bk-layer-raised-bg).
+ * @cssprop --bk-table-drop-line - Colour of the line where a moved row lands (default --bk-accent-solid).
+ * @cssprop --bk-table-edit-bg - Background of the field of a cell in edit mode (default --bk-layer-base-bg).
+ * @cssprop --bk-table-edit-pad - Inline padding around the field of a cell in edit mode (default --bk-space-1).
+ * @cssprop --bk-table-state-padding - Padding of the empty and the error slot (default --bk-space-4).
+ * @cssprop --bk-table-busy-opacity - Opacity of the old rows under the veil of `busy` (default 1).
+ * @cssprop --bk-table-skeleton-width - Width of a skeleton line in a cell (default 70%).
+ * @cssprop --bk-table-row-height - Height of every row with `virtual` (default --bk-control-lg).
+ * @cssprop --bk-table-cards-below - With `responsive="cards"`: the width below which the rows are cards (default 1.5 × --bk-width-panel).
+ * @cssprop --bk-table-card-bg - Background of a card (default --bk-layer-raised-bg).
+ * @cssprop --bk-table-card-border - Border of a card (default --bk-layer-raised-border).
+ * @cssprop --bk-table-card-radius - Corner radius of a card (default --bk-radius-container, else --bk-radius-md).
+ * @cssprop --bk-table-card-padding - Padding of a card (default --bk-space-3).
+ * @cssprop --bk-table-card-gap - Space between the cards (default --bk-space-2).
+ * @cssprop --bk-table-card-row-pad - Block padding of a label and value pair (default --bk-space-1).
+ * @cssprop --bk-table-card-label-gap - Space between a label and its value (default --bk-space-3).
+ * @cssprop --bk-table-card-title-size - Font size of the title of a card (default --bk-type-body).
+ * @cssprop --bk-table-card-title-weight - Font weight of the title of a card (default --bk-weight-semibold).
+ * @cssprop --bk-busy-bg - Veil of a `busy` table (default --bk-layer-base-bg at 60 %).
+ * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  * @fires select - The user changed the selection; `detail` is `{ keys }`. Bubbles, composed, cancelable: `preventDefault()` keeps `selectedKeys`.
  * @fires sort - A sortable header was activated; `detail` is `{ key, dir }`. Bubbles, composed, cancelable: `preventDefault()` keeps `sort-key` and `sort-dir`.
+ * @fires filter - The user applied or removed a filter; `detail` is `{ filters }`. Bubbles, composed, cancelable: `preventDefault()` keeps `filters`.
+ * @fires columns - The user hid, showed, pinned or unpinned a column, or resized one (a resize is final, so not cancelable); `detail` is `{ hidden, pinned, widths }`, `widths` in px by column key. Bubbles, composed.
+ * @fires reorder - The user moved a row or a column; `detail` is `{ type, key, from, to, order }`. Bubbles, composed, cancelable.
+ * @fires edit - The user saved a cell; `detail` is `{ key, column, value, oldValue }`. Bubbles, composed, cancelable.
+ * @fires loadmore - With `virtual`: the end of the rows came into view; `detail` is `{ count }`. Bubbles, composed, cancelable.
  *
  * @tag bk-table
  */
@@ -285,15 +576,31 @@ export class BkTable extends LitElement {
     variant: { reflect: true },
     density: { reflect: true },
     stickyHeader: { type: Boolean, reflect: true, attribute: "sticky-header" },
+    stickyFooter: { type: Boolean, reflect: true, attribute: "sticky-footer" },
     hoverRows: { type: Boolean, reflect: true, attribute: "hover-rows" },
     sortable: { type: Boolean, reflect: true },
     sortKey: { reflect: true, attribute: "sort-key" },
     sortDir: { reflect: true, attribute: "sort-dir" },
     selection: { reflect: true },
+    navigation: { reflect: true },
+    columnMenu: { type: Boolean, reflect: true, attribute: "column-menu" },
+    reorderable: { type: Boolean, reflect: true },
+    responsive: { reflect: true },
+    busy: { type: Boolean, reflect: true },
+    busyLabel: { attribute: "busy-label" },
+    skeletonRows: { type: Number, attribute: "skeleton-rows" },
+    virtual: { type: Boolean, reflect: true },
+    rows: { attribute: false },
+    renderRow: { attribute: false },
+    rowKey: { attribute: false },
+    filters: { attribute: false },
+    hiddenColumns: { attribute: false },
     persistKey: { attribute: "persist-key" },
     label: {},
     scrolling: { state: true },
     resizable: { state: true },
+    empty: { state: true },
+    filterKey: { state: true },
   };
 
   /** `line` (default), `striped` or `grid`. */
@@ -302,6 +609,8 @@ export class BkTable extends LitElement {
   declare density: "compact" | "default" | "comfortable";
   /** Keeps the header row in view while the table scrolls vertically (needs a height on the element). */
   declare stickyHeader: boolean;
+  /** Keeps the footer row (a total) in view while the table scrolls vertically (needs a height on the element). */
+  declare stickyFooter: boolean;
   /** Shows a hover background on body rows. */
   declare hoverRows: boolean;
   /** Turns header cells with `data-sort` into sort buttons. */
@@ -312,45 +621,116 @@ export class BkTable extends LitElement {
   declare sortDir: TableSortDir;
   /** `single` or `multiple`: adds a checkbox column for the rows with `data-key`. Unset: no selection. */
   declare selection: "single" | "multiple" | undefined;
-  /** Keeps the widths of resizable columns in the app state (entry `table:<persist-key>:widths`). */
+  /** `cell`: the arrow keys move between the cells (a WAI-ARIA grid) and `td[data-editable]` cells can be edited. Unset: a native table. */
+  declare navigation: "cell" | undefined;
+  /** Gives every header cell a menu button: sort, pin, move, hide and show columns. */
+  declare columnMenu: boolean;
+  /** Adds a handle to every body row to move it (keyboard, pointer, or the menu of the handle). */
+  declare reorderable: boolean;
+  /** `cards`: below `--bk-table-cards-below` every row shows as a card of label and value pairs. */
+  declare responsive: "cards" | undefined;
+  /** The table loads: `aria-busy`, skeleton rows on the first load, a veil over the old rows on a reload. */
+  declare busy: boolean;
+  /** Text announced while `busy` (default: i18n `loading`). */
+  declare busyLabel: string | undefined;
+  /** Number of skeleton rows while `busy` and the body has no rows (default 5). */
+  declare skeletonRows: number;
+  /** Renders only the rows in view from `rows` and `renderRow` (all rows have the height `--bk-table-row-height`). */
+  declare virtual: boolean;
+  /** With `virtual`: the data of all rows. */
+  declare rows: unknown[] | undefined;
+  /** With `virtual`: returns the `<tr>` template of one item. */
+  declare renderRow: ((row: any, index: number) => TemplateResult) | undefined;
+  /** With `virtual`: returns the key (`data-key`) of one item, so select-all and ranges reach rows out of the DOM. */
+  declare rowKey: ((row: any, index: number) => string) | undefined;
+  /** The active filters by column key (`data-filter`). Set it from the app; the user changes it through the `filter` event. */
+  declare filters: TableFilters;
+  /** The keys of the hidden columns. Set it from the app; the user changes it through the column menu (`columns` event). */
+  declare hiddenColumns: string[];
+  /** Keeps column widths (`table:<persist-key>:widths`), hidden and pinned columns and the column order (`table:<persist-key>:columns`) and the open rows (`table:<persist-key>:expanded`) in the app state. */
   declare persistKey: string | undefined;
   /** Name of the scroll region while the table overflows (default: the caption, else i18n `table`). */
   declare label: string | undefined;
   private declare scrolling: boolean;
-  /** A header cell has `data-resizable`: the column menu is rendered. */
+  /** A header cell has `data-resizable` or `column-menu` is on: the column menu is rendered. */
   private declare resizable: boolean;
-  /** The header cell the column menu is open for. */
+  /** The body has no rows. */
+  private declare empty: boolean;
+  /** The key of the filter whose popover is open (or opens). */
+  private declare filterKey: string | undefined;
+  /** The header cell the column menu is open for, and what it shows. */
   private menuColumn: HTMLTableCellElement | null = null;
+  private menuKind: "resize" | "column" = "resize";
 
   private i18n = new LocalizeController(this);
+  private slots = new SlotController(this);
+  private busyState = new BusyController(this, this.i18n);
   private keys = new Set<string>();
   private anchor: string | undefined;
   private shift = false;
   private shiftDown = false;
   private widths = new StateController<Record<string, number>>(this, () => this.persistKey && `table:${this.persistKey}:widths`);
+  private columnState = new StateController<ColumnsState>(this, () => this.persistKey && `table:${this.persistKey}:columns`);
+  private openRows = new StateController<string[]>(this, () => this.persistKey && `table:${this.persistKey}:expanded`);
   private sizes = new ResizeObserver(() => this.measure());
   private observedTable: Element | null = null;
   /** Re-applies the sort buttons, checkboxes and handles when the app renders the rows again. */
   private heads = new MutationObserver(() => this.syncAll());
+  private vc = new VirtualController(this, {
+    scroller: () => this.scroller,
+    track: () => (this.virtual ? this.body : null),
+    rowHeight: "var(--bk-table-row-height, var(--bk-control-lg))",
+  });
+  // Fires `loadmore` near the end of the rows (only with `virtual`: it watches the sentinel after the table).
+  protected readonly loadMore = new LoadMoreController(this, {
+    sentinel: () => (this.virtual ? this.renderRoot.querySelector(".sentinel") : null),
+    root: () => this.scroller,
+    loading: () => this.busy,
+    count: () => this.rows?.length ?? 0,
+  });
+  /** The table is a treegrid: a body row has `data-level` or `data-group`. */
+  private tree = false;
+  /** The element with the Tab stop in cell navigation or in a treegrid. */
+  private stop: HTMLElement | null = null;
+  private lift: Lift | null = null;
+  /** The row whose handle menu is open. */
+  private handleRow: HTMLTableRowElement | null = null;
+  private editing: { cell: HTMLTableCellElement; field: FieldLike; old: string } | null = null;
+  private filterButton: HTMLButtonElement | null = null;
+  /** A header cell has `data-filter`: the filter popover is rendered. */
+  private filterable = false;
+  private syncing = false;
 
   constructor() {
     super();
     this.variant = "line";
     this.density = "default";
     this.stickyHeader = false;
+    this.stickyFooter = false;
     this.hoverRows = false;
     this.sortable = false;
     this.sortDir = "asc";
+    this.columnMenu = false;
+    this.reorderable = false;
+    this.busy = false;
+    this.skeletonRows = 5;
+    this.virtual = false;
+    this.filters = {};
+    this.hiddenColumns = [];
     this.scrolling = false;
     this.resizable = false;
+    this.empty = false;
     this.addEventListener("click", this.onClick);
+    this.addEventListener("dblclick", this.onDoubleClick);
     // Shift+click, and Shift+Space on a checkbox (a key press gives its click no shiftKey), choose a range.
     this.addEventListener("click", (e) => { this.shift = e.shiftKey || this.shiftDown; setTimeout(() => (this.shift = false)); }, true);
     this.addEventListener("keydown", (e) => (this.shiftDown = e.shiftKey), true);
     this.addEventListener("keyup", (e) => (this.shiftDown = e.shiftKey), true);
-    this.addEventListener("focusout", () => (this.shiftDown = false));
+    this.addEventListener("focusout", this.onFocusOut);
+    this.addEventListener("focusin", this.onFocusIn);
     this.addEventListener("change", this.onChange);
     this.addEventListener("keydown", this.onKeydown);
+    this.addEventListener("pointerdown", this.onPointerDown);
   }
 
   /** The `data-key`s of the selected rows. Set it from the app; the user changes it through the `select` event. */
@@ -362,15 +742,32 @@ export class BkTable extends LitElement {
     this.requestUpdate("selectedKeys");
   }
 
-  static styles = [base, css`
+  /** The column keys in the order the user chose (`reorder`), else in the order of the header. Kept with `persist-key`. */
+  get columnOrder(): string[] {
+    const head = this.headRow;
+    const now = head ? this.appCells(head).map((c) => this.columnKey(c)) : [];
+    const stored = this.columnState.value?.order;
+    return stored?.length ? [...stored, ...now.filter((k) => !stored.includes(k))] : now;
+  }
+
+  static styles = [base, busyStyles, handleMenuStyles, css`
     :host {
       display: block; min-inline-size: 0;
       --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad-default));
     }
     :host([density="compact"]) { --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad-compact)); }
     :host([density="comfortable"]) { --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad-comfortable)); }
-    .scroller { overflow: auto; max-block-size: inherit; block-size: inherit; overscroll-behavior-inline: contain; }
+    .frame { position: relative; max-block-size: inherit; block-size: inherit; display: flex; flex-direction: column; }
+    .scroller { overflow: auto; flex: 1 1 auto; min-block-size: 0; max-block-size: inherit; overscroll-behavior-inline: contain; }
     .scroller:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .filter-bar { margin-block-end: var(--bk-table-filter-bar-gap, var(--bk-space-2)); }
+    .state { padding: var(--bk-table-state-padding, var(--bk-space-4)); }
+    .sentinel { block-size: var(--bk-border-width); }
+    .probe { position: absolute; visibility: hidden; pointer-events: none; inline-size: 0; block-size: 0; margin-inline-start: var(--bk-table-cards-below, calc(var(--bk-width-panel) * 1.5)); }
+    .filter-anchor { position: absolute; left: 0; top: 0; inline-size: 0; block-size: 0; }
+    .filter-anchor > bk-popover { position: absolute; left: 0; top: 0; }
+    .filter-body { display: flex; flex-direction: column; gap: var(--bk-table-filter-gap, var(--bk-space-3)); }
+    .filter-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--bk-space-cluster); }
   `];
 
   connectedCallback() {
@@ -387,19 +784,28 @@ export class BkTable extends LitElement {
     this.observedTable = null;
   }
 
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (this.virtual && this.renderRow) this.vc.setCount(this.rows?.length ?? 0);
+    else if (this.vc.count) this.vc.setCount(0);
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
+    if (this.virtual && this.renderRow) this.renderWindow();
+    else if (changed.has("virtual") && changed.get("virtual")) this.clearWindow();
     if (this.isConnected && !this.observedTable) this.observe();
-    if (changed.has("sortable") || changed.has("sortKey") || changed.has("sortDir") || changed.has("selection")
-      || changed.has("selectedKeys") || changed.has("persistKey")) this.syncAll();
+    const all = ["sortable", "sortKey", "sortDir", "selection", "selectedKeys", "persistKey", "navigation", "columnMenu", "reorderable",
+      "responsive", "busy", "skeletonRows", "virtual", "rows", "renderRow", "filters", "hiddenColumns"];
+    if (all.some((k) => changed.has(k))) this.syncAll();
     // An entry that changed elsewhere re-renders without a property change.
     else if (this.persistKey) this.syncColumns();
-    if (changed.has("stickyHeader")) this.measure();
+    if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.measure();
   }
 
   private observe() {
-    const scroller = this.renderRoot.querySelector(".scroller");
-    const table = this.querySelector(":scope > table");
+    const scroller = this.scroller;
+    const table = this.table;
     if (!scroller) return;
     if (table === this.observedTable) return;
     this.sizes.disconnect();
@@ -414,11 +820,129 @@ export class BkTable extends LitElement {
   }
 
   private syncAll() {
-    this.syncSort();
-    this.syncSelection();
-    this.syncExpand();
-    this.syncColumns();
+    if (this.syncing || !this.table) return;
+    this.syncing = true;
+    try {
+      this.syncHandles();
+      this.syncSelection();
+      this.syncExpand();
+      this.syncTree();
+      this.syncSort();
+      this.syncTools();
+      this.syncColumns();
+      this.syncCards();
+      this.syncRoles();
+      this.syncFocus();
+      this.syncState();
+    } finally {
+      this.syncing = false;
+      // Our own writes are not changes of the app.
+      this.heads.takeRecords();
+    }
   }
+
+  /* ---- Structure --------------------------------------------------------------------------- */
+
+  private get scroller() {
+    return this.renderRoot?.querySelector<HTMLElement>(".scroller") ?? null;
+  }
+
+  private get table() {
+    return this.querySelector<HTMLTableElement>(":scope > table");
+  }
+
+  /** The body the app renders into (the first `<tbody>`, not the one the element adds). */
+  private get body() {
+    return this.querySelector<HTMLTableSectionElement>(":scope > table > tbody:not([data-bk-state])");
+  }
+
+  private get headRow() {
+    return this.querySelector<HTMLTableRowElement>(":scope > table > thead > tr");
+  }
+
+  private get headRows() {
+    return [...this.querySelectorAll<HTMLTableRowElement>(":scope > table > thead > tr")];
+  }
+
+  private get footRows() {
+    return [...this.querySelectorAll<HTMLTableRowElement>(":scope > table > tfoot > tr")];
+  }
+
+  /** Body rows of the app (with detail rows, without the spacer rows of `virtual`). */
+  private get bodyRows() {
+    return [...this.querySelectorAll<HTMLTableRowElement>(":scope > table > tbody:not([data-bk-state]) > tr:not([data-bk-spacer])")];
+  }
+
+  /** Body rows with data (no detail rows). */
+  private get dataRows() {
+    return this.bodyRows.filter((r) => !r.hasAttribute("data-detail"));
+  }
+
+  /** Body rows with a key (only the own table). */
+  private get keyedRows() {
+    return this.dataRows.filter((r) => r.dataset.key !== undefined);
+  }
+
+  /** Header, body and footer rows that have one cell per column (no detail rows). */
+  private get columnRows() {
+    return [...this.querySelectorAll<HTMLTableRowElement>(OWN_ROWS)].filter((r) => !r.hasAttribute("data-detail"));
+  }
+
+  /** The cells of the app in a row (not the checkbox and handle cells). */
+  private appCells(row: HTMLTableRowElement) {
+    return [...row.cells].filter((c) => !c.matches(GENERATED));
+  }
+
+  private get number() {
+    return new Intl.NumberFormat(this.i18n.locale);
+  }
+
+  /** The visible text of a cell or a header, without the parts the element adds. */
+  private text(cell: Element) {
+    const sort = cell.querySelector(":scope > .bk-table-sort");
+    return squash((sort ?? cell).textContent);
+  }
+
+  private rowName(row: HTMLTableRowElement) {
+    const cell = this.appCells(row).find((c) => c.textContent?.trim());
+    return cell ? this.text(cell) : row.dataset.key ?? "";
+  }
+
+  private columnKey(th: HTMLTableCellElement) {
+    return th.dataset.key ?? th.dataset.sort ?? th.dataset.filter ?? String(this.appCells(th.parentElement as HTMLTableRowElement).indexOf(th));
+  }
+
+  /** The header cell above a cell. */
+  private headOf(cell: HTMLTableCellElement) {
+    return this.headRow?.cells[cell.cellIndex] ?? null;
+  }
+
+  /** Adds (once) the cell the element owns at the start of a row: the handle first, then the checkbox. */
+  private leadCell(row: HTMLTableRowElement, kind: "select" | "handle", tag: "th" | "td") {
+    let cell = row.querySelector<HTMLTableCellElement>(`:scope > [data-bk-${kind}]`);
+    if (cell) return cell;
+    cell = document.createElement(tag);
+    cell.setAttribute(`data-bk-${kind}`, "");
+    if (tag === "th" && row.parentElement?.localName === "thead") cell.setAttribute("scope", "col");
+    const handle = kind === "select" ? row.querySelector(":scope > [data-bk-handle]") : null;
+    if (handle) handle.after(cell);
+    else row.prepend(cell);
+    return cell;
+  }
+
+  /** A hidden text that names an empty header cell. */
+  private srText(cell: HTMLElement, text: string) {
+    let sr = cell.querySelector(":scope > .bk-table-sr");
+    if (!sr) {
+      sr = document.createElement("span");
+      sr.className = "bk-table-sr";
+      cell.append(sr);
+    }
+    if (sr.textContent !== text) sr.textContent = text;
+    return sr as HTMLElement;
+  }
+
+  /* ---- Sorting ------------------------------------------------------------------------------ */
 
   /** Header cells that sort (only in the own table's head, never in a nested table). */
   private get sortHeaders() {
@@ -428,7 +952,7 @@ export class BkTable extends LitElement {
   /** Puts a sort button with its icon into each sortable header cell and sets `aria-sort` (light DOM: after updates only). */
   private syncSort() {
     for (const th of this.sortHeaders) {
-      let button = th.querySelector<HTMLButtonElement>(":scope > button");
+      let button = th.querySelector<HTMLButtonElement>(":scope > button:not(.bk-table-tool)");
       if (!this.sortable) {
         if (!button?.classList.contains("bk-table-sort")) continue;
         th.removeAttribute("aria-sort");
@@ -441,8 +965,8 @@ export class BkTable extends LitElement {
         button = document.createElement("button");
         button.type = "button";
         button.setAttribute("data-bk-sort", "");
-        button.append(...th.childNodes);
-        th.append(button);
+        button.append(...[...th.childNodes].filter((n) => !(n instanceof Element && n.matches(".bk-table-tool, .bk-table-resize, .bk-table-sr"))));
+        th.prepend(button);
       }
       button.classList.add("bk-table-sort");
       let icon = button.querySelector(":scope > .bk-table-sort-icon");
@@ -459,43 +983,39 @@ export class BkTable extends LitElement {
     }
   }
 
-  private onClick = (e: MouseEvent) => {
-    const disclosure = (e.target as Element | null)?.closest?.("button.bk-table-disclosure");
-    if (disclosure && disclosure.closest("bk-table") === this) return this.onDisclosure(disclosure);
-    if (!this.sortable) return;
-    const button = (e.target as Element | null)?.closest?.("button.bk-table-sort");
-    const th = button?.parentElement as HTMLTableCellElement | null | undefined;
-    if (!th || !this.sortHeaders.includes(th)) return;
+  /** Asks for a sort of the column of `th`: the given direction, else the next one. */
+  private requestSort(th: HTMLTableCellElement, want?: TableSortDir) {
     const key = th.dataset.sort!;
-    const dir: TableSortDir = key === this.sortKey
+    const dir: TableSortDir = want ?? (key === this.sortKey
       ? (this.sortDir === "desc" ? "asc" : "desc")
-      : (th.dataset.sortDir === "desc" ? "desc" : "asc");
+      : (th.dataset.sortDir === "desc" ? "desc" : "asc"));
     if (!emitDetail<TableSortDetail>(this, "sort", { key, dir }, true)) return;
     this.sortKey = key;
     this.sortDir = dir;
-    announce(this.i18n.t(dir === "desc" ? "tableSortedDescending" : "tableSortedAscending", { column: th.textContent?.replace(/\s+/g, " ").trim() ?? key }));
+    announce(this.i18n.t(dir === "desc" ? "tableSortedDescending" : "tableSortedAscending", { column: this.text(th) || key }));
+  }
+
+  private onClick = (e: MouseEvent) => {
+    const target = e.target as Element | null;
+    if (!target?.closest) return;
+    const own = (el: Element | null) => !!el && el.closest("bk-table") === this;
+    const disclosure = target.closest(".bk-table-disclosure");
+    if (disclosure && own(disclosure)) return this.onDisclosure(disclosure);
+    const tool = target.closest<HTMLButtonElement>("button.bk-table-tool");
+    if (tool && own(tool)) {
+      const th = tool.parentElement as HTMLTableCellElement;
+      if (tool.classList.contains("bk-table-filter")) this.openFilter(th, tool);
+      else this.openColumnMenu(th, "column", tool);
+      return;
+    }
+    if (!this.sortable) return;
+    const button = target.closest("button.bk-table-sort");
+    const th = button?.parentElement as HTMLTableCellElement | null | undefined;
+    if (!th || !this.sortHeaders.includes(th)) return;
+    this.requestSort(th);
   };
 
-
-  /* ---- Selection ------------------------------------------------------------------------------ */
-
-  private get table() {
-    return this.querySelector<HTMLTableElement>(":scope > table");
-  }
-
-  /** Body rows with a key (only the own table). */
-  private get keyedRows() {
-    return [...this.querySelectorAll<HTMLTableRowElement>(":scope > table > tbody > tr[data-key]")];
-  }
-
-  private get number() {
-    return new Intl.NumberFormat(this.i18n.locale);
-  }
-
-  private rowName(row: HTMLTableRowElement) {
-    const cell = [...row.cells].find((c) => !c.hasAttribute("data-bk-select") && c.textContent?.trim());
-    return cell?.textContent?.replace(/\s+/g, " ").trim() ?? row.dataset.key ?? "";
-  }
+  /* ---- Selection ---------------------------------------------------------------------------- */
 
   private box(cell: HTMLElement) {
     let box = cell.querySelector<BoxLike>(":scope > bk-checkbox");
@@ -507,41 +1027,33 @@ export class BkTable extends LitElement {
     return box;
   }
 
-  /** Light DOM: the checkbox cells, `aria-selected` and the select-all box (after updates only). */
+  /** All keys, also of rows out of the DOM with `virtual` and `rowKey`. */
+  private get allKeys() {
+    if (this.virtual && this.rowKey && this.rows) return this.rows.map((r, i) => this.rowKey!(r, i));
+    return this.keyedRows.map((r) => r.dataset.key!);
+  }
+
+  /** Light DOM: the checkbox cells, `data-selected` and the select-all box (after updates only). */
   private syncSelection() {
-    const table = this.table;
-    if (!table) return;
     const on = this.selection === "single" || this.selection === "multiple";
-    const lead = (row: HTMLTableRowElement) => row.firstElementChild?.hasAttribute("data-bk-select") ? row.firstElementChild as HTMLElement : null;
-    const heads = [...table.querySelectorAll<HTMLTableRowElement>(":scope > thead > tr")];
-    const bodies = [...table.querySelectorAll<HTMLTableRowElement>(":scope > tbody > tr")];
+    const heads = this.headRows;
+    const bodies = this.bodyRows;
+    const foots = this.footRows;
     if (!on) {
-      for (const row of [...heads, ...bodies]) {
-        lead(row)?.remove();
+      for (const row of [...heads, ...bodies, ...foots]) {
+        row.querySelector(":scope > [data-bk-select]")?.remove();
         if (row.hasAttribute("data-bk-selectable")) { row.removeAttribute("data-selected"); row.removeAttribute("data-bk-selectable"); }
       }
       return;
     }
-    const all = this.keyedRows;
-    const count = all.filter((r) => this.keys.has(r.dataset.key!)).length;
+    const all = this.allKeys;
+    const count = all.filter((k) => this.keys.has(k)).length;
     heads.forEach((row, i) => {
-      let cell = lead(row);
-      if (!cell) {
-        cell = document.createElement("th");
-        cell.setAttribute("data-bk-select", "");
-        cell.setAttribute("scope", "col");
-        row.prepend(cell);
-      }
+      const cell = this.leadCell(row, "select", "th");
       if (i > 0 || this.selection !== "multiple") {
         cell.querySelector("bk-checkbox")?.remove();
         // An empty header cell has no name: a hidden text names the column.
-        if (i === 0 && !cell.querySelector(".bk-table-sr")) {
-          const text = document.createElement("span");
-          text.className = "bk-table-sr";
-          cell.append(text);
-        }
-        const sr = cell.querySelector(".bk-table-sr");
-        if (sr && sr.textContent !== this.i18n.t("tableSelection")) sr.textContent = this.i18n.t("tableSelection");
+        if (i === 0) this.srText(cell, this.i18n.t("tableSelection"));
         return;
       }
       cell.querySelector(".bk-table-sr")?.remove();
@@ -551,21 +1063,18 @@ export class BkTable extends LitElement {
       box.checked = all.length > 0 && count === all.length;
       box.indeterminate = count > 0 && count < all.length;
     });
+    for (const row of foots) this.leadCell(row, "select", "td");
     for (const row of bodies) {
-      let cell = lead(row);
+      if (row.hasAttribute("data-detail")) continue;
+      const cell = this.leadCell(row, "select", "td");
       const key = row.dataset.key;
-      if (!cell) {
-        if (row.hasAttribute("data-detail")) continue;
-        cell = document.createElement("td");
-        cell.setAttribute("data-bk-select", "");
-        row.prepend(cell);
-      }
       if (key === undefined) continue;
       const selected = this.keys.has(key);
       row.setAttribute("data-bk-selectable", "");
       row.toggleAttribute("data-selected", selected);
       const box = this.box(cell);
-      box.setAttribute("aria-label", this.i18n.t("tableSelectRow", { row: this.rowName(row) }));
+      const name = this.i18n.t("tableSelectRow", { row: this.rowName(row) });
+      if (box.getAttribute("aria-label") !== name) box.setAttribute("aria-label", name);
       if (box.checked !== selected) box.checked = selected;
     }
     // Keys of rows that are gone (another page) stay: the app owns them.
@@ -585,7 +1094,7 @@ export class BkTable extends LitElement {
 
   private toggleRow(key: string, on: boolean, range: boolean) {
     const next = new Set(this.selection === "single" ? [] : this.keys);
-    const order = this.keyedRows.map((r) => r.dataset.key!);
+    const order = this.allKeys;
     const keys = range && this.anchor !== undefined && order.includes(this.anchor) && this.selection === "multiple"
       ? order.slice(Math.min(order.indexOf(this.anchor), order.indexOf(key)), Math.max(order.indexOf(this.anchor), order.indexOf(key)) + 1)
       : [key];
@@ -600,7 +1109,7 @@ export class BkTable extends LitElement {
     e.stopPropagation();
     if (box.hasAttribute("data-bk-all")) {
       const next = new Set(this.keys);
-      for (const row of this.keyedRows) box.checked ? next.add(row.dataset.key!) : next.delete(row.dataset.key!);
+      for (const key of this.allKeys) box.checked ? next.add(key) : next.delete(key);
       this.choose(next);
       return;
     }
@@ -608,32 +1117,81 @@ export class BkTable extends LitElement {
     if (row?.dataset.key !== undefined) this.toggleRow(row.dataset.key, box.checked, this.shift);
   };
 
-  private onKeydown = (e: KeyboardEvent) => {
-    const target = e.target as HTMLElement | null;
-    if (e.defaultPrevented || !target || e.altKey || e.ctrlKey || e.metaKey) return;
-    const handle = target.closest?.(".bk-table-resize");
-    if (handle) return this.onHandleKey(e, handle as HTMLElement);
-    if (this.selection !== "single" && this.selection !== "multiple") return;
-    const row = target.closest("tr[data-bk-selectable]") as HTMLTableRowElement | null;
-    if (!row || row.closest("bk-table") !== this) return;
-    const box = row.querySelector<BoxLike>(":scope > [data-bk-select] > bk-checkbox");
-    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && target === box) {
-      const rows = this.keyedRows;
-      const next = rows[rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1)];
-      if (!next) return;
-      e.preventDefault();
-      next.querySelector<HTMLElement>(":scope > [data-bk-select] > bk-checkbox")?.focus();
-    }
-  };
+  /* ---- Copy and export ---------------------------------------------------------------------- */
 
-  /* ---- Expandable rows ------------------------------------------------------------------------- */
+  /** The rows as text: one line per row, the fields quoted by RFC 4180. */
+  private serialize(rows: HTMLTableRowElement[], delimiter: string, header: boolean) {
+    const head = this.headRow;
+    const hidden = new Set<number>();
+    const heads = head ? this.appCells(head) : [];
+    heads.forEach((c, i) => c.hasAttribute("data-bk-hidden") && hidden.add(i));
+    const value = (c: HTMLTableCellElement) => c.dataset.value ?? this.text(c);
+    const line = (cells: HTMLTableCellElement[]) => cells.filter((_, i) => !hidden.has(i)).map((c) => csvField(value(c), delimiter)).join(delimiter);
+    const lines = rows.map((r) => line(this.appCells(r)));
+    if (header && heads.length) lines.unshift(line(heads));
+    return lines.join("\r\n");
+  }
+
+  /** The data rows to export: all of them, or the selected ones. With `virtual` they are rendered for this. */
+  private exportRows(selectedOnly: boolean): HTMLTableRowElement[] {
+    if (this.virtual && this.renderRow && this.rows) {
+      const tbody = document.createElement("tbody");
+      const items = this.rows.map((r, i) => ({ r, i })).filter(({ r, i }) => !selectedOnly || (this.rowKey ? this.keys.has(this.rowKey(r, i)) : false));
+      render(html`${items.map(({ r, i }) => this.renderRow!(r, i))}`, tbody);
+      const rows = [...tbody.rows];
+      return selectedOnly && !this.rowKey ? rows.filter((r) => r.dataset.key !== undefined && this.keys.has(r.dataset.key)) : rows;
+    }
+    const rows = this.dataRows;
+    return selectedOnly ? rows.filter((r) => r.dataset.key !== undefined && this.keys.has(r.dataset.key)) : rows;
+  }
+
+  /** The table as CSV (RFC 4180): the header row and the rows, without the checkbox, handle and hidden columns. */
+  toCSV(options: TableCSVOptions = {}) {
+    return this.serialize(this.exportRows(!!options.selectedOnly), options.delimiter ?? ",", options.header ?? true);
+  }
+
+  /** Copies the selected rows (or the focused cell in cell navigation) to the clipboard and announces it. */
+  private async copySelection() {
+    const rows = this.selection ? this.exportRows(true) : [];
+    let text = "";
+    let message = "";
+    if (rows.length) {
+      text = this.serialize(rows, "\t", false);
+      message = this.i18n.t("tableCopiedRows", { count: rows.length });
+    } else {
+      const cell = (deepActiveElement() as Element | null)?.closest?.("td, th") as HTMLTableCellElement | null;
+      if (!cell || cell.closest("bk-table") !== this || this.navigation !== "cell") return false;
+      text = cell.dataset.value ?? this.text(cell);
+      message = this.i18n.t("copied");
+    }
+    const ok = await copyText(text);
+    if (ok) announce(message);
+    return ok;
+  }
+
+  /* ---- Expandable rows and tree rows ---------------------------------------------------------- */
+
+  /** Restores the open rows from the app state (by `data-key`). */
+  private restoreOpen(row: HTMLTableRowElement) {
+    const stored = this.openRows.value;
+    if (!stored || row.dataset.key === undefined) return;
+    row.toggleAttribute("data-expanded", stored.includes(row.dataset.key));
+  }
+
+  private saveOpen(row: HTMLTableRowElement) {
+    if (!this.persistKey || row.dataset.key === undefined) return;
+    const open = new Set(this.openRows.value ?? []);
+    row.hasAttribute("data-expanded") ? open.add(row.dataset.key) : open.delete(row.dataset.key);
+    this.openRows.set([...open]);
+  }
 
   private syncExpand() {
     let n = 0;
     for (const row of this.querySelectorAll<HTMLTableRowElement>(":scope > table > tbody > tr[data-expandable]")) {
       const detail = row.nextElementSibling instanceof HTMLTableRowElement && row.nextElementSibling.hasAttribute("data-detail") ? row.nextElementSibling : null;
-      const cell = [...row.cells].find((c) => !c.hasAttribute("data-bk-select"));
+      const cell = this.appCells(row)[0];
       if (!cell || !detail) continue;
+      this.restoreOpen(row);
       let button = cell.querySelector<HTMLButtonElement>(":scope > button.bk-table-disclosure");
       if (!button) {
         button = document.createElement("button");
@@ -653,18 +1211,337 @@ export class BkTable extends LitElement {
     }
   }
 
-  private onDisclosure(button: Element) {
-    const row = button.closest("tr");
-    if (!row) return;
-    row.toggleAttribute("data-expanded");
-    this.syncExpand();
-    emitToggle(row, row.hasAttribute("data-expanded"));
+  private level(row: HTMLTableRowElement) {
+    return Math.max(0, Number(row.dataset.level) || 0);
   }
 
-  /* ---- Columns --------------------------------------------------------------------------------- */
+  /** Tree rows: levels, parents, the hidden children of closed rows and the ARIA tree attributes. */
+  private syncTree() {
+    const rows = this.dataRows;
+    const tree = rows.some((r) => r.hasAttribute("data-level") || r.hasAttribute("data-group"));
+    if (!tree) {
+      if (this.tree) for (const r of this.querySelectorAll<HTMLTableRowElement>(":scope > table > tbody > tr[data-bk-tree]")) {
+        for (const a of ["data-bk-tree", "data-bk-parent", "aria-level", "aria-setsize", "aria-posinset", "aria-expanded"]) r.removeAttribute(a);
+        r.hidden = false;
+        r.querySelector(":scope > * > span.bk-table-disclosure")?.remove();
+        r.querySelector(":scope > [data-bk-indent]")?.removeAttribute("data-bk-indent");
+      }
+      this.tree = false;
+      return;
+    }
+    this.tree = true;
+    const levels = rows.map((r) => this.level(r));
+    // Sizes of the sibling sets: the position of a row among the rows with the same parent.
+    const parents: number[] = [];
+    const setOf = new Map<number, number[]>();
+    const parentOf: number[] = [];
+    rows.forEach((_, i) => {
+      while (parents.length && levels[parents.at(-1)!] >= levels[i]) parents.pop();
+      const p = parents.at(-1) ?? -1;
+      parentOf[i] = p;
+      if (!setOf.has(p)) setOf.set(p, []);
+      setOf.get(p)!.push(i);
+      parents.push(i);
+    });
+    let closedAt = Infinity;
+    rows.forEach((row, i) => {
+      const lvl = levels[i];
+      const parent = i + 1 < rows.length && levels[i + 1] > lvl;
+      if (lvl <= closedAt) closedAt = Infinity;
+      row.hidden = lvl > closedAt;
+      row.setAttribute("data-bk-tree", "");
+      row.toggleAttribute("data-bk-parent", parent);
+      row.setAttribute("aria-level", String(lvl + 1));
+      const set = setOf.get(parentOf[i])!;
+      row.setAttribute("aria-setsize", String(set.length));
+      row.setAttribute("aria-posinset", String(set.indexOf(i) + 1));
+      row.style.setProperty("--_bk-table-level", String(lvl));
+      const cell = this.appCells(row)[0];
+      if (cell && !cell.hasAttribute("data-bk-indent")) cell.setAttribute("data-bk-indent", "");
+      let mark = cell?.querySelector<HTMLElement>(":scope > span.bk-table-disclosure") ?? null;
+      if (parent) {
+        this.restoreOpen(row);
+        const open = row.hasAttribute("data-expanded");
+        row.setAttribute("aria-expanded", String(open));
+        if (!open && closedAt === Infinity) closedAt = lvl;
+        if (!mark && cell) {
+          // The row has the state and the keys; the pointer target is not a second control.
+          mark = document.createElement("span");
+          mark.className = "bk-table-disclosure";
+          mark.setAttribute("aria-hidden", "true");
+          const icon = document.createElement("bk-icon");
+          icon.setAttribute("name", "chevron-right");
+          mark.append(icon);
+          cell.prepend(mark);
+        }
+      } else {
+        row.removeAttribute("aria-expanded");
+        mark?.remove();
+      }
+    });
+  }
 
-  private columnKey(th: HTMLTableCellElement) {
-    return th.dataset.key ?? th.dataset.sort ?? String(th.cellIndex);
+  /** Opens or closes an expandable row or a tree row. */
+  private toggleOpen(row: HTMLTableRowElement, open = !row.hasAttribute("data-expanded")) {
+    if (open === row.hasAttribute("data-expanded")) return;
+    row.toggleAttribute("data-expanded", open);
+    this.saveOpen(row);
+    this.syncAll();
+    emitToggle(row, open);
+  }
+
+  private onDisclosure(button: Element) {
+    const row = button.closest("tr");
+    if (row) this.toggleOpen(row);
+  }
+
+  /* ---- Header tools: filters and the column menu ------------------------------------------------ */
+
+  private tool(th: HTMLTableCellElement, kind: "filter" | "menu", on: boolean) {
+    let button = th.querySelector<HTMLButtonElement>(`:scope > .bk-table-${kind}`);
+    if (!on) {
+      button?.remove();
+      return null;
+    }
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = `bk-table-tool bk-table-${kind}`;
+      const icon = document.createElement("bk-icon");
+      icon.setAttribute("name", kind === "filter" ? "filter" : "more-vert");
+      button.append(icon);
+      const before = th.querySelector(kind === "filter" ? ":scope > .bk-table-menu, :scope > .bk-table-resize" : ":scope > .bk-table-resize");
+      before ? before.before(button) : th.append(button);
+    }
+    return button;
+  }
+
+  private syncTools() {
+    const head = this.headRow;
+    const filterable = !!head?.querySelector(":scope > th[data-filter]");
+    if (filterable !== this.filterable) {
+      this.filterable = filterable;
+      this.requestUpdate();
+    }
+    if (!head) return;
+    for (const th of this.appCells(head)) {
+      const column = this.text(th);
+      const filter = this.tool(th, "filter", th.hasAttribute("data-filter"));
+      if (filter) {
+        const active = !isEmptyValue(this.filters?.[th.dataset.filter!]);
+        filter.toggleAttribute("data-active", active);
+        const name = this.i18n.t(active ? "tableFilterColumnActive" : "tableFilterColumn", { column });
+        if (filter.getAttribute("aria-label") !== name) filter.setAttribute("aria-label", name);
+        setTriggerAria(filter, { haspopup: "dialog", expanded: this.filterKey === th.dataset.filter && filter === this.filterButton });
+      }
+      const menu = this.tool(th, "menu", this.columnMenu);
+      if (menu) {
+        const name = this.i18n.t("tableColumnMenu", { column });
+        if (menu.getAttribute("aria-label") !== name) menu.setAttribute("aria-label", name);
+        if (!menu.hasAttribute("aria-haspopup")) setTriggerAria(menu, { haspopup: "menu", expanded: false });
+      }
+    }
+  }
+
+  /** The field of a filter: the slotted element, or the first field inside it. */
+  private filterField(key: string): FieldLike | null {
+    const el = [...this.children].find((c) => c.getAttribute("slot") === `filter-${key}`) as HTMLElement | undefined;
+    if (!el) return null;
+    const isField = (n: Element) => "value" in n && ("checkValidity" in n || n instanceof HTMLInputElement || n instanceof HTMLSelectElement);
+    return (isField(el) ? el : [...el.querySelectorAll("*")].find(isField) ?? null) as FieldLike | null;
+  }
+
+  private readField(field: FieldLike): unknown {
+    const many = Array.isArray(field.values) && (field.multiple || field.hasAttribute("multiple") || field.getAttribute("selection") === "multiple");
+    return many ? [...(field.values as unknown[])] : field.value;
+  }
+
+  private clearField(key: string) {
+    const field = this.filterField(key);
+    if (!field) return;
+    if (Array.isArray(field.values)) field.values = [];
+    field.value = "";
+  }
+
+  /** The text of a filter value: the labels of the chosen options of its field, else the value. */
+  private filterText(key: string, value: unknown) {
+    const field = this.filterField(key);
+    const label = (v: unknown) => {
+      const s = String(v);
+      const option = field?.querySelector(`[value="${CSS.escape(s)}"]`);
+      return squash(option?.textContent) || s;
+    };
+    return Array.isArray(value) ? value.map(label).join(", ") : label(value);
+  }
+
+  private get filterItems(): FilterBarItem[] {
+    const head = this.headRow;
+    if (!head) return [];
+    return this.appCells(head).filter((th) => th.dataset.filter && !isEmptyValue(this.filters?.[th.dataset.filter])).map((th) => ({
+      key: th.dataset.filter!,
+      label: `${this.text(th)}: ${this.filterText(th.dataset.filter!, this.filters[th.dataset.filter!])}`,
+    }));
+  }
+
+  /** Asks for new filters; applies them unless the app cancels. */
+  private applyFilters(next: TableFilters) {
+    for (const [k, v] of Object.entries(next)) if (isEmptyValue(v)) delete next[k];
+    if (!emitDetail<TableFilterDetail>(this, "filter", { filters: next }, true)) return false;
+    this.filters = next;
+    announce(this.i18n.t("filtersActive", { count: Object.keys(next).length }));
+    return true;
+  }
+
+  private get filterPopover() {
+    return this.renderRoot.querySelector<BkPopover>(".filter-popover");
+  }
+
+  /** Opens the filter popover of a column below its header cell. */
+  private async openFilter(th: HTMLTableCellElement, button: HTMLButtonElement) {
+    const key = th.dataset.filter!;
+    const pop = this.filterPopover;
+    if (pop?.open && this.filterKey === key) {
+      pop.hide();
+      return;
+    }
+    this.filterKey = key;
+    this.filterButton = button;
+    await this.updateComplete;
+    const anchor = this.renderRoot.querySelector<HTMLElement>(".filter-anchor");
+    const popover = this.filterPopover;
+    if (!anchor || !popover) return;
+    // Place the zero-size anchor at the bottom edge of the header cell (read on open only). Offsets, not a
+    // transform: anchor positioning ignores transforms.
+    anchor.style.left = anchor.style.top = "0px";
+    const a = anchor.getBoundingClientRect();
+    const r = th.getBoundingClientRect();
+    const rtl = this.matches(":dir(rtl)");
+    anchor.style.left = `${(rtl ? r.right : r.left) - a.left}px`;
+    anchor.style.top = `${r.bottom - a.top}px`;
+    popover.show();
+    setTriggerAria(button, { haspopup: "dialog", expanded: true });
+  }
+
+  private onFilterClose = () => {
+    const button = this.filterButton;
+    if (button) setTriggerAria(button, { haspopup: "dialog", expanded: false });
+    const active = deepActiveElement();
+    const field = [...this.children].find((c) => c.getAttribute("slot") === `filter-${this.filterKey}`);
+    // Esc, Apply, Clear: the focus goes back to the button (not after a click elsewhere on the page).
+    if (button?.isConnected && (!active || active === document.body || containsDeep(field, active) || containsDeep(this.renderRoot, active))) button.focus();
+    this.filterKey = undefined;
+  };
+
+  private onFilterApply = (clear: boolean) => {
+    const key = this.filterKey;
+    if (!key) return;
+    const field = this.filterField(key);
+    if (clear) this.clearField(key);
+    const value = clear || !field ? undefined : this.readField(field);
+    if (this.applyFilters({ ...this.filters, [key]: value })) this.filterPopover?.hide();
+  };
+
+  private onFilterRemove = (e: CustomEvent<FilterBarRemoveDetail>) => {
+    e.stopPropagation();
+    const next = { ...this.filters };
+    delete next[e.detail.key];
+    if (this.applyFilters(next)) this.clearField(e.detail.key);
+    else e.preventDefault();
+  };
+
+  private onFilterClear = (e: Event) => {
+    e.stopPropagation();
+    const keys = Object.keys(this.filters);
+    if (!this.applyFilters({})) return;
+    keys.forEach((k) => this.clearField(k));
+    // The bar goes away with the focus: the first filter button takes it.
+    this.updateComplete.then(() => this.querySelector<HTMLElement>(":scope > table > thead > tr > th > .bk-table-filter")?.focus());
+  };
+
+  /* ---- Columns: widths, pins, visibility, order ------------------------------------------------ */
+
+  /** The keys of the hidden columns (the stored ones with `persist-key`). */
+  private get hiddenSet() {
+    return new Set(this.columnState.value?.hidden ?? this.hiddenColumns ?? []);
+  }
+
+  private get pinned(): Record<string, "start" | "end"> {
+    const head = this.headRow;
+    const out: Record<string, "start" | "end"> = {};
+    if (head) for (const th of this.appCells(head)) {
+      const pin = th.getAttribute("data-pin");
+      if (pin === "start" || pin === "end") out[this.columnKey(th)] = pin;
+    }
+    return out;
+  }
+
+  /** Asks for a new column state (hidden, pinned); applies and keeps it unless the app cancels. */
+  private changeColumns(hidden: string[], pins: Record<string, "start" | "end" | "none">, message: string) {
+    const head = this.headRow;
+    if (!head) return false;
+    const pinned = this.pinned;
+    for (const [k, v] of Object.entries(pins)) v === "none" ? delete pinned[k] : (pinned[k] = v);
+    if (!emitDetail<TableColumnsDetail>(this, "columns", { hidden, pinned, widths: this.columnWidths() }, true)) return false;
+    this.hiddenColumns = hidden;
+    if (this.persistKey) {
+      const old = this.columnState.value ?? {};
+      this.columnState.set({ ...old, hidden, pinned: { ...old.pinned, ...pins } });
+    }
+    for (const th of this.appCells(head)) {
+      const pin = pins[this.columnKey(th)];
+      if (pin) this.setPin(th, pin);
+    }
+    this.syncColumns();
+    announce(message);
+    return true;
+  }
+
+  private setPin(th: HTMLTableCellElement, pin: "start" | "end" | "none") {
+    if (!th.hasAttribute("data-bk-pin-default")) th.setAttribute("data-bk-pin-default", th.getAttribute("data-pin") ?? "none");
+    if (pin === "none") th.removeAttribute("data-pin");
+    else th.setAttribute("data-pin", pin);
+  }
+
+  private toggleColumn(th: HTMLTableCellElement, show: boolean) {
+    const key = this.columnKey(th);
+    const hidden = new Set(this.hiddenSet);
+    show ? hidden.delete(key) : hidden.add(key);
+    return this.changeColumns([...hidden], {}, this.i18n.t(show ? "tableColumnShown" : "tableColumnHidden", { column: this.text(th) }));
+  }
+
+  private resetColumns() {
+    const head = this.headRow;
+    if (!head) return;
+    const pins: Record<string, "start" | "end" | "none"> = {};
+    for (const th of this.appCells(head)) {
+      const d = th.getAttribute("data-bk-pin-default");
+      if (d) pins[this.columnKey(th)] = d as "start" | "end" | "none";
+    }
+    if (!this.changeColumns([], pins, this.i18n.t("tableColumnsReset"))) return;
+    if (this.persistKey) this.columnState.set(undefined);
+    for (const th of this.appCells(head)) th.removeAttribute("data-bk-pin-default");
+  }
+
+  /** Moves a column by `delta` places (the app renders the new order); never past a pinned column. */
+  private moveColumn(th: HTMLTableCellElement, delta: number) {
+    const head = this.headRow;
+    if (!head) return;
+    const cells = this.appCells(head);
+    const from = cells.indexOf(th);
+    const to = from + delta;
+    if (!this.canMove(cells, from, to)) return;
+    const order = cells.map((c) => this.columnKey(c));
+    const [key] = order.splice(from, 1);
+    order.splice(to, 0, key);
+    if (!emitDetail<TableReorderDetail>(this, "reorder", { type: "column", key, from, to, order }, true)) return;
+    if (this.persistKey) this.columnState.set({ ...this.columnState.value, order });
+    announce(this.i18n.t("sortableMoved", { item: this.text(th), position: to + 1, total: cells.length }));
+  }
+
+  private canMove(cells: HTMLTableCellElement[], from: number, to: number) {
+    if (to < 0 || to >= cells.length || to === from) return false;
+    const pin = (c: HTMLTableCellElement) => c.getAttribute("data-pin") ?? "";
+    return pin(cells[to]) === pin(cells[from]);
   }
 
   /** The widest a column can get: the visible width of the table (read on a key, a click or a drag start). */
@@ -692,7 +1569,24 @@ export class BkTable extends LitElement {
     this.setValue(th, width, max);
   }
 
+  /** The widths in px of the columns the user sized (or the app set), by column key. */
+  private columnWidths() {
+    const out: Record<string, number> = {};
+    const head = this.headRow;
+    if (head) for (const th of this.appCells(head)) {
+      const px = th.style.inlineSize.endsWith("px") ? parseFloat(th.style.inlineSize) : NaN;
+      if (Number.isFinite(px)) out[this.columnKey(th)] = Math.round(px);
+    }
+    return out;
+  }
+
+  /** Tells the app the column state after a resize (the new width is already in place, so it is not cancelable). */
+  private emitColumns() {
+    emitDetail<TableColumnsDetail>(this, "columns", { hidden: [...this.hiddenSet], pinned: this.pinned, widths: this.columnWidths() });
+  }
+
   private saveWidth(th: HTMLTableCellElement, width: number) {
+    this.emitColumns();
     if (this.persistKey) this.widths.set({ ...this.widths.value, [this.columnKey(th)]: Math.round(width) });
   }
 
@@ -714,23 +1608,32 @@ export class BkTable extends LitElement {
     }
     this.setValue(th, th.offsetWidth);
     this.syncPins(th.parentElement as HTMLTableRowElement);
+    this.emitColumns();
   }
 
-  /** Resize handles, stored widths and pinned columns. */
+  /** Resize handles, stored widths and pins, hidden columns and pinned columns. */
   private syncColumns() {
-    const head = this.querySelector<HTMLTableRowElement>(":scope > table > thead > tr");
+    const head = this.headRow;
     if (!head) return;
     const stored = this.widths.value;
-    let resizable = false;
-    for (const th of head.cells) {
+    const pins = this.columnState.value?.pinned;
+    const hidden = this.hiddenSet;
+    let resizable = this.columnMenu;
+    const hiddenAt = new Set<number>();
+    for (const th of this.appCells(head)) {
+      const key = this.columnKey(th);
+      if (pins?.[key]) {
+        if (!th.hasAttribute("data-bk-pin-default")) this.setPin(th, pins[key]);
+        else if ((th.getAttribute("data-pin") ?? "none") !== pins[key]) this.setPin(th, pins[key]);
+      }
+      if (hidden.has(key)) hiddenAt.add(th.cellIndex);
       let handle = th.querySelector<HTMLElement>(":scope > .bk-table-resize");
       if (!th.hasAttribute("data-resizable")) {
         handle?.remove();
         continue;
       }
       resizable = true;
-      const name = th.textContent?.replace(/\s+/g, " ").trim() ?? "";
-      const saved = stored?.[this.columnKey(th)];
+      const saved = stored?.[key];
       if (!handle) {
         handle = document.createElement("span");
         handle.className = "bk-table-resize";
@@ -744,30 +1647,46 @@ export class BkTable extends LitElement {
       if (saved && th.style.inlineSize !== `${saved}px`) this.setWidth(th, saved);
       if (!th.id) th.id = `bk-table-col-${Math.random().toString(36).slice(2, 9)}`;
       handle.setAttribute("aria-controls", th.id);
-      handle.setAttribute("aria-label", this.i18n.t("tableResizeColumn", { column: name }));
+      const name = this.i18n.t("tableResizeColumn", { column: this.text(th) });
+      if (handle.getAttribute("aria-label") !== name) handle.setAttribute("aria-label", name);
+    }
+    for (const row of this.columnRows) for (const c of row.cells) {
+      const off = hiddenAt.has(c.cellIndex) && !c.matches(GENERATED);
+      if (c.hasAttribute("data-bk-hidden") !== off) c.toggleAttribute("data-bk-hidden", off);
     }
     if (resizable !== this.resizable) this.resizable = resizable;
     this.syncPins(head);
   }
 
-  /** Marks the cells of the pinned columns and gives each its offset from the start edge. */
+  /** Marks the cells of the pinned columns and gives each its offset from its edge. */
   private syncPins(head: HTMLTableRowElement) {
-    const pinned = [...head.cells].filter((c) => c.getAttribute("data-pin") === "start");
-    const rows = [...this.querySelectorAll<HTMLTableRowElement>(":scope > table > * > tr")];
-    for (const row of rows) for (const c of row.cells) if (c.hasAttribute("data-pin") && !pinned.includes(head.cells[c.cellIndex]) && row !== head) { c.removeAttribute("data-pin"); c.removeAttribute("data-pin-edge"); c.style.removeProperty("--_bk-table-pin"); }
-    if (!pinned.length) return;
-    let offset = 0;
-    pinned.forEach((th, i) => {
-      const at = th.cellIndex;
-      for (const row of rows) {
-        if (row.hasAttribute("data-detail") || row.cells.length <= at) continue;
-        const cell = row.cells[at];
-        if (cell.getAttribute("data-pin") !== "start") cell.setAttribute("data-pin", "start");
-        cell.toggleAttribute("data-pin-edge", i === pinned.length - 1);
-        cell.style.setProperty("--_bk-table-pin", `${offset}px`);
+    const cells = [...head.cells];
+    const visible = (c: HTMLTableCellElement) => !c.hasAttribute("data-bk-hidden");
+    const starts = cells.filter((c) => c.getAttribute("data-pin") === "start" && visible(c));
+    const ends = cells.filter((c) => c.getAttribute("data-pin") === "end" && visible(c)).reverse();
+    const rows = this.columnRows;
+    for (const row of rows) {
+      if (row === head) continue;
+      for (const c of row.cells) {
+        const want = head.cells[c.cellIndex]?.getAttribute("data-pin");
+        if (c.hasAttribute("data-pin") && want !== c.getAttribute("data-pin")) { c.removeAttribute("data-pin"); c.removeAttribute("data-pin-edge"); c.style.removeProperty("--_bk-table-pin"); }
       }
-      offset += th.offsetWidth;
-    });
+    }
+    for (const th of cells) if (!th.hasAttribute("data-pin") && th.hasAttribute("data-pin-edge")) { th.removeAttribute("data-pin-edge"); th.style.removeProperty("--_bk-table-pin"); }
+    for (const [list, side] of [[starts, "start"], [ends, "end"]] as const) {
+      let offset = 0;
+      list.forEach((th, i) => {
+        const at = th.cellIndex;
+        for (const row of rows) {
+          if (row.cells.length <= at) continue;
+          const cell = row.cells[at];
+          if (cell.getAttribute("data-pin") !== side) cell.setAttribute("data-pin", side);
+          cell.toggleAttribute("data-pin-edge", i === list.length - 1);
+          cell.style.setProperty("--_bk-table-pin", `${offset}px`);
+        }
+        offset += th.offsetWidth;
+      });
+    }
   }
 
   private onHandleDown(e: PointerEvent, th: HTMLTableCellElement, handle: HTMLElement) {
@@ -794,7 +1713,7 @@ export class BkTable extends LitElement {
       handle.removeAttribute("data-dragging");
       if (dragged) this.saveWidth(th, th.offsetWidth);
       // A click without a drag: the menu is the way to resize with one pointer and no drag (WCAG 2.5.7).
-      else if (u.type === "pointerup") this.openColumnMenu(th, u.clientX, u.clientY);
+      else if (u.type === "pointerup") this.openColumnMenu(th, "resize", null, u.clientX, u.clientY);
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", end);
@@ -811,44 +1730,765 @@ export class BkTable extends LitElement {
     }
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     e.preventDefault();
+    e.stopPropagation();
     const grow = (e.key === "ArrowRight") !== this.matches(":dir(rtl)");
     const step = e.shiftKey ? COLUMN_STEP_LARGE : COLUMN_STEP;
     this.resizeTo(th, th.offsetWidth + (grow ? step : -step));
   }
 
-  private get columnMenu() {
+  private get columnMenuEl() {
     return this.renderRoot.querySelector<BkMenuContext>(".column-menu");
   }
 
-  /** Opens the column menu at the pointer, for the column of `th`. */
-  private async openColumnMenu(th: HTMLTableCellElement, x: number, y: number) {
+  /** Opens the column menu for the column of `th`: at the pointer (resize handle), or below its menu button. */
+  private async openColumnMenu(th: HTMLTableCellElement, kind: "resize" | "column", button: HTMLButtonElement | null, x?: number, y?: number) {
     this.menuColumn = th;
+    this.menuKind = kind;
+    this.requestUpdate();
     await this.updateComplete;
+    if (button) {
+      const r = button.getBoundingClientRect();
+      x = this.matches(":dir(rtl)") ? r.right : r.left;
+      y = r.bottom;
+      setTriggerAria(button, { haspopup: "menu", expanded: true });
+    }
     // After the pointerup: the menu must not take this release as an outside click.
-    setTimeout(() => this.columnMenu?.showAt(x, y, th));
+    setTimeout(() => this.columnMenuEl?.showAt(x ?? 0, y ?? 0, button ?? th));
   }
+
+  private onColumnMenuClose = () => {
+    const button = this.menuColumn?.querySelector<HTMLButtonElement>(":scope > .bk-table-menu");
+    if (button) setTriggerAria(button, { haspopup: "menu", expanded: false });
+  };
 
   private onColumnMenu(e: CustomEvent<{ value: string }>) {
     e.stopPropagation();
     const th = this.menuColumn;
     if (!th?.isConnected) return;
     const value = e.detail.value;
+    const head = this.headRow!;
+    const rtl = this.matches(":dir(rtl)");
     if (value === "reset") return this.resetWidth(th);
-    // Wider and Narrower keep the menu open: the user clicks again for one more step.
-    e.preventDefault();
-    this.resizeTo(th, th.offsetWidth + (value === "wider" ? COLUMN_STEP : -COLUMN_STEP));
+    if (value === "wider" || value === "narrower") {
+      // Wider and Narrower keep the menu open: the user clicks again for one more step.
+      e.preventDefault();
+      this.resizeTo(th, th.offsetWidth + (value === "wider" ? COLUMN_STEP : -COLUMN_STEP));
+      return;
+    }
+    if (value === "sort-asc" || value === "sort-desc") return this.requestSort(th, value === "sort-asc" ? "asc" : "desc");
+    if (value === "pin-start" || value === "pin-end" || value === "unpin") {
+      const pin = value === "unpin" ? "none" : value === "pin-start" ? "start" : "end";
+      this.changeColumns([...this.hiddenSet], { [this.columnKey(th)]: pin }, this.i18n.t(pin === "none" ? "tableColumnUnpinned" : "tableColumnPinned", { column: this.text(th) }));
+      return;
+    }
+    if (value === "move-left" || value === "move-right") return this.moveColumn(th, (value === "move-right") !== rtl ? 1 : -1);
+    if (value === "hide") return void this.toggleColumn(th, false);
+    if (value === "reset-columns") return this.resetColumns();
+    if (value.startsWith("col:")) {
+      // Checkbox items keep the menu open, so the user can show and hide several columns.
+      e.preventDefault();
+      const col = this.appCells(head).find((c) => this.columnKey(c) === value.slice(4));
+      if (col && !this.toggleColumn(col, col.hasAttribute("data-bk-hidden"))) this.requestUpdate();
+      else this.requestUpdate();
+    }
   }
 
+  /** The items of the column menu for the column of `th`. */
+  private columnItems(th: HTMLTableCellElement) {
+    const t = this.i18n.t.bind(this.i18n);
+    const head = this.headRow!;
+    const cells = this.appCells(head);
+    const at = cells.indexOf(th);
+    const visible = cells.filter((c) => !c.hasAttribute("data-bk-hidden"));
+    const hideable = cells.filter((c) => c.hasAttribute("data-hideable"));
+    const pin = th.getAttribute("data-pin");
+    const rtl = this.matches(":dir(rtl)");
+    const groups: TemplateResult[][] = [];
+    if (this.sortable && th.dataset.sort) groups.push([
+      html`<bk-menu-item value="sort-asc" icon="arrow-up">${t("tableSortAscending")}</bk-menu-item>`,
+      html`<bk-menu-item value="sort-desc" icon="arrow-down">${t("tableSortDescending")}</bk-menu-item>`,
+    ]);
+    groups.push([
+      ...(pin !== "start" ? [html`<bk-menu-item value="pin-start">${t("tablePinStart")}</bk-menu-item>`] : []),
+      ...(pin !== "end" ? [html`<bk-menu-item value="pin-end">${t("tablePinEnd")}</bk-menu-item>`] : []),
+      ...(pin ? [html`<bk-menu-item value="unpin">${t("tableUnpin")}</bk-menu-item>`] : []),
+    ]);
+    if (th.hasAttribute("data-reorderable")) groups.push([
+      html`<bk-menu-item value="move-left" icon="arrow-back" ?disabled=${!this.canMove(cells, at, at + (rtl ? 1 : -1))}>${t("tableMoveLeft")}</bk-menu-item>`,
+      html`<bk-menu-item value="move-right" icon="arrow-forward" ?disabled=${!this.canMove(cells, at, at + (rtl ? -1 : 1))}>${t("tableMoveRight")}</bk-menu-item>`,
+    ]);
+    if (th.hasAttribute("data-hideable")) groups.push([html`<bk-menu-item value="hide" icon="visibility-off" ?disabled=${visible.length <= 1}>${t("tableHideColumn")}</bk-menu-item>`]);
+    if (hideable.length) groups.push([
+      html`<bk-menu-label>${t("tableColumns")}</bk-menu-label>`,
+      ...hideable.map((c) => {
+        const shown = !c.hasAttribute("data-bk-hidden");
+        return html`<bk-menu-item type="checkbox" value=${`col:${this.columnKey(c)}`} ?checked=${shown} ?disabled=${shown && visible.length <= 1}>${this.text(c)}</bk-menu-item>`;
+      }),
+      html`<bk-menu-item value="reset-columns" icon="refresh">${t("tableResetColumns")}</bk-menu-item>`,
+    ]);
+    if (th.hasAttribute("data-resizable")) groups.push(this.resizeItems());
+    return groups.filter((g) => g.length).map((g, i) => html`${i ? html`<bk-menu-divider></bk-menu-divider>` : nothing}${g}`);
+  }
+
+  private resizeItems() {
+    return [
+      html`<bk-menu-item value="wider" icon="add">${this.i18n.t("tableColumnWider")}</bk-menu-item>`,
+      html`<bk-menu-item value="narrower" icon="remove">${this.i18n.t("tableColumnNarrower")}</bk-menu-item>`,
+      html`<bk-menu-item value="reset" icon="refresh">${this.i18n.t("tableColumnReset")}</bk-menu-item>`,
+    ];
+  }
+
+  /* ---- Reordering rows ---------------------------------------------------------------------- */
+
+  private syncHandles() {
+    const rows = [...this.headRows, ...this.bodyRows, ...this.footRows];
+    if (!this.reorderable) {
+      for (const row of rows) row.querySelector(":scope > [data-bk-handle]")?.remove();
+      return;
+    }
+    this.headRows.forEach((row, i) => {
+      const cell = this.leadCell(row, "handle", "th");
+      if (i === 0) {
+        const sr = this.srText(cell, this.i18n.t("tableOrder"));
+        if (!sr.id) sr.id = `bk-table-order-${Math.random().toString(36).slice(2, 9)}`;
+      }
+    });
+    for (const row of this.footRows) this.leadCell(row, "handle", "td");
+    const help = this.instructions();
+    for (const row of this.bodyRows) {
+      if (row.hasAttribute("data-detail")) continue;
+      const cell = this.leadCell(row, "handle", "td");
+      let button = cell.querySelector<HTMLButtonElement>(":scope > .bk-table-handle");
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "bk-table-handle";
+        const icon = document.createElement("bk-icon");
+        icon.setAttribute("name", "drag-indicator");
+        button.append(icon);
+        cell.append(button);
+      }
+      const name = this.i18n.t("sortableHandle", { item: this.rowName(row) });
+      if (button.getAttribute("aria-label") !== name) button.setAttribute("aria-label", name);
+      if (help && button.getAttribute("aria-describedby") !== help.id) button.setAttribute("aria-describedby", help.id);
+    }
+  }
+
+  /** The hidden instructions of the handles (in the handle header cell). */
+  private instructions() {
+    const cell = this.headRow?.querySelector<HTMLElement>(":scope > [data-bk-handle]");
+    if (!cell) return null;
+    let help = cell.querySelector<HTMLElement>(":scope > .bk-table-help");
+    if (!help) {
+      help = document.createElement("span");
+      help.className = "bk-table-sr bk-table-help";
+      help.hidden = true;
+      help.id = `bk-table-help-${Math.random().toString(36).slice(2, 9)}`;
+      cell.append(help);
+    }
+    const text = this.i18n.t("sortableInstructions");
+    if (help.textContent !== text) help.textContent = text;
+    return help;
+  }
+
+  /** Rows that move: the visible data rows. */
+  private get movableRows() {
+    return this.dataRows.filter((r) => !r.hidden);
+  }
+
+  private startLift(row: HTMLTableRowElement, mode: Lift["mode"]) {
+    const rows = this.movableRows;
+    const from = rows.indexOf(row);
+    if (from < 0) return null;
+    this.lift = { row, rows, from, to: from, mode };
+    row.setAttribute("data-bk-lifted", "");
+    if (mode === "keyboard") announce(this.i18n.t("sortablePickedUp", { item: this.rowName(row), position: from + 1, total: rows.length }));
+    return this.lift;
+  }
+
+  private moveLift(to: number) {
+    const lift = this.lift;
+    if (!lift) return;
+    lift.to = Math.max(0, Math.min(lift.rows.length - 1, to));
+    for (const r of lift.rows) r.removeAttribute("data-bk-drop");
+    if (lift.to !== lift.from) lift.rows[lift.to].setAttribute("data-bk-drop", lift.to < lift.from ? "before" : "after");
+    if (lift.mode === "keyboard") announce(this.i18n.t("sortableMoved", { item: this.rowName(lift.row), position: lift.to + 1, total: lift.rows.length }));
+  }
+
+  private endLift(drop: boolean) {
+    const lift = this.lift;
+    if (!lift) return;
+    this.lift = null;
+    lift.row.removeAttribute("data-bk-lifted");
+    for (const r of lift.rows) r.removeAttribute("data-bk-drop");
+    const item = this.rowName(lift.row);
+    if (!drop || lift.to === lift.from) {
+      if (lift.mode === "keyboard") announce(this.i18n.t("sortableCancelled", { item, position: lift.from + 1, total: lift.rows.length }));
+      return;
+    }
+    this.requestMove(lift.row, lift.from, lift.to, lift.rows.length);
+  }
+
+  /** Fires `reorder` for a row; the app moves it. The focus follows the row by its key. */
+  private requestMove(row: HTMLTableRowElement, from: number, to: number, total: number) {
+    const key = row.dataset.key;
+    if (!emitDetail<TableReorderDetail>(this, "reorder", { type: "row", key, from, to }, true)) return;
+    announce(this.i18n.t("sortableDropped", { item: this.rowName(row), position: to + 1, total }));
+    if (key === undefined) return;
+    requestAnimationFrame(() => {
+      const moved = this.keyedRows.find((r) => r.dataset.key === key);
+      const handle = moved?.querySelector<HTMLElement>(":scope > [data-bk-handle] > .bk-table-handle");
+      if (handle && !handle.matches(":focus")) handle.focus();
+    });
+  }
+
+  private onLiftKey(e: KeyboardEvent, row: HTMLTableRowElement) {
+    const lift = this.lift;
+    if (!lift) {
+      if (e.key !== " " && e.key !== "Enter") return false;
+      e.preventDefault();
+      this.startLift(row, "keyboard");
+      return true;
+    }
+    const keys: Record<string, number> = { ArrowUp: lift.to - 1, ArrowDown: lift.to + 1, Home: 0, End: lift.rows.length - 1 };
+    if (e.key in keys) {
+      e.preventDefault();
+      this.moveLift(keys[e.key]);
+    } else if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      this.endLift(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      this.endLift(false);
+    } else if (e.key !== "Tab" && e.key !== "Shift") {
+      e.preventDefault();
+    }
+    return true;
+  }
+
+  private onPointerDown = (e: PointerEvent) => {
+    const handle = (e.target as Element | null)?.closest?.<HTMLElement>(".bk-table-handle");
+    if (!handle || handle.closest("bk-table") !== this || e.button !== 0 || this.lift) return;
+    const row = handle.closest("tr")!;
+    e.preventDefault();
+    handle.focus();
+    handle.setPointerCapture(e.pointerId);
+    const y0 = e.clientY;
+    let lifted = false;
+    // Read once at the start of the drag: the middle of every row.
+    let mids: number[] = [];
+    const move = (m: PointerEvent) => {
+      if (!lifted) {
+        if (Math.abs(m.clientY - y0) < DRAG_THRESHOLD) return;
+        const lift = this.startLift(row, "pointer");
+        if (!lift) return;
+        lifted = true;
+        mids = lift.rows.map((r) => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; });
+      }
+      const lift = this.lift!;
+      let to = mids.findIndex((mid) => m.clientY < mid);
+      if (to < 0) to = mids.length - 1;
+      else if (to > lift.from) to -= 1;
+      this.moveLift(to);
+    };
+    const end = (u: PointerEvent) => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      if (lifted) this.endLift(u.type === "pointerup");
+      // A click without a drag: the menu moves the row with one pointer (WCAG 2.5.7).
+      else if (u.type === "pointerup") this.openRowMenu(row, handle);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  };
+
+  private openRowMenu(row: HTMLTableRowElement, handle: HTMLElement) {
+    this.handleRow = row;
+    this.requestUpdate();
+    openHandleMenu(this, handle);
+  }
+
+  private get rowActions(): HandleAction[] {
+    const row = this.handleRow;
+    if (!row?.isConnected) return [];
+    const rows = this.movableRows;
+    const at = rows.indexOf(row);
+    const go = (to: number) => () => this.requestMove(row, at, to, rows.length);
+    const t = this.i18n.t.bind(this.i18n);
+    return [
+      { key: "up", label: t("sortableMoveUp"), disabled: at <= 0, run: go(at - 1) },
+      { key: "down", label: t("sortableMoveDown"), disabled: at >= rows.length - 1, run: go(at + 1) },
+      { key: "top", label: t("sortableMoveTop"), disabled: at <= 0, divider: true, run: go(0) },
+      { key: "bottom", label: t("sortableMoveBottom"), disabled: at >= rows.length - 1, run: go(rows.length - 1) },
+    ];
+  }
+
+  /* ---- Roles, cell navigation and the treegrid --------------------------------------------- */
+
+  private get cards() {
+    return this.hasAttribute("data-bk-cards");
+  }
+
+  /** Sets a role the element owns (and takes it away again); app roles stay. */
+  private setRole(el: Element, role: string | null) {
+    const own = el.hasAttribute("data-bk-role");
+    if (!role) {
+      if (own) { el.removeAttribute("role"); el.removeAttribute("data-bk-role"); }
+      return;
+    }
+    if (!own && el.hasAttribute("role")) return;
+    if (el.getAttribute("role") !== role) el.setAttribute("role", role);
+    if (!own) el.setAttribute("data-bk-role", "");
+  }
+
+  /** Roles: `grid` (cell navigation), `treegrid` (tree rows), or explicit table roles for the cards. */
+  private syncRoles() {
+    const table = this.table!;
+    const grid = this.navigation === "cell";
+    const cards = this.cards;
+    this.setRole(table, this.tree ? "treegrid" : grid ? "grid" : cards ? "table" : null);
+    for (const group of table.querySelectorAll(":scope > :is(thead, tbody, tfoot)")) this.setRole(group, cards ? "rowgroup" : null);
+    for (const row of this.querySelectorAll<HTMLTableRowElement>(OWN_ROWS)) {
+      this.setRole(row, cards ? "row" : null);
+      const head = row.parentElement?.localName === "thead";
+      for (const c of row.cells) {
+        if (c.localName === "td") this.setRole(c, grid || this.tree ? "gridcell" : cards ? "cell" : null);
+        else this.setRole(c, cards ? (head || c.getAttribute("scope") === "col" ? "columnheader" : "rowheader") : null);
+      }
+    }
+    if (this.virtual && this.renderRow) {
+      const h = this.headRows.length;
+      table.setAttribute("aria-rowcount", String(h + (this.rows?.length ?? 0) + this.footRows.length));
+      this.headRows.forEach((r, i) => r.setAttribute("aria-rowindex", String(i + 1)));
+      this.footRows.forEach((r, i) => r.setAttribute("aria-rowindex", String(h + (this.rows?.length ?? 0) + i + 1)));
+    } else if (table.hasAttribute("aria-rowcount")) table.removeAttribute("aria-rowcount");
+  }
+
+  /** Sets a tabindex the element owns; the first call keeps the app's own value to give it back. */
+  private setTab(el: HTMLElement, value: number | null) {
+    if (value === null) {
+      if (!el.hasAttribute("data-bk-tabindex")) return;
+      const was = el.getAttribute("data-bk-tabindex");
+      was ? el.setAttribute("tabindex", was) : el.removeAttribute("tabindex");
+      el.removeAttribute("data-bk-tabindex");
+      return;
+    }
+    if (!el.hasAttribute("data-bk-tabindex")) el.setAttribute("data-bk-tabindex", el.getAttribute("tabindex") ?? "");
+    if (el.getAttribute("tabindex") !== String(value)) el.setAttribute("tabindex", String(value));
+  }
+
+  /** The controls in a cell that take focus. */
+  private widgets(cell: Element) {
+    return [...cell.querySelectorAll<HTMLElement>(WIDGETS)].filter((w) => !w.closest(".bk-table-editor") && !w.closest(".bk-table-sr") && w.closest("td, th") === cell);
+  }
+
+  /** Where the focus goes in a cell: its only control, else the cell. */
+  private target(cell: HTMLTableCellElement): HTMLElement {
+    const w = this.widgets(cell);
+    return w.length === 1 ? w[0] : cell;
+  }
+
+  /** The rows the keyboard moves through in cell navigation: header, visible body rows, footer. */
+  private get gridRows() {
+    return [...this.headRows, ...this.bodyRows.filter((r) => !r.hidden), ...this.footRows];
+  }
+
+  private visibleCells(row: HTMLTableRowElement) {
+    return [...row.cells].filter((c) => !c.hasAttribute("data-bk-hidden"));
+  }
+
+  /** One Tab stop: in cell navigation a cell (or its control), in a treegrid a row. */
+  private syncFocus() {
+    const table = this.table!;
+    const grid = this.navigation === "cell";
+    const own = [...table.querySelectorAll<HTMLElement>("[data-bk-tabindex]")].filter((el) => el.closest("bk-table") === this);
+    if (!grid && !this.tree) {
+      for (const el of own) this.setTab(el, null);
+      this.stop = null;
+      return;
+    }
+    const rows = this.gridRows;
+    const items: HTMLElement[] = [];
+    if (this.tree) items.push(...this.dataRows);
+    if (grid) for (const row of rows) for (const c of row.cells) items.push(c, ...this.widgets(c));
+    const keep = new Set(items);
+    for (const el of own) if (!keep.has(el)) this.setTab(el, null);
+    const valid = (el: HTMLElement | null) => !!el && el.isConnected && keep.has(el) && !el.closest("[hidden], [data-bk-hidden]");
+    if (!valid(this.stop)) {
+      const first = this.tree ? this.dataRows.find((r) => !r.hidden) : rows[0] && this.visibleCells(rows[0])[0];
+      this.stop = first ? (this.tree ? first : this.target(first as HTMLTableCellElement)) : null;
+    }
+    for (const el of items) this.setTab(el, el === this.stop ? 0 : -1);
+  }
+
+  /** Moves the Tab stop to `el` and focuses it. */
+  private focusStop(el: HTMLElement | null | undefined) {
+    if (!el) return;
+    if (this.stop && this.stop !== el && this.stop.isConnected) this.setTab(this.stop, -1);
+    this.stop = el;
+    this.setTab(el, 0);
+    el.focus();
+  }
+
+  private onFocusIn = (e: FocusEvent) => {
+    const el = e.target as HTMLElement;
+    if (el.closest?.("bk-table") !== this || el.closest(".bk-table-editor")) return;
+    if (this.navigation !== "cell" && !this.tree) return;
+    // A click on a cell or a row moves the Tab stop there.
+    const cell = el.closest("td, th") as HTMLTableCellElement | null;
+    const stop = this.navigation === "cell" && cell ? el : this.tree ? el.closest("tr") : null;
+    if (!stop || stop === this.stop || !stop.hasAttribute("data-bk-tabindex")) return;
+    if (this.stop?.isConnected) this.setTab(this.stop, -1);
+    this.stop = stop as HTMLElement;
+    this.setTab(this.stop, 0);
+  };
+
+  private onFocusOut = (e: FocusEvent) => {
+    this.shiftDown = false;
+    const el = e.target as HTMLElement;
+    if (this.lift?.mode === "keyboard" && el.classList?.contains("bk-table-handle")) this.endLift(false);
+    if (this.editing && el.closest?.(".bk-table-editor") && !this.editing.field.contains(e.relatedTarget as Node | null)) {
+      // Leaving the field saves, like a spreadsheet.
+      setTimeout(() => this.editing && !this.editing.field.matches(":focus-within") && this.commitEdit(false, false));
+    }
+  };
+
+  /** Row `i` of the logical grid (header rows, all body rows, footer rows); with `virtual` it renders it first. */
+  private async rowAt(i: number): Promise<HTMLTableRowElement | null> {
+    const heads = this.headRows;
+    if (i < heads.length) return heads[i] ?? null;
+    if (this.virtual && this.renderRow) {
+      const n = this.rows?.length ?? 0;
+      if (i < heads.length + n) {
+        const index = i - heads.length;
+        this.vc.reveal(index);
+        this.requestUpdate();
+        await this.updateComplete;
+        return this.querySelector<HTMLTableRowElement>(`:scope > table > tbody > tr[data-bk-index="${index}"]`);
+      }
+      return this.footRows[i - heads.length - n] ?? null;
+    }
+    return this.gridRows[i] ?? null;
+  }
+
+  /** The position of a row in the logical grid and the number of rows. */
+  private rowIndex(row: HTMLTableRowElement): [number, number] {
+    const heads = this.headRows;
+    if (this.virtual && this.renderRow) {
+      const n = this.rows?.length ?? 0;
+      const total = heads.length + n + this.footRows.length;
+      if (heads.includes(row)) return [heads.indexOf(row), total];
+      if (row.dataset.bkIndex !== undefined) return [heads.length + Number(row.dataset.bkIndex), total];
+      return [heads.length + n + this.footRows.indexOf(row), total];
+    }
+    const rows = this.gridRows;
+    return [rows.indexOf(row), rows.length];
+  }
+
+  private pageRows() {
+    const s = this.scroller;
+    const row = this.dataRows[0];
+    if (!s || !row || s.scrollHeight <= s.clientHeight) return PAGE_ROWS;
+    return Math.max(1, Math.floor(s.clientHeight / Math.max(1, row.offsetHeight)) - 1);
+  }
+
+  /** Arrow keys, Home, End, Page Up and Down in cell navigation. */
+  private async onGridKey(e: KeyboardEvent, cell: HTMLTableCellElement) {
+    const row = cell.parentElement as HTMLTableRowElement;
+    const rtl = this.matches(":dir(rtl)");
+    const ctrl = e.ctrlKey || e.metaKey;
+    const cells = this.visibleCells(row);
+    const col = cells.indexOf(cell);
+    const [r, total] = this.rowIndex(row);
+    let toRow = r;
+    let toCol = col;
+    switch (e.key) {
+      case "ArrowRight": toCol = col + (rtl ? -1 : 1); break;
+      case "ArrowLeft":
+        if (this.tree && col === 0 && row.hasAttribute("data-bk-tree")) {
+          e.preventDefault();
+          this.focusStop(row);
+          return;
+        }
+        toCol = col + (rtl ? 1 : -1);
+        break;
+      case "ArrowDown": toRow = r + 1; break;
+      case "ArrowUp": toRow = r - 1; break;
+      case "Home": toCol = 0; if (ctrl) toRow = 0; break;
+      case "End": toCol = Infinity; if (ctrl) toRow = total - 1; break;
+      case "PageDown": toRow = r + this.pageRows(); break;
+      case "PageUp": toRow = r - this.pageRows(); break;
+      default: return;
+    }
+    e.preventDefault();
+    toRow = Math.max(0, Math.min(total - 1, toRow));
+    const next = toRow === r ? row : await this.rowAt(toRow);
+    if (!next) return;
+    const list = this.visibleCells(next);
+    const target = list[Math.max(0, Math.min(list.length - 1, toCol))];
+    if (target) this.focusStop(this.target(target));
+  }
+
+  /** Keys on a focused tree row (the WAI-ARIA treegrid). */
+  private onTreeKey(e: KeyboardEvent, row: HTMLTableRowElement) {
+    const rows = this.dataRows.filter((r) => !r.hidden);
+    const at = rows.indexOf(row);
+    const parent = row.hasAttribute("data-bk-parent");
+    const open = row.hasAttribute("data-expanded");
+    const rtl = this.matches(":dir(rtl)");
+    const key = rtl && e.key === "ArrowRight" ? "ArrowLeft" : rtl && e.key === "ArrowLeft" ? "ArrowRight" : e.key;
+    switch (key) {
+      case "ArrowDown": this.focusStop(rows[at + 1]); break;
+      case "ArrowUp": this.focusStop(rows[at - 1]); break;
+      case "Home": this.focusStop(rows[0]); break;
+      case "End": this.focusStop(rows.at(-1)); break;
+      case "ArrowRight":
+        if (parent && !open) this.toggleOpen(row, true);
+        else if (this.navigation === "cell") this.focusStop(this.target(this.visibleCells(row)[0]));
+        break;
+      case "ArrowLeft":
+        if (parent && open) this.toggleOpen(row, false);
+        else {
+          const lvl = this.level(row);
+          this.focusStop(rows.slice(0, at).reverse().find((r) => this.level(r) < lvl));
+        }
+        break;
+      case "Enter":
+        if (!parent) return;
+        this.toggleOpen(row);
+        break;
+      case " ": {
+        const box = row.querySelector<BoxLike>(":scope > [data-bk-select] > bk-checkbox");
+        if (!box) return;
+        box.click();
+        break;
+      }
+      default: return;
+    }
+    e.preventDefault();
+  }
+
+  /* ---- Editing ------------------------------------------------------------------------------ */
+
+  private async startEdit(cell: HTMLTableCellElement) {
+    if (this.editing || !cell.hasAttribute("data-editable") || this.navigation !== "cell") return;
+    const head = this.headOf(cell);
+    const old = cell.dataset.value ?? this.text(cell);
+    const field = document.createElement(cell.dataset.field === "number" ? "bk-input-number" : "bk-input-text") as unknown as FieldLike;
+    field.className = "bk-table-editor";
+    field.setAttribute("size", "sm");
+    field.setAttribute("aria-label", head ? this.text(head) : "");
+    field.value = old;
+    cell.setAttribute("data-bk-editing", "");
+    cell.append(field);
+    this.editing = { cell, field, old };
+    await field.updateComplete;
+    field.focus();
+    const input = field.shadowRoot?.querySelector("input");
+    input?.select?.();
+  }
+
+  /** Ends the edit: saves (unless `cancel`), then the focus returns to the cell. */
+  private commitEdit(cancel: boolean, refocus = true) {
+    const edit = this.editing;
+    if (!edit) return;
+    const { cell, field, old } = edit;
+    const value = String(field.value ?? "");
+    if (!cancel && field.checkValidity && !field.checkValidity()) {
+      field.reportValidity?.();
+      return;
+    }
+    this.editing = null;
+    field.remove();
+    cell.removeAttribute("data-bk-editing");
+    if (refocus) this.focusStop(cell);
+    if (cancel || value === old) return;
+    const head = this.headOf(cell);
+    const row = cell.parentElement as HTMLTableRowElement;
+    if (!emitDetail<TableEditDetail>(this, "edit", { key: row.dataset.key, column: head ? this.columnKey(head) : String(cell.cellIndex), value, oldValue: old }, true)) return;
+    announce(this.i18n.t("tableCellChanged", { column: head ? this.text(head) : "", value }));
+  }
+
+  private onDoubleClick = (e: MouseEvent) => {
+    const cell = (e.target as Element | null)?.closest?.("td[data-editable]") as HTMLTableCellElement | null;
+    if (cell && cell.closest("bk-table") === this) this.startEdit(cell);
+  };
+
+  /* ---- Keyboard ----------------------------------------------------------------------------- */
+
+  private onKeydown = (e: KeyboardEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (e.defaultPrevented || !target?.closest || target.closest("bk-table") !== this) return;
+    if (this.editing && target.closest(".bk-table-editor")) {
+      if (e.key === "Enter") { e.preventDefault(); this.commitEdit(false); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.commitEdit(true); }
+      return;
+    }
+    // Filter fields, the empty and the error slot are children of the element, not of the table.
+    if (!this.table?.contains(target)) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "c") {
+      if (target.closest("input, textarea, [contenteditable]") || !document.getSelection()?.isCollapsed) return;
+      if ((this.selection && this.keys.size) || this.navigation === "cell") {
+        e.preventDefault();
+        this.copySelection();
+      }
+      return;
+    }
+    if (e.altKey) return;
+    const handle = target.closest(".bk-table-resize");
+    if (handle && !e.ctrlKey && !e.metaKey && ["ArrowLeft", "ArrowRight", "Home"].includes(e.key)) return this.onHandleKey(e, handle as HTMLElement);
+    const grip = target.closest(".bk-table-handle");
+    if (grip && this.onLiftKey(e, grip.closest("tr")!)) return;
+    const cell = target.closest("td, th") as HTMLTableCellElement | null;
+    // A treegrid row has the focus itself.
+    if (this.tree && target.localName === "tr" && target.hasAttribute("data-bk-tree")) return this.onTreeKey(e, target as HTMLTableRowElement);
+    if (this.navigation === "cell" && cell) {
+      if (target === cell && (e.key === "Enter" || e.key === "F2")) {
+        if (cell.hasAttribute("data-editable")) { e.preventDefault(); this.startEdit(cell); return; }
+        const inner = this.widgets(cell);
+        if (inner.length > 1) { e.preventDefault(); inner[0].focus(); return; }
+      }
+      if (target !== cell && e.key === "Escape" && this.widgets(cell).length > 1) { e.preventDefault(); this.focusStop(cell); return; }
+      if (["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"].includes(e.key)) {
+        if (target !== cell && target.closest("input, textarea, select, [contenteditable]")) return;
+        this.onGridKey(e, cell);
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey) return;
+    if (this.selection !== "single" && this.selection !== "multiple") return;
+    const row = target.closest("tr[data-bk-selectable]") as HTMLTableRowElement | null;
+    if (!row) return;
+    const box = row.querySelector<BoxLike>(":scope > [data-bk-select] > bk-checkbox");
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && target === box) {
+      e.preventDefault();
+      this.moveSelectionFocus(row, e.key === "ArrowDown" ? 1 : -1);
+    }
+  };
+
+  /** Arrow Up and Down between the checkboxes of the rows (with `virtual` also into rows out of the DOM). */
+  private async moveSelectionFocus(row: HTMLTableRowElement, step: number) {
+    let next: HTMLTableRowElement | null | undefined;
+    if (this.virtual && this.renderRow && row.dataset.bkIndex !== undefined) {
+      const i = Number(row.dataset.bkIndex) + step;
+      if (i < 0 || i >= (this.rows?.length ?? 0)) return;
+      next = await this.rowAt(this.headRows.length + i);
+    } else {
+      const rows = this.keyedRows.filter((r) => !r.hidden);
+      next = rows[rows.indexOf(row) + step];
+    }
+    next?.querySelector<HTMLElement>(":scope > [data-bk-select] > bk-checkbox")?.focus();
+  }
+
+  /* ---- Cards ---------------------------------------------------------------------------------- */
+
+  /** With `responsive="cards"`: the labels of the values and the title and hidden marks. */
+  private syncCards() {
+    const head = this.headRow;
+    const on = this.responsive === "cards";
+    for (const row of this.querySelectorAll<HTMLTableRowElement>(":scope > table > :is(tbody, tfoot) > tr")) {
+      if (row.hasAttribute("data-bk-spacer") || row.hasAttribute("data-detail")) continue;
+      for (const c of this.appCells(row)) {
+        const th = on && head ? head.cells[c.cellIndex] : null;
+        const card = th?.dataset.card ?? (on && c.localName === "th" && row.parentElement?.localName === "tbody" ? "title" : undefined);
+        const label = th && card !== "title" ? this.text(th) : null;
+        if (label) { if (c.getAttribute("data-bk-label") !== label) c.setAttribute("data-bk-label", label); }
+        else c.removeAttribute("data-bk-label");
+        if (card) { if (c.getAttribute("data-bk-card") !== card) c.setAttribute("data-bk-card", card); }
+        else c.removeAttribute("data-bk-card");
+      }
+    }
+  }
+
+  /* ---- Loading, empty, error -------------------------------------------------------------- */
+
+  private get columnCount() {
+    const head = this.headRow;
+    return head ? this.visibleCells(head).length : 1;
+  }
+
+  /** The skeleton rows of a first load, in a body the element owns. */
+  private syncState() {
+    const table = this.table!;
+    const empty = this.virtual && this.renderRow ? !(this.rows?.length) : this.dataRows.length === 0;
+    if (empty !== this.empty) this.empty = empty;
+    let state = table.querySelector<HTMLTableSectionElement>(":scope > tbody[data-bk-state]");
+    const want = this.busy && empty ? Math.max(1, this.skeletonRows || 0) : 0;
+    if (!want) {
+      state?.remove();
+      return;
+    }
+    if (!state) {
+      state = document.createElement("tbody");
+      state.setAttribute("data-bk-state", "");
+      state.setAttribute("aria-hidden", "true");
+      table.append(state);
+    }
+    const cols = this.columnCount;
+    if (state.rows.length === want && state.rows[0]?.cells.length === cols) return;
+    state.replaceChildren(...Array.from({ length: want }, () => {
+      const tr = document.createElement("tr");
+      tr.setAttribute("data-bk-skeleton", "");
+      for (let i = 0; i < cols; i++) tr.append(Object.assign(document.createElement("td"), { innerHTML: "<bk-skeleton></bk-skeleton>" }));
+      return tr;
+    }));
+  }
+
+  /* ---- Virtual rows --------------------------------------------------------------------------- */
+
+  /** Renders the rows of the window into the body, between two spacer rows of the height of the rows out of view. */
+  private renderWindow() {
+    const body = this.body;
+    if (!body || !this.renderRow) return;
+    const items = this.rows ?? [];
+    const v = this.vc;
+    const pitch = v.count ? v.total / v.count : 0;
+    const before = v.offset;
+    const after = Math.max(0, v.total - v.offset - (v.end - v.start) * pitch);
+    const cols = this.columnCount;
+    const spacer = (h: number) => html`<tr data-bk-spacer aria-hidden="true"><td colspan=${cols} style="block-size: ${h}px"></td></tr>`;
+    render(html`${before > 0 ? spacer(before) : nothing}${items.slice(v.start, v.end).map((r, j) => this.renderRow!(r, v.start + j))}${after > 0 ? spacer(after) : nothing}`, body);
+    const h = this.headRows.length;
+    let i = v.start;
+    for (const row of body.rows) {
+      if (row.hasAttribute("data-bk-spacer")) continue;
+      row.setAttribute("data-bk-index", String(i));
+      row.setAttribute("aria-rowindex", String(h + i + 1));
+      i++;
+    }
+    this.syncAll();
+  }
+
+  private clearWindow() {
+    const body = this.body;
+    if (body) render(nothing, body);
+  }
+
+  /* ---- Size --------------------------------------------------------------------------------- */
+
   private measure() {
-    const s = this.renderRoot.querySelector<HTMLElement>(".scroller");
+    const s = this.scroller;
     const scrolling = !!s && (s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1);
     if (scrolling !== this.scrolling) this.scrolling = scrolling;
-    // A sticky head covers the first rows: the scroll padding keeps a focused cell below it (WCAG 2.4.11).
+    // A sticky head and foot cover rows: the scroll padding keeps a focused cell clear of them (WCAG 2.4.11).
     const thead = this.querySelector<HTMLElement>(":scope > table > thead");
+    const tfoot = this.querySelector<HTMLElement>(":scope > table > tfoot");
     const pad = this.stickyHeader && thead ? `${thead.offsetHeight}px` : "";
+    const padEnd = this.stickyFooter && tfoot ? `${tfoot.offsetHeight}px` : "";
     if (s && s.style.scrollPaddingBlockStart !== pad) s.style.scrollPaddingBlockStart = pad;
-    const head = this.querySelector<HTMLTableRowElement>(":scope > table > thead > tr");
-    if (head && head.querySelector('[data-pin="start"]')) this.syncPins(head);
+    if (s && s.style.scrollPaddingBlockEnd !== padEnd) s.style.scrollPaddingBlockEnd = padEnd;
+    // Cards: the width of the element against the token (a probe resolves it to px).
+    const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
+    const cards = this.responsive === "cards" && !!probe && this.clientWidth > 0 && this.clientWidth < parseFloat(getComputedStyle(probe).marginInlineStart);
+    if (cards !== this.cards) {
+      this.toggleAttribute("data-bk-cards", cards);
+      this.syncAll();
+    }
+    const head = this.headRow;
+    if (head && head.querySelector("[data-pin]")) this.syncPins(head);
   }
 
   private get regionName() {
@@ -857,17 +2497,42 @@ export class BkTable extends LitElement {
   }
 
   render() {
-    const column = this.menuColumn?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-    return html`<div class="scroller" part="scroller" tabindex=${this.scrolling ? "0" : nothing}
-      role=${this.scrolling ? "region" : nothing} aria-label=${this.scrolling ? this.regionName : nothing}>
-      <slot @slotchange=${() => { this.observedTable = null; this.observe(); }}></slot>
+    const column = this.menuColumn ? this.text(this.menuColumn) : "";
+    const filters = this.filterItems;
+    const error = this.slots.has("error");
+    const empty = this.empty && !this.busy && !error && this.slots.has("empty");
+    const filterHead = this.filterKey ? this.headRow && this.appCells(this.headRow).find((c) => c.dataset.filter === this.filterKey) : null;
+    const filterName = this.i18n.t("tableFilterColumn", { column: filterHead ? this.text(filterHead) : "" });
+    return html`${filters.length ? html`<bk-filter-bar class="filter-bar" part="filter-bar" .items=${filters}
+        @remove=${this.onFilterRemove} @clear=${this.onFilterClear}></bk-filter-bar>` : nothing}
+    <div class="frame">
+      <div class="scroller" part="scroller" tabindex=${this.scrolling ? "0" : nothing} ?inert=${this.busyState.inert && !this.empty}
+        role=${this.scrolling ? "region" : nothing} aria-label=${this.scrolling ? this.regionName : nothing}>
+        <slot @slotchange=${() => { this.observedTable = null; this.observe(); }}></slot>
+        <div class="state" part="state" ?hidden=${!error && !empty}>
+          <div role="alert" ?hidden=${!error}><slot name="error"></slot></div>
+          <div ?hidden=${!empty}><slot name="empty"></slot></div>
+        </div>
+        ${this.virtual ? html`<div class="sentinel"></div>` : nothing}
+      </div>
+      ${this.empty ? nothing : this.busyState.veil()}
     </div>
+    ${this.responsive === "cards" ? html`<div class="probe" aria-hidden="true"></div>` : nothing}
     ${this.resizable ? html`<bk-menu-context class="column-menu" exportparts="menu: column-menu"
-        label=${this.i18n.t("tableResizeColumn", { column })} @select=${this.onColumnMenu}>
-      <bk-menu-item value="wider" icon="add">${this.i18n.t("tableColumnWider")}</bk-menu-item>
-      <bk-menu-item value="narrower" icon="remove">${this.i18n.t("tableColumnNarrower")}</bk-menu-item>
-      <bk-menu-item value="reset" icon="refresh">${this.i18n.t("tableColumnReset")}</bk-menu-item>
-    </bk-menu-context>` : nothing}`;
+        label=${this.i18n.t(this.menuKind === "resize" ? "tableResizeColumn" : "tableColumnMenu", { column })}
+        @select=${this.onColumnMenu} @close=${this.onColumnMenuClose}>
+      ${this.menuColumn ? (this.menuKind === "resize" ? this.resizeItems() : this.columnItems(this.menuColumn)) : this.resizeItems()}
+    </bk-menu-context>` : nothing}
+    ${this.filterable ? html`<div class="filter-anchor"><bk-popover class="filter-popover" part="filter-popover" label=${filterName} @close=${this.onFilterClose}>
+      <div class="filter-body">
+        ${this.filterKey ? html`<slot name=${`filter-${this.filterKey}`}></slot>` : nothing}
+        <div class="filter-actions">
+          <bk-button variant="ghost" size="sm" @click=${() => this.onFilterApply(true)}>${this.i18n.t("tableFilterClear")}</bk-button>
+          <bk-button variant="solid" size="sm" @click=${() => this.onFilterApply(false)}>${this.i18n.t("tableFilterApply")}</bk-button>
+        </div>
+      </div>
+    </bk-popover></div>` : nothing}
+    ${this.reorderable ? handleMenu(this.handleRow ? this.i18n.t("sortableHandle", { item: this.rowName(this.handleRow) }) : "", this.rowActions) : nothing}`;
   }
 }
 

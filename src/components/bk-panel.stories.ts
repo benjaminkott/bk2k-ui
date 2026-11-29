@@ -188,6 +188,21 @@ export const Filling: Story = {
   </bk-surface>`,
 };
 
+/** `busy` covers the panel with a veil and a spinner and blocks it while its data reloads. */
+export const Busy: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-panel heading="Orders" description="128 matches">
+    <bk-stack>
+      <span>Rows stay in view while they reload.</span>
+      <bk-button @click=${(e: Event) => {
+        const panel = (e.currentTarget as HTMLElement).closest("bk-panel")!;
+        panel.busy = true;
+        setTimeout(() => { panel.busy = false; }, 2000);
+      }}>Reload</bk-button>
+    </bk-stack>
+  </bk-panel>`,
+};
+
 export const States: Story = {
   render: () => html`${css}<bk-grid cols="3">
     ${(["compact", "default", "comfortable"] as const).map((d) => html`<bk-surface class="panel-demo short" layer="base" bordered padding="0">

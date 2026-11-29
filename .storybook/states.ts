@@ -42,11 +42,17 @@ function findDeep(root: Element | ShadowRoot, selector: string): Element | null 
   return null;
 }
 
+/** A host with delegated focus (a `bk-button` with a roving `tabindex`) hands focus to its inner control: that control is what a real Tab lands on. */
+function delegated(el: Element): Element {
+  for (let next: Element | null; el.shadowRoot?.delegatesFocus && (next = findDeep(el.shadowRoot, FOCUSABLE)); ) el = next;
+  return el;
+}
+
 /** The part of a cell a real pointer or Tab reaches. */
 export function stateTarget(cell: Element): Element {
   const part = cell.getAttribute("data-state-part");
   if (part) return findDeep(cell, part) ?? cell;
-  return cell.matches(FOCUSABLE) ? cell : findDeep(cell, FOCUSABLE) ?? cell;
+  return delegated(cell.matches(FOCUSABLE) ? cell : findDeep(cell, FOCUSABLE) ?? cell);
 }
 
 /** The innermost element at a point, looking into shadow roots. */

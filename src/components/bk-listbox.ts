@@ -229,6 +229,12 @@ export class BkListbox extends FormControl {
     this.requestUpdate("values", old);
   }
 
+  /** The `value` of the option that has the active descendant (the highlighted row while the list has focus), else `undefined`. Read-only. */
+  get activeValue(): string | undefined {
+    const row = this.hasFocus && this.activeIndex >= 0 ? this.rows[this.activeIndex] : undefined;
+    return row && !row.all ? row.value : undefined;
+  }
+
   /** All options, from children if present, else from the `options` property. */
   get allOptions(): ListboxOption[] {
     return this.childOptions.length ? this.childOptions : this.options;

@@ -134,6 +134,7 @@ export class BkInputTime extends TextField {
     step: { type: Number },
     hourCycle: { attribute: "hour-cycle" },
     readonly: { type: Boolean, reflect: true },
+    enterKeyHint: { attribute: "enterkeyhint" },
     locale: {},
     autofocus: { type: Boolean },
     segs: { state: true },
@@ -147,6 +148,8 @@ export class BkInputTime extends TextField {
   declare step: number;
   /** Clock: `h12` (with AM/PM) or `h23`. Defaults to the locale's clock. */
   declare hourCycle: "h12" | "h23" | undefined;
+  /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send` (default `next`: Enter moves to the next segment). */
+  declare enterKeyHint: string;
   /** The user cannot change the value, but can still focus and select it. */
   declare readonly: boolean;
   /** BCP 47 locale for the order, clock, digits and texts. Defaults to the nearest `lang`. */
@@ -170,6 +173,7 @@ export class BkInputTime extends TextField {
     super();
     this.step = 60;
     this.readonly = false;
+    this.enterKeyHint = "";
     this.autofocus = false;
     this.segs = { hour: null, minute: null, second: null, dayPeriod: null };
   }
@@ -528,7 +532,7 @@ export class BkInputTime extends TextField {
     return html`<span role="spinbutton" part="segment segment-${seg}" class="segment ${v === null ? "empty" : ""}" data-seg=${seg}
       id=${ifDefined(seg === "hour" ? "control" : undefined)} tabindex=${off ? "-1" : "0"}
       contenteditable=${editable ? "true" : "false"} inputmode=${seg === "dayPeriod" ? "text" : "numeric"} spellcheck="false"
-      autocapitalize="off" autocorrect="off" enterkeyhint="next" aria-label=${this.tr(NAMES[seg])}
+      autocapitalize="off" autocorrect="off" enterkeyhint=${this.enterKeyHint || "next"} aria-label=${this.tr(NAMES[seg])}
       aria-valuenow=${ifDefined(v === null ? undefined : v)} aria-valuemin=${lo} aria-valuemax=${hi}
       aria-valuetext=${v === null ? this.tr("timeEmpty") : text} aria-invalid=${invalid ? "true" : "false"}
       aria-required=${this.required ? "true" : "false"} aria-readonly=${ifDefined(this.readonly ? "true" : undefined)}

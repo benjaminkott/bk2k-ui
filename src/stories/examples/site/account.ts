@@ -19,7 +19,7 @@ export const signUpForm = () => html`<bk-stack>
           hint="At least 12 characters. A sentence works well."></bk-input-text>
         <bk-radio-group name="plan" label="Plan" variant="card" value="team" hint="You can change the plan at any time.">
           ${plans.map((p) => html`<bk-radio value=${p.id} description=${p.text}>${p.name}
-            <bk-text slot="end" variant="small" muted nowrap>${price(p.monthly)}</bk-text></bk-radio>`)}
+            <bk-text slot="end" variant="small" muted overflow="nowrap">${price(p.monthly)}</bk-text></bk-radio>`)}
         </bk-radio-group>
         <bk-checkbox name="terms" required description="The terms and the privacy policy are linked below.">I accept the terms and the privacy policy</bk-checkbox>
         <bk-button type="submit" variant="solid" tone="accent" size="lg" block>Create account</bk-button>

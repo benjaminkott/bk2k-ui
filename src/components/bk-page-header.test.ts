@@ -61,3 +61,37 @@ describe("bk-page-header", () => {
     expect(acts.top).toBeLessThan(heading.bottom);
   });
 });
+
+describe("bk-page-header snap", () => {
+  it("sets collapsed and fires toggle when it scrolls out of view, without a scroll listener", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-page-header heading="Orders" snap></bk-page-header><div style="height:3000px"></div>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-page-header") as BkPageHeader;
+    await el.updateComplete;
+    const states: string[] = [];
+    el.addEventListener("toggle", (e) => states.push((e as ToggleEvent).newState));
+    window.scrollTo(0, 1500);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(el.collapsed).toBe(true);
+    window.scrollTo(0, 0);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(el.collapsed).toBe(false);
+    expect(states).toEqual(["closed", "open"]);
+    expect(el.headingText).toBe("Orders");
+    host.remove();
+  });
+
+  it("does nothing without snap", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-page-header heading="Orders"></bk-page-header><div style="height:3000px"></div>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-page-header") as BkPageHeader;
+    await el.updateComplete;
+    window.scrollTo(0, 1500);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(el.collapsed).toBe(false);
+    window.scrollTo(0, 0);
+    host.remove();
+  });
+});

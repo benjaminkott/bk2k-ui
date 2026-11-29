@@ -33,6 +33,13 @@ if (typeof HTMLFormElement !== "undefined" && !(HTMLFormElement.prototype.checkV
  * browser's bubble, and the first invalid field of a form gets focus. As natively, this happens
  * on a submit attempt and reportValidity(); checkValidity() only answers.
  *
+ * States for styling and logic (`ElementInternals.states`, read-only properties `touched` and `dirty`):
+ * `:state(touched)` after the first blur, `:state(dirty)` when the user changed the value away from its
+ * start value, `:state(user-invalid)` when the value is invalid and the user touched the field or tried to
+ * submit, `:state(user-valid)` when it is valid and the user touched or changed it. Form reset clears them.
+ * The built-in error text shows after a submit attempt, and after a blur that follows a user change. The
+ * states change no ARIA.
+ *
  * Subclasses render the real control in the shadow root and implement `control`, `formValue()`,
  * `resetValue()` and `restoreValue()`. Controls without a native element inside (bk-select)
  * override `computeValidity()`.
@@ -66,6 +73,13 @@ export abstract class FormControl extends LitElement {
   protected readonly internals: ElementInternals;
   private fieldsetDisabled = false;
   private customError = "";
+  private _touched = false;
+  private _dirty = false;
+  /** The value that counts as "not changed": the one at the last change that did not come from the user. */
+  private baseline: string | undefined;
+  private lastText: string | undefined;
+  /** A user `input` or `change` event is on its way; the next update compares the value with the baseline. */
+  private userEdit = false;
 
   constructor() {
     super();
@@ -76,6 +90,10 @@ export abstract class FormControl extends LitElement {
     this.invalid = false;
     this.validationText = "";
     this.externalLabel = "";
+    // Capture: the control updates its value (and the update runs) in listeners that come before a bubble listener on the host.
+    this.addEventListener("input", this.bkTrackEdit, true);
+    this.addEventListener("change", this.bkTrackEdit, true);
+    this.addEventListener("focusout", this.bkTrackTouched);
     this.addEventListener("invalid", (e) => {
       // Inline message instead of the browser's bubble.
       e.preventDefault();
@@ -90,6 +108,42 @@ export abstract class FormControl extends LitElement {
       queueMicrotask(() => focusClaimed.delete(key));
       this.focus();
     });
+  }
+
+  /** The field lost focus once or more (state `touched`). */
+  get touched() { return this._touched; }
+  /** The user changed the value away from its start value (state `dirty`). */
+  get dirty() { return this._dirty; }
+
+  private bkTrackEdit = () => {
+    this.userEdit = true;
+    // The update that follows reads the flag and clears it; this covers an edit that changes nothing.
+    setTimeout(() => { this.userEdit = false; }, 0);
+  };
+
+  private bkTrackTouched = (e: FocusEvent) => {
+    const to = e.relatedTarget as Node | null;
+    if (to && (this.contains(to) || this.shadowRoot?.contains(to))) return;
+    if (this._touched) return;
+    this._touched = true;
+    // A blur after a change shows the message: the user finished the entry and it is wrong.
+    if (this._dirty && !this.internals.validity.valid && !this.invalid) {
+      this.invalid = true;
+      this.validationText = this.internals.validationMessage;
+    }
+    this.bkSyncStates();
+  };
+
+  /** Sets the custom states from touched, dirty and validity. */
+  private bkSyncStates() {
+    const states = this.internals.states;
+    if (!states) return;
+    const valid = this.internals.validity.valid;
+    const set = (name: string, on: boolean) => (on ? states.add(name) : states.delete(name));
+    set("touched", this._touched);
+    set("dirty", this._dirty);
+    set("user-invalid", !valid && (this._touched || this.invalid));
+    set("user-valid", valid && (this._touched || this._dirty));
   }
 
   /** The native control in the shadow root that takes focus and anchors the validation bubble. */
@@ -159,6 +213,13 @@ export abstract class FormControl extends LitElement {
     super.updated(changed);
     const value = this.formValue();
     this.internals.setFormValue(value, this.formState(value));
+    const text = typeof value === "string" ? value : value === null ? "" : undefined;
+    if (text !== undefined) {
+      if (this.userEdit) this._dirty = text !== (this.baseline ?? "");
+      else if (text !== this.lastText) { this.baseline = text; this._dirty = false; }
+      this.lastText = text;
+      if (this.userEdit && text !== undefined) this.userEdit = false;
+    }
     this.syncValidity();
   }
 
@@ -176,12 +237,19 @@ export abstract class FormControl extends LitElement {
         this.validationText = "";
       }
     }
+    this.bkSyncStates();
   }
 
   formResetCallback() {
     this.resetValue();
     this.invalid = false;
     this.validationText = "";
+    this._touched = false;
+    this._dirty = false;
+    const value = this.formValue();
+    this.baseline = this.lastText = typeof value === "string" ? value : "";
+    this.userEdit = false;
+    this.bkSyncStates();
   }
 
   formDisabledCallback(disabled: boolean) {

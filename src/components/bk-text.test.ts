@@ -55,9 +55,9 @@ describe("bk-text, bk-icon-tile, bk-facts", () => {
     expect(box.right).toBeLessThan(line.left);
   });
 
-  it("bk-text: truncate keeps one line, lines clamps, level makes a heading", async () => {
+  it("bk-text: overflow=ellipsis keeps one line, lines clamps, level makes a heading", async () => {
     const long = "word ".repeat(200);
-    const host = await mount(`<bk-text id="t" truncate>${long}</bk-text><bk-text id="l" lines="2">${long}</bk-text><bk-text id="h" variant="h3" level="2">Title</bk-text>`);
+    const host = await mount(`<bk-text id="t" overflow="ellipsis">${long}</bk-text><bk-text id="l" overflow="lines" lines="2">${long}</bk-text><bk-text id="h" variant="h3" level="2">Title</bk-text>`);
     const box = (id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect();
     const lh = (id: string) => parseFloat(getComputedStyle(host.querySelector(`#${id}`)!).lineHeight);
     expect(box("t").height).toBeLessThan(lh("t") * 1.5);
@@ -66,9 +66,9 @@ describe("bk-text, bk-icon-tile, bk-facts", () => {
     expect(getComputedStyle(host.querySelector("#h")!).display).toBe("block");
   });
 
-  it("bk-text: nowrap stays on one line uncut, verbatim keeps typed line breaks and breaks long words", async () => {
-    const host = await mount(`<div style="width: 120px"><bk-text id="n" nowrap>three short words here</bk-text>
-      <bk-text id="v" verbatim>one\ntwo\n\nfour ${"x".repeat(80)}</bk-text></div>`);
+  it("bk-text: overflow=nowrap stays on one line uncut, overflow=pre keeps typed line breaks and breaks long words", async () => {
+    const host = await mount(`<div style="width: 120px"><bk-text id="n" overflow="nowrap">three short words here</bk-text>
+      <bk-text id="v" overflow="pre">one\ntwo\n\nfour ${"x".repeat(80)}</bk-text></div>`);
     const n = host.querySelector<HTMLElement>("#n")!;
     const v = host.querySelector<HTMLElement>("#v")!;
     const lh = parseFloat(getComputedStyle(v).lineHeight);
@@ -116,7 +116,7 @@ describe("bk-text, bk-icon-tile, bk-facts", () => {
 describe("bk-text ellipsis", () => {
   it('ellipsis="start" cuts the start of a long line and keeps its end in view', async () => {
     const host = document.createElement("div");
-    host.innerHTML = `<div style="width: 120px"><bk-text truncate ellipsis="start">~/projects/backoffice/web/src/components/order-detail-view.ts</bk-text></div>`;
+    host.innerHTML = `<div style="width: 120px"><bk-text overflow="ellipsis" ellipsis="start">~/projects/backoffice/web/src/components/order-detail-view.ts</bk-text></div>`;
     document.body.append(host);
     const el = host.querySelector("bk-text")!;
     await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
@@ -159,12 +159,52 @@ describe("bk-text wrapping and cut text", () => {
   });
 
   it("offers the full text as title when it is cut, and only then", async () => {
-    const host = await mount(`<div style="width: 60px"><bk-text id="a" truncate>A text that does not fit into the box</bk-text></div><bk-text id="b" truncate>Short</bk-text>`);
+    const host = await mount(`<div style="width: 60px"><bk-text id="a" overflow="ellipsis">A text that does not fit into the box</bk-text></div><bk-text id="b" overflow="ellipsis">Short</bk-text>`);
     const a = host.querySelector("#a")!;
     const b = host.querySelector("#b")!;
     a.dispatchEvent(new PointerEvent("pointerenter"));
     b.dispatchEvent(new PointerEvent("pointerenter"));
     expect(a.getAttribute("title")).toBe("A text that does not fit into the box");
     expect(b.hasAttribute("title")).toBe(false);
+  });
+});
+
+describe("bk-text expandable and highlight", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+  const tick = () => new Promise((r) => setTimeout(r, 60));
+  const toggle = (el: Element) => el.shadowRoot!.querySelector<HTMLButtonElement>("button.toggle");
+
+  it("shows the toggle only when the text is cut; it opens and closes the text and fires toggle", async () => {
+    const host = await mount(`<div style="width: 200px"><bk-text id="a" overflow="lines" lines="2" expandable>${"word ".repeat(100)}</bk-text>
+      <bk-text id="b" overflow="lines" lines="2" expandable>Short</bk-text></div>`);
+    await tick();
+    const a = host.querySelector<HTMLElement>("#a") as HTMLElement & { updateComplete: Promise<boolean> };
+    const b = host.querySelector("#b")!;
+    expect(toggle(b)).toBeNull();
+    const button = toggle(a)!;
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    const clamp = a.shadowRoot!.querySelector<HTMLElement>(".clamp")!;
+    const cutHeight = clamp.clientHeight;
+    let state = "";
+    a.addEventListener("toggle", (e) => (state = (e as ToggleEvent).newState));
+    button.click();
+    await a.updateComplete;
+    expect(state).toBe("open");
+    expect(toggle(a)!.getAttribute("aria-expanded")).toBe("true");
+    expect(clamp.clientHeight).toBeGreaterThan(cutHeight * 2);
+    toggle(a)!.click();
+    await a.updateComplete;
+    expect(toggle(a)!.getAttribute("aria-expanded")).toBe("false");
+    expect(clamp.clientHeight).toBe(cutHeight);
+  });
+
+  it("highlight marks matches without case and accents; the text stays equal", async () => {
+    const host = await mount(`<bk-text id="a" highlight="resume">Résumé of Alex, RESUME.pdf</bk-text><bk-text id="b" highlight="zzz">No match here</bk-text>`);
+    const a = host.querySelector("#a")!;
+    const marks = [...a.shadowRoot!.querySelectorAll("mark")].map((m) => m.textContent);
+    expect(marks).toEqual(["Résumé", "RESUME"]);
+    expect(a.shadowRoot!.textContent!.replace(/\s+/g, " ").trim()).toBe("Résumé of Alex, RESUME.pdf");
+    expect(a.textContent).toBe("Résumé of Alex, RESUME.pdf");
+    expect(host.querySelector("#b")!.shadowRoot!.querySelector("mark")).toBeNull();
   });
 });

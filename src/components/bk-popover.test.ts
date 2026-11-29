@@ -32,6 +32,9 @@ const markup = `<bk-popover label="Filters">
 const triggerButton = (p: BkPopover) => p.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;
 const panel = (p: BkPopover) => p.shadowRoot!.querySelector<HTMLElement>("[popover]")!;
 
+// Anchored placement is under test here; the sheet below --bk-sheet-below has its own tests.
+document.documentElement.style.setProperty("--bk-sheet-below", "0px");
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -211,5 +214,198 @@ describe("bk-popover for", () => {
     await frame(pop);
     expect(panel.matches(":popover-open")).toBe(false);
     host.remove();
+  });
+});
+
+describe("bk-popover hover (preview card)", () => {
+  const card = `<bk-popover hover delay="20" close-delay="40" label="Alex Rivera">
+    <a slot="trigger" id="who" href="#alex">Alex Rivera</a>
+    <p>alex@example.com</p><a id="mail" href="#mail">Message</a>
+  </bk-popover>`;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const over = (el: Element, type: "pointerenter" | "pointerleave", pointerType = "mouse") => el.dispatchEvent(new PointerEvent(type, { pointerType, bubbles: false }));
+
+  it("opens after the delay, stays while the pointer is on the card, closes after the close delay", async () => {
+    const p = await mount(card);
+    const anchor = p.shadowRoot!.querySelector(".anchor")!;
+    expect(panel(p).getAttribute("popover")).toBe("manual");
+    over(anchor, "pointerenter");
+    expect(p.open).toBe(false);
+    await wait(60);
+    expect(p.open).toBe(true);
+    // the pointer crosses the gap to the card
+    over(anchor, "pointerleave");
+    over(panel(p), "pointerenter");
+    await wait(80);
+    expect(p.open).toBe(true);
+    over(panel(p), "pointerleave");
+    await wait(80);
+    expect(p.open).toBe(false);
+  });
+
+  it("does not open for touch, and a click on the trigger does not toggle it", async () => {
+    const p = await mount(card);
+    // A real mouse left over from an earlier test may rest where the trigger appears: send it away first.
+    await userEvent.hover(document.documentElement, { position: { x: innerWidth - 5, y: innerHeight - 5 } });
+    await wait(150);
+    over(p.shadowRoot!.querySelector(".anchor")!, "pointerenter", "touch");
+    await wait(60);
+    expect(p.open).toBe(false);
+    p.querySelector<HTMLElement>("#who")!.addEventListener("click", (e) => e.preventDefault());
+    p.querySelector<HTMLElement>("#who")!.click();
+    await frame(p);
+    expect(p.open).toBe(false);
+  });
+
+  it("opens on keyboard focus, keeps focus on the trigger, and Esc closes it", async () => {
+    const p = await mount(card);
+    await userEvent.tab();
+    expect(deepActiveElement()?.id).toBe("who");
+    await wait(60);
+    await frame(p);
+    expect(p.open).toBe(true);
+    expect(deepActiveElement()?.id).toBe("who");
+    await userEvent.keyboard("{Escape}");
+    await frame(p);
+    expect(p.open).toBe(false);
+    expect(deepActiveElement()?.id).toBe("who");
+  });
+
+  it("points the trigger at the content with aria-details and sets no popup state", async () => {
+    const p = await mount(card);
+    const t = p.querySelector<HTMLElement>("#who")!;
+    expect(t.hasAttribute("aria-haspopup")).toBe(false);
+    expect(t.hasAttribute("aria-expanded")).toBe(false);
+    expect(t.ariaDetailsElements?.length).toBeGreaterThan(0);
+  });
+});
+
+describe("bk-popover selection-for", () => {
+  const sel = `<div style="height: 200px"></div><p id="article">Alpha beta gamma delta</p>
+    <p id="other">Outside text</p>
+    <bk-popover selection-for="article" placement="top" label="Selection actions"><button id="ask">Ask</button></bk-popover>`;
+  const raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  function select(el: Element, from = 0, to = 5) {
+    const range = document.createRange();
+    range.setStart(el.firstChild!, from);
+    range.setEnd(el.firstChild!, to);
+    const s = getSelection()!;
+    s.removeAllRanges();
+    s.addRange(range);
+  }
+
+  it("opens at the selection, leaves focus alone, and closes when the selection collapses or leaves the element", async () => {
+    const p = await mount(sel);
+    const text = document.getElementById("article")!;
+    select(text);
+    await raf();
+    await frame(p);
+    expect(p.open).toBe(true);
+    expect(panel(p).getAttribute("popover")).toBe("manual");
+    const anchor = p.shadowRoot!.querySelector(".selection-anchor")!.getBoundingClientRect();
+    const range = getSelection()!.getRangeAt(0).getBoundingClientRect();
+    expect(Math.abs(anchor.left - range.left)).toBeLessThan(1);
+    expect(panel(p).getBoundingClientRect().bottom).toBeLessThanOrEqual(range.top + 1);
+    expect(deepActiveElement()?.id).not.toBe("ask");
+    getSelection()!.removeAllRanges();
+    await raf();
+    await frame(p);
+    expect(p.open).toBe(false);
+    select(document.getElementById("other")!);
+    await raf();
+    await frame(p);
+    expect(p.open).toBe(false);
+  });
+
+  it("Alt+F10 moves focus into it and Esc closes it", async () => {
+    const p = await mount(sel);
+    select(document.getElementById("article")!);
+    await raf();
+    await frame(p);
+    await userEvent.keyboard("{Alt>}{F10}{/Alt}");
+    expect(deepActiveElement()?.id).toBe("ask");
+    await userEvent.keyboard("{Escape}");
+    await frame(p);
+    expect(p.open).toBe(false);
+  });
+});
+
+describe("bk-popover as a bottom sheet", () => {
+  const sheetMarkup = `<bk-popover label="Filters" sheet="always">
+    <bk-button slot="trigger">Filters</bk-button><p>Content</p><button id="in">Apply</button></bk-popover>`;
+
+  it("sheet=always shows the panel at the bottom edge over a scrim, full width, with a handle", async () => {
+    const p = await mount(sheetMarkup);
+    await userEvent.click(p.querySelector("bk-button")!);
+    await frame(p);
+    const el = panel(p);
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+    expect(el.hasAttribute("data-sheet")).toBe(true);
+    expect(el.matches(":popover-open")).toBe(true);
+    const r = el.getBoundingClientRect();
+    expect(Math.round(r.bottom)).toBe(innerHeight);
+    expect(r.width).toBe(document.documentElement.clientWidth);
+    expect(getComputedStyle(el, "::backdrop").backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(el.querySelector(".sheet-handle")!).display).not.toBe("none");
+    // trigger ARIA stays
+    expect(triggerButton(p).getAttribute("aria-expanded")).toBe("true");
+    await userEvent.keyboard("{Escape}");
+    await frame(p);
+    expect(p.open).toBe(false);
+  });
+
+  it("auto: a sheet below --bk-sheet-below, anchored above it; never stays anchored", async () => {
+    const root = document.documentElement;
+    const p = await mount(`<bk-popover label="Filters"><bk-button slot="trigger">Filters</bk-button><p>Content</p></bk-popover>`);
+    root.style.setProperty("--bk-sheet-below", "100000px");
+    p.show();
+    await frame(p);
+    expect(panel(p).hasAttribute("data-sheet")).toBe(true);
+    p.hide();
+    await frame(p);
+    root.style.setProperty("--bk-sheet-below", "0px");
+    p.show();
+    await frame(p);
+    expect(panel(p).hasAttribute("data-sheet")).toBe(false);
+    p.hide();
+    await frame(p);
+    root.style.setProperty("--bk-sheet-below", "100000px");
+    p.sheet = "never";
+    p.show();
+    await frame(p);
+    expect(panel(p).hasAttribute("data-sheet")).toBe(false);
+    root.style.setProperty("--bk-sheet-below", "0px");
+  });
+
+  it("a click on the scrim closes it", async () => {
+    const p = await mount(sheetMarkup);
+    p.show();
+    await frame(p);
+    await userEvent.click(document.body, { position: { x: 5, y: 5 } });
+    await frame(p);
+    expect(p.open).toBe(false);
+  });
+});
+
+describe("bk-popover invoker commands", () => {
+  it("--toggle on a button with commandfor opens and closes it, anchors to the button, and sets its aria", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<button id="b" commandfor="p1" command="--toggle">Open</button><bk-popover id="p1" label="Details"><p>Hello</p></bk-popover>`;
+    document.body.append(host);
+    const p = host.querySelector<BkPopover>("bk-popover")!;
+    await p.updateComplete;
+    const b = host.querySelector<HTMLElement>("#b")!;
+    await userEvent.click(b);
+    await frame(p);
+    expect(p.open).toBe(true);
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+    expect(b.getAttribute("aria-haspopup")).toBe("dialog");
+    const r = panel(p).getBoundingClientRect();
+    const br = b.getBoundingClientRect();
+    expect(Math.abs(r.top - br.bottom)).toBeLessThan(12);
+    await userEvent.click(b);
+    await frame(p);
+    expect(p.open).toBe(false);
+    expect(b.getAttribute("aria-expanded")).toBe("false");
   });
 });

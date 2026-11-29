@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-table.js";
-import type { BkTable, TableSelectDetail, TableSortDetail } from "./bk-table.js";
+import type { BkTable, TableColumnsDetail, TableEditDetail, TableFilterDetail, TableReorderDetail, TableSelectDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-checkbox.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -378,5 +378,525 @@ describe("bk-table expandable rows", () => {
     expect(button.getAttribute("aria-label")).toBe("Collapse row");
     button.click();
     expect(detail.hidden).toBe(true);
+  });
+});
+
+const key = (el: Element, k: string, init: KeyboardEventInit = {}) =>
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true, ...init }));
+const active = () => {
+  let a: Element | null = document.activeElement;
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  return a;
+};
+
+describe("bk-table loading, empty and error", () => {
+  const empty = (attrs = "", extra = "") => `<bk-table ${attrs}><table><caption>Projects</caption>
+    <thead><tr><th scope="col">Name</th><th scope="col">Owner</th></tr></thead><tbody></tbody></table>${extra}</bk-table>`;
+
+  it("busy on a first load: skeleton rows, aria-busy, the loading text once", async () => {
+    const t = await mount(empty(`busy skeleton-rows="3"`));
+    await t.updateComplete;
+    expect(t.getAttribute("aria-busy")).toBe("true");
+    const state = t.querySelector("tbody[data-bk-state]")!;
+    expect(state.getAttribute("aria-hidden")).toBe("true");
+    expect(state.querySelectorAll("tr")).toHaveLength(3);
+    expect(state.querySelectorAll("tr:first-child > td > bk-skeleton")).toHaveLength(2);
+    await wait(400);
+    expect(live()).toBe("Loading…");
+    t.busy = false;
+    await t.updateComplete;
+    expect(t.querySelector("tbody[data-bk-state]")).toBeNull();
+    expect(t.hasAttribute("aria-busy")).toBe(false);
+  });
+
+  it("an empty body shows the empty slot under the header; rows hide it", async () => {
+    const t = await mount(empty("", `<p slot="empty">No projects yet</p>`));
+    await t.updateComplete;
+    const state = t.shadowRoot!.querySelector<HTMLElement>("[part=state]")!;
+    expect(state.hidden).toBe(false);
+    t.querySelector("tbody")!.innerHTML = `<tr><td>Backoffice</td><td>Alex Rivera</td></tr>`;
+    await settle();
+    await t.updateComplete;
+    expect(state.hidden).toBe(true);
+  });
+
+  it("the error slot replaces the rows and is an alert", async () => {
+    const t = await mount(table("", rows(2), "").replace("</table>", `</table><p slot="error">Could not load</p>`));
+    await t.updateComplete;
+    const alert = t.shadowRoot!.querySelector<HTMLElement>("[role=alert]")!;
+    expect(alert.hidden).toBe(false);
+    expect(getComputedStyle(t.querySelector("tbody")!).display).toBe("none");
+  });
+});
+
+describe("bk-table sticky footer and end pinning", () => {
+  it("keeps the footer in view and pads the scroller at the end", async () => {
+    const t = await mount(`<bk-table sticky-footer style="max-block-size: 140px"><table><thead><tr><th scope="col">Name</th><th scope="col">Sum</th></tr></thead>
+      <tbody>${rows(30)}</tbody><tfoot><tr><th scope="row">Total</th><td data-type="number">690</td></tr></tfoot></table></bk-table>`);
+    await frame();
+    const s = scroller(t);
+    const foot = t.querySelector<HTMLElement>("tfoot")!;
+    expect(s.style.scrollPaddingBlockEnd).toBe(`${foot.offsetHeight}px`);
+    const cell = t.querySelector("tfoot th")!;
+    expect(getComputedStyle(cell).position).toBe("sticky");
+    expect(Math.round(cell.getBoundingClientRect().bottom)).toBe(Math.round(s.getBoundingClientRect().bottom - s.clientTop - (s.offsetHeight - s.clientHeight - s.clientTop)));
+  });
+
+  it("pins a column at the inline end with the hairline at its inner edge", async () => {
+    const t = await mount(`<div style="width: 200px"><bk-table><table><thead><tr><th scope="col">A</th><th scope="col">B&nbsp;long&nbsp;heading&nbsp;text</th><th scope="col" data-pin="end">Actions</th></tr></thead>
+      <tbody><tr><td>a</td><td>b</td><td>x</td></tr></tbody></table></bk-table></div>`);
+    await frame();
+    const cell = t.querySelector<HTMLElement>("tbody td:last-child")!;
+    expect(cell.getAttribute("data-pin")).toBe("end");
+    expect(cell.hasAttribute("data-pin-edge")).toBe(true);
+    expect(getComputedStyle(cell).position).toBe("sticky");
+    expect(getComputedStyle(cell).borderLeftStyle).toBe("solid");
+    const s = scroller(t);
+    s.scrollLeft = 0;
+    await frame();
+    expect(Math.round(cell.getBoundingClientRect().right)).toBeLessThanOrEqual(Math.round(s.getBoundingClientRect().right));
+  });
+});
+
+describe("bk-table copy and CSV", () => {
+  const data = `<thead><tr><th scope="col" data-key="name">Name</th><th scope="col" data-key="note" data-hideable>Note</th><th scope="col" data-type="number">Price</th></tr></thead>
+    <tbody><tr data-key="a"><th scope="row">Alpha</th><td data-value='says "hi", then&#10;leaves'>says "hi", then leaves</td><td data-type="number" data-value="1234.5">1.234,50 €</td></tr>
+    <tr data-key="b"><th scope="row">Beta</th><td>plain</td><td data-type="number" data-value="9">9,00 €</td></tr></tbody>`;
+
+  it("toCSV quotes commas, quotes and line breaks and uses data-value", async () => {
+    const t = await mount(`<bk-table selection="multiple"><table>${data}</table></bk-table>`);
+    expect(t.toCSV()).toBe(`Name,Note,Price\r\nAlpha,"says ""hi"", then\nleaves",1234.5\r\nBeta,plain,9`);
+    expect(t.toCSV({ delimiter: ";", header: false })).toBe(`Alpha;"says ""hi"", then\nleaves";1234.5\r\nBeta;plain;9`);
+  });
+
+  it("skips hidden columns and exports only the selected rows on request", async () => {
+    const t = await mount(`<bk-table selection="multiple"><table>${data}</table></bk-table>`);
+    t.hiddenColumns = ["note"];
+    t.selectedKeys = ["b"];
+    await t.updateComplete;
+    expect(t.toCSV({ selectedOnly: true })).toBe("Name,Price\r\nBeta,9");
+  });
+
+  it("Ctrl+C copies the selected rows as tab separated text and announces it", async () => {
+    const t = await mount(`<bk-table selection="multiple"><table>${data}</table></bk-table>`);
+    t.selectedKeys = ["a", "b"];
+    await t.updateComplete;
+    let copied = "";
+    const original = navigator.clipboard.writeText;
+    navigator.clipboard.writeText = async (s: string) => { copied = s; };
+    try {
+      const box = t.querySelector<HTMLElement>("tbody bk-checkbox")!;
+      box.focus();
+      key(box, "c", { ctrlKey: true });
+      await wait(80);
+      expect(copied).toBe(`Alpha\t"says ""hi"", then\nleaves"\t1234.5\r\nBeta\tplain\t9`);
+      expect(live()).toBe("Copied 2 rows");
+    } finally {
+      navigator.clipboard.writeText = original;
+    }
+  });
+});
+
+describe("bk-table column menu and visibility", () => {
+  const markup = (attrs = "") => `<bk-table column-menu sortable ${attrs}><table>
+    <thead><tr><th scope="col" data-sort="name" data-key="name">Name</th><th scope="col" data-key="owner" data-hideable data-reorderable>Owner</th>
+    <th scope="col" data-key="size" data-hideable data-reorderable>Size</th></tr></thead>
+    <tbody><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table></bk-table>`;
+  const menuButton = (t: BkTable, i: number) => t.querySelectorAll<HTMLButtonElement>("thead th > .bk-table-menu")[i];
+  const open = async (t: BkTable, i: number) => {
+    menuButton(t, i).click();
+    await wait(30);
+    return t.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("bk-menu-context")!;
+  };
+
+  it("every header gets a named menu button; the menu shows the actions of the column", async () => {
+    const t = await mount(markup());
+    expect(menuButton(t, 1).getAttribute("aria-label")).toBe("Options for Owner");
+    expect(menuButton(t, 1).getAttribute("aria-haspopup")).toBe("menu");
+    const menu = await open(t, 1);
+    expect(menu.open).toBe(true);
+    expect(menuButton(t, 1).getAttribute("aria-expanded")).toBe("true");
+    const values = [...menu.querySelectorAll("bk-menu-item")].map((i) => i.getAttribute("value"));
+    expect(values).toEqual(["pin-start", "pin-end", "move-left", "move-right", "hide", "col:owner", "col:size", "reset-columns"]);
+  });
+
+  it("hiding a column hides its cells, fires columns and keeps it with persist-key", async () => {
+    const pk = `menu-${Math.random()}`;
+    const t = await mount(markup(`persist-key="${pk}"`));
+    const seen: TableColumnsDetail[] = [];
+    t.addEventListener("columns", (e) => seen.push((e as CustomEvent<TableColumnsDetail>).detail));
+    const menu = await open(t, 1);
+    menu.querySelector<HTMLElement>(`bk-menu-item[value="hide"]`)!.click();
+    await t.updateComplete;
+    expect(seen.at(-1)).toEqual({ hidden: ["owner"], pinned: {}, widths: {} });
+    expect(t.hiddenColumns).toEqual(["owner"]);
+    expect(getComputedStyle(t.querySelector("tbody td:nth-child(2)")!).display).toBe("none");
+    document.body.innerHTML = "";
+    const again = await mount(markup(`persist-key="${pk}"`));
+    expect(again.querySelector("thead th:nth-child(2)")!.hasAttribute("data-bk-hidden")).toBe(true);
+  });
+
+  it("the last visible column cannot be hidden", async () => {
+    const t = await mount(markup());
+    t.hiddenColumns = ["name", "owner"];
+    await t.updateComplete;
+    const menu = await open(t, 2);
+    expect(menu.querySelector(`bk-menu-item[value="hide"]`)!.hasAttribute("disabled")).toBe(true);
+    expect(menu.querySelector(`bk-menu-item[value="col:size"]`)!.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("pin and sort items use the pin and sort features; moves fire reorder with the new order", async () => {
+    const t = await mount(markup());
+    const sorts: TableSortDetail[] = [];
+    const moves: TableReorderDetail[] = [];
+    t.addEventListener("sort", (e) => sorts.push((e as CustomEvent<TableSortDetail>).detail));
+    t.addEventListener("reorder", (e) => moves.push((e as CustomEvent<TableReorderDetail>).detail));
+    let menu = await open(t, 0);
+    menu.querySelector<HTMLElement>(`bk-menu-item[value="sort-desc"]`)!.click();
+    expect(sorts).toEqual([{ key: "name", dir: "desc" }]);
+    menu = await open(t, 1);
+    menu.querySelector<HTMLElement>(`bk-menu-item[value="pin-end"]`)!.click();
+    await t.updateComplete;
+    expect(t.querySelector("tbody td:nth-child(2)")!.getAttribute("data-pin")).toBe("end");
+    menu = await open(t, 2);
+    expect(menu.querySelector(`bk-menu-item[value="move-left"]`)!.hasAttribute("disabled")).toBe(true);
+    t.querySelector("thead th:nth-child(2)")!.removeAttribute("data-pin");
+    menu = await open(t, 2);
+    menu.querySelector<HTMLElement>(`bk-menu-item[value="move-left"]`)!.click();
+    expect(moves).toEqual([{ type: "column", key: "size", from: 2, to: 1, order: ["name", "size", "owner"] }]);
+  });
+});
+
+describe("bk-table filters", () => {
+  const markup = `<bk-table><table><thead><tr><th scope="col" data-filter="status">Status</th><th scope="col">Name</th></tr></thead>
+    <tbody><tr><td>open</td><td>a</td></tr></tbody></table>
+    <bk-input-text slot="filter-status" label="Status"></bk-input-text></bk-table>`;
+  const filterButton = (t: BkTable) => t.querySelector<HTMLButtonElement>("th > .bk-table-filter")!;
+  const popover = (t: BkTable) => t.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("bk-popover")!;
+  const buttons = (t: BkTable) => [...popover(t).querySelectorAll<HTMLElement>(".filter-actions bk-button")];
+
+  it("the header button opens a popover; Apply fires filter with the value and shows a chip", async () => {
+    await import("./bk-input-text.js");
+    const t = await mount(markup);
+    const button = filterButton(t);
+    expect(button.getAttribute("aria-label")).toBe("Filter Status");
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    button.click();
+    await wait(30);
+    expect(popover(t).open).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const field = t.querySelector<HTMLElement & { value: string }>("bk-input-text")!;
+    expect(field.assignedSlot).not.toBeNull();
+    // Below the anchor of the header cell (on a narrow screen the popover is a bottom sheet instead).
+    const panel = popover(t).shadowRoot!.querySelector<HTMLElement>(".panel")!;
+    if (!panel.hasAttribute("data-sheet")) {
+      const th = t.querySelector("thead th")!.getBoundingClientRect();
+      expect(Math.abs(panel.getBoundingClientRect().left - th.left)).toBeLessThan(2);
+      expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(th.bottom - 1);
+      expect(panel.getBoundingClientRect().top).toBeLessThan(th.bottom + 20);
+    }
+    const anchor = t.shadowRoot!.querySelector<HTMLElement>(".filter-anchor")!.getBoundingClientRect();
+    expect(anchor.top).toBe(t.querySelector("thead th")!.getBoundingClientRect().bottom);
+    field.value = "open";
+    const seen: TableFilterDetail[] = [];
+    t.addEventListener("filter", (e) => seen.push((e as CustomEvent<TableFilterDetail>).detail));
+    buttons(t)[1].click();
+    await t.updateComplete;
+    await wait(30);
+    expect(seen).toEqual([{ filters: { status: "open" } }]);
+    expect(t.filters).toEqual({ status: "open" });
+    expect(popover(t).open).toBe(false);
+    expect(button.hasAttribute("data-active")).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("Filter Status (active)");
+    const bar = t.shadowRoot!.querySelector<HTMLElement & { items: { key: string; label: string }[] }>("bk-filter-bar")!;
+    expect(bar.items).toEqual([{ key: "status", label: "Status: open" }]);
+    expect(active()).toBe(button);
+  });
+
+  it("removing a chip fires filter and clears the field", async () => {
+    await import("./bk-input-text.js");
+    const t = await mount(markup);
+    const field = t.querySelector<HTMLElement & { value: string }>("bk-input-text")!;
+    field.value = "open";
+    t.filters = { status: "open" };
+    await t.updateComplete;
+    const bar = t.shadowRoot!.querySelector<HTMLElement>("bk-filter-bar")!;
+    const seen: TableFilterDetail[] = [];
+    t.addEventListener("filter", (e) => seen.push((e as CustomEvent<TableFilterDetail>).detail));
+    bar.dispatchEvent(new CustomEvent("remove", { detail: { key: "status" }, bubbles: true, composed: true, cancelable: true }));
+    await t.updateComplete;
+    expect(seen).toEqual([{ filters: {} }]);
+    expect(field.value).toBe("");
+    expect(t.shadowRoot!.querySelector("bk-filter-bar")).toBeNull();
+  });
+});
+
+describe("bk-table reordering rows", () => {
+  const markup = `<bk-table reorderable><table><thead><tr><th scope="col">Name</th></tr></thead><tbody>${keyed(4)}</tbody></table></bk-table>`;
+  const handles = (t: BkTable) => [...t.querySelectorAll<HTMLButtonElement>("tbody .bk-table-handle")];
+
+  it("adds a named handle to every row and a named header cell", async () => {
+    const t = await mount(markup);
+    expect(handles(t)).toHaveLength(4);
+    expect(handles(t)[1].getAttribute("aria-label")).toBe("Move Row 1");
+    expect(t.querySelector("thead th[data-bk-handle]")!.textContent).toContain("Order");
+    expect(handles(t)[0].getAttribute("aria-describedby")).toBe(t.querySelector(".bk-table-help")!.id);
+  });
+
+  it("keyboard: Space lifts, arrows move, Space drops and fires reorder; Esc cancels", async () => {
+    const t = await mount(markup);
+    const seen: TableReorderDetail[] = [];
+    t.addEventListener("reorder", (e) => seen.push((e as CustomEvent<TableReorderDetail>).detail));
+    const h = handles(t)[0];
+    h.focus();
+    key(h, " ");
+    expect(h.closest("tr")!.hasAttribute("data-bk-lifted")).toBe(true);
+    key(h, "ArrowDown");
+    key(h, "ArrowDown");
+    expect(t.querySelectorAll("tbody tr")[2].getAttribute("data-bk-drop")).toBe("after");
+    await wait(80);
+    expect(live()).toBe("Row 0, position 3 of 4.");
+    key(h, " ");
+    expect(seen).toEqual([{ type: "row", key: "k0", from: 0, to: 2 }]);
+    key(h, "Enter");
+    key(h, "ArrowDown");
+    key(h, "Escape");
+    expect(seen).toHaveLength(1);
+    expect(t.querySelector("[data-bk-lifted], [data-bk-drop]")).toBeNull();
+  });
+
+  it("a pointer drag gives the same detail; a click opens the move menu", async () => {
+    const t = await mount(markup);
+    const seen: TableReorderDetail[] = [];
+    t.addEventListener("reorder", (e) => seen.push((e as CustomEvent<TableReorderDetail>).detail));
+    const h = handles(t)[3];
+    const rowsEls = [...t.querySelectorAll("tbody tr")];
+    const y = (i: number) => { const r = rowsEls[i].getBoundingClientRect(); return r.top + r.height / 2; };
+    h.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientY: y(3), pointerId: 1, bubbles: true, cancelable: true }));
+    h.dispatchEvent(new PointerEvent("pointermove", { clientY: y(1) - 4, pointerId: 1, bubbles: true }));
+    h.dispatchEvent(new PointerEvent("pointerup", { clientY: y(1) - 4, pointerId: 1, bubbles: true }));
+    expect(seen).toEqual([{ type: "row", key: "k3", from: 3, to: 1 }]);
+    h.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientY: y(3), pointerId: 1, bubbles: true, cancelable: true }));
+    h.dispatchEvent(new PointerEvent("pointerup", { clientY: y(3), pointerId: 1, bubbles: true }));
+    await wait(30);
+    const menu = t.shadowRoot!.querySelector<HTMLElement & { open: boolean }>(".handle-menu")!;
+    expect(menu.open).toBe(true);
+    menu.querySelector<HTMLElement>(`bk-menu-item[value="top"]`)!.click();
+    expect(seen.at(-1)).toEqual({ type: "row", key: "k3", from: 3, to: 0 });
+  });
+});
+
+describe("bk-table cell navigation and editing", () => {
+  const markup = `<bk-table navigation="cell"><table><thead><tr><th scope="col">Name</th><th scope="col" data-key="price">Price</th></tr></thead>
+    <tbody><tr data-key="a"><th scope="row">Alpha</th><td data-editable data-field="number">49</td></tr>
+    <tr data-key="b"><th scope="row">Beta</th><td data-editable>7</td></tr></tbody></table></bk-table>`;
+
+  it("is a grid with one Tab stop; arrow keys move by cell", async () => {
+    const t = await mount(markup);
+    expect(t.querySelector("table")!.getAttribute("role")).toBe("grid");
+    expect(t.querySelector("tbody td")!.getAttribute("role")).toBe("gridcell");
+    const stops = [...t.querySelectorAll("[tabindex='0']")];
+    expect(stops).toEqual([t.querySelector("thead th")]);
+    const first = stops[0] as HTMLElement;
+    first.focus();
+    key(first, "ArrowDown");
+    await t.updateComplete;
+    expect(active()).toBe(t.querySelector("tbody th"));
+    key(active()!, "ArrowRight");
+    expect(active()).toBe(t.querySelector("tbody td"));
+    key(active()!, "End", { ctrlKey: true });
+    await t.updateComplete;
+    expect(active()!.textContent).toBe("7");
+    key(active()!, "Home", { ctrlKey: true });
+    await t.updateComplete;
+    expect(active()).toBe(first);
+    expect([...t.querySelectorAll("[tabindex='0']")]).toEqual([first]);
+  });
+
+  it("Enter edits, Enter saves and fires edit; Esc restores the value and the focus", async () => {
+    const t = await mount(markup);
+    const seen: TableEditDetail[] = [];
+    t.addEventListener("edit", (e) => seen.push((e as CustomEvent<TableEditDetail>).detail));
+    const cell = t.querySelector<HTMLElement>("tbody td")!;
+    cell.focus();
+    key(cell, "Enter");
+    await wait(30);
+    const field = cell.querySelector<HTMLElement & { value: string }>(".bk-table-editor")!;
+    expect(field.localName).toBe("bk-input-number");
+    expect(field.value).toBe("49");
+    field.value = "52";
+    key(field, "Enter");
+    expect(seen).toEqual([{ key: "a", column: "price", value: "52", oldValue: "49" }]);
+    expect(cell.querySelector(".bk-table-editor")).toBeNull();
+    expect(active()).toBe(cell);
+    key(cell, "F2");
+    await wait(30);
+    const again = cell.querySelector<HTMLElement & { value: string }>(".bk-table-editor")!;
+    again.value = "1";
+    key(again, "Escape");
+    expect(seen).toHaveLength(1);
+    expect(cell.textContent).toBe("49");
+    expect(active()).toBe(cell);
+  });
+
+  it("without navigation the table stays a native table", async () => {
+    const t = await mount(markup.replace(` navigation="cell"`, ""));
+    expect(t.querySelector("table")!.hasAttribute("role")).toBe(false);
+    expect(t.querySelector("[tabindex]")).toBeNull();
+  });
+});
+
+describe("bk-table tree rows", () => {
+  const markup = (attrs = "") => `<bk-table ${attrs}><table><thead><tr><th scope="col">Name</th><th scope="col">Sum</th></tr></thead><tbody>
+    <tr data-group data-key="m" data-expanded><th scope="row">March</th><td>3</td></tr>
+    <tr data-level="1" data-key="m1"><td>Item 1</td><td>1</td></tr>
+    <tr data-level="1" data-key="m2"><td>Item 2</td><td>2</td></tr>
+    <tr data-group data-key="a"><th scope="row">April</th><td>5</td></tr>
+    <tr data-level="1" data-key="a1"><td>Item 3</td><td>5</td></tr></tbody></table></bk-table>`;
+  const trs = (t: BkTable) => [...t.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+
+  it("is a treegrid with levels, set sizes and positions; a closed group hides its children", async () => {
+    const t = await mount(markup());
+    expect(t.querySelector("table")!.getAttribute("role")).toBe("treegrid");
+    const [m, m1, m2, a, a1] = trs(t);
+    expect([m, m1, m2, a, a1].map((r) => r.getAttribute("aria-level"))).toEqual(["1", "2", "2", "1", "2"]);
+    expect([m1, m2].map((r) => r.getAttribute("aria-posinset"))).toEqual(["1", "2"]);
+    expect(m1.getAttribute("aria-setsize")).toBe("2");
+    expect(a.getAttribute("aria-posinset")).toBe("2");
+    expect(m.getAttribute("aria-expanded")).toBe("true");
+    expect(a.getAttribute("aria-expanded")).toBe("false");
+    expect(a1.hidden).toBe(true);
+    expect(m1.hidden).toBe(false);
+    expect(m.tabIndex).toBe(0);
+    expect(m1.tabIndex).toBe(-1);
+  });
+
+  it("Arrow Right opens, Arrow Left closes and goes to the parent; toggle fires", async () => {
+    const t = await mount(markup());
+    const [m, m1, , a, a1] = trs(t);
+    let toggles = 0;
+    a.addEventListener("toggle", () => toggles++);
+    m.focus();
+    key(m, "ArrowDown");
+    expect(active()).toBe(m1);
+    key(m1, "ArrowLeft");
+    expect(active()).toBe(m);
+    key(m, "ArrowLeft");
+    expect(m1.hidden).toBe(true);
+    key(m, "ArrowDown");
+    expect(active()).toBe(a);
+    key(a, "ArrowRight");
+    expect(a1.hidden).toBe(false);
+    expect(a.getAttribute("aria-expanded")).toBe("true");
+    expect(toggles).toBe(1);
+  });
+
+  it("keeps the open rows with persist-key", async () => {
+    const pk = `tree-${Math.random()}`;
+    const t = await mount(markup(`persist-key="${pk}"`));
+    const [m] = trs(t);
+    m.focus();
+    key(m, "ArrowLeft");
+    document.body.innerHTML = "";
+    const again = await mount(markup(`persist-key="${pk}"`));
+    expect(trs(again)[1].hidden).toBe(true);
+  });
+});
+
+describe("bk-table cards", () => {
+  it("below the width the rows lay out as cards with their labels; roles stay", async () => {
+    const t = await mount(`<div style="width: 300px"><bk-table responsive="cards" sortable><table><thead><tr><th scope="col" data-sort="name">Name</th><th scope="col">Owner</th><th scope="col" data-card="hidden">Id</th></tr></thead>
+      <tbody><tr><th scope="row">Backoffice</th><td>Alex Rivera</td><td>7</td></tr></tbody></table></bk-table></div>`);
+    await frame();
+    await t.updateComplete;
+    expect(t.hasAttribute("data-bk-cards")).toBe(true);
+    const row = t.querySelector<HTMLTableRowElement>("tbody tr")!;
+    expect(getComputedStyle(row).display).toBe("block");
+    expect(row.cells[1].getAttribute("data-bk-label")).toBe("Owner");
+    expect(row.cells[0].getAttribute("data-bk-card")).toBe("title");
+    expect(getComputedStyle(row.cells[2]).display).toBe("none");
+    expect(t.querySelector("table")!.getAttribute("role")).toBe("table");
+    expect(row.getAttribute("role")).toBe("row");
+    expect(row.cells[1].getAttribute("role")).toBe("cell");
+    // the sort button stays visible as a control above the cards
+    expect(t.querySelector<HTMLElement>("thead th button")!.getBoundingClientRect().width).toBeGreaterThan(1);
+    t.parentElement!.style.width = "1200px";
+    await frame();
+    await t.updateComplete;
+    expect(t.hasAttribute("data-bk-cards")).toBe(false);
+    expect(t.querySelector("table")!.hasAttribute("role")).toBe(false);
+  });
+});
+
+describe("bk-table virtual rows", () => {
+  const items = Array.from({ length: 10000 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` }));
+  const mountVirtual = async (attrs = "") => {
+    const t = await mount(`<bk-table virtual ${attrs} style="max-block-size: 300px"><table><thead><tr><th scope="col">Name</th></tr></thead><tbody></tbody></table></bk-table>`);
+    const { html } = await import("lit");
+    t.rowKey = (r: { id: string }) => r.id;
+    t.renderRow = (r: { id: string; name: string }) => html`<tr data-key=${r.id}><td>${r.name}</td></tr>`;
+    t.rows = items;
+    await t.updateComplete;
+    await frame();
+    await t.updateComplete;
+    return t;
+  };
+
+  it("renders only a window, with aria-rowcount and aria-rowindex", async () => {
+    const t = await mountVirtual();
+    const rendered = t.querySelectorAll("tbody tr:not([data-bk-spacer])");
+    expect(rendered.length).toBeGreaterThan(5);
+    expect(rendered.length).toBeLessThan(100);
+    expect(t.querySelector("table")!.getAttribute("aria-rowcount")).toBe("10001");
+    expect(rendered[0].getAttribute("aria-rowindex")).toBe("2");
+  });
+
+  it("Ctrl+End in cell navigation reaches the last row", async () => {
+    const t = await mountVirtual(`navigation="cell"`);
+    const first = t.querySelector<HTMLElement>("thead th")!;
+    first.focus();
+    key(first, "End", { ctrlKey: true });
+    await wait(50);
+    await t.updateComplete;
+    expect(active()!.textContent).toBe("Row 9999");
+    expect(active()!.closest("tr")!.getAttribute("aria-rowindex")).toBe("10001");
+  });
+
+  it("select-all reaches the rows out of the DOM", async () => {
+    const t = await mountVirtual(`selection="multiple"`);
+    const all = t.querySelector("thead bk-checkbox")!;
+    await clickBox(t, all);
+    expect(t.selectedKeys).toHaveLength(10000);
+  });
+});
+
+describe("bk-table cell navigation with controls", () => {
+  it("one Tab stop also with checkboxes and sort buttons in the grid", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const t = await mount(`<button id="before">before</button><bk-table navigation="cell" selection="multiple" sortable><table><thead><tr><th scope="col" data-sort="name">Name</th><th scope="col">Note</th></tr></thead>
+      <tbody>${keyed(2)}</tbody></table></bk-table><button id="after">after</button>`);
+    document.getElementById("before")!.focus();
+    await userEvent.tab();
+    expect(document.activeElement!.closest("th")).toBe(t.querySelector("thead th"));
+    await userEvent.tab();
+    expect(active()!.id).toBe("after");
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    expect(active()!.id).toBe("before");
+  });
+});
+
+describe("bk-table focus looks", () => {
+  it("a grid cell and a tree row show the focus ring under keyboard focus", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const t = await mount(`<button id="b">b</button><bk-table navigation="cell"><table><thead><tr><th scope="col">Name</th></tr></thead><tbody><tr><td>a</td></tr></tbody></table></bk-table>
+      <bk-table id="tree"><table><thead><tr><th scope="col">Name</th></tr></thead><tbody><tr data-expanded><td>src</td></tr><tr data-level="1"><td>x</td></tr></tbody></table></bk-table>`);
+    document.getElementById("b")!.focus();
+    await userEvent.tab();
+    expect(getComputedStyle(t.querySelector("th")!).outlineStyle).toBe("solid");
+    await userEvent.tab();
+    const row = document.querySelector<HTMLElement>("#tree tbody tr")!;
+    expect(document.activeElement).toBe(row);
+    expect(getComputedStyle(row).outlineStyle).toBe("solid");
   });
 });

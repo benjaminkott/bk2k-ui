@@ -122,6 +122,17 @@ export const CustomMarker: Story = {
   </bk-steps>`,
 };
 
+/** A step the user can open: `href` makes a real link, `selectable` a button; both fire a cancelable `select`. `disabled` is a step that waits. */
+export const Navigable: Story = {
+  render: () => html`<bk-steps label="Checkout" orientation="horizontal"
+    @select=${(e: CustomEvent<{ position: number }>) => e.preventDefault()}>
+    <bk-steps-item state="done" heading="Account" href="#account"></bk-steps-item>
+    <bk-steps-item state="current" heading="Address" selectable></bk-steps-item>
+    <bk-steps-item heading="Review" selectable disabled></bk-steps-item>
+  </bk-steps>`,
+  parameters: { width: "lg" },
+};
+
 /** Every state: a check when done, a spinner while running, the number while pending, a cross when it failed. */
 export const States: Story = {
   render: () => html`<bk-steps label="States">
@@ -129,6 +140,10 @@ export const States: Story = {
     <bk-steps-item state="current" heading="Current" description="A spinner; the step is aria-current"></bk-steps-item>
     <bk-steps-item state="pending" heading="Pending" description="The number of the step"></bk-steps-item>
     <bk-steps-item state="error" heading="Failed" description="A cross on the danger fill"></bk-steps-item>
+    <bk-steps-item state="done" heading="Link" href="#link" data-state="hover"></bk-steps-item>
+    <bk-steps-item state="done" heading="Link, pressed" href="#link" data-state="active"></bk-steps-item>
+    <bk-steps-item state="done" heading="Link, keyboard focus" href="#link" data-state="focus"></bk-steps-item>
+    <bk-steps-item heading="Waits (disabled)" selectable disabled></bk-steps-item>
   </bk-steps>`,
 };
 

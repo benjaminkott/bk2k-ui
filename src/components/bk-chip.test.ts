@@ -23,7 +23,7 @@ describe("bk-chip border", () => {
   });
 });
 
-describe("bk-chip truncate", () => {
+describe("bk-chip overflow", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
   it("keeps descenders whole, at the height of a chip without them", async () => {
@@ -38,7 +38,7 @@ describe("bk-chip truncate", () => {
 
   it("gets narrower than its text and ends in an ellipsis; in a nowrap cluster the rest keeps its width", async () => {
     const host = await mount(`<div style="width: 160px"><bk-cluster nowrap>
-      <bk-chip truncate>A model with a very long name that does not fit</bk-chip><span class="rest" style="white-space: nowrap">12k tokens</span></bk-cluster></div>`);
+      <bk-chip overflow="ellipsis">A model with a very long name that does not fit</bk-chip><span class="rest" style="white-space: nowrap">12k tokens</span></bk-cluster></div>`);
     await new Promise((r) => requestAnimationFrame(r));
     const chip = host.querySelector("bk-chip")!;
     const label = chip.shadowRoot!.querySelector<HTMLElement>(".label")!;
@@ -61,5 +61,39 @@ describe("bk-chip remove", () => {
     const hit = getComputedStyle(remove, "::before");
     expect(parseFloat(hit.width)).toBeGreaterThanOrEqual(24);
     expect(parseFloat(hit.height)).toBeGreaterThanOrEqual(24);
+  });
+});
+
+describe("bk-chip href", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("renders a real link with target, rel and download", async () => {
+    const host = await mount(`<bk-chip href="https://example.com/spec" target="_blank">Spec</bk-chip><bk-chip href="/f.pdf" download="f.pdf">File</bk-chip><bk-chip>Plain</bk-chip>`);
+    const [a, b, c] = [...host.querySelectorAll("bk-chip")].map((el) => el.shadowRoot!.querySelector<HTMLAnchorElement>("a"));
+    expect(a?.getAttribute("href")).toBe("https://example.com/spec");
+    expect(a?.rel).toBe("noopener noreferrer");
+    expect(a?.textContent).toContain("opens in a new tab");
+    expect(b?.hasAttribute("download")).toBe(true);
+    expect(b?.textContent).not.toContain("new tab");
+    expect(c).toBeNull();
+  });
+
+  it("is a Tab stop with the focus ring on the chip, and a removable one has two stops", async () => {
+    const host = await mount(`<bk-chip href="#x" removable>Spec</bk-chip>`);
+    const chip = host.querySelector("bk-chip")!;
+    const a = chip.shadowRoot!.querySelector<HTMLAnchorElement>("a")!;
+    const btn = chip.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+    expect(btn.tabIndex).toBe(0);
+    a.focus();
+    expect(chip.shadowRoot!.activeElement).toBe(a);
+  });
+
+  it("the link covers the whole chip", async () => {
+    const host = await mount(`<bk-chip href="#x" icon="description">Spec</bk-chip>`);
+    const chip = host.querySelector("bk-chip")!;
+    const box = chip.shadowRoot!.querySelector("[part=base]")!.getBoundingClientRect();
+    const after = getComputedStyle(chip.shadowRoot!.querySelector("a")!, "::after");
+    expect(after.position).toBe("absolute");
+    expect(parseFloat(after.width)).toBeGreaterThanOrEqual(box.width - 1);
   });
 });

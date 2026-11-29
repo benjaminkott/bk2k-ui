@@ -4,6 +4,8 @@ import "./bk-select.js";
 import type { BkSelect } from "./bk-select.js";
 import { frames } from "../test-utils.js";
 
+// Anchored placement is under test here; the sheet below --bk-sheet-below has its own test.
+document.documentElement.style.setProperty("--bk-sheet-below", "0px");
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkSelect> {
   const host = document.createElement("div");
@@ -367,3 +369,22 @@ describe("bk-select: long lists, select all, load more", () => {
     expect(popup.querySelector(".loading-row")).not.toBeNull();
   });
 });
+
+describe("bk-select as a bottom sheet", () => {
+  it("sheet=always opens the list at the bottom edge, full width; sheet=never keeps it anchored", async () => {
+    const el = await mount(`<bk-select label="Role" sheet="always"><option value="a">Admin</option><option value="b">Editor</option></bk-select>`);
+    el.showPicker();
+    await el.updateComplete;
+    const popup = $(el, "[popover]");
+    expect(popup.hasAttribute("data-sheet")).toBe(true);
+    await new Promise((r) => setTimeout(r, 400)); // the slide-in
+    const r = popup.getBoundingClientRect();
+    expect(Math.round(r.right - r.left)).toBe(document.documentElement.clientWidth);
+    expect(Math.round(r.bottom)).toBe(window.innerHeight);
+    const anchored = await mount(`<bk-select label="Role" sheet="never"><option value="a">Admin</option></bk-select>`);
+    anchored.showPicker();
+    await anchored.updateComplete;
+    expect($(anchored, "[popover]").hasAttribute("data-sheet")).toBe(false);
+  });
+});
+

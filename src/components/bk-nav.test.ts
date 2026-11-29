@@ -543,3 +543,49 @@ describe("bk-nav: rename in place and drop targets", () => {
     expect(item.hasAttribute("drop")).toBe(false);
   });
 });
+
+describe("bk-nav-group panel (mega menu)", () => {
+  const mega = `<bk-nav orientation="horizontal" label="Site">
+    <bk-nav-group label="Products"><div slot="panel"><a id="p1" href="#p1">Forms</a><a id="p2" href="#p2">Charts</a></div></bk-nav-group>
+    <bk-nav-group label="Resources"><div slot="panel"><a id="r1" href="#r1">Docs</a></div></bk-nav-group>
+  </bk-nav>`;
+  const buttonOf = (g: BkNavGroup) => g.shadowRoot!.querySelector<HTMLButtonElement>(".popup-button")!;
+  const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+
+  it("a click opens the panel; Escape closes it and returns focus to the button", async () => {
+    const nav = await mount(mega);
+    const [products] = [...nav.querySelectorAll<BkNavGroup>("bk-nav-group")];
+    buttonOf(products).click();
+    await wait();
+    const flyout = products.shadowRoot!.querySelector<HTMLElement>(".flyout")!;
+    expect(flyout.matches(":popover-open")).toBe(true);
+    expect(flyout.classList.contains("has-panel")).toBe(true);
+    expect(buttonOf(products).getAttribute("aria-expanded")).toBe("true");
+    buttonOf(products).focus();
+    buttonOf(products).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true }));
+    await wait();
+    expect(flyout.matches(":popover-open")).toBe(false);
+  });
+
+  it("hover opens the panel, and moving to another group opens it at once and closes the first", async () => {
+    const nav = await mount(mega);
+    const [products, resources] = [...nav.querySelectorAll<BkNavGroup>("bk-nav-group")];
+    const enter = (g: BkNavGroup) => g.shadowRoot!.querySelector(".popup")!.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    enter(products);
+    await wait(350);
+    const open = (g: BkNavGroup) => g.shadowRoot!.querySelector<HTMLElement>(".flyout")!.matches(":popover-open");
+    expect(open(products)).toBe(true);
+    enter(resources);
+    await wait(60);
+    expect(open(resources)).toBe(true);
+    expect(open(products)).toBe(false);
+  });
+
+  it("in a vertical nav the panel content is the sub-tree of the group", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-group label="Products" collapsible open><div slot="panel"><a href="#p1">Forms</a></div></bk-nav-group></bk-nav>`);
+    const group = nav.querySelector<BkNavGroup>("bk-nav-group")!;
+    const slot = group.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=panel]")!;
+    expect(slot.assignedElements()).toHaveLength(1);
+    expect(slot.assignedElements()[0].getBoundingClientRect().height).toBeGreaterThan(0);
+  });
+});

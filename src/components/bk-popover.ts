@@ -1,13 +1,9 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
-import { ifDefined } from "lit/directives/if-defined.js";
-import { anchorPopover, containsDeep, deepActiveElement, popupOffset, rendered, setTriggerAria, triggerInactive, type Placement } from "../internal/anchor.js";
-import { LocalizeController, type MessageKey } from "../i18n.js";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { anchorPopover, containsDeep, popupOffset } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
-import { emitLifecycle, emitToggle } from "../internal/events.js";
-import { base, popupMotion, popupSurface } from "../internal/styles.js";
+import { PopoverBase } from "../internal/popover-base.js";
 
-/** Where focus goes when the panel opens. */
-export type OpenFocus = "content" | "first" | "last" | "panel";
+export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
 
 /**
  * A non-modal popover anchored to a trigger: filters, quick settings, small forms, rich previews.
@@ -34,6 +30,40 @@ export type OpenFocus = "content" | "first" | "last" | "panel";
  * `trigger` slot: a click on that element toggles it, and `show()` opens it from code. Use it for a
  * coachmark, a tip that points at a part of the page.
  *
+ * `hover` makes a preview card: it opens when the pointer rests on the trigger (after `delay`, default
+ * 500 ms) or when the trigger gets keyboard focus, and it closes `close-delay` (default 200 ms) after
+ * the pointer and focus have left both the trigger and the card. The pointer can enter the card. The
+ * trigger keeps its own behaviour (a link follows, a click does not toggle), Esc closes the card without
+ * moving the pointer or focus, and touch does not open it. It follows WCAG 1.4.13 (dismissible, hoverable,
+ * persistent). The card has no light dismiss and does not take focus. A hover card must not hold the only way
+ * to reach something: a link in it must be reachable another way, because touch never opens it.
+ * The trigger gets `aria-details` pointing at the content.
+ *
+ * ```html
+ * <bk-popover hover label="Alex Rivera">
+ *   <a slot="trigger" href="/people/alex">Alex Rivera</a>
+ *   <bk-stack>…card…</bk-stack>
+ * </bk-popover>
+ * ```
+ *
+ * `selection-for="<id>"` shows the popover at the text the user selects inside that element (a virtual
+ * anchor at the selection): a toolbar with Ask, Comment or Copy. It opens while the selection is not empty,
+ * closes when it collapses or leaves the element, follows scroll, and does not take focus from the text.
+ * Press Alt+F10 to move focus into the popover; Esc closes it. It does not open on touch screens
+ * (`pointer: coarse`), where the system shows its own menu. Set `placement="top"` to put it above the text.
+ * Name it with `label`.
+ *
+ * Below the width `--bk-sheet-below` (default 40rem) the panel is a bottom sheet instead of an anchored
+ * popup: it rises from the bottom edge over a scrim, with a handle, and clears the safe area and the on-screen
+ * keyboard. The content, the trigger and the ARIA stay the same. The scrim, Esc and a swipe down on the handle
+ * close it. `sheet="never"` keeps it anchored, `sheet="always"` makes it a sheet on every width. The width is
+ * read once, when it opens. A `hover` or `selection-for` popover is never a sheet.
+ *
+ * **Without script.** `<button commandfor="p1" command="--toggle">` opens and closes the popover (also
+ * `--show`, `--hide` and the native `show-popover`, `hide-popover`, `toggle-popover`). The popover anchors to
+ * that button, which gets `aria-haspopup` and `aria-expanded`. Browsers without the Invoker Commands API get a
+ * small click fallback.
+ *
  * i18n keys: `dialog` (panel name when there is no `label` and no trigger). `label` wins.
  *
  * Positioned with CSS anchor positioning where available, with a JS fallback elsewhere; it flips
@@ -53,278 +83,216 @@ export type OpenFocus = "content" | "first" | "last" | "panel";
  * @cssprop --bk-popover-font-size - Text size (default --bk-text-md).
  * @cssprop --bk-popover-max-width - Max width (default --bk-popup-width-lg, never wider than the viewport).
  * @cssprop --bk-popover-max-height - Max height before the content scrolls (default --bk-popup-height-lg).
+ * @cssprop --bk-popover-sheet-radius - Radius of the top corners of the bottom sheet, also for a menu (default --bk-radius-xl).
+ * @cssprop --bk-popover-sheet-max-height - Max height of the sheet (default 90% of the viewport, less the top safe area).
+ * @cssprop --bk-popover-sheet-backdrop - Colour of the scrim behind the sheet (default --bk-scrim).
+ * @cssprop --bk-popover-sheet-handle-color - Colour of the handle bar of the sheet (default --bk-line-strong).
  * @fires open - After the popover opened. Does not bubble, like the native `toggle`.
  * @fires close - After the popover closed (trigger, Esc, outside click or `hide()`). Does not bubble.
  * @fires toggle - A `ToggleEvent` (`oldState`/`newState`) after it opened or closed. Does not bubble.
  *
  * @tag bk-popover
  */
-export class BkPopover extends LitElement {
+export class BkPopover extends PopoverBase {
   static properties = {
-    open: { type: Boolean, reflect: true },
-    placement: { reflect: true },
-    label: {},
-    htmlFor: { attribute: "for" },
+    ...PopoverBase.properties,
+    hover: { type: Boolean, reflect: true },
+    delay: { type: Number },
+    closeDelay: { type: Number, attribute: "close-delay" },
+    selectionFor: { attribute: "selection-for" },
   };
 
-  /** Whether the panel is showing. Set it, or use `show()`, `hide()` and `toggle()`. */
-  declare open: boolean;
-  /** Preferred side and alignment: `bottom-start` (default), `bottom`, `bottom-end`, `top-*`, `left-*`, `right-*`. Flips when there is no room. */
-  declare placement: Placement;
-  /** Accessible name of the panel. Defaults to the trigger's name, else the i18n text `dialog`. */
-  declare label: string | undefined;
-  /** Id of an element that anchors the popover and toggles it on click, instead of the `trigger` slot. */
-  declare htmlFor: string | undefined;
-
-  protected readonly i18n = new LocalizeController(this);
-  /** i18n key of the panel's name when there is neither `label` nor a trigger. */
-  protected fallbackNameKey: MessageKey = "dialog";
-  /** The slotted trigger element, if any. */
-  protected trigger: HTMLElement | null = null;
-  /** `aria-haspopup` value and role of the panel. */
-  protected popupRole: "dialog" | "menu" = "dialog";
-  /** Where focus goes on the next open. */
-  protected openFocus: OpenFocus = "content";
-  private stopAnchor?: () => void;
-  /** The element found by `for`; it replaces the trigger slot. */
-  private forTarget: HTMLElement | null = null;
-  private openAtPointerDown = false;
-  private restoreFocus = false;
-  /** Set right before a close that must not move focus back (e.g. Tab out of a menu). */
-  protected skipFocusRestore = false;
+  /** A preview card: opens on hover or keyboard focus of the trigger, stays while the pointer is on trigger or card. */
+  declare hover: boolean;
+  /** With `hover`: milliseconds the pointer or focus rests on the trigger before the card opens (default 500). */
+  declare delay: number;
+  /** With `hover`: milliseconds before the card closes after pointer and focus left trigger and card (default 200). */
+  declare closeDelay: number;
+  /** Id of an element: the popover shows at the text selected inside it (a toolbar for the selection). */
+  declare selectionFor: string | undefined;
 
   constructor() {
     super();
-    this.open = false;
-    this.placement = "bottom-start";
+    this.hover = false;
+    this.delay = 500;
+    this.closeDelay = 200;
+    this.addEventListener("focusin", this.onHoverFocusIn);
+    this.addEventListener("focusout", this.onHoverFocusOut);
   }
 
-  static styles = [base, popupSurface, popupMotion, css`
-    :host { display: inline-block; vertical-align: middle; }
-    .anchor { display: inline-flex; vertical-align: middle; max-width: 100%; }
-    .panel {
-      --_popup-bg: var(--bk-popover-bg);
-      --_popup-fg: var(--bk-popover-fg);
-      --_popup-border: var(--bk-popover-border);
-      --_popup-radius: var(--bk-popover-radius);
-      --_popup-shadow: var(--bk-popover-shadow);
-      --_popup-padding: var(--bk-popover-padding, var(--bk-space-3));
-      --_popup-offset: var(--bk-popover-offset);
-      --_popup-max-width: var(--bk-popover-max-width, var(--bk-popup-width-lg));
-      --_popup-max-height: var(--bk-popover-max-height, var(--bk-popup-height-lg));
-      width: max-content;
-      font-size: var(--bk-popover-font-size, var(--bk-text-md)); line-height: var(--bk-leading);
-    }
-    .panel:focus { outline: none; }
+  static styles = [...PopoverBase.styles, css`
+    .selection-anchor { position: fixed; inline-size: 0; block-size: 0; pointer-events: none; visibility: hidden; }
   `];
-
-  /** The floating panel element. */
-  protected get panel() {
-    return this.renderRoot?.querySelector<HTMLElement>(".panel") ?? null;
-  }
-
-  private get anchorEl() {
-    return this.renderRoot?.querySelector<HTMLElement>(".anchor") ?? null;
-  }
-
-  /** Opens the popover. */
-  show() {
-    this.open = true;
-  }
-
-  /** Closes the popover. */
-  hide() {
-    this.open = false;
-  }
-
-  /** Toggles the popover; `force` opens (true) or closes (false) it. */
-  toggle(force?: boolean) {
-    this.open = force ?? !this.open;
-  }
-
-  /** Finds the element of `for` and listens on it like on a slotted trigger. */
-  private resolveFor() {
-    const next = this.htmlFor ? (this.getRootNode() as Document | ShadowRoot).getElementById?.(this.htmlFor) ?? null : null;
-    if (next === this.forTarget) return;
-    this.unlistenFor();
-    this.forTarget = next;
-    if (next) {
-      next.addEventListener("pointerdown", this.onForPointerDown);
-      next.addEventListener("click", this.onForClick);
-      next.addEventListener("keydown", this.onForKeydown);
-      this.trigger = next;
-    } else if (this.trigger && !this.trigger.assignedSlot) this.trigger = null;
-    this.syncTrigger();
-  }
-
-  private unlistenFor() {
-    const t = this.forTarget;
-    if (!t) return;
-    t.removeEventListener("pointerdown", this.onForPointerDown);
-    t.removeEventListener("click", this.onForClick);
-    t.removeEventListener("keydown", this.onForKeydown);
-    setTriggerAria(t, { haspopup: null, expanded: null, controls: null });
-    this.forTarget = null;
-  }
-
-  private onForPointerDown = () => this.onTriggerPointerDown();
-  private onForClick = (e: MouseEvent) => this.onTriggerClick(e);
-  private onForKeydown = (e: KeyboardEvent) => this.onTriggerKeydown(e);
 
   connectedCallback() {
     super.connectedCallback();
-    if (this.htmlFor) this.resolveFor();
+    if (this.selectionFor) this.listenSelection();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.unlistenFor();
-    this.stopAnchor?.();
-    this.stopAnchor = undefined;
+    this.unlistenSelection();
+    clearTimeout(this.hoverTimer);
+  }
+
+  protected get manual() {
+    return this.hover || !!this.selectionFor;
+  }
+
+  protected get triggerPassive() {
+    return this.hover;
+  }
+
+  protected virtualAnchor() {
+    return this.selectionFor ? this.selectionAnchor ?? this.renderRoot.querySelector<HTMLElement>(".selection-anchor") : null;
+  }
+
+  protected onOpened() {
+    if (!this.manual) return;
+    document.addEventListener("keydown", this.onDocumentKeydown, true);
+    if (this.selectionFor) window.addEventListener("scroll", this.onSelectionScroll, { capture: true, passive: true });
+  }
+
+  protected onClosed() {
+    document.removeEventListener("keydown", this.onDocumentKeydown, true);
+    window.removeEventListener("scroll", this.onSelectionScroll, true);
   }
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("htmlFor") || (changed.has("open") && this.open && this.htmlFor)) this.resolveFor();
-    if (!changed.has("open")) return;
-    const panel = this.panel;
-    if (!panel || !this.isConnected) return;
-    if (this.open && !panel.matches(":popover-open")) {
-      this.skipFocusRestore = false;
-      try {
-        panel.showPopover(this.trigger ? { source: this.trigger } : undefined);
-      } catch {
-        panel.showPopover();
-      }
-      this.stopAnchor?.();
-      this.stopAnchor = anchorPopover(panel, this.forTarget ?? this.anchorEl!, { placement: this.placement, offset: popupOffset(panel) });
-      this.syncTrigger();
-      this.focusOnOpen(this.openFocus);
-      this.openFocus = "content";
-    } else if (!this.open && panel.matches(":popover-open")) {
-      panel.hidePopover();
-      this.syncTrigger();
+    if (changed.has("selectionFor")) {
+      this.unlistenSelection();
+      if (this.selectionFor && this.isConnected) this.listenSelection();
     }
   }
 
-  /** Moves focus into the freshly opened panel. Subclasses override for their own model. */
-  protected focusOnOpen(_intent: OpenFocus) {
-    const els = [...this.querySelectorAll<HTMLElement>("*")].filter((el) => !this.trigger?.contains(el));
-    for (const el of [...els.filter((el) => el.hasAttribute("autofocus")), ...els]) {
-      if (el.getAttribute("tabindex") === "-1" || (el as HTMLElement & { disabled?: boolean }).disabled) continue;
-      el.focus({ preventScroll: true });
-      if (containsDeep(el, deepActiveElement())) return;
-    }
+  protected onPanelMouseDown(e: MouseEvent) {
+    if (this.selectionFor) e.preventDefault();
   }
 
-  /** Puts aria-haspopup/aria-expanded on the trigger's focusable element and names the panel. */
-  protected syncTrigger() {
-    const t = this.trigger;
-    if (!t) return;
-    // aria-controls points at the content in the light DOM: the panel itself is in the shadow root, which the trigger cannot reach.
-    const content = this.panel?.querySelector<HTMLSlotElement>("slot:not([name])")?.assignedElements() ?? null;
-    setTriggerAria(t, { haspopup: this.popupRole, expanded: this.open, controls: content });
-    const panel = this.panel;
-    if (panel && "ariaLabelledByElements" in panel) panel.ariaLabelledByElements = this.label ? null : [t];
+  protected renderExtra() {
+    return this.selectionFor ? html`<span class="selection-anchor" aria-hidden="true"></span>` : nothing;
   }
 
-  private async onTriggerSlot(e: Event) {
-    const next = ((e.target as HTMLSlotElement).assignedElements()[0] as HTMLElement | undefined) ?? null;
-    if (this.forTarget || next === this.trigger) return;
-    if (this.trigger) {
-      setTriggerAria(this.trigger, { haspopup: null, expanded: null, controls: null });
-    }
-    this.trigger = next;
-    this.requestUpdate();
-    await rendered(next);
-    if (this.trigger === next) this.syncTrigger();
+  // ---- hover: a preview card -----------------------------------------------------------------
+
+  private hv = { trigger: false, panel: false, focus: false };
+  private hoverTimer?: ReturnType<typeof setTimeout>;
+
+  protected onHoverPointer(part: "trigger" | "panel", on: boolean, e: PointerEvent) {
+    if (!this.hover || e.pointerType === "touch") return;
+    this.hv[part] = on;
+    this.hoverSync();
   }
 
-  private onTriggerPointerDown() {
-    // Light dismiss closes the panel before the click arrives; remember it was open so the click doesn't reopen it.
-    this.openAtPointerDown = this.open;
+  private onHoverFocusIn = (e: FocusEvent) => {
+    if (!this.hover) return;
+    const target = e.composedPath()[0] as Element | undefined;
+    // Keyboard focus only: a mouse click on the link is not a request for the card.
+    if (!target?.matches?.(":focus-visible")) return;
+    this.hv.focus = true;
+    this.hoverSync();
+  };
+
+  private onHoverFocusOut = (e: FocusEvent) => {
+    if (!this.hover) return;
+    const next = e.relatedTarget as Node | null;
+    if (next && containsDeep(this, next)) return;
+    this.hv.focus = false;
+    this.hoverSync();
+  };
+
+  /** Opens or closes after the delay, unless the wish changed again meanwhile. */
+  private hoverSync() {
+    clearTimeout(this.hoverTimer);
+    const want = this.hv.trigger || this.hv.panel || this.hv.focus;
+    if (want === this.open) return;
+    this.hoverTimer = setTimeout(() => (this.open = want), want ? this.delay : this.closeDelay);
   }
 
-  private onTriggerClick(e: MouseEvent) {
-    if (!this.trigger || !e.composedPath().includes(this.trigger)) return;
-    const wasOpen = e.detail > 0 ? this.openAtPointerDown : this.open;
-    this.openAtPointerDown = false;
-    if (wasOpen) {
+  /** Esc closes a hover card or selection toolbar; Alt+F10 moves focus into a selection toolbar. */
+  private onDocumentKeydown = (e: KeyboardEvent) => {
+    if (!this.open || !this.manual) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      this.hv = { trigger: false, panel: false, focus: false };
+      clearTimeout(this.hoverTimer);
       this.hide();
+    } else if (this.selectionFor && e.key === "F10" && e.altKey) {
+      e.preventDefault();
+      this.focusInside();
+    }
+  };
+
+  // ---- selection: a virtual anchor at the selected text ---------------------------------------
+
+  private selRange?: Range;
+  private selFrame = 0;
+  private selectionAnchor: HTMLElement | null = null;
+
+  private listenSelection() {
+    document.addEventListener("selectionchange", this.onSelectionChange);
+  }
+
+  private unlistenSelection() {
+    document.removeEventListener("selectionchange", this.onSelectionChange);
+    cancelAnimationFrame(this.selFrame);
+    this.selRange = undefined;
+  }
+
+  private onSelectionChange = () => {
+    cancelAnimationFrame(this.selFrame);
+    this.selFrame = requestAnimationFrame(() => this.syncSelection());
+  };
+
+  /** The selection inside the container of `selection-for`, or null. */
+  private currentSelection(): Range | null {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const container = this.selectionFor ? root.getElementById?.(this.selectionFor) : null;
+    if (!container) return null;
+    const holder = container.getRootNode() as Document | (ShadowRoot & { getSelection?: () => Selection | null });
+    const sel = ("getSelection" in holder ? holder.getSelection?.() : null) ?? document.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed || !sel.toString().trim()) return null;
+    const range = sel.getRangeAt(0);
+    return container.contains(range.commonAncestorContainer) ? range : null;
+  }
+
+  private syncSelection() {
+    const range = this.selectionFor && !matchMedia("(pointer: coarse)").matches ? this.currentSelection() : null;
+    if (!range) {
+      this.selRange = undefined;
+      if (this.open) this.hide();
       return;
     }
-    if (triggerInactive(this.trigger)) return;
-    // detail is 0 for clicks synthesised from Enter/Space.
-    this.openFocus = e.detail === 0 ? "first" : "panel";
-    this.show();
+    this.selRange = range.cloneRange();
+    this.placeSelectionAnchor();
+    if (this.open) {
+      // The selection changed while it shows: anchor again.
+      this.stopAnchor?.();
+      const panel = this.panel;
+      if (panel && this.selectionAnchor) this.stopAnchor = anchorPopover(panel, this.selectionAnchor, { placement: this.placement, offset: popupOffset(panel) });
+    } else this.show();
   }
 
-  /** Where focus goes back when the panel closes with focus inside: the trigger. */
-  protected get focusReturn(): HTMLElement | null {
-    return this.trigger;
+  /** Puts the virtual anchor on the rectangle of the selection. */
+  private placeSelectionAnchor() {
+    const el = (this.selectionAnchor ??= this.renderRoot.querySelector<HTMLElement>(".selection-anchor"));
+    const r = this.selRange?.getBoundingClientRect();
+    if (!el || !r) return;
+    el.style.left = `${r.left}px`;
+    el.style.top = `${r.top}px`;
+    el.style.width = `${r.width}px`;
+    el.style.height = `${r.height}px`;
   }
 
-  /** Whether focus is in the panel or its content (not on the trigger). */
-  protected focusInPanel() {
-    const a = deepActiveElement();
-    return containsDeep(this, a) && !containsDeep(this.trigger, a);
-  }
+  private onSelectionScroll = () => {
+    cancelAnimationFrame(this.selFrame);
+    this.selFrame = requestAnimationFrame(() => this.placeSelectionAnchor());
+  };
 
-  /** Keyboard on the trigger; the menu adds ArrowUp/ArrowDown. */
-  protected onTriggerKeydown(_e: KeyboardEvent) {}
-
-  /** Keyboard inside the panel. */
-  protected onPanelKeydown(_e: KeyboardEvent) {}
-
-  private onBeforeToggle(e: ToggleEvent) {
-    if (e.newState !== "closed") return;
-    this.restoreFocus = !this.skipFocusRestore && this.focusInPanel();
-    this.skipFocusRestore = false;
-  }
-
-  private onToggle(e: ToggleEvent) {
-    if (e.newState === "open") {
-      emitLifecycle(this, "open");
-      emitToggle(this, true);
-      return;
-    }
-    this.stopAnchor?.();
-    this.stopAnchor = undefined;
-    if (this.open) this.open = false;
-    this.syncTrigger();
-    const back = this.focusReturn;
-    if (this.restoreFocus && !containsDeep(back, deepActiveElement())) back?.focus();
-    this.restoreFocus = false;
-    emitLifecycle(this, "close");
-    emitToggle(this, false);
-  }
-
-  /** CSS part name of the panel; subclasses override. */
-  protected get panelPart() {
-    return "panel";
-  }
-
-  /**
-   * The element with class `anchor` that the panel is positioned against, around the trigger
-   * slot. Subclasses that open without a trigger (a context menu) render their own.
-   */
-  protected renderAnchor() {
-    return html`<span class="anchor" part="anchor" @pointerdown=${this.onTriggerPointerDown} @click=${this.onTriggerClick}
-        @keydown=${(e: KeyboardEvent) => this.onTriggerKeydown(e)}><slot name="trigger" @slotchange=${this.onTriggerSlot}></slot></span>`;
-  }
-
-  render() {
-    return html`${this.renderAnchor()}
-      <div class="panel" part=${this.panelPart} popover="auto" role=${this.popupRole} tabindex="-1"
-          aria-label=${ifDefined(this.label || (this.trigger ? undefined : this.i18n.t(this.fallbackNameKey)))} aria-orientation=${this.popupRole === "menu" ? "vertical" : nothing}
-          @beforetoggle=${this.onBeforeToggle} @toggle=${this.onToggle} @keydown=${(e: KeyboardEvent) => this.onPanelKeydown(e)}>
-        ${this.renderPanel()}
-      </div>`;
-  }
-
-  /** Panel content; subclasses override. */
-  protected renderPanel() {
-    return html`<slot></slot>`;
+  /** Focus into the content (the keyboard way into a selection toolbar). */
+  protected focusInside() {
+    this.focusOnOpen("first");
   }
 }
 

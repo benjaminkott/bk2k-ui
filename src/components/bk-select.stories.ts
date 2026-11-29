@@ -8,7 +8,7 @@ import "./bk-stack.js";
 
 type Args = { collapse?: string; label: string; hint: string; error: string; placeholder?: string; value: string; size: string; required: boolean; disabled: boolean;
   /** Manifest rows without a control (no visible effect in the Playground). */
-  multiple?: boolean; selectAll?: boolean; loading?: boolean;
+  multiple?: boolean; selectAll?: boolean; loading?: boolean; sheet?: string;
 };
 
 const meta = {
@@ -19,6 +19,8 @@ const meta = {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     // The Multiple story shows it: with one value the box looks the same.
     multiple: { control: false },
+    // Only in the open list on a narrow screen: the Sheet story shows it.
+    sheet: { control: false },
     // Needs a size container; the Collapse story shows it.
     collapse: { control: false },
     // Only with `multiple`, and in the open list: the Select All and Long List stories show them.
@@ -126,6 +128,12 @@ export const PrefixSuffix: Story = {
 const opts = html`<option value="v">Viewer</option><option value="e">Editor</option>`;
 
 /** Hover, keyboard focus (focus-within ring on the box), invalid, disabled and required side by side. */
+/** Below `--bk-sheet-below` (default 40rem) the list opens as a bottom sheet over a scrim; `sheet="always"` shows it on every width. */
+export const Sheet: Story = {
+  render: () => html`<bk-select class="demo-w-sm" label="Role" value="editor" sheet="always">
+    <option value="admin">Admin</option><option value="editor">Editor</option><option value="viewer">Viewer</option></bk-select>`,
+};
+
 /** `collapse`: in a narrow size container the box folds to its icon and chevron (drag the corner of the dashed box). The chosen option stays the accessible value and the tooltip. */
 export const Collapse: Story = {
   render: () => html`<bk-stack align="start"><div class="demo-container demo-container-resize">

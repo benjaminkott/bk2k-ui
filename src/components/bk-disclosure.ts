@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
@@ -26,12 +26,14 @@ import "./bk-icon.js";
  * - `size="sm"` sets the line in small text; `faint` gives it the quietest text level, for steps
  *   that stand back behind the answer around them.
  *
+ * Closed content uses `hidden="until-found"`: Ctrl+F and `#fragment` links find text in it and open it (a `toggle` event fires).
+ *
  * A content component: it draws no surface. In a list of rows, the surface around it does.
  *
  * @slot - The content shown when open.
  * @slot start - An icon before the text.
  * @slot summary - Rich text of the button instead of `label`.
- * @slot end - A status after the triangle (spinner, count). Not interactive. A `<bk-text truncate>` in it gives way
+ * @slot end - A status after the triangle (spinner, count). Not interactive. A `<bk-text overflow="ellipsis">` in it gives way
  *   before the label and before the rest of the end content.
  * @csspart button - The disclosure button.
  * @csspart caret - The triangle.
@@ -126,10 +128,10 @@ export class BkDisclosure extends LitElement {
     :host(:dir(rtl)[open]) .caret { rotate: -90deg; }
     /* The end content may give way, but never runs past the line. */
     .end { display: inline-flex; align-items: center; gap: var(--bk-disclosure-gap, var(--bk-space-1)); flex: 0 1 auto; min-width: 0; overflow: hidden; }
-    /* A text in it that may be cut (truncate) gives way before the rest of the end content. */
+    /* A text in it that may be cut (overflow=ellipsis) gives way before the rest of the end content. */
     .end.cut { flex-shrink: 1000000; }
     .end.cut ::slotted(*) { flex: none; }
-    .end.cut ::slotted([truncate]) { flex: 0 1 auto; min-width: 0; }
+    .end.cut ::slotted([overflow="ellipsis"]) { flex: 0 1 auto; min-width: 0; }
     .content { padding-block-start: var(--bk-disclosure-content-gap, var(--bk-space-1)); }
     :host([variant="row"]) .content { padding: 0 var(--_pad-i) var(--_pad-b); }
     /* The guide line runs down from the middle of the start icon; the content starts where the text does. */
@@ -138,7 +140,8 @@ export class BkDisclosure extends LitElement {
       padding-block-start: 0; padding-inline-start: calc(var(--_icon) / 2 + var(--_gap) - var(--bk-border-width));
       border-inline-start: var(--bk-border-width) solid var(--bk-disclosure-guide, var(--bk-line-strong));
     }
-    .content[hidden] { display: none; }
+    /* Closed: hidden="until-found" skips the content but find-in-page reaches it. */
+    :host .content[hidden="until-found"] { display: block; padding: 0; margin: 0; border: 0; }
     @media (forced-colors: active) { .button:focus-visible { outline-color: Highlight; } }
   `];
 
@@ -149,10 +152,15 @@ export class BkDisclosure extends LitElement {
     emitToggle(this, open);
   }
 
+  /** Find-in-page or a #fragment reached text in the closed content: open it. */
+  private onFound() {
+    if (!this.disabled) this.toggle(true);
+  }
+
   /** An end content with a text that may be cut (`truncate`) gives way before the label. */
   private onEnd(e: Event) {
     const slot = e.target as HTMLSlotElement;
-    slot.parentElement!.classList.toggle("cut", slot.assignedElements().some((el) => el.hasAttribute("truncate")));
+    slot.parentElement!.classList.toggle("cut", slot.assignedElements().some((el) => el.hasAttribute("truncate") || el.getAttribute("overflow") === "ellipsis"));
   }
 
   render() {
@@ -163,7 +171,7 @@ export class BkDisclosure extends LitElement {
         <bk-icon class="caret" part="caret" name="arrow-right"></bk-icon>
         <span class="end"><slot name="end" @slotchange=${this.onEnd}></slot></span>
       </button>
-      <div class="content" part="content" id="content" ?hidden=${!this.open}><slot></slot></div>`;
+      <div class="content" part="content" id="content" hidden=${this.open ? nothing : "until-found"} @beforematch=${this.onFound}><slot></slot></div>`;
   }
 }
 

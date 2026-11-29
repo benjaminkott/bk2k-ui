@@ -209,6 +209,11 @@ role:
   Private variables inherit into slotted content and into nested components.
 - `src/base.ts` (the base styles for the shadow roots of an app) sets `box-sizing: border-box` on
   every element. Do not use `inherit` there: a slot without a base rule passes on `content-box`.
+- A loading visual (spinner, skeleton, busy veil) waits for `--bk-loading-delay` and stays at least
+  `--bk-loading-min`: use `LoadingController` (internal/loading.ts). The state itself (`aria-busy`,
+  blocked clicks) starts at once.
+- No entrance animation per section or per element on scroll (no "reveal" option). Motion shows a
+  change the user caused; content that is there simply is there.
 - A rule that shows something on focus uses a positive `:focus-within`. Do not use
   `:not(:focus-within)` to hide it: the pseudo-states addon rewrites that selector too, and the
   content is then hidden under real focus.
@@ -307,7 +312,11 @@ These rules come from decisions of the owner. Obey them in each task.
 
 **Look of an app**
 - Apps share the components. Apps do not share one look.
-- Banned looks: a coloured bar on one edge of a card, surface, alert or toast. A container shows
+- Banned looks: a coloured bar on one edge of a card, surface, alert or toast.
+- An eyebrow carries information the heading does not have: a category, a date, a step, a version,
+  a read time. It never repeats the heading ("Features" over a feature list), and it is never a
+  decorative pill with a status dot. An announcement that matters is a real link to what it
+  announces. A container shows
   its meaning with its whole border or its tint.
 - An app sets its look with custom properties. Avoid CSS rules that only one app has.
 - An app keeps all its `--bk-*` tokens in one bridge file (for example `src/styles/bk.css`).

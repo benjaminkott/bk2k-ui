@@ -9,6 +9,7 @@
  * `bk-input` becomes `bk-input-text`; its tokens keep the name `--bk-input-*`. `bk-app` becomes
  * `bk-app-state`; the global app frame tokens keep the name `--bk-app-*`.
  * `bk-icon-button` becomes `bk-button variant="ghost"`; a button with an icon and no text is square.
+ * On `<bk-text>` the booleans `truncate`, `nowrap`, `verbatim` and `lines="N"` become `overflow="ellipsis|nowrap|pre|lines"` (a binding like `?truncate=${x}` stays: change it by hand).
  * `hint` on `<bk-checkbox>` and `<bk-switch>` becomes `description` (the part `hint` is `description`).
  *
  * Usage: node rename-elements.mjs [--dry-run] [--files] <file or folder>...
@@ -98,6 +99,20 @@ export function rename(text) {
     .replace(TAG, (tag) => RENAMES[tag])
     // The second line of a checkbox and a switch is `description`, as on a radio.
     .replace(/<bk-(checkbox|switch)\b[^>]*>/g, (tag) => tag.replace(/(\s)hint=/g, "$1description="))
+    // `bk-text` has one `overflow` attribute for the four booleans `truncate`, `nowrap`, `verbatim` and `lines`.
+    .replace(/<bk-text\b[^>]*>/g, (tag) => tag
+      .replace(/(?<=\s)truncate(?=[\s>/]|$)/g, 'overflow="ellipsis"')
+      .replace(/(?<=\s)nowrap(?=[\s>/]|$)/g, 'overflow="nowrap"')
+      .replace(/(?<=\s)verbatim(?=[\s>/]|$)/g, 'overflow="pre"')
+      .replace(/(?<=\s)lines=("\d+"|'\d+')/g, 'overflow="lines" lines=$1'))
+    // One overflow vocabulary: `bk-chip` and `bk-item` take `overflow="ellipsis"` like `bk-text`.
+    .replace(/<bk-(chip|item)\b[^>]*>/g, (tag) => tag.replace(/(?<=\s)truncate(?=[\s>/]|$)/g, 'overflow="ellipsis"'))
+    // `bk-code` has `heading` as its only caption.
+    .replace(/<bk-code\b[^>]*>/g, (tag) => (/\sheading=/.test(tag) ? tag : tag.replace(/(?<=\s)label=/g, "heading=")))
+    // `bk-chart-line`: `area` is `variant="area"` (`reference` and `reference-label` become a `bk-chart-mark`: by hand).
+    .replace(/<bk-chart-line\b[^>]*>/g, (tag) => (/\svariant=/.test(tag) ? tag : tag.replace(/(?<=\s)area(?=[\s>/]|$)/, 'variant="area"')))
+    // `first-day` is the only name of the first day of the week.
+    .replace(/<bk-(calendar|input-date|input-date-range)\b[^>]*>/g, (tag) => tag.replace(/(?<=\s)first-day-of-week=/g, "first-day="))
     .replace(CLASS, (name) => CLASSES[name])
     .replace(TYPE, (name) => TYPES[name]);
 }

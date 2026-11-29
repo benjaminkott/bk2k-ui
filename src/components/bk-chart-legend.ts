@@ -17,8 +17,8 @@ export interface ChartLegendItem {
   slot?: number;
   /** A formatted figure after the name ("1,104", "92 %"), when the chart prints none itself. */
   value?: string;
-  /** `hatched` stripes the swatch, as the chart draws a reserve. */
-  pattern?: "hatched";
+  /** `hatched` stripes the swatch, as the chart draws a reserve; `dashed` breaks a line swatch and `outlined` hollows a rect swatch, as a chart draws a comparison. */
+  pattern?: "hatched" | "dashed" | "outlined";
 }
 
 /**
@@ -79,6 +79,8 @@ export class BkChartLegend extends LitElement {
     .sw { flex: none; display: inline-block; background: var(--_c); width: var(--bk-chart-legend-swatch, var(--bk-space-3)); height: var(--bk-space-2-5); border-radius: var(--bk-space-0); }
     .value { color: var(--bk-chart-legend-value-color, var(--bk-text)); font-variant-numeric: tabular-nums; font-weight: var(--bk-weight-medium); }
     .sw.hatched { background: repeating-linear-gradient(135deg, var(--_c) 0 2px, transparent 2px 4px); }
+    .sw.outlined { background: transparent; box-shadow: inset 0 0 0 1px var(--_c); }
+    .sw.dashed { background: repeating-linear-gradient(90deg, var(--_c) 0 3px, transparent 3px 5px); }
     :host([marker="line"]) .sw { height: var(--bk-chart-line-width); border-radius: var(--bk-radius-full); }
     :host([marker="dot"]) .sw { width: var(--bk-chart-marker-size); height: var(--bk-chart-marker-size); border-radius: var(--bk-radius-full); }
     @media (forced-colors: active) { .sw { background: CanvasText; } }
@@ -86,7 +88,7 @@ export class BkChartLegend extends LitElement {
 
   render() {
     return html`<ul part="list" aria-label=${this.label || chartT(this.i18n.locale, "chartLegend")}>
-      ${this.items.map((it, i) => html`<li part="item"><span class="sw ${it.pattern === "hatched" ? "hatched" : ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_c": seriesColor(it, i) })}></span>${it.value ? html`<span class="value" part="value">${it.value}</span>` : nothing}${it.label}</li>`)}
+      ${this.items.map((it, i) => html`<li part="item"><span class="sw ${it.pattern ?? ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_c": seriesColor(it, i) })}></span>${it.value ? html`<span class="value" part="value">${it.value}</span>` : nothing}${it.label}</li>`)}
     </ul>`;
   }
 }

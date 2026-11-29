@@ -1,5 +1,6 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 
@@ -8,7 +9,18 @@ import { base } from "../internal/styles.js";
  * badges and meta next to or under it, and actions on the right. Empty slots take no space;
  * on narrow containers the actions wrap under the heading.
  *
+ * **Large title that collapses (`snap`).** With `snap` the header watches itself: when it scrolls out of view
+ * (an `IntersectionObserver`, no scroll listener) it sets `collapsed` and fires `toggle` (a `ToggleEvent`; `newState` is
+ * `closed` when collapsed, `open` when in view again; it does not bubble). A `<bk-shell-app>` hears it and shows the
+ * heading in its own header with a fade, so the reader keeps the context. The header itself never becomes sticky and
+ * nothing in it moves: the page height does not change. With reduced motion the title appears without the fade.
+ *
+ * ```html
+ * <bk-page-header heading="Orders" description="42 open" snap></bk-page-header>
+ * ```
+ *
  * @tag bk-page-header
+ * @fires toggle - With `snap`: the header left the view (`newState` "closed") or came back ("open"). A `ToggleEvent`; does not bubble.
  * @slot breadcrumbs - Navigation above the heading; put a `<bk-breadcrumbs>` here (it brings its own nav landmark).
  * @slot start - Leading visual beside heading and description: an icon tile, an avatar.
  * @slot heading - Rich heading instead of the `heading` attribute.
@@ -37,6 +49,8 @@ export class BkPageHeader extends LitElement {
     eyebrow: {},
     level: { type: Number, reflect: true },
     divider: { type: Boolean, reflect: true },
+    snap: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean, reflect: true },
   };
 
   /** Page heading (the `heading` slot takes rich markup instead). */
@@ -49,7 +63,12 @@ export class BkPageHeader extends LitElement {
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Draws a line under the header. */
   declare divider: boolean;
+  /** The heading collapses into the shell header when the page header scrolls out of view. */
+  declare snap: boolean;
+  /** Reflected while `snap` is set and the header is out of view above the viewport. Read-only. */
+  declare collapsed: boolean;
   private slots = new SlotController(this);
+  private watcher?: IntersectionObserver;
 
   constructor() {
     super();
@@ -58,6 +77,47 @@ export class BkPageHeader extends LitElement {
     this.eyebrow = "";
     this.level = 1;
     this.divider = false;
+    this.snap = false;
+    this.collapsed = false;
+  }
+
+  /** The heading as text: the attribute, else the text of the `heading` slot. */
+  get headingText() {
+    return this.heading || (this.querySelector('[slot="heading"]')?.textContent ?? "").replace(/\s+/g, " ").trim();
+  }
+
+  private watch() {
+    this.watcher?.disconnect();
+    this.watcher = undefined;
+    if (!this.snap || typeof IntersectionObserver === "undefined") {
+      if (this.collapsed) this.collapsed = false;
+      return;
+    }
+    this.watcher = new IntersectionObserver(([entry]) => {
+      // Out of view above the viewport (not below it): the reader scrolled past.
+      const collapsed = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0) + 1;
+      if (collapsed === this.collapsed) return;
+      this.collapsed = collapsed;
+      emitToggle(this, !collapsed);
+    });
+    this.watcher.observe(this);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this.watch();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.watcher?.disconnect();
+    this.watcher = undefined;
+  }
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    if (changed.has("snap") && (this.snap || changed.get("snap") !== undefined)) this.watch();
+    else if (!this.watcher && this.snap) this.watch();
   }
 
   static styles = [base, css`

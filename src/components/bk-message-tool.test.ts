@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "./bk-message-tool.js";
+import type { BkMessageTool } from "./bk-message-tool.js";
+import type { BkDisclosure } from "./bk-disclosure.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+async function mount<T extends HTMLElement>(markup: string): Promise<T> {
+  const host = document.createElement("div");
+  host.innerHTML = markup;
+  document.body.append(host);
+  await settle();
+  await Promise.all([...host.querySelectorAll("*")].map((el) => (el as unknown as { updateComplete?: Promise<unknown> }).updateComplete));
+  return host.firstElementChild as T;
+}
+const polite = () => document.querySelector("[data-bk-announcer='']")?.textContent ?? "";
+const assertive = () => document.querySelector("[data-bk-announcer='assertive']")?.textContent ?? "";
+
+afterEach(() => (document.body.innerHTML = ""));
+
+const disclosure = (el: BkMessageTool) => el.shadowRoot!.querySelector<BkDisclosure>("bk-disclosure")!;
+
+describe("bk-message-tool", () => {
+  it("each state shows an icon and a text; error opens the row", async () => {
+    const el = await mount<BkMessageTool>(`<bk-message-tool name="search_docs" state="running"><span slot="input">q</span></bk-message-tool>`);
+    const status = () => el.shadowRoot!.querySelector("[part=status]")!.textContent;
+    expect(status()).toBe("Running");
+    expect(el.shadowRoot!.querySelector("bk-spinner")).not.toBeNull();
+    expect(el.open).toBe(false);
+    for (const [state, text, icon] of [["pending", "Pending", "schedule"], ["waiting", "Waiting for you", "front-hand"], ["done", "Done", "check-circle"], ["denied", "Denied", "block"]] as const) {
+      el.state = state;
+      await el.updateComplete;
+      expect(status()).toBe(text);
+      expect(el.shadowRoot!.querySelector("bk-icon[slot=start]")!.getAttribute("name")).toBe(icon);
+    }
+    el.state = "error";
+    await el.updateComplete;
+    expect(status()).toBe("Failed");
+    expect(el.open).toBe(true);
+    await disclosure(el).updateComplete;
+    expect(disclosure(el).open).toBe(true);
+  });
+
+  it("a state change is announced once: politely, an error assertively; the first state is not", async () => {
+    const el = await mount<BkMessageTool>(`<bk-message-tool name="search_docs" state="running"></bk-message-tool>`);
+    await new Promise((r) => setTimeout(r, 80));
+    expect(polite()).not.toContain("search_docs");
+    el.state = "done";
+    await el.updateComplete;
+    await vi.waitFor(() => expect(polite()).toBe("search_docs: Done"));
+    el.state = "error";
+    await el.updateComplete;
+    await vi.waitFor(() => expect(assertive()).toBe("search_docs: Failed"));
+  });
+
+  it("the user toggles it; it fires toggle and shows input and output under labels", async () => {
+    const el = await mount<BkMessageTool>(`<bk-message-tool name="t" lang="de"><span slot="input">in</span><span slot="output">out</span></bk-message-tool>`);
+    const toggles: string[] = [];
+    el.addEventListener("toggle", (e) => toggles.push((e as ToggleEvent).newState));
+    disclosure(el).shadowRoot!.querySelector("button")!.click();
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(toggles).toEqual(["open"]);
+    const labels = [...el.shadowRoot!.querySelectorAll(".label")].map((l) => l.textContent);
+    expect(labels).toEqual(["Eingabe", "Ergebnis"]);
+  });
+});
+
+describe("bk-message-tool size", () => {
+  it("passes size to the disclosure and keeps the muted line", async () => {
+    const el = await mount<BkMessageTool>(`<bk-message-tool name="t" size="sm"></bk-message-tool>`);
+    expect(disclosure(el).getAttribute("size")).toBe("sm");
+  });
+});

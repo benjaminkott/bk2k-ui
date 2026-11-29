@@ -294,3 +294,18 @@ describe("bk-listbox: load more", () => {
     expect(count).toBe(2);
   });
 });
+
+describe("bk-listbox activeValue", () => {
+  it("is the value of the highlighted option while the list has focus, else undefined", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Fruit">${fruit}</bk-listbox>`);
+    expect(el.activeValue).toBeUndefined();
+    el.focus();
+    await el.updateComplete;
+    expect(el.activeValue).toBe("Apple");
+    await press(el, "{ArrowDown}");
+    expect(el.activeValue).toBe("Banana");
+    el.blur();
+    await el.updateComplete;
+    expect(el.activeValue).toBeUndefined();
+  });
+});

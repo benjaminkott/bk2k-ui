@@ -4,6 +4,7 @@ import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
+import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
 import { TextField } from "../internal/text-field.js";
 import "./bk-icon.js";
 
@@ -67,6 +68,15 @@ const warned = new Set<string>();
  * - `autogrow` (with `multiline`) lets the textarea grow with its content, from `rows` lines
  *   (default 2) up to `max-rows`, and then scroll.
  *
+ * - `mask` turns the box into a masked input: a pattern with `9` (digit), `a` (letter), `*` (any character
+ *   that is no space) and fixed text (a backslash makes the next character fixed). The user types the raw
+ *   characters and the field adds the fixed text; paste and autofill work with or without it, characters that do
+ *   not fit are dropped, and the caret stays where the user edits. `value` and the form value are the raw
+ *   characters; `formattedValue` is the text in the box. `pattern` checks the text in the box. A value that
+ *   does not fill the mask is invalid (i18n `maskIncomplete`). A mask of digits sets `inputmode="numeric"`
+ *   unless `inputmode` is set. `maxlength` does not apply.
+ *   `<bk-input-text name="card" mask="9999 9999 9999 9999" label="Card number">`.
+ *
  * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
  * @slot end - Trailing content inside the box, e.g. a `<bk-button variant="ghost">`.
  * @csspart field - Wrapper of label, box and hint.
@@ -116,6 +126,8 @@ export class BkInputText extends TextField {
     minlength: { type: Number },
     maxlength: { type: Number },
     pattern: {},
+    mask: {},
+    enterKeyHint: { attribute: "enterkeyhint" },
     autofocus: { type: Boolean },
     revealLabel: { attribute: "reveal-label" },
     counter: { type: Boolean, reflect: true },
@@ -153,6 +165,13 @@ export class BkInputText extends TextField {
   declare maxlength: number | undefined;
   /** Regular expression that a valid value must match. */
   declare pattern: string | undefined;
+  /**
+   * Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`,
+   * `previous`, `search` or `send`.
+   */
+  declare enterKeyHint: string;
+  /** Input mask, see the class description: `9` digit, `a` letter, `*` any character, the rest is fixed text. */
+  declare mask: string | undefined;
   /** Focuses the field when it connects. */
   declare autofocus: boolean;
   /** Accessible name of the show-password toggle (default: i18n `showPassword`). */
@@ -177,6 +196,7 @@ export class BkInputText extends TextField {
     this.multiline = false;
     this.mono = false;
     this.autofocus = false;
+    this.enterKeyHint = "";
     this.counter = false;
     this.autogrow = false;
     this.revealed = false;
@@ -221,6 +241,24 @@ export class BkInputText extends TextField {
     return this.value;
   }
 
+  /** The text in the box: with a `mask` the raw `value` with the fixed text, else the value. */
+  get formattedValue() {
+    return this.mask ? maskFormat(this.value, this.mask) : this.value;
+  }
+
+  /** A mask of digits asks for the numeric keyboard. */
+  private get maskInputmode() {
+    return this.mask && maskIsNumeric(this.mask) ? "numeric" : undefined;
+  }
+
+  protected computeValidity() {
+    const result = super.computeValidity();
+    if (this.mask && this.value && [...this.value].length < maskLength(this.mask) && !result.flags.patternMismatch) {
+      return { flags: { ...result.flags, patternMismatch: true }, message: this.i18n.t("maskIncomplete") };
+    }
+    return result;
+  }
+
   protected resetValue() {
     this.value = this.defaultValue;
     this.revealed = false;
@@ -256,6 +294,11 @@ export class BkInputText extends TextField {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    // A value set with the fixed text ("4111 1111") is the raw value without it.
+    if (this.mask && (changed.has("value") || changed.has("mask"))) {
+      const raw = maskRaw(this.value, this.mask);
+      if (raw !== this.value) this.value = raw;
+    }
     if (changed.has("type") && !TEXT_TYPES.has(this.type) && !warned.has(this.type)) {
       warned.add(this.type);
       const use = REPLACEMENTS[this.type];
@@ -296,8 +339,22 @@ export class BkInputText extends TextField {
   private onInput(e: Event) {
     // The native input event is composed already and reaches outside listeners itself;
     // this listener runs first, so they read the new value from the host.
-    this.value = (e.target as HTMLInputElement).value;
+    const el = e.target as HTMLInputElement;
+    if (this.mask) this.applyMask(el);
+    else this.value = el.value;
     this.growFallback();
+  }
+
+  /** Reads the raw characters from the typed text, shows them formatted and puts the caret after the same characters. */
+  private applyMask(el: HTMLInputElement) {
+    const mask = this.mask!;
+    const caret = el.selectionStart ?? el.value.length;
+    const before = [...maskRaw(el.value.slice(0, caret), mask)].length;
+    this.value = maskRaw(el.value, mask);
+    const text = maskFormat(this.value, mask);
+    if (el.value === text) return;
+    el.value = text;
+    try { el.setSelectionRange(maskCaret(text, mask, before), maskCaret(text, mask, before)); } catch { /* a type without a caret */ }
   }
 
   /** Browsers without `field-sizing` (Firefox): set the textarea height from its content. */
@@ -378,13 +435,13 @@ export class BkInputText extends TextField {
           ?readonly=${this.readonly} ?required=${this.required} ?autofocus=${this.autofocus}
           minlength=${ifDefined(this.minlength)} maxlength=${ifDefined(this.maxlength)}
           autocomplete=${ifDefined(this.autocomplete)} aria-invalid=${invalid}
-          aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)}
+          aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
           @input=${this.onInput} @change=${this.onChange}></textarea>`
-      : html`<input part="input" id="control" .value=${live(this.value)} type=${type}
+      : html`<input part="input" id="control" .value=${live(this.formattedValue)} type=${type}
           placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?readonly=${this.readonly}
           ?required=${this.required} ?autofocus=${this.autofocus} minlength=${ifDefined(this.minlength)}
-          maxlength=${ifDefined(this.maxlength)} pattern=${ifDefined(this.pattern)} autocomplete=${ifDefined(this.autocomplete)}
-          inputmode=${ifDefined(this.inputmode)} aria-invalid=${invalid}
+          maxlength=${ifDefined(this.mask ? undefined : this.maxlength)} pattern=${ifDefined(this.pattern)} autocomplete=${ifDefined(this.autocomplete)}
+          inputmode=${ifDefined(this.inputmode ?? this.maskInputmode)} enterkeyhint=${ifDefined(this.enterKeyHint || undefined)} aria-invalid=${invalid}
           aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)}
           @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />`;
 

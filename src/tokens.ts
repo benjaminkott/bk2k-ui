@@ -237,6 +237,20 @@ export const tokensCss = String.raw`
 
     /* Smallest interactive target (WCAG 2.5.8) */
     --bk-target-min: 24px;
+    /* Safe areas of the device (notch, home bar, rounded corners), in logical directions. Regions at a screen edge
+       (shell header, status bar, bottom nav, sheets, full dialogs, toasts, lightbox) pad themselves with them.
+       They need viewport-fit=cover in the viewport meta tag; without it they are 0. */
+    --bk-safe-top: env(safe-area-inset-top, 0px);
+    --bk-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --bk-safe-start: env(safe-area-inset-left, 0px);
+    --bk-safe-end: env(safe-area-inset-right, 0px);
+    /* The height of the on-screen keyboard over the layout viewport (set by the viewport helper; 0 without it).
+       Footers at the bottom edge (composer, sheet footers, action bar, bottom nav) lift by it. */
+    --bk-keyboard-inset: 0px;
+    /* A loading visual (spinner, skeleton, busy veil) shows after the delay and stays at least the minimum, so a fast
+       answer does not flash. 0 turns it off. Read through a probe (internal/loading.ts). */
+    --bk-loading-delay: 200ms;
+    --bk-loading-min: 400ms;
     --bk-target-floor: 24px; /* the WCAG 2.5.8 minimum, also on touch: controls never get smaller, at any --bk-control-scale */
 
     /* Count badges in tabs, segments, nav items and buttons */
@@ -286,6 +300,8 @@ export const tokensCss = String.raw`
     --bk-avatar-size-lg: 40px;
     --bk-avatar-size-xl: 56px;
     /* Anchored popups. Widths: tooltip, menu and chart tooltip, popover and toast. Heights: select list, menu, popover */
+    /* Below this viewport width a popover or menu opens as a bottom sheet (0 = never). Read once when it opens. */
+    --bk-sheet-below: 40rem;
     --bk-popup-min-width: 180px;
     --bk-popup-width-sm: 280px;
     --bk-popup-width-md: 320px;
@@ -527,6 +543,8 @@ ${elevation()}
     --bk-current-fg: color-mix(in oklch, var(--bk-text), var(--bk-accent-text) calc(var(--bk-current-tint) * 100%));
     --bk-field-surface: color-mix(in oklch, var(--bk-surface), var(--bk-bg) calc(var(--bk-field-fill) * 100%));
     --bk-ring-focus: 0 0 0 3px oklch(from var(--bk-focus-color, var(--bk-accent-ring)) l c h / 0.14);
+    /* The colour of the hint at the edge of a scroll area that has more content (bk-scroll): a shadow colour, not a box-shadow */
+    --bk-shadow-edge: light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.2 * var(--bk-shadow-strength))), oklch(0 0 0 / calc(0.45 * var(--bk-shadow-strength))));
     /* The small shadow of controls (fields, outline buttons, checkboxes): they sit a little above the surface */
     --bk-shadow-control: 0 1px 2px light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.06 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))), oklch(0 0 0 / calc(0.3 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))));
     --bk-ring-separator: 0 0 0 2px var(--bk-layer-raised-bg);

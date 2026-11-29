@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-chart-bar.js";
+import "./bk-chart-mark.js";
 import type { BkChartBar } from "./bk-chart-bar.js";
 import { mount, press, until } from "../charts/test-utils.js";
 
@@ -177,5 +178,65 @@ describe("bk-chart-bar", () => {
     expect($$(el, "text.tick").length).toBe(0);
     expect($$(el, "line.axis").length).toBe(1);
     expect($$(el, "text.value-label").length).toBe(3);
+  });
+});
+
+const k = (target: Element, key: string, shiftKey = false) => target.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, composed: true }));
+
+describe("bk-chart-bar marks, comparison, selection and summary", () => {
+  it("draws value and category marks (both orientations) and widens the axis", async () => {
+    const el = await mount<BkChartBar>(`<bk-chart-bar heading="Users" x="q">
+      <bk-chart-mark value="9000" label="Goal"></bk-chart-mark>
+      <bk-chart-mark axis="category" value="Q2" label="Launch"></bk-chart-mark>
+      <bk-chart-mark axis="category" from="Q2" to="Q3" label="Promo"></bk-chart-mark>
+    </bk-chart-bar>`, "bk-chart-bar", (e) => { e.data = data as BkChartBar["data"]; e.series = series as BkChartBar["series"]; });
+    await until(() => el.shadowRoot!.querySelector(".mark-line"));
+    expect(el.shadowRoot!.querySelectorAll(".mark-line").length).toBe(2);
+    expect(el.shadowRoot!.querySelectorAll(".mark-band").length).toBe(1);
+    expect($$(el, "text.tick").map((t) => t.textContent)).toContain("10K");
+    expect(el.shadowRoot!.querySelector("#summary")!.textContent).toContain("Goal at 9,000");
+    el.orientation = "horizontal";
+    await el.updateComplete;
+    await until(() => el.shadowRoot!.querySelector(".mark-band"));
+    const band = el.shadowRoot!.querySelector(".mark-band")!;
+    expect(Number(band.getAttribute("width"))).toBeGreaterThan(Number(band.getAttribute("height"))); // a category band runs across the plot
+  });
+
+  it("draws an outlined ghost bar for the previous period and lists the change", async () => {
+    const el = await chart(`compare-label="Last year"`, data, [series[0]]);
+    el.compare = data.map((r) => ({ web: r.web * 0.8 }));
+    await el.updateComplete;
+    await until(() => el.shadowRoot!.querySelector("path.ghost"));
+    expect($$(el, "path.ghost").length).toBe(3);
+    expect($$(el, "path.mark").length).toBe(3);
+    expect(el.shadowRoot!.querySelector("bk-chart-legend")!.shadowRoot!.textContent).toContain("Last year");
+    const hit = el.shadowRoot!.querySelector<SVGElement>(".hit")!;
+    hit.focus();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".tip")!.textContent).toMatch(/Last year/);
+    expect(el.shadowRoot!.querySelector(".tip")!.textContent).toContain("+25%");
+  });
+
+  it("selects categories with Shift + arrows and Enter, zooms and resets", async () => {
+    const el = await chart("selectable", data, [series[0]]);
+    const events: CustomEvent[] = [];
+    el.addEventListener("select", (e) => events.push(e as CustomEvent));
+    const hit = (i: number) => el.shadowRoot!.querySelector<SVGElement>(`.hit[data-i="${i}"]`)!;
+    hit(0).focus();
+    k(hit(0), "ArrowRight", true);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".selection")).not.toBeNull();
+    k(hit(1), "Enter");
+    await el.updateComplete;
+    expect(events[0].detail).toMatchObject({ from: "Q1", to: "Q2", fromIndex: 0, toIndex: 1 });
+    expect($$(el, ".hit").length).toBe(2);
+    el.reset();
+    await el.updateComplete;
+    expect($$(el, ".hit").length).toBe(3);
+  });
+
+  it("summarises the categories in one line", async () => {
+    const el = await chart("", data, [series[0]]);
+    expect(el.shadowRoot!.querySelector("#summary")!.textContent).toBe("Web: 3 categories. Highest: Q3 (5,120). Lowest: Q1 (4,200).");
   });
 });

@@ -9,8 +9,12 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
  * reserved for the root (`<bk-app-state>`).
  */
 
-/** Where an entry lives: `local` is persisted by the adapter, `session` for the tab's session, `memory` not at all. */
-export type StateScope = "local" | "session" | "memory";
+/**
+ * Where an entry lives: `local` is persisted by the adapter, `session` for the tab's session, `memory` not at all,
+ * `url` in the query string of the address (a link, a reload and Back/Forward restore it).
+ */
+export type StateScope = "local" | "session" | "memory" | "url";
+const SCOPES = new Set<string>(["local", "session", "memory", "url"]);
 
 /** What elements below the root may do with the store: read, update, subscribe. */
 export interface StateHandle {
@@ -81,6 +85,72 @@ export function webStorageAdapter(kind: "local" | "session", namespace = ""): St
   };
 }
 
+export interface UrlAdapterOptions {
+  /** The query parameters that hold state. Unset: every key of the scope. */
+  keys?: string[];
+  /** How a change enters the history: `replace` (default: no new history entry) or `push` (Back returns to the old state). */
+  history?: "replace" | "push";
+  /** The adapter for the keys that are not in the URL. Needed when this adapter replaces `local`: `urlAdapter({ keys, fallback: webStorageAdapter("local", ns) })`. */
+  fallback?: StateAdapter;
+  /** The query parameter of a key. Default: the key without its `<component>:` prefix (`tabs:main` is `main`). */
+  param?: (key: string) => string;
+}
+
+/**
+ * The state in the URL: each key is a query parameter, written with `history.replaceState` (or `pushState`).
+ * `popstate` (Back, Forward) reports the changed parameters to the store, so the components follow. Other
+ * parameters of the address stay as they are. A string is written as it is; any other value as JSON.
+ *
+ * ```html
+ * <bk-tabs persist-key="tab" persist-scope="url">…</bk-tabs>
+ * ```
+ * ```js
+ * app.useAdapter(urlAdapter({ keys: ["tab", "page"], fallback: webStorageAdapter("local", "studio") }));
+ * ```
+ */
+export function urlAdapter(options: UrlAdapterOptions = {}): StateAdapter {
+  const param = options.param ?? ((key: string) => key.slice(key.indexOf(":") + 1));
+  const mine = (key: string) => !options.keys || options.keys.includes(param(key));
+  const known = new Map<string, string>(); // parameter → store key, for popstate
+  const read = (key: string): unknown => {
+    if (!mine(key)) return options.fallback?.read?.(key);
+    if (typeof location === "undefined") return undefined;
+    const name = param(key);
+    known.set(name, key);
+    const raw = new URLSearchParams(location.search).get(name);
+    if (raw === null) return undefined;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw; // a plain string
+    }
+  };
+  return {
+    read,
+    write(key, value) {
+      if (!mine(key)) return options.fallback?.write(key, value);
+      if (typeof location === "undefined") return;
+      const name = param(key);
+      known.set(name, key);
+      const url = new URL(location.href);
+      if (value === undefined) url.searchParams.delete(name);
+      else {
+        // A string that would read back as JSON ("2", "true") is quoted.
+        const plain = typeof value === "string" && (() => { try { JSON.parse(value); return false; } catch { return true; } })();
+        url.searchParams.set(name, plain ? value : JSON.stringify(value));
+      }
+      if (url.href === location.href) return;
+      history[options.history === "push" ? "pushState" : "replaceState"](history.state, "", url);
+    },
+    watch(notify) {
+      const onPop = () => { for (const key of known.values()) notify(key, read(key)); };
+      window.addEventListener("popstate", onPop);
+      const stopFallback = options.fallback?.watch?.(notify);
+      return () => { window.removeEventListener("popstate", onPop); stopFallback?.(); };
+    },
+  };
+}
+
 const memoryAdapter = (): StateAdapter => ({ write() {} });
 type Listener = (value: unknown) => void;
 const id = (key: string, scope: StateScope) => `${scope}\u0000${key}`;
@@ -118,6 +188,7 @@ export class StateStore {
     this.useAdapter(webStorageAdapter("local", namespace), "local");
     this.useAdapter(webStorageAdapter("session", namespace), "session");
     this.useAdapter(memoryAdapter(), "memory");
+    this.useAdapter(urlAdapter(), "url");
   }
 
   /** Resolves once every asynchronous `load()` started so far has finished. */
@@ -255,6 +326,7 @@ export function stateFor(el: Element): StateHandle {
 /* ---- Lit binding -------------------------------------------------------------------------------- */
 
 export interface StateControllerOptions<T> {
+  /** Where the entry lives. Default: the `persist-scope` attribute of the host (`local`, `session`, `memory`, `url`), else `local`. */
   scope?: StateScope;
   /** Value while nothing is stored. */
   fallback?: T;
@@ -281,6 +353,7 @@ export class StateController<T = unknown> implements ReactiveController {
   private key?: string;
   private off?: () => void;
   private own = false;
+  private bound?: StateScope;
 
   constructor(
     private host: ReactiveControllerHost & HTMLElement,
@@ -293,7 +366,7 @@ export class StateController<T = unknown> implements ReactiveController {
   get value(): T | undefined {
     this.sync();
     if (!this.key || !this.state) return this.opts.fallback;
-    return this.state.get<T>(this.key, this.opts.scope) ?? this.opts.fallback;
+    return this.state.get<T>(this.key, this.scope) ?? this.opts.fallback;
   }
 
   set(value: T | undefined) {
@@ -301,7 +374,7 @@ export class StateController<T = unknown> implements ReactiveController {
     if (!this.key || !this.state) return;
     this.own = true;
     try {
-      this.state.set(this.key, value, this.opts.scope);
+      this.state.set(this.key, value, this.scope);
     } finally {
       this.own = false;
     }
@@ -311,6 +384,13 @@ export class StateController<T = unknown> implements ReactiveController {
 
   update(fn: (old: T | undefined) => T | undefined) {
     this.set(fn(this.value));
+  }
+
+  /** The scope: the option, else the `persist-scope` attribute of the host. */
+  private get scope(): StateScope | undefined {
+    if (this.opts.scope) return this.opts.scope;
+    const attr = this.host.getAttribute("persist-scope");
+    return attr && SCOPES.has(attr) ? (attr as StateScope) : undefined;
   }
 
   hostConnected() {
@@ -334,16 +414,18 @@ export class StateController<T = unknown> implements ReactiveController {
     if (!this.host.isConnected) return;
     const state = (this.state ??= stateFor(this.host));
     const key = (typeof this.keyOf === "function" ? this.keyOf() : this.keyOf) || undefined;
-    if (key === this.key && this.off) return;
+    const scope = this.scope;
+    if (key === this.key && scope === this.bound && this.off) return;
     this.off?.();
     this.off = undefined;
     this.key = key;
+    this.bound = scope;
     if (!key) return;
     this.off = state.subscribe<T>(key, (value) => {
       if (this.own) return;
       this.opts.onChange?.(value);
       this.host.requestUpdate();
-    }, this.opts.scope);
-    this.opts.onChange?.(state.get<T>(key, this.opts.scope));
+    }, scope);
+    this.opts.onChange?.(state.get<T>(key, scope));
   }
 }

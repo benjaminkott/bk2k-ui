@@ -219,6 +219,8 @@ describe("bk-button: pressed", () => {
       <bk-button icon="send" label="Send"></bk-button>`);
     const [save, star, send] = [...host.querySelectorAll<BkButton>("bk-button")];
     const width = save.offsetWidth;
+    document.documentElement.style.setProperty("--bk-loading-delay", "0ms");
+    document.documentElement.style.setProperty("--bk-loading-min", "0ms");
     for (const b of [save, star, send]) b.loading = true;
     await Promise.all([save, star, send].map((b) => b.updateComplete));
     const opacity = (el: Element) => getComputedStyle(el).opacity;
@@ -233,6 +235,31 @@ describe("bk-button: pressed", () => {
     save.loading = false;
     await save.updateComplete;
     expect(opacity(textSlot(save))).toBe("1");
+    document.documentElement.style.removeProperty("--bk-loading-delay");
+    document.documentElement.style.removeProperty("--bk-loading-min");
+  });
+
+  it("loading blocks at once, but the spinner waits for the delay and a short load never shows it", async () => {
+    const host = await mount(`<bk-button>Save</bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
+    b.loading = true;
+    await b.updateComplete;
+    expect(control(b).getAttribute("aria-busy")).toBe("true");
+    expect(b.shadowRoot!.querySelector(".spinner")).toBeNull();
+    b.loading = false;
+    await b.updateComplete;
+    await new Promise((r) => setTimeout(r, 300));
+    expect(b.shadowRoot!.querySelector(".spinner")).toBeNull();
+    b.loading = true;
+    await new Promise((r) => setTimeout(r, 300));
+    await b.updateComplete;
+    expect(b.shadowRoot!.querySelector(".spinner")).not.toBeNull();
+    b.loading = false;
+    await b.updateComplete;
+    expect(b.shadowRoot!.querySelector(".spinner")).not.toBeNull(); // the minimum time
+    await new Promise((r) => setTimeout(r, 500));
+    await b.updateComplete;
+    expect(b.shadowRoot!.querySelector(".spinner")).toBeNull();
   });
 });
 

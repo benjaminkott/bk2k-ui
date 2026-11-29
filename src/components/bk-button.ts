@@ -1,6 +1,7 @@
-import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { LoadingController } from "../internal/loading.js";
 import { SlotController } from "../internal/slots.js";
 import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, countBadge } from "../internal/styles.js";
@@ -187,7 +188,7 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare disabled: boolean;
   /** Turns the button off and says why: a tooltip and the accessible description. The button stays focusable. */
   declare disabledReason: string | undefined;
-  /** Shows a spinner and blocks clicks, keeping the button's width. */
+  /** Blocks clicks at once and shows a spinner, keeping the button's width. The spinner shows after `--bk-loading-delay` (200ms) and stays at least `--bk-loading-min` (400ms), so a fast answer does not flash. */
   declare loading: boolean;
   /** Switches off the built-in tooltip of an icon-only button, and the native `title`. The name stays the `aria-label`. */
   declare hideTooltip: boolean;
@@ -217,6 +218,8 @@ export class BkButton extends LitElement implements AriaForwarding {
 
   protected readonly internals: ElementInternals;
   private slots = new SlotController(this);
+  /** The spinner shows after `--bk-loading-delay` and stays `--bk-loading-min`; `loading` itself (busy, no click) is immediate. */
+  private loader = new LoadingController(this);
   private i18n = new LocalizeController(this);
   /** The default slot holds only icons or an avatar, no text. */
   private visualOnly = false;
@@ -440,7 +443,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     .labelled::part(anchor) { flex: 1; max-width: none; }
     :host([loading]) .control { cursor: progress; }
     /* The content has no box of its own (display: contents), so each part hides. Not visibility: the label stays the accessible name. */
-    :host([loading]) .label, :host([loading]) .content bk-icon, :host([loading]) .content ::slotted(*) { opacity: 0; }
+    .spinning .label, .spinning .content bk-icon, .spinning .content ::slotted(*) { opacity: 0; }
     .spinner { position: absolute; inset: 0; display: grid; place-items: center; }
     @media (forced-colors: active) { .control { border-color: ButtonText; } :host([pressed]) .control, :host([aria-current]:not([aria-current="false"])) .control { outline: 2px solid Highlight; } }
 
@@ -550,6 +553,11 @@ export class BkButton extends LitElement implements AriaForwarding {
     return this.dot ? this.i18n.t("buttonDot") : undefined;
   }
 
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (changed.has("loading")) this.loader.set(this.loading);
+  }
+
   protected renderContent() {
     return html`
       <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
@@ -559,11 +567,11 @@ export class BkButton extends LitElement implements AriaForwarding {
 
   render() {
     const inner = html`<span class="content">${this.renderContent()}</span>
-      ${this.loading ? html`<span class="spinner"><bk-spinner></bk-spinner></span>` : nothing}
+      ${this.loader.visible ? html`<span class="spinner"><bk-spinner></bk-spinner></span>` : nothing}
       ${!this.iconOnly ? nothing : this.countText ? html`<span class="count" part="count" aria-hidden="true" data-count=${this.countText}></span>` : this.dot ? html`<span class="dot" part="count" aria-hidden="true"></span>` : nothing}`;
     const start = !this.iconOnly && (!!this.icon || this.slots.has("start"));
     const end = !this.iconOnly && (!!this.iconEnd || this.slots.has("end"));
-    const cls = `control${this.iconOnly ? " icon-only" : ""}${start ? " has-start" : ""}${end ? " has-end" : ""}`;
+    const cls = `control${this.loader.visible ? " spinning" : ""}${this.iconOnly ? " icon-only" : ""}${start ? " has-start" : ""}${end ? " has-end" : ""}`;
     const reason = this.disabledReason || undefined;
     const inactive = this.inactive;
     const off = !!reason || this.loading; // off, but focusable

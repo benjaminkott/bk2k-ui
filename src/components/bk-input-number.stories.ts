@@ -81,6 +81,15 @@ export const Stepper: Story = {
   render: () => html`<bk-input-number class="demo-w-number" size="sm" aria-label="Spools" min="0" value="2"></bk-input-number>`,
 };
 
+/** `scrub` changes the value by dragging the label sideways, like in a design tool. The arrow keys and the buttons stay. */
+export const Scrub: Story = {
+  parameters: { width: "xs" },
+  render: () => html`<bk-stack>
+    <bk-input-number label="Width" scrub value="120" step="1" min="0" suffix="px"></bk-input-number>
+    <bk-input-number label="Opacity" scrub value="0.5" step="0.05" min="0" max="1"></bk-input-number>
+  </bk-stack>`,
+};
+
 /** Hover and keyboard focus land on the field, as a real pointer or Tab does. */
 export const States: Story = {
   name: "States",

@@ -65,3 +65,56 @@ describe("bk-prose wrapping and anchors", () => {
     expect(parseFloat(getComputedStyle(root(el).querySelector("h2")!).scrollMarginTop)).toBeGreaterThan(0);
   });
 });
+
+describe("bk-prose streaming", () => {
+  // A tiny stand-in for a Markdown parser: paragraphs, and fences as pre/code.
+  const parse = (md: string) => md.split(/\n{2,}/).map((b) => {
+    const fence = /^```(\w*)\n([\s\S]*?)\n```$/.exec(b);
+    return fence ? `<pre><code class="language-${fence[1]}">${fence[2]}</code></pre>` : `<p>${b}</p>`;
+  }).join("");
+
+  it("append() updates only the last block: the nodes of earlier blocks stay", async () => {
+    const el = document.createElement("bk-prose");
+    el.parse = parse;
+    el.streaming = true;
+    document.body.append(el);
+    el.append("First paragraph.\n\nSec");
+    await el.updateComplete;
+    const first = root(el).querySelector("p")!;
+    expect(first.textContent).toBe("First paragraph.");
+    el.append("ond one");
+    await el.updateComplete;
+    expect(root(el).querySelector("p")).toBe(first);
+    expect(root(el).querySelectorAll("p")[1].textContent).toBe("Second one");
+    // The caret is decorative and sits at the end of the last block.
+    const caret = root(el).querySelector("[part=caret]")!;
+    expect(caret.getAttribute("aria-hidden")).toBe("true");
+    expect(caret.parentElement).toBe(root(el).querySelectorAll("p")[1]);
+    el.streaming = false;
+    await el.updateComplete;
+    expect(root(el).querySelector("[part=caret]")).toBeNull();
+  });
+
+  it("an open code fence renders as code", async () => {
+    const el = document.createElement("bk-prose");
+    el.parse = parse;
+    el.streaming = true;
+    document.body.append(el);
+    el.append("Run:\n\n```sh\nmake che");
+    await el.updateComplete;
+    await settle();
+    const block = root(el).querySelector<BkCode>("bk-code")!;
+    expect(block).not.toBeNull();
+    await block.updateComplete;
+    expect(block.code).toBe("make che");
+  });
+
+  it("turns data-citation links into citation markers", async () => {
+    const el = await mount(`<p>Pagination gives way <a data-citation="1" href="https://example.com/r" title="Release notes">1</a>.</p>`);
+    const marker = root(el).querySelector("bk-message-citation")!;
+    expect(marker.index).toBe(1);
+    expect(marker.href).toBe("https://example.com/r");
+    expect(marker.heading).toBe("Release notes");
+    expect(root(el).querySelector("a[data-citation]")).toBeNull();
+  });
+});

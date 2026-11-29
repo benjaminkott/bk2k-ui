@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
 import "./bk-alert.js";
+import "./bk-alert-offline.js";
 import "./bk-shell-app.js";
 import "./bk-avatar.js";
 import "./bk-brand.js";
@@ -31,10 +32,12 @@ type Args = {
   asideBreakpoint: number;
   navigationOpen?: boolean;
   navPlacement?: string;
+  searchOpen?: boolean;
+  transitions?: boolean;
 };
 
 /** Which regions a story composes; stories differ by composition, not by switches. */
-type Parts = { header?: boolean; banner?: boolean; footer?: boolean; statusbar?: boolean };
+type Parts = { header?: boolean; banner?: boolean | "offline"; footer?: boolean; statusbar?: boolean };
 
 // Story-only app styles: brand, search and content are the app's job, not the shell's.
 const appCss = html`<style>
@@ -156,7 +159,7 @@ const shell = (a: Args, p: Parts = {}) => {
   const header = p.header ?? true;
   return html`${appCss}
   <bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed} ?aside-open=${a.asideOpen} ?aside-resizable=${a.asideResizable} breakpoint=${a.breakpoint} aside-breakpoint=${a.asideBreakpoint}>
-    ${p.banner ? banner : nothing}
+    ${p.banner === "offline" ? html`<bk-alert-offline slot="banner"></bk-alert-offline>` : p.banner ? banner : nothing}
     ${header ? html`${brand("header")}${search}${actions(true)}` : brand("sidebar-header")}
     ${mainNav}${header ? nothing : footerNav}
     ${mains[a.content]}${aside}
@@ -181,6 +184,9 @@ const meta = {
     navigationOpen: { control: false },
     // Only on a phone: see the "Mobile, bottom nav" story.
     navPlacement: { control: false },
+    // Search and page transitions: see Patterns / Mobile Header.
+    searchOpen: { control: false },
+    transitions: { control: false },
   },
   render: (a) => stage(shell(a), a.screen),
 } satisfies Meta<Args>;
@@ -217,6 +223,13 @@ export const Workspace: Story = { name: "Workspace: split", args: { content: "sp
 
 /** A `<bk-alert banner>` in `banner`, a player in the `statusbar` and the `footer` closing the panel. */
 export const Regions: Story = { name: "All regions", render: (a) => stage(shell(a, { banner: true, statusbar: true, footer: true }), a.screen) };
+
+/** The offline notice by composition: a `<bk-alert-offline>` in the `banner` slot (it shows while the browser is offline; this story sends the event). */
+export const OfflineBanner: Story = {
+  name: "Offline banner",
+  render: (a) => stage(shell(a, { banner: "offline" }), a.screen),
+  play: () => { window.dispatchEvent(new Event("offline")); },
+};
 
 /** No sidebar: a horizontal `bk-nav` in the `nav` slot, groups as dropdowns. Tokens cap the frame at 1280px and make the header translucent (scroll to see the blur). */
 export const TopNav: Story = {

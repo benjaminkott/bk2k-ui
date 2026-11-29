@@ -3,6 +3,7 @@ import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-stack.js";
 import "./bk-chart-bar.js";
+import "./bk-chart-mark.js";
 import "./bk-grid.js";
 
 const week = [
@@ -21,22 +22,24 @@ const endpoints = [
   { path: "/api/auth/session", ms: 64 }, { path: "/api/upload", ms: 921 }, { path: "/api/comments", ms: 143 },
 ].sort((a, b) => b.ms - a.ms);
 
-type Args = { heading: string; description: string; orientation: string; mode: string; variant: string; labels: boolean; bare: boolean; table: boolean };
+type Args = { heading: string; description: string; orientation: string; mode: string; variant: string; labels: boolean; bare: boolean; table: boolean; showSummary: boolean } & { [control: string]: unknown };
 
 const meta = {
   title: "Charts/Bar",
   component: "bk-chart-bar",
   parameters: { width: "xl" },
-  args: { heading: "Active users by platform", description: "Per quarter, 2026", orientation: "vertical", mode: "grouped", variant: "default", labels: false, bare: false, table: false },
+  args: { heading: "Active users by platform", description: "Per quarter, 2026", orientation: "vertical", mode: "grouped", variant: "default", labels: false, bare: false, table: false, showSummary: false },
   argTypes: {
     orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
     mode: { control: "inline-radio", options: ["grouped", "stacked", "percent"] },
     variant: { control: "inline-radio", options: ["default", "minimal"] },
     // Only stacked columns name their series beside the plot: the Stacked story shows it.
     seriesLabels: { control: false },
+    // Without a compared period, a range selection or a replacement text these do nothing in the Playground: the Compare, Selectable and Summary stories show them.
+    compareLabel: { control: false }, selectable: { control: false }, summary: { control: false },
   },
   render: (a) => html`<bk-chart-bar heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} x="q" x-label="Quarter"
-    orientation=${a.orientation} mode=${a.mode} variant=${a.variant} ?labels=${a.labels} ?bare=${a.bare} ?table=${a.table}
+    orientation=${a.orientation} mode=${a.mode} variant=${a.variant} ?labels=${a.labels} ?bare=${a.bare} ?table=${a.table} ?show-summary=${a.showSummary}
     .data=${quarters} .series=${platforms}></bk-chart-bar>`,
 } satisfies Meta<Args & { seriesLabels?: string }>;
 export default meta;
@@ -97,6 +100,32 @@ export const Negative: Story = {
     .data=${[{ month: "Jan", net: 120 }, { month: "Feb", net: -40 }, { month: "Mar", net: 75 }, { month: "Apr", net: -90 }, { month: "May", net: 160 }, { month: "Jun", net: 30 }]}
     .series=${[{ key: "net", label: "Net change" }]}></bk-chart-bar>`,
   parameters: { width: "lg" },
+};
+
+/** `bk-chart-mark` children draw a target line on the value axis and shade or mark categories; the axis grows to show the target. */
+export const Marks: Story = {
+  render: () => html`<bk-chart-bar heading="Views per day" x="day" x-label="Day" show-summary .data=${week} .series=${[{ key: "views", label: "Views" }]}>
+    <bk-chart-mark value="1500" label="Goal" tone="success"></bk-chart-mark>
+    <bk-chart-mark axis="category" from="Sat" to="Sun" label="Weekend"></bk-chart-mark>
+  </bk-chart-bar>`,
+};
+
+/** `compare` gives each bar a narrow outlined ghost bar of the previous period; tooltip and table list both values and the change. */
+export const Compare: Story = {
+  name: "Compare with the previous period",
+  render: () => html`<bk-chart-bar heading="Views per day" description="This week against last week" x="day" x-label="Day" compare-label="Last week" show-summary
+    .data=${week} .compare=${week.map((w, i) => ({ views: Math.round(w.views * (0.7 + (i % 3) * 0.17)) }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
+};
+
+/** `selectable`: drag over the bars, click twice, or press Shift + arrow keys and Enter; the chart zooms to the categories and "Reset zoom" brings the rest back. */
+export const Selectable: Story = {
+  render: () => html`<bk-chart-bar heading="Views per day" description="Drag over the bars to zoom into a range" x="day" x-label="Day" selectable
+    .data=${Array.from({ length: 21 }, (_, i) => ({ day: `Day ${i + 1}`, views: 900 + ((i * 7919) % 700) }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
+};
+
+/** Every chart describes its data in one line for screen readers; `show-summary` shows it and `summary` replaces it. */
+export const Summary: Story = {
+  render: () => html`<bk-chart-bar heading="Active users by platform" x="q" x-label="Quarter" show-summary .data=${quarters} .series=${[{ key: "web", label: "Web" }]}></bk-chart-bar>`,
 };
 
 /** The table view: the accessible twin of every chart ("Show as table"). */

@@ -1,9 +1,28 @@
-import { css, html } from "lit";
+import { css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
-import { DateField, parseDateRange } from "../internal/date-field.js";
+import { resolveInZone, dayInZone } from "../internal/time-zone.js";
+import { DateField, isRelative, parseDateRange, parseMoment, parseMomentRange, parseRelative, resolveRelative } from "../internal/date-field.js";
+import { StateController } from "../internal/state.js";
 import { utc, validIso, type BkCalendar } from "./bk-calendar.js";
+import type { BkInputTime } from "./bk-input-time.js";
+import "./bk-button.js";
+import "./bk-input-time.js";
 
-export { parseDateRange };
+export { parseDateRange, parseRelative, resolveRelative };
+
+/** The stored range of one recent entry: the start and the end, as the field stores them. */
+type RecentRange = [string, string];
+/** How many recent ranges the field keeps. */
+const RECENT_MAX = 5;
+
+const timeFormats = new Map<string, Intl.DateTimeFormat>();
+/** Formats `HH:MM` for the box in the locale (24 h or 12 h by locale). */
+function formatTime(locale: string, hm: string) {
+  let f = timeFormats.get(locale);
+  if (!f) timeFormats.set(locale, (f = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })));
+  const [h, m] = hm.split(":").map(Number);
+  return f.format(Date.UTC(2000, 0, 1, h, m));
+}
 
 /** Borrowed native date input for the browser's own `valueMissing` message. */
 let probe: HTMLInputElement | undefined;
@@ -22,6 +41,18 @@ let probe: HTMLInputElement | undefined;
  *
  * - **Presets**: put buttons with `data-start`/`data-end` (ISO) in the `presets` slot; they show
  *   beside the months, take part in the popup's Tab order and pick their range.
+ * - **Relative ranges** (`relative`): the box and the presets also take relative moments, as in a log
+ *   viewer: `now`, `now-15m`, `now+1h`, `now-7d/d` (units `s m h d w M y`; `/d` rounds to the start of that
+ *   day, and to its end when it is the end of the range). The field keeps the text: `startValue` and
+ *   `endValue` hold `now-15m` and `now`, and the form submits them, so the server (or `resolve()`) reads them
+ *   against the clock when it needs the dates. A preset button with `data-start="now-15m" data-end="now"`
+ *   sets such a range. The calendar shows the days the range covers now; a pick in it sets absolute days.
+ *   An expression that does not parse, or a start after the end, shows an error (i18n).
+ * - **Time** (`time`): values are days with a time, `yyyy-mm-ddThh:mm` (a day alone means the whole day).
+ *   The popup gets a start time and an end time (`<bk-input-time>`) and an Apply button; a pick in the
+ *   calendar then keeps the popup open so the times can be set. The box takes `01.11.2026 08:00 – 07.11.2026 18:00`.
+ * - **Recent** (`recent-key`): the field keeps the last five ranges the user committed in the app state
+ *   (entry `date-range:<recent-key>`, see `<bk-app-state>`) and lists them under the presets; a click sets the range.
  * - **Calendar**: `first-day` and `week-numbers` pass through to the calendar, as on `bk-input-date`.
  * - **Form**: submits two entries under `name` (`name=start&name=end`, ISO `yyyy-mm-dd`), like
  *   `<bk-input-slider-range>`. `required` needs both dates. Validity: `valueMissing`, `badInput` (text
@@ -29,7 +60,7 @@ let probe: HTMLInputElement | undefined;
  *   Resets to the `start-value`/`end-value` attributes; follows a disabled `<fieldset>`.
  *
  * Texts (i18n, in `locale` when set, else the nearest `lang`): `chooseDateRange`,
- * `dateRangeInvalid`, `dateUnderflow`, `dateOverflow`, the date format letters and the keys of
+ * `dateRangeInvalid`, `dateRangeRelativeInvalid`, `dateRangeOrder`, `recentRanges`, `startTime`, `endTime`, `listSearchApply`, `dateUnderflow`, `dateOverflow`, the date format letters and the keys of
  * `<bk-calendar>`. The `--bk-input-date-*` tokens style this element too.
  *
  * The box has the shared text field extras of `<bk-input-text>`: `prefix` and `suffix` (short fixed
@@ -49,6 +80,8 @@ let probe: HTMLInputElement | undefined;
  * @csspart clear-button - The clear button of `clearable`.
  * @csspart trigger - The calendar button.
  * @csspart calendar - The popup dialog (the overlay surface).
+ * @csspart recent - The list of recent ranges (`recent-key`).
+ * @csspart times - The row with the time fields and the Apply button (`time`).
  * @csspart heading - The month headings (exported from `<bk-calendar>`).
  * @csspart nav - The previous/next buttons (exported from `<bk-calendar>`).
  * @csspart day - Each day cell (exported from `<bk-calendar>`).
@@ -62,6 +95,9 @@ let probe: HTMLInputElement | undefined;
  * @cssprop --bk-input-date-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-input-date-popup-padding - Popup inner padding (default --bk-space-3).
  * @cssprop --bk-input-date-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
+ * @cssprop --bk-input-date-range-recent-gap - Space between the recent entries (default --bk-space-1).
+ * @cssprop --bk-input-date-range-recent-color - Colour of the "Recent" heading (default --bk-text-muted).
+ * @cssprop --bk-input-date-range-times-gap - Space between the time fields and above them (default --bk-space-3).
  * @cssprop --bk-calendar-* - The calendar tokens apply to the calendar in the popup, see `<bk-calendar>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @fires input - On every edit of the text, when a range is picked and when the field is cleared.
@@ -77,7 +113,20 @@ export class BkInputDateRange extends DateField {
     endValue: { attribute: "end-value", noAccessor: true },
     months: { type: Number },
     isDateDisabled: { attribute: false },
+    relative: { type: Boolean, reflect: true },
+    timeZone: { attribute: "time-zone" },
+    time: { type: Boolean, reflect: true },
+    recentKey: { attribute: "recent-key" },
   };
+
+  /** Also takes relative moments (`now-15m`, `now/d`); the field keeps the text. */
+  declare relative: boolean;
+  /** IANA time zone (`Europe/Berlin`) in which relative moments and `resolve()` read "now": `now/d` is midnight there. Default: the browser's zone. */
+  declare timeZone: string | undefined;
+  /** Values carry a time (`yyyy-mm-ddThh:mm`); the popup gets time fields. */
+  declare time: boolean;
+  /** Keeps the last committed ranges in the app state (entry `date-range:<recent-key>`) and lists them in the popup. */
+  declare recentKey: string | undefined;
 
   /** Number of months in the calendar (default 2; they wrap below each other where there is no room). */
   declare months: number;
@@ -92,27 +141,37 @@ export class BkInputDateRange extends DateField {
   private _start = "";
   private _end = "";
 
+  /** Times of the time fields, `HH:MM`. */
+  private startTime = "00:00";
+  private endTime = "23:59";
+  private recent = new StateController<RecentRange[]>(this, () => this.recentKey && `date-range:${this.recentKey}`);
+
   constructor() {
     super();
     this.months = 2;
+    this.relative = false;
+    this.time = false;
   }
 
-  /** The first day as ISO `yyyy-mm-dd`, or "" (also while the text is not a valid range). */
+  /**
+   * The first moment, or "" (also while the text is not a valid range): an ISO day `yyyy-mm-dd`, with `time` a day
+   * and a time `yyyy-mm-ddThh:mm`, with `relative` also an expression such as `now-15m`.
+   */
   get startValue() {
     return this._start;
   }
 
   set startValue(v: string) {
-    this.setRange(validIso(v) ?? "", this._end);
+    this.setRange(parseMoment(v), this._end);
   }
 
-  /** The last day as ISO `yyyy-mm-dd`, or "". */
+  /** The last moment, in the same forms as `startValue`, or "". */
   get endValue() {
     return this._end;
   }
 
   set endValue(v: string) {
-    this.setRange(this._start, validIso(v) ?? "");
+    this.setRange(this._start, parseMoment(v));
   }
 
   private setRange(start: string, end: string, text = true) {
@@ -125,8 +184,8 @@ export class BkInputDateRange extends DateField {
   }
 
   connectedCallback() {
-    if (!this.defaultStartValue) this.defaultStartValue = validIso(this.getAttribute("start-value")) ?? "";
-    if (!this.defaultEndValue) this.defaultEndValue = validIso(this.getAttribute("end-value")) ?? "";
+    if (!this.defaultStartValue) this.defaultStartValue = parseMoment(this.getAttribute("start-value"));
+    if (!this.defaultEndValue) this.defaultEndValue = parseMoment(this.getAttribute("end-value"));
     super.connectedCallback();
   }
 
@@ -143,6 +202,10 @@ export class BkInputDateRange extends DateField {
       --_padding: var(--bk-input-date-popup-padding);
       --_popup-offset: var(--bk-input-date-popup-offset);
     }
+    .recent { display: flex; flex-direction: column; align-items: stretch; gap: var(--bk-input-date-range-recent-gap, var(--bk-space-1)); }
+    .recent-title { padding-inline: var(--bk-space-2); color: var(--bk-input-date-range-recent-color, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium); }
+    .times { display: flex; flex-wrap: wrap; align-items: end; gap: var(--bk-input-date-range-times-gap, var(--bk-space-3)); margin-block-start: var(--bk-input-date-range-times-gap, var(--bk-space-3)); }
+    .times bk-input-time { flex: 1; min-inline-size: 0; }
   `];
 
   protected get chooseText() {
@@ -150,19 +213,41 @@ export class BkInputDateRange extends DateField {
   }
 
   protected get placeholderText() {
-    return `${this.pattern} – ${this.pattern}`;
+    return this.relative ? "now-15m – now" : `${this.pattern} – ${this.pattern}`;
+  }
+
+  /** One moment for the box: a relative expression as typed, a day in the locale's format, with a time after it. */
+  private formatMoment(v: string) {
+    if (isRelative(v)) return v;
+    const [day, time] = v.split("T");
+    const text = this.format(day);
+    return time ? `${text} ${formatTime(this.loc.locale, time)}` : text;
   }
 
   protected displayText() {
     const s = this._start, e = this._end;
     if (!s || !e) return "";
+    if (isRelative(s) || isRelative(e) || s.includes("T") || e.includes("T")) return `${this.formatMoment(s)} – ${this.formatMoment(e)}`;
     const [a, b] = s <= e ? [s, e] : [e, s];
     return this.loc.numeric.formatRange(utc(a), utc(b));
   }
 
   protected parseText(text: string) {
-    const r = parseDateRange(text, this.loc.locale);
+    const r = this.relative || this.time ? parseMomentRange(text, this.loc.locale, { relative: this.relative, time: this.time }) : parseDateRange(text, this.loc.locale);
     this.setRange(r?.[0] ?? "", r?.[1] ?? "", false);
+  }
+
+  /** The moments of the range as dates, read against `now` (default: the clock). Null while the range is incomplete. */
+  resolve(now: Date = new Date()): { start: Date; end: Date } | null {
+    const start = this._start && resolveInZone(this._start, now, false, this.timeZone), end = this._end && resolveInZone(this._end, now, true, this.timeZone);
+    return start && end ? { start, end } : null;
+  }
+
+  /** The day of a moment, ISO, for the calendar ("" while there is none). */
+  private dayOf(v: string) {
+    if (!v) return "";
+    const d = resolveInZone(v, new Date(), false, this.timeZone);
+    return d ? dayInZone(d, this.timeZone) : "";
   }
 
   protected formValue() {
@@ -174,7 +259,7 @@ export class BkInputDateRange extends DateField {
   }
 
   protected formState() {
-    return `${this._start}/${this._end}`;
+    return JSON.stringify([this._start, this._end]);
   }
 
   protected resetValue() {
@@ -182,43 +267,118 @@ export class BkInputDateRange extends DateField {
   }
 
   protected restoreValue(state: string) {
-    const [s, e] = state.split("/");
-    this.setRange(validIso(s) ?? "", validIso(e) ?? "");
+    let pair: unknown;
+    try {
+      pair = JSON.parse(state);
+    } catch {
+      pair = state.split("/");
+    }
+    const [s, e] = Array.isArray(pair) ? pair : [];
+    this.setRange(parseMoment(s), parseMoment(e));
   }
 
   protected computeValidity(): { flags: ValidityStateFlags; message: string } {
     const s = this._start, e = this._end;
-    if (this.text.trim() && !(s && e)) return { flags: { badInput: true }, message: this.tr("dateRangeInvalid") };
+    if (this.text.trim() && !(s && e)) return { flags: { badInput: true }, message: this.tr(this.relative ? "dateRangeRelativeInvalid" : "dateRangeInvalid") };
+    if (s && e && (isRelative(s) || isRelative(e) || s.includes("T") || e.includes("T"))) {
+      const r = this.resolve();
+      if (r && r.start > r.end) return { flags: { badInput: true }, message: this.tr("dateRangeOrder") };
+    }
     if (this.required && !(s && e)) {
       probe ??= Object.assign(document.createElement("input"), { type: "date", required: true });
       return { flags: { valueMissing: true }, message: probe.validationMessage };
     }
     const min = validIso(this.min), max = validIso(this.max);
-    if (s && min && s < min) return { flags: { rangeUnderflow: true }, message: this.tr("dateUnderflow", { date: this.longDate(min) }) };
-    if (e && max && e > max) return { flags: { rangeOverflow: true }, message: this.tr("dateOverflow", { date: this.longDate(max) }) };
+    if (s && min && !isRelative(s) && s.slice(0, 10) < min) return { flags: { rangeUnderflow: true }, message: this.tr("dateUnderflow", { date: this.longDate(min) }) };
+    if (e && max && !isRelative(e) && e.slice(0, 10) > max) return { flags: { rangeOverflow: true }, message: this.tr("dateOverflow", { date: this.longDate(max) }) };
     return { flags: {}, message: "" };
   }
 
   protected prepareCalendar(cal: BkCalendar) {
-    cal.startValue = this._start;
-    cal.endValue = this._end;
+    cal.startValue = this.dayOf(this._start);
+    cal.endValue = this.dayOf(this._end);
+    this.startTime = this._start.split("T")[1] ?? "00:00";
+    this.endTime = this._end.split("T")[1] ?? "23:59";
   }
 
-  /** The calendar completed a range (a second pick or a preset): take it over and close. */
+  /** Joins a day and the time of a time field. */
+  private stamp(day: string, time: string) {
+    return this.time ? `${day}T${time}` : day;
+  }
+
+  /** The calendar completed a range (a second pick or a preset): take it over and close (with `time`: stay open for the times). */
   private onCalendarChange(e: Event) {
     e.stopPropagation();
     const cal = e.target as BkCalendar;
-    const changed = cal.startValue !== this._start || cal.endValue !== this._end || this.text !== this.displayText();
-    this.setRange(cal.startValue, cal.endValue);
+    const [start, end] = [this.stamp(cal.startValue, this.startTime), this.stamp(cal.endValue, this.endTime)];
+    const changed = start !== this._start || end !== this._end || this.text !== this.displayText();
+    this.setRange(start, end);
+    this.committed(changed);
+    if (!this.time) this.close();
+  }
+
+  /** A time field changed: the range keeps its days and takes the new time. */
+  private onTimeChange(e: Event) {
+    e.stopPropagation();
+    const field = e.target as BkInputTime;
+    const isStart = field.dataset.part === "start";
+    if (isStart) this.startTime = field.value || "00:00";
+    else this.endTime = field.value || "23:59";
+    if (!this._start || !this._end) return;
+    const day = (v: string) => this.dayOf(v);
+    const [start, end] = [this.stamp(day(this._start), this.startTime), this.stamp(day(this._end), this.endTime)];
+    if (start === this._start && end === this._end) return;
+    this.setRange(start, end);
+    this.committed(true);
+  }
+
+  /** A preset with a relative range, or a recent entry. */
+  protected onPopupClick(e: Event) {
+    const target = e.composedPath().find((n): n is HTMLElement => n instanceof HTMLElement && n.matches("[data-start], [data-recent]"));
+    if (!target || target.matches(":disabled, [disabled]")) return;
+    let range: RecentRange | undefined;
+    if (target.dataset.recent !== undefined) range = this.recent.value?.[+target.dataset.recent];
+    else if (isRelative(target.dataset.start ?? "") || isRelative(target.dataset.end ?? "")) range = [target.dataset.start!, target.dataset.end ?? target.dataset.start!];
+    if (!range) return;
+    const [start, end] = [parseMoment(range[0]), parseMoment(range[1])];
+    if (!start || !end) return;
+    const changed = start !== this._start || end !== this._end;
+    this.setRange(start, end);
     this.committed(changed);
     this.close();
   }
 
+  /** The user committed a complete range: remember it. */
+  protected onCommit() {
+    const s = this._start, e = this._end;
+    if (!this.recentKey || !s || !e) return;
+    this.recent.update((old) => [[s, e] as RecentRange, ...(old ?? []).filter(([a, b]) => a !== s || b !== e)].slice(0, RECENT_MAX));
+  }
+
+  protected get tabStops() {
+    const times = [...(this.renderRoot?.querySelectorAll<HTMLElement>(".times bk-input-time, .times bk-button") ?? [])];
+    return [...super.tabStops, ...times];
+  }
+
+  private renderRecent() {
+    const list = this.recent.value ?? [];
+    if (!this.recentKey || !list.length) return nothing;
+    return html`<div class="recent" slot="presets" part="recent" role="group" aria-label=${this.tr("recentRanges")}>
+      <span class="recent-title" aria-hidden="true">${this.tr("recentRanges")}</span>
+      ${list.map(([a, b], i) => html`<bk-button variant="ghost" size="sm" data-recent=${i}>${this.formatMoment(a)} – ${this.formatMoment(b)}</bk-button>`)}
+    </div>`;
+  }
+
   protected renderCalendar() {
-    return html`<bk-calendar range exportparts="heading, nav, day" .months=${this.months} .startValue=${this._start}
-      .endValue=${this._end} .min=${this.min} .max=${this.max} .isDateDisabled=${this.isDateDisabled} .locale=${this.locale}
-      .firstDay=${this.firstDay} .firstDayOfWeek=${this.firstDayOfWeek} .weekNumbers=${this.weekNumbers} @select=${(e: Event) => e.stopPropagation()}
-      @change=${this.onCalendarChange}><slot name="presets" slot="presets"></slot></bk-calendar>`;
+    return html`<bk-calendar range exportparts="heading, nav, day" .months=${this.months} .startValue=${this.dayOf(this._start)}
+      .endValue=${this.dayOf(this._end)} .min=${this.min} .max=${this.max} .isDateDisabled=${this.isDateDisabled} .locale=${this.locale}
+      .firstDay=${this.firstDay} .weekNumbers=${this.weekNumbers} @select=${(e: Event) => e.stopPropagation()}
+      @change=${this.onCalendarChange}><slot name="presets" slot="presets"></slot>${this.renderRecent()}</bk-calendar>
+      ${this.time ? html`<div class="times" part="times">
+        <bk-input-time size="sm" label=${this.tr("startTime")} data-part="start" .value=${this._start.split("T")[1] ?? this.startTime} .locale=${this.locale} @change=${this.onTimeChange}></bk-input-time>
+        <bk-input-time size="sm" label=${this.tr("endTime")} data-part="end" .value=${this._end.split("T")[1] ?? this.endTime} .locale=${this.locale} @change=${this.onTimeChange}></bk-input-time>
+        <bk-button size="sm" variant="solid" tone="accent" @click=${() => this.close()}>${this.tr("listSearchApply")}</bk-button>
+      </div>` : nothing}`;
   }
 }
 

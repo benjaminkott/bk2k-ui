@@ -1,0 +1,41 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-grid.js";
+import "./bk-nav-toc.js";
+import "./bk-prose.js";
+
+type Args = { selector: string; label?: string; for?: string };
+
+const sections = ["Introduction", "Installation", "Usage", "Theming", "Accessibility", "Upgrading"];
+
+const meta = {
+  title: "Navigation/Table Of Contents",
+  component: "bk-nav-toc",
+  args: { selector: "h2, h3" },
+  argTypes: { selector: { control: "inline-radio", options: ["h2, h3", "h2"] }, label: { control: false }, for: { control: false } },
+  parameters: { width: "2xl" },
+  render: (a) => html`<bk-grid min="14rem">
+    <bk-prose id="toc-article">
+      ${sections.map((name, i) => html`<h2 id=${`s-${i}`}>${name}</h2>
+        <p>Text of the section ${name}. The entry of the section in view is marked in the list.</p>
+        <h3 id=${`s-${i}-a`}>${name}: details</h3>
+        <p>Details of the section ${name}.</p>`)}
+    </bk-prose>
+    <bk-nav-toc for="toc-article" selector=${a.selector}></bk-nav-toc>
+  </bk-grid>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** Links to the headings with an `id`; the entry of the section in view is `aria-current="location"`. A click scrolls and moves focus to the heading. */
+export const Playground: Story = {};
+
+/** The list has its own name instead of "On this page". */
+export const Localized: Story = {
+  render: () => html`<bk-grid min="14rem">
+    <bk-prose id="toc-de">
+      <h2 id="de-1">Einleitung</h2><p>Text.</p><h2 id="de-2">Verwendung</h2><p>Text.</p>
+    </bk-prose>
+    <bk-nav-toc for="toc-de" label="Auf dieser Seite"></bk-nav-toc>
+  </bk-grid>`,
+};

@@ -96,6 +96,8 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-flyout-radius - Flyout corner radius (default --bk-radius-md).
  * @cssprop --bk-nav-flyout-shadow - Flyout shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-nav-flyout-padding - Flyout inner padding (default --bk-space-1).
+ * @cssprop --bk-nav-panel-width - Width of the dropdown of a group with a `panel` slot, a mega menu (default --bk-width-narrow).
+ * @cssprop --bk-nav-panel-padding - Padding around the content of that panel (default --bk-space-4).
  * @cssprop --bk-nav-flyout-offset - Gap between button and flyout, read on open (default --bk-space-2 in the rail, --bk-space-1-5 in a horizontal nav).
  *
  * @tag bk-nav

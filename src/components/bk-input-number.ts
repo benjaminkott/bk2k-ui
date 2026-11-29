@@ -31,6 +31,11 @@ import "./bk-icon.js";
  * the tab order; Backspace and Delete empty the field from the keyboard). These are the shared
  * text field extras of `bk-input-text`.
  *
+ * `scrub` lets the user change the value by dragging the label sideways, like in a design tool: every
+ * few pixels to the right is one `step` up, to the left one step down (the pointer locks while it drags).
+ * `input` fires on every step, `change` when the drag ends. The arrow keys and the buttons stay the way
+ * to do it without a drag. A click on the label still focuses the field. Needs a `label`.
+ *
  * `aria-label` and `aria-description` on the host go to the inner field (id references such as
  * `aria-describedby` cannot cross the shadow root). They are read when the field renders.
  *
@@ -71,6 +76,8 @@ export class BkInputNumber extends TextField {
     step: {},
     placeholder: {},
     readonly: { type: Boolean, reflect: true },
+    scrub: { type: Boolean, reflect: true },
+    enterKeyHint: { attribute: "enterkeyhint" },
     formatOptions: { attribute: false },
     decreaseLabel: { attribute: "decrease-label" },
     increaseLabel: { attribute: "increase-label" },
@@ -89,6 +96,10 @@ export class BkInputNumber extends TextField {
   declare placeholder: string | undefined;
   /** The user cannot change the value, but can still focus and select it. */
   declare readonly: boolean;
+  /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint` (`enter`, `done`, `go`, `next`, `previous`, `search`, `send`). */
+  declare enterKeyHint: string;
+  /** A drag on the label changes the value (see the class description). */
+  declare scrub: boolean;
   /** Intl.NumberFormat options for the printed number (grouping, unit, currency, percent); parsing ignores the extra text and reads a percent as a fraction ("80" → 0.8). */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
   /** Accessible name of the − button (default i18n `decrease`). */
@@ -110,7 +121,10 @@ export class BkInputNumber extends TextField {
     this.value = "";
     this.step = "1";
     this.readonly = false;
+    this.scrub = false;
+    this.enterKeyHint = "";
     this.text = "";
+    this.addEventListener("pointerdown", this.onScrubStart);
   }
 
   connectedCallback() {
@@ -139,6 +153,7 @@ export class BkInputNumber extends TextField {
     .step { position: relative; }
     .step::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     :host([disabled]) .step, :host([readonly]) .step { pointer-events: none; }
+    :host([scrub]:not([disabled]):not([readonly])) .label { cursor: ew-resize; touch-action: none; user-select: none; }
     ::slotted([slot="start"]), ::slotted([slot="end"]) { --bk-icon-size: var(--_icon); }
     @media (forced-colors: active) { .step { color: ButtonText; } .step:disabled { color: GrayText; } }
   `];
@@ -257,6 +272,53 @@ export class BkInputNumber extends TextField {
     }
   }
 
+  /** Pixels of drag for one step. */
+  private static scrubDistance = 4;
+
+  /** A drag that starts on the label of a `scrub` field. */
+  private onScrubStart = (e: PointerEvent) => {
+    const label = e.composedPath()[0] as HTMLElement | undefined;
+    if (!this.scrub || e.button !== 0 || !label?.matches?.("label.label") || !this.editable) return;
+    let moved = 0;
+    let carry = 0;
+    let dragging = false;
+    const before = this.value;
+    try { label.setPointerCapture(e.pointerId); } catch { /* a pointer that is gone */ }
+    const move = (m: PointerEvent) => {
+      moved += Math.abs(m.movementX);
+      if (!dragging && moved < BkInputNumber.scrubDistance) return;
+      if (!dragging) {
+        dragging = true;
+        this.commitText(false);
+        void (label.requestPointerLock?.() as Promise<void> | undefined)?.catch?.(() => {});
+      }
+      carry += m.movementX;
+      const n = Math.trunc(carry / BkInputNumber.scrubDistance);
+      if (!n) return;
+      carry -= n * BkInputNumber.scrubDistance;
+      const was = this.value;
+      this.stepBy(n);
+      this.text = this.valueText;
+      if (this.value !== was) emit(this, "input");
+    };
+    const end = () => {
+      label.removeEventListener("pointermove", move);
+      label.removeEventListener("pointerup", end);
+      label.removeEventListener("pointercancel", end);
+      if (document.pointerLockElement === label) document.exitPointerLock();
+      if (!dragging) return;
+      // The click that ends a drag does not focus the field.
+      label.addEventListener("click", (c) => c.preventDefault(), { once: true, capture: true });
+      if (this.value !== before && this.value !== this.committed) {
+        this.committed = this.value;
+        emit(this, "change");
+      }
+    };
+    label.addEventListener("pointermove", move);
+    label.addEventListener("pointerup", end);
+    label.addEventListener("pointercancel", end);
+  };
+
   /** Turns the typed text into the value: clamped, snapped and printed. */
   private commitText(announce: boolean) {
     if (!this.editing) return;
@@ -348,7 +410,7 @@ export class BkInputNumber extends TextField {
         ${this.renderStart()}
         ${this.renderPrefix()}
         <input part="input" id="control" type="text" role="spinbutton" autocomplete="off" spellcheck="false"
-          inputmode=${integer ? "numeric" : "decimal"} .value=${live(this.text)} placeholder=${ifDefined(this.placeholder)}
+          inputmode=${integer ? "numeric" : "decimal"} enterkeyhint=${ifDefined(this.enterKeyHint || undefined)} .value=${live(this.text)} placeholder=${ifDefined(this.placeholder)}
           ?disabled=${disabled} ?readonly=${this.readonly} ?required=${this.required}
           aria-valuenow=${ifDefined(has ? n : undefined)} aria-valuetext=${ifDefined(has ? this.valueText : undefined)}
           aria-valuemin=${ifDefined(this.min)} aria-valuemax=${ifDefined(this.max)}

@@ -43,12 +43,12 @@ export const Head: Story = {
   name: "With a head",
   argTypes: { width: { control: false }, layer: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false } },
   render: () => html`<bk-page-section heading="Everything between a push and production." description="One pipeline for the whole way. You keep the tools you have.">
-      <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Features</bk-text>
+      <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Step 1 of 3</bk-text>
       <bk-link slot="actions" href="#">All features</bk-link>
       <bk-grid min="220px">${["Previews", "Rollbacks", "Secrets"].map((name) => html`<bk-card heading=${name} level="3"><bk-text muted>One part of the pipeline.</bk-text></bk-card>`)}</bk-grid>
     </bk-page-section>
     <bk-page-section layer="sunken" heading="Built for the day it matters.">
-      <bk-text slot="eyebrow" variant="eyebrow" tone="accent">In numbers</bk-text>
+      <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Q3 2026</bk-text>
       <div class="demo-box">Content</div>
     </bk-page-section>`,
 };

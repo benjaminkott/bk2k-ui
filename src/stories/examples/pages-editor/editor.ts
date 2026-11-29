@@ -88,7 +88,7 @@ const stateChip = (b: Block) => b.state === "hidden"
 
 /** What the block shows: its text, with one image beside it or several images under it. */
 const blockPreview = (b: Block) => {
-  const text = html`<bk-text variant="small" muted lines="2">${b.preview}</bk-text>`;
+  const text = html`<bk-text variant="small" muted overflow="lines" lines="2">${b.preview}</bk-text>`;
   const images = b.images?.map((hue) => html`<img class="demo-pg-thumb" src=${picture(hue, 160, 120)} alt="" />`);
   if (!images) return text;
   return images.length === 1 ? html`<bk-cluster nowrap>${images}${text}</bk-cluster>` : html`<bk-stack>${text}<div class="demo-pg-thumbs">${images}</div></bk-stack>`;

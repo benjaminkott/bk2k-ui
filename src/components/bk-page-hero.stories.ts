@@ -22,7 +22,7 @@ const meta = {
     level: { control: false },
   },
   render: (a) => html`<bk-page-hero heading=${a.heading} align=${a.align}>
-    <bk-chip slot="eyebrow" tone="accent" size="lg"><bk-status-dot slot="start" tone="accent"></bk-status-dot>Design Studio</bk-chip>
+    <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Release 4.0 · November 2026</bk-text>
     ${a.text}
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#">Browse models</bk-button>
     <bk-button slot="actions" size="lg" href="#">Learn more</bk-button>
@@ -43,7 +43,7 @@ export const WithMedia: Story = {
 /** The background is a token: an app puts its glow there. The `heading` slot takes inline markup, such as a line break. */
 export const Glow: Story = {
   render: () => html`<bk-page-hero style="--bk-page-hero-bg: radial-gradient(ellipse 50% 70% at 30% 30%, oklch(from var(--bk-info-solid) l c h / 0.16), transparent 70%), radial-gradient(ellipse 45% 60% at 72% 50%, oklch(from var(--bk-success-solid) l c h / 0.12), transparent 70%)">
-    <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Playground</bk-text>
+    <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Guide · 5 min read</bk-text>
     <span slot="heading">Run your CMS<br />in your browser.</span>
     No server, no install: the whole CMS starts in a tab and keeps your changes.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg">Start</bk-button>

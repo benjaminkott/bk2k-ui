@@ -102,12 +102,12 @@ describe("bk-code", () => {
     expect(pre.scrollTop).toBe(0);
   });
 
-  it("label is the caption in the header, in place of the language", async () => {
-    const el = await mount<BkCode>(`<bk-code language="bash" label="Result" tone="danger">fail</bk-code>`);
-    expect(el.shadowRoot!.querySelector("[part=language]")!.textContent).toBe("Result");
+  it("heading is the caption in the header and the danger tone marks it", async () => {
+    const el = await mount<BkCode>(`<bk-code language="bash" heading="Result" tone="danger">fail</bk-code>`);
+    expect(el.shadowRoot!.querySelector("[part=heading]")!.textContent).toBe("Result");
     expect(el.getAttribute("tone")).toBe("danger");
     const plain = await mount<BkCode>(`<bk-code>ok</bk-code>`);
-    expect(plain.shadowRoot!.querySelector("[part=header]")).toBeNull();
+    expect(plain.shadowRoot!.querySelector("[part=header]")!.hasAttribute("hidden")).toBe(true);
   });
 
   it("verbatim keeps blank lines and indentation", async () => {
@@ -116,6 +116,41 @@ describe("bk-code", () => {
     el.verbatim = false;
     await el.updateComplete;
     expect(el.code).toBe("a\n  b");
+  });
+});
+
+describe("bk-code lines", () => {
+  it("highlight marks the right lines and describes them; the copied text has no numbers", async () => {
+    const el = await mount<BkCode>(`<bk-code line-numbers start-line="11" highlight="12-13" copyable>const a = 1;\nconst b = 2;\nrun(a, b);\ndone();</bk-code>`);
+    const lines = [...el.shadowRoot!.querySelectorAll(".line")];
+    expect(lines.length).toBe(4);
+    expect(lines.map((l) => l.classList.contains("mark"))).toEqual([false, true, true, false]);
+    expect(getComputedStyle(lines[0], "::before").content).toContain("counter");
+    const pre = el.shadowRoot!.querySelector("pre")!;
+    expect(el.shadowRoot!.getElementById(pre.getAttribute("aria-describedby")!)!.textContent).toBe("Marked lines: 12 to 13");
+    expect(pre.textContent).toBe("const a = 1;const b = 2;run(a, b);done();");
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await el.copy();
+    expect(write).toHaveBeenCalledWith("const a = 1;\nconst b = 2;\nrun(a, b);\ndone();");
+  });
+
+  it("heading and the actions slot make the header; the text of the actions is no code", async () => {
+    const el = await mount<BkCode>(`<bk-code heading="src/app/main.ts" language="ts">x = 1<button slot="actions">Open</button></bk-code>`);
+    expect(el.shadowRoot!.querySelector("[part=heading]")!.textContent).toBe("src/app/main.ts");
+    expect(el.shadowRoot!.querySelector("[part=header]")!.hasAttribute("hidden")).toBe(false);
+    expect(el.code).toBe("x = 1");
+  });
+
+  it("ansi shows SGR codes as coloured spans and copies as text", async () => {
+    const el = await mount<BkCode>(`<bk-code ansi variant="terminal"></bk-code>`);
+    el.textContent = "\x1b[32m✓\x1b[0m build\n\x1b[1;31mfail\x1b[0m \x1b[2Kdone";
+    await settle();
+    await el.updateComplete;
+    expect(el.code).toBe("✓ build\nfail done");
+    const green = el.shadowRoot!.querySelector(".ansi-fg-green")!;
+    expect(green.textContent).toBe("✓");
+    expect(el.shadowRoot!.querySelector(".ansi-fg-red.ansi-bold")!.textContent).toBe("fail");
+    expect(getComputedStyle(green).color).not.toBe(getComputedStyle(el.shadowRoot!.querySelector("code")!).color);
   });
 });
 

@@ -18,7 +18,7 @@ import "./bk-grid.js";
 
 type Args = {
   label: string; hint: string; error: string; value: string; min: string; max: string; locale: string;
-  firstDay?: number; firstDayOfWeek?: number; weekNumbers: boolean; size: string; required: boolean; disabled: boolean; readonly: boolean;
+  firstDay?: number; weekNumbers: boolean; size: string; required: boolean; disabled: boolean; readonly: boolean; sheet?: string;
 };
 
 const meta = {
@@ -33,7 +33,8 @@ const meta = {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     locale: { control: "select", options: ["en-GB", "en-US", "de-DE", "fr-FR", "ja-JP", "ar-EG"] },
     firstDay: { control: { type: "number", min: 0, max: 7 } },
-    firstDayOfWeek: { control: false },
+    // Only in the open calendar on a narrow screen: the Sheet story shows it.
+    sheet: { control: false },
   },
   render: (a) => html`<bk-input-date class="demo-w-sm" label=${a.label} hint=${a.hint} error=${a.error} value=${a.value}
       min=${ifDefined(a.min || undefined)} max=${ifDefined(a.max || undefined)} locale=${ifDefined(a.locale || undefined)}
@@ -95,6 +96,11 @@ export const Clearable: Story = {
   </bk-stack>`,
 };
 
+/** Below `--bk-sheet-below` (default 40rem) the calendar opens as a bottom sheet over a scrim; `sheet="always"` shows it on every width. */
+export const Sheet: Story = {
+  render: () => html`<bk-input-date class="demo-w-sm" label="Due date" locale="en-GB" value="2026-11-12" sheet="always"></bk-input-date>`,
+};
+
 /** `bk-input-date-range` takes two dates, `start-value` and `end-value`; the calendar shows `months` side by side. */
 export const Range: Story = {
   parameters: { width: "sm" },
@@ -123,6 +129,37 @@ export const RangePresets: Story = {
 export const RangeClearable: Story = {
   parameters: { width: "sm" },
   render: () => html`<bk-input-date-range label="Filter by date" locale="en-GB" start-value="2026-11-02" end-value="2026-11-08" clearable></bk-input-date-range>`,
+};
+
+/**
+ * `relative` takes moments such as `now-15m`, `now`, `now-7d/d` (units `s m h d w M y`; `/d` rounds to the day) as well as dates. The field keeps
+ * the text, the form submits it, and `resolve()` reads it against the clock. A preset button with a relative `data-start` and `data-end` sets such a range.
+ */
+export const RangeRelative: Story = {
+  name: "Range: relative",
+  parameters: { width: "sm" },
+  render: () => html`<bk-input-date-range label="Period" name="period" locale="en-GB" relative start-value="now-15m" end-value="now"
+      hint="Type now-15m – now, or pick a quick range.">
+    <bk-button slot="presets" variant="ghost" size="sm" data-start="now-15m" data-end="now">Last 15 minutes</bk-button>
+    <bk-button slot="presets" variant="ghost" size="sm" data-start="now-24h" data-end="now">Last 24 hours</bk-button>
+    <bk-button slot="presets" variant="ghost" size="sm" data-start="now-7d/d" data-end="now/d">Last 7 days</bk-button>
+  </bk-input-date-range>`,
+};
+
+/** `time` adds a start time and an end time to the popup; values are `yyyy-mm-ddThh:mm`. */
+export const RangeTime: Story = {
+  name: "Range: with time",
+  parameters: { width: "sm" },
+  render: () => html`<bk-input-date-range label="Maintenance window" name="window" locale="en-GB" time start-value="2026-11-12T08:00" end-value="2026-11-12T18:30"
+    hint="Pick the days, then set the times."></bk-input-date-range>`,
+};
+
+/** `recent-key` keeps the last five committed ranges in the app state and lists them in the popup. */
+export const RangeRecent: Story = {
+  name: "Range: recent",
+  parameters: { width: "sm" },
+  render: () => html`<bk-input-date-range label="Report period" locale="en-GB" relative recent-key="story-reports" start-value="2026-11-02" end-value="2026-11-08"
+    hint="Commit a range, then open the calendar to find it under Recent."></bk-input-date-range>`,
 };
 
 /** The calendar of the field, on its own: a month grid that picks a date inline. */
@@ -204,6 +241,16 @@ export const CalendarMultiple: Story = {
   name: "Calendar: several days",
   render: () => html`<bk-calendar selection="multiple" locale="en-GB" values="2026-11-05,2026-11-12,2026-11-19"
     @change=${(e: Event) => toast(`Picked ${(e.target as BkCalendar).values.join(", ") || "(none)"}`)}></bk-calendar>`,
+};
+
+/**
+ * `dayInfo` marks days with a tone and a label: a dot shows, and the label is part of the name of the day for screen readers. `legend` lists the marks in view.
+ * A horizontal swipe with a finger or a pen changes the month.
+ */
+export const CalendarDayMarks: Story = {
+  name: "Calendar: day marks and legend",
+  render: () => html`<bk-calendar legend locale="en-GB" value="2026-12-12"
+    .dayInfo=${(iso: string) => (iso === "2026-12-24" || iso === "2026-12-25" ? { tone: "info", label: "Holiday" } : ["2026-12-03", "2026-12-10", "2026-12-17"].includes(iso) ? { tone: "danger", label: "Fully booked" } : iso === "2026-12-08" ? { tone: "success", label: "Few places left" } : undefined)}></bk-calendar>`,
 };
 
 /** Hover, keyboard focus, invalid, disabled and required, for one date and for a range; then the days of the calendar. */

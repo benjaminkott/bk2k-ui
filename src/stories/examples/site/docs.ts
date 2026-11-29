@@ -28,7 +28,7 @@ const article = html`<bk-stack>
     <bk-button-copy slot="end"></bk-button-copy>
   </bk-input-text>
   <bk-prose .html=${articleConfig}></bk-prose>
-  <bk-code language="json" label="acme.config.json" copyable>${snippets.config}</bk-code>
+  <bk-code language="json" heading="acme.config.json" copyable>${snippets.config}</bk-code>
   <bk-prose .html=${articleNext}></bk-prose>
   <bk-divider></bk-divider>
   <bk-grid min="220px" fit>

@@ -261,3 +261,45 @@ describe("bk-input-number: touch target", () => {
     }
   });
 });
+
+describe("bk-input-number scrub", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+  async function scrubbable() {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-input-number label="Width" scrub value="10" step="2"></bk-input-number>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-input-number")! as HTMLElement & { value: string; updateComplete: Promise<boolean> };
+    await el.updateComplete;
+    return el;
+  }
+  const drag = (label: HTMLElement, ...moves: number[]) => {
+    const opts = { bubbles: true, composed: true, pointerId: 1, button: 0 };
+    label.dispatchEvent(new PointerEvent("pointerdown", opts));
+    for (const m of moves) label.dispatchEvent(new PointerEvent("pointermove", { ...opts, movementX: m }));
+    label.dispatchEvent(new PointerEvent("pointerup", opts));
+  };
+
+  it("changes the value by one step per few pixels, fires input on every step and change at the end", async () => {
+    const el = await scrubbable();
+    const label = el.shadowRoot!.querySelector<HTMLElement>("label.label")!;
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push("input"));
+    el.addEventListener("change", () => events.push("change"));
+    drag(label, 4, 4, 4);
+    expect(el.value).toBe("16");
+    expect(events).toEqual(["input", "input", "input", "change"]);
+    drag(label, -8);
+    expect(el.value).toBe("12");
+  });
+
+  it("a click without a drag changes nothing, and a field without `scrub` ignores the drag", async () => {
+    const el = await scrubbable();
+    const label = el.shadowRoot!.querySelector<HTMLElement>("label.label")!;
+    drag(label, 1);
+    expect(el.value).toBe("10");
+    el.removeAttribute("scrub");
+    await el.updateComplete;
+    drag(label, 20);
+    expect(el.value).toBe("10");
+  });
+});

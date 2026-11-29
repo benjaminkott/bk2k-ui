@@ -3,6 +3,8 @@ import { userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
 import "./bk-input-inline.js";
 import "./bk-dialog.js";
+import "./bk-select.js";
+import "./bk-input-text.js";
 import type { BkDialog } from "./bk-dialog.js";
 import type { BkInputInline, InputInlineSaveDetail } from "./bk-input-inline.js";
 import { settled } from "../test-utils.js";
@@ -211,5 +213,80 @@ describe("bk-input-inline: the line", () => {
     el.editing = true;
     await settled(el.shadowRoot!);
     expect(el.shadowRoot!.activeElement?.localName).toBe("input");
+  });
+});
+
+describe("bk-input-inline with a slotted control", () => {
+  const select = `<bk-input-inline label="Status" value="open"><span slot="display">Open!</span>
+    <bk-select slot="edit" aria-label="Status"><option value="open">Open</option><option value="closed">Closed</option><option value="blocked">Blocked</option></bk-select></bk-input-inline>`;
+  const control = (el: BkInputInline) => el.querySelector<HTMLElement & { value: string; updateComplete: Promise<boolean> }>("[slot=edit]")!;
+
+  it("shows the display slot, opens the control focused, saves its value with the keyboard and cancels with Esc", async () => {
+    const el = await mount(select);
+    expect(el.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=display]")!.assignedElements()[0]!.textContent).toBe("Open!");
+    expect(el.shadowRoot!.querySelector("slot[name=edit]")).toBeNull();
+    await open(el);
+    expect(el.editing).toBe(true);
+    const c = control(el);
+    expect(el.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=edit]")!.assignedElements()[0]).toBe(c);
+    expect(c.value).toBe("open");
+    expect(deepActiveElement()?.getRootNode()).toBe(c.shadowRoot);
+    const saved: string[] = [];
+    el.addEventListener("save", (e) => saved.push((e as CustomEvent<InputInlineSaveDetail>).detail.value));
+    c.value = "closed";
+    await c.updateComplete;
+    innerButton($(el, ".save-button")).click();
+    await settled(el.shadowRoot!);
+    expect(saved).toEqual(["closed"]);
+    expect(el.value).toBe("closed");
+    expect(el.editing).toBe(false);
+
+    await open(el);
+    control(el).value = "blocked";
+    await control(el).updateComplete;
+    control(el).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true }));
+    await settled(el.shadowRoot!);
+    expect(el.editing).toBe(false);
+    expect(el.value).toBe("closed");
+    expect(control(el).value).toBe("closed");
+  });
+
+  it("a cancel button gives the pointer a way out, and Enter in a one-line text control saves", async () => {
+    const el = await mount(`<bk-input-inline label="Name" value="Alex"><bk-input-text slot="edit" aria-label="Name"></bk-input-text></bk-input-inline>`);
+    await open(el);
+    const c = control(el);
+    expect(c.value).toBe("Alex");
+    const saved: string[] = [];
+    el.addEventListener("save", (e) => saved.push((e as CustomEvent<InputInlineSaveDetail>).detail.value));
+    c.value = "Alex Rivera";
+    await c.updateComplete;
+    await userEvent.keyboard("{Enter}");
+    await settled(el.shadowRoot!);
+    expect(saved).toEqual(["Alex Rivera"]);
+    await open(el);
+    innerButton($(el, ".cancel-button")).click();
+    await settled(el.shadowRoot!);
+    expect(el.editing).toBe(false);
+  });
+
+  it("done(message) keeps the control open and shows the message", async () => {
+    const el = await mount(select);
+    el.addEventListener("save", (e) => {
+      e.preventDefault();
+      (e as CustomEvent<InputInlineSaveDetail>).detail.done("Not allowed");
+    });
+    await open(el);
+    control(el).value = "closed";
+    await control(el).updateComplete;
+    innerButton($(el, ".save-button")).click();
+    await settled(el.shadowRoot!);
+    expect(el.editing).toBe(true);
+    expect($(el, "[part=error]").textContent).toBe("Not allowed");
+    expect(el.value).toBe("open");
+  });
+
+  it("takes the value of the control when `value` is not set", async () => {
+    const el = await mount(`<bk-input-inline label="Name"><bk-input-text slot="edit" value="Alex"></bk-input-text></bk-input-inline>`);
+    expect(el.value).toBe("Alex");
   });
 });

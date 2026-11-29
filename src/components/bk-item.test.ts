@@ -60,7 +60,7 @@ describe("bk-item", () => {
     const host = document.createElement("div");
     host.style.width = "900px";
     host.innerHTML = `<bk-item>Title<bk-cluster slot="description"><bk-text variant="small">9 min ago</bk-text>
-      <bk-text variant="small" truncate style="flex: 1 1 12rem">${"A long prompt ".repeat(60)}</bk-text></bk-cluster>
+      <bk-text variant="small" overflow="ellipsis" style="flex: 1 1 12rem">${"A long prompt ".repeat(60)}</bk-text></bk-cluster>
       <button slot="end">Resume</button></bk-item>`;
     document.body.append(host);
     const item = host.querySelector("bk-item")!;
@@ -199,5 +199,154 @@ describe("bk-item-group: selection", () => {
     expect(internalsOf(host.querySelector("bk-item-group")!).role).toBe("list");
     expect(internalsOf(it1).role).toBe("listitem");
     expect(it1.hasAttribute("tabindex")).toBe(false);
+  });
+});
+
+describe("bk-item unread", () => {
+  it("adds the dot, the tint and the hidden text, and removing it removes them", async () => {
+    const host = await mount(`<bk-item unread>Alex Rivera commented</bk-item>`);
+    const item = host.querySelector<BkItem>("bk-item")!;
+    expect(item.shadowRoot!.querySelector(".dot")).not.toBeNull();
+    expect(part(item, "title").textContent).toContain("Unread");
+    expect(getComputedStyle(part(item, "base")).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    item.unread = false;
+    await item.updateComplete;
+    expect(item.shadowRoot!.querySelector(".dot")).toBeNull();
+    expect(part(item, "title").textContent).not.toContain("Unread");
+  });
+});
+
+describe("bk-item swipe actions", () => {
+  const markup = `<bk-item>Report.pdf<bk-button slot="swipe-end" label="Delete Report.pdf">Delete</bk-button></bk-item>`;
+
+  it("keeps closed actions inert and opens them from code", async () => {
+    const host = await mount(markup);
+    const item = host.querySelector<BkItem>("bk-item")!;
+    await settle();
+    await item.updateComplete;
+    const panel = part(item, "swipe-end");
+    expect(panel.inert).toBe(true);
+    item.openSwipe("end");
+    await new Promise((r) => setTimeout(r, 100));
+    await item.updateComplete;
+    expect(panel.inert).toBe(false);
+    item.closeSwipe();
+    await new Promise((r) => setTimeout(r, 100));
+    await item.updateComplete;
+    expect(panel.inert).toBe(true);
+  });
+
+  it("has no swipe wrapper behaviour without swipe slots", async () => {
+    const host = await mount(`<bk-item>Plain</bk-item>`);
+    const item = host.querySelector<BkItem>("bk-item")!;
+    expect(item.shadowRoot!.querySelector(".swipe.on")).toBeNull();
+  });
+});
+
+describe("bk-item-group editing", () => {
+  const markup = `<button id="edit">Edit</button><bk-item-group label="Favourites" selection="multiple"><bk-item value="a" href="#x">Backoffice<bk-button slot="handle" label="Move">m</bk-button></bk-item><bk-item value="b">Billing</bk-item></bk-item-group>`;
+
+  it("shows checkboxes and handles while editing and hides them after", async () => {
+    const host = await mount(markup);
+    const group = host.querySelector<HTMLElement & { editing: boolean; updateComplete: Promise<unknown> }>("bk-item-group")!;
+    const [a] = [...host.querySelectorAll<BkItem>("bk-item")];
+    expect(a.shadowRoot!.querySelector(".box")).toBeNull();
+    group.editing = true;
+    await group.updateComplete; await a.updateComplete;
+    expect(a.shadowRoot!.querySelector(".box")).not.toBeNull();
+    expect(a.shadowRoot!.querySelector("[part=handle]")).not.toBeNull();
+    group.editing = false;
+    await group.updateComplete; await a.updateComplete;
+    expect(a.shadowRoot!.querySelector(".box")).toBeNull();
+    expect(a.shadowRoot!.querySelector("[part=handle]")).toBeNull();
+  });
+
+  it("moves focus into the list and back to the Edit button, and blocks links", async () => {
+    const host = await mount(markup);
+    const group = host.querySelector<HTMLElement & { editing: boolean; updateComplete: Promise<unknown> }>("bk-item-group")!;
+    const btn = host.querySelector<HTMLButtonElement>("#edit")!;
+    const a = host.querySelector<BkItem>("bk-item")!;
+    btn.focus();
+    group.editing = true;
+    await group.updateComplete;
+    expect(document.activeElement).toBe(group.querySelector("bk-item"));
+    const link = a.shadowRoot!.querySelector<HTMLAnchorElement>("a")!;
+    const click = new MouseEvent("click", { bubbles: true, composed: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    group.editing = false;
+    await group.updateComplete;
+    expect(document.activeElement).toBe(btn);
+  });
+});
+
+describe("bk-item-group reordering", () => {
+  const rows = `<bk-item-group label="Favourites" editing uncontrolled>${["Inbox", "Billing", "Reports"].map((t) =>
+    `<bk-item>${t}<bk-button slot="handle" variant="ghost" icon="drag-indicator" label="Move ${t}"></bk-button></bk-item>`).join("")}</bk-item-group>`;
+  type Group = HTMLElement & { editing: boolean; items: BkItem[]; updateComplete: Promise<unknown> };
+  const names = (g: Group) => g.items.map((i) => i.textContent!.trim().replace(/\s+/g, " "));
+  const key = async (target: Element, k: string) => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+    await settle();
+  };
+
+  it("a row moves with the keyboard from its handle and fires a cancelable reorder", async () => {
+    const host = await mount(rows);
+    const group = host.querySelector<Group>("bk-item-group")!;
+    const events: CustomEvent[] = [];
+    group.addEventListener("reorder", (e) => events.push(e as CustomEvent));
+    await Promise.all(group.items.map((i) => i.updateComplete));
+    const handle = group.items[0].querySelector<HTMLElement>("[slot=handle]")!;
+    expect(handle.getAttribute("data-sortable-grip")).toBe("handle");
+    handle.focus();
+    await key(handle, " ");
+    await key(handle, "ArrowDown");
+    await key(handle, " ");
+    expect(events).toHaveLength(1);
+    expect(events[0].cancelable).toBe(true);
+    expect(events[0].detail).toMatchObject({ from: 0, to: 1 });
+    expect(names(group)).toEqual(["Billing", "Inbox", "Reports"]);
+  });
+
+  it("offers Move down in the handle menu (no drag) and rows without editing have no grip", async () => {
+    const host = await mount(rows);
+    const group = host.querySelector<Group>("bk-item-group")!;
+    const handle = group.items[0].querySelector<HTMLElement>("[slot=handle]")!;
+    const events: CustomEvent[] = [];
+    group.addEventListener("reorder", (e) => events.push(e as CustomEvent));
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, composed: true, cancelable: true }));
+    await settle();
+    const menu = group.shadowRoot!.querySelector<HTMLElement & { updateComplete: Promise<unknown>; items: (HTMLElement & { value: string })[] }>("bk-menu-context")!;
+    await menu.updateComplete;
+    expect(menu.items.map((i) => i.value)).toEqual(["up", "down", "top", "bottom"]);
+    menu.items.find((i) => i.value === "down")!.click();
+    await settle();
+    expect(events[0].detail).toMatchObject({ from: 0, to: 1 });
+    group.editing = false;
+    await group.updateComplete;
+    expect(handle.hasAttribute("data-sortable-grip")).toBe(false);
+  });
+});
+
+describe("bk-item overflow", () => {
+  it("overflow=ellipsis keeps title and description on one line", async () => {
+    const host = await mount(`<div style="width:200px"><bk-item overflow="ellipsis" description="A long description that does not fit in this narrow row">A long title that does not fit in this narrow row</bk-item></div>`);
+    const item = host.querySelector<BkItem>("bk-item")!;
+    const title = part(item, "title");
+    expect(getComputedStyle(title).whiteSpace).toBe("nowrap");
+    expect(getComputedStyle(title).textOverflow).toBe("ellipsis");
+  });
+});
+
+describe("bk-item-group: lines and surfaces", () => {
+  it("divided draws lines between plain rows, but a gap between rows with a surface", async () => {
+    const host = await mount(`<bk-item-group id="plain" divided><bk-item>One</bk-item><bk-item>Two</bk-item></bk-item-group>
+      <bk-item-group id="links" divided><bk-item href="#">One</bk-item><bk-item href="#">Two</bk-item></bk-item-group>`);
+    await settle();
+    const second = (id: string) => getComputedStyle(host.querySelector(`#${id} bk-item:nth-child(2)`)!);
+    expect(second("plain").borderTopWidth).not.toBe("0px");
+    expect(second("plain").marginTop).toBe("0px");
+    expect(second("links").borderTopWidth).toBe("0px");
+    expect(parseFloat(second("links").marginTop)).toBeGreaterThan(0);
   });
 });

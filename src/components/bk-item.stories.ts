@@ -7,12 +7,18 @@ import "./bk-card.js";
 import "./bk-chip.js";
 import "./bk-grid.js";
 import "./bk-icon.js";
+import "./bk-bar.js";
 import "./bk-item.js";
+import "./bk-menu.js";
+import "./bk-menu-context.js";
+import "./bk-menu-item.js";
+import { toast } from "./bk-toast-group.js";
+import type { BkItemGroup } from "./bk-item-group.js";
 import "./bk-item-group.js";
 import "./bk-stack.js";
 import "./bk-switch.js";
 
-type Args = { title: string; description: string; icon: string; href: string; target?: string; rel?: string; download?: string; value?: string };
+type Args = { unread: boolean; title: string; description: string; icon: string; href: string; target?: string; rel?: string; download?: string; value?: string };
 
 const meta = {
   title: "Display/Item",
@@ -21,8 +27,8 @@ const meta = {
   parameters: { width: "md" },
   // `value` counts only in a selectable group: the Selection story shows it.
   argTypes: { target: { control: false }, rel: { control: false }, download: { control: false }, value: { control: false } },
-  args: { title: "Security", description: "Two-factor authentication is on", icon: "lock", href: "" },
-  render: (a) => html`<bk-item icon=${ifDefined(a.icon || undefined)} description=${a.description} href=${ifDefined(a.href || undefined)}>
+  args: { unread: false, title: "Security", description: "Two-factor authentication is on", icon: "lock", href: "" },
+  render: (a) => html`<bk-item ?unread=${a.unread} icon=${ifDefined(a.icon || undefined)} description=${a.description} href=${ifDefined(a.href || undefined)}>
     ${a.title}
     <bk-button slot="end" size="sm">Manage</bk-button>
   </bk-item>`,
@@ -93,7 +99,7 @@ export const People: Story = {
  */
 export const Selection: Story = {
   render: () => html`<bk-stack>
-    <bk-item-group label="Plan" selection="single" divided .values=${["team"]}>
+    <bk-item-group label="Plan" selection="single" .values=${["team"]}>
       <bk-item value="free" icon="person" description="One project">Free</bk-item>
       <bk-item value="team" icon="group" description="Shared workspaces">Team</bk-item>
       <bk-item value="enterprise" icon="domain" description="Single sign-on and audit log">Enterprise</bk-item>
@@ -104,6 +110,65 @@ export const Selection: Story = {
       </bk-item>`)}
     </bk-item-group>
   </bk-stack>`,
+};
+
+/** `unread` adds a dot and a tint; the hidden text "Unread" is part of the name of the row. */
+export const Unread: Story = {
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => html`<bk-item-group label="Notifications">
+    <bk-item unread href="#" description="On Backoffice, 5 min ago">Alex Rivera commented
+      <bk-menu slot="end"><bk-button slot="trigger" variant="ghost" size="sm" icon="more-vert" label="More for Alex Rivera commented"></bk-button><bk-menu-item value="read" icon="check">Mark as read</bk-menu-item><bk-menu-item value="remove" icon="delete" tone="danger">Remove</bk-menu-item></bk-menu>
+    </bk-item>
+    <bk-item icon="check-circle" href="#" description="Yesterday">Deploy finished
+      <bk-menu slot="end"><bk-button slot="trigger" variant="ghost" size="sm" icon="more-vert" label="More for Deploy finished"></bk-button><bk-menu-item value="unread" icon="mail">Mark as unread</bk-menu-item><bk-menu-item value="remove" icon="delete" tone="danger">Remove</bk-menu-item></bk-menu>
+    </bk-item>
+  </bk-item-group>`,
+};
+
+/**
+ * Touch only: a swipe slides the row aside and shows the `swipe-end` actions. Never the only way: the same
+ * actions are in the "More" menu of each row and in the context menu (right-click, long press, Shift+F10).
+ */
+export const SwipeActions: Story = {
+  name: "Swipe actions",
+  parameters: { width: "sm" },
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => {
+    const act = (e: CustomEvent<{ value: string }>) => toast(e.detail.value);
+    const actions = html`<bk-menu-item value="Archive" icon="archive">Archive</bk-menu-item><bk-menu-item value="Delete" icon="delete" tone="danger">Delete</bk-menu-item>`;
+    return html`<bk-menu-context @select=${act}>
+      <bk-item-group slot="target" label="Files" divided>
+        ${["Report.pdf", "Notes.txt", "Plan.md"].map((name) => html`<bk-item icon="description" description="12 KB">${name}
+          <bk-menu slot="end"><bk-button slot="trigger" variant="ghost" size="sm" icon="more-vert" label=${`More for ${name}`}></bk-button>${actions}</bk-menu>
+          <bk-button slot="swipe-end" variant="solid" tone="accent" label=${`Archive ${name}`} @click=${() => toast(`Archive: ${name}`)}>Archive</bk-button>
+          <bk-button slot="swipe-end" variant="solid" tone="danger" label=${`Delete ${name}`} @click=${() => toast(`Delete: ${name}`)}>Delete</bk-button>
+        </bk-item>`)}
+      </bk-item-group>
+      ${actions}
+    </bk-menu-context>`;
+  },
+};
+
+/** `editing` on the group: rows show a checkbox, links do not open. The app owns the Edit button and the bulk bar; focus returns to the button. */
+export const EditMode: Story = {
+  name: "Edit mode",
+  parameters: { width: "sm" },
+  argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
+  render: () => {
+    const toggle = (e: Event) => {
+      const btn = e.currentTarget as HTMLElement;
+      const group = btn.closest("bk-stack")!.querySelector<BkItemGroup>("bk-item-group")!;
+      group.editing = !group.editing;
+      btn.textContent = group.editing ? "Done" : "Edit";
+      group.values = [];
+    };
+    return html`<bk-stack>
+      <bk-bar><bk-button slot="end" size="sm" @click=${toggle}>Edit</bk-button></bk-bar>
+      <bk-item-group label="Favourites" selection="multiple">
+        ${["Backoffice", "Onboarding", "Billing"].map((name) => html`<bk-item value=${name} href="#" icon="star">${name}</bk-item>`)}
+      </bk-item-group>
+    </bk-stack>`;
+  },
 };
 
 /** Rows of a selectable group: hover, pressed, keyboard focus and selected. */

@@ -174,6 +174,21 @@ export function popupOffset(popover: HTMLElement): number {
 }
 
 /**
+ * Whether a popup opens as a bottom sheet now: `mode` is `always`, or `auto` while the viewport is
+ * narrower than the token `--bk-sheet-below` (default 40rem; 0 = never). Reads the token through the
+ * panel's margin, so `rem` and `calc()` resolve to px. Call it on open, not while it shows.
+ */
+export function sheetActive(panel: HTMLElement, mode: "auto" | "never" | "always" | string | undefined): boolean {
+  if (mode === "always") return true;
+  if (mode === "never") return false;
+  const s = panel.style;
+  s.marginTop = "var(--bk-sheet-below, 40rem)";
+  const px = parseFloat(getComputedStyle(panel).marginTop);
+  s.marginTop = "";
+  return px > 0 && document.documentElement.clientWidth < px;
+}
+
+/**
  * The element that really takes focus for `el`: the first focusable inside an open shadow root
  * with `delegatesFocus` (e.g. the native `<button>` of a `<bk-button>`), else `el` itself. ARIA state
  * such as aria-expanded has to go there, because the host of a delegating component is not what
@@ -201,6 +216,8 @@ export interface TriggerAria {
   /** The element the trigger controls (`aria-controls`), a light-DOM element the trigger can reach. */
   controls?: Element | readonly Element[] | null;
   description?: string | null;
+  /** Elements with more detail (`aria-details`): a hover card, for a trigger that keeps its own role (a link). */
+  details?: Element | readonly Element[] | null;
   /** Suppress the trigger's native `title` (a tooltip replaces it). */
   hideTitle?: boolean;
 }
@@ -236,6 +253,7 @@ export function setTriggerAria(el: Element, aria: TriggerAria) {
   if (aria.controls !== undefined) {
     if ("ariaControlsElements" in c) c.ariaControlsElements = controlsList(aria.controls);
   }
+  if (aria.details !== undefined && "ariaDetailsElements" in c) c.ariaDetailsElements = controlsList(aria.details);
   if (aria.description !== undefined) c.ariaDescription = aria.description;
 }
 

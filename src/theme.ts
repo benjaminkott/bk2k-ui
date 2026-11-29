@@ -53,3 +53,21 @@ export function initTheme(storageKey = THEME_STORAGE_KEY): Theme {
   setTheme(theme, { persist: false, storageKey });
   return theme;
 }
+
+/**
+ * Runs a change of the whole page (a theme switch, a list reorder) inside a view transition, so the old and the new
+ * state cross-fade instead of flashing. Without `document.startViewTransition`, or with reduced motion, the change
+ * runs at once. Resolves when the change and its transition are done.
+ *
+ * ```ts
+ * applyWithTransition(() => setTheme("dark"));
+ * ```
+ */
+export async function applyWithTransition(change: () => void | Promise<void>): Promise<void> {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || typeof document.startViewTransition !== "function") {
+    await change();
+    return;
+  }
+  await document.startViewTransition(change).finished.catch(() => { /* skipped: the change ran anyway */ });
+}

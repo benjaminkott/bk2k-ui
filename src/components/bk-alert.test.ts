@@ -51,3 +51,22 @@ describe("bk-alert live", () => {
     expect(document.querySelector("[data-bk-announcer]")?.textContent ?? "").not.toContain("Plain");
   });
 });
+
+describe("bk-alert autofocus", () => {
+  it("takes focus once when it is first rendered, as a named region, and gives it up on blur", async () => {
+    const el = await mount(`<bk-alert tone="success" heading="Saved" autofocus>Your changes are saved.</bk-alert>`);
+    expect(document.activeElement).toBe(el);
+    expect(el.getAttribute("tabindex")).toBe("-1");
+    const internals = (el as unknown as { internals: ElementInternals }).internals;
+    expect(internals.role).toBe("region");
+    expect(internals.ariaLabel).toBe("Saved");
+    el.blur();
+    expect(el.hasAttribute("tabindex")).toBe(false);
+    expect(internals.role).toBeNull();
+  });
+
+  it("an alert without autofocus does not take focus", async () => {
+    const el = await mount(`<bk-alert>x</bk-alert>`);
+    expect(document.activeElement).not.toBe(el);
+  });
+});

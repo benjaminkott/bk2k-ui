@@ -66,6 +66,23 @@ export const HeadingLevel: Story = {
 };
 
 /** The dismiss button in its states: hover, keyboard focus, pressed. */
+/** `autofocus` moves focus to the message once, after a redirect. Here a button adds an alert with `autofocus`. */
+export const AfterARedirect: Story = {
+  name: "After a redirect",
+  render: () => html`<bk-stack>
+    <bk-button @click=${(e: Event) => {
+      const host = (e.currentTarget as HTMLElement).parentElement!;
+      host.querySelector("bk-alert")?.remove();
+      const alert = document.createElement("bk-alert");
+      alert.setAttribute("tone", "success");
+      alert.setAttribute("heading", "Saved");
+      alert.setAttribute("autofocus", "");
+      alert.textContent = "Your changes are saved.";
+      host.append(alert);
+    }}>Save and redirect</bk-button>
+  </bk-stack>`,
+};
+
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-alert data-state="hover" tone="info" dismissible heading="Hover">The close button is hovered.</bk-alert>

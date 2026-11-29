@@ -8,7 +8,7 @@ import { define } from "../internal/define.js";
  * ```html
  * <bk-lines>
  *   <bk-text variant="eyebrow" faint>Last reply · 2 min ago</bk-text>
- *   <bk-text lines="2">The tests pass. I pushed the branch.</bk-text>
+ *   <bk-text overflow="lines" lines="2">The tests pass. I pushed the branch.</bk-text>
  * </bk-lines>
  * ```
  *

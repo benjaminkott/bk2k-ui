@@ -19,7 +19,7 @@ import "./bk-stack.js";
 import "./bk-text.js";
 import "./bk-tooltip.js";
 
-type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string; inline?: boolean; maxlength?: number; invalid?: boolean };
+type Args = { placeholder: string; value: string; busy: boolean; sending: boolean; disabled: boolean; sendOn: string; rows: number; maxRows: number; toolbar: boolean; label?: string; sendLabel?: string; stopLabel?: string; triggers?: string; inline?: boolean; maxlength?: number; invalid?: boolean; history?: boolean; historyKey?: string };
 
 const sent = (e: CustomEvent<ComposerSendDetail>) => void toast(`Sent: “${e.detail.value}”`, { tone: "success" });
 
@@ -41,7 +41,7 @@ const meta = {
     maxRows: { control: { type: "number", min: 1, max: 20 } },
     toolbar: { description: "Fill the `start` and `end` slots (attach, model)." },
     label: { control: false }, sendLabel: { control: false }, stopLabel: { control: false }, triggers: { control: false },
-    inline: { control: false }, maxlength: { control: false },
+    inline: { control: false }, maxlength: { control: false }, history: { control: false }, historyKey: { control: false },
   },
   render: (a) => html`<bk-composer placeholder=${a.placeholder} .value=${a.value} ?busy=${a.busy} ?sending=${a.sending} ?disabled=${a.disabled}
     send-on=${a.sendOn} rows=${a.rows} max-rows=${a.maxRows} @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })}>
@@ -52,14 +52,14 @@ export default meta;
 type Story = StoryObj<Args>;
 
 const COMMANDS = [
-  { value: "/review", label: "/review", hint: "Review the changes on this branch", icon: "search", group: "Commands" },
-  { value: "/resume", label: "/resume", hint: "Continue an earlier conversation", icon: "history", group: "Commands" },
-  { value: "/clear", label: "/clear", hint: "Start over with an empty context", icon: "delete", group: "Commands" },
-  { value: "/release-notes", label: "/release-notes", hint: "Write the notes for a release", icon: "description", group: "Skills", badge: "project" },
+  { value: "/review", label: "/review", description: "Review the changes on this branch", icon: "search", group: "Commands" },
+  { value: "/resume", label: "/resume", description: "Continue an earlier conversation", icon: "history", group: "Commands" },
+  { value: "/clear", label: "/clear", description: "Start over with an empty context", icon: "delete", group: "Commands" },
+  { value: "/release-notes", label: "/release-notes", description: "Write the notes for a release", icon: "description", group: "Skills", badge: "project" },
 ];
 const SESSIONS = [
-  { value: "@fix-login", label: "fix-login", meta: "Assistant · web", status: "attention" as const, hint: "Needs you" },
-  { value: "@docs-sync", label: "docs-sync", meta: "Codex · docs", status: "info" as const, hint: "Working" },
+  { value: "@fix-login", label: "fix-login", meta: "Assistant · web", status: "attention" as const, description: "Needs you" },
+  { value: "@docs-sync", label: "docs-sync", meta: "Codex · docs", status: "info" as const, description: "Working" },
 ];
 const FILES = ["src/components/bk-composer.ts", "src/components/bk-menu.ts", "src/tokens.ts", "USAGE.md"];
 const complete = ({ trigger, query, start }: CompletionQuery) => {
@@ -67,7 +67,7 @@ const complete = ({ trigger, query, start }: CompletionQuery) => {
   if (trigger === "/") return start === 0 ? COMMANDS.filter((c) => c.value.slice(1).startsWith(q)) : [];
   return [
     ...SESSIONS.filter((x) => x.label.includes(q)).map((x) => ({ ...x, group: "Sessions" })),
-    ...FILES.filter((f) => f.toLowerCase().includes(q)).map((f) => ({ value: `@${f}`, label: f.split("/").at(-1)!, hint: f, icon: "description", group: "Files" })),
+    ...FILES.filter((f) => f.toLowerCase().includes(q)).map((f) => ({ value: `@${f}`, label: f.split("/").at(-1)!, description: f, icon: "description", group: "Files" })),
   ];
 };
 
@@ -210,6 +210,24 @@ export const Attachments: Story = {
       ${attach}
     </bk-composer>`;
   },
+};
+
+const TOKEN_PEOPLE = PEOPLE.map((p) => ({ ...p, token: true }));
+const tokenPeople = ({ query }: CompletionQuery) => TOKEN_PEOPLE.filter((p) => `${p.label} ${p.value}`.toLowerCase().includes(query.toLowerCase()));
+
+/**
+ * Tokens: a completion with `token: true` stays one unit. Type `@` and choose a person: the mention is tinted,
+ * Backspace next to it removes it whole, and the arrow keys step over it. `send` lists the tokens with their place.
+ */
+export const MentionTokens: Story = {
+  name: "Mentions as tokens",
+  render: () => html`<bk-composer placeholder="@ mentions a person" triggers="@" .completions=${tokenPeople}
+    @send=${(e: CustomEvent<ComposerSendDetail>) => void toast(`Sent with ${e.detail.tokens.map((t) => t.label).join(", ") || "no mentions"}`, { tone: "success" })}></bk-composer>`,
+};
+
+/** `history`: send a few messages, then ↑ in the empty field recalls them and ↓ goes back to the draft. `history-key` keeps them in the app state. */
+export const History: Story = {
+  render: () => html`<bk-composer history placeholder="Send a message, then press ↑" @send=${sent}></bk-composer>`,
 };
 
 /** Hover on the box, focus in the field (border and halo), keyboard focus on the send button (only the button rings). */

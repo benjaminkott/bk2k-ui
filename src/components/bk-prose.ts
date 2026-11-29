@@ -2,6 +2,39 @@ import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-code.js";
+import "./bk-message-citation.js";
+
+/**
+ * Splits Markdown into its blocks: a blank line outside a code fence ends a block. The text of each
+ * block keeps its lines as they are.
+ */
+export function markdownBlocks(md: string): string[] {
+  const blocks: string[] = [];
+  let lines: string[] = [];
+  let fence = "";
+  const end = () => {
+    if (lines.some((l) => l.trim())) blocks.push(lines.join("\n"));
+    lines = [];
+  };
+  for (const line of md.replace(/\r\n?/g, "\n").split("\n")) {
+    const m = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (m && (!fence || (m[1][0] === fence[0] && m[1].length >= fence.length))) fence = fence ? "" : m[1];
+    if (!fence && !line.trim()) end();
+    else lines.push(line);
+  }
+  end();
+  return blocks;
+}
+
+/** A block whose code fence is still open gets its closing fence, so it renders as code while it grows. */
+function closeFence(block: string) {
+  let fence = "";
+  for (const line of block.split("\n")) {
+    const m = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (m && (!fence || (m[1][0] === fence[0] && m[1].length >= fence.length))) fence = fence ? "" : m[1];
+  }
+  return fence ? `${block}\n${fence}` : block;
+}
 
 /**
  * Formatted text from Markdown or a CMS: a reply in a chat, a help page, release notes. It takes
@@ -27,10 +60,29 @@ import "./bk-code.js";
  * - `<mark>` is text marked as with a highlighter (the place a comment is about). An element with
  *   `data-mention` is a person named in the text ("@Mina Okafor"): a `<span>`, or an `<a>` that
  *   links to the person.
+ * - A link with `data-citation="1"` is a citation: it becomes a `<bk-message-citation>` marker
+ *   with that number, the `href` of the link and its `title` as the name of the source.
+ *
+ * **Markdown that streams in**: set `parse` to the app's Markdown parser (it returns sanitized
+ * HTML), then `markdown` to the text, or call `append(chunk)` for each chunk of a reply. While
+ * `streaming` is set, only the last block (after the last blank line) is parsed again on each
+ * chunk: the blocks before it keep their DOM nodes, so the text does not jump and a selection
+ * stays. A code fence that is still open renders as code. A caret shows at the end (decorative,
+ * no blink with reduced motion). When `streaming` ends, the whole text is parsed once more, so
+ * structures across blank lines (a loose list) come out right. Screen readers hear the reply once,
+ * complete: `<bk-message status="streaming">` marks it busy.
+ *
+ * ```js
+ * prose.parse = (md) => DOMPurify.sanitize(marked.parse(md));
+ * prose.streaming = true;
+ * for await (const chunk of reply) prose.append(chunk);
+ * prose.streaming = false;
+ * ```
  *
  * Content, not a container: no background, border or padding of its own.
  *
  * @csspart content - The element that holds the HTML.
+ * @csspart caret - The caret at the end of the text while `streaming`.
  * @cssprop --bk-prose-fg - Text colour (default inherited).
  * @cssprop --bk-prose-font-size - Font size of the text (default --bk-type-body).
  * @cssprop --bk-prose-line-height - Line height (default --bk-leading-body).
@@ -48,20 +100,40 @@ import "./bk-code.js";
  * @cssprop --bk-prose-image-max-height - Highest an image gets (default none).
  * @cssprop --bk-prose-scroll-margin - Space above a heading with an id when a link scrolls to it (default the header height plus --bk-space-4).
  * @cssprop --bk-prose-radius - Corner radius of quotes and images (default --bk-radius-md).
+ * @cssprop --bk-prose-caret-color - Colour of the caret of `streaming` (default --bk-accent-solid).
+ * @cssprop --bk-prose-caret-width - Width of the caret (default --bk-space-1-5).
  *
  * @tag bk-prose
  */
 export class BkProse extends LitElement {
   static properties = {
     html: { attribute: false },
+    markdown: { attribute: false },
+    parse: { attribute: false },
+    streaming: { type: Boolean, reflect: true },
   };
 
   /** The formatted text as HTML. Not sanitized here. */
   declare html: string;
+  /** The text as Markdown, turned into HTML by `parse`. Takes the place of `html` when set. */
+  declare markdown: string;
+  /** The app's Markdown parser: Markdown in, sanitized HTML out. Without it, each block shows as a plain paragraph. */
+  declare parse: ((markdown: string) => string) | undefined;
+  /** The text still grows: only the last block is parsed again, and a caret shows at the end. */
+  declare streaming: boolean;
+
+  /** The Markdown that is in the DOM, and how many of its blocks are final there. */
+  private shown = "";
+  private closed = 0;
+  /** The nodes of the last block, which the next chunk replaces. */
+  private openNodes: Node[] = [];
+  private caret: HTMLElement | null = null;
 
   constructor() {
     super();
     this.html = "";
+    this.markdown = "";
+    this.streaming = false;
   }
 
   private get content() {
@@ -71,6 +143,11 @@ export class BkProse extends LitElement {
   /** The images in the text, in order. */
   get images(): HTMLImageElement[] {
     return [...(this.content?.querySelectorAll("img") ?? [])];
+  }
+
+  /** Adds a chunk of Markdown at the end of `markdown`. */
+  append(chunk: string) {
+    this.markdown = (this.markdown ?? "") + chunk;
   }
 
   static styles = [base, css`
@@ -133,13 +210,20 @@ export class BkProse extends LitElement {
       background: var(--bk-prose-quote-bg, var(--bk-layer-sunken-bg)); color: var(--_muted);
     }
     blockquote > :last-child { margin-block-end: 0; }
+    /* The caret of a reply that is still written: a block at the end of the last line. */
+    .caret {
+      display: inline-block; inline-size: var(--bk-prose-caret-width, var(--bk-space-1-5)); block-size: 1em; margin-inline-start: var(--bk-space-0);
+      vertical-align: text-bottom; border-radius: var(--bk-radius-xs); background: var(--bk-prose-caret-color, var(--bk-accent-solid));
+      animation: bk-prose-caret 1s steps(2, jump-none) infinite;
+    }
+    @keyframes bk-prose-caret { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+    @media (forced-colors: active) { .caret { background: CanvasText; } }
   `];
 
-  protected updated(changed: PropertyValues<this>) {
-    if (!changed.has("html")) return;
-    const content = this.content!;
-    content.innerHTML = this.html;
-    for (const pre of content.querySelectorAll("pre")) {
+  /** Turns the parsed HTML into the elements of the library: code blocks, citation markers. */
+  private enhance(root: ParentNode) {
+    for (const pre of root.querySelectorAll("pre")) {
       const block = document.createElement("bk-code");
       block.copyable = true;
       const lang = /(?:^|\s)language-([\w+-]+)/.exec(pre.querySelector("code")?.className ?? "")?.[1];
@@ -150,6 +234,84 @@ export class BkProse extends LitElement {
       else block.textContent = pre.textContent ?? "";
       pre.replaceWith(block);
     }
+    for (const a of root.querySelectorAll<HTMLAnchorElement>("a[data-citation]")) {
+      const marker = document.createElement("bk-message-citation");
+      marker.index = Number(a.dataset.citation) || 0;
+      marker.href = a.getAttribute("href") ?? "";
+      marker.heading = a.getAttribute("title") ?? "";
+      for (const name of ["target", "rel"] as const) if (a.hasAttribute(name)) marker.setAttribute(name, a.getAttribute(name)!);
+      a.replaceWith(marker);
+    }
+  }
+
+  /** The nodes of one block of Markdown, parsed and enhanced. */
+  private parsed(markdown: string): Node[] {
+    const tpl = document.createElement("template");
+    if (this.parse) tpl.innerHTML = this.parse(markdown);
+    else {
+      const p = document.createElement("p");
+      p.textContent = markdown;
+      tpl.content.append(p);
+    }
+    this.enhance(tpl.content);
+    return [...tpl.content.childNodes];
+  }
+
+  /** Shows `markdown`: the blocks that are final stay in place, the last one is parsed again. */
+  private renderMarkdown(content: HTMLElement) {
+    const md = this.markdown;
+    const blocks = markdownBlocks(md);
+    const closed = this.streaming ? Math.max(0, blocks.length - 1) : blocks.length;
+    if (!md.startsWith(this.shown) || closed < this.closed || !this.shown) {
+      content.replaceChildren();
+      this.closed = 0;
+      this.openNodes = [];
+    }
+    for (const n of this.openNodes) n.parentNode?.removeChild(n);
+    this.openNodes = [];
+    if (!this.streaming) {
+      // A complete text is parsed as a whole.
+      content.replaceChildren(...this.parsed(md));
+    } else {
+      for (let i = this.closed; i < closed; i++) content.append(...this.parsed(blocks[i]));
+      if (this.streaming && blocks.length) {
+        this.openNodes = this.parsed(closeFence(blocks[blocks.length - 1]));
+        content.append(...this.openNodes);
+      }
+    }
+    this.closed = this.streaming ? closed : 0;
+    this.shown = this.streaming ? md : "";
+  }
+
+  /** The caret goes at the end of the last text block. */
+  private placeCaret(content: HTMLElement) {
+    if (!this.streaming) {
+      this.caret?.remove();
+      return;
+    }
+    if (!this.caret) {
+      this.caret = document.createElement("span");
+      this.caret.className = "caret";
+      this.caret.setAttribute("part", "caret");
+      this.caret.setAttribute("aria-hidden", "true");
+    }
+    let target: Element = content;
+    for (let el = content.lastElementChild; el && el !== this.caret && /^(p|ul|ol|li|h[1-6]|blockquote)$/.test(el.localName); el = el.lastElementChild) target = el;
+    target.append(this.caret);
+  }
+
+  protected updated(changed: PropertyValues<this>) {
+    const content = this.content!;
+    if (changed.has("markdown") || changed.has("parse") || (changed.has("streaming") && this.markdown)) {
+      if (changed.has("parse")) this.shown = "";
+      if (this.markdown || this.shown) this.renderMarkdown(content);
+      else if (!this.html) content.replaceChildren();
+    }
+    if (changed.has("html") && !this.markdown) {
+      content.innerHTML = this.html;
+      this.enhance(content);
+    }
+    if (changed.has("streaming") || changed.has("markdown") || changed.has("html")) this.placeCaret(content);
   }
 
   render() {

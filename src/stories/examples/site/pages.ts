@@ -12,8 +12,6 @@ import "../../../index.js";
 /** The glow behind a hero or a call to action: the soft tints of the two accents. */
 const glow = "radial-gradient(ellipse 55% 80% at 85% 0%, var(--bk-accent-2-soft), transparent 70%), radial-gradient(ellipse 50% 70% at 5% 0%, var(--bk-accent-soft), transparent 70%)";
 
-/** The eyebrow of a band or of the hero: what the part is about, in the accent colour. */
-const eyebrow = (text: string) => html`<bk-text slot="eyebrow" variant="eyebrow" tone="accent">${text}</bk-text>`;
 
 /** A form of the demo does not send: it says what a real one does. */
 const submit = (message: string) => (e: SubmitEvent) => {
@@ -42,7 +40,7 @@ const product = html`<bk-card slot="media" variant="elevated" heading="acme-web 
     </bk-stat>
     <bk-divider></bk-divider>
     <bk-item-group label="Latest deploys" density="compact">
-      ${deploys.map((d) => html`<bk-item truncate>
+      ${deploys.map((d) => html`<bk-item overflow="ellipsis">
         <bk-avatar slot="start" name=${d.who} size="sm" decorative></bk-avatar>
         ${d.what}
         <span slot="description">${d.who} · ${d.branch} · <bk-time-relative datetime=${daysAgo(d.days)}></bk-time-relative></span>
@@ -62,7 +60,6 @@ const product = html`<bk-card slot="media" variant="elevated" heading="acme-web 
  */
 export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => html`
   <bk-page-hero align="start" style="--bk-page-hero-bg: ${glow}">
-    <bk-chip slot="eyebrow" tone="accent"><bk-status-dot slot="start" tone="accent"></bk-status-dot>New: comments on previews</bk-chip>
     <span slot="heading">Ship every change with <bk-text variant="inherit" gradient>confidence</bk-text>.</span>
     Acme builds, tests and deploys your project on every push. Each change gets a preview, and each release can go back with one click.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Get started for free</bk-button>
@@ -74,14 +71,13 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     <bk-stack>
       <bk-text variant="small" muted>More than 12,000 teams ship with Acme, from the first product to the public company.</bk-text>
       <bk-grid min="150px" fit>
-        ${customers.map((name) => html`<bk-cluster nowrap><bk-logo name=${name} size="lg" decorative></bk-logo><bk-text strong muted nowrap>${name}</bk-text></bk-cluster>`)}
+        ${customers.map((name) => html`<bk-cluster nowrap><bk-logo name=${name} size="lg" decorative></bk-logo><bk-text strong muted overflow="nowrap">${name}</bk-text></bk-cluster>`)}
       </bk-grid>
     </bk-stack>
   </bk-page-section>
 
   <bk-page-section heading="Everything between a push and production."
       description="One pipeline for the whole way. You keep the tools you have; Acme takes the steps nobody wants to own.">
-    ${eyebrow("Features")}
     <bk-grid min="320px">
       ${features.map((f) => html`<bk-card heading=${f.name} level="3">
         <bk-icon-tile slot="start" icon=${f.icon} tone=${f.tone}></bk-icon-tile>
@@ -91,7 +87,6 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Built for the day it matters.">
-    ${eyebrow("In numbers")}
     <bk-stat-group divided min="200px">
       ${stats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} unit=${"unit" in s ? s.unit : nothing}
         .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
@@ -100,14 +95,12 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
 
   <bk-page-section heading="Online in four steps."
       description="No build servers to set up and no scripts to keep alive.">
-    ${eyebrow("How it works")}
     <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} style="--bk-steps-item-title-pending-fg: var(--bk-text)">
       ${steps.map((s) => html`<bk-steps-item heading=${s.name} description=${s.text} level="3"></bk-steps-item>`)}
     </bk-steps>
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Teams that stopped thinking about deploys.">
-    ${eyebrow("Customers")}
     <bk-grid min="260px">
       ${testimonials.map((t) => html`<bk-card>
         <bk-text>“${t.quote}”</bk-text>
@@ -154,7 +147,6 @@ const cell = (value: string | boolean) => html`<td>${typeof value === "string" ?
 
 export const pricingPage = () => html`
   <bk-page-hero heading="One price for every stage." style="--bk-page-hero-bg: ${glow}">
-    ${eyebrow("Pricing")}
     Start for free. Pay per member when the team grows. Change or cancel the plan at any time.
     <bk-segmented slot="actions" value="yearly" aria-label="Billing period" @change=${setPeriod}>
       <bk-segmented-item value="monthly">Monthly</bk-segmented-item>
@@ -167,7 +159,6 @@ export const pricingPage = () => html`
   </bk-page-section>
 
   <bk-page-section layer="sunken" heading="Every plan in detail.">
-    ${eyebrow("Compare")}
     <bk-card padding="sm">
       <bk-table hover-rows>
         <table>
@@ -183,7 +174,6 @@ export const pricingPage = () => html`
   </bk-page-section>
 
   <bk-page-section width="narrow" heading="Asked before every sign-up.">
-    ${eyebrow("Questions")}
     <bk-accordion>
       ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
     </bk-accordion>
@@ -210,7 +200,6 @@ const release = (r: (typeof releases)[number], latest: boolean) => html`<bk-time
 
 export const changelogPage = () => html`
   <bk-page-hero align="start" heading="Changelog" style="--bk-page-hero-bg: ${glow}; --bk-page-hero-width: var(--bk-width-narrow)">
-    ${eyebrow("What is new")}
     Every release of Acme, the newest first. We ship about twice a month.
     <bk-button slot="actions" variant="solid" tone="accent" icon="mail" @click=${() => toast("We send you a mail for every release", { tone: "success" })}>Subscribe</bk-button>
     <bk-button slot="actions" href="#" icon="history">All versions</bk-button>
@@ -228,7 +217,6 @@ export const changelogPage = () => html`
 
 export const contactPage = () => html`
   <bk-page-hero align="start" heading="Talk to the people who build Acme." style="--bk-page-hero-bg: ${glow}">
-    <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Contact</bk-text>
     A question about a plan, a problem with a deploy or an idea for the product: write to us. A person answers within one working day.
   </bk-page-hero>
 

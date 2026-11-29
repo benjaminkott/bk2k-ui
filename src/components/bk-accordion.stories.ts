@@ -115,3 +115,12 @@ Local: http://localhost:5173/</bk-code>
     </bk-accordion-item>
   </bk-accordion>`,
 };
+
+/** Closed items use `hidden="until-found"`: press Ctrl+F and search for "reset link", or follow a `#fragment` link, and the item opens. */
+export const FindInPage: Story = {
+  name: "Find in page",
+  render: () => html`<bk-accordion multiple>
+    <bk-accordion-item heading="How do I reset my password?">Use the reset link on the sign-in page. The reset link is valid for one hour.</bk-accordion-item>
+    <bk-accordion-item heading="Where do I find my invoices?">Open Billing and choose Invoices.</bk-accordion-item>
+  </bk-accordion>`,
+};

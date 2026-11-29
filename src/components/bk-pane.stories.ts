@@ -113,3 +113,18 @@ export const WithTabs: Story = {
     </bk-pane>
   </div>`,
 };
+
+/** `busy` covers the pane with a veil and a spinner and blocks it while its content reloads. */
+export const Busy: Story = {
+  render: () => html`${css}<div class="pane-frame pane-demo">
+    <bk-pane>
+      <bk-page-header slot="header" heading="Orders"></bk-page-header>
+      <ol>${steps}</ol>
+      <bk-button slot="footer" @click=${(e: Event) => {
+        const pane = (e.currentTarget as HTMLElement).closest("bk-pane")!;
+        pane.busy = true;
+        setTimeout(() => { pane.busy = false; }, 2000);
+      }}>Reload</bk-button>
+    </bk-pane>
+  </div>`,
+};

@@ -130,6 +130,7 @@ export class BkCombobox extends ChoiceField {
     readonly: { type: Boolean, reflect: true },
     allowCustom: { type: Boolean, reflect: true, attribute: "allow-custom" },
     max: { type: Number },
+    enterKeyHint: { attribute: "enterkeyhint" },
     loading: { type: Boolean, reflect: true },
     search: { attribute: false },
     filter: { attribute: false },
@@ -147,6 +148,8 @@ export class BkCombobox extends ChoiceField {
   declare allowCustom: boolean;
   /** With `multiple`: the most values the user can choose. */
   declare max: number | undefined;
+  /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send`. */
+  declare enterKeyHint: string;
   /** Shows the loading row in the list. Set by `search` while it runs; apps that load options themselves set it too. */
   declare loading: boolean;
   /** Async option provider, see the class description. */
@@ -178,6 +181,7 @@ export class BkCombobox extends ChoiceField {
     super();
     this.readonly = false;
     this.allowCustom = false;
+    this.enterKeyHint = "";
     this.loading = false;
     this.debounce = 150;
     this.emptyText = "";
@@ -213,6 +217,9 @@ export class BkCombobox extends ChoiceField {
     input { text-overflow: ellipsis; }
     .has-tags input { min-width: var(--bk-combobox-input-min-width, 6ch); width: auto; }
     input:disabled { cursor: not-allowed; }
+    /* Disabled with chips: the chips keep their text contrast (a dimmed box fails 4.5:1); the sunken fill and the cursor show the state. */
+    :host([disabled]) .box.has-tags { opacity: 1; }
+    :host([disabled]) .box.has-tags input { opacity: var(--bk-disabled-opacity); }
     mark {
       background: none; color: var(--bk-combobox-match-color, var(--bk-accent-text));
       font-weight: var(--bk-combobox-match-weight, var(--bk-weight-semibold));
@@ -630,7 +637,7 @@ export class BkCombobox extends ChoiceField {
           ${this.renderPrefix()}
           <div class="values">
             ${this.renderTags()}
-            <input part="input" id="control" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false"
+            <input part="input" id="control" type="text" role="combobox" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
               .value=${live(this.text)} placeholder=${ifDefined(tags ? undefined : this.placeholder)}
               ?disabled=${this.isDisabled} ?readonly=${this.readonly}
               aria-autocomplete="list" aria-expanded=${expanded ? "true" : "false"} aria-controls=${listId}

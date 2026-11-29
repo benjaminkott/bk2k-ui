@@ -483,3 +483,65 @@ describe("bk-composer completion and attachments", () => {
     expect(btn.getBoundingClientRect().width).toBeLessThan(60);
   });
 });
+
+describe("bk-composer tokens and history", () => {
+  const people = [{ value: "@mina", label: "Mina Okafor", token: true }];
+
+  it("a token completion is one unit: Backspace removes it whole; send lists the tokens in order", async () => {
+    const el = await mount(`<bk-composer triggers="@"></bk-composer>`);
+    el.completions = () => people;
+    const got: ComposerSendDetail[] = [];
+    el.addEventListener("send", (e) => got.push((e as CustomEvent<ComposerSendDetail>).detail));
+    await userEvent.click(field(el));
+    await userEvent.keyboard("Ask @mi");
+    await el.updateComplete;
+    await settle();
+    await el.updateComplete;
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe("Ask @mina ");
+    expect(el.tokens).toEqual([{ trigger: "@", value: "@mina", label: "Mina Okafor", start: 4, end: 9 }]);
+    expect(el.shadowRoot!.querySelector("[part=token]")!.textContent).toBe("@mina");
+    await userEvent.keyboard("{Backspace}{Backspace}");
+    await el.updateComplete;
+    expect(el.value).toBe("Ask ");
+    expect(el.tokens).toEqual([]);
+    await userEvent.keyboard("@mi");
+    await el.updateComplete;
+    await settle();
+    await el.updateComplete;
+    await userEvent.keyboard("{Enter}about it{Enter}");
+    await el.updateComplete;
+    expect(got.at(-1)).toEqual({ value: "Ask @mina about it", tokens: [{ trigger: "@", value: "@mina", label: "Mina Okafor", start: 4, end: 9 }] });
+  });
+
+  it("ArrowLeft steps over a token", async () => {
+    const el = await mount(`<bk-composer triggers="@"></bk-composer>`);
+    el.completions = () => people;
+    await userEvent.click(field(el));
+    await userEvent.keyboard("@mi");
+    await el.updateComplete;
+    await settle();
+    await el.updateComplete;
+    await userEvent.keyboard("{Enter}{ArrowLeft}{ArrowLeft}");
+    expect(field(el).selectionStart).toBe(0);
+  });
+
+  it("Up and Down walk the history and restore the draft", async () => {
+    const el = await mount(`<bk-composer history></bk-composer>`);
+    await userEvent.click(field(el));
+    await userEvent.keyboard("one{Enter}two{Enter}dra");
+    await userEvent.keyboard("{Home}{ArrowUp}");
+    expect(el.value).toBe("two");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(el.value).toBe("one");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(el.value).toBe("one");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(el.value).toBe("two");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(el.value).toBe("dra");
+    await userEvent.keyboard("{ArrowUp}{Escape}");
+    expect(el.value).toBe("dra");
+  });
+});

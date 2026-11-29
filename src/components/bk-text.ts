@@ -1,8 +1,11 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { emitToggle } from "../internal/events.js";
 import { base } from "../internal/styles.js";
 
 export type TextVariant = "inherit" | "body" | "small" | "caption" | "lead" | "eyebrow" | "h3" | "h2" | "h1" | "page" | "display";
+export type TextOverflow = "ellipsis" | "lines" | "nowrap" | "pre";
 export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
 
 /**
@@ -12,13 +15,14 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * ```html
  * <bk-text variant="eyebrow">How it works</bk-text>
  * <bk-text variant="h3" level="2">Recently added</bk-text>
- * <bk-text variant="small" muted truncate>Updated 12 minutes ago</bk-text>
+ * <bk-text variant="small" muted overflow="ellipsis">Updated 12 minutes ago</bk-text>
+ * <bk-text overflow="lines" overflow="lines" lines="3" expandable>A long description…</bk-text>
+ * <bk-text highlight="inv">Reinvite sent</bk-text>
  * ```
  *
  * `variant` sets the register (size, weight, line height, tracking). `variant="inherit"` keeps the
- * size, weight and colour of the text around it: use it for `mono`, `tone` or `truncate` inside
- * other text, a link or a chip. `strong` makes the text semibold. `tabular` gives all digits the same width, so numbers in a column or a counter line up and do not jump. `gradient` paints the text with the accent gradient (`--bk-accent-gradient-text`, from `--bk-accent` to `--bk-accent-2`), for a word in a hero heading. `shimmer` lets a light band sweep along the text in its own colour, for work in progress (a job that runs); with reduced motion the text stands still. `muted` and `tone` set the colour; `faint` is the quietest level (`--bk-text-faint`, still 4.5:1), for a time, a path or a hint beside other secondary text. `truncate` keeps the text on one line with an ellipsis; `ellipsis="start"` cuts at the start instead and keeps the end (a path's file name). `nowrap` keeps a short text on one line without cutting it. `verbatim` keeps the line breaks and spaces of the text as they were typed (a message of a person). `lines` shows that number of
- * lines at most. With `level` the element is a heading of that level.
+ * size, weight and colour of the text around it: use it for `mono`, `tone` or `overflow` inside
+ * other text, a link or a chip. `strong` makes the text semibold. `tabular` gives all digits the same width, so numbers in a column or a counter line up and do not jump. `gradient` paints the text with the accent gradient (`--bk-accent-gradient-text`, from `--bk-accent` to `--bk-accent-2`), for a word in a hero heading. `shimmer` lets a light band sweep along the text in its own colour, for work in progress (a job that runs); with reduced motion the text stands still. `muted` and `tone` set the colour; `faint` is the quietest level (`--bk-text-faint`, still 4.5:1), for a time, a path or a hint beside other secondary text. `overflow` says what happens with text that does not fit: `ellipsis` keeps the text on one line with an ellipsis (`ellipsis="start"` cuts at the start instead and keeps the end, a path's file name); `lines` shows `lines` lines at most (default 2) and ends with an ellipsis; `nowrap` keeps a short text on one line without cutting it; `pre` keeps the line breaks and spaces of the text as they were typed (a message of a person). `expandable` (with `overflow="lines"`) adds a "Show more" button when the text is cut; it opens and closes the full text (`expanded`, event `toggle`). `highlight` marks every match of a string, or of each string of a list, with a real `<mark>`, ignoring case and accents: the text of a search result. The text must be plain text; the marks are drawn from it, so the text stays copyable. With `level` the element is a heading of that level.
  *
  * A `bk-icon`, `bk-spinner` or `bk-status-dot` in the `start` slot leads the text: it sits on the
  * text's middle with a small gap, in the text colour (`<bk-text muted><bk-icon slot="start"
@@ -30,6 +34,13 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * @cssprop --bk-text-font-weight - Font weight (default from `variant`).
  * @cssprop --bk-text-start-gap - Space between the `start` content and the text (default --bk-space-1-5).
  * @cssprop --bk-text-gradient - Background of `gradient` text (default --bk-accent-gradient-text).
+ * @cssprop --bk-text-expand-gap - Space between a cut text and its toggle button (default --bk-space-1).
+ * @cssprop --bk-text-mark-bg - Background of a highlighted match (default --bk-accent-soft).
+ * @cssprop --bk-text-mark-fg - Colour of a highlighted match (default --bk-accent-text).
+ * @csspart text - The clamped text of an `expandable` text.
+ * @csspart toggle - The "Show more" button of an `expandable` text.
+ * @csspart mark - A highlighted match.
+ * @fires toggle - After `expandable` text opened or closed (`ToggleEvent`). Does not bubble.
  * @cssprop --bk-text-shimmer-duration - One pass of the `shimmer` band (default 2.4s, scaled by --bk-motion).
  *
  * @tag bk-text
@@ -45,11 +56,15 @@ export class BkText extends LitElement {
     tabular: { type: Boolean, reflect: true },
     gradient: { type: Boolean, reflect: true },
     shimmer: { type: Boolean, reflect: true },
-    truncate: { type: Boolean, reflect: true },
-    nowrap: { type: Boolean, reflect: true },
-    verbatim: { type: Boolean, reflect: true },
+    overflow: { reflect: true },
     ellipsis: { reflect: true },
     lines: { type: Number, reflect: true },
+    expandable: { type: Boolean, reflect: true },
+    expanded: { type: Boolean, reflect: true },
+    highlight: {},
+    showMoreLabel: { attribute: "show-more-label" },
+    showLessLabel: { attribute: "show-less-label" },
+    cut: { state: true },
     level: { type: Number, reflect: true },
   };
 
@@ -71,20 +86,28 @@ export class BkText extends LitElement {
   declare gradient: boolean;
   /** A light band sweeps along the text (work in progress); still with reduced motion. */
   declare shimmer: boolean;
-  /** One line. Text that does not fit ends with an ellipsis. */
-  declare truncate: boolean;
-  /** Stays on one line and is not cut: a short label that must not break between its words. */
-  declare nowrap: boolean;
-  /** Keeps the line breaks and spaces of its text (text a person typed); long words still break. A block. */
-  declare verbatim: boolean;
-  /** Where `truncate` cuts: `end` (default) or `start`, which keeps the end (the file name of a path). */
+  /** What happens with text that does not fit: `ellipsis` (one line, ends with an ellipsis), `lines` (at most `lines` lines), `nowrap` (one line, not cut), `pre` (keeps line breaks and spaces; a block). Unset: the text wraps. */
+  declare overflow: TextOverflow | undefined;
+  /** Where `overflow="ellipsis"` cuts: `end` (default) or `start`, which keeps the end (the file name of a path). */
   declare ellipsis: "end" | "start";
-  /** Maximum number of lines. Text that does not fit ends with an ellipsis. */
+  /** Number of lines of `overflow="lines"` (default 2). */
   declare lines: number | undefined;
+  /** With `overflow="lines"`: a button shows the rest of a cut text and hides it again. It shows only when the text is cut. */
+  declare expandable: boolean;
+  /** An `expandable` text shows all its lines. */
+  declare expanded: boolean;
+  /** A string, or a list of strings, to mark in the text. Case and accents are ignored. Plain text only. */
+  declare highlight: string | string[] | undefined;
+  /** Name of the button that shows the rest (default: i18n `showMore`). */
+  declare showMoreLabel: string | undefined;
+  /** Name of the button that hides the rest again (default: i18n `showLess`). */
+  declare showLessLabel: string | undefined;
+  private declare cut: boolean;
   /** Makes the element a heading of this level (1 to 6). */
   declare level: number | undefined;
 
   private readonly internals: ElementInternals;
+  private i18n = new LocalizeController(this);
 
   constructor() {
     super();
@@ -97,10 +120,10 @@ export class BkText extends LitElement {
     this.tabular = false;
     this.gradient = false;
     this.shimmer = false;
-    this.truncate = false;
-    this.nowrap = false;
-    this.verbatim = false;
     this.ellipsis = "end";
+    this.expandable = false;
+    this.expanded = false;
+    this.cut = false;
     this.internals = this.attachInternals();
     this.addEventListener("pointerenter", this.offerFullText);
   }
@@ -110,9 +133,9 @@ export class BkText extends LitElement {
 
   /** Text that is cut (`truncate`, `lines`) offers its full text as `title`. Measured on hover only, never in a hot path. */
   private offerFullText = () => {
-    if (!this.truncate && !this.lines) return;
+    if ((this.overflow !== "ellipsis" && this.overflow !== "lines") || this.expandable) return;
     if (this.hasAttribute("title") && !this.autoTitle) return;
-    const cut = this.lines ? this.scrollHeight > this.clientHeight : this.scrollWidth > this.clientWidth;
+    const cut = this.overflow === "lines" ? this.scrollHeight > this.clientHeight : this.scrollWidth > this.clientWidth;
     const text = this.textContent?.replace(/\s+/g, " ").trim();
     if (cut && text) {
       this.setAttribute("title", text);
@@ -130,7 +153,7 @@ export class BkText extends LitElement {
       font-size: var(--bk-type-body); line-height: var(--bk-leading-body); letter-spacing: var(--bk-tracking-body); text-wrap-style: var(--bk-body-wrap);
       font-weight: var(--bk-text-font-weight, var(--_bk-text-w)); color: var(--bk-text-color, var(--_bk-text-c));
     }
-    :host([level]), :host([truncate]), :host([lines]), :host([verbatim]), :host([variant="eyebrow"]) { display: block; }
+    :host([level]), :host([overflow="ellipsis"]), :host([overflow="lines"]), :host([overflow="pre"]), :host([variant="eyebrow"]) { display: block; }
     :host([variant="small"]) { font-size: var(--bk-type-small); }
     :host([variant="caption"]) { font-size: var(--bk-text-xs); --_bk-text-c: var(--bk-text-muted); }
     :host([variant="lead"]) { font-size: var(--bk-type-lead); }
@@ -177,20 +200,87 @@ export class BkText extends LitElement {
     @media (prefers-reduced-motion: reduce) { :host([shimmer]) { animation: none; background: none; -webkit-text-fill-color: currentColor; } }
     @media (forced-colors: active) { :host([shimmer]) { animation: none; background: none; -webkit-text-fill-color: CanvasText; } }
     ::slotted([slot="start"]) { display: inline-flex; vertical-align: middle; margin-inline-end: var(--bk-text-start-gap, var(--bk-space-1-5)); }
-    :host([nowrap]) { white-space: nowrap; }
-    :host([verbatim]) { white-space: pre-wrap; overflow-wrap: anywhere; }
-    :host([truncate]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :host([overflow="nowrap"]) { white-space: nowrap; }
+    :host([overflow="pre"]) { white-space: pre-wrap; overflow-wrap: anywhere; }
+    :host([overflow="ellipsis"]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* Cut at the start: the line runs right to left, the text inside keeps its own order (bdi). */
-    :host([truncate][ellipsis="start"]) { direction: rtl; text-align: end; }
-    :host([truncate][ellipsis="start"]:dir(rtl)) { direction: ltr; }
-    :host([lines]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lines); overflow: hidden; }
+    :host([overflow="ellipsis"][ellipsis="start"]) { direction: rtl; text-align: end; }
+    :host([overflow="ellipsis"][ellipsis="start"]:dir(rtl)) { direction: ltr; }
+    :host([overflow="lines"]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lines, 2); overflow: hidden; }
+    /* An expandable text clamps an inner box, so the toggle sits outside the clamp. */
+    :host([overflow="lines"][expandable]) { display: block; overflow: visible; }
+    .clamp { display: block; }
+    :host([overflow="lines"][expandable]:not([expanded])) .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lines, 2); overflow: hidden; }
+    .toggle {
+      display: inline-flex; align-items: center; min-block-size: var(--bk-target-min); margin-block-start: var(--bk-text-expand-gap, var(--bk-space-1));
+      padding: 0; border: 0; background: none; cursor: pointer; font: inherit; letter-spacing: inherit;
+      color: var(--bk-link-fg, var(--bk-accent-text)); text-decoration: underline; text-underline-offset: var(--bk-link-underline-offset, 0.15em);
+      border-radius: var(--bk-link-radius, var(--bk-radius-sm));
+    }
+    .toggle:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    @media (forced-colors: active) { .toggle { color: LinkText; } }
+    mark { background: var(--bk-text-mark-bg, var(--bk-accent-soft)); color: var(--bk-text-mark-fg, var(--bk-accent-text)); border-radius: var(--bk-radius-xs); }
+    @media (forced-colors: active) { mark { background: Mark; color: MarkText; forced-color-adjust: none; } }
   `];
+
+  /** The segments of a highlighted text: plain strings and matches. */
+  private segments: { text: string; mark: boolean }[] | undefined;
+  private text = new MutationObserver(() => this.requestUpdate());
+  private sizes = new ResizeObserver(() => this.measure());
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.highlight) this.text.observe(this, { childList: true, characterData: true, subtree: true });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.text.disconnect();
+    this.sizes.disconnect();
+  }
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("level")) {
       this.internals.role = this.level ? "heading" : null;
       this.internals.ariaLevel = this.level ? String(this.level) : null;
     }
+    if (changed.has("highlight") && this.isConnected) {
+      if (this.highlight) this.text.observe(this, { childList: true, characterData: true, subtree: true });
+      else this.text.disconnect();
+    }
+    this.segments = this.highlight ? this.mark() : undefined;
+  }
+
+  /** The plain text of the default slot: only text nodes count; any element in it turns the highlight off. */
+  private plainText() {
+    const nodes = [...this.childNodes].filter((n) => !(n instanceof Element && n.slot === "start"));
+    return nodes.every((n) => n.nodeType === Node.TEXT_NODE) ? nodes.map((n) => n.textContent).join("") : undefined;
+  }
+
+  /** Splits the text at the matches. Case and accents are ignored; the text itself stays as it is. */
+  private mark() {
+    const text = this.plainText();
+    const terms = (Array.isArray(this.highlight) ? this.highlight : [this.highlight ?? ""]).map((t) => fold(t, this.i18n.locale).text).filter(Boolean);
+    if (text === undefined || !terms.length) return undefined;
+    const folded = fold(text, this.i18n.locale);
+    const hit = new Array<boolean>(text.length).fill(false);
+    let any = false;
+    for (const term of terms) {
+      for (let at = folded.text.indexOf(term); at !== -1; at = folded.text.indexOf(term, at + term.length)) {
+        const from = folded.from[at], to = folded.to[at + term.length - 1];
+        for (let i = from; i < to; i++) hit[i] = true;
+        any = true;
+      }
+    }
+    if (!any) return undefined;
+    const out: { text: string; mark: boolean }[] = [];
+    for (let i = 0; i < text.length;) {
+      let j = i;
+      while (j < text.length && hit[j] === hit[i]) j++;
+      out.push({ text: text.slice(i, j), mark: hit[i] });
+      i = j;
+    }
+    return out;
   }
 
   /** The heading role is also set as attributes: tools that read only the DOM (axe) then see the heading. */
@@ -207,12 +297,68 @@ export class BkText extends LitElement {
   protected updated(changed: PropertyValues) {
     if (changed.has("level")) this.syncHeading();
     if (changed.has("lines")) this.lines ? this.style.setProperty("--_lines", String(this.lines)) : this.style.removeProperty("--_lines");
+    if (changed.has("overflow") || changed.has("expandable") || changed.has("lines") || changed.has("highlight")) this.observeClamp();
+  }
+
+  /** An expandable text watches its own width: a text can be cut at one width and not at another. */
+  private observeClamp() {
+    this.sizes.disconnect();
+    const clamp = this.renderRoot.querySelector<HTMLElement>(".clamp");
+    if (clamp && this.expandable && this.overflow === "lines") {
+      this.sizes.observe(clamp);
+      this.measure();
+    } else if (this.cut) this.cut = false;
+  }
+
+  /** Whether the clamp hides text. Measured when the box changes size, not while it is open (then the toggle stays). */
+  private measure() {
+    if (this.expanded) return;
+    const clamp = this.renderRoot.querySelector<HTMLElement>(".clamp");
+    if (!clamp) return;
+    const cut = clamp.scrollHeight > clamp.clientHeight + 1;
+    if (cut !== this.cut) this.cut = cut;
+  }
+
+  private onSlotChange = () => this.measure();
+
+  private toggle() {
+    this.expanded = !this.expanded;
+    emitToggle(this, this.expanded);
   }
 
   render() {
-    const content = html`<slot name="start"></slot><slot></slot>`;
-    return this.truncate && this.ellipsis === "start" ? html`<bdi dir=${this.matches(":dir(rtl)") ? "rtl" : "ltr"}>${content}</bdi>` : content;
+    const body = this.segments
+      ? this.segments.map((seg) => (seg.mark ? html`<mark part="mark">${seg.text}</mark>` : seg.text))
+      : html`<slot @slotchange=${this.onSlotChange}></slot>`;
+    const content = html`<slot name="start"></slot>${body}`;
+    if (this.expandable && this.overflow === "lines") {
+      return html`<span class="clamp" part="text" id="text">${content}</span>${this.cut || this.expanded
+        ? html`<button class="toggle" part="toggle" type="button" aria-expanded=${this.expanded ? "true" : "false"} aria-controls="text" @click=${this.toggle}>${this.expanded
+          ? this.showLessLabel || this.i18n.t("showLess") : this.showMoreLabel || this.i18n.t("showMore")}</button>` : nothing}`;
+    }
+    return this.overflow === "ellipsis" && this.ellipsis === "start" ? html`<bdi dir=${this.matches(":dir(rtl)") ? "rtl" : "ltr"}>${content}</bdi>` : content;
   }
+}
+
+/**
+ * The text without case and accents, for matching, and for each folded character the range it came from in the
+ * original (a letter with an accent may fold to one letter, `ß` to two).
+ */
+function fold(text: string, locale: string) {
+  let out = "";
+  const from: number[] = [];
+  const to: number[] = [];
+  let i = 0;
+  for (const ch of text) {
+    const end = i + ch.length;
+    const base = ch.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(locale);
+    for (const unit of base) {
+      out += unit;
+      for (let k = 0; k < unit.length; k++) { from.push(i); to.push(end); }
+    }
+    i = end;
+  }
+  return { text: out, from, to };
 }
 
 define("bk-text", BkText);

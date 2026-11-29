@@ -66,3 +66,9 @@ export const Narrow: Story = {
       <bk-button slot="actions">Share</bk-button><bk-button slot="actions" variant="solid" tone="accent">Open</bk-button>
     </bk-page-header></div>`,
 };
+
+/** `snap` watches the header: it sets `collapsed` and fires `toggle` when it scrolls out of view. A shell shows the heading in its own header then (see Patterns / Mobile Header). */
+export const Snap: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-page-header heading="Orders" description="42 open" snap></bk-page-header>`,
+};

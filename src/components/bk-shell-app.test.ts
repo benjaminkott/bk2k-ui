@@ -7,6 +7,7 @@ import "./bk-brand.js";
 import "./bk-nav.js";
 import "./bk-split.js";
 import "./bk-pane.js";
+import "./bk-page-header.js";
 import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavItem } from "./bk-nav-item.js";
@@ -439,8 +440,8 @@ describe("bk-shell-app modes", () => {
 
     it("dragging the edge resizes within min and max, fires resize and persists", async () => {
       const s = await resizable(`persist-key="${KEY}"`);
-      const widths: number[] = [];
-      s.addEventListener("resize", (e) => widths.push((e as unknown as CustomEvent<{ width: number }>).detail.width));
+      const sizes: number[][] = [];
+      s.addEventListener("resize", (e) => sizes.push((e as unknown as CustomEvent<{ sizes: number[] }>).detail.sizes));
       const x = handleOf(s).getBoundingClientRect().left + 4;
       pointer(handleOf(s), "pointerdown", x);
       expect(s.hasAttribute("resizing")).toBe(true);
@@ -455,7 +456,9 @@ describe("bk-shell-app modes", () => {
       pointer(window, "pointerup", x - 1000);
       await s.updateComplete;
       expect(s.hasAttribute("resizing")).toBe(false);
-      expect(widths).toEqual([420, 640]);
+      expect(sizes).toHaveLength(2);
+      for (const pair of sizes) expect(pair[0] + pair[1]).toBeCloseTo(1, 6);
+      expect(sizes[1][1]).toBeGreaterThan(sizes[0][1]);
       expect(handleOf(s).getAttribute("aria-valuenow")).toBe("640");
       expect(localStorage.getItem(`bk:app-shell:${KEY}.aside-width`)).toBe("640");
       // Too narrow: held at the minimum.
@@ -857,5 +860,97 @@ describe("bottom navigation (nav-placement=bottom)", () => {
     expect(document.documentElement.style.scrollPaddingTop).toBe("3px");
     expect(document.documentElement.style.scrollPaddingBottom).toBe("");
     document.documentElement.style.scrollPaddingTop = "";
+  });
+});
+
+describe("bk-shell-app header search, snap title, transitions and safe areas", () => {
+  const withSearch = (width: string, extra = "") => mountMarkup(width, `<bk-shell-app ${extra}>
+    <span slot="header" id="brand">Brand</span>
+    <input slot="header" data-header-search type="search" aria-label="Search" id="field" />
+    <span slot="search-scopes">Scopes</span>
+    <p>Content</p>
+  </bk-shell-app>`);
+
+  it("a wide header shows the field and no search button", async () => {
+    const s = await withSearch("1200px");
+    expect($(s, ".search-toggle")).toBeNull();
+    expect(getComputedStyle(s.querySelector("#field")!).display).not.toBe("none");
+  });
+
+  it("a narrow header swaps the field for an icon; the icon opens the field with focus and a Cancel button", async () => {
+    const s = await withSearch("500px");
+    expect(s.narrow).toBe(true);
+    const field = s.querySelector<HTMLInputElement>("#field")!;
+    expect(getComputedStyle(field).display).toBe("none");
+    $(s, ".search-toggle").shadowRoot!.querySelector("button")!.click();
+    await s.updateComplete;
+    await frame();
+    expect(s.searchOpen).toBe(true);
+    expect(s.hasAttribute("search-open")).toBe(true);
+    expect(getComputedStyle(field).display).not.toBe("none");
+    expect(document.activeElement).toBe(field);
+    expect($(s, ".search-cancel")).not.toBeNull();
+    expect($(s, ".search-scopes").hidden).toBe(false);
+  });
+
+  it("Cancel and Escape clear the field, close it and return focus to the icon button", async () => {
+    const s = await withSearch("500px");
+    const field = s.querySelector<HTMLInputElement>("#field")!;
+    const open = async () => { $(s, ".search-toggle").shadowRoot!.querySelector("button")!.click(); await s.updateComplete; await frame(); };
+    await open();
+    field.value = "abc";
+    let inputs = 0;
+    field.addEventListener("input", () => inputs++);
+    $(s, ".search-cancel").shadowRoot!.querySelector("button")!.click();
+    await s.updateComplete;
+    await frame();
+    expect(field.value).toBe("");
+    expect(inputs).toBe(1);
+    expect(s.searchOpen).toBe(false);
+    await open();
+    field.value = "x";
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true }));
+    await s.updateComplete;
+    await frame();
+    expect(field.value).toBe("");
+    expect(s.searchOpen).toBe(false);
+  });
+
+  it("widening the shell closes the open search", async () => {
+    const s = await withSearch("500px");
+    s.searchOpen = true;
+    await s.updateComplete;
+    (s.parentElement as HTMLElement).style.width = "1200px";
+    await frame();
+    await frame();
+    await s.updateComplete;
+    expect(s.searchOpen).toBe(false);
+  });
+
+  it("a page header with snap shows its heading in the header once it is collapsed", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span>
+      <bk-page-header heading="Orders" snap></bk-page-header><div style="height:3000px"></div></bk-shell-app>`);
+    const title = $(s, ".title");
+    expect(title.textContent).toBe("Orders");
+    expect(title.classList.contains("shown")).toBe(false);
+    window.scrollTo(0, 1500);
+    await new Promise((r) => setTimeout(r, 200));
+    await s.updateComplete;
+    expect($(s, ".title").classList.contains("shown")).toBe(true);
+    window.scrollTo(0, 0);
+  });
+
+  it("transitions names the content region for view transitions", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app transitions><span slot="header">Brand</span><p>Content</p></bk-shell-app>`);
+    expect(getComputedStyle($(s, "main")).viewTransitionName).toBe("bk-content");
+    const plain = await mount("1200px");
+    expect(getComputedStyle($(plain, "main")).viewTransitionName).toBe("none");
+  });
+
+  it("the safe-area tokens pad the header and the status bar", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app style="--bk-safe-top: 20px; --bk-safe-bottom: 30px"><span slot="header">Brand</span><span slot="statusbar">Ready</span><p>Content</p></bk-shell-app>`);
+    expect(parseFloat(getComputedStyle($(s, ".header")).paddingTop)).toBe(20);
+    const bar = $(s, ".statusbar");
+    expect(parseFloat(getComputedStyle(bar).paddingBottom)).toBeGreaterThanOrEqual(30);
   });
 });

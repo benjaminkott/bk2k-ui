@@ -255,7 +255,7 @@ describe("bk-tiles", () => {
       el.addEventListener("reorder", (e) => events.push((e as CustomEvent<TilesReorderDetail>).detail));
       await open(el, 0);
       expect(menuOf(el).open).toBe(true);
-      expect(menuOf(el).items.map((i) => i.value)).toEqual(["up", "down", "earlier", "later", "wider", "narrower"]);
+      expect(menuOf(el).items.map((i) => i.value)).toEqual(["up", "down", "earlier", "later", "span-more", "span-less", "wider", "narrower"]);
       expect(menuOf(el).items[2].hasAttribute("disabled")).toBe(true); // first tile: no Move earlier
       await choose(el, "later");
       expect(events).toEqual([{ item: el.tiles[0], from: 0, to: 1 }]);
@@ -276,5 +276,56 @@ describe("bk-tiles", () => {
       await choose(el, "narrower");
       expect(widths[2][0]).toBeCloseTo(0.4, 2);
     });
+  });
+});
+
+describe("bk-tiles spans", () => {
+  const sets = (n: number, span = (_: number) => "") => tiles(n, (i) => `id="t${i}" data-tiles-span="${span(i)}"`);
+  const key = (target: Element, k: string, init: KeyboardEventInit = {}) =>
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true, ...init }));
+
+  it("a tile with data-tiles-span spans that many columns", async () => {
+    const el = await mount(`<bk-tiles cols="3" min="100">${sets(4, (i) => (i === 0 ? "2" : "1"))}</bk-tiles>`);
+    const b = boxes(el);
+    expect(b[0].width).toBeGreaterThan(b[1].width * 1.9);
+    expect(b[1].top).toBe(b[0].top);
+  });
+
+  it("Shift+Right on the handle widens the tile, fires change with spans, announces it", async () => {
+    const el = await mount(`<bk-tiles cols="3" min="100">${sets(3)}</bk-tiles>`);
+    const first = el.tiles[0];
+    let spans: number[] | undefined;
+    el.addEventListener("change", (e) => { spans = (e as unknown as CustomEvent<TilesResizeDetail>).detail.spans; });
+    key(first.querySelector("header")!, "ArrowRight", { shiftKey: true });
+    await el.updateComplete;
+    expect(first.dataset.tilesSpan).toBe("2");
+    expect(spans).toEqual([2, 1, 1]);
+    expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent).toContain("spans 2 of 3 columns");
+    key(first.querySelector("header")!, "ArrowLeft", { shiftKey: true });
+    await el.updateComplete;
+    expect(first.dataset.tilesSpan).toBeUndefined();
+  });
+
+  it("keeps spans with persist-key and ids, and reset() goes back", async () => {
+    localStorage.clear();
+    const el = await mount(`<bk-tiles cols="3" min="100" persist-key="spans-test">${sets(3)}</bk-tiles>`);
+    key(el.tiles[1].querySelector("header")!, "ArrowRight", { shiftKey: true });
+    await el.updateComplete;
+    expect(JSON.stringify(Object.entries(localStorage))).toContain("tiles:spans-test:spans");
+    el.reset();
+    await el.updateComplete;
+    expect(el.tiles[1].dataset.tilesSpan).toBeUndefined();
+    expect(JSON.stringify(Object.entries(localStorage))).not.toContain("tiles:spans-test:spans");
+  });
+
+  it("resize and change carry only sizes", async () => {
+    const el = await mount(`<bk-tiles cols="2" min="100">${tiles(2)}</bk-tiles>`);
+    const seen: TilesResizeDetail[] = [];
+    el.addEventListener("resize", (e) => seen.push((e as unknown as CustomEvent<TilesResizeDetail>).detail));
+    const handle = dividers(el)[0];
+    key(handle, "ArrowRight");
+    await el.updateComplete;
+    expect(seen.length).toBeGreaterThan(0);
+    expect(Object.keys(seen[0])).toEqual(["sizes"]);
   });
 });

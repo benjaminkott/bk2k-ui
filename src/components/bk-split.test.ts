@@ -575,3 +575,41 @@ describe("bk-split floating dismiss and release()", () => {
     });
   });
 });
+
+describe("bk-split show (one pane at a time)", () => {
+  const markup = `<bk-split stack-below="600" show="detail"><div id="list">List<button>Open</button></div><div id="detail"><h2>Detail</h2></div></bk-split>`;
+
+  it("a stacked split shows only the named pane and a back button above the detail", async () => {
+    const el = await mount(markup, 400);
+    expect(el.stacked).toBe(true);
+    const list = el.querySelector<HTMLElement>("#list")!;
+    const detail = el.querySelector<HTMLElement>("#detail")!;
+    expect(list.hasAttribute("data-unshown")).toBe(true);
+    expect(list.inert).toBe(true);
+    expect(detail.hasAttribute("data-unshown")).toBe(false);
+    expect(getComputedStyle(list).display).toBe("none");
+    const back = el.shadowRoot!.querySelector<HTMLElement>("bk-button[part=back]")!;
+    expect(back.getBoundingClientRect().height).toBeGreaterThan(0);
+  });
+
+  it("the back button shows the list, fires change with show and moves focus to the list", async () => {
+    const el = await mount(markup, 400);
+    let shown: string | undefined;
+    el.addEventListener("change", (e) => { shown = (e as CustomEvent<SplitEventDetail>).detail.show; });
+    el.shadowRoot!.querySelector<HTMLElement>("bk-button[part=back]")!.click();
+    await el.updateComplete;
+    await settle();
+    expect(el.show).toBe("list");
+    expect(shown).toBe("list");
+    expect(el.querySelector("#detail")!.hasAttribute("data-unshown")).toBe(true);
+    expect(el.querySelector("#list")!.hasAttribute("data-unshown")).toBe(false);
+    expect(el.contains(document.activeElement)).toBe(true);
+  });
+
+  it("wide, both panes show and show changes nothing", async () => {
+    const el = await mount(markup, 1000);
+    expect(el.stacked).toBe(false);
+    expect(el.querySelector("#list")!.hasAttribute("data-unshown")).toBe(false);
+    expect(el.querySelector("#detail")!.hasAttribute("data-unshown")).toBe(false);
+  });
+});

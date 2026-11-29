@@ -10,6 +10,9 @@ import { navDrop, navLook } from "./bk-nav-item.js";
 import "./bk-icon.js";
 
 let uid = 0;
+/** The horizontal group whose dropdown is open: opening another one closes it. */
+let openDropdown: BkNavGroup | undefined;
+
 /** Pointer resting on the rail button this long opens the flyout; passing by does nothing. */
 const OPEN_DELAY = 200;
 /** Pointer gone this long closes it, so crossing the gap to the flyout keeps it open. */
@@ -66,10 +69,28 @@ const CLOSE_DELAY = 150;
  * **Drag and drop:** rows drag as links do; the app reads the drag and sets `drop` (`into`,
  * `before`, `after`) on the group or item the pointer is over, which shows where it lands.
  *
+ * **Mega menu:** in a horizontal nav, content in the `panel` slot (a `<bk-grid>` of `<bk-item>` links, a
+ * featured card, an image) replaces the plain list of links with a wide panel. The panel opens when the
+ * pointer rests on the button (or on click, Enter or Space) and follows the APG disclosure-navigation
+ * model: Esc closes it and returns focus to the button, Tab walks through its links. While one panel is
+ * open, moving to another button opens that panel at once and closes the first (one panel is open at
+ * a time). In the drawer (and in a vertical nav) the panel content shows as the sub-tree of the group.
+ *
+ * ```html
+ * <bk-nav orientation="horizontal" label="Site">
+ *   <bk-nav-group label="Products">
+ *     <bk-grid slot="panel">
+ *       <bk-item href="/forms" heading="Forms" description="Fields and validation"></bk-item>
+ *     </bk-grid>
+ *   </bk-nav-group>
+ * </bk-nav>
+ * ```
+ *
  * With `persist-key` the open state the user chose is kept in the app state (entry `nav-group:<key>`,
  * see `<bk-app-state>`; localStorage by default).
  *
  * @slot - `<bk-nav-item>` and nested `<bk-nav-group>` elements.
+ * @slot panel - Rich content of the dropdown panel in a horizontal nav (a mega menu); a sub-tree in a drawer. Used together with or instead of the items.
  * @slot label - Rich label instead of the `label` attribute.
  * @slot end - Trailing content of the heading (a status dot, a count); `count` is a shorthand for a count badge here.
  * @slot actions - Small buttons for the group (rename, delete), shown on hover and focus of the heading.
@@ -78,6 +99,7 @@ const CLOSE_DELAY = 150;
  * @csspart toggle - The chevron button of a collapsible group with `href`.
  * @csspart count - The count badge.
  * @csspart flyout - The flyout panel in the collapsed rail, or the dropdown panel in a horizontal nav.
+ * @csspart panel - The wrapper of the `panel` slot.
  * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes a collapsible group. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-nav-group
@@ -150,6 +172,8 @@ export class BkNavGroup extends LitElement {
   private hasCurrent = false;
   private hasEnd = false;
   private hasActions = false;
+  private hasPanel = false;
+  private hasItems = true;
   private i18n = new LocalizeController(this);
   private stopAnchor?: () => void;
   /** Re-renders when an item becomes current, so the rail button can show it. */
@@ -355,6 +379,9 @@ export class BkNavGroup extends LitElement {
       --_popup-max-height: initial;
       min-width: var(--bk-nav-flyout-width, var(--bk-popup-min-width));
     }
+    .panel { padding: var(--bk-nav-panel-padding, var(--bk-space-4)); }
+    .panel[hidden], .items[hidden] { display: none; }
+    .flyout.has-panel { --_popup-max-width: var(--bk-nav-panel-width, var(--bk-width-narrow)); min-width: min(var(--bk-nav-panel-width, var(--bk-width-narrow)), 100vw); }
     :host([horizontal]) .flyout { --_popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-1-5)); }
     /* Horizontal: a tab-row button opening a dropdown */
     :host([horizontal]) { margin: 0; display: flex; }
@@ -414,6 +441,8 @@ export class BkNavGroup extends LitElement {
     this.hasCurrent = this.current || !!this.querySelector("bk-nav-item[current], bk-nav-group[current]");
     this.hasEnd = this.hasCount || !!this.querySelector(':scope > [slot="end"]');
     this.hasActions = !!this.querySelector(':scope > [slot="actions"]');
+    this.hasPanel = !!this.querySelector(':scope > [slot="panel"]');
+    this.hasItems = !this.hasPanel || !!this.querySelector(":scope > :not([slot])");
   }
 
   protected updated(changed: PropertyValues) {
@@ -425,15 +454,26 @@ export class BkNavGroup extends LitElement {
     const button = this.renderRoot.querySelector<HTMLElement>(".popup-button");
     if (panel && button && this.flyout && !panel.matches(":popover-open")) {
       panel.showPopover();
+      if (this.horizontal) {
+        if (openDropdown && openDropdown !== this) openDropdown.closeDropdown();
+        openDropdown = this;
+      }
       this.stopAnchor?.();
       this.stopAnchor = anchorPopover(panel, button, { placement: this.horizontal ? "bottom-start" : "right-start", offset: popupOffset(panel) });
       document.addEventListener("pointerdown", this.onDocPointerDown, true);
     } else if (!this.flyout) {
+      if (openDropdown === this) openDropdown = undefined;
       if (panel?.matches(":popover-open")) panel.hidePopover();
       this.stopAnchor?.();
       this.stopAnchor = undefined;
       document.removeEventListener("pointerdown", this.onDocPointerDown, true);
     }
+  }
+
+  /** Closes the dropdown (another group opened). */
+  closeDropdown() {
+    clearTimeout(this.timer);
+    this.flyout = false;
   }
 
   private onToggle() {
@@ -453,14 +493,19 @@ export class BkNavGroup extends LitElement {
   };
 
   // Hover intent and focus opening are for the rail; the horizontal dropdown opens on click / Enter.
+  // A mega menu (horizontal with a panel) opens on hover too; next to an open one it opens at once.
+  private get hovers() {
+    return this.rail || (this.horizontal && this.hasPanel);
+  }
+
   private onEnter = (e: PointerEvent) => {
-    if (e.pointerType === "touch" || !this.rail) return;
+    if (e.pointerType === "touch" || !this.hovers) return;
     if (this.flyout) clearTimeout(this.timer);
-    else if (!this.held) this.later(true, OPEN_DELAY);
+    else if (!this.held) this.later(true, this.horizontal && openDropdown ? 0 : OPEN_DELAY);
   };
 
   private onLeave = (e: PointerEvent) => {
-    if (e.pointerType === "touch" || !this.rail) return;
+    if (e.pointerType === "touch" || !this.hovers) return;
     this.held = false;
     if (this.keyboard && this.matches(":focus-within")) {
       clearTimeout(this.timer);
@@ -526,11 +571,12 @@ export class BkNavGroup extends LitElement {
     return html`<div class="popup" @pointerenter=${this.onEnter} @pointerleave=${this.onLeave} @focusin=${this.onFocusIn}
         @focusout=${this.onFocusOut} @click=${this.onRailClick} @keydown=${this.onKeydown}>
       ${button}
-      <div class="flyout" part="flyout" popover="manual" role="group" aria-labelledby=${this.horizontal ? buttonId : titleId}>
+      <div class="flyout ${this.hasPanel ? "has-panel" : ""}" part="flyout" popover="manual" role="group" aria-labelledby=${this.horizontal ? buttonId : titleId}>
         ${this.horizontal ? nothing : html`<div class="flyout-title" id=${titleId}>${this.href !== undefined
           ? html`<a href=${this.href} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)} aria-current=${ifDefined(this.current ? "page" : undefined)}><slot name="label">${this.label}</slot></a>`
           : html`<slot name="label">${this.label}</slot>`}</div>`}
-        <div class="items" part="items" role="list"><slot></slot></div>
+        <div class="items" part="items" role="list" ?hidden=${!this.hasItems}><slot></slot></div>
+        <div class="panel" part="panel" ?hidden=${!this.hasPanel}><slot name="panel"></slot></div>
       </div>
     </div>`;
   }
@@ -567,7 +613,7 @@ export class BkNavGroup extends LitElement {
     const lead = toggle !== nothing && !this.icon;
     return html`<div class="divider" role="presentation"></div>
       <div class="head ${row ? "row" : ""} ${this.hasActions ? "swap" : ""} ${lead ? "lead" : ""}">${lead ? toggle : nothing}${heading}<span class="actions" ?hidden=${!this.hasActions || this.collapsed}><slot name="actions" @slotchange=${this.onSlot}></slot></span>${lead ? nothing : toggle}</div>
-      <div class="items tree" part="items" role="list" aria-labelledby=${labelId} ?hidden=${this.collapsible && !this.open && !this.collapsed}><slot></slot></div>`;
+      <div class="items tree" part="items" role="list" aria-labelledby=${labelId} ?hidden=${this.collapsible && !this.open && !this.collapsed}><slot></slot><slot name="panel"></slot></div>`;
   }
 
   private onSlot = () => this.requestUpdate();

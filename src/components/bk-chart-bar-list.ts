@@ -7,6 +7,7 @@ import { base, srOnly } from "../internal/styles.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { formatShare, formatValue } from "../charts/format.js";
+import { categorySummary } from "../charts/summary.js";
 
 adoptChartTokens();
 
@@ -47,11 +48,13 @@ export interface ChartBarListRow {
  * makes its name a link. In a narrow container (below 28rem) the bar and
  * the share give way; name and value stay.
  *
- * It is a table for assistive technology (`label` names it); the bars are decoration. Content, no
+ * It is a table for assistive technology (`label` names it); the bars are decoration. A one-line summary (highest and lowest
+ * row) describes the table; `show-summary` shows it, `summary` replaces it. Content, no
  * surface: put it in a `<bk-card>` or `<bk-surface>`. `density` sets the row padding.
  *
  * @tag bk-chart-bar-list
  * @csspart table - The table.
+ * @csspart summary - The visible summary line (`show-summary`).
  * @csspart row - A row (also the head row).
  * @csspart label - The name of a row.
  * @csspart description - The second line of a row.
@@ -73,6 +76,8 @@ export interface ChartBarListRow {
  * @cssprop --bk-chart-bar-list-value-weight - Weight of the values (default --bk-weight-semibold).
  * @cssprop --bk-chart-bar-list-icon-color - Colour of the row icons without a row `color` (default --bk-text-muted).
  * @cssprop --bk-chart-bar-list-header-color - Colour of the column heads (default --bk-text-faint).
+ * @cssprop --bk-chart-bar-list-summary-gap - Space above the visible summary (default --bk-space-2).
+ * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
  */
 export class BkChartBarList extends LitElement {
   static properties = {
@@ -87,6 +92,8 @@ export class BkChartBarList extends LitElement {
     shareHeader: { attribute: "share-header" },
     valueHeader: { attribute: "value-header" },
     valueFormat: { attribute: "value-format", type: Object },
+    summary: {},
+    showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
   };
 
   /** The rows, in the order they show. */
@@ -111,6 +118,10 @@ export class BkChartBarList extends LitElement {
   declare valueHeader: string | undefined;
   /** Intl.NumberFormat options for the values. */
   declare valueFormat: Intl.NumberFormatOptions | undefined;
+  /** Replaces the generated one-line summary (the description of the table). */
+  declare summary: string | undefined;
+  /** Shows the summary under the table. */
+  declare showSummary: boolean;
 
   private i18n = new LocalizeController(this);
 
@@ -119,6 +130,7 @@ export class BkChartBarList extends LitElement {
     this.data = [];
     this.share = false;
     this.density = "default";
+    this.showSummary = false;
   }
 
   static styles = [base, srOnly, css`
@@ -161,6 +173,7 @@ export class BkChartBarList extends LitElement {
     .share { font-size: var(--bk-type-small); color: var(--bk-chart-bar-list-share-color, var(--bk-text-muted)); }
     .value { font-weight: var(--bk-chart-bar-list-value-weight, var(--bk-weight-semibold)); }
     .head .share, .head .value { font-size: inherit; font-weight: inherit; color: inherit; }
+    .summary { margin: var(--bk-chart-bar-list-summary-gap, var(--bk-space-2)) 0 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
     .empty { grid-column: 1 / -1; padding: var(--_pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline)); color: var(--bk-text-muted); }
     /* Narrow: name and value stay, bar and share give way (thresholds can't be tokens). */
     @container (max-width: 28rem) {
@@ -181,8 +194,16 @@ export class BkChartBarList extends LitElement {
     return r.display ?? formatValue(this.i18n.locale, r.value, this.valueFormat);
   }
 
+  private summaryText(rows: ChartBarListRow[]): string {
+    if (this.summary !== undefined) return this.summary;
+    const locale = this.i18n.locale;
+    return categorySummary(locale, this.label || chartT(locale, "chartData"), rows.map((r) => ({ name: r.label, value: r.value })),
+      (v) => formatValue(locale, v ?? 0, this.valueFormat));
+  }
+
   render() {
     const rows = this.rows;
+    const summary = this.summaryText(rows);
     const sum = rows.reduce((a, r) => a + Math.max(0, r.value), 0);
     const whole = this.total ?? sum;
     const top = this.max ?? Math.max(0, ...rows.map((r) => r.value));
@@ -190,7 +211,7 @@ export class BkChartBarList extends LitElement {
     const heads = Boolean(this.labelHeader || this.barHeader || this.valueHeader || this.shareHeader);
     // Without visible heads the head row is for screen readers only; a missing head reads the default.
     const head = (text: string | undefined, fallback: string) => (!heads ? fallback : text || html`<span class="sr-only">${fallback}</span>`);
-    return html`<div class="table" part="table" role="table" aria-label=${this.label ?? nothing}>
+    return html`<div class="table" part="table" role="table" aria-label=${this.label ?? nothing} aria-describedby=${summary ? "summary" : nothing}>
       <div class="row ${heads ? "head" : "sr-only"}" part="row" role="row">
         <span role="columnheader">${head(this.labelHeader, chartT(locale, "chartCategory"))}</span>
         <span class="bar-cell" aria-hidden="true">${heads ? this.barHeader ?? "" : nothing}</span>
@@ -210,7 +231,8 @@ export class BkChartBarList extends LitElement {
           <span class="value" part="value" role="cell">${this.fmt(r)}</span>
         </div>`;
       }) : html`<div class="empty" role="row"><span role="cell">${chartT(locale, "chartNoData")}</span></div>`}
-    </div>`;
+    </div>
+    ${summary ? html`<p class=${this.showSummary ? "summary" : "sr-only"} id="summary" part=${this.showSummary ? "summary" : nothing}>${summary}</p>` : nothing}`;
   }
 }
 

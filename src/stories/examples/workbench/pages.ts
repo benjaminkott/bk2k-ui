@@ -79,7 +79,7 @@ export const tilesPage = () => html`<bk-pane label="Side by side">
 /** A task as a card: where it belongs and its status on top, the last reply cut to two lines, the plan as a meter. */
 const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t.status === "attention" ? "attention" : nothing}>
   <bk-bar slot="eyebrow">
-    <bk-text variant="small" mono muted truncate>${t.project} · ${t.branch}</bk-text>
+    <bk-text variant="small" mono muted overflow="ellipsis">${t.project} · ${t.branch}</bk-text>
     <bk-chip slot="end" size="sm" tone=${statusTone[t.status]} dot>${statusText[t.status]}</bk-chip>
   </bk-bar>
   <bk-badge slot="start">
@@ -89,12 +89,12 @@ const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t
   <bk-stack>
     <bk-lines>
       <bk-text variant="eyebrow" faint>Last reply · <bk-time-relative datetime=${minutesAgo(t.ago)}></bk-time-relative></bk-text>
-      <bk-text lines="2">${t.last}</bk-text>
+      <bk-text overflow="lines" lines="2">${t.last}</bk-text>
     </bk-lines>
     <bk-meter size="sm" value=${t.done} max=${t.steps} tone=${t.status === "done" ? "success" : "accent"} label="Plan" value-text="${t.done} of ${t.steps} steps" show-value></bk-meter>
   </bk-stack>
   <bk-bar slot="footer">
-    <bk-cluster nowrap><bk-avatar name=${t.owner} size="xs" decorative></bk-avatar><bk-text variant="small" muted truncate>${t.owner}</bk-text></bk-cluster>
+    <bk-cluster nowrap><bk-avatar name=${t.owner} size="xs" decorative></bk-avatar><bk-text variant="small" muted overflow="ellipsis">${t.owner}</bk-text></bk-cluster>
     <bk-text slot="end" variant="small" muted>${t.model}</bk-text>
   </bk-bar>
 </bk-card>`;

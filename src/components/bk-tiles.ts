@@ -19,10 +19,10 @@ const DRAG_TYPE = "application/x-bk-tile";
 const EDITABLE = "input, textarea, select, [contenteditable=''], [contenteditable='true']";
 
 export interface TilesResizeDetail {
-  /** The column widths as fractions (adding up to 1). */
+  /** The column widths as fractions of the available space (adding up to 1), the same shape as `<bk-split>`. */
   sizes: number[];
-  /** How many columns of `min` px fit the width. */
-  fit: number;
+  /** `change` after a tile changed its span: the column span of every tile, in tile order. */
+  spans?: number[];
 }
 export interface TilesReorderDetail {
   /** The tile that moves. */
@@ -69,6 +69,13 @@ const even = (n: number) => Array<number>(n).fill(1 / n);
  *   restore them (a list of another length is ignored). Every column keeps `min` px: when the
  *   widths do not allow that, the tiles scroll sideways. `persist-key` keeps the widths in the app
  *   state, one entry per layout (`tiles:<persist-key>:<areas or column count>`).
+ * - **Spans (a dashboard the user arranges).** A tile with `data-tiles-span="2"` spans two columns (at most all of
+ *   them; the tiles stack as before below `stack-below`). Focus the handle of a tile and press Shift+→ to widen it by
+ *   one column and Shift+← to narrow it; the menu has the same steps (Span one more column, Span one column less).
+ *   The tiles write the new `data-tiles-span` onto the tile, announce it, and fire `change` with `detail.spans`.
+ *   With `persist-key` and an `id` (or `data-tiles-id`) on each tile, the spans are kept in the app state (entry
+ *   `tiles:<persist-key>:spans`) and applied again on load. `reset()` goes back to the spans and the column widths of
+ *   the markup and removes the stored entries. The order is the app's: it handles `reorder`, so it keeps the order itself.
  * - **Zoom.** A tile with `data-zoomed` fills the tiles; the others hide until it loses it.
  * - **Moving tiles.** An element with `data-tiles-handle` in a tile moves it (a header; also in
  *   the shadow DOM of the tile's content). Drag the handle onto another tile, or focus the handle
@@ -108,8 +115,8 @@ const even = (n: number) => Array<number>(n).fill(1 / n);
  * @cssprop --bk-tiles-drop-color - Outline of the tile a dragged tile would land on (default --bk-accent-solid).
  * @cssprop --bk-tiles-drop-width - Thickness of that outline (default 2px).
  * @cssprop --bk-tiles-dragging-opacity - Opacity of the tile while it is moved (default 0.45).
- * @fires resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes, fit }`.
- * @fires change - When the user finished resizing or reset the columns; `detail` `{ sizes, fit }`.
+ * @fires resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes }` (fractions of the available space).
+ * @fires change - When the user finished resizing or reset the columns; `detail` `{ sizes }` (fractions of the available space).
  * @fires reorder - Cancelable, bubbles. When a tile is dropped on the place of another; `detail` `{ item, from, to }`.
  *
  * @tag bk-tiles
@@ -163,6 +170,10 @@ export class BkTiles extends LitElement {
   /** The entries of the handle menu, set when it opens. */
   private declare moves: HandleAction[];
   private menuName = "";
+  /** The span each tile had in the markup (by its key), to go back to. */
+  private authoredSpans = new Map<string, number>();
+  private spansRestored: string | undefined;
+  private storedSpans = new StateController<Record<string, number>>(this, () => this.persistKey && `tiles:${this.persistKey}:spans`);
 
   private i18n = new LocalizeController(this);
   private stored = new StateController<number[]>(this, () => this.persistKey && `tiles:${this.persistKey}:${this.layoutKey}`);
@@ -286,7 +297,7 @@ export class BkTiles extends LitElement {
   private tileObserver = new MutationObserver(() => this.requestUpdate());
   private observeTiles() {
     this.tileObserver.disconnect();
-    for (const el of this.children) this.tileObserver.observe(el, { attributes: true, attributeFilter: ["data-zoomed", "hidden"] });
+    for (const el of this.children) this.tileObserver.observe(el, { attributes: true, attributeFilter: ["data-zoomed", "hidden", "data-tiles-span"] });
   }
 
   /** The order and the set of tiles last rendered, to tell when they changed. */
@@ -310,7 +321,53 @@ export class BkTiles extends LitElement {
     this.shownCols = n;
   }
 
+  /** The key of a tile in the stored spans: `data-tiles-id`, else its `id`. */
+  private tileKey(tile: HTMLElement) {
+    return tile.dataset.tilesId || tile.id || "";
+  }
+
+  /** The column span of a tile: `data-tiles-span`, at most the columns in use. */
+  private spanOf(tile: HTMLElement) {
+    const n = Number.parseInt(tile.dataset.tilesSpan ?? "", 10);
+    return Number.isFinite(n) && n > 1 ? Math.min(n, this.columnCount) : 1;
+  }
+
+  /** Remembers the markup's spans, then applies the stored ones (once for each `persist-key`). */
+  private restoreSpans() {
+    for (const tile of this.tiles) {
+      const key = this.tileKey(tile);
+      if (key && !this.authoredSpans.has(key)) this.authoredSpans.set(key, Number.parseInt(tile.dataset.tilesSpan ?? "1", 10) || 1);
+    }
+    if (!this.persistKey || this.spansRestored === this.persistKey) return;
+    const stored = this.storedSpans.value;
+    if (!stored || typeof stored !== "object") return;
+    this.spansRestored = this.persistKey;
+    for (const tile of this.tiles) {
+      const span = stored[this.tileKey(tile)];
+      if (typeof span === "number" && span >= 1) tile.dataset.tilesSpan = String(Math.round(span));
+    }
+    this.requestUpdate();
+  }
+
+  /** Goes back to the spans and the column widths of the markup, and removes what was stored. */
+  reset() {
+    for (const tile of this.tiles) {
+      const span = this.authoredSpans.get(this.tileKey(tile));
+      if (span !== undefined) {
+        if (span > 1) tile.dataset.tilesSpan = String(span);
+        else delete tile.dataset.tilesSpan;
+      }
+    }
+    this.storedSpans.set(undefined);
+    this.fr = this.defaults;
+    this.sizes = undefined;
+    this.stored.set(undefined);
+    this.requestUpdate();
+    this.updateComplete.then(() => this.emitSizes("change", true));
+  }
+
   protected updated() {
+    this.restoreSpans();
     const cells = this.cells();
     cells.forEach(([tile, cell]) => {
       const slot = cell.querySelector("slot")!;
@@ -364,8 +421,24 @@ export class BkTiles extends LitElement {
     setTimeout(() => anims.forEach((a) => a.cancel()), 500);
   }
 
-  private emitSizes(type: "resize" | "change") {
-    emitDetail<TilesResizeDetail>(this, type, { sizes: [...this.fr], fit: this.fit });
+  private emitSizes(type: "resize" | "change", withSpans = false) {
+    emitDetail<TilesResizeDetail>(this, type, withSpans ? { sizes: [...this.fr], spans: this.shown.map((t) => this.spanOf(t as HTMLElement)) } : { sizes: [...this.fr] });
+  }
+
+  /** Changes the column span of a tile by `dir` columns: writes it, keeps it, announces it, fires `change`. */
+  private spanTile(tile: HTMLElement, dir: 1 | -1) {
+    const columns = this.columnCount;
+    const now = this.spanOf(tile);
+    const next = Math.min(columns, Math.max(1, now + dir));
+    if (columns < 2 || next === now || this.zoomedTile) return false;
+    if (next > 1) tile.dataset.tilesSpan = String(next);
+    else delete tile.dataset.tilesSpan;
+    const key = this.tileKey(tile);
+    if (this.persistKey && key) this.storedSpans.set({ ...(this.storedSpans.value ?? {}), [key]: next });
+    this.message = this.i18n.t("tilesSpanned", { item: this.nameOf(tile), span: next, columns });
+    this.requestUpdate();
+    this.emitSizes("change", true);
+    return true;
   }
 
   /** Ends a change of the widths by the user: keep them, reflect them into `sizes`, fire `change`. */
@@ -610,6 +683,13 @@ export class BkTiles extends LitElement {
       { key: "earlier", label: this.i18n.t("tilesMoveEarlier"), disabled: at === 0, run: move(at - 1) },
       { key: "later", label: this.i18n.t("tilesMoveLater"), disabled: at === last, run: move(at + 1) },
     ];
+    if (this.columnCount > 1 && !this.zoomedTile && !this.stacked && !this.template) {
+      const span = this.spanOf(tile);
+      actions.push(
+        { key: "span-more", label: this.i18n.t("tilesSpanMore"), divider: true, disabled: span >= this.columnCount, run: () => this.spanTile(tile, 1) },
+        { key: "span-less", label: this.i18n.t("tilesSpanLess"), disabled: span <= 1, run: () => this.spanTile(tile, -1) },
+      );
+    }
     if (this.fr.length > 1 && !this.zoomedTile && !this.stacked) {
       const column = this.columnOf(at);
       const room = this.room;
@@ -621,7 +701,7 @@ export class BkTiles extends LitElement {
         return Math.abs(Math.min(Math.max(want, lo), hi) - this.fr[i]) > 1e-6;
       };
       actions.push(
-        { key: "wider", label: this.i18n.t("sizeWider"), divider: true, disabled: !can(1), run: () => this.resizeColumn(column, 1) },
+        { key: "wider", label: this.i18n.t("sizeWider"), divider: !actions.some((a) => a.key === "span-more"), disabled: !can(1), run: () => this.resizeColumn(column, 1) },
         { key: "narrower", label: this.i18n.t("sizeNarrower"), disabled: !can(-1), run: () => this.resizeColumn(column, -1) },
       );
     }
@@ -678,6 +758,13 @@ export class BkTiles extends LitElement {
         if (!handle) return;
         e.preventDefault();
         this.openMenu(tile, handle);
+        return;
+      }
+      if (e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !this.template && this.keyHandle(e, tile)) {
+        const rtl = this.matches(":dir(rtl)");
+        e.preventDefault();
+        e.stopPropagation();
+        this.spanTile(tile, (e.key === "ArrowRight") !== rtl ? 1 : -1);
         return;
       }
       if ((e.key !== " " && e.key !== "Enter") || !this.keyHandle(e, tile) || this.zoomedTile || this.shown.length < 2) return;
@@ -824,7 +911,7 @@ export class BkTiles extends LitElement {
         @pointerdown=${this.onPointerDown} @dragstart=${this.onDragStart} @dragover=${this.onDragOver} @drop=${this.onDrop}
         @dragend=${this.onDragEnd} @keydown=${this.onKeydown} @click=${this.onClick} @focusin=${this.onFocusIn} @focusout=${this.onFocusOut}>
         ${repeat(tiles, (t) => t, (t, i) => html`<div class="cell ${d?.tile === t ? "dragging" : ""} ${d && d.to === i && d.from !== i ? "target" : ""}"
-          part="cell" style=${areas ? `grid-area: ${letters[i]}` : ""} ?hidden=${!!zoom && zoom !== t}><slot></slot></div>`)}
+          part="cell" style=${areas ? `grid-area: ${letters[i]}` : !single && n > 1 && this.spanOf(t) > 1 ? `grid-column: span ${this.spanOf(t)}` : ""} ?hidden=${!!zoom && zoom !== t}><slot></slot></div>`)}
         ${dividers.map((left, i) => {
           const { lo, hi } = this.bounds(i, Math.max(1, this.width - this.gapPx * (n - 1)));
           return html`<div class="divider" part="divider" role="separator" tabindex="0" aria-orientation="vertical"

@@ -103,9 +103,9 @@ const tableOf = (s: Report, rows: PageRow[], change: Change, open: (row: PageRow
       <tbody>${rows.map((r) => html`<tr data-selected=${s.selected.has(r.path) ? "" : nothing}>
         <td><bk-checkbox aria-label="Select ${r.path}" .checked=${s.selected.has(r.path)}
           @change=${(e: Event) => select([r.path], (e.target as HTMLInputElement).checked)}></bk-checkbox></td>
-        <th scope="row"><bk-text variant="inherit" mono nowrap>${r.path}</bk-text></th>
+        <th scope="row"><bk-text variant="inherit" mono overflow="nowrap">${r.path}</bk-text></th>
         <td>${sectionName[r.section]}</td>
-        <td><bk-cluster nowrap><bk-avatar name=${r.owner} size="xs" decorative></bk-avatar><bk-text variant="inherit" nowrap>${r.owner}</bk-text></bk-cluster></td>
+        <td><bk-cluster nowrap><bk-avatar name=${r.owner} size="xs" decorative></bk-avatar><bk-text variant="inherit" overflow="nowrap">${r.owner}</bk-text></bk-cluster></td>
         <td data-type="number">${number.format(r.views)}</td>
         <td data-type="number">${number.format(r.visitors)}</td>
         <td data-type="number">${percent.format(r.bounce)}</td>

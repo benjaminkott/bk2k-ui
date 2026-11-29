@@ -1,0 +1,108 @@
+import { css, type PropertyValues } from "lit";
+import { define } from "../internal/define.js";
+import { BkCombobox, type ComboboxOption } from "./bk-combobox.js";
+
+/** What the filter searches in a zone, besides the label: lower-case text. */
+const haystacks = new WeakMap<ComboboxOption, string>();
+
+/** The zones the browser knows, with UTC, sorted. */
+function supportedZones(): string[] {
+  const list = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? ["UTC"];
+  return list.includes("UTC") ? list : [...list, "UTC"].sort();
+}
+
+/** The zone of the browser. */
+const browserZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+/** Reads one part of a formatted date. */
+function part(fmt: Intl.DateTimeFormat, date: Date, type: Intl.DateTimeFormatPartTypes) {
+  return fmt.formatToParts(date).find((p) => p.type === type)?.value ?? "";
+}
+
+/**
+ * A time zone picker: a combobox with the zones of the browser (`Intl.supportedValuesOf("timeZone")`).
+ *
+ * ```html
+ * <bk-input-time-zone name="tz" label="Time zone" value="Europe/Berlin"></bk-input-time-zone>
+ * ```
+ *
+ * It is a `<bk-combobox>` (same keyboard model, box, clear button and tokens) with a list of zones that the
+ * app does not have to ship and that never gets old. The value is an IANA name (`Europe/Berlin`) that
+ * `Intl.DateTimeFormat` accepts. Without `value` the field starts with the zone of the browser. Each option
+ * shows the name, and at its end the offset and the current time in that zone (`UTC+1 · 14:05`), formatted with
+ * `Intl` in the locale of the field (`locale`, else the page language). The filter finds a zone by its
+ * name, by its city (`new york` finds `America/New_York`), by the long zone name of the locale
+ * (`central european`) and by its offset (`+5:30`, `utc+1`). The times refresh when the list opens.
+ *
+ * `options` and `search` of the combobox are set by the field; the other combobox properties work as on `<bk-combobox>`.
+ *
+ * @cssprop --bk-input-time-zone-offset-color - Colour of the offset and the time at the end of an option (default --bk-text-muted).
+ * @cssprop --bk-combobox-* - The combobox tokens apply (box, popup, match mark).
+ * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
+ * @tag bk-input-time-zone
+ */
+export class BkInputTimeZone extends BkCombobox {
+  static properties = {
+    ...BkCombobox.properties,
+    locale: {},
+  };
+
+  /** Language for the offsets, the times and the long names (default: the page language). */
+  declare locale: string;
+
+  private built = "";
+
+  constructor() {
+    super();
+    this.locale = "";
+    this.value = browserZone();
+    this.filter = (o, q) => {
+      const hay = haystacks.get(o) ?? "";
+      return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w.replace(/_/g, " ")));
+    };
+  }
+
+  static styles = [...BkCombobox.styles, css`
+    [role="option"] .meta { color: var(--bk-input-time-zone-offset-color, var(--bk-listbox-option-meta-color, var(--bk-text-muted))); font-variant-numeric: tabular-nums; }
+  `];
+
+  /** The options for the locale and the current minute. */
+  private buildOptions(): ComboboxOption[] {
+    const locale = this.locale || this.i18n.locale;
+    const now = new Date();
+    const zones = new Set(supportedZones());
+    const own = this.value;
+    if (own) zones.add(own);
+    return [...zones].sort().flatMap((zone) => {
+      try {
+        const offset = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "shortOffset" });
+        const long = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" });
+        const clock = new Intl.DateTimeFormat(locale, { timeZone: zone, timeStyle: "short" });
+        const utc = part(offset, now, "timeZoneName").replace(/^GMT/, "UTC") || "UTC";
+        const longName = part(long, now, "timeZoneName");
+        const option: ComboboxOption = { value: zone, label: zone, meta: `${utc} · ${clock.format(now)}` };
+        const city = zone.slice(zone.lastIndexOf("/") + 1);
+        haystacks.set(option, `${zone} ${city} ${longName} ${utc} ${utc.replace("UTC", "")}`.replace(/_/g, " ").toLowerCase());
+        return [option];
+      } catch {
+        return []; // a name this browser cannot format
+      }
+    });
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    const minute = Math.floor(Date.now() / 60000);
+    const key = `${this.locale || this.i18n.locale}|${minute}`;
+    if (this.options.length === 0 || (this.built !== key && (changed.has("locale") || changed.has("expanded")))) {
+      this.options = this.buildOptions();
+      this.built = key;
+    }
+    super.willUpdate(changed);
+  }
+}
+
+define("bk-input-time-zone", BkInputTimeZone);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-input-time-zone": BkInputTimeZone; }
+}

@@ -155,7 +155,7 @@ export const LinkedWithEyebrow: Story = {
   parameters: { width: "lg" },
   render: () => html`<bk-grid min="260px">
     ${(["", "hover", "focus"] as const).map((state) => html`<bk-card href="#session" data-state=${ifDefined(state || undefined)}>
-      <bk-bar slot="eyebrow"><bk-text variant="small" mono truncate>backoffice</bk-text>
+      <bk-bar slot="eyebrow"><bk-text variant="small" mono overflow="ellipsis">backoffice</bk-text>
         <bk-chip slot="end" size="sm" tone="info" dot>Working</bk-chip></bk-bar>
       <h3 slot="header">Add Storybook for the Lit components</h3>
       <bk-icon slot="actions" name="arrow-forward" data-reveal></bk-icon>
@@ -176,6 +176,19 @@ export const LinkWithControls: Story = {
     The test waits for the page tree now. All 412 tests pass.
     <bk-bar slot="footer"><bk-chip size="sm">large</bk-chip>
       <bk-button slot="end" variant="ghost" size="sm" icon="close" label="End this session"></bk-button></bk-bar>
+  </bk-card>`,
+};
+
+/** `busy` covers the card with a veil and a spinner and blocks it while its data reloads. The veil shows after a short delay, so a fast reload does not flash. */
+export const Busy: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-card heading="Orders">
+    <bk-text>128 orders match the filter. Totals and rows load again after a change.</bk-text>
+    <bk-button slot="footer" @click=${(e: Event) => {
+      const card = (e.currentTarget as HTMLElement).closest("bk-card")!;
+      card.busy = true;
+      setTimeout(() => { card.busy = false; }, 2000);
+    }}>Reload</bk-button>
   </bk-card>`,
 };
 

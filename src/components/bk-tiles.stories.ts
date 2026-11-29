@@ -105,3 +105,16 @@ export const KeyboardHandles: Story = {
     </bk-surface>`)}</bk-tiles>
   </div>`,
 };
+
+/** `data-tiles-span="2"` makes a tile span two columns. Focus a handle and press Shift+Right or Shift+Left to change the span; the menu has the same steps. */
+export const Spans: Story = {
+  render: () => html`<div class="demo-tiles-frame">
+    <bk-tiles min="200" cols="3" persist-key="bk-tiles-spans" @reorder=${move}>${names.slice(0, 5).map((n, i) => html`<bk-surface layered padding="0" class="demo-tile" id=${`tile-${i}`}
+      data-tiles-span=${ifDefined(i === 0 ? "2" : undefined)} data-tiles-label=${n}>
+      <bk-bar class="demo-tile-head">
+        <bk-button variant="ghost" data-tiles-handle icon="drag-indicator" label="Move ${n}"></bk-button><strong>${n}</strong>
+      </bk-bar>
+      <bk-text class="demo-pad" muted>Tile ${i + 1}</bk-text>
+    </bk-surface>`)}</bk-tiles>
+  </div>`,
+};

@@ -235,8 +235,12 @@ export class BkLightbox extends LitElement {
       min-block-size: env(titlebar-area-height, 0px);
       /* The band is as tall as the title bar area: 0 in a browser tab. */
       background: linear-gradient(var(--bk-lightbox-titlebar-bg, var(--bk-media-backdrop)) 0 0) top / 100% env(titlebar-area-height, 0px) no-repeat;
-      padding-inline: max(var(--bk-image-viewer-padding, var(--bk-space-3)), env(titlebar-area-x, 0px), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+      padding-inline: max(var(--bk-image-viewer-padding, var(--bk-space-3)), var(--bk-safe-start), var(--bk-safe-end), env(titlebar-area-x, 0px), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+      padding-block-start: max(var(--bk-image-viewer-padding, var(--bk-space-3)), var(--bk-safe-top));
     }
+    /* Safe areas: the caption, the filmstrip and the arrows keep clear of a notch and the home bar. */
+    bk-image-viewer::part(caption), bk-image-viewer::part(filmstrip) { margin-block-end: var(--bk-safe-bottom); }
+    bk-image-viewer::part(nav) { margin-inline: max(var(--bk-safe-start), var(--bk-safe-end)); }
     /* The image starts under the title bar: the window controls never lie over it. */
     bk-image-viewer::part(stage) { inset-block-start: env(titlebar-area-height, 0px); }
     /* The close button and the slotted actions sit in the viewer's toolbar and look like its controls. */

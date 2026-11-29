@@ -1,8 +1,9 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { base } from "../internal/styles.js";
+import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 
 /**
@@ -28,15 +29,37 @@ import "./bk-icon.js";
  * selects (`aria-selected`): it takes the hover, pressed and selected looks and a check at the
  * end when selected. `value` is the value the group reports.
  *
+ * `unread` marks a new item (a notification): a dot before the title, a tint, and the hidden text "Unread"
+ * in the name of the row.
+ *
+ * **Swipe actions (touch).** Controls in `swipe-end` (and `swipe-start`) sit behind the row. A finger swipe
+ * slides the row aside and shows them. Only on touch screens (`pointer: coarse`) the row scrolls sideways;
+ * with a mouse or the keyboard it does not. A swipe is never the only way: offer each action also in a
+ * `<bk-menu-context>` around the row or a `<bk-menu>` in `end`, and reach it from the keyboard there.
+ * Hidden actions are `inert`. `openSwipe()` and `closeSwipe()` open and close the row from code, Escape closes it.
+ *
+ * ```html
+ * <bk-menu-context><bk-item slot="target">Report.pdf
+ *   <bk-button slot="swipe-end" tone="danger" variant="solid" label="Delete Report.pdf">Delete</bk-button>
+ * </bk-item>…</bk-menu-context>
+ * ```
+ *
  * @slot - The title.
  * @slot start - Leading visual: `<bk-avatar>`, `<bk-logo>`, `<bk-icon>`, an image (instead of `icon`).
  * @slot description - Rich secondary line instead of the `description` attribute.
  * @slot end - Trailing content: meta text, a `<bk-chip>`, buttons, a switch.
+ * @slot swipe-end - Actions that a swipe towards the start reveals at the inline end of the row (touch only). Buttons with a `label`.
+ * @slot swipe-start - Actions that a swipe towards the end reveals at the inline start of the row (touch only).
+ * @slot handle - A drag handle (`data-sortable-handle`) that shows while the group is `editing`.
  * @csspart base - The row.
  * @csspart start - The leading visual wrapper.
  * @csspart title - The title (the `<a>` with `href`).
  * @csspart description - The secondary line.
  * @csspart end - The trailing wrapper.
+ * @csspart swipe-end - The wrapper of the `swipe-end` actions.
+ * @csspart swipe-start - The wrapper of the `swipe-start` actions.
+ * @csspart box - The checkbox of a row in an `editing` group.
+ * @csspart handle - The wrapper of the `handle` slot.
  * @csspart check - The check of a selected row in a selectable group.
  * @cssprop --bk-item-pad-block - Block padding (default from the group's `density`: --bk-row-pad-*).
  * @cssprop --bk-item-pad-inline - Inline padding (default 0, so the text lines up with the content around it;
@@ -55,6 +78,16 @@ import "./bk-icon.js";
  * @cssprop --bk-item-pressed-bg - Pressed background of a linked or selectable row (default --bk-pressed).
  * @cssprop --bk-item-selected-bg - Background of a selected row in a selectable group (default --bk-selected).
  * @cssprop --bk-item-selected-fg - Title and check colour of a selected row (default --bk-accent-text).
+ * @cssprop --bk-item-unread-bg - Background of an `unread` row (default --bk-accent-soft).
+ * @cssprop --bk-item-unread-dot - Colour of the dot of an `unread` row (default --bk-accent-solid).
+ * @cssprop --bk-item-unread-dot-size - Diameter of the dot (default --bk-space-2).
+ * @cssprop --bk-item-swipe-action-width - Width of each swipe action (default --bk-control-lg times 2).
+ * @cssprop --bk-item-edit-gap - Space between the checkbox, the row and the handle in an `editing` group (default --bk-space-3).
+ * @cssprop --bk-item-edit-box-size - Size of the checkbox in an `editing` group (default --bk-icon-md).
+ * @cssprop --bk-item-edit-box-border - Border of the checkbox (default --bk-line-strong).
+ * @cssprop --bk-item-edit-box-checked-bg - Background of the checked checkbox (default --bk-accent-solid).
+ * @cssprop --bk-item-edit-box-checked-fg - Check colour of the checked checkbox (default --bk-on-accent).
+ * @fires toggle - A `ToggleEvent` (`newState` `open` or `closed`) after a swipe opened or closed the actions. Does not bubble.
  *
  * @tag bk-item
  */
@@ -63,12 +96,15 @@ export class BkItem extends LitElement {
     icon: {},
     description: {},
     href: {},
-    truncate: { type: Boolean, reflect: true },
+    overflow: { reflect: true },
     align: { reflect: true },
     target: {},
     rel: {},
     download: {},
     value: {},
+    unread: { type: Boolean, reflect: true },
+    swipe: { state: true },
+    editing: { state: true },
     selectable: { state: true },
     selected: { state: true },
   };
@@ -79,8 +115,8 @@ export class BkItem extends LitElement {
   declare description: string;
   /** Makes the row a link. */
   declare href: string | undefined;
-  /** Title and description stay on one line each. Text that does not fit ends with an ellipsis. */
-  declare truncate: boolean;
+  /** `ellipsis`: title and description stay on one line each. Text that does not fit ends with an ellipsis. Same name and value as `bk-text`. */
+  declare overflow: "ellipsis" | undefined;
   /** `start`: the leading visual and the end sit on the first line, for rows with long text. Unset (default): centred. */
   declare align: "start" | undefined;
   /** Link target, passed to the inner `<a>` when `href` is set. */
@@ -91,17 +127,26 @@ export class BkItem extends LitElement {
   declare download: string | undefined;
   /** The value a selectable `<bk-item-group>` reports for this row (default: the title text). */
   declare value: string | undefined;
+  /** Marks the item as new: a dot, a tint and the hidden text "Unread". */
+  declare unread: boolean;
+  /** Which swipe side is open: `start`, `end` or null. */
+  private declare swipe: "start" | "end" | null;
+  /** The group is in edit mode: a checkbox shows at the start, the `handle` slot at the end. Set by `<bk-item-group>`. */
+  private declare editing: boolean;
   /** In a selectable group: the row is one row of a grid. Set by `<bk-item-group>`. */
   private declare selectable: boolean;
   /** In a selectable group: the row is selected. Set by `<bk-item-group>`. */
   private declare selected: boolean;
 
   private slots = new SlotController(this);
+  private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
 
   constructor() {
     super();
-    this.truncate = false;
+    this.unread = false;
+    this.swipe = null;
+    this.editing = false;
     this.description = "";
     this.selectable = false;
     this.selected = false;
@@ -136,9 +181,75 @@ export class BkItem extends LitElement {
     }
   }
 
-  static styles = [base, css`
+  /** Opens the swipe actions of `side` (default `end`), as a swipe does. */
+  openSwipe(side: "start" | "end" = "end") {
+    const box = this.shadowRoot?.querySelector<HTMLElement>(".swipe");
+    const panel = this.shadowRoot?.querySelector<HTMLElement>(`.swipe-${side}`);
+    if (!box || !panel) return;
+    const sign = this.matches(":dir(rtl)") ? -1 : 1;
+    box.scrollTo({ left: sign * (side === "end" ? panel.offsetWidth + this.startWidth() : 0), behavior: "instant" });
+  }
+
+  /** Closes the swipe actions. */
+  closeSwipe() {
+    const box = this.shadowRoot?.querySelector<HTMLElement>(".swipe");
+    if (!box) return;
+    box.scrollTo({ left: (this.matches(":dir(rtl)") ? -1 : 1) * this.startWidth(), behavior: "instant" });
+  }
+
+  private startWidth() {
+    return this.shadowRoot?.querySelector<HTMLElement>(".swipe-start")?.offsetWidth ?? 0;
+  }
+
+  /** The row sits between the panels; the swipe state follows the scroll position. */
+  private onSwipeScroll = (e: Event) => {
+    const box = e.currentTarget as HTMLElement;
+    const at = Math.abs(box.scrollLeft) - this.startWidth();
+    const end = this.shadowRoot!.querySelector<HTMLElement>(".swipe-end")?.offsetWidth ?? 0;
+    const next = at > end / 2 ? "end" : at < -this.startWidth() / 2 && this.startWidth() ? "start" : null;
+    if (next === this.swipe) return;
+    this.swipe = next;
+    this.dispatchEvent(new ToggleEvent("toggle", { oldState: next ? "closed" : "open", newState: next ? "open" : "closed" }));
+  };
+
+  private onSwipeKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && this.swipe) {
+      e.stopPropagation();
+      this.closeSwipe();
+    }
+  };
+
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
+    // The row is the first snap position: start it past the `swipe-start` panel.
+    if (this.slots.has("swipe-start") && !this.swipeReady) {
+      this.swipeReady = true;
+      this.closeSwipe();
+    }
+  }
+  private swipeReady = false;
+
+  /** Called by `<bk-item-group>` while it is `editing`. */
+  setEditing(on: boolean) {
+    this.editing = on;
+    on ? this.internals.states.add("editing") : this.internals.states.delete("editing");
+  }
+
+  static styles = [base, srOnly, css`
     /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
     :host { display: block; text-align: inherit !important; }
+    .swipe { display: contents; }
+    .swipe.on { display: flex; overflow-x: hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x mandatory; }
+    .swipe.on::-webkit-scrollbar { display: none; }
+    /* Only a finger scrolls the row sideways: with a mouse or the keyboard the row stays closed. */
+    @media (pointer: coarse) { .swipe.on { overflow-x: auto; } }
+    @media (prefers-reduced-motion: no-preference) { .swipe.on { scroll-behavior: smooth; } }
+    .swipe.on > .row { flex: 0 0 100%; min-inline-size: 0; scroll-snap-align: start; }
+    .swipe-start, .swipe-end { flex: none; display: flex; align-items: stretch; }
+    .swipe-start[hidden], .swipe-end[hidden] { display: none; }
+    .swipe-start { scroll-snap-align: start; }
+    .swipe-end { scroll-snap-align: end; }
+    .swipe-start ::slotted(*), .swipe-end ::slotted(*) { inline-size: var(--bk-item-swipe-action-width, calc(var(--bk-control-lg) * 2)); }
     .row {
       /* Set here, not inherited: a private padding of a container around the item must not reach it. */
       --_item-pad-inline: 0px;
@@ -170,17 +281,22 @@ export class BkItem extends LitElement {
     :host([align="start"]) .start, :host([align="start"]) .end {
       margin-block-start: max(0px, calc((1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2));
     }
-    /* truncate: one line each. The row does not wrap: the text gives way with an ellipsis. */
-    :host([truncate]) .row { flex-wrap: nowrap; }
-    :host([truncate]) .lead { flex-basis: 0; }
-    :host([truncate]) .title, :host([truncate]) .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+    /* overflow="ellipsis": one line each. The row does not wrap: the text gives way with an ellipsis. */
+    :host([overflow="ellipsis"]) .row { flex-wrap: nowrap; }
+    :host([overflow="ellipsis"]) .lead { flex-basis: 0; }
+    :host([overflow="ellipsis"]) .title, :host([overflow="ellipsis"]) .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
     .end { flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
 
     /* href: the title link covers the row; end controls sit above it */
     .link { outline: none; }
     .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
     .end { position: relative; z-index: 1; }
-    :host([href]) .row { --_item-pad-inline: var(--bk-space-3); }
+    :host([href]) .row, :host([unread]) .row { --_item-pad-inline: var(--bk-space-3); }
+    :host([unread]) .row { background: var(--bk-item-unread-bg, var(--bk-accent-soft)); }
+    /* In a group with unread rows, a read row keeps the dot's room, so its title starts where the others start. */
+    :host(:not([unread])) .row { padding-inline-start: calc(var(--bk-item-pad-inline, var(--_item-pad-inline)) + var(--_bk-item-dot-reserve, 0px)); }
+    .dot { flex: none; inline-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); block-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); border-radius: 50%; background: var(--bk-item-unread-dot, var(--bk-accent-solid)); }
+    @media (forced-colors: active) { .dot { background: Highlight; } }
     @media (hover: hover) { :host([href]) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }
     :host([href]) .row:active { background: var(--bk-item-pressed-bg, var(--bk-pressed)); }
     .row:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
@@ -193,33 +309,55 @@ export class BkItem extends LitElement {
     :host(:state(selected)) .row { background: var(--bk-item-selected-bg, var(--bk-selected)); }
     :host(:state(selected)) .title { color: var(--bk-item-selected-fg, var(--bk-accent-text)); }
     :host(:state(selectable):focus-visible) .row { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    /* Edit mode: a checkbox at the start (the selection), the handle at the end. */
+    .box {
+      flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-item-edit-box-size, var(--bk-icon-md)); block-size: var(--bk-item-edit-box-size, var(--bk-icon-md));
+      border: var(--bk-border-width) solid var(--bk-item-edit-box-border, var(--bk-line-strong)); border-radius: var(--bk-radius-sm); color: transparent; --bk-icon-size: var(--bk-icon-sm);
+    }
+    :host(:state(selected)) .box { background: var(--bk-item-edit-box-checked-bg, var(--bk-accent-solid)); border-color: var(--bk-item-edit-box-checked-bg, var(--bk-accent-solid)); color: var(--bk-item-edit-box-checked-fg, var(--bk-on-accent)); }
+    :host(:state(editing)) .check { display: none; }
+    :host(:state(editing)) .row { gap: var(--bk-item-edit-gap, var(--bk-space-3)); }
+    .handle { flex: none; display: inline-flex; align-items: center; }
     .check { flex: none; display: inline-flex; visibility: hidden; color: var(--bk-item-selected-fg, var(--bk-accent-text)); --bk-icon-size: var(--bk-icon-sm); }
     :host(:state(selected)) .check { visibility: inherit; }
     @media (forced-colors: active) {
       .row:has(.link:focus-visible), :host(:state(selectable):focus-visible) .row { outline-color: Highlight; }
       :host(:state(selected)) .row { outline: var(--bk-border-width) solid Highlight; }
       :host(:state(selected)) .check { color: Highlight; }
+      :host(:state(selected)) .box { background: Highlight; border-color: Highlight; color: HighlightText; }
     }
   `];
 
   render() {
     const hasStart = !!this.icon || this.slots.has("start");
     const hasDesc = !!this.description || this.slots.has("description");
+    const unread = this.unread ? html`<span class="sr-only">${this.i18n.t("unread")}, </span>` : nothing;
+    const swipeStart = this.slots.has("swipe-start");
+    const swipeEnd = this.slots.has("swipe-end");
     const title = this.href
       ? html`<a class="title link" part="title" href=${this.href} target=${ifDefined(this.target)}
           rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
-          download=${ifDefined(this.download)}><slot></slot></a>`
-      : html`<span class="title" part="title"><slot></slot></span>`;
+          download=${ifDefined(this.download)}>${unread}<slot></slot></a>`
+      : html`<span class="title" part="title">${unread}<slot></slot></span>`;
     // A row of a grid holds cells: the content, and the end with its controls.
     const cell = this.selectable ? "gridcell" : nothing;
-    return html`<div class="row" part="base">
+    const row = html`<div class="row" part="base">
+      ${this.editing && this.selectable ? html`<span class="box" part="box" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}
+      ${this.unread ? html`<span class="dot" aria-hidden="true"></span>` : nothing}
       <span class="lead" role=${cell}><span class="start" part="start" ?hidden=${!hasStart}><slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
       <span class="text">
         ${title}
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
       </span></span>
       <span class="end" part="end" role=${cell} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+      ${this.editing ? html`<span class="handle" part="handle"><slot name="handle"></slot></span>` : nothing}
       ${this.selectable ? html`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : nothing}
+    </div>`;
+    // The slots always render: a slot that is not in the shadow tree never reports its content.
+    return html`<div class=${swipeStart || swipeEnd ? "swipe on" : "swipe"} @scroll=${this.onSwipeScroll} @keydown=${this.onSwipeKey}>
+      <div class="swipe-start" part="swipe-start" ?hidden=${!swipeStart} ?inert=${this.swipe !== "start"}><slot name="swipe-start"></slot></div>
+      ${row}
+      <div class="swipe-end" part="swipe-end" ?hidden=${!swipeEnd} ?inert=${this.swipe !== "end"}><slot name="swipe-end"></slot></div>
     </div>`;
   }
 }

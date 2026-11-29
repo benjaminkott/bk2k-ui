@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
+import { emitDetail } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -26,11 +28,23 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * and every step announces its state after the title ("completed", "current", "pending",
  * "failed").
  *
+ * A step the user can open: `href` makes the title a real link (the whole row is the hit area), `selectable`
+ * makes it a button. Both fire a cancelable `select` event on click; a handler that calls `preventDefault()`
+ * stops the jump (the app blocks a step while a form is invalid), and a link keeps its native behaviour
+ * otherwise. `disabled` dims the step and takes it out of the tab order: a step that waits.
+ *
+ * ```html
+ * <bk-steps-item state="done" heading="Account" href="#account"></bk-steps-item>
+ * <bk-steps-item state="current" heading="Address"></bk-steps-item>
+ * <bk-steps-item heading="Review" selectable disabled></bk-steps-item>
+ * ```
+ *
  * Tokens tune the look without new options: --bk-steps-item-current-row-bg highlights the row of the
  * current step (with --bk-steps-item-row-padding-* and --bk-steps-item-row-radius on every row, so the rows
  * stay aligned); transparent --bk-steps-item-current-bg and --bk-steps-item-current-border show the bare
  * spinner; --bk-steps-item-done-title-fg quiets the titles of the finished steps.
  *
+ * @fires select - The user activates a step with `href` or `selectable`. Bubbles, composed, cancelable. `detail: { position }` (from 1).
  * @slot - The title, instead of `heading` (rich markup).
  * @slot description - Rich secondary line instead of `description`.
  * @slot end - Trailing meta: a time, a duration, a chip.
@@ -39,6 +53,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * @csspart marker - The round marker.
  * @csspart line - The line to the next step.
  * @csspart title - The title.
+ * @csspart link - The link or button inside the title (with `href` or `selectable`).
  * @csspart description - The secondary line.
  * @csspart end - The trailing wrapper.
  * @cssprop --bk-steps-item-marker-size - Diameter of the marker (default --bk-icon-lg; compact: --bk-icon-md).
@@ -70,6 +85,8 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * @cssprop --bk-steps-item-title-size - Title size (default --bk-type-body; compact: --bk-type-small).
  * @cssprop --bk-steps-item-title-weight - Title weight (default --bk-weight-medium).
  * @cssprop --bk-steps-item-description-fg - Description colour (default --bk-text-muted).
+ * @cssprop --bk-steps-item-hover-bg - Row background under the pointer of a step with `href` or `selectable` (default --bk-hover).
+ * @cssprop --bk-steps-item-pressed-bg - Row background while pressed (default --bk-pressed).
  * @cssprop --bk-steps-item-description-size - Description size (default --bk-type-small).
  *
  * @tag bk-steps-item
@@ -80,6 +97,12 @@ export class BkStepsItem extends LitElement {
     heading: {},
     description: {},
     level: { type: Number },
+    href: {},
+    target: {},
+    rel: {},
+    download: {},
+    selectable: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
   };
 
   /** `done`, `current`, `pending` (default) or `error`. */
@@ -90,6 +113,18 @@ export class BkStepsItem extends LitElement {
   declare description: string;
   /** Makes the title a heading of this level. Unset: plain text. */
   declare level: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+  /** Makes the step a link to this address. */
+  declare href: string | undefined;
+  /** Link target, passed to the inner `<a>`. */
+  declare target: string | undefined;
+  /** Link `rel`, passed to the inner `<a>`. */
+  declare rel: string | undefined;
+  /** File name for a download, passed to the inner `<a>`. */
+  declare download: string | undefined;
+  /** Makes the step a button that fires `select` (a step without `href` that the app opens). */
+  declare selectable: boolean;
+  /** The step waits: dimmed, not focusable, `select` does not fire. */
+  declare disabled: boolean;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
@@ -104,6 +139,8 @@ export class BkStepsItem extends LitElement {
     this.state = "pending";
     this.heading = "";
     this.description = "";
+    this.selectable = false;
+    this.disabled = false;
   }
 
   static styles = [base, srOnly, css`
@@ -122,6 +159,16 @@ export class BkStepsItem extends LitElement {
       border-radius: var(--bk-steps-item-row-radius, var(--bk-radius-sm));
     }
     :host(:last-child) .step { margin-block-end: 0; }
+    :host([disabled]) .step { opacity: var(--bk-disabled-opacity); }
+    /* A step the user can open: the link covers the row, like bk-item. */
+    :host([href]) .step, :host([selectable]) .step { position: relative; }
+    .link { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
+    .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    .link:focus { outline: none; }
+    .step:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .step:has(.link:not([aria-disabled="true"])):active { background: var(--bk-steps-item-pressed-bg, var(--bk-pressed)); }
+    @media (hover: hover) { .step:has(.link:not([aria-disabled="true"])):hover { background: var(--bk-steps-item-hover-bg, var(--bk-hover)); } }
+    .link[aria-disabled="true"] { cursor: not-allowed; }
     :host([state="current"]) .step { background: var(--bk-steps-item-current-row-bg, transparent); }
     .rail { flex: none; display: flex; flex-direction: column; align-items: center; }
     .marker {
@@ -162,7 +209,7 @@ export class BkStepsItem extends LitElement {
     }
     :host([state="pending"]) .title { color: var(--bk-steps-item-title-pending-fg, var(--bk-text-muted)); }
     :host([state="done"]) .title { color: var(--bk-steps-item-done-title-fg, var(--bk-steps-item-title-fg, var(--bk-text))); }
-    .end { flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    .end { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
     .desc {
       display: block; color: var(--bk-steps-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-steps-item-description-size, var(--bk-type-small));
       line-height: var(--bk-leading-body);
@@ -203,6 +250,7 @@ export class BkStepsItem extends LitElement {
       .marker { border-color: CanvasText; }
       :host([state="current"]) .marker { border-color: Highlight; }
       .line { background: CanvasText; }
+      .step:has(.link:focus-visible) { outline-color: Highlight; }
     }
   `];
 
@@ -232,6 +280,12 @@ export class BkStepsItem extends LitElement {
     this.nudge = described(this) !== this.hadDescription;
     this.hadDescription = described(this);
     this.internals.ariaCurrent = this.state === "current" ? "step" : null;
+    this.internals.ariaDisabled = this.disabled ? "true" : null;
+  }
+
+  private onSelect(event: Event) {
+    if (this.disabled) { event.preventDefault(); return; }
+    if (!emitDetail(this, "select", { position: this.position }, true)) event.preventDefault();
   }
 
   private toggleState(name: string, on: boolean) {
@@ -262,11 +316,19 @@ export class BkStepsItem extends LitElement {
   render() {
     const state = STATE_TEXT[this.state] ?? STATE_TEXT.pending;
     const hasDesc = !!this.description || this.slots.has("description");
+    const text = html`${this.heading}<slot></slot><span class="sr-only">, ${this.i18n.t(state)}</span>`;
+    const title = this.href
+      ? html`<a class="link" part="link" href=${ifDefined(this.disabled ? undefined : this.href)} role=${ifDefined(this.disabled ? "link" : undefined)}
+          aria-disabled=${ifDefined(this.disabled ? "true" : undefined)} target=${ifDefined(this.target)} rel=${ifDefined(this.rel)}
+          download=${ifDefined(this.download)} @click=${this.onSelect}>${text}</a>`
+      : this.selectable
+        ? html`<button class="link" part="link" type="button" ?disabled=${this.disabled} @click=${this.onSelect}>${text}</button>`
+        : text;
     return html`<div class="step" part="base">
       <span class="rail"><span class="marker" part="marker" aria-hidden="true"><slot name="marker">${this.symbol()}</slot></span><span class="line" part="line"></span></span>
       <span class="body">
         <span class="head">
-          <span class="title" part="title" role=${this.level ? "heading" : nothing} aria-level=${this.level || nothing}>${this.heading}<slot></slot><span class="sr-only">, ${this.i18n.t(state)}</span></span>
+          <span class="title" part="title" role=${this.level ? "heading" : nothing} aria-level=${this.level || nothing}>${title}</span>
           <span class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
         </span>
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>

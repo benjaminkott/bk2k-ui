@@ -44,6 +44,28 @@ export interface InputInlineSaveDetail {
  * error (shown under the field and announced as an alert); the field is busy meanwhile. Without `preventDefault()` the new
  * value is taken right away. An unchanged value closes the field like cancel.
  *
+ * **Any field.** Slot a form control in `edit` to edit more than text: a select, a date, a text area, a
+ * combobox. Slot `display` for the read view (a badge, a formatted date, a link); without it the view shows
+ * `value` as text.
+ *
+ * ```html
+ * <bk-input-inline label="Due date" value="2026-12-01">
+ *   <bk-input-date slot="edit" label="Due date"></bk-input-date>
+ * </bk-input-inline>
+ * ```
+ *
+ * `value` stays the saved value as a string. The control opens with it, `save` takes the control's `value`,
+ * cancel puts the saved value back into it. The control checks its own validity (`reportValidity()`) before
+ * `save` fires; `done(message)` shows a message under it as it does for text. Enter saves in a one-line
+ * text control, Esc cancels (a control that handles Esc itself, such as an open select list, gets it first).
+ * A cancel button next to the check gives the pointer a way out. Give the control its own `label`
+ * (it is not shown as a label row inside the edit view, so use `aria-label`) and, if it has one, remove
+ * its hint. The control stays in the form: it submits the saved value while closed.
+ *
+ * @slot display - The read view. Default: the value as text. A click on it opens the field (not on a link or a button inside it).
+ * @slot edit - The form control to edit with. Default: a text field.
+ * @csspart display - The wrapper of the `display` slot.
+ * @csspart cancel-button - The cancel button next to the check, with an `edit` control.
  * @csspart text - The displayed text.
  * @csspart edit-button - The pencil button.
  * @csspart input - The `<input>` while editing.
@@ -97,6 +119,9 @@ export class BkInputInline extends LitElement {
 
   private i18n = new LocalizeController(this);
   private restoreFocus = false;
+  private customDisplay = false;
+  private customEdit = false;
+  private adopted = false;
 
   constructor() {
     super();
@@ -156,6 +181,12 @@ export class BkInputInline extends LitElement {
     @media (hover: none) { .pencil { opacity: 1; } }
 
     .edit { position: relative; display: inline-flex; min-width: 0; }
+    .display { display: inline-flex; align-items: center; min-width: 0; cursor: text; }
+    :host([disabled-reason]) .display { cursor: default; }
+    .edit.slotted { display: block; flex: 1; }
+    .edit.slotted .control { display: block; }
+    .edit.slotted .error { inset-block-start: calc(100% + var(--bk-space-1)); inset-inline-start: 0; }
+    .cancel-button { display: inline-flex; }
     /* The field is the text, framed: the same font and line. Its padding and border reach out from the text, and its
        negative margin gives both back, so neither the text nor the line moves. It is as wide as its text. */
     input {
@@ -210,6 +241,7 @@ export class BkInputInline extends LitElement {
   cancel() {
     if (this.busy || !this.editing) return;
     this.close();
+    this.syncControl();
     emitLifecycle(this, "cancel");
   }
 
@@ -219,8 +251,27 @@ export class BkInputInline extends LitElement {
     this.editing = false;
   }
 
+  /** The slotted form control of the `edit` slot. */
+  private get control() {
+    return this.querySelector<HTMLElement & { value: string; disabled?: boolean; reportValidity?: () => boolean }>(":scope > [slot='edit']");
+  }
+
+  /** Puts the saved value into the slotted control. */
+  private syncControl() {
+    const c = this.control;
+    if (c && c.value !== this.value) c.value = this.value;
+  }
+
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("editing") && !this.editing) this.busy = false;
+    this.customDisplay = !!this.querySelector(":scope > [slot='display']");
+    this.customEdit = !!this.control;
+    // A control with a value and no `value` on the field: the control's value is the saved one.
+    if (!this.adopted && this.customEdit) {
+      this.adopted = true;
+      const c = this.control;
+      if (!this.value && c?.value) this.value = String(c.value);
+    }
   }
 
   protected async updated(changed: PropertyValues) {
@@ -230,9 +281,14 @@ export class BkInputInline extends LitElement {
     // Rendered open from the start (markup with `editing`): the field takes no focus, so a page does not scroll to it
     // and no other field loses its focus. It takes focus when it opens later: the pencil, the text, edit() or editing.
     if (this.editing && changed.get("editing") !== undefined) {
-      const input = this.input;
-      input?.focus();
-      input?.select();
+      if (this.customEdit) {
+        this.syncControl();
+        this.control?.focus();
+      } else {
+        const input = this.input;
+        input?.focus();
+        input?.select();
+      }
     } else if (this.restoreFocus) {
       this.restoreFocus = false;
       const pencil = this.pencil;
@@ -244,8 +300,10 @@ export class BkInputInline extends LitElement {
   /** Saves the field's value (as Enter does). */
   save() {
     if (this.busy || !this.editing) return;
-    const value = (this.input?.value ?? "").trim();
-    if (!value && this.required) {
+    const control = this.customEdit ? this.control : null;
+    if (control && control.reportValidity && !control.reportValidity()) return;
+    const value = control ? String(control.value ?? "") : (this.input?.value ?? "").trim();
+    if (!control && !value && this.required) {
       this.error = this.i18n.t("valueRequired");
       this.input?.focus();
       return;
@@ -259,19 +317,24 @@ export class BkInputInline extends LitElement {
       if (settled) return;
       settled = true;
       this.busy = false;
+      if (control && "disabled" in control) control.disabled = wasDisabled;
       if (error) {
         this.error = error;
-        this.updateComplete.then(() => this.input?.focus());
+        this.updateComplete.then(() => (control ?? this.input)?.focus());
       } else {
         this.value = value;
         this.close();
       }
     };
     this.error = "";
+    const wasDisabled = control && "disabled" in control ? !!control.disabled : false;
     const accepted = emitDetail<InputInlineSaveDetail>(this, "save", { value, done }, true);
     if (settled) return;
     if (accepted) done();
-    else this.busy = true;
+    else {
+      this.busy = true;
+      if (control && "disabled" in control) control.disabled = true;
+    }
   }
 
   private onKeydown(e: KeyboardEvent) {
@@ -286,6 +349,22 @@ export class BkInputInline extends LitElement {
       this.cancel();
     }
   }
+
+  /** Enter and Esc in an `edit` control. A one-line text control saves on Enter before it submits a form; any other control keeps its own Enter and Esc (list picks, open lists) and gets them first. */
+  private onControlKey = (e: KeyboardEvent, phase: "capture" | "bubble") => {
+    if (e.isComposing) return;
+    const target = e.composedPath()[0] as HTMLElement | undefined;
+    const field = e.composedPath().find((n) => n instanceof HTMLElement && ["BK-INPUT-TEXT", "BK-INPUT-NUMBER", "INPUT"].includes(n.tagName)) as (HTMLElement & { multiline?: boolean }) | undefined;
+    const oneLine = !!field && !field.multiline && target?.tagName !== "TEXTAREA";
+    if (e.key === "Enter" && (phase === "capture") === oneLine && !e.defaultPrevented && !e.shiftKey && target?.tagName !== "TEXTAREA" && !target?.closest?.("bk-button, button")) {
+      e.preventDefault();
+      this.save();
+    } else if (e.key === "Escape" && phase === "bubble" && !e.defaultPrevented) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.cancel();
+    }
+  };
 
   private renderPencil() {
     const name = this.editLabel || (this.label ? this.i18n.t("editItem", { item: this.label }) : this.i18n.t("edit"));
@@ -302,6 +381,12 @@ export class BkInputInline extends LitElement {
       label=${label} ?loading=${this.busy} @click=${() => this.save()}></bk-button></span>`;
   }
 
+  /** A click on the read view opens the field, unless it hits a link or a button of the view. */
+  private onDisplayClick = (e: MouseEvent) => {
+    if ((e.composedPath() as HTMLElement[]).some((n) => n !== this && n.matches?.("a[href], button, bk-button, input, select"))) return;
+    this.edit();
+  };
+
   /** A press outside the element cancels; a save in progress stays. Tab out keeps the field open. */
   private onOutside = (e: PointerEvent) => {
     if (this.busy || e.composedPath().includes(this)) return;
@@ -314,7 +399,22 @@ export class BkInputInline extends LitElement {
   }
 
   render() {
+    if (this.editing && this.customEdit) {
+      const error = this.error;
+      const cancel = this.i18n.t("cancel");
+      return html`<span class="edit slotted" @keydown=${{ handleEvent: (e: KeyboardEvent) => this.onControlKey(e, "capture"), capture: true }}>
+          <span class="control" @keydown=${(e: KeyboardEvent) => this.onControlKey(e, "bubble")}><slot name="edit"></slot></span>
+          ${error ? html`<span class="error" id="error" part="error">${error}</span>` : nothing}
+        </span>
+        ${this.renderSave()}
+        <bk-button variant="ghost" class="cancel-button" part="cancel-button" icon="close" size=${this.controlSize} label=${cancel}
+          ?disabled=${this.busy} @click=${() => this.cancel()}></bk-button>
+        <span class="sr-only" role="alert">${error}</span>`;
+    }
     if (!this.editing) {
+      if (this.customDisplay) {
+        return html`<span class="display" part="display" @click=${this.onDisplayClick}><slot name="display" @slotchange=${() => this.requestUpdate()}></slot></span>${this.renderPencil()}`;
+      }
       const empty = !this.value;
       return html`<span class="text ${empty ? "empty" : ""}" part="text" title=${this.value || nothing} @click=${() => this.edit()}>${this.value || this.placeholder}</span>${this.renderPencil()}`;
     }

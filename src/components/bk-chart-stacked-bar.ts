@@ -6,6 +6,7 @@ import { base } from "../internal/styles.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { formatPercent, formatShare, formatValue } from "../charts/format.js";
+import { categorySummary } from "../charts/summary.js";
 import { ChartController, chartStyles, measureText, renderFrame, roundRectPath, seriesColor, seriesSlot, textureDefs, type TableModel } from "../charts/frame.js";
 import "./bk-chart-legend.js";
 
@@ -61,6 +62,8 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  * @csspart plot - The bar box.
  * @csspart table - The visible data table.
  * @csspart tooltip - The tooltip.
+ * @csspart summary - The visible summary line (`show-summary`).
+ * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
  * @cssprop --bk-chart-segment-tall - Height of the tall bar (default 28px).
  * @cssprop --bk-chart-segment-thin - Height of the thin bar (default 8px).
  * @cssprop --bk-chart-bar-radius - Corners of the tall blocks (default 4px).
@@ -90,6 +93,8 @@ export class BkChartStackedBar extends LitElement {
     bare: { type: Boolean, reflect: true },
     valueFormat: { attribute: "value-format", type: Object },
     max: { type: Number },
+    summary: {},
+    showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
   };
 
   /** The parts, in block order. */
@@ -113,6 +118,11 @@ export class BkChartStackedBar extends LitElement {
   /** The whole the bar stands for (default: the sum of the parts); the rest stays empty. */
   declare max: number | undefined;
 
+  /** Replaces the generated one-line summary (the description of the figure). */
+  declare summary: string | undefined;
+  /** Shows the summary under the chart. */
+  declare showSummary: boolean;
+
   private i18n = new LocalizeController(this);
   private chart = new ChartController(this);
   private hot = -1;
@@ -126,6 +136,7 @@ export class BkChartStackedBar extends LitElement {
     this.show = "share";
     this.table = false;
     this.bare = false;
+    this.showSummary = false;
   }
 
   static styles = [base, ...chartStyles, css`
@@ -281,6 +292,14 @@ export class BkChartStackedBar extends LitElement {
     return this.show === "amount" ? this.fmt(p.value) : formatShare(this.i18n.locale, t ? Math.max(0, p.value) / t : 0);
   }
 
+  private summaryText(): string {
+    if (this.summary !== undefined) return this.summary;
+    const parts = this.parts;
+    if (!parts.length) return "";
+    return categorySummary(this.i18n.locale, this.heading || this.getAttribute("aria-label") || chartT(this.i18n.locale, "chartTotal"),
+      parts.map((p) => ({ name: p.label, value: p.value })), (v) => this.fmt(v ?? 0));
+  }
+
   render() {
     const parts = this.parts;
     const legend = !this.bare && parts.length
@@ -292,6 +311,7 @@ export class BkChartStackedBar extends LitElement {
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
       legend: nothing, plot: html`${this.renderPlot()}${legend}`, model: this.tableModel(), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
+      summary: this.summaryText(), showSummary: this.showSummary,
     });
   }
 }

@@ -19,7 +19,7 @@ import "./bk-timeline-item.js";
  *
  * `density="compact"` puts the events close together with small markers and titles: an activity
  * feed in a card. The time stays at the end of the title's line; a title in a truncating
- * `<bk-text slot="heading" truncate>` ends in an ellipsis. `comfortable` gives them more room.
+ * `<bk-text slot="heading" overflow="ellipsis">` ends in an ellipsis. `comfortable` gives them more room.
  *
  * The timeline is a list for assistive tech; name it with `label` (or `aria-label`).
  *

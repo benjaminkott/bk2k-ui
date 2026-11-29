@@ -3,20 +3,33 @@ import { styleMap } from "lit/directives/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
+import { emitDetail } from "../internal/events.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { axisFormatter, formatPercent, formatTime, formatValue } from "../charts/format.js";
 import { bandScale, linearScale, niceTicks } from "../charts/scale.js";
+import { Brush } from "../charts/brush.js";
+import { markExtent, markStyles, marksSummary, readMarks, renderMarks } from "../charts/marks.js";
+import { categorySummary, changeText } from "../charts/summary.js";
 import {
   ChartController, barPath, chartStyles, fitText, inferSeries, measureText, num, renderEmptyPlot, renderFrame, seriesColor, seriesSlot,
   textureDefs,
   type ChartRow, type ChartSeries, type TableModel, type TooltipModel,
 } from "../charts/frame.js";
 import "./bk-chart-legend.js";
+import type { ChartLegendItem } from "./bk-chart-legend.js";
 
 adoptChartTokens();
 
 export type { ChartRow, ChartSeries } from "../charts/frame.js";
+
+/** The detail of the `select` event of a `selectable` chart: the first and last category of the range (null after a reset). */
+export interface ChartBarSelectDetail {
+  from: unknown;
+  to: unknown;
+  fromIndex: number;
+  toIndex: number;
+}
 
 interface Bar {
   i: number; j: number;
@@ -49,9 +62,20 @@ interface Bar {
  * series, a tooltip per bar on hover and keyboard focus (one tab stop, arrow keys move between
  * bars), and a data table: visually hidden by default, shown with "Show as table".
  *
+ * Reference marks are `<bk-chart-mark>` children (a target line, a shaded band, a highlighted
+ * category). `compare` takes the rows of a previous period: grouped bars get a narrow outlined
+ * ghost bar beside each bar, and tooltip and table list both values and the change. With
+ * `selectable` a drag over the plot, two clicks, or Shift + arrow keys then Enter select a range
+ * of categories: the chart zooms to it unless the cancelable `select` event is cancelled. Every
+ * chart describes its data in one line for screen readers (`show-summary` shows it, `summary` replaces it).
+ *
  * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-bar
+ * @slot - `bk-chart-mark` elements (reference lines, bands). They draw nothing in the light DOM.
+ * @fires select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable. After a reset: `from` and `to` are null.
+ * @csspart summary - The visible summary line (`show-summary`).
+ * @csspart reset - The "Reset zoom" button of a zoomed `selectable` chart.
  * @csspart figure - The figure around heading, legend and plot.
  * @csspart heading - The heading.
  * @csspart description - The description.
@@ -63,6 +87,8 @@ interface Bar {
  * @cssprop --bk-chart-bar-max - Bar thickness cap (default 24px).
  * @cssprop --bk-chart-bar-radius - Radius of the data end (default 4px).
  * @cssprop --bk-chart-surface-gap - Gap between touching bars and segments (default 2px).
+ * @cssprop --bk-chart-band-opacity - Opacity of a shaded `bk-chart-mark` band, the selection and the fill of a ghost bar (default 0.12).
+ * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
  * @cssprop --bk-chart-single - Colour of a single series (default --bk-accent-solid).
  * @cssprop --bk-chart-1 - Categorical colours --bk-chart-1 … --bk-chart-8, in series order (two or more series).
  * @cssprop --bk-chart-grid - Gridlines (default --bk-line; none in `variant="minimal"`).
@@ -92,6 +118,12 @@ export class BkChartBar extends LitElement {
     labels: { type: Boolean, reflect: true },
     seriesLabels: { attribute: "series-labels", reflect: true },
     contiguous: { type: Boolean, reflect: true },
+    compare: { attribute: false },
+    compareLabel: { attribute: "compare-label" },
+    selectable: { type: Boolean, reflect: true },
+    summary: {},
+    showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
+    range: { state: true },
     heading: {},
     level: { type: Number },
     description: {},
@@ -122,6 +154,18 @@ export class BkChartBar extends LitElement {
   declare seriesLabels: "auto" | "none";
   /** Bars fill their band up to the surface gap (histograms, continuous bins). */
   declare contiguous: boolean;
+  /** Rows of the previous period, one per row of `data` (matched by position). Grouped mode only. Same series keys. */
+  declare compare: ChartRow[] | undefined;
+  /** Name of the compared period in legend, tooltip and table (default "Previous period"). */
+  declare compareLabel: string | undefined;
+  /** Lets the user select a range of categories (drag, two clicks, Shift + arrows) and zooms to it. */
+  declare selectable: boolean;
+  /** Replaces the generated one-line summary (the description of the figure). */
+  declare summary: string | undefined;
+  /** Shows the summary under the chart. */
+  declare showSummary: boolean;
+  /** The zoomed range of categories, null for all. */
+  declare range: [number, number] | null;
   /** Visible title; names the figure. */
   declare heading: string | undefined;
   /** Makes the heading a heading of this level (1–6) for the document outline. */
@@ -145,6 +189,10 @@ export class BkChartBar extends LitElement {
   private hot: { i: number; j: number } | null = null;
   private active = { i: 0, j: 0 };
   private ring = false;
+  private viewStart = 0;
+  private viewRows: ChartRow[] = [];
+  private layoutCache: ReturnType<BkChartBar["layout"]> | null = null;
+  private brush = new Brush((a, b) => this.applyRange(a, b));
 
   constructor() {
     super();
@@ -159,12 +207,38 @@ export class BkChartBar extends LitElement {
     this.table = false;
     this.bare = false;
     this.variant = "default";
+    this.selectable = false;
+    this.showSummary = false;
+    this.range = null;
+  }
+
+  /** Back to all categories (after a zoom). Fires `select` with a null range. */
+  reset() {
+    if (!this.range) return;
+    this.range = null;
+    this.brush.cancel();
+    this.chart.hideTooltip();
+    emitDetail<ChartBarSelectDetail>(this, "select", { from: null, to: null, fromIndex: -1, toIndex: -1 });
+  }
+
+  private applyRange(a: number, b: number) {
+    const fa = this.viewStart + a, fb = this.viewStart + b;
+    const detail: ChartBarSelectDetail = { from: this.data[fa]?.[this.x], to: this.data[fb]?.[this.x], fromIndex: fa, toIndex: fb };
+    if (emitDetail(this, "select", detail, true)) {
+      this.range = [fa, fb];
+      this.chart.hideTooltip();
+    }
+    this.requestUpdate();
   }
 
   static styles = [base, ...chartStyles, css`
     .plot { height: var(--bk-chart-height); }
     :host([orientation="horizontal"]) .plot { height: auto; }
-  `];
+    .ghost { fill: var(--_c); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--_c); stroke-width: 1; }
+    .selection { fill: var(--bk-accent-solid); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--bk-accent-solid); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
+    :host([selectable]) svg { touch-action: pan-y; }
+    @media (forced-colors: active) { .ghost { fill: none; stroke: CanvasText; } .selection { fill: Highlight; stroke: Highlight; } }
+  `, markStyles];
 
   /** The series in effect (given, or inferred from the first row). */
   get effectiveSeries(): ChartSeries[] {
@@ -182,8 +256,13 @@ export class BkChartBar extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("data") || changed.has("series") || changed.has("mode")) {
-      const n = this.data?.length ?? 0, k = this.effectiveSeries.length;
+    if (changed.has("data") || changed.has("range")) {
+      if (this.range && this.range[1] >= (this.data?.length ?? 0)) this.range = null;
+      this.viewStart = this.range?.[0] ?? 0;
+      this.viewRows = this.range ? (this.data ?? []).slice(this.range[0], this.range[1] + 1) : this.data ?? [];
+    }
+    if (changed.has("data") || changed.has("series") || changed.has("mode") || changed.has("range")) {
+      const n = this.viewRows.length, k = this.effectiveSeries.length;
       this.active = { i: Math.min(this.active.i, Math.max(0, n - 1)), j: Math.min(this.active.j, Math.max(0, k - 1)) };
     }
   }
@@ -194,10 +273,15 @@ export class BkChartBar extends LitElement {
     const { width: W } = this.chart;
     const s = this.chart.specs;
     const series = this.effectiveSeries;
-    const rows = this.data ?? [];
+    const rows = this.viewRows;
     const n = rows.length, k = series.length;
     const horizontal = this.orientation === "horizontal";
     const stacked = this.mode !== "grouped";
+    // A previous period beside each bar (grouped bars only): a ghost bar of half the thickness
+    const cmpRows = this.compare?.length && !stacked && !this.contiguous ? this.compare : null;
+    const ghostOf = (i: number, j: number) => (cmpRows ? num(cmpRows[this.viewStart + i]?.[series[j].key]) : null);
+    const gh = cmpRows ? 0.5 : 0;
+    const marks = readMarks(this);
     const percent = this.mode === "percent";
     const values = rows.map((r) => series.map((se) => num(r[se.key])));
     const totals = values.map((vs) => vs.reduce<number>((a, v) => a + (v && v > 0 ? v : 0), 0));
@@ -209,6 +293,9 @@ export class BkChartBar extends LitElement {
     if (percent) hi = 1;
     else if (stacked) { lo = Math.min(0, ...negTotals); hi = Math.max(0, ...totals); }
     else for (const vs of values) for (const v of vs) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (cmpRows && !percent) for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const g = ghostOf(i, j); if (g !== null) { lo = Math.min(lo, g); hi = Math.max(hi, g); } }
+    const ext = percent ? null : markExtent(marks);
+    if (ext) { lo = Math.min(lo, ext[0]); hi = Math.max(hi, ext[1]); }
 
     const fs = s.labelSize, font = s.font;
     const cats = rows.map((r) => this.category(r));
@@ -216,8 +303,9 @@ export class BkChartBar extends LitElement {
     const groupThick = (band: number) => {
       if (this.contiguous) return { t: Math.max(1, band - s.gap), groupW: Math.max(1, band - s.gap) };
       const per = stacked ? 1 : Math.max(1, k);
-      const t = Math.max(1, Math.min(s.barMax, (band * 0.72 - s.gap * (per - 1)) / per));
-      return { t, groupW: per * t + (per - 1) * s.gap };
+      const pad = gh ? s.gap : 0;
+      const t = Math.max(1, Math.min(s.barMax, (band * 0.72 - s.gap * (per - 1) - per * pad) / (per * (1 + gh))));
+      return { t, groupW: per * (t * (1 + gh) + pad) + (per - 1) * s.gap };
     };
 
     // Plot box
@@ -236,7 +324,7 @@ export class BkChartBar extends LitElement {
       x1 = W - 4;
     } else {
       const per = stacked ? 1 : Math.max(1, k);
-      const groupW = this.contiguous ? s.barMax : per * s.barMax + (per - 1) * s.gap;
+      const groupW = this.contiguous ? s.barMax : per * (s.barMax * (1 + gh) + (gh ? s.gap : 0)) + (per - 1) * s.gap;
       const band = Math.max(groupW / 0.7, s.hitMin + 8);
       x0 = Math.ceil(Math.min(catW, W * 0.35) + 8);
       y0 = 2;
@@ -269,6 +357,7 @@ export class BkChartBar extends LitElement {
     const zero = valueScale(0);
 
     const bars: Bar[] = [];
+    const ghosts: { j: number; path: string }[] = [];
     for (let i = 0; i < n; i++) {
       const start = bands.center(i) - groupW / 2;
       let pos = 0, neg = 0;
@@ -284,7 +373,8 @@ export class BkChartBar extends LitElement {
           if (v >= 0) { a = pos; b = pos + v; first = pos === 0; pos = b; outer = j === lastPos; }
           else { a = neg; b = neg + v; first = neg === 0; neg = b; outer = j === lastNeg; }
         }
-        const off = stacked ? start : start + j * (t + s.gap);
+        const slot = t * (1 + gh) + (gh ? s.gap : 0);
+        const off = stacked ? start : start + j * (slot + s.gap) + (gh ? t * gh + s.gap : 0);
         let pa = valueScale(a), pb = valueScale(b);
         // Surface gap between stacked segments: trim the baseline side of every segment but the first.
         if (stacked && !first && v !== null && v !== 0) {
@@ -310,6 +400,12 @@ export class BkChartBar extends LitElement {
           bar = { i, j, value: raw, share, path: v === null ? "" : barPath(x, off, w, t, s.radius, end), x, y: off, w, h: t, hx, hy, hw, hh, ax: negative ? x : x + w, ay: off + t / 2 };
         }
         bars.push(bar);
+        const g = ghostOf(i, j);
+        if (g !== null) {
+          const gOff = off - t * gh - s.gap, gt = t * gh;
+          const pg = valueScale(g), end = g < 0 ? (horizontal ? "left" : "bottom") : horizontal ? "right" : "top";
+          ghosts.push({ j, path: horizontal ? barPath(Math.min(zero, pg), gOff, Math.abs(pg - zero), gt, s.radius, end) : barPath(gOff, Math.min(zero, pg), gt, Math.abs(pg - zero), s.radius, end) });
+        }
       }
     }
 
@@ -325,21 +421,21 @@ export class BkChartBar extends LitElement {
       if (ys.some((y, idx) => idx && y - ys[idx - 1] < fs + 2)) seriesLabels = [];
     }
 
-    return { H, x0, x1, y0, y1, ticks, fmtTick, valueScale, bands, bars, t, zero, cats, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k };
+    return { H, x0, x1, y0, y1, ticks, fmtTick, valueScale, bands, bars, ghosts, marks, cmp: !!cmpRows, t, zero, cats, values, totals, seriesLabels, horizontal, stacked, percent, series, n, k };
   }
 
   /* ---------------------------------------------------------------- interaction */
 
   private markLabel(b: Bar) {
     const se = this.effectiveSeries[b.j];
-    const cat = this.category(this.data[b.i]);
+    const cat = this.category(this.viewRows[b.i]);
     const value = this.mode === "percent" && b.value !== null ? `${formatPercent(this.i18n.locale, b.share, 1)} (${this.fmt(b.value)})` : this.fmt(b.value);
     return chartT(this.i18n.locale, "chartMark", { category: cat, series: se?.label ?? "", value });
   }
 
   private tooltipFor(b: Bar): TooltipModel {
     const series = this.effectiveSeries;
-    const row = this.data[b.i];
+    const row = this.viewRows[b.i];
     const locale = this.i18n.locale;
     const total = series.reduce((a, se) => a + Math.max(0, num(row[se.key]) ?? 0), 0);
     const rows = series.map((se, j) => {
@@ -347,6 +443,15 @@ export class BkChartBar extends LitElement {
       const value = this.mode === "percent" && v !== null ? `${formatPercent(locale, total ? Math.max(0, v) / total : 0, 1)} · ${this.fmt(v)}` : this.fmt(v);
       return { label: se.label, value, color: seriesColor(se, j, series.length), marker: "rect" as const, active: j === b.j && series.length > 1 };
     });
+    if (this.layoutCache?.cmp) {
+      const cmpLabel = this.compareLabel || chartT(locale, "chartPrevious");
+      series.forEach((se, j) => {
+        const before = num(this.compare![this.viewStart + b.i]?.[se.key] ?? null);
+        const v = num(row[se.key]);
+        const change = v !== null && before !== null ? ` (${changeText(locale, v, before, (n) => this.fmt(n))})` : "";
+        rows.push({ label: series.length > 1 ? `${se.label} · ${cmpLabel}` : cmpLabel, value: this.fmt(before) + change, color: seriesColor(se, j, series.length), marker: "rect" as const, active: false });
+      });
+    }
     if (this.mode !== "grouped" && series.length > 1) rows.push({ label: chartT(locale, "chartTotal"), value: this.fmt(total), color: "", marker: "rect", active: false });
     return { title: this.category(row), rows, x: b.ax, y: b.ay };
   }
@@ -374,8 +479,36 @@ export class BkChartBar extends LitElement {
     this.chart.hideTooltip();
   }
 
+  /** The category under a pointer event. */
+  private indexAt(e: PointerEvent): number {
+    const L = this.layoutCache;
+    if (!L || !L.n) return -1;
+    const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+    const pos = L.horizontal ? e.clientY - r.top - L.y0 : e.clientX - r.left - L.x0;
+    return Math.max(0, Math.min(L.n - 1, Math.floor(pos / L.bands.width)));
+  }
+
+  private onDown(e: PointerEvent) {
+    if (!this.selectable || e.button !== 0) return;
+    const i = this.indexAt(e);
+    if (i >= 0) this.brush.pointerDown(i);
+  }
+
+  private onMove(e: PointerEvent) {
+    if (!this.selectable) return;
+    const i = this.indexAt(e);
+    if (i >= 0 && this.brush.pointerMove(i)) this.requestUpdate();
+  }
+
+  private onUp(e: PointerEvent) {
+    if (!this.selectable) return;
+    const i = this.indexAt(e);
+    if (i >= 0) this.brush.pointerUp(i);
+    this.requestUpdate();
+  }
+
   private async onKey(e: KeyboardEvent) {
-    const n = this.data.length, k = this.effectiveSeries.length;
+    const n = this.viewRows.length, k = this.effectiveSeries.length;
     if (!n || !k) return;
     let { i, j } = this.active;
     const h = this.orientation === "horizontal";
@@ -389,10 +522,17 @@ export class BkChartBar extends LitElement {
       case prevSer: j = Math.max(0, j - 1); break;
       case "Home": i = 0; break;
       case "End": i = n - 1; break;
-      case "Escape": this.chart.hideTooltip(); return;
+      case "Enter":
+        if (this.selectable && this.brush.commit(i)) { e.preventDefault(); this.requestUpdate(); }
+        return;
+      case "Escape":
+        if (this.selectable && this.brush.cancel()) { e.stopPropagation(); this.requestUpdate(); }
+        this.chart.hideTooltip();
+        return;
       default: return;
     }
     e.preventDefault();
+    if (this.selectable && i !== this.active.i) { if (e.shiftKey) this.brush.extend(this.active.i, i); else this.brush.follow(i); }
     this.active = { i, j };
     this.requestUpdate();
     await this.updateComplete;
@@ -410,11 +550,21 @@ export class BkChartBar extends LitElement {
     const locale = this.i18n.locale;
     const series = this.effectiveSeries;
     const stacked = this.mode !== "grouped" && series.length > 1;
-    const columns = [this.xLabel || chartT(locale, "chartCategory"), ...series.map((s) => s.label)];
+    const cmp = !!this.compare?.length && this.mode === "grouped" && !this.contiguous;
+    const cmpLabel = this.compareLabel || chartT(locale, "chartPrevious");
+    const columns = [this.xLabel || chartT(locale, "chartCategory")];
+    for (const se of series) columns.push(se.label, ...(cmp ? [`${se.label} · ${cmpLabel}`, `${se.label} · ${chartT(locale, "chartChange")}`] : []));
     if (stacked) columns.push(chartT(locale, "chartTotal"));
-    const rows = (this.data ?? []).map((r) => {
+    const rows = (this.data ?? []).map((r, i) => {
       const vs = series.map((s) => num(r[s.key]));
-      const cells = [this.category(r), ...vs.map((v) => this.fmt(v))];
+      const cells = [this.category(r)];
+      vs.forEach((v, j) => {
+        cells.push(this.fmt(v));
+        if (cmp) {
+          const before = num(this.compare![i]?.[series[j].key] ?? null);
+          cells.push(this.fmt(before), v !== null && before !== null ? changeText(locale, v, before, (n) => this.fmt(n)) : "–");
+        }
+      });
       if (stacked) cells.push(this.fmt(vs.reduce<number>((a, v) => a + (v ?? 0), 0)));
       return cells;
     });
@@ -425,6 +575,7 @@ export class BkChartBar extends LitElement {
     const W = this.chart.width;
     if (!W || (!this.chart.height && this.orientation !== "horizontal")) return html`<div class="plot" part="plot"></div>`;
     const L = this.layout();
+    this.layoutCache = L;
     const s = this.chart.specs;
     const fs = s.labelSize, font = s.font;
     const locale = this.i18n.locale;
@@ -472,6 +623,21 @@ export class BkChartBar extends LitElement {
 
     const series = L.series;
     const hot = this.hot;
+    const ghosts = L.ghosts.map((g) => svg`<path class="ghost" style=${styleMap({ "--_c": seriesColor(series[g.j], g.j, series.length) })} d=${g.path}></path>`);
+    const markGeo = renderMarks(L.marks, {
+      vertical: !h, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font, value: L.valueScale, fmt: (v) => this.fmt(v),
+      span: (raw) => {
+        let i = L.cats.indexOf(String(raw));
+        if (i < 0) i = this.viewRows.findIndex((r) => (r[this.x] instanceof Date ? (r[this.x] as Date).toISOString().startsWith(String(raw)) : String(r[this.x]) === String(raw)));
+        if (i < 0) return null;
+        const a = L.bands.start(i);
+        return [a, a + L.bands.width];
+      },
+    }, locale);
+    const sel = this.brush.span;
+    const selection = sel && this.selectable
+      ? (h ? svg`<rect class="selection" x=${L.x0} y=${L.bands.start(sel[0])} width=${L.x1 - L.x0} height=${(sel[1] - sel[0] + 1) * L.bands.width}></rect>`
+        : svg`<rect class="selection" x=${L.bands.start(sel[0])} y=${L.y0} width=${(sel[1] - sel[0] + 1) * L.bands.width} height=${L.y1 - L.y0}></rect>`) : nothing;
     const marks = L.bars.map((b) => b.path ? svg`<path class="mark ${hot && hot.i === b.i && hot.j === b.j ? "hot" : ""}" data-slot=${seriesSlot(series[b.j], b.j)}
       style=${styleMap({ "--_c": seriesColor(series[b.j], b.j, series.length) })} d=${b.path}></path>` : svg``);
 
@@ -515,10 +681,10 @@ export class BkChartBar extends LitElement {
 
     return html`<div class="plot" part="plot" style=${styleMap(h ? { height: `${L.H}px` } : {})}>
       <svg width=${W} height=${L.H} role="group" aria-label=${this.heading || chartT(locale, "chartData")}
-        @keydown=${this.onKey} @pointerleave=${this.onLeave}>
+        @keydown=${this.onKey} @pointerleave=${this.onLeave} @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp}>
         ${textureDefs()}
         <g aria-hidden="true">${grid}${catLabels}</g>
-        <g aria-hidden="true">${marks}</g>
+        <g aria-hidden="true">${markGeo.back}${selection}${ghosts}${marks}${markGeo.front}</g>
         <g aria-hidden="true">${valueLabels}${seriesLabels}</g>
         <g>${hits}</g>
         ${ring}
@@ -526,17 +692,56 @@ export class BkChartBar extends LitElement {
     </div>`;
   }
 
-  render() {
+  private summaryText(): string {
+    if (this.summary !== undefined) return this.summary;
+    const locale = this.i18n.locale;
     const series = this.effectiveSeries;
-    const legend = series.length >= 2
-      ? html`<bk-chart-legend marker="rect" .items=${series.map((s, i) => ({ label: s.label, color: seriesColor(s, i, series.length) }))}></bk-chart-legend>`
+    const rows = this.viewRows;
+    if (!rows.length || !series.length) return "";
+    const fmt = (v: number | null) => this.fmt(v);
+    const names = rows.map((r) => this.category(r));
+    const parts: string[] = [];
+    if (this.mode !== "grouped" && series.length > 1) {
+      const items = rows.map((r, i) => ({ name: names[i], value: series.reduce((a, se) => a + Math.max(0, num(r[se.key]) ?? 0), 0) }));
+      parts.push(categorySummary(locale, this.heading || chartT(locale, "chartTotal"), items, fmt));
+    } else {
+      series.slice(0, 3).forEach((se) => parts.push(categorySummary(locale, se.label, rows.map((r, i) => ({ name: names[i], value: num(r[se.key]) })), fmt)));
+    }
+    if (this.compare?.length && this.mode === "grouped" && !this.contiguous) {
+      const now = rows.reduce((a, r) => a + (num(r[series[0].key]) ?? 0), 0);
+      const before = rows.reduce((a, _, i) => a + (num(this.compare![this.viewStart + i]?.[series[0].key] ?? null) ?? 0), 0);
+      parts.push(chartT(locale, "chartSummaryCompare", { previous: this.compareLabel || chartT(locale, "chartPrevious"), change: changeText(locale, now, before, fmt) }));
+    }
+    parts.push(marksSummary(locale, readMarks(this), fmt as (v: number) => string, (raw) => String(raw)));
+    return parts.filter(Boolean).join(" ");
+  }
+
+  private selectionStatus(): string | undefined {
+    if (!this.selectable) return undefined;
+    const locale = this.i18n.locale;
+    const sp = this.brush.span;
+    const text = (i: number) => this.category(this.viewRows[i] ?? {});
+    if (sp) return sp[0] === sp[1] ? chartT(locale, "chartSelectionStart", { from: text(sp[0]) }) : chartT(locale, "chartSelectionRange", { from: text(sp[0]), to: text(sp[1]) });
+    if (this.range) return chartT(locale, "chartZoomed", { from: text(0), to: text(this.viewRows.length - 1) });
+    return "";
+  }
+
+  render() {
+    const locale = this.i18n.locale;
+    const series = this.effectiveSeries;
+    const items: ChartLegendItem[] = series.map((s, i) => ({ label: s.label, color: seriesColor(s, i, series.length) }));
+    if (this.compare?.length && this.mode === "grouped" && !this.contiguous) items.push({ label: this.compareLabel || chartT(locale, "chartPrevious"), color: items[0]?.color, pattern: "outlined" });
+    const legend = items.length >= 2
+      ? html`<bk-chart-legend marker="rect" .items=${items}></bk-chart-legend>`
       : nothing;
+    const tools = this.range ? html`<div class="tools"><button type="button" class="toggle interactive" part="reset" @click=${() => this.reset()}>${chartT(locale, "chartResetZoom")}</button></div>` : nothing;
     return renderFrame({
-      locale: this.i18n.locale,
+      locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => this.toggleTable(),
       legend, plot: this.renderPlot(), model: this.tableModel(), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
+      summary: this.summaryText(), showSummary: this.showSummary, tools, status: this.selectionStatus(),
     });
   }
 }

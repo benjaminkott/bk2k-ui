@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
+import { BusyController, busyStyles } from "../internal/busy.js";
 import { emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { SlotController } from "../internal/slots.js";
@@ -69,6 +70,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   (`div`, `p`, `bk-stack`, `bk-bar`) fills the row. Something at the start and actions at the
  *   end: `<bk-bar slot="footer">`.
  * @csspart base - The panel box.
+ * @csspart busy - The veil of a `busy` panel.
  * @csspart header - The header row.
  * @csspart heading - The heading.
  * @csspart description - The description under the heading.
@@ -96,6 +98,9 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @cssprop --bk-panel-strip-width - Width of the collapsed strip (default --bk-control-lg, 44px).
  * @fires toggle - A `ToggleEvent` after the user collapsed (`newState: "closed"`) or expanded (`newState: "open"`) the panel. Does not bubble.
  *
+ * @cssprop --bk-busy-bg - Veil of a `busy` panel (default --bk-layer-base-bg at 60 %).
+ * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
+ *
  * @tag bk-panel
  */
 export class BkPanel extends LitElement {
@@ -111,11 +116,17 @@ export class BkPanel extends LitElement {
     collapseLabel: { attribute: "collapse-label" },
     expandLabel: { attribute: "expand-label" },
     persistKey: { attribute: "persist-key" },
+    busy: { type: Boolean, reflect: true },
+    busyLabel: { attribute: "busy-label" },
     scrollable: { state: true },
     strip: { state: true },
   };
 
   declare heading: string;
+  /** The content reloads: a veil with a spinner covers the panel and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). `aria-busy` is set at once. */
+  declare busy: boolean;
+  /** Text announced when the veil shows (default: i18n `loading`). */
+  declare busyLabel: string | undefined;
   /** Secondary line under the heading (counts, status, path). */
   declare description: string;
   /** Heading level (default 2). */
@@ -142,6 +153,7 @@ export class BkPanel extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
+  private busyState = new BusyController(this, this.i18n);
   /** `collapsed` as the markup set it: back to it when the stored entry is removed. */
   private authored?: boolean;
   private stored = new StateController<boolean>(this, () => this.persistKey && `panel:${this.persistKey}`, {
@@ -174,6 +186,7 @@ export class BkPanel extends LitElement {
     this.density = "default";
     this.collapsible = false;
     this.collapsed = false;
+    this.busy = false;
     this.side = "start";
     this.collapseLabel = "";
     this.expandLabel = "";
@@ -181,7 +194,7 @@ export class BkPanel extends LitElement {
     this.strip = true;
   }
 
-  static styles = [base, footerRegion, css`
+  static styles = [base, footerRegion, busyStyles, css`
     :host {
       display: flex; flex-direction: column; min-width: 0; min-height: 0; block-size: 100%;
       --_hh: var(--bk-panel-header-height, calc(var(--bk-control-md) + var(--bk-space-4)));
@@ -208,7 +221,7 @@ export class BkPanel extends LitElement {
     :host([collapsed]:not(:state(in-split)):not(:state(header-only))) { inline-size: var(--_strip); flex: none; }
     :host([collapsed]:state(header-only)) { block-size: auto; }
     .panel {
-      display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow: hidden;
+      position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow: hidden;
       background: var(--bk-panel-bg, var(--bk-layer-raised-bg)); color: var(--bk-panel-fg, var(--bk-text));
       border: var(--bk-panel-border, none); border-radius: var(--bk-panel-radius, 0); box-shadow: var(--bk-panel-shadow, none);
     }
@@ -579,7 +592,7 @@ export class BkPanel extends LitElement {
     const scrolls = this.scrollable && !this.collapsed;
     const region = scrolls && !!this.heading;
     return html`<div class="panel ${strip ? "strip" : ""}" part="base">
-      <div class="header" part="header" @click=${this.onHeaderClick}>
+      <div class="header" part="header" ?inert=${this.busyState.inert} @click=${this.onHeaderClick}>
         <div class="titles">
           <slot name="header">
             ${this.heading ? html`<div class="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}
@@ -591,10 +604,11 @@ export class BkPanel extends LitElement {
           ? html`<bk-button variant="ghost" class="toggle" part="toggle" size="sm" icon=${icon} label=${toggleLabel} @click=${() => this.toggle()}></bk-button>`
           : nothing}
       </div>
-      <div class="toolbar" part="toolbar" ?hidden=${!f.has("toolbar")}><slot name="toolbar"></slot></div>
-      <div class="body" part="body" role=${region ? "region" : nothing} tabindex=${scrolls ? "0" : nothing}
+      <div class="toolbar" part="toolbar" ?inert=${this.busyState.inert} ?hidden=${!f.has("toolbar")}><slot name="toolbar"></slot></div>
+      <div class="body" part="body" ?inert=${this.busyState.inert} role=${region ? "region" : nothing} tabindex=${scrolls ? "0" : nothing}
           aria-label=${region ? this.heading : nothing}><div class="content"><slot @slotchange=${this.checkFill}></slot></div></div>
-      <div class="footer" part="footer" ?hidden=${!f.has("footer")}><slot name="footer"></slot></div>
+      <div class="footer" part="footer" ?inert=${this.busyState.inert} ?hidden=${!f.has("footer")}><slot name="footer"></slot></div>
+      ${this.busyState.veil()}
     </div>`;
   }
 }

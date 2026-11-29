@@ -8,7 +8,7 @@ import "./bk-input-text.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
 
-type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number; rows?: number };
+type Args = { label: string; hint: string; error: string; placeholder: string; value: string; type: string; size: string; icon?: string; required: boolean; disabled: boolean; readonly: boolean; multiline: boolean; mono: boolean; clearable?: boolean; autogrow?: boolean; maxRows?: number; rows?: number; mask?: string; enterKeyHint?: string };
 
 const meta = {
   title: "Forms/Input Text",
@@ -16,6 +16,8 @@ const meta = {
   args: { label: "Project name", hint: "Shown in the sidebar and in shared links.", error: "", placeholder: "My project", value: "", type: "text", size: "md", required: false, disabled: false, readonly: false, multiline: false, mono: false },
   argTypes: {
     rows: { control: false },
+    mask: { control: "text" },
+    enterKeyHint: { control: "select", options: ["", "enter", "done", "go", "next", "previous", "search", "send"] },
     // The text types only: numbers, dates, times, colours, files and choices have their own components.
     type: { control: "select", options: ["text", "email", "password", "search", "url", "tel"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
@@ -26,6 +28,7 @@ const meta = {
   },
   render: (a) => html`<bk-input-text class="demo-w-sm" label=${a.label} hint=${a.hint} error=${a.error} placeholder=${a.placeholder}
     value=${a.value} type=${a.type} size=${a.size} icon=${ifDefined(a.icon || undefined)}
+    mask=${ifDefined(a.mask || undefined)} enterkeyhint=${ifDefined(a.enterKeyHint || undefined)}
     ?required=${a.required} ?disabled=${a.disabled} ?readonly=${a.readonly} ?multiline=${a.multiline} ?mono=${a.mono}></bk-input-text>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -131,6 +134,37 @@ Line three
 Line four
 Line five
 Line six"></bk-input-text>
+  </bk-stack>`,
+};
+
+/** `mask` adds the fixed text while the user types: `9` is a digit, `a` a letter, `*` any character. The form value stays raw, `formattedValue` is the text in the box. */
+export const Mask: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-input-text name="card" label="Card number" hint="The form value is the digits only." mask="9999 9999 9999 9999" placeholder="0000 0000 0000 0000"></bk-input-text>
+    <bk-input-text name="phone" label="Phone" type="tel" mask="(999) 999-9999" value="5551234567"></bk-input-text>
+    <bk-input-text name="plate" label="Plate" mask="aa-99-aa" mono></bk-input-text>
+  </bk-stack>`,
+};
+
+/** `enterkeyhint` names the Enter key of the phone keyboard: `search`, `send`, `go`, `next`, `done`. */
+export const EnterKeyHint: Story = {
+  name: "Enter key hint",
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-input-text label="Search" type="search" enterkeyhint="search"></bk-input-text>
+    <bk-input-text label="Email" type="email" enterkeyhint="next"></bk-input-text>
+    <bk-input-text label="Message" multiline enterkeyhint="send"></bk-input-text>
+  </bk-stack>`,
+};
+
+/** Every field exposes `:state(touched)`, `:state(dirty)`, `:state(user-invalid)` and `:state(user-valid)`. Here the app shows the error colour only for `user-invalid`: type, then leave the field. */
+export const FieldStates: Story = {
+  name: "Field states",
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-input-text class="demo-user-states" label="Email" type="email" required value="name@" hint="Type an address, then leave the field."></bk-input-text>
+    <bk-input-text class="demo-user-states" label="Display name" value="Alex Rivera" required hint="Changed fields get an accent border."></bk-input-text>
   </bk-stack>`,
 };
 

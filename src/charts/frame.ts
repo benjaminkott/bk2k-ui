@@ -67,11 +67,13 @@ export interface MarkSpecs {
   marker: number;
   ring: number;
   hitMin: number;
+  /** Largest bubble diameter (scatter). */
+  bubbleMax: number;
   labelSize: number;
   font: string;
 }
 
-const DEFAULT_SPECS: MarkSpecs = { barMax: 24, radius: 4, gap: 2, lineWidth: 2, marker: 8, ring: 2, hitMin: 24, labelSize: 12, font: "system-ui, sans-serif" };
+const DEFAULT_SPECS: MarkSpecs = { barMax: 24, radius: 4, gap: 2, lineWidth: 2, marker: 8, ring: 2, hitMin: 24, bubbleMax: 40, labelSize: 12, font: "system-ui, sans-serif" };
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -265,6 +267,7 @@ export class ChartController implements ReactiveController {
       marker: px("--bk-chart-marker-size", 8),
       ring: px("--bk-chart-ring", 2),
       hitMin: px("--bk-chart-hit-min", 24),
+      bubbleMax: px("--bk-chart-bubble-max", 40),
       labelSize: px("--bk-chart-label-size", 12) || parseFloat(cs.fontSize) * 0.85,
       font: cs.fontFamily || DEFAULT_SPECS.font,
     };
@@ -338,6 +341,13 @@ export interface FrameOptions {
   tooltip?: TemplateResult;
   /** Accessible name of the figure when there is no heading. */
   label?: string;
+  /** The one-line summary of the data: the description of the figure; visible with `showSummary`. */
+  summary?: string;
+  showSummary?: boolean;
+  /** Controls above the plot (reset zoom). */
+  tools?: TemplateResult | typeof nothing;
+  /** A status text for screen readers (polite live region), e.g. the range being selected. */
+  status?: string;
 }
 
 export function renderTable(model: TableModel, hidden: boolean): TemplateResult {
@@ -369,12 +379,15 @@ export function renderFrame(o: FrameOptions): TemplateResult {
   const labelled = hasHead && !!o.heading;
   const name = labelled ? undefined : o.label || o.heading;
   return html`<figure part="figure" aria-labelledby=${labelled ? "heading" : nothing} aria-label=${name || nothing}
-    aria-describedby=${hasHead && o.description ? "description" : nothing}>
+    aria-describedby=${[hasHead && o.description ? "description" : "", o.summary ? "summary" : ""].filter(Boolean).join(" ") || nothing}>
     ${hasHead ? html`<div class="head">
       <div class="titles">${heading}${o.description ? html`<p class="description" id="description" part="description">${o.description}</p>` : nothing}</div>
       ${toggle}
     </div>` : nothing}
+    ${o.tools ?? nothing}
     ${o.table ? renderTable(o.model, false) : html`${o.legend ?? nothing}${o.plot}${renderTable(o.model, true)}`}
+    ${o.summary ? html`<p class=${o.showSummary ? "summary" : "sr-only"} id="summary" part=${o.showSummary ? "summary" : nothing}>${o.summary}</p>` : nothing}
+    ${o.status !== undefined ? html`<div class="sr-only" role="status">${o.status}</div>` : nothing}
     ${o.tooltip ?? nothing}
   </figure>`;
 }
@@ -402,6 +415,8 @@ export const chartStyles = [srOnly, interactive, css`
     line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); color: var(--bk-chart-heading-color, var(--bk-text));
   }
   .description { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-description-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
+  .summary { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
+  .tools { display: flex; justify-content: flex-end; }
   .toggle {
     flex: none; font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium);
     color: var(--bk-chart-toggle-color, var(--bk-link)); background: none; border: 0;

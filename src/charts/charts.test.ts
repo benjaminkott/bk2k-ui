@@ -132,3 +132,30 @@ describe("text measuring", () => {
     expect(updates).toBe(1);
   });
 });
+
+describe("Brush", () => {
+  it("selects by drag, by two clicks and by keys with one result", async () => {
+    const { Brush } = await import("./brush.js");
+    const got: [number, number][] = [];
+    const b = new Brush((a, z) => got.push([a, z]));
+    b.pointerDown(2); b.pointerMove(5); b.pointerUp(5);
+    b.pointerDown(7); b.pointerUp(7); // start
+    expect(b.span).toEqual([7, 7]);
+    b.pointerMove(4);
+    b.pointerDown(4); b.pointerUp(4); // end
+    b.extend(1, 2); b.extend(1, 3); b.commit(3);
+    expect(got).toEqual([[2, 5], [4, 7], [1, 3]]);
+  });
+
+  it("ignores a one-point selection and cancels", async () => {
+    const { Brush } = await import("./brush.js");
+    const got: unknown[] = [];
+    const b = new Brush((a, z) => got.push([a, z]));
+    b.pointerDown(3); b.pointerUp(3); b.pointerDown(3); b.pointerUp(3);
+    expect(got).toEqual([]);
+    b.extend(1, 2);
+    expect(b.cancel()).toBe(true);
+    expect(b.cancel()).toBe(false);
+    expect(b.span).toBeNull();
+  });
+});

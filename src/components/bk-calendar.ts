@@ -1,4 +1,4 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
@@ -126,6 +126,12 @@ export function dateLocaleData(tag: string): DateLocaleData {
   return data;
 }
 
+/** What `dayInfo` returns for a day: a tone (the colour of the mark) and a label (read with the day, listed in the legend). */
+export interface CalendarDayInfo {
+  tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
+  label: string;
+}
+
 export interface CalendarSelectDetail {
   /** The picked day, ISO `yyyy-mm-dd`. */
   value: string;
@@ -178,12 +184,20 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * - **Months** (`months="2"`): shows that many months side by side; they wrap below each other
  *   where there is no room. Then the headings are text (no month/year grids) and the previous/next
  *   buttons move by one month.
+ * - **Day marks** (`dayInfo`): a function `(iso) => { tone, label } | undefined` for holidays, bookings
+ *   or load. A marked day shows a dot in the tone; the label is part of the name of the day ("Thursday,
+ *   24 December 2026, Holiday"), so colour is never the only signal. `legend` adds a list under the
+ *   months with one entry (dot and label) for each mark in view. The legend is not a Tab stop. Marks do not
+ *   disable a day: use `isDateDisabled` for that. Call `requestUpdate()` after the data behind `dayInfo` changes.
+ * - **Swipe**: a horizontal drag with a finger or a pen changes the page (a month, or a year in the
+ *   month grid): left shows the next one, right the previous one (reversed in right-to-left text). A
+ *   vertical scroll is not blocked. The page slides in; with reduced motion it does not.
  * - **Presets** (slot `presets`): any buttons beside the months. A click on an element with
  *   `data-start` and `data-end` (range mode) or `data-value` (single mode) picks that range or
  *   day, with the same `select` and `change` events as a pick in the grid.
  *
  * i18n keys: `previousMonth`, `nextMonth`, `previousYear`, `nextYear`, `previousYears`,
- * `nextYears`, `selectMonthYear`, `week`, `weekNumber`, `weekNumberOf`, `rangeStartDate`, `rangeEndDate`, `rangeStartChosen`,
+ * `nextYears`, `selectMonthYear`, `calendarLegend`, `week`, `weekNumber`, `weekNumberOf`, `rangeStartDate`, `rangeEndDate`, `rangeStartChosen`,
  * `rangeChosen` (in `locale` when set, else the inherited language).
  *
  * @tag bk-calendar
@@ -195,6 +209,8 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @csspart week - A week number of `week-numbers`.
  * @csspart day - Each day cell (also month and year cells in those views).
  * @csspart presets - The column that holds the presets slot.
+ * @csspart mark - The dot of a day with `dayInfo`.
+ * @csspart legend - The legend list of `legend`.
  * @cssprop --bk-calendar-fg - Text colour (default --bk-text).
  * @cssprop --bk-calendar-heading-size - Month/year heading size (default --bk-text-md).
  * @cssprop --bk-calendar-header-gap - Space between the header and the grid (default --bk-space-2).
@@ -221,6 +237,11 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @cssprop --bk-calendar-range-preview-ring - Ring of the previewed end day (default --bk-accent-solid).
  * @cssprop --bk-calendar-today-fg - Today's text colour (default --bk-accent-text).
  * @cssprop --bk-calendar-today-ring - Today's ring colour (default --bk-accent-solid).
+ * @cssprop --bk-calendar-mark-size - Size of the dot of a marked day and of the legend dot (default --bk-space-1).
+ * @cssprop --bk-calendar-legend-gap - Space between the months and the legend, and between legend entries (default --bk-space-2).
+ * @cssprop --bk-calendar-legend-color - Legend text colour (default --bk-text-muted).
+ * @cssprop --bk-calendar-legend-font-size - Legend text size (default --bk-text-xs).
+ * @cssprop --bk-calendar-slide-duration - Length of the slide when the page changes (default --bk-duration).
  * @cssprop --bk-calendar-disabled-opacity - Opacity of out-of-range cells (default --bk-disabled-opacity).
  * @fires select - A day (or a preset) was picked; `detail.value` (ISO), in range mode also `detail.start`/`detail.end`. Bubbles; cancelable: `preventDefault()` keeps the selection.
  * @fires change - The selection changed by a pick: `value`, or in range mode a complete range.
@@ -235,8 +256,9 @@ export class BkCalendar extends LitElement {
     min: {},
     max: {},
     isDateDisabled: { attribute: false },
+    dayInfo: { attribute: false },
+    legend: { type: Boolean, reflect: true },
     locale: {},
-    firstDayOfWeek: { type: Number, attribute: "first-day-of-week" },
     firstDay: { type: Number, attribute: "first-day" },
     weekNumbers: { type: Boolean, attribute: "week-numbers", reflect: true },
     selection: { reflect: true },
@@ -248,6 +270,7 @@ export class BkCalendar extends LitElement {
     pageStart: { state: true },
     previewDate: { state: true },
     announcement: { state: true },
+    slide: { state: true },
   };
 
   /** Picks a range (start and end) instead of one day. */
@@ -260,12 +283,14 @@ export class BkCalendar extends LitElement {
   declare max: string | undefined;
   /** Returns true for days that cannot be picked (ISO `yyyy-mm-dd` in). */
   declare isDateDisabled: ((iso: string) => boolean) | undefined;
+  /** Marks days: returns a tone and a label for a day (ISO `yyyy-mm-dd` in), or nothing. The label joins the name of the day. */
+  declare dayInfo: ((iso: string) => CalendarDayInfo | undefined) | undefined;
+  /** Lists the marks in view (dot and label) under the months. */
+  declare legend: boolean;
   /** BCP 47 locale for names and texts. Defaults to the nearest `lang` (crossing shadow roots), else `<html lang>`. */
   declare locale: string | undefined;
   /** First day of the week: 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
   declare firstDay: number | undefined;
-  /** Same as `first-day` (the older name); `first-day` wins. */
-  declare firstDayOfWeek: number | undefined;
   /** Shows the ISO week number in a first column. */
   declare weekNumbers: boolean;
   /** `single` (default) or `multiple`: picks toggle days in `values`. */
@@ -285,10 +310,16 @@ export class BkCalendar extends LitElement {
   private declare previewDate: string;
   /** Text of the live region for range steps. */
   private declare announcement: string;
+  /** Direction of the slide after a page change ("" at rest). */
+  private declare slide: "" | "next" | "prev";
 
   private _value = "";
   private _start = "";
   private _end = "";
+  /** The marks in the months of the last render, by legend key (tone and label). */
+  private marks = new Map<string, CalendarDayInfo>();
+  /** A finger or pen drag in progress: where it began. */
+  private swipe?: { id: number; x: number; y: number };
   private focusPending = false;
   private focusForced = false;
   private focusOptions?: FocusOptions;
@@ -309,6 +340,8 @@ export class BkCalendar extends LitElement {
     this.pageStart = "";
     this.previewDate = "";
     this.announcement = "";
+    this.slide = "";
+    this.legend = false;
   }
 
   /** The selected day as ISO `yyyy-mm-dd`, or "". Invalid dates are ignored, like a native date input. */
@@ -366,6 +399,14 @@ export class BkCalendar extends LitElement {
 
     /* Presets and months wrap below each other where there is no room. */
     .layout, .pages { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--bk-calendar-month-gap, var(--bk-space-components)); }
+    .pages { touch-action: pan-y; }
+    .pages.slide-next { --_slide-from: var(--bk-space-6); }
+    .pages.slide-prev { --_slide-from: calc(-1 * var(--bk-space-6)); }
+    :host(:dir(rtl)) .pages.slide-next { --_slide-from: calc(-1 * var(--bk-space-6)); }
+    :host(:dir(rtl)) .pages.slide-prev { --_slide-from: var(--bk-space-6); }
+    .pages.slide-next, .pages.slide-prev { animation: bk-calendar-slide var(--bk-calendar-slide-duration, var(--bk-duration)) var(--bk-ease-enter, ease-out); }
+    @keyframes bk-calendar-slide { from { opacity: 0; translate: var(--_slide-from) 0; } }
+    @media (prefers-reduced-motion: reduce) { .pages.slide-next, .pages.slide-prev { animation: none; } }
     .presets { display: flex; flex-direction: column; align-items: stretch; gap: var(--bk-calendar-presets-gap, var(--bk-space-1)); }
 
     .header { display: flex; align-items: center; gap: var(--bk-space-1); margin-block-end: var(--bk-calendar-header-gap, var(--bk-space-2)); }
@@ -417,6 +458,25 @@ export class BkCalendar extends LitElement {
       -webkit-tap-highlight-color: transparent;
       transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
     }
+    /* The mark is a dot under the day number; on a selected day it takes the text colour of the day. */
+    .mark {
+      position: absolute; inset-block-end: var(--bk-space-0); inset-inline-start: 50%; translate: -50% 0;
+      inline-size: var(--bk-calendar-mark-size, var(--bk-space-1)); block-size: var(--bk-calendar-mark-size, var(--bk-space-1));
+      border-radius: 50%; background: var(--_mark, var(--bk-neutral-solid)); pointer-events: none;
+    }
+    :host(:dir(rtl)) .mark { translate: 50% 0; }
+    .cell[aria-selected="true"] .mark { background: currentColor; }
+    .mark.neutral { --_mark: var(--bk-neutral-solid); } .mark.accent { --_mark: var(--bk-accent-solid); }
+    .mark.info { --_mark: var(--bk-info-solid); } .mark.success { --_mark: var(--bk-success-solid); }
+    .mark.warning { --_mark: var(--bk-warning-solid); } .mark.danger { --_mark: var(--bk-danger-solid); }
+    .mark.attention { --_mark: var(--bk-attention-solid); }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: var(--bk-calendar-legend-gap, var(--bk-space-2)) var(--bk-space-3); margin: 0; padding: 0; list-style: none;
+      margin-block-start: var(--bk-calendar-legend-gap, var(--bk-space-2));
+      color: var(--bk-calendar-legend-color, var(--bk-text-muted)); font-size: var(--bk-calendar-legend-font-size, var(--bk-text-xs));
+    }
+    .legend li { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); }
+    .legend .mark { position: static; translate: none; flex: none; }
     .months .cell, .years .cell { block-size: calc(var(--_day) + var(--bk-space-1)); text-transform: capitalize; }
     @media (hover: hover) { .cell:not([aria-disabled="true"]):hover { background: var(--bk-calendar-day-hover-bg, var(--bk-hover)); } }
     .cell:not([aria-disabled="true"]):not([aria-selected="true"]):active { background: var(--bk-calendar-day-pressed-bg, var(--bk-pressed)); }
@@ -467,6 +527,8 @@ export class BkCalendar extends LitElement {
       .cell.preview { outline: var(--bk-border-width) dashed CanvasText; outline-offset: -1px; }
       .cell[aria-disabled="true"] { color: GrayText; opacity: 1; }
       .cell:focus-visible, button:focus-visible { outline: 2px solid Highlight; }
+      .mark { background: CanvasText; forced-color-adjust: none; }
+      .cell[aria-selected="true"] .mark { background: HighlightText; }
     }
   `];
 
@@ -548,7 +610,7 @@ export class BkCalendar extends LitElement {
   }
 
   private get weekStart() {
-    const f = this.firstDay ?? this.firstDayOfWeek;
+    const f = this.firstDay;
     return typeof f === "number" && f >= 0 && f <= 7 ? f % 7 : this.loc.firstDay;
   }
 
@@ -641,6 +703,7 @@ export class BkCalendar extends LitElement {
 
   /** Shifts the visible page: a month, a year or twelve years depending on the view. */
   private page(dir: 1 | -1) {
+    this.slide = dir === 1 ? "next" : "prev";
     if (this.view === "days") {
       this.pageStart = addMonths(this.pageStart, dir);
       this.focusDate = this.clamp(addMonths(this.focusDate, dir));
@@ -681,6 +744,23 @@ export class BkCalendar extends LitElement {
     if (!this.pending || this.disabled || this.view !== "days") return;
     const cell = (e.target as Element).closest<HTMLElement>(".cell");
     if (cell && cell.getAttribute("aria-disabled") !== "true") this.previewDate = cell.dataset.key!;
+  }
+
+  private onSwipeStart(e: PointerEvent) {
+    if (this.disabled || e.pointerType === "mouse" || !e.isPrimary) return;
+    this.swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  }
+
+  private onSwipeEnd(e: PointerEvent) {
+    const s = this.swipe;
+    this.swipe = undefined;
+    if (!s || s.id !== e.pointerId || e.type === "pointercancel") return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    // A swipe is mostly horizontal and covers a fifth of the width at least; a tap or a scroll does not count.
+    const width = this.renderRoot.querySelector<HTMLElement>(".pages")?.getBoundingClientRect().width ?? 0;
+    if (Math.abs(dx) < width / 5 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    const rtl = this.matches(":dir(rtl)");
+    this.page((dx < 0) !== rtl ? 1 : -1);
   }
 
   private onPointerLeave() {
@@ -753,11 +833,11 @@ export class BkCalendar extends LitElement {
 
   /* ---------- rendering ---------- */
 
-  private renderCell(key: string, text: string, label: string | undefined, o: { selected: boolean; current: boolean; disabled: boolean; cls?: string }) {
+  private renderCell(key: string, text: string, label: string | undefined, o: { selected: boolean; current: boolean; disabled: boolean; cls?: string; mark?: string }) {
     const focused = !this.disabled && key === this.cellKey(this.focusDate);
     return html`<div role="gridcell" part="day" class="cell ${o.cls ?? ""}" data-key=${key}
         tabindex=${focused ? "0" : "-1"} aria-label=${ifDefined(label)} aria-selected=${o.selected ? "true" : "false"}
-        aria-current=${ifDefined(o.current ? "date" : undefined)} aria-disabled=${ifDefined(o.disabled ? "true" : undefined)}><span aria-hidden=${ifDefined(label ? "true" : undefined)}>${text}</span></div>`;
+        aria-current=${ifDefined(o.current ? "date" : undefined)} aria-disabled=${ifDefined(o.disabled ? "true" : undefined)}><span aria-hidden=${ifDefined(label ? "true" : undefined)}>${text}</span>${o.mark ? html`<span class="mark ${o.mark}" part="mark" aria-hidden="true"></span>` : nothing}</div>`;
   }
 
   /** The range to draw: [low, high, preview?], or [] without a start. */
@@ -816,8 +896,13 @@ export class BkCalendar extends LitElement {
             if (selected && day === lo) label += `, ${this.tr("rangeStartDate")}`;
             if (selected && day === hi && (committed || lo !== hi)) label += `, ${this.tr("rangeEndDate")}`;
           }
+          const info = this.dayInfo?.(day);
+          if (info) {
+            label += `, ${info.label}`;
+            this.marks.set(`${info.tone}|${info.label}`, info);
+          }
           cells.push(this.renderCell(day, loc.num.format(d), label, {
-            selected, current: day === today, disabled: !this.selectable(day), cls,
+            selected, current: day === today, disabled: !this.selectable(day), cls, mark: info?.tone,
           }));
         }
         day = addDays(day, 1);
@@ -909,10 +994,18 @@ export class BkCalendar extends LitElement {
     const from = this.yearPageStart(y);
     const live = this.view === "months" ? String(y) : this.view === "years" ? `${from} – ${from + 11}`
       : n > 1 ? loc.monthYear.formatRange(utc(pages[0]), utc(pages[n - 1])) : loc.monthYear.format(utc(pages[0]));
+    this.marks = new Map();
+    const pageHtml = pages.map((first, i) => this.renderPage(first, i, n));
+    const slide = this.slide;
     return html`<div class="layout">
         <div class="presets" part="presets" ?hidden=${!this.slots.has("presets")} @click=${this.onPresetClick}><slot name="presets"></slot></div>
-        <div class="pages" @pointerover=${this.onPointerOver} @pointerleave=${this.onPointerLeave}>
-          ${pages.map((first, i) => this.renderPage(first, i, n))}
+        <div>
+          <div class="pages ${slide ? `slide-${slide}` : ""}" @pointerover=${this.onPointerOver} @pointerleave=${this.onPointerLeave}
+              @pointerdown=${this.onSwipeStart} @pointerup=${this.onSwipeEnd} @pointercancel=${this.onSwipeEnd}
+              @animationend=${(e: AnimationEvent) => e.target === e.currentTarget && (this.slide = "")}>
+            ${pageHtml}
+          </div>
+          ${this.legend && this.view === "days" && this.marks.size ? html`<ul class="legend" part="legend" aria-label=${this.tr("calendarLegend")}>${[...this.marks.values()].map((m) => html`<li><span class="mark ${m.tone}" part="mark" aria-hidden="true"></span>${m.label}</li>`)}</ul>` : nothing}
         </div>
       </div>
       <div class="sr-only" aria-live="polite">${live}</div>

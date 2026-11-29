@@ -5,6 +5,10 @@ import "./bk-input-inline.js";
 import "./bk-button.js";
 import "./bk-dialog.js";
 import "./bk-stack.js";
+import "./bk-badge.js";
+import "./bk-select.js";
+import "./bk-input-date.js";
+import "./bk-input-text.js";
 
 type Args = { value: string; label: string; placeholder: string; size: string; disabledReason: string; required: boolean };
 
@@ -58,6 +62,24 @@ export const AsHeading: Story = {
   render: () => html`<h2 class="demo-title">
     <bk-input-inline value="Launch plan 2027" label="Page title"></bk-input-inline>
   </h2>`,
+};
+
+/** Slot a form control in `edit` and the read view in `display` to edit any field in place: a status, a date, a description. Check or Enter saves, Esc or the cross cancels. */
+export const AnyField: Story = {
+  name: "Any field",
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-input-inline label="Status" value="open">
+      <bk-badge slot="display" tone="success">Open</bk-badge>
+      <bk-select slot="edit" aria-label="Status"><option value="open">Open</option><option value="in-progress">In progress</option><option value="closed">Closed</option></bk-select>
+    </bk-input-inline>
+    <bk-input-inline label="Due date" value="2026-12-01">
+      <bk-input-date slot="edit" aria-label="Due date"></bk-input-date>
+    </bk-input-inline>
+    <bk-input-inline label="Description" value="Draft the quarterly report.">
+      <bk-input-text slot="edit" aria-label="Description" multiline autogrow></bk-input-text>
+    </bk-input-inline>
+  </bk-stack>`,
 };
 
 /** Hover tints the text where the field will stand and shows the pencil; the open field keeps the look of the text. `disabled-reason` locks it and says why. */

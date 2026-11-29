@@ -32,3 +32,13 @@ export const Ratio: StoryObj<Args> = {
     <div class="demo-w-sm"><bk-grid ratio="3:2" min="200px">${[1, 2].map(box)}</bk-grid></div>
   </bk-grid>`,
 };
+
+const words = "Orders from the last quarter, grouped by region, with the refunds and the notes of the support team.".split(" ");
+
+/** `variant="masonry"` packs items of different heights in columns, with no gaps beneath short ones. It uses `grid-lanes` where the browser has it and CSS columns elsewhere. */
+export const Masonry: StoryObj<Args> = {
+  argTypes: { cols: { control: false }, ratio: { control: false }, align: { control: false } },
+  render: (a) => html`<bk-grid variant="masonry" min=${a.min}>
+    ${[3, 12, 6, 16, 4, 9, 14, 5].map((n) => html`<bk-surface layer="sunken" padding="4" radius="md">${words.slice(0, n).join(" ")}</bk-surface>`)}
+  </bk-grid>`,
+};

@@ -2,9 +2,10 @@ import { css, html, nothing, type CSSResultGroup, type PropertyValues, type Temp
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { translate, type MessageKey } from "../i18n.js";
-import { dateLocaleData, toIso, utc, validIso, type BkCalendar, type DatePart } from "../components/bk-calendar.js";
+import { dateLocaleData, dateParts, toIso, utc, validIso, type BkCalendar, type DatePart } from "../components/bk-calendar.js";
 import { anchorPopover, popupOffset } from "./anchor.js";
 import { emit } from "./events.js";
+import { popupAsSheet, sheetStyles } from "./sheet.js";
 import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
 import "../components/bk-calendar.js";
@@ -67,7 +68,7 @@ function twoDigitYear(yy: number) {
 }
 
 /** Separators between two dates: dashes with spaces, en/em dash, the Japanese wave dash, "to"/"bis". */
-const RANGE_SEP = /\s*[–—～〜]\s*|\s+[-~]\s+|\s+(?:to|bis|au|al)\s+/i;
+export const RANGE_SEP = /\s*[–—～〜]\s*|\s+[-~]\s+|\s+(?:to|bis|au|al)\s+/i;
 
 /**
  * Parses a typed range: two dates with a range separator (`01.11.2026 – 07.11.2026`), also the
@@ -105,6 +106,129 @@ export function parseDateRange(text: string, locale: string): [string, string] |
   return a <= b ? [a, b] : [b, a];
 }
 
+/* ---------- relative and timed range values ---------- */
+
+/** A relative moment: `now`, `now-15m`, `now+1h`, `now-7d/d` (units `s m h d w M y`; `/u` rounds to a unit). */
+const RELATIVE = /^now((?:[+-]\d+[smhdwMy])*)(?:\/([smhdwMy]))?$/;
+const DATETIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/;
+/** Typed time after a date: ` 14:30`, `T14:30`, ` 2:30 pm`. */
+const TYPED_TIME = /[\sT]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?m?\.?\s*$/i;
+
+/** The relative expression without spaces if `text` is one (`now - 15m` is not), else null. */
+export function parseRelative(text: string | null | undefined): string | null {
+  const t = text?.trim() ?? "";
+  return RELATIVE.test(t) ? t : null;
+}
+
+/** True for a relative expression. */
+export const isRelative = (v: string) => RELATIVE.test(v);
+
+/** A day, or a day and a minute (`yyyy-mm-ddThh:mm`), or a relative expression, as stored by a range field; "" if it is none of them. */
+export function parseMoment(v: string | null | undefined): string {
+  if (!v) return "";
+  const m = DATETIME.exec(v);
+  if (m) return validIso(m[1]) && +m[2] < 24 && +m[3] < 60 ? v : "";
+  return validIso(v) ?? parseRelative(v) ?? "";
+}
+
+const startOf = (d: Date, unit: string, weekStart = 1) => {
+  switch (unit) {
+    case "s": d.setMilliseconds(0); break;
+    case "m": d.setSeconds(0, 0); break;
+    case "h": d.setMinutes(0, 0, 0); break;
+    case "d": d.setHours(0, 0, 0, 0); break;
+    case "w": d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() - weekStart + 7) % 7)); break;
+    case "M": d.setHours(0, 0, 0, 0); d.setDate(1); break;
+    case "y": d.setHours(0, 0, 0, 0); d.setMonth(0, 1); break;
+  }
+  return d;
+};
+
+const shift = (d: Date, n: number, unit: string) => {
+  switch (unit) {
+    case "s": d.setSeconds(d.getSeconds() + n); break;
+    case "m": d.setMinutes(d.getMinutes() + n); break;
+    case "h": d.setHours(d.getHours() + n); break;
+    case "d": d.setDate(d.getDate() + n); break;
+    case "w": d.setDate(d.getDate() + 7 * n); break;
+    case "M": d.setMonth(d.getMonth() + n); break;
+    case "y": d.setFullYear(d.getFullYear() + n); break;
+  }
+  return d;
+};
+
+/**
+ * The moment a range value stands for. A relative expression is read against `now`: `now-15m`
+ * (15 minutes ago), `now+1h`, `now-7d/d` (7 days ago, rounded to the start of that day). `end` rounds the
+ * other way: the last millisecond of the unit (`now/d` as an end is 23:59:59.999), and a day without
+ * a time is its last millisecond. Returns null for text that is no moment.
+ */
+export function resolveRelative(value: string, now: Date = new Date(), end = false): Date | null {
+  const rel = RELATIVE.exec(value);
+  if (rel) {
+    const d = new Date(now.getTime());
+    for (const [, sign, n, unit] of rel[1].matchAll(/([+-])(\d+)([smhdwMy])/g)) shift(d, (sign === "-" ? -1 : 1) * +n, unit);
+    const unit = rel[2];
+    if (!unit) return d;
+    startOf(d, unit);
+    return end ? new Date(shift(new Date(d.getTime()), 1, unit).getTime() - 1) : d;
+  }
+  const dt = DATETIME.exec(value);
+  if (dt) {
+    const { y, m, d } = dateParts(dt[1]);
+    return new Date(y, m - 1, d, +dt[2], +dt[3], end ? 59 : 0, end ? 999 : 0);
+  }
+  const iso = validIso(value);
+  if (!iso) return null;
+  const { y, m, d } = dateParts(iso);
+  return end ? new Date(y, m - 1, d, 23, 59, 59, 999) : new Date(y, m - 1, d);
+}
+
+/** One side of a typed range: a relative expression (with `relative`), a date, or a date and a time (with `time`). Returns the stored value or null. */
+export function parseMomentText(text: string, locale: string, opts: { relative?: boolean; time?: boolean }): string | null {
+  const t = asciiDigits(text).trim();
+  if (opts.relative) {
+    const r = parseRelative(t);
+    if (r) return r;
+  }
+  let datePart = t;
+  let time: string | undefined;
+  if (opts.time) {
+    const m = TYPED_TIME.exec(t);
+    if (m) {
+      let h = +m[1];
+      const mi = +m[2];
+      if (m[3]) {
+        if (h < 1 || h > 12) return null;
+        h = (h % 12) + (m[3].toLowerCase() === "p" ? 12 : 0);
+      }
+      if (h > 23 || mi > 59) return null;
+      time = `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
+      datePart = t.slice(0, m.index);
+    }
+  }
+  const day = parseDate(datePart, locale);
+  return day ? (time ? `${day}T${time}` : day) : null;
+}
+
+/**
+ * Parses a typed range of two moments with a range separator (`now-15m – now`, `01.11.2026 08:00 – 07.11.2026 18:00`).
+ * Dates alone also take the forms of `parseDateRange`. Returns `[start, end]` or null; the order is kept, a
+ * range of two dates is sorted.
+ */
+export function parseMomentRange(text: string, locale: string, opts: { relative?: boolean; time?: boolean }): [string, string] | null {
+  const t = asciiDigits(text).trim();
+  if (!t) return null;
+  const sides = t.split(RANGE_SEP);
+  if (sides.length === 2 && sides.every((s) => s.trim())) {
+    const a = parseMomentText(sides[0], locale, opts), b = parseMomentText(sides[1], locale, opts);
+    if (a && b) return validIso(a) && validIso(b) && a > b ? [b, a] : [a, b];
+    // `01.–07.11.2026`: the shortened form of a range of days.
+    return parseDateRange(t, locale);
+  }
+  return opts.relative || opts.time ? (sides.length === 1 ? parseDateRange(t, locale) : null) : parseDateRange(t, locale);
+}
+
 let uid = 0;
 
 /**
@@ -121,9 +245,10 @@ export abstract class DateField extends TextField {
     min: {},
     max: {},
     placeholder: {},
+    sheet: { reflect: true },
+    enterKeyHint: { attribute: "enterkeyhint" },
     readonly: { type: Boolean, reflect: true },
     locale: {},
-    firstDayOfWeek: { type: Number, attribute: "first-day-of-week" },
     firstDay: { type: Number, attribute: "first-day" },
     weekNumbers: { type: Boolean, attribute: "week-numbers", reflect: true },
     autofocus: { type: Boolean },
@@ -137,14 +262,16 @@ export abstract class DateField extends TextField {
   declare max: string | undefined;
   /** Placeholder; defaults to the locale's pattern, e.g. `TT.MM.JJJJ` or `mm/dd/yyyy`. */
   declare placeholder: string | undefined;
+  /** On a narrow screen: `auto` (default) the calendar is a bottom sheet below `--bk-sheet-below`, `never` keeps it anchored, `always` a sheet. */
+  declare sheet: "auto" | "never" | "always";
+  /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send`. */
+  declare enterKeyHint: string;
   /** The user cannot change the value, but can still focus and select it. */
   declare readonly: boolean;
   /** BCP 47 locale for date format, names and texts. Defaults to the nearest `lang` (crossing shadow roots), else `<html lang>`. */
   declare locale: string | undefined;
   /** First day of the week in the calendar: 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
   declare firstDay: number | undefined;
-  /** Same as `first-day` (the older name); `first-day` wins. */
-  declare firstDayOfWeek: number | undefined;
   /** Shows the ISO week number in a first column of the calendar. */
   declare weekNumbers: boolean;
   /** Focuses the field when it connects. */
@@ -164,6 +291,8 @@ export abstract class DateField extends TextField {
   constructor() {
     super();
     this.readonly = false;
+    this.enterKeyHint = "";
+    this.sheet = "auto";
     this.weekNumbers = false;
     this.autofocus = false;
     this.text = "";
@@ -180,6 +309,14 @@ export abstract class DateField extends TextField {
   protected abstract get chooseText(): string;
   /** Called before the calendar takes focus on open: hand it the current value. */
   protected prepareCalendar(_cal: BkCalendar) {}
+  /** Called after the user committed a value (typed text, a pick). */
+  protected onCommit() {}
+  /** A click inside the popup (before its own handlers): a subclass reacts to its own controls. */
+  protected onPopupClick(_e: Event) {}
+  /** The parts that Tab visits in the popup, in order. */
+  protected get tabStops(): HTMLElement[] {
+    return this.calendar?.tabStops ?? [];
+  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -187,7 +324,7 @@ export abstract class DateField extends TextField {
     this.text = this.displayText();
   }
 
-  static styles: CSSResultGroup = [TextField.styles, popupSurface, popupMotion, css`
+  static styles: CSSResultGroup = [TextField.styles, popupSurface, popupMotion, sheetStyles, css`
     .box { padding-inline-end: var(--bk-space-1); }
     :host([size="sm"]) .box { padding-inline-end: var(--bk-space-0); }
     input { font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
@@ -330,9 +467,10 @@ export abstract class DateField extends TextField {
   /** Shows the calendar under the box, flipping above (or to the other edge) when there is no room. */
   private openPopup(pop: HTMLElement) {
     const box = this.renderRoot.querySelector<HTMLElement>(".box")!;
+    const sheet = popupAsSheet(pop, this.sheet);
     pop.showPopover();
     this.stopAnchor?.();
-    this.stopAnchor = anchorPopover(pop, box, { placement: "bottom-start", offset: popupOffset(pop) });
+    this.stopAnchor = sheet ? undefined : anchorPopover(pop, box, { placement: "bottom-start", offset: popupOffset(pop) });
   }
 
   disconnectedCallback() {
@@ -366,6 +504,7 @@ export abstract class DateField extends TextField {
   private onChange() {
     this.text = this.displayText() || this.text;
     emit(this, "change");
+    this.onCommit();
   }
 
   private onInputKeydown(e: KeyboardEvent) {
@@ -411,6 +550,7 @@ export abstract class DateField extends TextField {
     if (changed) {
       emit(this, "input");
       emit(this, "change");
+      this.onCommit();
     }
   }
 
@@ -423,7 +563,7 @@ export abstract class DateField extends TextField {
     }
     if (e.key === "Tab") {
       // Keep Tab inside the calendar (and its presets), as in the APG pattern.
-      const items = this.calendar?.tabStops ?? [];
+      const items = this.tabStops;
       const path = e.composedPath();
       const i = items.findIndex((it) => path.includes(it));
       const next = items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length];
@@ -444,7 +584,7 @@ export abstract class DateField extends TextField {
       ${this.renderField(html`<div class=${this.boxClass} part="box">
           ${this.renderStart()}
           ${this.renderPrefix()}
-          <input part="input" id="control" type="text" inputmode="numeric" autocomplete="off" .value=${live(this.text)}
+          <input part="input" id="control" type="text" inputmode="numeric" autocomplete="off" enterkeyhint=${ifDefined(this.enterKeyHint || undefined)} .value=${live(this.text)}
             placeholder=${this.placeholder ?? this.placeholderText} ?disabled=${this.isDisabled} ?readonly=${this.readonly}
             ?required=${this.required} ?autofocus=${this.autofocus} aria-invalid=${invalid ? "true" : "false"}
             aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)}
@@ -457,7 +597,7 @@ export abstract class DateField extends TextField {
             @pointerdown=${this.onTriggerPointerdown} @click=${this.onTriggerClick}><bk-icon name="calendar"></bk-icon></button>
         </div>`)}
       <div popover="auto" part="calendar" role="dialog" aria-modal="true" id=${popupId} aria-label=${this.label ? `${choose}: ${this.label}` : choose}
-          @toggle=${this.onToggle} @keydown=${this.onPopupKeydown}>
+          @toggle=${this.onToggle} @keydown=${this.onPopupKeydown} @click=${this.onPopupClick}>
         ${this.opened ? this.renderCalendar() : nothing}
       </div>
     </div>`;

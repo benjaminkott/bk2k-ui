@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
@@ -24,6 +24,7 @@ import "./bk-icon.js";
  * the content is in the text colour, and button and content have the padding of a card. Lists of
  * items inside its content keep the row look: the variant is an attribute, it does not inherit.
  *
+ * Closed content uses `hidden="until-found"`: Ctrl+F and `#fragment` links find text in it and open the item (a `toggle` event fires).
  * Click, Enter or Space toggles it. With `persist-key` the open state the user chose is kept in the
  * app state (entry `accordion-item:<persist-key>`, see `<bk-app-state>`).
  *
@@ -149,13 +150,12 @@ export class BkAccordionItem extends LitElement {
     .chevron { order: var(--_accordion-chevron-order, 0); rotate: calc(var(--_dir, 1) * var(--_accordion-chevron-closed, 0deg)); }
     :host(:dir(rtl)) { --_dir: -1; }
     ::slotted([slot="start"]) { flex: none; }
-    .panel {
-      display: grid; grid-template-rows: 0fr; visibility: hidden;
-      transition: grid-template-rows var(--bk-duration) var(--bk-ease), visibility var(--bk-duration) allow-discrete;
-    }
-    /* inherit, not visible: inside a hidden ancestor (a closed pane) the content stays hidden too. */
-    :host([open]) .panel { grid-template-rows: 1fr; visibility: inherit; }
+    .panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--bk-duration) var(--bk-ease); }
+    :host([open]) .panel { grid-template-rows: 1fr; }
     .clip { min-block-size: 0; overflow: hidden; }
+    /* Closed: hidden="until-found" skips the content (no focus, no reading) but find-in-page still reaches it.
+       The content stays shown until the close animation ends. */
+    .clip[hidden] { content-visibility: hidden; transition: content-visibility var(--bk-duration) allow-discrete; }
     .content {
       padding: 0 var(--bk-accordion-content-pad-inline, var(--_pad-inline)) var(--bk-accordion-content-pad-block-end, calc(var(--_pad) + var(--bk-space-1)));
       color: var(--bk-accordion-content-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
@@ -182,6 +182,11 @@ export class BkAccordionItem extends LitElement {
     emitToggle(this, open);
   }
 
+  /** Find-in-page or a #fragment reached text in the closed content: open the item. */
+  private onFound() {
+    if (!this.disabled) this.toggle(true);
+  }
+
   private onClick() {
     if (!this.disabled) this.toggle();
   }
@@ -199,7 +204,7 @@ export class BkAccordionItem extends LitElement {
         </button>
       </div><span class="actions" ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></span></div>
       <div class="panel" part="panel" id="panel" role="region" aria-labelledby="trigger">
-        <div class="clip"><div class="content" part="content"><slot></slot></div></div>
+        <div class="clip" hidden=${this.open ? nothing : "until-found"} @beforematch=${this.onFound}><div class="content" part="content"><slot></slot></div></div>
       </div>`;
   }
 }

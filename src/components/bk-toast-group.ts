@@ -3,6 +3,8 @@ import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { topModal } from "../internal/announcer.js";
+import { emitLifecycle } from "../internal/events.js";
+import { trackKeyboardInset } from "../internal/viewport.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { ToastTone } from "./bk-toast.js";
 import "./bk-button.js";
@@ -70,6 +72,13 @@ let nextId = 1;
  * and heading in place (a pending save turns into "Saved"). Each update is announced once, politely
  * (danger: assertively). `toast.promise()` does this for a promise.
  *
+ * `stacked` folds several toasts into a deck: the newest is in front, older ones peek out behind it. The deck opens
+ * while the pointer or the focus is on it (so each toast is reachable and the timers wait). On a touch screen a swipe
+ * toward the edge dismisses a toast; the close button stays as the alternative. Timers also wait while the tab is hidden.
+ * Each toast that closes fires `close` on its `<bk-toast>` (does not bubble).
+ *
+ * The group keeps off the screen edge, the notch and the on-screen keyboard (`--bk-safe-*`, `--bk-keyboard-inset`).
+ *
  * i18n keys: `notifications` (region name), plus `dismiss` of `<bk-toast>`.
  *
  * @csspart toast - Each toast's surface (around its `<bk-toast>`).
@@ -82,20 +91,27 @@ let nextId = 1;
  * @cssprop --bk-toast-group-gap - Space between toasts (default --bk-space-2).
  * @cssprop --bk-toast-width - Width (default --bk-popup-width-lg).
  * @cssprop --bk-toast-group-offset - Distance from the viewport edge (default --bk-space-4).
+ * @cssprop --bk-toast-stack-offset - With `stacked`: how far each older toast peeks out behind the one in front (default --bk-space-2).
+ * @cssprop --bk-toast-stack-scale - With `stacked`: how much smaller each older toast is than the one in front (a number, default 0.05).
+ * @cssprop --bk-toast-swipe-distance - Distance of a swipe that dismisses a toast (default --bk-space-16).
  * @cssprop --bk-toast-* - Content tokens of each `<bk-toast>` (fg, icon colour, inner gap).
  *
  * @tag bk-toast-group
  */
 export class BkToastGroup extends LitElement {
-  static properties = { position: { reflect: true }, items: { state: true } };
+  static properties = { position: { reflect: true }, stacked: { type: Boolean, reflect: true }, items: { state: true } };
 
   /** `bottom-end` (default), `bottom-start`, `bottom-center`, `top-end`, `top-start`, `top-center`. */
   declare position: string;
-  /** The toasts that show now. Internal state: use `toast()` to add one. */
-  declare items: ToastItem[];
+  /** Folds several toasts into a deck (newest in front); it opens on hover and focus. */
+  declare stacked: boolean;
+  /** The toasts that show now (not public: use `toast()` or `show()` to add one). */
+  private declare items: ToastItem[];
   /** Remaining time per toast; timers pause while the pointer or focus is on the toasts (WCAG 2.2.1). */
   private timers = new Map<number, { handle?: ReturnType<typeof setTimeout>; remaining: number; started: number }>();
-  private paused = false;
+  /** Why the timers wait: the `pointer` or the `focus` is on the toasts, a toast is dragged (`swipe`), the tab is `hidden` (WCAG 2.2.1). */
+  private holds = new Set<"pointer" | "focus" | "swipe" | "hidden">();
+  private stopKeyboard?: () => void;
   /** Where the toaster sits while it is in a modal dialog: the way back. */
   private home?: { parent: Node; next: Node | null };
   private i18n = new LocalizeController(this);
@@ -103,6 +119,7 @@ export class BkToastGroup extends LitElement {
   constructor() {
     super();
     this.position = "bottom-end";
+    this.stacked = false;
     this.items = [];
   }
 
@@ -111,10 +128,21 @@ export class BkToastGroup extends LitElement {
     this.setAttribute("popover", "manual");
     this.setAttribute("role", "region");
     if (!this.hasAttribute("aria-label")) this.setAttribute("aria-label", this.i18n.t("notifications"));
-    this.addEventListener("pointerenter", this.pause);
-    this.addEventListener("pointerleave", this.resume);
-    this.addEventListener("focusin", this.pause);
-    this.addEventListener("focusout", this.resume);
+    this.addEventListener("pointerenter", this.onPointerEnter);
+    this.addEventListener("pointerleave", this.onPointerLeave);
+    this.addEventListener("focusin", this.onFocusIn);
+    this.addEventListener("focusout", this.onFocusOut);
+    document.addEventListener("visibilitychange", this.onVisibility);
+    if (document.hidden) this.hold("hidden");
+    this.stopKeyboard = trackKeyboardInset();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    this.stopKeyboard?.();
+    this.stopKeyboard = undefined;
+    this.holds.clear();
   }
 
   /** Moves the toaster into the open modal dialog (inert outside it); moves it back when none is open. */
@@ -139,27 +167,38 @@ export class BkToastGroup extends LitElement {
     if (this.items.length) this.showPopover();
   }
 
-  private pause = () => {
-    if (this.paused) return;
-    this.paused = true;
+  private hold(reason: "pointer" | "focus" | "swipe" | "hidden") {
+    const waiting = this.holds.size > 0;
+    this.holds.add(reason);
+    if (reason === "pointer" || reason === "focus") this.toggleAttribute("data-expanded", true);
+    if (waiting) return;
     for (const t of this.timers.values()) {
       clearTimeout(t.handle);
       t.remaining -= Date.now() - t.started;
     }
-  };
+  }
 
-  private resume = (e?: Event) => {
-    // Focus moving between toasts (light DOM or the toaster's shadow root) keeps them paused.
-    const to = (e as FocusEvent | undefined)?.relatedTarget as Node | null | undefined;
-    if (e?.type === "focusout" && to && (this.contains(to) || this.shadowRoot!.contains(to))) return;
-    if (!this.paused) return;
-    this.paused = false;
+  private release(reason: "pointer" | "focus" | "swipe" | "hidden") {
+    this.holds.delete(reason);
+    this.toggleAttribute("data-expanded", this.holds.has("pointer") || this.holds.has("focus"));
+    if (this.holds.size) return;
     for (const [id, t] of this.timers) this.arm(id, t.remaining);
+  }
+
+  private onPointerEnter = () => this.hold("pointer");
+  private onPointerLeave = () => this.release("pointer");
+  private onFocusIn = () => this.hold("focus");
+  private onFocusOut = (e: FocusEvent) => {
+    // Focus moving between toasts (light DOM or the toaster's shadow root) keeps them paused.
+    const to = e.relatedTarget as Node | null;
+    if (to && (this.contains(to) || this.shadowRoot!.contains(to))) return;
+    this.release("focus");
   };
+  private onVisibility = () => (document.hidden ? this.hold("hidden") : this.release("hidden"));
 
   private arm(id: number, ms: number) {
     const t = { remaining: ms, started: Date.now(), handle: undefined as ReturnType<typeof setTimeout> | undefined };
-    if (!this.paused) t.handle = setTimeout(() => this.hide(id), ms);
+    if (!this.holds.size) t.handle = setTimeout(() => this.hide(id), ms);
     this.timers.set(id, t);
   }
 
@@ -167,13 +206,24 @@ export class BkToastGroup extends LitElement {
     :host {
       position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible;
       display: flex; flex-direction: column; gap: var(--bk-toast-group-gap, var(--bk-space-2)); pointer-events: none;
-      --_o: var(--bk-toast-group-offset, var(--bk-space-4));
-      bottom: var(--_o); right: var(--_o); width: min(var(--bk-toast-width, var(--bk-popup-width-lg)), calc(100vw - 2 * var(--_o)));
+      --_o: var(--bk-toast-group-offset, var(--bk-space-4)); --_dir: -1;
+      /* Off the edge, the notch and the keyboard. */
+      inset-block-end: calc(var(--_o) + var(--bk-safe-bottom) + var(--bk-keyboard-inset)); inset-inline-end: calc(var(--_o) + var(--bk-safe-end));
+      width: min(var(--bk-toast-width, var(--bk-popup-width-lg)), calc(100vw - 2 * var(--_o) - var(--bk-safe-start) - var(--bk-safe-end)));
     }
     :host(:not(:popover-open)) { display: none; }
-    :host([position^="top"]) { bottom: auto; top: var(--_o); flex-direction: column-reverse; }
-    :host([position$="start"]) { right: auto; left: var(--_o); }
-    :host([position$="center"]) { right: auto; left: 50%; translate: -50% 0; }
+    :host([position^="top"]) { inset-block-end: auto; inset-block-start: calc(var(--_o) + var(--bk-safe-top)); flex-direction: column-reverse; --_dir: 1; }
+    :host([position$="start"]) { inset-inline-end: auto; inset-inline-start: calc(var(--_o) + var(--bk-safe-start)); }
+    :host([position$="center"]) { inset-inline: 0; margin-inline: auto; }
+    /* A deck: all toasts share one cell, the older ones are smaller and peek out behind the newest. It opens (the normal
+       column) while the pointer or the focus is on it. */
+    :host([stacked]:not([data-expanded])) { display: grid; }
+    :host([stacked]:not([data-expanded])) .toast {
+      grid-area: 1 / 1; align-self: end; z-index: calc(10 - var(--_depth, 0)); transform-origin: bottom center;
+      transform: translateY(calc(var(--_dir) * var(--_depth, 0) * var(--bk-toast-stack-offset, var(--bk-space-2)))) scale(calc(1 - var(--_depth, 0) * var(--bk-toast-stack-scale, 0.05)));
+    }
+    :host([stacked][position^="top"]:not([data-expanded])) .toast { align-self: start; transform-origin: top center; }
+    :host([stacked]:not([data-expanded])) .toast[data-deep] { opacity: 0; pointer-events: none; }
 
     /* The overlay surface of one toast; the content is a <bk-toast>. */
     .toast {
@@ -182,11 +232,13 @@ export class BkToastGroup extends LitElement {
       background: var(--bk-toast-bg, var(--bk-layer-overlay-bg)); color: var(--bk-toast-fg, var(--bk-text));
       border: var(--bk-border-width) solid var(--bk-toast-border, var(--bk-layer-overlay-border)); border-radius: var(--bk-toast-radius, var(--bk-radius-lg));
       box-shadow: var(--bk-toast-shadow, var(--bk-layer-overlay-shadow));
-      transition: opacity var(--bk-duration) var(--bk-ease), translate var(--bk-duration) var(--bk-ease);
+      touch-action: pan-y;
+      transition: opacity var(--bk-duration) var(--bk-ease), translate var(--bk-duration) var(--bk-ease), transform var(--bk-duration) var(--bk-ease);
       @starting-style { opacity: 0; translate: 0 var(--bk-space-2); }
     }
     .toast.leaving { opacity: 0; translate: 0 var(--bk-space-2); }
-    @media (prefers-reduced-motion: reduce) { .toast, .toast.leaving { translate: none; } }
+    .toast.dragging { transition: none; }
+    @media (prefers-reduced-motion: reduce) { .toast, .toast.leaving { translate: none; transition: none; } }
     @media (forced-colors: active) { .toast { border-color: CanvasText; } }
   `];
 
@@ -239,9 +291,13 @@ export class BkToastGroup extends LitElement {
 
   /** Hides one toast. */
   hide(id: number) {
+    if (!this.items.some((t) => t.id === id && !t.leaving)) return;
     clearTimeout(this.timers.get(id)?.handle);
     this.timers.delete(id);
     this.items = this.items.map((t) => (t.id === id ? { ...t, leaving: true } : t));
+    // Each toast that closes says so on its own element (like the native dialog: no bubbling).
+    const el = this.renderRoot.querySelector(`.toast[data-id="${id}"] bk-toast`);
+    if (el) emitLifecycle(el as HTMLElement, "close");
     setTimeout(() => {
       this.items = this.items.filter((t) => t.id !== id);
       if (!this.items.length && this.matches(":popover-open")) this.hidePopover();
@@ -255,7 +311,12 @@ export class BkToastGroup extends LitElement {
   }
 
   private renderToasts() {
-    return repeat(this.items, (t) => t.id, (t) => html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast">
+    const live = this.items.filter((t) => !t.leaving);
+    return repeat(this.items, (t) => t.id, (t) => {
+      // Depth in the deck: the newest toast is 0; the ones from the third on fade out.
+      const depth = t.leaving ? 0 : live.length - 1 - live.indexOf(t);
+      return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${`--_depth:${depth}`} ?data-deep=${depth > 2}
+        @pointerdown=${this.swipeStart} @pointermove=${this.swipeMove} @pointerup=${this.swipeEnd} @pointercancel=${this.swipeEnd}>
       <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || t.loading ? "none" : (t.icon || nothing)} dismissible
           @cancel=${(e: Event) => {
             // The toaster animates the toast out and removes it instead of the toast hiding itself.
@@ -265,8 +326,74 @@ export class BkToastGroup extends LitElement {
         ${t.loading ? html`<bk-spinner slot="icon" aria-hidden="true"></bk-spinner>` : nothing}${t.message}
         ${t.action ? html`<bk-button slot="actions" size="sm" variant="ghost" @click=${() => { t.action!.onClick(); this.hide(t.id); }}>${t.action.label}</bk-button>` : nothing}
       </bk-toast>
-    </div>`);
+    </div>`;
+    });
   }
+
+  /* ---- swipe to dismiss (touch and pen; the close button is the alternative for everyone) ------------------------- */
+
+  private swipe?: { el: HTMLElement; id: number; x: number; y: number; dx: number; active: boolean; pointer: number };
+
+  /** The direction that dismisses: toward the edge the group sits at (+1 inline-end, -1 inline-start); 0 = both ways (centre). */
+  private get swipeSide() {
+    const rtl = getComputedStyle(this).direction === "rtl";
+    const end = this.position.endsWith("end") ? 1 : this.position.endsWith("start") ? -1 : 0;
+    return end * (rtl ? -1 : 1);
+  }
+
+  private swipeStart = (e: PointerEvent) => {
+    if (e.pointerType === "mouse" || !e.isPrimary) return;
+    const el = e.currentTarget as HTMLElement;
+    this.swipe = { el, id: Number(el.dataset.id), x: e.clientX, y: e.clientY, dx: 0, active: false, pointer: e.pointerId };
+  };
+
+  private swipeMove = (e: PointerEvent) => {
+    const s = this.swipe;
+    if (!s || e.pointerId !== s.pointer) return;
+    const dx = e.clientX - s.x;
+    if (!s.active) {
+      // A tap or a vertical scroll is not a swipe: wait for a clear sideways move.
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
+      s.active = true;
+      try { s.el.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+      s.el.classList.add("dragging");
+      this.hold("swipe");
+    }
+    const side = this.swipeSide;
+    s.dx = side ? Math.max(0, dx * side) * side : dx;
+    s.el.style.translate = `${s.dx}px 0`;
+    s.el.style.opacity = String(1 - Math.min(Math.abs(s.dx) / (s.el.offsetWidth || 1), 1) * 0.6);
+  };
+
+  private swipeEnd = (e: PointerEvent) => {
+    const s = this.swipe;
+    if (!s || e.pointerId !== s.pointer) return;
+    this.swipe = undefined;
+    if (!s.active) return;
+    s.el.classList.remove("dragging");
+    this.release("swipe");
+    const { width } = s.el.getBoundingClientRect();
+    const threshold = Math.min(width * 0.4, readSwipeDistance(this));
+    if (e.type === "pointerup" && Math.abs(s.dx) >= threshold) {
+      s.el.style.translate = `${Math.sign(s.dx) * (width + 24)}px 0`;
+      s.el.style.opacity = "0";
+      this.hide(s.id);
+    } else {
+      s.el.style.translate = "";
+      s.el.style.opacity = "";
+    }
+  };
+}
+
+/** The distance of a dismissing swipe (`--bk-toast-swipe-distance`) in px, read through a hidden probe once per swipe. */
+function readSwipeDistance(el: HTMLElement) {
+  const probe = document.createElement("span");
+  probe.style.cssText = "position: absolute; visibility: hidden; pointer-events: none";
+  el.shadowRoot!.appendChild(probe);
+  probe.style.marginLeft = "var(--bk-toast-swipe-distance, var(--bk-space-16))";
+  const px = parseFloat(getComputedStyle(probe).marginLeft);
+  probe.remove();
+  return Number.isFinite(px) && px > 0 ? px : 64;
 }
 
 define("bk-toast-group", BkToastGroup);

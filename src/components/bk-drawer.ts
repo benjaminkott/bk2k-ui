@@ -38,6 +38,8 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * End to the first and last one. Esc and the close button work as before. With reduced motion the
  * sheet snaps without animation.
  *
+ * Safe areas: the drawer pads itself on the edge it touches with `--bk-safe-*`, so content stays clear of a notch or the home bar.
+ *
  * Like the dialog it is behaviour around content: anything shown in a drawer should also work inline.
  *
  * @slot - Body content.
@@ -65,8 +67,9 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * @tag bk-drawer
  */
 export class BkDrawer extends BkDialog {
+  /** `floating` and its options (`resizable`, `persist-key`, the move and resize labels) are for the dialog only. */
   static properties = {
-    ...BkDialog.properties,
+    ...Object.fromEntries(Object.entries(BkDialog.properties).filter(([k]) => !["floating", "resizable", "persistKey", "moveLabel", "resizeLabel"].includes(k))) as typeof BkDialog.properties,
     placement: { reflect: true },
     swipe: { type: Boolean, reflect: true },
   };
@@ -92,6 +95,11 @@ export class BkDrawer extends BkDialog {
     this.swipe = false;
   }
 
+  /** A drawer is always modal. */
+  protected get nonModal() {
+    return false;
+  }
+
   private get sheetOn() {
     return this.swipe && this.placement === "bottom";
   }
@@ -115,6 +123,13 @@ export class BkDrawer extends BkDialog {
     :host([placement="start"]) dialog, :host([placement="end"]) dialog {
       width: min(var(--_size), 100%); height: 100dvh; inset-block: 0;
     }
+    /* Safe areas: the drawer pads itself on the edge it touches, so content never sits under a notch or a home bar. */
+    :host([placement="end"]) dialog { padding-inline-end: var(--bk-safe-end); }
+    :host([placement="start"]) dialog { padding-inline-start: var(--bk-safe-start); }
+    :host([placement="end"]:dir(rtl)) dialog { padding-inline-end: var(--bk-safe-start); }
+    :host([placement="start"]:dir(rtl)) dialog { padding-inline-start: var(--bk-safe-end); }
+    :host([placement="top"]) dialog { padding-block-start: var(--bk-safe-top); }
+    :host([placement="bottom"]) dialog { padding-block-end: var(--bk-safe-bottom); }
     :host([placement="end"]) dialog {
       inset-inline: auto 0; border-start-start-radius: var(--_r); border-end-start-radius: var(--_r);
     }

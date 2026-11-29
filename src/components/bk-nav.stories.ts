@@ -7,6 +7,10 @@ import "./bk-nav.js";
 import "./bk-button.js";
 import "./bk-input-inline.js";
 import "./bk-status-dot.js";
+import "./bk-card.js";
+import "./bk-grid.js";
+import "./bk-item.js";
+import "./bk-stack.js";
 
 type Args = { label: string; collapsed: boolean; orientation?: string };
 
@@ -178,6 +182,34 @@ export const Dividers: Story = {
       <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
     </bk-nav>`, true)}
   </bk-cluster>`,
+};
+
+/** A group with a `panel` slot in a horizontal nav is a mega menu: a wide panel with columns of links and a featured card. It opens on hover, click or Enter; Esc closes it. */
+export const MegaMenu: Story = {
+  name: "Mega menu",
+  parameters: { width: "2xl" },
+  render: () => html`<bk-nav orientation="horizontal" label="Site">
+    <bk-nav-group label="Products">
+      <bk-grid slot="panel" min="12rem">
+        <bk-stack>
+          <strong>Build</strong>
+          <bk-item href="#forms" description="Fields and validation">Forms</bk-item>
+          <bk-item href="#charts" description="Lines, bars and sparklines">Charts</bk-item>
+        </bk-stack>
+        <bk-stack>
+          <strong>Run</strong>
+          <bk-item href="#hosting" description="Deploy from a branch">Hosting</bk-item>
+          <bk-item href="#monitoring" description="Uptime and alerts">Monitoring</bk-item>
+        </bk-stack>
+        <bk-card heading="New: Workflows" href="#workflows">Automate the steps between your tools.</bk-card>
+      </bk-grid>
+    </bk-nav-group>
+    <bk-nav-group label="Resources">
+      <bk-nav-item href="#docs">Documentation</bk-nav-item>
+      <bk-nav-item href="#guides">Guides</bk-nav-item>
+    </bk-nav-group>
+    <bk-nav-item href="#pricing">Pricing</bk-nav-item>
+  </bk-nav>`,
 };
 
 /** Hover, pressed, focus, current and disabled items. */

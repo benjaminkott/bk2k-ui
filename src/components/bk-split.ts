@@ -6,6 +6,7 @@ import { LocalizeController } from "../i18n.js";
 import { deepActiveElement } from "../internal/anchor.js";
 import { StateController } from "../internal/state.js";
 import { base } from "../internal/styles.js";
+import "./bk-button.js";
 
 export type SplitOrientation = "horizontal" | "vertical" | "auto";
 
@@ -13,7 +14,12 @@ export type SplitOrientation = "horizontal" | "vertical" | "auto";
 export interface SplitEventDetail {
   /** Size of every pane as a fraction of the room the panes share (they add up to 1). */
   sizes: number[];
+  /** `change` only: the pane that shows now, when `show` is set. */
+  show?: SplitShow;
 }
+
+/** The pane a stacked split shows: the first (`list`) or the last (`detail`). */
+export type SplitShow = "list" | "detail";
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 const ANIMATE_MS = 220;
@@ -87,6 +93,18 @@ export function parseSizes(value: string | null): number[] {
  * - `persist-key` keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`;
  *   localStorage by default); sizes stored there from elsewhere apply right away.
  * - Below `stack-below` px of width the panes stack in one column without dividers.
+ * - **One pane at a time (list and detail)**: with `show="list"` or `show="detail"`, the stacked split shows only
+ *   the first pane (the list) or the last one (the detail) instead of all of them. A "Back" button above the
+ *   detail goes to the list: it sets `show="list"`, fires `change` (`detail.show`) and moves focus to the list.
+ *   The app sets `show="detail"` when the user opens an entry (and focus moves to the detail). Wide, both panes
+ *   show and `show` changes nothing. With `persist-key`, `show` is kept too.
+ *
+ *   ```html
+ *   <bk-split stack-below="640" show="detail">
+ *     <nav aria-label="Messages">…list…</nav>
+ *     <article>…detail…</article>
+ *   </bk-split>
+ *   ```
  * - `orientation="auto"` puts the panes side by side or on top of each other, whichever gives the
  *   panes after the first the larger area while every pane keeps its minimum: a terminal beside a
  *   conversation in a wide pane, under it in a tall one. Give the minimums per direction with
@@ -105,10 +123,11 @@ export function parseSizes(value: string | null): number[] {
  * `aria-label="…"`) so keyboard users can scroll it; it then gets the focus ring inside its edge.
  *
  * i18n keys: `resizePane` (divider name, `{index}` = number of the pane before it); override per
- * instance with `resize-label`.
+ * instance with `resize-label`. `splitBack` (name of the back button; `back-label` overrides it).
  *
  * @slot - The panes: two or more elements (assigned automatically, no `slot` attribute needed).
  * @csspart divider - Each divider (the focusable separator).
+ * @csspart back - The back button above the detail pane of a stacked split with `show`.
  * @cssprop --bk-split-divider-size - Grab area of a divider, across it (default 8px; it overlaps the panes). The keyboard focus ring outlines it.
  * @cssprop --bk-split-divider-width - Thickness of the visible line (default 1px).
  * @cssprop --bk-split-divider-active-width - Thickness of the line while hovered, focused or dragged (default 3px).
@@ -123,7 +142,7 @@ export function parseSizes(value: string | null): number[] {
  * @cssprop --bk-split-float-shadow - Shadow of a floating pane (default --bk-layer-overlay-shadow).
  * @fires resize - While the user drags a divider (once per frame) or moves it by keyboard, and when the split
  *   starts or stops floating (a pane may close or open by itself then); `detail.sizes`.
- * @fires change - When the user finished resizing, collapsing, restoring or resetting; `detail.sizes`.
+ * @fires change - When the user finished resizing, collapsing, restoring or resetting (`detail.sizes`), and when the back button shows the list (`detail.show`).
  *
  * @tag bk-split
  */
@@ -137,6 +156,8 @@ export class BkSplit extends LitElement {
     stackBelow: { attribute: "stack-below", type: Number },
     floatBelow: { attribute: "float-below", type: Number },
     resizeLabel: { attribute: "resize-label" },
+    show: { reflect: true },
+    backLabel: { attribute: "back-label" },
     moves: { state: true },
   };
 
@@ -152,6 +173,10 @@ export class BkSplit extends LitElement {
   declare floatBelow: number | undefined;
   /** Accessible name of the dividers; `{index}` is replaced with the number of the pane before it. */
   declare resizeLabel: string | undefined;
+  /** In a stacked split: the pane to show, `list` (the first) or `detail` (the last). Unset: all panes. */
+  declare show: SplitShow | undefined;
+  /** Name of the back button (default: i18n `splitBack`). */
+  declare backLabel: string | undefined;
   /** The entries of the divider menu, set when it opens. */
   private declare moves: HandleAction[];
   private menuName = "";
@@ -201,6 +226,16 @@ export class BkSplit extends LitElement {
       this.fr = this.fit(next);
       this.ownSizes = true;
       this.sizes = [...this.fr];
+    },
+  });
+
+  /** `show` as the markup set it: back to it when the stored entry is removed. */
+  private authoredShow?: SplitShow;
+  private showSeen = false;
+  private storedShow = new StateController<SplitShow>(this, () => this.persistKey && `split:${this.persistKey}:show`, {
+    onChange: (v) => {
+      this.authoredShow ??= this.show;
+      this.show = v === "list" || v === "detail" ? v : this.authoredShow;
     },
   });
 
@@ -298,6 +333,10 @@ export class BkSplit extends LitElement {
     ::slotted(*) { min-width: 0; min-height: 0; overflow: auto; }
     /* A collapsed pane's padding would still poke out of its 0 track: hide it once the track has closed. */
     ::slotted([data-collapsed]) { visibility: hidden; transition: visibility 0s ${ANIMATE_MS}ms; }
+    /* One pane at a time: a stacked split with \`show\` leaves the other panes out. */
+    ::slotted([data-unshown]) { display: none !important; }
+    .back { display: none; }
+    :host([stacked][show="detail"]) .back { display: flex; justify-content: flex-start; }
     ::slotted(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
     :host([resizing][axis="vertical"]) { cursor: row-resize; }
@@ -431,6 +470,7 @@ export class BkSplit extends LitElement {
     this.syncDividers();
     this.syncInert();
     if (changed.has("stackBelow")) this.updateStacked();
+    if (changed.has("show")) this.onShow(changed.get("show") as SplitShow | undefined);
     if (changed.has("orientation")) this.reflectAxis();
     if (changed.has("floatBelow") || changed.has("orientation")) this.updateFloating();
     if (!changed.has("orientation") && this.observed) return;
@@ -449,11 +489,30 @@ export class BkSplit extends LitElement {
     return this.renderRoot.querySelector<HTMLElement>(".grid");
   }
 
+  /** `show` changed: keep it in the app state and move focus to the pane that shows now (stacked only). */
+  private onShow(before: SplitShow | undefined) {
+    // The first value is the markup's: only later changes are the user's and are kept.
+    if (this.showSeen && this.show) this.storedShow.set(this.show);
+    this.showSeen = true;
+    if (!this.stacked || !this.show || !before || before === this.show) return;
+    const pane = this.panes[this.show === "detail" ? this.panes.length - 1 : 0];
+    if (!pane) return;
+    const target = pane.querySelector<HTMLElement>("[autofocus], h1, h2, h3, [role='heading']") ?? pane;
+    if (!target.hasAttribute("tabindex") && !target.matches("a[href], button, input, select, textarea")) target.tabIndex = -1;
+    target.focus({ preventScroll: false });
+  }
+
+  private onBack = () => {
+    this.show = "list";
+    this.updateComplete.then(() => emitDetail<SplitEventDetail>(this, "change", { sizes: [...this.fr], show: "list" }));
+  };
+
   private updateStacked() {
     const stacked = !!this.stackBelow && this.width > 0 && this.width < this.stackBelow;
     if (stacked === this.stacked) return;
     this.toggleAttribute("stacked", stacked);
     this.syncInert();
+    this.requestUpdate();
   }
 
   // --- sizes --------------------------------------------------------------------------------
@@ -716,9 +775,13 @@ export class BkSplit extends LitElement {
   /** Collapsed panes (size 0) are inert and marked data-collapsed, so focus and screen readers skip them; all show when stacked. */
   private syncInert() {
     const stacked = this.stacked;
+    const shown = this.show === "detail" ? this.panes.length - 1 : this.show === "list" ? 0 : -1;
     this.panes.forEach((pane, i) => {
-      const hide = !stacked && this.fr[i] === 0;
-      if (hide !== pane.hasAttribute("data-collapsed")) pane.toggleAttribute("data-collapsed", hide);
+      const unshown = stacked && shown >= 0 && this.panes.length > 1 && i !== shown;
+      if (unshown !== pane.hasAttribute("data-unshown")) pane.toggleAttribute("data-unshown", unshown);
+      const hide = (!stacked && this.fr[i] === 0) || unshown;
+      const collapsed = !stacked && this.fr[i] === 0;
+      if (collapsed !== pane.hasAttribute("data-collapsed")) pane.toggleAttribute("data-collapsed", collapsed);
       if (hide && !pane.inert) {
         pane.inert = true;
         this.inerted.add(pane);
@@ -1032,7 +1095,8 @@ export class BkSplit extends LitElement {
     const n = this.panes.length;
     const orientation = this.axis === "vertical" ? "horizontal" : "vertical";
     const floats = this.floats();
-    return html`<div class="grid">${this.panes.map((_, i) => html`<slot></slot>${i < n - 1
+    const back = html`<div class="back" part="back-row"><bk-button variant="ghost" part="back" icon="chevron-left" @click=${this.onBack}>${this.backLabel || this.i18n.t("splitBack")}</bk-button></div>`;
+    return html`<div class="grid">${this.panes.map((_, i) => html`${i === n - 1 && n > 1 ? back : nothing}<slot></slot>${i < n - 1
       ? html`<div class="divider" part="divider" role="separator" tabindex="0" data-index=${i} ?hidden=${this.dividerHidden(i, floats)}
           aria-orientation=${orientation} aria-label=${this.label(i + 1)}
           @pointerdown=${this.onPointerDown} @keydown=${this.onKeydown} @click=${this.onClick} @dblclick=${this.onDblclick}></div>`

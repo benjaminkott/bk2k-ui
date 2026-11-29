@@ -48,6 +48,7 @@ export function binValues(values: readonly number[], count = 10): ChartHistogram
  * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-histogram
+ * @csspart summary - The visible summary line (`show-summary`).
  * @csspart chart - The inner `<bk-chart-bar>` (its parts are reachable through it).
  * @cssprop --bk-chart-height - Plot height, axis labels included (default 240px).
  * @cssprop --bk-chart-single - Bar colour (default --bk-accent-solid).
@@ -63,6 +64,8 @@ export class BkChartHistogram extends LitElement {
     heading: {},
     level: { type: Number },
     description: {},
+    summary: {},
+    showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
     table: { type: Boolean, reflect: true },
     bare: { type: Boolean, reflect: true },
     valueFormat: { attribute: "value-format", type: Object },
@@ -86,6 +89,10 @@ export class BkChartHistogram extends LitElement {
   declare level: number | undefined;
   /** One line under the heading. */
   declare description: string | undefined;
+  /** Replaces the generated one-line summary (the description of the figure). */
+  declare summary: string | undefined;
+  /** Shows the summary under the chart. */
+  declare showSummary: boolean;
   /** Shows the data table instead of the plot. */
   declare table: boolean;
   /** Plot only: no heading row and no table toggle. */
@@ -101,6 +108,7 @@ export class BkChartHistogram extends LitElement {
     this.values = [];
     this.binCount = 10;
     this.labels = false;
+    this.showSummary = false;
     this.table = false;
     this.bare = false;
   }
@@ -118,7 +126,7 @@ export class BkChartHistogram extends LitElement {
     const rows = this.effectiveBins.map((b) => ({ range: `${f(b.from)}–${f(b.to)}`, count: b.count }));
     return html`<bk-chart-bar part="chart" contiguous x="range" x-label=${this.rangeLabel || chartT(locale, "chartRange")}
       .heading=${this.heading} .level=${this.level} .description=${this.description} ?labels=${this.labels} ?bare=${this.bare}
-      .table=${this.table} @click=${this.syncTable}
+      .summary=${this.summary} ?show-summary=${this.showSummary} .table=${this.table} @click=${this.syncTable}
       .data=${rows} .series=${[{ key: "count", label: this.countLabel || chartT(locale, "chartCount") }]}></bk-chart-bar>`;
   }
 

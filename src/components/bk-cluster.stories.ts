@@ -24,8 +24,8 @@ export default meta;
 export const Playground: StoryObj<Args> = {};
 
 /**
- * A line where one part gives way. In a `nowrap` cluster the text that may be cut (`truncate`) takes
- * the whole loss; the name, the icon and the count keep their width. A `truncate` text with
+ * A line where one part gives way. In a `nowrap` cluster the text that may be cut (`overflow="ellipsis"`) takes
+ * the whole loss; the name, the icon and the count keep their width. A cut text with
  * `data-bar-uncut` is cut last.
  */
 export const OnePartGivesWay: StoryObj<Args> = {
@@ -36,12 +36,12 @@ export const OnePartGivesWay: StoryObj<Args> = {
     <bk-cluster nowrap align="baseline">
       <bk-icon name="folder" size="sm"></bk-icon>
       <bk-text variant="inherit" mono strong>bk2k-ui</bk-text>
-      <bk-text variant="caption" mono muted truncate ellipsis="start">/home/me/projects/libraries/ui-kit</bk-text>
+      <bk-text variant="caption" mono muted overflow="ellipsis" ellipsis="start">/home/me/projects/libraries/ui-kit</bk-text>
       <bk-text variant="small" muted>12 sessions</bk-text>
     </bk-cluster>
     <bk-cluster nowrap align="baseline">
-      <bk-text variant="inherit" strong truncate data-bar-uncut>Unify the session rows</bk-text>
-      <bk-text variant="small" muted truncate>in /home/me/projects/backoffice on the branch main</bk-text>
+      <bk-text variant="inherit" strong overflow="ellipsis" data-bar-uncut>Unify the session rows</bk-text>
+      <bk-text variant="small" muted overflow="ellipsis">in /home/me/projects/backoffice on the branch main</bk-text>
     </bk-cluster>
   </bk-stack>`,
 };

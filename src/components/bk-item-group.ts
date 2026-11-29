@@ -1,8 +1,10 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
+import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
-import { base, groupLabel } from "../internal/styles.js";
+import { groupLabel } from "../internal/styles.js";
 import { BkItem } from "./bk-item.js";
+import { BkSortable } from "./bk-sortable.js";
 
 export interface ItemGroupSelectDetail {
   /** The values of the selected rows after the change, in row order. */
@@ -50,24 +52,52 @@ const isControl = (el: Element): el is HTMLElement =>
  * </bk-item-group>
  * ```
  *
+ * `editing` is an edit mode for lists the user manages (favourites, saved items). With `selection="multiple"` each
+ * row shows a checkbox at the start, so the user selects rows for a bulk action; a `handle` slot of the row
+ * shows at the end. Links in rows do not open while the mode is on.
+ * The mode change is announced. Entering the mode moves focus to the first row; leaving it returns focus to the
+ * element that had it when the mode started (the "Edit" button). The app owns the button and the bulk bar.
+ *
+ * ```html
+ * <bk-item-group label="Favourites" selection="multiple" editing>…</bk-item-group>
+ * ```
+ *
+ * **Reordering.** A row with a `handle` (a `<bk-button slot="handle">`) can be moved while the group is `editing`, with the
+ * logic of `bk-sortable`: drag the handle with the pointer, or focus it and press Space or Enter, then the arrow keys,
+ * then Space or Enter again (Escape cancels). A click on the handle, or ContextMenu / Shift+F10, opens a menu with Move up,
+ * Move down, Move to top and Move to bottom: the way without a drag. A drop fires the cancelable `reorder` on the group;
+ * the app changes its data and renders again, as with `bk-sortable` (`uncontrolled` moves the node itself). Rows without a handle stay.
+ *
+ * ```html
+ * <bk-item-group label="Favourites" editing @reorder=${(e) => move(rows, e.detail.from, e.detail.to)}>
+ *   <bk-item>Inbox<bk-button slot="handle" variant="ghost" icon="drag-indicator" label="Move Inbox"></bk-button></bk-item>
+ * </bk-item-group>
+ * ```
+ *
  * @slot - The `<bk-item>`s.
+ * @csspart indicator - The line that shows where a moved row lands.
  * @csspart heading - The heading above the rows.
  * @csspart list - The list that holds the rows.
- * @cssprop --bk-item-group-divider - Hairline between rows with `divided` (default --bk-line).
+ * @cssprop --bk-item-group-divider - Hairline between rows with `divided` (default --bk-line). Only while no row has a
+ *   surface: links, selectable and unread rows are separated by the gap instead, so no line runs into a tint.
+ * @cssprop --bk-item-group-gap - Space between rows without `divided`, so tinted rows do not touch (default --bk-space-1).
  * @cssprop --bk-item-selected-bg - Selected rows, see `<bk-item>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
+ * @fires reorder - Cancelable, bubbles. A row of an `editing` group was dropped at another place. `detail`: `{ item, from, to, fromList, toList }` as on `bk-sortable`. Cancel it to keep the order.
  * @fires select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`). Cancelable: cancel it to keep the selection.
  *
  * @tag bk-item-group
  */
-export class BkItemGroup extends LitElement {
+export class BkItemGroup extends BkSortable {
   static properties = {
+    ...BkSortable.properties,
     density: { reflect: true },
     divided: { type: Boolean, reflect: true },
     label: {},
     heading: {},
     level: { type: Number },
     selection: { reflect: true },
+    editing: { type: Boolean, reflect: true },
     values: { attribute: false },
   };
 
@@ -75,18 +105,19 @@ export class BkItemGroup extends LitElement {
   declare density: "compact" | "default" | "comfortable";
   /** Hairlines between the rows. */
   declare divided: boolean;
-  /** Accessible name of the list (default: `heading`). */
-  declare label: string | undefined;
   /** Visible heading above the rows; it also names the list. */
   declare heading: string | undefined;
   /** Heading level of `heading` (default 4: a group inside a card or a section). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Rows the user selects: `single` (one) or `multiple` (any). Unset: a plain list. */
   declare selection: "single" | "multiple" | undefined;
+  /** Edit mode: with `selection`, rows show a checkbox at the start; rows show their `handle` slot; links do not open. */
+  declare editing: boolean;
   /** The `value`s of the selected rows (with `selection`). */
   declare values: string[];
 
   private internals = this.attachInternals();
+  private returnFocus: HTMLElement | null = null;
   /** The row with the Tab stop. */
   private active: BkItem | null = null;
   private observer = new MutationObserver(() => this.syncRows());
@@ -95,16 +126,18 @@ export class BkItemGroup extends LitElement {
     super();
     this.density = "default";
     this.divided = false;
+    this.editing = false;
     this.level = 4;
     this.values = [];
+    this.handle = "[slot=handle]";
     this.addEventListener("keydown", this.onKeydown);
-    this.addEventListener("click", this.onClick);
+    this.addEventListener("click", this.onRowClick);
     this.addEventListener("focusin", this.onFocusIn);
   }
 
   connectedCallback() {
     super.connectedCallback();
-    this.observer.observe(this, { childList: true });
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["unread", "href"] });
   }
 
   disconnectedCallback() {
@@ -124,13 +157,24 @@ export class BkItemGroup extends LitElement {
     this.active?.focus(options);
   }
 
-  static styles = [base, groupLabel, css`
+  /** A row moves while the group is `editing` and the row has a handle. */
+  protected canDrag(item: HTMLElement) {
+    return this.editing && !!this.handleOf(item) && super.canDrag(item);
+  }
+
+  static styles = [...BkSortable.styles, groupLabel, css`
     :host { display: block; --_bk-item-pad: var(--bk-row-pad-default); }
     :host([density="compact"]) { --_bk-item-pad: var(--bk-row-pad-compact); }
     :host([density="comfortable"]) { --_bk-item-pad: var(--bk-row-pad-comfortable); }
     /* The heading lines up with the items' text: no inset of its own, unless the items have one. */
     .group-label { --_group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, 0px) var(--bk-space-1); }
-    :host([divided]) ::slotted(:not(:first-child)) { border-block-start: var(--bk-border-width) solid var(--bk-item-group-divider, var(--bk-line)); }
+    /* Lines separate rows that have no surface of their own. Rows with a surface (links and selectable rows, which
+       tint on hover; unread rows) are separated by a small gap instead: a line would run into their tint. So
+       \`divided\` draws lines only while no row has a surface. */
+    :host([divided]:not(:state(surfaced))) ::slotted(:not(:first-child)) { border-block-start: var(--bk-border-width) solid var(--bk-item-group-divider, var(--bk-line)); }
+    :host(:not([divided])) ::slotted(:not(:first-child)), :host(:state(surfaced)) ::slotted(:not(:first-child)) { margin-block-start: var(--bk-item-group-gap, var(--bk-space-1)); }
+    /* With an unread row in the group, every row keeps room for the dot, so all titles start on one line. */
+    :host(:state(unread)) { --_bk-item-dot-reserve: calc(var(--bk-item-unread-dot-size, var(--bk-space-2)) + var(--bk-item-gap, var(--bk-space-3))); }
   `];
 
   protected willUpdate(changed: PropertyValues) {
@@ -145,12 +189,34 @@ export class BkItemGroup extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (changed.has("selection") || changed.has("values")) this.syncRows();
+    if (changed.has("selection") || changed.has("values") || changed.has("editing")) this.syncRows();
+    if (changed.has("editing") && changed.get("editing") !== undefined) this.onEditingChange();
+  }
+
+  /** Announces the mode and moves focus: into the list when it starts, back to where it was when it ends. */
+  private onEditingChange() {
+    announce(this.i18n.t(this.editing ? "editModeOn" : "editModeOff"));
+    if (this.editing) {
+      const from = document.activeElement;
+      this.returnFocus = from instanceof HTMLElement && !this.contains(from) ? from : null;
+      if (this.selection) this.focus();
+      else this.items[0]?.focus();
+    } else if (this.returnFocus?.isConnected) {
+      this.returnFocus.focus();
+      this.returnFocus = null;
+    }
   }
 
   /** Tells each row its state and keeps one Tab stop: the focused row, else the first selected, else the first. */
   private syncRows() {
     const items = this.items;
+    // An unread row reserves the dot column for all rows (see :state(unread) in the styles).
+    if (items.some((it) => it.unread)) this.internals.states.add("unread");
+    else this.internals.states.delete("unread");
+    // Rows with a surface (links, selectable rows, unread rows) take a gap, not a divider line.
+    if (this.selection || items.some((it) => it.unread || it.hasAttribute("href"))) this.internals.states.add("surfaced");
+    else this.internals.states.delete("surfaced");
+    for (const it of items) it.setEditing(this.editing);
     if (!this.selection) {
       for (const it of items) it.setSelectState(null);
       return;
@@ -206,10 +272,15 @@ export class BkItemGroup extends LitElement {
     }
   };
 
-  private onClick = (e: MouseEvent) => {
-    if (!this.selection) return;
+  private onRowClick = (e: MouseEvent) => {
+    if (!this.selection && !this.editing) return;
     const item = this.rowOf(e);
     if (!item) return;
+    // A click on a handle opens the move menu: it does not select.
+    if (e.composedPath().some((n) => n instanceof Element && n.slot === "handle")) return;
+    // In edit mode a row is not a link.
+    if (this.editing && e.composedPath().some((n) => n instanceof HTMLAnchorElement && n.classList.contains("link"))) e.preventDefault();
+    if (!this.selection) return;
     // A control in the end of the row has its own action.
     const path = e.composedPath();
     if (path.some((n) => n instanceof Element && (n.classList.contains("end") || (n.parentElement === item && n.slot === "end")))) return;
@@ -218,7 +289,9 @@ export class BkItemGroup extends LitElement {
   };
 
   private onKeydown = (e: KeyboardEvent) => {
-    if (!this.selection || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!this.selection || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    // The handle and a move in progress belong to the sortable logic.
+    if (e.composedPath().some((n) => n instanceof Element && n.slot === "handle")) return;
     const item = this.rowOf(e);
     if (!item) return;
     const items = this.items;
@@ -268,10 +341,11 @@ export class BkItemGroup extends LitElement {
   }
 
   render() {
-    if (!this.heading) return html`<slot></slot>`;
+    const slot = html`<slot @slotchange=${() => this.syncItems()}></slot>`;
+    if (!this.heading) return html`${slot}${this.renderSortable()}`;
     return html`<div class="group-label" part="heading" id="heading" role="heading" aria-level=${this.level}>${this.heading}</div>
       <div part="list" role=${this.selection ? "grid" : "list"} aria-label=${this.label || nothing} aria-labelledby=${this.label ? nothing : "heading"}
-        aria-multiselectable=${this.selection ? String(this.selection === "multiple") : nothing}><slot></slot></div>`;
+        aria-multiselectable=${this.selection ? String(this.selection === "multiple") : nothing}>${slot}</div>${this.renderSortable()}`;
   }
 }
 

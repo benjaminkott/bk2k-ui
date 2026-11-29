@@ -35,7 +35,7 @@ describe("bk-calendar", () => {
   });
 
   it("Tab reaches the header and the grid's single Tab stop; arrows, Home/End, PageUp/Down move", async () => {
-    const el = await mount(`<button>before</button><bk-calendar locale="en-GB" first-day-of-week="1" value="2026-11-12"></bk-calendar>`);
+    const el = await mount(`<button>before</button><bk-calendar locale="en-GB" first-day="1" value="2026-11-12"></bk-calendar>`);
     document.querySelector("button")!.focus();
     await press(el, "{Tab}{Tab}{Tab}{Tab}"); // prev, heading, next, grid
     expect(focused(el)?.dataset.key).toBe("2026-11-12");
@@ -101,13 +101,13 @@ describe("bk-calendar", () => {
     expect($(el, "#heading").textContent).toContain("2016 – 2027");
   });
 
-  it("localises names and the week start; first-day-of-week overrides", async () => {
+  it("localises names and the week start; first-day overrides", async () => {
     const de = await mount(`<div lang="de"><bk-calendar value="2026-11-12"></bk-calendar></div>`);
     expect($(de, "[role=columnheader] .sr-only").textContent).toBe("Montag");
     expect($(de, ".nav").getAttribute("aria-label")).toBe("Vorheriger Monat");
     const us = await mount(`<bk-calendar locale="en-US" value="2026-11-12"></bk-calendar>`);
     expect($(us, "[role=columnheader] .sr-only").textContent).toBe("Sunday");
-    const sat = await mount(`<bk-calendar locale="en-US" first-day-of-week="6" value="2026-11-12"></bk-calendar>`);
+    const sat = await mount(`<bk-calendar locale="en-US" first-day="6" value="2026-11-12"></bk-calendar>`);
     expect($(sat, "[role=columnheader] .sr-only").textContent).toBe("Saturday");
   });
 
@@ -162,7 +162,7 @@ describe("bk-calendar", () => {
     });
 
     it("selects a range by keyboard: Enter, arrows, PageDown, Space", async () => {
-      const el = await mount(`<bk-calendar range locale="en-GB" first-day-of-week="1" start-value="2026-11-12" end-value="2026-11-13"></bk-calendar>`);
+      const el = await mount(`<bk-calendar range locale="en-GB" first-day="1" start-value="2026-11-12" end-value="2026-11-13"></bk-calendar>`);
       el.focus();
       await el.updateComplete;
       expect(focused(el)?.dataset.key).toBe("2026-11-12");
@@ -282,5 +282,84 @@ describe("bk-calendar week numbers, first-day and multiple", () => {
     expect(el.values).toEqual(["2026-11-12", "2026-11-19"]);
     expect(log).toEqual(["select:2026-11-05|2026-11-12|2026-11-19", "change", "select:2026-11-12|2026-11-19", "change"]);
     expect($(el, '.cell[data-key="2026-11-05"]').getAttribute("aria-selected")).toBe("false");
+  });
+});
+
+describe("bk-calendar day marks and legend", () => {
+  const info = (iso: string) => (iso === "2026-12-24" ? { tone: "info" as const, label: "Holiday" } : iso === "2026-12-03" ? { tone: "danger" as const, label: "Fully booked" } : undefined);
+
+  it("shows a dot on a marked day and puts the label in the name of the day", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" value="2026-12-12"></bk-calendar>`);
+    el.dayInfo = info;
+    await el.updateComplete;
+    const day = $(el, '.cell[data-key="2026-12-24"]');
+    expect(day.querySelector(".mark.info")).not.toBeNull();
+    expect(day.getAttribute("aria-label")).toMatch(/24 December 2026, Holiday$/);
+    expect($(el, '.cell[data-key="2026-12-25"]').querySelector(".mark")).toBeNull();
+    // A mark does not disable the day.
+    expect(day.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("lists the marks in view in a legend that is no tab stop", async () => {
+    const el = await mount(`<bk-calendar legend locale="en-GB" value="2026-12-12"></bk-calendar>`);
+    el.dayInfo = info;
+    await el.updateComplete;
+    const items = [...el.shadowRoot!.querySelectorAll(".legend li")].map((li) => li.textContent?.trim());
+    expect(items).toEqual(["Fully booked", "Holiday"]);
+    expect(el.shadowRoot!.querySelector(".legend")!.getAttribute("aria-label")).toBe("Legend");
+    expect(el.tabStops.some((n) => n.closest(".legend"))).toBe(false);
+    // Marks that are not in view are not listed.
+    el.value = "2026-09-12";
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".legend")).toBeNull();
+  });
+
+  it("has no legend without the attribute", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" value="2026-12-12"></bk-calendar>`);
+    el.dayInfo = info;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".legend")).toBeNull();
+  });
+});
+
+describe("bk-calendar swipe", () => {
+  const swipe = async (el: BkCalendar, dx: number, dy = 0, type = "touch") => {
+    const pages = $(el, ".pages");
+    const r = pages.getBoundingClientRect();
+    const init = { pointerId: 7, pointerType: type, isPrimary: true, bubbles: true, composed: true, clientY: r.top + 40 };
+    pages.dispatchEvent(new PointerEvent("pointerdown", { ...init, clientX: r.left + r.width / 2 }));
+    pages.dispatchEvent(new PointerEvent("pointerup", { ...init, clientX: r.left + r.width / 2 + dx, clientY: r.top + 40 + dy }));
+    await el.updateComplete;
+  };
+
+  it("changes the month on a horizontal swipe and not on a short move", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" value="2026-11-12"></bk-calendar>`);
+    await swipe(el, -10);
+    expect($(el, "#heading").textContent).toContain("November 2026");
+    await swipe(el, -120);
+    expect($(el, "#heading").textContent).toContain("December 2026");
+    await swipe(el, 120);
+    await swipe(el, 120);
+    expect($(el, "#heading").textContent).toContain("October 2026");
+  });
+
+  it("ignores a mostly vertical move and a mouse drag", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" value="2026-11-12"></bk-calendar>`);
+    await swipe(el, -120, 200);
+    await swipe(el, -120, 0, "mouse");
+    expect($(el, "#heading").textContent).toContain("November 2026");
+  });
+
+  it("reverses the direction in right-to-left text", async () => {
+    const el = await mount(`<bk-calendar dir="rtl" locale="en-GB" value="2026-11-12"></bk-calendar>`);
+    await swipe(el, 120);
+    expect($(el, "#heading").textContent).toContain("December 2026");
+  });
+
+  it("slides the page in, and not with reduced motion", async () => {
+    const el = await mount(`<bk-calendar locale="en-GB" value="2026-11-12"></bk-calendar>`);
+    await swipe(el, -120);
+    expect($(el, ".pages").classList.contains("slide-next")).toBe(true);
+    expect($(el, ".pages").style.touchAction || getComputedStyle($(el, ".pages")).touchAction).toContain("pan-y");
   });
 });

@@ -150,7 +150,7 @@ const usage = (f: MediaFile) => (f.used ? `On ${f.used} ${f.used === 1 ? "page" 
 const fileCard = (f: MediaFile) => html`<bk-card padding="sm" media-ratio="4/3" data-file=${f.name} ?selected=${selectedMedia.has(f.name)}>
   <img slot="media" src=${picture(f.hue, 480, 360)} alt="" />
   <bk-checkbox slot="media-start" data-file=${f.name} aria-label=${`Select ${f.name}`} ?checked=${selectedMedia.has(f.name)}></bk-checkbox>
-  <bk-text slot="header" strong truncate>${f.name}</bk-text>
+  <bk-text slot="header" strong overflow="ellipsis">${f.name}</bk-text>
   ${fileMenu(f, "actions")}
   <bk-lines>
     <bk-text variant="caption">${f.pixels} · ${f.size}</bk-text>

@@ -13,7 +13,7 @@ const PLATFORM = new Set(["role", "ariaOrientation", "ariaHidden"]);
  * Members that are not public API: inherited members a subclass ignores (an icon-only button has no
  * trailing icon), and state that only the hosting list sets (the roving Tab stop of a menu item).
  */
-const OMIT = { "bk-icon-button": ["iconEnd", "icon-end"], "bk-menu-item": ["tabStop"] };
+const OMIT = { "bk-icon-button": ["iconEnd", "icon-end"], "bk-menu-item": ["tabStop"], "bk-drawer": ["floating", "resizable", "persistKey", "persist-key", "moveLabel", "move-label", "resizeLabel", "resize-label"] };
 
 const publicApiOnly = () => ({
   name: "bk-public-api-only",

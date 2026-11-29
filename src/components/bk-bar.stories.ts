@@ -73,8 +73,8 @@ export const Priority: Story = {
 
 const uncutRow = () => html`<bk-bar>
   <bk-cluster nowrap>
-    <bk-text data-bar-uncut truncate strong>backoffice-desktop</bk-text>
-    <bk-text class="demo-grow" truncate ellipsis="start" muted>/home/me/projects/backoffice-desktop</bk-text>
+    <bk-text data-bar-uncut overflow="ellipsis" strong>backoffice-desktop</bk-text>
+    <bk-text class="demo-grow" overflow="ellipsis" ellipsis="start" muted>/home/me/projects/backoffice-desktop</bk-text>
     <bk-text data-bar-priority variant="small" muted class="demo-nowrap">12 min</bk-text>
   </bk-cluster>
   <bk-chip slot="end" tone="info">Working</bk-chip>

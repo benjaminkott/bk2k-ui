@@ -304,3 +304,127 @@ describe("bk-input-text text size and border", () => {
     expect(parseFloat(getComputedStyle(field(host.querySelector("bk-input-text")!)).fontSize)).toBeGreaterThanOrEqual(16);
   });
 });
+
+describe("bk-input-text field states", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("sets touched on the first blur and user-invalid with it; the error text waits for a change", async () => {
+    const host = await mount(`<form><bk-input-text label="Email" type="email" required></bk-input-text><button>x</button></form>`);
+    const el = host.querySelector("bk-input-text")! as HTMLElement & { touched: boolean; dirty: boolean };
+    expect(el.matches(":state(touched)")).toBe(false);
+    field(el).focus();
+    field(el).blur();
+    await (el as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    expect(el.touched).toBe(true);
+    expect(el.dirty).toBe(false);
+    expect(el.matches(":state(touched)")).toBe(true);
+    expect(el.matches(":state(user-invalid)")).toBe(true);
+    // Touched without a change: no error text yet.
+    expect(root(el).querySelector("[part=error]")).toBeNull();
+  });
+
+  it("sets dirty on a user edit, shows the error after the blur, and clears everything on reset", async () => {
+    const host = await mount(`<form><bk-input-text label="Email" type="email" value="a@example.com"></bk-input-text></form>`);
+    const el = host.querySelector("bk-input-text")! as HTMLElement & { dirty: boolean; touched: boolean; value: string; updateComplete: Promise<boolean> };
+    expect(el.dirty).toBe(false);
+    await userEvent.fill(field(el), "name@");
+    await el.updateComplete;
+    expect(el.dirty).toBe(true);
+    expect(el.matches(":state(dirty)")).toBe(true);
+    expect(root(el).querySelector("[part=error]")).toBeNull();
+    field(el).blur();
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el.matches(":state(user-invalid)")).toBe(true);
+    expect(root(el).querySelector("[part=error]")).not.toBeNull();
+    host.querySelector("form")!.reset();
+    await el.updateComplete;
+    expect(el.dirty).toBe(false);
+    expect(el.touched).toBe(false);
+    expect(el.matches(":state(touched), :state(dirty), :state(user-invalid)")).toBe(false);
+  });
+
+  it("a programmatic change is not a user edit", async () => {
+    const host = await mount(`<bk-input-text value="a"></bk-input-text>`);
+    const el = host.querySelector("bk-input-text")! as HTMLElement & { dirty: boolean; value: string; updateComplete: Promise<boolean> };
+    el.value = "b";
+    await el.updateComplete;
+    expect(el.dirty).toBe(false);
+    await userEvent.fill(field(el), "c");
+    await el.updateComplete;
+    expect(el.dirty).toBe(true);
+    await userEvent.fill(field(el), "b");
+    await el.updateComplete;
+    expect(el.dirty).toBe(false);
+  });
+});
+
+describe("bk-input-text mask", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+  type Masked = HTMLElement & { value: string; formattedValue: string; updateComplete: Promise<boolean> };
+  const masked = async (attrs = "") => (await mount(`<form><bk-input-text name="card" label="Card" mask="9999 9999 9999 9999" ${attrs}></bk-input-text></form>`)).querySelector("bk-input-text")! as Masked;
+
+  it("shows groups, keeps the raw value and submits it", async () => {
+    const el = await masked();
+    await userEvent.fill(field(el), "4111111111");
+    await el.updateComplete;
+    expect((field(el) as HTMLInputElement).value).toBe("4111 1111 11");
+    expect(el.value).toBe("4111111111");
+    expect(el.formattedValue).toBe("4111 1111 11");
+    expect(new FormData(el.closest("form")!).get("card")).toBe("4111111111");
+    expect(field(el).getAttribute("inputmode")).toBe("numeric");
+  });
+
+  it("drops characters that do not fit and cuts at the end of the mask", async () => {
+    const el = await masked();
+    await userEvent.fill(field(el), "41a1-1111 1111 1111 99999");
+    await el.updateComplete;
+    expect(el.value).toBe("4111111111111119");
+    expect((field(el) as HTMLInputElement).value).toBe("4111 1111 1111 1119");
+  });
+
+  it("takes a value with or without the fixed text, and an incomplete value is invalid", async () => {
+    const el = await masked();
+    el.value = "4111 1111";
+    await el.updateComplete;
+    expect(el.value).toBe("41111111");
+    expect((field(el) as HTMLInputElement).value).toBe("4111 1111");
+    expect((el as unknown as { checkValidity(): boolean }).checkValidity()).toBe(false);
+    el.value = "4111111111111111";
+    await el.updateComplete;
+    expect((el as unknown as { checkValidity(): boolean }).checkValidity()).toBe(true);
+  });
+
+  it("keeps the caret after the same characters when the user edits in the middle", async () => {
+    const el = await masked();
+    el.value = "41111111";
+    await el.updateComplete;
+    const input = field(el) as HTMLInputElement;
+    input.focus();
+    input.setSelectionRange(2, 2);
+    input.setRangeText("9", 2, 2, "end");
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText", data: "9" }));
+    await el.updateComplete;
+    expect(input.value).toBe("4191 1111 1");
+    expect(input.selectionStart).toBe(3);
+  });
+
+  it("an `a` slot takes letters and fixed text is added before the next character", async () => {
+    const host = await mount(`<bk-input-text mask="aa-99"></bk-input-text>`);
+    const el = host.querySelector("bk-input-text")! as Masked;
+    await userEvent.fill(field(el), "x");
+    expect((field(el) as HTMLInputElement).value).toBe("x");
+    await userEvent.fill(field(el), "xy7z12");
+    expect((field(el) as HTMLInputElement).value).toBe("xy-71");
+  });
+});
+
+describe("bk-input-text enterkeyhint", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+  it("reaches the inner control, also of a textarea", async () => {
+    const host = await mount(`<bk-input-text enterkeyhint="search"></bk-input-text><bk-input-text multiline enterkeyhint="send"></bk-input-text>`);
+    const [a, b] = host.querySelectorAll("bk-input-text");
+    expect(field(a!).getAttribute("enterkeyhint")).toBe("search");
+    expect(field(b!).getAttribute("enterkeyhint")).toBe("send");
+  });
+});

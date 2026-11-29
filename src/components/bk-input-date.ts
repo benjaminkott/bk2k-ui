@@ -184,7 +184,7 @@ export class BkInputDate extends DateField {
 
   protected renderCalendar() {
     return html`<bk-calendar exportparts="heading, nav, day" .value=${this._value} .min=${this.min} .max=${this.max}
-      .locale=${this.locale} .firstDay=${this.firstDay} .firstDayOfWeek=${this.firstDayOfWeek} .weekNumbers=${this.weekNumbers} @select=${this.onCalendarSelect}
+      .locale=${this.locale} .firstDay=${this.firstDay} .weekNumbers=${this.weekNumbers} @select=${this.onCalendarSelect}
       @change=${(e: Event) => e.stopPropagation()}></bk-calendar>`;
   }
 }

@@ -2,6 +2,7 @@ import { css, html, unsafeCSS, type PropertyValues, type TemplateResult } from "
 import { anchorPopover, popupOffset } from "./anchor.js";
 import { emit } from "./events.js";
 import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow } from "./options.js";
+import { popupAsSheet, sheetStyles } from "./sheet.js";
 import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
 import { revealInside } from "./scroll.js";
@@ -39,7 +40,7 @@ let uid = 0;
  */
 export function choiceFieldStyles(prefix: string) {
   const p = unsafeCSS(`--bk-${prefix}`);
-  return [TextField.styles, optionStyles, popupSurface, popupMotion, css`
+  return [TextField.styles, optionStyles, popupSurface, popupMotion, sheetStyles, css`
     :host {
       display: block;
       /* The popup rows keep the compact look of a dropdown and read the shared listbox tokens. */
@@ -335,10 +336,16 @@ export abstract class ChoiceField extends TextField {
   /** Shows the popup under the box (flipping above when there is no room), at least as wide as the box. */
   private openPopup(popup: HTMLElement) {
     const box = this.renderRoot.querySelector<HTMLElement>(".box")!;
-    popup.style.minWidth = `${box.getBoundingClientRect().width}px`;
+    const sheet = popupAsSheet(popup, this.popupSheet);
+    if (!sheet) popup.style.minWidth = `${box.getBoundingClientRect().width}px`;
     popup.showPopover();
     this.stopAnchoring();
-    this.stopAnchor = anchorPopover(popup, box, { placement: "bottom-start", offset: popupOffset(popup) });
+    if (!sheet) this.stopAnchor = anchorPopover(popup, box, { placement: "bottom-start", offset: popupOffset(popup) });
+  }
+
+  /** Sheet mode of the popup on a narrow screen (`auto`, `never`, `always`). `never` unless a subclass offers it. */
+  protected get popupSheet(): string | undefined {
+    return "never";
   }
 
   private stopAnchoring() {

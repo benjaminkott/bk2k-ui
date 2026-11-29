@@ -2,7 +2,8 @@ import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emit } from "../internal/events.js";
-import { base, focusRing } from "../internal/styles.js";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { base, focusRing, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 
 export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";
@@ -14,9 +15,18 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * A chip in a `bk-chip-group` is one Tab stop of the group: its remove button leaves the tab order (Backspace or Delete removes it).
  * `selected` marks a chosen chip (a filter): the accent tint, the accent border and a check mark.
  *
+ * With `href` the chip is a link: the text is a real `<a>` whose hit area covers the whole chip, so middle click
+ * and "open in a new tab" work. `target`, `rel` and `download` go to the `<a>`. A `removable` chip with `href`
+ * has two Tab stops, the link and the remove button.
+ *
+ * ```html
+ * <bk-chip href="https://example.com/spec.pdf" icon="description">Spec.pdf</bk-chip>
+ * ```
+ *
  * @slot - Text.
  * @slot start - Leading content, e.g. a `<bk-icon>` or `<bk-avatar>`.
  * @csspart base - The chip box.
+ * @csspart link - The `<a>` with `href`.
  * @csspart remove - The remove button.
  * @cssprop --bk-chip-accent-fill - Background of a solid accent chip, any background value (default: flat, or a gradient to --bk-accent-2 with the gradient knob).
  * @cssprop --bk-chip-gradient - The gradient knob for chips only (default --bk-gradient).
@@ -37,6 +47,8 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-selected-bg - Background of a `selected` chip (default --bk-accent-soft).
  * @cssprop --bk-chip-selected-fg - Text colour of a `selected` chip (default --bk-accent-text).
  * @cssprop --bk-chip-selected-border - Border of a `selected` chip (default --bk-accent-solid).
+ * @cssprop --bk-chip-hover-bg - Hover tint of a chip with `href` (default --bk-hover).
+ * @cssprop --bk-chip-pressed-bg - Pressed tint of a chip with `href` (default --bk-pressed).
  * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning).
  * @fires remove - When the remove button is clicked.
  *
@@ -50,18 +62,22 @@ export class BkChip extends LitElement {
     icon: {},
     dot: { type: Boolean, reflect: true },
     removable: { type: Boolean, reflect: true },
-    truncate: { type: Boolean, reflect: true },
+    overflow: { reflect: true },
     selected: { type: Boolean, reflect: true },
     grouped: { state: true },
     removeLabel: { attribute: "remove-label" },
+    href: {},
+    target: {},
+    rel: {},
+    download: {},
   };
 
   /** Meaning: `neutral` (default), `accent`, `success`, `warning`, `danger`, `attention`, `info`. */
   declare tone: ChipTone;
   /** Weight: `soft` (default, tinted), `solid` (filled), `outline`. */
   declare variant: "soft" | "solid" | "outline";
-  /** The chip may get narrower than its text, which then ends in an ellipsis. In a `bk-cluster nowrap` it gives way and the rest keeps its width. */
-  declare truncate: boolean;
+  /** `ellipsis`: the chip may get narrower than its text, which then ends in an ellipsis. In a `bk-cluster nowrap` it gives way and the rest keeps its width. Same name and value as `bk-text`. */
+  declare overflow: "ellipsis" | undefined;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Leading icon name. */
@@ -74,6 +90,14 @@ export class BkChip extends LitElement {
   declare selected: boolean;
   /** The chip is in a `bk-chip-group`: its remove button is not a Tab stop. */
   protected declare grouped: boolean;
+  /** Makes the chip a link. */
+  declare href: string | undefined;
+  /** Link target, passed to the inner `<a>` when `href` is set. */
+  declare target: string | undefined;
+  /** Link `rel`, passed to the inner `<a>` when `href` is set (default `noopener noreferrer` with `target="_blank"`). */
+  declare rel: string | undefined;
+  /** File name for a download, passed to the inner `<a>` when `href` is set. */
+  declare download: string | undefined;
   /** Accessible name of the remove button (default: i18n `removeItem`, "Remove {item}" with the chip text). */
   declare removeLabel: string;
 
@@ -84,7 +108,6 @@ export class BkChip extends LitElement {
     this.size = "md";
     this.dot = false;
     this.removable = false;
-    this.truncate = false;
     this.selected = false;
     this.grouped = false;
     this.removeLabel = "";
@@ -95,7 +118,7 @@ export class BkChip extends LitElement {
     this.grouped = !!this.closest("bk-chip-group");
   }
 
-  static styles = [base, focusRing, css`
+  static styles = [base, focusRing, srOnly, css`
     :host {
       --_fill: initial;
       display: inline-flex; vertical-align: middle; max-width: 100%;
@@ -138,7 +161,16 @@ export class BkChip extends LitElement {
       background: var(--bk-chip-selected-bg, var(--bk-accent-soft)); color: var(--bk-chip-selected-fg, var(--bk-accent-text));
       border-color: var(--bk-chip-selected-border, var(--bk-accent-solid));
     }
-    :host([truncate]) { min-width: 0; }
+    :host([overflow="ellipsis"]) { min-width: 0; }
+    /* href: the link covers the chip; the remove button sits above it. */
+    .chip { position: relative; }
+    .link { display: inline-flex; align-items: center; gap: inherit; min-width: 0; color: inherit; text-decoration: none; outline: none; }
+    .link::after { content: ""; position: absolute; inset: calc(-1 * var(--bk-border-width)); border-radius: inherit; transition: background-color var(--bk-duration-fast); }
+    @media (hover: hover) { .link:hover::after { background: var(--bk-chip-hover-bg, var(--bk-hover)); } }
+    .link:active::after { background: var(--bk-chip-pressed-bg, var(--bk-pressed)); }
+    .chip:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .remove { z-index: 1; }
+    @media (forced-colors: active) { .chip:has(.link:focus-visible) { outline-color: Highlight; } }
     /* The clip of the ellipsis reaches past the line box (line-height 1), so ascenders and descenders (g, y, É) stay whole. */
     .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; }
     .dot { width: var(--bk-chip-dot-size, var(--bk-space-1-5)); height: var(--bk-chip-dot-size, var(--bk-space-1-5)); border-radius: 50%; background: currentColor; flex: none; }
@@ -163,12 +195,17 @@ export class BkChip extends LitElement {
     return this.removeLabel || (item ? this.i18n.t("removeItem", { item }) : this.i18n.t("remove"));
   }
 
+  private renderLink() {
+    return html`<a class="link" part="link" href=${this.href!} target=${ifDefined(this.target)}
+      rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}><span class="label"><slot></slot></span>${this.target === "_blank" ? html`<span class="sr-only">${this.i18n.t("opensInNewTab")}</span>` : nothing}</a>`;
+  }
+
   render() {
     return html`<span class="chip" part="base">
       ${this.dot ? html`<span class="dot"></span>` : nothing}
       ${this.selected ? html`<bk-icon class="check" name="check"></bk-icon>` : nothing}
       <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
-      <span class="label"><slot></slot></span>
+      ${this.href ? this.renderLink() : html`<span class="label"><slot></slot></span>`}
       ${this.removable ? html`<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : nothing} aria-label=${this.removeName} title=${this.removeName}
         @click=${() => emit(this, "remove")}><bk-icon name="close"></bk-icon></button>` : nothing}
     </span>`;

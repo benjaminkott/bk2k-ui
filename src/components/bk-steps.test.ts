@@ -239,3 +239,45 @@ describe("bk-steps-item: hidden state text in a scroll area", () => {
     expect(marker(compact)).toBe(40);
   });
 });
+
+describe("bk-steps-item, an openable step", () => {
+  it("an item with href renders a real link and fires a cancelable select", async () => {
+    const el = await mount<BkSteps>(`<bk-steps label="Wizard"><bk-steps-item state="done" heading="Account" href="#account"></bk-steps-item><bk-steps-item heading="Review"></bk-steps-item></bk-steps>`);
+    const item = el.querySelector<BkStepsItem>("bk-steps-item")!;
+    const link = item.shadowRoot!.querySelector<HTMLAnchorElement>("a.link")!;
+    expect(link.getAttribute("href")).toBe("#account");
+    let detail: { position: number } | undefined;
+    item.addEventListener("select", (e) => { detail = (e as CustomEvent).detail; e.preventDefault(); });
+    const click = new MouseEvent("click", { bubbles: true, composed: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(detail).toEqual({ position: 1 });
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  it("a link keeps its native behaviour when select is not cancelled", async () => {
+    const el = await mount<BkSteps>(`<bk-steps label="Wizard"><bk-steps-item heading="Account" href="#account"></bk-steps-item></bk-steps>`);
+    const link = el.querySelector("bk-steps-item")!.shadowRoot!.querySelector<HTMLAnchorElement>("a.link")!;
+    const click = new MouseEvent("click", { bubbles: true, composed: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+  });
+
+  it("selectable renders a button; disabled stops select and leaves the tab order", async () => {
+    const el = await mount<BkSteps>(`<bk-steps label="Wizard"><bk-steps-item heading="Address" selectable></bk-steps-item><bk-steps-item heading="Review" selectable disabled></bk-steps-item></bk-steps>`);
+    const [a, b] = [...el.querySelectorAll<BkStepsItem>("bk-steps-item")];
+    expect(a.shadowRoot!.querySelector("button.link")).not.toBeNull();
+    const off = b.shadowRoot!.querySelector<HTMLButtonElement>("button.link")!;
+    expect(off.disabled).toBe(true);
+    expect(internals(b).ariaDisabled).toBe("true");
+    let fired = 0;
+    el.addEventListener("select", () => fired++);
+    a.shadowRoot!.querySelector<HTMLButtonElement>("button.link")!.click();
+    off.click();
+    expect(fired).toBe(1);
+  });
+
+  it("a step without href and selectable has no link or button", async () => {
+    const el = await mount<BkSteps>(list());
+    expect(el.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".link")).toBeNull();
+  });
+});

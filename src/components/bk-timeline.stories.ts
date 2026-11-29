@@ -71,7 +71,7 @@ export const Compact: Story = {
       ["edit", "Edited src/api.test.ts", "11:57"], ["chat-bubble", "The test passes now.", "11:58"]].map(([icon, text, t]) =>
       html`<bk-timeline-item>
         <bk-icon slot="marker" name=${icon}></bk-icon>
-        <bk-text slot="heading" variant="inherit" truncate>${text}</bk-text>
+        <bk-text slot="heading" variant="inherit" overflow="ellipsis">${text}</bk-text>
         <span slot="end">${t}</span>
       </bk-timeline-item>`)}
   </bk-timeline>`,

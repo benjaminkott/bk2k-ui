@@ -10,6 +10,7 @@ import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";
+import { StateController } from "../internal/state.js";
 import { base, controlBox, fieldStyles, popupSurface } from "../internal/styles.js";
 import "./bk-button.js";
 import { revealInside } from "../internal/scroll.js";
@@ -17,6 +18,22 @@ import { revealInside } from "../internal/scroll.js";
 export interface ComposerSendDetail {
   /** The text to send, trimmed. */
   value: string;
+  /** The tokens in the text (mentions, files, commands), in order; `start` and `end` count in `value`. */
+  tokens: ComposerToken[];
+}
+
+/** A chosen completion that stays one unit in the text: a mention, a file, a command. */
+export interface ComposerToken {
+  /** The trigger character it was chosen with ("@"). */
+  trigger: string;
+  /** The `value` of the option: the text in the field. */
+  value: string;
+  /** The `label` of the option ("Mina Okafor"). */
+  label: string;
+  /** Where the token starts in the text. */
+  start: number;
+  /** Where the token ends in the text (exclusive). */
+  end: number;
 }
 
 /** What the user is typing a completion for: the trigger character, the text after it, and where it starts. */
@@ -27,8 +44,11 @@ export interface CompletionQuery {
   start: number;
 }
 
-/** A completion: an option row; `value` is the text that replaces the trigger and query. */
-export type CompletionOption = ListboxOption;
+/** A completion: an option row; `value` is the text that replaces the trigger and query. `token` keeps it as one unit in the text. */
+export type CompletionOption = ListboxOption & { token?: boolean };
+
+/** How many sent messages `history` keeps. */
+const HISTORY_SIZE = 50;
 
 export interface ComposerCompleteDetail extends CompletionQuery {
   option: CompletionOption;
@@ -86,6 +106,17 @@ let uid = 0;
  *   cancelable `complete`; not cancelled, the option's `value` and a space replace what was typed.
  *   With `inline` the completions show in the box, under the field, and the box grows with them.
  *   Use it where a popup has no room: a composer in a frame that is as large as its content.
+ * - **Tokens**: a completion with `token: true` (`{ value: "@mina", label: "Mina Okafor", token: true }`)
+ *   stays one unit in the text: it shows tinted like a mention, Backspace or Delete next to it
+ *   removes it whole, ← and → step over it, and the caret does not go into it. `tokens` lists them
+ *   (`{ trigger, value, label, start, end }`), and `send` gives them in `detail.tokens`. An edit
+ *   inside a token (a paste over it) makes it plain text. The field stays a textarea: the form value
+ *   is the plain text, paste and input methods work as usual. Screen readers hear "Mina Okafor
+ *   added" and "Mina Okafor removed" (i18n `composerTokenAdded`, `composerTokenRemoved`).
+ * - **History**: with `history`, ↑ in an empty field or on the first line recalls the messages sent
+ *   before, ↓ on the last line goes forward again and back to the draft; Esc goes back to the
+ *   draft. `history-key` keeps the history in the app state (entry `composer-history:<key>`, see
+ *   `<bk-app-state>`); without it the history lasts as long as the element.
  * - **Attachments**: files pasted into the field or dropped on the box fire `attach` with
  *   `{ files }`; the box shows a drop target while files are dragged over it. A paste that also
  *   holds text (some screenshot tools copy both) pastes the text too. Show them as chips
@@ -131,10 +162,13 @@ let uid = 0;
  * @cssprop --bk-composer-completions-max-width - Widest the completions get (default --bk-popup-width-lg).
  * @cssprop --bk-field-* - Shared field tokens: border-hover, border-focus, focus-ring, placeholder, disabled-bg.
  * @cssprop --bk-composer-completions-border - Line between the field and the completions of `inline` (default --bk-line).
+ * @cssprop --bk-composer-token-bg - Background of a token (default --bk-prose-mention-bg, else --bk-accent-soft).
+ * @cssprop --bk-composer-token-fg - Text colour of a token (default --bk-prose-mention-fg, else --bk-accent-text).
+ * @csspart token - A token in the text.
  * @csspart completions - The completions (role=listbox): a popup, or a list in the box with `inline`.
  * @fires complete - The user chose a completion; `detail` is `{ option, trigger, query, start }`. Cancelable: cancelled, the text stays as typed. Bubbles.
  * @fires attach - Files were pasted into the field or dropped on the box; `detail.files`. Bubbles.
- * @fires send - The user sends the text (Enter or the send button). Cancelable; `detail.value` is the trimmed text. Not cancelled: the field empties.
+ * @fires send - The user sends the text (Enter or the send button). Cancelable; `detail.value` is the trimmed text, `detail.tokens` the tokens in it. Not cancelled: the field empties.
  * @fires stop - The stop button of `busy` was pressed.
  * @fires input - On every edit.
  * @fires change - When an edit is committed (blur).
@@ -146,6 +180,7 @@ export class BkComposer extends FormControl {
     ...FormControl.properties,
     value: {},
     placeholder: {},
+    enterKeyHint: { attribute: "enterkeyhint" },
     label: {},
     busy: { type: Boolean, reflect: true },
     sending: { type: Boolean, reflect: true },
@@ -160,7 +195,10 @@ export class BkComposer extends FormControl {
     triggers: {},
     inline: { type: Boolean, reflect: true },
     completions: { attribute: false },
+    history: { type: Boolean, reflect: true },
+    historyKey: { attribute: "history-key" },
     suggestions: { state: true },
+    tokenList: { state: true },
     active: { state: true },
     dropping: { state: true },
   };
@@ -169,6 +207,8 @@ export class BkComposer extends FormControl {
   declare value: string;
   /** Hint text that shows while the field is empty. */
   declare placeholder: string | undefined;
+  /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send` (default `send`). */
+  declare enterKeyHint: string;
   /** Accessible name of the field when no `<label for>` names it (default: i18n `composerLabel`). */
   declare label: string | undefined;
   /** A reply is being written: shows the stop button. */
@@ -198,7 +238,20 @@ export class BkComposer extends FormControl {
   declare inline: boolean;
   /** Returns the completions for what the user types after a trigger (sync or async). */
   declare completions: ((q: CompletionQuery) => CompletionOption[] | Promise<CompletionOption[]>) | undefined;
+  /** ↑ and ↓ recall the messages sent before. */
+  declare history: boolean;
+  /** Keeps the history in the app state (entry `composer-history:<history-key>`). */
+  declare historyKey: string | undefined;
   private declare suggestions: CompletionOption[];
+  private declare tokenList: ComposerToken[];
+  /** The text the token positions are for. */
+  private tokenText = "";
+  /** The history without `history-key`. */
+  private sent: string[] = [];
+  private stored = new StateController<string[]>(this, () => this.historyKey && `composer-history:${this.historyKey}`);
+  /** Where the user is in the history (-1: at the draft), and the draft. */
+  private recall = -1;
+  private draft = "";
   private declare active: number;
   private declare dropping: boolean;
   /** The trigger and query the suggestions are for. */
@@ -222,6 +275,7 @@ export class BkComposer extends FormControl {
     super();
     this.value = "";
     this.busy = false;
+    this.enterKeyHint = "";
     this.sending = false;
     this.inline = false;
     this.attached = false;
@@ -231,8 +285,15 @@ export class BkComposer extends FormControl {
     this.maxRows = 12;
     this.triggers = "";
     this.suggestions = [];
+    this.tokenList = [];
     this.active = -1;
     this.dropping = false;
+    this.history = false;
+  }
+
+  /** The tokens in the text (mentions, files, commands), in order. */
+  get tokens(): ComposerToken[] {
+    return this.tokenList.map((t) => ({ ...t }));
   }
 
   disconnectedCallback() {
@@ -274,6 +335,25 @@ export class BkComposer extends FormControl {
       max-height: calc(var(--_max-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
     }
     textarea:disabled { cursor: not-allowed; }
+    /* Tokens: the text shows in a mirror under the field, with the tokens tinted; the field keeps the caret and the
+       selection on top. Both have the same box, font and gutter, so the lines break at the same places. */
+    .field { position: relative; display: grid; min-width: 0; }
+    textarea, .mirror { scrollbar-gutter: stable; }
+    .mirror {
+      position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none;
+      padding: var(--bk-composer-input-padding-block, var(--bk-space-1)) var(--bk-composer-input-padding-inline, var(--bk-space-2));
+      font: inherit; font-size: var(--bk-composer-font-size, var(--bk-type-body)); line-height: var(--bk-leading);
+      white-space: pre-wrap; overflow-wrap: break-word; color: inherit;
+    }
+    .mirror[hidden] { display: none; }
+    textarea.tokens { color: transparent; caret-color: var(--bk-field-fg, var(--bk-text)); }
+    textarea.tokens::selection { color: transparent; background: color-mix(in oklch, var(--bk-accent-solid) 30%, transparent); }
+    .token {
+      border-radius: var(--bk-radius-xs); box-decoration-break: clone; -webkit-box-decoration-break: clone;
+      background: var(--bk-composer-token-bg, var(--bk-prose-mention-bg, var(--bk-accent-soft)));
+      color: var(--bk-composer-token-fg, var(--bk-prose-mention-fg, var(--bk-accent-text)));
+    }
+    @media (forced-colors: active) { textarea.tokens { color: CanvasText; } .mirror { display: none; } .token { background: Mark; } }
     /* The strip above the field: a tray under the field. It fills the box to its edges, so it takes back the padding
        of the box and follows the corners of the box inside the border. The field lies on it like a card: the cap at
        the end of the strip has the surface of the box, its border in each state (inherit) and its top corners. */
@@ -373,7 +453,11 @@ export class BkComposer extends FormControl {
   send() {
     const value = this.value.trim();
     if ((!value && !this.attached && !this.optional) || this.isDisabled || this.sending) return false;
-    if (!emitDetail<ComposerSendDetail>(this, "send", { value }, true)) return false;
+    const lead = this.value.length - this.value.trimStart().length;
+    const tokens = this.tokenList.map((t) => ({ ...t, start: t.start - lead, end: t.end - lead })).filter((t) => t.start >= 0 && t.end <= value.length);
+    if (!emitDetail<ComposerSendDetail>(this, "send", { value, tokens }, true)) return false;
+    if (this.history && value) this.remember(value);
+    this.recall = -1;
     this.value = "";
     this.growFallback();
     return true;
@@ -382,9 +466,105 @@ export class BkComposer extends FormControl {
   private onInput(e: Event) {
     // The native input event is composed and reaches outside listeners itself; this runs first.
     const el = e.target as HTMLTextAreaElement;
+    this.moveTokens(this.value, el.value);
     this.value = el.value;
+    this.recall = -1;
     this.growFallback();
     this.findToken(el);
+  }
+
+  /** Keeps the tokens on their text after an edit: tokens after the edit move, a token the edit touches becomes text. */
+  private moveTokens(before: string, after: string) {
+    if (!this.tokenList.length || before === after) return;
+    let p = 0;
+    while (p < before.length && p < after.length && before[p] === after[p]) p++;
+    let q = 0;
+    while (q < before.length - p && q < after.length - p && before[before.length - 1 - q] === after[after.length - 1 - q]) q++;
+    const editEnd = before.length - q;
+    const delta = after.length - before.length;
+    const kept: ComposerToken[] = [];
+    for (const t of this.tokenList) {
+      if (t.end <= p) kept.push(t);
+      else if (t.start >= editEnd) kept.push({ ...t, start: t.start + delta, end: t.end + delta });
+      else announce(this.i18n.t("composerTokenRemoved", { label: t.label }));
+    }
+    this.tokenList = kept;
+    this.tokenText = after;
+  }
+
+  /** The token at the caret: one that ends at it (`before`), starts at it (`after`) or holds it (`inside`). */
+  private tokenAt(caret: number, side: "before" | "after" | "inside") {
+    return this.tokenList.find((t) => (side === "before" ? t.end === caret : side === "after" ? t.start === caret : t.start < caret && caret < t.end));
+  }
+
+  /** Removes a token as one unit, as an edit of the user (undo works where the browser allows it). */
+  private removeToken(el: HTMLTextAreaElement, t: ComposerToken) {
+    el.setSelectionRange(t.start, t.end);
+    // execCommand keeps the edit in the undo history of the field; setRangeText where it is gone.
+    if (!document.execCommand?.("delete")) {
+      el.setRangeText("", t.start, t.end, "end");
+      el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "deleteContentBackward" }));
+    }
+  }
+
+  /** A caret inside a token goes to its nearest end. */
+  private snapCaret() {
+    const el = this.control;
+    if (!el || !this.tokenList.length || el.selectionStart !== el.selectionEnd) return;
+    const t = this.tokenAt(el.selectionStart, "inside");
+    if (!t) return;
+    const to = el.selectionStart - t.start < t.end - el.selectionStart ? t.start : t.end;
+    el.setSelectionRange(to, to);
+  }
+
+  /** The history: newest last. */
+  private get past(): string[] {
+    return (this.historyKey ? this.stored.value : this.sent) ?? [];
+  }
+
+  private remember(value: string) {
+    const list = this.past.filter((v) => v !== value);
+    list.push(value);
+    const next = list.slice(-HISTORY_SIZE);
+    if (this.historyKey) this.stored.set(next);
+    else this.sent = next;
+  }
+
+  /** Shows an entry of the history (or the draft) as if the user typed it. */
+  private showRecall(el: HTMLTextAreaElement, text: string) {
+    const recall = this.recall;
+    this.value = text;
+    this.tokenList = [];
+    el.value = text;
+    el.setSelectionRange(text.length, text.length);
+    el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    // The input above is no edit of the user: the place in the history stays.
+    this.recall = recall;
+  }
+
+  /** ↑ / ↓ in the history. Returns true when it handled the key. */
+  private walkHistory(el: HTMLTextAreaElement, dir: -1 | 1) {
+    const past = this.past;
+    if (!this.history || !past.length || el.selectionStart !== el.selectionEnd) return false;
+    const caret = el.selectionStart;
+    const text = el.value;
+    if (dir === -1) {
+      // Only on the first line: elsewhere ↑ moves the caret.
+      if (caret > 0 && text.lastIndexOf("\n", caret - 1) !== -1) return false;
+      if (this.recall < 0) {
+        this.draft = text;
+        this.recall = past.length;
+      }
+      if (this.recall === 0) return true;
+      this.recall--;
+      this.showRecall(el, past[this.recall]);
+      return true;
+    }
+    if (this.recall < 0 || text.indexOf("\n", caret) !== -1) return false;
+    const next = this.recall + 1;
+    this.showRecall(el, next >= past.length ? this.draft : past[next]);
+    this.recall = next >= past.length ? -1 : next;
+    return true;
   }
 
   /** The trigger word the caret is in, if any: a trigger at the start of the text or after a space, then no spaces. */
@@ -431,7 +611,15 @@ export class BkComposer extends FormControl {
     const text = this.value.slice(0, token.start) + insert + this.value.slice(end);
     // Like a paste: text over the limit is cut.
     const max = this.maxlength !== undefined && this.maxlength >= 0 ? this.maxlength : Infinity;
+    const before = this.value;
     this.value = text.slice(0, max);
+    this.moveTokens(before, this.value);
+    if (option.token && token.start + option.value.length <= this.value.length) {
+      const t = { trigger: token.trigger, value: option.value, label: option.label, start: token.start, end: token.start + option.value.length };
+      this.tokenList = [...this.tokenList, t].sort((a, b) => a.start - b.start);
+      this.tokenText = this.value;
+      announce(this.i18n.t("composerTokenAdded", { label: option.label }));
+    }
     el.value = this.value;
     const caret = Math.min(token.start + insert.length, this.value.length);
     el.setSelectionRange(caret, caret);
@@ -501,6 +689,41 @@ export class BkComposer extends FormControl {
         this.closeSuggestions();
         return;
       }
+    }
+    const el = e.target as HTMLTextAreaElement;
+    const plain = !e.isComposing && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey;
+    if (plain && this.tokenList.length && el.selectionStart === el.selectionEnd) {
+      const caret = el.selectionStart;
+      const rtl = getComputedStyle(el).direction === "rtl";
+      const back = rtl ? "ArrowRight" : "ArrowLeft";
+      const fwd = rtl ? "ArrowLeft" : "ArrowRight";
+      const hit = e.key === "Backspace" ? this.tokenAt(caret, "before") ?? this.tokenAt(caret, "inside")
+        : e.key === "Delete" ? this.tokenAt(caret, "after") ?? this.tokenAt(caret, "inside") : undefined;
+      if (hit) {
+        e.preventDefault();
+        this.removeToken(el, hit);
+        return;
+      }
+      const over = !e.shiftKey && (e.key === back ? this.tokenAt(caret, "before") : e.key === fwd ? this.tokenAt(caret, "after") : undefined);
+      if (over) {
+        e.preventDefault();
+        const to = e.key === back ? over.start : over.end;
+        el.setSelectionRange(to, to);
+        return;
+      }
+    }
+    if (plain && !e.shiftKey && this.history && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      if (this.walkHistory(el, e.key === "ArrowUp" ? -1 : 1)) {
+        e.preventDefault();
+        return;
+      }
+    }
+    if (e.key === "Escape" && this.recall >= 0 && !e.isComposing) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.showRecall(el, this.draft);
+      this.recall = -1;
+      return;
     }
     if (e.key !== "Enter" || e.isComposing || e.defaultPrevented) return;
     const mod = e.ctrlKey || e.metaKey;
@@ -583,6 +806,34 @@ export class BkComposer extends FormControl {
     if (this.suggesting) revealInside(panel.querySelector(".active"), this);
   }
 
+  /** The text with the tokens marked, for the mirror under the field. */
+  private renderMirror() {
+    if (!this.tokenList.length) return nothing;
+    const parts: unknown[] = [];
+    let at = 0;
+    for (const t of this.tokenList) {
+      parts.push(this.value.slice(at, t.start), html`<span class="token" part="token">${this.value.slice(t.start, t.end)}</span>`);
+      at = t.end;
+    }
+    // A last empty line needs a character to take its height.
+    parts.push(`${this.value.slice(at)}\u200b`);
+    return parts;
+  }
+
+  private onScroll(e: Event) {
+    const mirror = this.renderRoot.querySelector<HTMLElement>(".mirror");
+    if (mirror) mirror.scrollTop = (e.target as HTMLElement).scrollTop;
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate?.(changed);
+    // A value set from outside (send, reset, the app): the tokens whose text is gone are gone.
+    if (changed.has("value") && this.value !== this.tokenText && this.tokenList.length) {
+      this.tokenList = this.tokenList.filter((t) => this.value.slice(t.start, t.end) === t.value);
+      this.tokenText = this.value;
+    }
+  }
+
   render() {
     const empty = !this.value.trim() && !this.attached && !this.optional;
     const disabled = this.isDisabled;
@@ -599,15 +850,19 @@ export class BkComposer extends FormControl {
         @dragover=${this.onDragOver} @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
       <div class="above" part="above" ?hidden=${!this.slots.has("above")}><slot name="above"></slot></div>
       <div class="header" part="header" ?hidden=${!this.slots.has("header")}><slot name="header"></slot></div>
-      <textarea part="input" id="control" .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
+      <div class="field">
+      <div class="mirror" aria-hidden="true" ?hidden=${!this.tokenList.length}>${this.renderMirror()}</div>
+      <textarea part="input" id="control" class=${this.tokenList.length ? "tokens" : ""} .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
         rows=${this.rows || 1} style=${rows} placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?required=${this.required}
         maxlength=${ifDefined(this.maxlength)}
-        aria-label=${name} enterkeyhint="send"
+        aria-label=${name} enterkeyhint=${this.enterKeyHint || "send"}
         aria-autocomplete=${this.triggers ? "list" : nothing} aria-controls=${this.triggers ? listId : nothing}
         aria-haspopup=${this.triggers && !this.inline ? "listbox" : nothing}
         aria-activedescendant=${ifDefined(activeId)}
         @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} @paste=${this.onPaste}
+        @click=${this.snapCaret} @keyup=${this.snapCaret} @scroll=${this.onScroll}
         @blur=${() => this.closeSuggestions()}></textarea>
+      </div>
       ${this.triggers && this.inline ? html`<div class="completions inline" part="completions" id=${listId} role="listbox"
         aria-label=${this.i18n.t("composerCompletions")} ?hidden=${!this.suggesting} @pointerdown=${keepFocus}>${options()}</div>` : nothing}
       <div class="toolbar" part="toolbar" @pointerdown=${this.onBoxPointerDown}>

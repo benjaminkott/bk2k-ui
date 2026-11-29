@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
+import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
 
@@ -46,6 +47,7 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * @csspart header - The header region.
  * @csspart body - The content area (the scroll container).
  * @csspart footer - The footer region.
+ * @csspart busy - The veil of a `busy` pane.
  * @cssprop --bk-pane-gap - Space between header, content and footer (default --bk-space-flow;
  *   --bk-app-page-gap for the page pane of a workspace shell).
  * @cssprop --bk-pane-padding - Space between the pane's edges and its header, content and footer
@@ -65,21 +67,30 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * @cssprop --bk-pane-region-width - Widest the content of the header and the footer gets beside content that fills
  *   the pane, in the middle; their padding comes on top (default none: edge to edge). For a log that centres its own
  *   column (`--bk-message-list-max-width`): the composer under it stays in that column.
+ * @cssprop --bk-busy-bg - Veil of a `busy` pane (default --bk-layer-base-bg at 60 %).
+ * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  *
  * @tag bk-pane
  */
 export class BkPane extends LitElement {
   static properties = {
     label: {},
+    busy: { type: Boolean, reflect: true },
+    busyLabel: { attribute: "busy-label" },
     scrolling: { state: true },
   };
 
   /** Accessible name of the content area while it scrolls (default: i18n `content`). */
   declare label: string | undefined;
+  /** The content reloads: a veil with a spinner covers the pane and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). `aria-busy` is set at once. */
+  declare busy: boolean;
+  /** Text announced when the veil shows (default: i18n `loading`). */
+  declare busyLabel: string | undefined;
   private declare scrolling: boolean;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
+  private busyState = new BusyController(this, this.i18n);
   private observed: Element[] = [];
   /** The content area and the slotted content: either changing size may start or end overflow. */
   private sizes = new ResizeObserver(() => this.measure());
@@ -87,12 +98,13 @@ export class BkPane extends LitElement {
   constructor() {
     super();
     this.scrolling = false;
+    this.busy = false;
   }
 
-  static styles = [base, footerRegion, css`
+  static styles = [base, footerRegion, busyStyles, css`
     :host {
       display: flex; flex-direction: column; gap: var(--bk-pane-gap, var(--bk-space-flow));
-      block-size: 100%; min-height: 0; min-width: 0;
+      position: relative; block-size: 100%; min-height: 0; min-width: 0;
       --bk-pane-stack-gap: initial; /* not inherited from an outer page pane */
     }
     /* A stack in the content is the page of a page pane: its parts get the page gap. */
@@ -174,10 +186,11 @@ export class BkPane extends LitElement {
 
   render() {
     const s = this.slots;
-    return html`<div class="region top" part="header" ?hidden=${!s.has("header")}><div class="header"><slot name="header"></slot></div></div>
-      <section class="body" part="body" tabindex=${this.scrolling ? "0" : nothing}
+    return html`<div class="region top" part="header" ?inert=${this.busyState.inert} ?hidden=${!s.has("header")}><div class="header"><slot name="header"></slot></div></div>
+      <section class="body" part="body" ?inert=${this.busyState.inert} tabindex=${this.scrolling ? "0" : nothing}
         aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><slot @slotchange=${this.observe}></slot></section>
-      <div class="region bottom" part="footer" ?hidden=${!s.has("footer")}><div class="footer"><slot name="footer"></slot></div></div>`;
+      <div class="region bottom" part="footer" ?inert=${this.busyState.inert} ?hidden=${!s.has("footer")}><div class="footer"><slot name="footer"></slot></div></div>
+      ${this.busyState.veil()}`;
   }
 }
 

@@ -52,6 +52,7 @@ const ICONS = {
   "terminal": "terminal", "timeline": "timeline", "tune": "tune", "update": "update",
   "view-agenda": "view_agenda", "view-column": "view_column", "view-sidebar": "view_sidebar",
   "webhook": "webhook",
+  "thumb-up": "thumb_up", "thumb-up-fill": "thumb_up-fill", "thumb-down": "thumb_down", "thumb-down-fill": "thumb_down-fill", "call-split": "call_split", "play-arrow-fill": "play_arrow-fill",
 };
 
 const entries = Object.entries(ICONS).map(([name, file]) => {

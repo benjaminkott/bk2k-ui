@@ -28,9 +28,10 @@ interface BottomNavItem {
 
 type ShellNav = HTMLElement & { collapsed: boolean; drawer: boolean };
 type PersistedFlag = "sidebarCollapsed" | "asideOpen";
-/** Detail of the `resize` event: the new width of the aside in px. */
+/** Detail of the `resize` event, the same shape as `<bk-split>` and `<bk-tiles>`. */
 export interface ShellAppResizeDetail {
-  width: number;
+  /** `[main, aside]` as fractions of the room the two share (the shell without its sidebar); they add up to 1. */
+  sizes: number[];
 }
 export interface ShellAppToggleDetail {
   /** Which part changed: the sidebar rail or the aside panel. */
@@ -151,6 +152,25 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
  * default). Changing those entries elsewhere (the app, another tab) applies right away.
  *
+ * **Search in the header.** Mark the search field (or the element that holds it) in the `header` slot with
+ * `data-header-search`. Below `breakpoint` (the `narrow` state) the field leaves the header and the shell shows an
+ * icon button in its place. A click opens the field across the whole header row, with focus in it and a "Cancel"
+ * button. Cancel clears the field (it fires `input`), closes it and returns focus to the icon button; Esc does the
+ * same. Elements in the `search-scopes` slot (a `<bk-chip-group>` of "All", "Mine") show in a row under the header
+ * while the search is open. `search-open` is reflected and can be set from code. Nothing in the header overlaps.
+ *
+ * **Large title that collapses.** A `<bk-page-header snap>` in the page tells the shell when it scrolls out of view:
+ * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion). The
+ * space for it is reserved, so nothing moves. Part `title`.
+ *
+ * **Page transitions.** With `transitions` the content region has `view-transition-name: bk-content`. Call
+ * `transition(() => …)` (exported by the package) around the change of page: the content cross-fades and the shell
+ * stands still. Without the View Transitions API, or with reduced motion, the change is immediate.
+ *
+ * **Safe areas.** The header, sidebar, aside, status bar, footer and bottom bar keep clear of the notch, the rounded
+ * corners and the home bar of a phone through `--bk-safe-top|bottom|start|end` (set `viewport-fit=cover` in the viewport
+ * meta tag; without it they are 0). A region draws its background under the unsafe zone and pads its content.
+ *
  * **Other regions.** `banner` above everything takes an element that brings its own look
  * (`<bk-alert banner>`); the shell only places it. `footer` closes the main content, `statusbar`
  * runs along the bottom (sticky in a page, fixed in a workspace). Breadcrumbs or a tab row belong
@@ -185,8 +205,13 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * @slot drawer - Extra content only shown in the narrow-screen drawer.
  * @slot aside - Right panel (complementary), shown while `aside-open`.
  * @slot footer - Footer under the main content; without a sidebar it runs across the window. Put `<bk-page-section>`s in it, one per band (links, a legal row): each gets the footer line and spacing and holds its content in its width.
+ * @slot search-scopes - Chips that narrow the search (All, Mine); shown under the header while the search is open on a narrow shell.
  * @slot statusbar - Full-width bar along the bottom (player, editor status).
  * @csspart skip-link - The skip link.
+ * @csspart title - The heading of a collapsed `<bk-page-header snap>`, shown in the header.
+ * @csspart search-toggle - The icon button that opens the search of a narrow header.
+ * @csspart search-cancel - The Cancel button of the open search.
+ * @csspart search-scopes - The row under the header with the `search-scopes` slot.
  * @csspart banner - The banner row.
  * @csspart header - The header.
  * @csspart toggle - The header button: collapse toggle (wide) or menu button (narrow).
@@ -214,7 +239,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
  * `-icon-size`, `-font-size`, `-gap`.
  * @fires toggle - An `ShellAppToggleEvent` (a `ToggleEvent`, `oldState`/`newState`) after the sidebar was collapsed/expanded or the aside opened/closed; `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
- * @fires resize - An `ShellAppResizeDetail` while the user drags the aside edge (once per frame) or moves it by keyboard; `detail.width` in px. Bubbles.
+ * @fires resize - An `ShellAppResizeDetail` while the user drags the aside edge (once per frame) or moves it by keyboard;  `detail.sizes` is `[main, aside]` as fractions of the room the two share (adding up to 1), like `<bk-split>`. Bubbles, composed.
  * @fires open - After the navigation drawer opened. Does not bubble.
  * @fires close - After the navigation drawer closed. Does not bubble.
  *
@@ -238,6 +263,10 @@ export class BkShellApp extends LitElement {
     asideLabel: { attribute: "aside-label" },
     asideResizeLabel: { attribute: "aside-resize-label" },
     navPlacement: { attribute: "nav-placement", reflect: true },
+    transitions: { type: Boolean, reflect: true },
+    searchOpen: { type: Boolean, reflect: true, attribute: "search-open" },
+    snapTitle: { state: true },
+    snapCollapsed: { state: true },
     asideDrawerOpen: { state: true },
     statusbarHeight: { state: true },
     asideMoves: { state: true },
@@ -276,11 +305,21 @@ export class BkShellApp extends LitElement {
   declare asideLabel: string | undefined;
   /** Accessible name of the aside's drag edge (default: i18n `resizePanel`). */
   declare asideResizeLabel: string | undefined;
+  /** The content region is named for view transitions (`transition()` cross-fades it; the shell stands still). */
+  declare transitions: boolean;
+  /** The search of a narrow header is open across the header row (see "Search in the header"). */
+  declare searchOpen: boolean;
+  /** Heading of the `<bk-page-header snap>` of the page ("" without one). */
+  private declare snapTitle: string;
+  /** That page header is out of view: its heading shows in the header. */
+  private declare snapCollapsed: boolean;
   private declare asideDrawerOpen: boolean;
   /** Measured: the sticky sidebar and aside end above the status bar. */
   private declare statusbarHeight: number;
   /** Measured: the bottom navigation bar, which the sticky status bar and the sticky regions stand above. */
   private declare bottomNavHeight: number;
+  /** Custom states (flat-sidebar). */
+  private internals = this.attachInternals();
   /** The entries of the aside edge menu, set when it opens. */
   private declare asideMoves: HandleAction[];
   /** Where the last press on the aside edge started: a click that moved is the end of a drag. */
@@ -338,12 +377,24 @@ export class BkShellApp extends LitElement {
     this.workspace = false;
     this.sections = false;
     this.asideDrawerOpen = false;
+    this.transitions = false;
+    this.searchOpen = false;
+    this.snapTitle = "";
+    this.snapCollapsed = false;
     this.statusbarHeight = 0;
     this.bottomNavHeight = 0;
     this.asideMoves = [];
     this.navPlacement = "top";
     this.addEventListener("click", this.onHostClick);
+    // `toggle` does not bubble, but it passes the capture phase: a page header with `snap` reports through it.
+    this.addEventListener("toggle", this.onPageToggle, true);
   }
+
+  private onPageToggle = (e: Event) => {
+    const header = e.target as HTMLElement | null;
+    if (header?.localName !== "bk-page-header" || !header.hasAttribute("snap")) return;
+    this.snapCollapsed = (e as ToggleEvent).newState === "closed";
+  };
 
   connectedCallback() {
     super.connectedCallback();
@@ -380,7 +431,7 @@ export class BkShellApp extends LitElement {
     if (!this.isConnected) return;
     const root = document.documentElement.style;
     this.savedPadding ??= { top: root.scrollPaddingTop, bottom: root.scrollPaddingBottom };
-    root.scrollPaddingTop = this.showHeader ? "var(--bk-height-header)" : this.savedPadding.top;
+    root.scrollPaddingTop = this.showHeader ? "calc(var(--bk-height-header) + var(--bk-safe-top))" : this.savedPadding.top;
     const bottom = this.statusbarHeight + this.bottomNavHeight;
     root.scrollPaddingBottom = bottom ? `${bottom}px` : this.savedPadding.bottom;
   }
@@ -393,8 +444,8 @@ export class BkShellApp extends LitElement {
       --_main-start: var(--bk-app-page-padding-block-start);
       --_main-end: var(--bk-app-page-padding-block-end);
       --_main-inline: var(--bk-app-page-padding-inline);
-      /* Beside the sidebar, whose own padding is already part of the gap: the gap is the page padding, as on the other side. */
-      --_main-inline-start: max(0px, calc(var(--_main-inline) - var(--_pad)));
+      /* Beside a sidebar with a line, the page padding starts at the line, as on the other side at the window edge. */
+      --_main-inline-start: var(--_main-inline);
       /* Block padding of the brand rows: a control-high first row sits centred in the header band, however many rows follow. */
       --_band-pad: max(0px, calc((var(--_hh) - var(--bk-control-md)) / 2));
       /* Rail icons sit exactly where they sit in the expanded nav, under the toggle button */
@@ -402,11 +453,11 @@ export class BkShellApp extends LitElement {
         calc(2 * (var(--_pad) + var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--bk-nav-item-icon-size, var(--bk-icon-sm))));
       /* The box in the rail that icons and marks are centred in. It is fixed, so they don't move while the sidebar changes width. */
       --_rail-box: calc(var(--_sw-rail) - 2 * var(--_pad));
-      --_sw: var(--bk-width-sidebar);
+      --_sw: calc(var(--bk-width-sidebar) + var(--bk-safe-start));
       display: block; min-height: var(--_vh);
       background: var(--bk-app-bg); color: var(--bk-text);
     }
-    :host([sidebar-collapsed]:not([narrow])) { --_sw: var(--_sw-rail); }
+    :host([sidebar-collapsed]:not([narrow])) { --_sw: calc(var(--_sw-rail) + var(--bk-safe-start)); }
     :host([narrow]) {
       --_main-start: var(--bk-app-page-padding-narrow); --_main-end: var(--bk-app-page-padding-narrow); --_main-inline: var(--bk-app-page-padding-narrow);
       --_main-inline-start: var(--_main-inline);
@@ -429,7 +480,9 @@ export class BkShellApp extends LitElement {
 
     /* Regions: all on the app background, a line between neighbours. */
     .header {
-      position: sticky; top: 0; z-index: var(--bk-z-sticky); height: var(--_hh);
+      position: sticky; top: 0; z-index: var(--bk-z-sticky); height: calc(var(--_hh) + var(--bk-safe-top));
+      /* The header draws its background under the notch and pads its content clear of it. */
+      padding-block-start: var(--bk-safe-top);
       background: var(--bk-app-header-bg, var(--bk-app-bg));
       backdrop-filter: var(--bk-app-header-backdrop, none); -webkit-backdrop-filter: var(--bk-app-header-backdrop, none);
       border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
@@ -443,10 +496,28 @@ export class BkShellApp extends LitElement {
        Electron's titleBarOverlay) the header is the title bar: it drags the window, is as tall as the
        title bar area at least, and keeps clear of the controls. Elsewhere the env() values are unset,
        so nothing changes. What sits in the header stays clickable. */
-    .header { -webkit-app-region: drag; app-region: drag; height: max(var(--_hh), env(titlebar-area-height, 0px)); }
+    .header { -webkit-app-region: drag; app-region: drag; height: calc(max(var(--_hh), env(titlebar-area-height, 0px)) + var(--bk-safe-top)); }
     .header-inner {
-      padding-inline-start: max(var(--_pad), env(titlebar-area-x, 0px));
-      padding-inline-end: max(var(--_pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+      padding-inline-start: max(var(--_pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
+      padding-inline-end: max(var(--_pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
+    }
+    /* The heading of a collapsed page header (snap): its room is kept, so nothing moves when it fades in. It gives way first. */
+    .title {
+      flex: 0 100 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; user-select: none;
+      font-size: var(--bk-type-body); font-weight: var(--bk-weight-semibold); color: var(--bk-text);
+      opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease);
+    }
+    .title.shown { opacity: 1; }
+    /* Search in the header: a narrow header swaps the field for an icon; the open search takes the whole row. */
+    :host([narrow]) .header-start ::slotted([data-header-search]) { display: none; }
+    :host([narrow][search-open]) .header-start ::slotted([data-header-search]) { display: block; flex: 1 1 auto; min-inline-size: 0; }
+    :host([narrow][search-open]) .header-start ::slotted(:not([data-header-search])), :host([search-open]) .title,
+    :host([search-open]) .toggle, :host([search-open]) .nav, :host([search-open]) .header-end { display: none; }
+    .search-toggle, .search-cancel { flex: none; }
+    .search-scopes {
+      position: absolute; inset-inline: 0; inset-block-start: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster);
+      padding: var(--bk-space-2) max(var(--_pad), var(--bk-safe-start)) var(--bk-space-2) max(var(--_pad), var(--bk-safe-end));
+      background: var(--bk-app-header-bg, var(--bk-app-bg)); border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
     }
     .header-inner ::slotted(*), .header-inner button { -webkit-app-region: no-drag; app-region: no-drag; }
     .header-start { display: flex; align-items: center; gap: var(--bk-app-header-gap); min-width: 0; flex: 1; }
@@ -475,7 +546,7 @@ export class BkShellApp extends LitElement {
       --bk-brand-mark-box: var(--_rail-box);
     }
     .sidebar {
-      display: flex; flex-direction: column; background: var(--bk-app-sidebar-bg);
+      display: flex; flex-direction: column; background: var(--bk-app-sidebar-bg); padding-inline-start: var(--bk-safe-start);
       border-inline-end: var(--bk-border-width) solid var(--bk-app-sidebar-border);
     }
     .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_hh); padding: var(--_band-pad) var(--_pad); }
@@ -498,7 +569,7 @@ export class BkShellApp extends LitElement {
     :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_rail-box); }
 
     .aside {
-      width: var(--_aw); overflow-y: auto; padding: var(--bk-app-aside-padding);
+      width: calc(var(--_aw) + var(--bk-safe-end)); overflow-y: auto; padding: var(--bk-app-aside-padding); padding-inline-end: calc(var(--bk-app-aside-padding) + var(--bk-safe-end));
       background: var(--bk-app-aside-bg, var(--bk-app-bg));
       border-inline-start: var(--bk-border-width) solid var(--bk-app-aside-border, var(--bk-line));
     }
@@ -530,33 +601,40 @@ export class BkShellApp extends LitElement {
     }
     main { flex: 1; padding: var(--_main-start) var(--_main-inline) var(--_main-end); padding-inline-start: var(--_main-inline-start); scroll-margin-top: var(--bk-shell-app-sticky-top); outline: none; min-width: 0; }
     .main-inner { max-width: var(--bk-width-page); margin-inline: auto; }
+    /* Where the page touches a screen edge it keeps clear of the notch (landscape) and the home bar. */
+    .body:not(.has-aside) main { padding-inline-end: max(var(--_main-inline), var(--bk-safe-end)); }
+    .body.no-header { padding-block-start: var(--bk-safe-top); }
+    .body.no-sidebar main { padding-inline-start: max(var(--_main-inline-start), var(--bk-safe-start)); }
+    .content.edge { padding-block-end: var(--bk-safe-bottom); }
+    :host([transitions]) main { view-transition-name: bk-content; }
     /* The page's own stack separates page parts (header, toolbar, cards) as components; stacks inside it keep the flow. */
     :host(:not([workspace])) .main-inner ::slotted(bk-stack) { gap: var(--bk-app-page-gap); }
     /* A page of sections: each section runs edge to edge and holds its content in its width, with the
        page padding beside it (like the footer). <main> adds no padding and no page width. */
     :host([sections]) main { padding: 0; }
     :host([sections]) .main-inner { max-width: none; }
-    :host([sections]) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: var(--_main-inline); }
-    :host([sections]) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: var(--_main-inline); }
+    :host([sections]) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: max(var(--_main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
+    :host([sections]) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: max(var(--_main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
     /* The footer is sections (bk-page-section), each a band of its own with the footer's line and spacing.
        Other content gets the same as one band in the page padding. */
     .footer-inner {
       display: flex; flex-direction: column;
       --bk-page-section-border: var(--bk-border-width) solid var(--bk-app-footer-border, var(--bk-line));
-      --bk-page-section-padding-inline: var(--bk-app-footer-padding-inline, var(--_main-inline));
+      --bk-page-section-padding-inline: max(var(--bk-app-footer-padding-inline, var(--_main-inline)), var(--bk-safe-start), var(--bk-safe-end));
     }
     .footer-inner ::slotted(:not(bk-page-section)) {
-      padding: var(--bk-app-footer-padding-block) var(--bk-app-footer-padding-inline, var(--_main-inline));
+      padding: var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_main-inline)), var(--bk-safe-end)) var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_main-inline)), var(--bk-safe-start));
       border-block-start: var(--bk-page-section-border);
     }
     :host([workspace]) .footer { flex: none; }
+    .footer.edge { padding-block-end: var(--bk-safe-bottom); }
     .footer {
       background: var(--bk-app-footer-bg, transparent);
       font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
     }
     .statusbar {
-      position: sticky; bottom: var(--_bottom-nav, 0px); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
-      padding: var(--bk-app-bar-padding-block) var(--bk-app-statusbar-padding-inline);
+      position: sticky; bottom: calc(var(--_bottom-nav, 0px) + var(--bk-keyboard-inset)); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
+      padding: var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-end)) var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-start));
       background: var(--bk-app-statusbar-bg, var(--bk-app-bg)); border-block-start: var(--bk-border-width) solid var(--bk-app-statusbar-border);
       font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
       /* A bk-bar in the status bar keeps its facts as far apart as the bar keeps its items. */
@@ -566,11 +644,12 @@ export class BkShellApp extends LitElement {
     /* Bottom navigation: the items of the nav as a bar at the foot of the screen, icon over label, as wide as each other. It sits below
        the status bar, which stands above it while both stick to the viewport. It keeps clear of the home bar of a phone. */
     .bottom-nav {
-      position: sticky; bottom: 0; z-index: var(--bk-z-sticky);
-      padding-block-end: env(safe-area-inset-bottom, 0px);
+      position: sticky; bottom: var(--bk-keyboard-inset); z-index: var(--bk-z-sticky);
+      padding-block-end: var(--bk-safe-bottom); padding-inline: var(--bk-safe-start) var(--bk-safe-end);
       background: var(--bk-app-bottom-nav-bg, var(--bk-app-statusbar-bg, var(--bk-app-bg)));
       border-block-start: var(--bk-border-width) solid var(--bk-app-bottom-nav-border, var(--bk-app-statusbar-border));
     }
+    .statusbar.edge { padding-block-end: calc(var(--bk-app-bar-padding-block) + var(--bk-safe-bottom)); }
     .bottom-list { display: flex; margin: 0; padding: 0; list-style: none; }
     .bottom-list li { flex: 1 1 0; min-width: 0; display: flex; }
     .bn-item {
@@ -677,6 +756,44 @@ export class BkShellApp extends LitElement {
     const all = [...this.querySelectorAll("[data-sidebar-toggle]")];
     return { all, inHeader: all.some((el) => ["header", "nav", "header-end"].includes(this.slotOf(el))) };
   }
+
+  /** The element of the `header` slot (or a descendant of it) marked `data-header-search`. */
+  private get searchElement() {
+    return [...this.querySelectorAll<HTMLElement>("[data-header-search]")].find((el) => this.slotOf(el) === "header") ?? null;
+  }
+
+  private get hasSearch() {
+    return !!this.searchElement;
+  }
+
+  /** The field inside the search element: the element itself or the first field in it. */
+  private get searchField() {
+    const el = this.searchElement;
+    if (!el) return null;
+    return el.matches("bk-input-text, input") ? el : el.querySelector<HTMLElement>("bk-input-text, input");
+  }
+
+  private openSearch() {
+    this.searchOpen = true;
+    this.updateComplete.then(() => this.searchField?.focus());
+  }
+
+  /** Closes the search; `clear` empties the field first (the Cancel button and Esc do). Focus goes back to the icon button. */
+  private closeSearch(clear: boolean) {
+    const field = this.searchField as (HTMLElement & { value?: string }) | null;
+    if (clear && field && field.value) {
+      field.value = "";
+      field.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    }
+    this.searchOpen = false;
+    this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(".search-toggle")?.focus());
+  }
+
+  private onHeaderKeydown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !this.searchOpen) return;
+    e.preventDefault();
+    this.closeSearch(true);
+  };
 
   /** Whether the aside is visible right now (docked or as overlay). */
   get asideVisible() {
@@ -865,10 +982,29 @@ export class BkShellApp extends LitElement {
     // New breakpoints apply right away, not only on the next resize.
     if (changed.has("breakpoint") || changed.has("asideBreakpoint")) this.applyWidth();
     if (!this.narrow && this.navigationOpen) this.navigationOpen = false;
+    if ((!this.narrow || !this.hasSearch) && this.searchOpen) this.searchOpen = false;
+    const snap = this.querySelector<HTMLElement & { headingText?: string; collapsed?: boolean }>("bk-page-header[snap]");
+    const title = snap?.headingText ?? "";
+    if (title !== this.snapTitle) this.snapTitle = title;
+    const collapsed = !!snap?.collapsed;
+    if (collapsed !== this.snapCollapsed) this.snapCollapsed = collapsed;
     if (!this.asideOverlay && this.asideDrawerOpen) this.asideDrawerOpen = false;
   }
 
+  /** Whether the line at the sidebar's end is invisible (a transparent or zero-width border): then the gap counts its padding. */
+  private checkFlatSidebar() {
+    const sidebar = this.renderRoot.querySelector<HTMLElement>(".sidebar");
+    if (!sidebar) return;
+    const st = getComputedStyle(sidebar);
+    const width = parseFloat(st.borderInlineEndWidth) || 0;
+    const color = st.borderInlineEndColor;
+    const invisible = width === 0 || color === "transparent" || /\/\s*0\)$|,\s*0\)$/.test(color);
+    if (invisible) this.internals.states.add("flat-sidebar");
+    else this.internals.states.delete("flat-sidebar");
+  }
+
   protected updated(changed: PropertyValues) {
+    this.checkFlatSidebar();
     super.updated(changed);
     this.measureScrollbar();
     // Any change after the first render is the user's (or the app's): keep it.
@@ -1111,13 +1247,19 @@ export class BkShellApp extends LitElement {
     const toggle = this.narrow ? this.hasDrawer && !placed.inHeader : this.hasSidebar && !placed.all.length;
     const { icon, label } = this.toggleLook;
     const nav = !this.narrow && this.has("nav");
-    return html`<header class="header ${nav ? "has-nav" : ""}" part="header" role="banner">
+    const search = this.narrow && this.hasSearch;
+    return html`<header class="header ${nav ? "has-nav" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
       <div class="header-inner">
         ${toggle ? html`<bk-button variant="ghost" class="toggle" part="toggle" icon=${icon} label=${label} @click=${this.onHeaderToggle}></bk-button>` : nothing}
-        <div class="header-start">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}</div>
+        <div class="header-start">${this.brandInHeader ? html`<slot name="sidebar-header"></slot>` : html`<slot name="header"></slot>`}${this.snapTitle
+          ? html`<span class="title ${this.snapCollapsed ? "shown" : ""}" part="title" aria-hidden="true">${this.snapTitle}</span>` : nothing}</div>
+        ${search && !this.searchOpen ? html`<bk-button variant="ghost" class="search-toggle" part="search-toggle" icon="search" label=${this.t("openSearch")}
+          aria-expanded="false" @click=${this.openSearch}></bk-button>` : nothing}
+        ${search && this.searchOpen ? html`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(true)}>${this.t("cancel")}</bk-button>` : nothing}
         ${nav ? html`<div class="nav"><slot name="nav"></slot></div>` : nothing}
         <div class="header-end" ?hidden=${!this.has("header-end")}><slot name="header-end"></slot></div>
       </div>
+      <div class="search-scopes" part="search-scopes" ?hidden=${!(search && this.searchOpen && this.has("search-scopes"))}><slot name="search-scopes"></slot></div>
     </header>`;
   }
 
@@ -1178,12 +1320,20 @@ export class BkShellApp extends LitElement {
     return { min, max, now: aside.getBoundingClientRect().width };
   }
 
+  /** Fires `resize` with `[main, aside]` as fractions of the room both share (the shell minus its sidebar). */
+  private emitAsideResize(width: number) {
+    const sidebar = this.renderRoot.querySelector<HTMLElement>(".sidebar")?.getBoundingClientRect().width ?? 0;
+    const room = Math.max(this.getBoundingClientRect().width - sidebar, width, 1);
+    const aside = Math.min(Math.max(width / room, 0), 1);
+    emitDetail<ShellAppResizeDetail>(this, "resize", { sizes: [1 - aside, aside] });
+  }
+
   /** Sets the width (kept in the limits), shows it, fires `resize`. Returns whether it changed. */
   private setAsideWidth(width: number, limits: { min: number; max: number }) {
     const next = Math.round(Math.min(limits.max, Math.max(limits.min, width)));
     if (next === this.asideWidth) return false;
     this.asideWidth = next;
-    emitDetail<ShellAppResizeDetail>(this, "resize", { width: next });
+    this.emitAsideResize(next);
     return true;
   }
 
@@ -1241,7 +1391,7 @@ export class BkShellApp extends LitElement {
       ev.stopPropagation();
       cancelled = true;
       this.asideWidth = before;
-      emitDetail<ShellAppResizeDetail>(this, "resize", { width: before ?? start });
+      this.emitAsideResize(before ?? start);
       end(); // lostpointercapture would only follow with the next pointer event
       if (captured && handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
     };
@@ -1316,7 +1466,7 @@ export class BkShellApp extends LitElement {
     this.storedWidth.set(undefined);
     this.updateComplete.then(() => {
       const now = this.asideLimits()?.now;
-      if (now) emitDetail<ShellAppResizeDetail>(this, "resize", { width: Math.round(now) });
+      if (now) this.emitAsideResize(Math.round(now));
     });
   };
 
@@ -1341,8 +1491,10 @@ export class BkShellApp extends LitElement {
     const header = this.showHeader;
     const asideLabel = this.asideLabel || this.t("sidePanel");
     const docked = this.has("aside") && !this.asideOverlay && this.asideOpen;
-    const top = header ? "var(--bk-height-header)" : "0px";
-    const footer = html`<footer class="footer" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;
+    const top = header ? "calc(var(--bk-height-header) + var(--bk-safe-top))" : "var(--bk-safe-top)";
+    // The region at the bottom edge of the screen keeps clear of the home bar.
+    const edge = this.bottomNav ? "" : this.has("statusbar") ? "statusbar" : this.has("footer") ? "footer" : "content";
+    const footer = html`<footer class="footer ${edge === "footer" ? "edge" : ""}" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;
     const vars = {
       "--_top": top, "--_bottom": `${this.statusbarHeight + this.bottomNavHeight}px`, "--_bottom-nav": `${this.bottomNavHeight}px`, "--bk-shell-app-sticky-top": top,
       "--_aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)",
@@ -1351,16 +1503,16 @@ export class BkShellApp extends LitElement {
       <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>
       <div class="banner" part="banner" ?hidden=${!this.has("banner")}><slot name="banner"></slot></div>
       ${header ? this.renderHeader() : nothing}
-      <div class="body ${sidebar ? "" : "no-sidebar"}">
+      <div class="body ${sidebar ? "" : "no-sidebar"} ${docked ? "has-aside" : ""} ${header || this.has("banner") ? "" : "no-header"}">
         ${sidebar ? this.renderSidebar() : nothing}
-        <div class="content" part="content">
+        <div class="content ${edge === "content" ? "edge" : ""}" part="content">
           <main id="main" part="main" tabindex="-1"><div class="main-inner"><slot></slot></div></main>
           ${footer}
         </div>
         ${docked ? html`<aside class="aside" part="aside" id="aside" aria-label=${asideLabel}><slot name="aside"></slot></aside>` : nothing}
         ${docked && this.asideResizable ? this.renderAsideResize() : nothing}
       </div>
-      <div class="statusbar" part="statusbar" ?hidden=${!this.has("statusbar")}><slot name="statusbar"></slot></div>
+      <div class="statusbar ${edge === "statusbar" ? "edge" : ""}" part="statusbar" ?hidden=${!this.has("statusbar")}><slot name="statusbar"></slot></div>
       ${this.bottomNav ? this.renderBottomNav() : nothing}
       ${this.renderNavDrawer()}
       ${this.has("aside") ? this.renderAsideDrawer(asideLabel) : nothing}

@@ -17,7 +17,7 @@ import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-menu-list.js";
 
-type Args = { placement: string; density: string; variant?: string };
+type Args = { placement: string; density: string; variant?: string; delay?: number; closeDelay?: number };
 
 const onSelect = (e: CustomEvent<MenuSelectDetail>) => toast(`Selected "${e.detail.value}"`);
 
@@ -36,6 +36,9 @@ const meta = {
   args: { placement: "bottom-start", density: "default" },
   argTypes: {
     variant: { control: false },
+    // The delays belong to the hover card of a popover.
+    delay: { control: false },
+    closeDelay: { control: false },
     placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end", "right-start", "left-start"] },
     density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
   },

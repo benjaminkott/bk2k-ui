@@ -176,6 +176,17 @@ export const Stacked: Story = {
   </div>`,
 };
 
+/** `show="list|detail"` with `stack-below`: a compact width shows one pane at a time, the detail has a Back button. This one is 420px wide. */
+export const OnePaneAtATime: Story = {
+  name: "One pane at a time",
+  render: () => html`${css}<div class="demo-w-md">
+    <bk-surface class="split-frame auto" padding="0"><bk-split class="split-demo" sizes="30 70" stack-below="560" show="detail">
+      <div class="side">${nav}</div>
+      <div class="pane"><bk-stack>${card("Preview", "Rendered output of the open file.", "Live")}</bk-stack></div>
+    </bk-split></bk-surface>
+  </div>`,
+};
+
 export const SidePane: Story = {
   name: "Side pane: toggle and float",
   parameters: {

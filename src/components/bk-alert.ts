@@ -28,6 +28,11 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * The heading is plain bold text by default, since most alerts sit inside content whose outline
  * they shouldn't change; set `level` (1-6) to expose it as a heading of that level.
  *
+ * `autofocus` (the native attribute) is for a message that follows a redirect ("Saved" at the top of the new page): a
+ * live region does not announce on a page load. The alert takes focus once when it is first rendered, becomes a named
+ * region (the name is the heading) and scrolls into view. Keyboard and screen reader users start at the message. It
+ * takes no tab stop: the focus ends on the next click or Tab.
+ *
  * i18n keys: dismiss, alertInfo, alertSuccess, alertWarning, alertDanger (screen-reader prefix).
  *
  * @tag bk-alert
@@ -84,6 +89,7 @@ export class BkAlert extends LitElement {
   declare dismissLabel: string;
 
   private i18n = new LocalizeController(this);
+  private internals = this.attachInternals();
   private slots = new SlotController(this);
 
   constructor() {
@@ -116,6 +122,8 @@ export class BkAlert extends LitElement {
       border-color: var(--bk-alert-border, color-mix(in oklab, var(--_tone-text) 30%, transparent));
     }
     :host([banner]) .box { border-radius: var(--bk-alert-radius, 0); border-inline: 0; }
+    :host(:focus) { outline: none; }
+    :host(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     .actions { margin-top: var(--bk-space-1); }
     .close { margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-1)) 0; }
     @media (forced-colors: active) { .box { border: var(--bk-border-width) solid CanvasText; } }
@@ -148,6 +156,26 @@ export class BkAlert extends LitElement {
       this.lastText = text;
       announce(text, { assertive: this.tone === "danger" });
     }, 100);
+  }
+
+  protected firstUpdated() {
+    if (this.autofocus) this.takeFocus();
+  }
+
+  /** Focus once: a named region with a temporary tab index; both go when the focus leaves. */
+  private takeFocus() {
+    if (this.hasAttribute("tabindex")) return;
+    const heading = this.heading || this.querySelector("[slot=heading]")?.textContent?.replace(/\s+/g, " ").trim();
+    this.internals.role = "region";
+    this.internals.ariaLabel = heading || this.i18n.t(TONE_KEYS[this.tone]);
+    this.setAttribute("tabindex", "-1");
+    this.addEventListener("blur", () => {
+      this.removeAttribute("tabindex");
+      this.internals.role = null;
+      this.internals.ariaLabel = null;
+    }, { once: true });
+    this.focus({ preventScroll: true });
+    this.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   protected updated(changed: PropertyValues) {

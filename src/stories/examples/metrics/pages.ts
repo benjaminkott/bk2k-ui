@@ -43,7 +43,7 @@ const intervalText: Record<Interval, string> = { day: "Per day", week: "Average 
 
 const visitorsCard = (interval: Interval) => html`<bk-card>
   <bk-chart-line class="demo-mx-chart-lg" heading="Visitors" description=${intervalText[interval]} level="2" x="date" x-label=${interval === "day" ? "Date" : interval === "week" ? "Week of" : "Month"}
-    reference=${visitorGoal} reference-label="Goal" .data=${trafficBy(interval)} .series=${trafficSeries}></bk-chart-line>
+    .data=${trafficBy(interval)} .series=${trafficSeries}><bk-chart-mark value=${visitorGoal} label="Goal"></bk-chart-mark></bk-chart-line>
 </bk-card>`;
 
 /** One whole and its parts: a bar, and a legend that carries the numbers. */

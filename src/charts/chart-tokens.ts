@@ -71,7 +71,10 @@ export const chartTokensCss = String.raw`
     --bk-chart-ring: 2px;              /* surface ring around markers */
     --bk-chart-surface-gap: 2px;       /* gap between stacked segments and adjacent bars */
     --bk-chart-area-opacity: 0.1;      /* area wash under a line */
+    --bk-chart-band-opacity: 0.12;     /* shaded band of a bk-chart-mark */
+    --bk-chart-compare-opacity: 0.6;   /* dashed comparison series */
     --bk-chart-area-fill-opacity: 0.3; /* top of a single-series gradient fill (sparkline) */
+    --bk-chart-bubble-max: 40px;       /* largest bubble diameter (scatter) */
     --bk-chart-hit-min: 24px;          /* minimum hover / focus target */
     --bk-chart-height: 240px;          /* plot height of vertical charts (axis band included) */
     --bk-chart-segment-tall: 28px;     /* tall segmented bar */

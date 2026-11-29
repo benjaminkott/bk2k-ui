@@ -5,11 +5,12 @@ import { containsDeep, deepActiveElement } from "../internal/anchor.js";
 import { emit } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { StateController } from "../internal/state.js";
-import { base } from "../internal/styles.js";
+import { base, interactive } from "../internal/styles.js";
 import { BkTabsItem } from "./bk-tabs-item.js";
 import { BkTabsPanel } from "./bk-tabs-panel.js";
 import type { MenuSelectDetail } from "./bk-menu.js";
 import "./bk-button.js";
+import "./bk-icon.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 
@@ -54,6 +55,10 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * **Closable tabs**: a `<bk-tabs-item removable>` shows a close button and fires `remove` (also on Delete). Unless a
  * listener cancels it, the tabs remove the tab and its panel and select the next tab.
  *
+ * **Add button**: `addable` shows a plus button at the end of the tab bar. It fires `add` (bubbles, composed) and
+ * does nothing else: the app asks for a name (a dialog), then appends a `<bk-tabs-item>` and selects it. Use it for
+ * saved views of a list or documents the user opens. The button is named by `add-label` (i18n `tabAdd`).
+ *
  * @slot - `<bk-tabs-item>` and `<bk-tabs-panel>` elements (assigned automatically; no `slot` attribute needed).
  * @slot end - Content at the end of the tab bar, e.g. a button (set `slot="end"`).
  * @csspart bar - The bar holding the tab list and the end slot.
@@ -62,6 +67,11 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @csspart panels - Wrapper of the panels.
  * @cssprop --bk-tabs-gap - Space between tabs (default --bk-space-1).
  * @cssprop --bk-tabs-more-gap - Space between the tabs and the "More" menu (default --bk-space-cluster).
+ * @csspart add - The add button of `addable` tabs.
+ * @cssprop --bk-tabs-add-size - Size of the add button (default the tab height of the size).
+ * @cssprop --bk-tabs-add-fg - Colour of the add icon (default --bk-text-muted).
+ * @cssprop --bk-tabs-add-hover-bg - Background of the add button on hover (default --bk-hover).
+ * @cssprop --bk-tabs-add-radius - Corner radius of the add button (default --bk-radius-sm).
  * @cssprop --bk-tabs-close-* - Close button of a removable tab, see `<bk-tabs-item>`.
  * @cssprop --bk-tabs-border - Colour of the line under (beside, when vertical) the tabs in the underline variant (default --bk-line).
  * @cssprop --bk-tabs-border-width - Width of that line (default --bk-border-width).
@@ -88,6 +98,7 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @cssprop --bk-tabs-count-selected-fg - Count badge text colour on the selected tab (default --bk-count-selected-fg).
  * @cssprop --bk-tabs-panel-padding - Panel padding (default --bk-space-4 on the side facing the tabs).
  * @fires change - When the user selects another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`.
+ * @fires add - The user pressed the add button of `addable` tabs. Bubbles, composed.
  * @fires remove - From a `removable` tab, see `<bk-tabs-item>`. Bubbles, composed, cancelable.
  *
  * @keyboard ←, → - Move to the previous or next tab (↑, ↓ when vertical); wraps.
@@ -109,6 +120,8 @@ export class BkTabs extends LitElement {
     activation: {},
     label: {},
     persistKey: { attribute: "persist-key" },
+    addable: { type: Boolean, reflect: true },
+    addLabel: { attribute: "add-label" },
     overflowed: { state: true },
   };
 
@@ -127,6 +140,10 @@ export class BkTabs extends LitElement {
   /** Remembers the selected tab in the app state (entry `tabs:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
 
+  /** Shows an add button at the end of the tab bar that fires `add`. */
+  declare addable: boolean;
+  /** Name of the add button (default: i18n `tabAdd`). */
+  declare addLabel: string | undefined;
   private declare overflowed: BkTabsItem[];
   private i18n = new LocalizeController(this);
   private resizer = new ResizeObserver(() => this.measureOverflow());
@@ -158,8 +175,10 @@ export class BkTabs extends LitElement {
     this.orientation = "horizontal";
     this.activation = "automatic";
     this.overflowed = [];
+    this.addable = false;
     this.addEventListener("remove", this.onRemove);
     this.addEventListener("click", this.onClick);
+    this.addEventListener("beforematch", this.onFound);
     this.addEventListener("keydown", this.onKeydown);
     this.addEventListener("focusout", this.onFocusout);
   }
@@ -181,7 +200,7 @@ export class BkTabs extends LitElement {
     return this.tabs.some((t) => !!t.href);
   }
 
-  static styles = [base, css`
+  static styles = [base, interactive, css`
     /* In a container with a height (a bk-pane) the tabs fill it and hand the rest to the selected panel; otherwise as tall as their content. */
     :host {
       display: flex; flex-direction: column; block-size: 100%; min-height: 0;
@@ -220,6 +239,13 @@ export class BkTabs extends LitElement {
     .more.off { position: absolute; inset-block-start: 0; inset-inline-end: 0; visibility: hidden; pointer-events: none; }
     :host([orientation="vertical"]) .more { display: none; }
     .end { display: flex; align-items: center; gap: var(--bk-space-cluster); flex: none; }
+    .add {
+      flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-tabs-add-size, var(--_tab-h)); block-size: var(--bk-tabs-add-size, var(--_tab-h));
+      padding: 0; margin: 0; border: 0; background: none; font: inherit; color: var(--bk-tabs-add-fg, var(--bk-text-muted));
+      border-radius: var(--bk-tabs-add-radius, var(--bk-radius-sm));
+      --_hover: var(--bk-tabs-add-hover-bg, var(--bk-hover)); --_pressed: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
+      --bk-icon-size: var(--_tab-icon);
+    }
     .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
     .panels ::slotted(bk-tabs-panel) { flex: 1; min-height: 0; }
 
@@ -324,7 +350,8 @@ export class BkTabs extends LitElement {
       if (!panel.hasAttribute("tabindex")) panel.tabIndex = 0;
       if (tab && !link) panel.setAttribute("aria-labelledby", tab.id);
       else panel.removeAttribute("aria-labelledby");
-      panel.hidden = k !== this.value;
+      if (k === this.value) panel.removeAttribute("hidden");
+      else panel.setAttribute("hidden", "until-found");
     });
   }
 
@@ -342,6 +369,16 @@ export class BkTabs extends LitElement {
     if (!tab.href) this.stored.set(k);
     emit(this, "change");
   }
+
+  /** Find-in-page or a #fragment reached text in a closed panel: its tab is selected (fires `change`). */
+  private onFound = (e: Event) => {
+    const panel = e.target;
+    if (!(panel instanceof BkTabsPanel) || panel.parentElement !== this) return;
+    const i = this.panels.indexOf(panel);
+    const k = keyOf(panel, i);
+    const tab = this.tabs.find((t, j) => keyOf(t, j) === k);
+    if (tab) this.select(tab);
+  };
 
   private onClick = (e: MouseEvent) => {
     const tab = this.tabFrom(e.target);
@@ -487,8 +524,12 @@ export class BkTabs extends LitElement {
       ${hidden.map((t) => html`<bk-menu-item value=${keyOf(t, this.tabs.indexOf(t))} icon=${ifDefined(t.icon)} ?disabled=${t.disabled}
         href=${ifDefined(t.href)}>${t.text}</bk-menu-item>`)}
     </bk-menu>`;
+    const add = this.addable
+      ? html`<button class="add interactive" part="add" type="button" title=${this.addLabel || this.i18n.t("tabAdd")}
+          aria-label=${this.addLabel || this.i18n.t("tabAdd")} @click=${() => emit(this, "add")}><bk-icon name="add"></bk-icon></button>`
+      : nothing;
     return html`<div class="tabs">
-      <div class="bar" part="bar">${list}${more}${this.ends.length ? html`<div class="end"><slot name="end"></slot></div>` : nothing}</div>
+      <div class="bar" part="bar">${list}${more}${this.ends.length || this.addable ? html`<div class="end">${add}<slot name="end"></slot></div>` : nothing}</div>
       <div class="panels" part="panels"><slot name="panel"></slot></div>
     </div>`;
   }

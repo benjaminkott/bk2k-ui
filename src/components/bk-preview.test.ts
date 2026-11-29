@@ -100,3 +100,25 @@ describe("bk-preview", () => {
     expect(Math.round(iframe(el).getBoundingClientRect().width)).toBe(250);
   });
 });
+
+describe("bk-preview facade", () => {
+  it("shows a real play button and no page until it is activated; then the page gets the focus", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-preview facade poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" srcdoc="<p>player</p>" viewport="640" label="Intro video"></bk-preview>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-preview")!;
+    await el.updateComplete;
+    const button = el.shadowRoot!.querySelector<HTMLButtonElement>("button.facade")!;
+    expect(button.getAttribute("aria-label")).toBe("Play: Intro video");
+    expect(el.shadowRoot!.querySelector("iframe")).toBeNull();
+    button.click();
+    await el.updateComplete;
+    const frame = el.shadowRoot!.querySelector("iframe")!;
+    expect(frame).not.toBeNull();
+    expect(frame.getAttribute("title")).toBe("Intro video");
+    expect(frame.hasAttribute("inert")).toBe(false);
+    expect(el.shadowRoot!.querySelector("button.facade")).toBeNull();
+    expect(el.shadowRoot!.activeElement).toBe(frame);
+    host.remove();
+  });
+});

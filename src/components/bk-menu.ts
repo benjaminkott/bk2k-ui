@@ -3,7 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { containsDeep, deepActiveElement, triggerInactive } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { BkPopover, type OpenFocus } from "./bk-popover.js";
+import { PopoverBase, type OpenFocus } from "../internal/popover-base.js";
 import { BkMenuItem } from "./bk-menu-item.js";
 import { BkMenuLabel } from "./bk-menu-label.js";
 import type { BkMenuList } from "./bk-menu-list.js";
@@ -45,11 +45,13 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * for checkbox items). Checkbox items toggle and radio items check themselves before `select`.
  *
  * Opens in the top layer (never clipped by cards or dialogs) and flips when there is no room.
- * Everything else (`open`, `placement`, `show()`/`hide()`/`toggle()`, `open`/`close`/`toggle`
- * events, which don't bubble) is inherited from `<bk-popover>`.
+ * Anchoring (`open`, `placement`, `for`, `show()`/`hide()`/`toggle()`, `open`/`close`/`toggle`
+ * events, which don't bubble) works as on `<bk-popover>`. A menu has no `hover` and no `selection-for`.
  *
  * An item can hold a **submenu**: a nested `<bk-menu-list slot="submenu">` that opens beside it (→ / ← keys,
  * hover with hover intent), see `<bk-menu-item>`. Closing the menu closes its submenus.
+ *
+ * On a narrow screen (below `--bk-sheet-below`, default 40rem) the menu opens as a bottom sheet with a handle and a scrim, with the same items, keyboard and ARIA; `sheet="never"` keeps it anchored (see `<bk-popover>`). Invoker commands work as on the popover: `<button commandfor="m1" command="--toggle">`.
  *
  * `density` sets the block padding of the items from `--bk-row-pad-compact|default|comfortable`.
  * `variant="tiles"` shows the items as a grid of tiles (see `<bk-menu-list>`).
@@ -103,9 +105,9 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @a11y WAI-ARIA APG menu button: the trigger gets `aria-haspopup` and `aria-expanded`, the list is a `role="menu"` of `menuitem`, `menuitemcheckbox` and `menuitemradio`. Disabled items are skipped.
  * @tag bk-menu
  */
-export class BkMenu extends BkPopover {
+export class BkMenu extends PopoverBase {
   static properties = {
-    ...BkPopover.properties,
+    ...PopoverBase.properties,
     density: { reflect: true },
     variant: { reflect: true },
     filter: { type: Boolean, reflect: true },
@@ -144,7 +146,7 @@ export class BkMenu extends BkPopover {
     });
   }
 
-  static styles = [...BkPopover.styles, css`
+  static styles = [...PopoverBase.styles, css`
     .panel {
       --_popup-bg: var(--bk-menu-bg);
       --_popup-fg: var(--bk-menu-fg);
@@ -188,6 +190,7 @@ export class BkMenu extends BkPopover {
     }
     .footer[hidden] { display: none; }
   `];
+
 
   protected get panelPart() {
     return "menu";

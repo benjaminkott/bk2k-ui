@@ -78,6 +78,14 @@ export const Position: Story = {
   </bk-cluster>`,
 };
 
+/** `stacked` folds several toasts into a deck. It opens while the pointer or the focus is on it; a swipe toward the edge dismisses a toast on a touch screen. */
+export const Stacked: Story = {
+  render: () => html`<bk-cluster>
+    <bk-toast-group stacked></bk-toast-group>
+    <bk-button @click=${() => { for (const m of ["Report exported", "Invite sent", "Comment added"]) toast(m, { tone: "success", duration: 0 }); }}>Show three toasts</bk-button>
+  </bk-cluster>`,
+};
+
 /** `toast()` returns a handle: `update()` changes the toast in place and announces the new text once. */
 export const Updatable: Story = {
   render: () => html`<bk-button @click=${() => {

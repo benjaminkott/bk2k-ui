@@ -66,6 +66,8 @@ describe("bk-chart-stacked-bar", () => {
     hits[0].focus();
     press(hits[0], "ArrowRight");
     await until(() => el.shadowRoot!.activeElement === el.shadowRoot!.querySelector('.hit[data-i="1"]'));
+    // The tooltip renders after the focus move: wait for it instead of reading it at once.
+    await until(() => !!el.shadowRoot!.querySelector(".tip")?.textContent?.includes("Stale"));
     expect(el.shadowRoot!.querySelector(".tip")!.textContent).toContain("Stale");
     const rows = el.shadowRoot!.querySelectorAll("table.sr-only tbody tr");
     expect(rows.length).toBe(4); // the zero part is in the table
@@ -89,5 +91,18 @@ describe("bk-chart-stacked-bar", () => {
     const tallLegend = tall.shadowRoot!.querySelector("bk-chart-legend")!;
     await (tallLegend as unknown as { updateComplete: Promise<unknown> }).updateComplete;
     expect(tallLegend.shadowRoot!.querySelector(".value")).toBeNull();
+  });
+});
+
+describe("bk-chart-stacked-bar summary", () => {
+  it("describes the parts; show-summary shows it and summary replaces it", async () => {
+    const el = await bar();
+    const p = el.shadowRoot!.querySelector<HTMLElement>("#summary")!;
+    expect(p.textContent).toContain("Highest: Fresh (60)");
+    expect(p.classList.contains("sr-only")).toBe(true);
+    el.showSummary = true;
+    el.summary = "Most is fresh.";
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=summary]")!.textContent).toBe("Most is fresh.");
   });
 });

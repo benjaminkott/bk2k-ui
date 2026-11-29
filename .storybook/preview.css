@@ -281,3 +281,13 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .bk-docs-do { border-color: #2e7d32; }
 .bk-docs-dont { border-color: #c62828; }
 .bk-docs-tags { margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* A scroll container for demos of elements that react to scrolling (back to top). */
+.demo-scroll { block-size: 16rem; overflow: auto; }
+
+/* The FieldStates story: an app styles the user states of a field with CSS only. */
+.demo-user-states:state(user-invalid) { --bk-field-border: var(--bk-danger-solid); }
+.demo-user-states:state(dirty):not(:state(user-invalid)) { --bk-field-border: var(--bk-accent-solid); }
+
+/* Stories show loading visuals at once: no delay and no minimum time (the checks take a screenshot at once). */
+:root { --bk-loading-delay: 0ms; --bk-loading-min: 0ms; }

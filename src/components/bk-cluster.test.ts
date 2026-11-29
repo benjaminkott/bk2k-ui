@@ -20,7 +20,7 @@ describe("bk-cluster nowrap", () => {
   it("the text that may be cut gives way; the rest keeps its width", async () => {
     const host = await mount(`<bk-cluster nowrap>
       <bk-text class="name" variant="inherit" strong>bk2k-ui</bk-text>
-      <bk-text class="path" truncate>/home/me/projects/some/very/long/path/to/the/bk2k-ui</bk-text>
+      <bk-text class="path" overflow="ellipsis">/home/me/projects/some/very/long/path/to/the/bk2k-ui</bk-text>
       <bk-text class="count">12 sessions</bk-text></bk-cluster>`);
     const [name, path, count] = ["name", "path", "count"].map((c) => host.querySelector(`.${c}`)!);
     const free = document.createElement("span");
@@ -37,8 +37,8 @@ describe("bk-cluster nowrap", () => {
 
   it("a text that is cut last (data-bar-uncut) stays whole while another one can give way", async () => {
     const host = await mount(`<bk-cluster nowrap>
-      <bk-text class="name" variant="inherit" strong truncate data-bar-uncut>Unify the session rows</bk-text>
-      <bk-text class="path" variant="small" truncate>in /home/me/projects/backoffice on the branch main</bk-text></bk-cluster>`);
+      <bk-text class="name" variant="inherit" strong overflow="ellipsis" data-bar-uncut>Unify the session rows</bk-text>
+      <bk-text class="path" variant="small" overflow="ellipsis">in /home/me/projects/backoffice on the branch main</bk-text></bk-cluster>`);
     const name = host.querySelector(".name")!;
     // Its width on its own: a loss of a fraction of a pixel already shows an ellipsis.
     const free = name.cloneNode(true) as HTMLElement;
@@ -51,8 +51,8 @@ describe("bk-cluster nowrap", () => {
 
   it("the text that is cut last gives way too when the row has no room for it", async () => {
     const host = await mount(`<div style="width: 90px"><bk-cluster nowrap>
-      <bk-text class="name" variant="inherit" strong truncate data-bar-uncut>Unify the session rows</bk-text>
-      <bk-text class="path" variant="small" truncate>in /home/me/projects/backoffice</bk-text></bk-cluster></div>`);
+      <bk-text class="name" variant="inherit" strong overflow="ellipsis" data-bar-uncut>Unify the session rows</bk-text>
+      <bk-text class="path" variant="small" overflow="ellipsis">in /home/me/projects/backoffice</bk-text></bk-cluster></div>`);
     const cluster = host.querySelector("bk-cluster")!;
     expect(cut(host.querySelector(".name")!)).toBe(true);
     expect(cluster.scrollWidth).toBeLessThanOrEqual(cluster.clientWidth);

@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
 import "./bk-button.js";
 import "./bk-menu.js";
+import "./bk-menu-context.js";
 import "./bk-menu-label.js";
 import "./bk-status-dot.js";
 import "./bk-menu-list.js";
@@ -40,6 +41,9 @@ async function frame(m: BkMenu) {
   await m.updateComplete;
   await frames(2);
 }
+
+// Anchored placement is under test here; the sheet below --bk-sheet-below has its own tests.
+document.documentElement.style.setProperty("--bk-sheet-below", "0px");
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -629,5 +633,15 @@ describe("bk-menu: submenus", () => {
     m.hide();
     await frame(m);
     expect(submenuPanel(parent(m)).matches(":popover-open")).toBe(false);
+  });
+});
+
+describe("bk-menu API", () => {
+  it("has no hover or selection options of the popover", async () => {
+    const m = document.createElement("bk-menu") as BkMenu;
+    expect("hover" in m).toBe(false);
+    expect("selectionFor" in m).toBe(false);
+    expect("sheet" in m).toBe(true);
+    expect((document.createElement("bk-menu-context") as BkMenu).sheet).toBe("never");
   });
 });

@@ -1,0 +1,153 @@
+/**
+ * Reference marks of a chart (`<bk-chart-mark>` children): lines and bands on the value axis or
+ * on the category axis. The chart reads them, draws them behind (bands) and in front of (lines)
+ * its marks and lists them in its summary. Pure geometry, no DOM reads.
+ */
+import { css, svg, nothing, type TemplateResult } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import { chartT } from "./i18n.js";
+import { fitText, measureText, num } from "./frame.js";
+
+export type MarkTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
+
+export interface ChartMarkSpec {
+  /** `value` (default): a position on the value axis. `category`: a position on the x or category axis. */
+  axis: "value" | "category";
+  value?: unknown;
+  from?: unknown;
+  to?: unknown;
+  label: string;
+  tone: MarkTone;
+}
+
+/** Where a mark goes: the plot box and the scales of the chart. */
+export interface MarkGeometry {
+  /** The value axis runs vertically (lines, columns); false for horizontal bars. */
+  vertical: boolean;
+  x0: number; x1: number; y0: number; y1: number;
+  /** Pixel position of a value. */
+  value: (v: number) => number;
+  /** Pixel extent [start, end] of a category-axis position (a point for lines, a band for bars); null when it is not in the data or not in view. */
+  span: (raw: unknown) => [number, number] | null;
+  fs: number;
+  font: string;
+  /** Formats a value for the label of a value-axis line. */
+  fmt: (v: number) => string;
+}
+
+/** The mark specs among the children of `host` (light DOM `bk-chart-mark` elements). */
+export function readMarks(host: Element): ChartMarkSpec[] {
+  const out: ChartMarkSpec[] = [];
+  for (const el of host.children) {
+    if (el.localName !== "bk-chart-mark") continue;
+    const m = el as unknown as { axis?: string; value?: unknown; from?: unknown; to?: unknown; label?: string; tone?: string };
+    const has = (v: unknown) => v !== undefined && v !== null && v !== "";
+    if (!has(m.value) && !(has(m.from) && has(m.to))) continue;
+    out.push({
+      axis: m.axis === "category" ? "category" : "value",
+      value: has(m.value) ? m.value : undefined,
+      from: has(m.from) ? m.from : undefined,
+      to: has(m.to) ? m.to : undefined,
+      label: m.label ?? "",
+      tone: (m.tone as MarkTone) || "neutral",
+    });
+  }
+  return out;
+}
+
+/** The colour of a mark: neutral marks use the reference token, tones their derived text colour. */
+export const markColor = (tone: MarkTone) => (tone === "neutral" ? "var(--bk-chart-reference)" : `var(--bk-${tone}-text)`);
+
+/** Lowest and highest value of the value-axis marks, so the axis includes them; null without any. */
+export function markExtent(marks: ChartMarkSpec[]): [number, number] | null {
+  let lo = Infinity, hi = -Infinity;
+  for (const m of marks) {
+    if (m.axis !== "value") continue;
+    for (const raw of [m.value, m.from, m.to]) {
+      const v = num(raw);
+      if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    }
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+/** "Target at 70, Release at Oct 14": the marks for the summary. */
+export function marksSummary(locale: string, marks: ChartMarkSpec[], fmtValue: (v: number) => string, fmtCategory: (raw: unknown) => string): string {
+  if (!marks.length) return "";
+  const fmt = (m: ChartMarkSpec, raw: unknown) => (m.axis === "value" ? fmtValue(num(raw) ?? NaN) : fmtCategory(raw));
+  const parts = marks.map((m) => {
+    const label = m.label || chartT(locale, "chartReference");
+    return m.value !== undefined ? chartT(locale, "chartMarkAt", { label, value: fmt(m, m.value) })
+      : chartT(locale, "chartMarkRange", { label, from: fmt(m, m.from), to: fmt(m, m.to) });
+  });
+  return chartT(locale, "chartSummaryMarks", { marks: parts.join("; ") });
+}
+
+/** The drawing of the marks: `back` goes under the data (bands), `front` over it (lines and labels). */
+export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: string): { back: TemplateResult[]; front: TemplateResult[] } {
+  const back: TemplateResult[] = [], front: TemplateResult[] = [];
+  const rows: [number, number][][] = []; // label extents per row of the top labels
+  const topLabel = (text: string, x: number, flip: boolean) => {
+    const w = measureText(text, g.fs, g.font);
+    const a = flip ? x - 4 - w : x + 4, b = a + w;
+    let row = 0;
+    while ((rows[row] ?? []).some(([s, e]) => a < e + 4 && b > s - 4)) row++;
+    (rows[row] ??= []).push([a, b]);
+    return { y: g.y0 + g.fs + row * (g.fs + 4), flip };
+  };
+  for (const m of marks) {
+    const style = styleMap({ "--_c": markColor(m.tone) });
+    const label = m.label || (m.axis === "value" && m.value !== undefined ? chartT(locale, "chartReference") : "");
+    // Pixel extent along the axis the mark sits on
+    let a: number, b: number;
+    if (m.axis === "value") {
+      const v1 = num(m.value ?? m.from), v2 = num(m.value ?? m.to);
+      if (v1 === null || v2 === null) continue;
+      a = g.value(v1); b = g.value(v2);
+    } else {
+      const s1 = g.span(m.value ?? m.from), s2 = g.span(m.value ?? m.to);
+      if (!s1 || !s2) continue;
+      a = m.value !== undefined ? (s1[0] + s1[1]) / 2 : Math.min(s1[0], s2[0]);
+      b = m.value !== undefined ? a : Math.max(s1[1], s2[1]);
+    }
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    // A horizontal mark (value axis vertical, or category axis of horizontal bars) spans the plot width
+    const horizontal = m.axis === "value" ? g.vertical : !g.vertical;
+    const [p0, p1] = horizontal ? [g.y0, g.y1] : [g.x0, g.x1];
+    if (hi < p0 - 0.5 || lo > p1 + 0.5) continue;
+    const l = Math.max(p0, lo), h = Math.min(p1, hi);
+    if (m.value !== undefined) {
+      const at = Math.round((lo + hi) / 2) + 0.5;
+      if (horizontal) {
+        const text = fitText(m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label, g.x1 - g.x0, g.fs, g.font);
+        front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
+          ${text ? svg`<text class="mark-label" x=${g.x1} y=${at - 4} text-anchor="end">${text}</text>` : nothing}</g>`);
+      } else {
+        const text = label ? fitText(label, g.x1 - g.x0, g.fs, g.font) : "";
+        const flip = at + 8 + measureText(text, g.fs, g.font) > g.x1;
+        const t = text ? topLabel(text, at, flip) : null;
+        front.push(svg`<g style=${style}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
+          ${t ? svg`<text class="mark-label" x=${flip ? at - 4 : at + 4} y=${t.y} text-anchor=${flip ? "end" : "start"}>${text}</text>` : nothing}</g>`);
+      }
+    } else if (horizontal) {
+      back.push(svg`<g style=${style}><rect class="mark-band" x=${g.x0} y=${l} width=${g.x1 - g.x0} height=${Math.max(1, h - l)}></rect>
+        ${label ? svg`<text class="mark-label" x=${g.x0 + 4} y=${l + g.fs + 2}>${fitText(label, g.x1 - g.x0 - 8, g.fs, g.font)}</text>` : nothing}</g>`);
+    } else {
+      const text = label ? fitText(label, Math.max(0, h - l - 8), g.fs, g.font) : "";
+      const t = text ? topLabel(text, l, false) : null;
+      back.push(svg`<g style=${style}><rect class="mark-band" x=${l} y=${g.y0} width=${Math.max(1, h - l)} height=${g.y1 - g.y0}></rect>
+        ${t ? svg`<text class="mark-label" x=${l + 4} y=${t.y}>${text}</text>` : nothing}</g>`);
+    }
+  }
+  return { back, front };
+}
+
+/** Styles for the drawing of renderMarks(): shared by the charts that take marks. */
+export const markStyles = css`
+  .mark-line { stroke: var(--_c); stroke-width: 1; stroke-dasharray: 4 3; shape-rendering: crispEdges; }
+  .mark-band { fill: var(--_c); opacity: var(--bk-chart-band-opacity); stroke: none; }
+  .mark-label { fill: var(--_c); paint-order: stroke; stroke: var(--bk-chart-surface); stroke-width: 3px; stroke-linejoin: round; }
+  @media (forced-colors: active) {
+    .mark-line { stroke: GrayText; } .mark-band { fill: GrayText; } .mark-label { fill: CanvasText; stroke: Canvas; }
+  }
+`;

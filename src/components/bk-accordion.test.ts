@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-accordion.js";
 import type { BkAccordion } from "./bk-accordion.js";
@@ -39,9 +39,36 @@ describe("bk-accordion", () => {
     expect(trigger(one).getAttribute("aria-controls")).toBe(panel(one).id);
     expect(panel(one).getAttribute("role")).toBe("region");
     expect(panel(one).getAttribute("aria-labelledby")).toBe(trigger(one).id);
-    // closed content is hidden from everyone, not just visually
+    // closed content is skipped for everyone (no focus, no reading), but find-in-page still reaches it
+    const clip = (item: BkAccordionItem) => item.shadowRoot!.querySelector<HTMLElement>(".clip")!;
     panel(two).getAnimations().forEach((a) => a.finish());
-    expect(getComputedStyle(panel(two)).visibility).toBe("hidden");
+    clip(two).getAnimations().forEach((a) => a.finish());
+    expect(clip(two).getAttribute("hidden")).toBe("until-found");
+    expect(getComputedStyle(clip(two)).contentVisibility).toBe("hidden");
+    expect(clip(one).hasAttribute("hidden")).toBe(false);
+  });
+
+  it("a #fragment link to text in a closed item opens it", async () => {
+    const acc = await mount<BkAccordion>(`<bk-accordion multiple><bk-accordion-item heading="One">First</bk-accordion-item>
+      <bk-accordion-item heading="Two"><p id="deep-text">Deep</p></bk-accordion-item></bk-accordion>`);
+    const [, two] = items(acc);
+    location.hash = "#deep-text";
+    await new Promise((r) => setTimeout(r, 200));
+    await two.updateComplete;
+    expect(two.open).toBe(true);
+    history.replaceState(null, "", location.pathname + location.search);
+  });
+
+  it("opens an item when find-in-page reaches its closed content (beforematch) and fires toggle", async () => {
+    const acc = await mount<BkAccordion>(markup);
+    const [, two] = items(acc);
+    const toggled = vi.fn();
+    two.addEventListener("toggle", toggled);
+    two.shadowRoot!.querySelector(".clip")!.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    await two.updateComplete;
+    expect(two.open).toBe(true);
+    expect((toggled.mock.calls[0][0] as ToggleEvent).newState).toBe("open");
+    expect(two.shadowRoot!.querySelector(".clip")!.hasAttribute("hidden")).toBe(false);
   });
 
   it("opens one at a time; fires a non-bubbling toggle for each change", async () => {

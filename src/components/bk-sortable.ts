@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
@@ -71,21 +71,21 @@ const SPEED = 18;
  */
 const itemStyles = css`
   @layer bk.components {
-    bk-sortable:not([disabled]) [data-sortable-grip] { cursor: var(--bk-sortable-cursor, grab); }
-    bk-sortable:not([disabled]) [data-sortable-grip="handle"] { touch-action: none; }
-    bk-sortable [data-sortable-grip]:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
-    bk-sortable > [data-sortable-dragging] {
+    :is(bk-sortable, bk-item-group):not([disabled]) [data-sortable-grip] { cursor: var(--bk-sortable-cursor, grab); }
+    :is(bk-sortable, bk-item-group):not([disabled]) [data-sortable-grip="handle"] { touch-action: none; }
+    :is(bk-sortable, bk-item-group) [data-sortable-grip]:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    :is(bk-sortable, bk-item-group) > [data-sortable-dragging] {
       position: relative; z-index: 2;
       translate: var(--_bk-sortable-x, 0px) var(--_bk-sortable-y, 0px);
       box-shadow: var(--bk-sortable-lifted-shadow, var(--bk-layer-overlay-shadow), var(--bk-ring-focus));
       opacity: var(--bk-sortable-lifted-opacity, 0.92);
       cursor: var(--bk-sortable-dragging-cursor, grabbing);
     }
-    bk-sortable > [data-sortable-dragging] [data-sortable-grip], bk-sortable > [data-sortable-dragging][data-sortable-grip] {
+    :is(bk-sortable, bk-item-group) > [data-sortable-dragging] [data-sortable-grip], :is(bk-sortable, bk-item-group) > [data-sortable-dragging][data-sortable-grip] {
       cursor: var(--bk-sortable-dragging-cursor, grabbing);
     }
     @media (forced-colors: active) {
-      bk-sortable > [data-sortable-dragging] { outline: var(--bk-border-width) solid Highlight; }
+      :is(bk-sortable, bk-item-group) > [data-sortable-dragging] { outline: var(--bk-border-width) solid Highlight; }
     }
   }
 `;
@@ -176,7 +176,7 @@ export class BkSortable extends LitElement {
   declare group: string;
   /** CSS selector of the handles in an item (default: elements with `data-sortable-handle`). */
   declare handle: string;
-  /** Name of the list in the announcements when an item changes lists. */
+  /** Name of the list: the announcements use it when an item changes lists; on `bk-item-group` it is also the accessible name (default: `heading`). */
   declare label: string;
   /** Moves the dragged node in the DOM after an uncancelled `reorder`. Leave it off when a renderer (Lit) owns the children. */
   declare uncontrolled: boolean;
@@ -187,7 +187,7 @@ export class BkSortable extends LitElement {
   private declare moves: HandleAction[];
   private menuName = "";
 
-  private i18n = new LocalizeController(this);
+  protected i18n = new LocalizeController(this);
   private pending: Pending | null = null;
   private restoreFocus = 0;
 
@@ -251,7 +251,8 @@ export class BkSortable extends LitElement {
       el instanceof HTMLElement && !el.hidden && !["TEMPLATE", "SCRIPT", "STYLE"].includes(el.tagName));
   }
 
-  protected updated() {
+  protected updated(changed: PropertyValues) {
+    super.updated(changed);
     this.syncItems();
   }
 
@@ -261,7 +262,7 @@ export class BkSortable extends LitElement {
     return this.renderRoot.querySelector<HTMLElement>(".indicator")!;
   }
 
-  private handleOf(item: HTMLElement): HTMLElement | null {
+  protected handleOf(item: HTMLElement): HTMLElement | null {
     const sel = this.handle || "[data-sortable-handle]";
     return item.matches(sel) ? null : item.querySelector<HTMLElement>(sel);
   }
@@ -270,7 +271,7 @@ export class BkSortable extends LitElement {
     return this.handleOf(item) ?? item;
   }
 
-  private canDrag(item: HTMLElement) {
+  protected canDrag(item: HTMLElement) {
     return !this.disabled && !item.hasAttribute("data-sortable-disabled");
   }
 
@@ -286,7 +287,7 @@ export class BkSortable extends LitElement {
   }
 
   /** Marks the grips and makes them focusable, named and described (in `updated` and on slotchange: not in render). */
-  private syncItems() {
+  protected syncItems() {
     const description = this.disabled ? null : this.i18n.t("sortableInstructions");
     for (const item of this.items) {
       const handle = this.handleOf(item);
@@ -797,11 +798,15 @@ export class BkSortable extends LitElement {
     this.end(false);
   };
 
-  render() {
-    return html`<slot @slotchange=${() => this.syncItems()}></slot>
-      <div class="indicator" part="indicator" hidden></div>
+  /** The drop line, the live region and the handle menu. A list that extends this class renders them next to its slot. */
+  protected renderSortable() {
+    return html`<div class="indicator" part="indicator" hidden></div>
       <span class="sr-only" aria-live="polite" aria-atomic="true">${this.message}</span>
       ${this.moves.length ? handleMenu(this.menuName, this.moves) : nothing}`;
+  }
+
+  render() {
+    return html`<slot @slotchange=${() => this.syncItems()}></slot>${this.renderSortable()}`;
   }
 }
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-chart-line.js";
+import "./bk-chart-mark.js";
 import type { BkChartLine } from "./bk-chart-line.js";
 import { mount, press, until } from "../charts/test-utils.js";
 
@@ -71,16 +72,8 @@ describe("bk-chart-line", () => {
     expect(el.shadowRoot!.querySelector(".tip")!.textContent).toContain("Oct 9, 2026");
   });
 
-  it("draws a labelled reference line inside the value axis", async () => {
-    const el = await chart('reference="500" reference-label="Target"');
-    expect(el.shadowRoot!.querySelector(".reference")).not.toBeNull();
-    expect(el.shadowRoot!.querySelector(".reference-label")!.textContent).toBe("Target 500");
-    const ticks = [...el.shadowRoot!.querySelectorAll("text.tick")].map((t) => Number(t.textContent!.replace(/,/g, "")));
-    expect(Math.max(...ticks.filter(Number.isFinite))).toBeGreaterThanOrEqual(500);
-  });
-
   it("labels line ends directly for 2–4 series and fills areas from zero", async () => {
-    const el = await chart("area");
+    const el = await chart('variant="area"');
     const labels = [...el.shadowRoot!.querySelectorAll("g[aria-hidden] > text:not(.tick)")].map((t) => t.textContent);
     expect(labels).toEqual(expect.arrayContaining(["Alpha", "Beta"]));
     expect(el.shadowRoot!.querySelectorAll("path.area").length).toBe(2);
@@ -108,5 +101,117 @@ describe("bk-chart-line", () => {
     expect(head).toEqual(["Month", "v"]);
     const rows = [...el.shadowRoot!.querySelectorAll("table.data tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
     expect(rows).toEqual([["Jan", "1"], ["Feb", "2"]]);
+  });
+});
+
+const key = (target: Element, k: string, shiftKey = false) => target.dispatchEvent(new KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true, composed: true }));
+const bandAt = (el: Element, i: number) => el.shadowRoot!.querySelector<SVGElement>(`.band[data-i="${i}"]`)!;
+
+describe("bk-chart-line marks, comparison, selection and summary", () => {
+  it("draws reference marks from bk-chart-mark children and keeps them in the axis", async () => {
+    const el = await mount<BkChartLine>(`<bk-chart-line heading="Trend" x="date">
+      <bk-chart-mark value="500" label="Target" tone="danger"></bk-chart-mark>
+      <bk-chart-mark from="120" to="160" label="Normal"></bk-chart-mark>
+      <bk-chart-mark axis="category" value="2026-10-05" label="Release"></bk-chart-mark>
+    </bk-chart-line>`, "bk-chart-line", (e) => { e.data = data as BkChartLine["data"]; e.series = series as BkChartLine["series"]; });
+    await until(() => el.shadowRoot!.querySelector(".mark-line"));
+    expect(el.shadowRoot!.querySelectorAll(".mark-line").length).toBe(2);
+    expect(el.shadowRoot!.querySelectorAll(".mark-band").length).toBe(1);
+    const texts = [...el.shadowRoot!.querySelectorAll(".mark-label")].map((t) => t.textContent);
+    expect(texts).toEqual(expect.arrayContaining(["Target 500", "Normal", "Release"]));
+    // the axis reaches the target (500) although the data stops at 300
+    const ticks = [...el.shadowRoot!.querySelectorAll("text.tick")].map((t) => t.textContent);
+    expect(ticks).toContain("500");
+    // marks are in the summary, and a mark added later is drawn
+    expect(el.shadowRoot!.querySelector("#summary")!.textContent).toContain("Target at 500");
+    const m = document.createElement("bk-chart-mark");
+    m.setAttribute("value", "250"); m.setAttribute("label", "Limit");
+    el.append(m);
+    await until(() => el.shadowRoot!.querySelectorAll(".mark-line").length === 3);
+  });
+
+  it("draws the previous period dashed and lists both values and the change", async () => {
+    const before = data.map((r) => ({ a: r.a / 2, b: r.b === null ? null : (r.b as number) - 20 }));
+    const el = await mount<BkChartLine>(`<bk-chart-line heading="Trend" x="date" compare-label="Last month"></bk-chart-line>`, "bk-chart-line", (e) => {
+      e.data = data.map(({ date, a }) => ({ date, a })) as BkChartLine["data"];
+      e.series = [series[0]] as BkChartLine["series"];
+      e.compare = before.map(({ a }) => ({ a }));
+    });
+    await until(() => el.shadowRoot!.querySelector("path.line.compare"));
+    expect(el.shadowRoot!.querySelectorAll("path.line").length).toBe(2);
+    expect(el.shadowRoot!.querySelector("bk-chart-legend")!.shadowRoot!.textContent).toContain("Last month");
+    const svg = el.shadowRoot!.querySelector("svg")!;
+    const r = svg.getBoundingClientRect();
+    svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + r.width / 2, clientY: r.top + 40, bubbles: true }));
+    await el.updateComplete;
+    const tip = el.shadowRoot!.querySelector(".tip")!.textContent!;
+    expect(tip).toContain("Last month");
+    expect(tip).toMatch(/\+\d+(\.\d)?%/);
+    el.table = true;
+    await el.updateComplete;
+    const head = [...el.shadowRoot!.querySelectorAll("table.data thead th")].map((t) => t.textContent);
+    expect(head).toEqual(["Category", "Alpha", "Alpha · Last month", "Alpha · Change"]);
+  });
+
+  it("selects a range with Shift + arrows and Enter, zooms, and resets", async () => {
+    const el = await chart("selectable");
+    const events: CustomEvent[] = [];
+    el.addEventListener("select", (e) => events.push(e as CustomEvent));
+    bandAt(el, 2).focus();
+    key(bandAt(el, 2), "ArrowRight", true);
+    await el.updateComplete;
+    key(bandAt(el, 3), "ArrowRight", true);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".selection")).not.toBeNull();
+    expect(el.shadowRoot!.querySelector("[role=status]")!.textContent).toContain("Range");
+    key(bandAt(el, 4), "Enter");
+    await el.updateComplete;
+    expect(events.length).toBe(1);
+    expect(events[0].detail).toMatchObject({ fromIndex: 2, toIndex: 4 });
+    expect(el.shadowRoot!.querySelectorAll(".band").length).toBe(3);
+    expect(el.shadowRoot!.querySelector("[role=status]")!.textContent).toContain("Showing");
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button[part=reset]")!.click();
+    await el.updateComplete;
+    expect(events[1].detail).toMatchObject({ from: null, to: null });
+    expect(el.shadowRoot!.querySelectorAll(".band").length).toBe(10);
+  });
+
+  it("Escape cancels a selection, a cancelled select event keeps the full range, two clicks select too", async () => {
+    const el = await chart("selectable");
+    bandAt(el, 1).focus();
+    key(bandAt(el, 1), "ArrowRight", true);
+    await el.updateComplete;
+    key(bandAt(el, 2), "Escape");
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".selection")).toBeNull();
+    el.addEventListener("select", (e) => e.preventDefault());
+    const svg = el.shadowRoot!.querySelector("svg")!;
+    const r = svg.getBoundingClientRect();
+    const click = (x: number) => {
+      const o = { clientX: r.left + x, clientY: r.top + 40, bubbles: true, button: 0 };
+      svg.dispatchEvent(new PointerEvent("pointerdown", o));
+      svg.dispatchEvent(new PointerEvent("pointerup", o));
+    };
+    click(r.width * 0.3);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".selection")).not.toBeNull(); // the start is set
+    click(r.width * 0.7);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".selection")).toBeNull();
+    expect(el.shadowRoot!.querySelectorAll(".band").length).toBe(10); // cancelled: no zoom
+  });
+
+  it("describes the data in one line: the figure's description, visible with show-summary, replaceable", async () => {
+    const el = await chart();
+    const p = el.shadowRoot!.querySelector("p#summary")!;
+    expect(p.className).toBe("sr-only");
+    expect(p.textContent).toContain("Alpha rose from 100");
+    expect(el.shadowRoot!.querySelector("figure")!.getAttribute("aria-describedby")).toContain("summary");
+    el.showSummary = true;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("p#summary")!.className).toBe("summary");
+    el.summary = "Custom text";
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("p#summary")!.textContent).toBe("Custom text");
   });
 });

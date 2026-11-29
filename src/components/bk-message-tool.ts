@@ -1,0 +1,177 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { announce } from "../internal/announcer.js";
+import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { base } from "../internal/styles.js";
+import "./bk-disclosure.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+
+export type MessageToolState = "pending" | "running" | "waiting" | "done" | "error" | "denied";
+
+const ICONS: Record<MessageToolState, string> = {
+  pending: "schedule", running: "", waiting: "front-hand", done: "check-circle", error: "error", denied: "block",
+};
+const KEYS = {
+  pending: "toolPending", running: "toolRunning", waiting: "toolWaiting", done: "toolDone", error: "toolError", denied: "toolDenied",
+} as const;
+
+/**
+ * One tool call of an agent in a message: its name, its state, and on demand its input and result.
+ *
+ * ```html
+ * <bk-message author="Assistant">
+ *   <bk-message-tool name="search_docs" state="done">
+ *     <bk-code slot="input" language="json">{ "query": "release" }</bk-code>
+ *     <bk-code slot="output">3 results</bk-code>
+ *   </bk-message-tool>
+ *   <p>The latest release is 2.4.</p>
+ * </bk-message>
+ * ```
+ *
+ * - `state`: `pending` (queued), `running` (a pulse line; it stands still with reduced motion), `waiting` (for the user, e.g. an approval),
+ *   `done`, `error` or `denied` (the user said no). Each state shows an icon and a text ("Done",
+ *   "Failed"), not a colour alone (i18n `toolPending` … `toolDenied`; `state-text` replaces it).
+ * - It is a disclosure (WAI-ARIA APG): the line opens to the `input` and `output` slots, each under
+ *   a small label ("Input", "Result"; i18n `toolInput`, `toolOutput`). Click, Enter or Space
+ *   toggles it. `state="error"` opens it, so the reason of the failure is in view.
+ * - `name` is the text of the line; the `summary` slot replaces it with rich text ("Searched the
+ *   docs for **release**"). The `end` slot adds a quiet detail after the state (a duration).
+ * - A change of `state` is announced once, politely ("search_docs: Done"); `error` is assertive.
+ *   The first state is not announced: the message around it is.
+ *
+ * Content, no surface: a line between the paragraphs of a message.
+ *
+ * @slot input - The input of the tool (a `bk-code`).
+ * @slot output - The result of the tool (a `bk-code`, a `bk-code-stack`, a list).
+ * @slot summary - Rich text of the line instead of `name`.
+ * @slot end - A detail after the state, e.g. the duration.
+ * @slot - More content under the input and the result.
+ * @csspart disclosure - The `bk-disclosure`.
+ * @csspart status - The state text.
+ * @csspart input - The wrapper of the input.
+ * @csspart output - The wrapper of the result.
+ * @cssprop --bk-message-tool-fg - Text colour of the line (default --bk-disclosure-fg, else --bk-text-muted).
+ * @cssprop --bk-message-tool-gap - Space between input, result and more content (default --bk-space-2).
+ * @cssprop --bk-message-tool-label-fg - Colour of the labels "Input" and "Result" (default --bk-text-muted).
+ * @cssprop --bk-message-tool-label-size - Size of the labels (default --bk-text-xs).
+ * @cssprop --bk-message-tool-done-fg - Icon colour of `done` (default --bk-success-text).
+ * @cssprop --bk-message-tool-error-fg - Icon and state colour of `error` (default --bk-danger-text).
+ * @cssprop --bk-message-tool-waiting-fg - Icon colour of `waiting` (default --bk-attention-text).
+ * @cssprop --bk-message-tool-muted-fg - Icon colour of `pending` and `denied` (default --bk-text-muted).
+ * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ *
+ * @tag bk-message-tool
+ */
+export class BkMessageTool extends LitElement {
+  static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+
+  static properties = {
+    name: {},
+    state: { reflect: true },
+    open: { type: Boolean, reflect: true },
+    size: { reflect: true },
+    stateText: { attribute: "state-text" },
+    inputLabel: { attribute: "input-label" },
+    outputLabel: { attribute: "output-label" },
+  };
+
+  /** Name of the tool, the text of the line. */
+  declare name: string;
+  /** `pending`, `running`, `waiting`, `done` (default), `error` or `denied`. */
+  declare state: MessageToolState;
+  /** Shows the input and the result. */
+  declare open: boolean;
+  /** Text size of the line, as on `bk-disclosure`: `sm`, `md` (default, the size of the text around it) or `lg`. The line stays muted. */
+  declare size: "sm" | "md" | "lg";
+  /** Text of the state instead of the built-in one. */
+  declare stateText: string | undefined;
+  /** Label of the input (default: i18n `toolInput`). */
+  declare inputLabel: string | undefined;
+  /** Label of the result (default: i18n `toolOutput`). */
+  declare outputLabel: string | undefined;
+
+  private i18n = new LocalizeController(this);
+  private slots = new SlotController(this);
+
+  constructor() {
+    super();
+    this.name = "";
+    this.state = "done";
+    this.open = false;
+    this.size = "md";
+  }
+
+  static styles = [base, css`
+    :host {
+      display: block; min-width: 0;
+      --_bk-tool-icon: var(--bk-text-muted);
+    }
+    bk-disclosure { --bk-disclosure-fg: var(--bk-message-tool-fg, var(--bk-disclosure-fg, var(--bk-text-muted))); }
+    :host([state="running"]) { --_bk-tool-icon: var(--bk-accent-text); }
+    :host([state="done"]) { --_bk-tool-icon: var(--bk-message-tool-done-fg, var(--bk-success-text)); }
+    :host([state="error"]) { --_bk-tool-icon: var(--bk-message-tool-error-fg, var(--bk-danger-text)); }
+    :host([state="waiting"]) { --_bk-tool-icon: var(--bk-message-tool-waiting-fg, var(--bk-attention-text)); }
+    :host([state="pending"]), :host([state="denied"]) { --_bk-tool-icon: var(--bk-message-tool-muted-fg, var(--bk-text-muted)); }
+    .icon { color: var(--_bk-tool-icon); }
+    .status { white-space: nowrap; font-size: var(--bk-text-xs); }
+    :host([state="error"]) .status { color: var(--bk-message-tool-error-fg, var(--bk-danger-text)); }
+    .body { display: grid; gap: var(--bk-message-tool-gap, var(--bk-space-2)); grid-template-columns: minmax(0, 1fr); }
+    .part { display: grid; gap: var(--bk-space-1); min-width: 0; }
+    .label {
+      font-size: var(--bk-message-tool-label-size, var(--bk-text-xs)); color: var(--bk-message-tool-label-fg, var(--bk-text-muted));
+      font-weight: var(--bk-weight-medium);
+    }
+    @media (forced-colors: active) { .icon { color: CanvasText; } }
+  `];
+
+  protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has("state") && this.state === "error") this.open = true;
+  }
+
+  protected updated(changed: PropertyValues<this>) {
+    // The first state is part of the message; later changes are news.
+    if (changed.has("state") && changed.get("state") !== undefined) {
+      announce(`${this.name}: ${this.statusText}`, { assertive: this.state === "error" });
+    }
+  }
+
+  private get statusText() {
+    return this.stateText || this.i18n.t(KEYS[this.state] ?? "toolDone");
+  }
+
+  private onToggle(e: ToggleEvent) {
+    e.stopPropagation();
+    this.open = e.newState === "open";
+    emitToggle(this, this.open);
+  }
+
+  render() {
+    const icon = ICONS[this.state] ?? ICONS.done;
+    return html`<bk-disclosure part="disclosure" size=${this.size} label=${this.name} ?open=${this.open} @toggle=${this.onToggle}>
+      ${this.state === "running"
+        ? html`<bk-spinner slot="start" class="icon" variant="pulse" size="sm"></bk-spinner>`
+        : html`<bk-icon slot="start" class="icon" name=${icon}></bk-icon>`}
+      <slot name="summary" slot="summary">${this.name}</slot>
+      <span slot="end" class="status" part="status">${this.statusText}</span>
+      <slot name="end" slot="end"></slot>
+      <div class="body">
+        <div class="part" part="input" ?hidden=${!this.slots.has("input")}>
+          <span class="label">${this.inputLabel || this.i18n.t("toolInput")}</span><slot name="input"></slot>
+        </div>
+        <div class="part" part="output" ?hidden=${!this.slots.has("output")}>
+          <span class="label">${this.outputLabel || this.i18n.t("toolOutput")}</span><slot name="output"></slot>
+        </div>
+        <slot></slot>
+      </div>
+    </bk-disclosure>${nothing}`;
+  }
+}
+
+define("bk-message-tool", BkMessageTool);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-message-tool": BkMessageTool; }
+}

@@ -89,3 +89,11 @@ export const Quiet: Story = {
     <bk-disclosure size="sm" faint label="Ran 3 commands" ?open=${a.open}><bk-code wrap>npm test</bk-code></bk-disclosure>
   </bk-stack>`,
 };
+
+/** The closed content uses `hidden="until-found"`: press Ctrl+F and search for "git blame", and the disclosure opens. */
+export const FindInPage: Story = {
+  name: "Find in page",
+  render: () => html`<bk-disclosure label="Ran git log --oneline">
+    <bk-code wrap>Run git blame on the file to see who changed each line.</bk-code>
+  </bk-disclosure>`,
+};

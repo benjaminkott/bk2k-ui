@@ -166,6 +166,24 @@ export const Closable: Story = {
   </bk-tabs>`,
 };
 
+/** `addable` shows a plus button at the end of the bar and fires `add`. The app asks for a name and appends the tab. */
+export const Addable: Story = {
+  render: () => html`<bk-tabs value="all" label="Views" addable add-label="Save view as"
+    @add=${(e: Event) => {
+      const tabs = e.currentTarget as HTMLElement;
+      const n = tabs.querySelectorAll("bk-tabs-item").length;
+      const item = document.createElement("bk-tabs-item");
+      item.setAttribute("value", `view-${n}`);
+      item.setAttribute("removable", "");
+      item.textContent = `View ${n}`;
+      tabs.append(item);
+      tabs.setAttribute("value", `view-${n}`);
+    }}>
+    <bk-tabs-item value="all">All</bk-tabs-item>
+    <bk-tabs-item value="unpaid" removable>Unpaid</bk-tabs-item>
+  </bk-tabs>`,
+};
+
 /** Hover, pressed, focus, selected and disabled tabs. */
 export const States: Story = {
   render: () => html`<bk-stack>

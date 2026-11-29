@@ -124,7 +124,7 @@ describe("bk-input-date", () => {
   });
 
   it("opens a dialog with the selected day focused; arrows, Home/End, PageUp/Down move", async () => {
-    const el = await mount<BkInputDate>(`<bk-input-date locale="en-GB" first-day-of-week="1" value="2026-11-12"></bk-input-date>`);
+    const el = await mount<BkInputDate>(`<bk-input-date locale="en-GB" first-day="1" value="2026-11-12"></bk-input-date>`);
     await open(el);
     const pop = $(el, "[role=dialog]");
     expect(pop.matches(":popover-open")).toBe(true);

@@ -173,3 +173,81 @@ describe("bk-toast-group timing and modals", () => {
     await vi.waitFor(() => expect(toaster.parentElement).toBe(document.body));
   });
 });
+
+describe("bk-toast-group stacked, swipe and hidden tab", () => {
+  const group = async () => {
+    const g = document.createElement("bk-toast-group");
+    g.stacked = true;
+    document.body.append(g);
+    await g.updateComplete;
+    return g;
+  };
+  const surfaces = (g: Element) => [...g.shadowRoot!.querySelectorAll<HTMLElement>(".toast")];
+
+  it("items is no public property", async () => {
+    const g = await group();
+    expect((g.constructor as unknown as { properties: Record<string, unknown> }).properties.items).toMatchObject({ state: true });
+  });
+
+  it("a deck: the newest toast is in front and the older ones are smaller; it opens on focus", async () => {
+    const g = await group();
+    g.show("First", { duration: 0, action: { label: "Undo", onClick: () => {} } });
+    g.show("Second", { duration: 0 });
+    g.show("Third", { duration: 0 });
+    await g.updateComplete;
+    const [a, , c] = surfaces(g);
+    expect(a.style.getPropertyValue("--_depth")).toBe("2");
+    expect(c.style.getPropertyValue("--_depth")).toBe("0");
+    expect(getComputedStyle(g).display).toBe("grid");
+    const small = a.getBoundingClientRect().width, big = c.getBoundingClientRect().width;
+    expect(small).toBeLessThan(big);
+    g.dispatchEvent(new FocusEvent("focusin"));
+    expect(g.hasAttribute("data-expanded")).toBe(true);
+    expect(getComputedStyle(g).display).toBe("flex");
+    g.dispatchEvent(new FocusEvent("focusout"));
+    expect(g.hasAttribute("data-expanded")).toBe(false);
+  });
+
+  it("a swipe past the threshold removes the toast and fires close; a short swipe snaps back", async () => {
+    const g = await group();
+    g.show("Swipe me", { duration: 0 });
+    await g.updateComplete;
+    const el = surfaces(g)[0];
+    const toastEl = el.querySelector("bk-toast")!;
+    let closed = 0;
+    toastEl.addEventListener("close", () => closed++);
+    const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: 10, bubbles: true }));
+    fire("pointerdown", 100);
+    fire("pointermove", 120);
+    fire("pointerup", 120);
+    expect(closed).toBe(0);
+    expect(el.style.translate).toBe("");
+    fire("pointerdown", 100);
+    fire("pointermove", 220);
+    fire("pointerup", 420);
+    expect(closed).toBe(1);
+    await vi.waitFor(() => expect(surfaces(g)).toHaveLength(0));
+  });
+
+  it("timers wait while the tab is hidden", async () => {
+    vi.useFakeTimers();
+    try {
+      const g = await group();
+      g.show("Soon", { duration: 100 });
+      await g.updateComplete;
+      Object.defineProperty(document, "hidden", { value: true, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(5000);
+      await g.updateComplete;
+      expect(surfaces(g)).toHaveLength(1);
+      Object.defineProperty(document, "hidden", { value: false, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(1000);
+      await g.updateComplete;
+      expect(surfaces(g)).toHaveLength(0);
+    } finally {
+      delete (document as unknown as Record<string, unknown>).hidden;
+      vi.useRealTimers();
+    }
+  });
+});

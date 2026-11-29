@@ -66,6 +66,24 @@ export const Poster: Story = {
   render: () => html`<bk-preview poster=${shot} label="A screenshot of the demo page"></bk-preview>`,
 };
 
+/** `facade` shows the poster and a real play button. The page (here a small page, usually a video player) loads only when the button is activated, and then has the focus. */
+export const Facade: Story = {
+  parameters: { width: "md" },
+  argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
+  render: () => html`<bk-preview facade poster=${shot} .srcdoc=${page} viewport="640" label="Intro video"></bk-preview>`,
+};
+
+/** The play button of a `facade` at rest, under the pointer and with keyboard focus. */
+export const States: Story = {
+  parameters: { width: "lg" },
+  argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },
+  render: () => html`<bk-grid cols="3">
+    <bk-preview facade poster=${shot} viewport="640" label="Rest"></bk-preview>
+    <bk-preview data-state="hover" data-state-part="button.facade" facade poster=${shot} viewport="640" label="Hover"></bk-preview>
+    <bk-preview data-state="focus" data-state-part="button.facade" facade poster=${shot} viewport="640" label="Focus"></bk-preview>
+  </bk-grid>`,
+};
+
 /** In a card: the preview is the media, the card gives the surface and the link. */
 export const InACard: Story = {
   name: "In a card",

@@ -57,3 +57,19 @@ describe("bk-grid ratio", () => {
     expect(box(start.children[1]).height).toBeLessThan(100);
   });
 });
+
+describe("bk-grid masonry", () => {
+  it("packs items of different heights in columns without a script", async () => {
+    const host = document.createElement("div");
+    host.style.width = "620px";
+    host.innerHTML = `<bk-grid variant="masonry" min="180px"><div style="height: 100px">a</div><div style="height: 40px">b</div><div style="height: 60px">c</div><div style="height: 40px">d</div></bk-grid>`;
+    document.body.append(host);
+    const grid = host.querySelector("bk-grid")!;
+    await grid.updateComplete;
+    const display = getComputedStyle(grid).display;
+    expect(["grid-lanes", "block"]).toContain(display);
+    const lefts = new Set([...grid.children].map((el) => Math.round(el.getBoundingClientRect().left)));
+    expect(lefts.size).toBeGreaterThan(1); // items sit in columns
+    host.remove();
+  });
+});

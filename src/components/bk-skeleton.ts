@@ -1,5 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
+import { LoadingController } from "../internal/loading.js";
 import { base } from "../internal/styles.js";
 
 /**
@@ -21,6 +22,9 @@ import { base } from "../internal/styles.js";
  * - `variant="block"` fills the width; `size` sets the height: `sm` a control, `md` (default) a
  *   thumbnail or chart, `lg` a media area.
  * - `variant="circle"` is as big as a `<bk-avatar>` of the same `size` (default `md`).
+ *
+ * A skeleton that is gone before `--bk-loading-delay` (200ms) never shows: it keeps its room but stays
+ * invisible until then, so a fast answer does not flash. Set the token to 0 to show it at once.
  *
  * Width and height come from `--bk-skeleton-width` and `--bk-skeleton-height`; a block can also
  * keep the aspect ratio of the media it stands for (`--bk-skeleton-aspect-ratio`).
@@ -59,6 +63,7 @@ export class BkSkeleton extends LitElement {
   declare size: "sm" | "md" | "lg" | undefined;
 
   private readonly internals: ElementInternals;
+  private loader = new LoadingController(this);
 
   constructor() {
     super();
@@ -66,6 +71,10 @@ export class BkSkeleton extends LitElement {
     this.lines = 1;
     this.internals = this.attachInternals();
     this.internals.ariaHidden = "true";
+  }
+
+  protected willUpdate() {
+    this.loader.set(true);
   }
 
   static styles = [base, css`
@@ -80,6 +89,8 @@ export class BkSkeleton extends LitElement {
     :host([variant="text"][size="md"]) { font-size: var(--bk-text-md); }
     :host([variant="text"][size="lg"]) { font-size: var(--bk-text-lg); }
     .lines { display: grid; }
+    /* Before the delay it keeps its room and shows nothing. */
+    .pending { visibility: hidden; }
     .line {
       position: relative; overflow: hidden;
       background: var(--_bg); border-radius: var(--_radius);
@@ -125,9 +136,9 @@ export class BkSkeleton extends LitElement {
   `];
 
   render() {
-    if (this.variant === "block" || this.variant === "circle") return html`<div class="line" part="line"></div>`;
+    if (this.variant === "block" || this.variant === "circle") return html`<div class="line ${this.loader.visible ? "" : "pending"}" part="line"></div>`;
     const n = Math.max(1, Math.floor(Number(this.lines) || 1));
-    return html`<div class="lines">${Array.from({ length: n }, () => html`<div class="line" part="line"></div>`)}</div>`;
+    return html`<div class="lines ${this.loader.visible ? "" : "pending"}">${Array.from({ length: n }, () => html`<div class="line" part="line"></div>`)}</div>`;
   }
 }
 

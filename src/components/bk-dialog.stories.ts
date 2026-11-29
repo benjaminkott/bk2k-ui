@@ -120,3 +120,24 @@ export const HeadingLevel: Story = {
       <bk-button slot="footer" data-close variant="solid" tone="accent">Start</bk-button>
     </bk-dialog>`,
 };
+
+/**
+ * `floating` makes a window above the page that does not block it. Drag the header, or use the move button:
+ * arrow keys move it, and a click on the button then a click on the page places it. `resizable` adds the same for the size.
+ */
+export const Floating: Story = {
+  render: () => html`<bk-button icon="edit-note" @click=${open}>Open the notes</bk-button>
+    <bk-dialog floating resizable heading="Notes" persist-key="story-notes">
+      <p>The page behind stays usable. Esc closes the window.</p>
+    </bk-dialog>`,
+};
+
+/** A button with `commandfor` and `command="show-modal"` opens the dialog without script; `command="close"` closes it. */
+export const WithoutScript: Story = {
+  name: "Without script",
+  render: () => html`<button commandfor="dialog-no-script" command="show-modal">Open</button>
+    <bk-dialog id="dialog-no-script" heading="Without script">
+      <p>Opened by an attribute.</p>
+      <button slot="footer" commandfor="dialog-no-script" command="close" value="done">Close</button>
+    </bk-dialog>`,
+};

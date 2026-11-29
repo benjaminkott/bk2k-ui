@@ -176,3 +176,81 @@ describe("bk-input-date-range text field extras", () => {
     expect(el.validity.badInput).toBe(false);
   });
 });
+
+describe("relative and timed ranges", () => {
+  const NOW = new Date(2026, 10, 12, 14, 30, 0, 0);
+
+  it("resolves relative moments against a fixed clock", async () => {
+    const { resolveRelative } = await import("./bk-input-date-range.js");
+    expect(resolveRelative("now", NOW)).toEqual(NOW);
+    expect(resolveRelative("now-15m", NOW)).toEqual(new Date(2026, 10, 12, 14, 15));
+    expect(resolveRelative("now+1h", NOW)).toEqual(new Date(2026, 10, 12, 15, 30));
+    expect(resolveRelative("now-7d/d", NOW)).toEqual(new Date(2026, 10, 5, 0, 0));
+    expect(resolveRelative("now/d", NOW, true)).toEqual(new Date(2026, 10, 12, 23, 59, 59, 999));
+    expect(resolveRelative("now/M", NOW)).toEqual(new Date(2026, 10, 1));
+    expect(resolveRelative("2026-11-01T08:00", NOW)).toEqual(new Date(2026, 10, 1, 8, 0));
+    expect(resolveRelative("2026-11-01", NOW, true)).toEqual(new Date(2026, 10, 1, 23, 59, 59, 999));
+    expect(resolveRelative("later", NOW)).toBeNull();
+  });
+
+  it("keeps relative text typed into a relative field and submits it", async () => {
+    const el = await mount(`<form><bk-input-date-range name="p" relative locale="en-GB"></bk-input-date-range></form>`).then((e) => e);
+    await type(el, "now-15m – now");
+    expect(el.startValue).toBe("now-15m");
+    expect(el.endValue).toBe("now");
+    expect(input(el).value).toBe("now-15m – now");
+    expect(new FormData(el.form!).getAll("p")).toEqual(["now-15m", "now"]);
+    expect(el.checkValidity()).toBe(true);
+    const r = el.resolve(NOW)!;
+    expect(r.start).toEqual(new Date(2026, 10, 12, 14, 15));
+    expect(r.end.getTime()).toBe(NOW.getTime());
+  });
+
+  it("does not take relative text without `relative`, and says what is wrong", async () => {
+    const plain = await mount(`<bk-input-date-range locale="en-GB"></bk-input-date-range>`);
+    await type(plain, "now-15m – now");
+    expect(plain.startValue).toBe("");
+    const rel = await mount(`<bk-input-date-range relative locale="en-GB"></bk-input-date-range>`);
+    await type(rel, "now-15x – now");
+    expect(rel.checkValidity()).toBe(false);
+    expect(rel.validationMessage).toContain("relative");
+    await type(rel, "now – now-1h");
+    expect(rel.checkValidity()).toBe(false);
+    expect(rel.validationMessage).toContain("before");
+  });
+
+  it("sets a relative range from a preset button and closes", async () => {
+    const el = await mount(`<bk-input-date-range relative locale="en-GB"><button slot="presets" data-start="now-24h" data-end="now">Last day</button></bk-input-date-range>`);
+    await open(el);
+    (el.querySelector("[slot=presets]") as HTMLElement).click();
+    await el.updateComplete;
+    expect(el.startValue).toBe("now-24h");
+    expect(el.endValue).toBe("now");
+    expect(input(el).value).toBe("now-24h – now");
+  });
+
+  it("takes times in a timed field and shows the time fields in the popup", async () => {
+    const el = await mount(`<bk-input-date-range time locale="en-GB"></bk-input-date-range>`);
+    await type(el, "01/11/2026 08:00 – 07/11/2026 18:30");
+    expect(el.startValue).toBe("2026-11-01T08:00");
+    expect(el.endValue).toBe("2026-11-07T18:30");
+    await open(el);
+    const fields = el.shadowRoot!.querySelectorAll("bk-input-time");
+    expect(fields.length).toBe(2);
+    expect((fields[0] as unknown as { value: string }).value).toBe("08:00");
+    expect(el.shadowRoot!.querySelector(".times bk-button")).not.toBeNull();
+  });
+
+  it("keeps the last committed ranges under `recent-key` and lists them", async () => {
+    const el = await mount(`<bk-input-date-range relative recent-key="t-recent" locale="en-GB"></bk-input-date-range>`);
+    await type(el, "now-30d – now");
+    await type(el, "2026-11-01 – 2026-11-09");
+    await open(el);
+    const items = [...el.shadowRoot!.querySelectorAll("[data-recent]")];
+    expect(items.map((b) => b.textContent?.trim())).toEqual(["01/11/2026 – 09/11/2026", "now-30d – now"]);
+    (items[1] as HTMLElement).click();
+    await el.updateComplete;
+    expect(el.startValue).toBe("now-30d");
+    expect(el.endValue).toBe("now");
+  });
+});

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
 import { confirmDialog } from "./confirm.js";
@@ -98,3 +99,151 @@ describe("bk-dialog scroll", () => {
     expect(getComputedStyle(el.shadowRoot!.querySelector(".body")!).overscrollBehaviorY).toBe("contain");
   });
 });
+
+describe("bk-dialog floating", () => {
+  const floating = `<bk-dialog floating heading="Notes" persist-key="notes-test"><p>Body</p></bk-dialog>`;
+  const header = (el: BkDialog) => el.shadowRoot!.querySelector<HTMLElement>(".header")!;
+  const moveButton = (el: BkDialog) => el.shadowRoot!.querySelector<HTMLElement>("[part=move]")!;
+  const innerButton = (b: HTMLElement) => b.shadowRoot!.querySelector("button")!;
+  const frames2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  afterEach(() => localStorage.clear());
+
+  it("opens non-modal: the page stays interactive, no scrim, Esc closes and focus goes back", async () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const el = await mount(floating);
+    el.show();
+    await el.updateComplete;
+    expect(native(el).open).toBe(true);
+    expect(native(el).matches(":modal")).toBe(false);
+    expect(getComputedStyle(native(el)).position).toBe("fixed");
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("the header drags the window and keeps it inside the viewport; the position persists", async () => {
+    const el = await mount(floating);
+    el.show();
+    await el.updateComplete;
+    const before = native(el).getBoundingClientRect();
+    const h = header(el).getBoundingClientRect();
+    const x = h.left + h.width / 2;
+    const y = h.top + h.height / 2;
+    header(el).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0, clientX: x, clientY: y, pointerId: 1 }));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: x - 10, clientY: y - 10, pointerId: 1 }));
+    window.dispatchEvent(new PointerEvent("pointerup", { clientX: x - 10, clientY: y - 10, pointerId: 1 }));
+    const after = native(el).getBoundingClientRect();
+    expect(Math.round(after.left)).toBe(Math.round(before.left - 10));
+    expect(Math.round(after.top)).toBe(Math.round(before.top - 10));
+    // far outside: clamped
+    header(el).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0, clientX: x, clientY: y, pointerId: 2 }));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: -5000, clientY: -5000, pointerId: 2 }));
+    window.dispatchEvent(new PointerEvent("pointerup", { clientX: -5000, clientY: -5000, pointerId: 2 }));
+    const clamped = native(el).getBoundingClientRect();
+    expect(clamped.left).toBe(0);
+    expect(clamped.top).toBe(0);
+    // a fresh element with the same key restores it
+    el.close();
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete;
+    await frames2();
+    expect(native(el).getBoundingClientRect().left).toBe(0);
+  });
+
+  it("the move button moves it with the arrow keys, and a click then a click on the page places it (single pointer)", async () => {
+    const el = await mount(`<bk-dialog floating heading="Notes"><p>Body</p></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    const btn = moveButton(el);
+    expect(btn.getAttribute("label")).toBe("Move window");
+    const before = native(el).getBoundingClientRect();
+    innerButton(btn).focus();
+    await userEvent.keyboard("{ArrowLeft}{ArrowUp}");
+    const moved = native(el).getBoundingClientRect();
+    expect(moved.left).toBeLessThan(before.left);
+    expect(moved.top).toBeLessThan(before.top);
+    // click, then click on the page
+    const mid = document.documentElement.clientWidth / 2;
+    btn.click();
+    await el.updateComplete;
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0, clientX: mid, clientY: 200 }));
+    await el.updateComplete;
+    const placed = native(el).getBoundingClientRect();
+    expect(Math.abs(placed.left + placed.width / 2 - mid)).toBeLessThan(2);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    await new Promise((r) => setTimeout(r, 150));
+  });
+
+  it("resizable adds a handle that resizes with the arrow keys", async () => {
+    const el = await mount(`<bk-dialog floating resizable heading="Notes"><p>Body</p></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    const handle = el.shadowRoot!.querySelector<HTMLElement>("[part=resize]")!;
+    const before = native(el).getBoundingClientRect();
+    handle.focus();
+    await userEvent.keyboard("{ArrowLeft}{ArrowUp}");
+    const after = native(el).getBoundingClientRect();
+    expect(after.width).toBeLessThan(before.width);
+    expect(after.height).toBeLessThan(before.height);
+  });
+});
+
+describe("bk-dialog invoker commands", () => {
+  it("show-modal, close and request-close work from a button with commandfor, and the trigger gets its aria", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<button id="o" commandfor="d1" command="show-modal">Open</button>
+      <bk-dialog id="d1" heading="Filters" dismissible="true"><button id="c" commandfor="d1" command="close" value="done">Close</button>
+      <button id="r" commandfor="d1" command="request-close">Ask</button></bk-dialog>`;
+    document.body.append(host);
+    const el = host.querySelector<BkDialog>("bk-dialog")!;
+    await el.updateComplete;
+    const o = host.querySelector<HTMLElement>("#o")!;
+    o.click();
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(native(el).matches(":modal")).toBe(true);
+    expect(o.getAttribute("aria-expanded")).toBe("true");
+    expect(o.getAttribute("aria-haspopup")).toBe("dialog");
+    let cancels = 0;
+    el.addEventListener("cancel", (e) => {
+      cancels++;
+      e.preventDefault();
+    });
+    host.querySelector<HTMLElement>("#r")!.click();
+    await el.updateComplete;
+    expect(cancels).toBe(1);
+    expect(el.open).toBe(true);
+    host.querySelector<HTMLElement>("#c")!.click();
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(el.returnValue).toBe("done");
+    expect(o.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("bk-dialog data-close cancel", () => {
+  it("fires a cancelable cancel for a data-close button with value cancel, and keeps the dialog open when it is prevented", async () => {
+    const el = await mount(alertMarkup);
+    el.show();
+    await el.updateComplete;
+    let keep = true;
+    let count = 0;
+    el.addEventListener("cancel", (e) => { count++; if (keep) e.preventDefault(); });
+    el.querySelector<HTMLElement>('[value="cancel"]')!.click();
+    await el.updateComplete;
+    expect(count).toBe(1);
+    expect(el.open).toBe(true);
+    keep = false;
+    el.querySelector<HTMLElement>('[value="cancel"]')!.click();
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(el.returnValue).toBe("cancel");
+  });
+});
+

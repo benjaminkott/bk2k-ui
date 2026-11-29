@@ -52,7 +52,7 @@ describe("bk-tabs", () => {
     });
     expect(tabs.map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
     expect(tabs.map((t) => t.tabIndex)).toEqual([-1, 0, -1, -1]);
-    expect(panels.map((p) => p.hidden)).toEqual([true, false, true, true]);
+    expect(panels.map((p) => !!p.hidden)).toEqual([true, false, true, true]);
     expect(tabs[2].getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -75,7 +75,7 @@ describe("bk-tabs", () => {
     all(el).tabs[1].click();
     await el.updateComplete;
     expect(el.value).toBe("1");
-    expect(all(el).panels.map((p) => p.hidden)).toEqual([true, false]);
+    expect(all(el).panels.map((p) => !!p.hidden)).toEqual([true, false]);
   });
 
   it("arrow keys move and select (automatic), skip disabled tabs, wrap, Home/End", async () => {
@@ -194,7 +194,7 @@ describe("bk-tabs", () => {
     await el.updateComplete;
     expect(tab.getAttribute("role")).toBe("tab");
     expect(tab.getAttribute("aria-controls")).toBe(panel.id);
-    expect(panel.hidden).toBe(true);
+    expect(!!panel.hidden).toBe(true);
   });
 
   it("renders link tabs in a <nav> with aria-current instead of ARIA tabs", async () => {
@@ -384,3 +384,44 @@ describe("bk-tabs: removable tabs", () => {
     expect(all(el).tabs.map((t) => t.value)).toEqual(["b", "c"]);
   });
 });
+
+describe("bk-tabs addable", () => {
+  it("shows an add button that fires add and changes nothing else", async () => {
+    const el = await mount(`<bk-tabs addable add-label="Save view as" value="a"><bk-tabs-item value="a">A</bk-tabs-item><bk-tabs-item value="b">B</bk-tabs-item></bk-tabs>`);
+    const button = el.shadowRoot!.querySelector<HTMLButtonElement>("button.add")!;
+    expect(button.getAttribute("aria-label")).toBe("Save view as");
+    let fired = 0;
+    el.addEventListener("add", () => fired++);
+    button.click();
+    expect(fired).toBe(1);
+    expect(el.value).toBe("a");
+    expect(all(el).tabs).toHaveLength(2);
+  });
+
+  it("is absent without addable and named by the i18n text without add-label", async () => {
+    const el = await mount(`<bk-tabs><bk-tabs-item value="a">A</bk-tabs-item></bk-tabs>`);
+    expect(el.shadowRoot!.querySelector("button.add")).toBeNull();
+    el.addable = true;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("button.add")!.getAttribute("aria-label")).toBe("Add tab");
+  });
+});
+
+describe("bk-tabs find in page", () => {
+  it("closed panels are hidden=until-found and beforematch selects the tab", async () => {
+    const el = await mount(basic());
+    const { panels } = all(el);
+    expect(panels[0].hasAttribute("hidden")).toBe(false);
+    expect(panels[1].getAttribute("hidden")).toBe("until-found");
+    expect(parseFloat(getComputedStyle(panels[1]).paddingTop)).toBe(0);
+    let changed = 0;
+    el.addEventListener("change", () => changed++);
+    panels[1].dispatchEvent(new Event("beforematch", { bubbles: true }));
+    await el.updateComplete;
+    expect(el.value).toBe("b");
+    expect(changed).toBe(1);
+    expect(panels[1].hasAttribute("hidden")).toBe(false);
+    expect(panels[0].getAttribute("hidden")).toBe("until-found");
+  });
+});
+

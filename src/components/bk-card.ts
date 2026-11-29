@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
 
@@ -31,6 +33,10 @@ import { base, footerRegion } from "../internal/styles.js";
  * `selected` is visual only: give the
  * state to assistive technology too (an `aria-selected` row or option, `aria-current`, or the name).
  *
+ * `busy` marks a card that reloads (a filter changed): the content stays, a veil with a spinner covers it and it
+ * cannot be used until the new data is there. The veil shows after `--bk-loading-delay` (a fast reload does not
+ * flash) and stays at least `--bk-loading-min`. `aria-busy` is set at once; the text (`busy-label`) is announced once.
+ *
  * @slot media - Full-bleed media on top (image, video, preview).
  * @slot media-start - Badges or buttons over the top start corner of the media.
  * @slot media-end - Badges or buttons over the top end corner of the media.
@@ -46,6 +52,7 @@ import { base, footerRegion } from "../internal/styles.js";
  * @slot footer - Bottom row: actions sit at the end; block content (`div`, `p`, `bk-stack`,
  *   `bk-bar`) fills the row. Something at the start and actions at the end: `<bk-bar slot="footer">`.
  * @csspart base - The card box.
+ * @csspart busy - The veil of a `busy` card.
  * @csspart link - The link that covers a card with `href`.
  * @csspart media - Media wrapper.
  * @csspart media-start - Wrapper of the `media-start` overlay.
@@ -87,6 +94,8 @@ import { base, footerRegion } from "../internal/styles.js";
  * @cssprop --bk-card-heading-size - Heading size (default --bk-type-lead).
  * @cssprop --bk-card-icon-color - Colour of an icon in the `start` slot (default --bk-text-muted).
  * @cssprop --bk-card-heading-weight - Heading weight (default --bk-weight-semibold).
+ * @cssprop --bk-busy-bg - Veil of a `busy` card (default --bk-layer-base-bg at 60 %).
+ * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  *
  * @tag bk-card
  */
@@ -103,6 +112,8 @@ export class BkCard extends LitElement {
     selected: { type: Boolean, reflect: true },
     mediaRatio: { attribute: "media-ratio", reflect: true },
     reveal: { type: Boolean, reflect: true },
+    busy: { type: Boolean, reflect: true },
+    busyLabel: { attribute: "busy-label" },
   };
 
   /** Inner padding: `none`, `sm`, `md` (default), `lg`. */
@@ -127,8 +138,13 @@ export class BkCard extends LitElement {
   declare mediaRatio: string | undefined;
   /** All media overlay items show only on hover or focus (an item with `data-reveal="false"` stays). Default: always visible. */
   declare reveal: boolean;
+  /** The content reloads: a veil with a spinner covers it and it is inert. The veil waits for `--bk-loading-delay`. */
+  declare busy: boolean;
+  /** Text announced when the veil shows (default: i18n `loading`). */
+  declare busyLabel: string | undefined;
 
   private slots = new SlotController(this);
+  private busyState = new BusyController(this, new LocalizeController(this));
 
   constructor() {
     super();
@@ -139,9 +155,10 @@ export class BkCard extends LitElement {
     this.level = 3;
     this.selected = false;
     this.reveal = false;
+    this.busy = false;
   }
 
-  static styles = [base, footerRegion, css`
+  static styles = [base, footerRegion, busyStyles, css`
     :host { display: block; min-width: 0; --_pad: var(--bk-card-padding, var(--bk-padding-container, var(--bk-space-5))); }
     :host([padding="none"]) { --_pad: 0px; }
     :host([padding="sm"]) { --_pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
@@ -269,14 +286,14 @@ export class BkCard extends LitElement {
     const s = this.slots;
     const header = s.has("header") || s.has("actions") || s.has("start") || !!this.heading;
     const content = html`
-      <div class="media" part="media" ?hidden=${!s.has("media")} style=${styleMap({ "--_ratio": this.mediaRatio || undefined })}>
+      <div class="media" part="media" ?inert=${this.busyState.inert} ?hidden=${!s.has("media")} style=${styleMap({ "--_ratio": this.mediaRatio || undefined })}>
         <slot name="media" class="pic"></slot>
         <div class="overlay top start" part="media-start" ?hidden=${!s.has("media-start")}><slot name="media-start"></slot></div>
         <div class="overlay top end" part="media-end" ?hidden=${!s.has("media-end")}><slot name="media-end"></slot></div>
         <div class="overlay bottom start" part="media-bottom-start" ?hidden=${!s.has("media-bottom-start")}><slot name="media-bottom-start"></slot></div>
         <div class="overlay bottom end" part="media-bottom-end" ?hidden=${!s.has("media-bottom-end")}><slot name="media-bottom-end"></slot></div>
       </div>
-      <div class="inner" ?hidden=${!header && !s.has("") && !s.has("footer") && !s.has("eyebrow")}>
+      <div class="inner" ?inert=${this.busyState.inert} ?hidden=${!header && !s.has("") && !s.has("footer") && !s.has("eyebrow")}>
         <div class="eyebrow" part="eyebrow" ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
         <div class="header ${s.has("header") ? "" : "single"}" part="header" ?hidden=${!header}>
           <div class="start" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
@@ -290,7 +307,7 @@ export class BkCard extends LitElement {
       </div>`;
     const name = this.label || this.heading || (this.textContent ?? "").replace(/\s+/g, " ").trim();
     return html`<div class="card" part="base">${this.href
-      ? html`<a class="cover" part="link" href=${this.href} aria-label=${name}></a>` : nothing}${content}</div>`;
+      ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.href} aria-label=${name}></a>` : nothing}${content}${this.busyState.veil()}</div>`;
   }
 }
 

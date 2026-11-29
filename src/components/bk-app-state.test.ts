@@ -194,3 +194,39 @@ describe("bk-app-state", () => {
     expect(state.get("n")).toBe(5);
   });
 });
+
+describe("state in the URL (persist-scope=url)", () => {
+  const tabsMarkup = `<bk-tabs persist-key="tab" persist-scope="url"><bk-tabs-item value="all">All</bk-tabs-item><bk-tabs-item value="paid">Paid</bk-tabs-item><bk-tabs-panel value="all">a</bk-tabs-panel><bk-tabs-panel value="paid">b</bk-tabs-panel></bk-tabs>`;
+  const start = location.href;
+  afterEach(() => history.replaceState(null, "", start));
+
+  it("a change of the tab writes the parameter; popstate restores the tab; other parameters stay", async () => {
+    history.replaceState(null, "", "?q=invoice");
+    const host = await mount(`<bk-app-state storage-key="u">${tabsMarkup}</bk-app-state>`);
+    const tabs = host.querySelector<BkTabs>("bk-tabs")!;
+    host.querySelector<HTMLElement>('bk-tabs-item[value="paid"]')!.click();
+    await updated(tabs);
+    expect(new URLSearchParams(location.search).get("tab")).toBe("paid");
+    expect(new URLSearchParams(location.search).get("q")).toBe("invoice");
+    expect(localStorage.getItem("bk:u:tabs:tab")).toBeNull();
+    history.replaceState(null, "", "?q=invoice&tab=all");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await updated(tabs);
+    expect(tabs.value).toBe("all");
+  });
+
+  it("a link with the parameter restores the tab before first render; two keys do not overwrite each other", async () => {
+    history.replaceState(null, "", "?tab=paid");
+    const host = await mount(`<bk-app-state storage-key="u">${tabsMarkup}</bk-app-state>`);
+    const tabs = host.querySelector<BkTabs>("bk-tabs")!;
+    expect(tabs.value).toBe("paid");
+    const app = host.querySelector<BkAppState>("bk-app-state")!;
+    app.state.set("page", 2, "url");
+    app.state.set("filters", { status: "open" }, "url");
+    const params = new URLSearchParams(location.search);
+    expect([params.get("tab"), params.get("page"), params.get("filters")]).toEqual(["paid", "2", '{"status":"open"}']);
+    expect(app.state.get("page", "url")).toBe(2);
+    app.state.set("page", undefined, "url");
+    expect(new URLSearchParams(location.search).has("page")).toBe(false);
+  });
+});

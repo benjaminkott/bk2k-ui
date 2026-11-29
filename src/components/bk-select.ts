@@ -44,6 +44,8 @@ export type SelectOption = ListboxOption;
  * sits next to the trigger: it shows while a value is chosen, is not in the tab order, empties
  * the value (with `multiple`: all values) and fires `input` and `change`.
  *
+ * Below the width `--bk-sheet-below` (default 40rem) the list opens as a bottom sheet over a scrim, like `<bk-popover>`; `sheet="never"` keeps it anchored, `sheet="always"` makes it a sheet on every width.
+ *
  * `collapse` folds the box to its icon and chevron when the nearest size container is narrow, like
  * `<bk-button collapse>` (below 640px; `"sm"`: 480px, `"lg"`: 960px): for a sort or view menu in
  * a toolbar that runs out of room. The chosen option stays the accessible value and becomes the
@@ -101,12 +103,15 @@ export class BkSelect extends ChoiceField {
   static properties = {
     ...ChoiceField.properties,
     collapse: { reflect: true },
+    sheet: { reflect: true },
     selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
     selectAllLabel: { attribute: "select-all-label" },
   };
 
   /** Fold to icon and chevron when the nearest size container is narrow: `""`/`md` (640px), `sm` (480px), `lg` (960px). */
   declare collapse: "" | "sm" | "md" | "lg" | null | undefined;
+  /** On a narrow screen: `auto` (default) the list is a bottom sheet below `--bk-sheet-below`, `never` keeps it anchored, `always` a sheet. */
+  declare sheet: "auto" | "never" | "always";
   /** With `multiple`: a "Select all" row on top of the list that chooses all or none of the enabled options. */
   declare selectAll: boolean;
   /** Text of the "Select all" row (default: i18n `selectAll`). */
@@ -118,6 +123,7 @@ export class BkSelect extends ChoiceField {
   constructor() {
     super();
     this.selectAll = false;
+    this.sheet = "auto";
     this.selectAllLabel = "";
   }
 
@@ -131,6 +137,10 @@ export class BkSelect extends ChoiceField {
   }
 
   /** The options in list order, after the "Select all" row (with `select-all` and `multiple`). */
+  protected get popupSheet() {
+    return this.sheet;
+  }
+
   protected get rows() {
     const opts = this.allOptions;
     const all = this.multiple && this.selectAll;

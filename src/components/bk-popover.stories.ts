@@ -12,11 +12,13 @@ import "./bk-input-text.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-popover.js";
+import "./bk-toolbar.js";
+import "./bk-chip.js";
 import "./bk-surface.js";
 import "./bk-select.js";
 import "./bk-stack.js";
 
-type Args = { placement: string; label: string };
+type Args = { placement: string; label: string; delay?: number; closeDelay?: number };
 
 const placements = ["bottom-start", "bottom", "bottom-end", "top-start", "top", "top-end", "left-start", "left", "left-end", "right-start", "right", "right-end"];
 
@@ -35,7 +37,7 @@ const meta = {
   title: "Overlays/Popover",
   component: "bk-popover",
   args: { placement: "bottom-start", label: "Filters" },
-  argTypes: { placement: { control: "select", options: placements } },
+  argTypes: { placement: { control: "select", options: placements }, delay: { control: false }, closeDelay: { control: false } },
   render: (a) => html`<div class="demo-stage" style="--demo-stage-height: 340px">
     <bk-popover placement=${a.placement} label=${a.label}>
       <bk-button slot="trigger" icon="filter">Filters</bk-button>
@@ -120,6 +122,66 @@ export const FloatingActionButton: Story = {
       <bk-menu-item value="folder" icon="folder">New folder</bk-menu-item>
       <bk-menu-item value="upload" icon="upload">Upload file</bk-menu-item>
     </bk-menu>
+  </div>`,
+};
+
+/**
+ * `hover` makes a preview card for a link: it opens after a short delay or on keyboard focus, the pointer can
+ * enter it, and Esc closes it. The link keeps working; touch never opens the card.
+ */
+export const HoverCard: Story = {
+  name: "Hover card",
+  render: () => html`<div class="demo-stage">
+    <p>Assigned to
+      <bk-popover hover label="Alex Rivera">
+        <a slot="trigger" href="#alex-rivera">Alex Rivera</a>
+        <bk-stack class="demo-fw-xs">
+          <strong>Alex Rivera</strong>
+          <span class="demo-small">alex@example.com</span>
+          <bk-cluster><bk-chip>Admin</bk-chip><bk-chip>backoffice</bk-chip></bk-cluster>
+        </bk-stack>
+      </bk-popover>
+      on Monday.</p>
+  </div>`,
+};
+
+/**
+ * `selection-for` anchors the popover to the text the user selects in an element. Select a few words:
+ * the toolbar appears above them. Alt+F10 moves focus into it, Esc closes it. It does not open on touch screens.
+ */
+export const AtASelection: Story = {
+  name: "At a selection",
+  parameters: { width: "md" },
+  render: () => html`<div class="demo-stage">
+    <p id="selection-article">Select any words in this paragraph to see the actions for the selection. The toolbar follows the text when the page scrolls and closes when the selection is empty again.</p>
+    <bk-popover selection-for="selection-article" placement="top" label="Selection actions">
+      <bk-toolbar label="Selection">
+        <bk-button size="sm" variant="ghost" icon="chat">Ask</bk-button>
+        <bk-button size="sm" variant="ghost" icon="edit">Comment</bk-button>
+        <bk-button size="sm" variant="ghost" icon="copy">Copy</bk-button>
+      </bk-toolbar>
+    </bk-popover>
+  </div>`,
+};
+
+/**
+ * Below the width `--bk-sheet-below` (default 40rem) a popover opens as a bottom sheet. `sheet="always"` shows it
+ * on every width. The content, the trigger and the keyboard stay the same; the scrim, Esc and a swipe down close it.
+ */
+export const AsASheet: Story = {
+  name: "As a sheet",
+  render: () => html`<bk-popover sheet="always" label="Filters">
+    <bk-button slot="trigger" icon="filter">Filters</bk-button>
+    ${filters}
+  </bk-popover>`,
+};
+
+/** A button with `commandfor` and `command="--toggle"` opens the popover without script. */
+export const WithoutScript: Story = {
+  name: "Without script",
+  render: () => html`<div class="demo-stage">
+    <button commandfor="popover-no-script" command="--toggle">Details</button>
+    <bk-popover id="popover-no-script" label="Details"><p>The popover anchors to the button that invoked it.</p></bk-popover>
   </div>`,
 };
 
