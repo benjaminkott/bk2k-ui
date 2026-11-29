@@ -104,7 +104,8 @@ export function rename(text) {
       .replace(/(?<=\s)truncate(?=[\s>/]|$)/g, 'overflow="ellipsis"')
       .replace(/(?<=\s)nowrap(?=[\s>/]|$)/g, 'overflow="nowrap"')
       .replace(/(?<=\s)verbatim(?=[\s>/]|$)/g, 'overflow="pre"')
-      .replace(/(?<=\s)lines=("\d+"|'\d+')/g, 'overflow="lines" lines=$1'))
+      // A second run leaves a tag that has `overflow="lines"` already.
+      .replace(/(?<=\s)lines=("\d+"|'\d+')/g, (m, n) => (/\soverflow=["']lines["']/.test(tag) ? m : `overflow="lines" lines=${n}`)))
     // One overflow vocabulary: `bk-chip` and `bk-item` take `overflow="ellipsis"` like `bk-text`.
     .replace(/<bk-(chip|item)\b[^>]*>/g, (tag) => tag.replace(/(?<=\s)truncate(?=[\s>/]|$)/g, 'overflow="ellipsis"'))
     // `bk-code` has `heading` as its only caption.
