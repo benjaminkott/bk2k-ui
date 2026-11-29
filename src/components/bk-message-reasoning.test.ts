@@ -44,3 +44,41 @@ describe("bk-message-reasoning", () => {
     expect(label(el)).toBe("Gedanken");
   });
 });
+
+describe("bk-message-reasoning line", () => {
+  it("runs over the full width with a chevron at its end, like a tool step", async () => {
+    const box = await mount<HTMLDivElement>(`<div style="width: 600px"><bk-message-reasoning>x</bk-message-reasoning></div>`);
+    const el = box.querySelector<BkMessageReasoning>("bk-message-reasoning")!;
+    const d = el.shadowRoot!.querySelector<BkDisclosure>("bk-disclosure")!;
+    await d.updateComplete;
+    const line = d.shadowRoot!.querySelector(".button")!.getBoundingClientRect();
+    const caret = d.shadowRoot!.querySelector(".caret")!.getBoundingClientRect();
+    expect(line.width).toBeGreaterThan(600);
+    expect(line.right - caret.right).toBeLessThan(16);
+  });
+
+  it("white space around elements adds no empty lines; plain text keeps its breaks", async () => {
+    const box = await mount<HTMLDivElement>(`<div style="width: 600px">
+      <bk-message-reasoning open>
+        <p style="margin:0">One line.</p>
+      </bk-message-reasoning>
+      <bk-message-reasoning open>a
+b</bk-message-reasoning></div>`);
+    const [rich, plain] = box.querySelectorAll<BkMessageReasoning>("bk-message-reasoning");
+    await settle();
+    const p = rich.querySelector("p")!;
+    const text = rich.shadowRoot!.querySelector(".text")!;
+    expect(getComputedStyle(p).whiteSpace).toBe("normal");
+    expect(Math.round(text.getBoundingClientRect().height)).toBe(Math.round(p.getBoundingClientRect().height));
+    const plainText = plain.shadowRoot!.querySelector(".text")!;
+    expect(getComputedStyle(plainText).whiteSpace).toBe("pre-line");
+  });
+});
+
+describe("bk-message-reasoning open", () => {
+  it("keeps an open set from the start", async () => {
+    const el = await mount<BkMessageReasoning>(`<bk-message-reasoning open>x</bk-message-reasoning>`);
+    expect(el.open).toBe(true);
+  });
+});
+

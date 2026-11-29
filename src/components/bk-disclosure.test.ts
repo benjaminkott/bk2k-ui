@@ -144,4 +144,18 @@ describe("bk-disclosure", () => {
     expect(Math.abs(box.left - (icon.left + icon.width / 2))).toBeLessThanOrEqual(1);
     expect(getComputedStyle(content(plain)).borderInlineStartWidth).toBe("0px");
   });
+
+  it("thread runs over the full width: the text lines up with the text around it, the chevron sits at the end", async () => {
+    const host = await mount(`<div style="width: 600px"><bk-disclosure variant="thread" label="Thinking"><span slot="start" class="icon" style="display:inline-block;width:16px;height:16px"></span>x</bk-disclosure></div>`);
+    const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
+    const box = host.firstElementChild!.getBoundingClientRect();
+    const line = button(d).getBoundingClientRect();
+    const icon = host.querySelector(".icon")!.getBoundingClientRect();
+    const caret = d.shadowRoot!.querySelector(".caret")!.getBoundingClientRect();
+    expect(Math.abs(icon.left - box.left)).toBeLessThanOrEqual(1);
+    expect(line.left).toBeLessThan(box.left);
+    expect(line.right).toBeGreaterThan(box.right);
+    expect(caret.right).toBeGreaterThan(box.right - 16);
+    expect(d.shadowRoot!.querySelector(".caret")!.getAttribute("name")).toBe("chevron-down");
+  });
 });

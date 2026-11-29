@@ -17,8 +17,10 @@ import "./bk-icon.js";
  *   between paragraphs. `variant="row"`: a row over the full width with the hover of a row and a
  *   hairline above every row but the first, for a list of steps in a `<bk-surface>`; the `end`
  *   content and a chevron sit at the end of the row, as in `<bk-accordion>` (it turns up when open).
- *   `variant="thread"`: the inline line, and the open content is indented on a guide line that
- *   runs down from the middle of the `start` icon, for a thought or a thread of messages.
+ *   `variant="thread"`: a line over the full width that ends with the `end` content and a chevron,
+ *   as a `row` does, without a row's hairline; the open content is indented on a guide line that runs
+ *   down from the middle of the `start` icon, for a thought or a thread of messages. Its icon and text
+ *   line up with the text around it; the hover reaches past them by the padding on both sides.
  * - The `start` slot leads the text with an icon. The text gives way with an ellipsis, the icon
  *   stays whole. The text also gives way before the `end` content.
  * - `label` or the `summary` slot is the text of the button. The `end` slot sits after the
@@ -37,7 +39,7 @@ import "./bk-icon.js";
  * @slot end - A status after the triangle (spinner, count). Not interactive. A `<bk-text overflow="ellipsis">` in it gives way
  *   before the label and before the rest of the end content.
  * @csspart button - The disclosure button.
- * @csspart caret - The triangle (a chevron at the end of a `row`).
+ * @csspart caret - The triangle (a chevron at the end of a `row` and a `thread`).
  * @csspart content - The content wrapper.
  * @cssprop --bk-disclosure-fg - Text colour of the line (default --bk-text-muted; `faint`: --bk-text-faint).
  * @cssprop --bk-disclosure-hover-fg - Text colour of the line on hover (default --bk-text; `faint`: --bk-text-muted).
@@ -118,10 +120,13 @@ export class BkDisclosure extends LitElement {
       --_focus-offset: var(--bk-focus-offset-inset);
     }
     :host([variant="row"]) .button { inline-size: 100%; max-inline-size: none; margin-inline-start: 0; border-radius: var(--bk-disclosure-radius, 0); }
-    /* A row ends with its status and a chevron, as an accordion does, so the chevrons of rows line up. */
-    :host([variant="row"]) .end { margin-inline-start: auto; }
-    :host([variant="row"]) .caret { order: 1; }
-    :host([variant="row"][open]) .caret, :host([variant="row"]:dir(rtl)[open]) .caret { rotate: 180deg; }
+    /* The text lines up with the text around it; the hover reaches past it on both sides. */
+    :host([variant="thread"]) .button { inline-size: calc(100% + 2 * var(--_pad-i)); max-inline-size: none; margin-inline: calc(-1 * var(--_pad-i)); }
+    /* A row or a thread ends with its status and a chevron, as an accordion does, so the chevrons line up. */
+    :host(:is([variant="row"], [variant="thread"])) .end { margin-inline-start: auto; }
+    :host(:is([variant="row"], [variant="thread"])) .caret { order: 1; }
+    :host(:is([variant="row"], [variant="thread"])[open]) .caret,
+    :host(:is([variant="row"], [variant="thread"]):dir(rtl)[open]) .caret { rotate: 180deg; }
     @media (hover: hover) { .button:hover:not(:disabled) { color: var(--bk-disclosure-hover-fg, var(--_disclosure-hover-fg)); } }
     .start { display: inline-flex; flex: none; --bk-icon-size: var(--_icon); }
     .start[hidden] { display: none; }
@@ -173,7 +178,7 @@ export class BkDisclosure extends LitElement {
         ?disabled=${this.disabled} @click=${() => this.toggle()}>
         <span class="start" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span>
         <span class="text"><slot name="summary">${this.label}</slot></span>
-        <bk-icon class="caret" part="caret" name=${this.variant === "row" ? "chevron-down" : "arrow-right"}></bk-icon>
+        <bk-icon class="caret" part="caret" name=${this.variant === "inline" ? "arrow-right" : "chevron-down"}></bk-icon>
         <span class="end"><slot name="end" @slotchange=${this.onEnd}></slot></span>
       </button>
       <div class="content" part="content" id="content" hidden=${this.open ? nothing : "until-found"} @beforematch=${this.onFound}><slot></slot></div>`;

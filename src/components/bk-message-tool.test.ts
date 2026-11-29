@@ -91,3 +91,14 @@ describe("bk-message-tool size", () => {
     expect(disclosure(el).getAttribute("size")).toBe("sm");
   });
 });
+
+describe("bk-message-tool running", () => {
+  it("a detail in the end slot takes the place of the state text while it runs", async () => {
+    const el = await mount<BkMessageTool>(`<bk-message-tool name="t" state="running"><span slot="end">12 s</span></bk-message-tool>`);
+    const status = () => el.shadowRoot!.querySelector<HTMLElement>("[part=status]")!;
+    expect(status().hidden).toBe(true);
+    el.state = "done";
+    await el.updateComplete;
+    expect(status().hidden).toBe(false);
+  });
+});

@@ -26,7 +26,11 @@ import "./bk-text.js";
  *   `Intl` in the page locale; i18n `reasoningDone`) or "Thoughts" without a duration (i18n
  *   `reasoningDoneNoTime`), and it closes by itself. If the user opened or closed it, their
  *   choice wins. `label` replaces the text.
- * - It is a disclosure (WAI-ARIA APG) of `variant="thread"`: the thoughts hang on a guide line.
+ * - It is a disclosure (WAI-ARIA APG) of `variant="thread"`: a line over the full width with a
+ *   chevron at its end, as `bk-message-tool` has, so thoughts and steps line up; open, the thoughts
+ *   hang on a guide line.
+ * - Plain text keeps its line breaks. Elements (a `bk-prose` with the thought as markdown) lay out
+ *   their own text: the white space around them adds no empty lines.
  * - The thought text is not live: screen readers do not read each chunk. The change of the line
  *   ("Thinking…", "Thought for 12 s") is announced politely.
  * - The `actions` slot takes buttons under the line ("Answer now" skips the rest of the thought).
@@ -66,6 +70,8 @@ export class BkMessageReasoning extends LitElement {
 
   /** The user's choice wins over `busy`. */
   private chosen: boolean | null = null;
+  /** The thought is elements (markdown), not plain text. */
+  private rich = false;
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
 
@@ -79,6 +85,8 @@ export class BkMessageReasoning extends LitElement {
     :host { display: block; min-width: 0; }
     bk-disclosure { --bk-disclosure-fg: var(--bk-message-reasoning-fg, var(--bk-text-faint)); --bk-disclosure-hover-fg: var(--bk-text-muted); }
     .text { color: var(--bk-message-reasoning-text-fg, var(--bk-text-muted)); font-size: var(--bk-message-reasoning-font-size, var(--bk-type-small)); white-space: pre-line; }
+    /* Elements lay out their own text; white space between them is no line break. */
+    .text.rich { white-space: normal; }
     .label { display: inline; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--bk-space-cluster); margin-block-start: var(--bk-space-1); }
   `];
@@ -92,7 +100,8 @@ export class BkMessageReasoning extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("busy")) this.open = this.chosen ?? this.busy;
+    // Follows busy once it starts or changes; an `open` set from the start is kept.
+    if (changed.has("busy") && (changed.get("busy") !== undefined || this.busy)) this.open = this.chosen ?? this.busy;
   }
 
   protected updated(changed: PropertyValues<this>) {
@@ -105,11 +114,16 @@ export class BkMessageReasoning extends LitElement {
     emitToggle(this, this.open);
   }
 
+  private onSlot(e: Event) {
+    const rich = (e.target as HTMLSlotElement).assignedElements().length > 0;
+    if (rich !== this.rich) { this.rich = rich; this.requestUpdate(); }
+  }
+
   render() {
     return html`<bk-disclosure part="disclosure" variant="thread" ?open=${this.open} @toggle=${this.onToggle}>
       <bk-icon slot="start" name="neurology"></bk-icon>
       <bk-text slot="summary" class="label" part="label" variant="inherit" ?shimmer=${this.busy}>${this.text}</bk-text>
-      <div class="text"><slot></slot></div>
+      <div class="text ${this.rich ? "rich" : ""}"><slot @slotchange=${this.onSlot}></slot></div>
     </bk-disclosure>
     <div class="actions" part="actions" ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></div>`;
   }

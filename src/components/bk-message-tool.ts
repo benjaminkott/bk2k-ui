@@ -40,7 +40,8 @@ const KEYS = {
  *   a small label ("Input", "Result"; i18n `toolInput`, `toolOutput`). Click, Enter or Space
  *   toggles it. `state="error"` opens it, so the reason of the failure is in view.
  * - `name` is the text of the line; the `summary` slot replaces it with rich text ("Searched the
- *   docs for **release**"). The `end` slot adds a quiet detail after the state (a duration).
+ *   docs for **release**"). The `end` slot adds a quiet detail after the state, in the state's text size. While `running`, a
+ *   detail there (the time it has run, "12 s") takes the place of the state text: the pulse already says it runs.
  * - A change of `state` is announced once, politely ("search_docs: Done"); `error` is assertive.
  *   The first state is not announced: the message around it is.
  *
@@ -128,7 +129,8 @@ export class BkMessageTool extends LitElement {
     :host([state="waiting"]) { --_bk-tool-icon: var(--bk-message-tool-waiting-fg, var(--bk-attention-text)); }
     :host([state="pending"]), :host([state="denied"]) { --_bk-tool-icon: var(--bk-message-tool-muted-fg, var(--bk-text-muted)); }
     .icon { color: var(--_bk-tool-icon); }
-    .status { white-space: nowrap; font-size: var(--bk-text-xs); }
+    /* The state and a detail after it (a duration) are set alike. */
+    .status, slot[name="end"] { white-space: nowrap; font-size: var(--bk-text-xs); }
     :host([state="error"]) .status { color: var(--bk-message-tool-error-fg, var(--bk-danger-text)); }
     .body { display: grid; gap: var(--bk-message-tool-gap, var(--bk-space-2)); grid-template-columns: minmax(0, 1fr); }
     .part { display: grid; gap: var(--bk-space-1); min-width: 0; }
@@ -167,7 +169,7 @@ export class BkMessageTool extends LitElement {
         ? html`<bk-spinner slot="start" class="icon" variant="pulse" size="sm"></bk-spinner>`
         : html`<bk-icon slot="start" class="icon" name=${icon}></bk-icon>`}
       <slot name="summary" slot="summary">${this.name}</slot>
-      <span slot="end" class="status" part="status">${this.statusText}</span>
+      <span slot="end" class="status" part="status" ?hidden=${this.state === "running" && this.slots.has("end")}>${this.statusText}</span>
       <slot name="end" slot="end"></slot>
       <div class="body">
         <div class="part" part="input" ?hidden=${!this.slots.has("input")}>

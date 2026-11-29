@@ -3,6 +3,10 @@ import { html } from "lit";
 import "./bk-message-reasoning.js";
 import "./bk-message.js";
 import "./bk-button.js";
+import "./bk-message-tool.js";
+import "./bk-prose.js";
+import "./bk-stack.js";
+import "./bk-text.js";
 
 type Args = { busy: boolean; duration: number; label: string; open?: boolean };
 
@@ -25,6 +29,26 @@ export const Playground: Story = {};
 /** `busy`: "Thinking…" with a shimmer (none with reduced motion), open while the thoughts come in. "Answer now" in `actions` skips the rest. */
 export const Busy: Story = {
   render: () => html`<bk-message-reasoning busy>${thought}<bk-button slot="actions" size="sm" variant="ghost">Answer now</bk-button></bk-message-reasoning>`,
+};
+
+const markdown = "<p>The orders table has a <code>status</code> column.</p>\n<p>A filter on it gives the open orders; then I count them per day.</p>\n";
+
+/** The thought as markdown in a `bk-prose`: the white space around it and between its paragraphs adds no empty lines. */
+export const Markdown: Story = {
+  render: () => html`<bk-message-reasoning open>
+    <bk-prose .html=${markdown}></bk-prose>
+  </bk-message-reasoning>`,
+};
+
+/** Between tool steps: the same full row, icon, text and chevron on the same lines. */
+export const WithSteps: Story = {
+  render: () => html`<bk-stack>
+    <bk-message-reasoning>${thought}</bk-message-reasoning>
+    <bk-message-tool name="list_tables" state="done"></bk-message-tool>
+    <bk-message-tool name="count_orders" state="done"></bk-message-tool>
+    <bk-message-reasoning open>${thought}</bk-message-reasoning>
+    <bk-message-tool name="search_docs" state="running"><bk-text slot="end" variant="caption">12 s</bk-text></bk-message-tool>
+  </bk-stack>`,
 };
 
 /** Before the answer in a message. */

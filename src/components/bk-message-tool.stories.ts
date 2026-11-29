@@ -52,6 +52,11 @@ export const Summary: Story = {
   </bk-message-tool>`,
 };
 
+/** Running with the time it has run in `end`: the time takes the place of "Running", the pulse already says it runs. */
+export const RunningWithTime: Story = {
+  render: () => html`<bk-message-tool name="search_docs" state="running"><bk-text slot="end" variant="caption">12 s</bk-text></bk-message-tool>`,
+};
+
 /** Tool calls between the paragraphs of an answer. */
 export const InAMessage: Story = {
   render: () => html`<bk-message author="Assistant">
