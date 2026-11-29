@@ -87,6 +87,7 @@ export * from "./components/bk-link.js";
 export * from "./components/bk-message.js";
 export * from "./components/bk-message-list.js";
 export * from "./components/bk-message-tool.js";
+export * from "./components/bk-message-tool-group.js";
 export * from "./components/bk-message-approval.js";
 export * from "./components/bk-message-reasoning.js";
 export * from "./components/bk-message-source.js";
