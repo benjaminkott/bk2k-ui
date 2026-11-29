@@ -97,3 +97,19 @@ describe("bk-chip href", () => {
     expect(parseFloat(after.width)).toBeGreaterThanOrEqual(box.width - 1);
   });
 });
+
+describe("bk-chip hue", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("hue maps to the --bk-hue-N tokens and wins over tone", async () => {
+    const host = await mount(`<bk-chip id="a" hue="3">a</bk-chip><bk-chip id="b" hue="3" tone="danger">b</bk-chip><bk-chip id="c" tone="danger">c</bk-chip>`);
+    const probe = document.createElement("i");
+    host.append(probe);
+    const colour = (prop: string, token: string) => { probe.style.cssText = `${prop}: var(${token})`; return getComputedStyle(probe)[prop as "color"]; };
+    const el = (id: string) => host.querySelector<HTMLElement>(`#${id}`)!;
+    const hued = base(el("a"));
+    expect(hued.backgroundColor).toBe(colour("background-color", "--bk-hue-3-soft"));
+    expect(base(el("b")).backgroundColor).toBe(hued.backgroundColor);
+    expect(base(el("c")).backgroundColor).not.toBe(hued.backgroundColor);
+  });
+});

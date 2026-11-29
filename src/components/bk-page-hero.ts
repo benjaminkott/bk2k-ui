@@ -1,7 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { base } from "../internal/styles.js";
+import { base, displayType } from "../internal/styles.js";
 
 /**
  * The opening band of a page: an eyebrow, a large heading, a lead text, the main actions and an
@@ -49,7 +49,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-page-hero-measure - Maximum width of the lead text (default --bk-measure-lead).
  * @cssprop --bk-page-hero-heading-measure - Maximum width of the heading (default --bk-measure-display).
  * @cssprop --bk-page-hero-heading-font-size - Heading size (default --bk-type-display).
- * @cssprop --bk-page-hero-heading-font-weight - Heading weight (default --bk-weight-heading).
+ * @cssprop --bk-page-hero-heading-font-weight - Heading weight (default --bk-weight-display, else --bk-weight-heading).
  * @cssprop --bk-page-hero-lead-font-size - Lead text size (default --bk-type-lead).
  * @cssprop --bk-page-hero-lead-fg - Lead text colour (default --bk-text-muted).
  *
@@ -96,8 +96,8 @@ export class BkPageHero extends LitElement {
     :host([align="center"]) .copy, :host([align="center"]) .media { align-items: center; justify-items: center; }
     .heading {
       margin: 0; max-inline-size: var(--bk-page-hero-heading-measure, var(--bk-measure-display)); overflow-wrap: break-word;
-      font-family: var(--bk-font-heading, inherit); font-size: var(--bk-page-hero-heading-font-size, var(--bk-type-display));
-      font-weight: var(--bk-page-hero-heading-font-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
+      ${displayType} font-size: var(--bk-page-hero-heading-font-size, var(--bk-type-display));
+      font-weight: var(--bk-page-hero-heading-font-weight, var(--bk-weight-display, var(--bk-weight-heading, var(--bk-weight-semibold))));
       line-height: var(--bk-leading-display); letter-spacing: var(--bk-tracking-display); text-wrap: balance;
     }
     .lead {

@@ -1,6 +1,6 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
-import { base } from "../internal/styles.js";
+import { base, headingType } from "../internal/styles.js";
 import "./bk-code.js";
 import "./bk-message-citation.js";
 
@@ -198,7 +198,7 @@ export class BkProse extends LitElement {
     p, ul, ol, dl, table, blockquote, figure, bk-code { margin: 0 0 var(--_gap); }
     .content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); }
     h1, h2, h3, h4, h5, h6 {
-      margin: var(--bk-space-4) 0 var(--bk-space-2); font-family: var(--bk-font-heading, inherit);
+      margin: var(--bk-space-4) 0 var(--bk-space-2); ${headingType}
       font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }

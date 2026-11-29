@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
-import { base } from "../internal/styles.js";
+import { base, headingType } from "../internal/styles.js";
 
 /**
  * Top of a page or view: optional breadcrumbs and eyebrow, the page heading, a description,
@@ -141,12 +141,12 @@ export class BkPageHeader extends LitElement {
       flex-basis: calc-size(max-content, min(size, 100%, var(--bk-page-header-min-measure, 40ch)));
     }
     .titles { display: grid; gap: var(--bk-space-1); min-width: 0; flex: 1; }
-    .eyebrow { font-size: var(--bk-type-eyebrow); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-text-muted); }
+    .eyebrow { font-family: var(--bk-font-label, inherit); font-size: var(--bk-type-eyebrow); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-text-muted); }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-3); min-width: 0; }
     :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) { --_size: var(--bk-type-h3); }
     .heading, ::slotted([slot="heading"]) {
       margin: 0; font-size: var(--bk-page-header-heading-size, var(--_size));
-      font-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); font-family: var(--bk-font-heading, inherit); line-height: var(--bk-leading-heading);
+      font-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType} line-height: var(--bk-leading-heading);
       letter-spacing: var(--bk-tracking-heading); color: var(--bk-text); overflow-wrap: anywhere;
     }
     .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }

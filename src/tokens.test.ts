@@ -11,7 +11,7 @@
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { adoptTokens, defaultBaseColors } from "./tokens.js";
-import { palettes, hueDistanceWarnings, applyPalette, type BaseColors } from "./palettes.js";
+import { palettes, hueDistanceWarnings, applyPalette, paletteFromColors, type BaseColors } from "./palettes.js";
 import { contrast, over, parseColor, type Rgba } from "./internal/color/oklch.js";
 
 adoptTokens();
@@ -40,12 +40,14 @@ const NEUTRALS: [string, string][] = [
 ];
 const THEMES = ["light", "dark"] as const;
 const TONES = ["accent", "success", "warning", "danger", "info", "attention"] as const;
+const HUE_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const TOKENS = [
   "--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float",
   "--bk-text", "--bk-text-muted", "--bk-text-faint", "--bk-line-strong", "--bk-field-surface", "--bk-on-solid",
   "--bk-media-backdrop", "--bk-on-media", "--bk-on-media-muted", "--bk-accent-ring",
-  ...[...TONES, "neutral", "accent-2"].flatMap((x) => [`--bk-${x}-solid`, `--bk-${x}-hover`, `--bk-on-${x}`, `--bk-${x}-text`, `--bk-${x}-soft`]),
+  ...[...TONES, "neutral", "accent-2", "accent-3"].flatMap((x) => [`--bk-${x}-solid`, `--bk-${x}-hover`, `--bk-on-${x}`, `--bk-${x}-text`, `--bk-${x}-soft`]),
+  ...HUE_SLOTS.flatMap((n) => [`--bk-hue-${n}-solid`, `--bk-on-hue-${n}`, `--bk-hue-${n}-text`, `--bk-hue-${n}-soft`]),
 ];
 
 const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
@@ -99,7 +101,12 @@ function check(get: (name: string) => Rgba, { lightAccent = false } = {}) {
   need("text on surface", get("--bk-text"), surface, 7);
   for (const level of ["--bk-text-muted", "--bk-text-faint"])
     for (const s of ["--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float"]) need(`${level} on ${s}`, get(level), get(s), 4.5);
-  for (const x of [...TONES, "neutral", "accent-2"]) {
+  for (const n of HUE_SLOTS) {
+    need(`on-hue-${n} on hue-${n}-solid`, get(`--bk-on-hue-${n}`), get(`--bk-hue-${n}-solid`), 4.5);
+    need(`hue-${n}-text on surface`, get(`--bk-hue-${n}-text`), surface, 4.5);
+    need(`hue-${n}-text on hue-${n}-soft over surface`, get(`--bk-hue-${n}-text`), over(get(`--bk-hue-${n}-soft`), surface), 4.5);
+  }
+  for (const x of [...TONES, "neutral", "accent-2", "accent-3"]) {
     need(`on-${x} on ${x}-solid`, get(`--bk-on-${x}`), get(`--bk-${x}-solid`), 4.5);
     need(`on-${x} on ${x}-hover`, get(`--bk-on-${x}`), get(`--bk-${x}-hover`), 4.5);
     need(`${x}-text on surface`, get(`--bk-${x}-text`), surface, 4.5);
@@ -132,7 +139,8 @@ for (const theme of THEMES)
     describe(`${theme}, neutral ${neutralName}`, () => {
       it.each(SWEEP)("base colours = %s", (_, colour) => {
         const other = SWEEP[(SWEEP.findIndex(([, c]) => c === colour) + 7) % SWEEP.length][1];
-        const bases = { ...Object.fromEntries(TONES.map((x) => [x, colour])), "accent-2": other } as Partial<BaseColors>;
+        const hues = Object.fromEntries(HUE_SLOTS.map((n) => [`hue-${n}`, colour]));
+        const bases = { ...Object.fromEntries(TONES.map((x) => [x, colour])), ...hues, "accent-2": other, "accent-3": colour, canvas: colour, ink: other } as Partial<BaseColors>;
         expectAll(check(resolve(theme, { ...bases, neutral })));
       });
       it("default base colours", () => {
@@ -165,7 +173,7 @@ describe("palettes", () => {
   for (const [name, p] of Object.entries(palettes))
     for (const theme of THEMES)
       it(`${name} (${theme}) keeps every contrast guarantee`, () => {
-        expectAll(check(resolve(theme, p.colors)));
+        expectAll(check(resolve(theme, p.colors), { lightAccent: (p.colors as Partial<BaseColors>)["accent-light"] === "1" }));
       });
 
   it("keep their accent away from the status hues", () => {
@@ -174,6 +182,28 @@ describe("palettes", () => {
       expect(hueDistanceWarnings(p.colors.accent ?? defaultBaseColors.accent, statuses), name).toEqual([]);
     }
   });
+
+  it("paletteFromColors gives a list of colours its roles", () => {
+    const p = paletteFromColors(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"]);
+    expect(p.canvas).toBe("#fdf0d5");
+    expect(p.ink).toBe("#003049");
+    expect([p.accent, p["accent-2"], p["accent-3"]]).toEqual(["#c1121f", "#780000", "#669bbc"]);
+    expect(Number(p["bg-dark"])).toBeLessThanOrEqual(0.26);
+    expect(Number(p["bg-light"])).toBeGreaterThanOrEqual(0.93);
+    expect(p.neutral).toMatch(/^oklch\(0\.55 /);
+    // No light and no dark colour: no canvas and no ink; a light accent gets light fills.
+    const pale = paletteFromColors(["#ccd5ae", "#d4a373"]);
+    expect(pale.canvas).toBeUndefined();
+    expect(pale.ink).toBeUndefined();
+    expect(pale["accent-light"]).toBe("1");
+    expect(paletteFromColors(["not a colour"])).toEqual({});
+  });
+
+  for (const theme of THEMES)
+    it(`a palette of colours keeps every contrast guarantee (${theme})`, () => {
+      for (const list of [["#ff220c", "#d33e43", "#9b7874", "#666370", "#1c1f33"], ["#8d7471", "#c1b8b3", "#1a7abf", "#125e8a", "#204b57"], ["#606c38", "#283618", "#fefae0", "#dda15e", "#bc6c25"]])
+        expectAll(check(resolve(theme, paletteFromColors(list)), { lightAccent: paletteFromColors(list)["accent-light"] === "1" }));
+    });
 
   it("hueDistanceWarnings flags an accent next to a status hue, ignores greys", () => {
     const w = hueDistanceWarnings("oklch(0.55 0.15 150)");

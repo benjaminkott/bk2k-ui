@@ -6,7 +6,7 @@ import "../../../index.js";
 /* The pages about the company: its story, its people, its open positions and how to reach it. */
 
 /** A call to action at the end of a page. */
-const callToAction = (heading: string, text: string, primary: string, secondary: string) => html`<bk-page-section>
+const callToAction = (heading: string, text: string, primary: string, secondary: string) => html`<bk-page-section band="ink">
   <bk-page-cta heading=${heading}>
     ${text}
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">${primary}</bk-button>
@@ -27,7 +27,7 @@ export const aboutPage = () => html`
     ${photo(picture("workshop", 30, "#c79a63", 960, 720), "The main bench of the workshop", "4/3", "media")}
   </bk-page-hero>
 
-  <bk-page-section layer="sunken" width="narrow" heading="The story">
+  <bk-page-section band="accent-3" variant="soft" width="narrow" heading="The story">
     <bk-prose .html=${story}></bk-prose>
   </bk-page-section>
 
@@ -40,7 +40,7 @@ export const aboutPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" heading="In numbers">
+  <bk-page-section band="accent" heading="In numbers">
     <bk-stat-group divided min="200px">
       ${companyStats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
     </bk-stat-group>
@@ -95,7 +95,7 @@ export const careersPage = () => html`
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#positions" icon-end="arrow-forward">See open positions</bk-button>
   </bk-page-hero>
 
-  <bk-page-section layer="sunken" heading="Why people stay">
+  <bk-page-section band="accent" variant="soft" heading="Why people stay">
     <bk-grid min="200px" fit>
       ${benefits.map((b) => html`<bk-stack>
         <bk-icon-tile icon=${b.icon} tone="accent" size="lg"></bk-icon-tile>
@@ -143,9 +143,9 @@ const role = `<h2>The work</h2>
 
 /** One open position: the text of the role beside the facts and the way to apply. */
 export const jobPage = () => html`
-  <bk-page-section style="--bk-page-section-padding-block: var(--bk-space-8)">
+  <bk-page-section>
+    <bk-breadcrumbs slot="breadcrumbs"><a href="#">Careers</a><a href="#">Workshop</a><span>Cabinet maker</span></bk-breadcrumbs>
     <bk-page-header heading="Cabinet maker" description="Build our tables and shelves from the board to the last coat of oil.">
-      <bk-breadcrumbs slot="breadcrumbs"><a href="#">Careers</a><a href="#">Workshop</a><span>Cabinet maker</span></bk-breadcrumbs>
       <span slot="meta">Workshop · Example Valley · Full time</span>
       <span slot="meta">Posted <bk-time-relative datetime=${daysAgo(4)}></bk-time-relative></span>
       <bk-button slot="actions" variant="solid" tone="accent" href="#apply">Apply now</bk-button>
@@ -226,7 +226,7 @@ export const contactPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" heading="Visit us">
+  <bk-page-section band="ink" variant="soft" heading="Visit us">
     <bk-grid min="300px" fit>
       ${locations.map((l) => html`<bk-card heading=${l.name} level="3" media-ratio="16/9">
         <img slot="media" src=${picture(l.kind, l.hue, "#c79a63", 960, 540)} alt="" />

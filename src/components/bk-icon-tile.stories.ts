@@ -1,18 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-icon-tile.js";
 import "./bk-cluster.js";
 
-type Args = { icon: string; tone: string; variant: string; size: string; label?: string };
+type Args = { icon: string; tone: string; hue?: string; variant: string; size: string; label?: string };
 
+const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
 const tones = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
 
 const meta = {
   title: "Display/Icon Tile",
   component: "bk-icon-tile",
   args: { icon: "dashboard", tone: "accent", variant: "soft", size: "md" },
-  argTypes: { label: { control: false }, tone: { control: "inline-radio", options: tones }, variant: { control: "inline-radio", options: ["soft", "solid"] }, size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
-  render: (a) => html`<bk-icon-tile icon=${a.icon} tone=${a.tone} variant=${a.variant} size=${a.size}></bk-icon-tile>`,
+  argTypes: { label: { control: false }, tone: { control: "inline-radio", options: tones }, hue: { control: "inline-radio", options: [undefined, ...hues] }, variant: { control: "inline-radio", options: ["soft", "solid"] }, size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
+  render: (a) => html`<bk-icon-tile icon=${a.icon} tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size}></bk-icon-tile>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -22,6 +24,12 @@ export const Playground: Story = {};
 export const Tones: Story = {
   render: () => html`<bk-cluster>${tones.map((t) => html`<bk-icon-tile icon="folder" tone=${t} label=${t}></bk-icon-tile>`)}
     ${tones.map((t) => html`<bk-icon-tile icon="folder" tone=${t} variant="solid" label="${t}, solid"></bk-icon-tile>`)}</bk-cluster>`,
+};
+
+/** Category colours: identity, not meaning. `hue` wins over `tone`. */
+export const Hues: Story = {
+  render: () => html`<bk-cluster>${hues.map((h) => html`<bk-icon-tile icon="folder" hue=${h} label="Hue ${h}"></bk-icon-tile>`)}
+    ${hues.map((h) => html`<bk-icon-tile icon="folder" hue=${h} variant="solid" label="Hue ${h}, solid"></bk-icon-tile>`)}</bk-cluster>`,
 };
 
 export const Sizes: Story = {

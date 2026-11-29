@@ -1,9 +1,10 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 
 export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
+export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent-3";
 
 /**
  * A band of a page: it runs edge to edge (background, a line above it) and holds its content in one
@@ -32,6 +33,24 @@ export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
  * </bk-page-section>
  * ```
  *
+ * `band` makes the section a band in a colour of the palette (see applyPalette): the section
+ * becomes a scope, and everything in it (text, cards, buttons, fields) takes colours that read on
+ * the band, in both themes.
+ *
+ * - `ink`: a dark band in the ink colour (the dark page). `canvas`: a light band (the light page).
+ * - `accent`, `accent-2`, `accent-3`: a deep band in that colour (`variant="solid"`, the default),
+ *   or a tint of it that follows the theme (`variant="soft"`: pale in light, dark in dark). `ink`
+ *   takes `variant="soft"` too: a tint of the ink.
+ *
+ * ```html
+ * <bk-page-section band="ink">…a dark band…</bk-page-section>
+ * <bk-page-section band="accent-2" variant="soft">…a pale band…</bk-page-section>
+ * ```
+ *
+ * The `breadcrumbs` slot puts the trail of the page at the top of the section. The trail always
+ * sits in the page width with the same space above it, whatever the width and the padding of the
+ * section, so it has the same place on every page. Give it to the first section of a page.
+ *
  * `sticky` keeps the section at the top while the page scrolls under it, right below the header
  * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets the sticky layer (an opaque
  * background, a line below) and less space above and below.
@@ -49,6 +68,7 @@ export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
  * ```
  *
  * @slot - The content, in the section's width.
+ * @slot breadcrumbs - The trail of the page (`<bk-breadcrumbs>`), at the top, in the page width.
  * @slot aside - Content beside the content, at the start; it sticks while the page scrolls.
  * @slot eyebrow - Small content above the heading (a `<bk-text variant="eyebrow">`, a `<bk-chip>`).
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
@@ -60,6 +80,7 @@ export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
  * @csspart description - The lead text.
  * @csspart actions - Wrapper of the actions.
  * @csspart aside - The column of the aside.
+ * @csspart breadcrumbs - The box of the trail.
  * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: --bk-layer-sticky-bg).
  * @cssprop --bk-page-section-border - Line above the section, a border value (default none; in the app shell footer the footer line).
  * @cssprop --bk-page-section-padding-block - Space above and below the content (default --bk-space-section; `sticky`: --bk-space-2).
@@ -73,6 +94,12 @@ export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
  * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
  * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).
  * @cssprop --bk-page-section-aside-top - Space above the aside while it sticks (default --bk-space-6, below the app shell header).
+ * @cssprop --bk-page-section-breadcrumbs-top - Space above the trail (default --bk-space-6).
+ * @cssprop --bk-page-section-breadcrumbs-gap - Space between the trail and the content (default --bk-space-8).
+ * @cssprop --bk-page-section-band-lightness - Lightness (OKLCH L) of a solid accent band (default 0.4; the text in it keeps its contrast up to 0.45).
+ * @cssprop --bk-page-section-band-soft-lightness - Lightness of a soft band in the light theme (default 0.95).
+ * @cssprop --bk-page-section-band-soft-dark-lightness - Lightness of a soft band in the dark theme (default 0.28).
+ * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band (default 0.35).
  * @cssprop --bk-page-section-padding-inline - Space beside the content, inside the width (default --bk-space-6).
  * @cssprop --bk-page-section-width-narrow - Content width of `narrow` (default --bk-width-narrow).
  * @cssprop --bk-page-section-width-default - Content width of `default` (default --bk-width-page).
@@ -84,6 +111,8 @@ export class BkPageSection extends LitElement {
   static properties = {
     width: { reflect: true },
     layer: { reflect: true },
+    band: { reflect: true },
+    variant: { reflect: true },
     sticky: { type: Boolean, reflect: true },
     heading: {},
     level: { type: Number, reflect: true },
@@ -94,6 +123,10 @@ export class BkPageSection extends LitElement {
   declare width: PageSectionWidth;
   /** Background from an elevation layer; unset: transparent, the page shows through. */
   declare layer: "base" | "sunken" | "raised" | undefined;
+  /** A band in a colour of the palette; the section becomes a scope (see the description). */
+  declare band: PageSectionBand | undefined;
+  /** With `band`: `solid` (default, deep) or `soft` (a pale tint). */
+  declare variant: "solid" | "soft";
   /** Stays at the top (below the app shell header) while the page scrolls. */
   declare sticky: boolean;
   /** Plain-text heading of the head (the `heading` slot takes rich inline content instead). */
@@ -108,6 +141,7 @@ export class BkPageSection extends LitElement {
   constructor() {
     super();
     this.width = "default";
+    this.variant = "solid";
     this.sticky = false;
     this.heading = "";
     this.level = 2;
@@ -119,13 +153,20 @@ export class BkPageSection extends LitElement {
       display: block; --_w: var(--bk-page-section-width-default, var(--bk-width-page));
       background: var(--bk-page-section-bg, var(--_bg, transparent));
       border-block-start: var(--bk-page-section-border, none);
-      padding-block: var(--bk-page-section-padding-block, var(--bk-space-section));
+    }
+    .band { padding-block: var(--bk-page-section-padding-block, var(--_pb, var(--bk-space-section))); }
+    /* With a trail, the trail sets the space above: it sits at the same place on every page. */
+    .band.trail-on { padding-block-start: 0; }
+    .trail {
+      --_pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
+      max-width: calc(var(--bk-page-section-width-default, var(--bk-width-page)) + 2 * var(--_pi)); margin-inline: auto;
+      padding: var(--bk-page-section-breadcrumbs-top, var(--bk-space-6)) var(--_pi) var(--bk-page-section-breadcrumbs-gap, var(--bk-space-8));
     }
     :host([sticky]) {
       position: sticky; top: var(--bk-page-section-sticky-top, var(--bk-shell-app-sticky-top, 0px)); z-index: calc(var(--bk-z-sticky) - 1);
       --_bg: var(--bk-layer-sticky-bg);
       border-block-end: var(--bk-page-section-sticky-border, var(--bk-border-width) solid var(--bk-layer-sticky-border));
-      padding-block: var(--bk-page-section-padding-block, var(--bk-space-2));
+      --_pb: var(--bk-space-2);
     }
     :host([width="narrow"]) { --_w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
     :host([width="wide"]) { --_w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
@@ -133,6 +174,26 @@ export class BkPageSection extends LitElement {
     :host([layer="base"]) { --_bg: var(--bk-layer-base-bg); }
     :host([layer="sunken"]) { --_bg: var(--bk-layer-sunken-bg); }
     :host([layer="raised"]) { --_bg: var(--bk-layer-raised-bg); }
+    /* Bands: the section is a scope (data-bk-scope), so the colours below are derived again inside it. */
+    :host([band]) { --_bg: var(--bk-bg); color: var(--bk-text); }
+    :host([band="ink"]) { color-scheme: dark; }
+    :host([band="canvas"]) { color-scheme: light; }
+    :host([band="accent"]) { --_bk-band: var(--bk-accent); }
+    :host([band="accent-2"]) { --_bk-band: var(--bk-accent-2, var(--bk-accent)); }
+    :host([band="accent-3"]) { --_bk-band: var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))); }
+    :host([band^="accent"]:not([variant="soft"])) {
+      color-scheme: dark; --bk-ink: var(--_bk-band); --bk-canvas: oklch(from var(--_bk-band) l calc(c * 0.2) h);
+      --bk-neutral: oklch(from var(--_bk-band) 0.55 calc(c * 0.3) h);
+      --bk-bg-dark: var(--bk-page-section-band-lightness, 0.4);
+    }
+    :host([band="ink"][variant="soft"]) { --_bk-band: var(--bk-ink, var(--bk-neutral)); }
+    /* A soft band follows the theme: a pale tint in light, a dark tint in dark. */
+    :host([band][variant="soft"]:not([band="canvas"])) {
+      --bk-canvas: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.35)) h);
+      --bk-ink: var(--_bk-band);
+      --bk-bg-light: var(--bk-page-section-band-soft-lightness, 0.95);
+      --bk-bg-dark: var(--bk-page-section-band-soft-dark-lightness, 0.28);
+    }
     /* The width is the content's: the padding comes on top, so a section's content lines up with the page width. */
     .inner {
       --_pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
@@ -174,12 +235,28 @@ export class BkPageSection extends LitElement {
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];
 
+  /** The section is a scope while it is a band, so the colours of the band are derived in it. */
+  private scoped = false;
+
+  protected willUpdate(changed: PropertyValues<this>) {
+    if (!changed.has("band")) return;
+    if (this.band && !this.hasAttribute("data-bk-scope")) {
+      this.setAttribute("data-bk-scope", "");
+      this.scoped = true;
+    } else if (!this.band && this.scoped) {
+      this.removeAttribute("data-bk-scope");
+      this.scoped = false;
+    }
+  }
+
   render() {
     const s = this.slots;
     const heading = !!this.heading || s.has("heading");
     const description = !!this.description || s.has("description");
     const titles = heading || description || s.has("eyebrow");
-    return html`<div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
+    return html`<div class=${s.has("breadcrumbs") ? "band trail-on" : "band"}>
+    <div class="trail" part="breadcrumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
+    <div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
       <div class="head" part="head" ?hidden=${!titles && !s.has("actions")}>
         <div class="titles" ?hidden=${!titles}>
           <div ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
@@ -192,6 +269,7 @@ export class BkPageSection extends LitElement {
         <div class="aside" part="aside" ?hidden=${!s.has("aside")}><slot name="aside"></slot></div>
         <div class="main"><slot></slot></div>
       </div>
+    </div>
     </div>`;
   }
 }

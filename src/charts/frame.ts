@@ -12,7 +12,7 @@
  */
 import { css, html, nothing, svg, type LitElement, type ReactiveController, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { srOnly, interactive } from "../internal/styles.js";
+import { srOnly, interactive, headingType } from "../internal/styles.js";
 import { chartT } from "./i18n.js";
 import { CHART_SLOTS, slotColor } from "./chart-tokens.js";
 
@@ -411,7 +411,7 @@ export const chartStyles = [srOnly, interactive, css`
   /* The heading has the type of a card heading: a chart in a card reads like the card next to it. */
   .heading {
     font-size: var(--bk-chart-heading-size, var(--bk-type-lead));
-    font-weight: var(--bk-chart-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); font-family: var(--bk-font-heading, inherit);
+    font-weight: var(--bk-chart-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}
     line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); color: var(--bk-chart-heading-color, var(--bk-text));
   }
   .description { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-description-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }

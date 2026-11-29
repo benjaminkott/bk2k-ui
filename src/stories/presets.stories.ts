@@ -14,7 +14,7 @@ const sample = (name: PresetName, theme: "light" | "dark") => html`<div data-the
   <bk-stack>
     <bk-stack>
       <bk-text variant="eyebrow">${theme}</bk-text>
-      <bk-text variant="h3" level="2">${presets[name].label} <bk-text variant="inherit" gradient>look</bk-text></bk-text>
+      <bk-text variant="display" level="2">${presets[name].label}</bk-text>
       <bk-text variant="small" muted>${presets[name].description}</bk-text>
     </bk-stack>
     <bk-cluster>
@@ -49,10 +49,10 @@ const meta = {
 export default meta;
 type Story = StoryObj;
 
-/** Every preset side by side, light and dark. */
+/** Every preset in light and dark, side by side: two presets per row, each one's light and dark next to each other on one line. */
 export const AllPresets: Story = {
   name: "All presets",
   render: () => html`<bk-grid cols="4" class="demo-preset-grid">
-    ${(Object.keys(presets) as PresetName[]).map((name) => html`<div class="demo-preset-col">${sample(name, "light")}${sample(name, "dark")}</div>`)}
+    ${(Object.keys(presets) as PresetName[]).map((name) => html`${sample(name, "light")}${sample(name, "dark")}`)}
   </bk-grid>`,
 };

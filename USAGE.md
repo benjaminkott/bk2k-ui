@@ -403,7 +403,14 @@ derived colours are recomputed only on those scope roots:
 ```
 
 **Palettes:** `@bk2k/ui/palettes.js` ships presets (indigo, ocean, forest, sunset, grape, rose,
-graphite): `applyPalette("forest")` or `applyPalette({ accent: "#e8590c" }, element)`.
+graphite, olive, fiery-ocean, summer-fields, harbour, signal): `applyPalette("forest")` or
+`applyPalette({ accent: "#e8590c" }, element)`. A palette of colours from a palette tool works too:
+`applyPalette(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"])`. `paletteFromColors()` gives
+the colours their roles: the lightest is `--bk-canvas` (the light page), the darkest `--bk-ink`
+(text, and the dark page), the others `--bk-accent`, `--bk-accent-2`, `--bk-accent-3` by chroma.
+`<bk-page-section band="ink|canvas|accent|accent-2|accent-3">` shows them as bands (`variant="soft"`
+for a tint); everything in a band keeps its contrast. Category colours `--bk-hue-1` … `--bk-hue-8`
+colour labels, people and projects: `hue="1"` … `"8"` on `bk-chip`, `bk-avatar`, `bk-icon-tile`.
 `hueDistanceWarnings(accent)` warns when a brand colour sits too close to a status colour.
 A pale accent (mint, lemon) also sets `"accent-light": "1"` in its colours: light accent fills
 with dark text in the light theme. A palette without it gives a scope `0`.
@@ -454,7 +461,9 @@ Each knob changes one quality across all components:
 | `--bk-control-weight` | unset | text weight of buttons, segments, tabs, chips |
 | `--bk-padding-container` | unset | padding of cards (default `--bk-space-5`) |
 | `--bk-radius-row` | unset | corners of rows: nav items, list and menu rows |
-| `--bk-font-heading`, `--bk-weight-heading` | unset | font and weight of headings |
+| `--bk-font-heading`, `--bk-weight-heading`, `--bk-style-heading`, `--bk-transform-heading`, `--bk-features-heading` | unset | font, weight, style (italic), case and OpenType features of headings |
+| `--bk-font-display`, `--bk-weight-display`, `--bk-style-display`, `--bk-transform-display`, `--bk-features-display` | unset | the same for display text (hero, `bk-text variant="display"`); unset ones fall back to the heading knobs |
+| `--bk-weight-body`, `--bk-features`, `--bk-font-label` | unset | weight and features of body text (`--bk-font` is its font); font of labels and eyebrows |
 | `--bk-focus-color` | unset | colour of the focus ring and the focused field border (default: the accent) |
 
 The knobs work on a subtree too: set them on an element with `data-bk-scope` or `data-theme`.

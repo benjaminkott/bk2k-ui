@@ -101,7 +101,7 @@ const tableStyles = css`
       font-weight: var(--bk-table-head-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium)))); color: var(--bk-table-head-fg, var(--bk-group-label-color, var(--bk-text-muted)));
       font-size: var(--bk-table-head-size, var(--bk-group-label-size, 1em));
       line-height: var(--bk-table-head-leading, var(--bk-leading-heading));
-      text-transform: var(--bk-group-label-transform, var(--bk-label-transform, none)); letter-spacing: var(--bk-group-label-tracking, var(--bk-label-tracking, normal));
+      text-transform: var(--bk-group-label-transform, var(--bk-label-transform, none)); letter-spacing: var(--bk-group-label-tracking, var(--bk-label-tracking, normal)); font-family: var(--bk-font-label, inherit);
       background: var(--bk-table-head-bg, transparent); white-space: nowrap;
     }
     bk-table > table > tbody > tr > th { font-weight: var(--bk-table-row-head-weight, var(--bk-weight-medium)); }

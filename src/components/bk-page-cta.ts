@@ -1,7 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { base } from "../internal/styles.js";
+import { base, headingType } from "../internal/styles.js";
 
 /**
  * A call to action: a narrow, centred box with a heading, a short text and the actions. Put it at
@@ -72,7 +72,7 @@ export class BkPageCta extends LitElement {
     }
     .heading {
       margin: 0; max-inline-size: 100%; overflow-wrap: break-word; text-wrap: balance;
-      font-family: var(--bk-font-heading, inherit); font-size: var(--bk-page-cta-heading-font-size, var(--bk-type-h2));
+      ${headingType} font-size: var(--bk-page-cta-heading-font-size, var(--bk-type-h2));
       font-weight: var(--bk-page-cta-heading-font-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
     }

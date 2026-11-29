@@ -5,7 +5,8 @@ import "./bk-chip.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
 
-type Args = { label: string; tone: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; href?: string; target?: string; rel?: string; download?: string };
+type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; href?: string; target?: string; rel?: string; download?: string };
+const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
 const tones = ["neutral", "accent", "success", "warning", "danger", "attention", "info"];
 
 const meta = {
@@ -14,11 +15,12 @@ const meta = {
   args: { label: "Published", tone: "success", variant: "soft", size: "md", dot: true, removable: false },
   argTypes: {
     tone: { control: "inline-radio", options: tones },
+    hue: { control: "inline-radio", options: [undefined, ...hues] },
     variant: { control: "inline-radio", options: ["soft", "solid", "outline"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     target: { control: false }, rel: { control: false }, download: { control: false },
   },
-  render: (a) => html`<bk-chip tone=${a.tone} variant=${a.variant} size=${a.size} icon=${ifDefined(a.icon || undefined)} ?dot=${a.dot} ?removable=${a.removable} href=${ifDefined(a.href || undefined)}>${a.label}</bk-chip>`,
+  render: (a) => html`<bk-chip tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size} icon=${ifDefined(a.icon || undefined)} ?dot=${a.dot} ?removable=${a.removable} href=${ifDefined(a.href || undefined)}>${a.label}</bk-chip>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -29,6 +31,13 @@ export const VariantsAndTones: Story = {
   name: "Variants × tones",
   render: () => html`<bk-stack>
     ${["soft", "solid", "outline"].map((variant) => html`<bk-cluster>${tones.map((t) => html`<bk-chip tone=${t} variant=${variant}>${t}</bk-chip>`)}</bk-cluster>`)}
+  </bk-stack>`,
+};
+
+/** Category colours: identity (a label, a project), not meaning. `hue` wins over `tone`. */
+export const Hues: Story = {
+  render: () => html`<bk-stack>
+    ${["soft", "solid", "outline"].map((variant) => html`<bk-cluster>${hues.map((h) => html`<bk-chip hue=${h} variant=${variant}>Hue ${h}</bk-chip>`)}</bk-cluster>`)}
   </bk-stack>`,
 };
 

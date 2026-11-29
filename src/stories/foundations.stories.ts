@@ -28,6 +28,10 @@ export const Colors: StoryObj = {
   render: () => grid(html`
     ${heading("Base colours", "Set these (any CSS colour). Components never use them directly.")}
     ${["--bk-accent", "--bk-neutral", "--bk-success", "--bk-warning", "--bk-danger", "--bk-info"].map((n) => swatch(n))}
+    ${heading("Optional base colours", "Unset, each follows another colour. A palette of five colours sets them at once: applyPalette([…]).")}
+    ${["--bk-accent-2-solid", "--bk-accent-3-solid", "--bk-canvas-tint", "--bk-ink-tint", "--bk-attention-solid"].map((n) => swatch(n))}
+    ${heading("Category colours", "--bk-hue-1 … --bk-hue-8: identity (labels, people, projects), the hue attribute. Fill, tint and text keep their contrast.")}
+    ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => html`${swatch(`--bk-hue-${n}-solid`, `--bk-on-hue-${n}`)}${swatch(`--bk-hue-${n}-soft`, `--bk-hue-${n}-text`)}`)}
     ${heading("Surfaces", "From --bk-neutral: page, cards, insets, floating layers, scrim, translucent bars.")}
     ${["--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-3", "--bk-surface-float", "--bk-surface-glass", "--bk-scrim"].map((n) => swatch(n, "--bk-text"))}
     ${heading("Text and lines", "Text ≥ 7:1, muted and faint ≥ 4.5:1 on every surface; --bk-line-strong ≥ 3:1 (input borders).")}
@@ -43,8 +47,24 @@ export const Colors: StoryObj = {
   `),
 };
 
+/** The type roles: each role reads optional knobs and falls back (display → heading → body). */
+const ROLES: [string, string, string, string][] = [
+  ["Display", "--bk-font-display", "--bk-weight-display, --bk-style-display, --bk-transform-display, --bk-features-display, --bk-tracking-display, --bk-leading-display", "display"],
+  ["Heading", "--bk-font-heading", "--bk-weight-heading, --bk-style-heading, --bk-transform-heading, --bk-features-heading, --bk-tracking-heading, --bk-leading-heading", "h2"],
+  ["Body", "--bk-font", "--bk-weight-body, --bk-features, --bk-tracking-body, --bk-leading-body", "body"],
+  ["Label", "--bk-font-label", "--bk-label-weight, --bk-label-transform, --bk-label-tracking, --bk-label-size, --bk-label-color", "eyebrow"],
+  ["Mono", "--bk-font-mono", "", "code"],
+];
+
 export const Typography: StoryObj = {
+  parameters: { docs: { description: { story: "**Fonts**: five type roles, each with optional knobs (unset ones fall back: display → heading → body). Then the size steps." } } },
   render: () => html`<div class="demo-token-list">
+    ${ROLES.map(([role, font, knobs, variant]) => html`<div class="demo-token-row">
+      <span class="demo-fw-3xs">${label(font)}</span>
+      <bk-stack>
+        ${variant === "code" ? html`<code>${role}: const quick = "brown fox";</code>` : html`<bk-text variant=${variant}>${role}: The quick brown fox</bk-text>`}
+        ${knobs ? html`<bk-text variant="small" muted>${knobs}</bk-text>` : ""}
+      </bk-stack></div>`)}
     ${names("--bk-text-").filter((n) => /\d?xs|sm|md|lg|xl/.test(n) && !n.includes("muted") && !n.includes("faint") && !n.includes("scale")).map((n) => html`<div class="demo-token-row">
       <span class="demo-fw-3xs">${label(n)}</span><span class="demo-token-sample" style="--demo-size: var(${n})">The quick brown fox jumps over the lazy dog</span></div>`)}
   </div>`,

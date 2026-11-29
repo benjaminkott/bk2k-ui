@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-page-section.js";
 import type { BkPageSection } from "./bk-page-section.js";
+import { applyPalette } from "../palettes.js";
+import { contrast, parseColor, type Rgba } from "../internal/color/oklch.js";
 
 async function mount(markup: string) {
   const host = document.createElement("div");
@@ -40,7 +42,8 @@ describe("bk-page-section", () => {
     expect(css.top).toBe("40px");
     expect(css.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
     expect(parseFloat(css.borderBottomWidth)).toBeGreaterThan(0);
-    expect(parseFloat(css.paddingTop)).toBeLessThan(parseFloat(getComputedStyle(plain).paddingTop));
+    const band = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector(".band")!);
+    expect(parseFloat(band(sticky).paddingTop)).toBeLessThan(parseFloat(band(plain).paddingTop));
     expect(getComputedStyle(plain).position).toBe("static");
   });
   it("has no head by itself; heading, description, eyebrow and actions make one over the content", async () => {
@@ -80,8 +83,59 @@ describe("bk-page-section", () => {
     expect(host.querySelector("nav")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(host.querySelector("p")!.getBoundingClientRect().top);
   });
 
+  it("puts the trail at the same place, whatever the width and padding of the section", async () => {
+    const host = await mount(`<bk-page-section style="--bk-page-section-padding-block: 80px"><nav slot="breadcrumbs">Trail</nav><p>Text</p></bk-page-section>
+      <bk-page-section width="narrow"><nav slot="breadcrumbs">Trail</nav><p>Text</p></bk-page-section>`);
+    await new Promise((r) => setTimeout(r, 0));
+    const [a, b] = [...host.querySelectorAll("bk-page-section")];
+    await a.updateComplete; await b.updateComplete;
+    const [na, nb] = [...host.querySelectorAll("nav")].map((n) => n.getBoundingClientRect());
+    expect(Math.round(na.left)).toBe(Math.round(nb.left));
+    expect(Math.round(na.top - a.getBoundingClientRect().top)).toBe(Math.round(nb.top - b.getBoundingClientRect().top));
+  });
+
   it("has no aside column without an aside", async () => {
     const host = await mount(`<bk-page-section><p>Text</p></bk-page-section>`);
     expect(host.querySelector("bk-page-section")!.shadowRoot!.querySelector<HTMLElement>("[part='aside']")!.hidden).toBe(true);
+  });
+
+  it("makes a band a scope whose text keeps its contrast, in both themes and with a palette", async () => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgba = (v: string): Rgba => {
+      const parsed = parseColor(v);
+      if (parsed) return parsed;
+      ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = v; ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r / 255, g / 255, b / 255, a / 255];
+    };
+    const fails: string[] = [];
+    for (const palette of [undefined, "fiery-ocean", "olive", "summer-fields"] as const)
+      for (const theme of ["light", "dark"])
+        for (const band of ["ink", "canvas", "accent", "accent-2", "accent-3"])
+          for (const variant of ["solid", "soft"]) {
+            const host = await mount(`<div data-theme="${theme}"><bk-page-section band="${band}" variant="${variant}">
+              <span class="t" style="color: var(--bk-text)">a</span><span class="m" style="color: var(--bk-text-muted)">b</span><span class="l" style="color: var(--bk-accent-text)">c</span></bk-page-section></div>`);
+            const root = host.firstElementChild as HTMLElement;
+            if (palette) applyPalette(palette, root);
+            const el = host.querySelector("bk-page-section")!;
+            await el.updateComplete;
+            expect(el.hasAttribute("data-bk-scope")).toBe(true);
+            const bg = rgba(getComputedStyle(el).backgroundColor);
+            for (const cls of ["t", "m", "l"]) {
+              const ratio = contrast(rgba(getComputedStyle(host.querySelector(`.${cls}`)!).color), bg);
+              if (ratio < 4.5) fails.push(`${palette ?? "default"} ${theme} ${band} ${variant} .${cls}: ${ratio.toFixed(2)}`);
+            }
+            host.remove();
+          }
+    expect(fails, fails.join("\n")).toEqual([]);
+  });
+
+  it("removes the scope it added when the band goes", async () => {
+    const host = await mount(`<bk-page-section band="ink"></bk-page-section>`);
+    const el = host.querySelector("bk-page-section")!;
+    expect(el.hasAttribute("data-bk-scope")).toBe(true);
+    el.band = undefined;
+    await el.updateComplete;
+    expect(el.hasAttribute("data-bk-scope")).toBe(false);
   });
 });

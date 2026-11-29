@@ -6,6 +6,7 @@ import "../components/bk-shell-app.js";
 import { normalizeColor } from "../components/bk-color-panel.js";
 import type { TableSortDetail } from "../components/bk-table.js";
 import { presets, type PresetName } from "../presets.js";
+import { palettes, paletteFromColors, type BaseColors, type PaletteName } from "../palettes.js";
 import { defaultBaseColors } from "../tokens.js";
 import { activity, people, projects } from "./examples/data.js";
 
@@ -49,7 +50,10 @@ const FONTS: [string, string][] = [
   ['"IBM Plex Sans", system-ui, sans-serif', "IBM Plex Sans"],
   ['"Source Serif 4 Variable", Georgia, serif', "Source Serif 4"],
   ['system-ui, -apple-system, "Segoe UI", sans-serif', "System UI"],
+  ['Georgia, "Times New Roman", serif', "Georgia"],
 ];
+const STYLES: [string, string][] = [["normal", "Upright"], ["italic", "Italic"]];
+const CASES: [string, string][] = [["none", "As written"], ["uppercase", "Uppercase"]];
 
 /** The knobs per section of the panel. */
 const SECTIONS: { heading: string; knobs: Knob[] }[] = [
@@ -78,8 +82,16 @@ const SECTIONS: { heading: string; knobs: Knob[] }[] = [
   { heading: "Type & labels", knobs: [
     range("--bk-text-scale", "Text scale", 0.85, 1.25, 0.05, 1, "Every type step, icons and controls."),
     choice("--bk-font", "Font", FONTS),
+    choice("--bk-weight-body", "Body weight", WEIGHTS),
+    choice("--bk-font-display", "Display font", FONTS),
+    choice("--bk-weight-display", "Display weight", [...WEIGHTS, ["800", "Extra bold (800)"]]),
+    choice("--bk-style-display", "Display style", STYLES),
+    choice("--bk-transform-display", "Display case", CASES),
     choice("--bk-font-heading", "Heading font", FONTS),
     choice("--bk-weight-heading", "Heading weight", [...WEIGHTS, ["800", "Extra bold (800)"]]),
+    choice("--bk-style-heading", "Heading style", STYLES),
+    choice("--bk-transform-heading", "Heading case", CASES),
+    choice("--bk-font-label", "Label font", FONTS),
     choice("--bk-control-weight", "Control text weight", WEIGHTS),
     choice("--bk-label-transform", "Label case", [["none", "As written"], ["uppercase", "Uppercase"]]),
     choice("--bk-label-tracking", "Label tracking", TRACKING),
@@ -109,6 +121,15 @@ const COLOURS: [string, string][] = [
   ["--bk-accent", "Accent"], ["--bk-neutral", "Neutral"], ["--bk-success", "Success"],
   ["--bk-warning", "Warning"], ["--bk-danger", "Danger"], ["--bk-info", "Info"],
 ];
+/** Optional base colours: unset, they follow another colour. */
+const OPTIONAL_COLOURS: [string, string, string][] = [
+  ["--bk-accent-2", "Second accent", "Same as accent"],
+  ["--bk-accent-3", "Third accent", "Same as second accent"],
+  ["--bk-canvas", "Canvas (light page)", "From the neutral"],
+  ["--bk-ink", "Ink (text, dark page)", "From the neutral"],
+];
+/** The properties a palette sets: they are cleared before a palette is applied. */
+const PALETTE_PROPS = ["accent", "accent-2", "accent-3", "neutral", "success", "warning", "danger", "info", "attention", "canvas", "ink", "accent-light", "bg-light", "bg-dark"].map((n) => `--bk-${n}`);
 const COLOUR_DEFAULTS: Values = Object.fromEntries(Object.entries(defaultBaseColors).map(([k, v]) => [`--bk-${k}`, v]));
 
 /* ------------------------------------------------------------------------------------ preview */
@@ -299,6 +320,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
             <bk-button variant="solid" tone="danger" icon="delete">Delete</bk-button>
           </bk-cluster>
           <bk-avatar-group max="5">${people.map((n) => html`<bk-avatar name=${n} size="sm"></bk-avatar>`)}</bk-avatar-group>
+          <bk-cluster>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => html`<bk-chip hue=${n} size="sm">Label ${n}</bk-chip>`)}</bk-cluster>
         </bk-stack>
       </bk-card>
     </div>
@@ -323,6 +345,12 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
         </bk-stack>
       </bk-card>
     </div>
+
+    ${(["ink", "accent", "accent-2"] as const).map((band) => html`<bk-page-section band=${band} heading=${band === "ink" ? "Ship the next release together" : "A band in a colour of the palette"}
+      description="Text, cards and buttons in a band take colours that read on it, in both themes." width="full">
+      <bk-button slot="actions" variant="solid" tone="accent">Start a project</bk-button>
+      <bk-button slot="actions" variant="outline">Read the guide</bk-button>
+    </bk-page-section>`)}
 
     <bk-dialog heading="Invite people" description="They get an email with a link to the workspace." ${ref((el) => (dialog = el as typeof dialog))}>
       <bk-stack>
@@ -402,6 +430,27 @@ function builder() {
     </bk-stack>`;
   };
 
+  /** A palette (named, or a list of colours) replaces the colours and the knobs of a palette. */
+  const setPalette = (colors: Partial<BaseColors>) => {
+    for (const p of PALETTE_PROPS) delete values[p];
+    for (const [k, v] of Object.entries(colors)) if (v) values[`--bk-${k}`] = v;
+    update();
+  };
+  let pasted = "";
+  const paletteControls = () => html`<bk-select label="Palette" size="sm" value=""
+      .options=${[{ value: "", label: "Choose a palette" }, ...Object.entries(palettes).map(([value, p]) => ({ value, label: p.label }))]}
+      @change=${(e: Event) => { const v = (e.target as HTMLInputElement).value as PaletteName; if (v) setPalette(palettes[v].colors); }}></bk-select>
+    <bk-input-text label="Colours of a palette" size="sm" placeholder="#780000 #c1121f #fdf0d5 #003049 #669bbc"
+      hint="Paste up to five colours. The lightest becomes the canvas, the darkest the ink, the others the accents."
+      .value=${pasted} @change=${(e: Event) => {
+        pasted = (e.target as HTMLInputElement).value;
+        const list = pasted.match(/#[0-9a-f]{3,8}\b|(?:rgb|hsl|oklch|oklab|lab|lch)a?\([^)]*\)/gi) ?? [];
+        if (list.length) setPalette(paletteFromColors(list));
+      }}></bk-input-text>
+    <bk-cluster>${[["var(--bk-canvas, var(--bk-bg))", "Canvas"], ["var(--bk-ink, var(--bk-text))", "Ink"], ["var(--bk-accent)", "Accent"],
+      ["var(--bk-accent-2, var(--bk-accent))", "Second accent"], ["var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent)))", "Third accent"]]
+      .map(([color, label]) => html`<bk-swatch color=${color} label=${label}></bk-swatch>`)}</bk-cluster>`;
+
   const section = (heading: string, content: unknown, open = false) =>
     html`<bk-accordion-item heading=${heading} ?open=${open}><bk-stack>${content}</bk-stack></bk-accordion-item>`;
 
@@ -416,10 +465,11 @@ function builder() {
           <bk-segmented-item value="light" icon="light-mode">Light</bk-segmented-item><bk-segmented-item value="dark" icon="dark-mode">Dark</bk-segmented-item>
         </bk-segmented>
         <bk-accordion multiple>
+          ${section("Palette", paletteControls(), true)}
           ${section("Colours", html`<bk-grid min="7rem">
               ${COLOURS.map(([p, l]) => colourInput(p, l, COLOUR_DEFAULTS[p]))}
             </bk-grid>
-            ${optionalColour("--bk-accent-2", "Second accent", "Same as accent")}`, true)}
+            ${OPTIONAL_COLOURS.map(([p, l, s]) => optionalColour(p, l, s))}`)}
           ${SECTIONS.map((s) => section(s.heading, html`${s.knobs.map(control)}
             ${s.heading === "Selection & focus" ? optionalColour("--bk-focus-color", "Focus colour", "Default (from the accent)") : ""}`))}
         </bk-accordion>

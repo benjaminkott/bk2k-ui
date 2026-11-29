@@ -45,6 +45,7 @@ export class BkShellCentered extends LitElement {
     :host {
       display: block; container-type: inline-size; min-height: var(--bk-app-viewport-height);
       background: var(--bk-app-bg); color: var(--bk-text);
+      font-weight: var(--bk-weight-body, var(--bk-weight-regular)); font-feature-settings: var(--bk-features, normal);
     }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr); min-height: var(--bk-app-viewport-height); }
     .column {

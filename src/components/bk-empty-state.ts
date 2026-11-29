@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { base } from "../internal/styles.js";
+import { base, headingType } from "../internal/styles.js";
 import "./bk-icon-tile.js";
 
 /**
@@ -72,7 +72,7 @@ export class BkEmptyState extends LitElement {
       --bk-icon-tile-bg: var(--bk-empty-state-icon-bg, var(--bk-surface-2));
       --bk-icon-tile-fg: var(--bk-empty-state-icon-color, var(--bk-text-muted));
     }
-    .heading, ::slotted([slot="heading"]) { margin: 0; font-size: var(--bk-type-lead); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); font-family: var(--bk-font-heading, inherit); line-height: var(--bk-leading-heading); }
+    .heading, ::slotted([slot="heading"]) { margin: 0; font-size: var(--bk-type-lead); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType} line-height: var(--bk-leading-heading); }
     .body { max-width: var(--bk-empty-state-max-width, 42ch); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--bk-space-cluster); margin-top: var(--bk-space-2); }
   `];

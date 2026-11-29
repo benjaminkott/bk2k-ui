@@ -77,3 +77,16 @@ describe("bk-avatar-group", () => {
     expect([visible(), more()]).toEqual([3, undefined]);
   });
 });
+
+describe("bk-avatar hue", () => {
+  it("hue maps to the --bk-hue-N tokens and wins over the name", async () => {
+    const el = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm" hue="3"></bk-avatar>`);
+    const plain = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm"></bk-avatar>`);
+    const probe = document.createElement("i");
+    document.body.append(probe);
+    const colour = (css: string) => { probe.style.cssText = css; return getComputedStyle(probe).backgroundColor; };
+    expect(getComputedStyle(el).backgroundColor).toBe(colour("background: var(--bk-hue-3-soft)"));
+    expect(getComputedStyle(el).color).toBe(colour("background: var(--bk-hue-3-text)"));
+    expect(getComputedStyle(plain).backgroundColor).not.toBe(getComputedStyle(el).backgroundColor);
+  });
+});

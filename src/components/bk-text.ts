@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emitToggle } from "../internal/events.js";
-import { base } from "../internal/styles.js";
+import { base, headingType, displayType } from "../internal/styles.js";
 
 export type TextVariant = "inherit" | "body" | "small" | "caption" | "lead" | "eyebrow" | "h3" | "h2" | "h1" | "page" | "display";
 export type TextOverflow = "ellipsis" | "lines" | "nowrap" | "pre";
@@ -148,7 +148,8 @@ export class BkText extends LitElement {
 
   static styles = [base, css`
     :host {
-      --_bk-text-c: var(--bk-text); --_bk-text-w: var(--bk-weight-regular);
+      --_bk-text-c: var(--bk-text); --_bk-text-w: var(--bk-weight-body, var(--bk-weight-regular));
+      font-feature-settings: var(--bk-features, normal);
       display: inline; min-width: 0;
       font-size: var(--bk-type-body); line-height: var(--bk-leading-body); letter-spacing: var(--bk-tracking-body); text-wrap-style: var(--bk-body-wrap);
       font-weight: var(--bk-text-font-weight, var(--_bk-text-w)); color: var(--bk-text-color, var(--_bk-text-c));
@@ -158,21 +159,21 @@ export class BkText extends LitElement {
     :host([variant="caption"]) { font-size: var(--bk-text-xs); --_bk-text-c: var(--bk-text-muted); }
     :host([variant="lead"]) { font-size: var(--bk-type-lead); }
     :host([variant="eyebrow"]) {
-      font-size: var(--bk-type-eyebrow); letter-spacing: var(--bk-tracking-label); text-transform: uppercase;
+      font-size: var(--bk-type-eyebrow); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; font-family: var(--bk-font-label, inherit);
       line-height: var(--bk-leading-heading); --_bk-text-w: var(--bk-weight-semibold); --_bk-text-c: var(--bk-text-muted);
     }
     :host([variant="h3"]), :host([variant="h2"]), :host([variant="h1"]), :host([variant="page"]), :host([variant="display"]) {
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); --_bk-text-w: var(--bk-weight-heading, var(--bk-weight-semibold));
-      font-family: var(--bk-font-heading, inherit); text-wrap-style: var(--bk-heading-wrap);
+      ${headingType} text-wrap-style: var(--bk-heading-wrap);
     }
     :host([level]) { text-wrap-style: var(--bk-heading-wrap); }
     :host([variant="h3"]) { font-size: var(--bk-type-h3); }
     :host([variant="h2"]) { font-size: var(--bk-type-h2); }
     :host([variant="h1"]) { font-size: var(--bk-type-h1); }
     :host([variant="page"]) { font-size: var(--bk-type-page); }
-    :host([variant="display"]) { font-size: var(--bk-type-display); line-height: var(--bk-leading-display); letter-spacing: var(--bk-tracking-display); }
+    :host([variant="display"]) { ${displayType} --_bk-text-w: var(--bk-weight-display, var(--bk-weight-heading, var(--bk-weight-semibold))); font-size: var(--bk-type-display); line-height: var(--bk-leading-display); letter-spacing: var(--bk-tracking-display); }
     /* Private names of their own, and currentColor: a parent's private variables never leak in. */
-    :host([variant="inherit"]) { text-wrap-style: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; --_bk-text-w: inherit; --_bk-text-c: currentColor; }
+    :host([variant="inherit"]) { text-wrap-style: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; font-feature-settings: inherit; --_bk-text-w: inherit; --_bk-text-c: currentColor; }
     :host([strong]) { --_bk-text-w: var(--bk-weight-semibold); }
     :host([muted]) { --_bk-text-c: var(--bk-text-muted); }
     :host([faint]) { --_bk-text-c: var(--bk-text-faint); }

@@ -11,7 +11,13 @@
  * A preset is also a plain list of properties: copy it into the CSS of an app.
  */
 
+import { palettes, type PaletteName } from "./palettes.js";
+
 export type PresetTokens = Record<`--bk-${string}`, string>;
+
+/** The colours of a palette as custom properties, for a preset. */
+const colours = (name: PaletteName): PresetTokens =>
+  Object.fromEntries(Object.entries(palettes[name].colors).map(([k, v]) => [`--bk-${k}`, v as string]));
 
 export interface Preset {
   label: string;
@@ -86,6 +92,74 @@ export const presets = {
       "--bk-label-tracking": "0.04em",
       "--bk-motion": "0.6",
       "--bk-field-fill": "1",
+    },
+  },
+  editorial: {
+    label: "Editorial",
+    description: "A newspaper: red and navy on cream, a serif for display and headings, almost square corners, no shadows, small capital labels.",
+    tokens: {
+      ...colours("fiery-ocean"),
+      "--bk-font-display": '"Source Serif 4 Variable", Georgia, serif',
+      "--bk-font-heading": '"Source Serif 4 Variable", Georgia, serif',
+      "--bk-weight-display": "var(--bk-weight-semibold)",
+      "--bk-weight-heading": "var(--bk-weight-semibold)",
+      "--bk-tracking-display": "-0.01em",
+      "--bk-radius-scale": "0.25",
+      "--bk-shadow-strength": "0",
+      "--bk-control-shadow-strength": "0",
+      "--bk-line-strength": "1.3",
+      "--bk-label-transform": "uppercase",
+      "--bk-label-tracking": "0.08em",
+      "--bk-group-label-transform": "uppercase",
+    },
+  },
+  meadow: {
+    label: "Meadow",
+    description: "Pastel and friendly: sage, straw and caramel, pill controls, vivid soft tints, soft shadows, airy spacing.",
+    tokens: {
+      ...colours("summer-fields"),
+      "--bk-radius-scale": "1.6",
+      "--bk-radius-control": "var(--bk-radius-full)",
+      "--bk-radius-chip": "var(--bk-radius-full)",
+      "--bk-tint": "1",
+      "--bk-current-tint": "1",
+      "--bk-line-strength": "0.6",
+      "--bk-shadow-strength": "1.3",
+      "--bk-space-scale": "1.15",
+      "--bk-weight-heading": "var(--bk-weight-bold)",
+      "--bk-motion": "1.3",
+    },
+  },
+  harbour: {
+    label: "Harbour",
+    description: "A calm tool: harbour blue and petrol on stone, IBM Plex, compact controls, an accent tint on the current item, translucent lines.",
+    tokens: {
+      ...colours("harbour"),
+      "--bk-font": '"IBM Plex Sans", system-ui, sans-serif',
+      "--bk-font-mono": '"IBM Plex Mono", ui-monospace, monospace',
+      "--bk-radius-scale": "0.7",
+      "--bk-control-scale": "0.94",
+      "--bk-current-tint": "1",
+      "--bk-line-translucent": "1",
+      "--bk-shadow-strength": "0.6",
+      "--bk-field-fill": "1",
+    },
+  },
+  poster: {
+    label: "Poster",
+    description: "Loud: a signal red on dusk greys, heavy upper-case display type, square corners, strong lines, a red-to-rose gradient with a glow.",
+    tokens: {
+      ...colours("signal"),
+      "--bk-weight-display": "800",
+      "--bk-weight-heading": "var(--bk-weight-bold)",
+      "--bk-transform-display": "uppercase",
+      "--bk-tracking-display": "-0.03em",
+      "--bk-radius-scale": "0",
+      "--bk-line-strength": "1.8",
+      "--bk-gradient": "1",
+      "--bk-glow-strength": "0.6",
+      "--bk-control-weight": "var(--bk-weight-semibold)",
+      "--bk-label-weight": "var(--bk-weight-semibold)",
     },
   },
 } satisfies Record<string, Preset>;

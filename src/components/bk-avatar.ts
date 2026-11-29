@@ -1,8 +1,8 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
-import { base } from "../internal/styles.js";
-import { hue, hueColors } from "../internal/hue.js";
+import { base, hueStyles, hueSelector } from "../internal/styles.js";
+import { hue as nameHue, hueColors } from "../internal/hue.js";
 import "./bk-icon.js";
 import "./bk-status-dot.js";
 
@@ -39,6 +39,7 @@ export class BkAvatar extends LitElement {
     name: {},
     src: {},
     size: { reflect: true },
+    hue: { reflect: true },
     shape: { reflect: true },
     status: { reflect: true },
     decorative: { type: Boolean },
@@ -51,6 +52,8 @@ export class BkAvatar extends LitElement {
   declare src: string | undefined;
   /** `xs`, `sm`, `md` (default), `lg`, `xl`. */
   declare size: "xs" | "sm" | "md" | "lg" | "xl";
+  /** Category colour `1` to `8`, from `--bk-hue-N-*`. It replaces the colour that `name` gives. */
+  declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
   /** `circle` (default) or `square` (for organisations, projects). */
   declare shape: "circle" | "square";
   /** Presence dot: `online`, `away`, `busy`, `offline`. */
@@ -68,7 +71,7 @@ export class BkAvatar extends LitElement {
     this.failed = false;
   }
 
-  static styles = [base, hueColors, css`
+  static styles = [base, hueColors, hueStyles, css`
     :host {
       --_size: var(--bk-avatar-size, var(--bk-avatar-size-md));
       position: relative; display: inline-grid; place-items: center; flex: none; vertical-align: middle;
@@ -80,6 +83,7 @@ export class BkAvatar extends LitElement {
       font-size: calc(var(--_size) * 0.38); font-weight: var(--bk-weight-semibold); letter-spacing: 0.02em; line-height: 1;
       user-select: none;
     }
+    ${hueSelector} { --_hue-bg: var(--_bk-hue-soft); --_hue-fg: var(--_bk-hue-text); }
     :host([size="xs"]) { --_size: var(--bk-avatar-size, var(--bk-avatar-size-xs)); }
     :host([size="sm"]) { --_size: var(--bk-avatar-size, var(--bk-avatar-size-sm)); }
     :host([size="lg"]) { --_size: var(--bk-avatar-size, var(--bk-avatar-size-lg)); }
@@ -99,7 +103,7 @@ export class BkAvatar extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("src")) this.failed = false;
-    if (changed.has("name")) this.style.setProperty("--_h", String(hue(this.name)));
+    if (changed.has("name")) this.style.setProperty("--_h", String(nameHue(this.name)));
     // Every update, not only on name/status changes: a locale change re-renders without changed properties.
     if (this.decorative) {
       this.setAttribute("aria-hidden", "true");

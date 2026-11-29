@@ -59,9 +59,9 @@ export const journalPage = () => {
 export const articlePage = () => {
   const a = articles[0];
   return html`
-    <bk-page-section width="narrow" style="--bk-page-section-padding-block: var(--bk-space-10)">
+    <bk-page-section width="narrow">
+      <bk-breadcrumbs slot="breadcrumbs"><a href="#">Journal</a><a href="#">${a.category}</a><span>${a.title}</span></bk-breadcrumbs>
       <bk-stack>
-        <bk-breadcrumbs><a href="#">Journal</a><a href="#">${a.category}</a><span>${a.title}</span></bk-breadcrumbs>
         <bk-text variant="small" tone="accent">${kicker(a)}</bk-text>
         <bk-text variant="display" level="1">${a.title}</bk-text>
         <bk-text variant="lead" muted>${a.excerpt}</bk-text>
@@ -87,7 +87,7 @@ export const articlePage = () => {
       </bk-prose>
     </bk-page-section>
 
-    <bk-page-section layer="sunken" heading="More from the journal">
+    <bk-page-section band="accent-2" variant="soft" heading="More from the journal">
       <bk-grid min="300px">${articles.slice(1, 4).map((x) => articleCard(x, 3))}</bk-grid>
     </bk-page-section>
   `;

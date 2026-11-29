@@ -41,6 +41,7 @@ import "./bk-icon.js";
  * @csspart panel - The region holding the content.
  * @csspart content - The padded content wrapper.
  * @cssprop --bk-accordion-border - Hairline under each item (default --bk-line).
+ * @cssprop --bk-accordion-inset - Space between the hairlines and the hover tint of the button (default --bk-space-1; none without hairlines).
  * @cssprop --bk-accordion-trigger-pad-block - Block padding of the button (default --bk-space-3).
  * @cssprop --bk-accordion-pad-inline - Inline padding of button and content (default --bk-space-3; `card`: --bk-space-4).
  * @cssprop --bk-accordion-content-pad-inline - Inline padding of the content only (default --bk-accordion-pad-inline). Less than the button's for content with rows of its own padding (a list with hover), so their text lines up with the heading.
@@ -115,6 +116,9 @@ export class BkAccordionItem extends LitElement {
       display: block; border-block-end: var(--_accordion-line, var(--bk-border-width)) solid var(--bk-accordion-border, var(--bk-line));
       --_pad: var(--bk-accordion-trigger-pad-block, var(--_accordion-pad, var(--bk-space-3)));
       --_pad-inline: var(--bk-accordion-pad-inline, var(--_accordion-pad-inline, var(--bk-space-3)));
+      /* The hover tint of the button keeps off the hairlines: the item has an inset, the button gives it back. */
+      --_inset: var(--_accordion-inset, var(--bk-accordion-inset, var(--bk-space-1)));
+      padding-block: var(--_inset);
     }
     .row { display: flex; align-items: center; gap: var(--bk-accordion-actions-gap, var(--bk-space-1)); }
     .heading { flex: 1; min-inline-size: 0; margin: 0; }
@@ -126,7 +130,7 @@ export class BkAccordionItem extends LitElement {
       --_focus-offset: var(--bk-focus-offset-inset);
       display: flex; align-items: center; gap: var(--bk-accordion-gap, var(--bk-space-2)); inline-size: 100%;
       min-block-size: var(--bk-control-md); margin: 0; border: 0; background: none; text-align: start;
-      padding: var(--_pad) var(--_pad-inline);
+      padding: calc(var(--_pad) - var(--_inset)) var(--_pad-inline);
       border-radius: var(--bk-accordion-radius, var(--bk-radius-md));
       font: inherit; font-family: var(--bk-font); font-size: var(--bk-accordion-font-size, var(--bk-type-body));
       font-weight: var(--bk-accordion-font-weight, var(--_accordion-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-heading);
@@ -165,7 +169,7 @@ export class BkAccordionItem extends LitElement {
     .content { padding-inline-start: calc(var(--bk-accordion-content-pad-inline, var(--_pad-inline)) + var(--_accordion-content-indent, 0px)); }
     ::slotted(*) { --_accordion-content-indent: 0px; }
     /* card: the item is the whole card; the surface around it draws the frame. */
-    :host([variant="card"]) { border-block-end: 0; --_pad-inline: var(--bk-accordion-pad-inline, var(--bk-space-4)); }
+    :host([variant="card"]) { border-block-end: 0; --_inset: 0px; --_pad-inline: var(--bk-accordion-pad-inline, var(--bk-space-4)); }
     :host([variant="card"]) .trigger {
       font-weight: var(--bk-accordion-font-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       border-radius: var(--bk-accordion-radius, var(--bk-radius-container, var(--bk-radius-lg)));

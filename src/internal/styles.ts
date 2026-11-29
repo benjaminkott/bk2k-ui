@@ -1,5 +1,22 @@
 import { css, unsafeCSS } from "lit";
 
+/**
+ * Type roles of a heading and of display text, as declarations (put them inside a rule: `${headingType}`).
+ * Each value is an optional knob that an app sets on any ancestor; unset knobs fall back (display, then heading).
+ * Heading: --bk-font-heading, --bk-style-heading, --bk-transform-heading, --bk-features-heading.
+ * Display: --bk-font-display, --bk-style-display, --bk-transform-display, --bk-features-display.
+ * The weight stays in the component (its own token, then --bk-weight-display|heading, then its default).
+ */
+export const headingType = css`
+  font-family: var(--bk-font-heading, inherit); font-style: var(--bk-style-heading, normal);
+  text-transform: var(--bk-transform-heading, none); font-feature-settings: var(--bk-features-heading, normal);
+`;
+export const displayType = css`
+  font-family: var(--bk-font-display, var(--bk-font-heading, inherit)); font-style: var(--bk-style-display, var(--bk-style-heading, normal));
+  text-transform: var(--bk-transform-display, var(--bk-transform-heading, none));
+  font-feature-settings: var(--bk-features-display, var(--bk-features-heading, normal));
+`;
+
 /** Box-sizing, font inheritance and the [hidden] contract every component shares. */
 export const base = css`
   :host { box-sizing: border-box; font-family: var(--bk-font); }
@@ -55,6 +72,7 @@ export const fieldStyles = css`
   .label {
     font-size: var(--bk-field-label-size, var(--bk-label-size, var(--bk-type-small)));
     font-weight: var(--bk-field-label-weight, var(--bk-label-weight, var(--bk-weight-medium)));
+    font-family: var(--bk-font-label, inherit);
     text-transform: var(--bk-label-transform, none); letter-spacing: var(--bk-label-tracking, normal);
     color: var(--bk-field-label-color, var(--bk-label-color, var(--bk-text)));
   }
@@ -225,6 +243,7 @@ export const groupLabel = css`
     padding: var(--_group-label-padding, var(--bk-space-2) var(--bk-row-pad-inline) var(--bk-space-1));
     font-size: var(--_group-label-size, var(--bk-group-label-size, var(--bk-text-xs)));
     font-weight: var(--_group-label-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium))));
+    font-family: var(--bk-font-label, inherit);
     text-transform: var(--bk-group-label-transform, var(--bk-label-transform, none));
     letter-spacing: var(--bk-group-label-tracking, var(--bk-label-tracking, normal));
     color: var(--_group-label-color, var(--bk-group-label-color, var(--bk-text-muted)));
@@ -245,3 +264,18 @@ export function collapseRules(rules: (host: string) => string) {
 
 /** Visually hidden but read by screen readers, as rules for a selector (see srOnly). */
 export const visuallyHidden = "position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;";
+
+const HUES = [1, 2, 3, 4, 5, 6, 7, 8];
+
+/**
+ * The category colours of the `hue="1".."8"` attribute, as private variables of the host:
+ * `--_bk-hue-solid`, `--_bk-hue-on`, `--_bk-hue-soft` and `--_bk-hue-text` (from the global
+ * `--bk-hue-N-*` tokens). A component maps them to its own variables inside `hueSelector`.
+ */
+export const hueStyles = unsafeCSS(HUES.map((n) => `:host([hue="${n}"]) {
+  --_bk-hue-solid: var(--bk-hue-${n}-solid); --_bk-hue-on: var(--bk-on-hue-${n});
+  --_bk-hue-soft: var(--bk-hue-${n}-soft); --_bk-hue-text: var(--bk-hue-${n}-text);
+}`).join("\n"));
+
+/** The host selector of an element with a valid `hue`: put the mapping of the hue variables on it. */
+export const hueSelector = unsafeCSS(`:host(:is(${HUES.map((n) => `[hue="${n}"]`).join(", ")}))`);

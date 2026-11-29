@@ -438,6 +438,7 @@ export class BkShellApp extends LitElement {
 
   static styles = [base, countBadge, interactive, handleMenuStyles, css`
     :host {
+      font-weight: var(--bk-weight-body, var(--bk-weight-regular)); font-feature-settings: var(--bk-features, normal);
       --_vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
       --_hh: var(--bk-height-header);
       --_pad: var(--bk-app-region-padding);

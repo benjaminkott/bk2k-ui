@@ -6,7 +6,7 @@ import { BusyController, busyStyles } from "../internal/busy.js";
 import { emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { SlotController } from "../internal/slots.js";
-import { base, footerRegion } from "../internal/styles.js";
+import { base, footerRegion, headingType } from "../internal/styles.js";
 import type { BkSplit } from "./bk-split.js";
 import "./bk-button.js";
 
@@ -233,7 +233,7 @@ export class BkPanel extends LitElement {
     }
     .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-0); }
     .heading {
-      margin: 0; font-size: var(--_hs); font-weight: var(--bk-panel-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
+      margin: 0; ${headingType} font-size: var(--_hs); font-weight: var(--bk-panel-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       line-height: var(--bk-leading-heading); color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .desc {

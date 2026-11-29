@@ -3,7 +3,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emit } from "../internal/events.js";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { base, focusRing, srOnly } from "../internal/styles.js";
+import { base, focusRing, srOnly, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
 
 export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";
@@ -57,6 +57,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
 export class BkChip extends LitElement {
   static properties = {
     tone: { reflect: true },
+    hue: { reflect: true },
     variant: { reflect: true },
     size: { reflect: true },
     icon: {},
@@ -74,6 +75,8 @@ export class BkChip extends LitElement {
 
   /** Meaning: `neutral` (default), `accent`, `success`, `warning`, `danger`, `attention`, `info`. */
   declare tone: ChipTone;
+  /** Category colour `1` to `8` (identity: a label, a project, a person), from `--bk-hue-N-*`. It wins over `tone` for the colour. */
+  declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
   /** Weight: `soft` (default, tinted), `solid` (filled), `outline`. */
   declare variant: "soft" | "solid" | "outline";
   /** `ellipsis`: the chip may get narrower than its text, which then ends in an ellipsis. In a `bk-cluster nowrap` it gives way and the rest keeps its width. Same name and value as `bk-text`. */
@@ -118,7 +121,7 @@ export class BkChip extends LitElement {
     this.grouped = !!this.closest("bk-chip-group");
   }
 
-  static styles = [base, focusRing, srOnly, css`
+  static styles = [base, focusRing, srOnly, hueStyles, css`
     :host {
       --_fill: initial;
       display: inline-flex; vertical-align: middle; max-width: 100%;
@@ -146,6 +149,8 @@ export class BkChip extends LitElement {
     :host([tone="danger"]) { --_bg: var(--bk-chip-danger-bg, var(--bk-danger-soft)); --_fg: var(--bk-chip-danger-fg, var(--bk-danger-text)); --_solid: var(--bk-chip-danger-solid, var(--bk-danger-solid)); }
     :host([tone="info"]) { --_bg: var(--bk-chip-info-bg, var(--bk-info-soft)); --_fg: var(--bk-chip-info-fg, var(--bk-info-text)); --_solid: var(--bk-chip-info-solid, var(--bk-info-solid)); }
     :host([tone="attention"]) { --_bg: var(--bk-chip-attention-bg, var(--bk-attention-soft)); --_fg: var(--bk-chip-attention-fg, var(--bk-attention-text)); --_solid: var(--bk-chip-attention-solid, var(--bk-attention-solid)); }
+
+    ${hueSelector} { --_bg: var(--_bk-hue-soft); --_fg: var(--_bk-hue-text); --_solid: var(--_bk-hue-solid); --_on: var(--_bk-hue-on); --_fill: initial; }
 
     .chip {
       display: inline-flex; align-items: center; gap: var(--bk-chip-gap, var(--bk-space-1)); min-width: 0;

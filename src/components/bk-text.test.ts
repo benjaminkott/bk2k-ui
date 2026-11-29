@@ -207,4 +207,19 @@ describe("bk-text expandable and highlight", () => {
     expect(a.textContent).toBe("Résumé of Alex, RESUME.pdf");
     expect(host.querySelector("#b")!.shadowRoot!.querySelector("mark")).toBeNull();
   });
+  it("bk-text: type role knobs reach display and heading separately, and display falls back to heading", async () => {
+    const host = await mount(`<div id="w"><bk-text id="d" variant="display">d</bk-text><bk-text id="h" variant="h2">h</bk-text></div>`);
+    const w = host.querySelector<HTMLElement>("#w")!;
+    const css = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!);
+    w.style.setProperty("--bk-font-display", "Georgia, serif");
+    expect(css("d").fontFamily).toContain("Georgia");
+    expect(css("h").fontFamily).not.toContain("Georgia");
+    w.style.removeProperty("--bk-font-display");
+    w.style.setProperty("--bk-font-heading", "Courier New, monospace");
+    expect(css("d").fontFamily).toContain("Courier New");
+    expect(css("h").fontFamily).toContain("Courier New");
+    w.style.setProperty("--bk-style-heading", "italic");
+    expect(css("h").fontStyle).toBe("italic");
+    expect(css("d").fontStyle).toBe("italic");
+  });
 });

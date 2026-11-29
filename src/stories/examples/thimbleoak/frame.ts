@@ -10,14 +10,20 @@ export type Page = "home" | "products" | "about" | "team" | "careers" | "journal
 
 /**
  * The look of the Thimbleoak site: base colours and knobs only (see "Look of an app" in AGENTS.md).
- * Warm paper, a clay accent, serif headings, near-square corners with round chips, flat surfaces
- * and more space than the default. An app sets the same properties in its one bridge file, on `:root`.
+ * A palette of five colours (olive, burnt orange, caramel, cream as the canvas, dark moss as the
+ * ink), a serif for display and headings, near-square corners with round chips, flat surfaces and
+ * more space than the default. The pages show the palette in bands (bk-page-section `band`).
+ * An app sets the same properties in its one bridge file, on `:root`.
  */
 export const look: PresetTokens = {
-  "--bk-accent": "oklch(0.52 0.12 42)",
-  "--bk-neutral": "oklch(0.55 0.03 70)",
-  "--bk-bg-light": "0.972",
-  "--bk-bg-dark": "0.17",
+  "--bk-accent": "#606c38",
+  "--bk-accent-2": "#bc6c25",
+  "--bk-accent-3": "#dda15e",
+  "--bk-canvas": "#fefae0",
+  "--bk-ink": "#283618",
+  "--bk-neutral": "oklch(0.55 0.02 110)",
+  "--bk-bg-light": "0.975",
+  "--bk-bg-dark": "0.24",
   "--bk-surface-lift": "0.03",
   "--bk-radius-scale": "0.4",
   "--bk-radius-chip": "var(--bk-radius-full)",
@@ -26,6 +32,9 @@ export const look: PresetTokens = {
   "--bk-line-strength": "0.9",
   "--bk-space-scale": "1.15",
   "--bk-tint": "1",
+  "--bk-font-display": '"Source Serif 4 Variable", Georgia, serif',
+  "--bk-style-display": "italic",
+  "--bk-weight-display": "var(--bk-weight-regular)",
   "--bk-font-heading": '"Source Serif 4 Variable", Georgia, serif',
   "--bk-weight-heading": "var(--bk-weight-medium)",
   "--bk-group-label-transform": "uppercase",

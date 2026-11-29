@@ -32,7 +32,7 @@ export const homePage = () => html`
     ${photo(picture("lounge", 34, "#d9c8a9", 960, 800), "The Arlo lounge chair in oat wool on an oak frame", "6/5", "media")}
   </bk-page-hero>
 
-  <bk-page-section layer="sunken" heading="New this season" description="Four pieces that left the workshop for the first time this autumn.">
+  <bk-page-section band="accent-3" variant="soft" heading="New this season" description="Four pieces that left the workshop for the first time this autumn.">
     <bk-button slot="actions" variant="ghost" href="#" icon-end="arrow-forward">All products</bk-button>
     <bk-grid min="150px" fit>${[products[0], products[5], products[8], products[9]].map((p) => productCard(p))}</bk-grid>
   </bk-page-section>
@@ -52,7 +52,7 @@ export const homePage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" heading="What we promise">
+  <bk-page-section band="ink" heading="What we promise">
     <bk-grid min="200px" fit>
       ${values.map((v) => html`<bk-stack>
         <bk-icon-tile icon=${v.icon} tone="accent" size="lg"></bk-icon-tile>
@@ -71,7 +71,7 @@ export const homePage = () => html`
     </figure>
   </bk-page-section>
 
-  <bk-page-section>
+  <bk-page-section band="accent">
     <bk-page-cta heading="Letters from the workshop">
       Once a month: new pieces before they reach the shop, a story from the bench and the dates of the next open day.
       <form slot="actions" @submit=${submit("Thank you. The next letter comes on the first of the month.")}>
@@ -91,8 +91,8 @@ const activeFilters = [{ key: "material", label: "Material: Oak" }, { key: "stoc
 
 export const productsPage = () => html`
   <bk-page-section>
+    <bk-breadcrumbs slot="breadcrumbs"><a href="#">Home</a><span>Shop</span></bk-breadcrumbs>
     <bk-page-header heading="All products" description="Furniture, lighting, textiles and ceramics. Everything is made in our workshop and studio.">
-      <bk-breadcrumbs slot="breadcrumbs"><a href="#">Home</a><span>Shop</span></bk-breadcrumbs>
     </bk-page-header>
   </bk-page-section>
 
@@ -160,9 +160,9 @@ const buyForm = html`<form @submit=${addToCart}>
 </form>`;
 
 export const productPage = () => html`
-  <bk-page-section style="--bk-page-section-padding-block: var(--bk-space-8)">
+  <bk-page-section>
+    <bk-breadcrumbs slot="breadcrumbs"><a href="#">Home</a><a href="#">Shop</a><a href="#">${featured.category}</a><span>${featured.name}</span></bk-breadcrumbs>
     <bk-stack>
-      <bk-breadcrumbs><a href="#">Home</a><a href="#">Shop</a><a href="#">${featured.category}</a><span>${featured.name}</span></bk-breadcrumbs>
       <bk-grid ratio="1:1" min="320px" align="start">
         ${productGallery}
         <bk-stack>
@@ -182,7 +182,7 @@ export const productPage = () => html`
     </bk-stack>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" width="narrow" heading="Details">
+  <bk-page-section band="accent" variant="soft" width="narrow" heading="Details">
     <bk-accordion multiple>
       ${details.map(([heading, text], i) => html`<bk-accordion-item heading=${heading} level="3" ?open=${i === 0}>${text}</bk-accordion-item>`)}
     </bk-accordion>

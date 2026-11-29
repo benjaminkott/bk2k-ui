@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
-import { base } from "../internal/styles.js";
+import { base, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
 
 export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
@@ -30,6 +30,7 @@ export class BkIconTile extends LitElement {
   static properties = {
     icon: {},
     tone: { reflect: true },
+    hue: { reflect: true },
     variant: { reflect: true },
     size: { reflect: true },
     label: {},
@@ -39,6 +40,8 @@ export class BkIconTile extends LitElement {
   declare icon: string | undefined;
   /** `neutral`, `accent` (default), `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: IconTileTone;
+  /** Category colour `1` to `8` (identity), from `--bk-hue-N-*`. It wins over `tone`. */
+  declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
   /** `soft` (default): tinted background. `solid`: filled. */
   declare variant: "soft" | "solid";
   /** `sm`, `md` (default), `lg`. */
@@ -56,7 +59,7 @@ export class BkIconTile extends LitElement {
     this.internals = this.attachInternals();
   }
 
-  static styles = [base, css`
+  static styles = [base, hueStyles, css`
     :host {
       --_s: var(--bk-icon-tile-size, var(--bk-control-md)); --_i: var(--bk-icon-tile-icon-size, var(--bk-icon-md));
       --_soft: var(--bk-accent-soft); --_text: var(--bk-accent-text); --_solid: var(--bk-accent-solid); --_fill: var(--bk-accent-fill); --_on: var(--bk-on-accent);
@@ -74,6 +77,7 @@ export class BkIconTile extends LitElement {
     :host([tone="warning"]) { --_fill: initial; --_soft: var(--bk-warning-soft); --_text: var(--bk-warning-text); --_solid: var(--bk-warning-solid); --_on: var(--bk-on-warning); }
     :host([tone="danger"]) { --_fill: initial; --_soft: var(--bk-danger-soft); --_text: var(--bk-danger-text); --_solid: var(--bk-danger-solid); --_on: var(--bk-on-danger); }
     :host([tone="attention"]) { --_fill: initial; --_soft: var(--bk-attention-soft); --_text: var(--bk-attention-text); --_solid: var(--bk-attention-solid); --_on: var(--bk-on-attention); }
+    ${hueSelector} { --_fill: initial; --_soft: var(--_bk-hue-soft); --_text: var(--_bk-hue-text); --_solid: var(--_bk-hue-solid); --_on: var(--_bk-hue-on); }
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];
 

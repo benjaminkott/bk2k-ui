@@ -7,7 +7,7 @@ import { emitLifecycle } from "../internal/events.js";
 import { lockScroll, unlockScroll } from "../internal/scroll-lock.js";
 import { SlotController } from "../internal/slots.js";
 import { StateController } from "../internal/state.js";
-import { base, footerRegion } from "../internal/styles.js";
+import { base, footerRegion, headingType } from "../internal/styles.js";
 import "./bk-button.js";
 
 /** Position and size of a floating dialog, in px (what `persist-key` keeps). */
@@ -296,7 +296,7 @@ export class BkDialog extends LitElement {
     .header.single .titles { padding-block-start: calc((var(--_row) - var(--_lh)) / 2); }
     .header.single .close { margin-block-start: 0; }
     .heading {
-      margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); font-family: var(--bk-font-heading, inherit);
+      margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType}
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
     .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }

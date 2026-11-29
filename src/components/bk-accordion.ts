@@ -64,7 +64,7 @@ export class BkAccordion extends LitElement {
     :host([density="comfortable"]) { --_accordion-pad: var(--bk-space-4); }
     :host([variant="plain"]) {
       display: flex; flex-direction: column; gap: var(--bk-accordion-gap-rows, var(--bk-row-spacing));
-      border-block-start: 0; --_accordion-line: 0px;
+      border-block-start: 0; --_accordion-line: 0px; --_accordion-inset: 0px;
       --_accordion-title-wrap: nowrap; --_accordion-weight: var(--bk-weight-regular);
       --_accordion-chevron-order: -1; --_accordion-chevron-closed: -90deg; --_accordion-chevron-open: 0deg;
       /* Like in a tree, what a row opens to starts after its chevron. */

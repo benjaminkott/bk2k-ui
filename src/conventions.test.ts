@@ -185,7 +185,7 @@ describe("story conventions", () => {
   /* The stories of a component have one structure: the same names for the same things, in one order. */
   const RANK = (name: string) =>
     name === "Playground" ? 0
-    : ["Variants", "VariantsAndTones", "Tones", "Colours"].includes(name) ? 1
+    : ["Variants", "VariantsAndTones", "Tones", "Colours", "Hues"].includes(name) ? 1
     : ["Sizes", "Density"].includes(name) ? 2
     : /^Do(nt)?[A-Z]/.test(name) ? 3 // usage guidance: the docs page shows each DoX beside its DontX
     : name === "States" ? 4

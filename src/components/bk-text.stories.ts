@@ -101,3 +101,21 @@ export const Highlight: Story = {
     <bk-text highlight="zzz">No match: the text stays as it is.</bk-text>
   </bk-stack>`,
 };
+
+/**
+ * Type roles: display, heading, body, label and mono each take a font, and display and heading also a style, a transform
+ * and font features. An app sets the optional knobs once (`--bk-font-display`, `--bk-style-heading`, `--bk-weight-display`, …).
+ * An unset display knob falls back to the heading knob.
+ */
+export const TypeRoles: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack style="--bk-font-display: Georgia, serif; --bk-weight-display: 400; --bk-style-display: italic; --bk-font-heading: 'Trebuchet MS', sans-serif; --bk-transform-heading: none; --bk-font-label: 'Courier New', monospace">
+    <bk-text variant="eyebrow">Eyebrow, the label role</bk-text>
+    <bk-text variant="display">Display</bk-text>
+    <bk-text variant="h1">Heading one</bk-text>
+    <bk-text variant="h2">Heading two</bk-text>
+    <bk-text variant="h3">Heading three</bk-text>
+    <bk-text>Body text uses the base font of the app.</bk-text>
+    <bk-text mono>Mono text: 0123456789</bk-text>
+  </bk-stack>`,
+};

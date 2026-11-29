@@ -161,7 +161,7 @@ describe("bk-accordion rows", () => {
     expect(getComputedStyle(ia).borderBlockEndWidth).toBe("1px");
     expect(getComputedStyle(ib).borderBlockEndWidth).toBe("0px");
     expect(getComputedStyle(b).borderBlockStartWidth).toBe("0px");
-    expect(trigger(ib).getBoundingClientRect().height).toBeLessThan(trigger(ia).getBoundingClientRect().height);
+    expect(ib.getBoundingClientRect().height).toBeLessThan(ia.getBoundingClientRect().height);
     // In the plain list the chevron leads the row.
     const chevron = (i: Element) => i.shadowRoot!.querySelector("[part=chevron]")!.getBoundingClientRect().left;
     const label = (i: Element) => i.shadowRoot!.querySelector(".label")!.getBoundingClientRect().left;
