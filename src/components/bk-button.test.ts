@@ -423,6 +423,15 @@ describe("bk-button type=file", () => {
     expect(input(b).value).toBe("");
   });
 
+  it("keeps the input event of its inner file input inside: only change leaves the button", async () => {
+    const host = await mount(`<bk-button type="file" label="Attach files"></bk-button>`);
+    const b = host.querySelector("bk-button")!;
+    const seen: string[] = [];
+    host.addEventListener("input", () => seen.push("input"));
+    input(b).dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    expect(seen).toEqual([]);
+  });
+
   it("fires cancel on the button, not bubbling, and opens nothing while disabled", async () => {
     const host = await mount(`<bk-button type="file" disabled>Attach</bk-button>`);
     const b = host.querySelector<BkButton>("bk-button")!;

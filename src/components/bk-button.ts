@@ -659,7 +659,7 @@ export class BkButton extends LitElement implements AriaForwarding {
       aria-label=${ifDefined(name)} title=${ifDefined(title)}
       aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}>${inner}</button>${this.type === "file"
       ? html`<input type="file" hidden tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${this.multiple}
-          @click=${stopClick} @change=${this.onPicked} @cancel=${this.onPickCancel}>` : nothing}`);
+          @click=${stopClick} @input=${stopClick} @change=${this.onPicked} @cancel=${this.onPickCancel}>` : nothing}`);
   }
 
   /**
