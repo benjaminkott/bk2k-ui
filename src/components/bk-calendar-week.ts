@@ -165,7 +165,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @cssprop --bk-calendar-week-title-size - Size of the range title (default --bk-text-md).
  * @cssprop --bk-calendar-event-radius - Corner radius of an event (default --bk-radius-sm).
  * @cssprop --bk-calendar-event-padding - Padding inside an event (default --bk-space-1).
- * @cssprop --bk-calendar-event-gap - Space between an event and the edge of its lane or the next event (default half of --bk-space-1).
+ * @cssprop --bk-calendar-event-gap - Space between an event and the edge of its lane or the next event (default 0: the borders of the events part them, and no strip of a slot stays too small to click).
  * @cssprop --bk-calendar-event-font-size - Text size in an event (default --bk-text-xs).
  * @cssprop --bk-calendar-event-bg - Event background (default the soft colour of its tone).
  * @cssprop --bk-calendar-event-fg - Event text colour (default the text colour of its tone).
@@ -284,7 +284,7 @@ export class BkCalendarWeek extends LitElement {
       --_slot: var(--bk-calendar-week-slot-height, var(--bk-space-8));
       --_time-w: var(--bk-calendar-week-time-width, var(--bk-space-16));
       --_head-h: var(--bk-calendar-week-head-height, var(--bk-space-12));
-      --_ev-gap: var(--bk-calendar-event-gap, calc(var(--bk-space-1) / 2));
+      --_ev-gap: var(--bk-calendar-event-gap, 0px);
       --_day-w: var(--bk-calendar-week-day-width, calc(4 * var(--bk-space-8)));
       --_line: var(--bk-calendar-week-line, var(--bk-line));
     }

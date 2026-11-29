@@ -165,13 +165,15 @@ export class BkText extends LitElement {
     :host([variant="h3"]), :host([variant="h2"]), :host([variant="h1"]), :host([variant="page"]), :host([variant="display"]) {
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); --_bk-text-w: var(--bk-weight-heading, var(--bk-weight-semibold));
       ${headingType} text-wrap-style: var(--bk-heading-wrap);
+      /* The colour stays with the colour chain of bk-text (muted, tone, color token): headings start from --bk-text-heading. */
+      --_bk-text-c: var(--bk-text-heading); color: var(--bk-text-color, var(--_bk-text-c));
     }
     :host([level]) { text-wrap-style: var(--bk-heading-wrap); }
     :host([variant="h3"]) { font-size: var(--bk-type-h3); }
     :host([variant="h2"]) { font-size: var(--bk-type-h2); }
     :host([variant="h1"]) { font-size: var(--bk-type-h1); }
     :host([variant="page"]) { font-size: var(--bk-type-page); }
-    :host([variant="display"]) { ${displayType} --_bk-text-w: var(--bk-weight-display, var(--bk-weight-heading, var(--bk-weight-semibold))); font-size: var(--bk-type-display); line-height: var(--bk-leading-display); letter-spacing: var(--bk-tracking-display); }
+    :host([variant="display"]) { ${displayType} color: var(--bk-text-color, var(--_bk-text-c)); --_bk-text-w: var(--bk-weight-display, var(--bk-weight-heading, var(--bk-weight-semibold))); font-size: var(--bk-type-display); line-height: var(--bk-leading-display); letter-spacing: var(--bk-tracking-display); }
     /* Private names of their own, and currentColor: a parent's private variables never leak in. */
     :host([variant="inherit"]) { text-wrap-style: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; font-feature-settings: inherit; --_bk-text-w: inherit; --_bk-text-c: currentColor; }
     :host([strong]) { --_bk-text-w: var(--bk-weight-semibold); }

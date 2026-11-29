@@ -198,7 +198,7 @@ export const usagePage = () => html`
       </bk-grid>
       <bk-card heading="Tasks" level="2">
         <bk-chip slot="actions" size="sm">${usageRows.length} of 19</bk-chip>
-        <bk-table density="compact" hover-rows label="Tasks of the last seven days">
+        <bk-table flush density="compact" hover-rows label="Tasks of the last seven days">
           <table>
             <thead><tr>
               <th scope="col">Task</th><th scope="col">Project</th><th scope="col">Model</th><th scope="col">Status</th>

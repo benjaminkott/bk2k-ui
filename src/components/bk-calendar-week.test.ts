@@ -59,15 +59,15 @@ describe("bk-calendar-week", () => {
     const total = 10 * 60;
     expect(events[0].style.insetBlockStart).toBe(`${(60 / total) * 100}%`);
     expect(events[0].style.blockSize).toBe(`${(30 / total) * 100}%`);
-    // The review and the interview overlap: two lanes, half width each, side by side with a gap.
+    // The review and the interview overlap: two lanes, half width each, side by side, apart (no overlap).
     const lane = events[1].parentElement!.getBoundingClientRect();
     const r1 = events[1].getBoundingClientRect(), r2 = events[2].getBoundingClientRect(), r0 = events[0].getBoundingClientRect();
     expect(Math.abs(r1.width - r2.width)).toBeLessThan(1);
-    expect(r1.width).toBeLessThan(lane.width / 2);
+    expect(r1.width).toBeLessThanOrEqual(lane.width / 2 + 0.5);
     expect(r1.width).toBeGreaterThan(lane.width / 2 - 8);
-    expect(r2.left - r1.right).toBeGreaterThan(0);
+    expect(r2.left - r1.right).toBeGreaterThanOrEqual(-0.5);
     // The standup stands alone: full width, inside the lane.
-    expect(r0.width).toBeLessThan(lane.width);
+    expect(r0.width).toBeLessThanOrEqual(lane.width + 0.5);
     expect(r0.width).toBeGreaterThan(lane.width - 8);
     expect(events[0].classList.contains("accent")).toBe(true);
     expect(events[1].classList.contains("info")).toBe(true);

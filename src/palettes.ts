@@ -33,10 +33,32 @@ export type BaseColorName = keyof typeof defaultBaseColors | "accent-2" | "accen
  * dark fills with white text), `bg-light` (the lightness of the canvas) and `bg-dark` (the
  * lightness of the ink, as the dark page).
  */
-export type BaseColors = Record<BaseColorName, string> & { "accent-light"?: "0" | "1"; "bg-light"?: string; "bg-dark"?: string };
+export type BaseColors = Record<BaseColorName, string> & { "accent-light"?: "0" | "1"; "bg-light"?: string; "bg-dark"?: string; "ink-lightness"?: string };
 
 /** The knobs a palette may carry; the page keeps its own value where a palette has none. */
-const PALETTE_KNOBS = ["accent-light", "bg-light", "bg-dark"] as const;
+const PALETTE_KNOBS = ["accent-light", "bg-light", "bg-dark", "ink-lightness"] as const;
+
+/** Category colours (and chart series) that a palette fills: its accents, then its ink. */
+const PALETTE_HUES: BaseColorName[] = ["accent", "accent-2", "accent-3", "ink"];
+
+/**
+ * The custom properties of a palette: the base colours, its knobs, and the first category colours
+ * and chart series from its accents and ink (`--bk-hue-1` … and `--bk-chart-1` …), so labels,
+ * avatars and charts show the colours of the palette too.
+ */
+export function paletteTokens(colors: Partial<BaseColors>): Record<`--bk-${string}`, string> {
+  const out: Record<`--bk-${string}`, string> = {};
+  for (const name of BASE_NAMES) if (colors[name]) out[`--bk-${name}`] = colors[name]!;
+  for (const knob of PALETTE_KNOBS) if (colors[knob]) out[`--bk-${knob}`] = colors[knob]!;
+  // Only a palette of its own colours (an ink or a second accent) fills the categories; a one-accent palette keeps them.
+  if (colors.ink || colors["accent-2"]) {
+    PALETTE_HUES.filter((n) => colors[n]).forEach((n, i) => {
+      out[`--bk-hue-${i + 1}`] = colors[n]!;
+      out[`--bk-chart-${i + 1}`] = `var(--bk-hue-${i + 1}-solid)`;
+    });
+  }
+  return out;
+}
 
 export interface Palette {
   label: string;
@@ -46,6 +68,58 @@ export interface Palette {
 }
 
 const BASE_NAMES = [...Object.keys(defaultBaseColors), "accent-2", "accent-3", "attention", "canvas", "ink"] as BaseColorName[];
+
+const round = (v: number, d = 3) => Number(v.toFixed(d));
+const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** The colours of a palette in one theme, by role. */
+export interface PaletteRoles { canvas?: string; ink?: string; accent?: string; "accent-2"?: string; "accent-3"?: string }
+const ROLES = ["canvas", "ink", "accent", "accent-2", "accent-3"] as const;
+
+/** Splits light-dark(light, dark) into its two colours (commas inside the colours are kept). */
+function splitLightDark(value: string): [string, string] | null {
+  const m = /^\s*light-dark\((.*)\)\s*$/s.exec(value);
+  if (!m) return null;
+  let depth = 0;
+  for (let i = 0; i < m[1].length; i++) {
+    const ch = m[1][i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "," && depth === 0) return [m[1].slice(0, i).trim(), m[1].slice(i + 1).trim()];
+  }
+  return null;
+}
+/** The colour of a base colour in the light theme (the first part of light-dark()). */
+export const lightValue = (value: string) => splitLightDark(value)?.[0] ?? value;
+/** The colour of a base colour in the dark theme (the second part of light-dark()). */
+export const darkValue = (value: string) => splitLightDark(value)?.[1] ?? value;
+const pair = (light: string, dark?: string) => (dark && dark !== light ? `light-dark(${light}, ${dark})` : light);
+
+/**
+ * A palette with its colours for each theme. The roles are the same in both: the canvas is the
+ * page, the ink the text and the headings, the accents the fills. A role without a dark colour
+ * keeps its light one (the formulas make the canvas a deep page and keep the accents); an ink
+ * without a dark colour turns to a near white of its own hue. The knobs follow the colours: the
+ * page lightness of each theme from its canvas, a dark band a step above the dark page.
+ */
+export function twoTone(light: PaletteRoles, dark: PaletteRoles = {}, extra: Partial<BaseColors> = {}): Partial<BaseColors> & { accent: string; neutral: string } {
+  const out: Partial<BaseColors> = {};
+  const darkInk = dark.ink ?? (light.ink && toOklch(light.ink) ? (({ c, h }) => `oklch(0.95 ${round(Math.min(c, 0.02))} ${round(h, 1)})`)(toOklch(light.ink)!) : undefined);
+  for (const role of ROLES) {
+    const l = light[role];
+    if (l) out[role] = pair(l, role === "ink" ? darkInk : dark[role]);
+    else if (dark[role] && role === "canvas") out[role] = pair(`oklch(from ${dark[role]} 0.98 0.005 h)`, dark[role]);
+  }
+  const lc = light.canvas ? toOklch(light.canvas) : null;
+  const dc = dark.canvas ? toOklch(dark.canvas) : null;
+  if (lc) out["bg-light"] = String(round(clampTo(lc.l, 0.93, 0.99)));
+  const bgDark = dc ? round(clampTo(dc.l, 0.12, 0.2)) : 0.16;
+  out["bg-dark"] = String(bgDark);
+  out["ink-lightness"] = String(round(bgDark + 0.08));
+  const tint = (light.ink && toOklch(light.ink)) || lc || (light.accent && toOklch(light.accent)) || null;
+  out.neutral = tint ? `oklch(0.55 ${round(Math.min(tint.c * 0.3, 0.025))} ${round(tint.h, 1)})` : "oklch(0.55 0.01 260)";
+  return { ...out, ...extra, accent: out.accent ?? extra.accent ?? light.accent ?? "", neutral: extra.neutral ?? out.neutral! };
+}
 
 export const palettes = {
   neutral: {
@@ -90,49 +164,50 @@ export const palettes = {
   },
   olive: {
     label: "Olive",
-    description: "Olive and burnt orange on cream, dark moss as ink.",
-    colors: {
-      accent: "#606c38", "accent-2": "#bc6c25", "accent-3": "#dda15e", canvas: "#fefae0", ink: "#283618",
-      neutral: "oklch(0.55 0.02 120)", "bg-light": "0.975", "bg-dark": "0.26",
-    },
+    description: "Olive and burnt orange on cream, dark moss as ink; in dark a deep moss page with warm white text.",
+    colors: twoTone(
+      { canvas: "#fefae0", ink: "#283618", accent: "#606c38", "accent-2": "#bc6c25", "accent-3": "#dda15e" },
+      { canvas: "#151811", ink: "#eeede4", accent: "#8a9a5b", "accent-2": "#dd8a3e", "accent-3": "#e3b072" },
+    ),
   },
   "fiery-ocean": {
     label: "Fiery Ocean",
-    description: "Signal red and deep navy on warm cream, a dark red and a light steel blue.",
-    colors: {
-      accent: "#c1121f", "accent-2": "#669bbc", "accent-3": "#780000", canvas: "#fdf0d5", ink: "#003049",
-      neutral: "oklch(0.55 0.02 240)", "bg-light": "0.96", "bg-dark": "0.26",
+    description: "Signal red and deep navy on warm cream, a dark red and a light steel blue; in dark a deep navy page.",
+    colors: twoTone(
+      { canvas: "#fdf0d5", ink: "#003049", accent: "#c1121f", "accent-2": "#669bbc", "accent-3": "#780000" },
+      { canvas: "#0b1a26", ink: "#edf1f5", accent: "#e5383b", "accent-2": "#8ab8d6", "accent-3": "#c1121f" },
       // The accent is a red: danger turns to crimson, so a danger chip never reads as the brand.
-      danger: "oklch(0.55 0.21 355)",
-    },
+      { danger: "oklch(0.55 0.21 355)" },
+    ),
   },
   "summer-fields": {
     label: "Summer Fields",
-    description: "Pale sage, straw and cream, a light caramel accent with dark text.",
-    colors: {
-      accent: "#d4a373", "accent-2": "#ccd5ae", "accent-3": "#e9edc9", canvas: "#fefae0", ink: "#3a3a28",
-      neutral: "oklch(0.55 0.02 95)", "accent-light": "1", "bg-light": "0.975", "bg-dark": "0.22",
+    description: "Pale sage, straw and cream, a light caramel accent with dark text; in dark a calm warm grey.",
+    colors: twoTone(
+      { canvas: "#fefae0", ink: "#3a3a28", accent: "#d4a373", "accent-2": "#ccd5ae", "accent-3": "#e9edc9" },
+      { canvas: "#161614", ink: "#f0eee6", accent: "#d4a373", "accent-2": "#a3b18a", "accent-3": "#ccd5ae" },
       // The accent is a caramel: warning turns to a clear yellow, so it stays apart.
-      warning: "oklch(0.82 0.16 98)",
-    },
+      { "accent-light": "1", warning: "oklch(0.82 0.16 98)" },
+    ),
   },
   harbour: {
     label: "Harbour",
-    description: "Harbour blue and petrol, warm taupe and a stone-grey canvas.",
-    colors: {
-      accent: "#1a7abf", "accent-2": "#8d7471", "accent-3": "#125e8a", canvas: "#ece7e3", ink: "#204b57",
-      neutral: "oklch(0.55 0.015 220)", "bg-light": "0.95", "bg-dark": "0.24",
+    description: "Harbour blue and petrol, warm taupe and a stone-grey canvas; in dark a deep petrol page.",
+    colors: twoTone(
+      { canvas: "#ece7e3", ink: "#204b57", accent: "#1a7abf", "accent-2": "#8d7471", "accent-3": "#125e8a" },
+      { canvas: "#0e1a1f", ink: "#e6eef0", accent: "#3d9be0", "accent-2": "#b39a96", "accent-3": "#4a8fbf" },
       // The accent is a blue: info turns to teal, so an info note never reads as the brand.
-      info: "oklch(0.6 0.11 190)",
-    },
+      { info: "oklch(0.6 0.11 190)" },
+    ),
   },
   signal: {
     label: "Signal",
-    description: "A loud red and a rose on dusk greys, a near-black navy as ink.",
-    colors: {
-      accent: "#ff220c", "accent-2": "#d33e43", "accent-3": "#9b7874", ink: "#1c1f33",
-      neutral: "oklch(0.55 0.015 285)", "bg-dark": "0.2", danger: "oklch(0.55 0.21 355)",
-    },
+    description: "A loud red and a rose on dusk greys, a near-black navy as ink; in dark a blue-black page.",
+    colors: twoTone(
+      { ink: "#1c1f33", accent: "#ff220c", "accent-2": "#d33e43", "accent-3": "#9b7874" },
+      { canvas: "#12131c", ink: "#eceef5", accent: "#ff4433", "accent-2": "#e0575b", "accent-3": "#b89490" },
+      { danger: "oklch(0.55 0.21 355)" },
+    ),
   },
 } satisfies Record<string, Palette>;
 
@@ -158,43 +233,55 @@ export function applyPalette(palette: PaletteName | Partial<BaseColors> | string
     if (value) el.style.setProperty(`--bk-${knob}`, value);
     else el.style.removeProperty(`--bk-${knob}`);
   }
+  const tokens = paletteTokens(colors);
+  for (let n = 1; n <= 8; n++)
+    for (const name of [`--bk-hue-${n}`, `--bk-chart-${n}`] as const) {
+      if (tokens[name]) el.style.setProperty(name, tokens[name]);
+      else el.style.removeProperty(name);
+    }
   if (el !== el.ownerDocument.documentElement && !el.hasAttribute("data-theme")) el.setAttribute("data-bk-scope", "");
   return colors;
 }
 
-const round = (v: number, d = 3) => Number(v.toFixed(d));
-const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
  * Gives the colours of a palette (a list of CSS colours, for example five from a palette tool)
  * their roles:
  * - canvas: the lightest colour, if it is light (OKLCH L >= 0.9). `bg-light` takes its lightness.
- * - ink: the darkest colour, if it is dark (L <= 0.42). `bg-dark` takes its lightness (at most 0.26).
+ * - ink: the darkest colour, if it is dark (L <= 0.42): the text.
  * - accent, accent-2, accent-3: the other colours, the most colourful first. An accent lighter than
  *   L 0.72 sets `accent-light` (light fills with dark text).
  * - neutral: the hue of the ink (else of the canvas) with a little chroma, for lines and greys.
+ * `darkList` (optional) names the colours of the dark theme: the darkest is the page, the lightest
+ * the text, the others the accents. Without it, each role keeps its colour (see twoTone).
  * Colours that cannot be read are skipped.
  */
-export function paletteFromColors(list: string[]): Partial<BaseColors> {
-  const read = list.map((value) => ({ value, ok: toOklch(value) })).filter((x): x is { value: string; ok: NonNullable<ReturnType<typeof toOklch>> } => !!x.ok);
+export function paletteFromColors(list: string[], darkList: string[] = []): Partial<BaseColors> {
+  const readAll = (l: string[]) => l.map((value) => ({ value, ok: toOklch(value) })).filter((x): x is { value: string; ok: NonNullable<ReturnType<typeof toOklch>> } => !!x.ok);
+  const read = readAll(list);
   if (!read.length) return {};
   const byL = [...read].sort((a, b) => a.ok.l - b.ok.l);
-  const out: Partial<BaseColors> = {};
-  const light = byL[byL.length - 1];
-  const dark = byL[0];
-  const canvas = read.length > 1 && light.ok.l >= 0.9 ? light : undefined;
-  const ink = read.length > 1 && dark.ok.l <= 0.42 ? dark : undefined;
-  if (canvas) { out.canvas = canvas.value; out["bg-light"] = String(round(clampTo(canvas.ok.l, 0.93, 0.99))); }
-  if (ink) { out.ink = ink.value; out["bg-dark"] = String(round(clampTo(ink.ok.l, 0.13, 0.26))); }
+  const light: PaletteRoles = {};
+  const canvas = read.length > 1 && byL[byL.length - 1].ok.l >= 0.9 ? byL[byL.length - 1] : undefined;
+  const ink = read.length > 1 && byL[0].ok.l <= 0.42 ? byL[0] : undefined;
+  if (canvas) light.canvas = canvas.value;
+  if (ink) light.ink = ink.value;
   const rest = read.filter((x) => x !== canvas && x !== ink).sort((a, b) => b.ok.c - a.ok.c);
   const accents = rest.length ? rest : [ink ?? canvas ?? read[0]];
-  out.accent = accents[0].value;
-  if (accents[1]) out["accent-2"] = accents[1].value;
-  if (accents[2]) out["accent-3"] = accents[2].value;
-  if (accents[0].ok.l > 0.72) out["accent-light"] = "1";
-  const tint = ink ?? canvas ?? accents[0];
-  out.neutral = `oklch(0.55 ${round(Math.min(tint.ok.c * 0.3, 0.025))} ${round(tint.ok.h, 1)})`;
-  return out;
+  ["accent", "accent-2", "accent-3"].forEach((role, i) => { if (accents[i]) light[role as "accent"] = accents[i].value; });
+  // The dark colours, if given: the darkest is the page, the lightest the text, the others the accents.
+  const dark: PaletteRoles = {};
+  const dRead = readAll(darkList);
+  if (dRead.length) {
+    const dByL = [...dRead].sort((a, b) => a.ok.l - b.ok.l);
+    const dCanvas = dByL[0].ok.l <= 0.3 ? dByL[0] : undefined;
+    const dInk = dByL.length > 1 && dByL[dByL.length - 1].ok.l >= 0.85 ? dByL[dByL.length - 1] : undefined;
+    if (dCanvas) dark.canvas = dCanvas.value;
+    if (dInk) dark.ink = dInk.value;
+    dRead.filter((x) => x !== dCanvas && x !== dInk).sort((a, b) => b.ok.c - a.ok.c)
+      .forEach((x, i) => { if (i < 3) dark[(["accent", "accent-2", "accent-3"] as const)[i]] = x.value; });
+  }
+  return twoTone(light, dark, accents[0].ok.l > 0.72 ? { "accent-light": "1" } : {});
 }
 
 /** How far (in OKLCH hue degrees) an accent should stay from every status hue. */
@@ -229,13 +316,13 @@ function toOklch(color: string) {
  * Pass your own status colours if you changed them. Empty array = fine.
  */
 export function hueDistanceWarnings(accent: string, statuses: Partial<BaseColors> = defaultBaseColors, minDistance = MIN_HUE_DISTANCE): HueWarning[] {
-  const a = toOklch(accent);
+  const a = toOklch(lightValue(accent));
   if (!a || a.c < MIN_CHROMA) return [];
   const warnings: HueWarning[] = [];
   for (const status of ["success", "warning", "danger", "info", "attention"] as const) {
     const value = status === "attention" ? statuses.attention : (statuses[status] ?? defaultBaseColors[status]);
     if (!value) continue; // attention unset: it is the accent itself
-    const s = toOklch(value);
+    const s = toOklch(lightValue(value));
     if (!s || s.c < MIN_CHROMA) continue;
     const distance = hueDistance(a.h, s.h);
     if (distance < minDistance)

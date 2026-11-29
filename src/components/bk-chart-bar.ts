@@ -310,12 +310,12 @@ export class BkChartBar extends LitElement {
 
     // Plot box
     let H: number, x0: number, x1: number, y0: number, y1: number;
-    const labelPad = this.labels ? fs + 6 : 0;
+    const labelPad = this.labels ? fs + 4 + s.clear + s.gap : 0;
     let ticks, fmtTick: (v: number) => string;
     if (!horizontal) {
       H = this.chart.height;
       y0 = Math.max(labelPad, fs / 2 + 2);
-      y1 = H - (fs + 10);
+      y1 = H - (fs + 10 + s.clear);
       ticks = niceTicks(lo, hi, Math.max(2, Math.round((y1 - y0) / 48)));
       if (percent) ticks = niceTicks(0, 1, 4);
       fmtTick = axisFormatter(locale, ticks.ticks, percent ? { style: "percent" } : this.valueFormat);
@@ -329,7 +329,7 @@ export class BkChartBar extends LitElement {
       x0 = Math.ceil(Math.min(catW, W * 0.35) + 8);
       y0 = 2;
       y1 = y0 + n * band;
-      H = this.variant === "minimal" ? y1 + 2 : y1 + fs + 10;
+      H = this.variant === "minimal" ? y1 + 2 : y1 + fs + 10 + s.clear;
       ticks = percent ? niceTicks(0, 1, 4) : niceTicks(lo, hi, Math.max(2, Math.round((W - x0) / 90)));
       fmtTick = axisFormatter(locale, ticks.ticks, percent ? { style: "percent" } : this.valueFormat);
       const lastW = measureText(fmtTick(ticks.ticks[ticks.ticks.length - 1]), fs, font);
@@ -591,7 +591,7 @@ export class BkChartBar extends LitElement {
         : svg`<line class="axis" x1=${L.x0} x2=${L.x1} y1=${Math.round(p) + 0.5} y2=${Math.round(p) + 0.5}></line>`;
       return h
         ? svg`<line class=${t === 0 ? "axis" : "grid"} x1=${Math.round(p) + 0.5} x2=${Math.round(p) + 0.5} y1=${L.y0} y2=${L.y1}></line>
-          <text class="tick" x=${p} y=${L.y1 + fs + 4} text-anchor="middle">${L.fmtTick(t)}</text>`
+          <text class="tick" x=${p} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${L.fmtTick(t)}</text>`
         : svg`<line class=${t === 0 ? "axis" : "grid"} x1=${L.x0} x2=${L.x1} y1=${Math.round(p) + 0.5} y2=${Math.round(p) + 0.5}></line>
           <text class="tick" x=${L.x0 - 8} y=${p} dy="0.32em" text-anchor="end">${L.fmtTick(t)}</text>`;
     });
@@ -616,7 +616,7 @@ export class BkChartBar extends LitElement {
       let every = Math.max(1, Math.ceil((maxW + 8) / Math.max(1, L.bands.width)));
       let shown = pick(every);
       while (every < L.cats.length && !clear(shown)) shown = pick(++every);
-      catLabels = shown.map((p) => p ? svg`<text x=${p.x} y=${L.y1 + fs + 4} text-anchor="middle">${p.text}</text>` : svg``);
+      catLabels = shown.map((p) => p ? svg`<text x=${p.x} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${p.text}</text>` : svg``);
     } else {
       catLabels = L.cats.map((c, i) => svg`<text x=${L.x0 - 8} y=${L.bands.center(i)} dy="0.32em" text-anchor="end">${fitText(c, L.x0 - 8, fs, font)}</text>`);
     }
@@ -625,7 +625,7 @@ export class BkChartBar extends LitElement {
     const hot = this.hot;
     const ghosts = L.ghosts.map((g) => svg`<path class="ghost" style=${styleMap({ "--_c": seriesColor(series[g.j], g.j, series.length) })} d=${g.path}></path>`);
     const markGeo = renderMarks(L.marks, {
-      vertical: !h, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font, value: L.valueScale, fmt: (v) => this.fmt(v),
+      vertical: !h, inset: s.clear, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font, value: L.valueScale, fmt: (v) => this.fmt(v),
       span: (raw) => {
         let i = L.cats.indexOf(String(raw));
         if (i < 0) i = this.viewRows.findIndex((r) => (r[this.x] instanceof Date ? (r[this.x] as Date).toISOString().startsWith(String(raw)) : String(r[this.x]) === String(raw)));
@@ -663,7 +663,7 @@ export class BkChartBar extends LitElement {
         if (h && e.neg && e.b.x - tw - 4 < L.x0) continue;
         valueLabels.push(h
           ? svg`<text class="value-label" x=${e.neg ? e.b.x - 4 : e.b.x + e.b.w + 4} y=${e.b.y + e.b.h / 2} dy="0.32em" text-anchor=${e.neg ? "end" : "start"}>${text}</text>`
-          : svg`<text class="value-label" x=${e.b.x + e.b.w / 2} y=${e.neg ? e.b.y + e.b.h + fs : e.b.y - 4} text-anchor="middle">${text}</text>`);
+          : svg`<text class="value-label" x=${e.b.x + e.b.w / 2} y=${e.neg ? e.b.y + e.b.h + fs : e.b.y - s.clear - s.gap} text-anchor="middle">${text}</text>`);
       }
     }
 

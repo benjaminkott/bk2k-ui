@@ -31,6 +31,8 @@ export interface MarkGeometry {
   span: (raw: unknown) => [number, number] | null;
   fs: number;
   font: string;
+  /** Clearance of a label from the plot edge and from its line (px). */
+  inset: number;
   /** Formats a value for the label of a value-axis line. */
   fmt: (v: number) => string;
 }
@@ -119,9 +121,9 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
     if (m.value !== undefined) {
       const at = Math.round((lo + hi) / 2) + 0.5;
       if (horizontal) {
-        const text = fitText(m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label, g.x1 - g.x0, g.fs, g.font);
+        const text = fitText(m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label, g.x1 - g.x0 - g.inset, g.fs, g.font);
         front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
-          ${text ? svg`<text class="mark-label" x=${g.x1} y=${at - 4} text-anchor="end">${text}</text>` : nothing}</g>`);
+          ${text ? svg`<text class="mark-label" x=${g.x1 - g.inset} y=${at - g.inset - 2} text-anchor="end">${text}</text>` : nothing}</g>`);
       } else {
         const text = label ? fitText(label, g.x1 - g.x0, g.fs, g.font) : "";
         const flip = at + 8 + measureText(text, g.fs, g.font) > g.x1;
@@ -131,7 +133,7 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
       }
     } else if (horizontal) {
       back.push(svg`<g style=${style}><rect class="mark-band" x=${g.x0} y=${l} width=${g.x1 - g.x0} height=${Math.max(1, h - l)}></rect>
-        ${label ? svg`<text class="mark-label" x=${g.x0 + 4} y=${l + g.fs + 2}>${fitText(label, g.x1 - g.x0 - 8, g.fs, g.font)}</text>` : nothing}</g>`);
+        ${label ? svg`<text class="mark-label" x=${g.x1 - g.inset} y=${l + g.fs + g.inset} text-anchor="end">${fitText(label, g.x1 - g.x0 - 2 * g.inset, g.fs, g.font)}</text>` : nothing}</g>`);
     } else {
       const text = label ? fitText(label, Math.max(0, h - l - 8), g.fs, g.font) : "";
       const t = text ? topLabel(text, l, false) : null;

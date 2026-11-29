@@ -33,6 +33,18 @@ describe("bk-table", () => {
     expect(getComputedStyle(t.querySelector("tbody tr:last-child td")!).borderBottomStyle).toBe("none");
   });
 
+  it("flush lines the first and last cell up with the table edge", async () => {
+    const t = await mount(table("flush"));
+    const th = t.querySelector("thead th")!;
+    expect(getComputedStyle(th).paddingInlineStart).toBe("0px");
+    expect(getComputedStyle(t.querySelector("thead th:last-child")!).paddingInlineEnd).toBe("0px");
+    const range = document.createRange();
+    range.selectNodeContents(th);
+    expect(Math.abs(range.getBoundingClientRect().left - t.getBoundingClientRect().left)).toBeLessThan(1);
+    const plain = await mount(table());
+    expect(getComputedStyle(plain.querySelector("thead th")!).paddingInlineStart).not.toBe("0px");
+  });
+
   it("app CSS beats the library styles", async () => {
     const style = Object.assign(document.createElement("style"), { textContent: "td { padding-top: 17px; }" });
     document.head.append(style);

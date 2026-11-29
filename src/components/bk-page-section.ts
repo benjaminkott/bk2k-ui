@@ -98,8 +98,8 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * @cssprop --bk-page-section-breadcrumbs-gap - Space between the trail and the content (default --bk-space-8).
  * @cssprop --bk-page-section-band-lightness - Lightness (OKLCH L) of a solid accent band (default 0.4; the text in it keeps its contrast up to 0.45).
  * @cssprop --bk-page-section-band-soft-lightness - Lightness of a soft band in the light theme (default 0.95).
- * @cssprop --bk-page-section-band-soft-dark-lightness - Lightness of a soft band in the dark theme (default 0.28).
- * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band (default 0.35).
+ * @cssprop --bk-page-section-band-soft-dark-lightness - Lightness of a soft band in the dark theme (default 0.22).
+ * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band, in both themes (default 0.35).
  * @cssprop --bk-page-section-padding-inline - Space beside the content, inside the width (default --bk-space-6).
  * @cssprop --bk-page-section-width-narrow - Content width of `narrow` (default --bk-width-narrow).
  * @cssprop --bk-page-section-width-default - Content width of `default` (default --bk-width-page).
@@ -176,13 +176,14 @@ export class BkPageSection extends LitElement {
     :host([layer="raised"]) { --_bg: var(--bk-layer-raised-bg); }
     /* Bands: the section is a scope (data-bk-scope), so the colours below are derived again inside it. */
     :host([band]) { --_bg: var(--bk-bg); color: var(--bk-text); }
-    :host([band="ink"]) { color-scheme: dark; }
+    /* The ink band is a dark band: the dark canvas of the palette, a step above the dark page, with its full chroma. */
+    :host([band="ink"]:not([variant="soft"])) { color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1; }
     :host([band="canvas"]) { color-scheme: light; }
     :host([band="accent"]) { --_bk-band: var(--bk-accent); }
     :host([band="accent-2"]) { --_bk-band: var(--bk-accent-2, var(--bk-accent)); }
     :host([band="accent-3"]) { --_bk-band: var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))); }
     :host([band^="accent"]:not([variant="soft"])) {
-      color-scheme: dark; --bk-ink: var(--_bk-band); --bk-canvas: oklch(from var(--_bk-band) l calc(c * 0.2) h);
+      color-scheme: dark; --bk-ink: var(--_bk-band); --bk-canvas: var(--_bk-band); --bk-dark-true: 1;
       --bk-neutral: oklch(from var(--_bk-band) 0.55 calc(c * 0.3) h);
       --bk-bg-dark: var(--bk-page-section-band-lightness, 0.4);
     }
@@ -190,9 +191,9 @@ export class BkPageSection extends LitElement {
     /* A soft band follows the theme: a pale tint in light, a dark tint in dark. */
     :host([band][variant="soft"]:not([band="canvas"])) {
       --bk-canvas: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.35)) h);
-      --bk-ink: var(--_bk-band);
+      --bk-ink: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.35)) h);
       --bk-bg-light: var(--bk-page-section-band-soft-lightness, 0.95);
-      --bk-bg-dark: var(--bk-page-section-band-soft-dark-lightness, 0.28);
+      --bk-bg-dark: var(--bk-page-section-band-soft-dark-lightness, 0.22);
     }
     /* The width is the content's: the padding comes on top, so a section's content lines up with the page width. */
     .inner {
@@ -206,7 +207,7 @@ export class BkPageSection extends LitElement {
     }
     .titles { display: grid; gap: var(--bk-space-lines); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, var(--bk-measure-prose)); }
     .heading {
-      margin: 0; overflow-wrap: break-word; text-wrap: balance; color: var(--bk-text);
+      margin: 0; overflow-wrap: break-word; text-wrap: balance; color: var(--bk-text-heading);
       font-family: var(--bk-font-heading, inherit); font-size: var(--bk-page-section-heading-size, var(--bk-type-h2));
       font-weight: var(--bk-page-section-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);

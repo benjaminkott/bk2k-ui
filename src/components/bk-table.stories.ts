@@ -16,7 +16,7 @@ import "./bk-grid.js";
 import "./bk-visually-hidden.js";
 import "./bk-table.js";
 
-type Args = { variant: string; density: string; stickyHeader: boolean; sortable: boolean; sortKey: string; sortDir: string; hoverRows?: boolean; label?: string; skeletonRows?: number };
+type Args = { variant: string; density: string; stickyHeader: boolean; sortable: boolean; sortKey: string; sortDir: string; hoverRows?: boolean; flush?: boolean; label?: string; skeletonRows?: number };
 
 const endpoints = [
   ["/v1/deployments", "us-east-1", 48, "healthy"],
@@ -54,7 +54,7 @@ const meta = {
     density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
     sortKey: { control: "inline-radio", options: ["path", "region", "p95"] },
     sortDir: { control: "inline-radio", options: ["asc", "desc"] },
-    hoverRows: { control: false },
+    hoverRows: { control: false }, flush: { control: false },
     label: { control: false },
   },
   render: (a) => html`<bk-table variant=${a.variant} density=${a.density} ?sticky-header=${a.stickyHeader}
@@ -369,6 +369,14 @@ export const TreeRows: Story = {
         <tr><td>package.json</td><td data-type="number">2 kB</td></tr>
       </tbody></table>
   </bk-table>`,
+};
+
+/** With `flush` the text of the first and last column lines up with the heading of the card. Hover and selected tints still span the full row. */
+export const Flush: Story = {
+  parameters: { width: "xl" },
+  render: () => html`<bk-card heading="Endpoints">
+    <bk-table flush hover-rows><table>${head}<tbody>${rows()}</tbody></table></bk-table>
+  </bk-card>`,
 };
 
 /** The keyboard focus of the parts the table adds: the sort, disclosure, filter, column menu and row handle buttons, the resize handle, a grid cell and a tree row (their styles are light DOM, so Storybook cannot simulate hover). */

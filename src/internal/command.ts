@@ -33,7 +33,8 @@ export function installCommandFallback() {
   installed = true;
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented) return;
-    const source = e.composedPath().find((n): n is HTMLElement => n instanceof HTMLElement && n.hasAttribute("commandfor"));
+    const source = e.composedPath().find((n): n is HTMLElement => n instanceof HTMLElement && !!n.getAttribute("commandfor"));
+    // A `bk-button` sets `commandForElement` on its inner button, which reflects an empty `commandfor`: the host carries the id.
     if (!source || (source as HTMLButtonElement).disabled) return;
     const target = (source.getRootNode() as Document | ShadowRoot).getElementById?.(source.getAttribute("commandfor") ?? "");
     const command = source.getAttribute("command");

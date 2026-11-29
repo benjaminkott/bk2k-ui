@@ -12,14 +12,14 @@ import "./bk-menu-label.js";
 import "./bk-menu-divider.js";
 import "./bk-stack.js";
 
-type Args = { label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean };
+type Args = { label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean; command?: string; commandfor?: string };
 
 const meta = {
   title: "Actions/Button",
   component: "bk-button",
   args: { label: "Save changes", variant: "solid", tone: "accent", size: "md", disabled: false, loading: false, block: false, pressed: false },
   argTypes: {
-    type: { control: false }, collapse: { control: false }, target: { control: false }, rel: { control: false }, download: { control: false },
+    type: { control: false }, command: { control: false }, commandfor: { control: false }, collapse: { control: false }, target: { control: false }, rel: { control: false }, download: { control: false },
     label: { control: "text", description: "Default slot content" },
     variant: { control: "inline-radio", options: ["solid", "soft", "outline", "ghost", "quiet"] },
     tone: { control: "inline-radio", options: ["neutral", "accent", "info", "success", "warning", "danger", "attention"] },

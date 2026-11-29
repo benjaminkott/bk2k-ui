@@ -135,9 +135,9 @@ export const Floating: Story = {
 /** A button with `commandfor` and `command="show-modal"` opens the dialog without script; `command="close"` closes it. */
 export const WithoutScript: Story = {
   name: "Without script",
-  render: () => html`<button commandfor="dialog-no-script" command="show-modal">Open</button>
+  render: () => html`<bk-button commandfor="dialog-no-script" command="show-modal">Open</bk-button>
     <bk-dialog id="dialog-no-script" heading="Without script">
       <p>Opened by an attribute.</p>
-      <button slot="footer" commandfor="dialog-no-script" command="close" value="done">Close</button>
+      <bk-button slot="footer" commandfor="dialog-no-script" command="close" value="done">Close</bk-button>
     </bk-dialog>`,
 };

@@ -405,9 +405,13 @@ derived colours are recomputed only on those scope roots:
 **Palettes:** `@bk2k/ui/palettes.js` ships presets (indigo, ocean, forest, sunset, grape, rose,
 graphite, olive, fiery-ocean, summer-fields, harbour, signal): `applyPalette("forest")` or
 `applyPalette({ accent: "#e8590c" }, element)`. A palette of colours from a palette tool works too:
-`applyPalette(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"])`. `paletteFromColors()` gives
-the colours their roles: the lightest is `--bk-canvas` (the light page), the darkest `--bk-ink`
-(text, and the dark page), the others `--bk-accent`, `--bk-accent-2`, `--bk-accent-3` by chroma.
+`applyPalette(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"])`. `paletteFromColors(light, dark?)`
+gives the colours their roles: `--bk-canvas` is the page, `--bk-ink` the text and headings, then
+`--bk-accent` (fills, links, the current item), `--bk-accent-2` (bands, gradients, category and chart
+colours), `--bk-accent-3` (the tone `attention`).
+The roles do not change with the theme. Name the colours of the dark theme as a second list, or as
+`light-dark(light, dark)` on any base colour; without them each role keeps its colour and the
+formulas make a deep page and light text of it. `twoTone(light, dark)` builds such a palette.
 `<bk-page-section band="ink|canvas|accent|accent-2|accent-3">` shows them as bands (`variant="soft"`
 for a tint); everything in a band keeps its contrast. Category colours `--bk-hue-1` … `--bk-hue-8`
 colour labels, people and projects: `hue="1"` … `"8"` on `bk-chip`, `bk-avatar`, `bk-icon-tile`.

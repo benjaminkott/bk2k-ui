@@ -18,6 +18,14 @@ import "../components/bk-progress.js";
 import "../components/bk-segmented.js";
 import "../components/bk-segmented-item.js";
 import "../components/bk-text.js";
+import "../components/bk-page-section.js";
+import "../components/bk-chart-bar.js";
+import "../components/bk-avatar.js";
+import "../components/bk-avatar-group.js";
+import "../components/bk-link.js";
+import "../components/bk-nav.js";
+import "../components/bk-nav-item.js";
+import "../components/bk-swatch.js";
 
 const sample = html`<bk-card class="demo-w-sm">
   <strong slot="header">Settings</strong><bk-chip slot="actions" tone="accent" size="sm">Beta</bk-chip>
@@ -65,30 +73,70 @@ const tones = html`<bk-cluster>
   ${(["accent", "success", "warning", "danger", "attention", "info"] as const).map((t) => html`<bk-chip tone=${t} variant="solid" size="sm">${t}</bk-chip><bk-chip tone=${t} size="sm">${t}</bk-chip>`)}
 </bk-cluster>`;
 
-/** A palette preview: its own scope, so the derived colours recompute for it. */
-const preview = (name: PaletteName) => {
+
+const quarters = [
+  { q: "Q1", web: 42, ios: 31, android: 18, desktop: 12 }, { q: "Q2", web: 46, ios: 34, android: 22, desktop: 13 },
+  { q: "Q3", web: 51, ios: 35, android: 27, desktop: 15 }, { q: "Q4", web: 59, ios: 39, android: 32, desktop: 16 },
+];
+const platforms = [{ key: "web", label: "Web" }, { key: "ios", label: "iOS" }, { key: "android", label: "Android" }, { key: "desktop", label: "Desktop" }];
+
+/**
+ * One palette as a small page in one theme: a band in the ink, the canvas with cards, a chart and
+ * labels in the palette's colours, and a soft band in the second accent.
+ */
+const palettePage = (name: PaletteName, theme: "light" | "dark") => {
   const p = palettes[name];
-  // applyPalette sets the base colours on the element and adds data-bk-scope.
-  return html`<div data-bk-scope class="demo-palette" ${ref((el) => el && applyPalette(name, el as HTMLElement))}>
-    <div>
-      <p class="demo-palette-title">${p.label} <code class="demo-palette-key">${name}</code></p>
-      <p class="demo-palette-note">${p.description}</p>
-    </div>
-    ${sample}${tones}
+  return html`<div data-theme=${theme} class="demo-palette-page" ${ref((el) => el && applyPalette(name, el as HTMLElement))}>
+    <bk-page-section band="ink" width="full" heading=${p.label} description=${p.description}>
+      <bk-text slot="eyebrow" variant="eyebrow">${theme}</bk-text>
+      <bk-button slot="actions" variant="solid" tone="accent" icon="add">New project</bk-button>
+      <bk-button slot="actions" variant="outline">Read the guide</bk-button>
+    </bk-page-section>
+    <bk-page-section width="full">
+      <bk-stack>
+        <bk-nav orientation="horizontal" label=${`Sections, ${p.label}, ${theme}`} style="--bk-current-tint: 1">
+          <bk-nav-item href="#" current>Overview</bk-nav-item><bk-nav-item href="#">Projects</bk-nav-item><bk-nav-item href="#">People</bk-nav-item>
+        </bk-nav>
+        <bk-grid min="15rem">
+          <bk-card heading="Release 4.2" level="3">
+            <bk-chip slot="actions" tone="attention" size="sm">Waits for you</bk-chip>
+            <bk-stack>
+              <bk-text muted>Two changes need a review before Friday. <bk-link href="#">Read the notes</bk-link></bk-text>
+              <bk-cluster>${["Design", "Backend", "Docs", "Ops"].map((l, i) => html`<bk-chip hue=${i + 1} size="sm">${l}</bk-chip>`)}</bk-cluster>
+              <bk-avatar-group>${["Alex Rivera", "Mina Okafor", "Teo Marques", "Priya Raman"].map((n, i) => html`<bk-avatar name=${n} hue=${i + 1} size="sm"></bk-avatar>`)}</bk-avatar-group>
+            </bk-stack>
+          </bk-card>
+          <bk-card heading="Visitors" level="3">
+            <bk-chart-bar x="q" x-label="Quarter" mode="stacked" .data=${quarters} .series=${platforms}></bk-chart-bar>
+          </bk-card>
+        </bk-grid>
+      </bk-stack>
+    </bk-page-section>
+    <bk-page-section band="accent-2" variant="soft" width="full" heading="A soft band in the second accent" level="3">
+      <bk-cluster>${["var(--bk-canvas, var(--bk-bg))", "var(--bk-ink, var(--bk-text))", "var(--bk-accent)", "var(--bk-accent-2, var(--bk-accent))", "var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent)))"]
+        .map((c, i) => html`<bk-swatch color=${c} label=${["Canvas", "Ink", "Accent", "Second accent", "Third accent"][i]}></bk-swatch>`)}</bk-cluster>
+    </bk-page-section>
   </div>`;
 };
 
+/**
+ * Every palette as a small page, light and dark side by side. A palette gives each of its colours a role: the
+ * canvas is the light page, the ink the dark page (a deep shade), the headings and the dark band; the accent fills
+ * buttons, the second accent colours links and the current item, the third accent is the tone `attention`. Labels,
+ * avatars and chart series take the accents and the ink.
+ */
 export const Palettes: StoryObj = {
   name: "Palettes",
   parameters: {
+    layout: "fullscreen",
     docs: {
       description: {
-        story: "Presets from `palettes.ts`: named sets of base colours. `applyPalette(\"ocean\")` sets them on `<html>`, `applyPalette(\"grape\", el)` on one subtree (it adds `data-bk-scope`). Each accent keeps ≥ 15° hue distance from every status colour, so a primary button never reads as success or danger.",
+        story: "Presets from `palettes.ts`. `applyPalette(\"olive\")` sets them on `<html>`, `applyPalette(\"grape\", el)` on one subtree (it adds `data-bk-scope`), `applyPalette([\"#780000\", …])` takes the colours of a palette tool. Each accent keeps ≥ 15° hue distance from every status colour.",
       },
     },
   },
-  render: () => html`<div class="demo-palette-grid">
-    ${(Object.keys(palettes) as PaletteName[]).map(preview)}
+  render: () => html`<div class="demo-palette-pairs">
+    ${(Object.keys(palettes) as PaletteName[]).map((name) => html`${palettePage(name, "light")}${palettePage(name, "dark")}`)}
   </div>`,
 };
 

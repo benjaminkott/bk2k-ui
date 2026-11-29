@@ -59,12 +59,19 @@
  * The six base colours and their defaults. More are optional:
  *   --bk-accent-2   a second accent for gradients, highlights and bands (default: the accent)
  *   --bk-accent-3   a third accent (default: the second accent)
- *   --bk-attention  the tone `attention`: something waits for the user (default: the accent)
- *   --bk-canvas     hue and chroma of the light page and its wells (default: a tint of the neutral);
- *                   its lightness is --bk-bg-light
- *   --bk-ink        hue and chroma of the text in light, and of the dark page and its surfaces
- *                   (default: a tint of the neutral); the lightness of the dark page is --bk-bg-dark
+ *   --bk-attention  the tone `attention`: something waits for the user (default: the third accent if
+ *                   set, else the accent)
+ *   --bk-canvas     hue and chroma of the page and its surfaces, in both themes (default: a tint of the
+ *                   neutral); the lightness is --bk-bg-light and --bk-bg-dark
+ *   --bk-ink        the text and the headings, in both themes (default: a tint of the neutral)
+ *   Any base colour can be light-dark(light, dark): a palette names its colours for each theme. The
+ *   roles do not change with the theme: the canvas is always the page, the ink always the text.
+ *   --bk-ink-lightness  lightness of a dark band (bk-page-section band="ink"): the dark canvas, a step
+ *                   above the dark page
  *   --bk-hue-1 … --bk-hue-8  category colours (labels, people, projects: the `hue` attribute)
+ * Roles of a palette: the accent fills, marks the current item and colours links; the second accent
+ * colours bands, gradients, category colours and chart series; a third accent, when set, is the
+ * tone `attention`; the ink colours headings (--bk-text-heading).
  * Every other colour token is derived from them. A palette of five colours sets them at once:
  * applyPalette() in palette.ts.
  */
@@ -115,6 +122,17 @@ function elevation() {
  * The tokens of category colour N: a fill with its text, a soft tint and readable text, with the
  * limits of the status colours (white text on the fill >= 4.5:1, the text >= 4.5:1 on surfaces).
  */
+/**
+ * Dark theme fills of the accents. A colourful accent keeps its own colour (a red stays red, with
+ * white text); only a grey accent (chroma < 0.04) or a light one (--bk-accent-light: 1) turns
+ * light, with dark text. `k` is 1 for the first case, 0 for the second.
+ */
+const accentK = `calc(clamp(0, (c - 0.04) * 1000, 1) * (1 - var(--bk-accent-light)))`;
+const accentDarkL = `calc(${accentK} * clamp(0.5, l, ${cyan(0.56, 0.06)}) + (1 - ${accentK}) * clamp(0.66, max(l, 1.13 - l), 0.92))`;
+const onAccentDark = (base: string) => `oklch(from ${base} calc(${accentK} + (1 - ${accentK}) * 0.18) calc(c * 0.2 * (1 - ${accentK})) h)`;
+/** Hover and press of a dark theme fill: darker for a colourful fill with white text, lighter for a light fill. */
+const darkStep = (d: number) => `calc(l + ${d} - ${2 * d} * clamp(0, (0.6 - l) * 100, 1))`;
+
 function hues() {
   return defaultHues.map((_, i) => {
     const n = i + 1;
@@ -489,13 +507,21 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
        The chroma is capped, so a page stays a page (and its greys keep their contrast) with any colour. */
     --bk-canvas-tint: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.15) h)) l min(c, 0.035) h);
     --bk-ink-tint: oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l min(c, 0.07) h);
+    /*
+     * The roles stay the same in both themes: the canvas is the page, the ink the text. A base colour
+     * may be light-dark(light, dark): every formula takes the value of its theme.
+     * The canvas as the dark page: little chroma, and least for yellow, olive and orange, which turn
+     * brown and look dirty when they are dark. Cool hues (navy, petrol, violet) keep more.
+     * A dark band (bk-page-section band="ink") sets --bk-dark-true: 1 and keeps the chroma of its colour.
+     */
+    --bk-canvas-dark: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l calc(min(c, calc(0.035 + 0.035 * var(--bk-dark-true, 0))) * (var(--bk-dark-true, 0) + (1 - var(--bk-dark-true, 0)) * (1 - 0.8 * max(0, cos((h - 85) * 1deg))))) h);
     /* Surfaces, page background up to floating layers */
-    --bk-bg: light-dark(oklch(from var(--bk-canvas-tint) var(--bk-base-light) c h), oklch(from var(--bk-ink-tint) var(--bk-base-dark) c h));
-    --bk-surface: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-ink-tint) calc(var(--bk-base-dark) + var(--bk-surface-lift)) min(calc(c * 1.2), 0.045) h));
-    --bk-surface-2: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.02) min(calc(c * 1.67), 0.025) h), oklch(from var(--bk-ink-tint) calc(var(--bk-base-dark) + 0.08) min(calc(c * 1.3), 0.045) h));
-    --bk-surface-3: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.055) min(calc(c * 2.33), 0.03) h), oklch(from var(--bk-ink-tint) calc(var(--bk-base-dark) + 0.13) min(calc(c * 1.5), 0.045) h));
-    --bk-surface-float: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-ink-tint) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
-    --bk-surface-modal: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-ink-tint) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
+    --bk-bg: light-dark(oklch(from var(--bk-canvas-tint) var(--bk-base-light) c h), oklch(from var(--bk-canvas-dark) var(--bk-base-dark) c h));
+    --bk-surface: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + var(--bk-surface-lift)) min(calc(c * 1.2), 0.045) h));
+    --bk-surface-2: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.02) min(calc(c * 1.67), 0.025) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.08) min(calc(c * 1.3), 0.045) h));
+    --bk-surface-3: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.055) min(calc(c * 2.33), 0.03) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.13) min(calc(c * 1.5), 0.045) h));
+    --bk-surface-float: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
+    --bk-surface-modal: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
     --bk-scrim: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.4), oklch(0 0 0 / 0.6));
 
     /* Fill behind progress: meter, progress bar, switch when off */
@@ -508,8 +534,10 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-count-selected-fg: var(--bk-accent-text);
 
     /* Text */
+    /* Headings take the ink in light (its own colour, at most L 0.3), the text colour in dark. */
+    --bk-text-heading: light-dark(oklch(from var(--bk-ink, var(--bk-text)) min(l, 0.3) min(c, 0.12) h), var(--bk-text));
     /* Text in light takes the ink; text in dark the canvas. Muted text in dark stays clear of a lighter dark page. */
-    --bk-text: light-dark(oklch(from var(--bk-ink-tint) 0.22 min(calc(c * 1.6), 0.09) h), oklch(from var(--bk-canvas-tint) 0.95 min(calc(c * 2.33), 0.05) h));
+    --bk-text: light-dark(oklch(from var(--bk-ink-tint) 0.22 min(calc(c * 1.6), 0.09) h), oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) max(0.93, l) calc(min(c, 0.025) * (1 - 0.8 * max(0, cos((h - 85) * 1deg)))) h));
     --bk-text-muted: light-dark(oklch(from var(--bk-neutral) min(calc(0.46 - 0.1 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.525)) c h), oklch(from var(--bk-neutral) max(calc(0.74 + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.52)) calc(c * 0.8) h));
     --bk-text-faint: light-dark(oklch(from var(--bk-neutral) min(calc(0.53 - 0.12 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.455)) calc(c * 0.8) h), oklch(from var(--bk-neutral) max(calc(0.64 + 0.14 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) calc(c * 0.8) h)); /* >= 4.5:1 on surface: placeholders */
 
@@ -598,31 +626,31 @@ ${elevation()}
      *   --bk-X-soft    tinted background (soft chips, selected rows)
      *   --bk-X-text    readable text in that colour on surfaces
      */
-    --bk-accent-solid: light-dark(oklch(from var(--bk-accent) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent) clamp(0.66, max(l, 1.13 - l), 0.92) c h));
+    --bk-accent-solid: light-dark(oklch(from var(--bk-accent) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent) ${accentDarkL} c h));
     /* focus ring and focused field border: the fill, darker when the fill is light (>= 3:1 on the page) */
-    --bk-accent-ring: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.32 * var(--bk-accent-light)) c h), var(--bk-accent-solid));
-    --bk-on-accent: light-dark(oklch(from var(--bk-accent) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), oklch(from var(--bk-accent) 0.18 calc(c * 0.2) h));
-    --bk-accent-hover: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) calc(l + 0.05) c h));
+    --bk-accent-ring: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.32 * var(--bk-accent-light)) c h), oklch(from var(--bk-accent-solid) max(l, calc(var(--bk-base-dark) + 0.48)) c h));
+    --bk-on-accent: light-dark(oklch(from var(--bk-accent) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), ${onAccentDark("var(--bk-accent)")});
+    --bk-accent-hover: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) ${darkStep(0.05)} c h));
     --bk-accent-soft: oklch(from var(--bk-accent-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
     --bk-accent-text: light-dark(oklch(from var(--bk-accent) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent) max(0.8, 1.13 - l, calc(var(--bk-base-dark) + 0.5)) c h));
 
     /* Press state of solid fills and links */
-    --bk-accent-active: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) calc(l + 0.09) c h));
+    --bk-accent-active: light-dark(oklch(from var(--bk-accent-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-solid) ${darkStep(0.09)} c h));
     /*
      * Second accent: an optional base colour --bk-accent-2 (default: the accent). Same formulas and
      * the same limits as the accent, so --bk-on-accent stays readable on both ends of the gradient.
      */
-    --bk-accent-2-solid: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) clamp(0.66, max(l, 1.13 - l), 0.92) c h));
-    --bk-on-accent-2: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), oklch(from var(--bk-accent-2, var(--bk-accent)) 0.18 calc(c * 0.2) h));
-    --bk-accent-2-hover: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) calc(l + 0.05) c h));
-    --bk-accent-2-active: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) calc(l + 0.09) c h));
+    --bk-accent-2-solid: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) ${accentDarkL} c h));
+    --bk-on-accent-2: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), ${onAccentDark("var(--bk-accent-2, var(--bk-accent))")});
+    --bk-accent-2-hover: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) ${darkStep(0.05)} c h));
+    --bk-accent-2-active: light-dark(oklch(from var(--bk-accent-2-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-2-solid) ${darkStep(0.09)} c h));
     --bk-accent-2-soft: oklch(from var(--bk-accent-2-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
     --bk-accent-2-text: light-dark(oklch(from var(--bk-accent-2, var(--bk-accent)) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent-2, var(--bk-accent)) max(0.8, 1.13 - l, calc(var(--bk-base-dark) + 0.5)) c h));
     /* Third accent: an optional base colour --bk-accent-3 (default: the second accent). The formulas of the accent. */
-    --bk-accent-3-solid: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) clamp(0.66, max(l, 1.13 - l), 0.92) c h));
-    --bk-on-accent-3: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) 0.18 calc(c * 0.2) h));
-    --bk-accent-3-hover: light-dark(oklch(from var(--bk-accent-3-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-3-solid) calc(l + 0.05) c h));
-    --bk-accent-3-active: light-dark(oklch(from var(--bk-accent-3-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-3-solid) calc(l + 0.09) c h));
+    --bk-accent-3-solid: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) clamp(calc(0.2 + 0.58 * var(--bk-accent-light)), l, calc(${cyan(0.56, 0.06)} + (0.92 - ${cyan(0.56, 0.06)}) * var(--bk-accent-light))) c h), oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) ${accentDarkL} c h));
+    --bk-on-accent-3: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) calc(1 - 0.82 * var(--bk-accent-light)) calc(c * 0.2 * var(--bk-accent-light)) h), ${onAccentDark("var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent)))")});
+    --bk-accent-3-hover: light-dark(oklch(from var(--bk-accent-3-solid) calc(l - 0.05 + 0.12 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-3-solid) ${darkStep(0.05)} c h));
+    --bk-accent-3-active: light-dark(oklch(from var(--bk-accent-3-solid) calc(l - 0.09 + 0.2 * clamp(0, (0.3 - l) * 100, 1)) c h), oklch(from var(--bk-accent-3-solid) ${darkStep(0.09)} c h));
     --bk-accent-3-soft: oklch(from var(--bk-accent-3-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
     --bk-accent-3-text: light-dark(oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) calc(min(l, ${cyan(0.48, 0.04)}) - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))) max(0.8, 1.13 - l, calc(var(--bk-base-dark) + 0.5)) c h));
     /* Gradients from the accent to the second accent (fills: --bk-on-accent on top; text: on surfaces) */
@@ -665,11 +693,11 @@ ${elevation()}
      * you" (a question, an approval, something new), apart from warning (a risk). Same formulas and
      * limits as the other status colours, so white text on its fill keeps >= 4.5:1.
      */
-    --bk-attention-solid: light-dark(oklch(from var(--bk-attention, var(--bk-accent)) clamp(0.38, l, ${cyan(0.5, 0.05)}) c h), oklch(from var(--bk-attention, var(--bk-accent)) clamp(0.66, l, 0.8) c h));
-    --bk-on-attention: light-dark(oklch(1 0 0), oklch(from var(--bk-attention, var(--bk-accent)) 0.18 calc(c * 0.2) h));
+    --bk-attention-solid: light-dark(oklch(from var(--bk-attention, var(--bk-accent-3, var(--bk-accent))) clamp(0.38, l, ${cyan(0.5, 0.05)}) c h), oklch(from var(--bk-attention, var(--bk-accent-3, var(--bk-accent))) clamp(0.66, l, 0.8) c h));
+    --bk-on-attention: light-dark(oklch(1 0 0), oklch(from var(--bk-attention, var(--bk-accent-3, var(--bk-accent))) 0.18 calc(c * 0.2) h));
     --bk-attention-hover: light-dark(oklch(from var(--bk-attention-solid) calc(l - 0.05) c h), oklch(from var(--bk-attention-solid) calc(l + 0.05) c h));
     --bk-attention-soft: oklch(from var(--bk-attention-solid) calc(l + (0.85 - l) * var(--bk-tint)) calc(c * (1 + 0.2 * var(--bk-tint))) h / calc(0.1 * (1 + 0.8 * var(--bk-contrast)) * (1 + 1.15 * var(--bk-tint) * clamp(0, (0.62 - l) * 100, 1))));
-    --bk-attention-text: light-dark(oklch(from var(--bk-attention, var(--bk-accent)) calc(${cyan(0.46, 0.04)} - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-attention, var(--bk-accent)) 0.84 c h));
+    --bk-attention-text: light-dark(oklch(from var(--bk-attention, var(--bk-accent-3, var(--bk-accent))) calc(${cyan(0.46, 0.04)} - 0.05 * var(--bk-contrast)) c h), oklch(from var(--bk-attention, var(--bk-accent-3, var(--bk-accent))) 0.84 c h));
 
     /* Neutral as a tone (solid/soft buttons): a fill in the text colour, the surface on top */
     --bk-neutral-solid: light-dark(oklch(from var(--bk-neutral) 0.28 calc(c * 0.8) h), oklch(from var(--bk-neutral) 0.9 calc(c * 0.35) h));
@@ -681,7 +709,7 @@ ${elevation()}
     /* Category colours (the hue attribute of chips, badges, avatars, icon tiles) */
 ${hues()}
 
-    /* Generic text on any solid status fill except warning */
+    /* Generic text on any solid status fill except warning (an accent fill has its own --bk-on-accent) */
     --bk-on-solid: light-dark(oklch(1 0 0), oklch(from var(--bk-neutral) 0.17 calc(c * 0.5) h));
 
     --bk-focus-ring: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring));

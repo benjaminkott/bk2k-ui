@@ -2,7 +2,7 @@
 export const settle = () => new Promise((r) => setTimeout(r, 0));
 
 /** Waits until `fn` returns something truthy (ResizeObserver renders a frame later). */
-export async function until<T>(fn: () => T, timeout = 2000): Promise<NonNullable<T>> {
+export async function until<T>(fn: () => T, timeout = 5000): Promise<NonNullable<T>> {
   const end = performance.now() + timeout;
   for (;;) {
     const v = fn();

@@ -181,7 +181,7 @@ export const AsASheet: Story = {
 export const WithoutScript: Story = {
   name: "Without script",
   render: () => html`<div class="demo-stage">
-    <button commandfor="popover-no-script" command="--toggle">Details</button>
+    <bk-button commandfor="popover-no-script" command="--toggle">Details</bk-button>
     <bk-popover id="popover-no-script" label="Details"><p>The popover anchors to the button that invoked it.</p></bk-popover>
   </div>`,
 };

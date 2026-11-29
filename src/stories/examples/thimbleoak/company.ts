@@ -27,7 +27,7 @@ export const aboutPage = () => html`
     ${photo(picture("workshop", 30, "#c79a63", 960, 720), "The main bench of the workshop", "4/3", "media")}
   </bk-page-hero>
 
-  <bk-page-section band="accent-3" variant="soft" width="narrow" heading="The story">
+  <bk-page-section width="narrow" heading="The story">
     <bk-prose .html=${story}></bk-prose>
   </bk-page-section>
 
@@ -40,7 +40,7 @@ export const aboutPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section band="accent" heading="In numbers">
+  <bk-page-section layer="sunken" heading="In numbers">
     <bk-stat-group divided min="200px">
       ${companyStats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
     </bk-stat-group>
@@ -95,7 +95,7 @@ export const careersPage = () => html`
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#positions" icon-end="arrow-forward">See open positions</bk-button>
   </bk-page-hero>
 
-  <bk-page-section band="accent" variant="soft" heading="Why people stay">
+  <bk-page-section layer="sunken" heading="Why people stay">
     <bk-grid min="200px" fit>
       ${benefits.map((b) => html`<bk-stack>
         <bk-icon-tile icon=${b.icon} tone="accent" size="lg"></bk-icon-tile>

@@ -366,7 +366,7 @@ export class BkChartLine extends LitElement {
     const ext = markExtent(marks);
     if (ext) { lo = Math.min(lo, ext[0]); hi = Math.max(hi, ext[1]); }
     if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
-    const y0 = fs / 2 + 2, y1 = H - (fs + 10);
+    const y0 = fs / 2 + 2, y1 = H - (fs + 10 + s.clear);
     const count = Math.max(2, Math.round((y1 - y0) / 48));
     const ticks = stack === "percent" ? niceTicks(0, 1, Math.min(count, 5)) : niceTicks(lo, hi, count, this.zero || this.filled || stack !== "none");
     const fmtTick = axisFormatter(locale, ticks.ticks, stack === "percent" ? { style: "percent" } : this.valueFormat);
@@ -618,7 +618,7 @@ export class BkChartLine extends LitElement {
 
     const grid = L.ticks.ticks.map((t) => svg`<line class=${t === 0 ? "axis" : "grid"} x1=${L.x0} x2=${L.x1} y1=${Math.round(Y(t)) + 0.5} y2=${Math.round(Y(t)) + 0.5}></line>
       <text class="tick" x=${L.x0 - 8} y=${Y(t)} dy="0.32em" text-anchor="end">${L.fmtTick(t)}</text>`);
-    const xLabels = L.xTicks.map((t) => svg`<text class="tick" x=${t.x} y=${L.y1 + fs + 4} text-anchor="middle">${t.text}</text>`);
+    const xLabels = L.xTicks.map((t) => svg`<text class="tick" x=${t.x} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${t.text}</text>`);
     const baseline = L.ticks.min !== 0 ? svg`<line class="axis" x1=${L.x0} x2=${L.x1} y1=${Math.round(L.y1) + 0.5} y2=${Math.round(L.y1) + 0.5}></line>` : nothing;
 
     // Lines (broken at missing values), areas, isolated points; stacked: one closed layer per series
@@ -654,7 +654,7 @@ export class BkChartLine extends LitElement {
     const type = L.type;
     const labels = type === "category" ? this.view.map((i) => this.xText(this.data[i])) : [];
     const marks = renderMarks(L.marks, {
-      vertical: true, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font,
+      vertical: true, inset: s.clear, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font,
       value: Y, fmt: (v) => this.fmt(v),
       span: (raw) => {
         let t: number;

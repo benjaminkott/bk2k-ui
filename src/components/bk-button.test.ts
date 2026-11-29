@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-button.js";
 import type { BkButton } from "./bk-button.js";
+import "./bk-dialog.js";
+import type { BkDialog } from "./bk-dialog.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<HTMLElement> {
@@ -368,5 +370,20 @@ describe("bk-button icon-only tooltip and size floor", () => {
     const host = await mount(`<div style="width: 120px"><bk-button block>A label that is much too long for one line</bk-button></div>`);
     const control = host.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;
     expect(control.getBoundingClientRect().height).toBeGreaterThan(40);
+  });
+
+  it("command and commandfor open a native dialog and a bk-dialog without script", async () => {
+    const host = await mount(`<bk-button commandfor="native" command="show-modal">Open native</bk-button>
+      <dialog id="native"><p>Native</p></dialog>
+      <bk-button commandfor="library" command="show-modal">Open library</bk-button>
+      <bk-dialog id="library" heading="Library"><p>Library</p></bk-dialog>`);
+    const [a, b] = [...host.querySelectorAll<BkButton>("bk-button")];
+    if (!("commandForElement" in HTMLButtonElement.prototype)) return;
+    control(a).click();
+    expect(host.querySelector<HTMLDialogElement>("#native")!.open).toBe(true);
+    host.querySelector<HTMLDialogElement>("#native")!.close();
+    control(b).click();
+    await settle();
+    expect(host.querySelector<BkDialog>("#library")!.open).toBe(true);
   });
 });

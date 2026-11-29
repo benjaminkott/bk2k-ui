@@ -49,7 +49,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-selected-border - Border of a `selected` chip (default --bk-accent-solid).
  * @cssprop --bk-chip-hover-bg - Hover tint of a chip with `href` (default --bk-hover).
  * @cssprop --bk-chip-pressed-bg - Pressed tint of a chip with `href` (default --bk-pressed).
- * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning).
+ * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning; accent: --bk-chip-accent-on / --bk-on-accent).
  * @fires remove - When the remove button is clicked.
  *
  * @tag bk-chip
@@ -142,7 +142,7 @@ export class BkChip extends LitElement {
       --_px: var(--bk-chip-padding-lg, var(--bk-space-2-5));
       --_fs: var(--bk-text-sm);
     }
-    :host([tone="accent"]) { --_bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_solid: var(--bk-chip-accent-solid, var(--bk-accent-solid));
+    :host([tone="accent"]) { --_bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_solid: var(--bk-chip-accent-solid, var(--bk-accent-solid)); --_on: var(--bk-chip-accent-on, var(--bk-on-accent));
       --_fill: var(--bk-chip-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_solid), color-mix(in oklch, var(--_solid), var(--bk-accent-2-solid) calc(var(--bk-chip-gradient, var(--bk-gradient)) * 100%)))); }
     :host([tone="success"]) { --_bg: var(--bk-chip-success-bg, var(--bk-success-soft)); --_fg: var(--bk-chip-success-fg, var(--bk-success-text)); --_solid: var(--bk-chip-success-solid, var(--bk-success-solid)); }
     :host([tone="warning"]) { --_bg: var(--bk-chip-warning-bg, var(--bk-warning-soft)); --_fg: var(--bk-chip-warning-fg, var(--bk-warning-text)); --_solid: var(--bk-chip-warning-solid, var(--bk-warning-solid)); --_on: var(--bk-chip-warning-on, var(--bk-on-warning)); }

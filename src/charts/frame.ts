@@ -70,10 +70,12 @@ export interface MarkSpecs {
   /** Largest bubble diameter (scatter). */
   bubbleMax: number;
   labelSize: number;
+  /** Clearance of labels from lines, bars and each other (--bk-space-1). */
+  clear: number;
   font: string;
 }
 
-const DEFAULT_SPECS: MarkSpecs = { barMax: 24, radius: 4, gap: 2, lineWidth: 2, marker: 8, ring: 2, hitMin: 24, bubbleMax: 40, labelSize: 12, font: "system-ui, sans-serif" };
+const DEFAULT_SPECS: MarkSpecs = { barMax: 24, radius: 4, gap: 2, lineWidth: 2, marker: 8, ring: 2, hitMin: 24, bubbleMax: 40, labelSize: 12, clear: 4, font: "system-ui, sans-serif" };
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -269,6 +271,7 @@ export class ChartController implements ReactiveController {
       hitMin: px("--bk-chart-hit-min", 24),
       bubbleMax: px("--bk-chart-bubble-max", 40),
       labelSize: px("--bk-chart-label-size", 12) || parseFloat(cs.fontSize) * 0.85,
+      clear: px("--bk-space-1", 4),
       font: cs.fontFamily || DEFAULT_SPECS.font,
     };
     probe.remove();

@@ -11,7 +11,7 @@
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { adoptTokens, defaultBaseColors } from "./tokens.js";
-import { palettes, hueDistanceWarnings, applyPalette, paletteFromColors, type BaseColors } from "./palettes.js";
+import { palettes, hueDistanceWarnings, applyPalette, paletteFromColors, lightValue, type BaseColors } from "./palettes.js";
 import { contrast, over, parseColor, type Rgba } from "./internal/color/oklch.js";
 
 adoptTokens();
@@ -44,8 +44,9 @@ const HUE_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const TOKENS = [
   "--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float",
-  "--bk-text", "--bk-text-muted", "--bk-text-faint", "--bk-line-strong", "--bk-field-surface", "--bk-on-solid",
+  "--bk-text", "--bk-text-heading", "--bk-text-muted", "--bk-text-faint", "--bk-line-strong", "--bk-field-surface", "--bk-on-solid",
   "--bk-media-backdrop", "--bk-on-media", "--bk-on-media-muted", "--bk-accent-ring",
+  "--bk-on-accent-2",
   ...[...TONES, "neutral", "accent-2", "accent-3"].flatMap((x) => [`--bk-${x}-solid`, `--bk-${x}-hover`, `--bk-on-${x}`, `--bk-${x}-text`, `--bk-${x}-soft`]),
   ...HUE_SLOTS.flatMap((n) => [`--bk-hue-${n}-solid`, `--bk-on-hue-${n}`, `--bk-hue-${n}-text`, `--bk-hue-${n}-soft`]),
 ];
@@ -91,7 +92,8 @@ function resolve(theme: (typeof THEMES)[number], bases: Partial<BaseColors>) {
 }
 
 /** Every failed guarantee as "what: ratio < min". Empty means all pass. */
-function check(get: (name: string) => Rgba, { lightAccent = false } = {}) {
+function check(get: (name: string) => Rgba) {
+  const sameOn = contrast(get("--bk-on-accent"), get("--bk-on-accent-2")) < 2;
   const fails: string[] = [];
   const need = (what: string, fg: Rgba, bg: Rgba, min: number) => {
     const r = contrast(fg[3] < 1 ? over(fg, bg) : fg, bg);
@@ -99,6 +101,7 @@ function check(get: (name: string) => Rgba, { lightAccent = false } = {}) {
   };
   const surface = get("--bk-surface");
   need("text on surface", get("--bk-text"), surface, 7);
+  for (const s of ["--bk-bg", "--bk-surface", "--bk-surface-2"]) need(`text-heading on ${s}`, get("--bk-text-heading"), get(s), 4.5);
   for (const level of ["--bk-text-muted", "--bk-text-faint"])
     for (const s of ["--bk-bg", "--bk-surface", "--bk-surface-2", "--bk-surface-float"]) need(`${level} on ${s}`, get(level), get(s), 4.5);
   for (const n of HUE_SLOTS) {
@@ -111,11 +114,15 @@ function check(get: (name: string) => Rgba, { lightAccent = false } = {}) {
     need(`on-${x} on ${x}-hover`, get(`--bk-on-${x}`), get(`--bk-${x}-hover`), 4.5);
     need(`${x}-text on surface`, get(`--bk-${x}-text`), surface, 4.5);
     need(`${x}-text on ${x}-soft over surface`, get(`--bk-${x}-text`), over(get(`--bk-${x}-soft`), surface), 4.5);
-    if (x !== "warning" && !(lightAccent && x.startsWith("accent"))) need(`on-solid on ${x}-solid`, get("--bk-on-solid"), get(`--bk-${x}-solid`), 4.5);
+    // An accent fill carries --bk-on-accent (a colourful accent keeps its colour in dark, with white text).
+    if (x !== "warning" && !x.startsWith("accent")) need(`on-solid on ${x}-solid`, get("--bk-on-solid"), get(`--bk-${x}-solid`), 4.5);
   }
-  // The accent gradient carries --bk-on-accent text on both ends, the gradient text both text colours.
-  need("on-accent on accent-2-solid (gradient end)", get("--bk-on-accent"), get("--bk-accent-2-solid"), 4.5);
-  need("on-accent on accent-2-hover (gradient end)", get("--bk-on-accent"), get("--bk-accent-2-hover"), 4.5);
+  // The accent gradient carries --bk-on-accent text on both ends when both accents take the same text colour
+  // (two colourful accents, or two greys); a gradient from a colour to a grey is not a supported pair.
+  if (sameOn) {
+    need("on-accent on accent-2-solid (gradient end)", get("--bk-on-accent"), get("--bk-accent-2-solid"), 4.5);
+    need("on-accent on accent-2-hover (gradient end)", get("--bk-on-accent"), get("--bk-accent-2-hover"), 4.5);
+  }
   // Non-text contrast (WCAG 1.4.11): focus ring and input borders.
   need("focus ring (accent-ring) vs bg", get("--bk-accent-ring"), get("--bk-bg"), 3);
   need("focus ring (accent-ring) vs surface", get("--bk-accent-ring"), surface, 3);
@@ -151,7 +158,7 @@ for (const theme of THEMES)
       it.each(SWEEP)("knobs tint, accent-light, translucent lines; base colours = %s", (_, colour) => {
         const bases = Object.fromEntries(TONES.map((x) => [x, colour])) as Partial<BaseColors>;
         const knobs = { tint: "1", "accent-light": "1", "line-translucent": "1" } as Partial<BaseColors>;
-        expectAll(check(resolve(theme, { ...bases, neutral, ...knobs }), { lightAccent: true }));
+        expectAll(check(resolve(theme, { ...bases, neutral, ...knobs })));
       });
       // More contrast (prefers-contrast: more sets --bk-contrast: 1): the same guarantees with the stronger tints,
       // and muted text reaches 7:1 on the surface.
@@ -173,7 +180,7 @@ describe("palettes", () => {
   for (const [name, p] of Object.entries(palettes))
     for (const theme of THEMES)
       it(`${name} (${theme}) keeps every contrast guarantee`, () => {
-        expectAll(check(resolve(theme, p.colors), { lightAccent: (p.colors as Partial<BaseColors>)["accent-light"] === "1" }));
+        expectAll(check(resolve(theme, p.colors)));
       });
 
   it("keep their accent away from the status hues", () => {
@@ -186,9 +193,11 @@ describe("palettes", () => {
   it("paletteFromColors gives a list of colours its roles", () => {
     const p = paletteFromColors(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"]);
     expect(p.canvas).toBe("#fdf0d5");
-    expect(p.ink).toBe("#003049");
+    expect(lightValue(p.ink!)).toBe("#003049");
+    expect(p.ink).toMatch(/^light-dark\(#003049, oklch\(0\.95 /);
     expect([p.accent, p["accent-2"], p["accent-3"]]).toEqual(["#c1121f", "#780000", "#669bbc"]);
-    expect(Number(p["bg-dark"])).toBeLessThanOrEqual(0.26);
+    expect(Number(p["bg-dark"])).toBeLessThanOrEqual(0.18);
+    expect(Number(p["ink-lightness"])).toBeGreaterThan(Number(p["bg-dark"]));
     expect(Number(p["bg-light"])).toBeGreaterThanOrEqual(0.93);
     expect(p.neutral).toMatch(/^oklch\(0\.55 /);
     // No light and no dark colour: no canvas and no ink; a light accent gets light fills.
@@ -199,10 +208,18 @@ describe("palettes", () => {
     expect(paletteFromColors(["not a colour"])).toEqual({});
   });
 
+  it("paletteFromColors takes the colours of the dark theme in the same roles", () => {
+    const p = paletteFromColors(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"], ["#0b1a26", "#edf1f5", "#e5383b", "#8ab8d6", "#c1121f"]);
+    expect(p.canvas).toBe("light-dark(#fdf0d5, #0b1a26)");
+    expect(p.ink).toBe("light-dark(#003049, #edf1f5)");
+    expect(p.accent).toBe("light-dark(#c1121f, #e5383b)");
+    for (const theme of THEMES) expectAll(check(resolve(theme, p)));
+  });
+
   for (const theme of THEMES)
     it(`a palette of colours keeps every contrast guarantee (${theme})`, () => {
       for (const list of [["#ff220c", "#d33e43", "#9b7874", "#666370", "#1c1f33"], ["#8d7471", "#c1b8b3", "#1a7abf", "#125e8a", "#204b57"], ["#606c38", "#283618", "#fefae0", "#dda15e", "#bc6c25"]])
-        expectAll(check(resolve(theme, paletteFromColors(list)), { lightAccent: paletteFromColors(list)["accent-light"] === "1" }));
+        expectAll(check(resolve(theme, paletteFromColors(list))));
     });
 
   it("hueDistanceWarnings flags an accent next to a status hue, ignores greys", () => {

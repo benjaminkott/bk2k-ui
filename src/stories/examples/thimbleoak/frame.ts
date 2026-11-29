@@ -1,6 +1,7 @@
 import { html, nothing } from "lit";
 import { ref } from "lit/directives/ref.js";
 import { applyPreset, type PresetTokens } from "../../../presets.js";
+import { palettes, paletteTokens } from "../../../palettes.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { categories, footerLinks, picture, products } from "./data.js";
@@ -16,14 +17,7 @@ export type Page = "home" | "products" | "about" | "team" | "careers" | "journal
  * An app sets the same properties in its one bridge file, on `:root`.
  */
 export const look: PresetTokens = {
-  "--bk-accent": "#606c38",
-  "--bk-accent-2": "#bc6c25",
-  "--bk-accent-3": "#dda15e",
-  "--bk-canvas": "#fefae0",
-  "--bk-ink": "#283618",
-  "--bk-neutral": "oklch(0.55 0.02 110)",
-  "--bk-bg-light": "0.975",
-  "--bk-bg-dark": "0.24",
+  ...paletteTokens(palettes.olive.colors),
   "--bk-surface-lift": "0.03",
   "--bk-radius-scale": "0.4",
   "--bk-radius-chip": "var(--bk-radius-full)",

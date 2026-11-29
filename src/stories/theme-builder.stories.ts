@@ -213,7 +213,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
         <bk-segmented-item value="all">All</bk-segmented-item><bk-segmented-item value="mine">Mine</bk-segmented-item><bk-segmented-item value="shared">Shared</bk-segmented-item>
       </bk-segmented>
       <bk-button slot="actions" size="sm" variant="ghost" icon="filter">Filter</bk-button>
-      <bk-table hover-rows sortable sort-key=${sort.key} sort-dir=${sort.dir} @sort=${(e: CustomEvent<TableSortDetail>) => onSort(e.detail)}>
+      <bk-table flush hover-rows sortable sort-key=${sort.key} sort-dir=${sort.dir} @sort=${(e: CustomEvent<TableSortDetail>) => onSort(e.detail)}>
         <table>
           <caption class="demo-sr-only">Projects</caption>
           <thead><tr>
@@ -437,16 +437,18 @@ function builder() {
     update();
   };
   let pasted = "";
+  let pastedDark = "";
+  const colourList = (text: string) => text.match(/#[0-9a-f]{3,8}\b|(?:rgb|hsl|oklch|oklab|lab|lch)a?\([^)]*\)/gi) ?? [];
+  const applyPasted = () => { const list = colourList(pasted); if (list.length) setPalette(paletteFromColors(list, colourList(pastedDark))); };
   const paletteControls = () => html`<bk-select label="Palette" size="sm" value=""
       .options=${[{ value: "", label: "Choose a palette" }, ...Object.entries(palettes).map(([value, p]) => ({ value, label: p.label }))]}
       @change=${(e: Event) => { const v = (e.target as HTMLInputElement).value as PaletteName; if (v) setPalette(palettes[v].colors); }}></bk-select>
-    <bk-input-text label="Colours of a palette" size="sm" placeholder="#780000 #c1121f #fdf0d5 #003049 #669bbc"
-      hint="Paste up to five colours. The lightest becomes the canvas, the darkest the ink, the others the accents."
-      .value=${pasted} @change=${(e: Event) => {
-        pasted = (e.target as HTMLInputElement).value;
-        const list = pasted.match(/#[0-9a-f]{3,8}\b|(?:rgb|hsl|oklch|oklab|lab|lch)a?\([^)]*\)/gi) ?? [];
-        if (list.length) setPalette(paletteFromColors(list));
-      }}></bk-input-text>
+    <bk-input-text label="Colours, light theme" size="sm" placeholder="#780000 #c1121f #fdf0d5 #003049 #669bbc"
+      hint="Up to five colours. The lightest is the page, the darkest the text, the others the accents."
+      .value=${pasted} @change=${(e: Event) => { pasted = (e.target as HTMLInputElement).value; applyPasted(); }}></bk-input-text>
+    <bk-input-text label="Colours, dark theme" size="sm" placeholder="#0b1a26 #edf1f5 #e5383b #8ab8d6 #c1121f"
+      hint="Optional. The darkest is the page, the lightest the text, the others the accents. Empty: each colour keeps its role."
+      .value=${pastedDark} @change=${(e: Event) => { pastedDark = (e.target as HTMLInputElement).value; applyPasted(); }}></bk-input-text>
     <bk-cluster>${[["var(--bk-canvas, var(--bk-bg))", "Canvas"], ["var(--bk-ink, var(--bk-text))", "Ink"], ["var(--bk-accent)", "Accent"],
       ["var(--bk-accent-2, var(--bk-accent))", "Second accent"], ["var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent)))", "Third accent"]]
       .map(([color, label]) => html`<bk-swatch color=${color} label=${label}></bk-swatch>`)}</bk-cluster>`;

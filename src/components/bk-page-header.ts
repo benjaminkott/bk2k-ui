@@ -149,7 +149,7 @@ export class BkPageHeader extends LitElement {
     .heading, ::slotted([slot="heading"]) {
       margin: 0; font-size: var(--bk-page-header-heading-size, var(--_size));
       font-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType} line-height: var(--bk-leading-heading);
-      letter-spacing: var(--bk-tracking-heading); color: var(--bk-text); overflow-wrap: anywhere;
+      letter-spacing: var(--bk-tracking-heading); color: var(--bk-text-heading); overflow-wrap: anywhere;
     }
     .desc { margin: 0; max-width: var(--bk-page-header-measure, var(--bk-measure-subtitle)); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
     .meta { display: flex; flex-wrap: wrap; gap: var(--bk-space-2) var(--bk-space-4); font-size: var(--bk-text-sm); color: var(--bk-text-muted); }

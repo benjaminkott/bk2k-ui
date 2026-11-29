@@ -141,6 +141,8 @@ export class BkButton extends LitElement implements AriaForwarding {
     download: {},
     name: {},
     value: {},
+    command: {},
+    commandfor: {},
     icon: {},
     iconEnd: { attribute: "icon-end" },
     label: {},
@@ -178,6 +180,10 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare name: string | undefined;
   /** Submitted as the value of `name` when this button submits the form. */
   declare value: string | undefined;
+  /** Invoker command for the element named by `commandfor`, like `<button command>`: `show-modal`, `close`, `request-close`, `--custom`. */
+  declare command: string | undefined;
+  /** The id of the element that `command` acts on. The id is looked up in the tree of the button, so `<bk-button commandfor="dlg" command="show-modal">` opens `<dialog id="dlg">` without script. */
+  declare commandfor: string | undefined;
   /** Leading icon name (shorthand for a `<bk-icon>` in the start slot). */
   declare icon: string | undefined;
   /** Trailing icon name. */
@@ -237,6 +243,8 @@ export class BkButton extends LitElement implements AriaForwarding {
     this.block = false;
     this.floating = false;
     this.dot = false;
+    this.command = undefined;
+    this.commandfor = undefined;
     // Swallow clicks while inactive, including ones on the host box itself.
     this.addEventListener("click", (e) => {
       if (this.inactive) {
@@ -602,12 +610,25 @@ export class BkButton extends LitElement implements AriaForwarding {
     // While loading the button keeps focus (aria-disabled, not disabled), so keyboard users
     // aren't thrown back to <body> mid-action.
     return this.withReason(reason, name, labelTip, html`<button part="control" class=${cls} type="button"
+      command=${ifDefined(this.command)} @click=${this.onControlClick}
       ?disabled=${this.disabled && !reason} aria-disabled=${ifDefined(off ? "true" : undefined)}
       aria-busy=${ifDefined(this.loading ? "true" : undefined)}
       aria-pressed=${ifDefined(this.pressed === undefined ? undefined : String(this.pressed))}
       aria-label=${ifDefined(name)} title=${ifDefined(title)}
       aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}>${inner}</button>`);
   }
+
+  /**
+   * Invoker commands: `commandfor` is an id in the tree of the host, but the inner button sits in a shadow root.
+   * Before the native activation runs, the inner button gets the element as `commandForElement`.
+   * Browsers without invoker commands ignore this.
+   */
+  private onControlClick = (e: Event) => {
+    const button = e.currentTarget as HTMLButtonElement & { commandForElement?: Element | null };
+    if (!this.commandfor || !("commandForElement" in HTMLButtonElement.prototype)) return;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    button.commandForElement = root.getElementById?.(this.commandfor) ?? null;
+  };
 
   /** Wraps the control in the tooltip that says why the button is off, or that shows the name of an icon-only button. */
   private withReason(reason: string | undefined, name: string | undefined, labelTip: string | undefined, control: TemplateResult) {

@@ -2,16 +2,19 @@ import { css, unsafeCSS } from "lit";
 
 /**
  * Type roles of a heading and of display text, as declarations (put them inside a rule: `${headingType}`).
+ * The colour is --bk-text-heading (the ink of a palette, else the text colour); a colour after the fragment wins.
  * Each value is an optional knob that an app sets on any ancestor; unset knobs fall back (display, then heading).
  * Heading: --bk-font-heading, --bk-style-heading, --bk-transform-heading, --bk-features-heading.
  * Display: --bk-font-display, --bk-style-display, --bk-transform-display, --bk-features-display.
  * The weight stays in the component (its own token, then --bk-weight-display|heading, then its default).
  */
 export const headingType = css`
+  color: var(--bk-text-heading, inherit);
   font-family: var(--bk-font-heading, inherit); font-style: var(--bk-style-heading, normal);
   text-transform: var(--bk-transform-heading, none); font-feature-settings: var(--bk-features-heading, normal);
 `;
 export const displayType = css`
+  color: var(--bk-text-heading, inherit);
   font-family: var(--bk-font-display, var(--bk-font-heading, inherit)); font-style: var(--bk-style-display, var(--bk-style-heading, normal));
   text-transform: var(--bk-transform-display, var(--bk-transform-heading, none));
   font-feature-settings: var(--bk-features-display, var(--bk-features-heading, normal));

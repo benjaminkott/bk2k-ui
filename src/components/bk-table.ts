@@ -97,6 +97,9 @@ const tableStyles = css`
       text-align: start; vertical-align: middle; box-sizing: border-box;
       border-block-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line));
     }
+    bk-table > table > * > tr > :is(th, td):first-child { padding-inline-start: var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))); }
+    bk-table > table > * > tr > :is(th, td):last-child { padding-inline-end: var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))); }
+    bk-table[flush] { --bk-table-edge: 0px; }
     bk-table > table > thead > tr > th {
       font-weight: var(--bk-table-head-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium)))); color: var(--bk-table-head-fg, var(--bk-group-label-color, var(--bk-text-muted)));
       font-size: var(--bk-table-head-size, var(--bk-group-label-size, 1em));
@@ -218,10 +221,10 @@ const tableStyles = css`
     bk-table > table > tbody > tr[data-detail] > td { background: var(--bk-table-detail-bg, transparent); }
     /* Tree rows: the first cell moves in by the level; a leaf keeps the place of the disclosure button. */
     bk-table > table > tbody > tr[data-bk-tree] > [data-bk-indent] {
-      padding-inline-start: calc(var(--bk-table-cell-pad-inline, var(--bk-space-3)) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)));
+      padding-inline-start: calc(var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)));
     }
     bk-table > table > tbody > tr[data-bk-tree]:not([data-bk-parent]) > [data-bk-indent] {
-      padding-inline-start: calc(var(--bk-table-cell-pad-inline, var(--bk-space-3)) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)) + var(--bk-space-6));
+      padding-inline-start: calc(var(--bk-table-edge, var(--bk-table-cell-pad-inline, var(--bk-space-3))) + var(--_bk-table-level, 0) * var(--bk-table-indent, var(--bk-space-4)) + var(--bk-space-6));
     }
     bk-table > table > tbody > tr[data-group] > :is(th, td) {
       background: var(--bk-table-group-bg, var(--bk-layer-sunken-bg)); font-weight: var(--bk-table-group-weight, var(--bk-weight-medium));
@@ -351,6 +354,7 @@ const tableStyles = css`
  *   the footer row (a total); give the element a height (`max-block-size`, or fill a `<bk-pane>`).
  *   The scroller keeps a scroll padding as high as the header and the footer, so a focused cell never
  *   hides under them.
+ * - `flush` removes the edge padding of the first and last cell, so the text lines up with a heading above (a card). Tints still span the full row.
  * - `hover-rows` shows the row under the pointer (for rows that open or select something).
  *
  * The app owns the data: the element never sorts, filters, moves or edits rows itself. It fires an
@@ -504,6 +508,7 @@ const tableStyles = css`
  * @cssprop --bk-table-fg - Text colour (default --bk-text).
  * @cssprop --bk-table-cell-pad-block - Block padding of the cells (default from `density`: --bk-row-pad-*).
  * @cssprop --bk-table-cell-pad-inline - Inline padding of the cells (default --bk-space-3).
+ * @cssprop --bk-table-edge - Inline padding at the start of the first cell and at the end of the last cell (default --bk-table-cell-pad-inline; 0 with `flush`).
  * @cssprop --bk-table-border - Row (and in `grid` column) hairlines (default --bk-line).
  * @cssprop --bk-table-border-strong - Line above the footer (default --bk-line-strong).
  * @cssprop --bk-table-head-fg - Header text colour (default --bk-text-muted).
@@ -586,6 +591,7 @@ export class BkTable extends LitElement {
     stickyHeader: { type: Boolean, reflect: true, attribute: "sticky-header" },
     stickyFooter: { type: Boolean, reflect: true, attribute: "sticky-footer" },
     hoverRows: { type: Boolean, reflect: true, attribute: "hover-rows" },
+    flush: { type: Boolean, reflect: true },
     sortable: { type: Boolean, reflect: true },
     sortKey: { reflect: true, attribute: "sort-key" },
     sortDir: { reflect: true, attribute: "sort-dir" },
@@ -621,6 +627,8 @@ export class BkTable extends LitElement {
   declare stickyFooter: boolean;
   /** Shows a hover background on body rows. */
   declare hoverRows: boolean;
+  /** Removes the edge padding of the first and last cell: their text lines up with the content edge of the container. Row tints still span the full row. */
+  declare flush: boolean;
   /** Turns header cells with `data-sort` into sort buttons. */
   declare sortable: boolean;
   /** The `data-sort` key of the sorted column (none: unsorted). */
@@ -716,6 +724,7 @@ export class BkTable extends LitElement {
     this.stickyHeader = false;
     this.stickyFooter = false;
     this.hoverRows = false;
+    this.flush = false;
     this.sortable = false;
     this.sortDir = "asc";
     this.columnMenu = false;

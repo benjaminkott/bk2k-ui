@@ -169,7 +169,7 @@ export class BkChartScatter extends LitElement {
     const pts = this.points;
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     const top = this.yLabel ? fs + 8 : fs / 2 + 2;
-    const bottom = H - (fs + 10) - (this.xLabel ? fs + 6 : 0);
+    const bottom = H - (fs + 10 + s.clear) - (this.xLabel ? fs + 6 : 0);
     const yTicks = niceTicks(Math.min(...ys), Math.max(...ys), Math.max(2, Math.round((bottom - top) / 48)), false);
     const fmtY = axisFormatter(locale, yTicks.ticks, this.yFormat);
     const x0 = Math.ceil(Math.max(...yTicks.ticks.map((t) => measureText(fmtY(t), fs, font))) + 8);
@@ -320,7 +320,7 @@ export class BkChartScatter extends LitElement {
       ...L.yTicks.ticks.map((t) => svg`<line class="grid" x1=${L.x0} x2=${L.x1} y1=${Math.round(L.Y(t)) + 0.5} y2=${Math.round(L.Y(t)) + 0.5}></line>
         <text class="tick" x=${L.x0 - 8} y=${L.Y(t)} dy="0.32em" text-anchor="end">${L.fmtY(t)}</text>`),
       ...L.xTicks.ticks.map((t) => svg`<line class="grid" x1=${Math.round(L.X(t)) + 0.5} x2=${Math.round(L.X(t)) + 0.5} y1=${L.y0} y2=${L.y1}></line>
-        <text class="tick" x=${L.X(t)} y=${L.y1 + fs + 4} text-anchor="middle">${L.fmtX(t)}</text>`),
+        <text class="tick" x=${L.X(t)} y=${L.y1 + fs + 4 + this.chart.specs.clear} text-anchor="middle">${L.fmtX(t)}</text>`),
     ];
     const titles = [
       this.xLabel ? svg`<text class="axis-title" x=${(L.x0 + L.x1) / 2} y=${L.H - 2} text-anchor="middle">${this.xLabel}</text>` : nothing,

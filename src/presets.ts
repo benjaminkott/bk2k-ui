@@ -11,13 +11,12 @@
  * A preset is also a plain list of properties: copy it into the CSS of an app.
  */
 
-import { palettes, type PaletteName } from "./palettes.js";
+import { palettes, paletteTokens, type PaletteName } from "./palettes.js";
 
 export type PresetTokens = Record<`--bk-${string}`, string>;
 
 /** The colours of a palette as custom properties, for a preset. */
-const colours = (name: PaletteName): PresetTokens =>
-  Object.fromEntries(Object.entries(palettes[name].colors).map(([k, v]) => [`--bk-${k}`, v as string]));
+const colours = (name: PaletteName): PresetTokens => paletteTokens(palettes[name].colors);
 
 export interface Preset {
   label: string;
