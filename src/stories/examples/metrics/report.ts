@@ -109,7 +109,7 @@ const tableOf = (s: Report, rows: PageRow[], change: Change, open: (row: PageRow
         <td data-type="number">${number.format(r.views)}</td>
         <td data-type="number">${number.format(r.visitors)}</td>
         <td data-type="number">${percent.format(r.bounce)}</td>
-        <td><bk-chart-sparkline label="Views of ${r.path}, last 14 days" .values=${r.trend} style="--bk-chart-sparkline-width: 6rem"></bk-chart-sparkline></td>
+        <td><bk-chart-sparkline label="Views of ${r.path}, last 14 days" .values=${r.trend} class="row-trend"></bk-chart-sparkline></td>
         <td><bk-chip size="sm" tone=${statuses[r.status][1]} dot>${statuses[r.status][0]}</bk-chip></td>
         <td><bk-button size="sm" variant="ghost" label="Details of ${r.path}" @click=${() => open(r)}>Details</bk-button></td>
       </tr>`)}</tbody>
@@ -150,7 +150,7 @@ const details = (r: PageRow) => html`<bk-stack>
     <bk-facts-item label="Address" wide><bk-link href="#">https://${site}${r.path}</bk-link></bk-facts-item>
   </bk-facts>
   <bk-divider></bk-divider>
-  <bk-chart-bar heading="Views" description="Last 14 days" level="3" variant="minimal" x="day" x-label="Day" style="--bk-chart-height: 9rem"
+  <bk-chart-bar heading="Views" description="Last 14 days" level="3" variant="minimal" x="day" x-label="Day" class="chart-sm"
     .data=${r.trend.map((views, i) => ({ day: String(8 + i), views }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
   <bk-divider></bk-divider>
   <bk-text strong level="3">History</bk-text>

@@ -25,7 +25,7 @@ export interface EditorOptions {
 
 /* ---------------------------------------------------------------- header and status bar */
 
-const editorHeader = () => html`<bk-page-header slot="header" style="--bk-page-header-heading-size: var(--bk-type-h3)">
+const editorHeader = () => html`<bk-page-header slot="header" class="editor-header">
   <bk-breadcrumbs slot="breadcrumbs">
     ${currentPage.path.map((p) => html`<a href="#">${p}</a>`)}<span>${currentPage.title}</span>
   </bk-breadcrumbs>
@@ -167,8 +167,7 @@ const inspectorPanel = (collapsed: boolean) => {
  * The pane has no page padding and no page width: the panels run to the edges of the workspace.
  * Its header takes the padding of the shell regions and the line between them.
  */
-export const editorPage = (o: EditorOptions = {}) => html`<bk-pane
-    style="--bk-pane-padding: 0; --bk-pane-gap: 0; --bk-pane-header-padding: var(--bk-space-3) var(--bk-app-region-padding); --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-app-header-border)">
+export const editorPage = (o: EditorOptions = {}) => html`<bk-pane class="editor">
   ${editorHeader()}
   <bk-split sizes="22 44 34" stack-below="800">
     ${treePanel(!!o.treeCollapsed)}

@@ -1,0 +1,7 @@
+/*
+ * The look of the Studio app: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * The Studio keeps the default look; only components it sizes differently are here.
+ * An app sets the same properties on :root; the example sets them on its root (.studio).
+ */
+/* The filmstrip of the gallery shows big thumbnails. */
+.studio .gallery-lightbox { --bk-lightbox-thumb-size: 200px; }

@@ -1,10 +1,10 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { ref } from "lit/directives/ref.js";
-import { applyPreset } from "../../../presets.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { site } from "./data.js";
 import "../../../index.js";
+// The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
+import "./bk.css";
 import "../../../components/bk-shell-app.js";
 
 export type Module = "editor" | "media" | "history";
@@ -16,11 +16,6 @@ interface FrameOptions {
   statusbar?: TemplateResult;
 }
 
-/** The look of the app: the preset "ink", only knobs and base colours. The element becomes a scope root. */
-const look = ref((el) => {
-  if (el) applyPreset("ink", el as HTMLElement);
-});
-
 /**
  * The frame of every screen: a header with the brand, the modules as a top nav, the website, the
  * theme and the account. No sidebar: the editor needs the width for its three columns. The toaster
@@ -30,7 +25,7 @@ const look = ref((el) => {
 export function pagesFrame(current: Module, content: TemplateResult, opts: FrameOptions = {}) {
   const item = (module: Module | "", label: string, icon: string) =>
     html`<bk-nav-item href="#" icon=${icon} ?current=${current === module}>${label}</bk-nav-item>`;
-  return html`<div lang="en-GB" ${look}>
+  return html`<div lang="en-GB" class="pages-editor" data-bk-scope>
     <bk-shell-app>
       ${opts.banner ?? nothing}
       <bk-brand slot="header" href="#">

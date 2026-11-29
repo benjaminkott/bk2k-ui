@@ -28,7 +28,7 @@ export const journalPage = () => {
       <bk-page-header heading="Journal" description="Stories from the workshop, the studio and the people who use what we make."></bk-page-header>
     </bk-page-section>
 
-    <bk-page-section style="--bk-page-section-padding-block: 0">
+    <bk-page-section class="flush">
       <bk-grid ratio="3:2" min="320px" align="center">
         ${photo(picture(first.kind, first.hue, first.colour.hex, 1200, 800), "", "3/2")}
         <bk-stack>
@@ -74,7 +74,7 @@ export const articlePage = () => {
       </bk-stack>
     </bk-page-section>
 
-    <bk-page-section style="--bk-page-section-padding-block: 0">
+    <bk-page-section class="flush">
       ${photo(picture(a.kind, a.hue, a.colour.hex, 1600, 700), "A table top of five oak boards from one tree", "16/7")}
     </bk-page-section>
 

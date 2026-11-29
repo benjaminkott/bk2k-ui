@@ -207,7 +207,7 @@ export const galleryPage = () => html`<bk-stack>
   <bk-page-header heading="Gallery" description="Renders and moodboards from all projects.">
     <bk-button slot="actions" icon="upload" variant="solid" tone="accent">Upload</bk-button>
   </bk-page-header>
-  <bk-lightbox filmstrip style="--bk-lightbox-thumb-size:200px">
+  <bk-lightbox filmstrip class="gallery-lightbox">
     ${Array.from({ length: 12 }, (_, i) => html`<img src=${picture((i * 37) % 360, 480, 360)} data-full=${picture((i * 37) % 360, 1600, 1200, `Render ${i + 1}`)}
       alt="Render ${i + 1}" data-caption="Render ${i + 1} · ${projects[i % projects.length].name}" />`)}
   </bk-lightbox>

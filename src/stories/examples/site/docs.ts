@@ -58,7 +58,7 @@ const pageNav = html`<bk-nav class="demo-site-toc" label="On this page" density=
 </bk-nav>`;
 
 export const docsPage = () => html`
-  <bk-page-section style="--bk-page-section-padding-block: var(--bk-space-8)">
+  <bk-page-section class="short">
     <bk-page-header heading="Quickstart" description="From a repository to a public address in five minutes.">
       <bk-breadcrumbs slot="breadcrumbs"><a href="#">Docs</a><a href="#">Get started</a><span>Quickstart</span></bk-breadcrumbs>
       <bk-chip slot="badges" size="sm" icon="schedule">5 min</bk-chip>
@@ -68,7 +68,7 @@ export const docsPage = () => html`
     </bk-page-header>
   </bk-page-section>
 
-  <bk-page-section style="--bk-page-section-border: var(--bk-border-width) solid var(--bk-line)">
+  <bk-page-section class="ruled">
     <div class="demo-site-docs">${article}${pageNav}</div>
   </bk-page-section>
 `;

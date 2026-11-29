@@ -83,7 +83,7 @@ const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t
     <bk-chip slot="end" size="sm" tone=${statusTone[t.status]} dot>${statusText[t.status]}</bk-chip>
   </bk-bar>
   <bk-badge slot="start">
-    <bk-logo name=${t.project} style="--bk-logo-size: var(--bk-avatar-size-md)" decorative></bk-logo>
+    <bk-logo name=${t.project} class="project-mark" decorative></bk-logo>
     <bk-icon slot="badge" name=${statusIcon[t.status]} size="sm" tone=${statusTone[t.status]}></bk-icon>
   </bk-badge>
   <bk-stack>

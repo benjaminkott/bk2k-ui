@@ -1,49 +1,13 @@
 import { html, nothing } from "lit";
-import { ref } from "lit/directives/ref.js";
-import { applyPreset, type PresetTokens } from "../../../presets.js";
-import { palettes, paletteTokens } from "../../../palettes.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { thimbleoakLogo } from "../logos.js";
 import { categories, footerLinks, picture, products } from "./data.js";
 import "../../../index.js";
+// The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
+import "./bk.css";
 
 export type Page = "home" | "products" | "about" | "team" | "careers" | "journal" | "contact";
-
-/**
- * The look of the Thimbleoak site: base colours and knobs only (see "Look of an app" in AGENTS.md).
- * A palette of five colours (olive, burnt orange, caramel, cream as the canvas, dark moss as the
- * ink), a serif for display and headings, near-square corners with round chips, flat surfaces and
- * more space than the default. Colour is an accent: the actions, the links, the logo and the badges.
- * The page takes a hint of the cream. Sections that belong together share
- * one background (the page or white, `layer="raised"`); it changes where the topic changes.
- * An app sets the same properties in its one bridge file, on `:root`.
- */
-export const look: PresetTokens = {
-  ...paletteTokens(palettes.olive.colors),
-  "--bk-surface-lift": "0.03",
-  "--bk-radius-scale": "0.4",
-  "--bk-radius-chip": "var(--bk-radius-full)",
-  "--bk-shadow-strength": "0.25",
-  "--bk-control-shadow-strength": "0",
-  "--bk-line-strength": "0.9",
-  "--bk-space-scale": "1.15",
-  "--bk-tint": "0.4",
-  "--bk-font-display": '"Source Serif 4 Variable", Georgia, serif',
-  "--bk-style-display": "italic",
-  "--bk-weight-display": "var(--bk-weight-regular)",
-  "--bk-font-heading": '"Source Serif 4 Variable", Georgia, serif',
-  "--bk-weight-heading": "var(--bk-weight-medium)",
-  "--bk-group-label-transform": "uppercase",
-  "--bk-group-label-tracking": "0.08em",
-  "--bk-padding-container": "var(--bk-space-6)",
-  "--bk-app-header-width": "var(--bk-width-page)",
-};
-
-/** Sets the look on the root of an example. The root becomes a scope, so the colours are derived again in it. */
-const thimbleoakLook = () => ref((el) => {
-  if (el) applyPreset(look, el as HTMLElement);
-});
 
 /** The name of the company with its logo, an acorn. */
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">
@@ -105,7 +69,7 @@ const footerNav = html`<bk-page-section slot="footer">
 </bk-page-section>`;
 
 /** Footer band 2: the legal row. One more row is one more section. */
-const footerLegal = html`<bk-page-section slot="footer" style="--bk-page-section-padding-block: var(--bk-space-4)">
+const footerLegal = html`<bk-page-section slot="footer" class="legal">
   <bk-bar>
     <bk-text variant="small" muted>© 2026 Thimbleoak Workshop. Made in Example Valley.</bk-text>
     <bk-cluster slot="end" role="navigation" aria-label="Legal">
@@ -124,7 +88,7 @@ const footerLegal = html`<bk-page-section slot="footer" style="--bk-page-section
  */
 export function siteFrame(current: Page, content: unknown) {
   const item = (page: Page, label: string) => html`<bk-nav-item href="#" ?current=${current === page}>${label}</bk-nav-item>`;
-  return html`<bk-shell-app ${thimbleoakLook()}>
+  return html`<bk-shell-app class="thimbleoak" data-bk-scope>
     ${brand("header")}
     <bk-nav slot="nav" orientation="horizontal" label="Site">
       <bk-nav-group label="Shop" ?current=${current === "products"}>${shopPanel}</bk-nav-group>

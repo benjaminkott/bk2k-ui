@@ -1,10 +1,10 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { ref } from "lit/directives/ref.js";
-import { applyPreset, presets } from "../../../presets.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { statusText, statusTone, tasks, user, type Task, type TaskStatus } from "./data.js";
 import "../../../index.js";
+// The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
+import "./bk.css";
 
 export type Page = "conversation" | "tiles" | "overview" | "usage";
 
@@ -12,15 +12,6 @@ interface FrameOptions {
   /** The first run: no conversations yet. */
   empty?: boolean;
 }
-
-/**
- * The look of the app: the preset `graphite`, set on the shell. It is knobs only. One base colour
- * comes on top: `--bk-attention`. Without it the tone `attention` is the accent, and a task that
- * waits for the user looks like a task that is done (teal beside green).
- */
-const look = ref((el) => {
-  if (el) applyPreset({ ...presets.graphite.tokens, "--bk-attention": "oklch(0.6 0.17 300)" }, el as HTMLElement);
-});
 
 const newTask = () => void toast("A new task starts here");
 
@@ -43,7 +34,7 @@ const conversations = (status: TaskStatus, current: boolean) => {
  * its own, "New task" is in the navigation, and the budget is on the usage page.
  */
 export function appFrame(current: Page, content: TemplateResult, opts: FrameOptions = {}) {
-  return html`<bk-shell-app ${look}>
+  return html`<bk-shell-app class="workbench" data-bk-scope>
     <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="build" tone="accent" variant="solid" size="sm"></bk-icon-tile>Workbench</bk-brand>
     <bk-input-text slot="header" class="demo-header-search" data-header-priority="2" type="search" size="sm" placeholder="Search tasks and files" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>

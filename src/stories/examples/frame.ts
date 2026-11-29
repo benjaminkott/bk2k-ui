@@ -2,6 +2,8 @@ import { html, type TemplateResult } from "lit";
 import { themeMenu } from "./theme-control.js";
 import { toast } from "../../components/bk-toast-group.js";
 import "../../index.js";
+// The look: the components the Studio sizes differently, in one stylesheet.
+import "./bk.css";
 import "../../components/bk-shell-app.js";
 import "../../components/bk-nav.js";
 import "../../components/bk-nav-item.js";
@@ -17,7 +19,7 @@ export type Page = "dashboard" | "projects" | "project" | "gallery" | "settings"
 export function appFrame(current: Page, content: TemplateResult, opts: { collapsed?: boolean } = {}) {
   const item = (page: Page, label: string, icon: string, count?: number) =>
     html`<bk-nav-item href="#" icon=${icon} ?current=${current === page} count=${count ?? ""}>${label}</bk-nav-item>`;
-  return html`<bk-shell-app ?sidebar-collapsed=${opts.collapsed}>
+  return html`<bk-shell-app class="studio" ?sidebar-collapsed=${opts.collapsed}>
     <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" tone="accent" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
     <bk-input-text slot="header" class="demo-header-search" data-header-priority type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>

@@ -1,11 +1,11 @@
 import { html, type TemplateResult } from "lit";
-import { ref } from "lit/directives/ref.js";
-import { applyPreset } from "../../../presets.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
 import { metricsLogo } from "../logos.js";
 import { site, sites } from "./data.js";
 import "../../../index.js";
+// The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
+import "./bk.css";
 
 export type View = "overview" | "pages" | "funnels" | "alerts";
 
@@ -18,11 +18,11 @@ const views: readonly (readonly [View, string, string])[] = [
 
 /**
  * The frame of the Metrics app: a top navigation and no sidebar. The header holds the brand, the
- * views, the site of the reports, the theme and the account. The look is the preset `soft`, set on
- * the shell: the shell is the root of the example.
+ * views, the site of the reports, the theme and the account. The look is in bk.css, on the shell:
+ * the shell is the root of the example.
  */
 export function metricsFrame(current: View, content: TemplateResult) {
-  return html`<bk-shell-app ${ref((el) => el && applyPreset("soft", el as HTMLElement))}>
+  return html`<bk-shell-app class="metrics" data-bk-scope>
     <bk-brand slot="header" href="#">${metricsLogo()}Metrics</bk-brand>
     <bk-nav slot="nav" orientation="horizontal">
       ${views.map(([view, label, icon]) => html`<bk-nav-item href="#" icon=${icon} ?current=${view === current} count=${view === "alerts" ? "1" : ""}>${label}</bk-nav-item>`)}

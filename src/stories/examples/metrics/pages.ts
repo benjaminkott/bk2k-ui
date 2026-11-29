@@ -102,19 +102,20 @@ export function overviewPage(interval: Interval = "day") {
 
 /* ---------------------------------------------------------------- overview while the data loads */
 
-const line = (width: string, size?: "sm" | "lg") => html`<bk-skeleton size=${size ?? nothing} style="--bk-skeleton-width: ${width}"></bk-skeleton>`;
+/** A line of text while it loads: its width (a percentage) is a class in bk.css. */
+const line = (width: number, size?: "sm" | "lg") => html`<bk-skeleton size=${size ?? nothing} class="w-${width}"></bk-skeleton>`;
 const chartSkeleton = (tall = false) => html`<bk-card>
   <bk-stack>
-    <bk-lines>${line("30%")}${line("45%", "sm")}</bk-lines>
-    ${tall ? line("25%", "sm") : nothing}
-    <bk-skeleton variant="block" class=${tall ? "demo-mx-chart-lg" : nothing} style="--bk-skeleton-height: var(--bk-chart-height, 15rem)"></bk-skeleton>
+    <bk-lines>${line(30)}${line(45, "sm")}</bk-lines>
+    ${tall ? line(25, "sm") : nothing}
+    <bk-skeleton variant="block" class="h-chart ${tall ? "demo-mx-chart-lg" : ""}"></bk-skeleton>
   </bk-stack>
 </bk-card>`;
-const shareSkeleton = () => html`<bk-stack>${line("50%", "sm")}<bk-skeleton variant="block" style="--bk-skeleton-height: var(--bk-chart-segment-tall, 1.75rem)"></bk-skeleton>${line("80%", "sm")}</bk-stack>`;
+const shareSkeleton = () => html`<bk-stack>${line(50, "sm")}<bk-skeleton variant="block" class="h-segment"></bk-skeleton>${line(80, "sm")}</bk-stack>`;
 const listSkeleton = () => html`<bk-card>
   <bk-stack>
-    ${line("25%")}
-    ${[62, 48, 55, 40, 44, 36].map((w) => html`<bk-bar><bk-lines class="demo-mx-grow">${line(`${w}%`)}${line(`${w - 18}%`, "sm")}</bk-lines><bk-skeleton slot="end" style="--bk-skeleton-width: 4rem"></bk-skeleton></bk-bar>`)}
+    ${line(25)}
+    ${[62, 48, 55, 40, 44, 36].map((w) => html`<bk-bar><bk-lines class="demo-mx-grow">${line(w)}${line(w - 18, "sm")}</bk-lines><bk-skeleton slot="end" class="w-figure"></bk-skeleton></bk-bar>`)}
   </bk-stack>
 </bk-card>`;
 
@@ -124,12 +125,12 @@ export const overviewLoadingPage = () => html`<bk-stack aria-busy="true">
   <bk-visually-hidden role="status">Loading the overview…</bk-visually-hidden>
   <bk-card>
     <bk-stat-group divided min="160px">
-      ${kpis.map(() => html`<bk-lines>${line("60%", "sm")}${line("50%", "lg")}${line("75%", "sm")}<bk-skeleton variant="block" style="--bk-skeleton-height: var(--bk-icon-lg)"></bk-skeleton></bk-lines>`)}
+      ${kpis.map(() => html`<bk-lines>${line(60, "sm")}${line(50, "lg")}${line(75, "sm")}<bk-skeleton variant="block" class="h-spark"></bk-skeleton></bk-lines>`)}
     </bk-stat-group>
   </bk-card>
   <bk-grid ratio="2:1" min="300px">
     ${chartSkeleton(true)}
-    <bk-card><bk-stack>${line("35%")}${shareSkeleton()}<bk-divider></bk-divider>${shareSkeleton()}<bk-divider></bk-divider>${shareSkeleton()}</bk-stack></bk-card>
+    <bk-card><bk-stack>${line(35)}${shareSkeleton()}<bk-divider></bk-divider>${shareSkeleton()}<bk-divider></bk-divider>${shareSkeleton()}</bk-stack></bk-card>
   </bk-grid>
   <bk-grid ratio="1:1" min="320px">${chartSkeleton()}${chartSkeleton()}</bk-grid>
   <bk-grid ratio="1:1" min="480px">${listSkeleton()}${listSkeleton()}</bk-grid>

@@ -310,6 +310,9 @@ These rules come from decisions of the owner. Obey them in each task.
   (`backoffice`, `Alex Rivera`, `example.com`).
 - An example is a complete page that an app could have. It uses only library components and the
   knobs. It needs no CSS of its own for the look.
+- Each example loads one stylesheet, `bk.css` next to its frame, as an app has its bridge file.
+  It sets the base colours and knobs on the root of the example (a class and `data-bk-scope`), and
+  component tokens through classes. No inline `style`, no `applyPreset()` in an example.
 - Each example must look good.
 
 **Look of an app**

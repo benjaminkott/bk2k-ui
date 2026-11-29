@@ -65,7 +65,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     ${product}
   </bk-page-hero>
 
-  <bk-page-section style="--bk-page-section-padding-block: var(--bk-space-8)">
+  <bk-page-section class="short">
     <bk-stack>
       <bk-text variant="small" muted>More than 12,000 teams ship with Acme, from the first product to the public company.</bk-text>
       <bk-grid min="150px" fit>
@@ -93,7 +93,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
 
   <bk-page-section heading="Online in four steps."
       description="No build servers to set up and no scripts to keep alive.">
-    <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} style="--bk-steps-item-title-pending-fg: var(--bk-text)">
+    <bk-steps label="How it works" orientation=${opts.steps ?? "horizontal"} class="how-it-works">
       ${steps.map((s) => html`<bk-steps-item heading=${s.name} description=${s.text} level="3"></bk-steps-item>`)}
     </bk-steps>
   </bk-page-section>
@@ -197,7 +197,7 @@ const release = (r: (typeof releases)[number], latest: boolean) => html`<bk-time
 </bk-timeline-item>`;
 
 export const changelogPage = () => html`
-  <bk-page-hero align="start" heading="Changelog" style="--bk-page-hero-width: var(--bk-width-narrow)">
+  <bk-page-hero align="start" heading="Changelog" class="changelog-hero">
     Every release of Acme, the newest first. We ship about twice a month.
     <bk-button slot="actions" variant="solid" tone="accent" icon="mail" @click=${() => toast("We send you a mail for every release", { tone: "success" })}>Subscribe</bk-button>
     <bk-button slot="actions" href="#" icon="history">All versions</bk-button>

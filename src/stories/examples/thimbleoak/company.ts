@@ -152,7 +152,7 @@ export const jobPage = () => html`
     </bk-page-header>
   </bk-page-section>
 
-  <bk-page-section style="--bk-page-section-border: var(--bk-border-width) solid var(--bk-line)">
+  <bk-page-section class="apply">
     <bk-grid ratio="2:1" min="300px" align="start">
       <bk-prose .html=${role}></bk-prose>
       <bk-card id="apply" heading="Apply" level="2">

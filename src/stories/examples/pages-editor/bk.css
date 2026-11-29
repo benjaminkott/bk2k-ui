@@ -1,0 +1,30 @@
+/*
+ * The look of the Pages editor: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * The values of the preset "Ink & Signal" (presets.ts): base colours and knobs only. An app sets the
+ * same properties on :root; the example sets them on its root (.pages-editor, a scope).
+ */
+.pages-editor {
+  --bk-accent: oklch(0.63 0.21 36);
+  --bk-neutral: oklch(0.55 0.012 70);
+  --bk-bg-light: 0.975;
+  --bk-bg-dark: 0.16;
+  --bk-radius-scale: 0.5;
+  --bk-radius-chip: var(--bk-radius-xs);
+  --bk-line-strength: 1.4;
+  --bk-shadow-strength: 0.3;
+  --bk-label-transform: uppercase;
+  --bk-label-tracking: 0.06em;
+  --bk-label-weight: var(--bk-weight-semibold);
+  --bk-weight-heading: var(--bk-weight-bold);
+}
+
+/* The editor fills the workspace: no padding of its own, its header in the padding of the shell
+   regions with the line of the header below it. */
+.pages-editor .editor {
+  --bk-pane-padding: 0;
+  --bk-pane-gap: 0;
+  --bk-pane-header-padding: var(--bk-space-3) var(--bk-app-region-padding);
+  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-app-header-border);
+}
+/* The page title in the editor header is a step smaller than a page heading. */
+.pages-editor .editor-header { --bk-page-header-heading-size: var(--bk-type-h3); }

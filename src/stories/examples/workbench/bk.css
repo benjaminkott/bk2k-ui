@@ -1,0 +1,29 @@
+/*
+ * The look of the Workbench app: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * The values of the preset "Graphite" (presets.ts), knobs only, and one base colour on top:
+ * --bk-attention. Without it the tone attention is the accent, and a task that waits for the user
+ * looks like a task that is done (teal beside green). An app sets the same properties on :root; the
+ * example sets them on its root (.workbench, a scope).
+ */
+.workbench {
+  --bk-accent: oklch(0.58 0.11 200);
+  --bk-attention: oklch(0.6 0.17 300);
+  --bk-neutral: oklch(0.55 0.008 240);
+  --bk-bg-light: 0.98;
+  --bk-bg-dark: 0.14;
+  --bk-font: "IBM Plex Sans", system-ui, sans-serif;
+  --bk-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --bk-radius-scale: 0.35;
+  --bk-shadow-strength: 0;
+  --bk-line-strength: 1.2;
+  --bk-space-scale: 0.85;
+  --bk-control-scale: 0.9;
+  --bk-text-scale: 0.95;
+  --bk-label-transform: uppercase;
+  --bk-label-tracking: 0.04em;
+  --bk-motion: 0.6;
+  --bk-field-fill: 1;
+}
+
+/* The project mark of a task has the size of an avatar. */
+.workbench .project-mark { --bk-logo-size: var(--bk-avatar-size-md); }
