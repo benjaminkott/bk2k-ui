@@ -217,6 +217,8 @@ role:
 - A rule that shows something on focus uses a positive `:focus-within`. Do not use
   `:not(:focus-within)` to hide it: the pseudo-states addon rewrites that selector too, and the
   content is then hidden under real focus.
+- Do not use `:host(:has(...))`: it does not match in Chromium. Set a host attribute in
+  `willUpdate` and select it (`bk-menu` sets `data-described`).
 - Add behaviour tests to `src/components/*.test.ts` (Vitest browser mode, real Chromium). The
   helpers that apps need too (`settled`, `chooseOption`, `fill`, `fillDate`, `toggle`) are in
   `src/testing.ts` (`@bk2k/ui/testing.js`); keep them working when a control changes its shadow DOM.
@@ -281,6 +283,7 @@ How to run them:
   tests and build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is released and the app holds the new tag.
 - Do not move or delete a tag that is released. Make a new version.
+- A release needs the explicit approval of the owner in the session. The command tags and pushes.
 
 ## Working rules
 
