@@ -1,0 +1,1 @@
+{"version":3,"file":"announcer.d.ts","sourceRoot":"","sources":["../../src/internal/announcer.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;GAYG;AAEH,qFAAqF;AACrF,wBAAgB,QAAQ,IAAI,iBAAiB,GAAG,SAAS,CAQxD;AAED,MAAM,WAAW,eAAe;IAC9B,wFAAwF;IACxF,SAAS,CAAC,EAAE,OAAO,CAAC;CACrB;AAID,wBAAgB,QAAQ,CAAC,IAAI,EAAE,MAAM,EAAE,OAAO,GAAE,eAAoB,QAmBnE"}

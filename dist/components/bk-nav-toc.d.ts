@@ -1,0 +1,103 @@
+import { LitElement, nothing, type PropertyValues } from "lit";
+/**
+ * A table of contents for a long page ("On this page"): links to the headings of a container, with the
+ * entry of the section in view marked. Content without a surface.
+ *
+ * ```html
+ * <bk-nav-toc for="article" selector="h2, h3"></bk-nav-toc>
+ * <article id="article"><h2 id="setup">Setup</h2>…</article>
+ * ```
+ *
+ * - **Entries.** One link for each heading that matches `selector` (default `h2, h3`) inside the container named
+ *   by `for` (an id; default: the nearest `<main>`, else the document). Headings without an `id` are skipped. The
+ *   level sets the indent. The list is built again when the content changes (headings added, removed or renamed).
+ *   The headings of a `bk-prose` count too (in its shadow root; `bk-prose` gives each heading an id), also when
+ *   the container is the `bk-prose` itself.
+ * - **Scrollspy.** An `IntersectionObserver` finds the heading in view; its entry gets `aria-current="location"`.
+ *   There is no scroll listener. Between two headings the entry of the last heading above stays marked.
+ * - **Click.** Scrolls to the heading (smooth only without reduced motion), updates the address hash and moves
+ *   focus to the heading, so the keyboard and a screen reader continue there. A modified click (new tab) keeps the
+ *   native link behaviour. Inside `<bk-shell-app>` the heading stops below the sticky header.
+ *
+ * i18n key: `tableOfContents` (the name of the list; `label` overrides it).
+ *
+ * @csspart nav - The `<nav>` element.
+ * @csspart title - The visible name above the list.
+ * @csspart list - The list.
+ * @csspart link - A link.
+ * @cssprop --bk-nav-toc-gap - Space between the entries (default --bk-row-spacing).
+ * @cssprop --bk-nav-toc-indent - Indent for each level (default --bk-space-3).
+ * @cssprop --bk-nav-toc-padding - Inline padding of a link (default --bk-nav-item-padding, else --bk-row-pad-inline).
+ * @cssprop --bk-nav-toc-radius - Corner radius of a link (default --bk-nav-item-radius, else --bk-row-radius).
+ * @cssprop --bk-nav-toc-font-size - Link text size (default --bk-nav-item-font-size, else --bk-text-sm).
+ * @cssprop --bk-nav-toc-fg - Link colour (default --bk-nav-item-fg, else --bk-text-muted).
+ * @cssprop --bk-nav-toc-hover-fg - Link colour on hover (default --bk-nav-item-hover-fg, else --bk-text).
+ * @cssprop --bk-nav-toc-hover-bg - Link background on hover (default --bk-nav-item-hover-bg, else --bk-hover).
+ * @cssprop --bk-nav-toc-pressed-bg - Link background while pressed (default --bk-nav-item-pressed-bg, else --bk-pressed).
+ * @cssprop --bk-nav-toc-current-fg - Colour of the current link (default --bk-nav-item-current-fg, else --bk-current-fg).
+ * @cssprop --bk-nav-toc-current-bg - Background of the current link (default --bk-nav-item-current-bg, else --bk-current-bg).
+ * @cssprop --bk-nav-toc-title-fg - Colour of the name above the list (default --bk-nav-group-label-color, else --bk-text-muted).
+ * @cssprop --bk-nav-toc-title-size - Size of that name (default --bk-nav-group-label-font-size, else --bk-text-xs).
+ *
+ * @a11y A `<nav>` landmark with a list of links. The link of the section in view has `aria-current="location"`.
+ * @tag bk-nav-toc
+ */
+export declare class BkNavToc extends LitElement {
+    static properties: {
+        label: {};
+        for: {
+            attribute: string;
+        };
+        selector: {};
+        entries: {
+            state: boolean;
+        };
+        current: {
+            state: boolean;
+        };
+    };
+    /** The name of the list, shown above it (default: i18n `tableOfContents`). */
+    label: string | undefined;
+    /** Id of the container whose headings are listed (default: the nearest `<main>`, else the document). */
+    for: string | undefined;
+    /** CSS selector of the headings (default `h2, h3`). */
+    selector: string;
+    private entries;
+    /** Id of the entry in view. */
+    private current;
+    private i18n;
+    private readonly key;
+    private visible;
+    private spy?;
+    private mutations?;
+    private frame;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    /** The element whose headings are listed. */
+    private get container();
+    protected updated(changed: PropertyValues<this>): void;
+    /** Builds the list now and whenever the container changes. */
+    private watch;
+    private observe;
+    /**
+     * The headings in `root`, in order. A `bk-prose` shows its text in its shadow root: its headings
+     * come from there, and the children it copies from are skipped.
+     */
+    private headings;
+    private build;
+    /** The heading in view marks its entry; between two headings the last one above stays. */
+    private observeHeadings;
+    /** The last heading that scrolled out above the viewport. */
+    private last;
+    private pick;
+    private onClick;
+    render(): typeof nothing | import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-nav-toc": BkNavToc;
+    }
+}
+//# sourceMappingURL=bk-nav-toc.d.ts.map

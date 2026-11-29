@@ -1,0 +1,71 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { OnlineController } from "../internal/online.js";
+import { base } from "../internal/styles.js";
+import "./bk-alert.js";
+/**
+ * The band that says the connection is gone, and that it is back. Put it in the `banner` slot of the app shell, or at
+ * the top of a page. It shows nothing while the browser is online.
+ *
+ * ```html
+ * <bk-alert-offline slot="banner"></bk-alert-offline>
+ * ```
+ *
+ * It is a `<bk-alert banner>`: a warning while offline, then a short "Back online" notice (3 seconds) in success. Both are
+ * announced politely (a live alert); focus does not move. It follows `navigator.onLine` through the `online` and `offline`
+ * events (`OnlineController`, also exported for your own components). The band says "no network"; a failed save still needs
+ * its own error.
+ *
+ * i18n keys: `offline`, `backOnline` (`offline-label` and `online-label` override them).
+ *
+ * @csspart alert - The `<bk-alert>`.
+ * @cssprop --bk-alert-* - The tokens of `<bk-alert>`.
+ * @cssprop --bk-alert-offline-notice - How long "Back online" stays (default 3s; a time).
+ *
+ * @tag bk-alert-offline
+ */
+export class BkAlertOffline extends LitElement {
+    static properties = {
+        offlineLabel: { attribute: "offline-label" },
+        onlineLabel: { attribute: "online-label" },
+        back: { state: true },
+    };
+    i18n = new LocalizeController(this);
+    timer = 0;
+    connection = new OnlineController(this, (online) => {
+        clearTimeout(this.timer);
+        this.back = online;
+        if (online)
+            this.timer = window.setTimeout(() => (this.back = false), this.noticeMs());
+    });
+    constructor() {
+        super();
+        this.back = false;
+    }
+    static styles = [base, css `:host { display: contents; } :host([hidden]) { display: none; }`];
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        clearTimeout(this.timer);
+    }
+    /** How long the notice stays: `--bk-alert-offline-notice`, read through a probe (a custom property stays a string). */
+    noticeMs() {
+        const probe = document.createElement("span");
+        probe.style.cssText = "position: absolute; visibility: hidden";
+        this.renderRoot.appendChild(probe);
+        probe.style.transitionDuration = "var(--bk-alert-offline-notice, 3s)";
+        const raw = getComputedStyle(probe).transitionDuration;
+        probe.remove();
+        const n = parseFloat(raw);
+        return Number.isFinite(n) && n > 0 ? (raw.endsWith("ms") ? n : n * 1000) : 3000;
+    }
+    render() {
+        if (this.connection.online && !this.back)
+            return nothing;
+        const offline = !this.connection.online;
+        return html `<bk-alert part="alert" banner live tone=${offline ? "warning" : "success"} icon=${offline ? "cloud-off" : "check-circle"}
+      >${offline ? this.offlineLabel || this.i18n.t("offline") : this.onlineLabel || this.i18n.t("backOnline")}</bk-alert>`;
+    }
+}
+define("bk-alert-offline", BkAlertOffline);
+//# sourceMappingURL=bk-alert-offline.js.map
