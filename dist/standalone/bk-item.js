@@ -1,0 +1,199 @@
+import { o as e, p as t, s as n, t as r, u as i } from "./chunks/define-DLAUWXzs.js";
+import { t as a } from "./chunks/if-defined-C22Gtle9.js";
+import { t as o } from "./chunks/i18n-Da_0Hx4k.js";
+import { t as s } from "./chunks/slots-CS9tU4ID.js";
+import { _ as c, t as l } from "./chunks/styles-cWiQpthe.js";
+import "./chunks/bk-icon-ClvvbaBL.js";
+// dist/components/bk-item.js
+var u = class extends e {
+	static properties = {
+		icon: {},
+		description: {},
+		href: {},
+		overflow: { reflect: !0 },
+		align: { reflect: !0 },
+		target: {},
+		rel: {},
+		download: {},
+		value: {},
+		unread: {
+			type: Boolean,
+			reflect: !0
+		},
+		swipe: { state: !0 },
+		editing: { state: !0 },
+		selectable: { state: !0 },
+		selected: { state: !0 }
+	};
+	slots = new s(this);
+	i18n = new o(this);
+	internals = this.attachInternals();
+	constructor() {
+		super(), this.unread = !1, this.swipe = null, this.editing = !1, this.description = "", this.selectable = !1, this.selected = !1;
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.selectable || (this.internals.role = this.parentElement?.localName === "bk-item-group" ? "listitem" : null);
+	}
+	get itemValue() {
+		return this.value ?? [...this.childNodes].filter((e) => !(e instanceof Element && e.slot)).map((e) => e.textContent).join("").trim();
+	}
+	setSelectState(e) {
+		let t = this.internals;
+		this.selectable = !!e, this.selected = !!e?.selected, t.role = e ? "row" : this.parentElement?.localName === "bk-item-group" ? "listitem" : null, t.ariaSelected = e ? String(this.selected) : null, e ? (t.states.add("selectable"), this.selected ? t.states.add("selected") : t.states.delete("selected")) : (t.states.delete("selectable"), t.states.delete("selected"));
+	}
+	openSwipe(e = "end") {
+		let t = this.shadowRoot?.querySelector(".swipe"), n = this.shadowRoot?.querySelector(`.swipe-${e}`);
+		if (!t || !n) return;
+		let r = this.matches(":dir(rtl)") ? -1 : 1;
+		t.scrollTo({
+			left: r * (e === "end" ? n.offsetWidth + this.startWidth() : 0),
+			behavior: "instant"
+		});
+	}
+	closeSwipe() {
+		let e = this.shadowRoot?.querySelector(".swipe");
+		e && e.scrollTo({
+			left: (this.matches(":dir(rtl)") ? -1 : 1) * this.startWidth(),
+			behavior: "instant"
+		});
+	}
+	startWidth() {
+		return this.shadowRoot?.querySelector(".swipe-start")?.offsetWidth ?? 0;
+	}
+	onSwipeScroll = (e) => {
+		let t = e.currentTarget, n = Math.abs(t.scrollLeft) - this.startWidth(), r = n > (this.shadowRoot.querySelector(".swipe-end")?.offsetWidth ?? 0) / 2 ? "end" : n < -this.startWidth() / 2 && this.startWidth() ? "start" : null;
+		r !== this.swipe && (this.swipe = r, this.dispatchEvent(new ToggleEvent("toggle", {
+			oldState: r ? "closed" : "open",
+			newState: r ? "open" : "closed"
+		})));
+	};
+	onSwipeKey = (e) => {
+		e.key === "Escape" && this.swipe && (e.stopPropagation(), this.closeSwipe());
+	};
+	updated(e) {
+		super.updated(e), this.slots.has("swipe-start") && !this.swipeReady && (this.swipeReady = !0, this.closeSwipe());
+	}
+	swipeReady = !1;
+	setEditing(e) {
+		this.editing = e, e ? this.internals.states.add("editing") : this.internals.states.delete("editing");
+	}
+	static styles = [
+		l,
+		c,
+		t`
+    /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
+    :host { display: block; text-align: inherit !important; }
+    .swipe { display: contents; }
+    .swipe.on { display: flex; overflow-x: hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x mandatory; }
+    .swipe.on::-webkit-scrollbar { display: none; }
+    /* Only a finger scrolls the row sideways: with a mouse or the keyboard the row stays closed. */
+    @media (pointer: coarse) { .swipe.on { overflow-x: auto; } }
+    @media (prefers-reduced-motion: no-preference) { .swipe.on { scroll-behavior: smooth; } }
+    .swipe.on > .row { flex: 0 0 100%; min-inline-size: 0; scroll-snap-align: start; }
+    .swipe-start, .swipe-end { flex: none; display: flex; align-items: stretch; }
+    .swipe-start[hidden], .swipe-end[hidden] { display: none; }
+    .swipe-start { scroll-snap-align: start; }
+    .swipe-end { scroll-snap-align: end; }
+    .swipe-start ::slotted(*), .swipe-end ::slotted(*) { inline-size: var(--bk-item-swipe-action-width, calc(var(--bk-control-lg) * 2)); }
+    .row {
+      /* Set here, not inherited: a private padding of a container around the item must not reach it. */
+      --_item-pad-inline: 0px;
+      position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-item-gap, var(--bk-space-3));
+      padding: var(--bk-item-pad-block, var(--_bk-item-pad, var(--bk-row-pad-default))) var(--bk-item-pad-inline, var(--_item-pad-inline));
+      border-radius: var(--bk-item-radius, var(--bk-radius-md));
+      transition: background-color var(--bk-duration-fast);
+    }
+    .start { flex: none; display: inline-flex; color: var(--bk-item-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-md); }
+    /* Start and text stay on one line. With too little room, only the end moves to a line of its own. */
+    .lead {
+      flex: 1 1 var(--bk-item-text-min, var(--bk-measure-min)); min-inline-size: 0;
+      display: flex; align-items: center; gap: var(--bk-item-gap, var(--bk-space-3));
+    }
+    /* One column that never grows past the row: a description with a truncated text in it (a long prompt) cuts the text
+       instead of running under the end. */
+    .text { flex: 1; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-item-text-gap, var(--bk-space-0)); }
+    .title {
+      color: var(--bk-item-fg, var(--bk-text)); font-size: var(--bk-item-font-size, var(--bk-type-body));
+      font-weight: var(--bk-item-font-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-heading);
+      text-decoration: none; overflow-wrap: anywhere;
+    }
+    .desc {
+      color: var(--bk-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-item-description-font-size, var(--bk-type-small));
+      line-height: var(--bk-leading-body);
+    }
+    /* align="start": the visual and the end line up with the title, not with the middle of a long text. */
+    :host([align="start"]) .row, :host([align="start"]) .lead { align-items: flex-start; }
+    :host([align="start"]) .start, :host([align="start"]) .end {
+      margin-block-start: max(0px, calc((1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2));
+    }
+    /* overflow="ellipsis": one line each. The row does not wrap: the text gives way with an ellipsis. */
+    :host([overflow="ellipsis"]) .row { flex-wrap: nowrap; }
+    :host([overflow="ellipsis"]) .lead { flex-basis: 0; }
+    :host([overflow="ellipsis"]) .title, :host([overflow="ellipsis"]) .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+    .end { flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+
+    /* href: the title link covers the row; end controls sit above it */
+    .link { outline: none; }
+    .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    .end { position: relative; z-index: 1; }
+    :host([href]) .row, :host([unread]) .row { --_item-pad-inline: var(--bk-space-3); }
+    :host([unread]) .row { background: var(--bk-item-unread-bg, var(--bk-accent-soft)); }
+    /* In a group with unread rows, a read row keeps the dot's room, so its title starts where the others start. */
+    :host(:not([unread])) .row { padding-inline-start: calc(var(--bk-item-pad-inline, var(--_item-pad-inline)) + var(--_bk-item-dot-reserve, 0px)); }
+    .dot { flex: none; inline-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); block-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); border-radius: 50%; background: var(--bk-item-unread-dot, var(--bk-accent-solid)); }
+    @media (forced-colors: active) { .dot { background: Highlight; } }
+    @media (hover: hover) { :host([href]) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }
+    :host([href]) .row:active { background: var(--bk-item-pressed-bg, var(--bk-pressed)); }
+    .row:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+
+    /* A row of a selectable group: the host takes focus, the ring sits on the row. */
+    :host(:state(selectable)) { outline: none; }
+    :host(:state(selectable)) .row { --_item-pad-inline: var(--bk-space-3); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    @media (hover: hover) { :host(:state(selectable)) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }
+    :host(:state(selectable)) .row:active { background: var(--bk-item-pressed-bg, var(--bk-pressed)); }
+    :host(:state(selected)) .row { background: var(--bk-item-selected-bg, var(--bk-selected)); }
+    :host(:state(selected)) .title { color: var(--bk-item-selected-fg, var(--bk-accent-text)); }
+    :host(:state(selectable):focus-visible) .row { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    /* Edit mode: a checkbox at the start (the selection), the handle at the end. */
+    .box {
+      flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-item-edit-box-size, var(--bk-icon-md)); block-size: var(--bk-item-edit-box-size, var(--bk-icon-md));
+      border: var(--bk-border-width) solid var(--bk-item-edit-box-border, var(--bk-line-strong)); border-radius: var(--bk-radius-sm); color: transparent; --bk-icon-size: var(--bk-icon-sm);
+    }
+    :host(:state(selected)) .box { background: var(--bk-item-edit-box-checked-bg, var(--bk-accent-solid)); border-color: var(--bk-item-edit-box-checked-bg, var(--bk-accent-solid)); color: var(--bk-item-edit-box-checked-fg, var(--bk-on-accent)); }
+    :host(:state(editing)) .check { display: none; }
+    :host(:state(editing)) .row { gap: var(--bk-item-edit-gap, var(--bk-space-3)); }
+    .handle { flex: none; display: inline-flex; align-items: center; }
+    .check { flex: none; display: inline-flex; visibility: hidden; color: var(--bk-item-selected-fg, var(--bk-accent-text)); --bk-icon-size: var(--bk-icon-sm); }
+    :host(:state(selected)) .check { visibility: inherit; }
+    @media (forced-colors: active) {
+      .row:has(.link:focus-visible), :host(:state(selectable):focus-visible) .row { outline-color: Highlight; }
+      :host(:state(selected)) .row { outline: var(--bk-border-width) solid Highlight; }
+      :host(:state(selected)) .check { color: Highlight; }
+      :host(:state(selected)) .box { background: Highlight; border-color: Highlight; color: HighlightText; }
+    }
+  `
+	];
+	render() {
+		let e = !!this.icon || this.slots.has("start"), t = !!this.description || this.slots.has("description"), r = this.unread ? i`<span class="sr-only">${this.i18n.t("unread")}, </span>` : n, o = this.slots.has("swipe-start"), s = this.slots.has("swipe-end"), c = this.href ? i`<a class="title link" part="title" href=${this.href} target=${a(this.target)}
+          rel=${a(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : void 0))}
+          download=${a(this.download)}>${r}<slot></slot></a>` : i`<span class="title" part="title">${r}<slot></slot></span>`, l = this.selectable ? "gridcell" : n, u = i`<div class="row" part="base">
+      ${this.editing && this.selectable ? i`<span class="box" part="box" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : n}
+      ${this.unread ? i`<span class="dot" aria-hidden="true"></span>` : n}
+      <span class="lead" role=${l}><span class="start" part="start" ?hidden=${!e}><slot name="start">${this.icon ? i`<bk-icon name=${this.icon}></bk-icon>` : n}</slot></span>
+      <span class="text">
+        ${c}
+        <span class="desc" part="description" ?hidden=${!t}><slot name="description">${this.description}</slot></span>
+      </span></span>
+      <span class="end" part="end" role=${l} ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+      ${this.editing ? i`<span class="handle" part="handle"><slot name="handle"></slot></span>` : n}
+      ${this.selectable ? i`<span class="check" part="check" aria-hidden="true"><bk-icon name="check"></bk-icon></span>` : n}
+    </div>`;
+		return i`<div class=${o || s ? "swipe on" : "swipe"} @scroll=${this.onSwipeScroll} @keydown=${this.onSwipeKey}>
+      <div class="swipe-start" part="swipe-start" ?hidden=${!o} ?inert=${this.swipe !== "start"}><slot name="swipe-start"></slot></div>
+      ${u}
+      <div class="swipe-end" part="swipe-end" ?hidden=${!s} ?inert=${this.swipe !== "end"}><slot name="swipe-end"></slot></div>
+    </div>`;
+	}
+};
+r("bk-item", u);
+export { u as BkItem };

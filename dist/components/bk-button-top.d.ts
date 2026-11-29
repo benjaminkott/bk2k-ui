@@ -1,0 +1,88 @@
+import { LitElement, type PropertyValues } from "lit";
+import "./bk-button.js";
+/**
+ * A button that takes the user back to the top of a long page or list. It floats at the end edge
+ * and shows after the user has scrolled past `threshold` px.
+ *
+ * ```html
+ * <bk-button-top></bk-button-top>
+ * <bk-button-top for="log" threshold="300"></bk-button-top>
+ * ```
+ *
+ * It scrolls the document, or the element with the id in `for`. The scroll listener is passive and reads
+ * the offset once for each frame. A click scrolls to the top (at once when the user prefers reduced
+ * motion) and moves focus to the first focusable element of the page or list, so focus does not stay on a button
+ * that hides. It keeps clear of the safe area, the on-screen keyboard and, in `<bk-shell-app>`, the status bar and
+ * the bottom navigation (it reads the `scroll-padding-bottom` that the shell sets on the document).
+ *
+ * The button is hidden while it does not show: it is not focusable and not read.
+ *
+ * i18n key: `backToTop`; `label` overrides it.
+ *
+ * @csspart button - The inner `<bk-button>`.
+ * @cssprop --bk-button-top-offset - Distance from the end and bottom edge (default --bk-space-4).
+ * @cssprop --bk-button-top-bg - Background (default --bk-layer-overlay-bg).
+ * @cssprop --bk-button-top-shadow - Shadow (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
+ *
+ * @tag bk-button-top
+ */
+export declare class BkButtonTop extends LitElement {
+    static properties: {
+        htmlFor: {
+            attribute: string;
+        };
+        threshold: {
+            type: NumberConstructor;
+        };
+        label: {};
+        variant: {
+            reflect: boolean;
+        };
+        size: {
+            reflect: boolean;
+        };
+        shown: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+    };
+    /** Id of the scroll container (default: the document). */
+    htmlFor: string | undefined;
+    /** Scroll offset in px after which the button shows (default 600). */
+    threshold: number;
+    /** Accessible name (default: i18n `backToTop`). */
+    label: string | undefined;
+    /** Visual weight as on `<bk-button>`. */
+    variant: "solid" | "soft" | "outline" | "ghost" | "quiet";
+    /** Height: `sm`, `md` (default), `lg`. */
+    size: "sm" | "md" | "lg";
+    /** Read-only: whether the button shows now. */
+    shown: boolean;
+    private readonly i18n;
+    private target;
+    private source;
+    private frame;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    protected willUpdate(changed: PropertyValues): void;
+    protected firstUpdated(): void;
+    /** The scroll container: the element of `for`, else the document. */
+    private resolve;
+    private listen;
+    private unlisten;
+    private onScroll;
+    /** One read of the scroll offset. */
+    private measure;
+    /** Scrolls to the top and puts focus at the start of the page or list. */
+    toTop(): void;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-button-top": BkButtonTop;
+    }
+}
+//# sourceMappingURL=bk-button-top.d.ts.map

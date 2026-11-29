@@ -1,0 +1,688 @@
+import { LitElement, css, html, nothing } from "lit";
+import { keyed } from "lit/directives/keyed.js";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { base, srOnly } from "../internal/styles.js";
+import "./bk-icon.js";
+import "./bk-button.js";
+import "./bk-spinner.js";
+import { revealInside } from "../internal/scroll.js";
+const MAX_SCALE = 8;
+/** At most this many screen pixels per image pixel (a small screenshot zooms further than 8×). */
+const MAX_PIXEL_ZOOM = 16;
+/** From this many screen pixels per image pixel on, pixels are drawn sharp instead of smoothed. */
+const PIXELATED_FROM = 3;
+const ZOOM_STEP = 1.5;
+const DOUBLE_TAP_ZOOM = 2.5;
+const SWIPE_DISTANCE = 48;
+const TAP_SLOP = 8;
+const DOUBLE_TAP_MS = 300;
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+/**
+ * An image viewer with zoom, pan, swipe, a counter, captions and an optional filmstrip.
+ *
+ * It renders inline and fills its container (give it a height); `<bk-lightbox>` shows it full-screen
+ * in a modal `<bk-dialog>`. The viewer is dark in both themes (`--bk-media-backdrop`), so photos
+ * look the same in light and dark.
+ *
+ * ```html
+ * <bk-image-viewer style="height: 480px" filmstrip></bk-image-viewer>
+ * viewer.items = [{ src: "a-thumb.jpg", full: "a.jpg", alt: "Harbour at dusk", caption: "Hamburg, 2024" }, …];
+ * ```
+ *
+ * The toolbar shows the zoom level in percent of the image's real pixels (100 % = one image pixel
+ * per screen pixel) and has buttons to zoom out and in, to fit the image to the view and to show
+ * it at its actual size. From 3 screen pixels per image pixel on, pixels are drawn sharp, so text
+ * in a zoomed screenshot stays readable; zoom goes up to 8× the fitted size or 16 screen pixels
+ * per image pixel, whichever is more. On narrow screens only the zoom buttons stay.
+ *
+ * Keys (while the viewer has focus; it is a focusable region): ← → previous/next (pan when
+ * zoomed, as do ↑ ↓), Home/End first/last, + and − zoom, 0 fits, 1 shows the actual size. Pointer: double-click or
+ * double-tap toggles zoom, wheel or pinch zooms around the pointer, drag pans when zoomed, swipe
+ * left/right switches images. The full image loads only when shown; its neighbours are preloaded.
+ *
+ * **Pan without dragging.** While the image is zoomed, a group of four arrow buttons (`pan` part) at the
+ * bottom of the image moves it in steps (the same step as the arrow keys). A double click or double tap
+ * zooms in at that point, a second one zooms out. The group hides when the image is not zoomed.
+ *
+ * i18n keys: `imageViewer` (region name), `imageCounter`, `zoomIn`, `zoomOut`, `zoomFit`,
+ * `zoomActual`, `zoomLevel`, `previousImage`, `nextImage`, `imageError`, `panGroup`, `panLeft`,
+ * `panRight`, `panUp`, `panDown`. The `*-label` attributes override per instance.
+ *
+ * @slot actions - Extra buttons at the end of the toolbar, after the zoom tools in its middle (the lightbox puts its close button here).
+ * @csspart base - The viewer region.
+ * @csspart toolbar - The top row with counter and buttons.
+ * @csspart counter - The "3 / 12" counter.
+ * @csspart zoom-level - The zoom level in percent.
+ * @csspart stage - The area that holds the image and takes the gestures.
+ * @csspart image - The full-size `<img>`.
+ * @csspart nav - The previous and next buttons.
+ * @csspart pan - The group of pan buttons, shown while the image is zoomed.
+ * @csspart caption - The caption under the image.
+ * @csspart filmstrip - The row of thumbnails (with `filmstrip`).
+ * @csspart thumb - One filmstrip button.
+ * @cssprop --bk-image-viewer-color-scheme - Colour scheme inside; global tokens resolve in it (default dark).
+ * @cssprop --bk-image-viewer-bg - Background (default --bk-media-backdrop).
+ * @cssprop --bk-image-viewer-fg - Text and icon colour (default --bk-on-media).
+ * @cssprop --bk-image-viewer-muted - Counter colour (default --bk-on-media-muted).
+ * @cssprop --bk-image-viewer-padding - Space around toolbar, image and footer (default --bk-space-3).
+ * @cssprop --bk-image-viewer-control-bg - Background of the round buttons and of the zoom bar (default --bk-media-control-bg).
+ * @cssprop --bk-image-viewer-tools-padding - Space between the edge of the zoom bar and its buttons (default --bk-space-1).
+ * @cssprop --bk-image-viewer-tools-gap - Space between the buttons of the zoom bar (default --bk-space-0).
+ * @cssprop --bk-image-viewer-control-fg - Icon colour of the buttons (default the viewer fg).
+ * @cssprop --bk-image-viewer-control-hover - Hover overlay of the buttons (default --bk-hover).
+ * @cssprop --bk-image-viewer-control-size - Size of the buttons (default --bk-control-lg).
+ * @cssprop --bk-image-viewer-control-radius - Corner radius of the buttons (default --bk-radius-full).
+ * @cssprop --bk-image-viewer-caption-color - Caption colour (default the viewer fg).
+ * @cssprop --bk-image-viewer-caption-size - Caption font size (default --bk-type-body).
+ * @cssprop --bk-image-viewer-filmstrip-size - Size of filmstrip thumbnails (default 56px).
+ * @cssprop --bk-image-viewer-filmstrip-radius - Corner radius of filmstrip thumbnails (default --bk-radius-sm).
+ * @cssprop --bk-image-viewer-filmstrip-active - Border of the current filmstrip thumbnail (default --bk-accent-solid).
+ * @cssprop --bk-image-viewer-thumb-bg - Background behind loading thumbnails (default --bk-surface-2).
+ * @fires change - The user moved to another image; `event.detail.index` is the new index. Bubbles, composed.
+ * @fires dismiss - A single tap or click beside the (unzoomed) image; `<bk-lightbox>` closes on it. Bubbles, composed.
+ *
+ * @tag bk-image-viewer
+ */
+export class BkImageViewer extends LitElement {
+    static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+    static properties = {
+        items: { attribute: false },
+        index: { type: Number },
+        filmstrip: { type: Boolean, reflect: true },
+        label: {},
+        prevLabel: { attribute: "prev-label" },
+        nextLabel: { attribute: "next-label" },
+        zoomInLabel: { attribute: "zoom-in-label" },
+        zoomOutLabel: { attribute: "zoom-out-label" },
+        fitLabel: { attribute: "fit-label" },
+        actualSizeLabel: { attribute: "actual-size-label" },
+        errorLabel: { attribute: "error-label" },
+        panLabel: { attribute: "pan-label" },
+        loading: { state: true },
+        failed: { state: true },
+        zoomed: { state: true },
+        ratio: { state: true },
+    };
+    // Zoom and pan live outside Lit's update cycle: gestures write one transform per frame.
+    scale = 1;
+    tx = 0;
+    ty = 0;
+    swipeX = 0;
+    smooth = false;
+    raf = 0;
+    /** Frame box (centre in client coordinates, size) and the fitted image size inside it. */
+    box = { x: 0, y: 0, w: 0, h: 0 };
+    fit = { w: 0, h: 0 };
+    /** Natural size of the shown image (0 while unknown). */
+    natural = { w: 0, h: 0 };
+    percent;
+    sizeWatch = 0;
+    pointers = new Map();
+    drag = { x: 0, y: 0, tx: 0, ty: 0, moved: false };
+    pinch = { dist: 1, scale: 1, x: 0, y: 0 };
+    lastTap = { t: 0, x: 0, y: 0 };
+    preloaded = new Set();
+    observed = null;
+    resizer = new ResizeObserver(() => {
+        this.measure();
+        this.clampPan();
+        this.apply(false);
+    });
+    i18n = new LocalizeController(this);
+    constructor() {
+        super();
+        this.items = [];
+        this.index = 0;
+        this.filmstrip = false;
+        this.label = "";
+        this.prevLabel = "";
+        this.nextLabel = "";
+        this.zoomInLabel = "";
+        this.zoomOutLabel = "";
+        this.fitLabel = "";
+        this.actualSizeLabel = "";
+        this.errorLabel = "";
+        this.panLabel = "";
+        this.loading = false;
+        this.failed = false;
+        this.zoomed = false;
+        this.ratio = 0;
+    }
+    static styles = [base, srOnly, css `
+    :host { display: block; height: 100%; min-height: 0; }
+    .viewer {
+      color-scheme: var(--bk-image-viewer-color-scheme, dark);
+      --_pad: var(--bk-image-viewer-padding, var(--bk-space-3));
+      --_control: var(--bk-image-viewer-control-size, var(--bk-control-lg));
+      --_fg: var(--bk-image-viewer-fg, var(--bk-on-media));
+      --_control-bg: var(--bk-image-viewer-control-bg, var(--bk-media-control-bg));
+      --_control-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
+      position: relative; height: 100%; min-height: 0; overflow: hidden; border-radius: inherit;
+      display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+      background: var(--bk-image-viewer-bg, var(--bk-media-backdrop));
+      color: var(--_fg); font-family: var(--bk-font);
+    }
+    .viewer:focus { outline: none; }
+    .viewer:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .empty { height: 100%; background: var(--bk-image-viewer-bg, var(--bk-media-backdrop)); }
+
+    .control {
+      --bk-button-ghost-bg: var(--_control-bg);
+      --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--_fg));
+      --bk-button-neutral-tint: var(--bk-image-viewer-control-hover, var(--bk-hover));
+      --bk-button-height-lg: var(--_control);
+      --bk-button-radius: var(--_control-radius);
+      --bk-button-icon-size: var(--bk-icon-lg);
+      backdrop-filter: var(--bk-glass); border-radius: var(--_control-radius);
+    }
+    ::slotted([slot="actions"]) { border-radius: var(--_control-radius); backdrop-filter: var(--bk-glass); }
+
+    /* Counter at the start, the zoom tools in the middle, the actions (a close button) at the end. */
+    .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--bk-space-2); padding: var(--_pad); }
+    .counter { justify-self: start; }
+    .actions { display: flex; align-items: center; justify-self: end; gap: var(--bk-space-2); }
+    .counter {
+      padding-inline: var(--bk-space-2); font-size: var(--bk-type-body); font-variant-numeric: tabular-nums;
+      color: var(--bk-image-viewer-muted, var(--bk-on-media-muted));
+    }
+    /* The zoom tools are one bar: one glass background, the buttons in it have none of their own. The bar
+       is as tall as a button outside it (the close button), so the toolbar stays one line. */
+    .tools {
+      --_tools-pad: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_tools-pad);
+      border-radius: var(--_control-radius); background: var(--_control-bg); backdrop-filter: var(--bk-glass);
+    }
+    .tools .control { --bk-button-ghost-bg: transparent; --bk-button-height-lg: calc(var(--_control) - 2 * var(--_tools-pad)); backdrop-filter: none; }
+    .level {
+      min-width: 5ch; text-align: center; font-size: var(--bk-type-small); font-variant-numeric: tabular-nums;
+      color: var(--bk-image-viewer-muted, var(--bk-on-media-muted));
+    }
+
+    .main { position: relative; min-height: 0; }
+    .stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .stage.zoomed { cursor: grab; }
+    .stage.zoomed:active { cursor: grabbing; }
+    .frame { position: absolute; inset: 0 calc(var(--_control) + 2 * var(--_pad)); transform-origin: 50% 50%; container-type: size; }
+    .frame.animate { transition: transform var(--bk-duration) var(--bk-ease); }
+    .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
+    .image { z-index: 1; opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease); }
+    .image.loaded { opacity: 1; }
+    /* A broken image shows no alt text or broken-image mark; the error message says it. */
+    .image.failed { visibility: hidden; }
+    .image.pixelated { image-rendering: pixelated; }
+    /* The placeholder shows only in the shape of the full image (cut to it), so nothing jumps when that arrives. */
+    .placeholder { visibility: hidden; }
+    .placeholder.shaped {
+      visibility: inherit; margin: auto; object-fit: cover;
+      width: min(100cqw, 100cqh * var(--_ratio)); height: min(100cqh, 100cqw / var(--_ratio));
+    }
+    .image.loaded ~ .placeholder { visibility: hidden; transition: visibility 0s var(--bk-duration); }
+    .spinner {
+      position: absolute; inset: 0; margin: auto; z-index: 2; width: fit-content; height: fit-content; display: flex;
+      padding: var(--bk-space-2); border-radius: var(--bk-radius-full); background: var(--_control-bg); color: var(--_fg);
+      /* Appears only if loading takes a moment, so cached images don't flash it. */
+      opacity: 0; animation: bk-image-viewer-appear var(--bk-duration) var(--bk-ease) 250ms forwards;
+    }
+    @keyframes bk-image-viewer-appear { to { opacity: 1; } }
+    .error {
+      position: absolute; inset: 0; margin: auto; z-index: 2; width: fit-content; height: fit-content;
+      display: flex; align-items: center; gap: var(--bk-space-2); font-size: var(--bk-type-body);
+    }
+    .pan {
+      position: absolute; z-index: 3; inset-block-end: var(--_pad); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
+      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      border-radius: var(--_control-radius); background: var(--_control-bg); backdrop-filter: var(--bk-glass);
+    }
+    .pan[hidden] { display: none; }
+    .pan .control { --bk-button-ghost-bg: transparent; --bk-button-icon-size: var(--bk-icon-md); backdrop-filter: none; }
+    .nav { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
+    .prev { left: var(--_pad); }
+    .next { right: var(--_pad); }
+
+    .foot { display: grid; justify-items: center; gap: var(--bk-space-3); padding: var(--_pad); min-width: 0; }
+    .caption {
+      margin: 0; max-width: var(--bk-measure-prose); text-align: center; line-height: var(--bk-leading-body);
+      font-size: var(--bk-image-viewer-caption-size, var(--bk-type-body));
+      color: var(--bk-image-viewer-caption-color, var(--_fg));
+    }
+    .filmstrip {
+      display: flex; gap: var(--bk-space-2); max-width: 100%; overflow-x: auto;
+      padding: var(--bk-space-1); scrollbar-width: thin;
+    }
+    .thumb {
+      --_size: var(--bk-image-viewer-filmstrip-size, 56px);
+      flex: none; width: var(--_size); height: var(--_size); padding: 0; overflow: hidden; cursor: pointer;
+      border: 2px solid transparent; border-radius: var(--bk-image-viewer-filmstrip-radius, var(--bk-radius-sm));
+      background: var(--bk-image-viewer-thumb-bg, var(--bk-surface-2)); opacity: 0.6;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity var(--bk-duration-fast) var(--bk-ease), border-color var(--bk-duration-fast) var(--bk-ease);
+    }
+    @media (hover: hover) { .thumb:hover { opacity: 0.9; } }
+    .thumb:active { opacity: 1; }
+    .thumb[aria-current="true"] { opacity: 1; border-color: var(--bk-image-viewer-filmstrip-active, var(--bk-accent-solid)); }
+    .thumb:focus { outline: none; }
+    /* The filmstrip scrolls, so the ring sits inside the thumbnail. */
+    .thumb:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); opacity: 1; }
+    .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    @media (max-width: 640px) {
+      .frame { inset: 0; }
+    }
+    @media (max-width: 480px) {
+      .level, .fit, .actual { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .frame.animate, .image { transition: none; } }
+    @media (forced-colors: active) {
+      .viewer { background: Canvas; color: CanvasText; }
+      .spinner { background: Canvas; }
+      .thumb { opacity: 1; border-color: CanvasText; }
+      .thumb[aria-current="true"] { border-color: Highlight; outline: 2px solid Highlight; }
+    }
+  `];
+    get frame() { return this.renderRoot?.querySelector(".frame") ?? null; }
+    get image() { return this.renderRoot?.querySelector(".image") ?? null; }
+    /** Focuses the viewer region, so its keys work. */
+    focus(options) {
+        const v = this.renderRoot?.querySelector(".viewer");
+        if (v)
+            v.focus(options);
+        // Not rendered yet (e.g. autofocused by a dialog in the same update): focus once it is.
+        else
+            void this.updateComplete.then(() => this.renderRoot.querySelector(".viewer")?.focus(options));
+    }
+    /** Moves to the previous image (wraps around). */
+    previous() { this.go(this.index - 1); }
+    /** Moves to the next image (wraps around). */
+    next() { this.go(this.index + 1); }
+    /** Back to the fitted size. */
+    resetZoom() {
+        this.scale = 1;
+        this.tx = this.ty = 0;
+        this.apply(true);
+    }
+    /** Shows the image at its actual size: one image pixel per screen pixel. */
+    actualSize() {
+        if (!this.box.w)
+            this.measure();
+        this.zoomTo(this.actualScale);
+    }
+    /** The image shown now. */
+    get current() {
+        return this.items[this.index];
+    }
+    /** The scale (relative to the fitted size) at which one image pixel is one screen pixel. */
+    get actualScale() {
+        return this.natural.w && this.fit.w ? this.natural.w / this.fit.w : 1;
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.resizer.disconnect();
+        this.observed = null;
+        this.pointers.clear();
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+        cancelAnimationFrame(this.sizeWatch);
+        this.sizeWatch = 0;
+    }
+    willUpdate(changed) {
+        const n = this.items.length;
+        this.index = clamp(Math.trunc(this.index) || 0, 0, Math.max(0, n - 1));
+        if (changed.has("index") || changed.has("items")) {
+            this.loading = n > 0;
+            this.failed = false;
+            this.scale = 1;
+            this.tx = this.ty = this.swipeX = 0;
+            this.zoomed = false;
+            this.natural = { w: 0, h: 0 };
+            const item = this.items[this.index];
+            this.ratio = item?.width && item.height ? item.width / item.height : 0;
+        }
+    }
+    updated(changed) {
+        const frame = this.frame;
+        if (frame !== this.observed) {
+            this.resizer.disconnect();
+            if (frame)
+                this.resizer.observe(frame);
+            this.observed = frame;
+        }
+        if (changed.has("index") || changed.has("items")) {
+            // A cached image may be complete before its load listener runs.
+            const img = this.image;
+            if (img?.complete && img.naturalWidth)
+                this.onImageLoad();
+            this.apply(false);
+            if (!this.ratio)
+                this.watchSize();
+            this.preloadNeighbours();
+            revealInside(this.renderRoot.querySelector('.thumb[aria-current="true"]'), this);
+        }
+    }
+    /**
+     * Reads the full image's size as soon as the browser knows it (from the file header, long
+     * before the whole image has loaded), so the placeholder can take its shape.
+     */
+    watchSize() {
+        cancelAnimationFrame(this.sizeWatch);
+        const check = () => {
+            this.sizeWatch = 0;
+            const img = this.image;
+            if (!img || this.failed || this.ratio)
+                return;
+            if (img.naturalWidth && img.naturalHeight) {
+                this.ratio = img.naturalWidth / img.naturalHeight;
+                this.measure();
+                this.apply(false);
+                return;
+            }
+            this.sizeWatch = requestAnimationFrame(check);
+        };
+        this.sizeWatch = requestAnimationFrame(check);
+    }
+    preloadNeighbours() {
+        const n = this.items.length;
+        if (n < 2)
+            return;
+        for (const i of [this.index + 1, this.index - 1]) {
+            const it = this.items[(i + n) % n];
+            const url = it.full || it.src;
+            if (this.preloaded.has(url))
+                continue;
+            this.preloaded.add(url);
+            const img = new Image();
+            img.decoding = "async";
+            img.src = url;
+        }
+    }
+    // ---- navigation ----
+    go(i) {
+        const n = this.items.length;
+        if (n < 2)
+            return;
+        const next = ((i % n) + n) % n;
+        if (next === this.index)
+            return;
+        this.index = next;
+        emitDetail(this, "change", { index: next });
+    }
+    /** How far a key or a pan button moves the image, in px. */
+    get panStep() {
+        return Math.max(40, this.box.w * 0.1);
+    }
+    onKey(e) {
+        if (e.altKey || e.ctrlKey || e.metaKey)
+            return;
+        const pan = this.panStep;
+        const keys = this.zoomed
+            ? {
+                ArrowLeft: () => this.panBy(pan, 0), ArrowRight: () => this.panBy(-pan, 0),
+                ArrowUp: () => this.panBy(0, pan), ArrowDown: () => this.panBy(0, -pan),
+            }
+            : { ArrowLeft: () => this.go(this.index - 1), ArrowRight: () => this.go(this.index + 1) };
+        Object.assign(keys, {
+            Home: () => this.go(0),
+            End: () => this.go(this.items.length - 1),
+            "+": () => this.zoomTo(this.scale * ZOOM_STEP),
+            "=": () => this.zoomTo(this.scale * ZOOM_STEP),
+            "-": () => this.zoomTo(this.scale / ZOOM_STEP),
+            "0": () => this.resetZoom(),
+            "1": () => this.actualSize(),
+        });
+        const act = keys[e.key];
+        if (!act)
+            return;
+        e.preventDefault();
+        act();
+    }
+    // ---- zoom and pan ----
+    measure() {
+        const f = this.frame;
+        if (!f)
+            return;
+        const r = f.getBoundingClientRect();
+        // Untransformed size: divide out the current scale.
+        const w = r.width / this.scale, h = r.height / this.scale;
+        this.box = { x: r.left + r.width / 2 - this.tx - this.swipeX, y: r.top + r.height / 2 - this.ty, w, h };
+        const img = this.image;
+        if (img?.naturalWidth && img.naturalHeight) {
+            const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+            this.fit = { w: img.naturalWidth * k, h: img.naturalHeight * k };
+            this.natural = { w: img.naturalWidth, h: img.naturalHeight };
+        }
+        else if (this.ratio) {
+            // Only the shape is known yet (width and height of the item): fit that.
+            this.fit = this.ratio > w / h ? { w, h: w / this.ratio } : { w: h * this.ratio, h };
+            this.natural = { w: 0, h: 0 };
+        }
+        else {
+            this.fit = { w, h };
+            this.natural = { w: 0, h: 0 };
+        }
+    }
+    /** Writes the transform once per frame. */
+    apply(animate) {
+        this.smooth = animate;
+        const zoomed = this.scale > 1.001;
+        if (zoomed !== this.zoomed)
+            this.zoomed = zoomed;
+        if (this.raf)
+            return;
+        this.raf = requestAnimationFrame(() => {
+            this.raf = 0;
+            const f = this.frame;
+            if (!f)
+                return;
+            f.classList.toggle("animate", this.smooth);
+            f.style.transform = `translate3d(${this.tx + this.swipeX}px, ${this.ty}px, 0) scale(${this.scale})`;
+            // Screen pixels per image pixel: the zoom level, and whether pixels are drawn sharp.
+            const ratio = this.natural.w ? this.scale / this.actualScale : 0;
+            this.image?.classList.toggle("pixelated", ratio >= PIXELATED_FROM);
+            const level = this.renderRoot.querySelector(".level");
+            if (level)
+                level.textContent = ratio ? this.formatPercent(ratio) : "";
+        });
+    }
+    formatPercent(ratio) {
+        const locale = this.i18n.locale;
+        if (this.percent?.resolvedOptions().locale !== locale) {
+            this.percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
+        }
+        return this.percent.format(ratio);
+    }
+    clampPan() {
+        const mx = Math.max(0, (this.fit.w * this.scale - this.box.w) / 2);
+        const my = Math.max(0, (this.fit.h * this.scale - this.box.h) / 2);
+        this.tx = clamp(this.tx, -mx, mx);
+        this.ty = clamp(this.ty, -my, my);
+    }
+    /** Zooms to `s`, keeping the image point under (cx, cy) in place; centre by default. */
+    zoomTo(s, cx = this.box.x, cy = this.box.y, animate = true) {
+        if (!this.box.w)
+            this.measure();
+        const actual = this.actualScale;
+        // Below the fitted size only down to the actual size (a small image is fitted larger).
+        const next = clamp(s, Math.min(1, actual), Math.max(MAX_SCALE, actual * MAX_PIXEL_ZOOM));
+        const px = cx - this.box.x, py = cy - this.box.y;
+        this.tx = px - (px - this.tx) * (next / this.scale);
+        this.ty = py - (py - this.ty) * (next / this.scale);
+        this.scale = next;
+        this.clampPan();
+        this.apply(animate);
+    }
+    panBy(dx, dy) {
+        this.tx += dx;
+        this.ty += dy;
+        this.clampPan();
+        this.apply(true);
+    }
+    onWheel(e) {
+        e.preventDefault();
+        const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // lines → pixels; pinch on trackpads arrives as ctrl+wheel
+        this.zoomTo(this.scale * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY, false);
+    }
+    onPointerDown(e) {
+        if (e.pointerType === "mouse" && e.button !== 0)
+            return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.pointers.size === 1) {
+            this.measure();
+            this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, moved: false };
+        }
+        else if (this.pointers.size === 2) {
+            const [a, b] = [...this.pointers.values()];
+            this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, scale: this.scale, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            this.swipeX = 0;
+            this.drag.moved = true;
+        }
+    }
+    onPointerMove(e) {
+        const p = this.pointers.get(e.pointerId);
+        if (!p)
+            return;
+        p.x = e.clientX;
+        p.y = e.clientY;
+        if (this.pointers.size === 2) {
+            const [a, b] = [...this.pointers.values()];
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            this.tx += mx - this.pinch.x;
+            this.ty += my - this.pinch.y;
+            this.pinch.x = mx;
+            this.pinch.y = my;
+            this.zoomTo(this.pinch.scale * (Math.hypot(a.x - b.x, a.y - b.y) / this.pinch.dist), mx, my, false);
+            return;
+        }
+        if (this.pointers.size !== 1)
+            return;
+        const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
+        if (!this.drag.moved && Math.hypot(dx, dy) < TAP_SLOP)
+            return;
+        this.drag.moved = true;
+        if (this.zoomed) {
+            this.tx = this.drag.tx + dx;
+            this.ty = this.drag.ty + dy;
+            this.clampPan();
+        }
+        else if (this.items.length > 1) {
+            this.swipeX = dx;
+        }
+        this.apply(false);
+    }
+    onPointerUp(e) {
+        if (!this.pointers.delete(e.pointerId))
+            return;
+        if (this.pointers.size === 1) {
+            // Pinch ended: keep panning with the remaining finger.
+            const [r] = [...this.pointers.values()];
+            this.drag = { x: r.x, y: r.y, tx: this.tx, ty: this.ty, moved: true };
+            return;
+        }
+        if (this.pointers.size)
+            return;
+        const dx = this.swipeX;
+        if (dx) {
+            this.swipeX = 0;
+            if (e.type !== "pointercancel" && Math.abs(dx) > SWIPE_DISTANCE)
+                this.go(this.index + (dx < 0 ? 1 : -1));
+            else
+                this.apply(true);
+            return;
+        }
+        if (!this.drag.moved && e.type === "pointerup")
+            this.onTap(e);
+    }
+    /** Double tap / double click toggles zoom; a single tap beside the image closes. */
+    onTap(e) {
+        const now = e.timeStamp;
+        const last = this.lastTap;
+        if (now - last.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30) {
+            this.lastTap = { t: 0, x: 0, y: 0 };
+            if (this.zoomed)
+                this.resetZoom();
+            else
+                this.zoomTo(DOUBLE_TAP_ZOOM, e.clientX, e.clientY);
+            return;
+        }
+        this.lastTap = { t: now, x: e.clientX, y: e.clientY };
+        const outside = Math.abs(e.clientX - this.box.x) > this.fit.w / 2 || Math.abs(e.clientY - this.box.y) > this.fit.h / 2;
+        if (!this.zoomed && outside)
+            emit(this, "dismiss");
+    }
+    onImageLoad(e) {
+        if (e && e.target !== this.image)
+            return; // a previous image finishing late
+        this.loading = false;
+        const img = this.image;
+        if (img?.naturalWidth && img.naturalHeight)
+            this.ratio = img.naturalWidth / img.naturalHeight;
+        this.preloaded.add(img?.getAttribute("src") ?? "");
+        this.measure();
+        this.apply(false);
+    }
+    onImageError(e) {
+        if (e.target !== this.image)
+            return;
+        this.loading = false;
+        this.failed = true;
+    }
+    render() {
+        const item = this.items[this.index];
+        return item ? this.renderViewer(item) : html `<div class="empty" part="base"></div>`;
+    }
+    renderViewer(item) {
+        const n = this.items.length;
+        const many = n > 1;
+        const full = item.full || item.src;
+        const strip = this.filmstrip && many;
+        return html `<div class="viewer" part="base" role="region" tabindex="0"
+        aria-label=${this.label || this.i18n.t("imageViewer")} @keydown=${this.onKey}>
+      <div class="bar" part="toolbar">
+        <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${many ? html `<span aria-hidden="true">${this.index + 1} / ${n}</span><span class="sr-only">${this.i18n.t("imageCounter", { index: this.index + 1, total: n })}</span>` : ""}</span>
+        <span class="tools">
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.scale / ZOOM_STEP)}></bk-button>
+          <output class="level" part="zoom-level" aria-live="off" aria-label=${this.i18n.t("zoomLevel")}></output>
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.scale * ZOOM_STEP)}></bk-button>
+          <bk-button variant="ghost" class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.resetZoom()}></bk-button>
+          <bk-button variant="ghost" class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.actualSize()}></bk-button>
+        </span>
+        <span class="actions"><slot name="actions"></slot></span>
+      </div>
+      <div class="main">
+        <div class="stage ${this.zoomed ? "zoomed" : ""}" part="stage" @wheel=${this.onWheel}
+          @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove}
+          @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
+          <div class="frame">${keyed(`${this.index}|${full}`, html `
+            <img class="image ${this.loading ? "" : "loaded"} ${this.failed ? "failed" : ""}" part="image" src=${full} alt=${item.alt} decoding="async"
+              draggable="false" @load=${this.onImageLoad} @error=${this.onImageError}>
+            ${full !== item.src ? html `<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${this.ratio ? `--_ratio: ${this.ratio}` : nothing}
+              src=${item.src} alt="" aria-hidden="true" decoding="async" draggable="false">` : nothing}`)}
+          </div>
+          ${this.loading ? html `<span class="spinner"><bk-spinner size="lg"></bk-spinner></span>` : nothing}
+          ${this.failed ? html `<p class="error" role="alert"><bk-icon name="error" size="md"></bk-icon>${this.errorLabel || this.i18n.t("imageError")}</p>` : nothing}
+        </div>
+        <span class="pan" part="pan" role="group" aria-label=${this.panLabel || this.i18n.t("panGroup")} ?hidden=${!this.zoomed}>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-left" label=${this.i18n.t("panLeft")} @click=${() => this.panBy(this.panStep, 0)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-up" label=${this.i18n.t("panUp")} @click=${() => this.panBy(0, this.panStep)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-down" label=${this.i18n.t("panDown")} @click=${() => this.panBy(0, -this.panStep)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-right" label=${this.i18n.t("panRight")} @click=${() => this.panBy(-this.panStep, 0)}></bk-button>
+        </span>
+        ${many ? html `
+          <bk-button variant="ghost" class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} @click=${() => this.go(this.index - 1)}></bk-button>
+          <bk-button variant="ghost" class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} @click=${() => this.go(this.index + 1)}></bk-button>` : nothing}
+      </div>
+      <div class="foot" ?hidden=${!item.caption && !strip}>
+        ${item.caption ? html `<p class="caption" part="caption">${item.caption}</p>` : nothing}
+        ${strip ? html `<div class="filmstrip" part="filmstrip">
+          ${this.items.map((it, i) => html `<button type="button" class="thumb" part="thumb" aria-label=${it.alt || this.i18n.t("imageCounter", { index: i + 1, total: n })}
+            aria-current=${i === this.index ? "true" : "false"} @click=${() => this.go(i)}>
+            <img src=${it.src} alt="" loading="lazy" decoding="async" draggable="false">
+          </button>`)}
+        </div>` : nothing}
+      </div>
+    </div>`;
+    }
+}
+define("bk-image-viewer", BkImageViewer);
+//# sourceMappingURL=bk-image-viewer.js.map

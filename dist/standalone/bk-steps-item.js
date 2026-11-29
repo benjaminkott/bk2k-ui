@@ -1,0 +1,214 @@
+import { o as e, p as t, s as n, t as r, u as i } from "./chunks/define-DLAUWXzs.js";
+import { t as a } from "./chunks/if-defined-C22Gtle9.js";
+import { t as o } from "./chunks/i18n-Da_0Hx4k.js";
+import { n as s } from "./chunks/events-DQ4e9cPN.js";
+import { t as c } from "./chunks/slots-CS9tU4ID.js";
+import { _ as l, t as u } from "./chunks/styles-cWiQpthe.js";
+import "./chunks/bk-icon-ClvvbaBL.js";
+import "./bk-spinner.js";
+// dist/components/bk-steps-item.js
+var d = {
+	done: "stepDone",
+	current: "stepCurrent",
+	pending: "stepPending",
+	error: "stepError"
+}, f = class extends e {
+	static properties = {
+		state: { reflect: !0 },
+		heading: {},
+		description: {},
+		level: { type: Number },
+		href: {},
+		target: {},
+		rel: {},
+		download: {},
+		selectable: {
+			type: Boolean,
+			reflect: !0
+		},
+		disabled: {
+			type: Boolean,
+			reflect: !0
+		}
+	};
+	i18n = new o(this);
+	slots = new c(this);
+	hadDescription = !1;
+	nudge = !1;
+	internals = this.attachInternals();
+	position = 1;
+	constructor() {
+		super(), this.state = "pending", this.heading = "", this.description = "", this.selectable = !1, this.disabled = !1;
+	}
+	static styles = [
+		u,
+		l,
+		t`
+    :host {
+      display: block;
+      --_m: var(--bk-steps-item-marker-size, var(--_bk-steps-m, var(--bk-icon-lg)));
+      --_lw: var(--bk-steps-item-line-width, var(--bk-indicator-width));
+      --_line: var(--bk-steps-item-line-color, var(--bk-line));
+      --_rp: var(--bk-steps-item-row-padding-block, 0px);
+      --_sp: var(--bk-steps-item-spacing, var(--_bk-steps-sp, var(--bk-space-flow)));
+      --_lg: var(--bk-steps-item-line-gap, var(--bk-space-1));
+    }
+    .step {
+      display: flex; gap: var(--bk-steps-item-gap, var(--bk-space-3));
+      padding: var(--_rp) var(--bk-steps-item-row-padding-inline, 0px); margin-block-end: var(--_sp);
+      border-radius: var(--bk-steps-item-row-radius, var(--bk-radius-sm));
+    }
+    :host(:last-child) .step { margin-block-end: 0; }
+    :host([disabled]) .step { opacity: var(--bk-disabled-opacity); }
+    /* A step the user can open: the link covers the row, like bk-item. */
+    :host([href]) .step, :host([selectable]) .step { position: relative; }
+    :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step {
+      --_rpi: var(--bk-steps-item-row-padding-inline, var(--bk-space-2));
+      padding-inline: var(--_rpi); margin-inline: calc(-1 * var(--_rpi));
+    }
+    .link { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
+    .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    .link:focus { outline: none; }
+    .step:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .step:has(.link:not([aria-disabled="true"])):active { background: var(--bk-steps-item-pressed-bg, var(--bk-pressed)); }
+    @media (hover: hover) { .step:has(.link:not([aria-disabled="true"])):hover { background: var(--bk-steps-item-hover-bg, var(--bk-hover)); } }
+    .link[aria-disabled="true"] { cursor: not-allowed; }
+    :host([state="current"]) .step { background: var(--bk-steps-item-current-row-bg, transparent); }
+    .rail { flex: none; display: flex; flex-direction: column; align-items: center; }
+    .marker {
+      flex: none; display: grid; place-items: center; inline-size: var(--_m); block-size: var(--_m);
+      border-radius: var(--bk-radius-full); border: var(--bk-indicator-width) solid var(--bk-steps-item-pending-border, var(--bk-line-strong));
+      color: var(--bk-steps-item-pending-fg, var(--bk-text-muted));
+      font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1;
+      --bk-icon-size: var(--bk-steps-item-icon-size, var(--_bk-steps-icon, var(--bk-icon-sm)));
+      --bk-spinner-size: var(--bk-steps-item-spinner-size, var(--bk-steps-item-icon-size, var(--_bk-steps-icon, var(--bk-icon-sm))));
+    }
+    :host([state="done"]) .marker {
+      background: var(--bk-steps-item-done-bg, var(--bk-success-solid)); border-color: var(--bk-steps-item-done-bg, var(--bk-success-solid));
+      color: var(--bk-steps-item-done-fg, var(--bk-on-success)); box-shadow: var(--bk-steps-item-done-shadow, none);
+    }
+    :host([state="current"]) .marker {
+      background: var(--bk-steps-item-current-bg, var(--bk-accent-soft)); border-color: var(--bk-steps-item-current-border, var(--bk-accent-solid));
+      color: var(--bk-steps-item-current-fg, var(--bk-accent-text));
+    }
+    :host([state="error"]) .marker {
+      background: var(--bk-steps-item-error-bg, var(--bk-danger-solid)); border-color: var(--bk-steps-item-error-bg, var(--bk-danger-solid));
+      color: var(--bk-steps-item-error-fg, var(--bk-on-danger));
+    }
+    .line {
+      flex: 1 1 auto; inline-size: var(--_lw); min-block-size: var(--_bk-steps-line-min, var(--bk-space-2));
+      border-radius: var(--bk-radius-full); background: var(--_line);
+      /* The line runs on through the spacing and the row padding to the next marker. */
+      margin-block: var(--_lg) calc(var(--_lg) - var(--_sp) - 2 * var(--_rp));
+    }
+    :host([state="done"]) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
+    :host(:last-child) .line { display: none; }
+
+    .body { display: block; flex: 1 1 auto; min-inline-size: 0; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_m); }
+    .title {
+      flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;
+      color: var(--bk-steps-item-title-fg, var(--bk-text)); font-size: var(--bk-steps-item-title-size, var(--_bk-steps-title, var(--bk-type-body)));
+      font-weight: var(--bk-steps-item-title-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-heading);
+    }
+    :host([state="pending"]) .title { color: var(--bk-steps-item-title-pending-fg, var(--bk-text-muted)); }
+    :host([state="done"]) .title { color: var(--bk-steps-item-done-title-fg, var(--bk-steps-item-title-fg, var(--bk-text))); }
+    .end { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    .desc {
+      display: block; color: var(--bk-steps-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-steps-item-description-size, var(--bk-type-small));
+      line-height: var(--bk-leading-body);
+    }
+
+    /* Horizontal (set by the parent bk-steps): marker and line in a row, the text below. */
+    :host(:state(horizontal)) { flex: 1 1 0; min-inline-size: 0; }
+    /*
+     * Titles only (a wizard): the last step has no line after it. It is as wide as its text, but never wider than one
+     * share of the row. With descriptions (state described) every step is a column of the same width, the last one too.
+     */
+    :host(:state(horizontal):last-child:not(:state(described))) { flex: 0 1 auto; max-inline-size: calc(100% / var(--_bk-steps-count, 1)); }
+    :host(:state(horizontal)) .step { flex-direction: column; gap: var(--bk-space-2); margin-block-end: 0; }
+    :host(:state(horizontal)) .rail { flex-direction: row; }
+    :host(:state(horizontal)) .line {
+      inline-size: auto; block-size: var(--_lw); min-block-size: 0; min-inline-size: var(--bk-space-2);
+      margin-block: 0; margin-inline: var(--bk-steps-item-line-gap, var(--bk-space-1));
+    }
+    :host(:state(horizontal)) .body { padding-inline-end: var(--bk-steps-item-spacing, var(--bk-space-3)); }
+    :host(:state(horizontal)) .head { min-block-size: 0; }
+    /* Titles only: the last step sits at the end. Its marker closes the row, its text lines up under it at the end. */
+    :host(:state(horizontal):last-child:not(:state(described))) .step { align-items: flex-end; text-align: end; }
+    :host(:state(horizontal):last-child:not(:state(described))) .body { padding-inline-end: 0; }
+    :host(:state(horizontal):last-child:not(:state(described))) .head { justify-content: flex-end; }
+    /*
+     * Its box is as wide as its text, so the line before it would stop where the box starts. The line runs on through
+     * the box to its marker: the step before ends its line at its edge, the last step draws the rest in the same colour.
+     */
+    :host(:state(before-end)) .line { margin-inline-end: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+    :host(:state(end)) .rail { align-self: stretch; }
+    :host(:state(end)) .line {
+      display: block; order: -1; min-inline-size: 0; background: var(--_line);
+      margin-inline: 0 var(--_lg); border-start-start-radius: 0; border-end-start-radius: 0;
+    }
+    :host(:state(end):state(after-done)) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
+
+    @media (forced-colors: active) {
+      .marker { border-color: CanvasText; }
+      :host([state="current"]) .marker { border-color: Highlight; }
+      .line { background: CanvasText; }
+      .step:has(.link:focus-visible) { outline-color: Highlight; }
+    }
+  `
+	];
+	connectedCallback() {
+		super.connectedCallback(), this.internals.role = this.parentElement?.localName === "bk-steps" ? "listitem" : null;
+	}
+	willUpdate(e) {
+		super.willUpdate(e);
+		let t = this.parentElement, n = t?.localName === "bk-steps", r = n ? [...t.children].filter((e) => e.localName === "bk-steps-item" && !e.hidden) : [], i = r.indexOf(this);
+		this.position = n ? i + 1 : 1;
+		let a = n && t.getAttribute("orientation") === "horizontal";
+		this.toggleState("horizontal", a);
+		let o = (e) => e.localName === "bk-steps-item" && (!!e.description || !!e.querySelector(":scope > [slot=\"description\"]")), s = a && [...t.children].some(o);
+		this.toggleState("described", s);
+		let c = a && !s && r.length > 1 && t.lastElementChild === r.at(-1);
+		this.toggleState("end", c && i === r.length - 1), this.toggleState("before-end", c && i === r.length - 2), this.toggleState("after-done", c && i === r.length - 1 && r[i - 1].state === "done"), this.nudge = o(this) !== this.hadDescription, this.hadDescription = o(this), this.internals.ariaCurrent = this.state === "current" ? "step" : null, this.internals.ariaDisabled = this.disabled ? "true" : null;
+	}
+	onSelect(e) {
+		this.disabled ? e.preventDefault() : s(this, "select", { position: this.position }, !0) || e.preventDefault();
+	}
+	toggleState(e, t) {
+		t ? this.internals.states.add(e) : this.internals.states.delete(e);
+	}
+	updated(e) {
+		super.updated(e);
+		let t = this.nextElementSibling;
+		if (e.has("state") && t?.localName === "bk-steps-item" && t.requestUpdate(), this.nudge) {
+			this.nudge = !1;
+			for (let e of this.parentElement?.children ?? []) e !== this && e.localName === "bk-steps-item" && e.requestUpdate();
+		}
+	}
+	symbol() {
+		switch (this.state) {
+			case "done": return i`<bk-icon name="check"></bk-icon>`;
+			case "current": return i`<bk-spinner></bk-spinner>`;
+			case "error": return i`<bk-icon name="close"></bk-icon>`;
+			default: return new Intl.NumberFormat(this.i18n.locale).format(this.position);
+		}
+	}
+	render() {
+		let e = d[this.state] ?? d.pending, t = !!this.description || this.slots.has("description"), r = i`${this.heading}<slot></slot><span class="sr-only">, ${this.i18n.t(e)}</span>`, o = this.href ? i`<a class="link" part="link" href=${a(this.disabled ? void 0 : this.href)} role=${a(this.disabled ? "link" : void 0)}
+          aria-disabled=${a(this.disabled ? "true" : void 0)} target=${a(this.target)} rel=${a(this.rel)}
+          download=${a(this.download)} @click=${this.onSelect}>${r}</a>` : this.selectable ? i`<button class="link" part="link" type="button" ?disabled=${this.disabled} @click=${this.onSelect}>${r}</button>` : r;
+		return i`<div class="step" part="base">
+      <span class="rail"><span class="marker" part="marker" aria-hidden="true"><slot name="marker">${this.symbol()}</slot></span><span class="line" part="line"></span></span>
+      <span class="body">
+        <span class="head">
+          <span class="title" part="title" role=${this.level ? "heading" : n} aria-level=${this.level || n}>${o}</span>
+          <span class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+        </span>
+        <span class="desc" part="description" ?hidden=${!t}><slot name="description">${this.description}</slot></span>
+      </span>
+    </div>`;
+	}
+};
+r("bk-steps-item", f);
+export { f as BkStepsItem };

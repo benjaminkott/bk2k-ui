@@ -1,0 +1,308 @@
+import { LitElement, css, html } from "lit";
+import { define } from "../internal/define.js";
+import { SlotController } from "../internal/slots.js";
+import { base } from "../internal/styles.js";
+/**
+ * A band of a page: it runs edge to edge (background, a line above it) and holds its content in one
+ * of the shared widths.
+ *
+ * Pages are sections one after another: a hero, a feature row, a page head on its own background;
+ * the footer of `<bk-shell-app>` is sections too (links, legal row).
+ *
+ * ```html
+ * <bk-page-section width="wide" layer="sunken">…hero…</bk-page-section>
+ * <bk-page-section>…content in the page width…</bk-page-section>
+ * ```
+ *
+ * The widths are global tokens, so sections of the same width line up with each other on every
+ * page; a section that should be wider or narrower says so with `width`. In the footer of
+ * `<bk-shell-app>` every section gets the footer's line and spacing.
+ *
+ * A section can have a head over its content: an eyebrow, a heading and a lead text, with actions
+ * at the end of the row. The head keeps a readable line length and stands off from the content.
+ *
+ * ```html
+ * <bk-page-section heading="Everything between a push and production." description="One pipeline for the whole way.">
+ *   <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Features</bk-text>
+ *   <bk-link slot="actions" href="/features">All features</bk-link>
+ *   <bk-grid>…</bk-grid>
+ * </bk-page-section>
+ * ```
+ *
+ * Sections in a row on the same background (the same `layer`, or the same `band` and `variant`)
+ * read as one area: the second one has no space above, so the space between them is one section
+ * space. A `sticky` section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
+ * `--bk-page-section-padding-block` (its own, or one that a container sets, like the footer of
+ * `<bk-shell-app>`), stands apart: a flush picture keeps the full space on both sides.
+ *
+ * `band` makes the section a band in a colour of the palette (see applyPalette): the section
+ * becomes a scope, and everything in it (text, cards, buttons, fields) takes colours that read on
+ * the band, in both themes.
+ *
+ * - `ink`: a dark band in the ink colour (the dark page). `canvas`: a light band (the light page).
+ * - `accent`, `accent-2`, `accent-3`: a deep band in that colour (`variant="solid"`, the default),
+ *   or a tint of it that follows the theme (`variant="soft"`: pale in light, dark in dark). `ink`
+ *   takes `variant="soft"` too: a tint of the ink.
+ *
+ * ```html
+ * <bk-page-section band="ink">…a dark band…</bk-page-section>
+ * <bk-page-section band="accent-2" variant="soft">…a pale band…</bk-page-section>
+ * ```
+ *
+ * The `breadcrumbs` slot puts the trail of the page at the top of the section. The trail always
+ * sits in the page width with the same space above it, whatever the width and the padding of the
+ * section, so it has the same place on every page. Give it to the first section of a page.
+ *
+ * `sticky` keeps the section at the top while the page scrolls under it, right below the header
+ * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets an opaque background in the
+ * colour of the page (`--bk-app-bg`; with `layer`, the layer's), a line below and less space above and below.
+ *
+ * An `aside` stands beside the content and stays in view while the content scrolls past: the
+ * parts of an article, filters of a long list. The content keeps the section's width; the aside
+ * comes on top of it, at the start. Where both do not fit side by side, the aside goes above the
+ * content and does not stick.
+ *
+ * ```html
+ * <bk-page-section width="narrow">
+ *   <bk-nav-toc slot="aside" for="text"></bk-nav-toc>
+ *   <bk-prose id="text">…</bk-prose>
+ * </bk-page-section>
+ * ```
+ *
+ * @slot - The content, in the section's width.
+ * @slot breadcrumbs - The trail of the page (`<bk-breadcrumbs>`), at the top, in the page width.
+ * @slot aside - Content beside the content, at the start; it sticks while the page scrolls.
+ * @slot eyebrow - Small content above the heading (a `<bk-text variant="eyebrow">`, a `<bk-chip>`).
+ * @slot heading - Inline content of the heading, instead of the `heading` attribute.
+ * @slot description - Rich lead text, instead of the `description` attribute.
+ * @slot actions - Links or buttons at the end of the head row.
+ * @csspart inner - The box in the section's width.
+ * @csspart head - The head: titles and actions.
+ * @csspart heading - The heading.
+ * @csspart description - The lead text.
+ * @csspart actions - Wrapper of the actions.
+ * @csspart aside - The column of the aside.
+ * @csspart breadcrumbs - The box of the trail.
+ * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: opaque, --bk-app-bg or the layer's).
+ * @cssprop --bk-page-section-border - Line above the section, a border value (default none; in the app shell footer the footer line).
+ * @cssprop --bk-page-section-padding-block - Space above and below the content (default --bk-space-section; `sticky`: --bk-space-2).
+ * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
+ * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
+ * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
+ * @cssprop --bk-page-section-measure - Longest line of the head (default --bk-measure-prose).
+ * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
+ * @cssprop --bk-page-section-heading-weight - Heading weight (default --bk-weight-heading).
+ * @cssprop --bk-page-section-description-fg - Colour of the lead text (default --bk-text-muted).
+ * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
+ * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).
+ * @cssprop --bk-page-section-aside-top - Space above the aside while it sticks (default --bk-space-6, below the app shell header).
+ * @cssprop --bk-page-section-breadcrumbs-top - Space above the trail (default --bk-space-6).
+ * @cssprop --bk-page-section-breadcrumbs-gap - Space between the trail and the content (default --bk-space-8).
+ * @cssprop --bk-page-section-band-lightness - Lightness (OKLCH L) of a solid accent band (default 0.4; the text in it keeps its contrast up to 0.45).
+ * @cssprop --bk-page-section-band-soft-lightness - Lightness of a soft band in the light theme (default 0.95).
+ * @cssprop --bk-page-section-band-soft-dark-lightness - Lightness of a soft band in the dark theme (default 0.22).
+ * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band, in both themes (default 0.2).
+ * @cssprop --bk-page-section-padding-inline - Space beside the content, inside the width (default --bk-space-6).
+ * @cssprop --bk-page-section-width-narrow - Content width of `narrow` (default --bk-width-narrow).
+ * @cssprop --bk-page-section-width-default - Content width of `default` (default --bk-width-page).
+ * @cssprop --bk-page-section-width-wide - Content width of `wide` (default --bk-width-wide).
+ *
+ * @tag bk-page-section
+ */
+export class BkPageSection extends LitElement {
+    static properties = {
+        width: { reflect: true },
+        layer: { reflect: true },
+        band: { reflect: true },
+        variant: { reflect: true },
+        sticky: { type: Boolean, reflect: true },
+        heading: {},
+        level: { type: Number, reflect: true },
+        description: {},
+    };
+    slots = new SlotController(this);
+    constructor() {
+        super();
+        this.width = "default";
+        this.variant = "solid";
+        this.sticky = false;
+        this.heading = "";
+        this.level = 2;
+        this.description = "";
+    }
+    static styles = [base, css `
+    :host {
+      display: block; --_w: var(--bk-page-section-width-default, var(--bk-width-page));
+      background: var(--bk-page-section-bg, var(--_bg, transparent));
+      border-block-start: var(--bk-page-section-border, none);
+    }
+    .band { padding-block: var(--bk-page-section-padding-block, var(--_pb, var(--bk-space-section))); }
+    /* With a trail, the trail sets the space above: it sits at the same place on every page. */
+    .band.trail-on { padding-block-start: 0; }
+    /* After a section on the same background, the space between them is one section space, not two. */
+    .band.joined { padding-block-start: 0; }
+    .trail {
+      --_pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
+      max-width: calc(var(--bk-page-section-width-default, var(--bk-width-page)) + 2 * var(--_pi)); margin-inline: auto;
+      padding: var(--bk-page-section-breadcrumbs-top, var(--bk-space-6)) var(--_pi) var(--bk-page-section-breadcrumbs-gap, var(--bk-space-8));
+    }
+    :host([sticky]) {
+      position: sticky; top: var(--bk-page-section-sticky-top, var(--bk-shell-app-sticky-top, 0px)); z-index: calc(var(--bk-z-sticky) - 1);
+      /* Opaque in the colour of the page (or of its layer), so nothing changes colour under the header. */
+      --_bg: var(--bk-app-bg);
+      border-block-end: var(--bk-page-section-sticky-border, var(--bk-border-width) solid var(--bk-layer-sticky-border));
+      --_pb: var(--bk-space-2);
+    }
+    :host([width="narrow"]) { --_w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
+    :host([width="wide"]) { --_w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
+    :host([width="full"]) { --_w: none; }
+    :host([layer="base"]) { --_bg: var(--bk-layer-base-bg); }
+    :host([layer="sunken"]) { --_bg: var(--bk-layer-sunken-bg); }
+    :host([layer="raised"]) { --_bg: var(--bk-layer-raised-bg); }
+    /* Bands: the section is a scope (data-bk-scope), so the colours below are derived again inside it. */
+    :host([band]) { --_bg: var(--bk-bg); color: var(--bk-text); }
+    /* The ink band is a dark band: the dark canvas of the palette, a step above the dark page, with its full chroma. */
+    :host([band="ink"]:not([variant="soft"])) { color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1; }
+    :host([band="canvas"]) { color-scheme: light; --bk-canvas-chroma: 1; }
+    :host([band="accent"]) { --_bk-band: var(--bk-accent); }
+    :host([band="accent-2"]) { --_bk-band: var(--bk-accent-2, var(--bk-accent)); }
+    :host([band="accent-3"]) { --_bk-band: var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))); }
+    :host([band^="accent"]:not([variant="soft"])) {
+      color-scheme: dark; --bk-ink: var(--_bk-band); --bk-canvas: var(--_bk-band); --bk-dark-true: 1;
+      --bk-neutral: oklch(from var(--_bk-band) 0.55 calc(c * 0.3) h);
+      --bk-bg-dark: var(--bk-page-section-band-lightness, 0.4);
+    }
+    :host([band="ink"][variant="soft"]) { --_bk-band: var(--bk-ink, var(--bk-neutral)); }
+    /* A soft band follows the theme: a pale tint in light, a dark tint in dark. It shows its colour in full (--bk-canvas-chroma: 1). */
+    :host([band][variant="soft"]:not([band="canvas"])) {
+      --bk-canvas: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.2)) h);
+      --bk-ink: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.2)) h);
+      --bk-canvas-chroma: 1;
+      --bk-bg-light: var(--bk-page-section-band-soft-lightness, 0.95);
+      --bk-bg-dark: var(--bk-page-section-band-soft-dark-lightness, 0.22);
+    }
+    /* The width is the content's: the padding comes on top, so a section's content lines up with the page width. */
+    .inner {
+      --_pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
+      max-width: calc(var(--_w) + 2 * var(--_pi)); margin-inline: auto; padding-inline: var(--_pi);
+    }
+    /* The head: the titles keep a readable line, the actions stand at the end of the row, on the last line. */
+    .head {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--bk-space-components);
+      margin-block-end: var(--bk-page-section-gap, var(--bk-space-8));
+    }
+    .titles { display: grid; gap: var(--bk-space-lines); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, var(--bk-measure-prose)); }
+    .heading {
+      margin: 0; overflow-wrap: break-word; text-wrap: balance; color: var(--bk-text-heading);
+      font-family: var(--bk-font-heading, inherit); font-size: var(--bk-page-section-heading-size, var(--bk-type-h2));
+      font-weight: var(--bk-page-section-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
+      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
+    }
+    :host([level="1"]) .heading { font-size: var(--bk-page-section-heading-size, var(--bk-type-h1)); }
+    .description {
+      margin: 0; text-wrap: pretty; color: var(--bk-page-section-description-fg, var(--bk-text-muted));
+      font-size: var(--bk-type-lead); line-height: var(--bk-leading-body);
+    }
+    /* With an aside, the box grows by the aside: the content keeps the width of the section. */
+    .inner.aside-on {
+      --_aside-w: var(--bk-page-section-aside-width, var(--bk-width-sidebar));
+      --_aside-gap: var(--bk-page-section-aside-gap, var(--bk-space-section));
+      max-width: calc(var(--_w) + var(--_aside-w) + var(--_aside-gap) + 2 * var(--_pi));
+    }
+    .body { display: flex; flex-wrap: wrap; gap: var(--_aside-gap); }
+    /* The column stretches to the height of the content, so the aside in it can stick. A wrapped column is as high as the aside: it does not stick. */
+    .aside { flex: 1 1 var(--_aside-w); min-inline-size: 0; }
+    .aside > slot {
+      display: block; position: sticky;
+      top: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-page-section-aside-top, var(--bk-space-6)));
+    }
+    .main { flex: 999 1 var(--_main-basis, var(--_w)); min-inline-size: 0; max-inline-size: var(--_w); }
+    :host([width="full"]) .main { --_main-basis: var(--bk-width-narrow); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
+    @media (forced-colors: active) { :host { border-color: CanvasText; } }
+  `];
+    /** The section is a scope while it is a band, so the colours of the band are derived in it. */
+    scoped = false;
+    /** The section before it has the same background: no space above (see `.joined`). */
+    joined = false;
+    /** The next section when this one connected: it compares its background with this one's again. */
+    nextSection = null;
+    /**
+     * What the background of the section depends on, or null when it stands apart (sticky, an own
+     * background or line). Sections with the same key in a row read as one area.
+     */
+    get surfaceKey() {
+        if (this.sticky)
+            return null;
+        // An own background, a line or an own padding (a flush picture), also one that a container sets
+        // (the footer of bk-shell-app): the section stands apart.
+        const own = getComputedStyle(this);
+        if (["bg", "border", "padding-block"].some((p) => own.getPropertyValue(`--bk-page-section-${p}`).trim()))
+            return null;
+        const layer = this.layer === "base" ? "" : this.layer ?? "";
+        return [this.slot, this.band ?? "", this.band ? this.variant : "", layer].join("|");
+    }
+    static sectionAfter(el) {
+        const next = el.nextElementSibling;
+        return next instanceof BkPageSection ? next : null;
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        this.nextSection = BkPageSection.sectionAfter(this);
+        this.nextSection?.requestUpdate();
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.nextSection?.requestUpdate();
+        this.nextSection = null;
+    }
+    updated() {
+        // A change of the background changes the space of the next section.
+        const next = BkPageSection.sectionAfter(this);
+        if (next && next.joined !== next.joinsPrevious())
+            next.requestUpdate();
+    }
+    joinsPrevious() {
+        const prev = this.previousElementSibling;
+        const key = this.surfaceKey;
+        return key !== null && prev instanceof BkPageSection && prev.surfaceKey === key;
+    }
+    willUpdate(changed) {
+        this.joined = this.joinsPrevious();
+        if (!changed.has("band"))
+            return;
+        if (this.band && !this.hasAttribute("data-bk-scope")) {
+            this.setAttribute("data-bk-scope", "");
+            this.scoped = true;
+        }
+        else if (!this.band && this.scoped) {
+            this.removeAttribute("data-bk-scope");
+            this.scoped = false;
+        }
+    }
+    render() {
+        const s = this.slots;
+        const heading = !!this.heading || s.has("heading");
+        const description = !!this.description || s.has("description");
+        const titles = heading || description || s.has("eyebrow");
+        return html `<div class="band ${s.has("breadcrumbs") ? "trail-on" : ""} ${this.joined ? "joined" : ""}">
+    <div class="trail" part="breadcrumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
+    <div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
+      <div class="head" part="head" ?hidden=${!titles && !s.has("actions")}>
+        <div class="titles" ?hidden=${!titles}>
+          <div ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
+          <div class="heading" part="heading" role="heading" aria-level=${this.level} ?hidden=${!heading}><slot name="heading">${this.heading}</slot></div>
+          <div class="description" part="description" ?hidden=${!description}><slot name="description">${this.description}</slot></div>
+        </div>
+        <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
+      </div>
+      <div class="body">
+        <div class="aside" part="aside" ?hidden=${!s.has("aside")}><slot name="aside"></slot></div>
+        <div class="main"><slot></slot></div>
+      </div>
+    </div>
+    </div>`;
+    }
+}
+define("bk-page-section", BkPageSection);
+//# sourceMappingURL=bk-page-section.js.map

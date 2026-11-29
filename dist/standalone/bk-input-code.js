@@ -1,0 +1,187 @@
+import { p as e, s as t, t as n, u as r } from "./chunks/define-DLAUWXzs.js";
+import { a as i, n as a, t as o } from "./chunks/i18n-Da_0Hx4k.js";
+import { t as s } from "./chunks/events-DQ4e9cPN.js";
+import { n as c, t as l } from "./chunks/field-BqvKDpiy.js";
+import { t as u } from "./chunks/form-control-JwmDsGuS.js";
+import { r as d, s as f, t as p } from "./chunks/styles-cWiQpthe.js";
+// dist/components/bk-input-code.js
+var m = class extends u {
+	static properties = {
+		...u.properties,
+		value: {},
+		length: { type: Number },
+		label: {},
+		hint: {},
+		error: {},
+		size: { reflect: !0 },
+		inputmode: {},
+		autofocus: { type: Boolean }
+	};
+	defaultValue;
+	i18n = new o(this);
+	completeValue = "";
+	constructor() {
+		super(), this.value = "", this.length = 6, this.label = "", this.hint = "", this.error = "", this.size = "md", this.inputmode = "numeric", this.autofocus = !1;
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.defaultValue === void 0 && (this.defaultValue = this.getAttribute("value") ?? "");
+	}
+	static styles = [
+		p,
+		f,
+		d,
+		e`
+    :host { display: block; --_w: var(--bk-input-code-width, var(--bk-control-md)); }
+    :host([size="sm"]) { --_w: var(--bk-input-code-width, var(--bk-control-sm)); }
+    :host([size="lg"]) { --_w: var(--bk-input-code-width, var(--bk-control-lg)); }
+    .group { display: flex; gap: var(--bk-input-code-gap, var(--bk-space-2)); }
+    input.box {
+      display: block; flex: none; inline-size: var(--_w); min-width: 0; padding: 0; margin: 0; text-align: center; font: inherit;
+      font-size: var(--bk-input-code-font-size, var(--bk-type-lead)); font-weight: var(--bk-input-code-font-weight, var(--bk-weight-medium));
+      font-variant-numeric: tabular-nums; caret-color: var(--bk-accent-solid);
+    }
+    :host([size="sm"]) input.box, :host([size="lg"]) input.box { padding-inline: 0; }
+    :host([disabled]) input.box { cursor: not-allowed; }
+  `
+	];
+	get cap() {
+		return Math.max(1, Math.floor(this.length) || 6);
+	}
+	get digitsOnly() {
+		return this.inputmode === "numeric" || this.inputmode === "decimal" || this.inputmode === "tel";
+	}
+	clean(e, t = this.cap) {
+		let n = this.digitsOnly ? /\D/gu : /[^\p{L}\p{N}]/gu;
+		return e.replace(n, "").slice(0, t);
+	}
+	willUpdate(e) {
+		if (super.willUpdate(e), e.has("value") || e.has("length") || e.has("inputmode")) {
+			let e = this.clean(this.value ?? "");
+			e !== this.value && (this.value = e);
+		}
+	}
+	get control() {
+		return this.renderRoot?.querySelector("input[tabindex=\"0\"]") ?? null;
+	}
+	formValue() {
+		return this.value;
+	}
+	resetValue() {
+		this.value = this.defaultValue ?? "", this.completeValue = this.value.length === this.cap ? this.value : "";
+	}
+	restoreValue(e) {
+		this.value = e;
+	}
+	computeValidity() {
+		let e = i(a(this), "invalidValue");
+		return this.value.length === 0 ? this.required ? {
+			flags: { valueMissing: !0 },
+			message: e
+		} : {
+			flags: {},
+			message: ""
+		} : this.value.length < this.cap ? {
+			flags: { tooShort: !0 },
+			message: e
+		} : {
+			flags: {},
+			message: ""
+		};
+	}
+	box(e) {
+		return this.renderRoot?.querySelectorAll("input")[e] ?? null;
+	}
+	focus(e) {
+		this.control?.focus(e);
+	}
+	async goTo(e) {
+		let t = Math.max(0, Math.min(this.cap - 1, e));
+		await this.updateComplete;
+		let n = this.box(t);
+		n?.focus(), n?.select();
+	}
+	spread(e, t) {
+		let n = Math.min(t, this.value.length), r = this.clean(e, this.cap - n);
+		return r ? (this.commit(this.value.slice(0, n) + r + this.value.slice(n + r.length)), Math.min(this.cap - 1, n + r.length)) : t;
+	}
+	removeAt(e) {
+		this.commit(this.value.slice(0, e) + this.value.slice(e + 1));
+	}
+	commit(e) {
+		e !== this.value && (this.value = e, s(this, "input"), e.length === this.cap && e !== this.completeValue && s(this, "change"), this.completeValue = e.length === this.cap ? e : "");
+	}
+	get chars() {
+		return Array.from({ length: this.cap }, (e, t) => this.value[t] ?? "");
+	}
+	onInput(e, t) {
+		let n = e.target, r = this.clean(n.value);
+		if (!r) {
+			this.removeAt(t), n.value = this.value[t] ?? "";
+			return;
+		}
+		let i = this.spread(r, t);
+		n.value = this.value[t] ?? "", this.goTo(i);
+	}
+	onKeydown(e, t) {
+		if (this.isDisabled) return;
+		let n = this.matches(":dir(rtl)");
+		switch (e.key) {
+			case "Backspace": {
+				e.preventDefault();
+				let n = t < this.value.length ? t : this.value.length - 1;
+				if (n < 0) break;
+				this.removeAt(n), this.goTo(n);
+				break;
+			}
+			case "Delete":
+				e.preventDefault(), this.removeAt(t), this.goTo(t);
+				break;
+			case "ArrowLeft":
+				e.preventDefault(), this.goTo(t + (n ? 1 : -1));
+				break;
+			case "ArrowRight":
+				e.preventDefault(), this.goTo(t + (n ? -1 : 1));
+				break;
+			case "Home":
+				e.preventDefault(), this.goTo(0);
+				break;
+			case "End": e.preventDefault(), this.goTo(this.cap - 1);
+		}
+	}
+	onPaste(e, t) {
+		e.preventDefault();
+		let n = e.clipboardData?.getData("text") ?? "", r = this.clean(n);
+		this.goTo(r.length >= this.cap ? this.spread(r, 0) : this.spread(r, t));
+	}
+	updated(e) {
+		super.updated(e), e.has("autofocus") && this.autofocus && this.focus(), this.renderRoot.querySelectorAll("input").forEach((e, t) => {
+			let n = this.value[t] ?? "";
+			e.value !== n && (e.value = n);
+		});
+	}
+	render() {
+		let e = this.cap, n = this.chars, i = Math.min(this.value.length, e - 1), a = this.digitsOnly ? "numeric" : this.inputmode === "latin" ? "text" : this.inputmode, o = r`<div class="group" part="group" translate="no" role="group" aria-labelledby=${this.label ? "label" : t}
+        aria-label=${this.label ? t : this.forwardedName ?? t} aria-describedby=${l(this.hint, this.error || this.validationText) ?? t}>
+      ${n.map((n, o) => r`<input id=${o === 0 ? "box" : t} class="box ${this.invalid || this.error ? "has-error" : ""}" part="box" type="text" inputmode=${a}
+        autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" .value=${n}
+        tabindex=${o === i ? "0" : "-1"} aria-label=${this.i18n.t("codeCharacter", {
+			n: o + 1,
+			m: e
+		})}
+        aria-invalid=${this.invalid || this.error ? "true" : t} ?disabled=${this.isDisabled}
+        @input=${(e) => this.onInput(e, o)} @keydown=${(e) => this.onKeydown(e, o)}
+        @paste=${(e) => this.onPaste(e, o)} @focus=${(e) => e.target.select()}>`)}
+    </div>`;
+		return c({
+			label: this.label,
+			hint: this.hint,
+			error: this.error || this.validationText,
+			required: this.required,
+			requiredText: this.requiredText,
+			labelFor: "box",
+			control: o
+		});
+	}
+};
+n("bk-input-code", m);
+export { m as BkInputCode };
