@@ -110,7 +110,7 @@ export class BkFolderBrowser extends LitElement {
       border-block-end: var(--bk-border-width) solid var(--bk-folder-browser-divider, var(--bk-line));
     }
     .places { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-1); }
-    .muted { padding-inline: var(--bk-space-1-5); color: var(--bk-folder-browser-muted, var(--bk-text-muted)); font-size: var(--bk-text-sm); }
+    .muted { color: var(--bk-folder-browser-muted, var(--bk-text-muted)); font-size: var(--bk-text-sm); }
     .empty { margin: 0; padding: var(--bk-space-2); color: var(--bk-folder-browser-muted, var(--bk-text-muted)); font-size: var(--bk-text-sm); }
     .scroll { flex: 1; min-height: 0; overflow: auto; }
   `];

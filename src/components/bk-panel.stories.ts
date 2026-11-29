@@ -18,6 +18,7 @@ const css = html`<style>
   .panel-demo { height: 420px; overflow: hidden; }
   .panel-demo.wide { height: 520px; }
   .panel-demo.short { height: 260px; }
+  .panel-demo.auto { height: auto; }
   .panel-demo .grow { flex: 1; }
   .panel-demo bk-split { height: 100%; }
   .panel-demo .muted { margin: 0 0 var(--bk-space-3); color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
@@ -37,7 +38,7 @@ const css = html`<style>
   .stage .cols div { min-height: 90px; border-radius: var(--bk-radius-md); background: var(--bk-surface-2); }
   .stage p { margin: 0; color: var(--bk-text-muted); font-size: var(--bk-text-sm); line-height: var(--bk-leading); }
   .tiles bk-surface { display: grid; gap: var(--bk-space-1); font-size: var(--bk-text-xs); color: var(--bk-text-muted); }
-  .tiles b { color: var(--bk-text); font-weight: var(--bk-weight-medium); font-size: var(--bk-text-sm); }
+  .tiles b { overflow-wrap: anywhere; color: var(--bk-text); font-weight: var(--bk-weight-medium); font-size: var(--bk-text-sm); }
   .side-demo { display: flex; height: 360px; overflow: hidden; }
   .side-demo > bk-panel:first-child { width: 280px; flex: none; border-inline-end: 1px solid var(--bk-line); --bk-panel-bg: var(--bk-surface-2); }
   .side-demo .main { flex: 1; padding: var(--bk-space-6); color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
@@ -191,7 +192,8 @@ export const Filling: Story = {
 /** `busy` covers the panel with a veil and a spinner and blocks it while its data reloads. */
 export const Busy: Story = {
   parameters: { width: "sm" },
-  render: () => html`<bk-panel heading="Orders" description="128 matches">
+  render: () => html`${css}<bk-surface class="panel-demo auto" layer="base" bordered padding="0">
+    <bk-panel heading="Orders" description="128 matches">
     <bk-stack>
       <span>Rows stay in view while they reload.</span>
       <bk-button @click=${(e: Event) => {
@@ -200,7 +202,8 @@ export const Busy: Story = {
         setTimeout(() => { panel.busy = false; }, 2000);
       }}>Reload</bk-button>
     </bk-stack>
-  </bk-panel>`,
+  </bk-panel>
+  </bk-surface>`,
 };
 
 export const States: Story = {

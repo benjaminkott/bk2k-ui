@@ -39,7 +39,8 @@ export interface SwatchRow {
  * (default --bk-space-6).
  */
 export const swatchRowStyles = (prefix: string) => css`
-  .swatches { display: flex; flex-wrap: wrap; gap: var(${unsafeCSS(prefix)}-gap, var(--bk-space-1)); }
+  /* The swatch sits one step inside its button (room for the ring): the row comes out by that step, so the colours line up with the label. */
+  .swatches { display: flex; flex-wrap: wrap; gap: var(${unsafeCSS(prefix)}-gap, var(--bk-space-1)); margin: calc(-1 * var(--bk-space-0)); }
   .swatch {
     display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: none; font: inherit;
     inline-size: var(--_bk-swatch-row-size, var(--bk-space-6)); block-size: var(--_bk-swatch-row-size, var(--bk-space-6));

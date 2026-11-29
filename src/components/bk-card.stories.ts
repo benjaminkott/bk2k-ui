@@ -61,9 +61,9 @@ export const Variants: Story = {
 
 export const WithMedia: Story = {
   name: "With media",
-  render: () => html`<bk-card class="demo-w-sm">
+  render: () => html`<bk-card class="demo-w-sm" heading="Gradient study">
     <img slot="media" src=${img} alt="" class="demo-media" />
-    <strong slot="header">Gradient study</strong><bk-button variant="ghost" slot="actions" icon="more-vert" label="More" size="sm"></bk-button>
+    <bk-button variant="ghost" slot="actions" icon="more-vert" label="More" size="sm"></bk-button>
     Two colours, one diagonal.
   </bk-card>`,
 };

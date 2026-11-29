@@ -341,7 +341,8 @@ export class BkNavGroup extends LitElement {
     :host([nested][collapsible]) .heading { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
     :host([nested][collapsible]) .tree { --_nav-tree-item-weight: var(--bk-weight-regular); }
     :host([nested][collapsible]:not([collapsed])) {
-      --_card-pad: var(--_nav-card-pad, var(--bk-space-1));
+      /* A list of tinted rows: the inset of the card equals the gap between its rows. */
+      --_card-pad: var(--_nav-card-pad, var(--bk-row-spacing));
       --_card-inset: var(--_nav-card-inset, var(--_nav-indent, 0px));
       --_base-indent: calc(var(--_nav-indent, 0px) - var(--_card-inset) - var(--_card-pad));
       margin-inline-start: var(--_card-inset); margin-block-end: var(--_nav-card-gap, var(--bk-space-2)); padding: var(--_card-pad);

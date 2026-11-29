@@ -223,7 +223,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-tiles-frame > bk-tiles { flex: 1; }
 .demo-tile { display: flex; flex-direction: column; overflow: clip; }
 .demo-tile > bk-text { flex: 1; }
-.demo-tile-head { flex: none; padding: var(--bk-space-2) var(--bk-space-3); border-block-end: var(--bk-border-width) solid var(--bk-line); cursor: grab; }
+.demo-tile-head { flex: none; padding: var(--bk-space-2) var(--bk-space-4); border-block-end: var(--bk-border-width) solid var(--bk-line); cursor: grab; }
 
 /* Examples: the search in the header of an app. It shrinks before anything gives way. */
 .demo-header-search { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }

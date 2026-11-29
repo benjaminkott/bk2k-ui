@@ -169,8 +169,10 @@ export class BkAttachment extends LitElement {
       ${this.src
         ? html`<button class="thumb" part="thumb" type="button" aria-label=${this.viewLabel || this.i18n.t("viewItem", { item })}
             @click=${() => emit(this, "select")}><img src=${this.src} alt=""></button>`
-        : html`<bk-icon class="kind" name=${failed ? "error" : "description"}></bk-icon><span class="name">${item}</span>${p !== undefined ? html`<span class="pct" aria-hidden="true">${pct}</span>` : nothing}`}
-      ${this.state === "uploading" && !(p !== undefined && !this.src) ? html`<span class="busy">${p !== undefined
+        : html`${this.state === "uploading" && p === undefined
+          ? html`<bk-spinner class="kind" variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>`
+          : html`<bk-icon class="kind" name=${failed ? "error" : "description"}></bk-icon>`}<span class="name">${item}</span>${p !== undefined ? html`<span class="pct" aria-hidden="true">${pct}</span>` : nothing}`}
+      ${this.state === "uploading" && this.src ? html`<span class="busy">${p !== undefined
         ? html`<span class="pct" aria-hidden="true">${pct}</span>`
         : html`<bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>`}</span>` : nothing}
       ${p !== undefined ? html`<bk-progress class="progress" part="progress" size="sm" hide-label value=${p * 100}

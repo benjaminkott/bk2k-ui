@@ -129,6 +129,8 @@ export class BkPageHeader extends LitElement {
     :host([divider]) .wrap { border-bottom: var(--bk-page-header-border, var(--bk-border-width) solid var(--bk-line)); padding-bottom: var(--bk-page-header-divider-gap, var(--bk-space-5)); }
     .crumbs { font-size: var(--bk-text-sm); color: var(--bk-text-muted); }
     .main { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--bk-space-3) var(--bk-space-6); }
+    /* A heading alone: the actions sit on its middle, not on its top edge. */
+    .main:has(> .lead:not(.stacked)) { align-items: center; }
     .lead { display: flex; align-items: center; gap: var(--bk-page-header-start-gap, var(--bk-space-3)); min-width: 0; flex: 1 1 320px; }
     .start { flex: none; display: inline-flex; }
     /* A heading alone sits on the middle of the start visual. With an eyebrow, a description or meta the titles are the

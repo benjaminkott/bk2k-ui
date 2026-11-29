@@ -17,7 +17,7 @@ const meta = {
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     inputmode: { control: "inline-radio", options: ["numeric", "text"] },
-    error: { control: false },
+    error: { control: "text" },
   },
   render: (a) => html`<bk-input-code label=${a.label} hint=${a.hint} error=${ifDefined(a.error || undefined)} value=${a.value} length=${a.length} size=${a.size} inputmode=${a.inputmode}
     ?required=${a.required} ?disabled=${a.disabled}

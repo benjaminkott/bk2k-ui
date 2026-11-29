@@ -87,4 +87,17 @@ describe("bk-input-code translation", () => {
     const el = await mount(`<bk-input-code length="4" label="Code"></bk-input-code>`);
     expect(el.shadowRoot!.querySelector(".group")!.getAttribute("translate")).toBe("no");
   });
+
+  it("shows the error text and marks the boxes with error", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-input-code label="Code" error="The code is not valid."></bk-input-code>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-input-code")!;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part='error']")!.textContent).toContain("The code is not valid.");
+    const box = el.shadowRoot!.querySelector("input")!;
+    expect(box.classList.contains("has-error")).toBe(true);
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    host.remove();
+  });
 });

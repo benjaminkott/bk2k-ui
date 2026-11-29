@@ -165,6 +165,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @cssprop --bk-calendar-week-title-size - Size of the range title (default --bk-text-md).
  * @cssprop --bk-calendar-event-radius - Corner radius of an event (default --bk-radius-sm).
  * @cssprop --bk-calendar-event-padding - Padding inside an event (default --bk-space-1).
+ * @cssprop --bk-calendar-event-gap - Space between an event and the edge of its lane or the next event (default half of --bk-space-1).
  * @cssprop --bk-calendar-event-font-size - Text size in an event (default --bk-text-xs).
  * @cssprop --bk-calendar-event-bg - Event background (default the soft colour of its tone).
  * @cssprop --bk-calendar-event-fg - Event text colour (default the text colour of its tone).
@@ -283,15 +284,18 @@ export class BkCalendarWeek extends LitElement {
       --_slot: var(--bk-calendar-week-slot-height, var(--bk-space-8));
       --_time-w: var(--bk-calendar-week-time-width, var(--bk-space-16));
       --_head-h: var(--bk-calendar-week-head-height, var(--bk-space-12));
+      --_ev-gap: var(--bk-calendar-event-gap, calc(var(--bk-space-1) / 2));
+      --_day-w: var(--bk-calendar-week-day-width, calc(4 * var(--bk-space-8)));
       --_line: var(--bk-calendar-week-line, var(--bk-line));
     }
     slot { display: none; }
     .header { display: flex; align-items: center; gap: var(--bk-space-1); margin-block-end: var(--bk-space-2); }
     .title { flex: 1; margin: 0; font: inherit; font-size: var(--bk-calendar-week-title-size, var(--bk-text-md)); font-weight: var(--bk-weight-semibold); }
     .scroll { overflow: auto; max-block-size: var(--bk-calendar-week-max-height, none); overscroll-behavior: contain; }
-    .frame { position: relative; }
+    /* The frame is as wide as the grid at its minimum, so the events layer (inset 0 of the frame) covers the same columns as the grid lines. */
+    .frame { position: relative; min-inline-size: calc(var(--_time-w) + var(--_days) * var(--_day-w)); }
     .grid {
-      display: grid; grid-template-columns: var(--_time-w) repeat(var(--_days), minmax(var(--bk-calendar-week-day-width, calc(4 * var(--bk-space-8))), 1fr));
+      display: grid; grid-template-columns: var(--_time-w) repeat(var(--_days), minmax(var(--_day-w), 1fr));
     }
     .row, [role="rowgroup"] { display: contents; }
     .head-cell {
@@ -577,7 +581,7 @@ export class BkCalendarWeek extends LitElement {
           @click=${() => this.onEventClick(s.event)}
           style=${styleMap({
             insetBlockStart: `${(s.from / total) * 100}%`, blockSize: `${((s.to - s.from) / total) * 100}%`,
-            insetInlineStart: `${(s.lane / s.lanes) * 100}%`, inlineSize: `${100 / s.lanes}%`,
+            insetInlineStart: `calc(${(s.lane / s.lanes) * 100}% + var(--_ev-gap))`, inlineSize: `calc(${100 / s.lanes}% - 2 * var(--_ev-gap))`,
           })}>
         <span class="event-title">${title}</span><span class="event-time">${range}</span>
       </button>`;

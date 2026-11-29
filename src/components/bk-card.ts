@@ -277,6 +277,7 @@ export class BkCard extends LitElement {
     /* A heading alone sits on the middle of a start visual that is taller than its line, and so do the actions. Rich
        header content starts at the top, the visual on its first line. */
     .header.single { align-items: center; }
+    :host(:has(> bk-skeleton[slot="header"])) .header { align-items: center; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); max-inline-size: 100%; margin-inline-start: auto; }
     .body { flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
     .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); }

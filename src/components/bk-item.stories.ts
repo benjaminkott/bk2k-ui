@@ -116,7 +116,7 @@ export const Selection: Story = {
 export const Unread: Story = {
   argTypes: { unread: { control: false }, title: { control: false }, description: { control: false }, icon: { control: false }, href: { control: false } },
   render: () => html`<bk-item-group label="Notifications">
-    <bk-item unread href="#" description="On Backoffice, 5 min ago">Alex Rivera commented
+    <bk-item unread icon="chat" href="#" description="On Backoffice, 5 min ago">Alex Rivera commented
       <bk-menu slot="end"><bk-button slot="trigger" variant="ghost" size="sm" icon="more-vert" label="More for Alex Rivera commented"></bk-button><bk-menu-item value="read" icon="check">Mark as read</bk-menu-item><bk-menu-item value="remove" icon="delete" tone="danger">Remove</bk-menu-item></bk-menu>
     </bk-item>
     <bk-item icon="check-circle" href="#" description="Yesterday">Deploy finished

@@ -91,6 +91,8 @@ export const messageStyles = css`
     flex: none; --bk-icon-size: var(--bk-icon-md);
     margin-block-start: calc((1lh - var(--bk-icon-md)) / 2); color: var(--_msg-icon-color, var(--_tone-text));
   }
+  /* With a heading the first line is the heading's: the icon centres on its line height. */
+  .box:has(.heading) .icon { margin-block-start: calc((1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2); }
   .content { flex: 1; min-width: 0; display: grid; gap: var(--_msg-content-gap); }
   .heading, ::slotted([slot="heading"]) { margin: 0; font-size: inherit; font-weight: var(--bk-weight-semibold); line-height: var(--bk-leading-heading); }
   .message { overflow-wrap: anywhere; }

@@ -316,7 +316,7 @@ export class BkListbox extends FormControl {
       border-radius: var(--bk-listbox-option-radius, var(--bk-row-radius)); color: var(--bk-text);
     }
     /* The list has no box: label, hint and error line up with the option content, not the row edge. */
-    .field > .label, .field > .hint, .field > .error { padding-inline: var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline)); }
+    .field > .label-row, .field > .hint, .field > .error { padding-inline: var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline)); }
     .listbox.virtual { max-height: var(--bk-listbox-max-height, var(--bk-popup-height-md)); }
     .listbox:focus { outline: none; }
     /* Keyboard focus: the ring sits on the highlighted option (inset, the list may scroll), or on the list while none is. */

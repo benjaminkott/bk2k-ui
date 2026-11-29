@@ -52,6 +52,7 @@ export class BkInputCode extends FormControl {
     length: { type: Number },
     label: {},
     hint: {},
+    error: {},
     size: { reflect: true },
     inputmode: {},
     autofocus: { type: Boolean },
@@ -65,6 +66,8 @@ export class BkInputCode extends FormControl {
   declare label: string;
   /** Help text below the boxes. */
   declare hint: string;
+  /** Error text below the boxes; it also shows the boxes in the error colour. */
+  declare error: string;
   /** `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Virtual keyboard and accepted characters: `numeric` (default, digits only), `text` or `latin` (letters and digits). */
@@ -84,6 +87,7 @@ export class BkInputCode extends FormControl {
     this.length = 6;
     this.label = "";
     this.hint = "";
+    this.error = "";
     this.size = "md";
     this.inputmode = "numeric";
     this.autofocus = false;
@@ -245,16 +249,16 @@ export class BkInputCode extends FormControl {
     const tab = Math.min(this.value.length, cap - 1);
     const inputmode = this.digitsOnly ? "numeric" : this.inputmode === "latin" ? "text" : this.inputmode;
     const group = html`<div class="group" part="group" translate="no" role="group" aria-labelledby=${this.label ? "label" : nothing}
-        aria-label=${this.label ? nothing : this.forwardedName ?? nothing} aria-describedby=${describedBy(this.hint, this.validationText) ?? nothing}>
-      ${chars.map((c, i) => html`<input id=${i === 0 ? "box" : nothing} class="box ${this.invalid ? "has-error" : ""}" part="box" type="text" inputmode=${inputmode}
+        aria-label=${this.label ? nothing : this.forwardedName ?? nothing} aria-describedby=${describedBy(this.hint, this.error || this.validationText) ?? nothing}>
+      ${chars.map((c, i) => html`<input id=${i === 0 ? "box" : nothing} class="box ${this.invalid || this.error ? "has-error" : ""}" part="box" type="text" inputmode=${inputmode}
         autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" .value=${c}
         tabindex=${i === tab ? "0" : "-1"} aria-label=${this.i18n.t("codeCharacter", { n: i + 1, m: cap })}
-        aria-invalid=${this.invalid ? "true" : nothing} ?disabled=${this.isDisabled}
+        aria-invalid=${this.invalid || this.error ? "true" : nothing} ?disabled=${this.isDisabled}
         @input=${(e: InputEvent) => this.onInput(e, i)} @keydown=${(e: KeyboardEvent) => this.onKeydown(e, i)}
         @paste=${(e: ClipboardEvent) => this.onPaste(e, i)} @focus=${(e: FocusEvent) => (e.target as HTMLInputElement).select()}>`)}
     </div>`;
     return fieldTemplate({
-      label: this.label, hint: this.hint, error: this.validationText, required: this.required, requiredText: this.requiredText,
+      label: this.label, hint: this.hint, error: this.error || this.validationText, required: this.required, requiredText: this.requiredText,
       labelFor: "box", control: group,
     });
   }

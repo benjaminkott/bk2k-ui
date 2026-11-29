@@ -28,7 +28,7 @@ import { formatPercent } from "../charts/format.js";
  * @cssprop --bk-progress-ring-size - Ring diameter (default from `size`: --bk-control-sm, --bk-control-md, --bk-control-lg).
  * @cssprop --bk-progress-ring-width - Ring stroke width in units of a 24 box (default 3).
  * @cssprop --bk-progress-ring-track - Ring track colour (default --bk-progress-track, else --bk-track).
- * @cssprop --bk-progress-ring-value-size - Size of the percentage in the ring (default --bk-text-xs).
+ * @cssprop --bk-progress-ring-value-size - Size of the percentage in the ring (default 24% of the ring, at most --bk-text-xs, so "100%" stays inside).
  * @cssprop --bk-progress-label-color - Label colour (default --bk-text).
  * @cssprop --bk-progress-value-color - Value colour (default --bk-text-muted).
  */
@@ -94,7 +94,7 @@ export class BkProgress extends LitElement {
     .ring.indeterminate .rfill { stroke-dasharray: 25 75; transition: none; }
     @keyframes spin { to { transform: rotate(270deg); } }
     @media (prefers-reduced-motion: reduce) { .ring.indeterminate svg { animation-duration: 4s; } }
-    .rvalue { position: relative; font-size: var(--bk-progress-ring-value-size, var(--bk-text-xs)); color: var(--bk-progress-value-color, var(--bk-text-muted)); font-variant-numeric: tabular-nums; }
+    .rvalue { position: relative; font-size: var(--bk-progress-ring-value-size, clamp(0.5rem, calc(var(--_ring) * 0.24), var(--bk-text-xs))); color: var(--bk-progress-value-color, var(--bk-text-muted)); font-variant-numeric: tabular-nums; }
     .rlabel { display: grid; gap: var(--bk-space-0); min-width: 0; font-size: var(--bk-type-small); color: var(--bk-progress-label-color, var(--bk-text)); }
     @media (forced-colors: active) { .rtrack { stroke: GrayText; } .rfill { stroke: Highlight; } }
   `];

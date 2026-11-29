@@ -114,6 +114,11 @@ const tableStyles = css`
     bk-table[variant="striped"] > table > tbody > tr:nth-child(even) > :is(th, td) { background: var(--bk-table-stripe, var(--bk-hover)); }
     bk-table[variant="grid"] > table > * > tr > :is(th, td):not(:last-child) { border-inline-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line)); }
     bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--bk-table-selected, var(--bk-selected)); }
+    /* A tinted row has a surface: no divider line runs into its edges (above, below). */
+    bk-table:not([variant="striped"]) > table > tbody > tr:is([data-selected], [aria-selected="true"], [data-group]) > :is(th, td),
+    bk-table:not([variant="striped"]) > table > tbody > tr:has(+ tr:is([data-selected], [aria-selected="true"], [data-group])) > :is(th, td) {
+      border-block-end-color: transparent;
+    }
     @media (hover: hover) {
       /* An overlay, so the hover shows on stripes and selected rows too. */
       bk-table[hover-rows] > table > tbody > tr:hover > :is(th, td) {

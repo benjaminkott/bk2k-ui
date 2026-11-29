@@ -22,11 +22,11 @@ const meta = {
       <bk-menu-item value="new" icon="add">New</bk-menu-item>
       <bk-menu-item value="open" icon="folder">Open</bk-menu-item>
       <bk-menu-divider></bk-menu-divider>
-      <bk-menu-item value="save" icon="save" shortcut="Ctrl+S">Save</bk-menu-item>
+      <bk-menu-item value="save" icon="download" shortcut="Ctrl+S">Save</bk-menu-item>
     </bk-menu>
     <bk-menu>${title("Edit")}
-      <bk-menu-item value="undo" icon="undo" shortcut="Ctrl+Z">Undo</bk-menu-item>
-      <bk-menu-item value="redo" icon="redo" shortcut="Ctrl+Y">Redo</bk-menu-item>
+      <bk-menu-item value="undo" icon="history" shortcut="Ctrl+Z">Undo</bk-menu-item>
+      <bk-menu-item value="redo" icon="refresh" shortcut="Ctrl+Y">Redo</bk-menu-item>
       <bk-menu-divider></bk-menu-divider>
       <bk-menu-item value="find" icon="search" shortcut="Ctrl+F">Find</bk-menu-item>
     </bk-menu>

@@ -22,7 +22,7 @@ const css = html`<style>
   .pane-frame.tall { height: 480px; max-width: none; }
   .pane-demo h3, .pane-demo h2 { margin: 0; font-size: var(--bk-text-md); font-weight: var(--bk-weight-semibold); color: var(--bk-text); }
   .pane-demo .muted { margin: 0; color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
-  .pane-demo ol { margin: 0; padding-inline-start: var(--bk-space-5); display: grid; gap: var(--bk-space-2); color: var(--bk-text); }
+  .pane-demo ol { margin: 0; padding-inline-start: var(--bk-space-8); display: grid; gap: var(--bk-space-2); color: var(--bk-text); }
   .pane-demo .msg { margin: 0 0 var(--bk-space-3); color: var(--bk-text); }
   .pane-demo .msg strong { display: block; font-size: var(--bk-text-sm); color: var(--bk-text-muted); font-weight: var(--bk-weight-medium); }
   .pane-demo .side { padding: var(--bk-space-4); }
