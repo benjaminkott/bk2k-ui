@@ -36,7 +36,7 @@ export const signUpMedia = () => {
   const t = testimonials[0];
   return html`<div slot="media" class="demo-site-media">
     <bk-stack>
-      <bk-text variant="h1" level="2">Your first preview is <bk-text variant="inherit" gradient>five minutes</bk-text> away.</bk-text>
+      <bk-text variant="h1" level="2">Your first preview is five minutes away.</bk-text>
       <bk-item-group label="What you get">
         <bk-item icon="bolt" description="Install, test and build on every push.">A pipeline that needs no setup</bk-item>
         <bk-item icon="visibility" description="Its own address, ready to share.">A preview for every pull request</bk-item>
@@ -53,7 +53,7 @@ export const signUpMedia = () => {
 };
 
 export const notFound = () => html`<bk-empty-state heading="This page is not here" level="1">
-  <bk-text slot="icon" variant="display" gradient>404</bk-text>
+  <bk-text slot="icon" variant="display">404</bk-text>
   The link is old, or the page has moved. Check the address, or start again from the home page.
   <bk-button slot="actions" variant="solid" tone="accent" href="#" icon="home">Go home</bk-button>
   <bk-button slot="actions" href="#" icon="book-2">Open the docs</bk-button>

@@ -10,14 +10,12 @@ export type Page = "home" | "pricing" | "docs" | "changelog" | "contact";
 
 /**
  * The look of the Acme site: base colours and knobs only (see "Look of an app" in AGENTS.md).
- * A blue accent runs into a cyan second accent, corners are round, headings are bold.
+ * A blue accent, round corners, bold headings. Colour is an accent: the actions, the links and the
+ * logo (the only gradient). Page, sections and feature tiles stay neutral.
  * An app sets the same properties in its one bridge file, on `:root`.
  */
 export const look: PresetTokens = {
   "--bk-accent": "oklch(0.55 0.21 268)",
-  "--bk-accent-2": "oklch(0.68 0.15 205)",
-  "--bk-gradient": "1",
-  "--bk-gradient-angle": "100deg",
   "--bk-neutral": "oklch(0.55 0.018 262)",
   "--bk-bg-light": "0.99",
   "--bk-bg-dark": "0.145",
@@ -25,7 +23,6 @@ export const look: PresetTokens = {
   "--bk-radius-control": "var(--bk-radius-lg)",
   "--bk-radius-chip": "var(--bk-radius-full)",
   "--bk-shadow-strength": "0.7",
-  "--bk-glow-strength": "0.6",
   "--bk-line-strength": "0.8",
   "--bk-weight-heading": "var(--bk-weight-bold)",
   "--bk-padding-container": "var(--bk-space-6)",

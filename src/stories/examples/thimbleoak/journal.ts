@@ -16,7 +16,7 @@ const byline = (a: Article) => html`<bk-item description=${longDate(daysAgo(a.da
 
 const articleCard = (a: Article, level = 2) => html`<bk-card href="#" heading=${a.title} level=${level} media-ratio="3/2" variant="flat" padding="sm">
   <img slot="media" src=${picture(a.kind, a.hue, a.colour.hex, 960, 640)} alt="" />
-  <bk-text slot="eyebrow" variant="small" tone="accent">${kicker(a)}</bk-text>
+  <bk-text slot="eyebrow" variant="small" muted>${kicker(a)}</bk-text>
   <bk-text muted>${a.excerpt}</bk-text>
   <div slot="footer">${byline(a)}</div>
 </bk-card>`;
@@ -32,7 +32,7 @@ export const journalPage = () => {
       <bk-grid ratio="3:2" min="320px" align="center">
         ${photo(picture(first.kind, first.hue, first.colour.hex, 1200, 800), "", "3/2")}
         <bk-stack>
-          <bk-text variant="small" tone="accent">${kicker(first)}</bk-text>
+          <bk-text variant="small" muted>${kicker(first)}</bk-text>
           <bk-text variant="h1" level="2">${first.title}</bk-text>
           <bk-text variant="lead" muted>${first.excerpt}</bk-text>
           ${byline(first)}
@@ -60,7 +60,7 @@ export const articlePage = () => {
     <bk-page-section width="narrow">
       <bk-breadcrumbs slot="breadcrumbs"><a href="#">Journal</a><a href="#">${a.category}</a><span>${a.title}</span></bk-breadcrumbs>
       <bk-stack>
-        <bk-text variant="small" tone="accent">${kicker(a)}</bk-text>
+        <bk-text variant="small" muted>${kicker(a)}</bk-text>
         <bk-text variant="display" level="1">${a.title}</bk-text>
         <bk-text variant="lead" muted>${a.excerpt}</bk-text>
         <bk-bar>
@@ -85,7 +85,7 @@ export const articlePage = () => {
       </bk-prose>
     </bk-page-section>
 
-    <bk-page-section band="accent-2" variant="soft" heading="More from the journal">
+    <bk-page-section layer="raised" heading="More from the journal">
       <bk-grid min="300px">${articles.slice(1, 4).map((x) => articleCard(x, 3))}</bk-grid>
     </bk-page-section>
   `;

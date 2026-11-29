@@ -18,7 +18,7 @@ export function appFrame(current: Page, content: TemplateResult, opts: { collaps
   const item = (page: Page, label: string, icon: string, count?: number) =>
     html`<bk-nav-item href="#" icon=${icon} ?current=${current === page} count=${count ?? ""}>${label}</bk-nav-item>`;
   return html`<bk-shell-app ?sidebar-collapsed=${opts.collapsed}>
-    <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
+    <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" tone="accent" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
     <bk-input-text slot="header" class="demo-header-search" data-header-priority type="search" clearable size="sm" placeholder="Search…" aria-label="Search">
       <bk-kbd slot="end" keys="Mod+K" size="sm"></bk-kbd>
     </bk-input-text>

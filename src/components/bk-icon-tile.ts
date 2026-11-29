@@ -38,7 +38,7 @@ export class BkIconTile extends LitElement {
 
   /** Icon name. */
   declare icon: string | undefined;
-  /** `neutral`, `accent` (default), `info`, `success`, `warning`, `danger`, `attention`. */
+  /** `neutral` (default: a tile carries no colour of its own), `accent`, `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: IconTileTone;
   /** Category colour `1` to `8` (identity), from `--bk-hue-N-*`. It wins over `tone`. */
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
@@ -53,7 +53,7 @@ export class BkIconTile extends LitElement {
 
   constructor() {
     super();
-    this.tone = "accent";
+    this.tone = "neutral";
     this.variant = "soft";
     this.size = "md";
     this.internals = this.attachInternals();

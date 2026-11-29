@@ -41,7 +41,7 @@ export const homePage = () => html`
     <bk-grid ratio="1:1" min="300px" align="center">
       ${photo(picture("workshop", 30, "#c79a63", 960, 720), "The bench in the workshop with tools and a chair frame", "4/3")}
       <bk-stack>
-        <bk-text variant="eyebrow" tone="accent">Since 2009</bk-text>
+        <bk-text variant="eyebrow">Since 2009</bk-text>
         <bk-text variant="h2" level="2">It started with one bench in a garage.</bk-text>
         <bk-text variant="lead" muted>Mara Lind built a bench for her kitchen. A neighbour asked for a second one. Today twenty-two people make our furniture in an old dairy at the edge of Example Valley.</bk-text>
         <bk-cluster>
@@ -52,10 +52,10 @@ export const homePage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section band="accent-2" variant="soft" heading="What we promise">
+  <bk-page-section heading="What we promise">
     <bk-grid min="200px" fit>
       ${values.map((v) => html`<bk-stack>
-        <bk-icon-tile icon=${v.icon} tone="accent" size="lg"></bk-icon-tile>
+        <bk-icon-tile icon=${v.icon} size="lg"></bk-icon-tile>
         <bk-text variant="h3" level="3">${v.name}</bk-text>
         <bk-text muted>${v.text}</bk-text>
       </bk-stack>`)}
@@ -167,7 +167,7 @@ export const productPage = () => html`
         ${productGallery}
         <bk-stack>
           <bk-lines>
-            <bk-text variant="eyebrow" tone="accent">${featured.material}</bk-text>
+            <bk-text variant="eyebrow">${featured.material}</bk-text>
             <bk-text variant="h1" level="1">${featured.name}</bk-text>
           </bk-lines>
           <bk-cluster>
@@ -188,7 +188,7 @@ export const productPage = () => html`
     </bk-accordion>
   </bk-page-section>
 
-  <bk-page-section heading="Pairs well with">
+  <bk-page-section layer="raised" heading="Pairs well with">
     <bk-button slot="actions" variant="ghost" href="#" icon-end="arrow-forward">All seating</bk-button>
     <bk-grid min="150px" fit>${[products[3], products[5], products[8], products[6]].map((p) => productCard(p))}</bk-grid>
   </bk-page-section>

@@ -14,8 +14,9 @@ export type Page = "home" | "products" | "about" | "team" | "careers" | "journal
  * The look of the Thimbleoak site: base colours and knobs only (see "Look of an app" in AGENTS.md).
  * A palette of five colours (olive, burnt orange, caramel, cream as the canvas, dark moss as the
  * ink), a serif for display and headings, near-square corners with round chips, flat surfaces and
- * more space than the default. The page is cream, the content sections are white (`layer="raised"`); the colour
- * is in the actions, in one band per page (bk-page-section `band`) and in the badges.
+ * more space than the default. Colour is an accent: the actions, the links, the logo and the badges.
+ * The page takes a hint of the cream. Sections that belong together share
+ * one background (the page or white, `layer="raised"`); it changes where the topic changes.
  * An app sets the same properties in its one bridge file, on `:root`.
  */
 export const look: PresetTokens = {
@@ -28,7 +29,6 @@ export const look: PresetTokens = {
   "--bk-line-strength": "0.9",
   "--bk-space-scale": "1.15",
   "--bk-tint": "0.4",
-  "--bk-canvas-chroma": "0.7",
   "--bk-font-display": '"Source Serif 4 Variable", Georgia, serif',
   "--bk-style-display": "italic",
   "--bk-weight-display": "var(--bk-weight-regular)",

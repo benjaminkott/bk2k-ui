@@ -6,7 +6,7 @@ import "../../../index.js";
 /* The pages about the company: its story, its people, its open positions and how to reach it. */
 
 /** A call to action at the end of a page. */
-const callToAction = (heading: string, text: string, primary: string, secondary: string) => html`<bk-page-section band="accent-2" variant="soft">
+const callToAction = (heading: string, text: string, primary: string, secondary: string) => html`<bk-page-section>
   <bk-page-cta heading=${heading}>
     ${text}
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">${primary}</bk-button>
@@ -31,10 +31,10 @@ export const aboutPage = () => html`
     <bk-prose .html=${story}></bk-prose>
   </bk-page-section>
 
-  <bk-page-section heading="What we promise">
+  <bk-page-section layer="raised" heading="What we promise">
     <bk-grid min="200px" fit>
       ${values.map((v) => html`<bk-card heading=${v.name} level="3">
-        <bk-icon-tile slot="start" icon=${v.icon} tone="accent"></bk-icon-tile>
+        <bk-icon-tile slot="start" icon=${v.icon}></bk-icon-tile>
         <bk-text muted>${v.text}</bk-text>
       </bk-card>`)}
     </bk-grid>
@@ -66,7 +66,7 @@ const person = (p: { name: string; role: string; bio: string }) => html`<bk-card
     <bk-avatar name=${p.name} size="xl" decorative></bk-avatar>
     <bk-lines>
       <bk-text variant="h3" level="3">${p.name}</bk-text>
-      <bk-text variant="small" tone="accent">${p.role}</bk-text>
+      <bk-text variant="small" muted>${p.role}</bk-text>
     </bk-lines>
     <bk-text muted>${p.bio}</bk-text>
   </bk-stack>
@@ -80,7 +80,7 @@ export const teamPage = () => html`
     Eleven of the twenty-two people at Thimbleoak. Every piece has the name of the person who made it on a small label under the seat.
   </bk-page-hero>
 
-  ${team.map((group, i) => html`<bk-page-section layer=${i % 2 === 0 ? "raised" : "base"} heading=${group.group}>
+  ${team.map((group) => html`<bk-page-section layer="raised" heading=${group.group}>
     <bk-grid min="240px">${group.people.map(person)}</bk-grid>
   </bk-page-section>`)}
 
@@ -98,14 +98,14 @@ export const careersPage = () => html`
   <bk-page-section layer="raised" heading="Why people stay">
     <bk-grid min="200px" fit>
       ${benefits.map((b) => html`<bk-stack>
-        <bk-icon-tile icon=${b.icon} tone="accent" size="lg"></bk-icon-tile>
+        <bk-icon-tile icon=${b.icon} size="lg"></bk-icon-tile>
         <bk-text variant="h3" level="3">${b.name}</bk-text>
         <bk-text muted>${b.text}</bk-text>
       </bk-stack>`)}
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section id="positions" heading="Open positions" description="${jobs.length} positions. We answer every application within two weeks.">
+  <bk-page-section id="positions" layer="raised" heading="Open positions" description="${jobs.length} positions. We answer every application within two weeks.">
     <bk-stack>
       <bk-chip-group selection="single" label="Department" value="All">
         ${departments.map((d) => html`<bk-chip value=${d}>${d}</bk-chip>`)}
@@ -226,7 +226,7 @@ export const contactPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section band="ink" variant="soft" heading="Visit us">
+  <bk-page-section layer="raised" heading="Visit us">
     <bk-grid min="300px" fit>
       ${locations.map((l) => html`<bk-card heading=${l.name} level="3" media-ratio="16/9">
         <img slot="media" src=${picture(l.kind, l.hue, "#c79a63", 960, 540)} alt="" />
@@ -242,7 +242,7 @@ export const contactPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section width="narrow" heading="Questions we hear often">
+  <bk-page-section width="narrow" layer="raised" heading="Questions we hear often">
     <bk-accordion>
       ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
     </bk-accordion>

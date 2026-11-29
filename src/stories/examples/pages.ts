@@ -216,7 +216,7 @@ export const galleryPage = () => html`<bk-stack>
 /* ---------------------------------------------------------------- sign in */
 
 export const signInPage = () => html`<bk-shell-centered>
-  <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
+  <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="palette" tone="accent" variant="solid" size="sm"></bk-icon-tile>Studio</bk-brand>
   <bk-card variant="elevated" padding="lg" heading="Sign in" level="1">
     <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Magic link sent. Check your inbox.", { tone: "success" }); }}>
       <bk-stack>

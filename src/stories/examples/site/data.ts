@@ -6,12 +6,12 @@ export const daysAgo = (days: number) => new Date(Date.now() - days * 864e5).toI
 export const customers = ["Tallpine Labs", "Kite & Anchor", "Mossgate", "Orbit Nine", "Riverbend Co", "Northfield Studio"];
 
 export const features = [
-  { icon: "bolt", tone: "accent", name: "Deploys in seconds", text: "Push a branch and Acme builds it, runs the checks and puts it online. A normal change is live in under a minute." },
-  { icon: "visibility", tone: "info", name: "A preview for every change", text: "Each pull request gets its own address. Reviewers click through the real thing before it reaches production." },
-  { icon: "history", tone: "success", name: "One-click rollback", text: "Every release stays ready. If something breaks, go back to the last good release and look for the cause in peace." },
-  { icon: "key", tone: "warning", name: "Secrets under control", text: "Keys and tokens are encrypted, scoped to an environment and never show in a log. Rotate them without a redeploy." },
-  { icon: "monitoring", tone: "attention", name: "Health at a glance", text: "Latency, error rate and traffic sit next to each release, so you see what a change did, not only that it shipped." },
-  { icon: "webhook", tone: "neutral", name: "Fits your tools", text: "Webhooks, a command line and an API for every action. Acme works with the editor, chat and tracker your team has." },
+  { icon: "bolt", name: "Deploys in seconds", text: "Push a branch and Acme builds it, runs the checks and puts it online. A normal change is live in under a minute." },
+  { icon: "visibility", name: "A preview for every change", text: "Each pull request gets its own address. Reviewers click through the real thing before it reaches production." },
+  { icon: "history", name: "One-click rollback", text: "Every release stays ready. If something breaks, go back to the last good release and look for the cause in peace." },
+  { icon: "key", name: "Secrets under control", text: "Keys and tokens are encrypted, scoped to an environment and never show in a log. Rotate them without a redeploy." },
+  { icon: "monitoring", name: "Health at a glance", text: "Latency, error rate and traffic sit next to each release, so you see what a change did, not only that it shipped." },
+  { icon: "webhook", name: "Fits your tools", text: "Webhooks, a command line and an API for every action. Acme works with the editor, chat and tracker your team has." },
 ] as const;
 
 export const stats = [

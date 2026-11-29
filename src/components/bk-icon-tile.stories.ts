@@ -12,7 +12,7 @@ const tones = ["neutral", "accent", "info", "success", "warning", "danger", "att
 const meta = {
   title: "Display/Icon Tile",
   component: "bk-icon-tile",
-  args: { icon: "dashboard", tone: "accent", variant: "soft", size: "md" },
+  args: { icon: "dashboard", tone: "neutral", variant: "soft", size: "md" },
   argTypes: { label: { control: false }, tone: { control: "inline-radio", options: tones }, hue: { control: "inline-radio", options: [undefined, ...hues] }, variant: { control: "inline-radio", options: ["soft", "solid"] }, size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
   render: (a) => html`<bk-icon-tile icon=${a.icon} tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size}></bk-icon-tile>`,
 } satisfies Meta<Args>;

@@ -313,6 +313,14 @@ These rules come from decisions of the owner. Obey them in each task.
 **Look of an app**
 - Apps share the components. Apps do not share one look.
 - Banned looks: a coloured bar on one edge of a card, surface, alert or toast.
+- Colour is an accent. It marks the actions, the links and the current item, the logo, badges and
+  pictures. The page, the sections, icon tiles, eyebrows and kickers stay neutral. A colour band is
+  the exception: at most one on a site, not one on each page.
+- Banned as decoration: gradient text, a gradient or glow behind a hero, gradient buttons, a tinted
+  tile in a different tone over each feature. A tone carries a meaning (`warning` is a risk), never
+  variety.
+- Sections that belong together share one background. Change the background where the topic
+  changes, not on every section: a page has few, calm changes.
 - Prefer a gap to a divider line. Divider lines stand only between rows without a surface. Rows
   with a surface are separated by a gap (`bk-item-group` does this itself).
 - A list of tinted rows inside a container has an outer inset equal to the gap between its rows.
