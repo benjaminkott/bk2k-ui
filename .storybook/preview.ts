@@ -135,7 +135,7 @@ const preview: Preview = {
           "Drag & Drop", ["Sortable", "Drop Target"],
           "Charts", ["Line", "Area", "Bar", "Stacked Bar", "Bar List", "Histogram", "Scatter", "Heatmap", "Calendar", "Tracker", "Waterfall", "Mark", "Sparkline", "Legend"],
           "Patterns", ["Composition", "Loading", "Validation Timing", "Empty States", "Notification Center", "Steps", "Saved Views", "List And Detail", "Dashboard", "Mobile Header", "Conversation", "Reading Progress", "Media", "Deep Links"],
-          "Examples", ["Studio", "Workbench", "Metrics", "Pages", "Acme"],
+          "Examples", ["Studio", "Workbench", "Metrics", "Pages", "Acme", "Thimbleoak"],
         ],
       },
     },
