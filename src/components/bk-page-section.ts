@@ -35,8 +35,9 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  *
  * Sections in a row on the same background (the same `layer`, or the same `band` and `variant`)
  * read as one area: the second one has no space above, so the space between them is one section
- * space. A `sticky` section, or one with a `--bk-page-section-bg` or `--bk-page-section-border` (its own,
- * or one that a container sets, like the footer of `<bk-shell-app>`), stands apart.
+ * space. A `sticky` section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
+ * `--bk-page-section-padding-block` (its own, or one that a container sets, like the footer of
+ * `<bk-shell-app>`), stands apart: a flush picture keeps the full space on both sides.
  *
  * `band` makes the section a band in a colour of the palette (see applyPalette): the section
  * becomes a scope, and everything in it (text, cards, buttons, fields) takes colours that read on
@@ -258,9 +259,10 @@ export class BkPageSection extends LitElement {
    */
   private get surfaceKey(): string | null {
     if (this.sticky) return null;
-    // An own background or a line, also one that a container sets (the footer of bk-shell-app): the section stands apart.
+    // An own background, a line or an own padding (a flush picture), also one that a container sets
+    // (the footer of bk-shell-app): the section stands apart.
     const own = getComputedStyle(this);
-    if (own.getPropertyValue("--bk-page-section-bg").trim() || own.getPropertyValue("--bk-page-section-border").trim()) return null;
+    if (["bg", "border", "padding-block"].some((p) => own.getPropertyValue(`--bk-page-section-${p}`).trim())) return null;
     const layer = this.layer === "base" ? "" : this.layer ?? "";
     return [this.slot, this.band ?? "", this.band ? this.variant : "", layer].join("|");
   }

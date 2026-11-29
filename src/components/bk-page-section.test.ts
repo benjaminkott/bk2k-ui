@@ -170,6 +170,12 @@ describe("bk-page-section", () => {
     expect(getComputedStyle(b.shadowRoot!.querySelector(".band")!).paddingBlockStart).not.toBe("0px");
   });
 
+  it("keeps the space of a section after a section with its own padding (a flush picture)", async () => {
+    const host = await mount(`<bk-page-section style="--bk-page-section-padding-block: 0">A</bk-page-section><bk-page-section id="b">B</bk-page-section>`);
+    const b = host.querySelector<BkPageSection>("#b")!;
+    expect(getComputedStyle(b.shadowRoot!.querySelector(".band")!).paddingBlockStart).not.toBe("0px");
+  });
+
   it("keeps the space of a sticky section", async () => {
     const host = await mount(`<bk-page-section>A</bk-page-section><bk-page-section id="b" sticky>B</bk-page-section>`);
     const b = host.querySelector<BkPageSection>("#b")!;
