@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { html, render } from "lit";
 import "./bk-text.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
@@ -196,6 +197,16 @@ describe("bk-text expandable and highlight", () => {
     await a.updateComplete;
     expect(toggle(a)!.getAttribute("aria-expanded")).toBe("false");
     expect(clamp.clientHeight).toBe(cutHeight);
+  });
+
+  it("highlight marks text that Lit renders with an expression (comment markers do not count)", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    render(html`<bk-text highlight="tokens">${"Set the tokens"}</bk-text>`, host);
+    const el = host.querySelector("bk-text")!;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("mark")?.textContent).toBe("tokens");
+    host.remove();
   });
 
   it("highlight marks matches without case and accents; the text stays equal", async () => {

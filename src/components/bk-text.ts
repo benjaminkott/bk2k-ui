@@ -254,9 +254,12 @@ export class BkText extends LitElement {
     this.segments = this.highlight ? this.mark() : undefined;
   }
 
-  /** The plain text of the default slot: only text nodes count; any element in it turns the highlight off. */
+  /**
+   * The plain text of the default slot: only text nodes count; any element in it turns the highlight off.
+   * Comments do not count: Lit marks the place of a text expression (`${title}`) with them.
+   */
   private plainText() {
-    const nodes = [...this.childNodes].filter((n) => !(n instanceof Element && n.slot === "start"));
+    const nodes = [...this.childNodes].filter((n) => n.nodeType !== Node.COMMENT_NODE && !(n instanceof Element && n.slot === "start"));
     return nodes.every((n) => n.nodeType === Node.TEXT_NODE) ? nodes.map((n) => n.textContent).join("") : undefined;
   }
 

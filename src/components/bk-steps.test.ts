@@ -281,3 +281,72 @@ describe("bk-steps-item, an openable step", () => {
     expect(el.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".link")).toBeNull();
   });
 });
+
+describe("bk-steps-item output", () => {
+  const job = (state = "current", attrs = "") => `<bk-steps label="Deploy">
+    <bk-steps-item state="${state}" heading="Run migrations" ${attrs}><pre slot="output">ok</pre></bk-steps-item>
+    <bk-steps-item heading="Warm up caches"></bk-steps-item>
+  </bk-steps>`;
+  const parts = (item: Element) => {
+    const root = item.shadowRoot!;
+    return { button: root.querySelector<HTMLButtonElement>("button.link"), toggle: root.querySelector<HTMLButtonElement>("button.toggle"), output: root.querySelector<HTMLElement>(".output")! };
+  };
+
+  it("the title opens and closes the output; it stands open while the step is not done", async () => {
+    const steps = await mount<BkSteps>(job());
+    const [item, plain] = [...steps.querySelectorAll("bk-steps-item")];
+    const { button, output } = parts(item);
+    expect(button!.getAttribute("aria-expanded")).toBe("true");
+    expect(output.hidden).toBe(false);
+    expect(parts(plain).button).toBeNull();
+    expect(parts(plain).output.hidden).toBe(true);
+    const events: ToggleEvent[] = [];
+    item.addEventListener("toggle", (e) => events.push(e as ToggleEvent));
+    button!.click();
+    await (item as BkStepsItem).updateComplete;
+    expect(output.hidden).toBe(true);
+    expect(button!.getAttribute("aria-expanded")).toBe("false");
+    expect(events.map((e) => [e.newState, e.bubbles])).toEqual([["closed", false]]);
+  });
+
+  it("a done step starts closed; the user's choice stays when the state changes", async () => {
+    const steps = await mount<BkSteps>(job("done"));
+    const item = steps.querySelector("bk-steps-item")! as BkStepsItem;
+    expect(parts(item).output.hidden).toBe(true);
+    item.state = "current";
+    await item.updateComplete;
+    expect(parts(item).output.hidden).toBe(false);
+    parts(item).button!.click();
+    await item.updateComplete;
+    item.state = "error";
+    await item.updateComplete;
+    expect(parts(item).output.hidden).toBe(true);
+  });
+
+  it("a step with href keeps its link and gets a separate toggle named Output", async () => {
+    const steps = await mount<BkSteps>(job("error", 'href="#job"'));
+    const item = steps.querySelector("bk-steps-item")!;
+    const { button, toggle } = parts(item);
+    expect(button).toBeNull();
+    expect(item.shadowRoot!.querySelector("a.link")!.getAttribute("href")).toBe("#job");
+    expect(toggle!.getAttribute("aria-label")).toBe("Output");
+    expect(toggle!.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("a horizontal row shows no output", async () => {
+    const steps = await mount<BkSteps>(job("current").replace('label="Deploy"', 'label="Deploy" orientation="horizontal"'));
+    const { button, output } = parts(steps.querySelector("bk-steps-item")!);
+    expect(button).toBeNull();
+    expect(output.hidden).toBe(true);
+  });
+
+  it("skipped and cancelled have their own symbol and state word", async () => {
+    document.documentElement.lang = "de";
+    const steps = await mount<BkSteps>(`<bk-steps label="Run"><bk-steps-item state="skipped" heading="Seed"></bk-steps-item><bk-steps-item state="cancelled" heading="Deploy"></bk-steps-item></bk-steps>`);
+    const [skipped, cancelled] = [...steps.querySelectorAll("bk-steps-item")];
+    expect(skipped.shadowRoot!.querySelector(".marker bk-icon")!.getAttribute("name")).toBe("remove");
+    expect(cancelled.shadowRoot!.querySelector(".marker bk-icon")!.getAttribute("name")).toBe("block");
+    expect(text(skipped, ".sr-only")).toBe(", übersprungen");
+    expect(text(cancelled, ".sr-only")).toBe(", abgebrochen");
+  });
+});

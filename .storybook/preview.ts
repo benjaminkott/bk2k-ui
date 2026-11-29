@@ -134,7 +134,7 @@ const preview: Preview = {
           "Overlays", ["Dialog", "Drawer", "Popover", "Popover Help", "Tooltip", "Menu", "Menu Context", "Command Palette", "Lightbox"],
           "Drag & Drop", ["Sortable", "Drop Target"],
           "Charts", ["Line", "Area", "Bar", "Stacked Bar", "Bar List", "Histogram", "Scatter", "Heatmap", "Calendar", "Tracker", "Waterfall", "Mark", "Sparkline", "Legend"],
-          "Patterns", ["Composition", "Loading", "Validation Timing", "Empty States", "Notification Center", "Steps", "Saved Views", "List And Detail", "Dashboard", "Mobile Header", "Conversation", "Reading Progress", "Media", "Deep Links"],
+          "Patterns", ["Composition", "Loading", "Validation Timing", "Empty States", "Notification Center", "Steps", "Saved Views", "List And Detail", "Dashboard", "Mobile Header", "Conversation", "Reading Progress", "Media", "Deep Links", "Jobs", "Search Results"],
           "Examples", ["Studio", "Workbench", "Metrics", "Pages", "Acme", "Thimbleoak"],
         ],
       },

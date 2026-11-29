@@ -2,15 +2,17 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
-import { emitDetail } from "../internal/events.js";
+import { emitDetail, emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 
-export type StepsItemState = "done" | "current" | "pending" | "error";
+export type StepsItemState = "done" | "current" | "pending" | "error" | "skipped" | "cancelled";
 
-const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", current: "stepCurrent", pending: "stepPending", error: "stepError" };
+const STATE_TEXT: Record<StepsItemState, MessageKey> = {
+  done: "stepDone", current: "stepCurrent", pending: "stepPending", error: "stepError", skipped: "stepSkipped", cancelled: "stepCancelled",
+};
 
 /**
  * One step of a `<bk-steps>` list: a marker, a title, an optional description and trailing meta.
@@ -28,6 +30,18 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * and every step announces its state after the title ("completed", "current", "pending",
  * "failed").
  *
+ * A step of a job (a deployment, an import, a check) shows what it wrote in the `output` slot, usually a
+ * `<bk-code live>`. The title then opens and closes the output. The output stands open while the step is not
+ * `done`; a press of the user wins over that and stays. `open` sets it from the app. `skipped` and `cancelled`
+ * are the states of steps that did not run to their end. A run is a `bk-panel` around `bk-steps`: its
+ * heading names the run, a chip in `actions` says its result (see Patterns/Jobs).
+ *
+ * ```html
+ * <bk-steps-item state="current" heading="Run migrations" description="Waiting for the database lock">
+ *   <bk-code slot="output" variant="terminal" live ansi>…</bk-code>
+ * </bk-steps-item>
+ * ```
+ *
  * A step the user can open: `href` makes the title a real link (the whole row is the hit area), `selectable`
  * makes it a button. Both fire a cancelable `select` event on click; a handler that calls `preventDefault()`
  * stops the jump (the app blocks a step while a form is invalid), and a link keeps its native behaviour
@@ -44,11 +58,13 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * stay aligned); transparent --bk-steps-item-current-bg and --bk-steps-item-current-border show the bare
  * spinner; --bk-steps-item-done-title-fg quiets the titles of the finished steps.
  *
+ * @fires toggle - The user opens or closes the output. A `ToggleEvent` (`oldState`, `newState`); does not bubble.
  * @fires select - The user activates a step with `href` or `selectable`. Bubbles, composed, cancelable. `detail: { position }` (from 1).
  * @slot - The title, instead of `heading` (rich markup).
  * @slot description - Rich secondary line instead of `description`.
  * @slot end - Trailing meta: a time, a duration, a chip.
  * @slot marker - Content of the marker instead of the state symbol.
+ * @slot output - What the step wrote (a `<bk-code live>`). The title opens and closes it. Vertical steps only.
  * @csspart base - The step.
  * @csspart marker - The round marker.
  * @csspart line - The line to the next step.
@@ -56,6 +72,8 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * @csspart link - The link or button inside the title (with `href` or `selectable`).
  * @csspart description - The secondary line.
  * @csspart end - The trailing wrapper.
+ * @csspart output - The wrapper of the output.
+ * @csspart toggle - The button that opens the output of a step with `href` or `selectable`.
  * @cssprop --bk-steps-item-marker-size - Diameter of the marker (default --bk-icon-lg; compact: --bk-icon-md).
  * @cssprop --bk-steps-item-icon-size - Size of the check, cross and spinner in the marker (default --bk-icon-sm; compact: --bk-icon-xs).
  * @cssprop --bk-steps-item-spinner-size - Size of the spinner of the current step (default --bk-steps-item-icon-size). Set it to the marker size for a bare spinner.
@@ -88,6 +106,8 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * @cssprop --bk-steps-item-hover-bg - Row background under the pointer of a step with `href` or `selectable` (default --bk-hover).
  * @cssprop --bk-steps-item-pressed-bg - Row background while pressed (default --bk-pressed).
  * @cssprop --bk-steps-item-description-size - Description size (default --bk-type-small).
+ * @cssprop --bk-steps-item-output-gap - Space between the text and the output (default --bk-space-2).
+ * @cssprop --bk-steps-item-ended-fg - Symbol colour of a skipped or cancelled step (default --bk-text-muted).
  *
  * @tag bk-steps-item
  */
@@ -103,9 +123,10 @@ export class BkStepsItem extends LitElement {
     download: {},
     selectable: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    open: { type: Boolean },
   };
 
-  /** `done`, `current`, `pending` (default) or `error`. */
+  /** `done`, `current`, `pending` (default), `error`, `skipped` or `cancelled`. */
   declare state: StepsItemState;
   /** The title (the default slot takes rich markup instead). */
   declare heading: string;
@@ -125,10 +146,13 @@ export class BkStepsItem extends LitElement {
   declare selectable: boolean;
   /** The step waits: dimmed, not focusable, `select` does not fire. */
   declare disabled: boolean;
+  /** Whether the output stands open. Unset (default): open while the step is not `done`. */
+  declare open: boolean | undefined;
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private hadDescription = false;
+  private expandable = false;
   private nudge = false;
   private internals = this.attachInternals();
   /** Position in the parent list, from 1. */
@@ -162,7 +186,8 @@ export class BkStepsItem extends LitElement {
     :host([disabled]) .step { opacity: var(--bk-disabled-opacity); }
     /* A step the user can open: the link covers the row, like bk-item. */
     :host([href]) .step, :host([selectable]) .step { position: relative; }
-    :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step {
+    :host(:state(expandable)) .step { position: relative; }
+    :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step, :host(:state(expandable)) .step {
       --_rpi: var(--bk-steps-item-row-padding-inline, var(--bk-space-2));
       padding-inline: var(--_rpi); margin-inline: calc(-1 * var(--_rpi));
     }
@@ -170,8 +195,8 @@ export class BkStepsItem extends LitElement {
     .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
     .link:focus { outline: none; }
     .step:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
-    .step:has(.link:not([aria-disabled="true"])):active { background: var(--bk-steps-item-pressed-bg, var(--bk-pressed)); }
-    @media (hover: hover) { .step:has(.link:not([aria-disabled="true"])):hover { background: var(--bk-steps-item-hover-bg, var(--bk-hover)); } }
+    .step:has(.link:not([aria-disabled="true"]):active) { background: var(--bk-steps-item-pressed-bg, var(--bk-pressed)); }
+    @media (hover: hover) { .step:has(.link:not([aria-disabled="true"]):hover) { background: var(--bk-steps-item-hover-bg, var(--bk-hover)); } }
     .link[aria-disabled="true"] { cursor: not-allowed; }
     :host([state="current"]) .step { background: var(--bk-steps-item-current-row-bg, transparent); }
     .rail { flex: none; display: flex; flex-direction: column; align-items: center; }
@@ -191,6 +216,7 @@ export class BkStepsItem extends LitElement {
       background: var(--bk-steps-item-current-bg, var(--bk-accent-soft)); border-color: var(--bk-steps-item-current-border, var(--bk-accent-solid));
       color: var(--bk-steps-item-current-fg, var(--bk-accent-text));
     }
+    :host(:is([state="skipped"], [state="cancelled"])) .marker { color: var(--bk-steps-item-ended-fg, var(--bk-text-muted)); }
     :host([state="error"]) .marker {
       background: var(--bk-steps-item-error-bg, var(--bk-danger-solid)); border-color: var(--bk-steps-item-error-bg, var(--bk-danger-solid));
       color: var(--bk-steps-item-error-fg, var(--bk-on-danger));
@@ -211,9 +237,22 @@ export class BkStepsItem extends LitElement {
       color: var(--bk-steps-item-title-fg, var(--bk-text)); font-size: var(--bk-steps-item-title-size, var(--_bk-steps-title, var(--bk-type-body)));
       font-weight: var(--bk-steps-item-title-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-heading);
     }
-    :host([state="pending"]) .title { color: var(--bk-steps-item-title-pending-fg, var(--bk-text-muted)); }
+    :host(:is([state="pending"], [state="skipped"], [state="cancelled"])) .title { color: var(--bk-steps-item-title-pending-fg, var(--bk-text-muted)); }
     :host([state="done"]) .title { color: var(--bk-steps-item-done-title-fg, var(--bk-steps-item-title-fg, var(--bk-text))); }
     .end { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    .chevron { flex: none; color: var(--bk-text-muted); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
+    :host(:state(open)) .chevron { rotate: 180deg; }
+    .toggle {
+      position: relative; flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-control-sm); block-size: var(--bk-control-sm);
+      border: 0; border-radius: var(--bk-radius-control, var(--bk-radius-sm)); background: none; color: inherit; cursor: pointer; padding: 0;
+    }
+    .toggle:focus { outline: none; }
+    .toggle:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .toggle:active { background: var(--bk-pressed); }
+    @media (hover: hover) { .toggle:hover { background: var(--bk-hover); } }
+    /* Above the hit area of the title, so a press in the output selects text and does not close it. */
+    .output { position: relative; display: block; margin-block-start: var(--bk-steps-item-output-gap, var(--bk-space-2)); min-inline-size: 0; }
+    @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
     .desc {
       display: block; color: var(--bk-steps-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-steps-item-description-size, var(--bk-type-small));
       line-height: var(--bk-leading-body);
@@ -255,6 +294,7 @@ export class BkStepsItem extends LitElement {
       :host([state="current"]) .marker { border-color: Highlight; }
       .line { background: CanvasText; }
       .step:has(.link:focus-visible) { outline-color: Highlight; }
+      .toggle:focus-visible { outline-color: Highlight; }
     }
   `];
 
@@ -283,8 +323,21 @@ export class BkStepsItem extends LitElement {
     this.toggleState("after-done", wizard && at === steps.length - 1 && steps[at - 1].state === "done");
     this.nudge = described(this) !== this.hadDescription;
     this.hadDescription = described(this);
+    this.expandable = !horizontal && this.slots.has("output");
+    this.toggleState("expandable", this.expandable && !this.href && !this.selectable);
+    this.toggleState("open", this.expandable && this.isOpen);
     this.internals.ariaCurrent = this.state === "current" ? "step" : null;
     this.internals.ariaDisabled = this.disabled ? "true" : null;
+  }
+
+  /** The output stands open: the app's or the user's choice, else while the step is not done. */
+  private get isOpen() {
+    return this.open ?? this.state !== "done";
+  }
+
+  private onToggle() {
+    this.open = !this.isOpen;
+    emitToggle(this, this.open);
   }
 
   private onSelect(event: Event) {
@@ -313,6 +366,8 @@ export class BkStepsItem extends LitElement {
       case "done": return html`<bk-icon name="check"></bk-icon>`;
       case "current": return html`<bk-spinner></bk-spinner>`;
       case "error": return html`<bk-icon name="close"></bk-icon>`;
+      case "skipped": return html`<bk-icon name="remove"></bk-icon>`;
+      case "cancelled": return html`<bk-icon name="block"></bk-icon>`;
       default: return new Intl.NumberFormat(this.i18n.locale).format(this.position);
     }
   }
@@ -321,7 +376,11 @@ export class BkStepsItem extends LitElement {
     const state = STATE_TEXT[this.state] ?? STATE_TEXT.pending;
     const hasDesc = !!this.description || this.slots.has("description");
     const text = html`${this.heading}<slot></slot><span class="sr-only">, ${this.i18n.t(state)}</span>`;
-    const title = this.href
+    const open = this.expandable && this.isOpen;
+    const chevron = html`<bk-icon class="chevron" name="chevron-down" aria-hidden="true"></bk-icon>`;
+    const title = this.expandable && !this.href && !this.selectable
+      ? html`<button class="link" part="link" type="button" aria-expanded=${open ? "true" : "false"} aria-controls="output" @click=${this.onToggle}>${text}</button>`
+      : this.href
       ? html`<a class="link" part="link" href=${ifDefined(this.disabled ? undefined : this.href)} role=${ifDefined(this.disabled ? "link" : undefined)}
           aria-disabled=${ifDefined(this.disabled ? "true" : undefined)} target=${ifDefined(this.target)} rel=${ifDefined(this.rel)}
           download=${ifDefined(this.download)} @click=${this.onSelect}>${text}</a>`
@@ -334,8 +393,13 @@ export class BkStepsItem extends LitElement {
         <span class="head">
           <span class="title" part="title" role=${this.level ? "heading" : nothing} aria-level=${this.level || nothing}>${title}</span>
           <span class="end" part="end" ?hidden=${!this.slots.has("end")}><slot name="end"></slot></span>
+          ${!this.expandable ? nothing : this.href || this.selectable
+            ? html`<button class="toggle" part="toggle" type="button" aria-label=${this.i18n.t("stepOutput")} aria-expanded=${open ? "true" : "false"}
+                aria-controls="output" @click=${this.onToggle}>${chevron}</button>`
+            : chevron}
         </span>
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
+        <span class="output" id="output" part="output" ?hidden=${!open}><slot name="output"></slot></span>
       </span>
     </div>`;
   }

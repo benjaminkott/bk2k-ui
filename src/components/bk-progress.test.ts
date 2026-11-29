@@ -51,3 +51,36 @@ describe("bk-progress ring", () => {
     expect(b).toBeGreaterThan(a);
   });
 });
+
+describe("bk-progress unit", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.lang = "";
+  });
+
+  it("shows and announces the amount with its unit instead of the percentage", async () => {
+    const host = await mount(`<bk-progress value="42" max="120" unit="megabyte" label="Export" show-value></bk-progress>`);
+    const root = host.querySelector("bk-progress")!.shadowRoot!;
+    const max = new Intl.NumberFormat("en", { style: "unit", unit: "megabyte", unitDisplay: "short" }).format(120);
+    expect(root.querySelector("[role=progressbar]")!.getAttribute("aria-valuetext")).toBe(`42 of ${max}`);
+    expect(root.textContent).toContain(`42 of ${max}`);
+    expect(root.textContent).not.toContain("35%");
+  });
+
+  it("formats the amount in the locale", async () => {
+    document.documentElement.lang = "de";
+    const host = await mount(`<bk-progress value="1500" max="4000" unit="kilobyte" label="Upload" show-value></bk-progress>`);
+    const bar = host.querySelector("bk-progress")!.shadowRoot!.querySelector("[role=progressbar]")!;
+    const max = new Intl.NumberFormat("de", { style: "unit", unit: "kilobyte", unitDisplay: "short" }).format(4000);
+    expect(bar.getAttribute("aria-valuetext")).toBe(`${new Intl.NumberFormat("de").format(1500)} von ${max}`);
+  });
+
+  it("the ring keeps the percentage in its centre and announces the amount; an unknown unit falls back to the percentage", async () => {
+    const host = await mount(`<bk-progress id="r" variant="ring" value="30" max="60" unit="second" label="Wait" show-value></bk-progress>
+      <bk-progress id="x" value="30" max="60" unit="files" label="Copy"></bk-progress>`);
+    const ring = host.querySelector("#r")!.shadowRoot!;
+    expect(ring.querySelector(".rvalue")!.textContent).toBe("50%");
+    expect(ring.querySelector("[role=progressbar]")!.getAttribute("aria-valuetext")).toMatch(/^30 of 60/);
+    expect(host.querySelector("#x")!.shadowRoot!.querySelector("[role=progressbar]")!.getAttribute("aria-valuetext")).toBe("50%");
+  });
+});

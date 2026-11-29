@@ -137,3 +137,23 @@ describe("bk-prose streaming", () => {
     expect(getComputedStyle(root(el).querySelector("h2")!).fontFamily).toBe("serif");
   });
 });
+
+describe("bk-prose quotes", () => {
+  it("a figure with a quote is one filled block, its caption the source with the name in the text colour", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-prose><figure><blockquote><p>Runs in the background now.</p></blockquote><figcaption><cite>Alex Rivera</cite>, Product lead</figcaption></figure></bk-prose>`;
+    document.body.append(host);
+    const prose = host.querySelector("bk-prose")!;
+    await (prose as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+    const root = prose.shadowRoot!;
+    const figure = getComputedStyle(root.querySelector("figure")!);
+    const quote = getComputedStyle(root.querySelector("blockquote")!);
+    const cite = getComputedStyle(root.querySelector("cite")!);
+    expect(figure.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(quote.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(cite.fontStyle).toBe("normal");
+    expect(parseFloat(getComputedStyle(root.querySelector("figcaption")!).marginBlockStart)).toBeGreaterThan(0);
+    host.remove();
+  });
+});

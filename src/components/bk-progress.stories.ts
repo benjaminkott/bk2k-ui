@@ -4,21 +4,22 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
 
-type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string };
+type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string; unit: string };
 
 const meta = {
   title: "Feedback/Progress",
   component: "bk-progress",
-  args: { value: 62, max: 100, label: "Uploading 3 files", showValue: true, hideLabel: false, tone: "accent", size: "md", variant: "bar", extra: "About 20 seconds left" },
+  args: { value: 62, max: 100, label: "Uploading 3 files", showValue: true, hideLabel: false, tone: "accent", size: "md", variant: "bar", extra: "About 20 seconds left", unit: "" },
   argTypes: {
     value: { control: { type: "range", min: 0, max: 100 } },
     tone: { control: "inline-radio", options: ["accent", "neutral", "info", "success", "warning", "danger", "attention"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     variant: { control: "inline-radio", options: ["bar", "ring"] },
+    unit: { control: "select", options: ["", "megabyte", "second", "kilometer"] },
   },
   parameters: { width: "md" },
   render: (a) => html`<bk-progress value=${ifDefined(a.value)} max=${a.max} label=${a.label}
-    ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size} variant=${a.variant}>${a.extra}</bk-progress>`,
+    ?show-value=${a.showValue} ?hide-label=${a.hideLabel} tone=${a.tone} size=${a.size} variant=${a.variant} unit=${ifDefined(a.unit || undefined)}>${a.extra}</bk-progress>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -59,6 +60,18 @@ export const Sizes: Story = {
 
 /** Without a value the bar shows work of unknown length. */
 export const Indeterminate: Story = { args: { value: undefined, label: "Preparing export", showValue: false, extra: "" } };
+
+/**
+ * `unit`: the value reads as an amount in that unit, "42 of 120 MB", shown and announced. A count of things
+ * that are not a unit (files) is the app's plural message in the default slot.
+ */
+export const Amount: Story = {
+  render: () => html`<bk-stack>
+    <bk-progress label="Export" value="42" max="120" unit="megabyte" show-value>Packing the attachments.</bk-progress>
+    <bk-progress label="Backup window" value="25" max="40" unit="minute" show-value tone="neutral"></bk-progress>
+    <bk-progress label="Import" value="12" max="40" show-value>12 of 40 files</bk-progress>
+  </bk-stack>`,
+};
 
 /** `hide-label`: the label names the bar for screen readers but does not show. The text around the bar says what it is. */
 export const HiddenLabel: Story = {

@@ -8,6 +8,7 @@ import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-time-relative.js";
 import "./bk-surface.js";
+import "./bk-code.js";
 
 type Args = { orientation: string; density: string; current: number; failed: boolean; label?: string };
 
@@ -87,6 +88,29 @@ export const Failed: Story = {
   </bk-steps>`,
 };
 
+const migrations = `\u001b[2m$ php bin/migrate --no-interaction\u001b[0m
+\u001b[32m✓\u001b[0m 2026_11_01_add_index_to_orders
+\u001b[32m✓\u001b[0m 2026_11_08_rename_column_state
+→ 2026_11_12_split_table_customers …`;
+
+/**
+ * A job: what a step wrote goes into the `output` slot (a `bk-code live`). The title opens and closes it.
+ * The output stands open while the step is not done, so the running and the failed step show theirs.
+ * `skipped` and `cancelled` mark steps that did not run to their end.
+ */
+export const Output: Story = {
+  render: () => html`<bk-steps label="Deploy to staging">
+    <bk-steps-item state="done" heading="Install packages"><span slot="end">0:42</span>
+      <bk-code slot="output" variant="terminal" ansi>added 812 packages in 41s</bk-code>
+    </bk-steps-item>
+    <bk-steps-item state="current" heading="Run migrations" description="2 of 3 migrations applied"><span slot="end">0:08</span>
+      <bk-code slot="output" variant="terminal" live ansi>${migrations}</bk-code>
+    </bk-steps-item>
+    <bk-steps-item state="skipped" heading="Seed demo data" description="Not on staging"></bk-steps-item>
+    <bk-steps-item heading="Warm up caches"></bk-steps-item>
+  </bk-steps>`,
+};
+
 /** `orientation="horizontal"`: a wizard row; the text sits under the markers, and the marker of the last step closes the row. */
 export const Horizontal: Story = {
   parameters: { width: "xl" },
@@ -140,6 +164,10 @@ export const States: Story = {
     <bk-steps-item state="current" heading="Current" description="A spinner; the step is aria-current"></bk-steps-item>
     <bk-steps-item state="pending" heading="Pending" description="The number of the step"></bk-steps-item>
     <bk-steps-item state="error" heading="Failed" description="A cross on the danger fill"></bk-steps-item>
+    <bk-steps-item state="skipped" heading="Skipped" description="A dash; the step did not run"></bk-steps-item>
+    <bk-steps-item state="cancelled" heading="Cancelled" description="A stop sign; the run was stopped"></bk-steps-item>
+    <bk-steps-item state="done" heading="Output, closed" data-state="hover"><bk-code slot="output">ok</bk-code></bk-steps-item>
+    <bk-steps-item state="error" heading="Output, keyboard focus" data-state="focus"><bk-code slot="output" tone="danger">Health check timed out</bk-code></bk-steps-item>
     <bk-steps-item state="done" heading="Link" href="#link" data-state="hover"></bk-steps-item>
     <bk-steps-item state="done" heading="Link, pressed" href="#link" data-state="active"></bk-steps-item>
     <bk-steps-item state="done" heading="Link, keyboard focus" href="#link" data-state="focus"></bk-steps-item>

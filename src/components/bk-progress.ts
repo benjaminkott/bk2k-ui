@@ -12,6 +12,14 @@ import { formatPercent } from "../charts/format.js";
  * `variant="ring"` draws a circle for tight places (a button row, a card corner, a file row): the
  * label sits beside it and `show-value` puts the percentage in its centre.
  *
+ * `unit` shows the amount instead of the percentage: "42 of 120 MB". It is a unit of `Intl.NumberFormat`
+ * (`megabyte`, `second`, `kilometer`, …), formatted in the locale. A count of things that are not a unit
+ * (files, records) goes into the default slot as a plural message of the app.
+ *
+ * ```html
+ * <bk-progress label="Export" value="42" max="120" unit="megabyte" show-value>Packing the attachments.</bk-progress>
+ * ```
+ *
  * Announced as a progressbar named by `label`. With `hide-label` the label names the bar but does
  * not show: for a bar whose context already says what it is (a row in a job list, a card).
  *
@@ -42,6 +50,7 @@ export class BkProgress extends LitElement {
     tone: { reflect: true },
     size: { reflect: true },
     variant: { reflect: true },
+    unit: {},
   };
 
   /** Current value; omit for an indeterminate bar. */
@@ -50,7 +59,9 @@ export class BkProgress extends LitElement {
   declare max: number;
   /** Visible label and accessible name. */
   declare label: string;
-  /** Shows the percentage next to the label. */
+  /** A unit of `Intl.NumberFormat` (`megabyte`, `second`, …): the value reads as an amount, "42 of 120 MB". */
+  declare unit: string | undefined;
+  /** Shows the value next to the label: the percentage, or the amount with `unit`. */
   declare showValue: boolean;
   /** Keeps `label` as the accessible name but does not show it. */
   declare hideLabel: boolean;
@@ -111,7 +122,19 @@ export class BkProgress extends LitElement {
     if (changed.has("value") || changed.has("max")) this.style.setProperty("--_p", String(this.pct ?? 0));
   }
 
-  private renderRing(p: number | undefined, text: string | undefined) {
+  /** "42 of 120 MB" with `unit`; undefined without one or with a unit that Intl does not know. */
+  private amount() {
+    if (!this.unit) return undefined;
+    try {
+      const max = new Intl.NumberFormat(this.i18n.locale, { style: "unit", unit: this.unit, unitDisplay: "short" }).format(this.max || 100);
+      return this.i18n.t("progressAmount", { value: new Intl.NumberFormat(this.i18n.locale).format(this.value ?? 0), max });
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The ring shows the percentage in its centre (an amount does not fit); its value text is the amount. */
+  private renderRing(p: number | undefined, percent: string | undefined, text: string | undefined) {
     const label = this.hideLabel ? "" : this.label;
     return html`<div class="ringrow">
       <div class="ring ${this.tone} ${p === undefined ? "indeterminate" : ""}" part="track" role="progressbar"
@@ -119,7 +142,7 @@ export class BkProgress extends LitElement {
         aria-valuemin="0" aria-valuemax=${p === undefined ? nothing : this.max} aria-valuenow=${p === undefined ? nothing : this.value ?? nothing}
         aria-valuetext=${text ?? nothing}>
         ${svg`<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="rtrack" cx="12" cy="12" r="10.5"></circle><circle class="rfill" part="indicator" cx="12" cy="12" r="10.5" pathLength="100"></circle></svg>`}
-        ${this.showValue && text ? html`<span class="rvalue" aria-hidden="true">${text}</span>` : nothing}
+        ${this.showValue && percent ? html`<span class="rvalue" aria-hidden="true">${percent}</span>` : nothing}
       </div>
       ${label || this.slots.has() ? html`<div class="rlabel"><span id="label" part="label">${label}</span><span class="extra" ?hidden=${!this.slots.has()}><slot></slot></span></div>` : nothing}
     </div>`;
@@ -127,8 +150,9 @@ export class BkProgress extends LitElement {
 
   render() {
     const p = this.pct;
-    const text = p === undefined ? undefined : formatPercent(this.i18n.locale, p);
-    if (this.variant === "ring") return this.renderRing(p, text);
+    const percent = p === undefined ? undefined : formatPercent(this.i18n.locale, p);
+    const text = p === undefined ? undefined : this.amount() ?? percent;
+    if (this.variant === "ring") return this.renderRing(p, percent, text);
     return barTemplate({
       role: "progressbar", label: this.hideLabel ? "" : this.label, fallbackName: (this.hideLabel && this.label) || this.i18n.t("progress"),
       shown: this.showValue ? text : undefined, tone: this.tone, trackClass: p === undefined ? "indeterminate" : "",

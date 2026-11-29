@@ -91,6 +91,18 @@ export const Streaming: Story = {
   },
 };
 
+/**
+ * A quote with its source: a `<figure>` with the `<blockquote>` and a `<figcaption>`; `<cite>` names the
+ * person or the work. A quote without a source stays a plain `<blockquote>`.
+ */
+export const Quotes: Story = {
+  argTypes: { html: { control: false } },
+  render: () => html`<bk-prose .html=${`<p>The team moved the export to a background job in the last release.</p>
+<figure><blockquote><p>The export runs in the background now. Nobody waits for the progress bar any more, and the support tickets about timeouts are gone.</p></blockquote>
+<figcaption><cite>Alex Rivera</cite>, Product lead</figcaption></figure>
+<blockquote><p>A quote without a source is a plain block.</p></blockquote>`}></bk-prose>`,
+};
+
 /** The tokens set a quieter look for notes: smaller, muted text. */
 export const Quiet: Story = {
   render: (a) => html`<bk-prose style="--bk-prose-fg: var(--bk-text-muted); --bk-prose-font-size: var(--bk-type-small)" .html=${a.html}></bk-prose>`,

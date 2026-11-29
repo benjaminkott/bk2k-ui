@@ -71,6 +71,14 @@ function closeFence(block: string) {
  * - `<mark>` is text marked as with a highlighter (the place a comment is about). An element with
  *   `data-mention` is a person named in the text ("@Mina Okafor"): a `<span>`, or an `<a>` that
  *   links to the person.
+ * - A quote with its source is a `<figure>`: the `<blockquote>`, then a `<figcaption>` with the
+ *   source. A `<cite>` in it is the name of the person or the work. A byline (author, role, date
+ *   under a title) is a `bk-item` with a `bk-avatar`.
+ *
+ *   ```html
+ *   <figure><blockquote><p>The export runs in the background now.</p></blockquote>
+ *   <figcaption><cite>Alex Rivera</cite>, Product lead</figcaption></figure>
+ *   ```
  * - A link with `data-citation="1"` is a citation: it becomes a `<bk-message-citation>` marker
  *   with that number, the `href` of the link and its `title` as the name of the source.
  *
@@ -103,6 +111,10 @@ function closeFence(block: string) {
  * @cssprop --bk-prose-link - Link colour (default --bk-accent-text).
  * @cssprop --bk-prose-code-bg - Background of inline code (default --bk-layer-sunken-bg).
  * @cssprop --bk-prose-quote-bg - Background of a quote (default --bk-layer-sunken-bg).
+ * @cssprop --bk-prose-quote-source-gap - Space between a quote and its source (default --bk-space-2).
+ * @cssprop --bk-prose-quote-source-fg - Colour of the source of a quote (default --bk-prose-muted).
+ * @cssprop --bk-prose-quote-source-size - Size of the source of a quote (default --bk-type-small).
+ * @cssprop --bk-prose-quote-cite-fg - Colour of the `<cite>` name in the source (default --bk-prose-fg, else --bk-text).
  * @cssprop --bk-prose-mark-bg - Background of marked text (default --bk-warning-solid at 30 %, so it shows on any surface).
  * @cssprop --bk-prose-mark-fg - Colour of marked text (default --bk-text, also in a quote: the tint needs the strong colour).
  * @cssprop --bk-prose-mention-bg - Background of a mention (default --bk-accent-soft).
@@ -245,6 +257,17 @@ export class BkProse extends LitElement {
       background: var(--bk-prose-quote-bg, var(--bk-layer-sunken-bg)); color: var(--_muted);
     }
     blockquote > :last-child { margin-block-end: 0; }
+    /* A quote with its source: the figure is the filled block, the source stands under the words. */
+    figure:has(> blockquote) {
+      margin-inline: 0; max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--_radius);
+      background: var(--bk-prose-quote-bg, var(--bk-layer-sunken-bg));
+    }
+    figure > blockquote { margin: 0; padding: 0; border-radius: 0; background: none; }
+    figure > blockquote + figcaption {
+      margin-block-start: var(--bk-prose-quote-source-gap, var(--bk-space-2));
+      color: var(--bk-prose-quote-source-fg, var(--_muted)); font-size: var(--bk-prose-quote-source-size, var(--bk-type-small));
+    }
+    figure > blockquote + figcaption cite { font-style: normal; font-weight: var(--bk-weight-medium); color: var(--bk-prose-quote-cite-fg, var(--bk-prose-fg, var(--bk-text))); }
     /* The caret of a reply that is still written: a block at the end of the last line. */
     .caret {
       display: inline-block; inline-size: var(--bk-prose-caret-width, var(--bk-space-1-5)); block-size: 1em; margin-inline-start: var(--bk-space-0);
