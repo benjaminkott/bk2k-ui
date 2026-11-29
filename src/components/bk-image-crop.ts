@@ -41,11 +41,11 @@ const MAX_ZOOM = 4;
  * @csspart frame - The frame that marks the crop.
  * @csspart controls - The row of move buttons, zoom buttons and slider.
  * @cssprop --bk-image-crop-mask - Colour of the part outside the frame (default --bk-scrim).
- * @cssprop --bk-image-crop-bg - Background of the stage (default --bk-layer-sunken-bg).
+ * @cssprop --bk-image-crop-bg - Background of the stage (default --bk-media-backdrop, dark in both themes).
  * @cssprop --bk-image-crop-stage-ratio - Aspect ratio of the stage (default 4 / 3).
  * @cssprop --bk-image-crop-inset - Space between the stage and the frame (default --bk-space-6).
  * @cssprop --bk-image-crop-handle-size - Smallest size of a button and of the slider thumb (default --bk-target-min).
- * @cssprop --bk-image-crop-frame-border - Border of the frame (default --bk-focus-width solid --bk-on-accent).
+ * @cssprop --bk-image-crop-frame-border - Border of the frame (default --bk-focus-width solid --bk-on-media).
  * @fires input - While the picture is dragged. `detail` is the rectangle. Bubbles.
  * @fires change - After the picture moved or zoomed by the user. `detail` is the rectangle. Bubbles.
  * @fires error - The picture could not be loaded. Does not bubble.
@@ -113,7 +113,7 @@ export class BkImageCrop extends FormControl {
     :host([hidden]) { display: none; }
     .wrap { display: grid; gap: var(--bk-space-3); }
     .stage {
-      position: relative; overflow: hidden; aspect-ratio: var(--bk-image-crop-stage-ratio, 4 / 3); background: var(--bk-image-crop-bg, var(--bk-layer-sunken-bg));
+      position: relative; overflow: hidden; aspect-ratio: var(--bk-image-crop-stage-ratio, 4 / 3); background: var(--bk-image-crop-bg, var(--bk-media-backdrop));
       border-radius: var(--bk-radius-md); cursor: grab; touch-action: none; user-select: none; contain: paint;
     }
     .stage.dragging { cursor: grabbing; }
@@ -123,7 +123,7 @@ export class BkImageCrop extends FormControl {
     /* The frame: its shadow darkens everything outside it. */
     .frame {
       position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--_fw); block-size: var(--_fh); translate: -50% -50%;
-      box-shadow: 0 0 0 100vmax var(--bk-image-crop-mask, var(--bk-scrim)); border: var(--bk-image-crop-frame-border, var(--bk-focus-width) solid var(--bk-on-accent)); pointer-events: none;
+      box-shadow: 0 0 0 100vmax var(--bk-image-crop-mask, var(--bk-scrim)); border: var(--bk-image-crop-frame-border, var(--bk-focus-width) solid var(--bk-on-media)); pointer-events: none;
     }
     :host(:dir(rtl)) .frame { translate: 50% -50%; }
     :host([shape="circle"]) .frame { border-radius: var(--bk-radius-full); }

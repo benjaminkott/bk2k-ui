@@ -74,7 +74,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = { done: "stepDone", curre
  * @cssprop --bk-steps-item-current-fg - Spinner colour (default --bk-accent-text).
  * @cssprop --bk-steps-item-current-row-bg - Background of the row of the current step (default transparent).
  * @cssprop --bk-steps-item-row-padding-block - Block padding of every row (default 0).
- * @cssprop --bk-steps-item-row-padding-inline - Inline padding of every row (default 0).
+ * @cssprop --bk-steps-item-row-padding-inline - Inline padding of every row (default 0; --bk-space-2 on a vertical step with `href` or `selectable`, offset by a negative margin so the marker keeps its place and the hover tint and focus ring do not touch it).
  * @cssprop --bk-steps-item-row-radius - Corner radius of a row (default --bk-radius-sm).
  * @cssprop --bk-steps-item-pending-border - Marker ring of a pending step (default --bk-line-strong).
  * @cssprop --bk-steps-item-pending-fg - Number colour of a pending step (default --bk-text-muted).
@@ -162,6 +162,10 @@ export class BkStepsItem extends LitElement {
     :host([disabled]) .step { opacity: var(--bk-disabled-opacity); }
     /* A step the user can open: the link covers the row, like bk-item. */
     :host([href]) .step, :host([selectable]) .step { position: relative; }
+    :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step {
+      --_rpi: var(--bk-steps-item-row-padding-inline, var(--bk-space-2));
+      padding-inline: var(--_rpi); margin-inline: calc(-1 * var(--_rpi));
+    }
     .link { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
     .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
     .link:focus { outline: none; }
@@ -263,7 +267,7 @@ export class BkStepsItem extends LitElement {
     super.willUpdate(changed);
     const parent = this.parentElement;
     const inSteps = parent?.localName === "bk-steps";
-    const steps = inSteps ? [...parent!.children].filter((el) => el.localName === "bk-steps-item") as BkStepsItem[] : [];
+    const steps = inSteps ? [...parent!.children].filter((el) => el.localName === "bk-steps-item" && !(el as HTMLElement).hidden) as BkStepsItem[] : [];
     const at = steps.indexOf(this);
     this.position = inSteps ? at + 1 : 1;
     const horizontal = inSteps && parent!.getAttribute("orientation") === "horizontal";

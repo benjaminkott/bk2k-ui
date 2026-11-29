@@ -99,6 +99,7 @@ interface Group { label: string; rows: Row[] }
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
  * @cssprop --bk-command-menu-match-color - Colour of the matched part of a label (default --bk-accent-text).
  * @cssprop --bk-command-menu-footer-bg - Hint row background (default --bk-layer-sunken-bg).
+ * @cssprop --bk-command-menu-footer-border - Border above the hint row (default none: the tint sets it off; a transparent hint row needs a line).
  * @fires select - An item was chosen; `detail.item`. Bubbles, composed, cancelable: `preventDefault()` skips `href` and recents.
  *
  * @tag bk-command-menu
@@ -215,11 +216,11 @@ export class BkCommandMenu extends LitElement {
     }
     .footer {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-4); flex: none;
-      padding: var(--bk-space-2) var(--bk-space-4); border-top: var(--bk-border-width) solid var(--bk-line);
+      padding: var(--bk-space-2) var(--bk-space-4); border-top: var(--bk-command-menu-footer-border, 0);
       background: var(--bk-command-menu-footer-bg, var(--bk-layer-sunken-bg)); color: var(--bk-text-muted); font-size: var(--bk-text-xs);
     }
     .footer span { display: inline-flex; align-items: center; gap: var(--bk-space-1); }
-    @media (forced-colors: active) { mark { color: Highlight; } }
+    @media (forced-colors: active) { mark { color: Highlight; } .footer { border-top: var(--bk-border-width) solid CanvasText; } }
   `];
 
   connectedCallback() {

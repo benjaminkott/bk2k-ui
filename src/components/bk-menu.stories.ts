@@ -196,8 +196,7 @@ export const States: Story = {
 export const InACard: Story = {
   name: "Inside a clipping card",
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 300px">
-    <bk-card class="demo-w-sm demo-clip">
-      <strong slot="header">Design review</strong>
+    <bk-card class="demo-w-sm demo-clip" heading="Design review">
       <bk-menu slot="actions" placement="bottom-end" @select=${onSelect}>
         <bk-button variant="ghost" slot="trigger" icon="more-vert" label="Card actions"></bk-button>
         ${items}

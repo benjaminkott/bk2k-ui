@@ -141,12 +141,12 @@ export const States: Story = {
   render: () => html`<div class="demo-fw-xs">
     <bk-menu-list label="States">
       <bk-menu-label>States</bk-menu-label>
-      <bk-menu-item>Rest</bk-menu-item>
-      <bk-menu-item data-state="hover">Hover</bk-menu-item>
-      <bk-menu-item data-state="focus">Focus visible</bk-menu-item>
-      <bk-menu-item data-state="active">Pressed</bk-menu-item>
+      <bk-menu-item icon="edit">Rest</bk-menu-item>
+      <bk-menu-item icon="edit" data-state="hover">Hover</bk-menu-item>
+      <bk-menu-item icon="edit" data-state="focus">Focus visible</bk-menu-item>
+      <bk-menu-item icon="edit" data-state="active">Pressed</bk-menu-item>
       <bk-menu-item type="checkbox" checked>Checked</bk-menu-item>
-      <bk-menu-item disabled>Disabled</bk-menu-item>
+      <bk-menu-item icon="edit" disabled>Disabled</bk-menu-item>
       <bk-menu-divider></bk-menu-divider>
       <bk-menu-item tone="danger" icon="delete">Danger</bk-menu-item>
       <bk-menu-item tone="danger" icon="delete" data-state="hover">Danger hover</bk-menu-item>

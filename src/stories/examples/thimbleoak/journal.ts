@@ -17,10 +17,8 @@ const byline = (a: Article) => html`<bk-item description=${longDate(daysAgo(a.da
 const articleCard = (a: Article, level = 2) => html`<bk-card href="#" heading=${a.title} level=${level} media-ratio="3/2" variant="flat" padding="sm">
   <img slot="media" src=${picture(a.kind, a.hue, a.colour.hex, 960, 640)} alt="" />
   <bk-text slot="eyebrow" variant="small" tone="accent">${kicker(a)}</bk-text>
-  <bk-stack>
-    <bk-text muted>${a.excerpt}</bk-text>
-    ${byline(a)}
-  </bk-stack>
+  <bk-text muted>${a.excerpt}</bk-text>
+  <div slot="footer">${byline(a)}</div>
 </bk-card>`;
 
 export const journalPage = () => {

@@ -112,6 +112,8 @@ const tableStyles = css`
     }
     bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; }
     bk-table[variant="striped"] > table > tbody > tr:nth-child(even) > :is(th, td) { background: var(--bk-table-stripe, var(--bk-hover)); }
+    /* Stripes are the divider: no hairline runs into the edge of a tinted row. */
+    bk-table[variant="striped"] > table > tbody > tr > :is(th, td) { border-block-end-color: transparent; }
     bk-table[variant="grid"] > table > * > tr > :is(th, td):not(:last-child) { border-inline-end: var(--bk-border-width) solid var(--bk-table-border, var(--bk-line)); }
     bk-table > table > tbody > tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--bk-table-selected, var(--bk-selected)); }
     /* A tinted row has a surface: no divider line runs into its edges (above, below). */
@@ -253,6 +255,7 @@ const tableStyles = css`
     bk-table > table > thead > tr > th > .bk-table-resize:focus-visible::after,
     bk-table > table > thead > tr > th > .bk-table-resize[data-dragging]::after { background: var(--bk-table-resize-active-fg, var(--bk-accent-solid)); }
     /* Pinned columns stay at the inline start or end; opaque, so the scrolled cells pass beneath. */
+    bk-table > table > * > tr > :is(th, td)[data-pin] { white-space: nowrap; }
     bk-table > table > * > tr > :is(th, td)[data-pin="start"] {
       position: sticky; inset-inline-start: var(--_bk-table-pin, 0); z-index: 1;
       background: var(--bk-table-pin-bg, var(--bk-layer-base-bg));

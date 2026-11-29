@@ -55,7 +55,7 @@ export const Playground: Story = {};
 
 /** One image: no counter, arrows or filmstrip. */
 export const Single: Story = {
-  render: () => html`<div class="demo-frame" style="--demo-frame-height: 22.5rem"><bk-image-viewer .items=${items.slice(1, 2)}></bk-image-viewer></div>`,
+  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 22.5rem"><bk-image-viewer .items=${items.slice(1, 2)}></bk-image-viewer></div>`,
 };
 
 /** A small screenshot as PNG, drawn on a canvas (no network). */
@@ -97,10 +97,10 @@ export const Zoomed: Story = {
 
 /** A broken image shows the error message. */
 export const BrokenImage: Story = {
-  render: () => html`<div class="demo-frame" style="--demo-frame-height: 20rem"><bk-image-viewer .items=${[{ src: "data:image/png;base64,broken", alt: "Missing photo", caption: "This file could not be loaded." }]}></bk-image-viewer></div>`,
+  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 20rem"><bk-image-viewer .items=${[{ src: "data:image/png;base64,broken", alt: "Missing photo", caption: "Harbour at dusk, photographed on day 3 of the trip." }]}></bk-image-viewer></div>`,
 };
 
 /** Control and filmstrip states: hover, keyboard focus, pressed. */
 export const States: Story = {
-  render: () => html`<div class="demo-frame" style="--demo-frame-height: 26.25rem"><bk-image-viewer data-state="focus" .items=${items.slice(0, 5)} filmstrip index="1"></bk-image-viewer></div>`,
+  render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 26.25rem"><bk-image-viewer data-state="focus" .items=${items.slice(0, 5)} filmstrip index="1"></bk-image-viewer></div>`,
 };

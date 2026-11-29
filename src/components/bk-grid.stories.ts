@@ -14,7 +14,7 @@ const meta = {
   argTypes: { cols: { control: { type: "number", min: 1, max: 6 } }, ratio: { control: false },
     align: { control: "inline-radio", options: ["stretch", "start", "center", "end"] } },
   render: (a) => html`<bk-grid min=${a.min} cols=${ifDefined(a.cols)} align=${ifDefined(a.align)}>
-    ${[1, 2, 3, 4, 5, 6, 7].map(box)}<bk-surface layer="sunken" padding="3" radius="md" class="demo-center">8</bk-surface></bk-grid>`,
+    ${[1, 2, 3, 4, 5, 6, 7, 8].map(box)}</bk-grid>`,
 } satisfies Meta<Args>;
 export default meta;
 

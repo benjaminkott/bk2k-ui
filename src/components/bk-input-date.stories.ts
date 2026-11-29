@@ -120,7 +120,7 @@ export const RangePresets: Story = {
     ];
     return html`<bk-input-date-range label="Report period" locale="en-GB" start-value=${addDays(today, -6)} end-value=${today}
         hint="Open the calendar for the presets.">
-      ${presets.map(([label, start, end]) => html`<bk-button slot="presets" variant="ghost" size="sm" data-start=${start} data-end=${end}>${label}</bk-button>`)}
+      ${presets.map(([label, start, end]) => html`<bk-button slot="presets" variant="ghost" size="sm" block align="start" data-start=${start} data-end=${end}>${label}</bk-button>`)}
     </bk-input-date-range>`;
   },
 };
@@ -140,16 +140,16 @@ export const RangeRelative: Story = {
   parameters: { width: "sm" },
   render: () => html`<bk-input-date-range label="Period" name="period" locale="en-GB" relative start-value="now-15m" end-value="now"
       hint="Type now-15m – now, or pick a quick range.">
-    <bk-button slot="presets" variant="ghost" size="sm" data-start="now-15m" data-end="now">Last 15 minutes</bk-button>
-    <bk-button slot="presets" variant="ghost" size="sm" data-start="now-24h" data-end="now">Last 24 hours</bk-button>
-    <bk-button slot="presets" variant="ghost" size="sm" data-start="now-7d/d" data-end="now/d">Last 7 days</bk-button>
+    <bk-button slot="presets" variant="ghost" size="sm" block align="start" data-start="now-15m" data-end="now">Last 15 minutes</bk-button>
+    <bk-button slot="presets" variant="ghost" size="sm" block align="start" data-start="now-24h" data-end="now">Last 24 hours</bk-button>
+    <bk-button slot="presets" variant="ghost" size="sm" block align="start" data-start="now-7d/d" data-end="now/d">Last 7 days</bk-button>
   </bk-input-date-range>`,
 };
 
 /** `time` adds a start time and an end time to the popup; values are `yyyy-mm-ddThh:mm`. */
 export const RangeTime: Story = {
   name: "Range: with time",
-  parameters: { width: "sm" },
+  parameters: { width: "md" },
   render: () => html`<bk-input-date-range label="Maintenance window" name="window" locale="en-GB" time start-value="2026-11-12T08:00" end-value="2026-11-12T18:30"
     hint="Pick the days, then set the times."></bk-input-date-range>`,
 };
@@ -212,7 +212,7 @@ export const CalendarPresets: Story = {
   render: () => {
     const today = todayIso();
     return html`<bk-calendar range months="2" locale="en-GB" start-value=${addDays(today, -6)} end-value=${today} @change=${announce}>
-      ${presets(today).map(([label, start, end]) => html`<bk-button slot="presets" variant="ghost" size="sm" data-start=${start} data-end=${end}>${label}</bk-button>`)}
+      ${presets(today).map(([label, start, end]) => html`<bk-button slot="presets" variant="ghost" size="sm" block align="start" data-start=${start} data-end=${end}>${label}</bk-button>`)}
     </bk-calendar>`;
   },
 };
@@ -272,7 +272,7 @@ export const States: Story = {
     <bk-input-date-range label="Range, Required" required locale="en-GB"></bk-input-date-range>
   </bk-grid>
   <bk-cluster align="start">
-    <bk-stack><strong>Calendar: rest, today, min and max</strong>
+    <bk-stack><strong>Rest, min and max</strong>
       <bk-calendar size="sm" locale="en-GB" value="2026-11-12" min="2026-11-05" max="2026-11-24"></bk-calendar></bk-stack>
     <bk-stack><strong>Hover on a day</strong>
       <bk-calendar data-state="hover" data-state-part='.cell[data-key="2026-11-18"]' size="sm" locale="en-GB" value="2026-11-12"></bk-calendar></bk-stack>
@@ -369,10 +369,10 @@ export const Localized: Story = {
       <bk-input-date label="Fälligkeitsdatum" hint="Datum eintippen (TT.MM.JJJJ) oder im Kalender wählen." locale="de-DE" value="2026-12-24"></bk-input-date>
       <bk-input-date-range label="Zeitraum" hint="Zwei Daten eintippen oder im Kalender wählen." locale="de-DE" start-value="2026-12-21" end-value="2026-12-27"></bk-input-date-range>
     </bk-stack>
-    <bk-cluster align="start">
+    <bk-grid min="280px" class="demo-grid-start">
       ${["de-DE", "en-US", "ar-EG"].map((l) => html`<div dir=${l === "ar-EG" ? "rtl" : "ltr"}>
         <bk-stack><strong>${l}</strong><bk-calendar locale=${l} value="2026-11-12"></bk-calendar></bk-stack>
       </div>`)}
-    </bk-cluster>
+    </bk-grid>
   </bk-stack>`,
 };

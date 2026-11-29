@@ -4,6 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-grid.js";
 import "./bk-nav.js";
 import "./bk-nav-item.js";
+import "./bk-stack.js";
 import "./bk-surface.js";
 
 type Args = { layer: string; padding: string; radius: string; bordered: boolean; layered?: boolean; tone?: string };
@@ -52,11 +53,11 @@ export const Layers: Story = {
  */
 export const Layered: Story = {
   render: () => html`<bk-grid min="240px">
-    ${[false, true].map((layered) => html`<bk-surface ?layered=${layered} padding="4"><bk-grid min="80px">
+    ${[false, true].map((layered) => html`<bk-surface ?layered=${layered} padding="4"><bk-stack>
       <strong>${layered ? "layered" : "plain"}</strong>
       <bk-surface padding="3" radius="md">raised</bk-surface>
       <bk-surface layer="sunken" padding="3" radius="md">sunken</bk-surface>
-    </bk-grid></bk-surface>`)}
+    </bk-stack></bk-surface>`)}
   </bk-grid>`,
 };
 

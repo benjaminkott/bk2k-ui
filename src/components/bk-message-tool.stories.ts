@@ -47,7 +47,7 @@ export const Lifecycle: Story = {
 export const Summary: Story = {
   render: () => html`<bk-message-tool name="search_docs" state="done">
     <span slot="summary">Searched the docs for <strong>release</strong></span>
-    <bk-text slot="end" variant="small" faint>1.2 s</bk-text>
+    <bk-text slot="end" variant="caption">1.2 s</bk-text>
     <bk-code slot="input" language="json">{ "query": "release" }</bk-code>
   </bk-message-tool>`,
 };

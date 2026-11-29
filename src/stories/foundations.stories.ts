@@ -70,9 +70,16 @@ export const Typography: StoryObj = {
   </div>`,
 };
 
+/** The numeric steps in ascending order (1-5 is 1.5), then the role tokens. The scale knob has no bar. */
+const stepValue = (n: string) => {
+  const m = n.match(/^--bk-space-(\d+)(?:-(\d+))?$/);
+  return m ? Number(m[1]) + (m[2] ? Number(`0.${m[2]}`) : 0) : Infinity;
+};
+const spaceTokens = () => names("--bk-space-").filter((n) => n !== "--bk-space-scale").sort((a, b) => stepValue(a) - stepValue(b));
+
 export const Spacing: StoryObj = {
   render: () => html`<div class="demo-token-list demo-token-list-tight">
-    ${names("--bk-space-").map((n) => html`<div class="demo-token-row demo-token-row-center"><span class="demo-fw-3xs">${label(n)}</span>
+    ${spaceTokens().map((n) => html`<div class="demo-token-row demo-token-row-center"><span class="demo-fw-3xs">${label(n)}</span>
       <span class="demo-space-bar" style="--demo-size: var(${n})"></span></div>`)}
   </div>`,
 };

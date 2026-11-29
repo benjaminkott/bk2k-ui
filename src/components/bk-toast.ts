@@ -97,6 +97,7 @@ export class BkToast extends LitElement {
     /* The text starts a little lower to line up with the actions; the icon follows it. */
     .content { padding-block-start: var(--bk-space-0); }
     .icon, ::slotted([slot="icon"]) { margin-block-start: calc(var(--bk-space-0) + (1lh - var(--bk-icon-md)) / 2); }
+    .box:has(.heading) .icon { margin-block-start: calc(var(--bk-space-0) + (1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2); }
     .has-heading .message { font-size: var(--bk-type-small); color: var(--bk-toast-message-color, var(--bk-text-muted)); }
     .actions {
       flex: none; flex-wrap: nowrap; gap: var(--bk-space-1);

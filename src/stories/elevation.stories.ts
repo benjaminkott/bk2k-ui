@@ -79,8 +79,8 @@ const scene = (theme: Theme, k: Knobs, tag = "") => {
           <bk-surface layer="modal" padding="4" radius="xl">
             <strong>Delete this project?</strong>
             <p class="demo-scene-dialog-text">The dialog surface.</p>
-            <bk-bar><bk-button slot="end" size="sm" @click=${openDialog}>Open dialog</bk-button><bk-button slot="end" size="sm" variant="solid" tone="danger">Delete</bk-button></bk-bar>
             ${layer("modal", "dialogs, drawers")}
+            <bk-bar><bk-button slot="end" size="sm" @click=${openDialog}>Open dialog</bk-button><bk-button slot="end" size="sm" variant="solid" tone="danger">Delete</bk-button></bk-bar>
           </bk-surface>
         </div>
       </div>

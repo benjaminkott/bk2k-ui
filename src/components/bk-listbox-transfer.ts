@@ -195,6 +195,7 @@ export class BkListboxTransfer extends FormControl {
       border: var(--bk-field-border-width, var(--bk-border-width)) solid var(--bk-field-border, var(--bk-line-strong));
       border-radius: var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md)));
     }
+    .pane.has-error { border-color: var(--bk-danger-solid); }
     bk-listbox { --bk-listbox-max-height: var(--bk-listbox-transfer-list-height, var(--bk-popup-height-sm)); }
     .actions, .order { display: flex; flex-direction: column; justify-content: center; gap: var(--bk-space-1); }
     .order { flex-direction: row; justify-content: flex-end; }
@@ -378,7 +379,7 @@ export class BkListboxTransfer extends FormControl {
     const total = pane === "chosen" ? this.chosen.length : this.allOptions.length - this.chosen.length;
     const count = new Intl.NumberFormat(this.i18n.locale).format(this.queries[pane].trim() ? shown.length : total);
     const title = `${this.paneLabel(pane)} (${count})`;
-    return html`<div class="pane" part=${pane} @keydown=${(e: KeyboardEvent) => this.onKeydown(e, pane)} @dblclick=${(e: Event) => this.onDblClick(e, pane)}>
+    return html`<div class="pane ${this.invalid || this.error ? "has-error" : ""}" part=${pane} @keydown=${(e: KeyboardEvent) => this.onKeydown(e, pane)} @dblclick=${(e: Event) => this.onDblClick(e, pane)}>
       ${this.filter ? html`<bk-input-text part="filter" type="search" size="sm" clearable .value=${this.queries[pane]}
           placeholder=${this.i18n.t("listSearchPlaceholder")} aria-label=${`${this.i18n.t("listSearchLabel")}: ${this.paneLabel(pane)}`}
           @input=${(e: Event) => { e.stopPropagation(); this.setQuery(pane, (e.target as HTMLInputElement).value); }}

@@ -314,6 +314,8 @@ export const optionStyles = css`
   [role="option"] .check { flex: none; visibility: hidden; color: var(--_opt-selected-fg, var(--bk-accent-text)); --bk-icon-size: var(--bk-icon-sm); }
   [role="option"] .status {
     flex: none; inline-size: var(--bk-listbox-option-status-size, var(--bk-space-2)); aspect-ratio: 1;
+    /* The dot stands in the column of an icon, so rows with a dot and rows with an icon share a start edge. */
+    margin-inline: calc((var(--bk-icon-sm) - var(--bk-listbox-option-status-size, var(--bk-space-2))) / 2);
     border-radius: var(--bk-radius-full); background: var(--_status);
   }
   @media (forced-colors: active) { [role="option"] .status { background: CanvasText; } }

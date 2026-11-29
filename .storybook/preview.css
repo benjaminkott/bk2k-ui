@@ -75,9 +75,10 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* A tinted placeholder box (layout stories). */
 .demo-box { padding: var(--bk-space-3) var(--bk-space-4); background: var(--bk-accent-soft); color: var(--bk-accent-text); border-radius: var(--bk-radius-md); }
 /* Table of demo values with airy columns. */
+.demo-table th { text-align: start; }
 .demo-table { border-collapse: separate; border-spacing: var(--bk-space-5) var(--bk-space-1); font: var(--bk-text-sm) var(--bk-font); color: var(--bk-text); }
 /* A small monogram badge in a start slot. */
-.demo-monogram { display: grid; place-items: center; inline-size: 1.25rem; block-size: 1.25rem; border-radius: var(--bk-radius-xs); background: var(--bk-info-soft); color: var(--bk-info-text); font-size: var(--bk-text-2xs); font-weight: var(--bk-weight-semibold); }
+.demo-monogram { display: grid; place-items: center; inline-size: var(--bk-icon-sm); block-size: var(--bk-icon-sm); border-radius: var(--bk-radius-xs); background: var(--bk-info-soft); color: var(--bk-info-text); font-size: var(--bk-text-2xs); font-weight: var(--bk-weight-semibold); }
 
 /* ---- Foundations, theming, consistency, example pages (fork C) ---- */
 .demo-medium { font-weight: var(--bk-weight-medium); }
@@ -112,6 +113,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-token-list-tight { gap: var(--bk-space-2); }
 .demo-token-row { display: flex; align-items: baseline; gap: var(--bk-space-4); }
 .demo-token-row-center { align-items: center; }
+.demo-token-row > .demo-fw-3xs { flex: none; }
 .demo-token-sample { font-size: var(--demo-size); }
 .demo-space-bar { block-size: var(--bk-space-3); inline-size: var(--demo-size); background: var(--bk-accent-solid); border-radius: var(--bk-space-0); }
 .demo-token-wrap { display: flex; flex-wrap: wrap; gap: var(--bk-space-5); }
@@ -124,7 +126,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 }
 .demo-elev-theme { margin: 0; font: var(--bk-weight-semibold) var(--bk-text-sm) var(--bk-font); color: var(--bk-text-muted); }
 .demo-elev-row { display: flex; flex-wrap: wrap; gap: var(--bk-space-6); }
-.demo-elev-item { display: grid; gap: var(--bk-space-2); justify-items: center; inline-size: 6.875rem; text-align: center; }
+.demo-elev-item { display: grid; align-content: start; gap: var(--bk-space-2); justify-items: center; inline-size: 6.875rem; text-align: center; }
 .demo-elev-box { inline-size: 6rem; block-size: 4.5rem; background: var(--demo-bg); border-radius: var(--bk-radius-md); box-shadow: var(--demo-shadow); }
 
 /* Foundations/Elevation: one scene per theme. */

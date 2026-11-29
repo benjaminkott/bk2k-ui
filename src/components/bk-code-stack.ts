@@ -154,7 +154,7 @@ export class BkCodeStack extends LitElement {
       font-family: var(--bk-font-mono); font-size: var(--bk-code-stack-font-size, var(--bk-code-font-size, var(--bk-text-sm))); line-height: var(--bk-leading);
     }
     :host([copyable]) .base { padding-inline-end: calc(var(--bk-control-sm) + var(--bk-space-2)); }
-    .copy { position: absolute; inset-block-start: var(--bk-space-1); inset-inline-end: var(--bk-space-1); }
+    .copy { position: absolute; inset-block-start: max(var(--bk-space-1), calc(var(--bk-code-stack-padding-block, var(--bk-code-padding-block, var(--bk-space-3))) + (var(--bk-leading) * 1em - var(--bk-control-sm)) / 2)); inset-inline-end: var(--bk-space-1); }
     .error { margin: 0; color: var(--bk-code-stack-error-fg, var(--bk-danger-text)); font-weight: var(--bk-weight-medium); white-space: pre-wrap; overflow-wrap: anywhere; }
     ol { margin: 0; padding: 0 0 0 var(--bk-code-stack-indent, var(--bk-space-4)); list-style: none; display: grid; }
     li { min-width: 0; }

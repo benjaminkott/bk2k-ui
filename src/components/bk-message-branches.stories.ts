@@ -33,8 +33,8 @@ export const InAMessage: Story = {
     };
     return html`<bk-message author="Assistant">
       <span>${answers[1]}</span>
-      <bk-button slot="actions" variant="ghost" size="sm" icon="refresh" label="Regenerate"></bk-button>
-      <bk-message-branches slot="actions" index="2" count="3" @change=${onChange}></bk-message-branches>
+      <bk-button slot="actions" variant="ghost" size="sm" icon="refresh" label="Regenerate" data-reveal="false"></bk-button>
+      <bk-message-branches slot="actions" data-reveal="false" index="2" count="3" @change=${onChange}></bk-message-branches>
     </bk-message>`;
   },
 };

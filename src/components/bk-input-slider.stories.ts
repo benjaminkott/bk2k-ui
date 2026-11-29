@@ -76,9 +76,9 @@ export const Editable: Story = {
   </bk-stack>`,
 };
 
-/** `formatOptions` formats the printed value and `aria-valuetext` with Intl, in the locale of the page. */
+/** `formatOptions` formats the printed value and `aria-valuetext` with Intl, in the locale of the page. `--bk-input-slider-value-min-width` reserves the width of the longest value, so the tracks line up. */
 export const Formatted: Story = {
-  render: () => html`<bk-stack>
+  render: () => html`<bk-stack style="--bk-input-slider-value-min-width: 6ch">
     <bk-input-slider label="Opacity" show-value min="0" max="1" step="0.05" value="0.8" .formatOptions=${{ style: "percent" }}></bk-input-slider>
     <bk-input-slider label="Budget" show-value min="0" max="5000" step="250" value="1500" .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider>
     <bk-input-slider lang="de" label="Tempo" show-value min="0.6" max="1.4" step="0.05" value="0.95"></bk-input-slider>
@@ -101,9 +101,9 @@ export const RangeEditable: Story = {
     .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider-range>`,
 };
 
-/** `formatOptions` formats the printed range and `aria-valuetext` with Intl, in the locale of the page. */
+/** `formatOptions` formats the printed range and `aria-valuetext` with Intl, in the locale of the page. `--bk-input-slider-value-min-width` reserves the width of the longest range, so the tracks line up. */
 export const RangeFormatted: Story = {
-  render: () => html`<bk-stack>
+  render: () => html`<bk-stack style="--bk-input-slider-value-min-width: 15ch">
     <bk-input-slider-range label="Budget" show-value min="0" max="5000" step="250" start-value="1000" end-value="3500"
       .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider-range>
     <bk-input-slider-range label="Humidity" show-value min="0" max="1" step="0.05" start-value="0.4" end-value="0.6"

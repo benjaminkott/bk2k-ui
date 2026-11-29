@@ -21,7 +21,7 @@ const css = html`<style>
   .panel-demo.auto { height: auto; }
   .panel-demo .grow { flex: 1; }
   .panel-demo bk-split { height: 100%; }
-  .panel-demo .muted { margin: 0 0 var(--bk-space-3); color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
+  .muted { margin: 0 0 var(--bk-space-3); color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
   .rows { display: grid; gap: var(--bk-space-1); margin: 0; padding: 0; list-style: none; }
   .rows li {
     display: flex; align-items: center; gap: var(--bk-space-3); padding: var(--bk-space-2) var(--bk-space-3);
@@ -33,6 +33,7 @@ const css = html`<style>
   .rows li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rows small { color: var(--bk-text-muted); font-size: var(--bk-text-xs); }
   .stage { display: grid; gap: var(--bk-space-4); padding: var(--bk-space-2); }
+  .stage.padded { padding: var(--bk-space-4); }
   .stage .hero { min-height: 160px; border-radius: var(--bk-radius-lg); background: var(--bk-surface-2); display: grid; place-items: center; color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
   .stage .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--bk-space-3); }
   .stage .cols div { min-height: 90px; border-radius: var(--bk-radius-md); background: var(--bk-surface-2); }
@@ -182,8 +183,8 @@ export const Filling: Story = {
   render: () => html`${css}<bk-surface class="panel-demo" layer="base" bordered padding="0">
     <bk-panel heading="Session" description="A log beside its details">
       <bk-split sizes="2 1">
-        <bk-pane label="Log"><bk-stack class="stage"><p>Every column scrolls on its own.</p>${rows()}</bk-stack></bk-pane>
-        <bk-pane label="Details"><bk-stack class="stage">${rows(4, -1)}</bk-stack></bk-pane>
+        <bk-pane label="Log"><bk-stack class="stage padded"><p>Every column scrolls on its own.</p>${rows()}</bk-stack></bk-pane>
+        <bk-pane label="Details"><bk-stack class="stage padded">${rows(4, -1)}</bk-stack></bk-pane>
       </bk-split>
     </bk-panel>
   </bk-surface>`,

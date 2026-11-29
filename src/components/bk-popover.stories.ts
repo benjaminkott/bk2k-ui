@@ -9,6 +9,7 @@ import "./bk-bar.js";
 import "./bk-cluster.js";
 import "./bk-dialog.js";
 import "./bk-input-text.js";
+import "./bk-link.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-popover.js";
@@ -134,7 +135,7 @@ export const HoverCard: Story = {
   render: () => html`<div class="demo-stage">
     <p>Assigned to
       <bk-popover hover label="Alex Rivera">
-        <a slot="trigger" href="#alex-rivera">Alex Rivera</a>
+        <bk-link slot="trigger" variant="inline" href="#alex-rivera">Alex Rivera</bk-link>
         <bk-stack class="demo-fw-xs">
           <strong>Alex Rivera</strong>
           <span class="demo-small">alex@example.com</span>
@@ -207,13 +208,12 @@ export const States: Story = {
 export const InACard: Story = {
   name: "Inside a clipping card",
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 360px">
-    <bk-card class="demo-w-sm demo-clip demo-h-short">
-      <strong slot="header">Artifacts</strong>
+    <bk-card class="demo-w-sm demo-clip demo-h-short" heading="Artifacts">
         <bk-popover slot="actions" label="Filters" placement="bottom-end">
           <bk-button variant="ghost" slot="trigger" icon="filter" label="Filters"></bk-button>
           ${filters}
         </bk-popover>
-      The card clips its content (overflow: hidden); the popover is in the top layer and isn't cut off.
+      The card clips its content.
     </bk-card>
   </div>`,
 };

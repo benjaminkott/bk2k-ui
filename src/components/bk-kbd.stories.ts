@@ -44,7 +44,7 @@ export const Platforms: Story = {
       <td lang="de">${platformKbd(keys, "other", "de")}</td>
     </tr>`;
     return html`<table class="demo-table">
-      <thead><tr><th scope="col" align="start">keys</th><th scope="col">Mac</th><th scope="col">Windows / Linux</th><th scope="col">Deutsch</th></tr></thead>
+      <thead><tr><th scope="col" align="left">keys</th><th scope="col" align="left">Mac</th><th scope="col" align="left">Windows / Linux</th><th scope="col" align="left">Deutsch</th></tr></thead>
       <tbody>${combos.map(row)}</tbody>
     </table>`;
   },

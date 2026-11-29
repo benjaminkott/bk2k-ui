@@ -45,6 +45,7 @@ if (!customElements.get("demo-state-view")) customElements.define("demo-state-vi
 
 const styles = html`<style>
   .app-demo .stage { height: 160px; }
+  .app-demo .stage bk-split { height: 100%; }
   .app-demo .pane { padding: var(--bk-space-4); color: var(--bk-text); font-size: var(--bk-text-sm); }
   .app-demo demo-share { display: block; font-size: var(--bk-text-xl); font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; }
 </style>`;

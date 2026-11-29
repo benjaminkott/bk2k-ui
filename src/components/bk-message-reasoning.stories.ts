@@ -24,9 +24,7 @@ export const Playground: Story = {};
 
 /** `busy`: "Thinking…" with a shimmer (none with reduced motion), open while the thoughts come in. "Answer now" in `actions` skips the rest. */
 export const Busy: Story = {
-  render: () => html`<bk-message-reasoning busy>${thought}
-    <bk-button slot="actions" size="sm" variant="ghost">Answer now</bk-button>
-  </bk-message-reasoning>`,
+  render: () => html`<bk-message-reasoning busy>${thought}<bk-button slot="actions" size="sm" variant="ghost">Answer now</bk-button></bk-message-reasoning>`,
 };
 
 /** Before the answer in a message. */

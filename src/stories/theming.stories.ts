@@ -116,7 +116,7 @@ export const PalettePicker: StoryObj = {
           @input=${(e: Event) => { custom["accent-2"] = (e.target as HTMLInputElement).value; update({ ...custom, neutral: palettes.indigo.colors.neutral }); }}></bk-input-color>
         <bk-switch @change=${(e: Event) => root.querySelector<HTMLElement>(".preview")!.style.setProperty("--bk-gradient", (e.target as HTMLInputElement).checked ? "1" : "0")}>Gradient</bk-switch>
       </bk-cluster>
-      <div class="warnings" aria-live="polite" class="demo-list-tight"></div>
+      <div class="warnings demo-list-tight" aria-live="polite"></div>
       <bk-surface class="preview" layer="base" padding="4"><bk-stack>${sample}${accentSample}${tones}</bk-stack></bk-surface>
     </bk-stack>`, root);
     update("indigo");

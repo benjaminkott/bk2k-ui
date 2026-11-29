@@ -78,7 +78,7 @@ export const NotationAndChip: Story = {
 export const StartAndOrder: Story = {
   name: "Start slot and order",
   parameters: { width: "2xl" },
-  render: () => html`<bk-grid min="200px">
+  render: () => html`<bk-grid min="200px" align="start">
     <bk-card padding="sm"><bk-stat size="sm" order="value-first" label="Spools" value="48"><bk-icon-tile slot="start" icon="archive" tone="accent"></bk-icon-tile></bk-stat></bk-card>
     <bk-card padding="sm"><bk-stat size="sm" order="value-first" tone="warning" label="Low stock" value="3"><bk-icon-tile slot="start" icon="warning" tone="warning"></bk-icon-tile></bk-stat></bk-card>
     <bk-card padding="sm"><bk-stat size="sm" order="delta-first" label="Downloads" value="1840" delta="0.12" delta-format='{"style":"percent"}'></bk-stat></bk-card>

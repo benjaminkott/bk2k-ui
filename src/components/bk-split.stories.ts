@@ -23,6 +23,7 @@ const css = html`<style>
   .split-demo .muted { color: var(--bk-text-muted); margin: 0; font-size: var(--bk-text-sm); }
   .split-demo h3 { margin: 0 0 var(--bk-space-2); font-size: var(--bk-text-md); font-weight: var(--bk-weight-semibold); color: var(--bk-text); }
   .split-demo .side { background: var(--bk-surface-2); padding: var(--bk-space-2); }
+  .split-demo .side.cards { padding: var(--bk-space-flow); }
   .split-demo .code { margin: 0; padding: var(--bk-space-4); font: var(--bk-text-sm)/1.7 var(--bk-font-mono); color: var(--bk-text); white-space: pre; }
   .split-demo .code .ln { color: var(--bk-text-muted); display: inline-block; width: 2.5ch; margin-inline-end: var(--bk-space-3); text-align: end; user-select: none; }
   .split-demo .term { margin: 0; padding: var(--bk-space-3) var(--bk-space-4); font: var(--bk-text-sm)/1.6 var(--bk-font-mono); color: var(--bk-text-muted); white-space: pre-wrap; background: var(--bk-surface-2); }
@@ -112,7 +113,7 @@ const sidePane = () => html`<bk-stack>
       <h3>Conversation</h3>
       <p class="muted">The details are a collapsible pane at the end. The button calls <code>toggle()</code>.</p>
     </div>
-    <div class="side" data-min="200" data-collapsible aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></div>
+    <div class="side cards" data-min="200" data-collapsible aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></div>
   </bk-split></bk-surface>
 </bk-stack>`;
 
@@ -123,7 +124,7 @@ const keptPane = () => html`<bk-stack>
       <h3>Conversation</h3>
       <p class="muted">The details keep their width in px while the split resizes (<code>data-keep-size</code>), up to <code>data-max="360"</code>. Closed, they leave no divider (<code>data-collapsible="toggle"</code>). Floating, Escape or a press here closes them.</p>
     </div>
-    <div class="side" data-min="200" data-max="360" data-keep-size data-collapsible="toggle" aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></div>
+    <div class="side cards" data-min="200" data-max="360" data-keep-size data-collapsible="toggle" aria-label="Details"><bk-stack>${card("Environment", "WSL · Ubuntu 24.04")}${card("Context", "52 % used")}</bk-stack></div>
   </bk-split></bk-surface>
 </bk-stack>`;
 

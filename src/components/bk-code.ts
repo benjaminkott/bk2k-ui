@@ -459,7 +459,7 @@ export class BkCode extends LitElement {
     :host([wrap]) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     pre:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Without a header the copy button floats in the top end corner; the text keeps clear of it. */
-    .float { position: absolute; inset-block-start: var(--bk-space-1); inset-inline-end: var(--bk-space-1); }
+    .float { position: absolute; inset-block-start: max(var(--bk-space-1), calc(var(--_pad-b) + (var(--bk-code-line-height, var(--bk-leading)) * 1em - var(--bk-control-sm)) / 2)); inset-inline-end: var(--bk-space-1); }
     .float ~ pre { padding-inline-end: calc(var(--bk-control-sm) + var(--bk-space-2)); min-block-size: calc(var(--bk-control-sm) + 2 * var(--bk-space-1)); }
     code { font: inherit; }
     /* Lines: each line is a block as wide as the longest line, so a mark reaches the end of a line that scrolls. The

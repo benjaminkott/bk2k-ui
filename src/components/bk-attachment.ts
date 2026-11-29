@@ -123,7 +123,7 @@ export class BkAttachment extends LitElement {
     :host([state="failed"]) .tile { border-color: var(--bk-attachment-failed-border, var(--bk-danger-solid)); }
     /* A file: its icon and name, with room at the end for the remove button. */
     .tile.file {
-      padding-inline: var(--bk-space-3) calc(var(--bk-control-sm) + var(--bk-space-1));
+      padding-inline: var(--bk-space-3) calc(var(--bk-control-sm) + var(--bk-space-2));
       max-inline-size: var(--bk-attachment-file-max-width, calc(3 * var(--bk-measure-min)));
       font-family: var(--bk-font-mono); font-size: var(--bk-text-sm);
     }
@@ -143,7 +143,8 @@ export class BkAttachment extends LitElement {
       position: absolute; inset: 0; display: grid; place-items: center;
       background: var(--bk-attachment-busy-bg, color-mix(in oklab, var(--bk-layer-base-bg) 60%, transparent));
     }
-    .failed { position: absolute; inset-inline-start: var(--bk-space-1); inset-block-end: var(--bk-space-1); --bk-icon-size: var(--bk-icon-md); color: var(--bk-danger-text); }
+    .failed { position: absolute; inset-inline-start: var(--bk-space-1); inset-block-end: var(--bk-space-1); --bk-icon-size: var(--bk-icon-md); color: var(--bk-danger-text);
+      border-radius: var(--bk-radius-full); background: var(--bk-attachment-bg, var(--bk-layer-sunken-bg)); }
     .pct { flex: none; font-size: var(--bk-text-xs); font-family: var(--bk-font); font-variant-numeric: tabular-nums; color: var(--bk-attachment-progress-pct-color, var(--bk-text-muted)); }
     .busy .pct { color: var(--bk-attachment-fg, var(--bk-text)); }
     .progress {

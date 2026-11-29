@@ -176,7 +176,7 @@ export const States: Story = {
     <bk-combobox data-state="focus" label="Focus" placeholder="Search…">${cities}</bk-combobox>
     <bk-combobox label="Value" value="zrh" clearable>${cities}</bk-combobox>
     <bk-combobox label="Tags" multiple .values=${["ber", "par"]}>${cities}</bk-combobox>
-    <bk-combobox label="Invalid" error="Choose a city from the list.">${cities}</bk-combobox>
+    <bk-combobox label="Invalid" placeholder="Search…" error="Choose a city from the list.">${cities}</bk-combobox>
     <bk-combobox label="Disabled" value="ber" disabled>${cities}</bk-combobox>
     <bk-combobox label="Read-only" value="ber" readonly>${cities}</bk-combobox>
     <bk-combobox label="Required" required placeholder="Search…">${cities}</bk-combobox>

@@ -16,7 +16,7 @@ type Args = {
   size: string; alpha: boolean; required: boolean; disabled: boolean;
 };
 
-const swatches = ["#e4572e", "#f3a712", "#a8c686", "#669bbc", "#29335c", "#7c3aed", "#db2777", "#111827", "#ffffff"];
+const swatches = ["#e4572e", "#f3a712", "#a8c686", "#669bbc", "#7c3aed", "#db2777", "#111827", "#ffffff"];
 
 const meta = {
   title: "Forms/Input Color",

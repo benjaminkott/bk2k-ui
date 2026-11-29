@@ -500,10 +500,13 @@ export class BkInputTime extends TextField {
     .segments {
       flex: 1; min-width: 0; display: flex; align-items: center; white-space: nowrap;
       font-size: var(--_fs); font-variant-numeric: tabular-nums;
+      --_bk-input-time-seg-pad: var(--bk-input-time-segment-padding, var(--bk-space-0));
     }
+    /* The first text lines up with the text of the other fields; the focus box of the segment reaches into the field padding. */
+    .segments > .segment:first-child { margin-inline-start: calc(-1 * var(--_bk-input-time-seg-pad)); }
     .segment {
       display: inline-flex; align-items: center; justify-content: center; position: relative; min-block-size: var(--bk-space-6);
-      padding-inline: var(--bk-input-time-segment-padding, var(--bk-space-0));
+      padding-inline: var(--_bk-input-time-seg-pad);
       border-radius: var(--bk-input-time-segment-radius, var(--bk-radius-xs));
       caret-color: transparent; outline: none; text-align: center; -webkit-tap-highlight-color: transparent;
     }

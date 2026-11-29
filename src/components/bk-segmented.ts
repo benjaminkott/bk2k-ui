@@ -37,7 +37,7 @@ import { BkSegmentedItem } from "./bk-segmented-item.js";
  * @cssprop --bk-segmented-bg - Track background (default --bk-layer-sunken-bg).
  * @cssprop --bk-segmented-border - Track border colour (default --bk-line).
  * @cssprop --bk-segmented-radius - Track corner radius; segments follow it (default --bk-radius-md).
- * @cssprop --bk-segmented-padding - Space between track and segments (default --bk-space-0).
+ * @cssprop --bk-segmented-padding - Space between track and segments, and between the segments, so a hovered segment does not touch the selected one (default --bk-space-0).
  * @cssprop --bk-segmented-height-{sm|md|lg} - Total height per size (default --bk-control-sm / --bk-control-md / --bk-control-lg).
  * @cssprop --bk-segmented-segment-padding-{sm|md|lg} - Inline padding of a segment per size (default --bk-space-2 / --bk-space-3 / --bk-space-4).
  * @cssprop --bk-segmented-font-size-{sm|md|lg} - Text size per size (default --bk-type-small / --bk-type-body / --bk-type-lead).
@@ -49,7 +49,7 @@ import { BkSegmentedItem } from "./bk-segmented-item.js";
  * @cssprop --bk-segmented-hover-bg - Segment hover background (default --bk-hover).
  * @cssprop --bk-segmented-pressed-bg - Segment background while pressed (default --bk-pressed).
  * @cssprop --bk-segmented-selected-fg - Selected segment text colour (default --bk-text).
- * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg, tinted by --bk-current-tint).
+ * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg in light, --bk-surface-3 in dark so it is lighter than the track; tinted by --bk-current-tint).
  * @cssprop --bk-segmented-thumb-border - Thumb border colour (default --bk-layer-raised-border, accent with --bk-current-tint).
  * @cssprop --bk-segmented-thumb-shadow - Thumb shadow (default --bk-layer-raised-shadow).
  * @cssprop --bk-segmented-count-bg - Count badge background (default --bk-count-bg).
@@ -157,7 +157,7 @@ export class BkSegmented extends FormControl {
     }
     :host([block]) { display: block; }
     .group {
-      position: relative; display: flex; width: fit-content; max-width: 100%; padding: var(--_pad);
+      position: relative; display: flex; gap: var(--_pad); width: fit-content; max-width: 100%; padding: var(--_pad);
       background: var(--bk-segmented-bg, var(--bk-layer-sunken-bg));
       border: var(--bk-border-width) solid var(--bk-segmented-border, var(--bk-line));
       border-radius: var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md)));
@@ -165,10 +165,10 @@ export class BkSegmented extends FormControl {
     }
     :host([block]) .group { width: auto; }
     :host([wrap]) { display: block; }
-    :host([wrap]) .group { width: auto; flex-wrap: wrap; row-gap: var(--_pad); }
+    :host([wrap]) .group { width: auto; flex-wrap: wrap; }
     .thumb {
       position: absolute; top: 0; left: 0; width: 0; height: var(--_seg-h); opacity: 0; pointer-events: none;
-      background: var(--bk-segmented-thumb-bg, color-mix(in oklch, var(--bk-layer-raised-bg), var(--bk-accent-soft) calc(var(--bk-current-tint) * 100%)));
+      background: var(--bk-segmented-thumb-bg, color-mix(in oklch, light-dark(var(--bk-layer-raised-bg), var(--bk-surface-3)), var(--bk-accent-soft) calc(var(--bk-current-tint) * 100%)));
       box-shadow: 0 0 0 var(--bk-border-width) var(--bk-segmented-thumb-border, color-mix(in oklch, var(--bk-layer-raised-border), var(--bk-accent-solid) calc(var(--bk-current-tint) * 100%))), var(--bk-segmented-thumb-shadow, var(--bk-layer-raised-shadow));
       border-radius: var(--_seg-radius);
     }

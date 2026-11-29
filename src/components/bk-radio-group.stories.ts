@@ -36,11 +36,11 @@ export const Playground: Story = {};
 
 /** `size` scales the circles and the labels. The radios take the size of their group. */
 export const Sizes: Story = {
-  render: () => html`<bk-cluster align="start">
+  render: () => html`<bk-grid cols="3" align="start">
     ${(["sm", "md", "lg"] as const).map((size) => html`<bk-radio-group label=${size === "sm" ? "Small" : size === "md" ? "Medium" : "Large"} size=${size} value="b">
       <bk-radio value="a">One</bk-radio><bk-radio value="b">Two</bk-radio>
     </bk-radio-group>`)}
-  </bk-cluster>`,
+  </bk-grid>`,
 };
 
 /** `orientation="horizontal"` puts the radios in a row. */

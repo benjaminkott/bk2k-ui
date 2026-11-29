@@ -232,6 +232,12 @@ export class BkInputText extends TextField {
       color: var(--bk-input-button-fg, var(--bk-field-button-fg, var(--bk-text-muted)));
     }
     :host(:not([multiline])) .box:has(.action) { padding-inline-end: var(--bk-space-1); }
+    /* A button in the end slot sits as close to the edge as the clear and reveal buttons. */
+    :host { --_bk-input-text-end-pad: var(--bk-field-padding-md, var(--bk-space-3)); }
+    :host([size="sm"]) { --_bk-input-text-end-pad: var(--bk-field-padding-sm, var(--bk-space-2)); }
+    :host([size="lg"]) { --_bk-input-text-end-pad: var(--bk-field-padding-lg, var(--bk-space-4)); }
+    :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button[slot="end"]),
+    :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--bk-space-1) - var(--_bk-input-text-end-pad)); }
     .foot-end .limit { color: var(--bk-input-counter-limit-color, var(--bk-warning-text)); }
     .foot-end { color: var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted))); font-variant-numeric: tabular-nums; }
     @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }

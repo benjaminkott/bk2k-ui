@@ -141,7 +141,7 @@ export const Collapse: Story = {
       <bk-select aria-label="Sort by" value="activity" size="sm" icon="sort" collapse>
         <option value="activity">Last activity</option><option value="name">Name</option><option value="size">Size</option>
       </bk-select>
-      <bk-select aria-label="View" value="grid" size="sm" icon="grid-view" collapse="sm">
+      <bk-select aria-label="View" value="grid" size="sm" icon="dashboard" collapse="sm">
         <option value="grid">Grid</option><option value="list">List</option>
       </bk-select>
     </bk-cluster>

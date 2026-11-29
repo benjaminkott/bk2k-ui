@@ -207,7 +207,8 @@ export class BkMessage extends LitElement {
     .status bk-icon { --bk-icon-size: var(--bk-icon-sm); }
 
     .typing { display: inline-flex; gap: var(--bk-space-1); align-items: center; block-size: 1lh; vertical-align: bottom; }
-    .content > .typing:not(:first-child) { margin-inline-start: var(--bk-space-1); }
+    /* Dots after text keep a word space from it; dots alone start at the edge. */
+    .content.has-text > .typing { margin-inline-start: var(--bk-space-1); }
     .typing i {
       inline-size: var(--bk-message-typing-size, var(--bk-space-1-5)); block-size: var(--bk-message-typing-size, var(--bk-space-1-5));
       border-radius: var(--bk-radius-full); background: var(--bk-message-typing-color, var(--bk-text-muted));
@@ -290,7 +291,7 @@ export class BkMessage extends LitElement {
           ${hasAuthor && hasMeta ? html`<span aria-hidden="true">·</span>` : nothing}
           <slot name="meta">${date ? html`<time part="time" datetime=${this.time}>${this.shortTime(date)}</time>` : nothing}</slot>
         </div>
-        <div class="content" part="content" ?hidden=${!s.has("") && !streaming}><slot></slot>${streaming
+        <div class=${s.has("") ? "content has-text" : "content"} part="content" ?hidden=${!s.has("") && !streaming}><slot></slot>${streaming
           ? html`<span class="typing" role="img" aria-label=${this.i18n.t("messageWriting")}><i></i><i></i><i></i></span>` : nothing}</div>
         <div class="status" part="status" ?hidden=${!s.has("status") && !builtInStatus}><slot name="status">${this.renderStatus()}</slot></div>
         <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>

@@ -32,8 +32,8 @@ export const InAMessage: Story = {
   parameters: { width: "lg" },
   render: () => html`<bk-message author="Assistant">
     How about "Northwind" as the name of the project?
-    <bk-button slot="actions" variant="ghost" size="sm" icon="copy" label="Copy"></bk-button>
+    <bk-button slot="actions" variant="ghost" size="sm" icon="copy" label="Copy" data-reveal="false"></bk-button>
     <bk-message-feedback slot="actions" value="up"></bk-message-feedback>
-    <bk-message-branches slot="actions" index="2" count="3"></bk-message-branches>
+    <bk-message-branches slot="actions" data-reveal="false" index="2" count="3"></bk-message-branches>
   </bk-message>`,
 };

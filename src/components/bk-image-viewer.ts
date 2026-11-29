@@ -271,6 +271,8 @@ export class BkImageViewer extends LitElement {
     .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
     .image { z-index: 1; opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease); }
     .image.loaded { opacity: 1; }
+    /* A broken image shows no alt text or broken-image mark; the error message says it. */
+    .image.failed { visibility: hidden; }
     .image.pixelated { image-rendering: pixelated; }
     /* The placeholder shows only in the shape of the full image (cut to it), so nothing jumps when that arrives. */
     .placeholder { visibility: hidden; }
@@ -709,7 +711,7 @@ export class BkImageViewer extends LitElement {
           @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove}
           @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
           <div class="frame">${keyed(`${this.index}|${full}`, html`
-            <img class="image ${this.loading ? "" : "loaded"}" part="image" src=${full} alt=${item.alt} decoding="async"
+            <img class="image ${this.loading ? "" : "loaded"} ${this.failed ? "failed" : ""}" part="image" src=${full} alt=${item.alt} decoding="async"
               draggable="false" @load=${this.onImageLoad} @error=${this.onImageError}>
             ${full !== item.src ? html`<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${this.ratio ? `--_ratio: ${this.ratio}` : nothing}
               src=${item.src} alt="" aria-hidden="true" decoding="async" draggable="false">` : nothing}`)}

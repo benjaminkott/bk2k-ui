@@ -148,11 +148,11 @@ export const Checkpoint: Story = {
 export const Queue: Story = {
   render: () => html`<bk-message author="Assistant">
     <p>My plan:</p>
-    <bk-lines role="list" aria-label="Tasks">
+    <bk-stack role="list" aria-label="Tasks">
       <bk-checkbox role="listitem" checked>Read the API client</bk-checkbox>
       <bk-checkbox role="listitem" checked>Mock the routes</bk-checkbox>
       <bk-checkbox role="listitem">Write the stories</bk-checkbox>
       <bk-checkbox role="listitem">Run the checks</bk-checkbox>
-    </bk-lines>
+    </bk-stack>
   </bk-message>`,
 };

@@ -38,7 +38,7 @@ export const Playground: Story = {};
 /** Sections one after another, each with its own width; the same width lines up on every page. */
 export const Widths: Story = {
   argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false } },
-  render: () => html`${["narrow", "default", "wide", "full"].map((w, i) => html`<bk-page-section width=${w} layer=${i % 2 ? "sunken" : ""} style="--bk-page-section-border: var(--bk-border-width) solid var(--bk-line)">
+  render: () => html`${["narrow", "default", "wide", "full"].map((w, i) => html`<bk-page-section width=${w} layer=${i % 2 ? "sunken" : ""}>
     <div class="demo-box">${w}</div></bk-page-section>`)}`,
 };
 
@@ -90,8 +90,8 @@ export const Sticky: Story = {
     <bk-page-section sticky style="--bk-page-section-padding-block: 0">
       <bk-tabs label="Model" value="overview" style="--bk-tabs-border: transparent">${["Overview", "Parameters", "Versions", "Comments"].map((t) => html`<bk-tabs-item value=${t.toLowerCase()} href="#${t.toLowerCase()}">${t}</bk-tabs-item>`)}</bk-tabs>
     </bk-page-section>
-    <bk-page-section><bk-stack>${Array.from({ length: 12 }, (_, i) => html`<bk-text variant="h3" level="2">Part ${i + 1}</bk-text>
-      <bk-text muted>Each part of the page scrolls under the band of tabs. The band keeps its place at the top.</bk-text>`)}</bk-stack></bk-page-section>`,
+    <bk-page-section><bk-prose>${Array.from({ length: 12 }, (_, i) => html`<h2>Part ${i + 1}</h2>
+      <p>Each part of the page scrolls under the band of tabs. The band keeps its place at the top.</p>`)}</bk-prose></bk-page-section>`,
 };
 
 /** An `aside` stands beside the content and stays in view while the text scrolls: here the parts of an article. The text keeps the narrow width. Where both do not fit, the aside goes above the text. Scroll the story to see it. */

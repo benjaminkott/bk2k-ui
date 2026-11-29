@@ -16,6 +16,7 @@ type Args = { startWidth?: string; endWidth?: string; splitAbove: number; stackA
 const css = html`<style>
   .columns-frame { inline-size: var(--demo-frame-width, 100%); height: min(100vh, 640px); box-sizing: border-box; margin-inline: auto; background: var(--bk-bg); overflow: auto; }
   .columns-frame .form { display: grid; gap: var(--bk-space-4); }
+  .columns-frame .head { display: grid; gap: var(--bk-space-2); }
   .columns-frame h2 { margin: 0; font-size: var(--bk-text-md); font-weight: var(--bk-weight-semibold); color: var(--bk-text); }
   .columns-frame .muted { margin: 0; color: var(--bk-text-muted); font-size: var(--bk-text-sm); line-height: var(--bk-leading); }
   .columns-frame .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--bk-space-4); }
@@ -38,8 +39,8 @@ const form = html`<div class="form" slot="start">
   <bk-button variant="solid" tone="accent" block>Generate</bk-button>
 </div>`;
 
-const results = (n = 18) => html`<h2>Results</h2>
-<p class="muted">Every column scrolls on its own; the page itself does not.</p>
+const results = (n = 18) => html`<div class="head"><h2>Results</h2>
+<p class="muted">Every column scrolls on its own; the page itself does not.</p></div>
 <div class="grid">${Array.from({ length: n }, (_, i) => html`<bk-card padding="sm"><div class="thumb"></div>Render #${i + 1}</bk-card>`)}</div>`;
 
 const details = html`<div slot="end">

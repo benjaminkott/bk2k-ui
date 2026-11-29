@@ -4,6 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-chart-stacked-bar.js";
 import "./bk-bar.js";
 import "./bk-stack.js";
+import "./bk-lines.js";
 
 const storage = [
   { label: "Images", value: 413 }, { label: "Video", value: 268 }, { label: "Documents", value: 121 },
@@ -63,11 +64,11 @@ export const Rows: Story = {
   parameters: { width: "md" },
   render: () => html`<div>
     <bk-stack>
-      ${[["Project Alpha", [5, 3, 2]], ["Project Beta", [2, 6, 1]], ["Project Gamma", [7, 1, 0]]].map(([name, v]) => html`<bk-stack>
+      ${[["Project Alpha", [5, 3, 2]], ["Project Beta", [2, 6, 1]], ["Project Gamma", [7, 1, 0]]].map(([name, v]) => html`<bk-lines>
         <span class="demo-small">${name}</span>
         <bk-chart-stacked-bar variant="thin" bare aria-label="${name} tasks"
           .data=${[{ label: "Done", value: (v as number[])[0] }, { label: "In progress", value: (v as number[])[1] }, { label: "Blocked", value: (v as number[])[2] }]}></bk-chart-stacked-bar>
-      </bk-stack>`)}
+      </bk-lines>`)}
     </bk-stack>
   </div>`,
 };

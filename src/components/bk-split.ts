@@ -135,6 +135,7 @@ export function parseSizes(value: string | null): number[] {
  * @cssprop --bk-split-divider-hover - Line colour while hovered, focused or dragged (default --bk-accent-solid).
  * @cssprop --bk-split-gap - Space between two panes; the line sits in its middle (default 0, at least the line).
  * @cssprop --bk-split-stack-gap - Space between the panes when stacked below `stack-below` (default --bk-space-4).
+ * @cssprop --bk-split-back-padding - Space above the back button of a stacked split with `show` (default --bk-space-2).
  * @cssprop --bk-split-float-width - Width of a floating pane (default --bk-width-panel; at most the split minus --bk-split-float-gap).
  * @cssprop --bk-split-float-gap - Room a floating pane leaves free beside it (default --bk-space-8).
  * @cssprop --bk-split-float-bg - Background of a floating pane (default --bk-layer-overlay-bg).
@@ -336,7 +337,7 @@ export class BkSplit extends LitElement {
     /* One pane at a time: a stacked split with \`show\` leaves the other panes out. */
     ::slotted([data-unshown]) { display: none !important; }
     .back { display: none; }
-    :host([stacked][show="detail"]) .back { display: flex; justify-content: flex-start; }
+    :host([stacked][show="detail"]) .back { display: flex; justify-content: flex-start; padding-block-start: var(--bk-split-back-padding, var(--bk-space-2)); }
     ::slotted(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
     :host([resizing][axis="vertical"]) { cursor: row-resize; }

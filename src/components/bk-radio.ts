@@ -121,7 +121,9 @@ export class BkRadio extends LitElement {
     .base::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     :host([disabled]) .base, :host(:state(disabled)) .base { opacity: var(--bk-disabled-opacity); }
     .control {
-      flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); margin-top: -1px;
+      flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size);
+      /* The circle centres on the first line of the label (the 1px is the padding of .text). */
+      margin-top: calc((var(--_fs) * var(--bk-leading-tight) - var(--_size)) / 2 + 1px);
       border-radius: var(--bk-radius-full);
       background: var(--bk-radio-bg, var(--bk-surface)); border: var(--bk-border-width) solid var(--bk-radio-border, var(--bk-line-strong)); box-shadow: var(--bk-shadow-control);
       transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast);

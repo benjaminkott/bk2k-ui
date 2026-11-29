@@ -83,7 +83,7 @@ let uid = 0;
  * @csspart error - Error text.
  * @cssprop --bk-listbox-max-height - Height after which the list scrolls (default none).
  * @cssprop --bk-listbox-row-pad - Block padding of the options (default from `density`: --bk-row-pad-*).
- * @cssprop --bk-listbox-option-height - Minimum option height (default from `size`: --bk-control-sm, --bk-row-height, --bk-control-lg).
+ * @cssprop --bk-listbox-option-height - Minimum option height (default from `size` and `density="compact"`: --bk-control-sm, --bk-row-height, --bk-control-lg).
  * @cssprop --bk-listbox-option-padding-inline - Inline padding of the options (default --bk-row-pad-inline).
  * @cssprop --bk-listbox-option-gap - Gap between icon, text and check (default --bk-row-gap).
  * @cssprop --bk-listbox-option-spacing - Space between options (default --bk-row-spacing).
@@ -306,10 +306,11 @@ export class BkListbox extends FormControl {
       --_bk-options-gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing));
       --_bk-loadmore-distance: var(--bk-listbox-loadmore-distance);
     }
+    /* Compact also lowers the height floor, or one-line rows would look like the default density. A size below wins. */
+    :host([density="compact"]) { --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-compact)); --_opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); }
+    :host([density="comfortable"]) { --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-comfortable)); }
     :host([size="sm"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-small)); }
     :host([size="lg"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
-    :host([density="compact"]) { --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-compact)); }
-    :host([density="comfortable"]) { --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-comfortable)); }
     slot:not([name]) { display: none; }
     .listbox {
       display: grid; gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing)); max-height: var(--bk-listbox-max-height, none); overflow: auto; overscroll-behavior: contain;

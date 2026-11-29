@@ -347,6 +347,8 @@ export class BkCalendarWeek extends LitElement {
     .event:focus { outline: none; }
     .event:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); z-index: 1; }
     .event.short { flex-direction: row; align-items: center; gap: var(--bk-space-1-5); }
+    .event.short .event-title { flex: 0 0 auto; }
+    .event.short .event-time { flex: 0 1 auto; min-inline-size: 0; }
     .event-title { font-weight: var(--bk-weight-medium); overflow: hidden; text-overflow: ellipsis; max-inline-size: 100%; white-space: nowrap; }
     .event-time { overflow: hidden; text-overflow: ellipsis; max-inline-size: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .now {
@@ -577,7 +579,7 @@ export class BkCalendarWeek extends LitElement {
       const range = new Intl.DateTimeFormat(loc, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).formatRange(
         Date.UTC(2000, 0, 1, 0, this.minutes(s.event.start) % 1440), Date.UTC(2000, 0, 1, 0, this.minutes(s.event.end) % 1440 || 1440));
       const title = s.event.textContent?.trim() ?? "";
-      return html`<button type="button" part="event" class="event ${s.event.tone}${s.to - s.from < 45 ? " short" : ""}" aria-disabled=${ifDefined(s.event.disabled ? "true" : undefined)}
+      return html`<button type="button" part="event" class="event ${s.event.tone}${s.to - s.from < 1.5 * this.slotMinutes ? " short" : ""}" aria-disabled=${ifDefined(s.event.disabled ? "true" : undefined)}
           @click=${() => this.onEventClick(s.event)}
           style=${styleMap({
             insetBlockStart: `${(s.from / total) * 100}%`, blockSize: `${((s.to - s.from) / total) * 100}%`,
