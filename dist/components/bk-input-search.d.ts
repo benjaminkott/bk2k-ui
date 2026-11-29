@@ -1,0 +1,277 @@
+import { type PropertyValues } from "lit";
+import { ChoiceField } from "../internal/choice-field.js";
+import { type ListboxOption } from "../internal/options.js";
+import "./bk-chip.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+/** A word the user can search by: `status:open`. */
+export interface SearchQualifier {
+    /** The word before the colon, no spaces. */
+    key: string;
+    /** What it means ("Invoice number"), shown next to the key in the suggestions. */
+    label?: string;
+    /** Values to suggest after the colon. A string is its own label. */
+    values?: (string | {
+        value: string;
+        label?: string;
+    })[];
+    /** The kind of value. `boolean` suggests `true` and `false`. */
+    type?: "text" | "number" | "date" | "boolean";
+}
+/** One filter of the query. */
+export interface SearchClause {
+    key: string;
+    value: string;
+    /** The filter excludes the matches (`-status:open`). */
+    negated: boolean;
+}
+/** Detail of the `search` event. */
+export interface SearchDetail {
+    /** The whole query as a string, like `value`. */
+    query: string;
+    /** The filters, in the order of the tokens. */
+    clauses: SearchClause[];
+    /** The free text that is no filter. */
+    text: string;
+}
+/** Provider of values for a qualifier, called (debounced) while the user types after the colon. */
+export type SearchSuggest = (key: string, query: string, signal: AbortSignal) => Promise<(string | {
+    value: string;
+    label?: string;
+})[]>;
+/** The query text of one filter. */
+export declare function clauseText(c: SearchClause): string;
+/**
+ * A search field with query syntax: `status:open owner:"Alex Rivera" invoice`. Typed filters turn into
+ * removable tokens, the list suggests the qualifiers and their values, and the field says what it
+ * understood. It replaces the string parsing that apps do by hand.
+ *
+ * ```html
+ * <bk-input-search name="q" label="Search" .qualifiers=${[
+ *   { key: "status", label: "Status", values: ["open", "closed"] },
+ *   { key: "owner", label: "Owner" },
+ * ]}></bk-input-search>
+ * ```
+ *
+ * - **Value**: the query as a string, tokens first, then the free text (`status:open invoice`). Set `value`
+ *   with such a string to fill the field. The field is form-associated and submits `value` like a native search input.
+ * - **Tokens**: a word `key:value` of a known qualifier becomes a token when the user types a space, presses Enter
+ *   or leaves the field, or takes a suggestion. A value with spaces goes in quotes (`owner:"Alex Rivera"`). A `-` before the
+ *   key excludes (`-status:closed`). A word with an unknown key stays text.
+ * - **Suggestions** (combobox, list autocomplete): the word that the caret ends names a qualifier, so the list
+ *   offers the qualifiers; after the colon it offers the values (`values` of the qualifier, and `suggest` for values
+ *   from a server). ↓ opens the list with all qualifiers.
+ * - **Search**: Enter without a highlighted suggestion fires a cancelable `search` with `{ query, clauses, text }`.
+ *   If nobody cancels it, a form around the field submits. `input` and `change` fire like in `bk-input-text`; `change`
+ *   also when a token is added or removed.
+ * - **Backspace** in an empty field turns the last token back into text that the user can edit.
+ * - The field announces the number of filters (i18n `searchFilters`).
+ *
+ * i18n keys: `searchFilters`, `removeItem`, `clear`, `searchQualifiers`, `searchSuggestions`, `valueRequired`.
+ * `clear-label` overrides per instance.
+ *
+ * @keyboard ↓, ↑ - Open the suggestions and move down or up.
+ * @keyboard Enter - Take the highlighted suggestion, else make tokens and search.
+ * @keyboard Escape - Close the suggestions.
+ * @keyboard Backspace - In an empty field, turn the last token into text.
+ * @a11y WAI-ARIA APG combobox with list autocomplete. Focus stays in the text field; `aria-activedescendant` marks the suggestion. Tokens are chips with a remove button; a live region announces the number of filters.
+ * @slot start - Leading content inside the box. The field shows a magnifier unless it has an `icon` (`icon=""` shows none).
+ * @slot end - Trailing content inside the box.
+ * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @csspart field - Wrapper of label, box and hint.
+ * @csspart label - The `<label>`.
+ * @csspart box - The bordered box.
+ * @csspart token - Each filter token (a `<bk-chip>`).
+ * @csspart input - The text `<input>` (role=combobox).
+ * @csspart clear-button - The clear button of `clearable`.
+ * @csspart popup - The suggestions popup surface.
+ * @csspart listbox - The list inside the popup.
+ * @csspart option - Each suggestion.
+ * @csspart hint - Hint text.
+ * @csspart error - Error text.
+ * @cssprop --bk-input-search-token-gap - Space between the tokens and the text (default --bk-space-1).
+ * @cssprop --bk-input-search-font-size - Text size in the box (default from `size`).
+ * @cssprop --bk-input-search-input-min-width - Narrowest text field next to the tokens before it wraps (default 6ch).
+ * @cssprop --bk-input-search-popup-bg - Popup background (default --bk-layer-overlay-bg).
+ * @cssprop --bk-input-search-popup-border - Popup border colour (default --bk-layer-overlay-border).
+ * @cssprop --bk-input-search-popup-radius - Popup corner radius (default --bk-radius-md).
+ * @cssprop --bk-input-search-popup-shadow - Popup shadow (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-input-search-popup-padding - Space between popup edge and rows (default --bk-space-1).
+ * @cssprop --bk-input-search-popup-offset - Gap between box and popup (default --bk-space-1).
+ * @cssprop --bk-input-search-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
+ * @cssprop --bk-listbox-option-* - The suggestions are listbox rows: the `<bk-listbox>` option tokens apply.
+ * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
+ * @fires input - On every edit of the text, and when a token is removed or the field is cleared.
+ * @fires change - When the user commits: Enter, leaving the field, a token added or removed, cleared.
+ * @fires search - `CustomEvent<SearchDetail>`. Cancelable: cancel it to keep a form from submitting.
+ * @tag bk-input-search
+ */
+export declare class BkInputSearch extends ChoiceField {
+    static properties: {
+        name: {
+            reflect: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        required: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        invalid: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        validationText: {
+            state: boolean;
+        };
+        externalLabel: {
+            state: boolean;
+        };
+        optional: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+        hint: {};
+        error: {};
+        icon: {};
+        size: {
+            reflect: boolean;
+        };
+        prefixText: {
+            attribute: string;
+        };
+        suffixText: {
+            attribute: string;
+        };
+        clearable: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        clearLabel: {
+            attribute: string;
+        };
+        value: {
+            noAccessor: boolean;
+        };
+        values: {
+            attribute: boolean;
+            noAccessor: boolean;
+        };
+        options: {
+            attribute: boolean;
+        };
+        placeholder: {};
+        multiple: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        loading: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        expanded: {
+            state: boolean;
+        };
+        activeIndex: {
+            state: boolean;
+        };
+        childOptions: {
+            state: boolean;
+        };
+        qualifiers: {
+            attribute: boolean;
+        };
+        enterKeyHint: {
+            attribute: string;
+        };
+        suggest: {
+            attribute: boolean;
+        };
+        tokens: {
+            state: boolean;
+        };
+        text: {
+            state: boolean;
+        };
+        results: {
+            state: boolean;
+        };
+    };
+    /** Label of the Enter key on a phone keyboard (default `search`), like the native `enterkeyhint`. */
+    enterKeyHint: string;
+    /** The words the user can search by, see `SearchQualifier`. */
+    qualifiers: SearchQualifier[];
+    /** Async values after the colon, see `SearchSuggest`. */
+    suggest: SearchSuggest | undefined;
+    private tokens;
+    /** Content of the text field. */
+    private text;
+    /** Values from `suggest` for the current word. */
+    private results;
+    /** Initial value, restored on form reset. */
+    defaultValue: string;
+    private visible;
+    private committed;
+    private timer?;
+    private controller?;
+    private asked;
+    constructor();
+    static styles: import("lit").CSSResultGroup[];
+    /** The query: the tokens, then the free text. */
+    get value(): string;
+    set value(v: string);
+    /** The qualifier with this key, ignoring case. */
+    private qualifier;
+    /** The filter that a word stands for, or undefined (unknown key, no value yet). */
+    private asClause;
+    /** A query string as tokens and free text. */
+    private parse;
+    protected formValue(): string | null;
+    protected resetValue(): void;
+    protected restoreValue(state: string): void;
+    protected computeValidity(): {
+        flags: ValidityStateFlags;
+        message: string;
+    };
+    protected get filled(): boolean;
+    protected emptyValue(): void;
+    protected get leadIcon(): string;
+    protected get control(): HTMLInputElement | null;
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    protected get rows(): ListboxOption[];
+    protected get popupShown(): boolean;
+    /** The word at the end of the text: the one the user is typing. */
+    private get word();
+    private static normalize;
+    /** The rows for the current word: qualifiers, or the values of the qualifier before the colon. */
+    private computeRows;
+    protected willUpdate(changed: PropertyValues): void;
+    /** Asks `suggest` for the values of the word after the colon. */
+    private scheduleSuggest;
+    /** Click or Enter on a row: a qualifier completes the word to `key:`, a value makes the token. */
+    protected pickRow(i: number): void;
+    private addTokens;
+    /** Turns the finished words of the text into tokens. Returns true when it made one. */
+    private extractTokens;
+    private removeToken;
+    /** Fires `change` when the query differs from the last commit. */
+    protected commit(): void;
+    private runSearch;
+    private onInput;
+    private open;
+    private onKeydown;
+    private onFocusOut;
+    private onBoxClick;
+    private onTokenRemove;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-input-search": BkInputSearch;
+    }
+}
+//# sourceMappingURL=bk-input-search.d.ts.map

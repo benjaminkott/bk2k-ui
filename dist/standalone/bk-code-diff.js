@@ -1,0 +1,157 @@
+import { o as e, p as t, s as n, t as r, u as i } from "./chunks/define-DLAUWXzs.js";
+import { t as a } from "./chunks/i18n-BacjvcFA.js";
+import { i as o } from "./chunks/events-DQ4e9cPN.js";
+import { _ as s, m as c, t as l } from "./chunks/styles-BOJehZUz.js";
+import "./chunks/bk-icon-KeVg0loG.js";
+// dist/components/bk-code-diff.js
+var u = 3, d = 4e3, f = (e) => e === "" ? [] : e.replace(/\n$/, "").split("\n");
+function p(e, t, n = u) {
+	let r = f(e), i = f(t), a = 0;
+	for (; a < r.length && a < i.length && r[a] === i[a];) a++;
+	let o = 0;
+	for (; o < r.length - a && o < i.length - a && r[r.length - 1 - o] === i[i.length - 1 - o];) o++;
+	let s = r.slice(a, r.length - o), c = i.slice(a, i.length - o), l = [];
+	if (s.length * c.length > d * d / 16) l.push(...s.map((e) => ({
+		type: "del",
+		text: e
+	})), ...c.map((e) => ({
+		type: "add",
+		text: e
+	})));
+	else {
+		let e = s.length, t = c.length, n = Array.from({ length: e + 1 }, () => new Uint32Array(t + 1));
+		for (let r = e - 1; r >= 0; r--) for (let e = t - 1; e >= 0; e--) n[r][e] = s[r] === c[e] ? n[r + 1][e + 1] + 1 : Math.max(n[r + 1][e], n[r][e + 1]);
+		let r = 0, i = 0;
+		for (; r < e || i < t;) r < e && i < t && s[r] === c[i] ? (l.push({
+			type: "ctx",
+			text: s[r]
+		}), r++, i++) : i >= t || r < e && n[r + 1][i] >= n[r][i + 1] ? l.push({
+			type: "del",
+			text: s[r++]
+		}) : l.push({
+			type: "add",
+			text: c[i++]
+		});
+	}
+	let p = [
+		...r.slice(0, a).map((e) => ({
+			type: "ctx",
+			text: e
+		})),
+		...l,
+		...r.slice(r.length - o).map((e) => ({
+			type: "ctx",
+			text: e
+		}))
+	], m = p.map(() => !1);
+	p.forEach((e, t) => {
+		if (e.type !== "ctx") for (let e = Math.max(0, t - n); e <= Math.min(p.length - 1, t + n); e++) m[e] = !0;
+	});
+	let h = [];
+	return p.forEach((e, t) => {
+		m[t] ? h.push(e) : h.length && h.at(-1)?.type !== "gap" && h.push({
+			type: "gap",
+			text: ""
+		});
+	}), h.at(-1)?.type === "gap" && h.pop(), h;
+}
+var m = class extends e {
+	static properties = {
+		files: { attribute: !1 },
+		collapsed: {
+			type: Boolean,
+			reflect: !0
+		},
+		closed: { state: !0 }
+	};
+	i18n = new a(this);
+	constructor() {
+		super(), this.files = [], this.collapsed = !1, this.closed = /* @__PURE__ */ new Set();
+	}
+	static styles = [
+		l,
+		s,
+		c,
+		t`
+    :host { display: grid; gap: var(--bk-space-1-5); min-width: 0; }
+    .file {
+      min-width: 0; overflow: hidden;
+      background: var(--bk-code-diff-bg, var(--bk-layer-sunken-bg));
+      border: var(--bk-border-width) solid var(--bk-code-diff-border, var(--bk-line));
+      border-radius: var(--bk-code-diff-radius, var(--bk-radius-md));
+    }
+    .heading {
+      display: flex; align-items: center; gap: var(--bk-space-2); inline-size: 100%; min-width: 0; margin: 0;
+      padding: var(--bk-space-1) var(--bk-space-3); border: 0; background: none; text-align: start; cursor: pointer;
+      font-family: var(--bk-font-mono); font-size: var(--bk-text-xs); color: var(--bk-text-muted);
+      --_focus-offset: var(--bk-focus-offset-inset);
+    }
+    .file.open .heading { border-block-end: var(--bk-border-width) solid var(--bk-code-diff-border, var(--bk-line)); }
+    .chevron { flex: none; --bk-icon-size: var(--bk-icon-xs); transition: rotate var(--bk-duration) var(--bk-ease); }
+    .file:not(.open) .chevron { rotate: -90deg; }
+    :host(:dir(rtl)) .file:not(.open) .chevron { rotate: 90deg; }
+    /* The path is cut at its start: the file name at its end stays. */
+    .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: end; }
+    :host(:dir(rtl)) .path { direction: ltr; }
+    .kind { flex: none; color: var(--bk-text-muted); }
+    .add-n { flex: none; color: var(--bk-code-diff-add-fg, var(--bk-success-text)); }
+    .del-n { flex: none; color: var(--bk-code-diff-del-fg, var(--bk-danger-text)); }
+    .lines {
+      max-block-size: var(--bk-code-diff-max-height, var(--bk-popup-height-md)); overflow: auto; padding-block: var(--bk-space-1);
+      font-family: var(--bk-font-mono); font-size: var(--bk-code-diff-font-size, var(--bk-text-sm)); line-height: var(--bk-leading);
+    }
+    .line { display: grid; grid-template-columns: var(--bk-space-5) minmax(0, 1fr); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bk-text-muted); }
+    .sign { text-align: center; user-select: none; color: var(--bk-text-faint); }
+    .line.add { background: var(--bk-code-diff-add-bg, var(--bk-success-soft)); color: var(--bk-text); }
+    .line.add .sign { color: var(--bk-code-diff-add-fg, var(--bk-success-text)); }
+    .line.del { background: var(--bk-code-diff-del-bg, var(--bk-danger-soft)); color: var(--bk-text); }
+    .line.del .sign { color: var(--bk-code-diff-del-fg, var(--bk-danger-text)); }
+    .gap { margin-block: var(--bk-space-1); border-block-start: var(--bk-border-width) dashed var(--bk-code-diff-border, var(--bk-line)); }
+    .empty { padding: var(--bk-space-1) var(--bk-space-3); color: var(--bk-text-faint); font-size: var(--bk-text-xs); }
+    @media (forced-colors: active) {
+      .line.add, .line.del { forced-color-adjust: none; background: Canvas; color: CanvasText; }
+      .line.add .sign, .line.del .sign { color: Highlight; }
+    }
+  `
+	];
+	willUpdate(e) {
+		(e.has("collapsed") || e.has("files")) && (this.closed = new Set(this.collapsed ? this.files.map((e, t) => t) : []));
+	}
+	isOpen(e) {
+		return !this.closed.has(e);
+	}
+	toggle(e) {
+		let t = new Set(this.closed), n = t.has(e);
+		n ? t.delete(e) : t.add(e), this.closed = t, o(this, n);
+	}
+	counts(e) {
+		return {
+			added: e.added ?? e.lines.filter((e) => e.type === "add").length,
+			removed: e.removed ?? e.lines.filter((e) => e.type === "del").length
+		};
+	}
+	render() {
+		let e = this.i18n.t.bind(this.i18n);
+		return (this.files ?? []).map((t, r) => {
+			let { added: a, removed: o } = this.counts(t), s = this.isOpen(r), c = `lines-${r}`;
+			return i`<div class="file ${s ? "open" : ""}" part="file">
+        <button class="heading interactive" part="heading" type="button" aria-expanded=${String(s)} aria-controls=${c} @click=${() => this.toggle(r)}>
+          <bk-icon class="chevron" name="chevron-down"></bk-icon>
+          <span class="path" title=${t.path}><bdi>${t.path}</bdi></span>
+          ${t.kind === "add" || t.kind === "delete" ? i`<span class="kind">${e(t.kind === "add" ? "diffNew" : "diffDeleted")}</span>` : n}
+          <span class="sr-only">${e("diffCounts", {
+				added: a,
+				removed: o
+			})}</span>
+          ${a ? i`<span class="add-n" aria-hidden="true">+${a}</span>` : n}
+          ${o ? i`<span class="del-n" aria-hidden="true">−${o}</span>` : n}
+        </button>
+        <div class="lines" part="lines" id=${c} ?hidden=${!s}>
+          ${t.lines.length ? t.lines.map((t) => t.type === "gap" ? i`<div class="gap" aria-hidden="true"></div>` : i`<div class="line ${t.type}"><span class="sign" aria-hidden="true">${t.type === "add" ? "+" : t.type === "del" ? "−" : ""}</span><span>${t.type === "ctx" ? n : i`<span class="sr-only">${e(t.type === "add" ? "diffAdded" : "diffRemoved")}: </span>`}${t.text || " "}</span></div>`) : i`<div class="empty">${e("diffNoChanges")}</div>`}
+        </div>
+      </div>`;
+		});
+	}
+};
+r("bk-code-diff", m);
+export { m as BkCodeDiff, p as lineDiff };

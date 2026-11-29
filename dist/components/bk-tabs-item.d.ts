@@ -1,0 +1,91 @@
+import { type PropertyValues } from "lit";
+import { ChoiceItem } from "../internal/choice-item.js";
+import "./bk-icon.js";
+export interface TabRemoveDetail {
+    /** The `value` of the tab that asks to be removed. */
+    value: string;
+}
+/**
+ * One tab of a `<bk-tabs>`. Only meaningful as a direct child of `<bk-tabs>`, which wires up its
+ * role, `aria-selected`, `aria-controls`, roving `tabindex` and `selected` state.
+ *
+ * With `href` the tab renders a real link (router-driven tabs): no tab panel is needed, the
+ * selected link gets `aria-current="page"`.
+ *
+ * `removable` adds a close button. It fires a `remove` event that bubbles, is composed and cancelable; the
+ * Delete key on the focused tab fires it too. Unless an `remove` listener calls `preventDefault()`, the tabs
+ * remove the tab and its panel and select a neighbour. The button is a pointer target only (a control inside a tab is not allowed): the keyboard has Delete.
+ * The tab says so: `aria-keyshortcuts="Delete"` and the description "Press Delete to close".
+ *
+ * Styled by the `--bk-tabs-*` tokens documented on `<bk-tabs>`.
+ *
+ * i18n keys: `tabClose` (name of the close button; `close-label` overrides it), `tabCloseHint`
+ * (description of a removable tab).
+ *
+ * @slot - Label.
+ * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
+ * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
+ * @csspart base - The tab box (a `<span>`, or an `<a>` with `href`).
+ * @csspart count - The count badge.
+ * @csspart close - The close button of a `removable` tab.
+ * @cssprop --bk-tabs-close-size - Size of the close button (default --bk-space-6).
+ * @cssprop --bk-tabs-close-fg - Colour of the close icon (default --bk-text-muted).
+ * @cssprop --bk-tabs-close-hover-bg - Background of the close button on hover (default --bk-hover).
+ * @cssprop --bk-tabs-close-radius - Corner radius of the close button (default --bk-radius-sm).
+ * @fires remove - When the user closes the tab (close button or Delete). Bubbles, composed, cancelable; `detail` is `{ value }`.
+ *
+ * @tag bk-tabs-item
+ */
+export declare class BkTabsItem extends ChoiceItem {
+    static properties: {
+        value: {
+            reflect: boolean;
+        };
+        icon: {};
+        count: {};
+        label: {};
+        href: {
+            reflect: boolean;
+        };
+        target: {};
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        selected: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        removable: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        closeLabel: {
+            attribute: string;
+        };
+    };
+    /** Set by `<bk-tabs>` on the selected tab; don't set it yourself. */
+    selected: boolean;
+    /** Shows a close button; the tab fires a cancelable `remove` event on it and on Delete. */
+    removable: boolean;
+    /** Name of the close button (default: i18n `tabClose` with the tab's text). */
+    closeLabel: string | undefined;
+    private i18n;
+    /** The tab set the Delete hint on its host (and removes only its own). */
+    private hinted;
+    constructor();
+    /** The text of the tab: its `label` or its content. */
+    get text(): string;
+    /** Asks to remove the tab: fires `remove`. Returns false when a listener cancelled it. */
+    requestRemove(): boolean;
+    protected updated(changed: PropertyValues): void;
+    render(): import("lit-html").TemplateResult<1>;
+    protected get current(): boolean;
+    static styles: import("lit").CSSResult[];
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-tabs-item": BkTabsItem;
+    }
+}
+//# sourceMappingURL=bk-tabs-item.d.ts.map

@@ -1,0 +1,815 @@
+import { LitElement, css, html, nothing } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { setTriggerAria } from "../internal/anchor.js";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { handleMenu, handleMenuStyles, openHandleMenu } from "../internal/handle-menu.js";
+import { adoptLightStyles } from "../internal/light-styles.js";
+import { base, srOnly } from "../internal/styles.js";
+/** The one drag on the page (pointer or keyboard), shared by all lists so items can change lists. */
+let active = null;
+const lists = new Set();
+/** Events a nested list already handled: the list around it leaves them alone. */
+const claimed = new WeakSet();
+const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+/** Distance (px) a mouse or pen moves before a press becomes a drag; a touch that moves this far before the long press scrolls. */
+const THRESHOLD = 4;
+const TOUCH_SLOP = 8;
+const LONG_PRESS = 300;
+/** Auto-scroll: edge zone and top speed in px per frame. */
+const EDGE = 48;
+const SPEED = 18;
+/*
+ * Items are light DOM: their cursor, touch behaviour and lifted look are set from the document (or
+ * the shadow root the list lives in), where they reach handles at any depth and beat the items'
+ * own :host styles. The layer keeps app CSS stronger.
+ */
+const itemStyles = css `
+  @layer bk.components {
+    :is(bk-sortable, bk-item-group):not([disabled]) [data-sortable-grip] { cursor: var(--bk-sortable-cursor, grab); }
+    :is(bk-sortable, bk-item-group):not([disabled]) [data-sortable-grip="handle"] { touch-action: none; }
+    :is(bk-sortable, bk-item-group) [data-sortable-grip]:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    :is(bk-sortable, bk-item-group) > [data-sortable-dragging] {
+      position: relative; z-index: 2;
+      translate: var(--_bk-sortable-x, 0px) var(--_bk-sortable-y, 0px);
+      box-shadow: var(--bk-sortable-lifted-shadow, var(--bk-layer-overlay-shadow), var(--bk-ring-focus));
+      opacity: var(--bk-sortable-lifted-opacity, 0.92);
+      cursor: var(--bk-sortable-dragging-cursor, grabbing);
+    }
+    :is(bk-sortable, bk-item-group) > [data-sortable-dragging] [data-sortable-grip], :is(bk-sortable, bk-item-group) > [data-sortable-dragging][data-sortable-grip] {
+      cursor: var(--bk-sortable-dragging-cursor, grabbing);
+    }
+    @media (forced-colors: active) {
+      :is(bk-sortable, bk-item-group) > [data-sortable-dragging] { outline: var(--bk-border-width) solid Highlight; }
+    }
+  }
+`;
+/**
+ * Reorders its children by drag and drop, with the pointer or the keyboard. A behaviour: it draws
+ * no surface. The children are the items: any elements (`bk-item`s, cards, rows, chips).
+ *
+ * ```html
+ * <bk-sortable label="Tasks" @reorder=${(e) => { move(tasks, e.detail.from, e.detail.to); rerender(); }}>
+ *   <bk-surface padding="3">Write the brief</bk-surface>
+ *   <bk-surface padding="3">Review the design</bk-surface>
+ * </bk-sortable>
+ * ```
+ *
+ * **Who moves the item.** A drop fires a cancelable `reorder` event with `detail`
+ * `{ item, from, to, fromList, toList }` (`to` is the index after the move). The element does not
+ * move the node by default: the app owns the order, like the rows of a sortable `bk-table`. It
+ * changes its data in the handler and renders again. Lit (and most renderers) keep markers around
+ * the nodes they render; a node moved behind their back breaks the next render. For static markup,
+ * set `uncontrolled`: the element then moves the node itself, unless the handler calls `preventDefault()`.
+ *
+ * **Pointer.** Drag an item (or its handle) with the mouse, pen or finger. On touch, a long press
+ * picks up an item; a handle picks it up at once (it gets `touch-action: none`). The item follows
+ * the pointer, lifted (`--bk-sortable-lifted-*`). A line shows where it lands. Near the edge of a
+ * scroll container (or the page) the container scrolls. Escape cancels.
+ *
+ * **Handles.** Elements in an item with `data-sortable-handle` (or that match the `handle`
+ * selector) start a drag; the rest of the item stays free for clicks and text selection. Without
+ * a handle the whole item starts a drag (except fields in it).
+ *
+ * **Keyboard.** The handle (or the item) is focusable: the element gives it `tabindex="0"` when
+ * it is not, the role `button` and the name "Move {item}" when a handle has none, and an
+ * `aria-description` with the instructions. Space or Enter picks the item up; the arrow keys
+ * move it (Up/Down in a vertical list, Left/Right in a horizontal one, all four in a grid;
+ * Home/End go to the first and last place); the other arrow pair moves it to the previous or next
+ * list of the same `group`; Space or Enter drops it; Escape (or moving the focus away) cancels.
+ * A live region announces each step (pick up, position, drop, cancel). The text of an item in the
+ * announcements is its `data-sortable-label`, else its `aria-label`, else its text.
+ *
+ * **Menu (no dragging needed).** A click or tap on a handle (no movement), or the ContextMenu key or
+ * Shift+F10 on it, opens a menu with the same moves: Move up, Move down, Move to top, Move to bottom,
+ * and "Move to {list}" for each other list of the `group`. A move that does not apply is disabled.
+ * The menu uses the keyboard move code, so the `reorder` event and the announcement are the same.
+ * It exists for items with a handle: an item without one is the handle and keeps its clicks.
+ *
+ * **Groups.** Lists with the same `group` exchange items. Give a list `label`: the announcements
+ * name it when an item changes lists. An empty list keeps a drop area with
+ * `--bk-sortable-min-block-size`.
+ *
+ * **Fixed items.** Items with `data-sortable-disabled` can not be picked up and keep their place:
+ * no drop pushes them to another index of their list.
+ *
+ * The element lays out its items like the layout primitives: `vertical` (default) is a column
+ * like `bk-stack`, `horizontal` a wrapping row like `bk-cluster`, `grid` columns like `bk-grid`.
+ *
+ * @slot - The items.
+ * @csspart indicator - The line that shows where the item lands.
+ * @cssprop --bk-sortable-gap - Space between items (default by orientation: --bk-space-flow, --bk-space-cluster, --bk-space-components).
+ * @cssprop --bk-sortable-min - Minimum column width of the `grid` orientation (default 160px).
+ * @cssprop --bk-sortable-min-block-size - Minimum block size of the list, a drop area when it is empty (default auto).
+ * @cssprop --bk-sortable-indicator-color - Colour of the drop line (default --bk-accent-solid).
+ * @cssprop --bk-sortable-indicator-width - Thickness of the drop line (default 2px).
+ * @cssprop --bk-sortable-indicator-radius - Corner radius of the drop line (default --bk-radius-full).
+ * @cssprop --bk-sortable-lifted-shadow - Shadow of the dragged item (default --bk-layer-overlay-shadow and the --bk-ring-focus halo).
+ * @cssprop --bk-sortable-lifted-opacity - Opacity of the dragged item (default 0.92).
+ * @cssprop --bk-sortable-cursor - Cursor over a handle, or an item without a handle (default grab).
+ * @cssprop --bk-sortable-dragging-cursor - Cursor while an item is dragged (default grabbing).
+ * @fires reorder - Cancelable, bubbles. On a drop that changes the order, on the list the item comes from. `detail`: `{ item, from, to, fromList, toList }`.
+ *
+ * @tag bk-sortable
+ */
+export class BkSortable extends LitElement {
+    static properties = {
+        orientation: { reflect: true },
+        group: { reflect: true },
+        handle: { reflect: true },
+        label: {},
+        uncontrolled: { type: Boolean, reflect: true },
+        disabled: { type: Boolean, reflect: true },
+        message: { state: true },
+        moves: { state: true },
+    };
+    menuName = "";
+    i18n = new LocalizeController(this);
+    pending = null;
+    restoreFocus = 0;
+    constructor() {
+        super();
+        this.orientation = "vertical";
+        this.group = "";
+        this.handle = "";
+        this.label = "";
+        this.uncontrolled = false;
+        this.disabled = false;
+        this.message = "";
+        this.moves = [];
+        this.addEventListener("pointerdown", this.onPointerDown);
+        this.addEventListener("keydown", this.onKeyDown);
+        this.addEventListener("click", this.onClick);
+        this.addEventListener("focusout", this.onFocusOut);
+        this.addEventListener("dragstart", this.onNativeDrag);
+    }
+    static styles = [base, srOnly, handleMenuStyles, css `
+    :host {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0;
+      gap: var(--bk-sortable-gap, var(--bk-space-flow));
+      min-block-size: var(--bk-sortable-min-block-size, auto);
+    }
+    :host([orientation="horizontal"]) {
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: var(--bk-sortable-gap, var(--bk-space-cluster));
+    }
+    :host([orientation="grid"]) {
+      grid-template-columns: repeat(auto-fill, minmax(min(var(--bk-sortable-min, 160px), 100%), 1fr));
+      gap: var(--bk-sortable-gap, var(--bk-space-components));
+    }
+    .indicator {
+      position: absolute; z-index: 3; pointer-events: none; /* above the lifted item: it often covers the gap */
+      background: var(--bk-sortable-indicator-color, var(--bk-accent-solid));
+      border-radius: var(--bk-sortable-indicator-radius, var(--bk-radius-full));
+    }
+    .indicator.across { block-size: var(--bk-sortable-indicator-width, 2px); translate: 0 -50%; }
+    .indicator.along { inline-size: var(--bk-sortable-indicator-width, 2px); translate: -50% 0; }
+    @media (forced-colors: active) { .indicator { background: Highlight; forced-color-adjust: none; } }
+  `];
+    connectedCallback() {
+        super.connectedCallback();
+        lists.add(this);
+        adoptLightStyles(this, itemStyles);
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        lists.delete(this);
+        this.clearPending();
+        if (active && (active.origin === this || active.target === this))
+            this.end(false);
+    }
+    /** The items: element children that are not hidden. */
+    get items() {
+        return [...this.children].filter((el) => el instanceof HTMLElement && !el.hidden && !["TEMPLATE", "SCRIPT", "STYLE"].includes(el.tagName));
+    }
+    updated(changed) {
+        super.updated(changed);
+        this.syncItems();
+    }
+    /* ---------------------------------------------------------------- items */
+    get indicator() {
+        return this.renderRoot.querySelector(".indicator");
+    }
+    handleOf(item) {
+        const sel = this.handle || "[data-sortable-handle]";
+        return item.matches(sel) ? null : item.querySelector(sel);
+    }
+    gripOf(item) {
+        return this.handleOf(item) ?? item;
+    }
+    canDrag(item) {
+        return !this.disabled && !item.hasAttribute("data-sortable-disabled");
+    }
+    itemOf(node) {
+        let n = node;
+        while (n && n.parentNode !== this)
+            n = n.parentNode;
+        return n instanceof HTMLElement && this.items.includes(n) ? n : null;
+    }
+    nameOf(item) {
+        const text = item.dataset.sortableLabel || item.getAttribute("aria-label") || item.textContent || "";
+        return text.replace(/\s+/g, " ").trim().slice(0, 80);
+    }
+    /** Marks the grips and makes them focusable, named and described (in `updated` and on slotchange: not in render). */
+    syncItems() {
+        const description = this.disabled ? null : this.i18n.t("sortableInstructions");
+        for (const item of this.items) {
+            const handle = this.handleOf(item);
+            const grip = handle ?? item;
+            if (!this.canDrag(item)) {
+                grip.removeAttribute("data-sortable-grip");
+                setTriggerAria(grip, { description: null, haspopup: null });
+                continue;
+            }
+            grip.setAttribute("data-sortable-grip", handle ? "handle" : "item");
+            const focusable = grip.matches(FOCUSABLE) || !!grip.shadowRoot?.delegatesFocus;
+            if (!focusable)
+                grip.tabIndex = 0;
+            if (handle && !focusable && !handle.hasAttribute("role"))
+                handle.setAttribute("role", "button");
+            if (handle && !handle.hasAttribute("aria-label") && !handle.hasAttribute("label") && !handle.textContent?.trim()) {
+                handle.setAttribute("aria-label", this.i18n.t("sortableHandle", { item: this.nameOf(item) }));
+            }
+            setTriggerAria(grip, { description, haspopup: handle ? "menu" : null });
+        }
+    }
+    /* ---------------------------------------------------------------- geometry */
+    get rtl() {
+        return getComputedStyle(this).direction === "rtl";
+    }
+    /** Items without the dragged one: the indices of `to` count in this list. */
+    rest(d) {
+        return this.items.filter((i) => i !== d.item);
+    }
+    /** Whether dropping at `to` keeps every fixed item of this list at its index. */
+    allowed(d, to) {
+        const before = this.items;
+        const after = before.filter((i) => i !== d.item);
+        after.splice(to, 0, d.item);
+        return before.every((el, i) => !el.hasAttribute("data-sortable-disabled") || after.indexOf(el) === i);
+    }
+    /** The allowed index closest to `to` (preferring the direction `dir`), or null. */
+    nearestAllowed(d, to, dir = 0) {
+        const max = this.rest(d).length;
+        if (to < 0 || to > max)
+            return null;
+        if (this.allowed(d, to))
+            return to;
+        for (let k = 1; k <= max; k++) {
+            const order = dir < 0 ? [to - k] : dir > 0 ? [to + k] : [to - k, to + k];
+            for (const t of order)
+                if (t >= 0 && t <= max && this.allowed(d, t))
+                    return t;
+        }
+        return null;
+    }
+    /** Insertion index for a point, among the items without the dragged one. */
+    indexAt(d, x, y) {
+        const items = this.rest(d);
+        const rtl = this.rtl;
+        const before = (r) => (rtl ? x > r.left + r.width / 2 : x < r.left + r.width / 2);
+        for (let i = 0; i < items.length; i++) {
+            const r = items[i].getBoundingClientRect();
+            if (this.orientation === "vertical" ? y < r.top + r.height / 2
+                : this.orientation === "horizontal" ? before(r)
+                    : y < r.top || (y <= r.bottom && before(r)))
+                return i;
+        }
+        return items.length;
+    }
+    /** Draws the drop line at index `to` (null hides it). */
+    showIndicator(d, to) {
+        const el = this.indicator;
+        if (!el)
+            return;
+        if (!d || to === null) {
+            el.hidden = true;
+            return;
+        }
+        const items = this.rest(d).map((i) => i.getBoundingClientRect());
+        const host = this.getBoundingClientRect();
+        const cs = getComputedStyle(this);
+        const ox = host.left + this.clientLeft - this.scrollLeft;
+        const oy = host.top + this.clientTop - this.scrollTop;
+        const rowGap = parseFloat(cs.rowGap) || 0;
+        const colGap = parseFloat(cs.columnGap) || 0;
+        const rtl = cs.direction === "rtl";
+        const prev = items[to - 1];
+        const next = items[to];
+        let across;
+        let x, y, size;
+        if (!prev && !next) {
+            across = this.orientation !== "horizontal";
+            x = across ? host.left + this.clientLeft : rtl ? host.right - this.clientLeft : host.left + this.clientLeft;
+            y = host.top + this.clientTop;
+            size = across ? this.clientWidth : Math.max(this.clientHeight, 24);
+        }
+        else if (this.orientation === "vertical") {
+            across = true;
+            const ref = (next ?? prev);
+            y = prev && next ? (prev.bottom + next.top) / 2 : next ? next.top - rowGap / 2 : prev.bottom + rowGap / 2;
+            x = ref.left;
+            size = ref.width;
+        }
+        else {
+            across = false;
+            const sameRow = prev && next && Math.abs(prev.top - next.top) < 1;
+            const startEdge = (r) => (rtl ? r.right + colGap / 2 : r.left - colGap / 2);
+            const endEdge = (r) => (rtl ? r.left - colGap / 2 : r.right + colGap / 2);
+            const ref = (next ?? prev);
+            x = sameRow ? (startEdge(next) + endEdge(prev)) / 2 : next ? startEdge(next) : endEdge(prev);
+            y = ref.top;
+            size = ref.height;
+        }
+        el.className = `indicator ${across ? "across" : "along"}`;
+        el.style.cssText = across
+            ? `left:${x - ox}px;top:${y - oy}px;width:${size}px`
+            : `left:${x - ox}px;top:${y - oy}px;height:${size}px`;
+        el.hidden = false;
+    }
+    /* ---------------------------------------------------------------- drag lifecycle */
+    begin(mode, item, x = 0, y = 0, silent = false) {
+        const from = this.items.indexOf(item);
+        const r = item.getBoundingClientRect();
+        active = { mode, item, origin: this, from, target: this, to: from, x, y, offX: x - r.left, offY: y - r.top, tx: 0, ty: 0, raf: 0, scrollers: [] };
+        item.setAttribute("data-sortable-dragging", "");
+        if (mode === "pointer") {
+            active.scrollers = scrollParents(this);
+            getSelection()?.removeAllRanges();
+            document.addEventListener("selectstart", prevent, true);
+            window.addEventListener("touchmove", prevent, { passive: false });
+            window.addEventListener("keydown", this.onDragKey, true);
+            const loop = () => {
+                if (!active || active.mode !== "pointer")
+                    return;
+                this.frame(active);
+                active.raf = requestAnimationFrame(loop);
+            };
+            active.raf = requestAnimationFrame(loop);
+        }
+        else if (!silent) {
+            this.announce("sortablePickedUp", item, from, this.items.length);
+        }
+    }
+    /** One frame of a pointer drag: scroll, follow the pointer, find the target. */
+    frame(d) {
+        autoScroll(d.scrollers, d.x, d.y);
+        const r = d.item.getBoundingClientRect();
+        d.tx = d.x - d.offX - (r.left - d.tx);
+        d.ty = d.y - d.offY - (r.top - d.ty);
+        this.style.setProperty("--_bk-sortable-x", `${d.tx}px`);
+        this.style.setProperty("--_bk-sortable-y", `${d.ty}px`);
+        const list = this.listAt(d.x, d.y);
+        const to = list.nearestAllowed(d, list.indexAt(d, d.x, d.y));
+        if (d.target && d.target !== list)
+            d.target.showIndicator(null, null);
+        d.target = to === null ? null : list;
+        d.to = to ?? d.from;
+        list.showIndicator(d, to === null || (list === this && to === d.from) ? null : to);
+    }
+    /** Lists that take items from this one, in document order. */
+    peers() {
+        if (!this.group)
+            return [this];
+        return [...lists].filter((l) => l === this || (l.group === this.group && !l.disabled && l.isConnected))
+            .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    }
+    /** The list under the point, else the closest one of the group. */
+    listAt(x, y) {
+        let best = this;
+        let dist = Infinity;
+        for (const l of this.peers()) {
+            const r = l.getBoundingClientRect();
+            const dx = Math.max(r.left - x, 0, x - r.right);
+            const dy = Math.max(r.top - y, 0, y - r.bottom);
+            const dd = dx * dx + dy * dy;
+            // Inner lists win over the list around them.
+            if (dd < dist || (dd === 0 && dist === 0 && best.contains(l))) {
+                best = l;
+                dist = dd;
+            }
+        }
+        return best;
+    }
+    /** Ends the drag. With `commit`, fires `reorder` and moves the node if `uncontrolled` is set. */
+    end(commit) {
+        const d = active;
+        if (!d)
+            return;
+        active = null;
+        cancelAnimationFrame(d.raf);
+        document.removeEventListener("selectstart", prevent, true);
+        window.removeEventListener("touchmove", prevent);
+        window.removeEventListener("keydown", this.onDragKey, true);
+        d.item.removeAttribute("data-sortable-dragging");
+        d.origin.style.removeProperty("--_bk-sortable-x");
+        d.origin.style.removeProperty("--_bk-sortable-y");
+        for (const l of lists)
+            l.showIndicator(null, null);
+        const target = d.target;
+        const keyboard = d.mode === "keyboard";
+        if (!commit || !target || (target === d.origin && d.to === d.from)) {
+            if (keyboard)
+                this.announce(commit ? "sortableDropped" : "sortableCancelled", d.item, d.from, d.origin.items.length);
+            return;
+        }
+        const detail = { item: d.item, from: d.from, to: d.to, fromList: d.origin, toList: target };
+        if (!emitDetail(d.origin, "reorder", detail, true)) {
+            this.announce("sortableCancelled", d.item, d.from, d.origin.items.length);
+            return;
+        }
+        const total = target === d.origin ? target.items.length : target.items.length + 1;
+        const across = target !== d.origin && target.label;
+        this.announce(across ? "sortableDroppedList" : "sortableDropped", d.item, d.to, total, target.label);
+        if (d.origin.uncontrolled) {
+            const rest = target.items.filter((i) => i !== d.item);
+            const ref = rest[d.to] ?? (rest.length ? rest[rest.length - 1].nextSibling : null);
+            target.insertBefore(d.item, ref);
+            target.syncItems();
+        }
+        // The node may have moved (here or by the app's renderer), which drops its focus: focus the item now at `to`.
+        if (keyboard) {
+            cancelAnimationFrame(this.restoreFocus);
+            this.restoreFocus = requestAnimationFrame(() => {
+                const item = target.items[d.to];
+                if (!item || item.contains(document.activeElement))
+                    return;
+                target.gripOf(item).focus({ preventScroll: false });
+            });
+        }
+    }
+    announce(key, item, index, total, list = "") {
+        this.message = this.i18n.t(key, { item: this.nameOf(item), position: index + 1, total, list });
+    }
+    /* ---------------------------------------------------------------- handle menu */
+    /** Moves `item` to index `to` of `target` with the keyboard code: `reorder`, announcement and focus are the same. */
+    moveItem(item, target, to, dir) {
+        if (active || !this.canDrag(item))
+            return;
+        this.begin("keyboard", item, 0, 0, true);
+        const d = active;
+        const at = target.nearestAllowed(d, to, dir);
+        if (at === null || (target === this && at === d.from)) {
+            this.end(false);
+            return;
+        }
+        d.target = target;
+        d.to = at;
+        this.end(true);
+    }
+    /** The moves that apply to `item` now. */
+    movesOf(item) {
+        const from = this.items.indexOf(item);
+        const probe = { item };
+        const last = this.rest(probe).length;
+        const can = (to, dir) => {
+            const at = this.nearestAllowed(probe, to, dir);
+            return at !== null && at !== from;
+        };
+        const t = (key) => this.i18n.t(key);
+        const own = (key, label, to, dir) => ({
+            key, label, disabled: !can(to, dir), run: () => this.moveItem(item, this, to, dir),
+        });
+        const actions = [
+            own("up", t("sortableMoveUp"), from - 1, -1),
+            own("down", t("sortableMoveDown"), from + 1, 1),
+            own("top", t("sortableMoveTop"), 0, 1),
+            own("bottom", t("sortableMoveBottom"), last, -1),
+        ];
+        const others = this.peers().filter((l) => l !== this);
+        others.forEach((list, k) => {
+            const name = list.label || this.i18n.t("sortableListN", { n: this.peers().indexOf(list) + 1 });
+            const end = list.items.length;
+            actions.push({
+                key: `list-${k}`, label: this.i18n.t("sortableMoveToList", { list: name }), divider: k === 0,
+                disabled: list.nearestAllowed(probe, end, -1) === null, run: () => this.moveItem(item, list, end, -1),
+            });
+        });
+        return actions;
+    }
+    /** Opens the menu of moves for the item of `handle`. */
+    openMenu(item, handle, point) {
+        if (active || !this.canDrag(item))
+            return;
+        this.menuName = this.i18n.t("sortableHandle", { item: this.nameOf(item) });
+        this.moves = this.movesOf(item);
+        void openHandleMenu(this, handle, point);
+    }
+    /** A click on a handle (not the end of a drag: that one is stopped) opens the menu. Keyboard clicks have `detail` 0. */
+    onClick = (e) => {
+        if (this.disabled || active || e.detail === 0 || claimed.has(e) || e.button !== 0)
+            return;
+        const item = this.itemOf(e.target);
+        const handle = item && this.handleOf(item);
+        if (!item || !handle || !handle.contains(e.target))
+            return;
+        claimed.add(e);
+        this.openMenu(item, handle, { x: e.clientX, y: handle.getBoundingClientRect().bottom });
+    };
+    /* ---------------------------------------------------------------- pointer */
+    onPointerDown = (e) => {
+        if (active || this.disabled || e.button !== 0 || !e.isPrimary || claimed.has(e))
+            return;
+        const item = this.itemOf(e.target);
+        if (!item || !this.canDrag(item))
+            return;
+        const handle = this.handleOf(item);
+        if (handle && !handle.contains(e.target))
+            return;
+        if (!handle) {
+            for (const n of e.composedPath()) {
+                if (n === item)
+                    break;
+                if (n instanceof Element && n.matches(EDITABLE))
+                    return;
+            }
+        }
+        claimed.add(e); // the innermost list takes the drag
+        const longPress = e.pointerType === "touch" && !handle;
+        this.pending = { item, x: e.clientX, y: e.clientY, id: e.pointerId, longPress, timer: 0 };
+        if (longPress)
+            this.pending.timer = window.setTimeout(() => this.startPending(), LONG_PRESS);
+        window.addEventListener("pointermove", this.onPointerMove, true);
+        window.addEventListener("pointerup", this.onPointerUp, true);
+        window.addEventListener("pointercancel", this.onPointerCancel, true);
+        window.addEventListener("contextmenu", this.onContextMenu, true);
+    };
+    startPending() {
+        const p = this.pending;
+        if (!p || active)
+            return;
+        window.clearTimeout(p.timer);
+        p.timer = 0;
+        this.begin("pointer", p.item, p.x, p.y);
+    }
+    onPointerMove = (e) => {
+        const p = this.pending;
+        if (!p || e.pointerId !== p.id)
+            return;
+        if (active?.mode === "pointer" && active.origin === this) {
+            active.x = e.clientX;
+            active.y = e.clientY;
+            e.preventDefault();
+            return;
+        }
+        const dist = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+        if (p.longPress) {
+            if (dist > TOUCH_SLOP)
+                this.clearPending(); // the finger scrolls
+            return;
+        }
+        if (dist < THRESHOLD)
+            return;
+        this.begin("pointer", p.item, p.x, p.y);
+        active.x = e.clientX;
+        active.y = e.clientY;
+    };
+    onPointerUp = (e) => {
+        if (!this.pending || e.pointerId !== this.pending.id)
+            return;
+        const dragged = active?.mode === "pointer" && active.origin === this;
+        if (dragged) {
+            active.x = e.clientX;
+            active.y = e.clientY;
+            this.frame(active);
+            // The release must not click the item it was dragged by.
+            window.addEventListener("click", stopClick, true);
+            setTimeout(() => window.removeEventListener("click", stopClick, true), 0);
+        }
+        this.clearPending();
+        if (dragged)
+            this.end(true);
+    };
+    onPointerCancel = (e) => {
+        if (!this.pending || e.pointerId !== this.pending.id)
+            return;
+        this.clearPending();
+        if (active?.mode === "pointer" && active.origin === this)
+            this.end(false);
+    };
+    onContextMenu = (e) => {
+        if (this.pending?.longPress || active?.mode === "pointer")
+            e.preventDefault();
+    };
+    clearPending() {
+        if (this.pending?.timer)
+            window.clearTimeout(this.pending.timer);
+        this.pending = null;
+        window.removeEventListener("pointermove", this.onPointerMove, true);
+        window.removeEventListener("pointerup", this.onPointerUp, true);
+        window.removeEventListener("pointercancel", this.onPointerCancel, true);
+        window.removeEventListener("contextmenu", this.onContextMenu, true);
+    }
+    /** Escape during a pointer drag. */
+    onDragKey = (e) => {
+        if (e.key !== "Escape" || active?.mode !== "pointer")
+            return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.clearPending();
+        this.end(false);
+    };
+    /** Native drag and drop of links and images in an item would fight the pointer drag. */
+    onNativeDrag = (e) => {
+        if (this.pending || active)
+            e.preventDefault();
+    };
+    /* ---------------------------------------------------------------- keyboard */
+    onKeyDown = (e) => {
+        if (active?.mode === "keyboard") {
+            if (active.origin === this)
+                this.keyboardStep(e, active);
+            return;
+        }
+        if (!active && !this.disabled && !claimed.has(e) && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
+            const item = this.itemOf(e.target);
+            const handle = item && this.handleOf(item);
+            if (item && handle?.contains(e.target)) {
+                e.preventDefault();
+                claimed.add(e);
+                this.openMenu(item, handle);
+            }
+            return;
+        }
+        if (active || this.disabled || claimed.has(e) || (e.key !== " " && e.key !== "Enter") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+            return;
+        const item = this.itemOf(e.target);
+        if (!item || !this.canDrag(item))
+            return;
+        const grip = this.gripOf(item);
+        // An item without a handle picks up only when it has the focus itself, not a control in it.
+        if (grip === item ? e.target !== item : !grip.contains(e.target))
+            return;
+        e.preventDefault();
+        claimed.add(e);
+        this.begin("keyboard", item);
+    };
+    keyboardStep(e, d) {
+        const key = e.key;
+        if (key === "Tab") {
+            this.end(false);
+            return;
+        }
+        if (key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            this.end(false);
+            return;
+        }
+        if (key === " " || key === "Enter") {
+            e.preventDefault();
+            e.stopPropagation();
+            this.end(true);
+            return;
+        }
+        const list = d.target ?? this;
+        const o = list.orientation;
+        const rtl = list.rtl;
+        const back = rtl ? "ArrowRight" : "ArrowLeft";
+        const fwd = rtl ? "ArrowLeft" : "ArrowRight";
+        const max = list.rest(d).length;
+        let step = 0;
+        let jump = null;
+        let switchList = 0;
+        if (key === "Home")
+            jump = 0;
+        else if (key === "End")
+            jump = max;
+        else if (o === "vertical") {
+            if (key === "ArrowUp")
+                step = -1;
+            else if (key === "ArrowDown")
+                step = 1;
+            else if (key === back)
+                switchList = -1;
+            else if (key === fwd)
+                switchList = 1;
+        }
+        else if (o === "horizontal") {
+            if (key === back)
+                step = -1;
+            else if (key === fwd)
+                step = 1;
+            else if (key === "ArrowUp")
+                switchList = -1;
+            else if (key === "ArrowDown")
+                switchList = 1;
+        }
+        else {
+            if (key === back)
+                step = -1;
+            else if (key === fwd)
+                step = 1;
+            else if (key === "ArrowUp" || key === "ArrowDown")
+                step = (key === "ArrowUp" ? -1 : 1) * list.columns();
+        }
+        if (!step && jump === null && !switchList)
+            return;
+        e.preventDefault();
+        e.stopPropagation();
+        let target = list;
+        let to;
+        if (switchList) {
+            const peers = this.peers();
+            const next = peers[peers.indexOf(list) + switchList];
+            if (!next)
+                return;
+            target = next;
+            to = next.nearestAllowed(d, Math.min(d.to, next.rest(d).length));
+        }
+        else if (jump !== null) {
+            to = list.nearestAllowed(d, jump, jump === 0 ? 1 : -1);
+        }
+        else {
+            to = list.nearestAllowed(d, Math.max(0, Math.min(max, d.to + step)), Math.sign(step));
+            if (to === d.to)
+                return;
+        }
+        if (to === null)
+            return;
+        if (d.target && d.target !== target)
+            d.target.showIndicator(null, null);
+        d.target = target;
+        d.to = to;
+        const home = target === this && to === d.from;
+        target.showIndicator(d, home ? null : to);
+        if (!home)
+            target.indicator?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const total = target === this ? target.items.length : target.items.length + 1;
+        this.announce(target !== this && target.label ? "sortableMovedList" : "sortableMoved", d.item, to, total, target.label);
+    }
+    /** Columns of the grid: items in the first row. */
+    columns() {
+        const items = this.items;
+        if (!items.length)
+            return 1;
+        const top = items[0].getBoundingClientRect().top;
+        const n = items.filter((i) => Math.abs(i.getBoundingClientRect().top - top) < 1).length;
+        return Math.max(1, n);
+    }
+    onFocusOut = (e) => {
+        const d = active;
+        if (d?.mode !== "keyboard" || d.origin !== this)
+            return;
+        const to = e.relatedTarget;
+        if (to && d.item.contains(to))
+            return;
+        this.end(false);
+    };
+    /** The drop line, the live region and the handle menu. A list that extends this class renders them next to its slot. */
+    renderSortable() {
+        return html `<div class="indicator" part="indicator" hidden></div>
+      <span class="sr-only" aria-live="polite" aria-atomic="true">${this.message}</span>
+      ${this.moves.length ? handleMenu(this.menuName, this.moves) : nothing}`;
+    }
+    render() {
+        return html `<slot @slotchange=${() => this.syncItems()}></slot>${this.renderSortable()}`;
+    }
+}
+function prevent(e) {
+    e.preventDefault();
+}
+function stopClick(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    window.removeEventListener("click", stopClick, true);
+}
+/** Scroll containers around `el` (crossing shadow roots), innermost first, then the page. */
+function scrollParents(el) {
+    const out = [];
+    let n = el;
+    while (n) {
+        n = n.assignedSlot ?? n.parentNode ?? null;
+        if (n instanceof ShadowRoot)
+            n = n.host;
+        if (!(n instanceof Element) || n === document.documentElement || n === document.body)
+            break;
+        const s = getComputedStyle(n);
+        if (/(auto|scroll|overlay)/.test(s.overflowY + s.overflowX))
+            out.push(n);
+    }
+    if (document.scrollingElement)
+        out.push(document.scrollingElement);
+    return out;
+}
+/** Scrolls the innermost container whose edge the pointer is near (and that can still scroll that way). */
+function autoScroll(scrollers, x, y) {
+    for (const s of scrollers) {
+        const page = s === document.scrollingElement;
+        const r = page ? { top: 0, left: 0, bottom: innerHeight, right: innerWidth } : s.getBoundingClientRect();
+        if (!page && (x < r.left || x > r.right || y < r.top || y > r.bottom))
+            continue;
+        const speed = (d) => (d < EDGE ? Math.ceil(SPEED * (1 - Math.max(d, 0) / EDGE)) : 0);
+        const dy = speed(r.bottom - y) - speed(y - r.top);
+        const dx = speed(r.right - x) - speed(x - r.left);
+        const canY = (dy > 0 && s.scrollTop + s.clientHeight < s.scrollHeight) || (dy < 0 && s.scrollTop > 0);
+        const canX = (dx > 0 && s.scrollLeft + s.clientWidth < s.scrollWidth) || (dx < 0 && s.scrollLeft > 0);
+        if (canY || canX) {
+            s.scrollBy(canX ? dx : 0, canY ? dy : 0);
+            return;
+        }
+    }
+}
+define("bk-sortable", BkSortable);
+//# sourceMappingURL=bk-sortable.js.map

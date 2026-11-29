@@ -1,0 +1,104 @@
+import { LitElement, css, html } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { announce } from "../internal/announcer.js";
+import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { base } from "../internal/styles.js";
+import "./bk-disclosure.js";
+import "./bk-icon.js";
+import "./bk-text.js";
+/**
+ * The thoughts of a model before it answers: a quiet line that opens to the thought text.
+ *
+ * ```html
+ * <bk-message author="Assistant" status="streaming">
+ *   <bk-message-reasoning busy>First I list the tables …
+ *     <bk-button slot="actions" size="sm" variant="ghost">Answer now</bk-button>
+ *   </bk-message-reasoning>
+ * </bk-message>
+ * ```
+ *
+ * - `busy`: the model thinks. The line reads "Thinking…" with a shimmer (the `shimmer` of `bk-text`;
+ *   i18n `reasoningBusy`; it stands still with reduced motion), and it opens, so the thoughts show as they come.
+ * - When `busy` ends, the line reads "Thought for 12 s" (`duration` in seconds, formatted with
+ *   `Intl` in the page locale; i18n `reasoningDone`) or "Thoughts" without a duration (i18n
+ *   `reasoningDoneNoTime`), and it closes by itself. If the user opened or closed it, their
+ *   choice wins. `label` replaces the text.
+ * - It is a disclosure (WAI-ARIA APG) of `variant="thread"`: the thoughts hang on a guide line.
+ * - The thought text is not live: screen readers do not read each chunk. The change of the line
+ *   ("Thinking…", "Thought for 12 s") is announced politely.
+ * - The `actions` slot takes buttons under the line ("Answer now" skips the rest of the thought).
+ *
+ * Content, no surface.
+ *
+ * @slot - The thought text.
+ * @slot actions - Buttons under the line, e.g. "Answer now".
+ * @csspart disclosure - The `bk-disclosure`.
+ * @csspart label - The text of the line.
+ * @csspart actions - The row of the actions.
+ * @cssprop --bk-message-reasoning-fg - Colour of the line (default --bk-text-faint; the text of the thoughts: --bk-text-muted).
+ * @cssprop --bk-message-reasoning-text-fg - Colour of the thought text (default --bk-text-muted).
+ * @cssprop --bk-message-reasoning-font-size - Size of the thought text (default --bk-type-small).
+ * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ *
+ * @tag bk-message-reasoning
+ */
+export class BkMessageReasoning extends LitElement {
+    static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+    static properties = {
+        busy: { type: Boolean, reflect: true },
+        duration: { type: Number },
+        open: { type: Boolean, reflect: true },
+        label: {},
+    };
+    /** The user's choice wins over `busy`. */
+    chosen = null;
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    constructor() {
+        super();
+        this.busy = false;
+        this.open = false;
+    }
+    static styles = [base, css `
+    :host { display: block; min-width: 0; }
+    bk-disclosure { --bk-disclosure-fg: var(--bk-message-reasoning-fg, var(--bk-text-faint)); --bk-disclosure-hover-fg: var(--bk-text-muted); }
+    .text { color: var(--bk-message-reasoning-text-fg, var(--bk-text-muted)); font-size: var(--bk-message-reasoning-font-size, var(--bk-type-small)); white-space: pre-line; }
+    .label { display: inline; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--bk-space-cluster); margin-block-start: var(--bk-space-1); }
+  `];
+    get text() {
+        if (this.label)
+            return this.label;
+        if (this.busy)
+            return this.i18n.t("reasoningBusy");
+        if (this.duration === undefined || !Number.isFinite(this.duration))
+            return this.i18n.t("reasoningDoneNoTime");
+        const duration = new Intl.NumberFormat(this.i18n.locale, { style: "unit", unit: "second", unitDisplay: "short", maximumFractionDigits: 0 }).format(this.duration);
+        return this.i18n.t("reasoningDone", { duration });
+    }
+    willUpdate(changed) {
+        if (changed.has("busy"))
+            this.open = this.chosen ?? this.busy;
+    }
+    updated(changed) {
+        const was = changed.get("busy");
+        if (changed.has("busy") && (was !== undefined || this.busy))
+            announce(this.text);
+    }
+    onToggle(e) {
+        this.chosen = this.open = e.newState === "open";
+        emitToggle(this, this.open);
+    }
+    render() {
+        return html `<bk-disclosure part="disclosure" variant="thread" ?open=${this.open} @toggle=${this.onToggle}>
+      <bk-icon slot="start" name="neurology"></bk-icon>
+      <bk-text slot="summary" class="label" part="label" variant="inherit" ?shimmer=${this.busy}>${this.text}</bk-text>
+      <div class="text"><slot></slot></div>
+    </bk-disclosure>
+    <div class="actions" part="actions" ?hidden=${!this.slots.has("actions")}><slot name="actions"></slot></div>`;
+    }
+}
+define("bk-message-reasoning", BkMessageReasoning);
+//# sourceMappingURL=bk-message-reasoning.js.map

@@ -1,0 +1,82 @@
+import { LitElement, type PropertyValues } from "lit";
+import "./bk-disclosure.js";
+import "./bk-icon.js";
+import "./bk-text.js";
+/**
+ * The thoughts of a model before it answers: a quiet line that opens to the thought text.
+ *
+ * ```html
+ * <bk-message author="Assistant" status="streaming">
+ *   <bk-message-reasoning busy>First I list the tables …
+ *     <bk-button slot="actions" size="sm" variant="ghost">Answer now</bk-button>
+ *   </bk-message-reasoning>
+ * </bk-message>
+ * ```
+ *
+ * - `busy`: the model thinks. The line reads "Thinking…" with a shimmer (the `shimmer` of `bk-text`;
+ *   i18n `reasoningBusy`; it stands still with reduced motion), and it opens, so the thoughts show as they come.
+ * - When `busy` ends, the line reads "Thought for 12 s" (`duration` in seconds, formatted with
+ *   `Intl` in the page locale; i18n `reasoningDone`) or "Thoughts" without a duration (i18n
+ *   `reasoningDoneNoTime`), and it closes by itself. If the user opened or closed it, their
+ *   choice wins. `label` replaces the text.
+ * - It is a disclosure (WAI-ARIA APG) of `variant="thread"`: the thoughts hang on a guide line.
+ * - The thought text is not live: screen readers do not read each chunk. The change of the line
+ *   ("Thinking…", "Thought for 12 s") is announced politely.
+ * - The `actions` slot takes buttons under the line ("Answer now" skips the rest of the thought).
+ *
+ * Content, no surface.
+ *
+ * @slot - The thought text.
+ * @slot actions - Buttons under the line, e.g. "Answer now".
+ * @csspart disclosure - The `bk-disclosure`.
+ * @csspart label - The text of the line.
+ * @csspart actions - The row of the actions.
+ * @cssprop --bk-message-reasoning-fg - Colour of the line (default --bk-text-faint; the text of the thoughts: --bk-text-muted).
+ * @cssprop --bk-message-reasoning-text-fg - Colour of the thought text (default --bk-text-muted).
+ * @cssprop --bk-message-reasoning-font-size - Size of the thought text (default --bk-type-small).
+ * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ *
+ * @tag bk-message-reasoning
+ */
+export declare class BkMessageReasoning extends LitElement {
+    static shadowRootOptions: ShadowRootInit;
+    static properties: {
+        busy: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        duration: {
+            type: NumberConstructor;
+        };
+        open: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+    };
+    /** The model thinks now: "Thinking…", open. */
+    busy: boolean;
+    /** How long the model thought, in seconds ("Thought for 12 s"). */
+    duration: number | undefined;
+    /** Shows the thoughts. Follows `busy` until the user opens or closes it. */
+    open: boolean;
+    /** Text of the line instead of the built-in one. */
+    label: string | undefined;
+    /** The user's choice wins over `busy`. */
+    private chosen;
+    private i18n;
+    private slots;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    private get text();
+    protected willUpdate(changed: PropertyValues<this>): void;
+    protected updated(changed: PropertyValues<this>): void;
+    private onToggle;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-message-reasoning": BkMessageReasoning;
+    }
+}
+//# sourceMappingURL=bk-message-reasoning.d.ts.map
