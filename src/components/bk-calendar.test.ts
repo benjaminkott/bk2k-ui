@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-calendar.js";
-import type { BkCalendar, CalendarSelectDetail } from "./bk-calendar.js";
+import { dateLocaleData, type BkCalendar, type CalendarSelectDetail } from "./bk-calendar.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkCalendar> {
@@ -361,5 +361,12 @@ describe("bk-calendar swipe", () => {
     await swipe(el, -120);
     expect($(el, ".pages").classList.contains("slide-next")).toBe(true);
     expect($(el, ".pages").style.touchAction || getComputedStyle($(el, ".pages")).touchAction).toContain("pan-y");
+  });
+
+  it("heads the day columns with names that fit: short in English, narrow in Arabic", () => {
+    const sunday = Date.UTC(2024, 0, 7);
+    expect(dateLocaleData("en").weekdayHead.format(sunday)).toBe("Sun");
+    const ar = dateLocaleData("ar").weekdayHead.format(sunday);
+    expect([...ar].length).toBeLessThanOrEqual(2);
   });
 });

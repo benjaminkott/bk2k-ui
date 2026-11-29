@@ -174,6 +174,20 @@ export class BkInputSearch extends ChoiceField {
     .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-input-search-token-gap, var(--bk-space-1)); }
     .box.has-tokens { padding-block: var(--bk-space-1); }
     :host([size="sm"]) .box.has-tokens { padding-block: var(--bk-space-0); }
+    /* With tokens that wrap, the lead icon stays on the middle of the first line, not of the whole box.
+       The first line is as tall as the box with one line, without its padding and border. */
+    .box.has-tokens {
+      --_bk-search-line: calc(var(--bk-field-height-md, var(--bk-control-md)) - 2 * var(--bk-space-1) - 2 * var(--bk-field-border-width, var(--bk-border-width)));
+    }
+    :host([size="sm"]) .box.has-tokens {
+      --_bk-search-line: calc(var(--bk-field-height-sm, var(--bk-control-sm)) - 2 * var(--bk-space-0) - 2 * var(--bk-field-border-width, var(--bk-border-width)));
+    }
+    :host([size="lg"]) .box.has-tokens {
+      --_bk-search-line: calc(var(--bk-field-height-lg, var(--bk-control-lg)) - 2 * var(--bk-space-1) - 2 * var(--bk-field-border-width, var(--bk-border-width)));
+    }
+    .box.has-tokens bk-icon.lead, .box.has-tokens ::slotted(bk-icon[slot="start"]) {
+      align-self: flex-start; margin-block-start: calc((var(--_bk-search-line) - var(--_icon)) / 2);
+    }
     .tokens { display: contents; }
     bk-chip { max-width: 100%; }
     .has-tokens input { min-width: var(--bk-input-search-input-min-width, 6ch); width: auto; }

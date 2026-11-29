@@ -86,6 +86,11 @@ export interface DateLocaleData {
   /** Day numbers in the locale's digits (Arabic-Indic in ar-EG), without suffixes such as 日. */
   num: Intl.NumberFormat;
   weekdayShort: Intl.DateTimeFormat;
+  /**
+   * Weekday names over the narrow day columns of a month: the short names, or the narrow ones where
+   * the short names are whole words (Arabic, Hebrew) and would touch.
+   */
+  weekdayHead: Intl.DateTimeFormat;
   weekdayLong: Intl.DateTimeFormat;
   full: Intl.DateTimeFormat;
   long: Intl.DateTimeFormat;
@@ -111,12 +116,16 @@ export function dateLocaleData(tag: string): DateLocaleData {
   const separator = sample.find((p) => p.type === "literal")?.value ?? "/";
   const loc = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
   const firstDay = (loc.getWeekInfo?.() ?? loc.weekInfo)?.firstDay ?? 1;
+  const weekdayShort = opts({ weekday: "short" });
+  // 7 to 13 January 2024 are Sunday to Saturday.
+  const longest = Math.max(...[7, 8, 9, 10, 11, 12, 13].map((d) => [...weekdayShort.format(Date.UTC(2024, 0, d)).replace(/\.$/, "")].length));
   data = {
     locale, numeric, order: order.length === 3 ? order : ["year", "month", "day"], separator,
     monthYear: opts({ month: "long", year: "numeric" }),
     monthLong: opts({ month: "long" }),
     num: new Intl.NumberFormat(locale, { useGrouping: false }),
-    weekdayShort: opts({ weekday: "short" }),
+    weekdayShort,
+    weekdayHead: longest > 4 ? opts({ weekday: "narrow" }) : weekdayShort,
     weekdayLong: opts({ weekday: "long" }),
     full: opts({ dateStyle: "full" }),
     long: opts({ dateStyle: "long" }),
@@ -861,7 +870,7 @@ export class BkCalendar extends LitElement {
     const header = weeks ? [html`<div role="columnheader" class="week-head"><span aria-hidden="true">${this.tr("weekNumber")}</span><span class="sr-only">${this.tr("week")}</span></div>`] : [];
     for (let i = 0; i < 7; i++) {
       const d = utc(addDays(start, i));
-      header.push(html`<div role="columnheader"><span aria-hidden="true">${loc.weekdayShort.format(d).replace(/\.$/, "")}</span><span class="sr-only">${loc.weekdayLong.format(d)}</span></div>`);
+      header.push(html`<div role="columnheader"><span aria-hidden="true">${loc.weekdayHead.format(d).replace(/\.$/, "")}</span><span class="sr-only">${loc.weekdayLong.format(d)}</span></div>`);
     }
     const last = daysIn(y, m);
     const rows = [];

@@ -44,10 +44,10 @@ describe("bk-panel", () => {
     expect(Math.round(split.getBoundingClientRect().width)).toBe(Math.round(body.getBoundingClientRect().width));
   });
 
-  it("keeps padding and the gutter for content that scrolls", async () => {
+  it("keeps padding for content that scrolls, and reserves no gutter", async () => {
     const el = await mount<BkPanel>(`<bk-panel heading="Files">${tall}</bk-panel>`, "bk-panel");
     expect(el.hasAttribute("data-fills")).toBe(false);
-    expect(getComputedStyle(part(el, "body")).scrollbarGutter).toBe("stable");
+    expect(getComputedStyle(part(el, "body")).scrollbarGutter).toBe("auto");
   });
 
   it("renders heading, description and hides empty slots", async () => {

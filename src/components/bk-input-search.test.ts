@@ -107,4 +107,15 @@ describe("bk-input-search", () => {
     await el.updateComplete;
     expect(tokens(el)).toEqual(['owner:"Alex Rivera"']);
   });
+
+  it("keeps the lead icon on the middle of the first line when the tokens wrap", async () => {
+    const el = await mount(`style="width: 240px" value="status:open owner:alex-rivera owner:sam-whitaker status:closed"`);
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    const box = el.shadowRoot!.querySelector("[part=box]")!.getBoundingClientRect();
+    const first = el.shadowRoot!.querySelector("bk-chip")!.getBoundingClientRect();
+    const icon = el.shadowRoot!.querySelector("bk-icon.lead")!.getBoundingClientRect();
+    expect(box.height).toBeGreaterThan(first.height * 2);
+    expect(Math.abs(icon.top + icon.height / 2 - (first.top + first.height / 2))).toBeLessThanOrEqual(1.5);
+  });
 });

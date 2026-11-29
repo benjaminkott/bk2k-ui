@@ -248,14 +248,15 @@ export class BkPanel extends LitElement {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2); flex: none;
       padding: var(--_py) var(--_px); border-bottom: var(--_divider);
     }
-    /* A scroll container is also the containing block: absolute content (sr-only text) must not escape it and scroll the page. */
+    /* A scroll container is also the containing block: absolute content (sr-only text) must not escape it and scroll the page.
+       No reserved gutter: a body that does not scroll keeps its padding even on both sides. */
     .body {
-      position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+      position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
       padding: var(--_pad); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
     }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* A filler runs edge to edge and scrolls inside: the body is a flex column with the content as its rest. */
-    :host([data-fills]) .body { display: flex; flex-direction: column; overflow: hidden; scrollbar-gutter: auto; padding: 0; }
+    :host([data-fills]) .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
     :host([data-fills]) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
     :host([data-fills]) .content ::slotted(:is(bk-split, bk-columns, bk-pane)) { flex: 1; min-height: 0; min-width: 0; }
     :host([tone="neutral"]) { --_tone: var(--bk-neutral-soft); }

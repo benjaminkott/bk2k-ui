@@ -28,12 +28,23 @@ describe("bk-page-header", () => {
     expect(Math.abs(mid(tile) - mid(heading))).toBeLessThanOrEqual(1);
   });
 
-  it("with a description the start visual starts at the top, beside the heading", async () => {
+  it("with a description the start visual sits on the middle of the heading, the description lines up with it", async () => {
     const el = await mount(`<bk-page-header heading="Usage" description="${"A long description that runs over several lines. ".repeat(6)}">
       <bk-icon-tile slot="start" icon="monitoring"></bk-icon-tile></bk-page-header>`);
     const tile = box(el.querySelector("bk-icon-tile")!);
-    const titles = box(el.shadowRoot!.querySelector(".titles")!);
-    expect(Math.abs(tile.top - titles.top)).toBeLessThanOrEqual(1);
+    const heading = box(el.shadowRoot!.querySelector("[part=heading]")!);
+    const desc = box(el.shadowRoot!.querySelector("[part=description]")!);
+    expect(Math.abs(mid(tile) - mid(heading))).toBeLessThanOrEqual(1);
+    expect(Math.abs(desc.left - heading.left)).toBeLessThanOrEqual(1);
+    expect(desc.top).toBeGreaterThanOrEqual(tile.bottom - 1);
+  });
+
+  it("with an eyebrow the start visual sits on the heading, not on the eyebrow", async () => {
+    const el = await mount(`<bk-page-header eyebrow="Reports" heading="Usage" description="Last 30 days">
+      <bk-icon-tile slot="start" icon="monitoring"></bk-icon-tile></bk-page-header>`);
+    const tile = box(el.querySelector("bk-icon-tile")!);
+    const heading = box(el.shadowRoot!.querySelector("[part=heading]")!);
+    expect(Math.abs(mid(tile) - mid(heading))).toBeLessThanOrEqual(1);
   });
 
   it("wide actions move below a description instead of squeezing it", async () => {

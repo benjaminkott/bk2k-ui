@@ -131,18 +131,24 @@ export class BkPageHeader extends LitElement {
     .main { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--bk-space-3) var(--bk-space-6); }
     /* A heading alone: the actions sit on its middle, not on its top edge. */
     .main:has(> .lead:not(.stacked)) { align-items: center; }
-    .lead { display: flex; align-items: center; gap: var(--bk-page-header-start-gap, var(--bk-space-3)); min-width: 0; flex: 1 1 320px; }
-    .start { flex: none; display: inline-flex; }
-    /* A heading alone sits on the middle of the start visual. With an eyebrow, a description or meta the titles are the
-       taller part: the visual starts at the top. */
-    .lead.stacked { align-items: flex-start; }
+    /* The start visual stands in the row of the heading and sits on its middle; eyebrow, description and meta
+       line up with the heading in the column beside it. */
+    .lead {
+      display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; flex: 1 1 320px;
+      column-gap: var(--bk-page-header-start-gap, var(--bk-space-3)); row-gap: var(--bk-space-1);
+    }
+    .lead.with-start { grid-template-columns: auto minmax(0, 1fr); }
+    .lead.with-start .titles > * { grid-column: 2; }
+    .lead.with-start .titles > .row { align-self: center; }
+    .start { display: inline-flex; grid-column: 1; grid-row: 1; align-self: center; }
+    .lead.eyebrowed .start { grid-row: 2; }
     /* A description keeps lines of a readable length: when the actions leave it less than about 40 characters
        (or less than a shorter description needs on one line), they move below the titles. */
     .lead.described {
       flex-basis: min(100%, var(--bk-page-header-min-measure, 40ch));
       flex-basis: calc-size(max-content, min(size, 100%, var(--bk-page-header-min-measure, 40ch)));
     }
-    .titles { display: grid; gap: var(--bk-space-1); min-width: 0; flex: 1; }
+    .titles { display: contents; }
     .eyebrow { font-family: var(--bk-font-label, inherit); font-size: var(--bk-type-eyebrow); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-text-muted); }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-3); min-width: 0; }
     :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) { --_size: var(--bk-type-h3); }
@@ -162,7 +168,7 @@ export class BkPageHeader extends LitElement {
     return html`<div class="wrap" part="base">
       <div class="crumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
       <div class="main">
-        <div class="lead ${this.eyebrow || this.description || s.has("") || s.has("meta") ? "stacked" : ""} ${this.description || s.has("") ? "described" : ""}">
+        <div class="lead ${this.eyebrow || this.description || s.has("") || s.has("meta") ? "stacked" : ""} ${this.description || s.has("") ? "described" : ""} ${s.has("start") ? "with-start" : ""} ${this.eyebrow ? "eyebrowed" : ""}">
         <div class="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
         <div class="titles">
           ${this.eyebrow ? html`<div class="eyebrow">${this.eyebrow}</div>` : nothing}
