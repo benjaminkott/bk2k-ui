@@ -233,7 +233,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * Styling: the frame reads the global app tokens from tokens.ts (`--bk-app-bg`,
  * `--bk-app-header-*`, `--bk-app-nav-offset`, `--bk-app-sidebar-*`, `--bk-app-aside-*`,
  * `--bk-app-page-*`, `--bk-app-footer-*`, `--bk-app-statusbar-*`, `--bk-app-bar-*`, `--bk-app-drawer-*`,
- * `--bk-app-region-padding`, `--bk-app-frame-width`, `--bk-app-viewport-height`, `--bk-app-rail-width`)
+ * `--bk-app-region-padding`, `--bk-app-frame-width`, `--bk-app-header-width`, `--bk-app-viewport-height`, `--bk-app-rail-width`)
  * and the layout sizes `--bk-width-sidebar`, `--bk-width-panel`, `--bk-width-page`, `--bk-height-header`.
  * It has no tokens of its own: the frame exists once per app. The bottom bar reads these `--bk-app-bottom-nav-*`
  * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
@@ -491,7 +491,9 @@ export class BkShellApp extends LitElement {
     }
     .header-inner {
       display: flex; align-items: center; gap: var(--bk-app-header-gap); height: 100%;
-      max-width: var(--bk-app-frame-width); margin-inline: auto; padding-inline: var(--_pad);
+      max-width: var(--bk-app-frame-width); margin-inline: auto;
+      /* --bk-app-header-width: the content keeps that width in the middle, in line with the page sections. */
+      padding-inline: max(var(--_pad), calc((100% - var(--bk-app-header-width, 100%)) / 2));
     }
     /* In an installed app whose window controls sit over the page (window controls overlay: a PWA,
        Electron's titleBarOverlay) the header is the title bar: it drags the window, is as tall as the

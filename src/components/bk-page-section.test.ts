@@ -138,4 +138,41 @@ describe("bk-page-section", () => {
     await el.updateComplete;
     expect(el.hasAttribute("data-bk-scope")).toBe(false);
   });
+
+  it("drops the space above a section that follows one on the same background", async () => {
+    const host = await mount(`<bk-page-section id="a" layer="raised">A</bk-page-section>
+      <bk-page-section id="b" layer="raised">B</bk-page-section>
+      <bk-page-section id="c">C</bk-page-section>
+      <bk-page-section id="d" layer="base">D</bk-page-section>`);
+    const pad = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!.shadowRoot!.querySelector(".band")!).paddingBlockStart;
+    expect(pad("a")).not.toBe("0px");
+    expect(pad("b")).toBe("0px");
+    expect(pad("c")).not.toBe("0px");
+    // base is the page: the same background as no layer.
+    expect(pad("d")).toBe("0px");
+  });
+
+  it("gives the space back when the section before changes its background", async () => {
+    const host = await mount(`<bk-page-section id="a" layer="raised">A</bk-page-section><bk-page-section id="b" layer="raised">B</bk-page-section>`);
+    const a = host.querySelector<BkPageSection>("#a")!;
+    const b = host.querySelector<BkPageSection>("#b")!;
+    const pad = () => getComputedStyle(b.shadowRoot!.querySelector(".band")!).paddingBlockStart;
+    expect(pad()).toBe("0px");
+    a.layer = "sunken";
+    await a.updateComplete;
+    await b.updateComplete;
+    expect(pad()).not.toBe("0px");
+  });
+
+  it("keeps the space of a section after a line", async () => {
+    const host = await mount(`<div style="--bk-page-section-border: 1px solid"><bk-page-section>A</bk-page-section><bk-page-section id="b">B</bk-page-section></div>`);
+    const b = host.querySelector<BkPageSection>("#b")!;
+    expect(getComputedStyle(b.shadowRoot!.querySelector(".band")!).paddingBlockStart).not.toBe("0px");
+  });
+
+  it("keeps the space of a sticky section", async () => {
+    const host = await mount(`<bk-page-section>A</bk-page-section><bk-page-section id="b" sticky>B</bk-page-section>`);
+    const b = host.querySelector<BkPageSection>("#b")!;
+    expect(getComputedStyle(b.shadowRoot!.querySelector(".band")!).paddingBlockStart).not.toBe("0px");
+  });
 });

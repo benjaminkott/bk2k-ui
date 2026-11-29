@@ -37,6 +37,7 @@ export const look: PresetTokens = {
   "--bk-group-label-transform": "uppercase",
   "--bk-group-label-tracking": "0.08em",
   "--bk-padding-container": "var(--bk-space-6)",
+  "--bk-app-header-width": "var(--bk-width-page)",
 };
 
 /** Sets the look on the root of an example. The root becomes a scope, so the colours are derived again in it. */

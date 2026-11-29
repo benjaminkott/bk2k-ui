@@ -33,6 +33,11 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * </bk-page-section>
  * ```
  *
+ * Sections in a row on the same background (the same `layer`, or the same `band` and `variant`)
+ * read as one area: the second one has no space above, so the space between them is one section
+ * space. A `sticky` section, or one with a `--bk-page-section-bg` or `--bk-page-section-border` (its own,
+ * or one that a container sets, like the footer of `<bk-shell-app>`), stands apart.
+ *
  * `band` makes the section a band in a colour of the palette (see applyPalette): the section
  * becomes a scope, and everything in it (text, cards, buttons, fields) takes colours that read on
  * the band, in both themes.
@@ -157,6 +162,8 @@ export class BkPageSection extends LitElement {
     .band { padding-block: var(--bk-page-section-padding-block, var(--_pb, var(--bk-space-section))); }
     /* With a trail, the trail sets the space above: it sits at the same place on every page. */
     .band.trail-on { padding-block-start: 0; }
+    /* After a section on the same background, the space between them is one section space, not two. */
+    .band.joined { padding-block-start: 0; }
     .trail {
       --_pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
       max-width: calc(var(--bk-page-section-width-default, var(--bk-width-page)) + 2 * var(--_pi)); margin-inline: auto;
@@ -239,8 +246,55 @@ export class BkPageSection extends LitElement {
 
   /** The section is a scope while it is a band, so the colours of the band are derived in it. */
   private scoped = false;
+  /** The section before it has the same background: no space above (see `.joined`). */
+  private joined = false;
+  /** The next section when this one connected: it compares its background with this one's again. */
+  private nextSection: BkPageSection | null = null;
+
+  /**
+   * What the background of the section depends on, or null when it stands apart (sticky, an own
+   * background or line). Sections with the same key in a row read as one area.
+   */
+  private get surfaceKey(): string | null {
+    if (this.sticky) return null;
+    // An own background or a line, also one that a container sets (the footer of bk-shell-app): the section stands apart.
+    const own = getComputedStyle(this);
+    if (own.getPropertyValue("--bk-page-section-bg").trim() || own.getPropertyValue("--bk-page-section-border").trim()) return null;
+    const layer = this.layer === "base" ? "" : this.layer ?? "";
+    return [this.slot, this.band ?? "", this.band ? this.variant : "", layer].join("|");
+  }
+
+  private static sectionAfter(el: Element): BkPageSection | null {
+    const next = el.nextElementSibling;
+    return next instanceof BkPageSection ? next : null;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.nextSection = BkPageSection.sectionAfter(this);
+    this.nextSection?.requestUpdate();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.nextSection?.requestUpdate();
+    this.nextSection = null;
+  }
+
+  protected updated() {
+    // A change of the background changes the space of the next section.
+    const next = BkPageSection.sectionAfter(this);
+    if (next && next.joined !== next.joinsPrevious()) next.requestUpdate();
+  }
+
+  private joinsPrevious() {
+    const prev = this.previousElementSibling;
+    const key = this.surfaceKey;
+    return key !== null && prev instanceof BkPageSection && prev.surfaceKey === key;
+  }
 
   protected willUpdate(changed: PropertyValues<this>) {
+    this.joined = this.joinsPrevious();
     if (!changed.has("band")) return;
     if (this.band && !this.hasAttribute("data-bk-scope")) {
       this.setAttribute("data-bk-scope", "");
@@ -256,7 +310,7 @@ export class BkPageSection extends LitElement {
     const heading = !!this.heading || s.has("heading");
     const description = !!this.description || s.has("description");
     const titles = heading || description || s.has("eyebrow");
-    return html`<div class=${s.has("breadcrumbs") ? "band trail-on" : "band"}>
+    return html`<div class="band ${s.has("breadcrumbs") ? "trail-on" : ""} ${this.joined ? "joined" : ""}">
     <div class="trail" part="breadcrumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
     <div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
       <div class="head" part="head" ?hidden=${!titles && !s.has("actions")}>

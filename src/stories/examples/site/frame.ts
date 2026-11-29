@@ -16,6 +16,7 @@ export type Page = "home" | "pricing" | "docs" | "changelog" | "contact";
  */
 export const look: PresetTokens = {
   "--bk-accent": "oklch(0.55 0.21 268)",
+  "--bk-app-header-width": "var(--bk-width-page)",
   "--bk-neutral": "oklch(0.55 0.018 262)",
   "--bk-bg-light": "0.99",
   "--bk-bg-dark": "0.145",
