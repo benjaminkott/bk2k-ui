@@ -387,3 +387,54 @@ describe("bk-button icon-only tooltip and size floor", () => {
     expect(host.querySelector<BkDialog>("#library")!.open).toBe(true);
   });
 });
+
+describe("bk-button type=file", () => {
+  const input = (b: BkButton) => b.shadowRoot!.querySelector<HTMLInputElement>("input[type=file]")!;
+  const choose = (b: BkButton, names: string[]) => {
+    const dt = new DataTransfer();
+    for (const n of names) dt.items.add(new File(["x"], n));
+    input(b).files = dt.files;
+    input(b).dispatchEvent(new Event("change"));
+  };
+
+  it("opens the file dialog on a click, once, and passes accept and multiple", async () => {
+    const host = await mount(`<bk-button type="file" accept="image/*" multiple icon="attach-file" label="Attach files"></bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
+    await b.updateComplete;
+    expect(input(b).accept).toBe("image/*");
+    expect(input(b).multiple).toBe(true);
+    let opened = 0, clicks = 0;
+    input(b).click = () => { opened++; };
+    b.addEventListener("click", () => clicks++);
+    await userEvent.click(b);
+    expect(opened).toBe(1);
+    expect(clicks).toBe(1);
+  });
+
+  it("fires change with the files, and again for the same file", async () => {
+    const host = await mount(`<bk-button type="file" label="Attach">Attach</bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
+    await b.updateComplete;
+    const seen: string[][] = [];
+    host.addEventListener("change", (e) => seen.push((e.target as BkButton).files.map((f) => f.name)));
+    choose(b, ["a.txt", "b.png"]);
+    choose(b, ["a.txt"]);
+    expect(seen).toEqual([["a.txt", "b.png"], ["a.txt"]]);
+    expect(input(b).value).toBe("");
+  });
+
+  it("fires cancel on the button, not bubbling, and opens nothing while disabled", async () => {
+    const host = await mount(`<bk-button type="file" disabled>Attach</bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
+    await b.updateComplete;
+    let onHost = 0, onButton = 0;
+    host.addEventListener("cancel", () => onHost++);
+    b.addEventListener("cancel", () => onButton++);
+    input(b).dispatchEvent(new Event("cancel", { bubbles: true }));
+    expect([onButton, onHost]).toEqual([1, 0]);
+    let opened = 0;
+    input(b).click = () => { opened++; };
+    b.showPicker();
+    expect(opened).toBe(0);
+  });
+});

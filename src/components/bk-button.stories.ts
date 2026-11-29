@@ -11,8 +11,9 @@ import "./bk-menu-item.js";
 import "./bk-menu-label.js";
 import "./bk-menu-divider.js";
 import "./bk-stack.js";
+import "./bk-text.js";
 
-type Args = { label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean; command?: string; commandfor?: string };
+type Args = { accept?: string; multiple?: boolean; label: string; variant: string; tone: string; size: string; icon?: string; iconEnd?: string; disabled: boolean; disabledReason?: string; loading: boolean; block: boolean; align?: string; pressed: boolean; href?: string; type?: string; collapse?: string; target?: string; rel?: string; download?: string; count?: number; dot?: boolean; command?: string; commandfor?: string };
 
 const meta = {
   title: "Actions/Button",
@@ -27,7 +28,7 @@ const meta = {
     icon: { control: "text" },
     iconEnd: { control: "text", name: "icon-end" },
     align: { control: false },
-    count: { control: false }, dot: { control: false },
+    count: { control: false }, dot: { control: false }, accept: { control: false }, multiple: { control: false },
   },
   render: (a) => html`<bk-button variant=${a.variant} tone=${a.tone} size=${a.size} icon=${ifDefined(a.icon || undefined)}
     icon-end=${ifDefined(a.iconEnd || undefined)} href=${ifDefined(a.href || undefined)}
@@ -213,6 +214,23 @@ export const Avatar: Story = {
     <bk-button variant="ghost" size="lg"><bk-avatar name="Mina Okafor"></bk-avatar></bk-button>
     <bk-button variant="outline"><bk-avatar name="Design" shape="square"></bk-avatar></bk-button>
   </bk-cluster>`,
+};
+
+/** `type="file"` opens the file dialog of the system: an attach button without the unstyled box of a file input. After a choice the button fires `change`, and `files` holds the files. */
+export const ChooseFiles: Story = {
+  name: "Choose files",
+  render: () => {
+    const show = (e: Event) => {
+      const b = e.target as HTMLElement & { files: readonly File[] };
+      const out = b.parentElement!.querySelector("bk-text")!;
+      out.textContent = b.files.map((f) => f.name).join(", ") || "No file chosen";
+    };
+    return html`<bk-cluster>
+      <bk-button type="file" multiple variant="ghost" icon="attach-file" label="Attach files" @change=${show}></bk-button>
+      <bk-button type="file" accept="image/*" icon="image" @change=${show}>Choose a picture</bk-button>
+      <bk-text variant="small" muted>No file chosen</bk-text>
+    </bk-cluster>`;
+  },
 };
 
 /** Rest, hover, pressed, focus, disabled, loading and pressed (toggle) states. */

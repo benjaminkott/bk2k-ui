@@ -6,6 +6,7 @@ import { SlotController } from "../internal/slots.js";
 import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, countBadge } from "../internal/styles.js";
 import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
+import { emit, emitLifecycle } from "../internal/events.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import "./bk-tooltip.js";
@@ -15,6 +16,9 @@ export type ButtonTone = "neutral" | "accent" | "info" | "success" | "warning" |
 export type ButtonSize = "sm" | "md" | "lg";
 
 /** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
+/** The click of the hidden file input stays inside: the host already had the click of the user. */
+const stopClick = (e: Event) => e.stopPropagation();
+
 const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
 
 /**
@@ -28,6 +32,12 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * Form-associated: `type="submit"` and `type="reset"` act on the surrounding `<form>` like a native
  * button. Content goes in the default slot; icons go in the `start`/`end` slots or, as a shorthand,
  * the `icon`/`icon-end` attributes.
+ *
+ * **Choose files**: `type="file"` opens the file dialog of the system, like a native
+ * `<input type="file">` without its unstyled box: an attach button in a toolbar or a composer.
+ * `accept` and `multiple` work as on the input. After a choice `files` holds the chosen files and
+ * the button fires `change`; a closed dialog fires `cancel`. The button does not submit the files
+ * with a form: the app sends them. The next choice of the same file fires `change` again.
  *
  * **Icon only**: a button with an icon and no text is a square, e.g.
  * `<bk-button icon="x" label="Close" variant="ghost">`. `label` is then its accessible name and
@@ -120,6 +130,8 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-dot-size - Size of the dot (default --bk-space-2).
  * @csspart count - The count badge or the dot.
  * @fires click - Native click; not fired while disabled or loading.
+ * @fires change - `type="file"`: the user chose files; read them from `files`.
+ * @fires cancel - `type="file"`: the user closed the file dialog without a choice (does not bubble).
  *
  * @keyboard Enter, Space - Activate the button (a link button: Enter follows the link).
  * @keyboard Tab - Move focus to the button, also when it is disabled with a `disabled-reason`.
@@ -135,6 +147,8 @@ export class BkButton extends LitElement implements AriaForwarding {
     tone: { reflect: true },
     size: { reflect: true },
     type: { reflect: true },
+    accept: {},
+    multiple: { type: Boolean, reflect: true },
     href: {},
     target: {},
     rel: {},
@@ -166,8 +180,14 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare tone: ButtonTone;
   /** Height: `sm`, `md` (default), `lg`. */
   declare size: ButtonSize;
-  /** `button` (default), `submit` or `reset`. */
-  declare type: "button" | "submit" | "reset";
+  /** `button` (default), `submit`, `reset`, or `file` (opens the file dialog). */
+  declare type: "button" | "submit" | "reset" | "file";
+  /** `type="file"`: the file types to offer, as on `<input type="file">` (`image/*`, `.pdf`). */
+  declare accept: string | undefined;
+  /** `type="file"`: allow more than one file. */
+  declare multiple: boolean;
+  /** `type="file"`: the files of the last choice. */
+  files: readonly File[] = [];
   /** Renders an `<a>` instead of a `<button>`. */
   declare href: string | undefined;
   /** Link target, passed to the inner `<a>` when `href` is set. */
@@ -237,6 +257,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     this.tone = "neutral";
     this.size = "md";
     this.type = "button";
+    this.multiple = false;
     this.disabled = false;
     this.loading = false;
     this.hideTooltip = false;
@@ -253,6 +274,7 @@ export class BkButton extends LitElement implements AriaForwarding {
         return;
       }
       if (this.href) return;
+      if (this.type === "file") { this.showPicker(); return; }
       const form = this.internals.form;
       if (!form) return;
       if (this.type === "submit") {
@@ -272,6 +294,26 @@ export class BkButton extends LitElement implements AriaForwarding {
   }
 
   get form() { return this.internals.form; }
+
+  /** `type="file"`: opens the file dialog, like `showPicker()` of a file input. Needs a user action. */
+  showPicker() {
+    if (this.type !== "file" || this.inactive) return;
+    this.renderRoot.querySelector<HTMLInputElement>("input[type=file]")?.click();
+  }
+
+  private onPicked = (e: Event) => {
+    e.stopPropagation();
+    const input = e.target as HTMLInputElement;
+    this.files = Array.from(input.files ?? []);
+    // Empty the input, so that the same file chosen again fires change again.
+    input.value = "";
+    emit(this, "change");
+  };
+
+  private onPickCancel = (e: Event) => {
+    e.stopPropagation();
+    emitLifecycle(this, "cancel");
+  };
 
   /** Whether the button takes no action: `disabled`, `disabled-reason` or `loading`. */
   get inactive() { return this.disabled || this.loading || !!this.disabledReason; }
@@ -615,7 +657,9 @@ export class BkButton extends LitElement implements AriaForwarding {
       aria-busy=${ifDefined(this.loading ? "true" : undefined)}
       aria-pressed=${ifDefined(this.pressed === undefined ? undefined : String(this.pressed))}
       aria-label=${ifDefined(name)} title=${ifDefined(title)}
-      aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}>${inner}</button>`);
+      aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}>${inner}</button>${this.type === "file"
+      ? html`<input type="file" hidden tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${this.multiple}
+          @click=${stopClick} @change=${this.onPicked} @cancel=${this.onPickCancel}>` : nothing}`);
   }
 
   /**
