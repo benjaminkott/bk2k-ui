@@ -30,12 +30,12 @@ git("fetch", "--quiet", "--tags", "origin", "main");
 let version = JSON.parse(readFileSync("package.json", "utf8")).version;
 if (wanted && wanted !== version) {
   if (!/^\d+\.\d+\.\d+$/.test(wanted)) fail(`"${wanted}" is not a version (x.y.z).`);
-  if (dry) console.log(`· dry run: package.json stays at ${version}, not ${wanted}`);
+  if (dry) console.log(`· dry run: package.json stays at ${version}; the run checks ${wanted}`);
   else {
     show("npm", ["version", wanted, "--no-git-tag-version"]);
     git("commit", "--quiet", "-am", `Release v${wanted}`);
-    version = wanted;
   }
+  version = wanted;
 }
 const tag = `v${version}`;
 if (git("tag", "--list", tag)) fail(`The tag ${tag} exists. Give a new version: node scripts/release.mjs x.y.z`);
