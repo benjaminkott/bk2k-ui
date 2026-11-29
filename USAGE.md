@@ -51,7 +51,7 @@ node node_modules/@bk2k/ui/scripts/rename-elements.mjs src
 ## Install
 
 ```bash
-npm install github:benjaminkott/bk2k-ui#v0.4.2   # a release: a tag that carries the build
+npm install github:benjaminkott/bk2k-ui#v0.4.3   # a release: a tag that carries the build
 ```
 
 npm refuses git packages by default (`allow-git` is `none` from npm 12 on). Allow them for the
