@@ -57,8 +57,8 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * section, so it has the same place on every page. Give it to the first section of a page.
  *
  * `sticky` keeps the section at the top while the page scrolls under it, right below the header
- * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets the sticky layer (an opaque
- * background, a line below) and less space above and below.
+ * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets an opaque background in the
+ * colour of the page (`--bk-app-bg`; with `layer`, the layer's), a line below and less space above and below.
  *
  * An `aside` stands beside the content and stays in view while the content scrolls past: the
  * parts of an article, filters of a long list. The content keeps the section's width; the aside
@@ -86,7 +86,7 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * @csspart actions - Wrapper of the actions.
  * @csspart aside - The column of the aside.
  * @csspart breadcrumbs - The box of the trail.
- * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: --bk-layer-sticky-bg).
+ * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: opaque, --bk-app-bg or the layer's).
  * @cssprop --bk-page-section-border - Line above the section, a border value (default none; in the app shell footer the footer line).
  * @cssprop --bk-page-section-padding-block - Space above and below the content (default --bk-space-section; `sticky`: --bk-space-2).
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
@@ -171,7 +171,8 @@ export class BkPageSection extends LitElement {
     }
     :host([sticky]) {
       position: sticky; top: var(--bk-page-section-sticky-top, var(--bk-shell-app-sticky-top, 0px)); z-index: calc(var(--bk-z-sticky) - 1);
-      --_bg: var(--bk-layer-sticky-bg);
+      /* Opaque in the colour of the page (or of its layer), so nothing changes colour under the header. */
+      --_bg: var(--bk-app-bg);
       border-block-end: var(--bk-page-section-sticky-border, var(--bk-border-width) solid var(--bk-layer-sticky-border));
       --_pb: var(--bk-space-2);
     }

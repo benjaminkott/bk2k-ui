@@ -96,7 +96,7 @@ export const productsPage = () => html`
     </bk-page-header>
   </bk-page-section>
 
-  <bk-page-section sticky>
+  <bk-page-section sticky layer="raised">
     <bk-bar>
       <bk-chip-group selection="single" label="Category" value="All">
         ${categories.map((name) => html`<bk-chip value=${name}>${name}</bk-chip>`)}
