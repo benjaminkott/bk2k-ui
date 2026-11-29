@@ -81,13 +81,10 @@ export const articlePage = () => {
     </bk-page-section>
 
     <bk-page-section width="narrow">
-      <bk-grid ratio="1:3" min="160px" align="start">
-        <bk-nav-toc for="article-text" selector="bk-text[level='2']" label="In this story"></bk-nav-toc>
-        <bk-stack id="article-text">
-          ${articleBody.map((part) => html`<bk-text id=${part.id} variant="h2" level="2">${part.heading}</bk-text>
-            ${part.text.map((p) => html`<bk-text>${p}</bk-text>`)}`)}
-        </bk-stack>
-      </bk-grid>
+      <bk-nav-toc slot="aside" for="article-text" label="In this story"></bk-nav-toc>
+      <bk-prose id="article-text">
+        ${articleBody.map((part) => html`<h2 id=${part.id}>${part.heading}</h2>${part.text.map((p) => html`<p>${p}</p>`)}`)}
+      </bk-prose>
     </bk-page-section>
 
     <bk-page-section layer="sunken" heading="More from the journal">

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-nav-toc.js";
+import "./bk-prose.js";
 import type { BkNavToc } from "./bk-nav-toc.js";
 import { settled } from "../test-utils.js";
 
@@ -58,5 +59,20 @@ describe("bk-nav-toc", () => {
     document.getElementById("article")!.append(h);
     await frames(4);
     expect(links(el).map((a) => a.textContent!.trim())).toContain("Four");
+  });
+
+  it("lists the headings of a bk-prose, also when the prose is the container", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-nav-toc for="text"></bk-nav-toc><bk-nav-toc for="page"></bk-nav-toc>
+      <div id="page"><h2 id="intro">Intro</h2><bk-prose id="text"><h2>First part</h2><p>Text</p><h2 id="own">Second part</h2></bk-prose></div>`;
+    document.body.append(host);
+    await settled(host);
+    await frames();
+    const [inProse, inPage] = [...host.querySelectorAll("bk-nav-toc")];
+    expect(links(inProse).map((a) => a.getAttribute("href"))).toEqual(["#first-part", "#own"]);
+    expect(links(inPage).map((a) => a.textContent!.trim())).toEqual(["Intro", "First part", "Second part"]);
+    host.querySelector("bk-prose")!.insertAdjacentHTML("beforeend", "<h2>Third part</h2>");
+    await frames(6);
+    expect(links(inProse).map((a) => a.textContent!.trim())).toContain("Third part");
   });
 });

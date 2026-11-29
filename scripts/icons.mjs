@@ -53,6 +53,10 @@ const ICONS = {
   "view-agenda": "view_agenda", "view-column": "view_column", "view-sidebar": "view_sidebar",
   "webhook": "webhook",
   "thumb-up": "thumb_up", "thumb-up-fill": "thumb_up-fill", "thumb-down": "thumb_down", "thumb-down-fill": "thumb_down-fill", "call-split": "call_split", "play-arrow-fill": "play_arrow-fill",
+  // Commerce: a shop header, a product page, a store locator.
+  "shopping-bag": "shopping_bag", "shopping-cart": "shopping_cart", "local-shipping": "local_shipping", "location-on": "location_on",
+  "storefront": "storefront", "credit-card": "credit_card", "sell": "sell", "receipt": "receipt_long", "redeem": "redeem",
+  "inventory": "inventory_2", "verified": "verified", "call": "call", "chair": "chair", "eco": "eco",
 };
 
 const entries = Object.entries(ICONS).map(([name, file]) => {

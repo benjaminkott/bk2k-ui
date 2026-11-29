@@ -3,6 +3,8 @@ import { html } from "lit";
 import "./bk-card.js";
 import "./bk-grid.js";
 import "./bk-link.js";
+import "./bk-nav-toc.js";
+import "./bk-prose.js";
 import "./bk-page-section.js";
 import "./bk-stack.js";
 import "./bk-tabs-item.js";
@@ -63,4 +65,16 @@ export const Sticky: Story = {
     </bk-page-section>
     <bk-page-section><bk-stack>${Array.from({ length: 12 }, (_, i) => html`<bk-text variant="h3" level="2">Part ${i + 1}</bk-text>
       <bk-text muted>Each part of the page scrolls under the band of tabs. The band keeps its place at the top.</bk-text>`)}</bk-stack></bk-page-section>`,
+};
+
+/** An `aside` stands beside the content and stays in view while the text scrolls: here the parts of an article. The text keeps the narrow width. Where both do not fit, the aside goes above the text. Scroll the story to see it. */
+export const Aside: Story = {
+  parameters: { layout: "fullscreen", stage: "full" },
+  argTypes: { width: { control: false }, layer: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false } },
+  render: () => html`<bk-page-section width="narrow">
+    <bk-nav-toc slot="aside" for="aside-text" label="In this article"></bk-nav-toc>
+    <bk-prose id="aside-text">${["The yard", "Drying", "Cutting", "Joining", "Finishing", "Delivery"].map((h) => html`<h2>${h}</h2>
+      <p>Each part of the article scrolls past the aside. The aside keeps its place, and the part in view is marked in it.</p>
+      <p>A second paragraph gives the part some length, so that the page can scroll and the marked entry moves on.</p>`)}</bk-prose>
+  </bk-page-section>`,
 };

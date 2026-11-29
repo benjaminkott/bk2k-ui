@@ -117,4 +117,23 @@ describe("bk-prose streaming", () => {
     expect(marker.heading).toBe("Release notes");
     expect(root(el).querySelector("a[data-citation]")).toBeNull();
   });
+
+  it("shows its children as the text and gives headings without an id a unique one", async () => {
+    const el = document.createElement("bk-prose");
+    el.innerHTML = "<h2>Getting started</h2><p>One</p><h2>Getting started</h2><h3 id='kept'>Kept</h3>";
+    document.body.append(el);
+    await el.updateComplete;
+    await settle();
+    expect([...root(el).querySelectorAll("h2, h3")].map((h) => h.id)).toEqual(["getting-started", "getting-started-2", "kept"]);
+    el.querySelector("p")!.textContent = "Changed";
+    await settle();
+    expect(root(el).querySelector("p")!.textContent).toBe("Changed");
+    expect([...root(el).querySelectorAll("h2")].map((h) => h.id)).toEqual(["getting-started", "getting-started-2"]);
+  });
+
+  it("sets headings in the heading font", async () => {
+    const el = await mount("<h2>Title</h2>");
+    el.style.setProperty("--bk-font-heading", "serif");
+    expect(getComputedStyle(root(el).querySelector("h2")!).fontFamily).toBe("serif");
+  });
 });

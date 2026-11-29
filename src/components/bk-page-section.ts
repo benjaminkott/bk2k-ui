@@ -36,7 +36,20 @@ export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
  * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets the sticky layer (an opaque
  * background, a line below) and less space above and below.
  *
+ * An `aside` stands beside the content and stays in view while the content scrolls past: the
+ * parts of an article, filters of a long list. The content keeps the section's width; the aside
+ * comes on top of it, at the start. Where both do not fit side by side, the aside goes above the
+ * content and does not stick.
+ *
+ * ```html
+ * <bk-page-section width="narrow">
+ *   <bk-nav-toc slot="aside" for="text"></bk-nav-toc>
+ *   <bk-prose id="text">…</bk-prose>
+ * </bk-page-section>
+ * ```
+ *
  * @slot - The content, in the section's width.
+ * @slot aside - Content beside the content, at the start; it sticks while the page scrolls.
  * @slot eyebrow - Small content above the heading (a `<bk-text variant="eyebrow">`, a `<bk-chip>`).
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
  * @slot description - Rich lead text, instead of the `description` attribute.
@@ -46,6 +59,7 @@ export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
  * @csspart heading - The heading.
  * @csspart description - The lead text.
  * @csspart actions - Wrapper of the actions.
+ * @csspart aside - The column of the aside.
  * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: --bk-layer-sticky-bg).
  * @cssprop --bk-page-section-border - Line above the section, a border value (default none; in the app shell footer the footer line).
  * @cssprop --bk-page-section-padding-block - Space above and below the content (default --bk-space-section; `sticky`: --bk-space-2).
@@ -56,6 +70,9 @@ export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
  * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
  * @cssprop --bk-page-section-heading-weight - Heading weight (default --bk-weight-heading).
  * @cssprop --bk-page-section-description-fg - Colour of the lead text (default --bk-text-muted).
+ * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
+ * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).
+ * @cssprop --bk-page-section-aside-top - Space above the aside while it sticks (default --bk-space-6, below the app shell header).
  * @cssprop --bk-page-section-padding-inline - Space beside the content, inside the width (default --bk-space-6).
  * @cssprop --bk-page-section-width-narrow - Content width of `narrow` (default --bk-width-narrow).
  * @cssprop --bk-page-section-width-default - Content width of `default` (default --bk-width-page).
@@ -138,6 +155,21 @@ export class BkPageSection extends LitElement {
       margin: 0; text-wrap: pretty; color: var(--bk-page-section-description-fg, var(--bk-text-muted));
       font-size: var(--bk-type-lead); line-height: var(--bk-leading-body);
     }
+    /* With an aside, the box grows by the aside: the content keeps the width of the section. */
+    .inner.aside-on {
+      --_aside-w: var(--bk-page-section-aside-width, var(--bk-width-sidebar));
+      --_aside-gap: var(--bk-page-section-aside-gap, var(--bk-space-section));
+      max-width: calc(var(--_w) + var(--_aside-w) + var(--_aside-gap) + 2 * var(--_pi));
+    }
+    .body { display: flex; flex-wrap: wrap; gap: var(--_aside-gap); }
+    /* The column stretches to the height of the content, so the aside in it can stick. A wrapped column is as high as the aside: it does not stick. */
+    .aside { flex: 1 1 var(--_aside-w); min-inline-size: 0; }
+    .aside > slot {
+      display: block; position: sticky;
+      top: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-page-section-aside-top, var(--bk-space-6)));
+    }
+    .main { flex: 999 1 var(--_main-basis, var(--_w)); min-inline-size: 0; max-inline-size: var(--_w); }
+    :host([width="full"]) .main { --_main-basis: var(--bk-width-narrow); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];
@@ -147,7 +179,7 @@ export class BkPageSection extends LitElement {
     const heading = !!this.heading || s.has("heading");
     const description = !!this.description || s.has("description");
     const titles = heading || description || s.has("eyebrow");
-    return html`<div class="inner" part="inner">
+    return html`<div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
       <div class="head" part="head" ?hidden=${!titles && !s.has("actions")}>
         <div class="titles" ?hidden=${!titles}>
           <div ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
@@ -156,7 +188,10 @@ export class BkPageSection extends LitElement {
         </div>
         <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
       </div>
-      <slot></slot>
+      <div class="body">
+        <div class="aside" part="aside" ?hidden=${!s.has("aside")}><slot name="aside"></slot></div>
+        <div class="main"><slot></slot></div>
+      </div>
     </div>`;
   }
 }

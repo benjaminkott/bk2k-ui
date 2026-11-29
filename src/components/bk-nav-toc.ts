@@ -30,6 +30,8 @@ const levelOf = (el: HTMLElement) => {
  * - **Entries.** One link for each heading that matches `selector` (default `h2, h3`) inside the container named
  *   by `for` (an id; default: the nearest `<main>`, else the document). Headings without an `id` are skipped. The
  *   level sets the indent. The list is built again when the content changes (headings added, removed or renamed).
+ *   The headings of a `bk-prose` count too (in its shadow root; `bk-prose` gives each heading an id), also when
+ *   the container is the `bk-prose` itself.
  * - **Scrollspy.** An `IntersectionObserver` finds the heading in view; its entry gets `aria-current="location"`.
  *   There is no scroll listener. Between two headings the entry of the last heading above stays marked.
  * - **Click.** Scrolls to the heading (smooth only without reduced motion), updates the address hash and moves
@@ -147,19 +149,43 @@ export class BkNavToc extends LitElement {
   /** Builds the list now and whenever the container changes. */
   private watch() {
     this.mutations?.disconnect();
-    const container = this.container;
-    this.build();
-    if (!container) return;
     this.mutations ??= new MutationObserver(() => {
       cancelAnimationFrame(this.frame);
       this.frame = requestAnimationFrame(() => this.build());
     });
-    this.mutations.observe(container, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["id"] });
+    const container = this.container;
+    if (container) this.observe(container);
+    this.build();
+  }
+
+  private observe(target: Node) {
+    this.mutations?.observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["id"] });
+  }
+
+  /**
+   * The headings in `root`, in order. A `bk-prose` shows its text in its shadow root: its headings
+   * come from there, and the children it copies from are skipped.
+   */
+  private headings(root: ParentNode, selector: string): HTMLElement[] {
+    const found: HTMLElement[] = [];
+    for (const el of root.querySelectorAll<HTMLElement>(`${selector}, bk-prose`)) {
+      if (el.parentElement?.closest("bk-prose") && root.contains(el.parentElement.closest("bk-prose"))) continue;
+      if (el.localName === "bk-prose") {
+        if (el.shadowRoot) {
+          this.observe(el.shadowRoot);
+          found.push(...this.headings(el.shadowRoot, selector));
+        }
+      } else found.push(el);
+    }
+    return found;
   }
 
   private build() {
     const container = this.container;
-    const found = container ? [...container.querySelectorAll<HTMLElement>(this.selector || "h2, h3")].filter((h) => h.id) : [];
+    const selector = this.selector || "h2, h3";
+    const root = container?.localName === "bk-prose" ? container.shadowRoot : container;
+    if (root && root !== container) this.observe(root);
+    const found = root ? this.headings(root, selector).filter((h) => h.id) : [];
     const lowest = Math.min(...found.map(levelOf), 6);
     const entries = found.map((heading) => ({
       id: heading.id, heading, depth: levelOf(heading) - lowest,

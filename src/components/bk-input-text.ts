@@ -101,7 +101,7 @@ const warned = new Set<string>();
  * @cssprop --bk-input-button-radius - Corner radius of the buttons (default --bk-field-button-radius, else --bk-radius-sm).
  * @cssprop --bk-input-counter-color - Colour of the character counter (default --bk-text-muted).
  * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-warning-text).
- * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button).
+ * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button), multiline-radius (corners with `multiline`; default the field radius, at most --bk-radius-lg).
  * @fires input - On every edit.
  * @fires change - When an edit is committed (blur or Enter), and when the field is cleared.
  *
@@ -210,7 +210,11 @@ export class BkInputText extends TextField {
   static styles = [TextField.styles, css`
     :host { --_font-size: var(--bk-input-font-size); }
     :host([mono]) :is(input, textarea) { font-family: var(--bk-input-mono-font, var(--bk-font-mono)); font-variant-numeric: tabular-nums; }
-    :host([multiline]) .box { align-items: flex-start; padding-block: var(--bk-space-2); }
+    /* Round controls stay round in one line only: a text box with several lines caps its corners. */
+    :host([multiline]) .box {
+      align-items: flex-start; padding-block: var(--bk-space-2);
+      border-radius: var(--bk-field-multiline-radius, min(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))), var(--bk-radius-lg)));
+    }
     textarea { resize: vertical; min-height: var(--bk-input-textarea-min-height, 5lh); line-height: var(--bk-leading); }
     /* Unstyled browser UI: the clear and reveal buttons replace it. */
     input::-webkit-search-cancel-button, input::-webkit-search-decoration { appearance: none; display: none; }

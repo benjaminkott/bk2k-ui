@@ -42,13 +42,9 @@ const thimbleoakLook = () => ref((el) => {
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">
   <bk-icon-tile slot="start" icon="home" tone="accent" size="sm"></bk-icon-tile>Thimbleoak</bk-brand>`;
 
-/**
- * A picture on its own: a card of only media, so the picture fills its column at a fixed ratio
- * and takes the corners of the containers. The library has no picture primitive (see the report).
- */
-export const photo = (src: string, alt: string, ratio: string, slot?: string) => html`<bk-card slot=${slot ?? nothing} variant="flat" padding="none" media-ratio=${ratio}>
-  <img slot="media" src=${src} alt=${alt} />
-</bk-card>`;
+/** A picture on its own: it fills its column at a fixed ratio and takes the corners of the containers. */
+export const photo = (src: string, alt: string, ratio: string, slot?: string) =>
+  html`<bk-picture slot=${slot ?? nothing} src=${src} alt=${alt} ratio=${ratio}></bk-picture>`;
 
 /** A form of the demo does not send: it says what a real one does. */
 export const submit = (message: string) => (e: SubmitEvent) => {
@@ -134,7 +130,7 @@ export function siteFrame(current: Page, content: unknown) {
     <bk-cluster slot="header-end" nowrap>
       <bk-button data-header-priority variant="ghost" size="sm" icon="search" label="Search the shop"></bk-button>
       ${themeMenu({ size: "sm" })}
-      <bk-button variant="soft" tone="accent" size="sm" href="#">Cart<bk-chip slot="end" size="sm" tone="accent" variant="solid">2</bk-chip></bk-button>
+      <bk-button variant="soft" tone="accent" size="sm" href="#" icon="shopping-bag">Cart<bk-chip slot="end" size="sm" tone="accent" variant="solid">2</bk-chip></bk-button>
     </bk-cluster>
     <bk-nav slot="drawer" label="Search"><bk-nav-item href="#" icon="search">Search the shop</bk-nav-item></bk-nav>
     ${content}

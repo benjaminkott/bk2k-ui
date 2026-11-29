@@ -63,4 +63,25 @@ describe("bk-page-section", () => {
     expect(part(full, "head").getBoundingClientRect().bottom).toBeLessThan(content.top);
     expect(Math.round(part(full, "actions").getBoundingClientRect().right)).toBe(Math.round(content.right));
   });
+
+  it("puts an aside beside the content, keeps the content width, and stacks it where it does not fit", async () => {
+    const host = await mount(`<bk-page-section width="narrow" style="--bk-width-narrow: 600px; --bk-page-section-aside-width: 200px; --bk-page-section-aside-gap: 40px">
+      <nav slot="aside">Parts</nav><p style="height: 2000px">Text</p></bk-page-section>`);
+    const el = host.querySelector("bk-page-section")!;
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    const aside = el.shadowRoot!.querySelector<HTMLElement>("[part='aside']")!;
+    const text = host.querySelector("p")!.getBoundingClientRect();
+    expect(aside.hidden).toBe(false);
+    expect(Math.round(text.width)).toBe(600);
+    expect(aside.getBoundingClientRect().right).toBeLessThanOrEqual(text.left);
+    expect(getComputedStyle(el.shadowRoot!.querySelector("slot[name='aside']")!).position).toBe("sticky");
+    host.style.width = "500px";
+    expect(host.querySelector("nav")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(host.querySelector("p")!.getBoundingClientRect().top);
+  });
+
+  it("has no aside column without an aside", async () => {
+    const host = await mount(`<bk-page-section><p>Text</p></bk-page-section>`);
+    expect(host.querySelector("bk-page-section")!.shadowRoot!.querySelector<HTMLElement>("[part='aside']")!.hidden).toBe(true);
+  });
 });

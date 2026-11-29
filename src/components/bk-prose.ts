@@ -47,6 +47,17 @@ function closeFence(block: string) {
  *
  * `html` is not cleaned here: give it sanitized HTML only (DOMPurify, or HTML that the app made).
  *
+ * **Text in the markup**: without `html` and `markdown`, the children of the element are the text.
+ * The element shows a copy of them in its shadow root and copies them again when they change, so a
+ * framework can keep rendering the children.
+ *
+ * ```html
+ * <bk-prose><h2 id="setup">Setup</h2><p>…</p></bk-prose>
+ * ```
+ *
+ * - A heading without an `id` gets one from its text ("Getting started" → `getting-started`),
+ *   unique in the text. `bk-nav-toc` lists the headings of a `bk-prose`.
+ *
  * - Each code block (`<pre>`) becomes a `<bk-code copyable>` (code that a highlighter marked with
  *   highlight.js class names keeps its colours): the copy button, its announcement
  *   and its label come from `bk-code`. A `language-*` class on the `<code>` is kept as
@@ -128,6 +139,8 @@ export class BkProse extends LitElement {
   /** The nodes of the last block, which the next chunk replaces. */
   private openNodes: Node[] = [];
   private caret: HTMLElement | null = null;
+  /** Watches the children while they are the text. */
+  private children$?: MutationObserver;
 
   constructor() {
     super();
@@ -143,6 +156,27 @@ export class BkProse extends LitElement {
   /** The images in the text, in order. */
   get images(): HTMLImageElement[] {
     return [...(this.content?.querySelectorAll("img") ?? [])];
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.children$ ??= new MutationObserver(() => {
+      if (!this.html && !this.markdown && this.content) this.copyChildren(this.content);
+    });
+    this.children$.observe(this, { childList: true, subtree: true, characterData: true, attributes: true });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.children$?.disconnect();
+  }
+
+  /** Shows a copy of the children of the element: they are the text when `html` and `markdown` are empty. */
+  private copyChildren(content: HTMLElement) {
+    const tpl = document.createElement("template");
+    for (const node of this.childNodes) tpl.content.append(node.cloneNode(true));
+    this.enhance(tpl.content);
+    content.replaceChildren(tpl.content);
   }
 
   /** Adds a chunk of Markdown at the end of `markdown`. */
@@ -164,7 +198,8 @@ export class BkProse extends LitElement {
     p, ul, ol, dl, table, blockquote, figure, bk-code { margin: 0 0 var(--_gap); }
     .content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); }
     h1, h2, h3, h4, h5, h6 {
-      margin: var(--bk-space-4) 0 var(--bk-space-2); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
+      margin: var(--bk-space-4) 0 var(--bk-space-2); font-family: var(--bk-font-heading, inherit);
+      font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
       line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
     /* A heading with an id is a link target: it stops below a sticky header. */
@@ -222,7 +257,18 @@ export class BkProse extends LitElement {
   `];
 
   /** Turns the parsed HTML into the elements of the library: code blocks, citation markers. */
-  private enhance(root: ParentNode) {
+  private enhance(root: ParentNode, beside?: ParentNode | null) {
+    // `beside`: the text that is already shown, when `root` is a block that is added to it.
+    const taken = new Set([...(beside?.querySelectorAll("[id]") ?? []), ...root.querySelectorAll("[id]")].map((el) => el.id));
+    for (const h of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
+      if (h.id) continue;
+      const slug = (h.textContent ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "section";
+      let id = slug;
+      for (let n = 2; taken.has(id); n++) id = `${slug}-${n}`;
+      taken.add(id);
+      h.id = id;
+    }
     for (const pre of root.querySelectorAll("pre")) {
       const block = document.createElement("bk-code");
       block.copyable = true;
@@ -253,7 +299,7 @@ export class BkProse extends LitElement {
       p.textContent = markdown;
       tpl.content.append(p);
     }
-    this.enhance(tpl.content);
+    this.enhance(tpl.content, this.content);
     return [...tpl.content.childNodes];
   }
 
@@ -271,7 +317,8 @@ export class BkProse extends LitElement {
     this.openNodes = [];
     if (!this.streaming) {
       // A complete text is parsed as a whole.
-      content.replaceChildren(...this.parsed(md));
+      content.replaceChildren();
+      content.append(...this.parsed(md));
     } else {
       for (let i = this.closed; i < closed; i++) content.append(...this.parsed(blocks[i]));
       if (this.streaming && blocks.length) {
@@ -307,9 +354,11 @@ export class BkProse extends LitElement {
       if (this.markdown || this.shown) this.renderMarkdown(content);
       else if (!this.html) content.replaceChildren();
     }
-    if (changed.has("html") && !this.markdown) {
-      content.innerHTML = this.html;
-      this.enhance(content);
+    if ((changed.has("html") || changed.has("markdown")) && !this.markdown) {
+      if (this.html) {
+        content.innerHTML = this.html;
+        this.enhance(content);
+      } else this.copyChildren(content);
     }
     if (changed.has("streaming") || changed.has("markdown") || changed.has("html")) this.placeCaret(content);
   }

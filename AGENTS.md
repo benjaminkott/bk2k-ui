@@ -313,6 +313,10 @@ These rules come from decisions of the owner. Obey them in each task.
 **Look of an app**
 - Apps share the components. Apps do not share one look.
 - Banned looks: a coloured bar on one edge of a card, surface, alert or toast.
+- Prefer a gap to a divider line. Divider lines stand only between rows without a surface. Rows
+  with a surface are separated by a gap (`bk-item-group` does this itself).
+- A list of tinted rows inside a container has an outer inset equal to the gap between its rows.
+- A page beside a sidebar with a visible line has the full page padding from that line.
 - An eyebrow carries information the heading does not have: a category, a date, a step, a version,
   a read time. It never repeats the heading ("Features" over a feature list), and it is never a
   decorative pill with a status dot. An announcement that matters is a real link to what it
