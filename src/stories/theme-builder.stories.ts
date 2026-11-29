@@ -110,6 +110,7 @@ const SECTIONS: { heading: string; knobs: Knob[] }[] = [
   ] },
   { heading: "Colour effects", knobs: [
     range("--bk-tint", "Soft tint", 0, 1, 0.05, 0, "0 = translucent, 1 = light and vivid."),
+    range("--bk-canvas-chroma", "Canvas colour", 0, 1, 0.05, 0.35, "How much colour the canvas gives the light page and its surfaces: 0 = grey, 1 = the full canvas."),
     toggle("--bk-accent-light", "Light accent fills", "Dark text on light accent fills (light theme)."),
     toggle("--bk-gradient", "Gradient fills", "Accent fills run from the accent to the second accent."),
     range("--bk-gradient-angle", "Gradient angle", 0, 360, 5, 120, undefined, "deg"),

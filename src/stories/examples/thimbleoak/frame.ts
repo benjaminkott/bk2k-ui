@@ -4,6 +4,7 @@ import { applyPreset, type PresetTokens } from "../../../presets.js";
 import { palettes, paletteTokens } from "../../../palettes.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
+import { thimbleoakLogo } from "../logos.js";
 import { categories, footerLinks, picture, products } from "./data.js";
 import "../../../index.js";
 
@@ -13,7 +14,8 @@ export type Page = "home" | "products" | "about" | "team" | "careers" | "journal
  * The look of the Thimbleoak site: base colours and knobs only (see "Look of an app" in AGENTS.md).
  * A palette of five colours (olive, burnt orange, caramel, cream as the canvas, dark moss as the
  * ink), a serif for display and headings, near-square corners with round chips, flat surfaces and
- * more space than the default. The pages show the palette in bands (bk-page-section `band`).
+ * more space than the default. The page is cream, the content sections are white (`layer="raised"`); the colour
+ * is in the actions, in one band per page (bk-page-section `band`) and in the badges.
  * An app sets the same properties in its one bridge file, on `:root`.
  */
 export const look: PresetTokens = {
@@ -25,7 +27,8 @@ export const look: PresetTokens = {
   "--bk-control-shadow-strength": "0",
   "--bk-line-strength": "0.9",
   "--bk-space-scale": "1.15",
-  "--bk-tint": "1",
+  "--bk-tint": "0.4",
+  "--bk-canvas-chroma": "0.7",
   "--bk-font-display": '"Source Serif 4 Variable", Georgia, serif',
   "--bk-style-display": "italic",
   "--bk-weight-display": "var(--bk-weight-regular)",
@@ -41,9 +44,9 @@ const thimbleoakLook = () => ref((el) => {
   if (el) applyPreset(look, el as HTMLElement);
 });
 
-/** The name of the company with its mark: a soft accent tile. */
+/** The name of the company with its logo, an acorn. */
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">
-  <bk-icon-tile slot="start" icon="home" tone="accent" size="sm"></bk-icon-tile>Thimbleoak</bk-brand>`;
+  ${thimbleoakLogo()}Thimbleoak</bk-brand>`;
 
 /** A picture on its own: it fills its column at a fixed ratio and takes the corners of the containers. */
 export const photo = (src: string, alt: string, ratio: string, slot?: string) =>

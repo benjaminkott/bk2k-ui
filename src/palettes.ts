@@ -117,7 +117,7 @@ export function twoTone(light: PaletteRoles, dark: PaletteRoles = {}, extra: Par
   out["bg-dark"] = String(bgDark);
   out["ink-lightness"] = String(round(bgDark + 0.08));
   const tint = (light.ink && toOklch(light.ink)) || lc || (light.accent && toOklch(light.accent)) || null;
-  out.neutral = tint ? `oklch(0.55 ${round(Math.min(tint.c * 0.3, 0.025))} ${round(tint.h, 1)})` : "oklch(0.55 0.01 260)";
+  out.neutral = tint ? `oklch(0.55 ${round(Math.min(tint.c * 0.1, 0.008))} ${round(tint.h, 1)})` : "oklch(0.55 0.01 260)";
   return { ...out, ...extra, accent: out.accent ?? extra.accent ?? light.accent ?? "", neutral: extra.neutral ?? out.neutral! };
 }
 

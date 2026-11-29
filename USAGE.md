@@ -456,6 +456,7 @@ Each knob changes one quality across all components:
 | `--bk-line-translucent` | `0` | `1` = translucent ink lines that show on any surface |
 | `--bk-accent-light` | `0` | `1` = light accent fills with dark text (light theme) |
 | `--bk-current-tint` | `0` | current nav item and checked segment: `0` = neutral, `1` = accent tint |
+| `--bk-canvas-chroma` | `0.35` | how much colour `--bk-canvas` gives the light page and its surfaces (`0` = grey, `1` = the full canvas) |
 | `--bk-field-fill` | `0` | field background: `0` = surface, `1` = page colour (a well) |
 | `--bk-glow-strength` | `0` | coloured glow under solid buttons |
 | `--bk-gradient`, `--bk-gradient-angle` | `0`, `120deg` | accent fills as a gradient to `--bk-accent-2` |

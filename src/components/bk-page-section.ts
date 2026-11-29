@@ -99,7 +99,7 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * @cssprop --bk-page-section-band-lightness - Lightness (OKLCH L) of a solid accent band (default 0.4; the text in it keeps its contrast up to 0.45).
  * @cssprop --bk-page-section-band-soft-lightness - Lightness of a soft band in the light theme (default 0.95).
  * @cssprop --bk-page-section-band-soft-dark-lightness - Lightness of a soft band in the dark theme (default 0.22).
- * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band, in both themes (default 0.35).
+ * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band, in both themes (default 0.2).
  * @cssprop --bk-page-section-padding-inline - Space beside the content, inside the width (default --bk-space-6).
  * @cssprop --bk-page-section-width-narrow - Content width of `narrow` (default --bk-width-narrow).
  * @cssprop --bk-page-section-width-default - Content width of `default` (default --bk-width-page).
@@ -178,7 +178,7 @@ export class BkPageSection extends LitElement {
     :host([band]) { --_bg: var(--bk-bg); color: var(--bk-text); }
     /* The ink band is a dark band: the dark canvas of the palette, a step above the dark page, with its full chroma. */
     :host([band="ink"]:not([variant="soft"])) { color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1; }
-    :host([band="canvas"]) { color-scheme: light; }
+    :host([band="canvas"]) { color-scheme: light; --bk-canvas-chroma: 1; }
     :host([band="accent"]) { --_bk-band: var(--bk-accent); }
     :host([band="accent-2"]) { --_bk-band: var(--bk-accent-2, var(--bk-accent)); }
     :host([band="accent-3"]) { --_bk-band: var(--bk-accent-3, var(--bk-accent-2, var(--bk-accent))); }
@@ -188,10 +188,11 @@ export class BkPageSection extends LitElement {
       --bk-bg-dark: var(--bk-page-section-band-lightness, 0.4);
     }
     :host([band="ink"][variant="soft"]) { --_bk-band: var(--bk-ink, var(--bk-neutral)); }
-    /* A soft band follows the theme: a pale tint in light, a dark tint in dark. */
+    /* A soft band follows the theme: a pale tint in light, a dark tint in dark. It shows its colour in full (--bk-canvas-chroma: 1). */
     :host([band][variant="soft"]:not([band="canvas"])) {
-      --bk-canvas: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.35)) h);
-      --bk-ink: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.35)) h);
+      --bk-canvas: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.2)) h);
+      --bk-ink: oklch(from var(--_bk-band) l calc(c * var(--bk-page-section-band-soft-chroma, 0.2)) h);
+      --bk-canvas-chroma: 1;
       --bk-bg-light: var(--bk-page-section-band-soft-lightness, 0.95);
       --bk-bg-dark: var(--bk-page-section-band-soft-dark-lightness, 0.22);
     }

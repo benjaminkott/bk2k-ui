@@ -327,7 +327,7 @@ These rules come from decisions of the owner. Obey them in each task.
 - Set few properties. Set the base colours and the knobs: `--bk-bg-light`, `--bk-bg-dark`,
   `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
   `--bk-space-scale`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
-  `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`, `--bk-field-fill`,
+  `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`, `--bk-canvas-chroma`, `--bk-field-fill`,
   `--bk-glow-strength`, `--bk-gradient`, `--bk-gradient-angle`, `--bk-contrast`, and the optional
   knobs `--bk-radius-control|chip|container`, `--bk-label-transform|tracking|weight|size|color`,
   `--bk-group-label-transform|tracking|weight|size|color`, `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`,

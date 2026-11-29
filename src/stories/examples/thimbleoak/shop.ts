@@ -32,7 +32,7 @@ export const homePage = () => html`
     ${photo(picture("lounge", 34, "#d9c8a9", 960, 800), "The Arlo lounge chair in oat wool on an oak frame", "6/5", "media")}
   </bk-page-hero>
 
-  <bk-page-section layer="sunken" heading="New this season" description="Four pieces that left the workshop for the first time this autumn.">
+  <bk-page-section layer="raised" heading="New this season" description="Four pieces that left the workshop for the first time this autumn.">
     <bk-button slot="actions" variant="ghost" href="#" icon-end="arrow-forward">All products</bk-button>
     <bk-grid min="150px" fit>${[products[0], products[5], products[8], products[9]].map((p) => productCard(p))}</bk-grid>
   </bk-page-section>
@@ -52,7 +52,7 @@ export const homePage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section band="ink" heading="What we promise">
+  <bk-page-section band="accent-2" variant="soft" heading="What we promise">
     <bk-grid min="200px" fit>
       ${values.map((v) => html`<bk-stack>
         <bk-icon-tile icon=${v.icon} tone="accent" size="lg"></bk-icon-tile>
@@ -182,7 +182,7 @@ export const productPage = () => html`
     </bk-stack>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" width="narrow" heading="Details">
+  <bk-page-section layer="raised" width="narrow" heading="Details">
     <bk-accordion multiple>
       ${details.map(([heading, text], i) => html`<bk-accordion-item heading=${heading} level="3" ?open=${i === 0}>${text}</bk-accordion-item>`)}
     </bk-accordion>

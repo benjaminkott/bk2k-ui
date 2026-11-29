@@ -11,6 +11,15 @@ import { base, interactive, srOnly } from "../internal/styles.js";
  * <bk-brand slot="sidebar-header" href="/"><img slot="start" src="/logo.svg" alt="" />Gallery</bk-brand>
  * ```
  *
+ * A logo of its own goes in `start`: an `img` or an inline `svg` with a `viewBox`. It takes the mark
+ * size as its height and keeps its ratio, so a wide logo stays wide. An svg in `currentColor` follows
+ * the text colour in both themes. A wordmark (a logo that holds the name) needs no text: give it the
+ * name as its `alt` (or `aria-label`) and leave the default slot empty.
+ *
+ * ```html
+ * <bk-brand href="/"><img slot="start" src="/wordmark.svg" alt="Northwind" /></bk-brand>
+ * ```
+ *
  * In the `sidebar-header` of a collapsed `<bk-shell-app>` the shell sets `collapsed`: the mark stays
  * where it is, over the rail icons, and the name is only hidden visually, so it still names the link. Give the
  * mark an empty `alt` or `aria-hidden`: the name is the brand's accessible name.
@@ -23,7 +32,7 @@ import { base, interactive, srOnly } from "../internal/styles.js";
  * @cssprop --bk-brand-font-size - Font size of the name (default --bk-text-md).
  * @cssprop --bk-brand-font-weight - Font weight of the name (default --bk-weight-semibold).
  * @cssprop --bk-brand-mark-box - Width of the box the mark is centred in (default: the mark's own width; `<bk-shell-app>` sets it in the sidebar, so marks of any size sit over the nav icons).
- * @cssprop --bk-brand-mark-size - Size of a slotted `img`, `svg` or `bk-icon` (default --bk-icon-lg).
+ * @cssprop --bk-brand-mark-size - Height of a slotted `img` or `svg` (the width follows its ratio), size of a slotted `bk-icon` (default --bk-icon-lg).
  * @cssprop --bk-brand-padding - Room around a link for its hover background and focus ring; it takes no space in the layout (default --bk-space-1).
  * @cssprop --bk-brand-radius - Corners of the hover background and focus ring (default --bk-radius-sm).
  * @cssprop --bk-brand-hover-bg - Background of a hovered link (default --bk-hover).
@@ -81,7 +90,9 @@ export class BkBrand extends LitElement {
     }
     .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mark { display: grid; place-items: center; flex: none; inline-size: var(--bk-brand-mark-box, auto); }
-    ::slotted(img), ::slotted(svg), ::slotted(bk-icon) {
+    /* A logo takes the mark size as its height and keeps its ratio: a wide logo stays wide. */
+    ::slotted(img), ::slotted(svg) { inline-size: auto; block-size: var(--bk-brand-mark-size, var(--bk-icon-lg)); }
+    ::slotted(bk-icon) {
       inline-size: var(--bk-brand-mark-size, var(--bk-icon-lg)); block-size: var(--bk-brand-mark-size, var(--bk-icon-lg));
       --bk-icon-size: var(--bk-brand-mark-size, var(--bk-icon-lg));
     }
@@ -94,7 +105,7 @@ export class BkBrand extends LitElement {
   }
 
   render() {
-    const inner = html`<span class="mark" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span><span class="name ${this.collapsed ? "sr-only" : ""}"><slot></slot></span>`;
+    const inner = html`<span class="mark" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span><span class="name ${this.collapsed ? "sr-only" : ""}" ?hidden=${!this.slots.has()}><slot></slot></span>`;
     if (this.href === undefined) return html`<span class="brand" part="brand" translate="no">${inner}</span>`;
     return html`<a class="brand interactive" part="brand" translate="no" href=${this.href} target=${ifDefined(this.target)}
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}

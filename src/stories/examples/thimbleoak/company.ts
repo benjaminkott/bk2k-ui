@@ -6,7 +6,7 @@ import "../../../index.js";
 /* The pages about the company: its story, its people, its open positions and how to reach it. */
 
 /** A call to action at the end of a page. */
-const callToAction = (heading: string, text: string, primary: string, secondary: string) => html`<bk-page-section band="ink">
+const callToAction = (heading: string, text: string, primary: string, secondary: string) => html`<bk-page-section band="accent-2" variant="soft">
   <bk-page-cta heading=${heading}>
     ${text}
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">${primary}</bk-button>
@@ -40,7 +40,7 @@ export const aboutPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" heading="In numbers">
+  <bk-page-section layer="raised" heading="In numbers">
     <bk-stat-group divided min="200px">
       ${companyStats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
     </bk-stat-group>
@@ -80,7 +80,7 @@ export const teamPage = () => html`
     Eleven of the twenty-two people at Thimbleoak. Every piece has the name of the person who made it on a small label under the seat.
   </bk-page-hero>
 
-  ${team.map((group, i) => html`<bk-page-section layer=${i % 2 === 0 ? "sunken" : "base"} heading=${group.group}>
+  ${team.map((group, i) => html`<bk-page-section layer=${i % 2 === 0 ? "raised" : "base"} heading=${group.group}>
     <bk-grid min="240px">${group.people.map(person)}</bk-grid>
   </bk-page-section>`)}
 
@@ -95,7 +95,7 @@ export const careersPage = () => html`
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#positions" icon-end="arrow-forward">See open positions</bk-button>
   </bk-page-hero>
 
-  <bk-page-section layer="sunken" heading="Why people stay">
+  <bk-page-section layer="raised" heading="Why people stay">
     <bk-grid min="200px" fit>
       ${benefits.map((b) => html`<bk-stack>
         <bk-icon-tile icon=${b.icon} tone="accent" size="lg"></bk-icon-tile>

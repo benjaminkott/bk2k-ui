@@ -75,7 +75,7 @@ export interface Product {
   text: string;
   hue: number;
   colours: Colour[];
-  badge?: [string, "accent" | "success" | "neutral"];
+  badge?: [string, "attention" | "success" | "neutral"];
 }
 
 const oak = { name: "Natural oak", hex: "#c79a63" };
@@ -87,7 +87,7 @@ const oat = { name: "Oat", hex: "#d9c8a9" };
 const ink = { name: "Ink blue", hex: "#3d4a63" };
 
 export const products: Product[] = [
-  { id: "arlo", name: "Arlo lounge chair", category: "Seating", kind: "lounge", price: 890, material: "Solid oak, wool", hue: 34, colours: [oat, sage, ink], badge: ["New", "accent"],
+  { id: "arlo", name: "Arlo lounge chair", category: "Seating", kind: "lounge", price: 890, material: "Solid oak, wool", hue: 34, colours: [oat, sage, ink], badge: ["New", "attention"],
     text: "A low, deep chair for long evenings. The frame is solid oak with pegged joints, the cushions are wool over natural latex." },
   { id: "brae", name: "Brae dining chair", category: "Seating", kind: "chair", price: 340, material: "Solid oak", hue: 28, colours: [oak, walnut, ash],
     text: "A light chair with a curved back that holds you upright through a long dinner. It stacks two high." },

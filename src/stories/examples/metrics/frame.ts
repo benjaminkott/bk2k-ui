@@ -3,6 +3,7 @@ import { ref } from "lit/directives/ref.js";
 import { applyPreset } from "../../../presets.js";
 import { toast } from "../../../components/bk-toast-group.js";
 import { themeMenu } from "../theme-control.js";
+import { metricsLogo } from "../logos.js";
 import { site, sites } from "./data.js";
 import "../../../index.js";
 
@@ -22,7 +23,7 @@ const views: readonly (readonly [View, string, string])[] = [
  */
 export function metricsFrame(current: View, content: TemplateResult) {
   return html`<bk-shell-app ${ref((el) => el && applyPreset("soft", el as HTMLElement))}>
-    <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="monitoring" tone="accent" variant="solid" size="sm"></bk-icon-tile>Metrics</bk-brand>
+    <bk-brand slot="header" href="#">${metricsLogo()}Metrics</bk-brand>
     <bk-nav slot="nav" orientation="horizontal">
       ${views.map(([view, label, icon]) => html`<bk-nav-item href="#" icon=${icon} ?current=${view === current} count=${view === "alerts" ? "1" : ""}>${label}</bk-nav-item>`)}
     </bk-nav>

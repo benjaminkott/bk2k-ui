@@ -203,6 +203,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *   --bk-accent-light   0 = dark accent fills with white text (light theme), 1 = light accent
      *                       fills with dark text
      *   --bk-current-tint   current nav item and checked segment: 0 = neutral, 1 = accent tint
+     *   --bk-canvas-chroma  how much colour the canvas gives the light page and its surfaces
+     *                       (0 = grey, 0.35 = default, a hint of the canvas; 1 = the full canvas)
      *   --bk-field-fill     field background: 0 = surface, 1 = page colour (a well)
      *   --bk-glow-strength  coloured glow under solid buttons (0 = none, 1 = clear)
      *   --bk-gradient       accent fills (solid accent buttons, solid accent chips, bars) run
@@ -245,6 +247,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-line-translucent: 0;
     --bk-accent-light: 0;
     --bk-current-tint: 0;
+    --bk-canvas-chroma: 0.35;
     --bk-field-fill: 0;
     --bk-glow-strength: 0;
     --bk-gradient: 0;
@@ -504,8 +507,9 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-base-light: calc(var(--bk-bg-light) + var(--bk-level) * (1 - var(--bk-bg-light)));
     --bk-base-dark: calc(var(--bk-bg-dark) + var(--bk-level) * var(--bk-surface-lift));
     /* Hue and chroma of the light page (--bk-canvas) and of the dark page and the text (--bk-ink); default: tints of the neutral.
-       The chroma is capped, so a page stays a page (and its greys keep their contrast) with any colour. */
-    --bk-canvas-tint: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.15) h)) l min(c, 0.035) h);
+       The chroma is capped, so a page stays a page (and its greys keep their contrast) with any colour.
+       --bk-canvas-chroma scales it: by default the light page takes only a hint of the canvas. */
+    --bk-canvas-tint: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.15) h)) l calc(min(c, 0.035) * var(--bk-canvas-chroma)) h);
     --bk-ink-tint: oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l min(c, 0.07) h);
     /*
      * The roles stay the same in both themes: the canvas is the page, the ink the text. A base colour

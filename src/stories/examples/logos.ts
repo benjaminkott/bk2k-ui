@@ -1,0 +1,36 @@
+import { html } from "lit";
+
+/**
+ * Logos of the examples: made-up marks, as an app brings its own. Each one is an inline svg with a
+ * `viewBox` in `slot="start"` of `bk-brand`. Parts in `currentColor` follow the text colour, so the
+ * mark reads in both themes; a brand colour stays fixed, as in a real logo. The brand's name is the
+ * accessible name, so the svg is `aria-hidden`.
+ */
+
+let gradientId = 0;
+
+/** Thimbleoak: an acorn, the cap in the text colour, the nut in burnt orange. */
+export const thimbleoakLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
+  <path fill="currentColor" d="M11 1.5h2v3h-2z" />
+  <path fill="currentColor" d="M3.5 10.5c0-3.6 3.8-6 8.5-6s8.5 2.4 8.5 6v.5h-17z" />
+  <path fill="#bc6c25" d="M5.5 12.5h13c0 5.2-3 9.5-6.5 10-3.5-.5-6.5-4.8-6.5-10z" />
+</svg>`;
+
+/** Acme: a bolt on a rounded tile in the gradient of its two accents. */
+export const acmeLogo = (slot = "start") => {
+  const id = `demo-acme-${++gradientId}`;
+  return html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
+    <defs><linearGradient id=${id} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="oklch(0.55 0.21 268)" /><stop offset="1" stop-color="oklch(0.68 0.15 205)" />
+    </linearGradient></defs>
+    <rect width="24" height="24" rx="7" fill="url(#${id})" />
+    <path fill="#fff" d="M13.5 4 6.5 13.5h5L10.5 20l7-9.5h-5z" />
+  </svg>`;
+};
+
+/** Metrics: three rising bars in one colour, the text colour. */
+export const metricsLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
+  <rect fill="currentColor" x="3" y="13" width="4.5" height="8" rx="1.5" />
+  <rect fill="currentColor" x="9.75" y="8" width="4.5" height="13" rx="1.5" />
+  <rect fill="currentColor" x="16.5" y="3" width="4.5" height="18" rx="1.5" />
+</svg>`;

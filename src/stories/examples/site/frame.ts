@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import { ref } from "lit/directives/ref.js";
 import { applyPreset, type PresetTokens } from "../../../presets.js";
 import { themeMenu } from "../theme-control.js";
+import { acmeLogo } from "../logos.js";
 import { footerLinks } from "./data.js";
 import "../../../index.js";
 
@@ -26,7 +27,6 @@ export const look: PresetTokens = {
   "--bk-shadow-strength": "0.7",
   "--bk-glow-strength": "0.6",
   "--bk-line-strength": "0.8",
-  "--bk-current-tint": "1",
   "--bk-weight-heading": "var(--bk-weight-bold)",
   "--bk-padding-container": "var(--bk-space-6)",
 };
@@ -36,9 +36,9 @@ export const acmeLook = () => ref((el) => {
   if (el) applyPreset(look, el as HTMLElement);
 });
 
-/** The name of the site with its mark: an accent tile, so the mark shows the gradient. */
+/** The name of the site with its logo: a bolt on a tile in the gradient of the two accents. */
 export const brand = (slot?: string) => html`<bk-brand slot=${slot ?? nothing} href="#">
-  <bk-icon-tile slot="start" icon="bolt" variant="solid" size="sm"></bk-icon-tile>Acme</bk-brand>`;
+  ${acmeLogo()}Acme</bk-brand>`;
 
 /**
  * Footer band 1: the brand and the link columns. Each column is a navigation with its own name:
