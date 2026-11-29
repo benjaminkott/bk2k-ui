@@ -247,7 +247,9 @@ Run checks only through these commands. Do not write your own chains of check co
   touches all stories. Then `make verify` is as long as `make verify-all`.
 - `make verify` without an uncommitted change in `src/` checks no stories. To check the last
   commit, use `node scripts/verify.mjs --changed=HEAD~1`.
-- `make visual` compares the working tree with HEAD. You do not make a baseline. Changed
+- `make visual` compares the working tree with HEAD. It shoots each story at 1280 px in light and
+  dark, and the examples also at 1920 px (`wide`), where page widths and centring show.
+  You do not make a baseline. Changed
   screenshots do not fail the check. Look at each changed screenshot in `.run/visual/index.html`.
   Only stories that fail to render fail the check.
 - `make a11y`, `controls`, `states`, `bars` and `visual` alone check all stories. Add

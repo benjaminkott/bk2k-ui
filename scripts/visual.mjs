@@ -1,4 +1,5 @@
-// Visual check: screenshots stories (light and dark, 1280×900) in the working tree and in a git
+// Visual check: screenshots stories (light and dark, 1280×900; the examples also at 1920 wide, in
+// light) in the working tree and in a git
 // ref (default HEAD), compares them, and writes a side-by-side review page with the stories that
 // changed, biggest change first. So every visible change of the uncommitted work is looked at on
 // purpose, and there is no baseline to remember: the ref is the baseline.
@@ -19,6 +20,9 @@ const ref = args.flags.find((a) => a.startsWith("--base="))?.slice(7) ?? "HEAD";
 const sha = execFileSync("git", ["rev-parse", "--short=12", ref], { encoding: "utf8" }).trim();
 const root = ".run/visual";
 const THRESHOLD = 20; // number of noticeably different pixels that counts as a change: a label that goes away is a few hundred
+/** Examples are pages: they also get a picture at a wide screen, where page widths and centring show. */
+const WIDE = 1920;
+const wide = (s) => s.id.startsWith("examples-");
 const NOW = new Date("2026-06-15T10:00:00Z"); // frozen clock: durations and relative times in stories don't drift between runs
 
 // Sources and screenshots of other commits go after a day.
@@ -98,6 +102,14 @@ async function shoot(storybook, stories, dir) {
       await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
       await settle(page, 150);
       writeFileSync(`${dir}/${s.id}--dark.png`, await shot());
+      if (wide(s)) {
+        await page.emulateMedia({ colorScheme: "light" });
+        await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+        await page.setViewportSize({ width: WIDE, height: 900 });
+        await settle(page, 300);
+        writeFileSync(`${dir}/${s.id}--wide.png`, await shot());
+        await page.setViewportSize({ width: 1280, height: 900 });
+      }
     },
     // A crashed or hung page is no screenshot: report it, or a comparison with gaps passes as complete.
     onError: (s, e) => broken.push(`${s.title} / ${s.name}: ${e.message.split("\n")[0]}`),
@@ -107,14 +119,14 @@ async function shoot(storybook, stories, dir) {
 
 // The working tree.
 const current = await openStorybook(args);
-const jobs = current.stories.flatMap((s) => ["light", "dark"].map((theme) => ({ s, theme, name: `${s.id}--${theme}` })));
+const jobs = current.stories.flatMap((s) => [...["light", "dark"], ...(wide(s) ? ["wide"] : [])].map((theme) => ({ s, theme, name: `${s.id}--${theme}` })));
 rmSync(`${root}/current`, { recursive: true, force: true });
 const broken = await shoot(current, current.stories, `${root}/current`);
 current.close();
 
 // The base: only what its cache lacks, and only stories it has.
 const baseDir = `${root}/base-${sha}`;
-const missing = current.stories.filter((s) => !existsSync(`${baseDir}/${s.id}--dark.png`));
+const missing = current.stories.filter((s) => !existsSync(`${baseDir}/${s.id}--dark.png`) || (wide(s) && !existsSync(`${baseDir}/${s.id}--wide.png`)));
 if (missing.length) {
   const base = await openStorybook({}, buildStorybook(baseSources(), `base-${sha}`));
   const ids = new Set(base.all.map((e) => e.id));
