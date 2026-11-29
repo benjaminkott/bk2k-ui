@@ -26,6 +26,13 @@ export const base = css`
   :host([hidden]), [hidden] { display: none !important; }
   *, *::before, *::after { box-sizing: inherit; }
   :host, * { scrollbar-width: var(--bk-scrollbar-width, thin); }
+  /* A popover opens in the top layer but inherits from where its trigger stands (a cell with
+     text-align: end, an uppercase label, a bold heading). Its text starts fresh; the component's
+     own rules still win (zero specificity). */
+  :where([popover]), :host(:where([popover])) {
+    text-align: start; text-indent: 0; text-transform: none; letter-spacing: normal; word-spacing: normal;
+    white-space: normal; font-style: normal; font-weight: var(--bk-weight-regular);
+  }
 `;
 
 /** Shared focus ring: apply to the element that actually takes focus. */

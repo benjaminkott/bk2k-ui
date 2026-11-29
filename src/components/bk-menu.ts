@@ -85,7 +85,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @cssprop --bk-menu-padding - Inner padding (default --bk-space-1).
  * @cssprop --bk-menu-offset - Gap between trigger and menu, read on open (default --bk-space-1).
  * @cssprop --bk-menu-min-width - Minimum width (default --bk-popup-min-width).
- * @cssprop --bk-menu-max-width - Maximum width (default --bk-popup-width-md).
+ * @cssprop --bk-menu-max-width - Maximum width (default --bk-popup-width-md; --bk-popup-width-xl when an item has a `description`).
  * @cssprop --bk-menu-max-height - Max height before the items scroll (default --bk-popup-height-md).
  * @cssprop --bk-menu-footer-border - Line above the footer (default --bk-line).
  * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
@@ -160,6 +160,10 @@ export class BkMenu extends PopoverBase {
       min-width: var(--bk-menu-min-width, var(--bk-popup-min-width));
       /* Dividers run from panel edge to panel edge. */
       --_bk-menu-bleed: var(--bk-menu-padding, var(--bk-space-1));
+    }
+    /* Items with a second line may grow wider before they wrap (the panel stays as wide as its content). */
+    :host([data-described]) .panel {
+      --_popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-xl));
     }
     /* Tiles take the width their row needs; the viewport still bounds it. */
     :host([variant="tiles"]) .panel { --_popup-max-width: var(--bk-menu-max-width, 100vw); }
@@ -314,6 +318,8 @@ export class BkMenu extends PopoverBase {
     super.willUpdate(changed);
     // A search field is no menu item: with it the panel is a dialog that holds the field and the menu.
     if (changed.has("filter")) this.popupRole = this.filter ? "dialog" : "menu";
+    // Items with a second line make the panel wider (checked on each update, so also when it opens).
+    this.toggleAttribute("data-described", this.items.some((i) => !!i.description || !!i.querySelector(':scope > [slot="description"]')));
   }
 
   /** Esc and Tab are the menu's; everything else is the list's (forwarded while the panel itself has focus). */

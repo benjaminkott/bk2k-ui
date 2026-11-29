@@ -50,6 +50,24 @@ afterEach(() => {
 });
 
 describe("bk-menu", () => {
+  it("lays out its items the same wherever it stands: text styles of the trigger's context stay outside", async () => {
+    const m = await mount(`<div style="text-align: end; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 700; white-space: nowrap">${markup}</div>`);
+    const p = panel(m);
+    const text = getComputedStyle(p);
+    expect([text.textAlign, text.textTransform, text.letterSpacing, text.fontWeight, text.whiteSpace]).toEqual(["start", "none", "normal", "400", "normal"]);
+    // The items are slotted into the panel: they inherit from it, not from the cell.
+    expect(getComputedStyle(item(m, "edit")).textAlign).toBe("start");
+  });
+
+  it("lets items with a second line grow wider before they wrap", async () => {
+    const long = "build and export the assembled product as one file, a part per colour, or as separate files";
+    const plain = await mount(`<bk-menu><bk-button slot="trigger" label="More" icon="more-vert"></bk-button><bk-menu-item>${long}</bk-menu-item></bk-menu>`);
+    const narrow = parseFloat(getComputedStyle(panel(plain)).maxWidth);
+    document.body.innerHTML = "";
+    const rich = await mount(`<bk-menu><bk-button slot="trigger" label="More" icon="more-vert"></bk-button><bk-menu-item description="${long}">Build</bk-menu-item></bk-menu>`);
+    expect(parseFloat(getComputedStyle(panel(rich)).maxWidth)).toBeGreaterThan(narrow);
+  });
+
   it("keeps a section heading in view while its items scroll under it", async () => {
     const rows = Array.from({ length: 30 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
     const m = await mount(`<bk-menu style="--bk-menu-max-height: 200px">
