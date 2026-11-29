@@ -110,7 +110,7 @@ export const productsPage = () => html`
     </bk-bar>
   </bk-page-section>
 
-  <bk-page-section style="--bk-page-section-padding-block: var(--bk-space-8)">
+  <bk-page-section layer="raised" style="--bk-page-section-padding-block: var(--bk-space-8)">
     <bk-stack>
       <bk-filter-bar .items=${activeFilters} @remove=${(e: CustomEvent<{ key: string }>) => toast(`Filter removed: ${e.detail.key}`)}
           @clear=${() => toast("All filters removed")}>
