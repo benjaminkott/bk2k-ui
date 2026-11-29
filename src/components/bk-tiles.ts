@@ -17,6 +17,8 @@ const EASE = "cubic-bezier(0.2, 0, 0, 1)";
 const DRAG_TYPE = "application/x-bk-tile";
 /** Fields where a press selects text instead of moving the tile. */
 const EDITABLE = "input, textarea, select, [contenteditable=''], [contenteditable='true']";
+/** Controls whose click is their own: inside a handle (a pane's header with its buttons) they don't open the handle menu. */
+const CONTROL = "button, a[href], summary, [role=button], [role=link], [role=menuitem], [role=checkbox], [role=switch], [role=tab]";
 
 export interface TilesResizeDetail {
   /** The column widths as fractions of the available space (adding up to 1), the same shape as `<bk-split>`. */
@@ -737,6 +739,12 @@ export class BkTiles extends LitElement {
     const tile = this.tileOf(e);
     const handle = tile && this.handleOf(e, tile);
     if (!tile || !handle) return;
+    // A control between the click and the handle (a pane header's menu button) takes the click; the handle's own
+    // inside (a bk-button that is the handle) doesn't count.
+    for (const n of e.composedPath()) {
+      if (n === handle) break;
+      if (n instanceof HTMLElement && n.matches(CONTROL) && !handle.shadowRoot?.contains(n)) return;
+    }
     this.openMenu(tile, handle, { x: e.clientX, y: handle.getBoundingClientRect().bottom });
   }
 

@@ -262,6 +262,17 @@ describe("bk-tiles", () => {
       expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent!.trim()).toBe("Dropped T0. Position 2 of 3.");
     });
 
+    it("a click on a button inside the handle is the button's, not the menu's", async () => {
+      const el = await mount(`<bk-tiles min="300"><div data-tiles-label="A"><header data-tiles-handle>A <button>Act</button></header></div><div data-tiles-label="B"><header data-tiles-handle>B</header></div></bk-tiles>`);
+      click(el.tiles[0].querySelector("button")!);
+      await settle();
+      expect(menuOf(el)?.open ?? false).toBe(false);
+      click(el.tiles[0].querySelector("header")!);
+      await settle();
+      await menuOf(el).updateComplete;
+      expect(menuOf(el).open).toBe(true);
+    });
+
     it("Wider and Narrower step the column by 10 %", async () => {
       const el = await mount(`<bk-tiles min="200" cols="2">${tiles(2)}</bk-tiles>`);
       const widths: number[][] = [];
