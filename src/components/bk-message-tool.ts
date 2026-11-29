@@ -34,6 +34,8 @@ const KEYS = {
  * - `state`: `pending` (queued), `running` (a pulse line; it stands still with reduced motion), `waiting` (for the user, e.g. an approval),
  *   `done`, `error` or `denied` (the user said no). Each state shows an icon and a text ("Done",
  *   "Failed"), not a colour alone (i18n `toolPending` … `toolDenied`; `state-text` replaces it).
+ * - The line runs over the full width: the state icon and the text, then the state and a chevron
+ *   at its end (a `bk-disclosure` of `variant="row"`), so the steps of a job line up.
  * - It is a disclosure (WAI-ARIA APG): the line opens to the `input` and `output` slots, each under
  *   a small label ("Input", "Result"; i18n `toolInput`, `toolOutput`). Click, Enter or Space
  *   toggles it. `state="error"` opens it, so the reason of the failure is in view.
@@ -53,6 +55,9 @@ const KEYS = {
  * @csspart status - The state text.
  * @csspart input - The wrapper of the input.
  * @csspart output - The wrapper of the result.
+ * @cssprop --bk-message-tool-padding-inline - Inline padding of the line and the open content (default --bk-space-1).
+ * @cssprop --bk-message-tool-padding-block - Block padding of the line (default --bk-space-1).
+ * @cssprop --bk-message-tool-radius - Corner radius of the line's hover (default --bk-radius-sm).
  * @cssprop --bk-message-tool-fg - Text colour of the line (default --bk-disclosure-fg, else --bk-text-muted).
  * @cssprop --bk-message-tool-gap - Space between input, result and more content (default --bk-space-2).
  * @cssprop --bk-message-tool-label-fg - Colour of the labels "Input" and "Result" (default --bk-text-muted).
@@ -109,7 +114,14 @@ export class BkMessageTool extends LitElement {
       display: block; min-width: 0;
       --_bk-tool-icon: var(--bk-text-muted);
     }
-    bk-disclosure { --bk-disclosure-fg: var(--bk-message-tool-fg, var(--bk-disclosure-fg, var(--bk-text-muted))); }
+    bk-disclosure {
+      --bk-disclosure-fg: var(--bk-message-tool-fg, var(--bk-disclosure-fg, var(--bk-text-muted)));
+      --bk-disclosure-padding-inline: var(--bk-message-tool-padding-inline, var(--bk-space-1));
+      --bk-disclosure-padding-block: var(--bk-message-tool-padding-block, var(--bk-space-1));
+      --bk-disclosure-radius: var(--bk-message-tool-radius, var(--bk-radius-sm));
+      /* The icon and the content line up with the text around it; the hover reaches past it by the padding. */
+      margin-inline: calc(-1 * var(--bk-message-tool-padding-inline, var(--bk-space-1)));
+    }
     :host([state="running"]) { --_bk-tool-icon: var(--bk-accent-text); }
     :host([state="done"]) { --_bk-tool-icon: var(--bk-message-tool-done-fg, var(--bk-success-text)); }
     :host([state="error"]) { --_bk-tool-icon: var(--bk-message-tool-error-fg, var(--bk-danger-text)); }
@@ -150,7 +162,7 @@ export class BkMessageTool extends LitElement {
 
   render() {
     const icon = ICONS[this.state] ?? ICONS.done;
-    return html`<bk-disclosure part="disclosure" size=${this.size} label=${this.name} ?open=${this.open} @toggle=${this.onToggle}>
+    return html`<bk-disclosure part="disclosure" variant="row" size=${this.size} label=${this.name} ?open=${this.open} @toggle=${this.onToggle}>
       ${this.state === "running"
         ? html`<bk-spinner slot="start" class="icon" variant="pulse" size="sm"></bk-spinner>`
         : html`<bk-icon slot="start" class="icon" name=${icon}></bk-icon>`}

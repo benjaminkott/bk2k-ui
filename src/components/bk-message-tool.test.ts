@@ -65,6 +65,26 @@ describe("bk-message-tool", () => {
   });
 });
 
+describe("bk-message-tool line", () => {
+  it("runs over the full width with the state and the chevron at its end", async () => {
+    const el = await mount<BkMessageTool>(`<div style="width: 600px"><bk-message-tool name="search_docs" state="done"></bk-message-tool></div>`);
+    const tool = el.querySelector<BkMessageTool>("bk-message-tool")!;
+    await tool.updateComplete;
+    await disclosure(tool).updateComplete;
+    const root = disclosure(tool).shadowRoot!;
+    const line = root.querySelector(".button")!.getBoundingClientRect();
+    const caret = root.querySelector(".caret")!.getBoundingClientRect();
+    const status = tool.shadowRoot!.querySelector("[part=status]")!.getBoundingClientRect();
+    // The hover reaches past the text around it by the padding; the icon lines up with that text.
+    const box = el.getBoundingClientRect();
+    const icon = tool.shadowRoot!.querySelector("[slot=start]")!.getBoundingClientRect();
+    expect(Math.round(line.width)).toBe(608);
+    expect(Math.abs(icon.left - box.left)).toBeLessThan(1);
+    expect(caret.left).toBeGreaterThan(status.right);
+    expect(line.right - caret.right).toBeLessThan(12);
+  });
+});
+
 describe("bk-message-tool size", () => {
   it("passes size to the disclosure and keeps the muted line", async () => {
     const el = await mount<BkMessageTool>(`<bk-message-tool name="t" size="sm"></bk-message-tool>`);

@@ -81,6 +81,17 @@ describe("bk-disclosure", () => {
     expect(Math.abs(text - host.getBoundingClientRect().left)).toBeLessThan(1);
   });
 
+  it("a row ends with its end content and a chevron", async () => {
+    const host = await mount(`<div style="width: 600px"><bk-disclosure variant="row" label="Ran git status"><span slot="end">42 s</span></bk-disclosure></div>`);
+    const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
+    const at = (sel: string) => d.shadowRoot!.querySelector(sel)!.getBoundingClientRect();
+    const line = at(".button");
+    expect(at(".caret").left).toBeGreaterThanOrEqual(at(".end").right);
+    expect(line.right - at(".caret").right).toBeLessThan(16);
+    expect(at(".end").left - at(".text").right).toBeGreaterThan(300);
+    expect(d.shadowRoot!.querySelector(".caret")!.getAttribute("name")).toBe("chevron-down");
+  });
+
   it("opens when find-in-page reaches the closed content (beforematch) and fires toggle", async () => {
     const host = await mount(`<bk-disclosure label="Ran git log"><pre>log</pre></bk-disclosure>`);
     const d = host.querySelector<BkDisclosure>("bk-disclosure")!;
