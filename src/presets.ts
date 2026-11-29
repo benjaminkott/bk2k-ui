@@ -50,11 +50,9 @@ export const presets = {
   },
   soft: {
     label: "Soft Depth",
-    description: "Cool canvas, raised surfaces with soft shadows, round corners, airy spacing, slower motion, an indigo-to-pink gradient on accent fills.",
+    description: "Cool canvas, raised surfaces with soft shadows, round corners, airy spacing, slower motion, a flat indigo accent.",
     tokens: {
       "--bk-accent": "oklch(0.55 0.2 278)",
-      "--bk-accent-2": "oklch(0.6 0.2 330)",
-      "--bk-gradient": "1",
       "--bk-neutral": "oklch(0.55 0.02 270)",
       "--bk-bg-light": "0.962",
       "--bk-bg-dark": "0.17",
@@ -68,7 +66,6 @@ export const presets = {
       "--bk-control-scale": "1.08",
       "--bk-motion": "1.3",
       "--bk-current-tint": "1",
-      "--bk-glow-strength": "0.7",
     },
   },
   graphite: {
