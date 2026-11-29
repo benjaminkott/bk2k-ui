@@ -1,0 +1,56 @@
+import { LitElement, nothing } from "lit";
+/**
+ * Keycaps for a keyboard shortcut, named the way the user's platform does:
+ *
+ * ```html
+ * <bk-kbd keys="Mod+Shift+P"></bk-kbd>   ⌘ ⇧ P on a Mac, Ctrl Shift P elsewhere (Strg Umschalt P in German)
+ * <bk-kbd shortcut="search"></bk-kbd>    the keys of a shortcut registered with registerShortcuts()
+ * <bk-kbd>Esc</bk-kbd>                   one keycap with literal text
+ * ```
+ *
+ * See `src/shortcuts.ts` for the key syntax. The symbols are hidden from screen readers, which
+ * read the keys spelled out instead ("Command Shift P").
+ *
+ * @slot - Literal key text, used when neither `keys` nor `shortcut` is set.
+ * @csspart key - Each keycap (`<kbd>`).
+ * @cssprop --bk-kbd-bg - Keycap background (default --bk-surface-2).
+ * @cssprop --bk-kbd-fg - Keycap text colour (default --bk-text-muted).
+ * @cssprop --bk-kbd-border - Keycap border colour (default --bk-line-mid).
+ * @cssprop --bk-kbd-radius - Keycap corner radius (default --bk-radius-xs).
+ * @cssprop --bk-kbd-font - Keycap font (default --bk-font).
+ * @cssprop --bk-kbd-font-size - Text size (default --bk-text-xs; --bk-text-2xs at size sm, --bk-text-sm at size lg).
+ * @cssprop --bk-kbd-font-weight - Text weight (default --bk-weight-medium).
+ * @cssprop --bk-kbd-height - Keycap height (default 1.75em, so it follows the size's text size and sits inside a control of the same size).
+ * @cssprop --bk-kbd-padding - Inline padding (default --bk-space-1).
+ * @cssprop --bk-kbd-gap - Space between keycaps (default --bk-space-0).
+ *
+ * @tag bk-kbd
+ */
+export declare class BkKbd extends LitElement {
+    static properties: {
+        keys: {};
+        shortcut: {};
+        size: {
+            reflect: boolean;
+        };
+    };
+    /** Key combination, e.g. `Mod+K`, `Shift+Enter`. */
+    keys: string | undefined;
+    /** Id of a registered shortcut whose keys to show (wins over `keys`). */
+    shortcut: string | undefined;
+    /** `sm` for menus and tight rows, `md` (default), `lg` next to large controls. */
+    size: "sm" | "md" | "lg";
+    private i18n;
+    private unsubscribe?;
+    constructor();
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    static styles: import("lit").CSSResult[];
+    render(): typeof nothing | import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-kbd": BkKbd;
+    }
+}
+//# sourceMappingURL=bk-kbd.d.ts.map

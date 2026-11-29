@@ -1,0 +1,38 @@
+import { nothing, type ReactiveController, type ReactiveControllerHost } from "lit";
+import type { LocalizeController } from "../i18n.js";
+import "../components/bk-spinner.js";
+/** What a component needs for `busy`: the two properties and the host of the controller. */
+export type BusyHost = ReactiveControllerHost & HTMLElement & {
+    busy: boolean;
+    busyLabel: string | undefined;
+};
+/**
+ * `busy` on a region (card, panel, pane): the content stays, but a veil and a spinner cover it and it cannot be used
+ * while it reloads. Shared by `bk-card`, `bk-panel` and `bk-pane`.
+ *
+ * - `aria-busy="true"` follows `busy` at once.
+ * - The veil, the inert content and the announcement follow after `--bk-loading-delay` and stay
+ *   `--bk-loading-min` (see `LoadingController`), so a fast reload does not flash.
+ * - Focus inside the region moves to the region itself when the content turns inert.
+ * - The text is announced once, politely, through the shared live region (the content is inert and hidden from assistive technology).
+ *
+ * The component binds `?inert=${busy.inert}` to each content element and renders `busy.veil()` last.
+ */
+export declare class BusyController implements ReactiveController {
+    private host;
+    private i18n;
+    private loader;
+    private wasVisible;
+    private ownTabindex;
+    constructor(host: BusyHost, i18n: LocalizeController);
+    /** The content is inert (and the veil shows). */
+    get inert(): boolean;
+    hostUpdate(): void;
+    hostDisconnected(): void;
+    private release;
+    /** The veil with the spinner; render it as the last child of the positioned box. */
+    veil(): typeof nothing | import("lit-html").TemplateResult<1>;
+}
+/** Styles of the veil. The box that renders it is `position: relative`. */
+export declare const busyStyles: import("lit").CSSResult;
+//# sourceMappingURL=busy.d.ts.map

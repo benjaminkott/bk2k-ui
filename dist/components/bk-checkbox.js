@@ -1,0 +1,134 @@
+import { css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+import { ToggleControl, checkboxSize } from "../internal/toggle-control.js";
+import "./bk-icon.js";
+/**
+ * A checkbox with a label and an optional description, for a yes or no choice.
+ *
+ * Form-associated, supports `indeterminate`, fires native-style `input` and `change`; read
+ * `event.target.checked`. Several boxes that belong together go in a `<bk-checkbox-group>`.
+ *
+ * `variant="card"` (on the box or on its `<bk-checkbox-group>`) shows it as a choice card: a
+ * bordered box with an optional leading visual (`start`), the label, the description,
+ * trailing content (`end`) and the check at the end.
+ *
+ * @slot - Label content (alternative to the `label` attribute).
+ * @slot start - Leading content of a card: an icon, an icon tile, a key.
+ * @slot end - Trailing content of a card: a price, a chip.
+ * @csspart base - The `<label>` wrapping everything.
+ * @csspart box - The check box.
+ * @csspart label - The label text.
+ * @csspart description - The second line under the label.
+ * @csspart error - The validation message.
+ * @cssprop --bk-checkbox-size - Box size at every size (overrides the per-size tokens). `<bk-radio>` reads it too.
+ * @cssprop --bk-checkbox-size-{sm|md|lg} - Box size per size (default --bk-icon-sm / halfway between --bk-icon-sm and --bk-icon-md / --bk-icon-md: 16 / 18 / 20px at text scale 1). `<bk-radio>` reads them too.
+ * @cssprop --bk-checkbox-radius - Box radius (default --bk-radius-xs).
+ * @cssprop --bk-checkbox-card-padding - Padding of a card (default --bk-space-3).
+ * @cssprop --bk-checkbox-card-gap - Space between the parts of a card (default --bk-space-3).
+ * @cssprop --bk-checkbox-card-bg - Background of a card (default --bk-surface).
+ * @cssprop --bk-checkbox-card-border - Border of a card (default --bk-line).
+ * @cssprop --bk-checkbox-card-radius - Corner radius of a card (default --bk-radius-container, else --bk-radius-lg).
+ * @cssprop --bk-checkbox-card-hover - Background of a hovered card (default --bk-hover).
+ * @cssprop --bk-checkbox-card-pressed - Background of a pressed card (default --bk-pressed).
+ * @cssprop --bk-checkbox-card-selected-bg - Background of a checked card (default --bk-accent-soft).
+ * @cssprop --bk-checkbox-card-selected-border - Border of a checked card (default --bk-accent-solid).
+ * @cssprop --bk-checkbox-card-label-weight - Weight of a card's label (default --bk-weight-medium).
+ * @cssprop --bk-checkbox-bg - Box background when unchecked (default --bk-surface).
+ * @cssprop --bk-checkbox-border - Box border when unchecked (default --bk-line-strong).
+ * @cssprop --bk-checkbox-border-hover - Box border on hover when unchecked (default --bk-line-hover).
+ * @cssprop --bk-checkbox-pressed-bg - Box background while pressed when unchecked (default --bk-pressed).
+ * @cssprop --bk-checkbox-checked-bg - Box background when checked (default --bk-accent-solid).
+ * @cssprop --bk-checkbox-checked-hover-bg - Box background on hover when checked (default --bk-accent-hover).
+ * @cssprop --bk-checkbox-checked-pressed-bg - Box background while pressed when checked (default --bk-accent-active).
+ * @cssprop --bk-checkbox-checked-fg - Check mark colour (default --bk-on-accent).
+ * @fires input - When toggled.
+ * @fires change - When toggled.
+ *
+ * @tag bk-checkbox
+ */
+export class BkCheckbox extends ToggleControl {
+    static properties = {
+        ...ToggleControl.properties,
+        indeterminate: { type: Boolean, reflect: true },
+    };
+    constructor() {
+        super();
+        this.indeterminate = false;
+    }
+    static styles = [base, ToggleControl.toggleStyles, css `
+    :host { --_box: ${checkboxSize.md}; }
+    :host([size="sm"]) { --_box: ${checkboxSize.sm}; }
+    :host([size="lg"]) { --_box: ${checkboxSize.lg}; }
+    .indicator {
+      flex: none; display: grid; place-items: center;
+      width: var(--_box); height: var(--_box); margin-top: calc((1lh - var(--_box)) / 2 + 1px);
+      border-radius: var(--bk-checkbox-radius, var(--bk-radius-xs));
+      background: var(--bk-checkbox-bg, var(--bk-surface)); border: var(--bk-border-width) solid var(--bk-checkbox-border, var(--bk-line-strong)); box-shadow: var(--bk-shadow-control);
+      color: var(--bk-checkbox-checked-fg, var(--bk-on-accent));
+      transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast);
+    }
+    @media (hover: hover) { :host(:not([disabled]):not(:state(disabled)):not(:state(readonly)):not([checked]):not([indeterminate])) label:hover .indicator { border-color: var(--bk-checkbox-border-hover, var(--bk-line-hover)); } }
+    :host(:not([disabled]):not(:state(disabled)):not(:state(readonly))) label:active .indicator { background-color: var(--bk-checkbox-pressed-bg, var(--bk-pressed)); }
+    @media (hover: hover) {
+      :host(:not([disabled]):not(:state(disabled)):not(:state(readonly))[checked]) label:hover .indicator, :host(:not([disabled]):not(:state(disabled)):not(:state(readonly))[indeterminate]) label:hover .indicator {
+        background-color: var(--bk-checkbox-checked-hover-bg, var(--bk-accent-hover)); border-color: var(--bk-checkbox-checked-hover-bg, var(--bk-accent-hover));
+      }
+    }
+    :host(:not([disabled]):not(:state(disabled)):not(:state(readonly))[checked]) label:active .indicator, :host(:not([disabled]):not(:state(disabled)):not(:state(readonly))[indeterminate]) label:active .indicator {
+      background-color: var(--bk-checkbox-checked-pressed-bg, var(--bk-accent-active)); border-color: var(--bk-checkbox-checked-pressed-bg, var(--bk-accent-active));
+    }
+    :host([checked]) .indicator, :host([indeterminate]) .indicator {
+      background: var(--bk-checkbox-checked-bg, var(--bk-accent-solid)); border-color: var(--bk-checkbox-checked-bg, var(--bk-accent-solid));
+    }
+    :host([invalid]) .indicator, :host(:state(invalid)) .indicator { border-color: var(--bk-danger-solid); }
+    bk-icon { --bk-icon-size: calc(var(--_box) - 2 * var(--bk-border-width)); }
+
+    /* Choice card: the same box as a card radio, the check at the end. */
+    :host(:state(card)) { display: flex; min-width: 0; }
+    :host(:state(card)) label {
+      flex: 1; align-items: center; gap: var(--bk-checkbox-card-gap, var(--bk-space-3)); min-width: 0;
+      padding: var(--bk-checkbox-card-padding, var(--bk-space-3));
+      background: var(--bk-checkbox-card-bg, var(--bk-surface));
+      border: var(--bk-border-width) solid var(--bk-checkbox-card-border, var(--bk-line));
+      border-radius: var(--bk-checkbox-card-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+      transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast);
+    }
+    :host(:state(card)) .text { flex: 1; min-width: 0; }
+    :host(:state(card)) .indicator { order: 1; margin-top: 0; }
+    :host(:state(card)) ::slotted([slot="end"]) { order: 2; }
+    :host(:state(card)) [part="label"] { font-weight: var(--bk-checkbox-card-label-weight, var(--bk-weight-medium)); }
+    @media (hover: hover) {
+      :host(:state(card):not([checked]):not([disabled]):not(:state(disabled)):not(:state(readonly))) label:hover { background: var(--bk-checkbox-card-hover, var(--bk-hover)); }
+    }
+    :host(:state(card):not([checked]):not([disabled]):not(:state(disabled)):not(:state(readonly))) label:active { background: var(--bk-checkbox-card-pressed, var(--bk-pressed)); }
+    :host(:state(card)[checked]) label {
+      background: var(--bk-checkbox-card-selected-bg, var(--bk-accent-soft));
+      border-color: var(--bk-checkbox-card-selected-border, var(--bk-accent-solid));
+    }
+    :host(:state(card):state(invalid)) label { border-color: var(--bk-danger-solid); }
+    /* The card is the focused part: the ring goes around it, not around the box. */
+    :host(:state(card)) input:focus-visible + .indicator { outline: none; }
+    :host(:state(card)) label:has(input:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    @media (forced-colors: active) {
+      :host(:state(card)) label { border-color: CanvasText; }
+      :host(:state(card)[checked]) label { border-color: Highlight; }
+    }
+  `];
+    updated(changed) {
+        super.updated(changed);
+        const input = this.control;
+        if (input)
+            input.indeterminate = this.indeterminate;
+    }
+    onChange(e) {
+        this.indeterminate = false;
+        super.onChange(e);
+    }
+    renderIndicator() {
+        const icon = this.indeterminate ? "remove" : this.checked ? "check" : "";
+        return html `<span class="indicator" part="box">${icon ? html `<bk-icon name=${icon}></bk-icon>` : nothing}</span>`;
+    }
+}
+define("bk-checkbox", BkCheckbox);
+//# sourceMappingURL=bk-checkbox.js.map

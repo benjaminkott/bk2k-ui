@@ -1,0 +1,45 @@
+import { LitElement } from "lit";
+/**
+ * A hairline between zones of a `<bk-nav>`, e.g. between the main pages and the tools.
+ *
+ * ```html
+ * <bk-nav orientation="horizontal">
+ *   <bk-nav-item href="/">Overview</bk-nav-item>
+ *   <bk-nav-divider></bk-nav-divider>
+ *   <bk-nav-item href="/tools">Tools</bk-nav-item>
+ * </bk-nav>
+ * ```
+ *
+ * The nav is a list of links, and a list can only own list items. So the divider is decoration
+ * only: it has no role (`role="none"`) and is hidden from assistive technology. When the zones
+ * need names for screen reader users too, use `<bk-nav-group>` with a `label`.
+ *
+ * In a vertical nav and in the rail the line runs across; in a horizontal nav it stands upright
+ * between the items. Put it directly inside `<bk-nav>`.
+ *
+ * @cssprop --bk-nav-divider-color - Line colour (default --bk-nav-group-guide, then --bk-line).
+ * @cssprop --bk-nav-divider-spacing - Space before and after the line along the nav (default --bk-space-2).
+ * @cssprop --bk-nav-divider-inset - Distance of the line ends from the nav edges in a vertical nav (default --bk-space-1).
+ * @cssprop --bk-nav-divider-length - Height of the upright line in a horizontal nav (default --bk-icon-md).
+ *
+ * @tag bk-nav-divider
+ */
+export declare class BkNavDivider extends LitElement {
+    static properties: {
+        horizontal: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+    };
+    /** Upright line in a horizontal nav. Set by `<bk-nav>`; don't set it yourself. */
+    horizontal: boolean;
+    constructor();
+    connectedCallback(): void;
+    static styles: import("lit").CSSResult[];
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-nav-divider": BkNavDivider;
+    }
+}
+//# sourceMappingURL=bk-nav-divider.d.ts.map

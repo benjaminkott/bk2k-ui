@@ -1,0 +1,341 @@
+import { p as e, s as t, t as n, u as r } from "./define-DLAUWXzs.js";
+import { t as i } from "./if-defined-C22Gtle9.js";
+import { t as a } from "./live-C5Epmplx.js";
+import { t as o } from "./style-map-B46sQ5Yf.js";
+import { t as s } from "./events-DQ4e9cPN.js";
+import { t as c } from "./text-field-Dgoe3BQO.js";
+import "./bk-icon-KeVg0loG.js";
+// dist/internal/mask.js
+var l = {
+	9: /[0-9]/,
+	a: /\p{L}/u,
+	"*": /\S/u
+}, u = /* @__PURE__ */ new Map();
+function d(e) {
+	let t = u.get(e);
+	if (t) return t;
+	t = [];
+	for (let n = 0; n < e.length; n++) {
+		let r = e[n];
+		r === "\\" && n + 1 < e.length ? t.push({ fixed: e[++n] }) : l[r] ? t.push({ slot: l[r] }) : t.push({ fixed: r });
+	}
+	return u.set(e, t), t;
+}
+function f(e) {
+	return d(e).filter((e) => e.slot).length;
+}
+function p(e) {
+	let t = d(e).filter((e) => e.slot);
+	return t.length > 0 && t.every((e) => e.slot === l[9]);
+}
+function m(e, t) {
+	let n = d(t), r = [...e], i = "", a = 0;
+	for (let e of n) {
+		if (a >= r.length) break;
+		if (e.fixed !== void 0) r[a] === e.fixed && a++;
+		else {
+			for (; a < r.length && !e.slot.test(r[a]);) a++;
+			a < r.length && (i += r[a++]);
+		}
+	}
+	return i;
+}
+function h(e, t) {
+	let n = d(t), r = [...e], i = "", a = "", o = 0;
+	for (let e of n) {
+		if (o >= r.length) break;
+		e.fixed === void 0 ? (i += a + r[o++], a = "") : a += e.fixed;
+	}
+	return i;
+}
+function g(e, t, n) {
+	if (n <= 0) return 0;
+	let r = d(t), i = [...e], a = 0, o = 0;
+	for (let e of r) {
+		if (o >= i.length) break;
+		if (e.fixed !== void 0) i[o] === e.fixed && o++;
+		else if (o++, ++a === n) return i.slice(0, o).join("").length;
+	}
+	return e.length;
+}
+// dist/components/bk-input-text.js
+var _ = /* @__PURE__ */ new Set([
+	"text",
+	"email",
+	"password",
+	"search",
+	"url",
+	"tel"
+]), v = {
+	number: "<bk-input-number>",
+	date: "<bk-input-date>",
+	time: "<bk-input-time>",
+	"datetime-local": "<bk-input-date> and <bk-input-time>",
+	month: "<bk-input-date>",
+	week: "<bk-input-date>",
+	color: "<bk-input-color>",
+	range: "<bk-input-slider>",
+	file: "<bk-input-file>",
+	checkbox: "<bk-checkbox>",
+	radio: "<bk-radio-group>"
+}, y = /* @__PURE__ */ new Set(), b = class n extends c {
+	static properties = {
+		...c.properties,
+		value: {},
+		type: { reflect: !0 },
+		placeholder: {},
+		readonly: {
+			type: Boolean,
+			reflect: !0
+		},
+		multiline: {
+			type: Boolean,
+			reflect: !0
+		},
+		mono: {
+			type: Boolean,
+			reflect: !0
+		},
+		rows: { type: Number },
+		autocomplete: {},
+		inputmode: {},
+		minlength: { type: Number },
+		maxlength: { type: Number },
+		pattern: {},
+		mask: {},
+		enterKeyHint: { attribute: "enterkeyhint" },
+		autofocus: { type: Boolean },
+		revealLabel: { attribute: "reveal-label" },
+		counter: {
+			type: Boolean,
+			reflect: !0
+		},
+		autogrow: {
+			type: Boolean,
+			reflect: !0
+		},
+		maxRows: {
+			type: Number,
+			attribute: "max-rows"
+		},
+		revealed: { state: !0 }
+	};
+	get leadIcon() {
+		return this.icon ?? (this.type === "search" ? "search" : void 0);
+	}
+	defaultValue = "";
+	constructor() {
+		super(), this.value = "", this.type = "text", this.readonly = !1, this.multiline = !1, this.mono = !1, this.autofocus = !1, this.enterKeyHint = "", this.counter = !1, this.autogrow = !1, this.revealed = !1;
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.defaultValue ||= this.getAttribute("value") ?? "";
+	}
+	static styles = [c.styles, e`
+    :host { --_font-size: var(--bk-input-font-size); }
+    :host([mono]) :is(input, textarea) { font-family: var(--bk-input-mono-font, var(--bk-font-mono)); font-variant-numeric: tabular-nums; }
+    /* Round controls stay round in one line only: a text box with several lines caps its corners. */
+    :host([multiline]) .box {
+      align-items: flex-start; padding-block: var(--bk-space-2);
+      border-radius: var(--bk-field-multiline-radius, min(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))), var(--bk-radius-lg)));
+    }
+    textarea { resize: vertical; min-height: var(--bk-input-textarea-min-height, 5lh); line-height: var(--bk-leading); }
+    /* Unstyled browser UI: the clear and reveal buttons replace it. */
+    input::-webkit-search-cancel-button, input::-webkit-search-decoration { appearance: none; display: none; }
+    input::-ms-clear, input::-ms-reveal { display: none; }
+    :host([autogrow]) textarea {
+      field-sizing: content; resize: none; overflow-y: auto;
+      min-height: var(--bk-input-textarea-min-height, calc(var(--_rows) * 1lh)); max-height: calc(var(--_max-rows) * 1lh);
+    }
+    .affix { color: var(--bk-input-affix-color, var(--bk-field-affix-color, var(--bk-text-muted))); }
+    .action {
+      --_hover: var(--bk-input-button-hover-bg, var(--bk-field-button-hover-bg, var(--bk-hover)));
+      --_pressed: var(--bk-input-button-pressed-bg, var(--bk-field-button-pressed-bg, var(--bk-pressed)));
+      --_size: var(--bk-input-button-size, var(--bk-field-button-size, calc(var(--_icon) + 2 * var(--bk-space-1))));
+      border-radius: var(--bk-input-button-radius, var(--bk-field-button-radius, var(--bk-radius-sm)));
+      color: var(--bk-input-button-fg, var(--bk-field-button-fg, var(--bk-text-muted)));
+    }
+    :host(:not([multiline])) .box:has(.action) { padding-inline-end: var(--bk-space-1); }
+    /* A button in the end slot sits as close to the edge as the clear and reveal buttons. */
+    :host { --_bk-input-text-end-pad: var(--bk-field-padding-md, var(--bk-space-3)); }
+    :host([size="sm"]) { --_bk-input-text-end-pad: var(--bk-field-padding-sm, var(--bk-space-2)); }
+    :host([size="lg"]) { --_bk-input-text-end-pad: var(--bk-field-padding-lg, var(--bk-space-4)); }
+    :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button[slot="end"]),
+    :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--bk-space-1) - var(--_bk-input-text-end-pad)); }
+    .foot-end .limit { color: var(--bk-input-counter-limit-color, var(--bk-warning-text)); }
+    .foot-end { color: var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted))); font-variant-numeric: tabular-nums; }
+    @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }
+  `];
+	get control() {
+		return this.renderRoot?.querySelector("input, textarea") ?? null;
+	}
+	formValue() {
+		return this.value;
+	}
+	get formattedValue() {
+		return this.mask ? h(this.value, this.mask) : this.value;
+	}
+	get maskInputmode() {
+		return this.mask && p(this.mask) ? "numeric" : void 0;
+	}
+	computeValidity() {
+		let e = super.computeValidity();
+		return this.mask && this.value && [...this.value].length < f(this.mask) && !e.flags.patternMismatch ? {
+			flags: {
+				...e.flags,
+				patternMismatch: !0
+			},
+			message: this.i18n.t("maskIncomplete")
+		} : e;
+	}
+	resetValue() {
+		this.value = this.defaultValue, this.revealed = !1;
+	}
+	restoreValue(e) {
+		this.value = e;
+	}
+	get filled() {
+		return !!this.value;
+	}
+	get editable() {
+		return super.editable && !this.readonly;
+	}
+	get showAffixes() {
+		return !this.multiline;
+	}
+	emptyValue() {
+		this.value = "";
+		let e = this.native;
+		e && (e.value = ""), this.growFallback();
+	}
+	get nativeType() {
+		return _.has(this.type) ? this.type : "text";
+	}
+	willUpdate(e) {
+		if (super.willUpdate(e), this.mask && (e.has("value") || e.has("mask"))) {
+			let e = m(this.value, this.mask);
+			e !== this.value && (this.value = e);
+		}
+		if (e.has("type") && !_.has(this.type) && !y.has(this.type)) {
+			y.add(this.type);
+			let e = v[this.type];
+			console.warn(`<bk-input-text type="${this.type}"> renders as type="text": bk-input-text takes only text types (${[..._].join(", ")}).${e ? ` Use ${e} instead.` : ""}`, this);
+		}
+	}
+	get native() {
+		return this.control;
+	}
+	focus(e) {
+		this.native?.focus(e);
+	}
+	blur() {
+		this.native?.blur();
+	}
+	select() {
+		this.native?.select();
+	}
+	get selectionStart() {
+		return this.native?.selectionStart ?? null;
+	}
+	get selectionEnd() {
+		return this.native?.selectionEnd ?? null;
+	}
+	setSelectionRange(e, t, n) {
+		this.native?.setSelectionRange(e, t, n);
+	}
+	setRangeText(e, t, n, r) {
+		let i = this.native;
+		i && (t === void 0 ? i.setRangeText(e) : i.setRangeText(e, t, n ?? t, r), this.value = i.value);
+	}
+	onInput(e) {
+		let t = e.target;
+		this.mask ? this.applyMask(t) : this.value = t.value, this.growFallback();
+	}
+	applyMask(e) {
+		let t = this.mask, n = e.selectionStart ?? e.value.length, r = [...m(e.value.slice(0, n), t)].length;
+		this.value = m(e.value, t);
+		let i = h(this.value, t);
+		if (e.value !== i) {
+			e.value = i;
+			try {
+				e.setSelectionRange(g(i, t, r), g(i, t, r));
+			} catch {}
+		}
+	}
+	growFallback() {
+		if (!this.autogrow || !this.multiline || n.fieldSizing) return;
+		let e = this.native;
+		e && (e.style.height = "auto", e.style.height = `${e.scrollHeight}px`);
+	}
+	static fieldSizing = typeof CSS < "u" && CSS.supports("field-sizing", "content");
+	firstUpdated() {
+		this.growFallback();
+	}
+	toggleReveal() {
+		let e = this.native, t = e?.selectionStart ?? null, n = e?.selectionEnd ?? null, r = e?.selectionDirection ?? void 0;
+		this.revealed = !this.revealed, this.updateComplete.then(() => {
+			e && t !== null && n !== null && e.setSelectionRange(t, n, r);
+		});
+	}
+	onKeydown(e) {
+		if (e.key === "Escape" && this.type === "search" && this.value && !this.readonly && !e.isComposing && !e.defaultPrevented) {
+			e.preventDefault(), e.stopPropagation(), this.clear();
+			return;
+		}
+		if (e.key !== "Enter" || this.multiline || e.isComposing || e.defaultPrevented) return;
+		let t = this.internals.form;
+		t && setTimeout(() => t.requestSubmit());
+	}
+	onChange() {
+		s(this, "change");
+	}
+	counterParts() {
+		let e = new Intl.NumberFormat(this.i18n.locale), t = this.value.length, n = this.maxlength !== void 0 && this.maxlength >= 0 ? this.maxlength : void 0, r = e.format(t), i = n === void 0 ? "" : e.format(n), a = n === void 0 ? Infinity : n - t, o = n !== void 0 && a <= Math.max(5, Math.ceil(n * .1));
+		return {
+			visible: n === void 0 ? r : this.i18n.t("characterCount", {
+				count: r,
+				max: i
+			}),
+			label: this.i18n.t("characterCountLabel", {
+				count: r,
+				max: i
+			}),
+			live: o ? this.i18n.t("charactersLeft", {
+				count: Math.max(0, a),
+				left: e.format(Math.max(0, a))
+			}) : "",
+			limit: n !== void 0 && a <= 0
+		};
+	}
+	render() {
+		let e = this.counter ? this.counterParts() : void 0, n = this.descriptionIds(e ? "counter" : void 0), s = this.label ? void 0 : this.forwardedName, c = this.type === "password" && !this.multiline, l = c && this.revealed ? "text" : this.nativeType, u = this.autogrow ? o({
+			"--_rows": String(this.rows ?? 2),
+			"--_max-rows": this.maxRows ? String(this.maxRows) : "none"
+		}) : t, d = this.isDisabled, f = this.showInvalid ? "true" : "false", p = this.multiline ? r`<textarea part="input" id="control" .value=${a(this.value)} name=${i(this.name || void 0)}
+          placeholder=${i(this.placeholder)} rows=${i(this.rows)} style=${u} ?disabled=${d}
+          ?readonly=${this.readonly} ?required=${this.required} ?autofocus=${this.autofocus}
+          minlength=${i(this.minlength)} maxlength=${i(this.maxlength)}
+          autocomplete=${i(this.autocomplete)} aria-invalid=${f}
+          aria-describedby=${i(n)} aria-label=${i(s)} enterkeyhint=${i(this.enterKeyHint || void 0)}
+          @input=${this.onInput} @change=${this.onChange}></textarea>` : r`<input part="input" id="control" .value=${a(this.formattedValue)} type=${l}
+          placeholder=${i(this.placeholder)} ?disabled=${d} ?readonly=${this.readonly}
+          ?required=${this.required} ?autofocus=${this.autofocus} minlength=${i(this.minlength)}
+          maxlength=${i(this.mask ? void 0 : this.maxlength)} pattern=${i(this.pattern)} autocomplete=${i(this.autocomplete)}
+          inputmode=${i(this.inputmode ?? this.maskInputmode)} enterkeyhint=${i(this.enterKeyHint || void 0)} aria-invalid=${f}
+          aria-describedby=${i(n)} aria-label=${i(s)}
+          @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />`;
+		return this.renderField(r`<div class=${this.boxClass} part="box">
+        ${this.renderStart()}
+        ${this.renderPrefix()}
+        ${p}
+        ${this.renderSuffix()}
+        ${this.renderClear()}
+        ${c ? r`<button class="action interactive reveal" part="reveal-button" type="button"
+          aria-label=${this.revealLabel || this.i18n.t("showPassword")} aria-pressed=${this.revealed ? "true" : "false"} ?disabled=${d}
+          @pointerdown=${this.keepFocus} @click=${this.toggleReveal}><bk-icon name=${this.revealed ? "visibility-off" : "visibility"}></bk-icon></button>` : t}
+        ${this.renderEnd()}
+      </div>`, { footEnd: e ? r`<span class=${e.limit ? "limit" : ""} part="counter" aria-hidden="true">${e.visible}</span>
+        <span class="sr-only" id="counter">${e.label}</span><span class="sr-only" aria-live="polite">${e.live}</span>` : void 0 });
+	}
+};
+n("bk-input-text", b);
+export { b as t };
