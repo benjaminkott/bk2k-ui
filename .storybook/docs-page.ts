@@ -51,10 +51,13 @@ const SECTIONS: [keyof ReturnType<typeof apiOf>, string][] = [
   ["readonly", "Read-only properties"], ["slots", "Slots"], ["events", "Events"], ["parts", "CSS parts"], ["tokens", "CSS custom properties"], ["attributes", "Attributes"],
 ];
 
-/** The keys of a `@keyboard` row as keycaps: `,` separates alternatives, `+` the keys of a chord. */
+/**
+ * The keys of a `@keyboard` row as keycaps: `,` separates alternatives, `+` the keys of a chord.
+ * A description of keys ("Any letter", "Arrow keys") has a space and shows as text, not as a keycap.
+ */
 const keys = (text: string) => text.split(/\s*,\s*/).flatMap((key, i) => [
   i ? h("span", { key: `s${i}`, className: "bk-docs-api-sep" }, " or ") : null,
-  ...key.split(/\s*\+\s*/).flatMap((part, j) => [j ? " + " : null, h("kbd", { key: `${i}-${j}` }, part)]),
+  ...key.split(/\s*\+\s*/).flatMap((part, j) => [j ? " + " : null, /\s/.test(part) ? h("span", { key: `${i}-${j}` }, part) : h("kbd", { key: `${i}-${j}` }, part)]),
 ]);
 
 /** A group of rows in the API table: a heading row, then one row per name. */

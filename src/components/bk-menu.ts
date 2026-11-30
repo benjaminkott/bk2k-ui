@@ -98,7 +98,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @keyboard Enter, Space, ↓ - On the trigger: open the menu and focus the first item (or the checked radio item).
  * @keyboard ↑ - On the trigger: open the menu and focus the last item.
  * @keyboard ↑, ↓, Home, End - Move between the items (wrapping).
- * @keyboard A letter - Jump to the next item that starts with the typed text.
+ * @keyboard Any letter - Jump to the next item that starts with the typed text.
  * @keyboard Enter, Space - Choose the item.
  * @keyboard →, ← - Open a submenu, close it.
  * @keyboard Escape - Close the menu and return focus to the trigger.

@@ -51,7 +51,7 @@ type Pane = "available" | "chosen";
  *
  * @keyboard Enter - Move the active row to the other list.
  * @keyboard Alt + ↑, Alt + ↓ - Move the selected or active rows up or down in the chosen list (`reorder`).
- * @keyboard Space, Shift + ↑/↓, Ctrl + A - Select rows (see `<bk-listbox>`).
+ * @keyboard Space, Shift + ↑, Shift + ↓, Ctrl + A - Select rows (see `<bk-listbox>`).
  * @a11y Two WAI-ARIA listboxes (multi-select) in a labelled group; the buttons have names. Moves and reorders are announced in a live region. Every drag-free: buttons and keys do all.
  * @tag bk-listbox-transfer
  * @slot - `<option>` elements (read as data, not rendered).

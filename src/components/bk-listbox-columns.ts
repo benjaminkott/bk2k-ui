@@ -86,7 +86,7 @@ let uid = 0;
  * @keyboard ← - Back to the column before.
  * @keyboard Enter, Space - On a leaf: choose it.
  * @keyboard Home, End - First and last entry of the column.
- * @keyboard A letter - Jump to the next entry that starts with the typed text.
+ * @keyboard Any letter - Jump to the next entry that starts with the typed text.
  * @a11y Each column is a WAI-ARIA listbox with `aria-activedescendant`; the entries on the open path are selected. A column is named with the label and its level.
  * @tag bk-listbox-columns
  * @slot - `<bk-listbox-item>` elements (read as data, not rendered).

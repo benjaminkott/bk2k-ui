@@ -58,7 +58,7 @@ export type SelectOption = ListboxOption;
  *
  * @keyboard Enter, Space, Alt + ↓ - Open the list.
  * @keyboard ↑, ↓, Home, End, PageUp, PageDown - Move the active option.
- * @keyboard A letter - Jump to the next option that starts with the typed text (opens the list while closed).
+ * @keyboard Any letter - Jump to the next option that starts with the typed text (opens the list while closed).
  * @keyboard Enter, Space, Tab - Pick the active option (`multiple`: Enter and Space toggle it).
  * @keyboard Alt + ↑ - Pick and close.
  * @keyboard Escape - Close the list without a change.

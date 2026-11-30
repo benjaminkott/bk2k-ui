@@ -63,7 +63,7 @@ let uid = 0;
  *
  * @keyboard ↑, ↓ - Move the active option.
  * @keyboard Home, End, PageUp, PageDown - Jump to the ends or by a page.
- * @keyboard A letter - Jump to the next option that starts with the typed text.
+ * @keyboard Any letter - Jump to the next option that starts with the typed text.
  * @keyboard Space, Enter - Select the active option (`multiple`: toggle it).
  * @keyboard Shift + ↑, Shift + ↓ - Extend the selection (`multiple`).
  * @a11y WAI-ARIA APG listbox. Focus stays on the list; `aria-activedescendant` marks the active option. Name it with `label` or `aria-label`.

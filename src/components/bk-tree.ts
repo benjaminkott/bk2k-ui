@@ -94,7 +94,7 @@ export interface TreeSelectDetail {
  * @keyboard ← - Close an open branch, else move to the parent.
  * @keyboard Home, End - Move to the first or last node.
  * @keyboard * - Open all branches beside the focused one.
- * @keyboard A letter - Move to the next node that starts with it.
+ * @keyboard Any letter - Move to the next node that starts with it.
  * @keyboard Enter - Act as a click: follow the link, else select the node and open or close it.
  * @keyboard Space - Select the node.
  * @a11y WAI-ARIA APG tree view: one Tab stop (the selected node, else the first), `aria-expanded` on branches, `aria-level`, `aria-setsize` and `aria-posinset` on every node. Name the tree with `aria-label`.
