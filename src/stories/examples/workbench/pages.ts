@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
-import type { BkTiles, TilesReorderDetail } from "../../../components/bk-tiles.js";
-import { messages, tileComposer } from "./conversation.js";
+import type { BkSplitGrid } from "../../../components/bk-split-grid.js";
+import { messages, paneComposer } from "./conversation.js";
 import { costByProject, minutesAgo, statusIcon, statusText, statusTone, suggestions, tasks, today, usageByDay, usageRows, type Task, type TaskStatus } from "./data.js";
 import "../../../index.js";
 
@@ -12,20 +12,26 @@ const byId = (id: string) => tasks.find((t) => t.id === id)!;
 
 /* ---------------------------------------------------------------- side by side */
 
-/** Static markup: the story moves the nodes itself. An app changes its data and renders again. */
-function move(e: CustomEvent<TilesReorderDetail>) {
-  const el = e.currentTarget as BkTiles;
-  const list = el.tiles;
-  const [item] = list.splice(e.detail.from, 1);
-  list.splice(e.detail.to, 0, item);
-  el.append(...list);
+/** The layouts of the segmented control: the app sets `areas` or `cols` on the split grid. */
+const layouts: Record<string, { areas?: string; cols: number }> = {
+  focus: { areas: "a b, a c", cols: 0 },
+  columns: { cols: 3 },
+  rows: { cols: 1 },
+};
+
+function setLayout(e: Event) {
+  const control = e.currentTarget as HTMLElement & { value: string };
+  const grid = control.closest("bk-pane")!.querySelector("bk-split-grid") as BkSplitGrid;
+  const layout = layouts[control.value];
+  grid.areas = layout.areas;
+  grid.cols = layout.cols;
 }
 
 function toggleZoom(e: Event) {
-  const tile = (e.currentTarget as HTMLElement).closest("bk-surface")!;
-  const on = !tile.hasAttribute("data-zoomed");
-  tile.parentElement!.querySelectorAll("[data-zoomed]").forEach((t) => t.removeAttribute("data-zoomed"));
-  tile.toggleAttribute("data-zoomed", on);
+  const pane = (e.currentTarget as HTMLElement).closest("bk-surface")!;
+  const on = !pane.hasAttribute("data-zoomed");
+  pane.parentElement!.querySelectorAll("[data-zoomed]").forEach((t) => t.removeAttribute("data-zoomed"));
+  pane.toggleAttribute("data-zoomed", on);
 }
 
 /** What each of the three conversations shows last. */
@@ -47,31 +53,30 @@ tests/config.ts</bk-code></bk-disclosure>
     </bk-message>`,
 };
 
-/** One tile: a layered surface with a small head (a compact panel) that moves it, the log and a composer. */
-const tile = (t: Task, selected = false) => html`<bk-surface layered padding="0" class="demo-wb-tile" data-tiles-label=${t.title} ?selected=${selected}
+/** One pane: a layered surface with a small head (a compact panel), the log and a composer. */
+const pane = (t: Task, selected = false) => html`<bk-surface layered padding="0" class="demo-wb-pane" ?selected=${selected}
     aria-current=${selected ? "true" : nothing}>
   <bk-panel class="demo-grow" heading=${t.title} description="${t.project} · ${statusText[t.status]}" level="2"
       tone=${t.status === "attention" ? "attention" : nothing}>
-    <bk-button variant="ghost" slot="actions" size="sm" data-tiles-handle icon="drag-indicator" label="Move ${t.title}"></bk-button>
-    <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Fill the tiles with ${t.title}" @click=${toggleZoom}></bk-button>
+    <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Fill the view with ${t.title}" @click=${toggleZoom}></bk-button>
     <bk-message-list class="demo-grow demo-wb-log" label="Conversation: ${t.title}">${logs[t.id]()}</bk-message-list>
-    ${tileComposer(t)}
+    ${paneComposer(t)}
   </bk-panel>
 </bk-surface>`;
 
-/** Three conversations as tiles: the one that waits for the user is the wide column, the other two share the rest. */
-export const tilesPage = () => html`<bk-pane label="Side by side">
-  <bk-page-header slot="header" heading="Side by side" description="Three conversations in view. Move a tile by its handle, drag the line between the columns.">
-    <bk-segmented slot="actions" size="sm" value="focus" aria-label="Layout">
+/** Three conversations side by side: the one that waits for the user is the wide column, the other two share the rest. */
+export const sideBySidePage = () => html`<bk-pane label="Side by side">
+  <bk-page-header slot="header" heading="Side by side" description="Three conversations in view. Choose a layout, drag the line between the columns.">
+    <bk-segmented slot="actions" size="sm" value="focus" aria-label="Layout" @change=${setLayout}>
       <bk-segmented-item value="focus" icon="view-sidebar" label="One wide, two small"></bk-segmented-item>
       <bk-segmented-item value="columns" icon="view-column" label="Columns"></bk-segmented-item>
       <bk-segmented-item value="rows" icon="view-agenda" label="Rows"></bk-segmented-item>
     </bk-segmented>
     <bk-button slot="actions" size="sm" icon="add">Add a conversation</bk-button>
   </bk-page-header>
-  <bk-tiles class="demo-grow" min="280" areas="a b, a c" default-sizes="3 2" stack-below="640" label="Conversations" @reorder=${move}>
-    ${tile(byId("rounding"), true)}${tile(byId("search-index"))}${tile(byId("sign-in-test"))}
-  </bk-tiles>
+  <bk-split-grid class="demo-grow" min="280" areas="a b, a c" default-sizes="3 2" stack-below="640" label="Conversations" persist-key="workbench-side-by-side">
+    ${pane(byId("rounding"), true)}${pane(byId("search-index"))}${pane(byId("sign-in-test"))}
+  </bk-split-grid>
 </bk-pane>`;
 
 /* ---------------------------------------------------------------- overview */

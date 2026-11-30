@@ -90,7 +90,7 @@ export const composer = (t: Task) => html`<bk-composer slot="footer" class="demo
 </bk-composer>`;
 
 /** The small composer of a tile. */
-export const tileComposer = (t: Task) => html`<bk-composer slot="footer" class="demo-grow" ?busy=${t.status === "running"} label="Message in ${t.title}"
+export const paneComposer = (t: Task) => html`<bk-composer slot="footer" class="demo-grow" ?busy=${t.status === "running"} label="Message in ${t.title}"
     placeholder=${t.status === "running" ? "Add to the running turn…" : "Reply…"} @send=${sent}>
   <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files" size="sm"></bk-button>
   ${modelMenu(t.model)}

@@ -11,7 +11,7 @@ export type DropEffect = "move" | "copy" | "link";
  *
  * ```html
  * <bk-drop-target accept="application/x-card" @drop=${(e) => add(e.dataTransfer.getData("application/x-card"))}>
- *   <bk-tiles>…</bk-tiles>
+ *   <bk-sortable orientation="grid">…</bk-sortable>
  * </bk-drop-target>
  * ```
  *

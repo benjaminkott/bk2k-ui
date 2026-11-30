@@ -16,7 +16,7 @@ import { base, srOnlyRules, srOnlyShownRules } from "../internal/styles.js";
  *
  * ```html
  * <bk-visually-hidden focusable>
- *   <bk-button variant="ghost" data-tiles-handle icon="drag-indicator" label="Move this pane"></bk-button>
+ *   <bk-button variant="ghost" data-sortable-handle icon="drag-indicator" label="Move this pane"></bk-button>
  * </bk-visually-hidden>
  * ```
  *

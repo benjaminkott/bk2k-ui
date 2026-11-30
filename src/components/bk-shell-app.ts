@@ -28,7 +28,7 @@ interface BottomNavItem {
 
 type ShellNav = HTMLElement & { collapsed: boolean; drawer: boolean };
 type PersistedFlag = "sidebarCollapsed" | "asideOpen";
-/** Detail of the `resize` event, the same shape as `<bk-split>` and `<bk-tiles>`. */
+/** Detail of the `resize` event, the same shape as `<bk-split>` and `<bk-split-grid>`. */
 export interface ShellAppResizeDetail {
   /** `[main, aside]` as fractions of the room the two share (the shell without its sidebar); they add up to 1. */
   sizes: number[];

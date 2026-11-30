@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { appFrame } from "./frame.js";
-import { conversation, overviewPage, tilesPage, usagePage } from "./pages.js";
+import { conversation, overviewPage, sideBySidePage, usagePage } from "./pages.js";
 
 const meta = {
   title: "Examples/Workbench",
@@ -26,8 +26,8 @@ export const Conversation: Story = { render: () => appFrame("conversation", conv
 /** The same with the side column open: the plan, the facts, the last activity and the changed files. Drag its edge to resize it. */
 export const ConversationWithDetails: Story = { name: "Conversation with details", render: () => appFrame("conversation", conversation({ details: true })) };
 
-/** Three conversations as tiles. Move a tile by its handle, zoom one with the button beside it. */
-export const SideBySide: Story = { name: "Side by side", render: () => appFrame("tiles", tilesPage()) };
+/** Three conversations side by side. Choose a layout, drag a divider, zoom one with the button in its header. */
+export const SideBySide: Story = { name: "Side by side", render: () => appFrame("side-by-side", sideBySidePage()) };
 
 /** The open tasks as cards, grouped by status. A page: the document scrolls, the toolbar stays below the header. */
 export const Overview: Story = { render: () => appFrame("overview", overviewPage()) };

@@ -6,7 +6,7 @@ import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
 
-export type Page = "conversation" | "tiles" | "overview" | "usage";
+export type Page = "conversation" | "side-by-side" | "overview" | "usage";
 
 interface FrameOptions {
   /** The first run: no conversations yet. */
@@ -56,7 +56,7 @@ export function appFrame(current: Page, content: TemplateResult, opts: FrameOpti
     <bk-nav slot="sidebar" label="Tasks">
       <bk-nav-item icon="add" @click=${newTask}>New task</bk-nav-item>
       <bk-nav-item href="#" icon="space-dashboard" ?current=${current === "overview"} count=${opts.empty ? nothing : tasks.length}>Overview</bk-nav-item>
-      <bk-nav-item href="#" icon="view-column" ?current=${current === "tiles"}>Side by side</bk-nav-item>
+      <bk-nav-item href="#" icon="view-column" ?current=${current === "side-by-side"}>Side by side</bk-nav-item>
       <bk-nav-item href="#" icon="monitoring" ?current=${current === "usage"}>Usage</bk-nav-item>
       ${opts.empty ? nothing : (["attention", "running", "done"] as const).map((s) => conversations(s, current === "conversation"))}
     </bk-nav>

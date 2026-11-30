@@ -222,12 +222,13 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-layout.cols-3 { grid-template-columns: repeat(3, 1fr); }
 .demo-layout.grid-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 
-/* bk-tiles: a stage with a height for the tiles to fill; a tile is a column with its header on top. */
-.demo-tiles-frame { display: flex; flex-direction: column; block-size: 26rem; }
-.demo-tiles-frame > bk-tiles { flex: 1; }
-.demo-tile { display: flex; flex-direction: column; overflow: clip; }
-.demo-tile > bk-text { flex: 1; }
-.demo-tile-head { flex: none; padding: var(--bk-space-2) var(--bk-space-4); border-block-end: var(--bk-border-width) solid var(--bk-line); cursor: grab; }
+/* bk-split-grid: a stage with a height for the panes to fill; a pane is a column with its header on top. */
+.demo-split-grid-frame { display: flex; flex-direction: column; block-size: 26rem; }
+.demo-split-grid-frame.short { block-size: 12rem; }
+.demo-split-grid-frame > bk-split-grid { flex: 1; }
+.demo-pane { display: flex; flex-direction: column; overflow: clip; }
+.demo-pane > bk-text { flex: 1; }
+.demo-pane-head { flex: none; padding: var(--bk-space-2) var(--bk-space-4); border-block-end: var(--bk-border-width) solid var(--bk-line); }
 
 /* Examples: the search in the header of an app. It shrinks before anything gives way. */
 .demo-header-search { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
@@ -244,7 +245,7 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
   --bk-message-list-max-width: var(--bk-width-narrow);
 }
 /* A tile: a column that its panel fills. The corners of the tile cut the panel. */
-.demo-wb-tile { display: flex; flex-direction: column; overflow: clip; }
+.demo-wb-pane { display: flex; flex-direction: column; overflow: clip; }
 /* The log of a tile: room at its edges. */
 .demo-wb-log { --bk-message-list-padding: var(--bk-space-3); }
 

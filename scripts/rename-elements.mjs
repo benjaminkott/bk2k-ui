@@ -57,6 +57,7 @@ export const RENAMES = {
   "bk-toaster": "bk-toast-group",
   "bk-app": "bk-app-state",
   "bk-badged": "bk-badge",
+  "bk-tiles": "bk-split-grid",
 };
 /** Exported types named after an element. */
 export const TYPES = {
@@ -72,6 +73,7 @@ export const TYPES = {
   StepState: "StepsItemState",
   DiffLine: "CodeDiffLine",
   DiffFile: "CodeDiffFile",
+  TilesResizeDetail: "SplitGridResizeDetail",
 };
 /** Tokens that keep their name although the tag changes. */
 const KEEP_TOKENS = new Set(["bk-input", "bk-app"]);

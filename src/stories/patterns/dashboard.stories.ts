@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, render } from "lit";
 import { ref } from "lit/directives/ref.js";
-import { ifDefined } from "lit/directives/if-defined.js";
 import "../../components/bk-bar.js";
 import "../../components/bk-button.js";
 import "../../components/bk-card.js";
@@ -12,11 +11,10 @@ import "../../components/bk-grid.js";
 import "../../components/bk-input-date-range.js";
 import type { BkInputDateRange } from "../../components/bk-input-date-range.js";
 import type { BkFilterBar, FilterBarRemoveDetail } from "../../components/bk-filter-bar.js";
+import "../../components/bk-sortable.js";
 import "../../components/bk-stack.js";
-import "../../components/bk-surface.js";
+import "../../components/bk-stat.js";
 import "../../components/bk-text.js";
-import "../../components/bk-tiles.js";
-import type { BkTiles, TilesReorderDetail } from "../../components/bk-tiles.js";
 
 const meta = {
   title: "Patterns/Dashboard",
@@ -24,12 +22,11 @@ const meta = {
     width: "2xl",
     docs: {
       description: {
-        component: `A dashboard the user arranges. \`bk-tiles\` does the layout, the handle of each tile does the work:
+        component: `A dashboard is cards in a grid: the page scrolls, each card is as high as its content.
 
-- **Move.** Drag the handle, or focus it and press Space, the arrow keys and Space. The app handles \`reorder\` and keeps the order.
-- **Resize.** \`data-tiles-span\` sets how many columns a tile spans. Focus the handle and press Shift+Right or Shift+Left. A click on the handle opens a menu with the same steps, so no drag is needed.
-- **Keep.** \`persist-key\` and an \`id\` on each tile keep the spans. \`reset()\` goes back to the default layout.
-- A live region announces every move and every new span.`,
+- **Layout.** \`bk-grid\` places the cards, as many columns as fit at \`min\`.
+- **Arrange.** To let the user change the order, put the cards in \`<bk-sortable orientation="grid">\` instead. A handle in each card header moves it: drag it, press Space, the arrow keys and Space, or click it for a menu of moves. The app handles \`reorder\` and keeps the order (in its data and, if it wants, in its settings).
+- **Filter.** One date range and a filter bar drive every chart of the page.`,
       },
     },
   },
@@ -37,40 +34,26 @@ const meta = {
 export default meta;
 
 const WIDGETS = [
-  { id: "revenue", name: "Revenue", span: 2 },
-  { id: "visits", name: "Visits" },
-  { id: "orders", name: "Orders" },
-  { id: "support", name: "Support", span: 2 },
-  { id: "errors", name: "Errors" },
+  { id: "revenue", label: "Revenue", value: 48210, delta: 0.062, format: { style: "currency", currency: "EUR", maximumFractionDigits: 0 } },
+  { id: "visits", label: "Visits", value: 182400, delta: 0.084 },
+  { id: "orders", label: "Orders", value: 1284, delta: -0.021 },
+  { id: "tickets", label: "Open tickets", value: 37, delta: -0.12, inverted: true },
+  { id: "errors", label: "Errors", value: 12, delta: 0.5, inverted: true },
+  { id: "signups", label: "Sign-ups", value: 642, delta: 0.031 },
 ];
 
-function move(e: CustomEvent<TilesReorderDetail>) {
-  const el = e.currentTarget as BkTiles;
-  const list = el.tiles;
-  const [item] = list.splice(e.detail.from, 1);
-  list.splice(e.detail.to, 0, item);
-  el.append(...list);
-}
-
-/** Move a widget by keyboard: Space on the handle, the arrow keys, Space. Shift+Left and Shift+Right change the span. "Reset layout" restores the defaults. */
-export const MovableWidgets: StoryObj = {
-  name: "Movable widgets",
-  render: () => html`<bk-stack>
-    <bk-bar>
-      <bk-text muted>Focus a handle: Space moves, Shift + arrows change the width.</bk-text>
-      <bk-button slot="end" variant="outline" @click=${(e: Event) => ((e.target as HTMLElement).closest("bk-stack")!.querySelector("bk-tiles") as BkTiles).reset()}>Reset layout</bk-button>
-    </bk-bar>
-    <div class="demo-tiles-frame">
-      <bk-tiles min="200" cols="3" persist-key="bk-dashboard-demo" @reorder=${move}>
-        ${WIDGETS.map((w) => html`<bk-surface layered padding="0" class="demo-tile" id=${w.id} data-tiles-span=${ifDefined(w.span ? String(w.span) : undefined)} data-tiles-label=${w.name}>
-          <bk-bar class="demo-tile-head">
-            <bk-button variant="ghost" data-tiles-handle icon="drag-indicator" label="Move ${w.name}"></bk-button><strong>${w.name}</strong>
-          </bk-bar>
-          <bk-text class="demo-pad" muted>Widget ${w.name}</bk-text>
-        </bk-surface>`)}
-      </bk-tiles>
-    </div>
-  </bk-stack>`,
+/** The cards in a sortable grid: move a card by its handle (drag, keyboard, or a click for the menu). The story sets `uncontrolled` (static markup); an app handles `reorder` and renders its new order. */
+export const MovableCards: StoryObj = {
+  name: "Movable cards",
+  render: () => html`<bk-sortable uncontrolled orientation="grid" label="Dashboard" style="--bk-sortable-min: 16rem">
+    ${WIDGETS.map((w) => html`<bk-card data-sortable-label=${w.label}>
+      <bk-bar>
+        <bk-stat label=${w.label} value=${w.value} delta=${w.delta} ?inverted=${!!w.inverted} delta-label="vs. last month"
+          .valueFormat=${w.format} .deltaFormat=${{ style: "percent", maximumFractionDigits: 1 }}></bk-stat>
+        <bk-button slot="end" variant="ghost" size="sm" data-sortable-handle icon="drag-indicator" label="Move ${w.label}"></bk-button>
+      </bk-bar>
+    </bk-card>`)}
+  </bk-sortable>`,
 };
 
 const CHANNELS = [{ key: "web", label: "Web" }, { key: "app", label: "App" }, { key: "api", label: "API" }];

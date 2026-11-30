@@ -4,6 +4,20 @@ Generic, composable Lit web components with a token-based theme. This file ships
 (`node_modules/@bk2k/ui/USAGE.md`); the full API of every element (attributes, slots, events,
 CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in Storybook.
 
+## Upgrading: `bk-tiles` is `bk-split-grid`
+
+`<bk-tiles>` is now `<bk-split-grid>`: panes that fill the element side by side, with resizable
+columns (the two-dimensional sibling of `<bk-split>`). The script renames the tag, the class, the
+type `TilesResizeDetail` and the `--bk-tiles-*` tokens. Change these by hand:
+
+- The `tiles` property is `panes`.
+- The element no longer moves panes or changes their span: `data-tiles-handle`, `data-tiles-label`,
+  `data-tiles-span`, the handle menu, the `reorder` event and `reset()` are gone. To offer layouts, set
+  `areas` or `cols` from a `bk-segmented`.
+- The tokens `--bk-tiles-drop-*` and `--bk-tiles-dragging-opacity` are gone.
+- The stored widths move to a new entry (`split-grid:<persist-key>:…`): the user sees the default widths once.
+- A dashboard of cards that the user arranges is `<bk-sortable orientation="grid">` with `<bk-card>`s (see `Patterns/Dashboard`).
+
 ## Upgrading to 0.4: new element names
 
 0.4 renames elements so that the family comes first (`bk-input-text`, `bk-input-number`,
@@ -32,7 +46,7 @@ chart (by hand). `<bk-calendar>`, `<bk-input-date>` and `<bk-input-date-range>` 
 `toast()` and `<bk-button loading>` show their spinner after `--bk-loading-delay` (200ms) and keep it at least
 `--bk-loading-min` (400ms); set both tokens to `0` to show it at once as before.
 
-The resize events are one event now. `<bk-split>`, `<bk-tiles>` and `<bk-shell-app>` fire `resize` (bubbles,
+The resize events are one event now. `<bk-split>`, `<bk-tiles>` (now `<bk-split-grid>`) and `<bk-shell-app>` fire `resize` (bubbles,
 composed) with `detail: { sizes: number[] }`: fractions of the available space that add up to 1. By hand:
 
 - `<bk-shell-app>`: `detail.width` (px of the aside) → `detail.sizes`, which is `[main, aside]`, the share of the room that the main area and the aside have together (the shell without its sidebar). For a width in px, multiply `sizes[1]` with that room;
@@ -148,8 +162,8 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-columns` | page of independently scrolling columns (`start` / default / `end` slots), stacks on narrow screens |
 | `bk-pane` | fills its container: `header`/`footer` regions stay in view, the content scrolls or fills the rest (`bk-split`, `bk-tabs`, another pane); in a workspace `bk-shell-app` the page; `busy` veils and blocks the pane while it reloads |
 | `bk-split` | resizable panes (`sizes`, `data-min`, `data-max`, `data-collapsible` (`="toggle"`: opens only through `toggle()`, no divider while closed), `data-keep-size` (keeps its px while the split resizes), `persist-key`), keyboard-resizable dividers (a click opens a menu of 25/50/75 %, collapse, reset: no drag needed); `orientation="auto"`; `float-below`: an end pane floats and closes on Escape or a press beside it; `toggle(pane)`, `release(pane)`; `stack-below` + `show="list\|detail"`: one pane at a time on a compact width, with a Back button (fires `change` with `detail.show`) |
+| `bk-split-grid` | panes of equal rank that fill it side by side, as a tiling window manager (conversations, documents, logs); each pane scrolls inside: as many columns as fit at `min`, `cols`/`rows`, `areas` template ("a b, a c"; the app switches layouts by setting it), resizable columns (`sizes`, `default-sizes`, `persist-key`), `data-zoomed` pane fills it, `leave(panes)` fades out, `stack-below`. For cards on a scrolling page use `bk-grid` / `bk-sortable orientation="grid"` |
 | `bk-sortable` | reorders its children by pointer drag or keyboard (Space, arrows, Space; announced); handles (`data-sortable-handle`; a click on one opens a menu of moves: no drag needed), `orientation` vertical/horizontal/grid, `group` to move between lists, `data-sortable-disabled` items stay; cancelable `reorder` `{ item, from, to, fromList, toList }`, the app re-renders (or `move` for static markup) |
-| `bk-tiles` | tiles of equal rank side by side (documents, panels): as many columns as fit at `min`, `cols`/`rows`, `areas` template ("a b, a c"), resizable columns (`sizes`, `default-sizes`, `persist-key`), `data-zoomed` tile fills it, move a tile by its `data-tiles-handle` (drag, keyboard, or a click for a menu of moves and Wider/Narrower; cancelable `reorder` `{ item, from, to }`), `data-tiles-span` (column span; Shift+←/→ on a handle or the menu change it, `change` with `detail.spans`, kept with `persist-key` and tile ids, `reset()`), `leave(tiles)` fades out, `stack-below` |
 | `bk-stack` | vertical layout, spaced by the global `--bk-space-flow` (no per-element gap) |
 | `bk-lines` | lines that belong together (a caption over its content), spaced by `--bk-space-lines` |
 | `bk-cluster` | wrapping row from the start, spaced by `--bk-space-cluster`: button groups, chip lists |
