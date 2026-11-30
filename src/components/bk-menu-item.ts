@@ -69,8 +69,8 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-item-height - Minimum height (default --bk-row-height).
  * @cssprop --bk-menu-item-start-size - Smallest width of the `start` column (default --bk-icon-sm, the icon size).
  * @cssprop --bk-menu-item-padding - Padding (default the menu's row padding from `density`, --bk-row-pad-inline inline).
- * @cssprop --bk-menu-item-padding-end - Inline end padding (default --bk-row-pad-inline; --bk-space-4 in a floating menu
- *   or submenu).
+ * @cssprop --bk-menu-item-padding-end - Inline end padding (default --bk-row-pad-inline; for a checkbox or radio item
+ *   that plus the check column, so its end mirrors the start).
  * @cssprop --bk-menu-item-gap - Gap between icon, label and shortcut (default --bk-row-gap).
  * @cssprop --bk-menu-item-radius - Corner radius (default --bk-row-radius).
  * @cssprop --bk-menu-item-font-size - Text size (default --bk-text-md).
@@ -379,8 +379,7 @@ export class BkMenuItem extends LitElement {
     .item {
       display: flex; align-items: center; gap: var(--bk-menu-item-gap, var(--bk-row-gap));
       min-height: var(--bk-menu-item-height, var(--bk-row-height)); padding: var(--bk-menu-item-padding, var(--_bk-menu-row-pad, var(--bk-menu-row-pad, var(--bk-row-pad-default))) var(--bk-row-pad-inline));
-      /* In a floating menu the text keeps room at the end, as the icon and check columns give it at the start. */
-      padding-inline-end: var(--bk-menu-item-padding-end, var(--_bk-menu-item-end, var(--bk-row-pad-inline)));
+      padding-inline-end: var(--bk-menu-item-padding-end, var(--bk-row-pad-inline));
       border-radius: var(--bk-menu-item-radius, var(--bk-row-radius));
       font-size: var(--bk-menu-item-font-size, var(--bk-text-md)); line-height: var(--bk-leading-tight);
       color: var(--_fg); text-decoration: none; white-space: nowrap; cursor: pointer; user-select: none;
@@ -415,6 +414,12 @@ export class BkMenuItem extends LitElement {
       flex: none; display: inline-flex; align-items: center; justify-content: center;
       min-inline-size: var(--bk-menu-item-start-size, var(--bk-icon-sm));
     }
+    /* A checkbox or radio item reserves its check column at the start, empty while unchecked: the end mirrors it, so
+       the text sits as far from the right edge as the first thing in the row from the left. */
+    :host([type="checkbox"]) .item, :host([type="radio"]) .item {
+      padding-inline-end: var(--bk-menu-item-padding-end,
+        calc(var(--bk-row-pad-inline) + var(--bk-icon-sm) + var(--bk-menu-item-gap, var(--bk-row-gap))));
+    }
     .check { color: var(--bk-menu-item-check-color, var(--bk-accent-text)); visibility: hidden; }
     :host([checked]) .check { visibility: inherit; }
     :host([tone="danger"]) .check { color: inherit; }
@@ -435,7 +440,6 @@ export class BkMenuItem extends LitElement {
       --_popup-radius: var(--bk-menu-submenu-radius, var(--bk-menu-radius));
       --_popup-shadow: var(--bk-menu-submenu-shadow, var(--bk-menu-shadow));
       --_popup-padding: var(--bk-menu-submenu-padding, var(--bk-menu-padding));
-      --_bk-menu-item-end: var(--bk-space-4);
       --_popup-offset: var(--bk-menu-submenu-offset);
       --_popup-max-width: var(--bk-popup-width-md);
       --_popup-max-height: var(--bk-menu-submenu-max-height, var(--bk-popup-height-md));

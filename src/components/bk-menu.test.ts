@@ -92,16 +92,19 @@ describe("bk-menu", () => {
     expect(box.top).toBeGreaterThanOrEqual(0);
   });
 
-  it("gives its items room at the end, more than an inline list does", async () => {
-    const m = await mount(`<bk-menu><bk-button slot="trigger" label="More" icon="more-vert"></bk-button><bk-menu-item value="a">Alpha</bk-menu-item></bk-menu>
-      <bk-menu-list><bk-menu-item value="b">Beta</bk-menu-item></bk-menu-list>`);
+  it("mirrors a radio item's check column at its end; a plain item ends as it starts", async () => {
+    const m = await mount(`<bk-menu><bk-button slot="trigger" label="More" icon="more-vert"></bk-button>
+      <bk-menu-item value="a" type="radio" icon="edit">Alpha</bk-menu-item><bk-menu-item value="b" icon="edit">Beta</bk-menu-item></bk-menu>`);
     m.show();
     await frame(m);
-    const pad = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector(".item")!);
-    const floating = pad(m.querySelector("bk-menu-item")!);
-    const inline = pad(document.querySelector("bk-menu-list > bk-menu-item")!);
-    expect(parseFloat(floating.paddingInlineEnd)).toBeGreaterThan(parseFloat(floating.paddingInlineStart));
-    expect(inline.paddingInlineEnd).toBe(inline.paddingInlineStart);
+    const [radio, plain] = [...m.querySelectorAll("bk-menu-item")];
+    const row = (el: Element) => el.shadowRoot!.querySelector(".item")!;
+    const style = (el: Element) => getComputedStyle(row(el));
+    // The radio row's icon starts after the (empty) check column: the end keeps the same distance.
+    const box = row(radio).getBoundingClientRect();
+    const icon = radio.shadowRoot!.querySelector("bk-icon:not(.check)")!.getBoundingClientRect();
+    expect(Math.round(parseFloat(style(radio).paddingInlineEnd))).toBe(Math.round(icon.left - box.left));
+    expect(style(plain).paddingInlineEnd).toBe(style(plain).paddingInlineStart);
   });
 
   it("keeps a section heading in view while its items scroll under it", async () => {
