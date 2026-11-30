@@ -165,6 +165,7 @@ export class BkMenu extends PopoverBase {
       min-width: var(--bk-menu-min-width, var(--bk-popup-min-width));
       /* Dividers run from panel edge to panel edge. */
       --_bk-menu-bleed: var(--bk-menu-padding, var(--bk-space-1));
+      --_bk-menu-item-end: var(--bk-space-4);
     }
     /* Items with a second line may grow wider before they wrap (the panel stays as wide as its content). */
     :host([data-described]) .panel {

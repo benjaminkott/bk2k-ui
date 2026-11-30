@@ -92,6 +92,18 @@ describe("bk-menu", () => {
     expect(box.top).toBeGreaterThanOrEqual(0);
   });
 
+  it("gives its items room at the end, more than an inline list does", async () => {
+    const m = await mount(`<bk-menu><bk-button slot="trigger" label="More" icon="more-vert"></bk-button><bk-menu-item value="a">Alpha</bk-menu-item></bk-menu>
+      <bk-menu-list><bk-menu-item value="b">Beta</bk-menu-item></bk-menu-list>`);
+    m.show();
+    await frame(m);
+    const pad = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector(".item")!);
+    const floating = pad(m.querySelector("bk-menu-item")!);
+    const inline = pad(document.querySelector("bk-menu-list > bk-menu-item")!);
+    expect(parseFloat(floating.paddingInlineEnd)).toBeGreaterThan(parseFloat(floating.paddingInlineStart));
+    expect(inline.paddingInlineEnd).toBe(inline.paddingInlineStart);
+  });
+
   it("keeps a section heading in view while its items scroll under it", async () => {
     const rows = Array.from({ length: 30 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
     const m = await mount(`<bk-menu style="--bk-menu-max-height: 200px">
