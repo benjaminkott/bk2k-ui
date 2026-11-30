@@ -3,6 +3,7 @@ import { html } from "lit";
 import type { BkMenuContext, MenuSelectDetail } from "./bk-menu-context.js";
 import type { BkMenuItem } from "./bk-menu-item.js";
 import { toast } from "./bk-toast-group.js";
+import { anatomyItems } from "../stories/menu-anatomy.js";
 import "./bk-menu-context.js";
 import "./bk-button.js";
 import "./bk-item.js";
@@ -41,7 +42,7 @@ const items = html`
   <bk-menu-item value="duplicate" icon="copy" shortcut="Mod+D">Duplicate</bk-menu-item>
   <bk-menu-item value="download" icon="download">Download</bk-menu-item>
   <bk-menu-divider></bk-menu-divider>
-  <bk-menu-item value="delete" icon="delete" tone="danger" shortcut="⌫">Delete</bk-menu-item>`;
+  <bk-menu-item value="delete" icon="delete" tone="danger" shortcut="Delete">Delete</bk-menu-item>`;
 
 const meta = {
   title: "Overlays/Menu Context",
@@ -67,6 +68,12 @@ type Story = StoryObj<Args>;
 
 /** Right-click a file, or long-press it on a touch screen. */
 export const Playground: Story = {};
+
+/** The same items as the menu's "Item anatomy": right-click a file. Both menus look and behave the same. */
+export const ItemAnatomy: Story = {
+  name: "Item anatomy",
+  render: () => html`<bk-menu-context @select=${onSelect}>${list()}${anatomyItems()}</bk-menu-context>`,
+};
 
 /**
  * Tab to a file and press Shift+F10 or the ContextMenu key: the menu opens below the row with

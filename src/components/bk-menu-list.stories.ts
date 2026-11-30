@@ -18,7 +18,7 @@ const items = html`
   <bk-menu-item value="download" icon="download">Download</bk-menu-item>
   <bk-menu-item value="share" icon="link" disabled>Share link</bk-menu-item>
   <bk-menu-divider></bk-menu-divider>
-  <bk-menu-item value="delete" icon="delete" tone="danger" shortcut="⌫">Delete</bk-menu-item>`;
+  <bk-menu-item value="delete" icon="delete" tone="danger" shortcut="Delete">Delete</bk-menu-item>`;
 
 const meta = {
   title: "Actions/Menu List",

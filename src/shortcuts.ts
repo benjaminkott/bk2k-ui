@@ -311,6 +311,16 @@ export function shortcutHint(label: string, idOrKeys: string, options: FormatKey
   return text ? `${label} (${text})` : label;
 }
 
+/**
+ * Whether a string reads as keys for formatKeys: a combination ("Mod+E") or one named key on its own ("Delete",
+ * "Backspace", "Enter", "F2"), which shows as a key cap too. A single letter or symbol ("⌘E", "⌫") does not.
+ */
+export function isKeys(value: string | undefined | null): boolean {
+  if (isKeyCombo(value)) return true;
+  const key = value?.trim().toLowerCase() ?? "";
+  return key in ALIASES && key.length > 1 && key !== "plus" || /^f([1-9]|1[0-9]|2[0-4])$/.test(key);
+}
+
 /** Whether a string reads as a key combination for formatKeys ("Mod+E", "Ctrl+Shift+P", "Shift+Enter"). */
 export function isKeyCombo(value: string | undefined | null): boolean {
   return !!value && /^\s*(mod|ctrl|control|cmd|command|meta|alt|option|opt|shift|super|win)\s*\+\s*\S/i.test(value);

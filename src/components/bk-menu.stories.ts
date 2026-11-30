@@ -8,6 +8,7 @@ import "./bk-status-dot.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 import { toast } from "./bk-toast-group.js";
+import { anatomyItems } from "../stories/menu-anatomy.js";
 import "./bk-button.js";
 import "./bk-card.js";
 import "./bk-bar.js";
@@ -27,7 +28,7 @@ const items = html`
   <bk-menu-item value="download" icon="download">Download</bk-menu-item>
   <bk-menu-item value="share" icon="link" disabled>Share link</bk-menu-item>
   <bk-menu-divider></bk-menu-divider>
-  <bk-menu-item value="delete" icon="delete" tone="danger" shortcut="⌫">Delete</bk-menu-item>`;
+  <bk-menu-item value="delete" icon="delete" tone="danger" shortcut="Delete">Delete</bk-menu-item>`;
 
 const meta = {
   title: "Overlays/Menu",
@@ -58,6 +59,22 @@ const panel = (content: unknown) => html`<div class="demo-fw-xs">
 
 /** A trigger opens a menu; change placement with the controls. */
 export const Playground: Story = {};
+
+/**
+ * Everything an item can hold: an icon, a status dot or logo at the start, a shortcut or a chip at the end, a second
+ * line, a link, the current entry, a submenu, checkbox and radio items, disabled and danger. The text keeps the same
+ * distance from both edges. Inline here; the button opens the same items as a menu, and the context menu shows them too.
+ */
+export const ItemAnatomy: Story = {
+  name: "Item anatomy",
+  render: () => html`<bk-cluster align="start">
+    <bk-menu @select=${onSelect}>
+      <bk-button slot="trigger" icon="more-vert" icon-end="chevron-down">Open the menu</bk-button>
+      ${anatomyItems()}
+    </bk-menu>
+    <div class="demo-fw-sm"><bk-menu-list label="Parts of an item" @select=${onSelect}>${anatomyItems()}</bk-menu-list></div>
+  </bk-cluster>`,
+};
 
 /** Any button can be the trigger. */
 export const ButtonTrigger: Story = {

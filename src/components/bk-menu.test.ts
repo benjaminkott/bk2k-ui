@@ -107,6 +107,19 @@ describe("bk-menu", () => {
     expect(style(plain).paddingInlineEnd).toBe(style(plain).paddingInlineStart);
   });
 
+  it("keeps a status dot at the start a dot, centred in the icon column", async () => {
+    const m = await mount(`<bk-menu><bk-button slot="trigger" label="More" icon="more-vert"></bk-button>
+      <bk-menu-item value="a"><bk-status-dot slot="start" tone="success" label="Online"></bk-status-dot>Online</bk-menu-item>
+      <bk-menu-item value="b" icon="edit">Edit</bk-menu-item></bk-menu>`);
+    m.show();
+    await frame(m);
+    const dot = m.querySelector("bk-status-dot")!.getBoundingClientRect();
+    expect(Math.round(dot.width)).toBe(Math.round(dot.height));
+    const [a, b] = [...m.querySelectorAll("bk-menu-item")].map((i) => i.shadowRoot!.querySelector(".start")!.getBoundingClientRect());
+    expect(Math.round(a.left)).toBe(Math.round(b.left));
+    expect(Math.round(a.width)).toBe(Math.round(b.width));
+  });
+
   it("keeps a section heading in view while its items scroll under it", async () => {
     const rows = Array.from({ length: 30 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
     const m = await mount(`<bk-menu style="--bk-menu-max-height: 200px">

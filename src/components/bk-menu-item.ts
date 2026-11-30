@@ -4,7 +4,7 @@ import { define } from "../internal/define.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { SlotController } from "../internal/slots.js";
 import { base, popupMotion, popupSurface } from "../internal/styles.js";
-import { ariaKeyShortcuts, isKeyCombo } from "../shortcuts.js";
+import { ariaKeyShortcuts, isKeys } from "../shortcuts.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
 
@@ -63,7 +63,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @csspart chevron - The chevron of an item with a submenu.
  * @csspart item - The focusable row (a `<div>`, or an `<a>` with href).
  * @csspart check - The check mark of checkbox/radio items.
- * @csspart shortcut - The shortcut hint (a `<bk-kbd>` for key combinations).
+ * @csspart shortcut - The shortcut hint (a `<bk-kbd>` for keys).
  * @csspart description - The second line.
  * @csspart preview - The box around the preview of a tile.
  * @cssprop --bk-menu-item-height - Minimum height (default --bk-row-height).
@@ -147,9 +147,9 @@ export class BkMenuItem extends LitElement {
   /** File name for a download, passed to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
   /**
-   * Keyboard shortcut hint shown on the right. A key combination such as `Mod+E` renders as
-   * platform-aware keycaps (⌘E on a Mac, Ctrl E elsewhere) and sets `aria-keyshortcuts`; any other
-   * text (`⌘E`) shows as is. Display only: bind the keys with `onShortcut`.
+   * Keyboard shortcut hint shown on the right. A key combination such as `Mod+E`, or one named key such as
+   * `Delete` or `F2`, renders as platform-aware keycaps (⌘E on a Mac, Ctrl E elsewhere) and sets
+   * `aria-keyshortcuts`; any other text (`⌘E`) shows as is. Display only: bind the keys with `onShortcut`.
    */
   declare shortcut: string | undefined;
   /** Second line under the label. */
@@ -410,10 +410,12 @@ export class BkMenuItem extends LitElement {
     .preview { display: grid; place-items: center; }
     bk-icon, ::slotted(bk-icon) { flex: none; color: var(--_icon); --bk-icon-size: var(--bk-icon-sm); }
     /* Start content sits in the icon column: something smaller than an icon (a status dot) is centred in it. */
-    ::slotted([slot="start"]) {
+    /* The start column centres what it holds; the slotted element keeps its own box (a status dot stays a dot). */
+    .start {
       flex: none; display: inline-flex; align-items: center; justify-content: center;
       min-inline-size: var(--bk-menu-item-start-size, var(--bk-icon-sm));
     }
+    .start[hidden] { display: none; }
     /* A checkbox or radio item reserves its check column at the start, empty while unchecked: the end mirrors it, so
        the text sits as far from the right edge as the first thing in the row from the left. */
     :host([type="checkbox"]) .item, :host([type="radio"]) .item {
@@ -456,6 +458,10 @@ export class BkMenuItem extends LitElement {
     }
   `];
 
+  private get hasStart() {
+    return !!this.querySelector(':scope > [slot="start"]');
+  }
+
   private get hasDescription() {
     return !!this.description || !!this.querySelector(':scope > [slot="description"]');
   }
@@ -463,12 +469,12 @@ export class BkMenuItem extends LitElement {
   render() {
     const checkable = this.type === "checkbox" || this.type === "radio";
     const role = this.type === "checkbox" ? "menuitemcheckbox" : this.type === "radio" ? "menuitemradio" : "menuitem";
-    const combo = isKeyCombo(this.shortcut);
+    const combo = isKeys(this.shortcut);
     const keyshortcuts = combo ? ariaKeyShortcuts(this.shortcut!) : nothing;
     const inner = html`
       ${checkable ? html`<bk-icon class="check" part="check" name="check"></bk-icon>` : nothing}
       <span class="preview" part="preview" ?hidden=${!this.tile}><slot name="preview"></slot></span>
-      <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
+      <span class="start" ?hidden=${!this.icon && !this.hasStart}><slot name="start" @slotchange=${() => this.requestUpdate()}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
       <span class="text"><span class="label"><slot></slot></span><span class="description" part="description" ?hidden=${!this.hasDescription}><slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot></span></span>
       <slot name="end">${!this.shortcut ? nothing : combo
         ? html`<bk-kbd class="shortcut" part="shortcut" size="sm" keys=${this.shortcut} aria-hidden="true"></bk-kbd>`

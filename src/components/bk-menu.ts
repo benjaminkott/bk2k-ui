@@ -155,7 +155,7 @@ export class BkMenu extends PopoverBase {
       --_popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-md));
       /* As tall as the room in the window: within its anchor area (position-area) 100% is the room on the side it
          opens to, less the gap to the trigger and a margin to the edge; it opens on the side with more room. */
-      --_popup-max-height: var(--bk-menu-max-height, calc(100% - var(--bk-menu-offset, var(--bk-space-1)) - var(--bk-space-2)));
+      --_popup-max-height: var(--bk-menu-max-height, calc(100% - var(--_popup-offset, var(--bk-space-1)) - var(--bk-space-2)));
       position-try-order: most-height;
       min-width: var(--bk-menu-min-width, var(--bk-popup-min-width));
       /* Dividers run from panel edge to panel edge. */

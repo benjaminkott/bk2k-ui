@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isKeyCombo, matchesKeys, onShortcut,
+  ariaKeyShortcuts, describeKeys, formatKeys, formatKeysText, getShortcuts, isKeyCombo, isKeys, matchesKeys, onShortcut,
   registerShortcuts, setShortcutPlatform, shortcutHint,
 } from "./shortcuts.js";
 
@@ -41,6 +41,11 @@ describe("shortcuts: display", () => {
     expect(isKeyCombo("Mod+E")).toBe(true);
     expect(isKeyCombo("⌘E")).toBe(false);
     expect(isKeyCombo("F2")).toBe(false);
+    expect(isKeys("Mod+E")).toBe(true);
+    expect(isKeys("Delete")).toBe(true);
+    expect(isKeys("F2")).toBe(true);
+    expect(isKeys("⌫")).toBe(false);
+    expect(isKeys("E")).toBe(false);
   });
 });
 
