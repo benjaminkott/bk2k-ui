@@ -68,6 +68,30 @@ describe("bk-menu", () => {
     expect(parseFloat(getComputedStyle(panel(rich)).maxWidth)).toBeGreaterThan(narrow);
   });
 
+  it("is as tall as the room in the window: a long menu doesn't scroll while the window has room", async () => {
+    const rows = Array.from({ length: 12 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
+    const m = await mount(`<bk-menu style="position: fixed; top: 8px; left: 8px">
+      <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More"></bk-button>${rows}</bk-menu>`);
+    m.show();
+    await frame(m);
+    const list = m.shadowRoot!.querySelector("bk-menu-list")!;
+    expect(panel(m).getBoundingClientRect().height).toBeGreaterThan(360);
+    expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight + 1);
+    expect(panel(m).getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+  });
+
+  it("opens on the side with more room and keeps inside the window", async () => {
+    const rows = Array.from({ length: 40 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
+    const m = await mount(`<bk-menu style="position: fixed; bottom: 8px; left: 8px">
+      <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More"></bk-button>${rows}</bk-menu>`);
+    m.show();
+    await frame(m);
+    const box = panel(m).getBoundingClientRect();
+    const trigger = m.querySelector("bk-button")!.getBoundingClientRect();
+    expect(box.bottom).toBeLessThanOrEqual(trigger.top);
+    expect(box.top).toBeGreaterThanOrEqual(0);
+  });
+
   it("keeps a section heading in view while its items scroll under it", async () => {
     const rows = Array.from({ length: 30 }, (_, i) => `<bk-menu-item value="i${i}">Item ${i}</bk-menu-item>`).join("");
     const m = await mount(`<bk-menu style="--bk-menu-max-height: 200px">

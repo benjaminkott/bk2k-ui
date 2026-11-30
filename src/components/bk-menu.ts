@@ -44,7 +44,8 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * of the menu), then closes the menu; call `preventDefault()` on `select` to keep it open (e.g.
  * for checkbox items). Checkbox items toggle and radio items check themselves before `select`.
  *
- * Opens in the top layer (never clipped by cards or dialogs) and flips when there is no room.
+ * Opens in the top layer (never clipped by cards or dialogs), on the side of the trigger with more room, and is as
+ * tall as that room: its items scroll only when the window is too short for them.
  * Anchoring (`open`, `placement`, `for`, `show()`/`hide()`/`toggle()`, `open`/`close`/`toggle`
  * events, which don't bubble) works as on `<bk-popover>`. A menu has no `hover` and no `selection-for`.
  *
@@ -86,7 +87,8 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @cssprop --bk-menu-offset - Gap between trigger and menu, read on open (default --bk-space-1).
  * @cssprop --bk-menu-min-width - Minimum width (default --bk-popup-min-width).
  * @cssprop --bk-menu-max-width - Maximum width (default --bk-popup-width-md; --bk-popup-width-xl when an item has a `description`).
- * @cssprop --bk-menu-max-height - Max height before the items scroll (default --bk-popup-height-md).
+ * @cssprop --bk-menu-max-height - Max height before the items scroll (default the room in the window on the side it
+ *   opens to; it opens on the side with more room).
  * @cssprop --bk-menu-footer-border - Line above the footer (default --bk-line).
  * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
  * @fires select - When an item is chosen (from the inner list); `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
@@ -156,7 +158,10 @@ export class BkMenu extends PopoverBase {
       --_popup-padding: var(--bk-menu-padding);
       --_popup-offset: var(--bk-menu-offset);
       --_popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-md));
-      --_popup-max-height: var(--bk-menu-max-height, var(--bk-popup-height-md));
+      /* As tall as the room in the window: within its anchor area (position-area) 100% is the room on the side it
+         opens to, less the gap to the trigger and a margin to the edge; it opens on the side with more room. */
+      --_popup-max-height: var(--bk-menu-max-height, calc(100% - var(--bk-menu-offset, var(--bk-space-1)) - var(--bk-space-2)));
+      position-try-order: most-height;
       min-width: var(--bk-menu-min-width, var(--bk-popup-min-width));
       /* Dividers run from panel edge to panel edge. */
       --_bk-menu-bleed: var(--bk-menu-padding, var(--bk-space-1));
