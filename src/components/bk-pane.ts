@@ -105,7 +105,11 @@ export class BkPane extends LitElement {
     :host {
       display: flex; flex-direction: column; gap: var(--bk-pane-gap, var(--bk-space-flow));
       position: relative; block-size: 100%; min-height: 0; min-width: 0;
-      --bk-pane-stack-gap: initial; /* not inherited from an outer page pane */
+      /* A pane's tokens are its own: a pane inside another (a tool view in a page pane) starts from the defaults,
+         not from the outer pane's padding, gap, width and regions. Set on the pane itself, they still win. */
+      --bk-pane-stack-gap: initial; --bk-pane-padding: initial; --bk-pane-gap: initial; --bk-pane-content-width: initial;
+      --bk-pane-region-width: initial; --bk-pane-header-padding: initial; --bk-pane-footer-padding: initial;
+      --bk-pane-header-divider: initial; --bk-pane-footer-divider: initial;
     }
     /* A stack in the content is the page of a page pane: its parts get the page gap. */
     .body ::slotted(bk-stack) { gap: var(--bk-pane-stack-gap, var(--bk-stack-gap, var(--bk-space-flow))); }

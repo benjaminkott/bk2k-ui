@@ -162,6 +162,31 @@ describe("bk-pane: content width", () => {
   });
 });
 
+describe("bk-pane: a pane in a pane", () => {
+  it("starts from the defaults, not from the outer pane's tokens", async () => {
+    const host = await mount(`<bk-shell-app workspace><bk-pane id="page"><bk-pane id="tool"><div slot="header">Head</div><div id="view" style="flex: 1">View</div></bk-pane></bk-pane></bk-shell-app>`, "height:600px;width:1600px");
+    await settle();
+    const page = host.querySelector<HTMLElement>("#page")!;
+    const tool = host.querySelector<HTMLElement>("#tool")!;
+    expect(getComputedStyle(page).getPropertyValue("--bk-pane-padding").trim()).not.toBe("");
+    const pane = tool.getBoundingClientRect();
+    const head = host.querySelector("[slot=header]")!.getBoundingClientRect();
+    const view = host.querySelector("#view")!.getBoundingClientRect();
+    expect(Math.round(head.left - pane.left)).toBe(0);
+    expect(Math.round(head.top - pane.top)).toBe(0);
+    expect(Math.round(view.width)).toBe(Math.round(pane.width));
+    expect(Math.round(pane.bottom - view.bottom)).toBe(0);
+  });
+
+  it("keeps the tokens set on it", async () => {
+    const host = await mount(`<bk-pane style="--bk-pane-padding: 40px"><bk-pane id="tool" style="--bk-pane-padding: 8px"><div id="view" style="flex: 1">View</div></bk-pane></bk-pane>`, "height:300px;width:600px");
+    await settle();
+    const pane = host.querySelector("#tool")!.getBoundingClientRect();
+    const view = host.querySelector("#view")!.getBoundingClientRect();
+    expect(Math.round(view.left - pane.left)).toBe(8);
+  });
+});
+
 describe("bk-pane: a flex: 1 child fills", () => {
   it("has no content width", async () => {
     const host = await mount(`<bk-pane style="--bk-pane-content-width: 200px"><div id="tool" style="flex: 1">Preview</div></bk-pane>`, "height:300px;width:600px");
