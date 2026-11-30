@@ -140,7 +140,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @keyboard Enter, Space - Choose the slot or the range (fires `select`).
  * @keyboard PageUp, PageDown - Previous and next week.
  * @keyboard Escape - Clear the range.
- * @a11y WAI-ARIA APG grid: one Tab stop in the cells (roving), column headers name the days, row headers the times, `aria-current="date"` marks today. Events are buttons after the grid, named by their title and time. The now line is decoration.
+ * @a11y WAI-ARIA APG grid: one Tab stop in the cells (roving), column headers name the days, row headers the times, `aria-current="date"` marks today. Events are buttons after the grid, named by their title and time, at least `--bk-target-min` high (a short event reaches into the next slot). The now line is decoration.
  * @tag bk-calendar-week
  * @slot - `<bk-calendar-event>` elements (read as data, not rendered).
  * @csspart header - The row with the title and the buttons.
@@ -328,7 +328,8 @@ export class BkCalendarWeek extends LitElement {
     }
     .lane { position: relative; min-inline-size: 0; }
     .event {
-      position: absolute; box-sizing: border-box; min-block-size: var(--bk-space-4); margin: 0; padding: var(--bk-calendar-event-padding, var(--bk-space-1));
+      /* A short event is still a target of --bk-target-min: it may reach into the next slot. */
+      position: absolute; box-sizing: border-box; min-block-size: var(--bk-target-min); margin: 0; padding: var(--bk-calendar-event-padding, var(--bk-space-1));
       display: flex; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; text-align: start; cursor: pointer; pointer-events: auto;
       font: inherit; font-size: var(--bk-calendar-event-font-size, var(--bk-text-xs)); line-height: var(--bk-leading-tight);
       border-radius: var(--bk-calendar-event-radius, var(--bk-radius-sm));
