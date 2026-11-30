@@ -27,7 +27,8 @@ const boxes = (el: BkSplitGrid) => {
   el.shadowRoot!.getAnimations().forEach((a) => a.finish());
   return el.panes.map((t) => t.getBoundingClientRect());
 };
-const dividers = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("[role=separator]")];
+const dividers = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("[role=separator][aria-orientation=vertical]")];
+const rowDividers = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>("[role=separator][aria-orientation=horizontal]")];
 const cells = (el: BkSplitGrid) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".cell")];
 
 async function key(el: BkSplitGrid, target: Element, k: string, init: KeyboardEventInit = {}) {
@@ -180,18 +181,93 @@ describe("bk-split-grid", () => {
     expect(el.panes.length).toBe(3);
   });
 
-  it("resize and change carry only sizes", async () => {
+  it("resize and change carry the sizes of both axes", async () => {
     const el = await mount(`<bk-split-grid cols="2" min="100">${panes(2)}</bk-split-grid>`);
     const seen: SplitGridResizeDetail[] = [];
     el.addEventListener("resize", (e) => seen.push((e as unknown as CustomEvent<SplitGridResizeDetail>).detail));
     await key(el, dividers(el)[0], "ArrowRight");
     expect(seen.length).toBeGreaterThan(0);
-    expect(Object.keys(seen[0])).toEqual(["sizes"]);
+    expect(Object.keys(seen[0])).toEqual(["sizes", "rowSizes"]);
+    expect(seen[0].rowSizes).toEqual([1]);
   });
 
   it("moves a divider against the writing direction in right to left", async () => {
     const el = await mount(`<bk-split-grid min="200" dir="rtl">${panes(2)}</bk-split-grid>`);
     await key(el, dividers(el)[0], "ArrowLeft", { shiftKey: true });
     expect(el.sizes![0]).toBeCloseTo(0.6, 2);
+  });
+
+  describe("rows", () => {
+    it("resizes the rows by keyboard, keeps min-row, and resets on double click", async () => {
+      const el = await mount(`<bk-split-grid cols="2" min="100" min-row="100">${panes(4)}</bk-split-grid>`);
+      expect(Math.round(boxes(el)[0].height)).toBe(195);
+      const d = rowDividers(el);
+      expect(d.length).toBe(1);
+      expect(d[0].getAttribute("aria-label")).toBe("Resize row 1");
+      const changes: SplitGridResizeDetail[] = [];
+      el.addEventListener("change", (e) => changes.push((e as CustomEvent<SplitGridResizeDetail>).detail));
+      await key(el, d[0], "ArrowDown", { shiftKey: true });
+      expect(changes[0].rowSizes[0]).toBeCloseTo(0.6, 2);
+      expect(Math.round(boxes(el)[0].height)).toBe(234);
+      expect(el.rowSizes![0]).toBeCloseTo(0.6, 2);
+      await key(el, d[0], "End");
+      expect(Math.round(boxes(el)[2].height)).toBe(100);
+      d[0].dispatchEvent(new MouseEvent("dblclick", { bubbles: true, composed: true }));
+      await el.updateComplete;
+      expect(Math.round(boxes(el)[0].height)).toBe(195);
+    });
+
+    it("resizes a row by pointer", async () => {
+      const el = await mount(`<bk-split-grid cols="2" min="100" min-row="100">${panes(4)}</bk-split-grid>`);
+      const d = rowDividers(el)[0];
+      const box = d.getBoundingClientRect();
+      const top = el.getBoundingClientRect().top;
+      pointer(d, "pointerdown", box.left + 10, box.top + box.height / 2);
+      pointer(window, "pointermove", box.left + 10, top + 150);
+      await frame();
+      pointer(window, "pointerup", box.left + 10, top + 150);
+      await el.updateComplete;
+      expect(Math.round(boxes(el)[0].height)).toBe(145);
+    });
+
+    it("draws a divider only where two panes meet", async () => {
+      let el = await mount(`<bk-split-grid min="100" areas="a b, a c">${panes(3)}</bk-split-grid>`);
+      let b = boxes(el);
+      expect(dividers(el).length).toBe(1);
+      expect(Math.round(dividers(el)[0].getBoundingClientRect().height)).toBe(400);
+      const row = rowDividers(el);
+      expect(row.length).toBe(1);
+      expect(row[0].getBoundingClientRect().left).toBeGreaterThanOrEqual(b[0].right);
+      document.body.innerHTML = "";
+      el = await mount(`<bk-split-grid min="100" areas="a a, b c">${panes(3)}</bk-split-grid>`);
+      b = boxes(el);
+      expect(dividers(el).length).toBe(1);
+      expect(dividers(el)[0].getBoundingClientRect().top).toBeGreaterThanOrEqual(b[0].bottom);
+      expect(rowDividers(el).length).toBe(1);
+      expect(Math.round(rowDividers(el)[0].getBoundingClientRect().width)).toBe(1000);
+    });
+
+    it("keeps the heights with persist-key", async () => {
+      let el = await mount(`<bk-split-grid cols="2" min="100" min-row="100" persist-key="r1">${panes(4)}</bk-split-grid>`);
+      await key(el, rowDividers(el)[0], "Home");
+      expect(Math.round(boxes(el)[0].height)).toBe(100);
+      document.body.innerHTML = "";
+      el = await mount(`<bk-split-grid cols="2" min="100" min-row="100" persist-key="r1">${panes(4)}</bk-split-grid>`);
+      expect(Math.round(boxes(el)[0].height)).toBe(100);
+    });
+
+    it("has no row dividers while the rows scroll", async () => {
+      const el = await mount(`<bk-split-grid cols="2" rows="1" min="100">${panes(4)}</bk-split-grid>`);
+      expect(rowDividers(el).length).toBe(0);
+      expect(dividers(el).length).toBe(1);
+    });
+
+    it("runs the column divider along the rows that scroll", async () => {
+      const el = await mount(`<bk-split-grid cols="2" rows="2" min="100">${panes(6)}</bk-split-grid>`);
+      const b = boxes(el);
+      const d = dividers(el)[0].getBoundingClientRect();
+      expect(Math.round(d.top)).toBe(Math.round(b[0].top));
+      expect(Math.round(d.bottom)).toBe(Math.round(b[5].bottom));
+    });
   });
 });

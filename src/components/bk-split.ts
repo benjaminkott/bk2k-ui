@@ -5,7 +5,7 @@ import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from 
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement } from "../internal/anchor.js";
 import { StateController } from "../internal/state.js";
-import { base } from "../internal/styles.js";
+import { base, grip } from "../internal/styles.js";
 import "./bk-button.js";
 
 export type SplitOrientation = "horizontal" | "vertical" | "auto";
@@ -319,7 +319,7 @@ export class BkSplit extends LitElement {
     if (had && opener?.isConnected) opener.focus();
   }
 
-  static styles = [base, handleMenuStyles, css`
+  static styles = [base, grip, handleMenuStyles, css`
     :host {
       display: block; min-width: 0; min-height: 0;
       --_line: var(--bk-split-divider-width, var(--bk-border-width));
@@ -343,7 +343,7 @@ export class BkSplit extends LitElement {
     :host([resizing][axis="vertical"]) { cursor: row-resize; }
     :host([resizing]) ::slotted(*) { pointer-events: none; }
 
-    .divider { position: relative; z-index: 1; cursor: col-resize; touch-action: none; outline: none; }
+    .divider { position: relative; z-index: 1; cursor: col-resize; touch-action: none; outline: none; --_bk-grip-color: var(--bk-split-divider-hover, var(--bk-accent-solid)); }
     :host([axis="vertical"]) .divider { cursor: row-resize; }
     /* Grab area: wider than the line and the track, overlapping the panes a little. */
     .divider::before {
@@ -368,8 +368,6 @@ export class BkSplit extends LitElement {
     }
     :host([axis="vertical"]) .divider:focus-visible::after,
     :host([axis="vertical"]) .divider.active::after { width: auto; height: var(--bk-split-divider-active-width, 3px); }
-    /* Keyboard ring around the grab area (the divider itself is only the thin track). */
-    .divider:focus-visible { outline: var(--bk-focus-ring); outline-offset: calc((var(--_grab) - var(--_track)) / 2); }
 
     .grid { position: relative; }
     /* A floating pane lies over its neighbour at the edge, on the overlay layer. */
@@ -1100,7 +1098,7 @@ export class BkSplit extends LitElement {
     return html`<div class="grid">${this.panes.map((_, i) => html`${i === n - 1 && n > 1 ? back : nothing}<slot></slot>${i < n - 1
       ? html`<div class="divider" part="divider" role="separator" tabindex="0" data-index=${i} ?hidden=${this.dividerHidden(i, floats)}
           aria-orientation=${orientation} aria-label=${this.label(i + 1)}
-          @pointerdown=${this.onPointerDown} @keydown=${this.onKeydown} @click=${this.onClick} @dblclick=${this.onDblclick}></div>`
+          @pointerdown=${this.onPointerDown} @keydown=${this.onKeydown} @click=${this.onClick} @dblclick=${this.onDblclick}><span class="bk-grip" aria-hidden="true"></span></div>`
       : nothing}`)}</div>${this.moves.length ? handleMenu(this.menuName, this.moves) : nothing}`;
   }
 }

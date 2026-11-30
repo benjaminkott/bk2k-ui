@@ -163,7 +163,7 @@ role:
 - **Stories never open overlays on load**: no `open` on dialogs/popovers/menus/palettes/
   lightboxes, no `play()` that opens them. Show the content inline and offer a button that opens
   it; open-state behaviour is tested in `*.test.ts`.
-- **Shared internals, no copies**: `srOnly`, `countBadge`, `focusRing`, `fieldStyles`,
+- **Shared internals, no copies**: `srOnly`, `countBadge`, `focusRing`, `grip` (the focus of a divider), `fieldStyles`,
   `controlBox` (styles.ts), `SlotController` (slots.ts), `Typeahead` (typeahead.ts),
   `anchorPopover`/`setTriggerAria` (anchor.ts), `FormControl`, `LocalizeController`.
 

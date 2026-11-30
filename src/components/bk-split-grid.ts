@@ -4,7 +4,7 @@ import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { StateController } from "../internal/state.js";
-import { base } from "../internal/styles.js";
+import { base, grip } from "../internal/styles.js";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MOVE_MS = 260;
@@ -15,7 +15,13 @@ const EASE = "cubic-bezier(0.2, 0, 0, 1)";
 export interface SplitGridResizeDetail {
   /** The column widths as fractions of the available space (adding up to 1), the same shape as `<bk-split>`. */
   sizes: number[];
+  /** The row heights as fractions of the available space (adding up to 1); `[1]` for one row. */
+  rowSizes: number[];
 }
+
+type Axis = "col" | "row";
+/** One divider: the boundary `index` between two tracks of `axis`, drawn across the tracks `from` to `to` of the other axis. */
+interface Segment { axis: Axis; index: number; from: number; to: number }
 
 const parseSizes = (v: string | null) =>
   v ? v.split(/[\s,]+/).map((x) => parseFloat(x)).filter((x) => Number.isFinite(x)) : undefined;
@@ -26,6 +32,18 @@ const normalize = (v: number[]) => {
   return v.map((x) => x / sum);
 };
 const even = (n: number) => Array<number>(n).fill(1 / n);
+const sum = (v: number[], end: number) => v.slice(0, end).reduce((a, b) => a + b, 0);
+/*
+ * Track positions in a box whose `count` tracks share 100% and are separated by the gap. `fr` holds
+ * the share of each track; tracks beyond `count` (rows that scroll) continue with the same size.
+ */
+const at = (e: number, k: number, count: number) => `calc(${e * 100}% + var(--_bk-split-grid-gap) * ${k - e * (count - 1)})`;
+/** Where track `k` starts. */
+const trackStart = (fr: number[], k: number, count = fr.length) => at(sum(fr, k), k, count);
+/** Where track `k` ends. */
+const trackEnd = (fr: number[], k: number, count = fr.length) => at(sum(fr, k + 1), k, count);
+/** The middle of the gap after track `k`. */
+const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.length);
 
 /**
  * Split grid: panes of the same rank side by side in columns and rows that fill the element, as a
@@ -52,12 +70,15 @@ const even = (n: number) => Array<number>(n).fill(1 / n);
  *   the letters in the order they first appear. A template with more columns than fit, or with
  *   another number of letters than panes, falls back to the rows above. To offer layouts, the app
  *   sets `areas` (or `cols`) from a `bk-segmented`.
- * - **Sizes.** The gap between two columns is a divider: drag it, or focus it and use the arrow
- *   keys (Shift: 10 %), Home and End. A double click resets the columns to `default-sizes`
- *   (equal widths without). `sizes` holds the current column widths as fractions; set it to
- *   restore them (a list of another length is ignored). Every column keeps `min` px: when the
- *   widths do not allow that, the panes scroll sideways. `persist-key` keeps the widths in the app
- *   state, one entry per layout (`split-grid:<persist-key>:<areas or column count>`).
+ * - **Sizes.** The gap between two panes is a divider, between columns and between rows. It runs only
+ *   where two panes meet: in `"a a, b c"` the line between the columns stops at `a`. Drag it, or
+ *   focus it and use the arrow keys (Shift: 10 %), Home and End. A double click resets the
+ *   columns to `default-sizes` and the rows to `default-row-sizes` (equal sizes without). `sizes`
+ *   and `row-sizes` hold the current sizes as fractions; set them to restore them (a list of
+ *   another length is ignored). Every column keeps `min` px and every row `min-row` px: when the
+ *   sizes do not allow that, the panes scroll. Rows are resizable while they share the height
+ *   (no `rows`, or `rows` equal to the number of rows). `persist-key` keeps the sizes in the app
+ *   state, one entry per layout (`split-grid:<persist-key>:<areas or column count>`, `…:rows:<rows>`).
  * - **Zoom.** A pane with `data-zoomed` fills the element; the others hide until it loses it.
  * - **Motion.** Panes glide to their new place when the layout or the panes change, a new pane
  *   grows in. `leave(panes)` fades panes out before the app removes them. No motion with reduced motion.
@@ -68,26 +89,27 @@ const even = (n: number) => Array<number>(n).fill(1 / n);
  * need more room than it has; while it does, its scroll area is focusable and named (a region,
  * `label`), so the keyboard can scroll it.
  *
- * i18n keys: `resizeColumn` (divider name, `{index}` = number of the column before it); override it
- * per instance with `resize-label`. `content` (name of the scroll area); override it with `label`.
+ * i18n keys: `resizeColumn` and `resizeRow` (divider names, `{index}` = number of the column or the
+ * row before it); override them per instance with `resize-label` and `resize-row-label`. `content` (name of the scroll area); override it with `label`.
  *
  * @slot - The panes: element children that are not `hidden`.
  * @csspart scroller - The scroll area around the panes.
  * @csspart cell - The box of one pane (moves and animates).
- * @csspart divider - Each divider between two columns (the focusable separator).
+ * @csspart divider - Each divider between two columns or two rows (the focusable separator).
  * @cssprop --bk-split-grid-gap - Space between panes (default --bk-space-components). The dividers lie in it.
  * @cssprop --bk-split-grid-inset - Space inside the edge, so the panes' shadows and rings are not cut off (default --bk-space-1).
  * @cssprop --bk-split-grid-stack-min - Smallest height of a pane while the panes stack (default 480px).
  * @cssprop --bk-split-grid-divider-color - Line of a hovered divider (default --bk-line-hover).
  * @cssprop --bk-split-grid-divider-active - Line of a divider while it is dragged or has keyboard focus (default --bk-accent-solid).
  * @cssprop --bk-split-grid-divider-width - Thickness of the line (default 3px).
- * @cssprop --bk-split-grid-divider-inset - Distance of the line from the top and the bottom (default --bk-space-5).
- * @fires resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes }` (fractions of the available space).
- * @fires change - When the user finished resizing or reset the columns; `detail` `{ sizes }` (fractions of the available space).
+ * @cssprop --bk-split-grid-divider-inset - Distance of the line from the ends of its divider (default --bk-space-5).
+ * @fires resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes, rowSizes }` (fractions of the available space).
+ * @fires change - When the user finished resizing or reset the columns or the rows; `detail` `{ sizes, rowSizes }` (fractions of the available space).
  *
- * @keyboard ArrowLeft, ArrowRight - On a divider: move it by 1 % (with Shift: 10 %), in the writing direction.
- * @keyboard Home, End - On a divider: make the column before it as narrow or as wide as `min` allows.
- * @a11y Each divider is a focusable `separator` with `aria-orientation="vertical"`, a name (`resizeColumn`) and its value in percent. While the panes scroll, the scroll area is a focusable, named `region`.
+ * @keyboard ArrowLeft, ArrowRight - On a divider between columns: move it by 1 % (with Shift: 10 %), in the writing direction.
+ * @keyboard ArrowUp, ArrowDown - On a divider between rows: move it by 1 % (with Shift: 10 %).
+ * @keyboard Home, End - On a divider: make the column or the row before it as small or as large as `min` or `min-row` allows.
+ * @a11y Each divider is a focusable `separator` (`aria-orientation` `vertical` between columns, `horizontal` between rows) with a name (`resizeColumn`, `resizeRow`) and its value in percent. While the panes scroll, the scroll area is a focusable, named `region`.
  *
  * @tag bk-split-grid
  */
@@ -101,13 +123,18 @@ export class BkSplitGrid extends LitElement {
     areas: { reflect: true },
     sizes: { converter: { fromAttribute: parseSizes, toAttribute: (v: number[] | undefined) => v?.join(" ") } },
     defaultSizes: { attribute: "default-sizes", converter: { fromAttribute: parseSizes } },
+    rowSizes: { attribute: "row-sizes", converter: { fromAttribute: parseSizes, toAttribute: (v: number[] | undefined) => v?.join(" ") } },
+    defaultRowSizes: { attribute: "default-row-sizes", converter: { fromAttribute: parseSizes } },
+    minRow: { type: Number, attribute: "min-row", reflect: true },
     stackBelow: { type: Number, attribute: "stack-below", reflect: true },
     persistKey: { attribute: "persist-key" },
     resizeLabel: { attribute: "resize-label" },
+    resizeRowLabel: { attribute: "resize-row-label" },
     label: {},
     scrolling: { state: true },
     fit: { state: true },
     fr: { state: true },
+    rfr: { state: true },
   };
 
   /** Narrowest a column gets, in px. Default 320. */
@@ -122,21 +149,31 @@ export class BkSplitGrid extends LitElement {
   declare sizes: number[] | undefined;
   /** The widths a double click on a divider goes back to (default equal widths). */
   declare defaultSizes: number[] | undefined;
+  /** The row heights as fractions; after the user resizes, the current ones. */
+  declare rowSizes: number[] | undefined;
+  /** The heights a double click on a divider between rows goes back to (default equal heights). */
+  declare defaultRowSizes: number[] | undefined;
+  /** Lowest a row gets while the rows share the height, in px. Default 160. */
+  declare minRow: number;
   /** Below this width in px the panes stack in one column. Default 0 (never). */
   declare stackBelow: number;
   /** Keeps the widths in the app state (entry `split-grid:<persist-key>:<layout>`). */
   declare persistKey: string | undefined;
   /** Name of the dividers, `{index}` = the column before it (default the i18n `resizeColumn`). */
   declare resizeLabel: string | undefined;
+  /** Name of the dividers between rows, `{index}` = the row before it (default the i18n `resizeRow`). */
+  declare resizeRowLabel: string | undefined;
   /** Accessible name of the scroll area while it scrolls (default: i18n `content`). */
   declare label: string | undefined;
   private declare scrolling: boolean;
   /** How many columns of `min` px fit the width; 0 until measured. */
   declare fit: number;
   private declare fr: number[];
+  private declare rfr: number[];
 
   private i18n = new LocalizeController(this);
   private stored = new StateController<number[]>(this, () => this.persistKey && `split-grid:${this.persistKey}:${this.layoutKey}`);
+  private storedRows = new StateController<number[]>(this, () => this.persistKey && `split-grid:${this.persistKey}:${this.layoutKey}:rows:${this.rowCount}`);
   /** Width of the element, measured by the resize observer. */
   private width = 0;
   /** The gap between columns in px, measured with the width. */
@@ -144,16 +181,18 @@ export class BkSplitGrid extends LitElement {
   /** Where each pane's cell was before the panes changed; animations start there. */
   private lastBoxes: Map<Element, DOMRect> | null = null;
   /** A divider drag, while it lasts. */
-  private resizing = -1;
+  private resizing = false;
 
   constructor() {
     super();
     this.min = 320;
+    this.minRow = 160;
     this.cols = 0;
     this.rows = 0;
     this.stackBelow = 0;
     this.fit = 0;
     this.fr = [];
+    this.rfr = [];
     this.scrolling = false;
   }
 
@@ -197,13 +236,62 @@ export class BkSplitGrid extends LitElement {
     return Math.max(1, this.fit ? Math.min(n, this.fit) : n);
   }
 
+  /** The number of rows in use. */
+  get rowCount(): number {
+    const n = this.panes.length;
+    if (!n || this.zoomedPane || this.stacked) return 1;
+    return this.template?.length ?? Math.ceil(n / this.columnCount);
+  }
+
+  /** The rows share the height (and so can be resized): no `rows`, or `rows` equal to the rows in use. */
+  private get rowsShare() {
+    const r = this.rowCount;
+    return r > 1 && (this.rows <= 0 || this.rows === r);
+  }
+
+  /** The pane index in each cell of the layout (-1: empty), or null while one pane fills it. */
+  private get matrix(): number[][] | null {
+    if (this.zoomedPane || this.stacked || !this.panes.length) return null;
+    const t = this.template;
+    if (t) {
+      const letters = this.letters(t);
+      return t.map((r) => r.split(" ").map((l) => letters.indexOf(l)));
+    }
+    const c = this.columnCount, n = this.panes.length;
+    return Array.from({ length: this.rowCount }, (_, r) => Array.from({ length: c }, (_, k) => (r * c + k < n ? r * c + k : -1)));
+  }
+
+  /** The dividers: each boundary between two tracks, in runs where two different panes meet. */
+  private segments(): Segment[] {
+    const m = this.matrix;
+    if (!m) return [];
+    const rows = m.length, cols = m[0].length;
+    const out: Segment[] = [];
+    const runs = (axis: Axis, index: number, length: number, meets: (k: number) => boolean) => {
+      let from = -1;
+      for (let k = 0; k <= length; k++) {
+        if (k < length && meets(k)) {
+          if (from < 0) from = k;
+        } else if (from >= 0) {
+          out.push({ axis, index, from, to: k - 1 });
+          from = -1;
+        }
+      }
+    };
+    const differ = (a: number, b: number) => a !== b && (a >= 0 || b >= 0);
+    for (let i = 0; i < cols - 1; i++) runs("col", i, rows, (r) => differ(m[r][i], m[r][i + 1]));
+    if (this.rowsShare) for (let j = 0; j < rows - 1; j++) runs("row", j, cols, (c) => differ(m[j][c], m[j + 1][c]));
+    return out;
+  }
+
   private get layoutKey() {
     return this.template?.join(",") ?? String(this.columnCount);
   }
 
-  private get defaults() {
-    const n = this.columnCount;
-    return valid(this.defaultSizes, n) ? normalize(this.defaultSizes) : even(n);
+  private defaults(axis: Axis) {
+    const n = axis === "col" ? this.columnCount : this.rowCount;
+    const want = axis === "col" ? this.defaultSizes : this.defaultRowSizes;
+    return valid(want, n) ? normalize(want) : even(n);
   }
 
   private mutations = new MutationObserver(() => this.requestUpdate());
@@ -220,8 +308,18 @@ export class BkSplitGrid extends LitElement {
     this.measure();
   });
 
+  /** Height of the grid, measured by its resize observer (the room of the rows). */
+  private gridHeight = 0;
+
   /** The grid changes size with its panes: that may start or end the scrolling. */
-  private gridSizer = new ResizeObserver(() => this.measure());
+  private gridSizer = new ResizeObserver(([entry]) => {
+    const height = entry.contentRect.height;
+    if (Math.abs(height - this.gridHeight) > 0.5) {
+      this.gridHeight = height;
+      this.requestUpdate();
+    }
+    this.measure();
+  });
 
   private measure() {
     const el = this.renderRoot.querySelector<HTMLElement>(".scroller");
@@ -260,6 +358,7 @@ export class BkSplitGrid extends LitElement {
   private shown: HTMLElement[] = [];
   private shownZoom: Element | null = null;
   private shownCols = 0;
+  private shownRows = 0;
 
   protected willUpdate(changed: PropertyValues<this>) {
     const panes = this.panes;
@@ -267,14 +366,18 @@ export class BkSplitGrid extends LitElement {
     const moved = panes.length !== this.shown.length || panes.some((t, i) => t !== this.shown[i]) || zoom !== this.shownZoom;
     if (moved) this.observePanes();
     const n = this.columnCount;
-    if (this.resizing < 0) {
+    const r = this.rowCount;
+    if (!this.resizing) {
       const want = this.stored.value ?? this.sizes;
-      this.fr = valid(want, n) ? normalize(want) : this.defaults;
+      this.fr = valid(want, n) ? normalize(want) : this.defaults("col");
+      const wantRows = this.storedRows.value ?? this.rowSizes;
+      this.rfr = valid(wantRows, r) ? normalize(wantRows) : this.defaults("row");
     }
-    if (this.hasUpdated && (moved || n !== this.shownCols || changed.has("areas") || changed.has("rows") || changed.has("cols"))) this.lastBoxes = this.boxes();
+    if (this.hasUpdated && (moved || n !== this.shownCols || r !== this.shownRows || changed.has("areas") || changed.has("rows") || changed.has("cols"))) this.lastBoxes = this.boxes();
     this.shown = panes;
     this.shownZoom = zoom;
     this.shownCols = n;
+    this.shownRows = r;
   }
 
   protected updated() {
@@ -331,51 +434,67 @@ export class BkSplitGrid extends LitElement {
   }
 
   private emitSizes(type: "resize" | "change") {
-    emitDetail<SplitGridResizeDetail>(this, type, { sizes: [...this.fr] });
+    emitDetail<SplitGridResizeDetail>(this, type, { sizes: [...this.fr], rowSizes: [...this.rfr] });
   }
 
-  /** Ends a change of the widths by the user: keep them, reflect them into `sizes`, fire `change`. */
-  private commit() {
-    this.sizes = [...this.fr];
-    if (this.persistKey) this.stored.set([...this.fr]);
+  /** Ends a change of the sizes by the user: keep them, reflect them into `sizes` or `row-sizes`, fire `change`. */
+  private commit(axis: Axis) {
+    if (axis === "col") {
+      this.sizes = [...this.fr];
+      if (this.persistKey) this.stored.set([...this.fr]);
+    } else {
+      this.rowSizes = [...this.rfr];
+      if (this.persistKey) this.storedRows.set([...this.rfr]);
+    }
     this.emitSizes("change");
   }
 
   /* ---------------------------------------------------------------- dividers */
 
-  /** The room the columns share, in px. */
-  private get room() {
-    const grid = this.renderRoot.querySelector<HTMLElement>(".grid");
-    const width = grid?.getBoundingClientRect().width ?? this.width;
-    return Math.max(1, width - this.gapPx * (this.fr.length - 1));
+  private tracks(axis: Axis) {
+    return axis === "col" ? this.fr : this.rfr;
   }
 
-  /** Bounds of the column before divider i, as fractions: each of the pair keeps `min` (or half the pair). */
-  private bounds(i: number, room: number) {
-    const pair = this.fr[i] + this.fr[i + 1];
-    const min = Math.min(this.min / room, pair / 2);
+  /** The room the tracks of `axis` share, in px. */
+  private room(axis: Axis) {
+    const grid = this.renderRoot.querySelector<HTMLElement>(".grid");
+    const box = grid?.getBoundingClientRect();
+    const size = axis === "col" ? box?.width ?? this.width : box?.height ?? 0;
+    return Math.max(1, size - this.gapPx * (this.tracks(axis).length - 1));
+  }
+
+  /** Bounds of the track before divider i, as fractions: each of the pair keeps its minimum (or half the pair). */
+  private bounds(axis: Axis, i: number, room: number) {
+    const fr = this.tracks(axis);
+    const pair = fr[i] + fr[i + 1];
+    const min = Math.min((axis === "col" ? this.min : this.minRow) / room, pair / 2);
     return { pair, lo: min, hi: pair - min };
   }
 
-  private setBorder(i: number, size: number, room: number) {
-    const { pair, lo, hi } = this.bounds(i, room);
-    const left = Math.min(Math.max(size, lo), hi);
-    const next = [...this.fr];
-    next[i] = left;
-    next[i + 1] = pair - left;
-    this.fr = next;
+  private setBorder(axis: Axis, i: number, size: number, room: number) {
+    const { pair, lo, hi } = this.bounds(axis, i, room);
+    const first = Math.min(Math.max(size, lo), hi);
+    const next = [...this.tracks(axis)];
+    next[i] = first;
+    next[i + 1] = pair - first;
+    if (axis === "col") this.fr = next;
+    else this.rfr = next;
+  }
+
+  private dividerOf(e: Event) {
+    const el = e.currentTarget as HTMLElement;
+    return { el, axis: el.dataset.axis as Axis, i: Number(el.dataset.index) };
   }
 
   private onDividerDown(e: PointerEvent) {
     if (e.button !== 0) return;
     e.preventDefault();
-    const handle = e.currentTarget as HTMLElement;
-    const i = Number(handle.dataset.index);
+    const { el: handle, axis, i } = this.dividerOf(e);
     const grid = this.renderRoot.querySelector<HTMLElement>(".grid")!;
     const box = grid.getBoundingClientRect();
     const rtl = this.matches(":dir(rtl)");
-    const room = this.room;
-    const start = this.fr.slice(0, i).reduce((a, b) => a + b, 0);
+    const room = this.room(axis);
+    const start = sum(this.tracks(axis), i);
     let captured = true;
     try {
       handle.setPointerCapture(e.pointerId);
@@ -383,23 +502,23 @@ export class BkSplitGrid extends LitElement {
       captured = false; // synthetic pointer (tests): follow it on the window instead
     }
     const target: EventTarget = captured ? handle : window;
-    this.resizing = i;
-    this.toggleAttribute("resizing", true);
+    this.resizing = true;
+    this.setAttribute("resizing", axis);
     handle.classList.add("active");
     let frame = 0;
     let pending: number | null = null;
     const flush = () => {
       frame = 0;
       if (pending === null) return;
-      this.setBorder(i, pending, room);
+      this.setBorder(axis, i, pending, room);
       pending = null;
       this.emitSizes("resize");
     };
     const move = (ev: Event) => {
       const pe = ev as PointerEvent;
       if (pe.pointerId !== e.pointerId) return;
-      const x = rtl ? box.right - pe.clientX : pe.clientX - box.left;
-      pending = (x - this.gapPx * (i + 0.5)) / room - start;
+      const at = axis === "row" ? pe.clientY - box.top : rtl ? box.right - pe.clientX : pe.clientX - box.left;
+      pending = (at - this.gapPx * (i + 0.5)) / room - start;
       frame ||= requestAnimationFrame(flush);
     };
     const end = (ev: Event) => {
@@ -410,10 +529,10 @@ export class BkSplitGrid extends LitElement {
       handle.removeEventListener("lostpointercapture", end);
       if (frame) cancelAnimationFrame(frame);
       flush();
-      this.resizing = -1;
-      this.toggleAttribute("resizing", false);
+      this.resizing = false;
+      this.removeAttribute("resizing");
       handle.classList.remove("active");
-      this.commit();
+      this.commit(axis);
     };
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", end);
@@ -422,38 +541,44 @@ export class BkSplitGrid extends LitElement {
   }
 
   private onDividerKey(e: KeyboardEvent) {
-    const i = Number((e.currentTarget as HTMLElement).dataset.index);
+    const { axis, i } = this.dividerOf(e);
     const rtl = this.matches(":dir(rtl)");
-    const room = this.room;
-    const { lo, hi } = this.bounds(i, room);
+    const room = this.room(axis);
+    const { lo, hi } = this.bounds(axis, i, room);
     const step = e.shiftKey ? 0.1 : 0.01;
-    const size = this.fr[i];
-    const before = this.fr.join();
+    const fr = this.tracks(axis);
+    const size = fr[i];
+    const before = fr.join();
+    const less = axis === "row" ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
+    const more = axis === "row" ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
     switch (e.key) {
-      case rtl ? "ArrowRight" : "ArrowLeft": this.setBorder(i, size - step, room); break;
-      case rtl ? "ArrowLeft" : "ArrowRight": this.setBorder(i, size + step, room); break;
-      case "Home": this.setBorder(i, lo, room); break;
-      case "End": this.setBorder(i, hi, room); break;
+      case less: this.setBorder(axis, i, size - step, room); break;
+      case more: this.setBorder(axis, i, size + step, room); break;
+      case "Home": this.setBorder(axis, i, lo, room); break;
+      case "End": this.setBorder(axis, i, hi, room); break;
       default: return;
     }
     e.preventDefault();
-    if (this.fr.join() === before) return;
+    if (this.tracks(axis).join() === before) return;
     this.emitSizes("resize");
-    this.commit();
+    this.commit(axis);
   }
 
-  private onDividerReset() {
-    const next = this.defaults;
-    if (next.join() === this.fr.join()) return;
-    this.fr = next;
-    this.commit();
+  private onDividerReset(e: Event) {
+    const { axis } = this.dividerOf(e);
+    const next = this.defaults(axis);
+    if (next.join() === this.tracks(axis).join()) return;
+    if (axis === "col") this.fr = next;
+    else this.rfr = next;
+    this.commit(axis);
   }
 
-  private dividerLabel(index: number) {
-    return this.resizeLabel ? this.resizeLabel.replace("{index}", String(index)) : this.i18n.t("resizeColumn", { index });
+  private dividerLabel(axis: Axis, index: number) {
+    const own = axis === "col" ? this.resizeLabel : this.resizeRowLabel;
+    return own ? own.replace("{index}", String(index)) : this.i18n.t(axis === "col" ? "resizeColumn" : "resizeRow", { index });
   }
 
-  static styles = [base, css`
+  static styles = [base, grip, css`
     :host {
       --_bk-split-grid-gap: var(--bk-split-grid-gap, var(--bk-space-components));
       display: flex; min-width: 0; min-height: 0;
@@ -464,6 +589,7 @@ export class BkSplitGrid extends LitElement {
     }
     .scroller:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+    :host([resizing="row"]) { cursor: row-resize; }
     :host([resizing]) .cell { pointer-events: none; }
     .grid { position: relative; flex: 1; min-width: 0; min-height: 0; display: grid; gap: var(--_bk-split-grid-gap); grid-auto-rows: minmax(0, 1fr); }
     .grid.stacked { grid-auto-rows: minmax(var(--bk-split-grid-stack-min, 480px), 1fr); }
@@ -471,17 +597,25 @@ export class BkSplitGrid extends LitElement {
     .cell[hidden] { display: none; }
     ::slotted(*) { flex: 1; min-width: 0; min-height: 0; }
 
-    /* The gap between two columns is the grip; its line shows while hovered, focused or dragged. */
-    .divider { position: absolute; inset-block: 0; z-index: 4; inline-size: var(--_bk-split-grid-gap); translate: -50% 0; cursor: col-resize; touch-action: none; outline: none; }
-    :host(:dir(rtl)) .divider { translate: 50% 0; }
+    /* The gap between two panes is the grip; its line shows while hovered, focused or dragged. */
+    .divider { position: absolute; z-index: 4; touch-action: none; outline: none; --_bk-grip-color: var(--bk-split-grid-divider-active, var(--bk-accent-solid)); }
+    .divider.col { inline-size: var(--_bk-split-grid-gap); translate: -50% 0; cursor: col-resize; }
+    :host(:dir(rtl)) .divider.col { translate: 50% 0; }
+    .divider.row { block-size: var(--_bk-split-grid-gap); translate: 0 -50%; cursor: row-resize; }
     .divider::after {
-      content: ""; position: absolute; inset-block: var(--bk-split-grid-divider-inset, var(--bk-space-5)); left: 50%;
-      inline-size: var(--bk-split-grid-divider-width, 3px); translate: -50% 0; border-radius: var(--bk-radius-full);
+      content: ""; position: absolute; border-radius: var(--bk-radius-full);
       background: transparent; transition: background-color var(--bk-duration-fast) var(--bk-ease);
+    }
+    .divider.col::after {
+      inset-block: var(--bk-split-grid-divider-inset, var(--bk-space-5)); left: 50%;
+      inline-size: var(--bk-split-grid-divider-width, 3px); translate: -50% 0;
+    }
+    .divider.row::after {
+      inset-inline: var(--bk-split-grid-divider-inset, var(--bk-space-5)); top: 50%;
+      block-size: var(--bk-split-grid-divider-width, 3px); translate: 0 -50%;
     }
     @media (hover: hover) { .divider:hover::after { background: var(--bk-split-grid-divider-color, var(--bk-line-hover)); } }
     .divider.active::after, .divider:focus-visible::after { background: var(--bk-split-grid-divider-active, var(--bk-accent-solid)); }
-    .divider:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     @media (prefers-reduced-motion: reduce) { .divider::after { transition: none; } }
     @media (forced-colors: active) {
       .divider.active::after, .divider:focus-visible::after { background: Highlight; }
@@ -493,31 +627,44 @@ export class BkSplitGrid extends LitElement {
     const zoom = this.shownZoom;
     const stacked = this.stacked;
     const n = this.columnCount;
+    const r = this.rowCount;
     const areas = this.template;
     const letters = areas ? this.letters(areas) : [];
     const fr = this.fr.length === n ? this.fr : even(n);
+    const share = this.rowsShare;
+    // While the rows do not share the height, each row takes 1/rows of it (more rows scroll on).
+    const shares = share || this.rows <= 0 ? r : Math.max(1, Math.min(this.rows, panes.length));
+    const rfr = share && this.rfr.length === r ? this.rfr : Array<number>(r).fill(1 / shares);
     const single = !!zoom || stacked;
     const columns = single ? "minmax(0, 1fr)" : fr.map((w) => `minmax(0, ${w}fr)`).join(" ");
-    const rows = !single && this.rows > 0
-      ? `grid-auto-rows: calc((100% - var(--_bk-split-grid-gap) * ${Math.min(this.rows, panes.length) - 1}) / ${Math.min(this.rows, panes.length)});` : "";
-    // Wide enough that the narrowest column keeps its minimum.
-    const minWidth = single || n < 2 ? "0" : `calc(${this.min / Math.min(...fr)}px + var(--_bk-split-grid-gap) * ${n - 1})`;
-    const template = areas ? `grid-template-areas: ${areas.map((r) => `"${r}"`).join(" ")};` : "";
-    let edge = 0;
-    const dividers = single || n < 2 ? [] : fr.slice(0, -1).map((w, i) => {
-      edge += w;
-      return `calc(${edge * 100}% + var(--_bk-split-grid-gap) * ${i + 0.5 - edge * (n - 1)})`;
-    });
+    const gap = "var(--_bk-split-grid-gap)";
+    const rows = single ? ""
+      : share ? `grid-template-rows: ${rfr.map((h) => `minmax(0, ${h}fr)`).join(" ")};`
+      : this.rows > 0 ? `grid-auto-rows: calc((100% - ${gap} * ${Math.min(this.rows, panes.length) - 1}) / ${Math.min(this.rows, panes.length)});` : "";
+    // Large enough that the smallest track keeps its minimum.
+    const minWidth = single || n < 2 ? "0" : `calc(${this.min / Math.min(...fr)}px + ${gap} * ${n - 1})`;
+    const minHeight = share ? `calc(${this.minRow / Math.min(...rfr)}px + ${gap} * ${r - 1})` : "0";
+    const template = areas ? `grid-template-areas: ${areas.map((row) => `"${row}"`).join(" ")};` : "";
     const pct = (x: number) => String(Math.round(x * 100));
+    const roomOf = (axis: Axis) => Math.max(1, (axis === "col" ? this.width : this.gridHeight) - this.gapPx * ((axis === "col" ? n : r) - 1));
+    // A divider that runs the whole length keeps to the edges of the grid; rows that scroll on are measured.
+    const startOf = (across: number[], k: number, count: number) => (k === 0 ? "0" : trackStart(across, k, count));
+    const endOf = (across: number[], k: number, count: number) =>
+      (k === across.length - 1 && count === across.length ? "0" : `calc(100% - ${trackEnd(across, k, count)})`);
     return html`<div class="scroller" part="scroller" role=${this.scrolling ? "region" : nothing} tabindex=${this.scrolling ? "0" : nothing}
-        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><div class="grid ${stacked ? "stacked" : ""}" style="grid-template-columns: ${columns}; min-width: ${minWidth}; ${rows} ${template}">
+        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><div class="grid ${stacked ? "stacked" : ""}" style="grid-template-columns: ${columns}; min-width: ${minWidth}; min-height: ${minHeight}; ${rows} ${template}">
         ${repeat(panes, (t) => t, (t, i) => html`<div class="cell" part="cell" style=${areas ? `grid-area: ${letters[i]}` : ""} ?hidden=${!!zoom && zoom !== t}><slot></slot></div>`)}
-        ${dividers.map((left, i) => {
-          const { lo, hi } = this.bounds(i, Math.max(1, this.width - this.gapPx * (n - 1)));
-          return html`<div class="divider" part="divider" role="separator" tabindex="0" aria-orientation="vertical"
-            aria-label=${this.dividerLabel(i + 1)} aria-valuenow=${pct(fr[i])} aria-valuemin=${pct(lo)} aria-valuemax=${pct(hi)}
-            data-index=${i} style="inset-inline-start: ${left}"
-            @pointerdown=${this.onDividerDown} @keydown=${this.onDividerKey} @dblclick=${this.onDividerReset}></div>`;
+        ${this.segments().map(({ axis, index: i, from, to }) => {
+          const along = axis === "col" ? fr : rfr;
+          const across = axis === "col" ? rfr : fr;
+          const { lo, hi } = this.bounds(axis, i, roomOf(axis));
+          const style = axis === "col"
+            ? `inset-inline-start: ${gapMiddle(along, i)}; inset-block-start: ${startOf(across, from, shares)}; inset-block-end: ${endOf(across, to, shares)}`
+            : `inset-block-start: ${gapMiddle(along, i)}; inset-inline-start: ${startOf(across, from, n)}; inset-inline-end: ${endOf(across, to, n)}`;
+          return html`<div class="divider ${axis}" part="divider" role="separator" tabindex="0" aria-orientation=${axis === "col" ? "vertical" : "horizontal"}
+            aria-label=${this.dividerLabel(axis, i + 1)} aria-valuenow=${pct(along[i])} aria-valuemin=${pct(lo)} aria-valuemax=${pct(hi)}
+            data-axis=${axis} data-index=${i} style=${style}
+            @pointerdown=${this.onDividerDown} @keydown=${this.onDividerKey} @dblclick=${this.onDividerReset}><span class="bk-grip" aria-hidden="true"></span></div>`;
         })}
       </div></div>`;
   }

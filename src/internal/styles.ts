@@ -35,6 +35,24 @@ export const base = css`
   }
 `;
 
+/**
+ * The grip of a divider (a `role="separator"` that resizes, positioned): put
+ * `<span class="bk-grip" aria-hidden="true"></span>` in it. Keyboard focus shows the grip in the
+ * middle of the line with the focus ring around it; a ring around the thin line itself reads as
+ * three lines. The component sets the colour of its active line with `--_bk-grip-color`.
+ */
+export const gripRules = unsafeCSS(`
+  .bk-grip {
+    position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: 1; pointer-events: none;
+    inline-size: var(--bk-space-1-5); block-size: var(--bk-space-6); border-radius: var(--bk-radius-full);
+    background: var(--_bk-grip-color, var(--bk-accent-solid)); opacity: 0;
+  }
+  [aria-orientation="horizontal"] > .bk-grip { inline-size: var(--bk-space-6); block-size: var(--bk-space-1-5); }
+  :focus-visible > .bk-grip { opacity: 1; outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  @media (forced-colors: active) { .bk-grip { background: Highlight; } }
+`);
+export const grip = css`${gripRules}`;
+
 /** Shared focus ring: apply to the element that actually takes focus. */
 export const focusRing = css`
   .focusable:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }

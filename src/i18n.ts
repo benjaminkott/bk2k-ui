@@ -242,6 +242,7 @@ const en = {
   // split
   resizePane: "Resize pane {index}",
   resizeColumn: "Resize column {index}",
+  resizeRow: "Resize row {index}",
   // shortcuts / kbd
   keyboardShortcuts: "Keyboard shortcuts",
   keyCtrl: "Ctrl",
@@ -728,6 +729,7 @@ const de: Messages = {
   alertDanger: "Fehler",
   resizePane: "Größe von Bereich {index} ändern",
   resizeColumn: "Breite von Spalte {index} ändern",
+  resizeRow: "Höhe von Zeile {index} ändern",
   keyboardShortcuts: "Tastenkürzel",
   keyCtrl: "Strg",
   keyAlt: "Alt",

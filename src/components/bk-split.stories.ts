@@ -208,7 +208,7 @@ export const States: Story = {
       <div class="pane">Divider: hover (after a short delay)</div><div class="pane">Right</div>
     </bk-split></bk-surface>
     <bk-surface class="split-frame short" padding="0"><bk-split class="split-demo" data-state="focus" data-state-part=".divider" resize-label="Focused divider {index}">
-      <div class="pane">Divider: keyboard focus ring around the grab area</div><div class="pane">Right</div>
+      <div class="pane">Divider: keyboard focus shows a grip with the ring</div><div class="pane">Right</div>
     </bk-split></bk-surface>
     <bk-surface class="split-frame short" padding="0"><bk-split class="split-demo" resize-label="Pane focus {index}">
       <div class="pane" data-state="focus" tabindex="0" role="region" aria-label="Focused pane">Focused pane: ring inside its edge</div><div class="pane">Right</div>

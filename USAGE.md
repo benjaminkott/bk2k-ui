@@ -7,7 +7,7 @@ CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in
 ## Upgrading: `bk-tiles` is `bk-split-grid`
 
 `<bk-tiles>` is now `<bk-split-grid>`: panes that fill the element side by side, with resizable
-columns (the two-dimensional sibling of `<bk-split>`). The script renames the tag, the class, the
+columns and rows (the two-dimensional sibling of `<bk-split>`). `resize` and `change` carry `detail.rowSizes` beside `detail.sizes`. The script renames the tag, the class, the
 type `TilesResizeDetail` and the `--bk-tiles-*` tokens. Change these by hand:
 
 - The `tiles` property is `panes`.
@@ -162,7 +162,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-columns` | page of independently scrolling columns (`start` / default / `end` slots), stacks on narrow screens |
 | `bk-pane` | fills its container: `header`/`footer` regions stay in view, the content scrolls or fills the rest (`bk-split`, `bk-tabs`, another pane); in a workspace `bk-shell-app` the page; `busy` veils and blocks the pane while it reloads |
 | `bk-split` | resizable panes (`sizes`, `data-min`, `data-max`, `data-collapsible` (`="toggle"`: opens only through `toggle()`, no divider while closed), `data-keep-size` (keeps its px while the split resizes), `persist-key`), keyboard-resizable dividers (a click opens a menu of 25/50/75 %, collapse, reset: no drag needed); `orientation="auto"`; `float-below`: an end pane floats and closes on Escape or a press beside it; `toggle(pane)`, `release(pane)`; `stack-below` + `show="list\|detail"`: one pane at a time on a compact width, with a Back button (fires `change` with `detail.show`) |
-| `bk-split-grid` | panes of equal rank that fill it side by side, as a tiling window manager (conversations, documents, logs); each pane scrolls inside: as many columns as fit at `min`, `cols`/`rows`, `areas` template ("a b, a c"; the app switches layouts by setting it), resizable columns (`sizes`, `default-sizes`, `persist-key`), `data-zoomed` pane fills it, `leave(panes)` fades out, `stack-below`. For cards on a scrolling page use `bk-grid` / `bk-sortable orientation="grid"` |
+| `bk-split-grid` | panes of equal rank that fill it side by side, as a tiling window manager (conversations, documents, logs); each pane scrolls inside: as many columns as fit at `min`, `cols`/`rows`, `areas` template ("a b, a c"; the app switches layouts by setting it), resizable columns and rows (`sizes`, `default-sizes`, `row-sizes`, `default-row-sizes`, `min-row`, `persist-key`; a divider runs only where two panes meet), `data-zoomed` pane fills it, `leave(panes)` fades out, `stack-below`. For cards on a scrolling page use `bk-grid` / `bk-sortable orientation="grid"` |
 | `bk-sortable` | reorders its children by pointer drag or keyboard (Space, arrows, Space; announced); handles (`data-sortable-handle`; a click on one opens a menu of moves: no drag needed), `orientation` vertical/horizontal/grid, `group` to move between lists, `data-sortable-disabled` items stay; cancelable `reorder` `{ item, from, to, fromList, toList }`, the app re-renders (or `move` for static markup) |
 | `bk-stack` | vertical layout, spaced by the global `--bk-space-flow` (no per-element gap) |
 | `bk-lines` | lines that belong together (a caption over its content), spaced by `--bk-space-lines` |

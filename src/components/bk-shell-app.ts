@@ -7,7 +7,7 @@ import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { StateController } from "../internal/state.js";
-import { base, countBadge, interactive } from "../internal/styles.js";
+import { base, countBadge, grip, interactive } from "../internal/styles.js";
 import "./bk-drawer.js";
 import "./bk-icon.js";
 import "./bk-button.js";
@@ -436,7 +436,7 @@ export class BkShellApp extends LitElement {
     root.scrollPaddingBottom = bottom ? `${bottom}px` : this.savedPadding.bottom;
   }
 
-  static styles = [base, countBadge, interactive, handleMenuStyles, css`
+  static styles = [base, countBadge, grip, interactive, handleMenuStyles, css`
     :host {
       font-weight: var(--bk-weight-body, var(--bk-weight-regular)); font-feature-settings: var(--bk-features, normal);
       --_vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
@@ -595,7 +595,6 @@ export class BkShellApp extends LitElement {
       .aside-resize:hover::after { transition-delay: 150ms; background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
     }
     .aside-resize:focus-visible::after, :host([resizing]) .aside-resize::after { background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
-    .aside-resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
     :host([resizing]) ::slotted(*) { pointer-events: none; }
 
@@ -1310,7 +1309,7 @@ export class BkShellApp extends LitElement {
   private renderAsideResize() {
     return html`<div class="aside-resize" part="aside-resize" role="separator" tabindex="0" aria-orientation="vertical"
         aria-controls="aside" aria-label=${this.asideResizeLabel || this.t("resizePanel")}
-        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @click=${this.onResizeClick} @dblclick=${this.resetAsideWidth}></div>`;
+        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @click=${this.onResizeClick} @dblclick=${this.resetAsideWidth}><span class="bk-grip" aria-hidden="true"></span></div>`;
   }
 
   // --- aside width ------------------------------------------------------------------------------

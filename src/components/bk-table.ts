@@ -11,7 +11,7 @@ import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from 
 import { containsDeep, deepActiveElement, setTriggerAria } from "../internal/anchor.js";
 import { copyText } from "../internal/clipboard.js";
 import { LocalizeController } from "../i18n.js";
-import { base, srOnlyRules } from "../internal/styles.js";
+import { base, gripRules, srOnlyRules } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-checkbox.js";
 import "./bk-filter-bar.js";
@@ -245,7 +245,9 @@ const tableStyles = css`
     bk-table > table > thead > tr > th > .bk-table-resize {
       position: absolute; inset-block: 0; inset-inline-end: calc(var(--bk-target-min) / -2); z-index: 3;
       inline-size: var(--bk-target-min); cursor: col-resize; touch-action: none; -webkit-tap-highlight-color: transparent;
+      --_bk-grip-color: var(--bk-table-resize-active-fg, var(--bk-accent-solid));
     }
+    ${gripRules}
     bk-table > table > thead > tr > th > .bk-table-resize::after {
       content: ""; position: absolute; inset-block: var(--bk-space-1); inset-inline-start: calc(50% - var(--bk-border-width) / 2);
       inline-size: var(--bk-border-width); background: var(--bk-table-resize-fg, var(--bk-line-strong));
@@ -254,7 +256,6 @@ const tableStyles = css`
       bk-table > table > thead > tr > th > .bk-table-resize:hover::after { background: var(--bk-table-resize-active-fg, var(--bk-accent-solid)); inline-size: var(--bk-table-resize-active-size, calc(var(--bk-border-width) * 2)); }
     }
     bk-table > table > thead > tr > th > .bk-table-resize:focus { outline: none; }
-    bk-table > table > thead > tr > th > .bk-table-resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     bk-table > table > thead > tr > th > .bk-table-resize:focus-visible::after,
     bk-table > table > thead > tr > th > .bk-table-resize[data-dragging]::after { background: var(--bk-table-resize-active-fg, var(--bk-accent-solid)); }
     /* Pinned columns stay at the inline start or end; opaque, so the scrolled cells pass beneath. */
@@ -1650,6 +1651,7 @@ export class BkTable extends LitElement {
         handle.setAttribute("role", "separator");
         handle.setAttribute("aria-orientation", "vertical");
         handle.tabIndex = 0;
+        handle.innerHTML = `<span class="bk-grip" aria-hidden="true"></span>`;
         handle.addEventListener("pointerdown", (e) => this.onHandleDown(e, th, handle!));
         th.append(handle);
         if (!saved) this.setValue(th, th.offsetWidth);

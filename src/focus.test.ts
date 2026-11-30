@@ -50,10 +50,11 @@ function owner(el: Element): string {
   return last;
 }
 
-/** A visible indicator: an outline, or a non-empty box-shadow, on the element or an ancestor in its tree (field boxes use focus-within). */
+/** A visible indicator: an outline, or a non-empty box-shadow, on the element, a child or an ancestor in its tree (field boxes use focus-within). */
 function hasIndicator(el: Element): boolean {
   // Focusable hosts often draw the ring on a part inside their shadow root.
-  const inner = el.shadowRoot ? [...el.shadowRoot.querySelectorAll("*")].slice(0, 12) : [];
+  // A divider draws it on its grip, a child.
+  const inner = [...(el.shadowRoot ? [...el.shadowRoot.querySelectorAll("*")].slice(0, 12) : []), ...[...el.children].slice(0, 4)];
   for (const n of inner) {
     const s = getComputedStyle(n);
     if (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 1) return true;

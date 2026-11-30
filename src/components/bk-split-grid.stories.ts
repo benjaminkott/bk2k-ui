@@ -3,6 +3,7 @@ import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-bar.js";
 import "./bk-button.js";
+import "./bk-grid.js";
 import "./bk-segmented.js";
 import "./bk-segmented-item.js";
 import "./bk-split-grid.js";
@@ -11,7 +12,7 @@ import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-text.js";
 
-type Args = { min: number; cols: number; rows: number; areas: string; stackBelow: number; persistKey?: string; label?: string; fit?: number };
+type Args = { min: number; minRow: number; cols: number; rows: number; areas: string; stackBelow: number; persistKey?: string; label?: string; fit?: number };
 
 const names = ["Build", "Review", "Docs", "Release", "Support", "Research"];
 
@@ -34,9 +35,10 @@ function toggleZoom(e: Event) {
 const meta = {
   title: "Layout/Split Grid",
   component: "bk-split-grid",
-  args: { min: 240, cols: 0, rows: 0, areas: "", stackBelow: 0 },
+  args: { min: 240, minRow: 160, cols: 0, rows: 0, areas: "", stackBelow: 0 },
   argTypes: {
     min: { control: { type: "range", min: 160, max: 480, step: 20 } },
+    minRow: { control: { type: "range", min: 80, max: 200, step: 20 } },
     cols: { control: { type: "range", min: 0, max: 4, step: 1 } },
     rows: { control: { type: "range", min: 0, max: 4, step: 1 } },
     areas: { control: "select", options: ["", "a b, a c, a d", "a b, c d", "a b c d"] },
@@ -47,7 +49,7 @@ const meta = {
   },
   parameters: { width: "2xl" },
   render: (a) => html`<div class="demo-split-grid-frame">
-    <bk-split-grid min=${a.min} cols=${a.cols} rows=${a.rows} areas=${ifDefined(a.areas || undefined)}>
+    <bk-split-grid min=${a.min} min-row=${a.minRow} cols=${a.cols} rows=${a.rows} areas=${ifDefined(a.areas || undefined)}>
       ${names.slice(0, 4).map((n, i) => pane(n, i))}
     </bk-split-grid>
   </div>`,
@@ -55,10 +57,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** As many columns as fit at `min`; the rest move into the next row. Drag a divider between two columns to resize them, double-click it to reset. */
+/** As many columns as fit at `min`; the rest move into the next row. Drag a divider between two columns or two rows to resize them, double-click it to reset. */
 export const Playground: Story = {};
 
-/** A template: the first pane spans the rows on the left. `default-sizes` makes it the wider column. */
+/** A template: the first pane spans the rows on the left. `default-sizes` makes it the wider column. The divider between the rows runs only beside it. */
 export const Areas: Story = {
   render: () => html`<div class="demo-split-grid-frame">
     <bk-split-grid min="200" areas="a b, a c" default-sizes="2 1">${names.slice(0, 3).map((n, i) => pane(n, i))}</bk-split-grid>
@@ -110,16 +112,22 @@ export const Stacked: Story = {
   </div>`,
 };
 
-/** A divider under the pointer and with keyboard focus (Tab, then the arrow keys). */
+/** A divider between columns and one between rows, under the pointer and with keyboard focus (Tab, then the arrow keys). */
 export const States: Story = {
-  render: () => html`<bk-stack>
+  render: () => html`<bk-grid cols="2">
     <div class="demo-split-grid-frame short">
       <bk-split-grid min="160" data-state="hover" data-state-part=".divider" resize-label="Hovered divider {index}">${names.slice(0, 2).map((n, i) => pane(n, i))}</bk-split-grid>
     </div>
     <div class="demo-split-grid-frame short">
       <bk-split-grid min="160" data-state="focus" data-state-part=".divider" resize-label="Focused divider {index}">${names.slice(0, 2).map((n, i) => pane(n, i))}</bk-split-grid>
     </div>
-  </bk-stack>`,
+    <div class="demo-split-grid-frame">
+      <bk-split-grid min="120" min-row="120" cols="2" data-state="hover" data-state-part=".divider.row" resize-row-label="Hovered row divider {index}">${names.slice(0, 4).map((n, i) => pane(n, i))}</bk-split-grid>
+    </div>
+    <div class="demo-split-grid-frame">
+      <bk-split-grid min="120" min-row="120" cols="2" data-state="focus" data-state-part=".divider.row" resize-row-label="Focused row divider {index}">${names.slice(0, 4).map((n, i) => pane(n, i))}</bk-split-grid>
+    </div>
+  </bk-grid>`,
 };
 
 /** `persist-key` keeps the column widths in the app state, one entry for each layout. Resize a column and reload the story. */
