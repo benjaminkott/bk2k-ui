@@ -272,14 +272,33 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* Sign up: the content of the media area, in its middle. */
 .demo-site-media { display: grid; grid-template-columns: minmax(0, 28rem); place-content: center; block-size: 100%; padding: var(--bk-space-12); }
 
-/* Docs page (docs-page.ts): the closed API section at the end. */
-.bk-docs-api { margin-block-start: 48px; border-block-start: 1px solid rgb(0 0 0 / 0.1); padding-block-start: 16px; }
-.bk-docs-api > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
-.bk-docs-api-table { width: 100%; }
-.bk-docs-api-table td:first-child { white-space: nowrap; width: 1%; vertical-align: top; }
-.bk-docs-api-table p { margin: 0; }
-.bk-docs-keyboard td:first-child { white-space: normal; width: 30%; }
-.bk-docs-keyboard kbd { font: 12px/1.4 ui-monospace, monospace; padding: 1px 5px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 4px; }
+/* Docs page (docs-page.ts): the closed API section at the end. It has the look of the Controls table above it. */
+.bk-docs-api { --bk-docs-line: hsl(203 50% 30% / 0.15); --bk-docs-muted: hsl(203 10% 40%); margin-block-start: 48px; border-block-start: 1px solid var(--bk-docs-line); }
+.bk-docs-api > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-block: 20px; cursor: pointer; list-style: none; }
+.bk-docs-api > summary::-webkit-details-marker { display: none; }
+.bk-docs-api > summary::before { content: ""; align-self: center; inline-size: 8px; block-size: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; }
+.bk-docs-api[open] > summary::before { transform: rotate(45deg); }
+.bk-docs-api > summary:focus-visible { outline: 2px solid #029cfd; outline-offset: 2px; border-radius: 4px; }
+.bk-docs-api-title { font-size: 20px; font-weight: 700; }
+.bk-docs-api-contents { font-size: 13px; color: var(--bk-docs-muted); }
+.bk-docs-api-element + .bk-docs-api-element { margin-block-start: 40px; }
+.bk-docs-api-element > h3 { margin-block: 0 16px; }
+.bk-docs-api-prose { max-inline-size: 70ch; margin-block-end: 24px; }
+.bk-docs-api-prose h4 { margin-block: 0 8px; font-size: 14px; }
+.bk-docs-api-prose p { font-size: 14px; line-height: 1.6; margin-block: 0 10px; }
+.bk-docs-api-table { inline-size: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--bk-docs-line); border-radius: 4px; overflow: hidden; table-layout: fixed; margin-block: 8px 0; font-size: 13px; line-height: 20px; text-align: start; }
+.bk-docs-api-table th, .bk-docs-api-table td { padding: 10px 15px; vertical-align: top; text-align: start; border-block-start: 1px solid var(--bk-docs-line); overflow-wrap: anywhere; }
+.bk-docs-api-table thead th { border-block-start: 0; }
+.bk-docs-api-table thead th { padding-block: 10px; font-weight: 700; color: var(--bk-docs-muted); }
+.bk-docs-api-table thead th:first-child, .bk-docs-api-table td:first-child { inline-size: 30%; }
+.bk-docs-api-table tbody { background: #fff; }
+.bk-docs-api-table .bk-docs-api-group th { padding-block: 10px; background: #f7fafc; color: var(--bk-docs-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.35em; text-transform: uppercase; }
+.bk-docs-api-table td:first-child code { font: 700 13px/20px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.bk-docs-api-table td p { margin: 0; }
+.bk-docs-api-table td p + p { margin-block-start: 6px; }
+.bk-docs-api-table td:last-child code { font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 5px; border: 1px solid #ecf4f9; border-radius: 3px; background: #f8fafc; }
+.bk-docs-api-table kbd { display: inline-block; min-inline-size: 22px; font: 12px/18px ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; padding: 0 6px; border: 1px solid var(--bk-docs-line); border-block-end-width: 2px; border-radius: 4px; background: #fff; }
+.bk-docs-api-sep { color: var(--bk-docs-muted); }
 /* Usage: Do and Don't stories side by side, each marked by the colour of its whole frame. */
 .bk-docs-usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 16px; align-items: start; }
 .bk-docs-do, .bk-docs-dont { border: 2px solid; border-radius: 8px; padding: 0 12px; }

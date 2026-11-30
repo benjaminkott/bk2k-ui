@@ -51,32 +51,48 @@ const SECTIONS: [keyof ReturnType<typeof apiOf>, string][] = [
   ["readonly", "Read-only properties"], ["slots", "Slots"], ["events", "Events"], ["parts", "CSS parts"], ["tokens", "CSS custom properties"], ["attributes", "Attributes"],
 ];
 
-function table(rows: ApiRow[]) {
-  return h("table", { className: "bk-docs-api-table" },
-    h("tbody", null, ...rows.map((r) => h("tr", { key: r.name },
-      h("td", null, h("code", null, r.name)),
-      h("td", null, r.description ? h(Markdown, null, r.description) : null)))));
-}
+/** The keys of a `@keyboard` row as keycaps: `,` separates alternatives, `+` the keys of a chord. */
+const keys = (text: string) => text.split(/\s*,\s*/).flatMap((key, i) => [
+  i ? h("span", { key: `s${i}`, className: "bk-docs-api-sep" }, " or ") : null,
+  ...key.split(/\s*\+\s*/).flatMap((part, j) => [j ? " + " : null, h("kbd", { key: `${i}-${j}` }, part)]),
+]);
+
+/** A group of rows in the API table: a heading row, then one row per name. */
+const group = (label: string, rows: { name: ReactNode; key: string; description: string }[]) =>
+  h("tbody", { key: label },
+    h("tr", { className: "bk-docs-api-group" }, h("th", { colSpan: 2, scope: "colgroup" }, label)),
+    ...rows.map((r) => h("tr", { key: r.key },
+      h("td", null, r.name),
+      h("td", null, r.description ? h(Markdown, null, r.description) : null))));
 
 function api(tags: string[]): ReactNode {
+  const found = new Set<string>();
   const blocks = tags.flatMap((tag) => {
     const a = apiOf(tag);
     const { details } = descriptionOf(tag);
     const keyboard = keyboardOf(tag);
     const a11y = a11yOf(tag);
-    const parts = [
-      ...(details ? [h(Fragment, { key: "details" }, h("h4", null, "Details"), h(Markdown, null, details))] : []),
-      ...(keyboard.length ? [h(Fragment, { key: "keyboard" }, h("h4", null, "Keyboard"), h("table", { className: "bk-docs-api-table bk-docs-keyboard" },
-        h("tbody", null, ...keyboard.map((k) => h("tr", { key: k.keys },
-          h("td", null, ...k.keys.split(/\s*,\s*/).flatMap((key, i) => [i ? ", " : "", ...key.split(/\s*\+\s*/).flatMap((part, j) => [j ? " + " : "", h("kbd", { key: `${i}-${j}` }, part)])])),
-          h("td", null, h(Markdown, null, k.action)))))))] : []),
-      ...(a11y.length ? [h(Fragment, { key: "a11y" }, h("h4", null, "Accessibility"), ...a11y.map((text, i) => h(Markdown, { key: i }, text)))] : []),
-      ...SECTIONS.filter(([key]) => a[key].length).map(([key, label]) => h(Fragment, { key },
-      h("h4", null, label),
-      table(a[key]))),
+    const groups = [
+      ...(keyboard.length ? [group("Keyboard", keyboard.map((k) => ({ key: k.keys, name: keys(k.keys), description: k.action })))] : []),
+      ...SECTIONS.filter(([key]) => a[key].length).map(([key, label]) =>
+        group(label, a[key].map((r) => ({ key: r.name, name: h("code", null, r.name), description: r.description })))),
     ];
-    return parts.length ? [h(Fragment, { key: tag }, tags.length > 1 ? h("h3", null, h("code", null, `<${tag}>`)) : null, ...parts)] : [];
+    if (details) found.add("details");
+    if (keyboard.length) found.add("keyboard");
+    if (a11y.length) found.add("accessibility");
+    SECTIONS.forEach(([key, label]) => a[key].length && found.add(label.startsWith("CSS") ? label : label.toLowerCase()));
+    const parts = [
+      ...(details ? [h("section", { key: "details", className: "bk-docs-api-prose" }, h("h4", null, "Details"), h(Markdown, null, details))] : []),
+      ...(a11y.length ? [h("section", { key: "a11y", className: "bk-docs-api-prose" }, h("h4", null, "Accessibility"), ...a11y.map((text, i) => h(Markdown, { key: i }, text)))] : []),
+      ...(groups.length ? [h("table", { key: "table", className: "bk-docs-api-table sb-unstyled" },
+        h("thead", null, h("tr", null, h("th", { scope: "col" }, "Name"), h("th", { scope: "col" }, "Description"))),
+        ...groups)] : []),
+    ];
+    return parts.length ? [h("div", { key: tag, className: "bk-docs-api-element" }, tags.length > 1 ? h("h3", null, h("code", null, `<${tag}>`)) : null, ...parts)] : [];
   });
   if (!blocks.length) return null;
-  return h("details", { className: "bk-docs-api" }, h("summary", null, "Details and API: keyboard, accessibility, read-only properties, slots, events, parts, tokens"), ...blocks);
+  const list = [...found].join(", ");
+  return h("details", { className: "bk-docs-api" },
+    h("summary", null, h("span", { className: "bk-docs-api-title" }, "Details and API"), h("span", { className: "bk-docs-api-contents" }, list.charAt(0).toUpperCase() + list.slice(1))),
+    ...blocks);
 }
