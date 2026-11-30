@@ -272,8 +272,9 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* Sign up: the content of the media area, in its middle. */
 .demo-site-media { display: grid; grid-template-columns: minmax(0, 28rem); place-content: center; block-size: 100%; padding: var(--bk-space-12); }
 
-/* Docs page (docs-page.ts): the closed API section at the end. It has the look of the Controls table above it. */
-.bk-docs-api { --bk-docs-line: hsl(203 50% 30% / 0.15); --bk-docs-muted: hsl(203 10% 40%); margin-block-start: 48px; border-block-start: 1px solid var(--bk-docs-line); }
+/* Docs page (docs-page.ts): the closed API section at the end. It has the look of the Controls table above it.
+   The docs page of Storybook is always light: the section sets its colours and does not inherit the text colour of the tokens. */
+.bk-docs-api { --bk-docs-line: hsl(203 50% 30% / 0.15); --bk-docs-muted: hsl(203 10% 40%); color: #2e3438; color-scheme: light; margin-block-start: 48px; border-block-start: 1px solid var(--bk-docs-line); }
 .bk-docs-api > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-block: 20px; cursor: pointer; list-style: none; }
 .bk-docs-api > summary::-webkit-details-marker { display: none; }
 .bk-docs-api > summary::before { content: ""; align-self: center; inline-size: 8px; block-size: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; }

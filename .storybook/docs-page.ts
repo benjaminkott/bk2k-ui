@@ -77,7 +77,6 @@ function api(tags: string[]): ReactNode {
       ...SECTIONS.filter(([key]) => a[key].length).map(([key, label]) =>
         group(label, a[key].map((r) => ({ key: r.name, name: h("code", null, r.name), description: r.description })))),
     ];
-    if (details) found.add("details");
     if (keyboard.length) found.add("keyboard");
     if (a11y.length) found.add("accessibility");
     SECTIONS.forEach(([key, label]) => a[key].length && found.add(label.startsWith("CSS") ? label : label.toLowerCase()));
