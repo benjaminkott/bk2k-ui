@@ -65,7 +65,7 @@ interface Row {
  *   triangle opens or closes the row. The bar cell reads "from 0.3 s to 1.5 s".
  * - `selected` is the id of the selected row.
  *
- * Content, no surface: put it in a `<bk-card>` or `<bk-surface>`. `density` sets the row padding.
+ * Content, no surface: put it in a `<bk-card>` or `<bk-surface>`.
  *
  * @csspart grid - The tree grid.
  * @csspart row - A row (also the head row).
@@ -91,7 +91,6 @@ export class BkChartWaterfall extends LitElement {
     spans: { attribute: false },
     label: {},
     selected: { reflect: true },
-    density: { reflect: true },
     closed: { state: true },
     focusId: { state: true },
   };
@@ -102,8 +101,6 @@ export class BkChartWaterfall extends LitElement {
   declare label: string | undefined;
   /** Id of the selected span. */
   declare selected: string | undefined;
-  /** Row padding. */
-  declare density: "compact" | "default" | "comfortable";
   private declare closed: Set<string>;
   private declare focusId: string | undefined;
   private rows: Row[] = [];
@@ -114,19 +111,16 @@ export class BkChartWaterfall extends LitElement {
   constructor() {
     super();
     this.spans = [];
-    this.density = "default";
     this.closed = new Set();
   }
 
   static styles = [base, srOnly, css`
     :host {
       display: block; min-width: 0; container-type: inline-size;
-      --_pad: var(--bk-row-pad-default);
+      --_pad: var(--bk-row-pad);
       font-size: var(--bk-type-small); color: var(--bk-text);
       --_bk-wf-label: var(--bk-chart-waterfall-label-color, var(--bk-chart-label, var(--bk-text-muted)));
     }
-    :host([density="compact"]) { --_pad: var(--bk-row-pad-compact); }
-    :host([density="comfortable"]) { --_pad: var(--bk-row-pad-comfortable); }
     .grid {
       display: grid; column-gap: var(--bk-chart-waterfall-gap, var(--bk-space-3));
       grid-template-columns: var(--bk-chart-waterfall-name-width, minmax(8rem, 30%)) minmax(0, 1fr) auto;

@@ -333,7 +333,7 @@ const tableStyles = css`
  * accessibility of the platform stay (`<caption>`, `<th scope>`, `<thead>`/`<tbody>`/`<tfoot>`).
  *
  * ```html
- * <bk-table density="compact">
+ * <bk-table>
  *   <table>
  *     <caption>Endpoints</caption>
  *     <thead><tr><th scope="col">Endpoint</th><th scope="col" data-type="number">p95</th></tr></thead>
@@ -347,7 +347,6 @@ const tableStyles = css`
  *   a table; the look still follows it for older markup).
  * - `variant`: `line` (default, a hairline under each row), `striped` (alternating rows), `grid`
  *   (hairlines between columns too).
- * - `density` sets the row padding from `--bk-row-pad-compact|default|comfortable`.
  * - A wide table scrolls sideways inside the element. While it overflows, the element is a
  *   focusable, named region (from `label`, else the caption), so the keyboard can scroll it.
  * - `sticky-header` keeps the header row in view while the table scrolls vertically, `sticky-footer`
@@ -506,7 +505,7 @@ const tableStyles = css`
  * @csspart busy - The veil over the rows while `busy` reloads them.
  * @cssprop --bk-table-font-size - Font size (default --bk-type-small).
  * @cssprop --bk-table-fg - Text colour (default --bk-text).
- * @cssprop --bk-table-cell-pad-block - Block padding of the cells (default from `density`: --bk-row-pad-*).
+ * @cssprop --bk-table-cell-pad-block - Block padding of the cells (default --bk-row-pad).
  * @cssprop --bk-table-cell-pad-inline - Inline padding of the cells (default --bk-space-3).
  * @cssprop --bk-table-edge - Inline padding at the start of the first cell and at the end of the last cell (default --bk-table-cell-pad-inline; 0 with `flush`).
  * @cssprop --bk-table-border - Row (and in `grid` column) hairlines (default --bk-line).
@@ -587,7 +586,6 @@ const tableStyles = css`
 export class BkTable extends LitElement {
   static properties = {
     variant: { reflect: true },
-    density: { reflect: true },
     stickyHeader: { type: Boolean, reflect: true, attribute: "sticky-header" },
     stickyFooter: { type: Boolean, reflect: true, attribute: "sticky-footer" },
     hoverRows: { type: Boolean, reflect: true, attribute: "hover-rows" },
@@ -619,8 +617,6 @@ export class BkTable extends LitElement {
 
   /** `line` (default), `striped` or `grid`. */
   declare variant: "line" | "striped" | "grid";
-  /** Row padding: `compact`, `default`, `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
   /** Keeps the header row in view while the table scrolls vertically (needs a height on the element). */
   declare stickyHeader: boolean;
   /** Keeps the footer row (a total) in view while the table scrolls vertically (needs a height on the element). */
@@ -720,7 +716,6 @@ export class BkTable extends LitElement {
   constructor() {
     super();
     this.variant = "line";
-    this.density = "default";
     this.stickyHeader = false;
     this.stickyFooter = false;
     this.hoverRows = false;
@@ -770,10 +765,8 @@ export class BkTable extends LitElement {
   static styles = [base, busyStyles, handleMenuStyles, css`
     :host {
       display: block; min-inline-size: 0;
-      --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad-default));
+      --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad));
     }
-    :host([density="compact"]) { --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad-compact)); }
-    :host([density="comfortable"]) { --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad-comfortable)); }
     .frame { position: relative; max-block-size: inherit; block-size: inherit; display: flex; flex-direction: column; }
     .scroller { overflow: auto; flex: 1 1 auto; min-block-size: 0; max-block-size: inherit; overscroll-behavior-inline: contain; }
     .scroller:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }

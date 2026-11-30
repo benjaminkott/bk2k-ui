@@ -16,7 +16,7 @@ const pages = [
   { label: "/", value: 5_870 }, { label: "/changelog", value: 1_240 },
 ];
 
-type Args = { label: string; share: boolean; density: string; labelHeader: string; barHeader: string; valueHeader: string };
+type Args = { label: string; share: boolean; labelHeader: string; barHeader: string; valueHeader: string };
 
 /**
  * Ranked rows with a bar each: where something goes (cost by model, visits by page). The app
@@ -25,13 +25,13 @@ type Args = { label: string; share: boolean; density: string; labelHeader: strin
 const meta = {
   title: "Charts/Bar List",
   component: "bk-chart-bar-list",
-  args: { label: "Cost by model", share: true, density: "default", labelHeader: "Model", barHeader: "Share of the cost", valueHeader: "Cost" },
+  args: { label: "Cost by model", share: true, labelHeader: "Model", barHeader: "Share of the cost", valueHeader: "Cost" },
   argTypes: {
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     label: { control: false },
   },
   parameters: { width: "lg" },
-  render: (a) => html`<bk-chart-bar-list label=${a.label} ?share=${a.share} density=${a.density} label-header=${ifDefined(a.labelHeader || undefined)}
+  render: (a) => html`<bk-chart-bar-list label=${a.label} ?share=${a.share} label-header=${ifDefined(a.labelHeader || undefined)}
     bar-header=${ifDefined(a.barHeader || undefined)} value-header=${ifDefined(a.valueHeader || undefined)} value-format=${usd} .data=${byModel}></bk-chart-bar-list>`,
 } satisfies Meta<Args>;
 export default meta;

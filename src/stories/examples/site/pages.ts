@@ -37,7 +37,7 @@ const product = html`<bk-card slot="media" variant="elevated" heading="acme-web 
       <bk-chart-sparkline slot="chart" label="Requests per second, last 16 minutes" .values=${requests}></bk-chart-sparkline>
     </bk-stat>
     <bk-divider></bk-divider>
-    <bk-item-group label="Latest deploys" density="compact">
+    <bk-item-group label="Latest deploys">
       ${deploys.map((d) => html`<bk-item overflow="ellipsis">
         <bk-avatar slot="start" name=${d.who} size="sm" decorative></bk-avatar>
         ${d.what}
@@ -132,7 +132,7 @@ const planCard = (p: (typeof plans)[number]) => {
       <bk-stat order="value-first" label=${p.unit} .value=${p.yearly} .valueFormat=${usd} data-monthly=${p.monthly} data-yearly=${p.yearly}></bk-stat>
       <bk-button block variant=${popular ? "solid" : "outline"} tone=${popular ? "accent" : "neutral"} href="#">${p.action}</bk-button>
       <bk-divider></bk-divider>
-      <bk-item-group label="Included in ${p.name}" density="compact">
+      <bk-item-group label="Included in ${p.name}">
         ${p.includes.map((line) => html`<bk-item><bk-icon slot="start" name="check" tone="success"></bk-icon>${line}</bk-item>`)}
       </bk-item-group>
     </bk-stack>

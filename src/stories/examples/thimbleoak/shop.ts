@@ -151,7 +151,7 @@ const buyForm = html`<form @submit=${addToCart}>
       <bk-input-number name="quantity" label="Quantity" value="1" min="1" max="8" class="demo-fw-3xs"></bk-input-number>
       <bk-button type="submit" variant="solid" tone="accent" size="lg">Add to cart</bk-button>
     </bk-cluster>
-    <bk-item-group label="Delivery and returns" density="compact">
+    <bk-item-group label="Delivery and returns">
       <bk-item icon="schedule" description="Made for you, then delivered into the room">Ready in 4 to 6 weeks</bk-item>
       <bk-item icon="replay" description="We collect it for free">30 days to return it</bk-item>
       <bk-item icon="build" description="For as long as it is in use">Free repairs</bk-item>

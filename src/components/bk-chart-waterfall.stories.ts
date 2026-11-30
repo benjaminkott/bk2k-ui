@@ -4,7 +4,7 @@ import type { WaterfallSpan } from "./bk-chart-waterfall.js";
 import "./bk-chart-waterfall.js";
 import "./bk-card.js";
 
-type Args = { selected: string; density: string; label?: string };
+type Args = { selected: string; label?: string };
 
 const run: WaterfallSpan[] = [
   { id: "turn", name: "Agent turn", start: 0, end: 6400 },
@@ -20,20 +20,15 @@ const meta = {
   title: "Charts/Waterfall",
   component: "bk-chart-waterfall",
   parameters: { width: "xl" },
-  args: { selected: "", density: "default" },
-  argTypes: { density: { control: "inline-radio", options: ["compact", "default", "comfortable"] }, label: { control: false } },
-  render: (a) => html`<bk-chart-waterfall label="Agent turn" .spans=${run} selected=${a.selected || undefined} density=${a.density}></bk-chart-waterfall>`,
+  args: { selected: "" },
+  argTypes: { label: { control: false } },
+  render: (a) => html`<bk-chart-waterfall label="Agent turn" .spans=${run} selected=${a.selected || undefined}></bk-chart-waterfall>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
 
 /** The steps of an agent turn: which step runs in which, when it starts, how long it takes. A failed step has the danger tone. */
 export const Playground: Story = {};
-
-/** `density` sets the row padding. */
-export const Density: Story = {
-  render: () => html`<bk-chart-waterfall label="Agent turn" density="compact" .spans=${run}></bk-chart-waterfall>`,
-};
 
 /** A request through services, in a card. */
 export const InACard: Story = {

@@ -22,7 +22,7 @@ presets and five complete example apps.
   function, layout parts arrange. There are no large components with many options.
 - **Like the platform.** Form fields are form-associated: `FormData`, validation, reset,
   `<label for>`, and the native events `input` and `change`.
-- **Themable by tokens.** Six base colours and a set of knobs (radius, density, text size, shadow,
+- **Themable by tokens.** Six base colours and a set of knobs (radius, spacing, text size, shadow,
   motion) give a complete look in light and dark. Each component has its own tokens on top. The
   CSS of the app always wins.
 - **Accessible.** WCAG 2.2 AA. Each story is checked with axe in light and dark, and each

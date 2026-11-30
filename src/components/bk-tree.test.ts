@@ -201,14 +201,12 @@ describe("bk-tree", () => {
     expect(item(tree, "lib").persistId).toBe("src/lib");
   });
 
-  it("density sets the row padding", async () => {
-    const tree = await mount(`<bk-tree density="compact"><bk-tree-item label="a"></bk-tree-item></bk-tree>`);
-    const compact = item(tree, "a").shadowRoot!.querySelector(".row")!.getBoundingClientRect().height;
-    tree.density = "comfortable";
-    await tree.updateComplete;
-    const comfortable = item(tree, "a").shadowRoot!.querySelector(".row")!.getBoundingClientRect().height;
-    expect(compact).toBeGreaterThanOrEqual(24);
-    expect(comfortable).toBeGreaterThan(compact);
+  it("--bk-row-pad sets the row padding", async () => {
+    const tree = await mount(`<bk-tree><bk-tree-item label="a"></bk-tree-item></bk-tree>`);
+    const height = () => item(tree, "a").shadowRoot!.querySelector(".row")!.getBoundingClientRect().height;
+    const normal = height();
+    tree.style.setProperty("--bk-row-pad", "12px");
+    expect(height()).toBeGreaterThan(normal);
   });
 });
 

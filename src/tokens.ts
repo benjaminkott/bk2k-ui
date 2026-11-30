@@ -189,7 +189,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-radius-scale: 1;
     /*
      * Character knobs. Each one changes every component at once.
-     *   --bk-space-scale    density: every space step (0.85 = compact, 1 = default, 1.2 = airy)
+     *   --bk-space-scale    spacing: every space step (0.85 = compact, 1 = default, 1.2 = airy)
      *   --bk-control-scale  height of controls and rows, apart from the text size
      *   --bk-line-strength  how strong lines and frames are (0.6 = quiet, 1 = default, 1.6 = strong)
      *   --bk-motion         length of transitions (0 = none, 1 = default, 1.5 = slower)
@@ -282,7 +282,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
 
     /* Space: 4px grid */
     /* Role spacing: use these between things, the numbered steps inside things */
-    /* Density: vertical padding of rows in lists, menus, tables, panels (density attribute) */
+    /* Row padding: vertical padding of rows in lists, menus, tables, panels (--bk-row-pad below) */
     /* Selectable rows (listbox and select options, menu items, nav items, command-menu options) share one geometry. */
 
     /* Radius: the steps scale (scope block below) */
@@ -480,9 +480,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-space-flow: var(--bk-space-4);     /* paragraphs, form fields */
     --bk-space-components: var(--bk-space-6); /* cards, tables, figures in a page */
     --bk-space-section: var(--bk-space-12); /* page sections */
-    --bk-row-pad-compact: var(--bk-space-1);
-    --bk-row-pad-default: var(--bk-space-2);
-    --bk-row-pad-comfortable: var(--bk-space-3);
+    --bk-row-pad: var(--bk-space-2); /* block padding of a row */
     --bk-row-pad-inline: var(--bk-space-2);
     --bk-row-gap: var(--bk-space-inline); /* icon, label and trailing content */
     --bk-row-spacing: var(--bk-space-0); /* between rows, so adjacent highlights stay apart */

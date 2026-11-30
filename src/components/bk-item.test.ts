@@ -78,8 +78,8 @@ describe("bk-item", () => {
 });
 
 describe("bk-item-group", () => {
-  it("is a named list of listitems with density and dividers", async () => {
-    const host = await mount(`<bk-item-group label="Settings" divided density="compact" style="--bk-row-pad-compact: 3px">
+  it("is a named list of listitems with dividers", async () => {
+    const host = await mount(`<bk-item-group label="Settings" divided style="--bk-row-pad: 3px">
       <bk-item>A</bk-item><bk-item>B</bk-item></bk-item-group>`);
     const ax = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
     const group = host.querySelector("bk-item-group")!;

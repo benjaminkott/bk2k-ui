@@ -12,7 +12,7 @@ import "./bk-surface.js";
 import "./bk-pane.js";
 import "./bk-stack.js";
 
-type Args = { heading: string; description: string; density: string; tone: string; collapsible: boolean; collapsed: boolean; side: string };
+type Args = { heading: string; description: string; tone: string; collapsible: boolean; collapsed: boolean; side: string };
 
 const css = html`<style>
   .panel-demo { height: 420px; overflow: hidden; }
@@ -53,15 +53,15 @@ const rows = (n = elements.length, selected = 1) => html`<ul class="rows">${elem
 const meta = {
   title: "Containers/Panel",
   component: "bk-panel",
-  args: { heading: "Content", description: "9 elements on this page", density: "default", tone: "", collapsible: false, collapsed: false, side: "start" },
+  args: { heading: "Content", description: "9 elements on this page", tone: "", collapsible: false, collapsed: false, side: "start" },
   argTypes: {
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     side: { control: "inline-radio", options: ["start", "end"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
   },
   parameters: { docs: { story: { height: "460px" } } },
   render: (a) => html`${css}<bk-surface class="panel-demo demo-w-md" layer="base" bordered padding="0">
-    <bk-panel heading=${a.heading} description=${a.description} density=${a.density} tone=${a.tone || nothing} ?collapsible=${a.collapsible} ?collapsed=${a.collapsed} side=${a.side}>
+    <bk-panel heading=${a.heading} description=${a.description} tone=${a.tone || nothing} ?collapsible=${a.collapsible} ?collapsed=${a.collapsed} side=${a.side}>
       <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element"></bk-button>
       <bk-button variant="ghost" slot="actions" size="sm" icon="more-horiz" label="More"></bk-button>
       ${rows()}
@@ -101,7 +101,7 @@ export const ToolbarAndFooter: Story = {
 };
 
 export const Compact: Story = {
-  args: { density: "compact", heading: "Outline", description: "" },
+  args: { heading: "Outline", description: "" },
 };
 
 /** A studio layout in three columns: content list | preview | element library, with collapsible side strips. */
@@ -113,11 +113,11 @@ export const Workspace: Story = {
   },
   render: () => html`${css}<bk-surface class="panel-demo wide" layer="base" bordered padding="0">
     <bk-split sizes="24 48 28">
-      <bk-panel heading="Content" description="Home · 9 elements" collapsible density="compact" data-min="220">
+      <bk-panel heading="Content" description="Home · 9 elements" collapsible data-min="220">
         <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element"></bk-button>
         ${rows()}
       </bk-panel>
-      <bk-panel heading="Preview" description="Desktop · 1280px" density="compact" data-min="320">
+      <bk-panel heading="Preview" description="Desktop · 1280px" data-min="320">
         <bk-chip slot="actions" size="sm" tone="success">Saved</bk-chip>
         <bk-button variant="ghost" slot="actions" size="sm" icon="external" label="Open in new tab"></bk-button>
         <div class="stage">
@@ -127,7 +127,7 @@ export const Workspace: Story = {
           <div class="hero">Text &amp; image</div>
         </div>
       </bk-panel>
-      <bk-panel heading="Library" description="Drag onto the page" collapsible side="end" density="compact" data-min="240">
+      <bk-panel heading="Library" description="Drag onto the page" collapsible side="end" data-min="240">
         <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search" aria-label="Search the library" class="grow"></bk-input-text>
         <bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>2 variants</bk-surface>`)}</bk-grid>
       </bk-panel>
@@ -139,9 +139,9 @@ export const CollapsedStrips: Story = {
   name: "Collapsed strips",
   render: () => html`${css}<bk-surface class="panel-demo wide" layer="base" bordered padding="0">
     <bk-split sizes="24 48 28">
-      <bk-panel heading="Content" collapsible collapsed density="compact" data-min="220">${rows()}</bk-panel>
+      <bk-panel heading="Content" collapsible collapsed data-min="220">${rows()}</bk-panel>
       <bk-panel heading="Preview" description="Desktop · 1280px"><div class="stage"><div class="hero">Hero</div><div class="cols"><div></div><div></div><div></div></div></div></bk-panel>
-      <bk-panel heading="Library" collapsible collapsed side="end" density="compact" data-min="240"><bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>2 variants</bk-surface>`)}</bk-grid></bk-panel>
+      <bk-panel heading="Library" collapsible collapsed side="end" data-min="240"><bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>2 variants</bk-surface>`)}</bk-grid></bk-panel>
     </bk-split>
   </bk-surface>`,
 };
@@ -156,11 +156,11 @@ export const GivesWay: Story = {
   parameters: { width: "xl" },
   render: () => html`${css}<bk-surface class="panel-demo wide" layer="base" bordered padding="0">
     <bk-split sizes="24 48 28">
-      <bk-panel heading="Content" description="Home · 9 elements" collapsible density="compact" data-min="220">${rows()}</bk-panel>
-      <bk-panel heading="Preview" description="Desktop · 1280px" density="compact" data-min="320">
+      <bk-panel heading="Content" description="Home · 9 elements" collapsible data-min="220">${rows()}</bk-panel>
+      <bk-panel heading="Preview" description="Desktop · 1280px" data-min="320">
         <div class="stage"><div class="hero">Hero</div><div class="cols"><div></div><div></div><div></div></div></div>
       </bk-panel>
-      <bk-panel heading="Library" description="Drag onto the page" collapsible side="end" density="compact" data-min="240">
+      <bk-panel heading="Library" description="Drag onto the page" collapsible side="end" data-min="240">
         <bk-grid class="tiles" cols="2">${elements.map((e) => html`<bk-surface layer="base" bordered padding="3" radius="md"><b>${e}</b>2 variants</bk-surface>`)}</bk-grid>
       </bk-panel>
     </bk-split>
@@ -171,7 +171,7 @@ export const SideColumn: Story = {
   name: "Side column (flex)",
   parameters: { docs: { description: { story: "Outside a split, a collapsed panel becomes as narrow as its strip (`--bk-panel-strip-width`)." } } },
   render: () => html`${css}<bk-surface class="side-demo" layer="base" bordered padding="0">
-    <bk-panel heading="Filters" collapsible density="compact">
+    <bk-panel heading="Filters" collapsible>
       <p class="muted">Collapse me: the main area takes the room.</p>${rows(5, -1)}
     </bk-panel>
     <div class="main">Main area</div>
@@ -209,9 +209,9 @@ export const Busy: Story = {
 
 export const States: Story = {
   render: () => html`${css}<bk-grid cols="3">
-    ${(["compact", "default", "comfortable"] as const).map((d) => html`<bk-surface class="panel-demo short" layer="base" bordered padding="0">
-      <bk-panel heading=${`Density: ${d}`} description="Toggle has hover / focus" density=${d} collapsible>
-        <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element" data-state=${d === "default" ? "hover" : d === "comfortable" ? "focus" : "active"}></bk-button>
+    ${(["active", "hover", "focus"] as const).map((d) => html`<bk-surface class="panel-demo short" layer="base" bordered padding="0">
+      <bk-panel heading=${`State: ${d}`} description="Toggle has hover / focus" collapsible>
+        <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element" data-state=${d}></bk-button>
         ${rows(3)}
       </bk-panel>
     </bk-surface>`)}

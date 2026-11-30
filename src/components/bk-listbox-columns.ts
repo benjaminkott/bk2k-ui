@@ -120,7 +120,6 @@ export class BkListboxColumns extends FormControl {
     hint: {},
     error: {},
     size: { reflect: true },
-    density: { reflect: true },
     childItems: { state: true },
     nav: { state: true },
     col: { state: true },
@@ -139,8 +138,6 @@ export class BkListboxColumns extends FormControl {
   declare error: string;
   /** Text size and entry height: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Block padding of the entries: `compact`, `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
   private declare childItems: ListboxColumnsItem[];
   /** The entry on the open path in each column, from the first column on. */
   private declare nav: string[];
@@ -166,7 +163,6 @@ export class BkListboxColumns extends FormControl {
     this.error = "";
     this.optional = false;
     this.size = "md";
-    this.density = "default";
     this.childItems = [];
     this.nav = [];
     this.col = 0;
@@ -229,7 +225,7 @@ export class BkListboxColumns extends FormControl {
     :host {
       display: block;
       --_opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
-      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-default));
+      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
       --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-body));
       --_opt-hover: var(--bk-listbox-option-hover-bg, var(--bk-hover));
       --_opt-active: var(--bk-listbox-option-hover-bg, var(--bk-hover));
@@ -239,8 +235,6 @@ export class BkListboxColumns extends FormControl {
     }
     :host([size="sm"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-small)); }
     :host([size="lg"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
-    :host([density="compact"]) { --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-compact)); }
-    :host([density="comfortable"]) { --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-comfortable)); }
     slot:not([name]) { display: none; }
     .columns { display: flex; align-items: stretch; }
     .col {

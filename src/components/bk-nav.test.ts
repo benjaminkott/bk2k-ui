@@ -113,20 +113,19 @@ describe("bk-nav", () => {
     expect(plain.shadowRoot!.querySelector<HTMLElement>(".items")!.hidden).toBe(false);
   });
 
-  it("persist-key keeps a group's open state; density sets the item height", async () => {
+  it("persist-key keeps a group's open state", async () => {
     localStorage.removeItem("bk:nav-group:g1");
-    const markup = (d: string) => `<bk-nav density="${d}"><bk-nav-item href="#a" icon="home">A</bk-nav-item>
+    const markup = () => `<bk-nav><bk-nav-item href="#a" icon="home">A</bk-nav-item>
       <bk-nav-group label="G" collapsible persist-key="g1"><bk-nav-item href="#b">B</bk-nav-item></bk-nav-group></bk-nav>`;
-    const nav = await mount(markup("compact"));
+    const nav = await mount(markup());
     const group = nav.querySelector<BkNavGroup>("bk-nav-group")!;
-    expect(Math.round(link(nav.querySelector("bk-nav-item")!).getBoundingClientRect().height)).toBe(26);
+    expect(Math.round(link(nav.querySelector("bk-nav-item")!).getBoundingClientRect().height)).toBe(32);
     group.shadowRoot!.querySelector("button")!.click();
     await group.updateComplete;
     expect(localStorage.getItem("bk:nav-group:g1")).toBe("true");
     document.body.innerHTML = "";
-    const again = await mount(markup("comfortable"));
+    const again = await mount(markup());
     expect(again.querySelector<BkNavGroup>("bk-nav-group")!.open).toBe(true);
-    expect(Math.round(link(again.querySelector("bk-nav-item")!).getBoundingClientRect().height)).toBe(38);
     localStorage.removeItem("bk:nav-group:g1");
   });
 

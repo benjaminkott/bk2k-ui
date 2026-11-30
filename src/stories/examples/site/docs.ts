@@ -51,7 +51,7 @@ const article = html`<bk-stack>
 </bk-stack>`;
 
 /** The parts of the page. It stays in view beside the article and gives way on narrow screens. */
-const pageNav = html`<bk-nav class="demo-site-toc" label="On this page" density="compact">
+const pageNav = html`<bk-nav class="demo-site-toc" label="On this page">
   <bk-nav-group label="On this page">
     ${onThisPage.map((name, i) => html`<bk-nav-item href=${anchor(name)} ?current=${i === 0}>${name}</bk-nav-item>`)}
   </bk-nav-group>

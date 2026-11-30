@@ -289,7 +289,7 @@ export const alertsPage = () => html`<bk-stack>
         </bk-item-group>
       </bk-card>
       <bk-card heading="Fired lately" level="2">
-        <bk-timeline label="Fired lately" density="compact">
+        <bk-timeline label="Fired lately">
           ${fired.map((f, i) => html`<bk-timeline-item heading=${f.heading} description=${f.description} time=${f.time} tone=${f.tone} ?current=${i === 0}></bk-timeline-item>`)}
         </bk-timeline>
       </bk-card>

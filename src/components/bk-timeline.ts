@@ -17,9 +17,8 @@ import "./bk-timeline-item.js";
  * </bk-timeline>
  * ```
  *
- * `density="compact"` puts the events close together with small markers and titles: an activity
- * feed in a card. The time stays at the end of the title's line; a title in a truncating
- * `<bk-text slot="heading" overflow="ellipsis">` ends in an ellipsis. `comfortable` gives them more room.
+ * The time stays at the end of the title's line; a title in a truncating
+ * `<bk-text slot="heading" overflow="ellipsis">` ends in an ellipsis.
  *
  * The timeline is a list for assistive tech; name it with `label` (or `aria-label`).
  *
@@ -31,36 +30,26 @@ import "./bk-timeline-item.js";
 export class BkTimeline extends LitElement {
   static properties = {
     label: {},
-    density: { reflect: true },
   };
 
   /** Accessible name of the list (alternative: `aria-label`). */
   declare label: string;
-  /** Spacing and size of the events: `compact`, `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
 
   private internals = this.attachInternals();
 
   constructor() {
     super();
     this.label = "";
-    this.density = "default";
     this.internals.role = "list";
   }
 
   static styles = [base, css`
-    /* Density reaches the items through private variables: their own tokens still win. Every timeline sets all of
-       them, so a timeline inside an item does not take the density of the outer one. */
+    /* The items read these private variables; their own tokens still win. */
     :host {
       display: block;
       --_bk-tl-m: var(--bk-icon-lg); --_bk-tl-sp: var(--bk-space-flow); --_bk-tl-title: var(--bk-type-body);
       --_bk-tl-line-min: var(--bk-space-2); --_bk-tl-dot: var(--bk-space-2-5); --_bk-tl-wrap: wrap;
     }
-    :host([density="compact"]) {
-      --_bk-tl-m: var(--bk-icon-md); --_bk-tl-sp: var(--bk-row-pad-compact); --_bk-tl-title: var(--bk-type-small);
-      --_bk-tl-line-min: 0px; --_bk-tl-dot: var(--bk-space-2); --_bk-tl-wrap: nowrap;
-    }
-    :host([density="comfortable"]) { --_bk-tl-sp: var(--bk-space-components); }
     .list { display: flex; flex-direction: column; }
   `];
 

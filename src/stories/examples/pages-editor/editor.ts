@@ -74,10 +74,10 @@ const openPage = (e: CustomEvent<{ item: BkTreeItem }>) => {
   for (const item of (e.currentTarget as HTMLElement).querySelectorAll("bk-tree-item")) item.current = item === e.detail.item;
 };
 
-const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} density="compact" data-min="220">
+const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} data-min="220">
   <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="New page"></bk-button>
   <bk-input-text slot="toolbar" class="demo-grow" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input-text>
-  <bk-tree aria-label="Pages" density="compact" @select=${openPage}>${pageTree.map(treeItem)}</bk-tree>
+  <bk-tree aria-label="Pages" @select=${openPage}>${pageTree.map(treeItem)}</bk-tree>
 </bk-panel>`;
 
 /* ---------------------------------------------------------------- blocks */
@@ -130,7 +130,7 @@ function blockAction(e: CustomEvent<MenuSelectDetail>, b: Block) {
   confirm.show();
 }
 
-const contentPanel = () => html`<bk-panel heading="Content" description=${`${blocks.length} blocks · English`} density="compact" data-min="340">
+const contentPanel = () => html`<bk-panel heading="Content" description=${`${blocks.length} blocks · English`} data-min="340">
   <bk-button slot="actions" size="sm" icon="add" @click=${(e: Event) => dialog(e.currentTarget as Element, "add").show()}>Add block</bk-button>
   <bk-sortable uncontrolled label="Blocks of the page"
     @reorder=${(e: CustomEvent<SortableReorderDetail>) => toast(`Block moved to place ${e.detail.to + 1}`)}>${blocks.map(blockCard)}</bk-sortable>
@@ -141,7 +141,7 @@ const contentPanel = () => html`<bk-panel heading="Content" description=${`${blo
 const inspectorPanel = (collapsed: boolean) => {
   const type = blockType(selectedBlock.type);
   return html`<bk-panel heading=${type.label} description=${`Block ${blocks.indexOf(selectedBlock) + 1} of ${blocks.length} · ${selectedBlock.title}`}
-      collapsible ?collapsed=${collapsed} side="end" density="compact" data-min="320">
+      collapsible ?collapsed=${collapsed} side="end" data-min="320">
     <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Edit on a page of its own"></bk-button>
     <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Block applied to the draft", { tone: "success" }); }}>
       <bk-tabs value="content" label="Settings of the block">

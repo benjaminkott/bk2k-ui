@@ -28,7 +28,7 @@ export const submit = (message: string) => (e: SubmitEvent) => {
  * link to the whole range. In the drawer the same content is the sub-tree of the group.
  */
 const shopPanel = html`<bk-grid slot="panel" ratio="1:2" min="12rem">
-  <bk-item-group heading="Categories" level="2" density="compact">
+  <bk-item-group heading="Categories" level="2">
     ${categories.slice(1).map((name) => html`<bk-item href="#">${name}</bk-item>`)}
     <bk-item href="#" icon="arrow-forward">All products</bk-item>
   </bk-item-group>

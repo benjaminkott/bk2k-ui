@@ -150,10 +150,10 @@ describe("bk-accordion rows", () => {
     expect(plain.shadowRoot!.querySelector<HTMLElement>(".actions")!.hidden).toBe(true);
   });
 
-  it("plain leaves the hairlines out; compact rows are lower", async () => {
+  it("plain leaves the hairlines out", async () => {
     const list = await mount<BkAccordion>(`<div>
       <bk-accordion id="a"><bk-accordion-item heading="A">a</bk-accordion-item></bk-accordion>
-      <bk-accordion id="b" variant="plain" density="compact"><bk-accordion-item heading="B">b</bk-accordion-item></bk-accordion></div>`);
+      <bk-accordion id="b" variant="plain"><bk-accordion-item heading="B">b</bk-accordion-item></bk-accordion></div>`);
     const a = list.querySelector<BkAccordion>("#a")!;
     const b = list.querySelector<BkAccordion>("#b")!;
     const [ia] = items(a);
@@ -161,7 +161,6 @@ describe("bk-accordion rows", () => {
     expect(getComputedStyle(ia).borderBlockEndWidth).toBe("1px");
     expect(getComputedStyle(ib).borderBlockEndWidth).toBe("0px");
     expect(getComputedStyle(b).borderBlockStartWidth).toBe("0px");
-    expect(ib.getBoundingClientRect().height).toBeLessThan(ia.getBoundingClientRect().height);
     // In the plain list the chevron leads the row.
     const chevron = (i: Element) => i.shadowRoot!.querySelector("[part=chevron]")!.getBoundingClientRect().left;
     const label = (i: Element) => i.shadowRoot!.querySelector(".label")!.getBoundingClientRect().left;

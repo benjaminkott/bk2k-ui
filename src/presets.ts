@@ -1,6 +1,6 @@
 /**
  * Presets: the character of an app in a few custom properties. A preset sets base colours and the
- * knobs of tokens.ts (page lightness, corners, density, control size, lines, shadows, motion,
+ * knobs of tokens.ts (page lightness, corners, control size, lines, shadows, motion,
  * label and heading style). Every component follows; no component CSS changes.
  *
  *   import { applyPreset } from "@bk2k/ui/presets.js";

@@ -154,7 +154,7 @@ const details = (r: PageRow) => html`<bk-stack>
     .data=${r.trend.map((views, i) => ({ day: String(8 + i), views }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
   <bk-divider></bk-divider>
   <bk-text strong level="3">History</bk-text>
-  <bk-timeline label="History" density="compact">
+  <bk-timeline label="History">
     ${pageHistory.map((h, i) => html`<bk-timeline-item heading=${h.heading} description=${h.description} time=${h.time} tone=${h.tone} ?current=${i === 0}></bk-timeline-item>`)}
   </bk-timeline>
 </bk-stack>`;

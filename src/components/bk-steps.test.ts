@@ -225,18 +225,11 @@ describe("bk-steps-item: hidden state text in a scroll area", () => {
     expect(outer.scrollHeight).toBe(outer.clientHeight);
   });
 
-  it("density compact gives smaller markers, closer rows and small titles; a step's own token still wins", async () => {
-    const steps = await mount<BkSteps>(`<div>${list('density="compact"')}${list()}</div>`);
-    const [compact, normal] = steps.querySelectorAll<BkSteps>("bk-steps");
-    const marker = (l: Element) => l.querySelector<BkStepsItem>("bk-steps-item")!.shadowRoot!.querySelector<HTMLElement>(".marker")!.getBoundingClientRect().height;
-    const pitch = (l: Element) => { const [a, b] = l.querySelectorAll("bk-steps-item"); return b.getBoundingClientRect().top - a.getBoundingClientRect().top; };
-    expect(marker(compact)).toBeLessThan(marker(normal));
-    expect(pitch(compact)).toBeLessThan(pitch(normal));
-    expect(parseFloat(getComputedStyle(compact.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".title")!).fontSize))
-      .toBeLessThan(parseFloat(getComputedStyle(normal.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".title")!).fontSize));
-    const first = compact.querySelector<BkStepsItem>("bk-steps-item")!;
+  it("a step's own token wins over the list's marker size", async () => {
+    const steps = await mount<BkSteps>(list());
+    const first = steps.querySelector<BkStepsItem>("bk-steps-item")!;
     first.style.setProperty("--bk-steps-item-marker-size", "40px");
-    expect(marker(compact)).toBe(40);
+    expect(first.shadowRoot!.querySelector<HTMLElement>(".marker")!.getBoundingClientRect().height).toBe(40);
   });
 });
 

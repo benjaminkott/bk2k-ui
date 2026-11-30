@@ -52,11 +52,11 @@ export const Settings: Story = {
 export const GroupHeadings: Story = {
   name: "Group headings",
   render: () => html`<bk-stack>
-    <bk-item-group heading="This project" density="compact">
+    <bk-item-group heading="This project">
       <bk-item description="12 tools"><bk-icon slot="start" name="check-circle" tone="success" label="Connected"></bk-icon>playwright</bk-item>
       <bk-item description="needs sign-in"><bk-icon slot="start" name="key" tone="attention" label="Needs sign-in"></bk-icon>github</bk-item>
     </bk-item-group>
-    <bk-item-group heading="Your account" density="compact">
+    <bk-item-group heading="Your account">
       <bk-item description="4 tools"><bk-icon slot="start" name="check-circle" tone="success" label="Connected"></bk-icon>calendar</bk-item>
       <bk-item description="failed"><bk-icon slot="start" name="error" tone="danger" label="Failed"></bk-icon>drive</bk-item>
     </bk-item-group>
@@ -84,9 +84,9 @@ export const LongText: Story = {
   </bk-item-group>`,
 };
 
-/** Avatars in `start`, meta text in `end`; `density` sets the row height. */
+/** Avatars in `start`, meta text in `end`. */
 export const People: Story = {
-  render: () => html`<bk-item-group label="Members" density="compact" divided>
+  render: () => html`<bk-item-group label="Members" divided>
     ${[["Ada Lindholm", "Owner"], ["Grace Holt", "Editor"], ["Alan Tran", "Viewer"]].map(([name, role]) => html`<bk-item description=${`${name.split(" ")[0].toLowerCase()}@example.com`}>
       <bk-avatar slot="start" name=${name} size="sm"></bk-avatar>${name}<span slot="end">${role}</span>
     </bk-item>`)}
@@ -104,7 +104,7 @@ export const Selection: Story = {
       <bk-item value="team" icon="group" description="Shared workspaces">Team</bk-item>
       <bk-item value="enterprise" icon="domain" description="Single sign-on and audit log">Enterprise</bk-item>
     </bk-item-group>
-    <bk-item-group label="Files" selection="multiple" density="compact" .values=${["report"]}>
+    <bk-item-group label="Files" selection="multiple" .values=${["report"]}>
       ${[["report", "Quarterly report.pdf", "2.4 MB"], ["slides", "Kick-off slides.pdf", "8.1 MB"], ["notes", "Meeting notes.md", "4 kB"]].map(([value, name, size]) => html`<bk-item value=${value} icon="description" description=${size}>
         ${name}<bk-button slot="end" variant="ghost" size="sm" icon="more-vert" label=${`More for ${name}`}></bk-button>
       </bk-item>`)}

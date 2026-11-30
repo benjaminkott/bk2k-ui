@@ -49,7 +49,6 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  *   uncancelled `select`.
  * - **Submenus**: an item with a nested `<bk-menu-list slot="submenu">` opens it beside the item, see `<bk-menu-item>`.
  *   Its items are not items of this list: the arrow keys here skip them.
- * - `density` sets the block padding of the items from `--bk-row-pad-compact|default|comfortable`.
  * - `variant="tiles"` shows the items as a grid of tiles (each with its `preview` above the label),
  *   `--bk-menu-tile-columns` per row; ←/→ move to the previous/next tile, ↑/↓ by a row.
  *   This is a documented deviation from the APG menu, which has one axis. The list stays a `menu`
@@ -60,7 +59,7 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  *
  * @tag bk-menu-list
  * @slot - `<bk-menu-item>`, `<bk-menu-divider>` and `<bk-menu-label>` elements.
- * @cssprop --bk-menu-row-pad - Block padding of the items (default from `density`: --bk-row-pad-*).
+ * @cssprop --bk-menu-row-pad - Block padding of the items (default --bk-row-pad).
  * @cssprop --bk-menu-list-gap - Space between items (default --bk-row-spacing).
  * @cssprop --bk-menu-tile-columns - Tiles per row with `variant="tiles"` (default 4).
  * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
@@ -69,14 +68,11 @@ function collectItems(el: Element, out: BkMenuItem[]) {
 export class BkMenuList extends LitElement {
   static properties = {
     label: {},
-    density: { reflect: true },
     variant: { reflect: true },
   };
 
   /** Accessible name of the list (default: i18n `menu`). */
   declare label: string;
-  /** Row padding of the items: `compact`, `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
   /** `list` (default): rows; `tiles`: a grid of pictures with captions. */
   declare variant: "list" | "tiles";
 
@@ -89,7 +85,6 @@ export class BkMenuList extends LitElement {
   constructor() {
     super();
     this.label = "";
-    this.density = "default";
     this.variant = "list";
     // The host is the menu; a hosting component may override the role with a `role` attribute.
     this.internals = this.attachInternals();
@@ -106,10 +101,8 @@ export class BkMenuList extends LitElement {
   static styles = [base, css`
     :host {
       display: grid; gap: var(--bk-menu-list-gap, var(--bk-row-spacing)); min-width: 0;
-      --_bk-menu-row-pad: var(--bk-menu-row-pad, var(--bk-row-pad-default));
+      --_bk-menu-row-pad: var(--bk-menu-row-pad, var(--bk-row-pad));
     }
-    :host([density="compact"]) { --_bk-menu-row-pad: var(--bk-menu-row-pad, var(--bk-row-pad-compact)); }
-    :host([density="comfortable"]) { --_bk-menu-row-pad: var(--bk-menu-row-pad, var(--bk-row-pad-comfortable)); }
     :host([variant="tiles"]) { grid-template-columns: repeat(var(--bk-menu-tile-columns, 4), max-content); justify-content: start; }
   `];
 

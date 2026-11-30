@@ -8,7 +8,7 @@ import "./bk-menu-list.js";
 import "./bk-stack.js";
 import "./bk-status-dot.js";
 
-type Args = { density: string; label: string; variant?: string };
+type Args = { label: string; variant?: string };
 
 const onSelect = (e: CustomEvent<MenuSelectDetail>) => toast(`Selected "${e.detail.value}"`);
 
@@ -24,30 +24,17 @@ const meta = {
   title: "Actions/Menu List",
   component: "bk-menu-list",
   subcomponents: { BkMenuItem: "bk-menu-item", BkMenuLabel: "bk-menu-label", BkMenuDivider: "bk-menu-divider" },
-  args: { density: "default", label: "Actions" },
-  argTypes: { variant: { control: false }, density: { control: "inline-radio", options: ["compact", "default", "comfortable"] } },
+  args: { label: "Actions" },
+  argTypes: { variant: { control: false }, },
   render: (a) => html`<div class="demo-fw-xs">
-    <bk-menu-list label=${a.label} density=${a.density} @select=${onSelect}>${items}</bk-menu-list>
+    <bk-menu-list label=${a.label} @select=${onSelect}>${items}</bk-menu-list>
   </div>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
 
-/** A list of commands, inline; change the density with the control. */
+/** A list of commands, inline. */
 export const Playground: Story = {};
-
-/** `density` sets the block padding of the items from --bk-row-pad-compact|default|comfortable. */
-export const Density: Story = {
-  render: () => html`<bk-cluster align="start">
-    ${["compact", "default", "comfortable"].map((d) => html`<bk-stack><strong>${d}</strong>
-      <div class="demo-fw-xs"><bk-menu-list label=${`Actions (${d})`} density=${d}>
-        <bk-menu-item value="edit" icon="edit" shortcut="Mod+E">Edit</bk-menu-item>
-        <bk-menu-item value="duplicate" icon="copy">Duplicate</bk-menu-item>
-        <bk-menu-divider></bk-menu-divider>
-        <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
-      </bk-menu-list></div></bk-stack>`)}
-  </bk-cluster>`,
-};
 
 /** A sidebar "actions" list: the same list a `<bk-menu>` shows in its popover, standing on its own. */
 export const SidebarActions: Story = {
@@ -55,7 +42,7 @@ export const SidebarActions: Story = {
   render: () => html`<div class="demo-fw-xs">
     <bk-stack>
       <strong id="project-actions">Project</strong>
-      <bk-menu-list aria-labelledby="project-actions" density="compact" @select=${onSelect}>
+      <bk-menu-list aria-labelledby="project-actions" @select=${onSelect}>
         <bk-menu-label>Share</bk-menu-label>
         <bk-menu-item value="invite" icon="person">Invite people</bk-menu-item>
         <bk-menu-item value="copy-link" icon="link">Copy link</bk-menu-item>

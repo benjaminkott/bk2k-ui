@@ -50,7 +50,7 @@ tests/config.ts</bk-code></bk-disclosure>
 /** One tile: a layered surface with a small head (a compact panel) that moves it, the log and a composer. */
 const tile = (t: Task, selected = false) => html`<bk-surface layered padding="0" class="demo-wb-tile" data-tiles-label=${t.title} ?selected=${selected}
     aria-current=${selected ? "true" : nothing}>
-  <bk-panel class="demo-grow" density="compact" heading=${t.title} description="${t.project} · ${statusText[t.status]}" level="2"
+  <bk-panel class="demo-grow" heading=${t.title} description="${t.project} · ${statusText[t.status]}" level="2"
       tone=${t.status === "attention" ? "attention" : nothing}>
     <bk-button variant="ghost" slot="actions" size="sm" data-tiles-handle icon="drag-indicator" label="Move ${t.title}"></bk-button>
     <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Fill the tiles with ${t.title}" @click=${toggleZoom}></bk-button>
@@ -198,7 +198,7 @@ export const usagePage = () => html`
       </bk-grid>
       <bk-card heading="Tasks" level="2">
         <bk-chip slot="actions" size="sm">${usageRows.length} of 19</bk-chip>
-        <bk-table flush density="compact" hover-rows label="Tasks of the last seven days">
+        <bk-table flush hover-rows label="Tasks of the last seven days">
           <table>
             <thead><tr>
               <th scope="col">Task</th><th scope="col">Project</th><th scope="col">Model</th><th scope="col">Status</th>

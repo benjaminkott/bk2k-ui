@@ -47,7 +47,7 @@ const meta = {
 
 Beyond colours there are three tiers:
 
-1. **Knobs** (\`--bk-radius-scale\`, \`--bk-space-scale\`, \`--bk-line-strength\`, \`--bk-gradient\`, …) change one quality of every component: shape, density, lines, shadows, labels, focus, selection, gradients. A look is about 10–15 of them; see *Foundations/Presets* and the *Knobs* story below. The full list is in USAGE.md.
+1. **Knobs** (\`--bk-radius-scale\`, \`--bk-space-scale\`, \`--bk-line-strength\`, \`--bk-gradient\`, …) change one quality of every component: shape, spacing, lines, shadows, labels, focus, selection, gradients. A look is about 10–15 of them; see *Foundations/Presets* and the *Knobs* story below. The full list is in USAGE.md.
 2. **Global tokens** (\`--bk-accent\`, \`--bk-radius-md\`, \`--bk-font\`, …) change everything at once.
 3. **Component tokens** (\`--bk-button-radius\`, \`--bk-button-accent-solid\`, \`--bk-card-shadow\`, \`--bk-field-border\`, …) change one component. Each one is listed in that component's docs.
 

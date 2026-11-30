@@ -84,7 +84,7 @@ export const RichContent: Story = {
       <li>Mock <code>/api/*</code> so stories run without the server</li>
     </ol>
     <bk-code copyable>npm run storybook</bk-code>
-    <bk-table density="compact" variant="grid"><table>
+    <bk-table variant="grid"><table>
       <thead><tr><th>Story</th><th>Mocked</th></tr></thead>
       <tbody><tr><td><code>ag-app</code></td><td><code>/api/sessions</code></td></tr><tr><td><code>ag-session-view</code></td><td><code>/api/session</code></td></tr></tbody>
     </table></bk-table>

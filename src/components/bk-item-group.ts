@@ -20,7 +20,7 @@ const isControl = (el: Element): el is HTMLElement =>
   && !el.matches(":disabled") && (el as HTMLElement & { disabled?: boolean }).disabled !== true;
 
 /**
- * A list of `<bk-item>`s: list semantics (`list` / `listitem`), row density and, with `divided`,
+ * A list of `<bk-item>`s: list semantics (`list` / `listitem`) and, with `divided`,
  * hairlines between the rows. No surface of its own; put it in a `<bk-card>` or `<bk-surface>`.
  *
  * ```html
@@ -35,7 +35,7 @@ const isControl = (el: Element): el is HTMLElement =>
  * groups (servers by where they are configured, settings by topic).
  *
  * ```html
- * <bk-item-group heading="This project" density="compact">…</bk-item-group>
+ * <bk-item-group heading="This project">…</bk-item-group>
  * ```
  *
  * `selection="single"` or `"multiple"` makes it a list to select rows from (WAI-ARIA APG grid:
@@ -91,7 +91,6 @@ const isControl = (el: Element): el is HTMLElement =>
 export class BkItemGroup extends BkSortable {
   static properties = {
     ...BkSortable.properties,
-    density: { reflect: true },
     divided: { type: Boolean, reflect: true },
     label: {},
     heading: {},
@@ -101,8 +100,6 @@ export class BkItemGroup extends BkSortable {
     values: { attribute: false },
   };
 
-  /** Block padding of the rows: `compact`, `default`, `comfortable` (--bk-row-pad-*). */
-  declare density: "compact" | "default" | "comfortable";
   /** Hairlines between the rows. */
   declare divided: boolean;
   /** Visible heading above the rows; it also names the list. */
@@ -124,7 +121,6 @@ export class BkItemGroup extends BkSortable {
 
   constructor() {
     super();
-    this.density = "default";
     this.divided = false;
     this.editing = false;
     this.level = 4;
@@ -163,9 +159,7 @@ export class BkItemGroup extends BkSortable {
   }
 
   static styles = [...BkSortable.styles, groupLabel, css`
-    :host { display: block; --_bk-item-pad: var(--bk-row-pad-default); }
-    :host([density="compact"]) { --_bk-item-pad: var(--bk-row-pad-compact); }
-    :host([density="comfortable"]) { --_bk-item-pad: var(--bk-row-pad-comfortable); }
+    :host { display: block; }
     /* The heading lines up with the items' text: no inset of its own, unless the items have one. */
     .group-label { --_group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, 0px) var(--bk-space-1); }
     /* Lines separate rows that have no surface of their own. Rows with a surface (links and selectable rows, which

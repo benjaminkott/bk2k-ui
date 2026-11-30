@@ -442,7 +442,7 @@ export const chartStyles = [srOnly, interactive, css`
 
   table.data { width: 100%; border-collapse: collapse; font-size: var(--bk-type-small); }
   table.data th, table.data td {
-    text-align: start; padding: var(--bk-row-pad-compact) var(--bk-space-2);
+    text-align: start; padding: var(--bk-space-1) var(--bk-space-2);
     border-bottom: var(--bk-border-width) solid var(--bk-line); font-weight: var(--bk-weight-regular);
   }
   table.data thead th { color: var(--bk-text-muted); font-weight: var(--bk-weight-medium); }

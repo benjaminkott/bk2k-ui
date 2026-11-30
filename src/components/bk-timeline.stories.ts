@@ -12,7 +12,7 @@ import "./bk-icon-tile.js";
 import "./bk-time-relative.js";
 import "./bk-text.js";
 
-type Args = { density: string; tone: string; current: boolean; heading: string; description: string; time: string; label?: string };
+type Args = { tone: string; current: boolean; heading: string; description: string; time: string; label?: string };
 
 const tones = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -22,9 +22,9 @@ const meta = {
   component: "bk-timeline",
   subcomponents: { BkTimelineItem: "bk-timeline-item" },
   parameters: { width: "md" },
-  args: { density: "default", tone: "success", current: true, heading: "Revision 3 published", description: "Ada Lindholm · 4 files, 1.2 MB", time: "2026-11-14T09:30" },
+  args: { tone: "success", current: true, heading: "Revision 3 published", description: "Ada Lindholm · 4 files, 1.2 MB", time: "2026-11-14T09:30" },
   argTypes: {
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     tone: { control: "inline-radio", options: tones, description: "First item: colour of the dot." },
     current: { description: "First item: it is live now." },
     heading: { description: "First item: title." },
@@ -32,7 +32,7 @@ const meta = {
     time: { description: "First item: ISO date or date-time." },
     label: { control: false },
   },
-  render: (a) => html`<bk-timeline label="History" density=${a.density}>
+  render: (a) => html`<bk-timeline label="History">
     <bk-timeline-item tone=${a.tone} ?current=${a.current} heading=${a.heading} description=${a.description} time=${a.time}></bk-timeline-item>
     <bk-timeline-item heading="Revision 2" description="Grace Holt · fixed typos" time="2026-11-12T16:05"></bk-timeline-item>
     <bk-timeline-item heading="Revision 1" description="Alan Tran · first draft" time="2026-11-10"></bk-timeline-item>
@@ -63,10 +63,10 @@ export const Activity: Story = {
   </bk-timeline>`,
 };
 
-/** `density="compact"`: an activity feed in a card, an icon as the marker, the time at the end, titles on one line. */
+/** An activity feed in a card, an icon as the marker, the time at the end, titles on one line. */
 export const Compact: Story = {
   parameters: { width: "sm" },
-  render: () => html`<bk-timeline label="Recent activity" density="compact">
+  render: () => html`<bk-timeline label="Recent activity">
     ${[["person", "Fix the flaky test", "11:55"], ["terminal", "npm test -- --run src/api.test.ts --reporter verbose", "11:56"],
       ["edit", "Edited src/api.test.ts", "11:57"], ["chat-bubble", "The test passes now.", "11:58"]].map(([icon, text, t]) =>
       html`<bk-timeline-item>

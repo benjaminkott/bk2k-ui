@@ -116,7 +116,7 @@ export const syncDetails = (e: Event) => {
   if (button) button.pressed = !s.lastElementChild?.hasAttribute("data-collapsed");
 };
 
-const changedFiles = html`<bk-tree aria-label="Changed files" density="compact">
+const changedFiles = html`<bk-tree aria-label="Changed files">
   <bk-tree-item label="src" icon="folder-open" expanded>
     <bk-tree-item label="cart" icon="folder-open" expanded>
       <bk-tree-item label="total.ts" icon="description" selected><bk-text slot="end" variant="small" mono muted>+3 −3</bk-text></bk-tree-item>
@@ -126,7 +126,7 @@ const changedFiles = html`<bk-tree aria-label="Changed files" density="compact">
 </bk-tree>`;
 
 /** The side column of a conversation: the plan, the facts, what happened last and the files that changed. */
-export const details = (t: Task) => html`<bk-panel heading="Details" description=${t.title} density="compact" level="2"
+export const details = (t: Task) => html`<bk-panel heading="Details" description=${t.title} level="2"
     data-collapsible="toggle" data-keep-size data-size="340" data-min="280" data-max="480">
   <bk-button variant="ghost" slot="actions" size="sm" icon="close" label="Close the details" @click=${closeDetails}></bk-button>
   <bk-stack>
@@ -135,7 +135,7 @@ export const details = (t: Task) => html`<bk-panel heading="Details" description
         <bk-text variant="eyebrow" level="3">Plan</bk-text>
         <bk-text slot="end" variant="small" muted tabular>${t.done} of ${t.steps}</bk-text>
       </bk-bar>
-      <bk-steps label="Plan" density="compact">
+      <bk-steps label="Plan">
         ${plan.map((p) => html`<bk-steps-item state=${p.state} heading=${p.heading} description=${"description" in p ? p.description : nothing}>
           ${"end" in p ? html`<bk-text slot="end" variant="small" faint tabular>${p.end}</bk-text>` : nothing}
         </bk-steps-item>`)}
@@ -156,7 +156,7 @@ export const details = (t: Task) => html`<bk-panel heading="Details" description
     <bk-divider></bk-divider>
     <bk-lines>
       <bk-text variant="eyebrow" level="3">Activity</bk-text>
-      <bk-timeline label="Activity" density="compact">
+      <bk-timeline label="Activity">
         ${activity.map((a) => html`<bk-timeline-item heading=${a.heading} tone=${a.tone} ?current=${"current" in a}>
           <bk-time-relative slot="end" datetime=${minutesAgo(a.ago)}></bk-time-relative>
         </bk-timeline-item>`)}

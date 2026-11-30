@@ -98,7 +98,7 @@ export const Checks: StoryObj = {
     <bk-stack>
       <bk-stack>
         <bk-text variant="small" strong level="4">Build</bk-text>
-        <bk-steps label="Build" density="compact">
+        <bk-steps label="Build">
           ${[
             { heading: "Lint", state: "done", time: "0:31" },
             { heading: "Typecheck", state: "done", time: "0:48" },
@@ -108,7 +108,7 @@ export const Checks: StoryObj = {
       </bk-stack>
       <bk-stack>
         <bk-text variant="small" strong level="4">Release</bk-text>
-        <bk-steps label="Release" density="compact">
+        <bk-steps label="Release">
           ${[
             { heading: "Visual check", state: "done", time: "4:12" },
             { heading: "Publish preview", state: "pending", description: "Waits for the build" },

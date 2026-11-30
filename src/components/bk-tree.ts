@@ -63,7 +63,7 @@ export interface TreeSelectDetail {
  * @slot - `<bk-tree-item>` elements.
  * @csspart loading - The skeleton row at the end while `loading`.
  * @cssprop --bk-tree-indent - Indent per level (default --bk-space-4).
- * @cssprop --bk-tree-item-height - Row height (default --bk-icon-sm + 2 × --bk-row-pad-{density}, at least --bk-space-6).
+ * @cssprop --bk-tree-item-height - Row height (default --bk-icon-sm + 2 × --bk-row-pad, at least --bk-space-6).
  * @cssprop --bk-tree-item-padding - Inline padding of a row (default --bk-row-pad-inline).
  * @cssprop --bk-tree-item-gap - Space between chevron, icon, label and end (default --bk-space-1-5).
  * @cssprop --bk-tree-item-radius - Corner radius of a row (default --bk-row-radius).
@@ -102,14 +102,11 @@ export interface TreeSelectDetail {
  */
 export class BkTree extends LitElement {
   static properties = {
-    density: { reflect: true },
     selection: { reflect: true },
     loading: { type: Boolean, reflect: true },
     persistKey: { attribute: "persist-key" },
   };
 
-  /** Row height: `compact`, `default` or `comfortable` (from --bk-row-pad-*). */
-  declare density: "compact" | "default" | "comfortable";
   /** `single` (default): one selected item. `multiple`: a check box per item, branches tri-state. */
   declare selection: "single" | "multiple";
   /** More items are on the way: a skeleton row at the end, `aria-busy`. */
@@ -141,7 +138,6 @@ export class BkTree extends LitElement {
 
   constructor() {
     super();
-    this.density = "default";
     this.selection = "single";
     this.loading = false;
     // Fires `loadmore` when the end of the tree comes into view.
@@ -173,11 +169,9 @@ export class BkTree extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; --_tree-row-pad: var(--bk-row-pad-default); }
-    :host([density="compact"]) { --_tree-row-pad: var(--bk-row-pad-compact); }
-    :host([density="comfortable"]) { --_tree-row-pad: var(--bk-row-pad-comfortable); }
+    :host { display: block; }
     .loading-row {
-      display: flex; align-items: center; min-block-size: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--_tree-row-pad))));
+      display: flex; align-items: center; min-block-size: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--bk-row-pad))));
       padding-inline: var(--bk-tree-item-padding, var(--bk-row-pad-inline));
     }
     .loading-row bk-skeleton { flex: 1; --bk-skeleton-width: var(--bk-tree-loading-width, 60%); }

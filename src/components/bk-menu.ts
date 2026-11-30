@@ -54,7 +54,6 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  *
  * On a narrow screen (below `--bk-sheet-below`, default 40rem) the menu opens as a bottom sheet with a handle and a scrim, with the same items, keyboard and ARIA; `sheet="never"` keeps it anchored (see `<bk-popover>`). Invoker commands work as on the popover: `<button commandfor="m1" command="--toggle">`.
  *
- * `density` sets the block padding of the items from `--bk-row-pad-compact|default|comfortable`.
  * `variant="tiles"` shows the items as a grid of tiles (see `<bk-menu-list>`).
  *
  * `filter` puts a search field above the items for long menus: it has focus when the menu opens,
@@ -82,7 +81,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @cssprop --bk-menu-border - Border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-menu-radius - Corner radius (default --bk-radius-md).
  * @cssprop --bk-menu-shadow - Shadow (default --bk-layer-overlay-shadow).
- * @cssprop --bk-menu-row-pad - Block padding of the items (default from `density`: --bk-row-pad-*).
+ * @cssprop --bk-menu-row-pad - Block padding of the items (default --bk-row-pad).
  * @cssprop --bk-menu-padding - Inner padding (default --bk-space-1).
  * @cssprop --bk-menu-offset - Gap between trigger and menu, read on open (default --bk-space-1).
  * @cssprop --bk-menu-min-width - Minimum width (default --bk-popup-min-width).
@@ -110,15 +109,12 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
 export class BkMenu extends PopoverBase {
   static properties = {
     ...PopoverBase.properties,
-    density: { reflect: true },
     variant: { reflect: true },
     filter: { type: Boolean, reflect: true },
     filterLabel: { attribute: "filter-label" },
     query: { state: true },
   };
 
-  /** Row padding of the items: `compact`, `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
   /** `list` (default): rows; `tiles`: a grid of pictures with captions. */
   declare variant: "list" | "tiles";
   /** A search field above the items that filters them. */
@@ -132,7 +128,6 @@ export class BkMenu extends PopoverBase {
 
   constructor() {
     super();
-    this.density = "default";
     this.variant = "list";
     this.filter = false;
     this.query = "";
@@ -382,7 +377,7 @@ export class BkMenu extends PopoverBase {
     return html`${this.filter ? html`<div class="filter" part="filter">
         <bk-input-text type="search" size="sm" aria-label=${label} placeholder=${label} autocomplete="off"
           @input=${this.onFilterInput} @keydown=${this.onFilterKeydown}><bk-icon slot="start" name="search"></bk-icon></bk-input-text></div>` : nothing}
-      <bk-menu-list part="list" role=${ifDefined(this.filter ? undefined : "none")} label=${ifDefined(this.filter ? this.label || undefined : undefined)} density=${this.density} variant=${ifDefined(this.variant === "tiles" ? "tiles" : undefined)}><slot></slot></bk-menu-list>
+      <bk-menu-list part="list" role=${ifDefined(this.filter ? undefined : "none")} label=${ifDefined(this.filter ? this.label || undefined : undefined)} variant=${ifDefined(this.variant === "tiles" ? "tiles" : undefined)}><slot></slot></bk-menu-list>
       ${empty ? html`<div class="empty" role="status">${this.i18n.t("menuNoMatches")}</div>` : nothing}
       <div class="footer" part="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>`;
   }

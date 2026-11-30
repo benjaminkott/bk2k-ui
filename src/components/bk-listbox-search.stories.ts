@@ -6,7 +6,7 @@ import "./bk-listbox-search.js";
 import "./bk-popover.js";
 import type { BkListboxSearch } from "./bk-listbox-search.js";
 
-type Args = { resetLabel?: string; applyLabel?: string; label: string; size: string; density: string; pinSelected: boolean; placeholder: string };
+type Args = { resetLabel?: string; applyLabel?: string; label: string; size: string; pinSelected: boolean; placeholder: string };
 
 const labels = ["Bug", "Design", "Docs", "Release", "Backoffice", "Billing", "Onboarding", "Performance", "Security", "Accessibility", "Translation", "Zürich office"];
 const opts = labels.map((l) => html`<option value=${l.toLowerCase()}>${l}</option>`);
@@ -16,13 +16,13 @@ const meta = {
   title: "Forms/Listbox Search",
   component: "bk-listbox-search",
   parameters: { width: "xs" },
-  args: { label: "Labels", size: "md", density: "default", pinSelected: false, placeholder: "" },
+  args: { label: "Labels", size: "md", pinSelected: false, placeholder: "" },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     resetLabel: { control: false }, applyLabel: { control: false },
   },
-  render: (a) => html`<bk-listbox-search label=${a.label} size=${a.size} density=${a.density} ?pin-selected=${a.pinSelected}
+  render: (a) => html`<bk-listbox-search label=${a.label} size=${a.size} ?pin-selected=${a.pinSelected}
     placeholder=${a.placeholder} .values=${["bug", "docs"]} @change=${report}>${opts}</bk-listbox-search>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -41,7 +41,7 @@ export const PinSelected: Story = {
 /** The content goes in a `bk-popover`; a button with the count opens it. */
 export const InAPopover: Story = {
   name: "In a popover",
-  argTypes: { label: { control: false }, size: { control: false }, density: { control: false }, pinSelected: { control: false }, placeholder: { control: false } },
+  argTypes: { label: { control: false }, size: { control: false }, pinSelected: { control: false }, placeholder: { control: false } },
   render: () => html`<bk-popover>
     <bk-button slot="trigger" icon-end="chevron-down">Labels</bk-button>
     <bk-listbox-search label="Labels" .values=${["bug"]} @change=${(e: Event) => { report(e); (e.currentTarget as HTMLElement).closest("bk-popover")?.hide(); }}>${opts}</bk-listbox-search>

@@ -84,7 +84,6 @@ export class BkListboxTransfer extends FormControl {
     hint: {},
     error: {},
     size: { reflect: true },
-    density: { reflect: true },
     reorder: { type: Boolean, reflect: true },
     filter: { type: Boolean, reflect: true },
     availableLabel: { attribute: "available-label" },
@@ -107,8 +106,6 @@ export class BkListboxTransfer extends FormControl {
   declare error: string;
   /** Text size and row height of the lists: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Block padding of the rows: `compact`, `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
   /** The chosen list keeps the order the user gives it; Move up and Move down buttons and Alt + ↑/↓ appear. */
   declare reorder: boolean;
   /** A search field above each list. */
@@ -138,7 +135,6 @@ export class BkListboxTransfer extends FormControl {
     this.error = "";
     this.optional = false;
     this.size = "md";
-    this.density = "default";
     this.reorder = false;
     this.filter = false;
     this.availableLabel = "";
@@ -384,7 +380,7 @@ export class BkListboxTransfer extends FormControl {
           placeholder=${this.i18n.t("listSearchPlaceholder")} aria-label=${`${this.i18n.t("listSearchLabel")}: ${this.paneLabel(pane)}`}
           @input=${(e: Event) => { e.stopPropagation(); this.setQuery(pane, (e.target as HTMLInputElement).value); }}
           @change=${(e: Event) => e.stopPropagation()}></bk-input-text>` : nothing}
-      <bk-listbox part="list" id=${ifDefined(pane === "available" ? "available" : undefined)} data-pane=${pane} multiple label=${title} size=${this.size} density=${this.density} .options=${shown}
+      <bk-listbox part="list" id=${ifDefined(pane === "available" ? "available" : undefined)} data-pane=${pane} multiple label=${title} size=${this.size} .options=${shown}
           ?disabled=${this.isDisabled} @input=${(e: Event) => e.stopPropagation()}
           @change=${(e: Event) => { e.stopPropagation(); this.syncMarked(); }}></bk-listbox>
       ${pane === "chosen" && this.reorder ? html`<div class="order" part="order">

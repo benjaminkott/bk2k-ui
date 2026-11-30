@@ -40,11 +40,6 @@ describe("API conventions", () => {
     expect(bad).toEqual([]);
   });
 
-  it("density values are compact | default | comfortable", () => {
-    const bad = elements.flatMap((d) => literals(attr(d, "density")?.type?.text).filter((v) => !["compact", "default", "comfortable"].includes(v)).map((v) => `${d.tagName}: ${v}`));
-    expect(bad).toEqual([]);
-  });
-
   it("layout primitives take spacing and distribution from tokens and regions, never `gap`/`justify`", () => {
     const bad = elements.filter((d) => ["bk-stack", "bk-lines", "bk-cluster", "bk-grid"].includes(d.tagName!) && (attr(d, "gap") || attr(d, "justify")))
       .map((d) => d.tagName);
@@ -186,7 +181,7 @@ describe("story conventions", () => {
   const RANK = (name: string) =>
     name === "Playground" ? 0
     : ["Variants", "VariantsAndTones", "Tones", "Colours", "Hues"].includes(name) ? 1
-    : ["Sizes", "Density"].includes(name) ? 2
+    : name === "Sizes" ? 2
     : /^Do(nt)?[A-Z]/.test(name) ? 3 // usage guidance: the docs page shows each DoX beside its DontX
     : name === "States" ? 4
     : /^In(A|An|The)?[A-Z]/.test(name) && name !== "InTheMiddle" ? 5

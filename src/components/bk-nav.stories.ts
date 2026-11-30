@@ -226,13 +226,5 @@ export const States: Story = {
         <bk-nav-item href="#g">Child</bk-nav-item>
       </bk-nav-group>
     </bk-nav>
-    <bk-nav label="Density" density="compact" class="demo-fw-2xs">
-      <bk-nav-item href="#h" icon="home" current>Compact</bk-nav-item>
-      <bk-nav-item href="#i" icon="inbox">Rows</bk-nav-item>
-    </bk-nav>
-    <bk-nav label="Comfortable" density="comfortable" class="demo-fw-2xs">
-      <bk-nav-item href="#j" icon="home" current>Comfortable</bk-nav-item>
-      <bk-nav-item href="#k" icon="inbox">Rows</bk-nav-item>
-    </bk-nav>
   </bk-cluster>`,
 };

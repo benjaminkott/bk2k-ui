@@ -150,8 +150,8 @@ export class BkNavItem extends LitElement {
   static styles = [base, srOnly, countBadge, interactive, navDrop, css`
     :host {
       display: block; -webkit-tap-highlight-color: transparent;
-      /* Icon plus 1.5 × the row padding of the nav's density: 32px by default, 26px compact, 38px comfortable. */
-      --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--_nav-row-pad, var(--bk-row-pad-default))));
+      /* Icon plus 1.5 × the row padding. */
+      --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--bk-row-pad)));
     }
     .link {
       position: relative; display: flex; align-items: center; gap: var(--bk-nav-item-gap, var(--bk-row-gap));

@@ -18,8 +18,7 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
  * `variant="plain"` leaves the hairlines out: a list of rows that open (tasks, logs, files), each
  * with the hover of a row: one line in the regular weight, the title ends in an ellipsis. The
  * chevron leads there, like in a tree, so rows with and without actions line up, and what a row
- * opens to starts after the chevron. `density="compact|default|comfortable"` sets the height of the rows
- * (`--bk-row-pad-*`); `compact` suits lists in a sidebar.
+ * opens to starts after the chevron.
  *
  * One item is open at a time: opening one closes the others. With `multiple` they open
  * independently. Each item can still be closed again.
@@ -37,21 +36,17 @@ export class BkAccordion extends LitElement {
   static properties = {
     multiple: { type: Boolean, reflect: true },
     variant: { reflect: true },
-    density: { reflect: true },
   };
 
   /** Items open independently instead of one at a time. */
   declare multiple: boolean;
   /** `divided`: hairlines between the items. `plain`: no hairlines, rows with a gap. */
   declare variant: "divided" | "plain";
-  /** Height of the rows. */
-  declare density: "compact" | "default" | "comfortable";
 
   constructor() {
     super();
     this.multiple = false;
     this.variant = "divided";
-    this.density = "default";
     // `toggle` doesn't bubble, but capture listeners on ancestors still see it.
     this.addEventListener("toggle", (e) => this.onToggle(e), { capture: true });
     this.addEventListener("keydown", (e) => this.onKeydown(e));
@@ -60,8 +55,6 @@ export class BkAccordion extends LitElement {
   static styles = [base, css`
     :host { display: block; border-block-start: var(--bk-border-width) solid var(--bk-accordion-border, var(--bk-line)); }
     /* The items read these: the block padding of their button and content, and their hairline. */
-    :host([density="compact"]) { --_accordion-pad: var(--bk-row-pad-default); --_accordion-pad-inline: var(--bk-row-pad-inline); }
-    :host([density="comfortable"]) { --_accordion-pad: var(--bk-space-4); }
     :host([variant="plain"]) {
       display: flex; flex-direction: column; gap: var(--bk-accordion-gap-rows, var(--bk-row-spacing));
       border-block-start: 0; --_accordion-line: 0px; --_accordion-inset: 0px;

@@ -32,22 +32,4 @@ describe("bk-timeline", () => {
     const t = host.querySelector<BkTimeline>("bk-timeline")!;
     expect((t as unknown as { internals: ElementInternals }).internals.role).toBe("list");
   });
-
-  it("density compact puts the items closer together, with smaller titles", async () => {
-    const host = await mount(`<bk-timeline density="compact">${items}</bk-timeline><bk-timeline>${items}</bk-timeline>`);
-    const [compact, normal] = host.querySelectorAll("bk-timeline");
-    const pitch = (l: Element) => { const [a, b] = l.querySelectorAll("bk-timeline-item"); return b.getBoundingClientRect().top - a.getBoundingClientRect().top; };
-    const size = (l: Element) => parseFloat(getComputedStyle(l.querySelector("bk-timeline-item")!.shadowRoot!.querySelector(".title")!).fontSize);
-    expect(pitch(compact)).toBeLessThan(pitch(normal));
-    expect(size(compact)).toBeLessThan(size(normal));
-  });
-
-  it("density compact keeps the time on the line of a long title", async () => {
-    const host = await mount(`<bk-timeline density="compact"><bk-timeline-item time="2026-11-14T09:30">
-      <span slot="heading">${"A very long title of an event ".repeat(8)}</span></bk-timeline-item></bk-timeline>`);
-    const item = host.querySelector("bk-timeline-item")!.shadowRoot!;
-    const title = item.querySelector(".title")!.getBoundingClientRect();
-    const end = item.querySelector("[part=end]")!.getBoundingClientRect();
-    expect(end.top).toBeLessThan(title.bottom);
-  });
 });

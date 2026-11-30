@@ -125,13 +125,9 @@ describe("bk-panel", () => {
     localStorage.removeItem("bk:panel:p1");
   });
 
-  it("density maps the row padding to --bk-row-pad-*", async () => {
-    const el = await mount<BkPanel>(`<bk-panel heading="A" density="comfortable">x</bk-panel>`, "bk-panel");
-    const pad = () => getComputedStyle(part(el, "header")).paddingTop;
-    expect(pad()).toBe("12px");
-    el.density = "compact";
-    await el.updateComplete;
-    expect(pad()).toBe("4px");
+  it("takes the vertical padding of its header from --bk-row-pad", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="A" style="--bk-row-pad: 6px">x</bk-panel>`, "bk-panel");
+    expect(getComputedStyle(part(el, "header")).paddingTop).toBe("6px");
   });
 
   it("translates the toggle label (German fallback) and honours label overrides", async () => {

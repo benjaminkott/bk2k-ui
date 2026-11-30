@@ -78,7 +78,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-icon-size - Size of the check, cross and spinner in the marker (default --bk-icon-sm; compact: --bk-icon-xs).
  * @cssprop --bk-steps-item-spinner-size - Size of the spinner of the current step (default --bk-steps-item-icon-size). Set it to the marker size for a bare spinner.
  * @cssprop --bk-steps-item-gap - Space between the marker and the text (default --bk-space-3).
- * @cssprop --bk-steps-item-spacing - Space to the next step (default --bk-space-flow; compact: --bk-row-pad-compact; comfortable: --bk-space-components; horizontal: --bk-space-3).
+ * @cssprop --bk-steps-item-spacing - Space to the next step (default --bk-space-flow; horizontal: --bk-space-3).
  * @cssprop --bk-steps-item-line-width - Thickness of the connecting line (default --bk-indicator-width).
  * @cssprop --bk-steps-item-line-gap - Space between the line and the markers (default --bk-space-1).
  * @cssprop --bk-steps-item-line-color - Line after a step that is not done (default --bk-line).

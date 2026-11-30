@@ -56,8 +56,6 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   for a panel whose meaning is in its head: a task that waits for an answer, a failed job.
  * - **Persistence**: with `persist-key` the collapsed state the user chose is kept in the app state
  *   (entry `panel:<key>`, see `<bk-app-state>`; localStorage by default) and restored on load.
- * - **Density**: `density="compact|default|comfortable"` sets header height and the vertical
- *   padding of header, toolbar and footer from `--bk-row-pad-*`.
  *
  * i18n keys: `collapsePanel`, `expandPanel` (toggle button names); override per instance with
  * `collapse-label` / `expand-label`.
@@ -88,7 +86,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @cssprop --bk-panel-shadow - Shadow of the panel box (default none; e.g. --bk-layer-raised-shadow for a floating panel).
  * @cssprop --bk-panel-header-height - Minimum header height (default --bk-control-md + --bk-space-4, 52px; compact --bk-control-lg, 44px; comfortable --bk-control-md + --bk-space-6, 60px).
  * @cssprop --bk-panel-header-padding - Inline padding of header, toolbar and footer (default --bk-space-4; --bk-space-3 compact).
- * @cssprop --bk-panel-row-padding - Vertical padding of header, toolbar and footer (default --bk-row-pad-default, by `density`).
+ * @cssprop --bk-panel-row-padding - Vertical padding of header, toolbar and footer (default --bk-row-pad).
  * @cssprop --bk-panel-heading-size - Heading size (default --bk-type-body; --bk-type-small compact).
  * @cssprop --bk-panel-heading-weight - Heading weight (default --bk-weight-semibold).
  * @cssprop --bk-panel-description-color - Description colour (default --bk-text-muted).
@@ -108,7 +106,6 @@ export class BkPanel extends LitElement {
     heading: {},
     description: {},
     level: { type: Number },
-    density: { reflect: true },
     collapsible: { type: Boolean, reflect: true },
     collapsed: { type: Boolean, reflect: true },
     side: { reflect: true },
@@ -131,8 +128,6 @@ export class BkPanel extends LitElement {
   declare description: string;
   /** Heading level (default 2). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
-  /** Row spacing: `compact` (44px header, tighter padding), `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
   /** Shows a collapse / expand button in the header. */
   declare collapsible: boolean;
   /** Collapsed to a strip (or to the header in vertical layouts). */
@@ -183,7 +178,6 @@ export class BkPanel extends LitElement {
     this.heading = "";
     this.description = "";
     this.level = 2;
-    this.density = "default";
     this.collapsible = false;
     this.collapsed = false;
     this.busy = false;
@@ -199,23 +193,11 @@ export class BkPanel extends LitElement {
       display: flex; flex-direction: column; min-width: 0; min-height: 0; block-size: 100%;
       --_hh: var(--bk-panel-header-height, calc(var(--bk-control-md) + var(--bk-space-4)));
       --_px: var(--bk-panel-header-padding, var(--bk-space-4));
-      --_py: var(--bk-panel-row-padding, var(--bk-row-pad-default));
+      --_py: var(--bk-panel-row-padding, var(--bk-row-pad));
       --_pad: var(--bk-panel-padding, var(--bk-space-4));
       --_hs: var(--bk-panel-heading-size, var(--bk-type-body));
       --_strip: var(--bk-panel-strip-width, var(--bk-control-lg));
       --_divider: var(--bk-panel-divider, var(--bk-border-width) solid var(--bk-line));
-    }
-    :host([density="compact"]) {
-      --_hh: var(--bk-panel-header-height, var(--bk-control-lg));
-      --_px: var(--bk-panel-header-padding, var(--bk-space-3));
-      --_py: var(--bk-panel-row-padding, var(--bk-row-pad-compact));
-      --_pad: var(--bk-panel-padding, var(--bk-space-3));
-      --_hs: var(--bk-panel-heading-size, var(--bk-type-small));
-    }
-    :host([density="comfortable"]) {
-      --_hh: var(--bk-panel-header-height, calc(var(--bk-control-md) + var(--bk-space-6)));
-      --_py: var(--bk-panel-row-padding, var(--bk-row-pad-comfortable));
-      --_pad: var(--bk-panel-padding, var(--bk-space-5));
     }
     /* A collapsed side column outside a split becomes as narrow as its strip. */
     :host([collapsed]:not(:state(in-split)):not(:state(header-only))) { inline-size: var(--_strip); flex: none; }

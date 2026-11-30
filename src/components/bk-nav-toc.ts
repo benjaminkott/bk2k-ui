@@ -107,7 +107,7 @@ export class BkNavToc extends LitElement {
       --_pressed: var(--bk-nav-toc-pressed-bg, var(--bk-nav-item-pressed-bg, var(--bk-pressed)));
       --_focus-offset: var(--bk-focus-offset-inset);
       display: block; min-block-size: var(--bk-target-min); text-decoration: none; overflow-wrap: anywhere;
-      padding: var(--bk-row-pad-default) var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
+      padding: var(--bk-row-pad) var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
       padding-inline-start: calc(var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--_depth, 0) * var(--bk-nav-toc-indent, var(--bk-space-3)));
       border-radius: var(--bk-nav-toc-radius, var(--bk-nav-item-radius, var(--bk-row-radius)));
       font-size: var(--bk-nav-toc-font-size, var(--bk-nav-item-font-size, var(--bk-text-sm)));

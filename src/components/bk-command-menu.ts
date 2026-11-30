@@ -193,7 +193,7 @@ export class BkCommandMenu extends LitElement {
     /* Listbox rows (optionStyles); the highlighted option (aria-activedescendant, aria-selected) looks like a hovered one: the pointer moves the highlight. */
     .list {
       --_opt-height: var(--bk-listbox-option-height, var(--bk-control-md));
-      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad-default));
+      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
       --_opt-hover: var(--bk-command-menu-option-hover-bg, var(--bk-listbox-option-hover-bg, var(--bk-hover)));
       --_opt-active: var(--_opt-hover);
       --_opt-pressed: var(--bk-command-menu-option-pressed-bg, var(--bk-listbox-option-pressed-bg, var(--bk-pressed)));

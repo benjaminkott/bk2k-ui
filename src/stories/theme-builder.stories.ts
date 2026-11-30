@@ -64,7 +64,7 @@ const SECTIONS: { heading: string; knobs: Knob[] }[] = [
     choice("--bk-radius-container", "Container corners", RADII),
     choice("--bk-radius-row", "Row corners", RADII),
   ] },
-  { heading: "Density", knobs: [
+  { heading: "Spacing", knobs: [
     range("--bk-space-scale", "Space scale", 0.7, 1.5, 0.05, 1, "Every space step."),
     range("--bk-control-scale", "Control scale", 0.8, 1.3, 0.01, 1, "Height of controls and rows."),
     choice("--bk-padding-container", "Card padding", SPACES),

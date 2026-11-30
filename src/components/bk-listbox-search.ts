@@ -68,7 +68,6 @@ export class BkListboxSearch extends FormControl {
     options: { attribute: false },
     values: { attribute: false },
     size: { reflect: true },
-    density: { reflect: true },
     pinSelected: { type: Boolean, reflect: true, attribute: "pin-selected" },
     placeholder: {},
     resetLabel: { attribute: "reset-label" },
@@ -85,8 +84,6 @@ export class BkListboxSearch extends FormControl {
   declare values: string[];
   /** Text size and option height: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Block padding of the options: `compact`, `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
   /** Chosen options stand first in the list. */
   declare pinSelected: boolean;
   /** Placeholder of the search field (default: i18n `listSearchPlaceholder`). */
@@ -111,7 +108,6 @@ export class BkListboxSearch extends FormControl {
     this.options = [];
     this.values = [];
     this.size = "md";
-    this.density = "default";
     this.pinSelected = false;
     this.placeholder = "";
     this.resetLabel = "";
@@ -172,7 +168,7 @@ export class BkListboxSearch extends FormControl {
     bk-listbox { --bk-listbox-max-height: var(--bk-listbox-search-max-height, var(--bk-popup-height-md)); overflow-y: auto; max-height: var(--bk-listbox-max-height); }
     .footer { display: flex; align-items: center; flex-wrap: wrap; gap: var(--bk-space-cluster); }
     .count { flex: 1; min-width: 0; color: var(--bk-listbox-search-count-fg, var(--bk-text-muted)); font-size: var(--bk-type-small); }
-    .empty { padding: var(--bk-row-pad-default) var(--bk-row-pad-inline); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+    .empty { padding: var(--bk-row-pad) var(--bk-row-pad-inline); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
     .empty[hidden], bk-listbox[hidden] { display: none; }
   `];
 
@@ -264,7 +260,7 @@ export class BkListboxSearch extends FormControl {
       <bk-input-text part="search" type="search" size=${this.size} aria-label=${name} .value=${this.query} ?disabled=${this.isDisabled}
         placeholder=${this.placeholder || this.i18n.t("listSearchPlaceholder")} autocomplete="off"
         @input=${this.onSearch} @keydown=${this.onSearchKey}></bk-input-text>
-      <bk-listbox part="listbox" multiple label=${name} size=${this.size} density=${this.density} ?hidden=${!this.shown.length}
+      <bk-listbox part="listbox" multiple label=${name} size=${this.size} ?hidden=${!this.shown.length}
         ?disabled=${this.isDisabled} ?required=${this.required} error=${this.invalid ? this.validationText : ""}
         .options=${this.shown} .values=${visibleValues} @input=${this.onList} @change=${(e: Event) => e.stopPropagation()}
         @keydown=${this.onListKey}></bk-listbox>

@@ -6,7 +6,7 @@ import type { BkTree } from "./bk-tree.js";
 import type { BkTreeItem } from "./bk-tree-item.js";
 import "./bk-grid.js";
 
-type Args = { density: string; selection: string };
+type Args = { selection: string };
 
 const files = html`
   <bk-tree-item label="fileadmin" icon="folder" expanded>
@@ -33,13 +33,13 @@ const meta = {
   title: "Navigation/Tree",
   component: "bk-tree",
   subcomponents: { BkTreeItem: "bk-tree-item" },
-  args: { density: "default", selection: "single" },
+  args: { selection: "single" },
   argTypes: {
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     selection: { control: "inline-radio", options: ["single", "multiple"] },
   },
   parameters: { width: "sm" },
-  render: (a) => html`<bk-tree aria-label="Files" density=${a.density} selection=${a.selection}>${files}</bk-tree>`,
+  render: (a) => html`<bk-tree aria-label="Files" selection=${a.selection}>${files}</bk-tree>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -47,17 +47,9 @@ type Story = StoryObj<Args>;
 /** A tree with expandable items. */
 export const Playground: Story = {};
 
-/** The three densities. */
-export const Density: Story = {
-  parameters: { width: "2xl" },
-  render: () => html`<bk-grid cols="3">
-    ${(["compact", "default", "comfortable"] as const).map((d) => html`<bk-tree aria-label="Files, ${d}" density=${d}>${files}</bk-tree>`)}
-  </bk-grid>`,
-};
-
 /** A file tree in the monospace font: set `--bk-tree-item-font-family`. */
 export const Files: Story = {
-  render: () => html`<bk-tree aria-label="Storage" density="compact" style="--bk-tree-item-font-family: var(--bk-font-mono)">${files}</bk-tree>`,
+  render: () => html`<bk-tree aria-label="Storage" style="--bk-tree-item-font-family: var(--bk-font-mono)">${files}</bk-tree>`,
 };
 
 /** Items with `href` are real links; `current` marks the page you are on. */

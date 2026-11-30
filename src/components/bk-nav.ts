@@ -28,9 +28,6 @@ import "./bk-nav-divider.js";
  * current item gets an underline and each `<bk-nav-group>` becomes a dropdown (a disclosure button
  * with a panel of links, the APG "disclosure navigation" pattern, not a menu).
  *
- * `density="compact|default|comfortable"` sets the item height from `--bk-row-pad-*`
- * (icon size + 1.5 × row padding: 26, 32 or 38px by default).
- *
  * Inside a collapsed `<bk-shell-app>` the shell sets `collapsed`: items show only their icons,
  * labels turn into tooltips, group headings into dividers and counts into dots.
  *
@@ -46,7 +43,7 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-gap - Space between items (default --bk-row-spacing).
  * @cssprop --bk-nav-drop-color - Colour of the drop outline and line (`drop` on items and groups; default --bk-accent-solid).
  * @cssprop --bk-nav-drop-width - Width of the drop outline and line (default --bk-indicator-width).
- * @cssprop --bk-nav-item-height - Item height (default --bk-icon-md + 1.5 × --bk-row-pad-{density}, 32px); also the rail button size.
+ * @cssprop --bk-nav-item-height - Item height (default --bk-icon-md + 1.5 × --bk-row-pad, 32px); also the rail button size.
  * @cssprop --bk-nav-item-padding - Inline padding of an item (default --bk-row-pad-inline).
  * @cssprop --bk-nav-item-gap - Space between icon, label and count (default --bk-row-gap).
  * @cssprop --bk-nav-item-radius - Item corner radius (default --bk-row-radius).
@@ -108,7 +105,6 @@ export class BkNav extends LitElement {
     orientation: { reflect: true },
     collapsed: { type: Boolean, reflect: true },
     drawer: { type: Boolean, reflect: true },
-    density: { reflect: true },
   };
 
   /** Accessible name of the navigation landmark (default: i18n `mainNavigation`). Needed when a page has several navs. */
@@ -119,8 +115,6 @@ export class BkNav extends LitElement {
   declare orientation: "vertical" | "horizontal";
   /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. */
   declare drawer: boolean;
-  /** Item height: `compact`, `default` or `comfortable` (from --bk-row-pad-*). */
-  declare density: "compact" | "default" | "comfortable";
 
   /** Effective tab-row layout: horizontal and not in a drawer. */
   get horizontal() {
@@ -146,13 +140,10 @@ export class BkNav extends LitElement {
     this.collapsed = false;
     this.orientation = "vertical";
     this.drawer = false;
-    this.density = "default";
   }
 
   static styles = [base, css`
-    :host { display: block; --_nav-row-pad: var(--bk-row-pad-default); }
-    :host([density="compact"]) { --_nav-row-pad: var(--bk-row-pad-compact); }
-    :host([density="comfortable"]) { --_nav-row-pad: var(--bk-row-pad-comfortable); }
+    :host { display: block; }
     .list { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
     /* A fixed box (from bk-shell-app): the items are centred in it from the first frame, so they stay put while the rail animates. */
     :host([collapsed]:not([orientation="horizontal"]):not([drawer])) .list { align-items: center; inline-size: var(--bk-nav-rail-size, 100%); }

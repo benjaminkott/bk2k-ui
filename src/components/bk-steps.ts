@@ -18,8 +18,8 @@ import "./bk-steps-item.js";
  *
  * Vertical by default; `orientation="horizontal"` puts the steps in a row with the text under the
  * markers (a wizard): the marker of the last step closes the row. A row of steps with descriptions
- * is a row of columns of the same width, and each text starts under its marker. `density="compact"` makes the vertical list a checklist (smaller markers, rows
- * close together, small titles): a plan in a card. `comfortable` gives the rows more room. The list is an ordered list for assistive tech; each step announces its
+ * is a row of columns of the same width, and each text starts under its marker.
+ * The list is an ordered list for assistive tech; each step announces its
  * position, its title and its state, and the current step is `aria-current="step"`.
  *
  * @slot - `<bk-steps-item>` elements.
@@ -31,15 +31,12 @@ export class BkSteps extends LitElement {
   static properties = {
     orientation: { reflect: true },
     label: {},
-    density: { reflect: true },
   };
 
   /** `vertical` (default) or `horizontal`. */
   declare orientation: "vertical" | "horizontal";
   /** Accessible name of the list (alternative: `aria-label`). */
   declare label: string;
-  /** Spacing and size of the steps: `compact`, `default` or `comfortable`. */
-  declare density: "compact" | "default" | "comfortable";
 
   private internals = this.attachInternals();
 
@@ -47,23 +44,16 @@ export class BkSteps extends LitElement {
     super();
     this.orientation = "vertical";
     this.label = "";
-    this.density = "default";
     this.internals.role = "list";
   }
 
   static styles = [base, css`
-    /* Density reaches the steps through private variables: their own tokens still win. Every list sets all of them,
-       so a list inside a step does not take the density of the outer one. */
+    /* The steps read these private variables; their own tokens still win. */
     :host {
       display: block;
       --_bk-steps-m: var(--bk-icon-lg); --_bk-steps-icon: var(--bk-icon-sm); --_bk-steps-sp: var(--bk-space-flow);
       --_bk-steps-title: var(--bk-type-body); --_bk-steps-line-min: var(--bk-space-2);
     }
-    :host([density="compact"]) {
-      --_bk-steps-m: var(--bk-icon-md); --_bk-steps-icon: var(--bk-icon-xs); --_bk-steps-sp: var(--bk-row-pad-compact);
-      --_bk-steps-title: var(--bk-type-small); --_bk-steps-line-min: 0px;
-    }
-    :host([density="comfortable"]) { --_bk-steps-sp: var(--bk-space-components); }
     .list { display: flex; flex-direction: column; }
     :host([orientation="horizontal"]) .list { flex-direction: row; align-items: flex-start; }
   `];

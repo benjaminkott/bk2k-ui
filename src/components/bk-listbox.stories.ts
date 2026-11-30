@@ -7,7 +7,7 @@ import "./bk-listbox.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
 
-type Args = { label: string; hint: string; error: string; value: string; multiple: boolean; size: string; density: string; required: boolean; disabled: boolean; selectAll?: boolean };
+type Args = { label: string; hint: string; error: string; value: string; multiple: boolean; size: string; required: boolean; disabled: boolean; selectAll?: boolean };
 
 const roles = html`
   <option value="viewer" data-icon="visibility" data-description="Can open and read">Viewer</option>
@@ -18,14 +18,14 @@ const roles = html`
 const meta = {
   title: "Forms/Listbox",
   component: "bk-listbox",
-  args: { label: "Role", hint: "", error: "", value: "commenter", multiple: false, size: "md", density: "default", required: false, disabled: false },
+  args: { label: "Role", hint: "", error: "", value: "commenter", multiple: false, size: "md", required: false, disabled: false },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     // Only with `multiple`: the Select All story shows it.
     selectAll: { control: false },
   },
-  render: (a) => html`<bk-listbox label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} size=${a.size} density=${a.density}
+  render: (a) => html`<bk-listbox label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} size=${a.size}
     ?multiple=${a.multiple} ?required=${a.required} ?disabled=${a.disabled}>${roles}</bk-listbox>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -45,17 +45,6 @@ export const Sizes: Story = {
   render: () => html`<bk-cluster align="start">
     ${["sm", "md", "lg"].map((size) => html`<div class="demo-fw-xs">
       <bk-listbox label=${`Size ${size}`} size=${size} value="b">
-        <option value="a">Alpha</option><option value="b">Bravo</option><option value="c">Charlie</option>
-      </bk-listbox>
-    </div>`)}
-  </bk-cluster>`,
-};
-
-/** `density` sets the space around the rows. */
-export const Density: Story = {
-  render: () => html`<bk-cluster align="start">
-    ${["compact", "default", "comfortable"].map((d) => html`<div class="demo-fw-xs">
-      <bk-listbox label=${d} density=${d} value="b">
         <option value="a">Alpha</option><option value="b">Bravo</option><option value="c">Charlie</option>
       </bk-listbox>
     </div>`)}
@@ -92,7 +81,7 @@ export const MetaAndBadges: Story = {
 
 /** `multiple`: Space toggles, Shift+arrows extend, Ctrl/⌘+A selects all; submitted as one entry per value. */
 export const Multiple: Story = {
-  render: () => html`<bk-listbox label="Notify me about" multiple name="notify" density="compact"
+  render: () => html`<bk-listbox label="Notify me about" multiple name="notify"
     .values=${["comments", "mentions"]}>
     <option value="comments" data-icon="mail">Comments</option>
     <option value="mentions" data-icon="person">Mentions</option>
@@ -113,7 +102,7 @@ export const Scrolling: Story = {
 /** `select-all` with `multiple`: a row on top chooses all enabled options or none; its check shows all, some (a dash) or none. */
 export const SelectAll: Story = {
   name: "Select all",
-  render: () => html`<bk-listbox label="Notify me about" multiple select-all name="notify" density="compact" .values=${["comments"]}>
+  render: () => html`<bk-listbox label="Notify me about" multiple select-all name="notify" .values=${["comments"]}>
     <option value="comments" data-icon="mail">Comments</option>
     <option value="mentions" data-icon="person">Mentions</option>
     <option value="shares" data-icon="link">Shares</option>

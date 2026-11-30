@@ -11,8 +11,8 @@ import "./bk-icon.js";
  * actions.
  *
  * The building block for settings rows, lists of people, files, payment methods or integrations.
- * Content without a surface: put items in a `<bk-item-group>` for list semantics, dividers and
- * density, and in a `<bk-card>`/`<bk-surface>` for a frame.
+ * Content without a surface: put items in a `<bk-item-group>` for list semantics, dividers,
+ * and in a `<bk-card>`/`<bk-surface>` for a frame.
  *
  * ```html
  * <bk-item icon="lock" description="Two-factor authentication is on">
@@ -61,7 +61,7 @@ import "./bk-icon.js";
  * @csspart box - The checkbox of a row in an `editing` group.
  * @csspart handle - The wrapper of the `handle` slot.
  * @csspart check - The check of a selected row in a selectable group.
- * @cssprop --bk-item-pad-block - Block padding (default from the group's `density`: --bk-row-pad-*).
+ * @cssprop --bk-item-pad-block - Block padding (default --bk-row-pad).
  * @cssprop --bk-item-pad-inline - Inline padding (default 0, so the text lines up with the content around it;
  *   --bk-space-3 with `href`, room for the hover background).
  * @cssprop --bk-item-gap - Space between start, text and end (default --bk-space-3).
@@ -254,7 +254,7 @@ export class BkItem extends LitElement {
       /* Set here, not inherited: a private padding of a container around the item must not reach it. */
       --_item-pad-inline: 0px;
       position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-item-gap, var(--bk-space-3));
-      padding: var(--bk-item-pad-block, var(--_bk-item-pad, var(--bk-row-pad-default))) var(--bk-item-pad-inline, var(--_item-pad-inline));
+      padding: var(--bk-item-pad-block, var(--bk-row-pad)) var(--bk-item-pad-inline, var(--_item-pad-inline));
       border-radius: var(--bk-item-radius, var(--bk-radius-md));
       transition: background-color var(--bk-duration-fast);
     }

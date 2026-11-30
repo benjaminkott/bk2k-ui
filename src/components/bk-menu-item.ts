@@ -68,7 +68,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @csspart preview - The box around the preview of a tile.
  * @cssprop --bk-menu-item-height - Minimum height (default --bk-row-height).
  * @cssprop --bk-menu-item-start-size - Smallest width of the `start` column (default --bk-icon-sm, the icon size).
- * @cssprop --bk-menu-item-padding - Padding (default the menu's row padding from `density`, --bk-row-pad-inline inline).
+ * @cssprop --bk-menu-item-padding - Padding (default the menu's row padding, --bk-row-pad-inline inline).
  * @cssprop --bk-menu-item-padding-end - Inline end padding (default --bk-row-pad-inline; for a checkbox or radio item
  *   that plus the check column, so its end mirrors the start).
  * @cssprop --bk-menu-item-gap - Gap between icon, label and shortcut (default --bk-row-gap).
@@ -378,7 +378,7 @@ export class BkMenuItem extends LitElement {
     }
     .item {
       display: flex; align-items: center; gap: var(--bk-menu-item-gap, var(--bk-row-gap));
-      min-height: var(--bk-menu-item-height, var(--bk-row-height)); padding: var(--bk-menu-item-padding, var(--_bk-menu-row-pad, var(--bk-menu-row-pad, var(--bk-row-pad-default))) var(--bk-row-pad-inline));
+      min-height: var(--bk-menu-item-height, var(--bk-row-height)); padding: var(--bk-menu-item-padding, var(--_bk-menu-row-pad, var(--bk-row-pad)) var(--bk-row-pad-inline));
       padding-inline-end: var(--bk-menu-item-padding-end, var(--bk-row-pad-inline));
       border-radius: var(--bk-menu-item-radius, var(--bk-row-radius));
       font-size: var(--bk-menu-item-font-size, var(--bk-text-md)); line-height: var(--bk-leading-tight);

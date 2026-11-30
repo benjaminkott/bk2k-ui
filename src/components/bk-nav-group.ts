@@ -219,7 +219,7 @@ export class BkNavGroup extends LitElement {
 
   static styles = [base, interactive, countBadge, popupSurface, popupMotion, navDrop, css`
     :host {
-      display: block; --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--_nav-row-pad, var(--bk-row-pad-default))));
+      display: block; --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--bk-row-pad)));
       /* The indent this group gets from the groups around it; its own items go one level deeper. */
       --_base-indent: var(--_nav-indent, 0px);
     }

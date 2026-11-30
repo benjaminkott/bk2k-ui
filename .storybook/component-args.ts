@@ -103,7 +103,7 @@ const FIRST = [
   // Content
   "label", "heading", "level", "hint", "description", "value", "placeholder",
   // Look
-  "variant", "tone", "size", "density",
+  "variant", "tone", "size",
   // State
   "disabled", "disabledReason", "readonly", "required", "optional", "invalid", "error", "loading",
   "checked", "indeterminate", "selected", "pressed", "current", "open",

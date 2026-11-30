@@ -16,7 +16,7 @@ import "./bk-grid.js";
 import "./bk-visually-hidden.js";
 import "./bk-table.js";
 
-type Args = { variant: string; density: string; stickyHeader: boolean; sortable: boolean; sortKey: string; sortDir: string; hoverRows?: boolean; flush?: boolean; label?: string; skeletonRows?: number };
+type Args = { variant: string; stickyHeader: boolean; sortable: boolean; sortKey: string; sortDir: string; hoverRows?: boolean; flush?: boolean; label?: string; skeletonRows?: number };
 
 const endpoints = [
   ["/v1/deployments", "us-east-1", 48, "healthy"],
@@ -46,18 +46,18 @@ const sorted = (key: string, dir: string) => {
 const meta = {
   title: "Display/Table",
   component: "bk-table",
-  args: { variant: "line", density: "default", stickyHeader: false, sortable: true, sortKey: "p95", sortDir: "desc" },
+  args: { variant: "line", stickyHeader: false, sortable: true, sortKey: "p95", sortDir: "desc" },
   argTypes: {
     // Only on a first load: the Loading story shows it.
     skeletonRows: { control: false },
     variant: { control: "inline-radio", options: ["line", "striped", "grid"] },
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     sortKey: { control: "inline-radio", options: ["path", "region", "p95"] },
     sortDir: { control: "inline-radio", options: ["asc", "desc"] },
     hoverRows: { control: false }, flush: { control: false },
     label: { control: false },
   },
-  render: (a) => html`<bk-table variant=${a.variant} density=${a.density} ?sticky-header=${a.stickyHeader}
+  render: (a) => html`<bk-table variant=${a.variant} ?sticky-header=${a.stickyHeader}
     ?sortable=${a.sortable} sort-key=${a.sortKey} sort-dir=${a.sortDir}>
     <table><caption>Endpoint latency, last 24 hours</caption>${sortHead}<tbody>${rows(a.sortable ? sorted(a.sortKey, a.sortDir) : endpoints)}</tbody>
       <tfoot><tr><th scope="row">Median</th><td></td><td data-type="number">71 ms</td><td></td></tr></tfoot>
@@ -71,7 +71,7 @@ export const Playground: Story = {};
 
 export const Striped: Story = { args: { variant: "striped" } };
 
-export const Grid: Story = { args: { variant: "grid", density: "compact" } };
+export const Grid: Story = { args: { variant: "grid"} };
 
 /** `selection="multiple"` adds a checkbox per row and a select-all box; Shift+click takes a range, ↑/↓ move between the checkboxes, the app handles `select`. The table stays a native table: the checkbox is the state of the row. */
 export const Selection: Story = {
@@ -110,7 +110,7 @@ export const ResizableColumns: Story = {
 export const PinnedColumn: Story = {
   name: "Pinned column",
   parameters: { width: "sm" },
-  render: () => html`<bk-table density="compact">
+  render: () => html`<bk-table>
     <table><caption>Requests per region</caption>
       <thead><tr><th scope="col" data-pin="start">Region</th>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => html`<th scope="col" data-type="number">${d}</th>`)}</tr></thead>
       <tbody>${["us-east-1", "eu-central-1", "ap-south-1"].map((r, i) => html`<tr><th scope="row">${r}</th>${[1, 2, 3, 4, 5, 6, 7].map((d) => html`<td data-type="number">${((i + 1) * 1234 * d).toLocaleString("en")}</td>`)}</tr>`)}</tbody>
@@ -142,7 +142,7 @@ export const StickyHeader: Story = {
 export const Wide: Story = {
   parameters: { width: "md" },
   render: () => html`<div>
-    <bk-table density="compact">
+    <bk-table>
       <table><caption>Requests per region</caption>
         <thead><tr><th scope="col">Region</th>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => html`<th scope="col" data-type="number">${d}</th>`)}</tr></thead>
         <tbody>${["us-east-1", "eu-central-1", "ap-south-1"].map((r, i) => html`<tr><th scope="row">${r}</th>${[1, 2, 3, 4, 5, 6, 7].map((d) => html`<td data-type="number">${((i + 1) * 1234 * d).toLocaleString("en")}</td>`)}</tr>`)}</tbody>
@@ -240,7 +240,7 @@ export const ErrorState: Story = {
 export const StickyFooterAndEndPin: Story = {
   name: "Sticky footer and end pin",
   parameters: { width: "sm" },
-  render: () => html`<bk-table sticky-header sticky-footer density="compact" class="demo-max-h-xs">
+  render: () => html`<bk-table sticky-header sticky-footer class="demo-max-h-xs">
     <table><caption>Invoice lines</caption>
       <thead><tr><th scope="col" data-pin="start">Item</th>${["Mon", "Tue", "Wed", "Thu", "Fri"].map((d) => html`<th scope="col" data-type="number">${d}</th>`)}<th scope="col" data-pin="end"><bk-visually-hidden>Actions</bk-visually-hidden></th></tr></thead>
       <tbody>${Array.from({ length: 12 }, (_, i) => html`<tr><th scope="row">Line\u00a0${i + 1}</th>${[1, 2, 3, 4, 5].map((d) => html`<td data-type="number">${(i + 1) * d * 10}.00</td>`)}

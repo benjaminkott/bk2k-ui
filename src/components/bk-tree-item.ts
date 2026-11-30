@@ -182,7 +182,7 @@ export class BkTreeItem extends LitElement {
   static styles = [base, css`
     :host {
       display: block; outline: none; font-family: var(--bk-tree-item-font-family, var(--bk-font));
-      --_pad: var(--_tree-row-pad, var(--bk-row-pad-default));
+      --_pad: var(--bk-row-pad);
       --_h: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--_pad))));
       --_chevron: var(--bk-tree-item-chevron-size, var(--bk-icon-sm));
     }

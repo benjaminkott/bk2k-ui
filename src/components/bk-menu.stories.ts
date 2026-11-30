@@ -17,7 +17,7 @@ import "./bk-menu.js";
 import "./bk-menu-item.js";
 import "./bk-menu-list.js";
 
-type Args = { placement: string; density: string; variant?: string; delay?: number; closeDelay?: number };
+type Args = { placement: string; variant?: string; delay?: number; closeDelay?: number };
 
 const onSelect = (e: CustomEvent<MenuSelectDetail>) => toast(`Selected "${e.detail.value}"`);
 
@@ -33,17 +33,17 @@ const meta = {
   title: "Overlays/Menu",
   component: "bk-menu",
   subcomponents: { BkMenuItem: "bk-menu-item", BkMenuLabel: "bk-menu-label", BkMenuDivider: "bk-menu-divider" },
-  args: { placement: "bottom-start", density: "default" },
+  args: { placement: "bottom-start" },
   argTypes: {
     variant: { control: false },
     // The delays belong to the hover card of a popover.
     delay: { control: false },
     closeDelay: { control: false },
     placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end", "right-start", "left-start"] },
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
   },
   render: (a) => html`<div class="demo-stage" style="--demo-stage-height: 280px">
-    <bk-menu placement=${a.placement} density=${a.density} @select=${onSelect}>
+    <bk-menu placement=${a.placement} @select=${onSelect}>
       <bk-button variant="ghost" slot="trigger" icon="more-vert" label="More actions"></bk-button>
       ${items}
     </bk-menu>
@@ -53,22 +53,11 @@ export default meta;
 type Story = StoryObj<Args>;
 
 /** The menu's content inline: the <bk-menu-list> the popover shows, straight on the canvas. */
-const panel = (density: string, content: unknown) => html`<div class="demo-fw-xs">
-  <bk-menu-list label="Actions (${density})" density=${density}>${content}</bk-menu-list></div>`;
+const panel = (content: unknown) => html`<div class="demo-fw-xs">
+  <bk-menu-list label="Actions">${content}</bk-menu-list></div>`;
 
-/** A trigger opens a menu; change placement and density with the controls. */
+/** A trigger opens a menu; change placement with the controls. */
 export const Playground: Story = {};
-
-/** `density` sets the block padding of the items from --bk-row-pad-compact|default|comfortable. Items shown inline. */
-export const Density: Story = {
-  render: () => html`<bk-cluster align="start">
-    ${["compact", "default", "comfortable"].map((d) => html`<bk-stack><strong>${d}</strong>${panel(d, html`
-      <bk-menu-item value="edit" icon="edit" shortcut="Mod+E">Edit</bk-menu-item>
-      <bk-menu-item value="duplicate" icon="copy">Duplicate</bk-menu-item>
-      <bk-menu-divider></bk-menu-divider>
-      <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>`)}</bk-stack>`)}
-  </bk-cluster>`,
-};
 
 /** Any button can be the trigger. */
 export const ButtonTrigger: Story = {
@@ -174,7 +163,7 @@ export const Submenus: Story = {
 /** Every item state inline: hover, keyboard focus (inset ring), pressed, checked, disabled, danger. */
 export const States: Story = {
   render: () => html`<bk-cluster align="start">
-    ${panel("default", html`
+    ${panel(html`
       <bk-menu-label>States</bk-menu-label>
       <bk-menu-item>Rest</bk-menu-item>
       <bk-menu-item data-state="hover">Hover</bk-menu-item>

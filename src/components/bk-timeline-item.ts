@@ -58,7 +58,7 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * @cssprop --bk-timeline-{tone} - Dot colour per tone (neutral: --bk-line-strong, others: --bk-X-solid).
  * @cssprop --bk-timeline-halo - Halo around the dot of the `current` item (default --bk-space-1 wide, the soft tint of the tone).
  * @cssprop --bk-timeline-gap - Space between the marker and the text (default --bk-space-3).
- * @cssprop --bk-timeline-spacing - Space to the next item (default --bk-space-flow; compact: --bk-row-pad-compact; comfortable: --bk-space-components).
+ * @cssprop --bk-timeline-spacing - Space to the next item (default --bk-space-flow).
  * @cssprop --bk-timeline-body-gap - Space above the content of the default slot, below a title (default --bk-space-2).
  * @cssprop --bk-timeline-card-border - Border colour of a `<bk-card>` in the `current` item (default the dot colour).
  * @cssprop --bk-timeline-line-color - Colour of the connecting line (default --bk-line).

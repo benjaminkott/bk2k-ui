@@ -111,8 +111,8 @@ role:
 - **Size is `size="sm|md|lg"`** on every control, default `md`; heights come from
   `--bk-control-sm|md|lg` (or a component token falling back to them). Exceptions: `bk-avatar`
   (`xs`–`xl`), `bk-swatch` (adds `xs`, a legend mark), `bk-dialog` and `bk-drawer` (add `full`).
-- **Density is `density="compact|default|comfortable"`** on containers with rows (panel, menu,
-  nav, lists, tables), mapped to `--bk-row-pad-*`.
+- **One density.** There is no `density` attribute. Rows in lists, menus, nav, tables and panels take
+  their block padding from `--bk-row-pad`; a component token (`--bk-menu-row-pad`, …) may override it.
 - **Surfaces come from layers**: background/border/shadow of a component default to
   `--bk-layer-{sunken|base|sticky|raised|overlay|modal}-{bg|border|shadow}` through its own
   component token (`--bk-card-bg: var(--bk-layer-raised-bg)` style). Rings (focus halo, separation
@@ -194,7 +194,7 @@ role:
   Docs stories render inline (`docs.story.inline: false` cuts the args table off from the story).
 - The stories of a component have one structure (checked by `src/conventions.test.ts`). Use the same
   name for the same thing and keep this order: `Playground`; `Variants`, `VariantsAndTones`, `Tones`,
-  `Colours`; `Sizes`, `Density`; the stories of its features; `States` (one story: the states of its
+  `Colours`; `Sizes`; the stories of its features; `States` (one story: the states of its
   properties and the interaction cells); the stories that put it in something (`InAForm`, `InACard`,
   `InADialog`, …); `Localized`; `Persisted`, `Tokens`. Usage guidance is a pair `DoX` + `DontX`
   (`DontX` right after `DoX`, among the feature stories): the docs page shows the pair side by side under "Usage".

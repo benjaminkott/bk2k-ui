@@ -50,7 +50,7 @@ export interface ChartBarListRow {
  *
  * It is a table for assistive technology (`label` names it); the bars are decoration. A one-line summary (highest and lowest
  * row) describes the table; `show-summary` shows it, `summary` replaces it. Content, no
- * surface: put it in a `<bk-card>` or `<bk-surface>`. `density` sets the row padding.
+ * surface: put it in a `<bk-card>` or `<bk-surface>`.
  *
  * @tag bk-chart-bar-list
  * @csspart table - The table.
@@ -86,7 +86,6 @@ export class BkChartBarList extends LitElement {
     share: { type: Boolean, reflect: true },
     total: { type: Number },
     max: { type: Number },
-    density: { reflect: true },
     labelHeader: { attribute: "label-header" },
     barHeader: { attribute: "bar-header" },
     shareHeader: { attribute: "share-header" },
@@ -106,8 +105,6 @@ export class BkChartBarList extends LitElement {
   declare total: number | undefined;
   /** The value of a full bar (default: the largest value). */
   declare max: number | undefined;
-  /** Row padding. */
-  declare density: "compact" | "default" | "comfortable";
   /** Visible head of the name column. */
   declare labelHeader: string | undefined;
   /** Visible head of the bar column. */
@@ -129,18 +126,15 @@ export class BkChartBarList extends LitElement {
     super();
     this.data = [];
     this.share = false;
-    this.density = "default";
     this.showSummary = false;
   }
 
   static styles = [base, srOnly, css`
     :host {
       display: block; container-type: inline-size; min-width: 0;
-      --_pad: var(--bk-row-pad-default);
+      --_pad: var(--bk-row-pad);
       font-size: var(--bk-type-body); color: var(--bk-text);
     }
-    :host([density="compact"]) { --_pad: var(--bk-row-pad-compact); }
-    :host([density="comfortable"]) { --_pad: var(--bk-row-pad-comfortable); }
     /* One grid for all rows (subgrid), so the columns line up from row to row. */
     .table {
       display: grid; column-gap: var(--bk-chart-bar-list-gap, var(--bk-space-3));

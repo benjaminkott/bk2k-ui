@@ -80,7 +80,7 @@ export const WithPanels: Story = {
   parameters: { docs: { description: { story: "A <bk-panel> as a side column fills it edge to edge and scrolls its own body; collapsed, it becomes a strip and the column follows." } } },
   render: () => html`${css}<div class="columns-frame">
     <bk-columns start-width="320" end-width="300">
-      <bk-panel slot="start" heading="Filters" description="3 active" collapsible density="compact">
+      <bk-panel slot="start" heading="Filters" description="3 active" collapsible>
         <div class="form">
           <bk-input-text label="Search" icon="search" size="sm"></bk-input-text>
           <bk-select label="Model" size="sm" value="all"><option value="all">All models</option><option value="flux">Flux 2</option></bk-select>
@@ -89,7 +89,7 @@ export const WithPanels: Story = {
         <bk-button slot="footer" size="sm" variant="ghost">Reset filters</bk-button>
       </bk-panel>
       ${results(24)}
-      <bk-panel slot="end" heading="Details" description="Render #4" collapsible side="end" density="compact">
+      <bk-panel slot="end" heading="Details" description="Render #4" collapsible side="end">
         <dl><dt>Model</dt><dd>Flux 2</dd><dt>Size</dt><dd>1536 × 1152</dd><dt>Seed</dt><dd>42</dd></dl>
       </bk-panel>
     </bk-columns>

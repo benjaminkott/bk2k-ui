@@ -124,13 +124,10 @@ describe("bk-menu-list", () => {
     expect(item(l, "date").checked).toBe(true);
   });
 
-  it("density sets the row padding; keyboard focus shows a ring, mouse focus none", async () => {
-    const l = await mount(`<bk-menu-list density="compact"><bk-menu-item>One</bk-menu-item><bk-menu-item>Two</bk-menu-item></bk-menu-list>`);
+  it("--bk-row-pad sets the row padding; keyboard focus shows a ring, mouse focus none", async () => {
+    const l = await mount(`<bk-menu-list style="--bk-row-pad: 7px"><bk-menu-item>One</bk-menu-item><bk-menu-item>Two</bk-menu-item></bk-menu-list>`);
     const row = (i: number) => l.querySelectorAll("bk-menu-item")[i].shadowRoot!.querySelector<HTMLElement>(".item")!;
-    const compact = parseFloat(getComputedStyle(row(0)).paddingTop);
-    l.density = "comfortable";
-    await l.updateComplete;
-    expect(parseFloat(getComputedStyle(row(0)).paddingTop)).toBeGreaterThan(compact);
+    expect(getComputedStyle(row(0)).paddingTop).toBe("7px");
     await userEvent.click(row(0));
     expect(getComputedStyle(row(0)).outlineStyle).toBe("none");
     await userEvent.keyboard("{ArrowDown}");

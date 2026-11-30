@@ -11,15 +11,15 @@ import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-switch.js";
 
-type Args = { multiple: boolean; variant: "divided" | "plain"; density: "compact" | "default" | "comfortable" };
+type Args = { multiple: boolean; variant: "divided" | "plain" };
 
 const meta = {
   title: "Display/Accordion",
   component: "bk-accordion",
   subcomponents: { BkAccordionItem: "bk-accordion-item" },
   parameters: { width: "lg" },
-  args: { multiple: false, variant: "divided", density: "default" },
-  render: (a) => html`<bk-accordion ?multiple=${a.multiple} variant=${a.variant} density=${a.density}>
+  args: { multiple: false, variant: "divided" },
+  render: (a) => html`<bk-accordion ?multiple=${a.multiple} variant=${a.variant}>
     <bk-accordion-item heading="Is it accessible?" open>Yes. The button sits in a heading, carries aria-expanded and controls a labelled region; the arrow keys move between the buttons.</bk-accordion-item>
     <bk-accordion-item heading="Can I theme it?">Every value reads a --bk-accordion-* token that falls back to the global tokens.</bk-accordion-item>
     <bk-accordion-item heading="Does it remember what was open?">Give an item a persist-key and the open state is kept in the app state.</bk-accordion-item>
@@ -69,7 +69,7 @@ export const SingleItem: Story = {
  */
 export const Cards: Story = {
   parameters: { width: "sm" },
-  argTypes: { multiple: { control: false }, variant: { control: false }, density: { control: false } },
+  argTypes: { multiple: { control: false }, variant: { control: false }, },
   render: () => html`<bk-stack>
     <bk-surface layer="raised" padding="0">
       <bk-accordion-item variant="card" heading="Cost" open><bk-chip slot="end" size="sm">$3.84</bk-chip>
@@ -77,7 +77,7 @@ export const Cards: Story = {
     </bk-surface>
     <bk-surface layer="raised" padding="0">
       <bk-accordion-item variant="card" heading="Background tasks" open><bk-chip slot="end" size="sm">1 running</bk-chip>
-        <bk-accordion variant="plain" density="compact">
+        <bk-accordion variant="plain">
           <bk-accordion-item heading="Start the dev server" description="npm run dev"><bk-icon slot="start" name="terminal"></bk-icon>
             <bk-code wrap>VITE ready in 412 ms</bk-code></bk-accordion-item>
         </bk-accordion>
@@ -90,14 +90,13 @@ export const Cards: Story = {
 };
 
 /**
- * A list of rows that open: `variant="plain"` without hairlines, `density="compact"` for a sidebar.
+ * A list of rows that open: `variant="plain"` without hairlines.
  * Each row has a `description` line and a stop button in `actions`, beside the disclosure button.
  */
 export const Rows: Story = {
   parameters: { width: "sm" },
   argTypes: { multiple: { control: false }, variant: { control: false } },
-  args: { density: "compact" },
-  render: (a) => html`<bk-accordion variant="plain" density=${a.density} multiple>
+  render: () => html`<bk-accordion variant="plain" multiple>
     <bk-accordion-item heading="Start the dev server" description="npm run dev" open>
       <bk-icon slot="start" name="terminal"></bk-icon>
       <bk-button slot="actions" variant="ghost" size="sm" icon="stop-circle" label="Stop this task"></bk-button>

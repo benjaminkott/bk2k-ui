@@ -21,8 +21,8 @@ const scroller = (t: BkTable) => t.shadowRoot!.querySelector<HTMLElement>("[part
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-table", () => {
-  it("styles the native table through tokens: density, numbers, hairlines", async () => {
-    const t = await mount(table(`density="compact" style="--bk-row-pad-compact: 3px; --bk-table-border: rgb(1, 2, 3)"`));
+  it("styles the native table through tokens: row padding, numbers, hairlines", async () => {
+    const t = await mount(table(`style="--bk-row-pad: 3px; --bk-table-border: rgb(1, 2, 3)"`));
     const head = t.querySelector("thead th")!;
     const num = t.querySelector("tbody td")!;
     expect(getComputedStyle(num).paddingTop).toBe("3px");
@@ -102,7 +102,7 @@ describe("bk-table", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = host.attachShadow({ mode: "open" });
-    root.innerHTML = table(`density="compact" style="--bk-row-pad-compact: 5px"`);
+    root.innerHTML = table(`style="--bk-row-pad: 5px"`);
     const t = root.querySelector("bk-table")!;
     await t.updateComplete;
     expect(getComputedStyle(t.querySelector("tbody td")!).paddingTop).toBe("5px");

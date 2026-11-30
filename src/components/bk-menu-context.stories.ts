@@ -15,7 +15,7 @@ import "./bk-menu-label.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { density: string; disabled: boolean; placement?: string; variant?: string; delay?: number; closeDelay?: number };
+type Args = { disabled: boolean; placement?: string; variant?: string; delay?: number; closeDelay?: number };
 
 const files = [
   { name: "Concept.pdf", icon: "description", meta: "1.2 MB · edited 2 hours ago", locked: false },
@@ -46,18 +46,18 @@ const items = html`
 const meta = {
   title: "Overlays/Menu Context",
   component: "bk-menu-context",
-  args: { density: "default", disabled: false },
+  args: { disabled: false },
   argTypes: {
     variant: { control: false },
     // The delays belong to the hover card of a popover.
     delay: { control: false },
     closeDelay: { control: false },
-    density: { control: "inline-radio", options: ["compact", "default", "comfortable"] },
+   
     // Opens at the pointer or the focused element, not at a placement.
     placement: { control: false },
   },
   parameters: { width: "md" },
-  render: (a) => html`<bk-menu-context density=${a.density} ?disabled=${a.disabled} @select=${onSelect}>
+  render: (a) => html`<bk-menu-context ?disabled=${a.disabled} @select=${onSelect}>
     ${list()}
     ${items}
   </bk-menu-context>`,
