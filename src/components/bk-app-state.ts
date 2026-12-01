@@ -72,7 +72,7 @@ export class BkAppState extends LitElement {
     storeOf(this).reset(key, scope);
   }
 
-  /** The entries of a scope that are in the store right now, e.g. to send them to a server. */
+  /** The entries of a scope that are in the store right now, for example to send them to a server. */
   snapshot(scope: StateScope = "local"): Record<string, unknown> {
     return storeOf(this).snapshot(scope);
   }

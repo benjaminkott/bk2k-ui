@@ -43,8 +43,8 @@ type Thumb = "start" | "end";
  *
  * The `--bk-input-slider-*` tokens of `bk-input-slider` style this element too.
  *
- * @slot start - Content before the track, e.g. a `<bk-icon>` for the low end.
- * @slot end - Content after the track, e.g. a `<bk-icon>` for the high end.
+ * @slot start - Content before the track, for example a `<bk-icon>` for the low end.
+ * @slot end - Content after the track, for example a `<bk-icon>` for the high end.
  * @csspart field - Wrapper of label, control row and hint.
  * @csspart label - The label.
  * @csspart control - The row with fields, slots, track and value.
@@ -79,7 +79,7 @@ type Thumb = "start" | "end";
  * @fires input - While a value changes (drag, keys, typing or stepping in a field).
  * @fires change - When a change is committed: on release of a drag, on each key press, on a commit in a field.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-slider-range
  */
 export class BkInputSliderRange extends FormControl {

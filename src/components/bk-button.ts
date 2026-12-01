@@ -39,7 +39,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * the button fires `change`; a closed dialog fires `cancel`. The button does not submit the files
  * with a form: the app sends them. The next choice of the same file fires `change` again.
  *
- * **Icon only**: a button with an icon and no text is a square, e.g.
+ * **Icon only**: a button with an icon and no text is a square, for example
  * `<bk-button icon="x" label="Close" variant="ghost">`. `label` is then its accessible name and
  * tooltip, and it is required. The usual look in toolbars and card actions is `ghost`; next to
  * labelled buttons give it their variant, usually `outline`.
@@ -49,7 +49,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * `label` out and do not make the avatar `decorative`.
  *
  * **Count and dot**: an icon-only button can carry a `count` (a badge at its corner, capped at `99+`; 0 or unset
- * shows none) or a `dot` (new activity, e.g. an unread bell). Both join the accessible description ("3 new").
+ * shows none) or a `dot` (new activity, for example an unread bell). Both join the accessible description ("3 new").
  *
  * Placement options, so no parent has to restyle the inside:
  * - `block` stretches the button to the width of its container. `block align="start"` is one of a
@@ -78,7 +78,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  *
  * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
  * @slot start - Leading content, usually a `<bk-icon>`.
- * @slot end - Trailing content, e.g. an icon or a `<bk-chip>` count.
+ * @slot end - Trailing content, for example an icon or a `<bk-chip>` count.
  * @csspart control - The native `<button>` or `<a>`.
  * @cssprop --bk-button-radius - Corner radius (default --bk-radius-control, else --bk-radius-md). Inside a `bk-button-group` the group sets the corners.
  * @cssprop --bk-button-font-weight - Label weight (default --bk-weight-medium).
@@ -540,7 +540,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     }
   `];
 
-  /** Whether `collapse` is set (the text may be hidden by a container query). */
+  /** Whether `collapse` is set (a container query can hide the text). */
   private get collapsible() {
     return this.collapse !== null && this.collapse !== undefined;
   }
@@ -626,11 +626,11 @@ export class BkButton extends LitElement implements AriaForwarding {
     const inactive = this.inactive;
     const off = !!reason || this.loading; // off, but focusable
     const f = this.forwarded;
-    // A collapsible button keeps its text as name and tooltip, since the text may be hidden.
+    // A collapsible button keeps its text as name and tooltip, since the text can be hidden.
     const name = this.label ?? (this.collapsible ? this.textContent?.replace(/\s+/g, " ").trim() || undefined : undefined);
     // With a reason the built-in tooltip shows the name and the reason instead of a native title.
     // An icon-only button shows its name in a real tooltip (hover and keyboard focus, not touch): a native title never shows on focus.
-    // Not in an overlay (a close button that gets focus when it opens): the tip would swallow the first Esc that should close it. The title stays there.
+    // Not in an overlay (a close button that gets focus when it opens): the tip would swallow the first Esc, which closes it. The title stays there.
     // The tooltip itself stays quiet while the button is the trigger of an open popup.
     const labelTip = !reason && !f.hideTitle && !this.hideTooltip && !this.inOverlay && this.iconOnly && name ? name : undefined;
     const title = f.hideTitle || this.hideTooltip || reason || labelTip ? undefined : name;

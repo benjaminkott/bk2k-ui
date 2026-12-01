@@ -24,7 +24,7 @@ import { formatPercent } from "../charts/format.js";
  * not show: for a bar whose context already says what it is (a row in a job list, a card).
  *
  * @tag bk-progress
- * @slot - Extra text under the bar (e.g. "12 of 40 files", an ETA).
+ * @slot - Extra text under the bar (for example "12 of 40 files", an ETA).
  * @csspart track - The bar's track.
  * @csspart indicator - The filled part.
  * @csspart label - The label row.

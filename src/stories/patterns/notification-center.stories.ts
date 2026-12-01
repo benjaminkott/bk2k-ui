@@ -23,7 +23,7 @@ const meta = {
 - **Time**: write it with \`Intl.RelativeTimeFormat\` in the locale of the page.
 - **Actions**: a row with \`href\` opens its target. A menu in \`end\` holds "Mark as read" and "Remove".
 - **Header**: a \`bk-bar\` with the title and "Mark all read".
-- **Where**: inline on an activity page, or in a \`bk-popover\` behind a bell button. New items may be announced with \`toast()\` or the announcer.`,
+- **Where**: inline on an activity page, or in a \`bk-popover\` behind a bell button. Announce new items with \`toast()\` or the announcer.`,
       },
     },
   },

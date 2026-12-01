@@ -27,7 +27,7 @@ let lastHidden = 0;
  * over the target or the tooltip itself, and Esc dismisses it without moving focus.
  *
  * The text is exposed as the target's accessible description (`aria-description` on the element
- * that takes focus, e.g. the inner `<button>` of a `<bk-button>`; ARIA id references can't reach into
+ * that takes focus, for example the inner `<button>` of a `<bk-button>`; ARIA id references can't reach into
  * shadow roots). It is skipped when it only repeats the target's `aria-label`. A native `title`
  * on that element is removed while the tooltip is attached, so the two don't double up.
  *
@@ -41,7 +41,7 @@ let lastHidden = 0;
  * @slot content - Rich tooltip text instead of `content`.
  * @csspart anchor - Wrapper around the target.
  * @csspart tooltip - The tooltip bubble.
- * @cssprop --bk-tooltip-bg - Background (default --bk-text, i.e. inverted).
+ * @cssprop --bk-tooltip-bg - Background (default --bk-text, that is inverted).
  * @cssprop --bk-tooltip-fg - Text colour (default --bk-surface).
  * @cssprop --bk-tooltip-radius - Corner radius (default --bk-radius-sm).
  * @cssprop --bk-tooltip-shadow - Shadow (default --bk-layer-overlay-shadow). Colours stay inverted (own tokens).
@@ -276,7 +276,7 @@ export class BkTooltip extends LitElement {
 
   private onPointerDown = () => this.hide();
 
-  /** An action key may open a popup: the tooltip gives way. */
+  /** An action key can open a popup: the tooltip gives way. */
   private onTargetKeydown = (e: KeyboardEvent) => {
     if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key) && this.target && focusTarget(this.target).hasAttribute("aria-haspopup")) this.hide();
   };

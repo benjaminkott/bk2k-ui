@@ -29,7 +29,7 @@ const meta = {
 export default meta;
 type Story = StoryObj;
 
-/** Inline, e.g. on a settings page. Lists the registry live. */
+/** Inline, for example on a settings page. Lists the registry live. */
 export const Playground: Story = {};
 
 /** An explicit list instead of the registry, in German. */

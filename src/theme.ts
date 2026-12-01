@@ -38,7 +38,7 @@ export function setTheme(theme: Theme, { persist = true, storageKey = THEME_STOR
   if (persist) {
     try {
       theme === "system" ? localStorage.removeItem(storageKey) : localStorage.setItem(storageKey, theme);
-    } catch { /* storage blocked: the choice just doesn't persist */ }
+    } catch { /* storage blocked: the choice does not persist */ }
   }
   window.dispatchEvent(new CustomEvent<Theme>(THEME_CHANGE_EVENT, { detail: theme }));
 }

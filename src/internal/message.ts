@@ -37,7 +37,7 @@ export interface MessageParts {
   icon: string | null;
   /** Rendered heading (see messageHeading); the `heading` slot replaces it. */
   heading: TemplateResult | typeof nothing;
-  /** Text read before the content by screen readers only (e.g. "Warning"). */
+  /** Text read before the content by screen readers only (for example "Warning"). */
   prefix?: string;
   /** Where the `actions` slot goes: `below` the message, or at the `end` of the row next to `close`. */
   actions: "below" | "end";

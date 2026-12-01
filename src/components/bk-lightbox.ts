@@ -127,7 +127,7 @@ export class BkLightbox extends LitElement {
   declare open: boolean;
   /** Index of the shown image. */
   declare index: number;
-  /** Images to show instead of the slotted gallery, e.g. from data. */
+  /** Images to show instead of the slotted gallery, for example from data. */
   declare items: LightboxItem[];
   /** Show a row of thumbnails under the image. */
   declare filmstrip: boolean;
@@ -420,7 +420,7 @@ declare global {
 
 /**
  * Opens a viewer for `items` at `startIndex` without any markup. The temporary `<bk-lightbox>` is
- * appended to `<body>` and removed after it closes. Returns it, e.g. to listen for `change`.
+ * appended to `<body>` and removed after it closes. Returns it, for example to listen for `change`.
  * `actions` are elements for the viewer's toolbar (they go in the `actions` slot).
  */
 export function openLightbox(items: LightboxItem[], startIndex = 0, options: { filmstrip?: boolean; actions?: HTMLElement[] } = {}): BkLightbox {

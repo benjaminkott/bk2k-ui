@@ -118,7 +118,7 @@ export function parseSizes(value: string | null): number[] {
  *   on a press in the rest of the split, like an overlay; if the focus was in it, the focus goes
  *   back to the element that opened it with `toggle()`.
  *
- * Panes scroll (`overflow: auto`) and may shrink to 0 by default; style them as you like. A pane
+ * Panes scroll (`overflow: auto`) and can shrink to 0 by default; style them as you like. A pane
  * that scrolls but holds nothing focusable needs `tabindex="0"` and a name (`role="region"`
  * `aria-label="…"`) so keyboard users can scroll it; it then gets the focus ring inside its edge.
  *
@@ -142,7 +142,7 @@ export function parseSizes(value: string | null): number[] {
  * @cssprop --bk-split-float-border - Border colour of a floating pane on its open side (default --bk-layer-overlay-border).
  * @cssprop --bk-split-float-shadow - Shadow of a floating pane (default --bk-layer-overlay-shadow).
  * @fires resize - While the user drags a divider (once per frame) or moves it by keyboard, and when the split
- *   starts or stops floating (a pane may close or open by itself then); `detail.sizes`.
+ *   starts or stops floating (a pane can close or open by itself then); `detail.sizes`.
  * @fires change - When the user finished resizing, collapsing, restoring or resetting (`detail.sizes`), and when the back button shows the list (`detail.show`).
  *
  * @tag bk-split
@@ -456,7 +456,7 @@ export class BkSplit extends LitElement {
     }
     // A pane that keeps its size and comes after the first measure takes its px now: no resize follows to do it.
     this.fr = this.fit(this.room > 0 ? this.keepSizes(next, 0) : next);
-    // `sizes` always reads back what is shown (e.g. restored from storage); set here, no extra update.
+    // `sizes` always reads back what is shown (for example restored from storage); set here, no extra update.
     if (!same(this.sizes ?? [], this.fr)) this.sizes = [...this.fr];
   }
 

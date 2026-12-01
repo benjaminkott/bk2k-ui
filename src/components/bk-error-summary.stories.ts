@@ -50,7 +50,7 @@ type Story = StoryObj<Args>;
 /** Submit the empty form: the summary lists the invalid fields and takes focus. Each link focuses its field; the list updates while you correct the fields. */
 export const Playground: Story = {};
 
-/** The summary after a failed submit. `report()` shows it without a submit, e.g. for errors from the server set with `setCustomValidity()`. */
+/** The summary after a failed submit. `report()` shows it without a submit, for example for errors from the server set with `setCustomValidity()`. */
 export const Shown: Story = {
   play: async ({ canvasElement }) => {
     const summary = canvasElement.querySelector<BkErrorSummary>("bk-error-summary")!;
@@ -63,7 +63,7 @@ export const Shown: Story = {
   },
 };
 
-/** With `for`, the summary can stand outside the form, e.g. at the top of the page. The default slot adds an error that belongs to no field. */
+/** With `for`, the summary can stand outside the form, for example at the top of the page. The default slot adds an error that belongs to no field. */
 export const OutsideTheForm: Story = {
   name: "Outside the form",
   render: () => html`<bk-stack>

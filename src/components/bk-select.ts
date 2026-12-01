@@ -63,10 +63,10 @@ export type SelectOption = ListboxOption;
  * @keyboard Alt + ↑ - Pick and close.
  * @keyboard Escape - Close the list without a change.
  * @a11y WAI-ARIA APG select-only combobox: the trigger is `role="combobox"`, the list a `role="listbox"`, and `aria-activedescendant` marks the active option. Focus stays on the trigger.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-select
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
- * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.

@@ -16,7 +16,7 @@ export interface TreeSelectDetail {
 }
 
 /**
- * A tree view: nested `<bk-tree-item>` nodes that open and close, e.g. files and folders, a page
+ * A tree view: nested `<bk-tree-item>` nodes that open and close, for example files and folders, a page
  * tree or a nested navigation. Follows the WAI-ARIA tree view pattern.
  *
  * ```html
@@ -67,7 +67,7 @@ export interface TreeSelectDetail {
  * @cssprop --bk-tree-item-padding - Inline padding of a row (default --bk-row-pad-inline).
  * @cssprop --bk-tree-item-gap - Space between chevron, icon, label and end (default --bk-space-1-5).
  * @cssprop --bk-tree-item-radius - Corner radius of a row (default --bk-row-radius).
- * @cssprop --bk-tree-item-font-family - Font of the rows (default --bk-font; a file tree may use --bk-font-mono).
+ * @cssprop --bk-tree-item-font-family - Font of the rows (default --bk-font; a file tree can use --bk-font-mono).
  * @cssprop --bk-tree-item-font-size - Text size (default --bk-text-sm).
  * @cssprop --bk-tree-item-font-weight - Text weight (default --bk-weight-regular).
  * @cssprop --bk-tree-item-fg - Text colour (default --bk-text-muted).
@@ -81,7 +81,7 @@ export interface TreeSelectDetail {
  * @cssprop --bk-tree-item-icon-color - Icon colour (default: the text colour).
  * @cssprop --bk-tree-item-chevron-size - Chevron size (default --bk-icon-sm).
  * @cssprop --bk-tree-item-chevron-color - Chevron colour (default --bk-text-faint).
- * @cssprop --bk-tree-item-end-color - Colour of the end slot, e.g. counts (default --bk-text-muted).
+ * @cssprop --bk-tree-item-end-color - Colour of the end slot, for example counts (default --bk-text-muted).
  * @cssprop --bk-tree-item-checkbox-size - Size of the check box with `selection="multiple"` (default --bk-checkbox-size-sm). The box reads the --bk-checkbox-* colours.
  * @cssprop --bk-tree-item-loading-color - Text colour of the loading row of an item with `loading` (default --bk-text-muted).
  * @cssprop --bk-tree-loading-width - Width of the skeleton in the loading row at the end (default 60%).

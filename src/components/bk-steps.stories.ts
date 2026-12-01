@@ -136,7 +136,7 @@ export const HorizontalWithDescriptions: Story = {
   </bk-steps>`,
 };
 
-/** The `marker` slot replaces the symbol, e.g. an icon for the step of a form instead of a spinner. */
+/** The `marker` slot replaces the symbol, for example an icon for the step of a form instead of a spinner. */
 export const CustomMarker: Story = {
   name: "Custom marker",
   render: () => html`<bk-steps label="Setup">

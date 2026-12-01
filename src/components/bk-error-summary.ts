@@ -50,13 +50,13 @@ function labelOf(el: Field): string {
  * When a submit attempt fails (a click on a submit button, Enter in a field, `requestSubmit()`, or
  * `reportValidity()` of the form; `checkValidity()` only answers, as natively), the summary collects every invalid field,
  * shows itself and takes focus, so screen readers read the heading and the list. A single field
- * that reports itself (e.g. `reportValidity()` on blur) does not open the summary and does not move
+ * that reports itself (for example `reportValidity()` on blur) does not open the summary and does not move
  * focus; an open summary only updates its list. It replaces the browser's bubble on native fields; fields of the library still show
  * their message inline. While the user corrects the fields, the list updates; once every field is
  * valid, the summary hides. A successful submit or a reset clears it.
  *
  * Server-side errors: set them with `setCustomValidity()` on the fields and call `report()`. The
- * default slot adds content below the list (e.g. an error that belongs to no field).
+ * default slot adds content below the list (for example an error that belongs to no field).
  *
  * Renders a `<bk-alert tone="danger">`: style it with the `--bk-alert-*` tokens.
  *
@@ -138,7 +138,7 @@ export class BkErrorSummary extends LitElement {
     super.connectedCallback();
     if (!this.hasAttribute("tabindex")) this.tabIndex = -1;
     this.watch();
-    // A form after the summary may not be parsed yet.
+    // The parser possibly has not reached a form after the summary yet.
     if (!this.watched && document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => this.watch(), { once: true });
   }
 
@@ -148,7 +148,7 @@ export class BkErrorSummary extends LitElement {
   }
 
   /**
-   * Lists the invalid fields of the form now, without a submit (e.g. after server-side validation
+   * Lists the invalid fields of the form now, without a submit (for example after server-side validation
    * with `setCustomValidity()`). Fires no `invalid` events. Returns the number of entries.
    */
   report() {
@@ -279,7 +279,7 @@ export class BkErrorSummary extends LitElement {
 
   private onInvalid = (e: Event) => {
     if (!this.attempt) {
-      // One field reported itself (e.g. reportValidity() on blur): no summary, no focus move. An open summary updates.
+      // One field reported itself (for example reportValidity() on blur): no summary, no focus move. An open summary updates.
       this.onEdit();
       return;
     }

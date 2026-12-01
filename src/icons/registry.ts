@@ -10,7 +10,7 @@ import { coreIcons } from "./core.js";
  *   import rocket from "@material-symbols/svg-400/rounded/rocket_launch.svg?raw";
  *   registerIcons({ rocket });
  *
- * Any SVG works; it should draw with `currentColor` or leave fill unset.
+ * Any SVG works; draw it with `currentColor` or leave fill unset.
  */
 const icons = new Map<string, string>(Object.entries({ ...coreIcons, ...brandIcons }));
 const listeners = new Set<() => void>();

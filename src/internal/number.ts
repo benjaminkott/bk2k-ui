@@ -10,7 +10,7 @@ export function stepDecimals(step: number) {
 
 /**
  * Clamps `value` into [min, max] and snaps it to the nearest step, counted from `min` (or from 0
- * without a finite `min`), like a native range input. `step` 0 does not snap. Bounds may be
+ * without a finite `min`), like a native range input. `step` 0 does not snap. Bounds can be
  * ±Infinity.
  */
 export function snapToStep(value: number, min: number, max: number, step: number) {

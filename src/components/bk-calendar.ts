@@ -828,7 +828,7 @@ export class BkCalendar extends LitElement {
     }
     e.preventDefault();
     this.moveFocus(next);
-    this.focusForced = true; // paging may replace the focused cell
+    this.focusForced = true; // paging can replace the focused cell
     if (this.pending && view === "days") this.previewDate = this.focusDate;
   }
 

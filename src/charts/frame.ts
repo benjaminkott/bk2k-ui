@@ -22,7 +22,7 @@ import { CHART_SLOTS, slotColor } from "./chart-tokens.js";
 export interface ChartSeries {
   key: string;
   label: string;
-  /** Any CSS colour instead of the categorical slot (e.g. `var(--bk-chart-other)` for context series). */
+  /** Any CSS colour instead of the categorical slot (for example `var(--bk-chart-other)` for context series). */
   color?: string;
   /** Categorical slot 1–8 to pin the colour to an entity (default: position in `series`). */
   slot?: number;
@@ -349,7 +349,7 @@ export interface FrameOptions {
   showSummary?: boolean;
   /** Controls above the plot (reset zoom). */
   tools?: TemplateResult | typeof nothing;
-  /** A status text for screen readers (polite live region), e.g. the range being selected. */
+  /** A status text for screen readers (polite live region), for example the range being selected. */
   status?: string;
 }
 

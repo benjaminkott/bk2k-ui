@@ -8,7 +8,7 @@ import { base, fieldStyles } from "../internal/styles.js";
 import { BkSegmentedItem } from "./bk-segmented-item.js";
 
 /**
- * A segmented control: a compact, always-visible choice of one option, e.g. a view switcher.
+ * A segmented control: a compact, always-visible choice of one option, for example a view switcher.
  *
  * ```html
  * <bk-segmented name="view" value="list" aria-label="View">
@@ -27,7 +27,7 @@ import { BkSegmentedItem } from "./bk-segmented-item.js";
  *
  * Link mode: when the segments have `href`, the group is a navigation of links instead (Tab moves
  * between them, the selected one gets `aria-current="page"`); set `value` from your route.
- * `wrap` lets many segments break into rows that fill the width, e.g. in a narrow panel.
+ * `wrap` lets many segments break into rows that fill the width, for example in a narrow panel.
  *
  * @slot - `<bk-segmented-item>` elements.
  * @csspart field - Wrapper of label, group and hint.
@@ -64,7 +64,7 @@ import { BkSegmentedItem } from "./bk-segmented-item.js";
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next segment and select it (wrapping, skipping disabled ones).
  * @keyboard Space - Select the focused segment.
  * @a11y Like native radio buttons: the host is a `radiogroup`, each segment a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. Link segments are links with `aria-current="page"`.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-segmented
  */
 export class BkSegmented extends FormControl {

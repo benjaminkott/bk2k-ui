@@ -92,7 +92,7 @@ export interface DialogCloseDetail {
  * @cssprop --bk-dialog-max-width - Upper bound of the width (default the viewport minus --bk-space-4 per side).
  * @cssprop --bk-dialog-max-height - Max height (default the viewport minus --bk-space-8 per side).
  * @cssprop --bk-dialog-margin - Placement in the viewport (default auto = centred).
- * @cssprop --bk-dialog-backdrop-filter - Filter of the page behind (default none, e.g. var(--bk-blur-scrim)).
+ * @cssprop --bk-dialog-backdrop-filter - Filter of the page behind (default none, for example var(--bk-blur-scrim)).
  * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg).
  * @cssprop --bk-dialog-fg - Text colour (default --bk-text).
  * @cssprop --bk-dialog-radius - Corner radius (default --bk-radius-xl).
@@ -206,7 +206,7 @@ export class BkDialog extends LitElement {
       }
       return;
     }
-    // dismissible="false" in markup should mean false.
+    // dismissible="false" in markup means false.
     if (name === "dismissible") {
       this.dismissible = value !== "false" && value !== null;
       return;
@@ -464,7 +464,7 @@ export class BkDialog extends LitElement {
     this.dismiss();
   }
 
-  /** The native dialog closed on its own (e.g. `requestClose()` without a cancelable cancel): sync the state. */
+  /** The native dialog closed on its own (for example `requestClose()` without a cancelable cancel): sync the state. */
   private onNativeClose(e: Event) {
     if (e.target !== this.dialog) return;
     if (this.open) this.close("");

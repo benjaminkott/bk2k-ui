@@ -112,7 +112,7 @@ export const Bare: Story = {
     </bk-dialog>`,
 };
 
-/** `level` sets the heading level for the outline (default 2), e.g. 1 for a dialog that acts as its own page. */
+/** `level` sets the heading level for the outline (default 2), for example 1 for a dialog that acts as its own page. */
 export const HeadingLevel: Story = {
   name: "Heading level",
   render: () => html`<bk-button @click=${open}>Open</bk-button>

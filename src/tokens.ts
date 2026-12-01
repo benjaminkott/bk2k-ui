@@ -3,7 +3,7 @@
  *
  * Two tiers, both overridable by apps:
  *   1. Global tokens (this file): --bk-accent, --bk-surface, --bk-radius-md, ... retheme everything.
- *   2. Component tokens: `--bk-<component>-<property>`, e.g. `--bk-button-radius` or
+ *   2. Component tokens: `--bk-<component>-<property>`, for example `--bk-button-radius` or
  *      --bk-button-accent-solid. Each falls back to a global token and is documented with @cssprop
  *      on its component. Set them on :root or on the element (`bk-button { ... }`).
  *
@@ -11,7 +11,7 @@
  * also writes them to `dist/tokens.css` for pages that want them before JavaScript runs; link it
  * with `<link rel="stylesheet" href=".../tokens.css" data-bk-tokens>` as the first stylesheet.
  *
- * Colours use `light-dark()`, so a theme is just a `color-scheme`: the page follows the OS unless
+ * Colours use `light-dark()`, so a theme is only a `color-scheme`: the page follows the OS unless
  * an element (usually `<html>`) carries `data-theme="light"` or `data-theme="dark"`. Themes nest:
  * any subtree can set its own `data-theme`.
  *
@@ -514,7 +514,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-ink-tint: oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l min(c, 0.07) h);
     /*
      * The roles stay the same in both themes: the canvas is the page, the ink the text. A base colour
-     * may be light-dark(light, dark): every formula takes the value of its theme.
+     * can be light-dark(light, dark): every formula takes the value of its theme.
      * The canvas as the dark page: little chroma, and least for yellow, olive and orange, which turn
      * brown and look dirty when they are dark. Cool hues (navy, petrol, violet) keep more.
      * A dark band (bk-page-section band="ink") sets --bk-dark-true: 1 and keeps the chroma of its colour.

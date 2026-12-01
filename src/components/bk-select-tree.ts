@@ -90,9 +90,9 @@ const leavesOf = (n: TreeNode): TreeNode[] => (n.children.length ? n.children.fl
  * @a11y The trigger is `role="combobox"` with `aria-haspopup="tree"`. Focus moves into the popup, which holds a WAI-ARIA tree view; Escape returns it to the trigger.
  * @tag bk-select-tree
  * @slot - `<bk-tree-item>` elements (read as data, not rendered).
- * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.

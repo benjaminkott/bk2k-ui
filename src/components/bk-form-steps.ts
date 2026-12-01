@@ -13,7 +13,7 @@ import "./bk-steps.js";
 export interface FormStepDetail {
   /** Index of the step that shows now, counted over all `data-step` elements. */
   from: number;
-  /** Index of the step that will show. */
+  /** Index of the step that shows next. */
   to: number;
   direction: "next" | "back" | "goto";
 }

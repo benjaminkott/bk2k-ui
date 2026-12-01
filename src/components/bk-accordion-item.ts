@@ -30,8 +30,8 @@ import "./bk-icon.js";
  *
  * @slot - The content shown when open.
  * @slot heading - Rich heading instead of the `heading` attribute.
- * @slot start - Leading content in the button, e.g. a `<bk-icon>`.
- * @slot end - Trailing content in the button before the chevron, e.g. a `<bk-chip>` count. Not interactive.
+ * @slot start - Leading content in the button, for example a `<bk-icon>`.
+ * @slot end - Trailing content in the button before the chevron, for example a `<bk-chip>` count. Not interactive.
  * @slot description - Rich second line instead of the `description` attribute.
  * @slot actions - Buttons beside the disclosure button, at the end of the row.
  * @csspart heading - The heading wrapper.

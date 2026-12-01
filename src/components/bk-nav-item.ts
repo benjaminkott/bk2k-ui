@@ -106,7 +106,7 @@ export class BkNavItem extends LitElement {
   declare rel: string | undefined;
   /** Leading icon name. Give every item an icon if the nav can collapse to a rail. */
   declare icon: string | undefined;
-  /** Small count badge after the label, e.g. unread items. A dot in the collapsed rail. */
+  /** Small count badge after the label, for example unread items. A dot in the collapsed rail. */
   declare count: string | number | undefined;
   /** Second line under the label. */
   declare description: string | undefined;

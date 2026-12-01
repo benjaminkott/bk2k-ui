@@ -24,7 +24,7 @@ function initials(name: string) {
  * Named by `name` for assistive tech; set `decorative` when the name is already written next to it.
  *
  * @tag bk-avatar
- * @slot - Custom content instead of initials (e.g. a `<bk-icon>`).
+ * @slot - Custom content instead of initials (for example a `<bk-icon>`).
  * @csspart image - The `<img>`.
  * @csspart status - The status dot (a `<bk-status-dot>`: its tokens `--bk-status-dot-{tone}` set the colours).
  * @cssprop --bk-avatar-size - Diameter (default from `size`: --bk-avatar-size-xs|sm|md|lg|xl, 20 / 24 / 32 / 40 / 56px).

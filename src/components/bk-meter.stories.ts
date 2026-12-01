@@ -62,7 +62,7 @@ export const Compact: Story = {
   </bk-cluster>`,
 };
 
-/** `variant="ring"`: a small ring in a line of text, e.g. the context window in a composer's toolbar. The value takes the tone's text colour. */
+/** `variant="ring"`: a small ring in a line of text, for example the context window in a composer's toolbar. The value takes the tone's text colour. */
 export const Ring: Story = {
   render: () => html`<bk-cluster>
     ${[24, 57, 82, 97].map((v) => html`<bk-meter variant="ring" label="Context used" value=${v} max="100" low="60" high="90" optimum="0" show-value></bk-meter>`)}

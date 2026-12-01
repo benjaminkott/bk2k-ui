@@ -7,7 +7,7 @@
  * await transition(() => router.go("/orders/42"));
  * ```
  *
- * `update` changes the DOM (it may be async: the new page is ready when it resolves). The helper runs it
+ * `update` changes the DOM (it can be async: the new page is ready when it resolves). The helper runs it
  * inside `document.startViewTransition()` when the browser has it. Without the API, or with reduced motion
  * (`prefers-reduced-motion: reduce`), it only runs `update`. It returns when the DOM is updated, not when
  * the animation ends. Move focus to the heading of the new page afterwards (your task: the helper does not

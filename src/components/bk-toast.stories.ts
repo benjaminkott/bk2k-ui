@@ -40,7 +40,7 @@ const tones = [
   ["accent", "Shared folders are here"],
 ] as const;
 
-/** Inline, e.g. a notification list in a panel. */
+/** Inline, for example a notification list in a panel. */
 export const Tones: Story = {
   parameters: { width: "sm" },
   render: () => html`<div>

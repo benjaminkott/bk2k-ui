@@ -51,7 +51,7 @@ Beyond colours there are three tiers:
 2. **Global tokens** (\`--bk-accent\`, \`--bk-radius-md\`, \`--bk-font\`, …) change everything at once.
 3. **Component tokens** (\`--bk-button-radius\`, \`--bk-button-accent-solid\`, \`--bk-card-shadow\`, \`--bk-field-border\`, …) change one component. Each one is listed in that component's docs.
 
-Set them on \`:root\`, on a container, or on the element itself. App CSS always wins over the defaults, plain or layered. An app with its own token system just maps them: \`:root { --bk-accent: var(--ds-accent); }\`.`,
+Set them on \`:root\`, on a container, or on the element itself. App CSS always wins over the defaults, plain or layered. An app with its own token system maps them: \`:root { --bk-accent: var(--ds-accent); }\`.`,
       },
     },
   },

@@ -37,7 +37,7 @@ const CONTROL = "bk-input-text, bk-input-number, bk-input-date, bk-input-time, b
  * `disabled` group disables its children; form reset and a disabled fieldset reach them like any form control.
  *
  * @slot - The `bk-input-*` and `bk-select` children.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The label.
  * @csspart group - The row of children.

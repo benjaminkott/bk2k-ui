@@ -46,7 +46,7 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
  * @cssprop --bk-toolbar-shadow - Shadow of the floating variant (default --bk-layer-overlay-shadow).
  * @cssprop --bk-toolbar-radius - Corner radius of the floating variant (default --bk-radius-container, else --bk-radius-md).
  * @cssprop --bk-toolbar-padding - Inner padding of the floating variant (default --bk-space-1).
- * @cssprop --bk-toolbar-backdrop - Backdrop filter of the floating variant, e.g. var(--bk-glass) with a translucent --bk-toolbar-bg (default none).
+ * @cssprop --bk-toolbar-backdrop - Backdrop filter of the floating variant, for example var(--bk-glass) with a translucent --bk-toolbar-bg (default none).
  *
  * @tag bk-toolbar
  */

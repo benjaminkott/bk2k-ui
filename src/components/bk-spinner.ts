@@ -26,7 +26,7 @@ const PULSE = svg`<path class="track" d="M2 12h4l3-7 5 14 3-7h5"></path><path cl
 export class BkSpinner extends LitElement {
   static properties = { label: {}, size: { reflect: true }, variant: { reflect: true } };
 
-  /** Accessible status text, e.g. "Loading projects". */
+  /** Accessible status text, for example "Loading projects". */
   declare label: string;
   /** Preset: `sm` (--bk-icon-sm), `md` (--bk-icon-md), `lg` (twice --bk-icon-sm). Omit to follow the font size. */
   declare size: "sm" | "md" | "lg" | undefined;

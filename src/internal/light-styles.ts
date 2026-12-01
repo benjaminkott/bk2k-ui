@@ -25,7 +25,7 @@ export function adoptLightStyles(el: Element, styles: CSSResult) {
     let done = elements.get(styles);
     if (!done) elements.set(styles, (done = new WeakSet()));
     const host: ParentNode = root instanceof Document ? root.head : root;
-    // Checked on every connect: a story change may clear the head.
+    // Checked on every connect: a story change can clear the head.
     if (done.has(root) && [...host.querySelectorAll("style[data-bk-light]")].some((s) => s.textContent === styles.cssText)) return;
     const style = document.createElement("style");
     style.dataset.bkLight = "";
@@ -40,7 +40,7 @@ export function adoptLightStyles(el: Element, styles: CSSResult) {
     sheet.replaceSync(styles.cssText);
     sheets.set(styles, sheet);
   }
-  // Checked on every connect, not remembered: tools may replace a root's sheets.
+  // Checked on every connect, not remembered: tools can replace a root's sheets.
   if (root.adoptedStyleSheets.includes(sheet)) return;
   root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
 }

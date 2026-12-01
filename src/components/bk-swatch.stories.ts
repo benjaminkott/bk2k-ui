@@ -51,7 +51,7 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
-/** `color2` splits the swatch diagonally, e.g. for a dual-colour filament. */
+/** `color2` splits the swatch diagonally, for example for a dual-colour filament. */
 export const TwoTone: Story = {
   name: "Two-tone",
   render: () => html`<bk-cluster>

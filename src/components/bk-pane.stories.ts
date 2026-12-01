@@ -84,7 +84,7 @@ export const FillingContent: Story = {
 
 /**
  * Tabs in a pane fill it and give the selected panel the height: the Preview panel holds a pane of
- * its own (toolbar on top, the preview filling the rest and scrolling inside), the Notes panel just
+ * its own (toolbar on top, the preview filling the rest and scrolling inside), the Notes panel only
  * scrolls with the outer pane.
  */
 export const WithTabs: Story = {

@@ -38,7 +38,7 @@ import "./bk-text.js";
  * Content, no surface.
  *
  * @slot - The thought text.
- * @slot actions - Buttons under the line, e.g. "Answer now".
+ * @slot actions - Buttons under the line, for example "Answer now".
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart label - The text of the line.
  * @csspart actions - The row of the actions.

@@ -31,7 +31,7 @@ const KEYS = {
  * </bk-message>
  * ```
  *
- * - `state`: `pending` (queued), `running` (a pulse line; it stands still with reduced motion), `waiting` (for the user, e.g. an approval),
+ * - `state`: `pending` (queued), `running` (a pulse line; it stands still with reduced motion), `waiting` (for the user, for example an approval),
  *   `done`, `error` or `denied` (the user said no). Each state shows an icon and a text ("Done",
  *   "Failed"), not a colour alone (i18n `toolPending` … `toolDenied`; `state-text` replaces it).
  * - The line runs over the full width: the state icon and the text, then the state and a chevron
@@ -50,7 +50,7 @@ const KEYS = {
  * @slot input - The input of the tool (a `bk-code`).
  * @slot output - The result of the tool (a `bk-code`, a `bk-code-stack`, a list).
  * @slot summary - Rich text of the line instead of `name`.
- * @slot end - A detail after the state, e.g. the duration.
+ * @slot end - A detail after the state, for example the duration.
  * @slot - More content under the input and the result.
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart status - The state text.

@@ -68,7 +68,7 @@ let probe: HTMLInputElement | undefined;
  * not in the tab order, it empties the value and fires `input` and `change`), the `icon`
  * shorthand and the `start` and `end` slots.
  *
- * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the calendar button.
  * @slot presets - Preset buttons beside the calendar (`data-start`, `data-end`).
  * @csspart field - Wrapper of label, box and hint.
@@ -103,7 +103,7 @@ let probe: HTMLInputElement | undefined;
  * @fires input - On every edit of the text, when a range is picked and when the field is cleared.
  * @fires change - When an edit is committed (blur, Enter), a range is picked or the field is cleared.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-date-range
  */
 export class BkInputDateRange extends DateField {

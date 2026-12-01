@@ -311,7 +311,7 @@ export class BkSplitGrid extends LitElement {
   /** Height of the grid, measured by its resize observer (the room of the rows). */
   private gridHeight = 0;
 
-  /** The grid changes size with its panes: that may start or end the scrolling. */
+  /** The grid changes size with its panes: that can start or end the scrolling. */
   private gridSizer = new ResizeObserver(([entry]) => {
     const height = entry.contentRect.height;
     if (Math.abs(height - this.gridHeight) > 0.5) {

@@ -177,7 +177,7 @@ export const CalendarSizes: Story = {
   </bk-cluster>`,
 };
 
-/** The calendar's `select` is cancelable, e.g. to refuse weekends. */
+/** The calendar's `select` is cancelable, for example to refuse weekends. */
 export const CalendarNoWeekends: Story = {
   name: "Calendar: refusing days",
   render: () => html`<div class="demo-inline">

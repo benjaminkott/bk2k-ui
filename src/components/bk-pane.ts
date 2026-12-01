@@ -36,7 +36,7 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling: another
  * `<bk-pane>`, `<bk-split>`, `<bk-columns>`, `<bk-tabs>` (whose selected panel then has the height
  * for a pane of its own), your own scroll area. Other content keeps its height and scrolls (wrap
- * running text in one element, e.g. a `<bk-stack>`: flex items don't collapse margins); while it
+ * running text in one element, for example a `<bk-stack>`: flex items don't collapse margins); while it
  * overflows, the content area is focusable and named (a region, `label`), so the keyboard can
  * scroll it.
  *
@@ -92,7 +92,7 @@ export class BkPane extends LitElement {
   private slots = new SlotController(this);
   private busyState = new BusyController(this, this.i18n);
   private observed: Element[] = [];
-  /** The content area and the slotted content: either changing size may start or end overflow. */
+  /** The content area and the slotted content: either changing size can start or end overflow. */
   private sizes = new ResizeObserver(() => this.measure());
 
   constructor() {

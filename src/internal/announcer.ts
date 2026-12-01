@@ -1,7 +1,7 @@
 /**
  * Announces a text to screen readers through a shared, visually hidden live region (polite; with
  * `{ assertive: true }` a second, assertive region).
- * A component calls `announce()` after a change the user cannot see through focus, e.g. a new
+ * A component calls `announce()` after a change the user cannot see through focus, for example a new
  * sort order, a new page, a changed selection.
  *
  * The region lives in `document.body`. While a modal dialog is open, everything outside the

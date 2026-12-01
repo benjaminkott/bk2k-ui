@@ -100,8 +100,8 @@ let probe: HTMLInputElement | undefined;
  * time put a `<bk-input-date>` and a `<bk-input-time>` side by side in a `<bk-cluster>`; a form
  * gets both values under their own names.
  *
- * @slot start - Content in the box before the time, e.g. a `<bk-icon>`.
- * @slot end - Content in the box after the time, e.g. a `<bk-button variant="ghost">`. For short text such as a time zone use `suffix`.
+ * @slot start - Content in the box before the time, for example a `<bk-icon>`.
+ * @slot end - Content in the box after the time, for example a `<bk-button variant="ghost">`. For short text such as a time zone use `suffix`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The label.
  * @csspart box - The bordered box (`role="group"`).
@@ -122,7 +122,7 @@ let probe: HTMLInputElement | undefined;
  * @fires input - On every edit of a segment, and when the field is cleared.
  * @fires change - When the value changes (a complete time, or cleared), and when the field is cleared.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-time
  */
 export class BkInputTime extends TextField {

@@ -12,7 +12,7 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: `State that a person may want to share, reload or step back through belongs in the address: the tab of a settings page, the page of a list, the filters of a table.
+        component: `State that a person wants to share, reload or step back through belongs in the address: the tab of a settings page, the page of a list, the filters of a table.
 
 Put \`persist-scope="url"\` on an element with \`persist-key\`: \`<bk-tabs persist-key="tab" persist-scope="url">\` writes \`?tab=paid\`. A link restores it before the first render, and Back and Forward step through it. For your own keys use \`urlAdapter({ keys: ["page", "filters"], history: "push" })\` with \`app.useAdapter()\`. Other parameters of the address stay as they are.`,
       },

@@ -38,7 +38,7 @@ let uid = 0;
  * value. The `icon` attribute puts an icon in the `start` slot.
  *
  * @slot start - Leading content inside the box, before the swatch.
- * @slot end - Trailing content inside the box, before the chevron, e.g. a `<bk-button variant="ghost">`.
+ * @slot end - Trailing content inside the box, before the chevron, for example a `<bk-button variant="ghost">`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -67,7 +67,7 @@ let uid = 0;
  * @fires input - While the colour changes in the panel, and when the field is cleared.
  * @fires change - When a change in the panel is committed, and when the field is cleared.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-color
  */
 export class BkInputColor extends TextField {

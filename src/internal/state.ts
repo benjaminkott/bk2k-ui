@@ -340,7 +340,7 @@ export interface StateControllerOptions<T> {
 }
 
 /**
- * Binds a Lit element to one entry of its store. `key` may be a function (e.g. from `persist-key`);
+ * Binds a Lit element to one entry of its store. `key` can be a function (for example from `persist-key`);
  * `undefined` disconnects. The host re-renders when the entry changes.
  *
  * ```ts
@@ -394,7 +394,7 @@ export class StateController<T = unknown> implements ReactiveController {
   }
 
   hostConnected() {
-    // The element may have moved into another <bk-app-state>.
+    // The element can have moved into another <bk-app-state>.
     this.state = undefined;
     this.key = undefined;
     this.sync();

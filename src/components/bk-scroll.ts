@@ -106,7 +106,7 @@ export class BkScroll extends LitElement {
     if (this.isConnected && !this.observed.length) this.observe();
   }
 
-  /** The viewport and the slotted content: either changing size may start or end overflow. */
+  /** The viewport and the slotted content: either changing size can start or end overflow. */
   private observe() {
     const viewport = this.renderRoot.querySelector(".viewport");
     const slot = this.renderRoot.querySelector<HTMLSlotElement>("slot");

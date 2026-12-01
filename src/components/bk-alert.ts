@@ -16,7 +16,7 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * that need action. For results of a user action use `toast()`; for decisions use `<bk-dialog>`.
  *
  * Static by default (read in document order). Set `live` when the alert is inserted or changed
- * at runtime and should be announced. A live alert has no live role: a role that appears together
+ * at runtime and needs an announcement. A live alert has no live role: a role that appears together
  * with its content is often not read. Instead the alert sends its text (tone, heading, message) once
  * to the shared live region (`announce()`) when it connects and when its text changes. That region
  * also works while a modal dialog is open.

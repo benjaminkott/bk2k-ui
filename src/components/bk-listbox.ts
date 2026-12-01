@@ -67,7 +67,7 @@ let uid = 0;
  * @keyboard Space, Enter - Select the active option (`multiple`: toggle it).
  * @keyboard Shift + ↑, Shift + ↓ - Extend the selection (`multiple`).
  * @a11y WAI-ARIA APG listbox. Focus stays on the list; `aria-activedescendant` marks the active option. Name it with `label` or `aria-label`.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-listbox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @csspart field - Wrapper of label, list and hint.
@@ -314,7 +314,7 @@ export class BkListbox extends FormControl {
     .field > .label-row, .field > .hint, .field > .error { padding-inline: var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline)); }
     .listbox.virtual { max-height: var(--bk-listbox-max-height, var(--bk-popup-height-md)); }
     .listbox:focus { outline: none; }
-    /* Keyboard focus: the ring sits on the highlighted option (inset, the list may scroll), or on the list while none is. */
+    /* Keyboard focus: the ring sits on the highlighted option (inset, the list can scroll), or on the list while none is. */
     .listbox:focus-visible .active { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .listbox:focus-visible:not(.has-active) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     :host([disabled]) .listbox { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }

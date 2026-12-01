@@ -63,7 +63,7 @@ type Story = StoryObj<Args>;
 export const Playground: Story = {};
 
 /**
- * Children may be links (they still work without JavaScript; the `href` is the full image) or
+ * Children can be links (they still work without JavaScript; the `href` is the full image) or
  * figures (the `<figcaption>` becomes the caption).
  */
 export const LinksAndFigures: Story = {

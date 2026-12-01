@@ -42,7 +42,7 @@ import "./bk-button.js";
  * @cssprop --bk-action-bar-gap - Space between count, actions and clear button (default --bk-space-2).
  * @cssprop --bk-action-bar-fg - Text colour of the count (default --bk-text).
  * @cssprop --bk-action-bar-font-size - Font size of the count (default --bk-type-small).
- * @cssprop --bk-action-bar-backdrop - Backdrop filter, e.g. var(--bk-glass) with a translucent --bk-action-bar-bg (default none).
+ * @cssprop --bk-action-bar-backdrop - Backdrop filter, for example var(--bk-glass) with a translucent --bk-action-bar-bg (default none).
  * @cssprop --bk-action-bar-offset - Distance the bar travels while it enters and exits (default --bk-space-2).
  * @fires close - The user pressed the clear button. Does not bubble. Clear your selection and set `count` to 0.
  *

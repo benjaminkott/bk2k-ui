@@ -11,7 +11,7 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * @slot - The value.
- * @slot actions - Actions for this fact, e.g. a `<bk-button variant="link" size="sm" label="Change name">`. Give each a name with the row.
+ * @slot actions - Actions for this fact, for example a `<bk-button variant="link" size="sm" label="Change name">`. Give each a name with the row.
  * @slot label - Rich label instead of the `label` attribute.
  * @csspart label - The label.
  * @csspart value - The value.

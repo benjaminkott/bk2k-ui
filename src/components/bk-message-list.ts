@@ -28,7 +28,7 @@ const END_TOLERANCE = 48;
  *   a growing reply keep the end in view; after the reader scrolls up, nothing moves until they
  *   scroll back to the end. Scrolling up by wheel, keys or touch lets go of the end at once, by any
  *   amount, so a reply that streams in can't pull a slow trackpad scroll back down. The reader is
- *   back at the end at the very end, or when they scroll from farther up into the last 48px. An IntersectionObserver on a sentinel tells where the reader is, a
+ *   back at the end exactly at the end, or when they scroll from farther up into the last 48px. An IntersectionObserver on a sentinel tells where the reader is, a
  *   ResizeObserver on the content tells when it grows: no layout reads while scrolling.
  * - The scroller is focusable, so keyboard users can scroll it; it shows the focus ring inset.
  * - `scrollToEnd()` jumps to the newest message (after the user sends one), `atEnd` tells if the
@@ -86,9 +86,9 @@ export class BkMessageList extends LitElement {
   private above = new Set<Element>();
   /** Messages there were when the reader left the end. */
   private countAtLeave = 0;
-  /** Sees only the very end (no tolerance): after the reader scrolled up on purpose, reaching it takes hold again. */
+  /** Sees only the exact end (no tolerance): after the reader scrolled up on purpose, reaching it takes hold again. */
   private strictIo?: IntersectionObserver;
-  /** The reader scrolled up on purpose (wheel, keys, touch); the end stays let go until they are back at the very end. */
+  /** The reader scrolled up on purpose (wheel, keys, touch); the end stays let go until they are back exactly at the end. */
   private left = false;
   /** The scroller moved since the reader asked to scroll up. */
   private moved = false;

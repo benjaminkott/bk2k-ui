@@ -30,7 +30,7 @@ function isFormControl(el: Element) {
  * For a boxed group, put it in a `<bk-card>`.
  *
  * The group (role="group") takes its name from the legend; `hint` and `error` describe it. Use
- * `error` for a message about the whole group (e.g. "Enter a date in the past"); messages of a
+ * `error` for a message about the whole group (for example "Enter a date in the past"); messages of a
  * single field stay on the field. `required` only marks the legend (the fields carry their own
  * `required`).
  *
@@ -140,7 +140,7 @@ export class BkFieldset extends LitElement {
   private disableControls() {
     for (const el of this.querySelectorAll("*")) {
       if (!isFormControl(el)) {
-        // A custom element that is not defined yet may be a form control: apply again once it is.
+        // A custom element that is not defined yet can be a form control: apply again once it is.
         if (el.localName.includes("-") && !customElements.get(el.localName) && !this.waiting.has(el.localName)) {
           this.waiting.add(el.localName);
           customElements.whenDefined(el.localName).then(() => {

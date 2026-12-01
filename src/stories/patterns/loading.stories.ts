@@ -32,7 +32,7 @@ const loadingRows = (n: number) => Array.from({ length: n }, () => html`<bk-item
   <bk-skeleton lines="2"></bk-skeleton>
 </bk-item>`);
 
-/** Content loads and its shape is known: the skeleton stands where the rows will be. */
+/** Content loads and its shape is known: the skeleton stands where the rows come. */
 export const Skeleton: StoryObj = {
   parameters: { width: "md" },
   render: () => html`<bk-card heading="Team" aria-busy="true">

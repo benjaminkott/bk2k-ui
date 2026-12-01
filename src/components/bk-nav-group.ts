@@ -281,7 +281,7 @@ export class BkNavGroup extends LitElement {
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); cursor: pointer;
     }
     .toggle .chevron { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
-    /* The toggle stays above the content of the row: a field in the label slot (rename in place) may reach over it with
+    /* The toggle stays above the content of the row: a field in the label slot (rename in place) can reach over it with
        its frame, and the toggle must still take the pointer. */
     .toggle { position: relative; z-index: 1; }
     /* Without an icon the chevron is the lead: it takes the icon column, the name starts where item names start. */

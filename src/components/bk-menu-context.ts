@@ -42,7 +42,7 @@ const claimed = new WeakSet<Event>();
  * hide items for it. `select` (bubbles, cancelable) says what was chosen.
  *
  * A context menu is hidden: nothing shows that it exists. Offer each of its actions in another
- * place too, e.g. a `<bk-menu>` behind a "More" button in the row.
+ * place too, for example a `<bk-menu>` behind a "More" button in the row.
  *
  * i18n keys: `contextMenu` (name of the menu when there is no `label`). `label` wins.
  *

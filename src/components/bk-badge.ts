@@ -17,7 +17,7 @@ import { base } from "../internal/styles.js";
  *
  * The badge reaches past the corner of the visual. The badged element keeps that room at its end,
  * so a neighbour never runs under the badge. Size the badge itself (an icon size, an avatar
- * `size`). The badge is part of the visual: name both together, e.g. with a `title` or the
+ * `size`). The badge is part of the visual: name both together, for example with a `title` or the
  * accessible name of the visual.
  *
  * @slot - The visual: an avatar, an icon tile, an image.

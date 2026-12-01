@@ -239,7 +239,7 @@ export const popupMotion = css`
  * and the component plus its popup part when the popup is a part of a control
  * (`--bk-select-popup-`, `--bk-input-date-popup-`, `--bk-nav-flyout-`).
  *
- * The component maps its tokens to the private hooks on the `[popover]`, e.g.
+ * The component maps its tokens to the private hooks on the `[popover]`, for example
  * `[popover] { --_popup-bg: var(--bk-select-popup-bg); }`. An unset token leaves the hook
  * invalid, so the default here applies. Set every hook (`initial` when there is no token): hooks
  * inherit into slotted content, so a popup inside another popup must not take the outer values.

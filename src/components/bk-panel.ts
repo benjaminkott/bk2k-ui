@@ -41,7 +41,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   panel sits in a vertical or stacked `<bk-split>`). Inside a horizontal `<bk-split>` the panel
  *   resizes its track to the strip itself (through the split's public `sizes`) and gives the room
  *   to its neighbour; dragging the divider of a collapsed panel open expands it again. As a column of
- *   a flex box or of `<bk-columns>` it simply becomes as narrow as the strip; in a grid of your own,
+ *   a flex box or of `<bk-columns>` it becomes as narrow as the strip; in a grid of your own,
  *   size its track `auto`. `side="end"` mirrors the toggle icon for panels on the right.
  * - **Giving way**: in a `<bk-split>` a collapsible panel collapses by itself while the minimum
  *   sizes (`data-min`) of the open panes do not fit the split, the first collapsible panel first.
@@ -83,7 +83,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @cssprop --bk-panel-radius - Corner radius (default 0).
  * @cssprop --bk-panel-header-bg - Header and strip background (default --bk-panel-bg).
  * @cssprop --bk-panel-tone-bg - Tint over the header background with `tone` (default --bk-{tone}-soft).
- * @cssprop --bk-panel-shadow - Shadow of the panel box (default none; e.g. --bk-layer-raised-shadow for a floating panel).
+ * @cssprop --bk-panel-shadow - Shadow of the panel box (default none; for example --bk-layer-raised-shadow for a floating panel).
  * @cssprop --bk-panel-header-height - Minimum header height (default --bk-control-md + --bk-space-4, 52px; compact --bk-control-lg, 44px; comfortable --bk-control-md + --bk-space-6, 60px).
  * @cssprop --bk-panel-header-padding - Inline padding of header, toolbar and footer (default --bk-space-4; --bk-space-3 compact).
  * @cssprop --bk-panel-row-padding - Vertical padding of header, toolbar and footer (default --bk-row-pad).

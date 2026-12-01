@@ -54,7 +54,7 @@ export async function settled(root: ParentNode = document.body): Promise<void> {
   for (let round = 0; round < 10; round++) {
     const els = deepElements(root);
     const undefinedTags = [...new Set(els.filter((el) => el.localName.includes("-") && !customElements.get(el.localName)).map((el) => el.localName))];
-    // An import may still register the tag; do not block on tags that never register.
+    // An import can still register the tag; do not block on tags that never register.
     await Promise.race([Promise.all(undefinedTags.map((t) => customElements.whenDefined(t))), frames(1)]);
     const results = await Promise.all(els.map((el) => el.updateComplete));
     await frames(1);

@@ -136,9 +136,9 @@ export class BkDisclosure extends LitElement {
     :host([open]) .caret { rotate: 90deg; }
     :host(:dir(rtl)) .caret { scale: -1 1; }
     :host(:dir(rtl)[open]) .caret { rotate: -90deg; }
-    /* The end content may give way, but never runs past the line. */
+    /* The end content can give way, but never runs past the line. */
     .end { display: inline-flex; align-items: center; gap: var(--bk-disclosure-gap, var(--bk-space-1)); flex: 0 1 auto; min-width: 0; overflow: hidden; }
-    /* A text in it that may be cut (overflow=ellipsis) gives way before the rest of the end content. */
+    /* A text in it that can be cut (overflow=ellipsis) gives way before the rest of the end content. */
     .end.cut { flex-shrink: 1000000; }
     .end.cut ::slotted(*) { flex: none; }
     .end.cut ::slotted([overflow="ellipsis"]) { flex: 0 1 auto; min-width: 0; }
@@ -167,7 +167,7 @@ export class BkDisclosure extends LitElement {
     if (!this.disabled) this.toggle(true);
   }
 
-  /** An end content with a text that may be cut (`truncate`) gives way before the label. */
+  /** An end content with a text that can be cut (`truncate`) gives way before the label. */
   private onEnd(e: Event) {
     const slot = e.target as HTMLSlotElement;
     // Flattened: a component that passes its own end slot on (bk-message-tool-group) hands in a slot, not the text.

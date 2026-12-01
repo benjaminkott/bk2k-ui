@@ -45,8 +45,8 @@ import "./bk-input-number.js";
  * label is a tick only). In HTML, pass the array as JSON in the attribute. Labels are decorative:
  * the thumb announces the value.
  *
- * @slot start - Content before the track, e.g. a `<bk-icon>` for the low end.
- * @slot end - Content after the track, e.g. a `<bk-icon>` for the high end.
+ * @slot start - Content before the track, for example a `<bk-icon>` for the low end.
+ * @slot end - Content after the track, for example a `<bk-icon>` for the high end.
  * @csspart field - Wrapper of label, control row and hint.
  * @csspart label - The label.
  * @csspart control - The row with slots, track and value.
@@ -92,7 +92,7 @@ import "./bk-input-number.js";
  * @keyboard Home, End - Go to `min` or `max`.
  * @keyboard Escape - During a drag: return to the value before the drag.
  * @a11y WAI-ARIA APG slider: the thumb is `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext` (the formatted value). The hit area is at least `--bk-target-min`.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-slider
  */
 export class BkInputSlider extends FormControl {

@@ -40,7 +40,7 @@ import "./bk-spinner.js";
  *
  * @slot - Child `<bk-tree-item>` elements.
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
- * @slot end - Trailing content, e.g. a count or a size.
+ * @slot end - Trailing content, for example a count or a size.
  * @csspart row - The row (an `<a>` with `href`).
  * @csspart chevron - The chevron of a branch.
  * @csspart checkbox - The check box in a tree with `selection="multiple"`.

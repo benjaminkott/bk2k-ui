@@ -139,7 +139,7 @@ export const FilterAndFooter: Story = {
   </div>`,
 };
 
-/** `variant="tiles"`: the choices as pictures (each item's `preview`), e.g. a layout picker. A heading spans the row above them. */
+/** `variant="tiles"`: the choices as pictures (each item's `preview`), for example a layout picker. A heading spans the row above them. */
 export const Tiles: Story = {
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 200px">
     <bk-menu variant="tiles" @select=${onSelect}>

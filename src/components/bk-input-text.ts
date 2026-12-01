@@ -32,7 +32,7 @@ const warned = new Set<string>();
 /**
  * Text input with optional label, hint and error. Set `multiline` for a textarea.
  *
- * Form-associated: `name`, `required`, `minlength`, `pattern` etc. take part in form submit and
+ * Form-associated: `name`, `required`, `minlength`, `pattern` and the other native constraints take part in form submit and
  * validation like a native input. Fires native-style `input` and `change` events; read
  * `event.target.value`.
  *
@@ -77,8 +77,8 @@ const warned = new Set<string>();
  *   unless `inputmode` is set. `maxlength` does not apply.
  *   `<bk-input-text name="card" mask="9999 9999 9999 9999" label="Card number">`.
  *
- * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
- * @slot end - Trailing content inside the box, e.g. a `<bk-button variant="ghost">`.
+ * @slot start - Leading content inside the box, for example a `<bk-icon>`.
+ * @slot end - Trailing content inside the box, for example a `<bk-button variant="ghost">`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -108,7 +108,7 @@ const warned = new Set<string>();
  * @keyboard Enter - Commit the edit (fires `change`); in a form, submit it.
  * @keyboard Escape - Clear a `type="search"` field.
  * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the count is announced near the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-text
  */
 export class BkInputText extends TextField {

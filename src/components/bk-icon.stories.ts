@@ -21,7 +21,7 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: "Icons come from a registry. The core set below ships with the library (Material Symbols Rounded). Register more with `registerIcons({ name: svgString })`, e.g. straight from `@material-symbols/svg-400/rounded/<name>.svg?raw`.",
+        component: "Icons come from a registry. The core set below ships with the library (Material Symbols Rounded). Register more with `registerIcons({ name: svgString })`, for example straight from `@material-symbols/svg-400/rounded/<name>.svg?raw`.",
       },
     },
   },

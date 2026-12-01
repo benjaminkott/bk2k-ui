@@ -24,7 +24,7 @@ export interface CommandItem {
   keywords?: string[];
   /** Followed when the item is chosen (unless `select` is cancelled). */
   href?: string;
-  /** Keys shown on the right, e.g. `Mod+S` (display only). */
+  /** Keys shown on the right, for example `Mod+S` (display only). */
   shortcut?: string;
 }
 
@@ -238,7 +238,7 @@ export class BkCommandMenu extends LitElement {
   focus(options?: FocusOptions) {
     const input = this.input;
     if (!input) {
-      // Not rendered yet (e.g. autofocused by a dialog in the same update): focus once it is.
+      // Not rendered yet (for example autofocused by a dialog in the same update): focus once it is.
       void this.updateComplete.then(() => this.input && this.focus(options));
       return;
     }

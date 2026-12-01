@@ -39,8 +39,8 @@ import "./bk-icon.js";
  * `aria-label` and `aria-description` on the host go to the inner field (id references such as
  * `aria-describedby` cannot cross the shadow root). They are read when the field renders.
  *
- * @slot start - Content in the box before the number, e.g. a `<bk-icon>`.
- * @slot end - Content in the box after the number, e.g. a `<bk-button variant="ghost">`. For a unit use `suffix`.
+ * @slot start - Content in the box before the number, for example a `<bk-icon>`.
+ * @slot end - Content in the box after the number, for example a `<bk-button variant="ghost">`. For a unit use `suffix`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The label.
  * @csspart box - The bordered box.
@@ -64,7 +64,7 @@ import "./bk-icon.js";
  * @fires input - On every edit and every step, and when the field is cleared.
  * @fires change - When a value is committed: blur or Enter after typing, every step, clearing.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-number
  */
 export class BkInputNumber extends TextField {

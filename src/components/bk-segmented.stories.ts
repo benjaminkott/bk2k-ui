@@ -111,7 +111,7 @@ export const Links: Story = {
   </bk-segmented>`,
 };
 
-/** `wrap`: many segments break into rows that share the width, e.g. in a narrow panel. */
+/** `wrap`: many segments break into rows that share the width, for example in a narrow panel. */
 export const Wrap: Story = {
   parameters: { width: "sm" },
   render: () => html`<div><bk-segmented wrap value="ts" size="sm" aria-label="Language">

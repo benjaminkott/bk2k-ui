@@ -47,7 +47,7 @@ export class BkSwatch extends LitElement {
   declare size: "xs" | "sm" | "md" | "lg";
   /** `square` (default, rounded corners) or `circle`. */
   declare shape: "square" | "circle";
-  /** Accessible name, e.g. the colour name; without it the swatch is decorative. */
+  /** Accessible name, for example the colour name; without it the swatch is decorative. */
   declare label: string;
   /** `solid` (default), `hatched`, `outline` (empty) or `dashed` (empty, dashed ring). */
   declare variant: "solid" | "hatched" | "outline" | "dashed";

@@ -30,9 +30,9 @@ export const Playground: Story = {};
 export const Sizes: Story = {
   parameters: { width: "md" },
   render: () => html`<bk-stack class="demo-text">
-    <bk-input-inline value="Small, e.g. on a tab" label="Tab name" size="sm"></bk-input-inline>
+    <bk-input-inline value="Small, for example on a tab" label="Tab name" size="sm"></bk-input-inline>
     <bk-input-inline value="Medium, the default" label="Name"></bk-input-inline>
-    <bk-input-inline value="Large, e.g. a page title" label="Page title" size="lg"></bk-input-inline>
+    <bk-input-inline value="Large, for example a page title" label="Page title" size="lg"></bk-input-inline>
   </bk-stack>`,
 };
 
@@ -82,7 +82,7 @@ export const AnyField: Story = {
   </bk-stack>`,
 };
 
-/** Hover tints the text where the field will stand and shows the pencil; the open field keeps the look of the text. `disabled-reason` locks it and says why. */
+/** Hover tints the text where the field opens and shows the pencil; the open field keeps the look of the text. `disabled-reason` locks it and says why. */
 export const States: Story = {
   parameters: { width: "md" },
   render: () => html`<bk-stack class="demo-text">

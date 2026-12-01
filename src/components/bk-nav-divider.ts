@@ -3,7 +3,7 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * A hairline between zones of a `<bk-nav>`, e.g. between the main pages and the tools.
+ * A hairline between zones of a `<bk-nav>`, for example between the main pages and the tools.
  *
  * ```html
  * <bk-nav orientation="horizontal">

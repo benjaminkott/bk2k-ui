@@ -24,7 +24,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * ```
  *
  * @slot - Text.
- * @slot start - Leading content, e.g. a `<bk-icon>` or `<bk-avatar>`.
+ * @slot start - Leading content, for example a `<bk-icon>` or `<bk-avatar>`.
  * @csspart base - The chip box.
  * @csspart link - The `<a>` with `href`.
  * @csspart remove - The remove button.
@@ -79,7 +79,7 @@ export class BkChip extends LitElement {
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
   /** Weight: `soft` (default, tinted), `solid` (filled), `outline`. */
   declare variant: "soft" | "solid" | "outline";
-  /** `ellipsis`: the chip may get narrower than its text, which then ends in an ellipsis. In a `bk-cluster nowrap` it gives way and the rest keeps its width. Same name and value as `bk-text`. */
+  /** `ellipsis`: the chip can get narrower than its text, which then ends in an ellipsis. In a `bk-cluster nowrap` it gives way and the rest keeps its width. Same name and value as `bk-text`. */
   declare overflow: "ellipsis" | undefined;
   /** `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";

@@ -29,7 +29,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * Content, no surface. In the `actions` of a `bk-message` it shows with the other actions on
  * hover or focus; with a rating it stays (`data-reveal="false"` is set while it has a value).
  *
- * @slot comment - Shown after a rating, e.g. a button "Tell us more".
+ * @slot comment - Shown after a rating, for example a button "Tell us more".
  * @csspart group - The radio group.
  * @csspart good - The "Good answer" button.
  * @csspart bad - The "Bad answer" button.

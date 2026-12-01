@@ -86,7 +86,7 @@ export class BkMenuList extends LitElement {
     super();
     this.label = "";
     this.variant = "list";
-    // The host is the menu; a hosting component may override the role with a `role` attribute.
+    // The host is the menu; a hosting component can override the role with a `role` attribute.
     this.internals = this.attachInternals();
     this.internals.role = "menu";
     this.internals.ariaOrientation = "vertical";

@@ -328,7 +328,7 @@ export class BkCalendarWeek extends LitElement {
     }
     .lane { position: relative; min-inline-size: 0; }
     .event {
-      /* A short event is still a target of --bk-target-min: it may reach into the next slot. */
+      /* A short event is still a target of --bk-target-min: it can reach into the next slot. */
       position: absolute; box-sizing: border-box; min-block-size: var(--bk-target-min); margin: 0; padding: var(--bk-calendar-event-padding, var(--bk-space-1));
       display: flex; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; text-align: start; cursor: pointer; pointer-events: auto;
       font: inherit; font-size: var(--bk-calendar-event-font-size, var(--bk-text-xs)); line-height: var(--bk-leading-tight);

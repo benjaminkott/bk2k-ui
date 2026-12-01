@@ -21,15 +21,15 @@ import { SlotController } from "../internal/slots.js";
  * bar with `data-bar-priority` give way before the end wraps under the start: the bar sets
  * `hidden` on them, the lowest number first (no value counts as 1; among equals the last one
  * first), and removes it again when there is room. The attribute works at any depth (the label of
- * a chip, the words beside an icon). Make what gives way reachable another way, e.g. in a menu.
+ * a chip, the words beside an icon). Make what gives way reachable another way, for example in a menu.
  * An element whose CSS sets a `display` needs `[hidden] { display: none }` beside it, or `hidden`
  * does not hide it.
  * An element that the app hid itself stays hidden. The start gives way to its minimum first
  * (--bk-bar-start-min), so a title that ends with an ellipsis keeps that much room.
  *
- * Text that should stay whole while anything can give way gets `data-bar-uncut`: as long as it
+ * Text that must stay whole while anything can give way gets `data-bar-uncut`: as long as it
  * has to end in an ellipsis (its content is wider than its box), the priority items give way as
- * if the bar wrapped. A name in a row whose path may be cut, for example.
+ * if the bar wrapped. A name in a row whose path can be cut, for example.
  *
  * ```html
  * <bk-bar>
@@ -111,7 +111,7 @@ export class BkBar extends LitElement {
   /** Each fit starts with all items shown, so an item comes back as soon as there is room. */
   private fit() {
     if (!this.gaveWay.size && !this.querySelector("[data-bar-priority]")) return;
-    // Text that should stay whole can get cut without the bar changing size (its neighbours load, an icon arrives):
+    // Text that must stay whole can get cut without the bar changing size (its neighbours load, an icon arrives):
     // the bar watches its size too.
     for (const el of this.querySelectorAll("[data-bar-uncut]")) this.sizes.observe(el);
     for (const el of this.gaveWay) el.hidden = false;

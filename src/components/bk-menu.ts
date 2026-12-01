@@ -32,7 +32,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  *
  * The menu is behaviour: a popover (the overlay surface) around a `<bk-menu-list>`, which holds the
  * items (the children are slotted into it) and brings the list keyboard, typeahead, checkbox and
- * radio items and the `select` event. The same list works inline, e.g. as an actions list in a
+ * radio items and the `select` event. The same list works inline, for example as an actions list in a
  * sidebar.
  *
  * Keyboard: on the trigger Enter, Space and ↓ open the menu and focus the first item (the checked
@@ -41,7 +41,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * Tab closes and moves on. Disabled items are skipped. The highlight follows the pointer.
  *
  * Choosing an item fires a native `click` on the item and a cancelable `select` (it bubbles out
- * of the menu), then closes the menu; call `preventDefault()` on `select` to keep it open (e.g.
+ * of the menu), then closes the menu; call `preventDefault()` on `select` to keep it open (for example
  * for checkbox items). Checkbox items toggle and radio items check themselves before `select`.
  *
  * Opens in the top layer (never clipped by cards or dialogs), on the side of the trigger with more room, and is as
@@ -161,7 +161,7 @@ export class BkMenu extends PopoverBase {
       /* Dividers run from panel edge to panel edge. */
       --_bk-menu-bleed: var(--bk-menu-padding, var(--bk-space-1));
     }
-    /* Items with a second line may grow wider before they wrap (the panel stays as wide as its content). */
+    /* Items with a second line can grow wider before they wrap (the panel stays as wide as its content). */
     :host([data-described]) .panel {
       --_popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-xl));
     }

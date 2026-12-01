@@ -12,7 +12,7 @@ const meta = {
       description: {
         component: `Three reasons a list shows nothing. Each one says what happened and offers the next step.
 
-- **Empty**: nothing exists yet. Say what will show here and offer the action that creates the first item.
+- **Empty**: nothing exists yet. Say what shows here and offer the action that creates the first item.
 - **Error**: the content could not load. Say what failed in plain words, without codes, and offer to try again.
 - **No results**: a search or a filter excludes everything. Repeat what the user searched for and offer to clear it.
 

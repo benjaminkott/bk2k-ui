@@ -75,7 +75,7 @@ let uid = 0;
  *   on Apple devices) sends and Enter starts a new line (for long texts). Input methods that are
  *   composing (IME) keep their Enter.
  * - Sending fires a cancelable `send` event with `{ value }` (trimmed). If no listener cancels it,
- *   the field empties and keeps focus. Cancel it to keep the text (e.g. when sending is not
+ *   the field empties and keeps focus. Cancel it to keep the text (for example when sending is not
  *   possible now). The send button is disabled while the text is empty or only spaces. Set
  *   `attached` while the message has attachments: then it also sends without text (`value` is "").
  *   With `optional` the text may stay empty: it always sends (a first message that can be left out).
@@ -132,7 +132,7 @@ let uid = 0;
  * is a control, not a container. Put it where the app needs it (under a `bk-message-list`).
  *
  * @slot above - A strip at the top of the box with its own surface: the state of the running turn, a notice.
- * @slot header - Content above the field, e.g. chips of attached files.
+ * @slot header - Content above the field, for example chips of attached files.
  * @slot start - Toolbar items at the start (attach button, mode menu).
  * @slot end - Toolbar items at the end, before the stop and send buttons (model select, meter).
  * @csspart box - The bordered box.
@@ -232,7 +232,7 @@ export class BkComposer extends FormControl {
   /** Accessible name and tooltip of the stop button (default: i18n `composerStop`). */
   declare stopLabel: string | undefined;
 
-  /** Characters that start a completion at the start of a word, e.g. `/@`. */
+  /** Characters that start a completion at the start of a word, for example `/@`. */
   declare triggers: string;
   /** The completions show in the box under the field, not in a popup. */
   declare inline: boolean;

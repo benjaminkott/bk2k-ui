@@ -51,7 +51,7 @@ let uid = 0;
  * @csspart footer - The hint row.
  * @cssprop --bk-command-palette-width - Width (default 640px).
  * @cssprop --bk-command-palette-top - Distance from the top of the viewport (default 12vh).
- * @cssprop --bk-command-palette-bg - Background (default --bk-dialog-bg, i.e. --bk-layer-modal-bg).
+ * @cssprop --bk-command-palette-bg - Background (default --bk-dialog-bg, that is --bk-layer-modal-bg).
  * @cssprop --bk-command-palette-fg - Text colour (default --bk-text).
  * @cssprop --bk-command-palette-border - Border (default 1px solid --bk-layer-modal-border).
  * @cssprop --bk-command-palette-radius - Corner radius (default --bk-radius-xl).

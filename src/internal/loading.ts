@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
 /**
- * Turns a state that may be short (a button waits for a save, a region reloads) into a visual that
+ * Turns a state that can be short (a button waits for a save, a region reloads) into a visual that
  * does not flicker: the visual shows only after `--bk-loading-delay` and, once shown, stays for
  * `--bk-loading-min`. A request that ends before the delay never shows anything. Set both tokens to 0
  * to turn this off.

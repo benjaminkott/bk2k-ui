@@ -175,7 +175,7 @@ export function matchesKeys(e: KeyboardEvent, keys: string): boolean {
   const code = codeOf(p.key);
   if (e.code && e.code !== "Unidentified") {
     if (e.code === code && e.shiftKey === p.shift) return true;
-    // Punctuation sits elsewhere on many layouts (and may need Shift): accept the typed character.
+    // Punctuation sits elsewhere on many layouts (and can need Shift): accept the typed character.
     const punctuation = p.key.length === 1 && !/^[A-Z0-9]$/.test(p.key);
     return punctuation && e.key === p.key && (p.shift ? e.shiftKey : true);
   }

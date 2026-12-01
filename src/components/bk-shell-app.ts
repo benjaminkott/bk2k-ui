@@ -197,7 +197,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * @slot - Main content, rendered inside `<main>`.
  * @slot banner - Full-width notice above the header, an element with its own look: `<bk-alert banner>`.
  * @slot header - Start of the header: `<bk-brand>`, search. Grows unless there is a `nav`.
- * @slot nav - Horizontal navigation in the header (e.g. `<bk-nav orientation="horizontal">`); moves into the drawer below the breakpoint.
+ * @slot nav - Horizontal navigation in the header (for example `<bk-nav orientation="horizontal">`); moves into the drawer below the breakpoint.
  * @slot header-end - End of the header: actions, account.
  * @slot sidebar-header - Top of the sidebar (`<bk-brand>` or a brand row, optionally more rows such as a search under it); also the top of the drawer. A first row of control height (`--bk-control-md`) sits centred in the header band.
  * @slot sidebar - Sidebar navigation, usually a `<bk-nav>`. Scrolls on its own.

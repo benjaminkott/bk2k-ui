@@ -33,7 +33,7 @@ export const Toolbar: Story = {
   </bk-bar>`,
 };
 
-/** Only an end: actions on their own row, e.g. under a form outside a card. */
+/** Only an end: actions on their own row, for example under a form outside a card. */
 export const EndOnly: Story = {
   name: "End only",
   render: () => html`<bk-bar><bk-button slot="end" variant="ghost">Cancel</bk-button><bk-button slot="end" variant="solid" tone="accent">Save</bk-button></bk-bar>`,
@@ -82,7 +82,7 @@ const uncutRow = () => html`<bk-bar>
 
 /**
  * Uncut: the name has `data-bar-uncut`, so the running time gives way before the name has to end
- * in an ellipsis. The path beside it takes the room that is left and may be cut at any time.
+ * in an ellipsis. The path beside it takes the room that is left and can be cut at any time.
  */
 export const Uncut: Story = {
   parameters: { width: "lg" },

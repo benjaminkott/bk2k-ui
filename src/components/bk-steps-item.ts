@@ -25,7 +25,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * ```
  *
  * The marker shows the state: a check (`done`), a spinner (`current`), the number of the step
- * (`pending`) or a cross (`error`). The `marker` slot replaces it, e.g. with an icon for a step
+ * (`pending`) or a cross (`error`). The `marker` slot replaces it, for example with an icon for a step
  * of a form. A line joins the marker to the next step. The current step is `aria-current="step"`,
  * and every step announces its state after the title ("completed", "current", "pending",
  * "failed").

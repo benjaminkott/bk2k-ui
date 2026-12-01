@@ -351,7 +351,7 @@ export class BkImageViewer extends LitElement {
   focus(options?: FocusOptions) {
     const v = this.renderRoot?.querySelector<HTMLElement>(".viewer");
     if (v) v.focus(options);
-    // Not rendered yet (e.g. autofocused by a dialog in the same update): focus once it is.
+    // Not rendered yet (for example autofocused by a dialog in the same update): focus once it is.
     else void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(".viewer")?.focus(options));
   }
 
@@ -418,7 +418,7 @@ export class BkImageViewer extends LitElement {
       this.observed = frame;
     }
     if (changed.has("index") || changed.has("items")) {
-      // A cached image may be complete before its load listener runs.
+      // A cached image can be complete before its load listener runs.
       const img = this.image;
       if (img?.complete && img.naturalWidth) this.onImageLoad();
       this.apply(false);

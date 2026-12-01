@@ -28,7 +28,7 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
-/** A label in the middle, e.g. between two ways to sign in. */
+/** A label in the middle, for example between two ways to sign in. */
 export const WithLabel: Story = {
   name: "With label",
   parameters: { width: "sm" },

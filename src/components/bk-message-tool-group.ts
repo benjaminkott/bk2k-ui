@@ -28,7 +28,7 @@ import "./bk-text.js";
  *   rich text in the `summary` slot.
  * - It takes its state from its steps: while one of them runs, a pulse follows the text (labelled
  *   "Running", i18n `toolRunning`); when some failed, their count in the danger tone (i18n
- *   `toolGroupFailed`). The `end` slot adds a detail after it, e.g. the running step and its time
+ *   `toolGroupFailed`). The `end` slot adds a detail after it, for example the running step and its time
  *   while the group is closed.
  * - The open steps are a `group` named by the line.
  *
@@ -36,7 +36,7 @@ import "./bk-text.js";
  *
  * @slot - The steps (`bk-message-tool`, `bk-message-reasoning`).
  * @slot summary - Rich text of the line instead of `label`.
- * @slot end - A detail after the state, e.g. the running step and its time.
+ * @slot end - A detail after the state, for example the running step and its time.
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart steps - The surface of the open steps.
  * @csspart failed - The count of failed steps.

@@ -79,10 +79,10 @@ type Row = ComboboxOption & { custom?: boolean };
  * @keyboard Escape - Close the list, then clear the text.
  * @keyboard Backspace - In an empty field, remove the last tag (`multiple`).
  * @a11y WAI-ARIA APG combobox with list autocomplete. Focus stays in the text field; `aria-activedescendant` marks the option. The number of results is announced in a live region.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-combobox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
- * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.

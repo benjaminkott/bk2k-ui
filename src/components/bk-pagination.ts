@@ -112,7 +112,7 @@ export class BkPagination extends LitElement {
   declare pages: number | undefined;
   /** Pages shown on each side of the current one (default 1). */
   declare siblings: number;
-  /** Link template, e.g. `?page={page}`: renders links instead of buttons. */
+  /** Link template, for example `?page={page}`: renders links instead of buttons. */
   declare href: string | undefined;
   /** Height: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
@@ -122,7 +122,7 @@ export class BkPagination extends LitElement {
   declare previousLabel: string | undefined;
   /** Text of the next button (default i18n `nextPage`). */
   declare nextLabel: string | undefined;
-  /** Shows the range of items, e.g. "21–40 of 312" (needs `total`). */
+  /** Shows the range of items, for example "21–40 of 312" (needs `total`). */
   declare showSummary: boolean;
   /** The form that fits the room of the row. */
   private declare form: Form;
@@ -158,7 +158,7 @@ export class BkPagination extends LitElement {
       --_h: var(--bk-pagination-item-size, var(--bk-control-lg));
       --_fs: var(--bk-pagination-font-size, var(--bk-text-lg));
     }
-    /* One row. The full form does not wrap: its width says if it fits. The compact form may wrap its summary.
+    /* One row. The full form does not wrap: its width says if it fits. The compact form can wrap its summary.
        The summary stands at the start, the buttons at the end. */
     .row { display: flex; align-items: center; justify-content: space-between; gap: var(--bk-pagination-summary-gap, var(--bk-space-3)); }
     :host(:state(compact)) nav > .row { flex-wrap: wrap; }

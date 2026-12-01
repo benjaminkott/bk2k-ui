@@ -12,7 +12,7 @@ export interface VirtualOptions {
   scroller: () => HTMLElement | null;
   /** The element that holds all rows at full height (the virtual track) inside the scroller. */
   track: () => HTMLElement | null;
-  /** CSS length of one row, e.g. `var(--_bk-options-vrow)`. Read once through a probe in the track. */
+  /** CSS length of one row, for example `var(--_bk-options-vrow)`. Read once through a probe in the track. */
   rowHeight: string;
   /** CSS length of the space between two rows (default none). */
   gap?: string;

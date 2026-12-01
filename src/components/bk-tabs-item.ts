@@ -79,7 +79,7 @@ export class BkTabsItem extends ChoiceItem {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    // The host is the tab (bk-tabs sets the role): the Delete key is on it, so is the hint. Every update: the locale may change.
+    // The host is the tab (bk-tabs sets the role): the Delete key is on it, so is the hint. Every update: the locale can change.
     const hint = this.removable && !this.href && !this.disabled;
     if (hint) {
       this.setAttribute("aria-keyshortcuts", "Delete");

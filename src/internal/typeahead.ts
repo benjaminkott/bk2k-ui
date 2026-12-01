@@ -9,7 +9,7 @@ export class Typeahead {
   private buffer = "";
   private timer?: ReturnType<typeof setTimeout>;
 
-  /** True if `key` is a printable character typeahead should handle. */
+  /** True if `key` is a printable character that typeahead handles. */
   static accepts(e: KeyboardEvent) {
     return e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
   }

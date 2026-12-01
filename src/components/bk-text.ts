@@ -348,7 +348,7 @@ export class BkText extends LitElement {
 
 /**
  * The text without case and accents, for matching, and for each folded character the range it came from in the
- * original (a letter with an accent may fold to one letter, `ß` to two).
+ * original (a letter with an accent can fold to one letter, `ß` to two).
  */
 function fold(text: string, locale: string) {
   let out = "";

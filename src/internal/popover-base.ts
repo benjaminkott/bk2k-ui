@@ -54,7 +54,7 @@ export class PopoverBase extends LitElement {
   private forTarget: HTMLElement | null = null;
   private openAtPointerDown = false;
   private restoreFocus = false;
-  /** Set right before a close that must not move focus back (e.g. Tab out of a menu). */
+  /** Set right before a close that must not move focus back (for example Tab out of a menu). */
   protected skipFocusRestore = false;
 
   constructor() {

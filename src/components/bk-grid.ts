@@ -36,7 +36,7 @@ export class BkGrid extends LitElement {
   declare fit: boolean;
   /** Fixed number of equal columns; overrides `min`. */
   declare cols: number | undefined;
-  /** Shares of the items of a row, e.g. `3:2` (up to four items). The items stack when the narrowest would get less than `min`. */
+  /** Shares of the items of a row, for example `3:2` (up to four items). The items stack when the narrowest would get less than `min`. */
   declare ratio: string | undefined;
   /** `masonry`: columns of items of different heights, packed with no gaps beneath short ones. Unset (default): rows. */
   declare variant: "masonry" | undefined;

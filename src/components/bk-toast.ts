@@ -26,7 +26,7 @@ export type ToastTone = MessageTone;
  * ```
  *
  * The heading is plain bold text by default; set `level` (1-6) to expose it as a heading of that
- * level, e.g. in a notification list.
+ * level, for example in a notification list.
  *
  * The toast itself is static (not a live region): `<bk-toast-group>` announces its toasts through its
  * own live regions. Dismissing fires a cancelable `cancel`, then hides the element and fires
@@ -38,7 +38,7 @@ export type ToastTone = MessageTone;
  * @slot - The message.
  * @slot heading - Rich heading instead of `heading`.
  * @slot icon - Custom icon instead of the tone's.
- * @slot actions - Actions at the end of the row, e.g. a small ghost `<bk-button>` (Undo, Retry, View).
+ * @slot actions - Actions at the end of the row, for example a small ghost `<bk-button>` (Undo, Retry, View).
  * @csspart base - The row of icon, text and actions.
  * @csspart icon - The icon.
  * @csspart heading - The heading.

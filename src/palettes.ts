@@ -40,7 +40,7 @@ export type BaseColors = Record<BaseColorName, string> & {
   tint?: string; "current-tint"?: string; gradient?: string; "glow-strength"?: string;
 };
 
-/** The knobs a palette may carry; the page keeps its own value where a palette has none. */
+/** The knobs a palette can carry; the page keeps its own value where a palette has none. */
 const PALETTE_KNOBS = ["accent-light", "bg-light", "bg-dark", "ink-lightness", "tint", "current-tint", "gradient", "glow-strength"] as const;
 
 /** Category colours (and chart series) that a palette fills: its accents, then its ink. */
@@ -289,7 +289,7 @@ export function paletteFromColors(list: string[], darkList: string[] = []): Part
   return twoTone(light, dark, accents[0].ok.l > 0.72 ? { "accent-light": "1" } : {});
 }
 
-/** How far (in OKLCH hue degrees) an accent should stay from every status hue. */
+/** How far (in OKLCH hue degrees) an accent stays from every status hue. */
 export const MIN_HUE_DISTANCE = 15;
 /** Below this OKLCH chroma a colour reads as grey and has no hue to clash with. */
 const MIN_CHROMA = 0.04;

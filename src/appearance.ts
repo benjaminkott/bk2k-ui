@@ -1,6 +1,6 @@
 /**
  * The appearance a user chooses: colour scheme (theme.ts), palette and text size. Each setter
- * applies the choice to `<html>`, stores it in localStorage (unless `persist: false`, e.g. when the
+ * applies the choice to `<html>`, stores it in localStorage (unless `persist: false`, for example when the
  * app keeps settings on its server and only applies what the server pushes) and fires
  * `bk-appearance-change` on `window`, so every picker on the page follows.
  *
@@ -41,7 +41,7 @@ let palette: PaletteChoice = "neutral";
 const store = (key: string, value: string | null) => {
   try {
     value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
-  } catch { /* storage blocked: the choice just doesn't persist */ }
+  } catch { /* storage blocked: the choice does not persist */ }
 };
 const read = (key: string) => {
   try {

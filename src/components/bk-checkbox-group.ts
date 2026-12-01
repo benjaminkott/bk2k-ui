@@ -57,7 +57,7 @@ import { BkCheckbox } from "./bk-checkbox.js";
  * @fires input - When the user checks or unchecks a box.
  * @fires change - When the user checks or unchecks a box.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-checkbox-group
  */
 export class BkCheckboxGroup extends FormControl {

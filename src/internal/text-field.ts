@@ -8,7 +8,7 @@ import "../components/bk-icon.js";
 
 /**
  * Styles of the extras inside a text box (see TextField): the native text control, the leading
- * icon, the `prefix`/`suffix` text and the small buttons (class="action", e.g. the clear button).
+ * icon, the `prefix`/`suffix` text and the small buttons (class="action", for example the clear button).
  * Text size: `--_fs`, from `size` (--bk-type-small, --bk-type-body, --bk-type-lead); a component
  * puts its own font-size token on top with the hook `--_font-size` on the host.
  * Shared tokens: --bk-field-affix-color, --bk-field-button-size|fg|hover-bg|pressed-bg|radius.
@@ -96,15 +96,15 @@ export abstract class TextField extends FormControl {
   /** Leading icon name (shorthand for a `<bk-icon>` in the start slot). */
   declare icon: string | undefined;
 
-  /** The leading icon to show: `icon` by default; a field may give itself one (a search field its magnifier). */
+  /** The leading icon to show: `icon` by default; a field can give itself one (a search field its magnifier). */
   protected get leadIcon(): string | undefined {
     return this.icon;
   }
   /** Height: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Fixed text before the value, e.g. `€` or `https://` (attribute `prefix`). Not part of the value. */
+  /** Fixed text before the value, for example `€` or `https://` (attribute `prefix`). Not part of the value. */
   declare prefixText: string | undefined;
-  /** Fixed text after the value, e.g. `mm` or `.com` (attribute `suffix`). Not part of the value. */
+  /** Fixed text after the value, for example `mm` or `.com` (attribute `suffix`). Not part of the value. */
   declare suffixText: string | undefined;
   /** Shows a clear button while the field has a value. */
   declare clearable: boolean;

@@ -38,7 +38,7 @@ export function maskIsNumeric(mask: string) {
 }
 
 /**
- * The raw characters that `text` holds for the mask: the text may hold the fixed characters or not (paste,
+ * The raw characters that `text` holds for the mask: the text can hold the fixed characters or not (paste,
  * autofill). Characters that do not fit a slot are dropped.
  */
 export function maskRaw(text: string, mask: string): string {

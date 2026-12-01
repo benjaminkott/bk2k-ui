@@ -20,7 +20,7 @@ export interface ToastOptions {
   heading?: string;
   /** Milliseconds until it hides; 0 keeps it until dismissed. Default 5000 (8000 for danger); 0 for a toast with an action or `loading`, so keyboard users have time to reach it (WCAG 2.2.1). */
   duration?: number;
-  /** One action button, e.g. Undo. Clicking it runs `onClick` and hides the toast. */
+  /** One action button, for example Undo. Clicking it runs `onClick` and hides the toast. */
   action?: { label: string; onClick: () => void };
   /** Custom icon name; `false` for none. */
   icon?: string | false;

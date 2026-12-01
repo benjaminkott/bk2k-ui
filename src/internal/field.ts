@@ -22,7 +22,7 @@ export function optionalMarker(text: string) {
  */
 export function fieldTemplate(o: {
   label?: string; hint?: string; error?: string; required?: boolean; requiredText?: string; optional?: boolean; optionalText?: string; labelFor: string; control: TemplateResult;
-  /** Content at the end of the row below the box, e.g. a character counter (class="foot-end"). */
+  /** Content at the end of the row below the box, for example a character counter (class="foot-end"). */
   footEnd?: TemplateResult;
 }) {
   const message = o.error ? html`<div class="error" part="error" id="error">${o.error}</div>`

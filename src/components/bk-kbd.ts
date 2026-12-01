@@ -38,7 +38,7 @@ export class BkKbd extends LitElement {
     size: { reflect: true },
   };
 
-  /** Key combination, e.g. `Mod+K`, `Shift+Enter`. */
+  /** Key combination, for example `Mod+K`, `Shift+Enter`. */
   declare keys: string | undefined;
   /** Id of a registered shortcut whose keys to show (wins over `keys`). */
   declare shortcut: string | undefined;

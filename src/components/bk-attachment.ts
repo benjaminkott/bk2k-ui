@@ -32,7 +32,7 @@ import "./bk-spinner.js";
  * - `progress` (0..1) with `state="uploading"` draws a progress bar along the bottom edge and the
  *   percentage (a file) instead of the spinner; without it the spinner shows.
  * - `retryable` with `state="failed"` shows a retry button that fires `retry`.
- * - The thumbnail is a button that fires `select`: show the image, e.g. in a `<bk-lightbox>`.
+ * - The thumbnail is a button that fires `select`: show the image, for example in a `<bk-lightbox>`.
  *   The remove button fires `remove`. Both bubble.
  *
  * The remove button floats on the tile, so it stays readable over a photo.

@@ -260,7 +260,7 @@ export abstract class DateField extends TextField {
   declare min: string | undefined;
   /** Maximum date, ISO `yyyy-mm-dd`. */
   declare max: string | undefined;
-  /** Placeholder; defaults to the locale's pattern, e.g. `TT.MM.JJJJ` or `mm/dd/yyyy`. */
+  /** Placeholder; defaults to the locale's pattern, for example `TT.MM.JJJJ` or `mm/dd/yyyy`. */
   declare placeholder: string | undefined;
   /** On a narrow screen: `auto` (default) the calendar is a bottom sheet below `--bk-sheet-below`, `never` keeps it anchored, `always` a sheet. */
   declare sheet: "auto" | "never" | "always";

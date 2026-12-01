@@ -19,7 +19,7 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * ```
  *
  * The widths are global tokens, so sections of the same width line up with each other on every
- * page; a section that should be wider or narrower says so with `width`. In the footer of
+ * page; a section that is wider or narrower says so with `width`. In the footer of
  * `<bk-shell-app>` every section gets the footer's line and spacing.
  *
  * A section can have a head over its content: an eyebrow, a heading and a lead text, with actions

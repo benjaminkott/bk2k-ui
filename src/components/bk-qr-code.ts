@@ -42,7 +42,7 @@ export class BkQrCode extends LitElement {
 
   /** The text to encode (a link, a secret). */
   declare value: string;
-  /** How much of the code may be damaged: `L` (7 %), `M` (15 %, default), `Q` (25 %), `H` (30 %). */
+  /** How much of the code can be damaged: `L` (7 %), `M` (15 %, default), `Q` (25 %), `H` (30 %). */
   declare errorCorrection: QrErrorCorrection;
   /** Accessible name of the image (default: i18n `qrCode`). */
   declare label: string | undefined;

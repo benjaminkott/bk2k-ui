@@ -24,7 +24,7 @@ export default meta;
 export const Playground: StoryObj<Args> = {};
 
 /**
- * A line where one part gives way. In a `nowrap` cluster the text that may be cut (`overflow="ellipsis"`) takes
+ * A line where one part gives way. In a `nowrap` cluster the text that can be cut (`overflow="ellipsis"`) takes
  * the whole loss; the name, the icon and the count keep their width. A cut text with
  * `data-bar-uncut` is cut last.
  */

@@ -39,7 +39,7 @@ let probe: HTMLInputElement | undefined;
  * not in the tab order, it empties the value and fires `input` and `change`), the `icon`
  * shorthand and the `start` and `end` slots.
  *
- * @slot start - Leading content inside the box, e.g. a `<bk-icon>`.
+ * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the calendar button.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
@@ -76,7 +76,7 @@ let probe: HTMLInputElement | undefined;
  * @keyboard Enter, Space - In the calendar: pick the day.
  * @keyboard Escape - Close the calendar and return to the text.
  * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a dialog with a `grid` of days. Focus stays inside it until a pick or Escape, so the dialog says `aria-modal="true"`. The text stays typeable in the locale's format; the expected format is in the description.
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-date
  */
 export class BkInputDate extends DateField {

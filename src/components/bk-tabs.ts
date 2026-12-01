@@ -60,7 +60,7 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * saved views of a list or documents the user opens. The button is named by `add-label` (i18n `tabAdd`).
  *
  * @slot - `<bk-tabs-item>` and `<bk-tabs-panel>` elements (assigned automatically; no `slot` attribute needed).
- * @slot end - Content at the end of the tab bar, e.g. a button (set `slot="end"`).
+ * @slot end - Content at the end of the tab bar, for example a button (set `slot="end"`).
  * @csspart bar - The bar holding the tab list and the end slot.
  * @csspart tablist - The element with role="tablist" (a `<nav>` for link tabs).
  * @csspart more - The "More" menu of the tabs that do not fit.
@@ -486,7 +486,7 @@ export class BkTabs extends LitElement {
   private onRemove = (e: Event) => {
     const tab = this.tabFrom(e.target);
     if (!tab) return;
-    // Listeners further up may cancel: they run after this one.
+    // Listeners further up can cancel: they run after this one.
     queueMicrotask(() => {
       if (!e.defaultPrevented) this.removeTab(tab);
     });

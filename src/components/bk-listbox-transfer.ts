@@ -55,7 +55,7 @@ type Pane = "available" | "chosen";
  * @a11y Two WAI-ARIA listboxes (multi-select) in a labelled group; the buttons have names. Moves and reorders are announced in a live region. Every drag-free: buttons and keys do all.
  * @tag bk-listbox-transfer
  * @slot - `<option>` elements (read as data, not rendered).
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @csspart field - Wrapper of label, lists and hint.
  * @csspart label - The label.
  * @csspart available - The pane of the available items (filter and list).

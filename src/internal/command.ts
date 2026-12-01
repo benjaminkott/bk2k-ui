@@ -18,14 +18,14 @@ let installed = false;
 /** Whether the browser fires `command` events itself. */
 const nativeCommands = () => typeof window !== "undefined" && "CommandEvent" in window;
 
-/** Buttons whose click the fallback turned into a command event just now (the native event that may follow is a duplicate). */
+/** Buttons whose click the fallback turned into a command event a moment ago (the native event that can follow is a duplicate). */
 const synthesised = new WeakMap<Element, number>();
 
 /**
  * Installs the click fallback once. Browsers fire `command` for `--custom` commands themselves, but
  * not for the built-in ones (`show-modal`, `close`, …) at a custom element, and older browsers fire
  * nothing. So the fallback turns the click on a `[commandfor]` button into the event when the browser
- * will not: every command without native support, and the built-in commands at a `bk-*` element.
+ * does not: every command without native support, and the built-in commands at a `bk-*` element.
  * Called by the overlay components when they load.
  */
 export function installCommandFallback() {
@@ -49,7 +49,7 @@ export function installCommandFallback() {
 
 /**
  * The command name and its source button of a `command` event. A native event that repeats one the
- * fallback has just delivered gets the empty command.
+ * fallback delivered a moment ago gets the empty command.
  */
 export function commandOf(e: Event): { command: string; source: HTMLElement | null } {
   const { command, source } = e as CommandLike;

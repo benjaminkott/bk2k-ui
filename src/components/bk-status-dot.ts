@@ -5,7 +5,7 @@ import { base } from "../internal/styles.js";
 export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";
 
 /**
- * A small status dot, e.g. online/offline, a running job, something waiting for the user.
+ * A small status dot, for example online/offline, a running job, something waiting for the user.
  *
  * ```html
  * <bk-status-dot tone="success" label="Online"></bk-status-dot>

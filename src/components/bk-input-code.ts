@@ -42,7 +42,7 @@ import { base, controlBox, fieldStyles } from "../internal/styles.js";
  * @fires input - On every edit.
  * @fires change - The code is complete, and a complete code changed.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-code
  */
 export class BkInputCode extends FormControl {

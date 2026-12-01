@@ -29,7 +29,7 @@ export const Collapsed: Story = {
   render: () => html`<bk-brand href="#" collapsed><bk-icon slot="start" name="bolt"></bk-icon>Studio</bk-brand>`,
 };
 
-/** The name may hold more than text. */
+/** The name can hold more than text. */
 export const Suffix: Story = {
   render: () => html`<bk-brand href="#"><bk-icon slot="start" name="bolt"></bk-icon>Acme <span class="demo-muted">Insights</span></bk-brand>`,
 };

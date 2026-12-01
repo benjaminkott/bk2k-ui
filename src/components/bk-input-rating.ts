@@ -8,7 +8,7 @@ import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import "./bk-icon.js";
 
-// A solid star for the filled part; the registry star is an outline. Apps may register their own `star-filled`.
+// A solid star for the filled part; the registry star is an outline. Apps can register their own `star-filled`.
 const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
 
 /**
@@ -48,7 +48,7 @@ const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
  * @fires input - The user changed the value.
  * @fires change - The user changed the value.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-rating
  */
 export class BkInputRating extends FormControl {

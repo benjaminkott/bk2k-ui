@@ -8,7 +8,7 @@ import { define } from "../internal/define.js";
  * A row with something at the end is a `<bk-bar>`; container regions (`header`/`actions`/`footer`)
  * place their content themselves.
  *
- * With `nowrap` the row stays one line. A text in it that may be cut (`<bk-text overflow="ellipsis">`) gives
+ * With `nowrap` the row stays one line. A text in it that can be cut (`<bk-text overflow="ellipsis">`) gives
  * way and ends in an ellipsis; everything else keeps its width. A `truncate` text with
  * `data-bar-uncut` (a name beside a path) is cut last.
  *
@@ -39,7 +39,7 @@ export class BkCluster extends LitElement {
     :host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-cluster-gap, var(--bk-space-cluster)); min-width: 0; text-align: inherit !important; }
     :host([hidden]) { display: none; }
     :host([nowrap]) { flex-wrap: nowrap; }
-    /* One line, and one part gives way: the text that may be cut (truncate) takes the whole loss, the rest keeps its
+    /* One line, and one part gives way: the text that can be cut (truncate) takes the whole loss, the rest keeps its
        width. A text that is cut only last (data-bar-uncut) gives way after the others. */
     /* The ratio is large on purpose: a loss of a fraction of a pixel already shows an ellipsis. The smaller factor
        is 1, not a fraction: factors that add up to less than 1 take only a part of the loss, and the row overflows. */
@@ -54,7 +54,7 @@ export class BkCluster extends LitElement {
 
   private internals = this.attachInternals();
 
-  /** The state `cut` says that a child may be cut (`truncate`): then the other children keep their width. */
+  /** The state `cut` says that a child can be cut (`truncate`): then the other children keep their width. */
   private onSlotChange(e: Event) {
     const cut = (e.target as HTMLSlotElement).assignedElements().some((el) => el.hasAttribute("truncate") || el.getAttribute("overflow") === "ellipsis");
     if (cut) this.internals.states.add("cut");

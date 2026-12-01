@@ -45,7 +45,7 @@ export class BkEmptyState extends LitElement {
   declare heading: string;
   /** Heading level for the document outline (default 2). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
-  /** `plain` (default) or `dashed` (dashed outline, e.g. for drop zones and empty panels). */
+  /** `plain` (default) or `dashed` (dashed outline, for example for drop zones and empty panels). */
   declare variant: "plain" | "dashed";
 
   constructor() {

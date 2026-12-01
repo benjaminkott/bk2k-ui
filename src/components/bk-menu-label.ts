@@ -8,8 +8,8 @@ import { base, groupLabel } from "../internal/styles.js";
  *
  * Looks like every group heading (`groupLabel`): the global --bk-group-label-* knobs style it.
  *
- * A group can show a picture before its name (`start`, e.g. a project icon) and a quiet note at
- * the end (`end`, e.g. where it runs). The picture takes the column of the items' icons, so the
+ * A group can show a picture before its name (`start`, for example a project icon) and a quiet note at
+ * the end (`end`, for example where it runs). The picture takes the column of the items' icons, so the
  * name starts where their labels start. A filtering `<bk-menu>` searches the name only.
  * In the panel of a `<bk-menu>` a heading stays in view while its items scroll under it.
  *

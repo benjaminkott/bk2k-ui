@@ -24,7 +24,7 @@ import "./bk-nav-divider.js";
  * Put `<bk-nav-item>` and `<bk-nav-group>` elements directly inside (they become the list items).
  * A `<bk-nav-divider>` draws a hairline between zones; it is decoration and stays out of the list.
  *
- * `orientation="horizontal"` makes it a tab row (e.g. in the `nav` slot of `<bk-shell-app>`): the
+ * `orientation="horizontal"` makes it a tab row (for example in the `nav` slot of `<bk-shell-app>`): the
  * current item gets an underline and each `<bk-nav-group>` becomes a dropdown (a disclosure button
  * with a panel of links, the APG "disclosure navigation" pattern, not a menu).
  *
@@ -61,7 +61,7 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-item-current-shadow - Current item shadow or ring (default none).
  * @cssprop --bk-nav-item-current-fg - Current item text colour (default --bk-current-fg: --bk-text, accent text with --bk-current-tint).
  * @cssprop --bk-nav-item-current-icon-color - Current item icon colour (default --bk-accent-text).
- * @cssprop --bk-nav-item-current-indicator - Colour of a bar at the start edge of the current item (default transparent, e.g. set --bk-accent-solid).
+ * @cssprop --bk-nav-item-current-indicator - Colour of a bar at the start edge of the current item (default transparent, for example set --bk-accent-solid).
  * @cssprop --bk-nav-item-current-indicator-width - Width of that bar (default --bk-indicator-width).
  * @cssprop --bk-nav-group-gap - Space above a group (default --bk-space-4).
  * @cssprop --bk-nav-group-label-height - Minimum height of a group heading without an icon (default --bk-control-sm).
@@ -111,7 +111,7 @@ export class BkNav extends LitElement {
   declare label: string;
   /** Icon-only rail. Set by `<bk-shell-app sidebar-collapsed>`; set it yourself when using the nav elsewhere. */
   declare collapsed: boolean;
-  /** `vertical` (default, sidebar) or `horizontal` (a tab row, e.g. in the header; groups become dropdowns). */
+  /** `vertical` (default, sidebar) or `horizontal` (a tab row, for example in the header; groups become dropdowns). */
   declare orientation: "vertical" | "horizontal";
   /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. */
   declare drawer: boolean;

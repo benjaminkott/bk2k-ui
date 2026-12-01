@@ -30,9 +30,9 @@ export interface ListboxOption {
   description?: string;
   /** Group heading this option belongs to (the `<optgroup>` label). */
   group?: string;
-  /** Quiet text at the end of the row, e.g. where an item lives (`data-meta`). */
+  /** Quiet text at the end of the row, for example where an item lives (`data-meta`). */
   meta?: string;
-  /** A short tag at the end of the row, e.g. the kind of a command (`data-badge`). */
+  /** A short tag at the end of the row, for example the kind of a command (`data-badge`). */
   badge?: string;
   /** A status dot before the label in this tone (`data-status`). */
   status?: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
@@ -207,7 +207,7 @@ export interface OptionRenderContext {
   pick: (i: number, e: MouseEvent) => void;
   /** Pointer moved over an option (popups let the highlight follow the pointer). */
   hover?: (i: number) => void;
-  /** Content of the label (default: the plain label), e.g. with the matched text marked. */
+  /** Content of the label (default: the plain label), for example with the matched text marked. */
   label?: (o: ListboxOption) => unknown;
   /** State of the "Select all" row (the option with `all`): all, some or none of the options are chosen. */
   allState?: "true" | "mixed" | "false";

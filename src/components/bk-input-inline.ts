@@ -74,7 +74,7 @@ export interface InputInlineSaveDetail {
  * @cssprop --bk-input-inline-gap - Space between text, field and buttons (default --bk-space-1).
  * @cssprop --bk-input-inline-pad-inline - How far the frame of the field reaches beside the text (default --bk-space-1-5).
  * @cssprop --bk-input-inline-pad-block - How far it reaches above and below the text (default --bk-space-1).
- * @cssprop --bk-input-inline-hover-bg - Tint of the text on hover, where the field will stand (default --bk-hover).
+ * @cssprop --bk-input-inline-hover-bg - Tint of the text on hover, where the field opens (default --bk-hover).
  * @cssprop --bk-input-inline-placeholder-color - Text colour of the placeholder (default --bk-text-faint).
  * @cssprop --bk-input-inline-error-color - Error text colour (default --bk-danger-text).
  * @cssprop --bk-input-inline-error-bg - Background of the error under the field (default --bk-layer-overlay-bg).
@@ -152,7 +152,7 @@ export class BkInputInline extends LitElement {
     .text.empty { color: var(--bk-input-inline-placeholder-color, var(--bk-text-faint)); }
     /* A click on the text opens the field too (the pencil is the way for the keyboard). */
     :host(:not([disabled-reason])) .text { cursor: text; }
-    /* Hover tints the text where the frame of the field will stand. A shadow paints it: it takes no room and catches no
+    /* Hover tints the text where the frame of the field opens. A shadow paints it: it takes no room and catches no
        pointer, so the text at rest covers nothing next to it. Two shadows, shifted to the sides, reach farther beside
        the text than above and below it. */
     @media (hover: hover) {

@@ -22,7 +22,7 @@ export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
  * on close, focus returns to the trigger if it was inside.
  *
  * The trigger keeps its own semantics; the popover adds `aria-haspopup="dialog"` and
- * `aria-expanded` to the element that really takes focus (for a `<bk-button>`, its inner `<button>`).
+ * `aria-expanded` to the element that actually takes focus (for a `<bk-button>`, its inner `<button>`).
  * The panel is a non-modal `role="dialog"` named by `label`, or else by the trigger.
  * (aria-controls is not set: ARIA references can't point into a shadow root.)
  *

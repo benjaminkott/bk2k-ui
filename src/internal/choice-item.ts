@@ -66,7 +66,7 @@ export abstract class ChoiceItem extends LitElement {
   declare value: string;
   /** Leading icon name. */
   declare icon: string | undefined;
-  /** Small count badge after the label, e.g. unread or matching items. */
+  /** Small count badge after the label, for example unread or matching items. */
   declare count: string | number | undefined;
   /** Accessible name and tooltip; needed when the option shows only an icon. */
   declare label: string | undefined;

@@ -30,7 +30,7 @@ export class BkIcon extends LitElement {
     muted: { type: Boolean, reflect: true },
   };
 
-  /** Registered icon name, e.g. `close`, `search`, `chevron-down`. */
+  /** Registered icon name, for example `close`, `search`, `chevron-down`. */
   declare name: string;
   /** Accessible name. Without it the icon is decorative. */
   declare label: string;

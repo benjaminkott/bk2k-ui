@@ -40,7 +40,7 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  *
  * Safe areas: the drawer pads itself on the edge it touches with `--bk-safe-*`, so content stays clear of a notch or the home bar.
  *
- * Like the dialog it is behaviour around content: anything shown in a drawer should also work inline.
+ * Like the dialog it is behaviour around content: anything shown in a drawer also works inline.
  *
  * @slot - Body content.
  * @slot header - Custom header content instead of `heading`/`description`.

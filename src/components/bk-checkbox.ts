@@ -54,7 +54,7 @@ export class BkCheckbox extends ToggleControl {
     indeterminate: { type: Boolean, reflect: true },
   };
 
-  /** Mixed state, e.g. for a "select all" box; cleared by the next user click. */
+  /** Mixed state, for example for a "select all" box; cleared by the next user click. */
   declare indeterminate: boolean;
 
   constructor() {

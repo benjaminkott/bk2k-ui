@@ -58,7 +58,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @slot preview - Picture of the choice, shown in a `variant="tiles"` list.
  * @slot start - Leading content instead of `icon`, centred in the icon column: a status dot lines up with the icons of
  *   other items and with the picture of a `<bk-menu-label>`.
- * @slot end - Trailing content instead of `shortcut`, e.g. a `<bk-chip>`.
+ * @slot end - Trailing content instead of `shortcut`, for example a `<bk-chip>`.
  * @csspart submenu - The overlay panel of the submenu.
  * @csspart chevron - The chevron of an item with a submenu.
  * @csspart item - The focusable row (a `<div>`, or an `<a>` with href).
@@ -184,7 +184,7 @@ export class BkMenuItem extends LitElement {
     this.tile = false;
     this.tabStop = false;
     this.expanded = false;
-    // The inner row carries the menuitem role; the host is just structure.
+    // The inner row carries the menuitem role; the host is only structure.
     this.internals = this.attachInternals();
     this.internals.role = "none";
     this.addEventListener("click", (e) => {

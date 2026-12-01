@@ -90,7 +90,7 @@ let uid = 0;
  * @a11y Each column is a WAI-ARIA listbox with `aria-activedescendant`; the entries on the open path are selected. A column is named with the label and its level.
  * @tag bk-listbox-columns
  * @slot - `<bk-listbox-item>` elements (read as data, not rendered).
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @csspart field - Wrapper of label, columns and hint.
  * @csspart label - The label.
  * @csspart columns - The row of columns.
@@ -448,7 +448,7 @@ export class BkListboxColumns extends FormControl {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    // New data: the open path may not exist any more.
+    // New data: the open path possibly does not exist any more.
     if (changed.has("childItems") || changed.has("items")) this.showPath();
   }
 

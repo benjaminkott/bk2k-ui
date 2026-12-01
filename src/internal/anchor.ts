@@ -19,7 +19,7 @@
 
 export type Side = "top" | "bottom" | "left" | "right";
 export type Align = "start" | "center" | "end";
-/** `side` or `side-align`, e.g. `bottom-start`. `start`/`end` follow the text direction on top/bottom. */
+/** `side` or `side-align`, for example `bottom-start`. `start`/`end` follow the text direction on top/bottom. */
 export type Placement = Side | `${Side}-start` | `${Side}-end`;
 
 export interface AnchorOptions {
@@ -189,8 +189,8 @@ export function sheetActive(panel: HTMLElement, mode: "auto" | "never" | "always
 }
 
 /**
- * The element that really takes focus for `el`: the first focusable inside an open shadow root
- * with `delegatesFocus` (e.g. the native `<button>` of a `<bk-button>`), else `el` itself. ARIA state
+ * The element that actually takes focus for `el`: the first focusable inside an open shadow root
+ * with `delegatesFocus` (for example the native `<button>` of a `<bk-button>`), else `el` itself. ARIA state
  * such as aria-expanded has to go there, because the host of a delegating component is not what
  * assistive tech announces.
  */
@@ -234,7 +234,7 @@ export interface AriaForwarding {
 }
 
 /**
- * Sets trigger ARIA where assistive tech reads it. Components implementing `forwardAria` (e.g.
+ * Sets trigger ARIA where assistive tech reads it. Components implementing `forwardAria` (for example
  * `<bk-button>`) render it themselves, so it survives their re-renders; for anything else it is
  * written onto `focusTarget(el)`.
  */

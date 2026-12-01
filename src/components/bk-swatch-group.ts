@@ -43,7 +43,7 @@ import { LocalizeController } from "../i18n.js";
  * @fires input - When the user chooses a colour.
  * @fires change - When the user chooses a colour.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-swatch-group
  */
 export class BkSwatchGroup extends FormControl {

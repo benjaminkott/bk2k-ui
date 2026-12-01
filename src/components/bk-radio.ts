@@ -25,8 +25,8 @@ import { checkboxSize } from "../internal/toggle-control.js";
  * ```
  *
  * @slot - Label.
- * @slot start - Leading content, e.g. an icon, an icon tile or a colour swatch.
- * @slot end - Trailing content, e.g. a price or a chip.
+ * @slot start - Leading content, for example an icon, an icon tile or a colour swatch.
+ * @slot end - Trailing content, for example a price or a chip.
  * @csspart base - The row (the card box with `variant="card"`).
  * @csspart control - The radio circle.
  * @csspart label - The label.

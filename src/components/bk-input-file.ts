@@ -97,7 +97,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @fires change - When the user adds or removes files.
  * @fires retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
  *
- * @slot label-end - Content after the label in its row, e.g. a `<bk-popover-help>`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-file
  */
 export class BkInputFile extends FormControl {
@@ -122,7 +122,7 @@ export class BkInputFile extends FormControl {
 
   /** Visible label above the zone. */
   declare label: string;
-  /** Help text below the zone, e.g. the allowed types and sizes. */
+  /** Help text below the zone, for example the allowed types and sizes. */
   declare hint: string;
   /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
   declare optional: boolean;
