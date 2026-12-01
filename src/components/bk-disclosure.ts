@@ -52,6 +52,8 @@ import "./bk-icon.js";
  * @cssprop --bk-disclosure-icon-size - Size of the `start` icon (default --bk-icon-sm).
  * @cssprop --bk-disclosure-guide - Colour of the guide line of `thread` (default --bk-line-strong).
  * @cssprop --bk-disclosure-divider - Hairline above a `row` that follows another one (default --bk-line).
+ * @cssprop --bk-disclosure-hover-bg - Background of the line on hover (default --bk-hover; `transparent` where a frame around it shows the hover).
+ * @cssprop --bk-disclosure-focus-ring - Focus ring of the line (default --bk-focus-ring; `none` where a frame around it shows the focus).
  * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-disclosure
@@ -118,7 +120,10 @@ export class BkDisclosure extends LitElement {
       border: 0; border-radius: var(--bk-disclosure-radius, var(--bk-radius-sm)); background: none; text-align: start;
       font: inherit; font-size: var(--bk-disclosure-font-size, var(--_disclosure-fs, inherit)); color: var(--bk-disclosure-fg, var(--_disclosure-fg));
       --_focus-offset: var(--bk-focus-offset-inset);
+      --_hover: var(--bk-disclosure-hover-bg, var(--bk-hover));
+      --_pressed: var(--bk-disclosure-hover-bg, var(--bk-pressed));
     }
+    .button:focus-visible { outline: var(--bk-disclosure-focus-ring, var(--bk-focus-ring)); }
     :host([variant="row"]) .button { inline-size: 100%; max-inline-size: none; margin-inline-start: 0; border-radius: var(--bk-disclosure-radius, 0); }
     /* The text lines up with the text around it; the hover reaches past it on both sides. */
     :host([variant="thread"]) .button { inline-size: calc(100% + 2 * var(--_pad-i)); max-inline-size: none; margin-inline: calc(-1 * var(--_pad-i)); }

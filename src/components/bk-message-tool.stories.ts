@@ -9,6 +9,7 @@ import "./bk-text.js";
 import "./bk-steps.js";
 import "./bk-steps-item.js";
 import "./bk-chip.js";
+import "./bk-icon.js";
 
 type Args = { name: string; state: string; open: boolean; stateText: string };
 
@@ -73,6 +74,21 @@ export const LongContent: Story = {
       <bk-text variant="inherit" overflow="ellipsis" title=${c}><bk-chip size="sm" variant="outline">Bash</bk-chip> ${c}</bk-text></bk-steps-item>`)}</bk-steps>
     <bk-text slot="output">Three of the five modules map onto parts of the bundle; two stay page-specific.</bk-text>
   </bk-message-tool>`,
+};
+
+/** `framed`: a long job as a card of its own, here a subagent with its own icon in the `icon` slot. Hover strengthens the border, Tab rings the card. */
+export const Framed: Story = {
+  render: () => html`<bk-stack>
+    <bk-message-tool framed name="Map the stylesheets" state="running">
+      <bk-icon slot="icon" name="smart-toy"></bk-icon>
+    </bk-message-tool>
+    <bk-message-tool framed name="Map the stylesheets" state="done" input-label="Steps" output-label="Report" open>
+      <bk-icon slot="icon" name="smart-toy"></bk-icon>
+      <bk-steps slot="input" label="Steps">${COMMANDS.map((c) => html`<bk-steps-item state="done">
+        <bk-text variant="inherit" overflow="ellipsis" title=${c}><bk-chip size="sm" variant="outline">Bash</bk-chip> ${c}</bk-text></bk-steps-item>`)}</bk-steps>
+      <bk-text slot="output">Three of the five modules map onto parts of the bundle; two stay page-specific.</bk-text>
+    </bk-message-tool>
+  </bk-stack>`,
 };
 
 /** Tool calls between the paragraphs of an answer. */

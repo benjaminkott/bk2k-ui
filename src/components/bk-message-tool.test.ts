@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-message-tool.js";
 import type { BkMessageTool } from "./bk-message-tool.js";
 import type { BkDisclosure } from "./bk-disclosure.js";
@@ -30,7 +31,7 @@ describe("bk-message-tool", () => {
       el.state = state;
       await el.updateComplete;
       expect(status()).toBe(text);
-      expect(el.shadowRoot!.querySelector("bk-icon[slot=start]")!.getAttribute("name")).toBe(icon);
+      expect(el.shadowRoot!.querySelector("slot[name=icon] > bk-icon")!.getAttribute("name")).toBe(icon);
     }
     el.state = "error";
     await el.updateComplete;
@@ -77,7 +78,7 @@ describe("bk-message-tool line", () => {
     const status = tool.shadowRoot!.querySelector("[part=status]")!.getBoundingClientRect();
     // The hover reaches past the text around it by the padding; the icon lines up with that text.
     const box = el.getBoundingClientRect();
-    const icon = tool.shadowRoot!.querySelector("[slot=start]")!.getBoundingClientRect();
+    const icon = tool.shadowRoot!.querySelector("slot[name=icon] > *")!.getBoundingClientRect();
     expect(Math.round(line.width)).toBe(608);
     expect(Math.abs(icon.left - box.left)).toBeLessThan(1);
     expect(caret.left).toBeGreaterThan(status.right);
@@ -97,6 +98,48 @@ describe("bk-message-tool content", () => {
     await disclosure(tool).updateComplete;
     for (const part of tool.shadowRoot!.querySelectorAll(".part")) expect(part.getBoundingClientRect().width).toBeLessThanOrEqual(400);
     for (const slot of ["input", "output"]) expect(tool.querySelector(`[slot=${slot}]`)!.getBoundingClientRect().width).toBeLessThanOrEqual(400);
+  });
+});
+
+describe("bk-message-tool framed", () => {
+  it("is a card: the line spans it without a fill of its own; the focus ring runs around the card, a click shows none", async () => {
+    const el = await mount<HTMLElement>(`<div style="width: 500px"><bk-message-tool name="Map the stylesheets" framed>
+      <span slot="input">steps</span><span slot="output">report</span></bk-message-tool></div>`);
+    const tool = el.querySelector<BkMessageTool>("bk-message-tool")!;
+    await disclosure(tool).updateComplete;
+    const frame = tool.shadowRoot!.querySelector<HTMLElement>(".frame")!;
+    const button = disclosure(tool).shadowRoot!.querySelector<HTMLButtonElement>(".button")!;
+    expect(getComputedStyle(frame).borderTopStyle).toBe("solid");
+    expect(Math.round(button.getBoundingClientRect().width)).toBe(Math.round(frame.clientWidth));
+    expect(getComputedStyle(button).outlineStyle).toBe("none");
+    await userEvent.tab();
+    await tool.updateComplete;
+    expect(button.matches(":focus-visible")).toBe(true);
+    expect(getComputedStyle(frame).outlineStyle).not.toBe("none");
+    button.blur();
+    await tool.updateComplete;
+    expect(getComputedStyle(frame).outlineStyle).toBe("none");
+    await userEvent.click(button);
+    await tool.updateComplete;
+    expect(getComputedStyle(frame).outlineStyle).toBe("none");
+    const output = tool.shadowRoot!.querySelector<HTMLElement>("[part=output]")!;
+    expect(getComputedStyle(output).borderTopStyle).toBe("solid");
+  });
+
+  it("without framed there is no card", async () => {
+    const el = await mount<BkMessageTool>(`<bk-message-tool name="t"></bk-message-tool>`);
+    expect(getComputedStyle(el.shadowRoot!.querySelector(".frame")!).borderTopStyle).toBe("none");
+  });
+});
+
+describe("bk-message-tool icon", () => {
+  it("an icon in the icon slot takes the place of the state's icon; the state text stays", async () => {
+    const el = await mount<BkMessageTool>(`<bk-message-tool name="t" state="running"><span slot="icon" id="robot">R</span></bk-message-tool>`);
+    const slot = el.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=icon]")!;
+    expect(slot.assignedElements()[0].id).toBe("robot");
+    el.state = "done";
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=status]")!.textContent).toBe("Done");
   });
 });
 
