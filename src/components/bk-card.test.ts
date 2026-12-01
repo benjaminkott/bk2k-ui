@@ -30,13 +30,11 @@ describe("bk-card", () => {
     expect(part(plain, "start").hidden).toBe(true);
   });
 
-  it("reads one padding token per size, so a theme value for md leaves sm and lg alone", async () => {
+  it("reads one padding token per size, so a theme value for md leaves sm alone", async () => {
     const md = await mount<BkCard>(`<bk-card style="--bk-card-padding: 10px; --bk-card-padding-sm: 6px">Body</bk-card>`, "bk-card");
     expect(getComputedStyle(md.shadowRoot!.querySelector(".inner")!).paddingTop).toBe("10px");
     const sm = await mount<BkCard>(`<bk-card padding="sm" style="--bk-card-padding: 10px; --bk-card-padding-sm: 6px">Body</bk-card>`, "bk-card");
     expect(getComputedStyle(sm.shadowRoot!.querySelector(".inner")!).paddingTop).toBe("6px");
-    const lg = await mount<BkCard>(`<bk-card padding="lg" style="--bk-card-padding: 10px">Body</bk-card>`, "bk-card");
-    expect(getComputedStyle(lg.shadowRoot!.querySelector(".inner")!).paddingTop).not.toBe("10px");
   });
 
   it("hides the media region without media and sizes it with media-ratio", async () => {
@@ -58,35 +56,6 @@ describe("bk-card", () => {
     expect(start.left - media.left).toBeLessThan(20);
     expect(media.right - end.right).toBeLessThan(20);
     expect(start.top - media.top).toBeLessThan(20);
-  });
-
-  it("places the bottom overlays in the bottom corners of the media", async () => {
-    const el = await mount<BkCard>(`<bk-card media-ratio="2/1" style="width: 300px">${img}
-      <span slot="media-bottom-start">A</span><span slot="media-bottom-end">B</span>Body</bk-card>`, "bk-card");
-    const media = part(el, "media").getBoundingClientRect();
-    const start = part(el, "media-bottom-start").getBoundingClientRect();
-    const end = part(el, "media-bottom-end").getBoundingClientRect();
-    expect(part(el, "media-start").hidden).toBe(true);
-    expect(media.bottom - start.bottom).toBeGreaterThan(0);
-    expect(media.bottom - start.bottom).toBeLessThan(20);
-    expect(start.left - media.left).toBeLessThan(20);
-    expect(media.right - end.right).toBeLessThan(20);
-    expect(media.bottom - end.bottom).toBeLessThan(20);
-  });
-
-  it("reveals all overlay items with reveal, on hover and focus only", async () => {
-    const el = await mount<BkCard>(`<bk-card reveal style="--bk-duration-fast: 0ms">${img}
-      <span slot="media-start">A</span><span slot="media-bottom-end">C</span><button slot="media-end">Delete</button>Body</bk-card>`, "bk-card");
-    const opacity = (sel: string) => getComputedStyle(el.querySelector(sel)!).opacity;
-    await userEvent.unhover(el);
-    expect(opacity("span")).toBe("0");
-    expect(opacity("[slot=media-bottom-end]")).toBe("0");
-    expect(opacity("button")).toBe("0");
-    el.querySelector("button")!.focus();
-    expect(opacity("span")).toBe("1");
-    el.querySelector("button")!.blur();
-    await userEvent.hover(el);
-    expect(opacity("button")).toBe("1");
   });
 
   it("the actions go under the heading before the heading gets narrower than its minimum", async () => {
@@ -126,7 +95,7 @@ describe("bk-card", () => {
     expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)).not.toBe(arrow);
   });
 
-  it("reveals or keeps one item with data-reveal", async () => {
+  it("an overlay item with data-reveal shows on hover and focus only; the others stay", async () => {
     const el = await mount<BkCard>(`<bk-card style="--bk-duration-fast: 0ms">${img}
       <span slot="media-end" id="keep">View</span><button slot="media-end" data-reveal>Delete</button>Body</bk-card>`, "bk-card");
     const opacity = (sel: string) => getComputedStyle(el.querySelector(sel)!).opacity;
@@ -136,11 +105,9 @@ describe("bk-card", () => {
     await userEvent.hover(el);
     expect(opacity("button")).toBe("1");
     await userEvent.unhover(el);
-    el.reveal = true;
-    el.querySelector("#keep")!.setAttribute("data-reveal", "false");
-    await el.updateComplete;
-    expect(opacity("#keep")).toBe("1");
     expect(opacity("button")).toBe("0");
+    el.querySelector("button")!.focus();
+    expect(opacity("button")).toBe("1");
   });
 
   it("a hidden revealed item takes no space; Tab reaches it and shows it", async () => {

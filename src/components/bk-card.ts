@@ -16,11 +16,9 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  * a plain title set `heading` (and `level`); the `header` slot takes rich markup instead.
  *
  * Media: `media-ratio` fixes the aspect ratio of the media region (the media covers it).
- * `media-start` and `media-end` put badges or buttons in the top corners over the media,
- * `media-bottom-start` and `media-bottom-end` in the bottom corners. With `reveal` all overlay
- * items show only while the card is hovered or holds focus (always on touch screens). One item
- * opts in with `data-reveal` (the card has no `reveal`) or out with `data-reveal="false"` (the
- * card has `reveal`): a favourite star stays, the delete button next to it shows on hover.
+ * `media-start` and `media-end` put badges or buttons in the top corners over the media. An overlay
+ * item with `data-reveal` shows only while the card is hovered or holds focus (always on touch
+ * screens): a favourite star stays, the delete button next to it shows on hover.
  * A hidden item takes no space, so a visible item sits flush in the corner. It stays in the Tab
  * order: when it gets focus, the card holds focus and shows it.
  *
@@ -40,8 +38,6 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  * @slot media - Full-bleed media on top (image, video, preview).
  * @slot media-start - Badges or buttons over the top start corner of the media.
  * @slot media-end - Badges or buttons over the top end corner of the media.
- * @slot media-bottom-start - Badges or buttons over the bottom start corner of the media.
- * @slot media-bottom-end - Badges or buttons over the bottom end corner of the media.
  * @slot start - Leading visual of the header, before the heading: a `<bk-icon>` or `<bk-icon-tile>` that shows what the card is about.
  * @slot eyebrow - A row above the heading: what the card belongs to (a project and its path, a category), a status at its
  *   end with a `<bk-bar>`. Not interactive: with `href` a click there opens the card.
@@ -57,8 +53,6 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  * @csspart media - Media wrapper.
  * @csspart media-start - Wrapper of the `media-start` overlay.
  * @csspart media-end - Wrapper of the `media-end` overlay.
- * @csspart media-bottom-start - Wrapper of the `media-bottom-start` overlay.
- * @csspart media-bottom-end - Wrapper of the `media-bottom-end` overlay.
  * @csspart eyebrow - The row above the header.
  * @csspart header - Header row (title and actions).
  * @csspart start - Wrapper of the `start` visual in the header row.
@@ -73,11 +67,10 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  * @cssprop --bk-card-border-width - Border width (default 1px).
  * @cssprop --bk-card-radius - Corner radius (default --bk-radius-container, else --bk-radius-lg).
  * @cssprop --bk-card-shadow - Shadow (default --bk-layer-raised-shadow; `elevated`: --bk-layer-overlay-shadow).
- * @cssprop --bk-card-shadow-hover - Shadow of interactive cards on hover (default --bk-layer-overlay-shadow).
- * @cssprop --bk-card-border-hover - Border colour of interactive cards on hover (default --bk-line-mid).
+ * @cssprop --bk-card-shadow-hover - Shadow of a card with `href` on hover (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-card-border-hover - Border colour of a card with `href` on hover (default --bk-line-mid).
  * @cssprop --bk-card-padding - Inner padding of `padding="md"`, the default (default --bk-space-5).
  * @cssprop --bk-card-padding-sm - Inner padding of `padding="sm"` (default --bk-space-3).
- * @cssprop --bk-card-padding-lg - Inner padding of `padding="lg"` (default --bk-space-8).
  * @cssprop --bk-card-media-ratio - Aspect ratio of the media region (default auto; `media-ratio` sets it per card).
  * @cssprop --bk-card-media-fit - object-fit of the media in a fixed ratio (default cover; contain shows all of it).
  * @cssprop --bk-card-media-bg - Background behind the media (default transparent).
@@ -106,27 +99,23 @@ export class BkCard extends LitElement {
     variant: { reflect: true },
     href: {},
     label: {},
-    interactive: { type: Boolean, reflect: true },
     heading: {},
     level: { type: Number },
     tone: { reflect: true },
     selected: { type: Boolean, reflect: true },
     mediaRatio: { attribute: "media-ratio", reflect: true },
-    reveal: { type: Boolean, reflect: true },
     busy: { type: Boolean, reflect: true },
     busyLabel: { attribute: "busy-label" },
   };
 
-  /** Inner padding: `none`, `sm`, `md` (default), `lg`. */
-  declare padding: "none" | "sm" | "md" | "lg";
+  /** Inner padding: `none`, `sm`, `md` (default). */
+  declare padding: "none" | "sm" | "md";
   /** `outlined` (default), `elevated` (shadow, no border), `flat` (subtle fill, no border). */
   declare variant: "outlined" | "elevated" | "flat";
   /** Turns the whole card into a link. */
   declare href: string | undefined;
   /** Name of the link of a card with `href` (default: the heading, else the card's text). */
   declare label: string | undefined;
-  /** Hover/press feedback for cards that react to clicks without href. */
-  declare interactive: boolean;
   /** Plain-text heading shown in the header region (the `header` slot overrides it). */
   declare heading: string;
   /** Heading level of `heading` (default 3). */
@@ -137,8 +126,6 @@ export class BkCard extends LitElement {
   declare selected: boolean;
   /** Aspect ratio of the media region, a CSS aspect-ratio (`4/3`, `16/9`, `1`). */
   declare mediaRatio: string | undefined;
-  /** All media overlay items show only on hover or focus (an item with `data-reveal="false"` stays). Default: always visible. */
-  declare reveal: boolean;
   /** The content reloads: a veil with a spinner covers it and it is inert. The veil waits for `--bk-loading-delay`. */
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
@@ -151,11 +138,9 @@ export class BkCard extends LitElement {
     super();
     this.padding = "md";
     this.variant = "outlined";
-    this.interactive = false;
     this.heading = "";
     this.level = 3;
     this.selected = false;
-    this.reveal = false;
     this.busy = false;
   }
 
@@ -163,7 +148,6 @@ export class BkCard extends LitElement {
     :host { display: block; min-width: 0; --_bk-card-pad: var(--bk-card-padding, var(--bk-padding-container, var(--bk-space-5))); }
     :host([padding="none"]) { --_bk-card-pad: 0px; }
     :host([padding="sm"]) { --_bk-card-pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
-    :host([padding="lg"]) { --_bk-card-pad: var(--bk-card-padding-lg, var(--bk-space-8)); }
     :host([tone="neutral"]) { --_bk-card-soft: var(--bk-neutral-soft); --_bk-card-solid: var(--bk-neutral-solid); }
     :host([tone="accent"]) { --_bk-card-soft: var(--bk-accent-soft); --_bk-card-solid: var(--bk-accent-solid); }
     :host([tone="info"]) { --_bk-card-soft: var(--bk-info-soft); --_bk-card-solid: var(--bk-info-solid); }
@@ -187,7 +171,7 @@ export class BkCard extends LitElement {
       border-color: var(--bk-card-tone-border, color-mix(in oklab, var(--_bk-card-solid) 22%, var(--bk-line)));
     }
     :host([tone][variant="flat"]) .card { background: linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)), var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
-    :host([href]) .card, :host([interactive]) .card { cursor: pointer; }
+    :host([href]) .card { cursor: pointer; }
     /* The link of a card with href covers it; controls lie above it. */
     .cover { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
     .cover:focus { outline: none; }
@@ -195,10 +179,10 @@ export class BkCard extends LitElement {
     :host([href]) :is(.actions, .footer), :host([href]) ::slotted([data-card-control]) { position: relative; z-index: 2; cursor: auto; }
     :host([href]) .overlay { z-index: 2; }
     @media (hover: hover) {
-      :host([href]) .card:hover, :host([interactive]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
+      :host([href]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
     }
-    .card:has(> .cover:active), :host([interactive]) .card:active { box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
-    :host([tone]) .card:has(> .cover:active), :host([tone][interactive]) .card:active { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)); }
+    .card:has(> .cover:active) { box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
+    :host([tone]) .card:has(> .cover:active) { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)); }
     /* Selected after hover: the choice stays visible under the pointer. */
     :host([selected]) .card, :host([selected]) .card:hover {
       border-color: var(--bk-card-selected-border, var(--bk-accent-solid));
@@ -211,11 +195,10 @@ export class BkCard extends LitElement {
     .media { position: relative; overflow: hidden; aspect-ratio: var(--_bk-card-ratio, var(--bk-card-media-ratio, auto)); background: var(--bk-card-media-bg, transparent); }
     .pic::slotted(*) { display: block; width: 100%; height: 100%; object-fit: var(--bk-card-media-fit, cover); }
     .overlay {
-      position: absolute; max-inline-size: calc(100% - 2 * var(--bk-card-overlay-inset, var(--bk-space-2)));
+      position: absolute; inset-block-start: var(--bk-card-overlay-inset, var(--bk-space-2));
+      max-inline-size: calc(100% - 2 * var(--bk-card-overlay-inset, var(--bk-space-2)));
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-card-overlay-gap, var(--bk-space-1));
     }
-    .top { inset-block-start: var(--bk-card-overlay-inset, var(--bk-space-2)); }
-    .bottom { inset-block-end: var(--bk-card-overlay-inset, var(--bk-space-2)); flex-wrap: wrap-reverse; }
     .start { inset-inline-start: var(--bk-card-overlay-inset, var(--bk-space-2)); }
     .end { inset-inline-end: var(--bk-card-overlay-inset, var(--bk-space-2)); justify-content: flex-end; }
     /* Revealed items: hidden until the card is hovered or holds focus. Touch screens always show them.
@@ -225,14 +208,9 @@ export class BkCard extends LitElement {
     /* Written as "hidden, then shown on hover/focus" with positive selectors only: :not(:hover) breaks
        the state simulation in stories. */
     @media (hover: hover) {
-      .overlay ::slotted([data-reveal]:not([data-reveal="false"])),
-      :host([reveal]) .overlay ::slotted(:not([data-reveal="false"])) {
-        position: absolute; opacity: 0; pointer-events: none;
-      }
+      .overlay ::slotted([data-reveal]:not([data-reveal="false"])) { position: absolute; opacity: 0; pointer-events: none; }
       :host(:hover) .overlay ::slotted([data-reveal]:not([data-reveal="false"])),
-      :host(:focus-within) .overlay ::slotted([data-reveal]:not([data-reveal="false"])),
-      :host([reveal]:hover) .overlay ::slotted(:not([data-reveal="false"])),
-      :host([reveal]:focus-within) .overlay ::slotted(:not([data-reveal="false"])) {
+      :host(:focus-within) .overlay ::slotted([data-reveal]:not([data-reveal="false"])) {
         position: static; opacity: 1; pointer-events: auto;
       }
     }
@@ -291,10 +269,8 @@ export class BkCard extends LitElement {
     const content = html`
       <div class="media" part="media" ?inert=${this.busyState.inert} ?hidden=${!s.has("media")} style=${styleMap({ "--_bk-card-ratio": this.mediaRatio || undefined })}>
         <slot name="media" class="pic"></slot>
-        <div class="overlay top start" part="media-start" ?hidden=${!s.has("media-start")}><slot name="media-start"></slot></div>
-        <div class="overlay top end" part="media-end" ?hidden=${!s.has("media-end")}><slot name="media-end"></slot></div>
-        <div class="overlay bottom start" part="media-bottom-start" ?hidden=${!s.has("media-bottom-start")}><slot name="media-bottom-start"></slot></div>
-        <div class="overlay bottom end" part="media-bottom-end" ?hidden=${!s.has("media-bottom-end")}><slot name="media-bottom-end"></slot></div>
+        <div class="overlay start" part="media-start" ?hidden=${!s.has("media-start")}><slot name="media-start"></slot></div>
+        <div class="overlay end" part="media-end" ?hidden=${!s.has("media-end")}><slot name="media-end"></slot></div>
       </div>
       <div class="inner" ?inert=${this.busyState.inert} ?hidden=${!header && !s.has("") && !s.has("footer") && !s.has("eyebrow")}>
         <div class="eyebrow" part="eyebrow" ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>

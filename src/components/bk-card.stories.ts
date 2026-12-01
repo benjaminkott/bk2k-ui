@@ -11,24 +11,24 @@ import "./bk-icon.js";
 import "./bk-icon-tile.js";
 import "./bk-text.js";
 
-type Args = { variant: string; padding: string; interactive: boolean; href?: string; tone?: string; selected: boolean; mediaRatio?: string; reveal: boolean; label?: string };
+type Args = { variant: string; padding: string; href?: string; tone?: string; selected: boolean; mediaRatio?: string; label?: string };
 
 const img = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6d7cff"/><stop offset="1" stop-color="#c86dff"/></linearGradient></defs><rect width="640" height="320" fill="url(#g)"/></svg>`);
 
 const meta = {
   title: "Containers/Card",
   component: "bk-card",
-  args: { variant: "outlined", padding: "md", interactive: false, tone: "", selected: false, mediaRatio: "", reveal: false },
+  args: { variant: "outlined", padding: "md", tone: "", selected: false, mediaRatio: "" },
   argTypes: {
     label: { control: false },
     variant: { control: "inline-radio", options: ["outlined", "elevated", "flat"] },
-    padding: { control: "inline-radio", options: ["none", "sm", "md", "lg"] },
+    padding: { control: "inline-radio", options: ["none", "sm", "md"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
     mediaRatio: { control: "select", options: ["", "1", "4/3", "16/9"] },
   },
-  render: (a) => html`<bk-card class="demo-w-sm" variant=${a.variant} padding=${a.padding} ?interactive=${a.interactive} href=${ifDefined(a.href || undefined)}
+  render: (a) => html`<bk-card class="demo-w-sm" variant=${a.variant} padding=${a.padding} href=${ifDefined(a.href || undefined)}
     tone=${ifDefined(a.tone || undefined)} ?selected=${a.selected}
-    media-ratio=${ifDefined(a.mediaRatio || undefined)} ?reveal=${a.reveal}>
+    media-ratio=${ifDefined(a.mediaRatio || undefined)}>
     <img slot="media" src=${img} alt="" />
     <bk-chip slot="media-start" size="sm" variant="solid" tone="accent">New</bk-chip>
     <bk-chip slot="media-end" size="sm" tone="neutral">12 pages</bk-chip>
@@ -82,10 +82,8 @@ export const MediaRatio: Story = {
 };
 
 /**
- * `media-start` and `media-end` sit in the top corners over the media, `media-bottom-start` and
- * `media-bottom-end` in the bottom corners. `reveal` shows all overlay items only while the card
- * is hovered or holds focus. On touch screens they always show. `data-reveal` on one item does
- * that for this item only. `data-reveal="false"` keeps one item of a `reveal` card visible.
+ * `media-start` and `media-end` sit in the top corners over the media. An item with `data-reveal` shows
+ * only while the card is hovered or holds focus. On touch screens it always shows.
  */
 export const MediaOverlays: Story = {
   name: "Media overlays",
@@ -98,21 +96,15 @@ export const MediaOverlays: Story = {
     </bk-card>
     <bk-card padding="sm" media-ratio="1">
       <img slot="media" src=${img} alt="" />
-      <bk-chip slot="media-bottom-start" size="sm" tone="warning" variant="solid">2 waiting</bk-chip>
-      <bk-chip slot="media-bottom-end" size="sm" tone="neutral">12 pages</bk-chip>
-      <bk-text variant="small">Badges in the bottom corners.</bk-text>
-    </bk-card>
-    <bk-card padding="sm" media-ratio="1">
-      <img slot="media" src=${img} alt="" />
       <bk-chip slot="media-end" size="sm" tone="neutral">Front</bk-chip>
       <bk-button slot="media-end" data-reveal size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">The chip stays. The delete button shows on hover or focus.</bk-text>
     </bk-card>
-    <bk-card padding="sm" media-ratio="1" reveal>
+    <bk-card padding="sm" media-ratio="1">
       <img slot="media" src=${img} alt="" />
-      <bk-button slot="media-start" data-reveal="false" size="sm" variant="solid" tone="warning" icon="star" label="Unfavourite"></bk-button>
-      <bk-button slot="media-end" size="sm" variant="outline" icon="more-vert" label="More"></bk-button>
-      <bk-text variant="small">All overlays show on hover or focus. The favourite stays.</bk-text>
+      <bk-button slot="media-start" size="sm" variant="solid" tone="warning" icon="star" label="Unfavourite"></bk-button>
+      <bk-button slot="media-end" data-reveal size="sm" variant="outline" icon="more-vert" label="More"></bk-button>
+      <bk-text variant="small">The favourite stays. The menu button shows on hover or focus.</bk-text>
     </bk-card>
   </bk-grid>`,
 };
@@ -164,7 +156,7 @@ export const Busy: Story = {
   </bk-card>`,
 };
 
-/** The link card at rest, under the pointer, pressed and with keyboard focus; then the cards that react without `href`, and the parts that show on hover or focus. */
+/** The link card at rest, under the pointer, pressed and with keyboard focus; then a selected and a tinted link card, and the parts that show on hover or focus. */
 export const States: Story = {
   render: () => html`<bk-grid min="200px">
     <bk-card href="#a" heading="Link card">Default</bk-card>
@@ -172,24 +164,23 @@ export const States: Story = {
     <bk-card href="#c" heading="Pressed" data-state="active">Back to rest.</bk-card>
     <bk-card href="#d" heading="Focus" data-state="focus">Keyboard ring.</bk-card>
     <bk-card heading="Holds focus">Only the focused control shows it, not the card.<bk-button slot="footer" size="sm" data-state="focus">Action</bk-button></bk-card>
-    <bk-card interactive heading="Interactive" data-state="hover">Clickable without href.</bk-card>
-    <bk-card interactive selected heading="Selected, hover" data-state="hover" data-state-still>The choice stays visible.</bk-card>
-    <bk-card interactive tone="info" heading="Tone, pressed" data-state="active">Tint under the press.</bk-card>
+        <bk-card href="#g" selected heading="Selected, hover" data-state="hover" data-state-still>The choice stays visible.</bk-card>
+    <bk-card href="#h" tone="info" heading="Tone, pressed" data-state="active">Tint under the press.</bk-card>
     <bk-card href="#e" heading="Arrow, at rest"><bk-icon slot="actions" name="arrow-forward" data-reveal></bk-icon>No arrow, its room kept.</bk-card>
     <bk-card href="#f" heading="Arrow, hover" data-state="hover"><bk-icon slot="actions" name="arrow-forward" data-reveal></bk-icon>The arrow shows.</bk-card>
-    <bk-card padding="sm" media-ratio="16/9" reveal>
+    <bk-card padding="sm" media-ratio="16/9">
       <img slot="media" src=${img} alt="" />
-      <bk-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-button>
+      <bk-button slot="media-end" data-reveal size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">Revealed overlay, at rest</bk-text>
     </bk-card>
-    <bk-card padding="sm" media-ratio="16/9" reveal data-state="hover">
+    <bk-card padding="sm" media-ratio="16/9" data-state="hover">
       <img slot="media" src=${img} alt="" />
-      <bk-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-button>
+      <bk-button slot="media-end" data-reveal size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">Hover shows it</bk-text>
     </bk-card>
-    <bk-card padding="sm" media-ratio="16/9" reveal data-state="focus">
+    <bk-card padding="sm" media-ratio="16/9" data-state="focus">
       <img slot="media" src=${img} alt="" />
-      <bk-button slot="media-end" size="sm" variant="outline" icon="close" label="Delete"></bk-button>
+      <bk-button slot="media-end" data-reveal size="sm" variant="outline" icon="close" label="Delete"></bk-button>
       <bk-text variant="small">Focus shows it</bk-text>
     </bk-card>
   </bk-grid>`,
