@@ -38,7 +38,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 /**
- * Three series over time: direct labels at the line ends (dropped as a set when two would collide), legend, crosshair tooltip with every series.
+ * Three series over time: direct labels at the line ends (the chart drops all labels when two would collide), legend, crosshair tooltip with every series.
  * `series-labels="none"` leaves the names to the legend and gives the plot their room.
  */
 export const Playground: Story = {};
@@ -87,7 +87,7 @@ export const Emphasis: Story = {
     .series=${[{ key: "app", label: "App", slot: 1 }, { key: "web", label: "Web", color: "var(--bk-chart-other)" }, { key: "api", label: "API", color: "var(--bk-chart-other)" }]}></bk-chart-line>`,
 };
 
-/** Gaps in the data break the line; a lone point between gaps is drawn as a dot. */
+/** Gaps in the data break the line; the chart draws a lone point between gaps as a dot. */
 export const MissingValues: Story = {
   name: "Missing values",
   render: () => html`<bk-chart-line heading="Sensor readings" x="date" x-label="Date" .data=${traffic.slice(0, 30).map((r, i) => ({ date: r.date, temp: i > 8 && i < 13 ? null : i === 20 ? 18 : i > 18 && i < 23 ? null : 15 + Math.sin(i / 3) * 4 }))}

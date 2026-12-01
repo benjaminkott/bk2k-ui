@@ -34,7 +34,7 @@ function toLines(segments: CodeSegment[]): CodeSegment[][] {
 
 /**
  * The segments of highlighted code: the text and the class names of the `<span class>` elements of `html`, nothing
- * else. The markup is parsed in a document of its own (nothing in it runs or loads).
+ * else. The component parses the markup in a document of its own (nothing in it runs or loads).
  */
 function highlighted(html: string): CodeSegment[] {
   const parsed = new DOMParser().parseFromString(`<body><div>${html}</div>`, "text/html");
@@ -58,7 +58,7 @@ const ANSI_COLOURS = ["black", "red", "green", "yellow", "blue", "magenta", "cya
 
 /**
  * The segments of terminal output with ANSI escape codes: SGR codes (colours, bold, dim, italic, underline) become
- * class names, every other escape sequence is removed. `text` of the segments is the plain output.
+ * class names, and the component removes every other escape sequence. `text` of the segments is the plain output.
  */
 export function ansiSegments(raw: string): CodeSegment[] {
   const out: CodeSegment[] = [];
@@ -126,7 +126,7 @@ function ranges(set: Set<number>): [number, number][] {
  * A block of code or terminal output, in the monospace font.
  *
  * The text is the content of the element; blank lines at the start and end and the shared
- * indentation are removed, so the code can be indented with the markup around it. `verbatim` shows
+ * indentation: the component removes them, so the code can be indented with the markup around it. `verbatim` shows
  * the text exactly as it is, for output of a program (a command's result, a file) whose indentation
  * and blank lines are part of it.
  *
@@ -153,7 +153,7 @@ function ranges(set: Set<number>): [number, number][] {
  *   "Marked lines: 12 to 13, 20" as the description of the block.
  * - **ANSI**: `ansi` reads terminal output with escape codes (`\x1b[32m`). Colours, bold, dim,
  *   italic and underline show in the text colours of the tones (`--bk-code-ansi-*`), so they keep
- *   their contrast in both themes. Every other escape sequence is removed. The copy button and
+ *   their contrast in both themes. The component removes every other escape sequence. The copy button and
  *   `code` give the plain text.
  *
  * `live` is for output that grows (a log, a running command): with a `--bk-code-max-height` the block
@@ -162,7 +162,7 @@ function ranges(set: Set<number>): [number, number][] {
  *
  * Highlighting: set the `html` property to the markup a highlighter gives for the code, with the
  * class names of highlight.js (`hljs-keyword`, `hljs-string`, …). It takes the place of the text
- * content. Only `<span class>` and text are kept, so the markup can not bring anything else into
+ * content. The component keeps only `<span class>` and text, so the markup can not bring anything else into
  * the page. The colours are tokens (`--bk-code-token-*`) that follow the theme; the copy button
  * copies the plain text.
  *
@@ -272,7 +272,7 @@ export class BkCode extends LitElement {
   declare copiedLabel: string | undefined;
   /**
    * Highlighted code: the markup of a highlighter with the class names of highlight.js. It takes the place of the text
-   * content; only `<span class>` and text are kept.
+   * content; the component keeps only `<span class>` and text.
    */
   declare html: string | undefined;
   private declare text: string;

@@ -190,11 +190,11 @@ export class BkButton extends LitElement implements AriaForwarding {
   files: readonly File[] = [];
   /** Renders an `<a>` instead of a `<button>`. */
   declare href: string | undefined;
-  /** Link target, passed to the inner `<a>` when `href` is set. */
+  /** Link target. The button passes it to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
-  /** Link `rel`, passed to the inner `<a>` when `href` is set. */
+  /** Link `rel`. The button passes it to the inner `<a>` when `href` is set. */
   declare rel: string | undefined;
-  /** File name for a download, passed to the inner `<a>` when `href` is set. */
+  /** File name for a download. The button passes it to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
   /** Submitted as name=value when this button submits the form. */
   declare name: string | undefined;
@@ -202,7 +202,7 @@ export class BkButton extends LitElement implements AriaForwarding {
   declare value: string | undefined;
   /** Invoker command for the element named by `commandfor`, like `<button command>`: `show-modal`, `close`, `request-close`, `--custom`. */
   declare command: string | undefined;
-  /** The id of the element that `command` acts on. The id is looked up in the tree of the button, so `<bk-button commandfor="dlg" command="show-modal">` opens `<dialog id="dlg">` without script. */
+  /** The id of the element that `command` acts on. The browser looks up the id in the tree of the button, so `<bk-button commandfor="dlg" command="show-modal">` opens `<dialog id="dlg">` without script. */
   declare commandfor: string | undefined;
   /** Leading icon name (shorthand for a `<bk-icon>` in the start slot). */
   declare icon: string | undefined;

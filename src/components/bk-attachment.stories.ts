@@ -53,7 +53,7 @@ export const UploadProgress: Story = {
   </bk-cluster>`,
 };
 
-/** While it uploads the tile is veiled with a spinner; a failed one has the danger border, the error is its tooltip. */
+/** While it uploads, a spinner veils the tile; a failed one has the danger border, the error is its tooltip. */
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-cluster>

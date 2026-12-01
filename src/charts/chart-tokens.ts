@@ -2,9 +2,9 @@
  * Chart tokens: colours and mark specs shared by every chart component (bk-chart-bar,
  * bk-chart-line, bk-chart-sparkline, bk-chart-histogram, bk-chart-stacked-bar, bk-stat, bk-chart-legend).
  *
- * Kept in its own module until it is merged into tokens.ts; every chart module calls
+ * It stays in its own module until the maintainers merge it into tokens.ts; every chart module calls
  * adoptChartTokens(), which injects the block right after the global tokens (same @layer, so app
- * CSS still wins). A page that already carries `[data-bk-chart-tokens]` is left alone.
+ * CSS still wins). The function skips a page that already carries `[data-bk-chart-tokens]`.
  *
  * Method (dataviz references): colour does one job per chart.
  *   single       --bk-chart-single              the one series of a single-series chart: the app's
@@ -17,7 +17,7 @@
  *
  * The categorical slots are the reference palette's eight hue families, slot 1 turned to the
  * default accent hue (262°) and every light step snapped darker until it clears 3:1 on
- * --bk-surface and --bk-bg. Both modes were validated with the dataviz six-checks validator
+ * --bk-surface and --bk-bg. The dataviz six-checks validator checked both modes
  * (validate_palette.js, adjacent pairs) on --bk-surface and --bk-bg; results in
  * CHART_PALETTE_VALIDATION and the "Foundations/Chart colours" story. Re-run the validator when
  * overriding these with brand colours.
@@ -44,7 +44,7 @@ export const CHART_PALETTE_VALIDATION = [
   { mode: "dark", surface: "--bk-bg", hex: "#0e0f12", band: "PASS · all 8 inside L 0.48–0.67", chroma: "PASS · all 8 ≥ 0.1", cvd: "PASS · worst adjacent ochre↔aqua ΔE 8.4 (protan)", normal: "PASS · worst adjacent magenta↔ochre ΔE 19.3", contrast: "PASS · all 8 ≥ 3:1" },
 ] as const;
 
-/** Number of categorical slots. Series past it are drawn in --bk-chart-other: fold them into "Other". */
+/** Number of categorical slots. The chart draws series past it in --bk-chart-other: fold them into "Other". */
 export const CHART_SLOTS = CHART_PALETTE.length;
 
 /** The CSS colour of categorical slot `index` (0-based); past the eighth, the de-emphasis grey. */

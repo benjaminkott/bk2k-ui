@@ -95,11 +95,11 @@ export class BkChip extends LitElement {
   protected declare grouped: boolean;
   /** Makes the chip a link. */
   declare href: string | undefined;
-  /** Link target, passed to the inner `<a>` when `href` is set. */
+  /** Link target. The chip passes it to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
-  /** Link `rel`, passed to the inner `<a>` when `href` is set (default `noopener noreferrer` with `target="_blank"`). */
+  /** Link `rel`. The chip passes it to the inner `<a>` when `href` is set (default `noopener noreferrer` with `target="_blank"`). */
   declare rel: string | undefined;
-  /** File name for a download, passed to the inner `<a>` when `href` is set. */
+  /** File name for a download. The chip passes it to the inner `<a>` when `href` is set. */
   declare download: string | undefined;
   /** Accessible name of the remove button (default: i18n `removeItem`, "Remove {item}" with the chip text). */
   declare removeLabel: string;

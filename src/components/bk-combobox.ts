@@ -25,7 +25,7 @@ type Row = ComboboxOption & { custom?: boolean };
 /**
  * A text field with a list of suggestions to pick from. Typing filters the options.
  *
- * WAI-ARIA APG "Combobox" with a listbox popup, list autocomplete. The matched text is marked.
+ * WAI-ARIA APG "Combobox" with a listbox popup, list autocomplete. The combobox marks the matched text.
  *
  * ```html
  * <bk-combobox label="City" name="city" placeholder="Search…">
@@ -39,8 +39,8 @@ type Row = ComboboxOption & { custom?: boolean };
  *   accents by the rules of the locale (`Intl.Collator` with `sensitivity: "base"`, `usage: "search"`:
  *   "zurich" finds "Zürich", but in Swedish "a" does not find "å") and needs every typed word; `filter` replaces it.
  * - **Async**: set `search` to `async (query, signal) => options`. It runs debounced (`debounce`
- *   ms) when the query changes and when the list opens; its result replaces the options, outdated
- *   calls are aborted, and a spinner row shows while it runs. Apps that load options themselves
+ *   ms) when the query changes and when the list opens; its result replaces the options, the combobox aborts outdated
+ *   calls, and a spinner row shows while it runs. Apps that load options themselves
  *   set `loading` and `options`.
  * - **Long lists and load more**: above 100 rows only the rows in view render. When the end of the
  *   list comes into view the combobox fires a cancelable `loadmore` (`{ count }`); set `loading`
@@ -48,7 +48,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * - **Free text**: with `allow-custom` the typed text becomes the value when it matches no option
  *   (on Enter or when the field loses focus). While the text matches no option label exactly, the
  *   list ends with an "Add “text”" row that commits it (`add-label` overrides the text, `{query}`
- *   stands for the typed text). Without `allow-custom`, text that matches no option is discarded on
+ *   stands for the typed text). Without `allow-custom`, the combobox discards text that matches no option on
  *   blur.
  * - **Multiple**: `multiple` keeps several values. They show as removable `<bk-chip>` tags before
  *   the text; the list stays open and marks chosen options. `max` limits the count. With
@@ -417,7 +417,7 @@ export class BkCombobox extends ChoiceField {
     return o?.value ?? (this.allowCustom ? text : undefined);
   }
 
-  /** A pasted list becomes one tag for each part. A text without a separator is pasted as it is. */
+  /** A pasted list becomes one tag for each part. The combobox pastes a text without a separator as it is. */
   private onPaste(e: ClipboardEvent) {
     if (!this.multiple || this.isDisabled || this.readonly) return;
     const pasted = e.clipboardData?.getData("text") ?? "";

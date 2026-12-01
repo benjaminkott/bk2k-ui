@@ -23,7 +23,7 @@ export type DropEffect = "move" | "copy" | "link";
  *
  * Dragging needs a pointer. Give the same action a keyboard path too (a menu item, a button).
  *
- * The state `:state(receiving)` is set while an accepted drag is over it.
+ * The component sets the state `:state(receiving)` while an accepted drag is over it.
  *
  * @slot - The content that takes the drop.
  * @cssprop --bk-drop-target-color - Outline while an accepted drag is over it (default --bk-accent-solid).

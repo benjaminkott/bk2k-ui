@@ -25,7 +25,7 @@ import "./bk-icon.js";
  * items inside its content keep the row look: the variant is an attribute, it does not inherit.
  *
  * Closed content uses `hidden="until-found"`: Ctrl+F and `#fragment` links find text in it and open the item (a `toggle` event fires).
- * Click, Enter or Space toggles it. With `persist-key` the open state the user chose is kept in the
+ * Click, Enter or Space toggles it. With `persist-key` the item keeps the open state the user chose in the
  * app state (entry `accordion-item:<persist-key>`, see `<bk-app-state>`).
  *
  * @slot - The content shown when open.

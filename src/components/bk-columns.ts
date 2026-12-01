@@ -90,7 +90,7 @@ export class BkColumns extends LitElement {
   declare splitAbove: number;
   /** Element width in px from which the columns stack in one scroll area (default 768). Below: document flow. */
   declare stackAbove: number;
-  /** Key the scroll positions are kept under; changing it saves the old and restores the new. */
+  /** Key the component keeps the scroll positions under; changing it saves the old and restores the new. */
   declare scrollKey: string | undefined;
   /** Name of the start column while it is a scrollable region (default: i18n `options`). */
   declare startLabel: string | undefined;

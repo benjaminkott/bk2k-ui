@@ -10,7 +10,7 @@ import "./bk-progress.js";
 import "./bk-spinner.js";
 
 /**
- * One attached file before it is sent: an image as its thumbnail, any other file as an icon and
+ * One attached file before the app sends it: an image as its thumbnail, any other file as an icon and
  * its name, with a button that removes it.
  *
  * Put the attachments of a message in the `header` slot

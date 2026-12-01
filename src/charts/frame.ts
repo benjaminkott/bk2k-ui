@@ -124,7 +124,7 @@ function fontReady(font: string) {
 
 /**
  * Rendered width of `text` in px (canvas measureText: no layout read). A width measured while the
- * font still loads is the fallback font's: it is not cached, and the charts render again when the
+ * font still loads is the fallback font's: the chart does not cache it, and the charts render again when the
  * fonts are in (ChartController).
  */
 export function measureText(text: string, size: number, font: string, weight = 400): number {
@@ -157,7 +157,7 @@ export function fitText(text: string, max: number, size: number, font: string): 
 
 /**
  * Path of a bar with a rounded data end and a square baseline end. `end` is the side away from
- * the baseline; `r` is clamped to the bar size.
+ * the baseline; the function clamps `r` to the bar size.
  */
 export function barPath(x: number, y: number, w: number, h: number, r: number, end: "top" | "bottom" | "left" | "right" | "none"): string {
   if (w <= 0 || h <= 0) return "";
@@ -185,7 +185,7 @@ type Host = LitElement;
 /**
  * Size, mark specs and tooltip of a chart. Observes the element matching `selector` in the
  * shadow root (the plot box) and re-renders the host when its size changes, and when fonts finish
- * loading (labels measured before were measured in the fallback font).
+ * loading (the fallback font measured the earlier labels).
  */
 export class ChartController implements ReactiveController {
   width = 0;

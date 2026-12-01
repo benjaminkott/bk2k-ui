@@ -66,7 +66,7 @@ interface Bar {
  * category). `compare` takes the rows of a previous period: grouped bars get a narrow outlined
  * ghost bar beside each bar, and tooltip and table list both values and the change. With
  * `selectable` a drag over the plot, two clicks, or Shift + arrow keys then Enter select a range
- * of categories: the chart zooms to it unless the cancelable `select` event is cancelled. Every
+ * of categories: the chart zooms to it unless the app cancels the cancelable `select` event. Every
  * chart describes its data in one line for screen readers (`show-summary` shows it, `summary` replaces it).
  *
  * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.

@@ -175,13 +175,13 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  *   keyboard stays inside). `isDateDisabled` disables single days (weekends, holidays); the
  *   keyboard still reaches them, but they cannot be picked. Month and weekday names come from
  *   `Intl` in `locale` (default: the nearest `lang`), the week starts by locale unless
- *   `first-day` is set. Today is marked.
+ *   `first-day` is set. The calendar marks today.
  * - **Picking** a day fires a cancelable `select` (`detail.value`, also when it is the selected day
  *   again); unless cancelled, `value` becomes that day and `change` fires if it changed.
  * - **Range** (`range`): the first pick sets `startValue`, the second `endValue` (a day before the
  *   start swaps them); the next pick starts a new range. While the end is open, the days between
  *   the start and the hovered or focused day show a preview. All days of the range have
- *   `aria-selected="true"`; the start and the end say so in their names, and a live region
+ *   `aria-selected="true"`. The start and the end say so in their names, and a live region
  *   announces each step. `select` carries `detail.start`/`detail.end`; `change` fires when a range
  *   is complete. `value` is not used in range mode.
  * - **Multiple days** (`selection="multiple"`): a pick toggles the day in `values` (an array of ISO dates; in
@@ -200,7 +200,7 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  *   disable a day: use `isDateDisabled` for that. Call `requestUpdate()` after the data behind `dayInfo` changes.
  * - **Swipe**: a horizontal drag with a finger or a pen changes the page (a month, or a year in the
  *   month grid): left shows the next one, right the previous one (reversed in right-to-left text). A
- *   vertical scroll is not blocked. The page slides in; with reduced motion it does not.
+ *   vertical scroll is not blocked. The new page slides in, but not with reduced motion.
  * - **Presets** (slot `presets`): any buttons beside the months. A click on an element with
  *   `data-start` and `data-end` (range mode) or `data-value` (single mode) picks that range or
  *   day, with the same `select` and `change` events as a pick in the grid.
@@ -353,7 +353,7 @@ export class BkCalendar extends LitElement {
     this.legend = false;
   }
 
-  /** The selected day as ISO `yyyy-mm-dd`, or "". Invalid dates are ignored, like a native date input. */
+  /** The selected day as ISO `yyyy-mm-dd`, or "". The calendar ignores invalid dates, like a native date input. */
   get value() {
     return this._value;
   }

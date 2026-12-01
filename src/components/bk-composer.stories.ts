@@ -177,7 +177,7 @@ export const Disabled: Story = {
 /**
  * `triggers="/@"` with a `completions` function: type `/` at the start for commands, `@` anywhere
  * for sessions and files. ↑/↓ move, Enter or Tab choose, Esc closes; the field keeps focus. A command
- * that is typed out is sent by Enter. Rows can carry `meta`, a `badge` and a `status` dot.
+ * that is typed out Enter sends. Rows can carry `meta`, a `badge` and a `status` dot.
  */
 export const Completion: Story = {
   render: () => html`<bk-composer placeholder="Type / for commands, @ for files" triggers="/@" .completions=${complete} @send=${sent}></bk-composer>`,

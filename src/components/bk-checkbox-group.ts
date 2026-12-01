@@ -25,7 +25,7 @@ import { BkCheckbox } from "./bk-checkbox.js";
  *
  * The host is a role="group" named by `label` (or an outer `<label for>`, or `aria-label`). Each
  * `<bk-checkbox>` child stays a normal checkbox in the Tab order (the WAI-ARIA checkbox pattern),
- * but submits nothing itself: its own `name` and `required` are ignored. The group takes the
+ * but submits nothing itself: it ignores its own `name` and `required`. The group takes the
  * events: a click on a box fires `input` and `change` on the group, and `value` is the list of
  * checked values in document order.
  *

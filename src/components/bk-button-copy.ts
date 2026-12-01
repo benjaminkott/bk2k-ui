@@ -60,7 +60,7 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
 
   /** The text to copy. Wins over `for`. */
   declare value: string | undefined;
-  /** Id of an element (same document or shadow root) whose value or text is copied. */
+  /** Id of an element (same document or shadow root) whose value or text the button copies. */
   declare htmlFor: string | undefined;
   /** Accessible name and tooltip of the icon button (default: i18n `copy`). */
   declare label: string | undefined;

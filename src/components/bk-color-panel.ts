@@ -26,7 +26,7 @@ const clipped = (c: Rgba): Rgba => [clip(c[0]), clip(c[1]), clip(c[2]), clip(c[3
 
 /**
  * Parses any CSS colour the browser knows (hex, `rgb()`, `hsl()`, `hwb()`, `oklch()`, `lab()`,
- * named colours, ...) to sRGB channels 0–1 and alpha. Out-of-gamut colours are clipped. Returns
+ * named colours, ...) to sRGB channels 0–1 and alpha. The function clips out-of-gamut colours. Returns
  * null for text that is not a colour.
  */
 export function parseCssColor(text: string): Rgba | null {

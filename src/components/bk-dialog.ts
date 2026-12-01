@@ -45,7 +45,7 @@ export interface DialogCloseDetail {
  * focus goes to the least destructive action: the `[autofocus]` element, else the button with
  * `value="cancel"`, else the first `data-close` button. A click on the backdrop does not close it
  * (Esc and the close button still do; add `dismissible="false"` to forbid them too). The attribute
- * `role` is read once and removed from the host, so the host itself does not announce as an alert.
+ * The dialog reads `role` once and removes it from the host, so the host itself does not announce as an alert.
  *
  * For a one-line yes/no question, use `confirmDialog()` from the same module.
  *
@@ -69,7 +69,7 @@ export interface DialogCloseDetail {
  * a click on it followed by a click on the page puts the window there (Esc cancels). `resizable` adds a handle at the
  * corner that works the same way: drag, arrow keys, or click and then click the new corner. The window
  * stays inside the viewport. Esc closes it when focus is inside; focus goes back to where it was.
- * With `persist-key` position and size are kept in the app state (entry `dialog:<persist-key>`).
+ * With `persist-key` the dialog keeps position and size in the app state (entry `dialog:<persist-key>`).
  *
  * i18n keys: `moveWindow`, `resizeWindow` (names of the two handles); `move-label` and `resize-label` override them.
  *

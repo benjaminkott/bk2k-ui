@@ -27,7 +27,7 @@ let uid = 0;
  * ```
  *
  * - **Content**: `items`, `search`, `query`, `recent-key`, `debounce`, `placeholder` and
- *   `empty-text` are passed to the command menu; see `<bk-command-menu>` for filtering, keyboard
+ *   `empty-text` go to the command menu; see `<bk-command-menu>` for filtering, keyboard
  *   and recents.
  * - **Running** an item fires the menu's cancelable `select` (`detail.item`, it bubbles out of the
  *   palette); unless cancelled, an item with `href` is followed and the palette closes.

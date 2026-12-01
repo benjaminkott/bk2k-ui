@@ -64,7 +64,7 @@ export const Labelled: Story = {
   </bk-cluster>`,
 };
 
-/** `for` names an element by id: its value (inputs) or its text is copied. */
+/** `for` names an element by id: the button copies its value (inputs) or its text. */
 export const ForAnElement: Story = {
   name: "For an element",
   render: () => html`<bk-cluster>

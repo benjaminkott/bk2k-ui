@@ -83,7 +83,7 @@ let uid = 0;
  *   `stop`. The user can still send (a message added to the running turn); cancel `send` if the
  *   app does not allow that.
  * - `sending` means the app saves the message now: the send button shows a spinner and nothing
- *   sends a second time. The user can still edit the text. To keep the text until it is saved,
+ *   sends a second time. The user can still edit the text. To keep the text until the app saves it,
  *   cancel `send`, set `sending`, and empty `value` when the save is done.
  * - `maxlength` limits the text as on a `<textarea>`: the field takes no more characters.
  * - The field grows from `rows` lines (default 1) to `max-rows` (default 12) lines, then scrolls.
@@ -110,7 +110,7 @@ let uid = 0;
  *   stays one unit in the text: it shows tinted like a mention, Backspace or Delete next to it
  *   removes it whole, ← and → step over it, and the caret does not go into it. `tokens` lists them
  *   (`{ trigger, value, label, start, end }`), and `send` gives them in `detail.tokens`. An edit
- *   inside a token (a paste over it) makes it plain text. The field stays a textarea: the form value
+ *   inside a token (a paste over it) turns it into plain text. The field stays a textarea: the form value
  *   is the plain text, paste and input methods work as usual. Screen readers hear "Mina Okafor
  *   added" and "Mina Okafor removed" (i18n `composerTokenAdded`, `composerTokenRemoved`).
  * - **History**: with `history`, ↑ in an empty field or on the first line recalls the messages sent
@@ -118,7 +118,7 @@ let uid = 0;
  *   draft. `history-key` keeps the history in the app state (entry `composer-history:<key>`, see
  *   `<bk-app-state>`); without it the history lasts as long as the element.
  * - **Attachments**: files pasted into the field or dropped on the box fire `attach` with
- *   `{ files }`; the box shows a drop target while files are dragged over it. A paste that also
+ *   `{ files }`; the box shows a drop target while the user drags files over it. A paste that also
  *   holds text (some screenshot tools copy both) pastes the text too. Show them as chips
  *   (`<bk-chip removable>`, a thumbnail or spinner in its `start`) in the `header` slot.
  *
@@ -256,7 +256,7 @@ export class BkComposer extends FormControl {
   private declare dropping: boolean;
   /** The trigger and query the suggestions are for. */
   private token: CompletionQuery | null = null;
-  /** Answers of earlier queries that come in late are dropped. */
+  /** The composer drops answers of earlier queries that come in late. */
   private ask = 0;
   /** The number of suggestions announced last (0: none showed). */
   private announced = 0;

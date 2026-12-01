@@ -35,7 +35,7 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  *
  * `busy` marks a card that reloads (a filter changed): the content stays, a veil with a spinner covers it and it
  * cannot be used until the new data is there. The veil shows after `--bk-loading-delay` (a fast reload does not
- * flash) and stays at least `--bk-loading-min`. `aria-busy` is set at once; the text (`busy-label`) is announced once.
+ * flash) and stays at least `--bk-loading-min`. The card sets `aria-busy` at once and announces the text (`busy-label`) once.
  *
  * @slot media - Full-bleed media on top (image, video, preview).
  * @slot media-start - Badges or buttons over the top start corner of the media.

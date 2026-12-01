@@ -18,7 +18,7 @@ if (!getIcon("share")) {
 
 /** Detail of the `share` event. */
 export interface ShareDetail {
-  /** `native` when the system share sheet was used, `copy` when the link was copied. */
+  /** `native` when the button used the system share sheet, `copy` when it copied the link. */
   method: "native" | "copy";
   url: string;
 }
@@ -39,7 +39,7 @@ export interface ShareDetail {
  * no event fires; any other failure of the sheet falls back to copying.
  *
  * By default it is an icon button (`variant="ghost"`), named by `label`. With text in the default
- * slot it is a labelled button (`variant="outline"`); the text is replaced by "Copy link" where the
+ * slot it is a labelled button (`variant="outline"`); the button replaces the text with "Copy link" where the
  * browser cannot share. `variant` and `size` work as on `<bk-button>`.
  *
  * i18n keys: `share`, `copyLink`, `linkCopied`. `label`, `copy-label` and `copied-label` override them.

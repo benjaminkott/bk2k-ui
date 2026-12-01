@@ -94,7 +94,7 @@ export class BkCarousel extends LitElement {
   private pointerIn = false;
   private focusIn = false;
   private visible = new Map<Element, number>();
-  /** The slide a scroll goes to (set by code); the scroll position is ignored until it is there. */
+  /** The slide a scroll goes to (set by code); the component ignores the scroll position until it is there. */
   private target: number | null = null;
   private targetTimer = 0;
   /** The slides were set up once (a start `index` scrolled there). */

@@ -85,7 +85,7 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
-/** Matching ignores case and diacritics ("malmo" finds Malmö) and needs every typed word; the matched text is marked. Icons and descriptions come from `data-icon` and `data-description`. */
+/** Matching ignores case and diacritics ("malmo" finds Malmö) and needs every typed word; the combobox marks the matched text. Icons and descriptions come from `data-icon` and `data-description`. */
 export const Search: Story = {
   render: () => html`<bk-combobox label="Person" placeholder="Name or role…" icon="search" clearable>
     <option value="ada" data-icon="person" data-description="Engineering">Ada Lindholm</option>
@@ -109,7 +109,7 @@ export const Groups: Story = {
   </bk-combobox>`,
 };
 
-/** `search` loads the options: it runs debounced while you type and when the list opens, with a loading row; outdated calls are aborted. Type "xyz" for the empty row. */
+/** `search` loads the options: it runs debounced while you type and when the list opens, with a loading row; the combobox aborts outdated calls. Type "xyz" for the empty row. */
 export const Async: Story = {
   render: () => html`<bk-combobox label="Country" placeholder="Search a country…" icon="search" .search=${searchCountries}></bk-combobox>`,
 };

@@ -42,7 +42,7 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  * amount, `show="amount"`) printed inside at the leading edge when it fits; the legend lists the
  * names in block order without numbers. `variant="thin"` (8px, fully rounded ends, no text) sits
  * beside the figures it summarises, in list and table rows; its legend carries the numbers
- * (share, or amount with `show="amount"`) since the bar prints none. Parts are separated by the 2px
+ * (share, or amount with `show="amount"`) since the bar prints none. The chart separates parts with the 2px
  * surface gap; a part at zero draws nothing. Hover and keyboard focus (one tab stop, arrow keys)
  * show each part's name, amount and share, and the data table is always there for screen readers.
  * `bare` drops heading row and legend for rows that share one legend or carry their own swatches.

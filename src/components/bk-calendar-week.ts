@@ -201,7 +201,7 @@ export class BkCalendarWeek extends LitElement {
   declare firstDay: number | undefined;
   /** BCP 47 locale for names and times. Defaults to the nearest `lang`. */
   declare locale: string | undefined;
-  /** IANA time zone (`Europe/Berlin`) of the grid: "today" and the now line are read in it, and events with an offset or `Z` (`2026-11-24T09:00Z`) are shown in it. Events without an offset are wall-clock times and stay as written. Default: the browser's zone. */
+  /** IANA time zone (`Europe/Berlin`) of the grid: "today" and the now line use it. The grid shows events with an offset or `Z` (`2026-11-24T09:00Z`) in it. Events without an offset are wall-clock times and stay as written. Default: the browser's zone. */
   declare timeZone: string | undefined;
   private declare childEvents: BkCalendarEvent[];
   /** The slot with the Tab stop: day column and slot row. */

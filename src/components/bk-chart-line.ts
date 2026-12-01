@@ -61,7 +61,7 @@ function toTime(v: unknown): number {
  * `compare` takes the rows of a previous period and draws them as a dashed line behind the current
  * one (matched by position); the tooltip and the table list both values and the change. With
  * `selectable` a drag over the plot, two clicks, or Shift + arrow keys then Enter select a range:
- * the chart zooms to it unless the cancelable `select` event is cancelled (then the app uses the
+ * the chart zooms to it unless the app cancels the cancelable `select` event (then the app uses the
  * range, for example to filter a table). A "Reset zoom" button and `reset()` bring the full range back.
  * Every chart describes its data in one line (start, end, trend, peak, marks, comparison): the
  * description of the figure for screen readers; `show-summary` shows it, `summary` replaces it.

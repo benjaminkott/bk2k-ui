@@ -19,7 +19,7 @@ import "./bk-button.js";
  * that hides. It keeps clear of the safe area, the on-screen keyboard and, in `<bk-shell-app>`, the status bar and
  * the bottom navigation (it reads the `scroll-padding-bottom` that the shell sets on the document).
  *
- * The button is hidden while it does not show: it is not focusable and not read.
+ * The button is hidden while it does not show: it is not focusable and screen readers do not read it.
  *
  * i18n key: `backToTop`; `label` overrides it.
  *

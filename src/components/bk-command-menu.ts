@@ -60,13 +60,13 @@ interface Group { label: string; rows: Row[] }
  *
  * - **Results** come from `items` (filtered here: every word of the query must occur in the
  *   label or `keywords`) and/or the async `search` provider (debounced by `debounce` ms, a spinner
- *   while it runs, outdated calls aborted). Items are grouped by `group` in order of appearance.
+ *   while it runs, the menu aborts outdated calls). Items are grouped by `group` in order of appearance.
  * - **Keyboard** (focus stays in the field, `aria-activedescendant` marks the option): ↑/↓ move
  *   (wrapping), Home/End and PageUp/PageDown jump, Enter runs the highlighted option. The
  *   highlighted option looks like a hovered one; the pointer moves the highlight.
- * - **Running** an item fires a cancelable `select` (`detail.item`); unless cancelled, it is
- *   remembered (with `recent-key`) and an item with `href` is followed.
- * - **Recent**: with `recent-key` the last chosen items are kept in the app state
+ * - **Running** an item fires a cancelable `select` (`detail.item`); unless cancelled, the menu
+ *   remembers it (with `recent-key`) and follows an item with `href`.
+ * - **Recent**: with `recent-key` the menu keeps the last chosen items in the app state
  *   (entry `command-menu:<key>`, see `<bk-app-state>`) and listed first while the query is empty.
  *
  * i18n keys: `commandPlaceholder`, `commandResults` (list name), `commandNoResults`,
