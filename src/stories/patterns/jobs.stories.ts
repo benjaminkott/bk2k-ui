@@ -26,7 +26,7 @@ const meta = {
 - **A step** is a \`bk-steps-item\` with its state and its duration in \`end\`. What it wrote goes into the \`output\` slot as a \`bk-code live\`: the title opens it, and it stands open while the step is not done. The output follows its end while it grows, unless the reader scrolls up.
 - **States**: \`done\`, \`current\`, \`pending\`, \`error\`, and \`skipped\` or \`cancelled\` for steps that did not run to their end.
 - **Many jobs at once** (checks): one \`bk-steps\` for each workflow under a small heading, the summary in the heading of the card.
-- **History in a pane**: each run is a \`bk-steps-item\` on its own, the same row as a step: the marker says the result, \`end\` the duration, the title opens the run. A hairline separates the runs. The run is its \`bk-steps\` in \`output\` (a run of one step: its \`bk-code\`). "Cancel run" stands under the open run, not in the row. One run stands open at a time.
+- **History in a pane**: each run is a \`bk-steps-item\` on its own, the same row as a step: the marker says the result, \`end\` the duration, the title opens the run. The run is its \`bk-steps\` in \`output\` (a run of one step: its \`bk-code\`). "Cancel run" stands under the open run, not in the row. One run stands open at a time.
 - **History on a page**: past runs are rows of a \`bk-item-group\`; each opens the page of its run. A status dot and the text say the result (the dot is decorative; the text names the result).
 - **Announce** a change of the result (\`announce()\`), not each line of output.`,
       },

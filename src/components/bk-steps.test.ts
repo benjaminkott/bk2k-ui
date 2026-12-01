@@ -370,7 +370,7 @@ describe("bk-steps-item output", () => {
 });
 
 describe("bk-steps-item on its own", () => {
-  it("is a run of a history: no line, no number, no list item, a hairline to the run before; its title opens the output", async () => {
+  it("is a run of a history: no line, no number, no list item; its title opens the output", async () => {
     const host = await mount<HTMLDivElement>(`<div>
       <bk-steps-item state="done" heading="Deploy" level="3" description="2 days ago"><span slot="end">3:41</span><div slot="output">run</div></bk-steps-item>
       <bk-steps-item heading="Import"><div slot="output">queued</div></bk-steps-item>
@@ -380,8 +380,6 @@ describe("bk-steps-item on its own", () => {
     expect(line(run)).toBe("none");
     expect(internals(run).role).toBeNull();
     expect(text(queued, ".marker")).toBe("");
-    expect(getComputedStyle(run).borderBlockStartWidth).toBe("0px");
-    expect(getComputedStyle(queued).borderBlockStartWidth).not.toBe("0px");
     const button = run.shadowRoot!.querySelector<HTMLButtonElement>("button.link")!;
     expect(button.getAttribute("aria-expanded")).toBe("false");
     button.click();
