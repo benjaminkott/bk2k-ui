@@ -65,10 +65,10 @@ describe("plural messages", () => {
     expect(translate("en", "comboboxResults", { count: 1 })).toBe("1 result");
     expect(translate("en", "comboboxResults", { count: 0 })).toBe("0 results");
     expect(translate("en", "comboboxResults", { count: 5 })).toBe("5 results");
-    expect(translate("en", "filesSelected", { count: 0 })).toBe("No file chosen");
-    expect(translate("en", "filesSelected", { count: 1 })).toBe("1 file chosen");
+    expect(translate("en", "filesSelected", { count: 0 })).toBe("No file selected");
+    expect(translate("en", "filesSelected", { count: 1 })).toBe("1 file selected");
     expect(translate("en", "diffCounts", { added: 1, removed: 3 })).toBe("1 line added, 3 removed");
-    expect(translate("en", "checkAtMost", { max: 1 })).toBe("Please check no more than 1 option.");
+    expect(translate("en", "checkAtMost", { max: 1 })).toBe("Check at most 1 option.");
     expect(translate("en", "charactersLeft", { count: 1200, left: "1,200" })).toBe("1,200 characters left");
     expect(translate("en", "characterCountLabel", { count: 1, max: "" })).toBe("1 character");
     expect(translate("en", "characterCountLabel", { count: 3, max: 10 })).toBe("3 of 10 characters");

@@ -502,7 +502,7 @@ describe("bk-table copy and CSV", () => {
       key(box, "c", { ctrlKey: true });
       await wait(80);
       expect(copied).toBe(`Alpha\t"says ""hi"", then\nleaves"\t1234.5\r\nBeta\tplain\t9`);
-      expect(live()).toBe("Copied 2 rows");
+      expect(live()).toBe("2 rows copied");
     } finally {
       navigator.clipboard.writeText = original;
     }

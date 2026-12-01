@@ -223,12 +223,12 @@ export const ChooseFiles: Story = {
     const show = (e: Event) => {
       const b = e.target as HTMLElement & { files: readonly File[] };
       const out = b.parentElement!.querySelector("bk-text")!;
-      out.textContent = b.files.map((f) => f.name).join(", ") || "No file chosen";
+      out.textContent = b.files.map((f) => f.name).join(", ") || "No file selected";
     };
     return html`<bk-cluster>
       <bk-button type="file" multiple variant="ghost" icon="attach-file" label="Attach files" @change=${show}></bk-button>
       <bk-button type="file" accept="image/*" icon="image" @change=${show}>Choose a picture</bk-button>
-      <bk-text variant="small" muted>No file chosen</bk-text>
+      <bk-text variant="small" muted>No file selected</bk-text>
     </bk-cluster>`;
   },
 };

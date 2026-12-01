@@ -73,7 +73,7 @@ describe("bk-folder-browser", () => {
   it("shows the empty slot without subfolders, with a translated default", async () => {
     const el = await mount((e) => (e.path = "/tmp"));
     const empty = el.shadowRoot!.querySelector(".empty")!;
-    expect(empty.textContent!.trim()).toBe("No folders in here.");
+    expect(empty.textContent!.trim()).toBe("This folder contains no folders.");
     expect(el.shadowRoot!.querySelector("bk-menu-list")).toBeNull();
   });
 });

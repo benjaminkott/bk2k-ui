@@ -108,7 +108,7 @@ describe("bk-checkbox-group", () => {
     el.value = [];
     await flush(el);
     expect(el.validity.valueMissing).toBe(true);
-    expect(el.validationMessage).toBe("Please check at least one option.");
+    expect(el.validationMessage).toBe("Check at least one option.");
     expect(f.checkValidity()).toBe(false);
     await flush(el);
     expect(el.invalid).toBe(false); // checkValidity() only answers
@@ -121,13 +121,13 @@ describe("bk-checkbox-group", () => {
     el.value = ["a"];
     await flush(el);
     expect(el.validity.rangeUnderflow).toBe(true);
-    expect(el.validationMessage).toBe("Please check at least 2 options.");
+    expect(el.validationMessage).toBe("Check at least 2 options.");
 
     el.max = 2;
     el.value = ["a", "b", "c"];
     await flush(el);
     expect(el.validity.rangeOverflow).toBe(true);
-    expect(el.validationMessage).toBe("Please check no more than 2 options.");
+    expect(el.validationMessage).toBe("Check at most 2 options.");
 
     el.value = ["a", "b"];
     await flush(el);

@@ -26,7 +26,7 @@ describe("bk-message-approval", () => {
     expect(got).toEqual([true]);
     expect(el.outcome).toBe("approved");
     expect(el.shadowRoot!.querySelector("[part=actions]")).toBeNull();
-    expect(el.shadowRoot!.querySelector("[part=outcome]")!.textContent!.trim()).toBe("Approved by you");
+    expect(el.shadowRoot!.querySelector("[part=outcome]")!.textContent!.trim()).toBe("You approved");
     // Decided once: a second decision does nothing.
     expect(el.decide(false)).toBe(false);
   });

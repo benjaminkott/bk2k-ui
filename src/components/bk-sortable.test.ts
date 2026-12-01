@@ -84,7 +84,7 @@ describe("bk-sortable", () => {
     await key(b, " ");
     expect(b.hasAttribute("data-sortable-dragging")).toBe(true);
     await el.updateComplete;
-    expect(live(el)).toBe("Picked up B. Position 2 of 4.");
+    expect(live(el)).toBe("B picked up. Position 2 of 4.");
     await key(b, "ArrowDown");
     await el.updateComplete;
     expect(live(el)).toBe("B, position 3 of 4.");
@@ -99,7 +99,7 @@ describe("bk-sortable", () => {
     const e = events[0];
     expect(e.cancelable && e.bubbles && e.composed).toBe(true);
     expect(e.detail).toMatchObject({ item: b, from: 1, to: 3, fromList: el, toList: el });
-    expect(live(el)).toBe("Dropped B. Position 4 of 4.");
+    expect(live(el)).toBe("B dropped. Position 4 of 4.");
     expect(b.hasAttribute("data-sortable-dragging")).toBe(false);
     expect(indicator(el).hidden).toBe(true);
     // Without `move` the app owns the order: the DOM is unchanged.
@@ -129,7 +129,7 @@ describe("bk-sortable", () => {
     await el.updateComplete;
     expect(events).toHaveLength(0);
     expect(texts(el)).toEqual(["A", "B", "C", "D"]);
-    expect(live(el)).toBe("Movement cancelled. A is back at position 1 of 4.");
+    expect(live(el)).toBe("Move cancelled. A is back at position 1 of 4.");
   });
 
   it("a cancelled reorder keeps the order, also with `uncontrolled`", async () => {
@@ -142,7 +142,7 @@ describe("bk-sortable", () => {
     await key(a, " ");
     await el.updateComplete;
     expect(texts(el)).toEqual(["A", "B", "C", "D"]);
-    expect(live(el)).toContain("Movement cancelled");
+    expect(live(el)).toContain("Move cancelled");
   });
 
   it("announces in German", async () => {
@@ -376,7 +376,7 @@ describe("bk-sortable", () => {
       expect(events).toHaveLength(1);
       expect(events[0].detail).toMatchObject({ from: 0, to: 1 });
       expect(texts(el)).toEqual(["B", "A", "C"]);
-      expect(live(el)).toBe("Dropped A. Position 2 of 3.");
+      expect(live(el)).toBe("A dropped. Position 2 of 3.");
     });
 
     it("Move to bottom and Move to top", async () => {

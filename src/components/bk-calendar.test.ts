@@ -136,7 +136,7 @@ describe("bk-calendar", () => {
       await userEvent.click($(el, '.cell[data-key="2026-11-20"]'));
       await el.updateComplete;
       expect([el.startValue, el.endValue]).toEqual(["2026-11-20", ""]);
-      expect(el.shadowRoot!.querySelectorAll('[aria-live="polite"]')[1].textContent).toContain("Now choose the end date");
+      expect(el.shadowRoot!.querySelectorAll('[aria-live="polite"]')[1].textContent).toContain("Now select the end date");
       await userEvent.click($(el, '.cell[data-key="2026-11-10"]'));
       await el.updateComplete;
       expect([el.startValue, el.endValue]).toEqual(["2026-11-10", "2026-11-20"]);

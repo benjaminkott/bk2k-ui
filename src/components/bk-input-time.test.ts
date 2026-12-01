@@ -124,7 +124,7 @@ describe("bk-input-time", () => {
     el.value = "07:59";
     await el.updateComplete;
     expect(el.validity.rangeUnderflow).toBe(true);
-    expect(el.validationMessage).toBe("Please choose 08:00 or later.");
+    expect(el.validationMessage).toBe("Select 08:00 or later.");
     el.value = "18:30";
     await el.updateComplete;
     expect(el.validity.rangeOverflow).toBe(true);
@@ -142,7 +142,7 @@ describe("bk-input-time", () => {
     el.value = "12:10";
     await el.updateComplete;
     expect(el.validity.stepMismatch).toBe(true);
-    expect(el.validationMessage).toBe("Please choose a valid time, e.g. 12:00.");
+    expect(el.validationMessage).toBe("Select a valid time, for example 12:00.");
     el.value = "";
     await el.updateComplete;
     expect(el.validity.valueMissing).toBe(true);

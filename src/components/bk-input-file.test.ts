@@ -94,7 +94,7 @@ describe("bk-input-file", () => {
     const form = await mount(`<form><bk-input-file name="site" label="Site" folders></bk-input-file></form>`) as HTMLFormElement;
     const el = form.querySelector<BkInputFile>("bk-input-file")!;
     const folderButton = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=browse-folder]")!;
-    expect(folderButton.textContent).toBe("choose a folder");
+    expect(folderButton.textContent).toBe("select a folder");
     expect(el.shadowRoot!.querySelector("input[webkitdirectory]")).not.toBeNull();
     // Files of a chosen folder carry their path, as the native folder input gives them.
     const inFolder = (path: string) => Object.defineProperty(file(path.split("/").pop()!, "text/html"), "webkitRelativePath", { value: path });

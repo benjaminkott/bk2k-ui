@@ -63,7 +63,7 @@ export const States: Story = {
   render: () => html`<bk-stack>
     <bk-input-rating label="Hover" value="2" data-state="hover" data-state-part=".zone[aria-label='4 of 5']"></bk-input-rating>
     <bk-input-rating label="Focus" value="2" data-state="focus" data-state-part=".zone[tabindex='0']"></bk-input-rating>
-    <bk-input-rating label="Required" required error="Please select one of these options."></bk-input-rating>
+    <bk-input-rating label="Required" required error="Select one of these options."></bk-input-rating>
     <bk-input-rating label="Disabled" value="3" disabled></bk-input-rating>
   </bk-stack>`,
 };

@@ -48,7 +48,7 @@ describe("bk-listbox-transfer", () => {
     expect(labels(available)).toEqual(["Write", "Export", "Billing", "Gone"]);
     expect(labels(chosen)).toEqual(["Read"]);
     expect(available.getAttribute("label")).toBe("Available (4)");
-    expect(chosen.getAttribute("label")).toBe("Chosen (1)");
+    expect(chosen.getAttribute("label")).toBe("Added (1)");
     expect(available.multiple).toBe(true);
     expect(el.shadowRoot!.querySelector("[role=group]")).not.toBeNull();
     expect(el.values).toEqual(["read"]);
@@ -92,7 +92,7 @@ describe("bk-listbox-transfer", () => {
     await userEvent.keyboard("{Enter}");
     await sync(el);
     expect(el.values).toEqual(["read", "write"]);
-    expect(el.shadowRoot!.querySelector("[role=status]")!.textContent).toBe("Write moved to Chosen");
+    expect(el.shadowRoot!.querySelector("[role=status]")!.textContent).toBe("Write moved to Added");
     const row = [...lists(el)[0].shadowRoot!.querySelectorAll<HTMLElement>("[role=option]")].find((o) => o.textContent!.includes("Billing"))!;
     row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, composed: true }));
     await sync(el);

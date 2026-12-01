@@ -84,7 +84,7 @@ describe("bk-drawer swipe (bottom sheet)", () => {
     const h = handle(d);
     expect(h.getAttribute("part")).toBe("handle");
     expect(h.getAttribute("role")).toBe("separator");
-    expect(h.getAttribute("aria-label")).toBe("Drag or tap to resize, drag down to close");
+    expect(h.getAttribute("aria-label")).toBe("Drag or tap to resize. Drag down to close.");
     expect(h.hidden).toBe(false);
     expect(h.tabIndex).toBe(0);
     settleHeight(d);

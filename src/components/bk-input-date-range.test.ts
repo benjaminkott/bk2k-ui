@@ -134,7 +134,7 @@ describe("bk-input-date-range", () => {
     expect(el.validity.rangeOverflow).toBe(true);
     await type(el, "01/11/2026 –");
     expect(el.validity.badInput).toBe(true);
-    expect(el.validationMessage).toBe("Please enter a start and an end date.");
+    expect(el.validationMessage).toBe("Enter a start date and an end date.");
     await type(el, "");
     expect(el.validity.valueMissing).toBe(true);
     expect([...new FormData(form).keys()]).toEqual([]);

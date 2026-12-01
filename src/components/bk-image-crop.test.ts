@@ -36,7 +36,7 @@ describe("bk-image-crop", () => {
     expect(stage(el).getAttribute("role")).toBe("group");
     expect(stage(el).getAttribute("aria-label")).toBe("Profile photo");
     expect(stage(el).getAttribute("tabindex")).toBe("0");
-    expect(el.shadowRoot!.querySelector("#help")!.textContent).toContain("Arrow keys");
+    expect(el.shadowRoot!.querySelector("#help")!.textContent).toContain("The arrow keys");
   });
 
   it("arrow keys move the picture inside the limits; Shift moves further", async () => {

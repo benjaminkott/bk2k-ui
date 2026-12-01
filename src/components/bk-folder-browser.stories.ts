@@ -53,6 +53,6 @@ export const WindowsPath: Story = {
 /** No subfolders: the `empty` slot says what happens next. */
 export const Empty: Story = {
   render: () => html`<bk-surface layer="sunken" bordered padding="2">
-    <bk-folder-browser path="/home/me/notes" .places=${places}><span slot="empty">No folders in here. Next uses notes.</span></bk-folder-browser>
+    <bk-folder-browser path="/home/me/notes" .places=${places}><span slot="empty">This folder contains no folders. Next uses notes.</span></bk-folder-browser>
   </bk-surface>`,
 };

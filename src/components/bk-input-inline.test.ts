@@ -98,7 +98,7 @@ describe("bk-input-inline", () => {
     await userEvent.keyboard("{Enter}");
     await el.updateComplete;
     expect(el.editing).toBe(true);
-    expect($(el, "[role=alert]").textContent).toBe("Please enter a value.");
+    expect($(el, "[role=alert]").textContent).toBe("Enter a value.");
     await type(el, "a");
     await userEvent.keyboard("{Enter}");
     await el.updateComplete;

@@ -238,11 +238,11 @@ describe("bk-input-date", () => {
     expect(input(el).value).toBe("10.05.2026"); // date locale follows lang
     expect($(el, ".trigger").getAttribute("aria-label")).toBe("Datum wählen");
     await type(el, "kein Datum");
-    expect(el.validationMessage).toBe("Bitte gib ein gültiges Datum ein.");
+    expect(el.validationMessage).toBe("Geben Sie ein gültiges Datum ein.");
     await type(el, "30.04.2026");
-    expect(el.validationMessage).toBe("Bitte wähle den 1. Mai 2026 oder später.");
+    expect(el.validationMessage).toBe("Wählen Sie den 1. Mai 2026 oder später.");
     await type(el, "1.6.2026");
-    expect(el.validationMessage).toBe("Bitte wähle den 31. Mai 2026 oder früher.");
+    expect(el.validationMessage).toBe("Wählen Sie den 31. Mai 2026 oder früher.");
     await open(el);
     expect($c(el, ".nav").getAttribute("aria-label")).toBe("Vorheriger Monat");
   });
@@ -251,11 +251,11 @@ describe("bk-input-date", () => {
     const wrap = await mount(`<div lang="de"><bk-input-date locale="en-US" value="2026-11-01"></bk-input-date></div>`);
     const el = wrap.querySelector<BkInputDate>("bk-input-date")!;
     expect(input(el).value).toBe("11/01/2026");
-    expect($(el, ".trigger").getAttribute("aria-label")).toBe("Choose date");
+    expect($(el, ".trigger").getAttribute("aria-label")).toBe("Select date");
     registerTranslations("en", { chooseDate: "Pick a day" });
     await el.updateComplete;
     expect($(el, ".trigger").getAttribute("aria-label")).toBe("Pick a day");
-    registerTranslations("en", { chooseDate: "Choose date" });
+    registerTranslations("en", { chooseDate: "Select date" });
   });
 
   it("re-formats the text when <html lang> changes", async () => {

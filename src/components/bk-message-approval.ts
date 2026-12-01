@@ -18,7 +18,7 @@ export interface ApprovalDecideDetail {
 /**
  * A request of an agent in the thread: it wants to run something and waits for the user to allow
  * or deny it. The request stays in the conversation, so the user can read what came before, and
- * the decision stays there too ("Approved by you").
+ * the decision stays there too ("You approved").
  *
  * ```html
  * <bk-message author="Assistant">
@@ -33,8 +33,8 @@ export interface ApprovalDecideDetail {
  *   `data-decision="allow"` or `data-decision="deny"` decides on click, other buttons do what the
  *   app wants (call `decide()` yourself).
  * - `decide(approved)` fires a cancelable `decide` with `{ approved }`. Not cancelled, `outcome`
- *   becomes `approved` or `denied`: the actions go, and a line "Approved by you" or "Denied by
- *   you" stays (i18n `approvalApproved`, `approvalDenied`; `outcome-text` replaces it). Set
+ *   becomes `approved` or `denied`: the actions go, and a line "You approved" or "You denied"
+ *   stays (i18n `approvalApproved`, `approvalDenied`; `outcome-text` replaces it). Set
  *   `outcome` to show a decision that was made earlier or elsewhere.
  * - `tone`: `attention` (default: something waits for the user), `warning` or `danger` for a
  *   risky action, `info`, `neutral`. The whole border and the tint show the tone.
