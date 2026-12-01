@@ -70,7 +70,7 @@ export function parseSizes(value: string | null): number[] {
  * - **Maximum size** per pane: `data-max`, in px or percent like `data-min`.
  * - **Panes that keep their size** (`data-keep-size`): while the split grows or shrinks, the pane
  *   keeps its size in px and the other panes take the change (a sidebar or a terminal beside a
- *   conversation). With `persist-key` its size is kept in px too, one for each direction.
+ *   conversation). With `persist-key` the split keeps its size in px too, one for each direction.
  *   `data-size` (px) is the size it starts at while none is known yet.
  * - **Collapsible** panes (`data-collapsible`) snap to 0 when dragged below half their minimum;
  *   double-click or Enter on the divider restores them. A collapsed pane gets `inert` and
@@ -84,12 +84,12 @@ export function parseSizes(value: string | null): number[] {
  *   `sizes` (animated unless the user prefers reduced motion).
  * - **Keyboard** (WAI-ARIA window splitter): dividers are focusable `role="separator"` with
  *   `aria-valuenow` = the size of the pane before them in percent, `aria-controls` that pane. ←/→ (↑/↓ when vertical) move by
- *   1%, with Shift by 10%; Home/End move to the minimum/maximum; Enter collapses or restores a
- *   collapsible neighbour; Escape cancels a drag.
+ *   1%, with Shift by 10%. Home/End move to the minimum/maximum. Enter collapses or restores a
+ *   collapsible neighbour. Escape cancels a drag.
  * - **Menu (no dragging needed).** A click or tap on a divider (no movement, one click: a double click still resets),
- *   or the ContextMenu key or Shift+F10 on a focused divider, opens a menu: the pane before the divider gets 25 %,
- *   50 % or 75 % of the room of the two panes, Collapse or Restore (when a pane beside it is collapsible), and
- *   Reset size. Sizes the minimums or maximums do not allow are disabled. The choice persists like a drag.
+ *   or the ContextMenu key or Shift+F10 on a focused divider, opens a menu. It offers 25 %,
+ *   50 % or 75 % of the room of the two panes for the pane before the divider, Collapse or Restore (when a pane
+ *   beside it is collapsible), and Reset size. The component disables sizes that the minimums or maximums do not allow. The choice persists like a drag.
  * - `persist-key` keeps the sizes in the app state (entry `split:<persist-key>`, see `<bk-app-state>`;
  *   localStorage by default); sizes stored there from elsewhere apply right away.
  * - Below `stack-below` px of width the panes stack in one column without dividers.
@@ -97,7 +97,7 @@ export function parseSizes(value: string | null): number[] {
  *   the first pane (the list) or the last one (the detail) instead of all of them. A "Back" button above the
  *   detail goes to the list: it sets `show="list"`, fires `change` (`detail.show`) and moves focus to the list.
  *   The app sets `show="detail"` when the user opens an entry (and focus moves to the detail). Wide, both panes
- *   show and `show` changes nothing. With `persist-key`, `show` is kept too.
+ *   show and `show` changes nothing. With `persist-key`, the split keeps `show` too.
  *
  *   ```html
  *   <bk-split stack-below="640" show="detail">
@@ -196,7 +196,7 @@ export class BkSplit extends LitElement {
   private restore = new WeakMap<Element, number>();
   /** Panes the user opened or closed with `toggle()`: they keep that state when they start or stop floating. */
   private chosen = new WeakSet<Element>();
-  /** The element that had the focus when `toggle()` opened a pane: it gets the focus back when the pane is dismissed. */
+  /** The element that had the focus when `toggle()` opened a pane: it gets the focus back when the user dismisses the pane. */
   private openers = new WeakMap<Element, Element>();
   /** The px size of each `data-keep-size` pane, per direction, while it was open. */
   private kept = new Map<number, { horizontal?: number; vertical?: number }>();
@@ -217,7 +217,7 @@ export class BkSplit extends LitElement {
   /** The sizes the page gave, kept apart from the read-back `sizes`: panes that come later still get them. */
   private authored: number[] = [];
   private loaded = false;
-  /** The sizes in the app state; sizes stored from elsewhere are applied like a new `sizes`. */
+  /** The sizes in the app state; the component applies sizes stored from elsewhere like a new `sizes`. */
   private stored = new StateController<number[]>(this, () => this.persistKey && `split:${this.persistKey}`, {
     onChange: (v) => {
       if (!this.loaded) return;
@@ -230,7 +230,7 @@ export class BkSplit extends LitElement {
     },
   });
 
-  /** `show` as the markup set it: back to it when the stored entry is removed. */
+  /** The `show` value that the markup sets: the split goes back to it when the stored entry goes away. */
   private authoredShow?: SplitShow;
   private showSeen = false;
   private storedShow = new StateController<SplitShow>(this, () => this.persistKey && `split:${this.persistKey}:show`, {
@@ -490,7 +490,7 @@ export class BkSplit extends LitElement {
 
   /** `show` changed: keep it in the app state and move focus to the pane that shows now (stacked only). */
   private onShow(before: SplitShow | undefined) {
-    // The first value is the markup's: only later changes are the user's and are kept.
+    // The first value is the markup's: only later changes are the user's, and the split keeps them.
     if (this.showSeen && this.show) this.storedShow.set(this.show);
     this.showSeen = true;
     if (!this.stacked || !this.show || !before || before === this.show) return;
@@ -750,7 +750,7 @@ export class BkSplit extends LitElement {
     grid.animate({ [prop]: [from, this.template(next, `${this.track}px`)] }, { duration: ANIMATE_MS, easing: EASE });
   }
 
-  /** Divider i is hidden beside a floating pane and beside a closed pane that opens only through `toggle()`. */
+  /** The split hides divider i beside a floating pane and beside a closed pane that opens only through `toggle()`. */
   private dividerHidden(i: number, floats = this.floats()) {
     if (floats.has(i) || floats.has(i + 1)) return true;
     return (this.toggleOnly(i) && this.fr[i] === 0) || (this.toggleOnly(i + 1) && this.fr[i + 1] === 0);

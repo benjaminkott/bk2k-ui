@@ -50,7 +50,7 @@ const leavesOf = (n: TreeNode): TreeNode[] => (n.children.length ? n.children.fl
  * a target folder.
  *
  * The data is the markup of `<bk-tree>`: nested `<bk-tree-item>` children with `value`, `label`, `icon`,
- * `disabled` and `expanded`. They are read as data, not shown. The popup renders a real `<bk-tree>` with the
+ * `disabled` and `expanded`. The component reads them as data and does not show them. The popup renders a real `<bk-tree>` with the
  * same rows (no copy of its code), so the keyboard and the look are those of `bk-tree`.
  *
  * ```html
@@ -282,7 +282,7 @@ export class BkSelectTree extends ChoiceField {
     this.commit(on ? [...rest, ...values] : rest);
   }
 
-  /** A branch was opened or closed by the user: remember it (the event does not bubble: the capture phase sees it). */
+  /** The user opened or closed a branch: remember it (the event does not bubble: the capture phase sees it). */
   private onToggle = (e: Event) => {
     const item = e.target as BkTreeItem;
     if (!(item instanceof Element) || item.localName !== "bk-tree-item" || this.query) return;

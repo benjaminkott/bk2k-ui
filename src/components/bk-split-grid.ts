@@ -74,8 +74,8 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  *   where two panes meet: in `"a a, b c"` the line between the columns stops at `a`. Drag it, or
  *   focus it and use the arrow keys (Shift: 10 %), Home and End. A double click resets the
  *   columns to `default-sizes` and the rows to `default-row-sizes` (equal sizes without). `sizes`
- *   and `row-sizes` hold the current sizes as fractions; set them to restore them (a list of
- *   another length is ignored). Every column keeps `min` px and every row `min-row` px: when the
+ *   and `row-sizes` hold the current sizes as fractions; set them to restore them (the grid ignores a list of
+ *   another length). Every column keeps `min` px and every row `min-row` px: when the
  *   sizes do not allow that, the panes scroll. Rows are resizable while they share the height
  *   (no `rows`, or `rows` equal to the number of rows). `persist-key` keeps the sizes in the app
  *   state, one entry per layout (`split-grid:<persist-key>:<areas or column count>`, `…:rows:<rows>`).
@@ -647,7 +647,7 @@ export class BkSplitGrid extends LitElement {
     const template = areas ? `grid-template-areas: ${areas.map((row) => `"${row}"`).join(" ")};` : "";
     const pct = (x: number) => String(Math.round(x * 100));
     const roomOf = (axis: Axis) => Math.max(1, (axis === "col" ? this.width : this.gridHeight) - this.gapPx * ((axis === "col" ? n : r) - 1));
-    // A divider that runs the whole length keeps to the edges of the grid; rows that scroll on are measured.
+    // A divider that runs the whole length keeps to the edges of the grid; the grid measures rows that scroll on.
     const startOf = (across: number[], k: number, count: number) => (k === 0 ? "0" : trackStart(across, k, count));
     const endOf = (across: number[], k: number, count: number) =>
       (k === across.length - 1 && count === across.length ? "0" : `calc(100% - ${trackEnd(across, k, count)})`);

@@ -53,7 +53,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * no elevation and no outer padding; put the list in a container to give it a surface.
  *
  * Semantics: the message is an `article`, named by author and time. In a `bk-message-list`
- * (`role="log"`) new messages are announced.
+ * (`role="log"`) screen readers announce new messages.
  *
  * @slot - The content: text, paragraphs, lists, `bk-code`, tables.
  * @slot start - An avatar or icon beside the message (at the end for a user bubble).

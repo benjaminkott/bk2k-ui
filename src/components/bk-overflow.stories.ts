@@ -32,7 +32,7 @@ export const Priority: Story = {
   </bk-overflow>`,
 };
 
-/** Filter chips above a table: the chips that do not fit are listed in the menu. */
+/** Filter chips above a table: the menu lists the chips that do not fit. */
 export const Chips: Story = {
   render: () => html`<bk-overflow>
     ${["All", "Unpaid", "Overdue", "EU orders", "Refunded", "Archived"].map((name) => html`<bk-button variant="outline" size="sm">${name}</bk-button>`)}

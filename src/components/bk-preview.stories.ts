@@ -66,7 +66,7 @@ export const Poster: Story = {
   render: () => html`<bk-preview poster=${shot} label="A screenshot of the demo page"></bk-preview>`,
 };
 
-/** `facade` shows the poster and a real play button. The page (here a small page, usually a video player) loads only when the button is activated, and then has the focus. */
+/** `facade` shows the poster and a real play button. The page (here a small page, usually a video player) loads only when the user activates the button, and then has the focus. */
 export const Facade: Story = {
   parameters: { width: "md" },
   argTypes: { viewport: { control: false }, interactive: { control: false }, label: { control: false } },

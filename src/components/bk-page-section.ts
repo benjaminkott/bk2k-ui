@@ -183,7 +183,7 @@ export class BkPageSection extends LitElement {
     :host([layer="base"]) { --_bg: var(--bk-layer-base-bg); }
     :host([layer="sunken"]) { --_bg: var(--bk-layer-sunken-bg); }
     :host([layer="raised"]) { --_bg: var(--bk-layer-raised-bg); }
-    /* Bands: the section is a scope (data-bk-scope), so the colours below are derived again inside it. */
+    /* Bands: the section is a scope (data-bk-scope), so the section derives the colours below again inside it. */
     :host([band]) { --_bg: var(--bk-bg); color: var(--bk-text); }
     /* The ink band is a dark band: the dark canvas of the palette, a step above the dark page, with its full chroma. */
     :host([band="ink"]:not([variant="soft"])) { color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1; }
@@ -246,7 +246,7 @@ export class BkPageSection extends LitElement {
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];
 
-  /** The section is a scope while it is a band, so the colours of the band are derived in it. */
+  /** The section is a scope while it is a band, so the section derives the colours of the band in it. */
   private scoped = false;
   /** The section before it has the same background: no space above (see `.joined`). */
   private joined = false;

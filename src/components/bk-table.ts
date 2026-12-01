@@ -283,7 +283,7 @@ const tableStyles = css`
     bk-table > table > tbody[data-bk-state] > tr > td > bk-skeleton { --bk-skeleton-width: var(--bk-table-skeleton-width, 70%); }
     /* An error replaces the rows: they are out of date. */
     bk-table:has(> [slot="error"]) > table > tbody { display: none; }
-    /* Virtual rows: one fixed height, so the window can be computed. */
+    /* Virtual rows: one fixed height, so the table can compute the window. */
     bk-table[virtual] > table > tbody > tr:not([data-bk-spacer]) { block-size: var(--bk-table-row-height, var(--bk-control-lg)); }
     bk-table[virtual] > table > tbody > tr:not([data-bk-spacer]) > :is(th, td) { white-space: nowrap; padding-block: 0; }
     bk-table > table > tbody > tr[data-bk-spacer] > td { padding: 0; border: 0; }
@@ -415,7 +415,7 @@ const tableStyles = css`
  *
  * **Copy and export.** Ctrl+C (⌘C) with the focus in the table copies the selected rows as tab
  * separated text, for a spreadsheet (without a selection: the focused cell in cell navigation), and
- * announces it. A text the user selected is copied as usual. `toCSV({ selectedOnly, delimiter })`
+ * announces it. The browser copies a text that the user selected as usual. `toCSV({ selectedOnly, delimiter })`
  * returns the rows as CSV (RFC 4180): the header row first, without the checkbox, handle and hidden
  * columns; the text of each cell, or its `data-value` (put the raw number there, so the file is not
  * formatted for one locale).
@@ -429,7 +429,7 @@ const tableStyles = css`
  *
  * **Reordering.** `reorderable` adds a handle cell to every body row (the WAI-ARIA pattern of `bk-sortable`):
  * Space or Enter lifts the row, Arrow Up and Down (Home, End) move it, Space or Enter drops it, Esc cancels;
- * each step is announced. A drag with the pointer does the same, and a click on the handle (no drag) opens a menu
+ * the table announces each step. A drag with the pointer does the same, and a click on the handle (no drag) opens a menu
  * with Move up, Move down, Move to top and Move to bottom. A drop fires a cancelable `reorder` event with
  * `detail` `{ type: "row", key, from, to }`; the app moves the row. Columns with `th[data-reorderable]`
  * move with Move left and Move right in the column menu: `reorder` has `{ type: "column", key, from, to, order }`
@@ -445,14 +445,14 @@ const tableStyles = css`
  * `tr[data-group]` marks a group row (a sum, a month). A row followed by rows of a higher level is a parent:
  * it opens and closes them (state `data-expanded`, a `toggle` event). Then the table is a WAI-ARIA
  * `treegrid`: the rows take the focus (one Tab stop), with `aria-level`, `aria-setsize`, `aria-posinset` and
- * `aria-expanded`. Arrow Down and Up move between the visible rows, Arrow Right opens a closed row (or goes to
- * the first cell in cell navigation), Arrow Left closes an open row or goes to the parent, Home and End go to
- * the first and the last row, Enter opens and closes, Space selects. The first cell moves in by
+ * `aria-expanded`. Arrow Down and Up move between the visible rows. Arrow Right opens a closed row (or goes to
+ * the first cell in cell navigation). Arrow Left closes an open row or goes to the parent. Home and End go to
+ * the first and the last row. Enter opens and closes. Space selects. The first cell moves in by
  * `--bk-table-indent` for each level.
  *
- * **Cell navigation and editing.** `navigation="cell"` makes the table a WAI-ARIA `grid` with one Tab stop: the
- * arrow keys move between the cells, Home and End to the first and the last cell of the row, Ctrl+Home and
- * Ctrl+End to the first and the last cell of the table, Page Up and Page Down by the rows in view. A cell with one
+ * **Cell navigation and editing.** `navigation="cell"` makes the table a WAI-ARIA `grid` with one Tab stop. The
+ * arrow keys move between the cells. Home and End go to the first and the last cell of the row. Ctrl+Home and
+ * Ctrl+End go to the first and the last cell of the table. Page Up and Page Down move by the rows in view. A cell with one
  * control (a checkbox, a button) gives the focus to that control; in a cell with more controls Enter or F2 goes
  * into them and Esc back to the cell. A `td[data-editable]` (with `data-field="number"` for a number) opens a field
  * on Enter, F2 or a double click: Enter or leaving the cell saves, Esc cancels and the focus returns to the cell.
@@ -460,7 +460,7 @@ const tableStyles = css`
  * row, `column`: the column key); the app stores the value and renders the row again. Cancel it to keep the old
  * value. The value of a cell is its `data-value`, else its text.
  *
- * **Loading, empty and error.** `busy` marks a table that loads: `aria-busy`, the shared loading text is announced
+ * **Loading, empty and error.** `busy` marks a table that loads: `aria-busy`, the table announces the shared loading text
  * once. On the first load (no rows yet) the body shows skeleton rows (`skeleton-rows`, default 5); on a reload a veil
  * with a spinner covers the old rows (as `busy` on `bk-card`). A child with `slot="empty"` (a `bk-empty-state`) shows
  * under the header when the body has no rows. A child with `slot="error"` (a `bk-alert` with a retry button) shows
@@ -665,7 +665,7 @@ export class BkTable extends LitElement {
   /** Name of the scroll region while the table overflows (default: the caption, else i18n `table`). */
   declare label: string | undefined;
   private declare scrolling: boolean;
-  /** A header cell has `data-resizable` or `column-menu` is on: the column menu is rendered. */
+  /** A header cell has `data-resizable` or `column-menu` is on: the table renders the column menu. */
   private declare resizable: boolean;
   /** The body has no rows. */
   private declare empty: boolean;
@@ -710,7 +710,7 @@ export class BkTable extends LitElement {
   private handleRow: HTMLTableRowElement | null = null;
   private editing: { cell: HTMLTableCellElement; field: FieldLike; old: string } | null = null;
   private filterButton: HTMLButtonElement | null = null;
-  /** A header cell has `data-filter`: the filter popover is rendered. */
+  /** A header cell has `data-filter`: the table renders the filter popover. */
   private filterable = false;
   private syncing = false;
 
@@ -1143,7 +1143,7 @@ export class BkTable extends LitElement {
     return lines.join("\r\n");
   }
 
-  /** The data rows to export: all of them, or the selected ones. With `virtual` they are rendered for this. */
+  /** The data rows to export: all of them, or the selected ones. With `virtual` the table renders them for this. */
   private exportRows(selectedOnly: boolean): HTMLTableRowElement[] {
     if (this.virtual && this.renderRow && this.rows) {
       const tbody = document.createElement("tbody");

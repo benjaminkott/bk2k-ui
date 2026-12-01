@@ -31,7 +31,7 @@ import "./bk-icon.js";
  *   another origin as the browser does: what the page may do is the frame's business.
  *
  * - With `facade` the box shows the `poster` and a real play button (named "Play: label") and loads nothing else. The
- *   page, usually a video player of another origin, is created only when the button is activated: it then gets the focus
+ *   page, usually a video player of another origin, is created only when the user activates the button: it then gets the focus
  *   and is a stage (`interactive`). A heavy player does not cost anything before a click. Nothing plays by itself.
  *   Audio does not need this element: a native `<audio controls>` with a `<bk-disclosure>` for its transcript (pattern
  *   story "Patterns/Media").
@@ -80,7 +80,7 @@ export class BkPreview extends LitElement {
   declare label: string;
   /** Address of a picture that shows until the page is there. Without `src` and `srcdoc` only the picture shows. */
   declare poster: string | undefined;
-  /** The box shows the `poster` and a play button; the page loads when it is activated (a video player that costs nothing before a click). */
+  /** The box shows the `poster` and a play button; the page loads when the user activates the button (a video player that costs nothing before a click). */
   declare facade: boolean;
   /** The `sandbox` of the frame, as on an `<iframe>`. */
   declare sandbox: string | undefined;
@@ -110,7 +110,7 @@ export class BkPreview extends LitElement {
       aspect-ratio: var(--bk-preview-ratio, 16 / 10);
       background: var(--bk-preview-bg, var(--bk-layer-sunken-bg)); border-radius: var(--bk-preview-poster-radius, 0);
     }
-    /* The view is as large as the scaled page; the frame in it has the size of the viewport and is scaled from its corner. */
+    /* The view is as large as the scaled page; the frame in it has the size of the viewport and the component scales it from its corner. */
     .view { position: relative; inline-size: var(--_bk-preview-w, 100%); block-size: 100%; margin-inline: auto; overflow: hidden; }
     iframe {
       position: absolute; inset-block-start: 0; inset-inline-start: 0; border: 0;
@@ -189,7 +189,7 @@ export class BkPreview extends LitElement {
 
   render() {
     const page = this.src !== undefined || this.srcdoc !== undefined;
-    // A facade is a stage once it is activated; before that no page exists.
+    // A facade is a stage once the user activates it; before that no page exists.
     const stage = this.interactive || (this.facade && this.activated);
     const still = !stage;
     if (this.facade && !this.activated) {

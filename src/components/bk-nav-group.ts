@@ -29,7 +29,7 @@ const CLOSE_DELAY = 150;
  *
  * Without `collapsible` the label is a plain section heading. With it, the label becomes a
  * disclosure button (`aria-expanded`, chevron) that shows and hides the items; `open` is the state.
- * With an `icon` the heading looks like a nav item and the items are indented one level under it,
+ * With an `icon` the heading looks like a nav item and the group indents the items one level under it,
  * with a guide line (a tree); without one, items line up with the other items.
  *
  * In the collapsed rail:
@@ -38,8 +38,8 @@ const CLOSE_DELAY = 150;
  * - A group with an icon becomes one rail button. Its items open in a flyout beside it, with the
  *   group's name on top: after the pointer rests on the button a moment, when keyboard focus
  *   reaches it, or on click/tap. The flyout closes when the pointer leaves (with a short grace to
- *   cross the gap), when keyboard focus leaves, on Esc (focus returns to the button), and after a
- *   link in it is followed (until the pointer has left). Tab moves from the button into the
+ *   cross the gap), when keyboard focus leaves, on Esc (focus returns to the button), and after the
+ *   user follows a link in it (until the pointer has left). Tab moves from the button into the
  *   flyout's links. The button looks current when one of its items is.
  *
  * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
@@ -49,9 +49,9 @@ const CLOSE_DELAY = 150;
  * it; Esc (focus returns to the button), a press outside, Tab out of it or following a link closes
  * it. The button shows the current-item underline when one of its items is current.
  *
- * With `href` the heading is a link to the group's own page (`current` marks it, like an item), and
- * a collapsible group gets a separate chevron button for its items, so a click on the name goes
- * there and the chevron only opens and closes. `count` or the `end` slot show after the name (a
+ * With `href` the heading is a link to the group's own page (`current` marks it, like an item).
+ * A collapsible group then gets a separate chevron button for its items. A click on the name goes
+ * to the page and the chevron only opens and closes. `count` or the `end` slot show after the name (a
  * status dot, a count): the app decides what a closed group summarises. In the rail a count shows as
  * a dot on the rail button. The `actions` slot holds small buttons (rename, delete) that show while
  * the pointer is on the heading or focus is in it, and always on touch screens.
@@ -86,7 +86,7 @@ const CLOSE_DELAY = 150;
  * </bk-nav>
  * ```
  *
- * With `persist-key` the open state the user chose is kept in the app state (entry `nav-group:<key>`,
+ * With `persist-key` the group keeps the open state that the user chose in the app state (entry `nav-group:<key>`,
  * see `<bk-app-state>`; localStorage by default).
  *
  * @slot - `<bk-nav-item>` and nested `<bk-nav-group>` elements.
@@ -165,7 +165,7 @@ export class BkNavGroup extends LitElement {
 
   private readonly key = `bk-nav-group-${++uid}`;
   private timer?: ReturnType<typeof setTimeout>;
-  /** A link in the flyout was followed (or Esc pressed): stays closed until the pointer has left. */
+  /** The user followed a link in the flyout (or pressed Esc): it stays closed until the pointer has left. */
   private held = false;
   /** Focus inside came from the keyboard (a click focuses too, but shouldn't keep the flyout open). */
   private keyboard = false;
@@ -178,7 +178,7 @@ export class BkNavGroup extends LitElement {
   private stopAnchor?: () => void;
   /** Re-renders when an item becomes current, so the rail button can show it. */
   private observer = new MutationObserver(() => this.requestUpdate());
-  /** `open` as the markup set it: back to it when the stored entry is removed. */
+  /** The `open` value that the markup sets: the group goes back to it when the stored entry goes away. */
   private authored?: boolean;
   private stored = new StateController<boolean>(this, () => this.persistKey && `nav-group:${this.persistKey}`, {
     onChange: (v) => {

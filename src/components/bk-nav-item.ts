@@ -9,9 +9,9 @@ import "./bk-tooltip.js";
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
 
 /**
- * How an item or group inside a `<bk-nav>` looks: `collapsed` (rail look) inside a collapsed nav,
- * except anywhere inside a group with an icon (that group is one rail button listing its items and
- * groups in a flyout); `horizontal` (tab-row look) directly in a horizontal nav, not inside a group.
+ * How an item or group inside a `<bk-nav>` looks. `collapsed` (rail look) applies inside a collapsed nav,
+ * except anywhere inside a group with an icon (that group is one rail button, and it lists its items and
+ * groups in a flyout). `horizontal` (tab-row look) applies directly in a horizontal nav, not inside a group.
  */
 /**
  * Where a dragged thing would land on a nav row (`drop` on `<bk-nav-item>` and `<bk-nav-group>`):
@@ -64,7 +64,7 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
  *
  * `description` (or the `description` slot) is a second, quieter line under the label: what a
- * project is about under its name. Only the second line is cut when it does not fit.
+ * project is about under its name. The component cuts only the second line when it does not fit.
  *
  * @slot - Label.
  * @slot description - Second line under the label instead of `description`.
@@ -136,7 +136,7 @@ export class BkNavItem extends LitElement {
     this.forwarded = {};
   }
 
-  /** Used through `setTriggerAria()`: the inner control is replaced when the rail look changes. */
+  /** Called by `setTriggerAria()`: the component replaces the inner control when the rail look changes. */
   forwardAria(aria: TriggerAria) {
     this.forwarded = { ...this.forwarded, ...aria };
   }

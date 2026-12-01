@@ -112,7 +112,7 @@ export const Keyboard: Story = {
   </bk-stack>`,
 };
 
-/** Items with `data-sortable-disabled` can not be picked up and keep their place. */
+/** Items with `data-sortable-disabled` cannot be picked up and keep their place. */
 export const FixedItems: Story = {
   name: "Fixed items",
   render: () => html`<bk-sortable uncontrolled label="Pages">

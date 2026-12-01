@@ -145,7 +145,7 @@ export class BkNav extends LitElement {
   static styles = [base, css`
     :host { display: block; }
     .list { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
-    /* A fixed box (from bk-shell-app): the items are centred in it from the first frame, so they stay put while the rail animates. */
+    /* A fixed box (from bk-shell-app): the nav centres the items in it from the first frame, so they stay put while the rail animates. */
     :host([collapsed]:not([orientation="horizontal"]):not([drawer])) .list { align-items: center; inline-size: var(--bk-nav-rail-size, 100%); }
     :host([orientation="horizontal"]:not([drawer])) .list {
       flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-1));
@@ -191,7 +191,7 @@ export class BkNav extends LitElement {
   }
 }
 
-/** Names that were reported already: one warning per name and page. */
+/** Names that the component already reported: one warning per name and page. */
 const warned = new Set<string>();
 
 define("bk-nav", BkNav);

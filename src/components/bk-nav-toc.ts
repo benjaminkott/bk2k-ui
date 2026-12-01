@@ -28,8 +28,8 @@ const levelOf = (el: HTMLElement) => {
  * ```
  *
  * - **Entries.** One link for each heading that matches `selector` (default `h2, h3`) inside the container named
- *   by `for` (an id; default: the nearest `<main>`, else the document). Headings without an `id` are skipped. The
- *   level sets the indent. The list is built again when the content changes (headings added, removed or renamed).
+ *   by `for` (an id; default: the nearest `<main>`, else the document). The component skips headings without an `id`. The
+ *   level sets the indent. The component builds the list again when the content changes (headings added, removed or renamed).
  *   The headings of a `bk-prose` count too (in its shadow root; `bk-prose` gives each heading an id), also when
  *   the container is the `bk-prose` itself.
  * - **Scrollspy.** An `IntersectionObserver` finds the heading in view; its entry gets `aria-current="location"`.
@@ -164,7 +164,7 @@ export class BkNavToc extends LitElement {
 
   /**
    * The headings in `root`, in order. A `bk-prose` shows its text in its shadow root: its headings
-   * come from there, and the children it copies from are skipped.
+   * come from there, and the component skips the children it copies from.
    */
   private headings(root: ParentNode, selector: string): HTMLElement[] {
     const found: HTMLElement[] = [];

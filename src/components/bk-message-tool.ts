@@ -42,8 +42,8 @@ const KEYS = {
  * - `name` is the text of the line; the `summary` slot replaces it with rich text ("Searched the
  *   docs for **release**"). The `end` slot adds a quiet detail after the state, in the state's text size. While `running`, a
  *   detail there (the time it has run, "12 s") takes the place of the state text: the pulse already says it runs.
- * - A change of `state` is announced once, politely ("search_docs: Done"); `error` is assertive.
- *   The first state is not announced: the message around it is.
+ * - The component announces a change of `state` once, politely ("search_docs: Done"); `error` is assertive.
+ *   It does not announce the first state: the message around it does.
  *
  * Content, no surface: a line between the paragraphs of a message.
  *

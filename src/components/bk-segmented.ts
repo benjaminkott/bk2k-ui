@@ -205,7 +205,7 @@ export class BkSegmented extends FormControl {
   }
 
   /**
-   * The selected segment, if any. A radio segment with `value=""` is chosen by the empty value (a
+   * The selected segment, if any. A radio segment with `value=""` is the choice for the empty value (a
    * "Default" choice); links need a value.
    */
   get selected(): BkSegmentedItem | undefined {
@@ -242,7 +242,7 @@ export class BkSegmented extends FormControl {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    // The visible label/hint/error are mirrored into the group's name and description above;
+    // The component mirrors the visible label/hint/error into the group's name and description above;
     // hide the copies so screen readers don't read them twice.
     for (const el of this.renderRoot.querySelectorAll(".label, .hint, .error")) el.setAttribute("aria-hidden", "true");
     const disabled = this.isDisabled;
@@ -279,8 +279,8 @@ export class BkSegmented extends FormControl {
     const g = group.getBoundingClientRect();
     const r = seg.getBoundingClientRect();
     if (!r.width) return;
-    // Client rects are scaled by transforms around us (a scaling animation, a zoomed preview), and
-    // not always evenly (a tile's FLIP move scales width and height apart); the thumb is placed in
+    // Transforms around us (a scaling animation, a zoomed preview) scale client rects, and not always
+    // evenly (a tile's FLIP move scales width and height apart). The component places the thumb in
     // the group's own pixels, each axis by its own factor.
     const sx = g.width / group.offsetWidth || 1;
     const sy = g.height / group.offsetHeight || 1;

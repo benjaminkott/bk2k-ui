@@ -36,12 +36,12 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  *
  * The `<bk-tabs-item>` children go into the tab list, the `<bk-tabs-panel>` children below it; a tab and a
  * panel belong together by `value` (or by position when values are missing). Ids,
- * `aria-controls`/`aria-labelledby`, `aria-selected` and the roving `tabindex` are wired up for
+ * `aria-controls`/`aria-labelledby`, `aria-selected` and the roving `tabindex`: the component wires them up for
  * you. Keyboard: ←/→ (↑/↓ when vertical) move between tabs and wrap, Home/End jump to the ends,
- * disabled tabs are skipped. With `activation="automatic"` (default) moving selects; with
+ * the keys skip disabled tabs. With `activation="automatic"` (default) moving selects; with
  * `"manual"` Enter or Space selects.
  *
- * With `persist-key` the tab the user chose is kept in the app state (entry `tabs:<key>`, see
+ * With `persist-key` the tabs keep the tab that the user chose in the app state (entry `tabs:<key>`, see
  * `<bk-app-state>`; persisted in localStorage by default) and selected again on load (not for link tabs, whose route decides).
  *
  * Router-driven tabs: give the tabs an `href` and leave out the panels. The list then renders as
@@ -154,7 +154,7 @@ export class BkTabs extends LitElement {
   private readonly key = `bk-tabs-${++uid}`;
   /** persist-key whose stored value was already applied. */
   private restored: string | undefined;
-  /** `value` as the markup set it ("" = the first tab): back to it when the stored entry is removed. */
+  /** The `value` that the markup sets ("" = the first tab): the tabs go back to it when the stored entry goes away. */
   private authored?: string;
   private stored = new StateController<string>(this, () => !this.linkMode && this.persistKey && `tabs:${this.persistKey}`, {
     onChange: (v) => {
@@ -370,7 +370,7 @@ export class BkTabs extends LitElement {
     emit(this, "change");
   }
 
-  /** Find-in-page or a #fragment reached text in a closed panel: its tab is selected (fires `change`). */
+  /** Find-in-page or a #fragment reached text in a closed panel: the component selects its tab (fires `change`). */
   private onFound = (e: Event) => {
     const panel = e.target;
     if (!(panel instanceof BkTabsPanel) || panel.parentElement !== this) return;

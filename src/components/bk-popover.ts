@@ -23,15 +23,15 @@ export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
  *
  * The trigger keeps its own semantics; the popover adds `aria-haspopup="dialog"` and
  * `aria-expanded` to the element that actually takes focus (for a `<bk-button>`, its inner `<button>`).
- * The panel is a non-modal `role="dialog"` named by `label`, or else by the trigger.
- * (aria-controls is not set: ARIA references can't point into a shadow root.)
+ * `label` names the panel, a non-modal `role="dialog"`; else the trigger names it.
+ * (The component does not set aria-controls: ARIA references can't point into a shadow root.)
  *
  * `for` anchors the popover to an element by id (same document or shadow root) instead of a
  * `trigger` slot: a click on that element toggles it, and `show()` opens it from code. Use it for a
  * coachmark, a tip that points at a part of the page.
  *
  * `hover` makes a preview card: it opens when the pointer rests on the trigger (after `delay`, default
- * 500 ms) or when the trigger gets keyboard focus, and it closes `close-delay` (default 200 ms) after
+ * 500 ms) or when the trigger gets keyboard focus. It closes `close-delay` (default 200 ms) after
  * the pointer and focus have left both the trigger and the card. The pointer can enter the card. The
  * trigger keeps its own behaviour (a link follows, a click does not toggle), Esc closes the card without
  * moving the pointer or focus, and touch does not open it. It follows WCAG 1.4.13 (dismissible, hoverable,

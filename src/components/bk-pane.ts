@@ -28,15 +28,15 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * fills it). In a container without a height it is as tall as its content.
  *
  * **Content width.** With `--bk-pane-content-width` the header, the content and the footer stay in
- * that width in the middle of a wider pane, so a page in a wide window does not run to its edges
- * (the page pane of a workspace shell does this with the page width). The scroll bar stays at the
+ * that width in the middle of a wider pane, so a page in a wide window does not run to its edges.
+ * The page pane of a workspace shell does this with the page width. The scroll bar stays at the
  * pane's edge.
  *
  * **Filling content.** The content area is a flex column with a height: a child with `flex: 1`
- * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling: another
+ * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling. Examples: another
  * `<bk-pane>`, `<bk-split>`, `<bk-columns>`, `<bk-tabs>` (whose selected panel then has the height
- * for a pane of its own), your own scroll area. Other content keeps its height and scrolls (wrap
- * running text in one element, for example a `<bk-stack>`: flex items don't collapse margins); while it
+ * for a pane of its own), your own scroll area. Other content keeps its height and scrolls. Wrap
+ * running text in one element, for example a `<bk-stack>`: flex items don't collapse margins. While it
  * overflows, the content area is focusable and named (a region, `label`), so the keyboard can
  * scroll it.
  *
@@ -82,7 +82,7 @@ export class BkPane extends LitElement {
 
   /** Accessible name of the content area while it scrolls (default: i18n `content`). */
   declare label: string | undefined;
-  /** The content reloads: a veil with a spinner covers the pane and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). `aria-busy` is set at once. */
+  /** The content reloads: a veil with a spinner covers the pane and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). The component sets `aria-busy` at once. */
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
   declare busyLabel: string | undefined;

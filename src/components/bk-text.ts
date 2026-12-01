@@ -22,7 +22,7 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  *
  * `variant` sets the register (size, weight, line height, tracking). `variant="inherit"` keeps the
  * size, weight and colour of the text around it: use it for `mono`, `tone` or `overflow` inside
- * other text, a link or a chip. `strong` makes the text semibold. `tabular` gives all digits the same width, so numbers in a column or a counter line up and do not jump. `gradient` paints the text with the accent gradient (`--bk-accent-gradient-text`, from `--bk-accent` to `--bk-accent-2`), for a word in a hero heading. `shimmer` lets a light band sweep along the text in its own colour, for work in progress (a job that runs); with reduced motion the text stands still. `muted` and `tone` set the colour; `faint` is the quietest level (`--bk-text-faint`, still 4.5:1), for a time, a path or a hint beside other secondary text. `overflow` says what happens with text that does not fit: `ellipsis` keeps the text on one line with an ellipsis (`ellipsis="start"` cuts at the start instead and keeps the end, a path's file name); `lines` shows `lines` lines at most (default 2) and ends with an ellipsis; `nowrap` keeps a short text on one line without cutting it; `pre` keeps the line breaks and spaces of the text as they were typed (a message of a person). `expandable` (with `overflow="lines"`) adds a "Show more" button when the text is cut; it opens and closes the full text (`expanded`, event `toggle`). `highlight` marks every match of a string, or of each string of a list, with a real `<mark>`, ignoring case and accents: the text of a search result. The text must be plain text; the marks are drawn from it, so the text stays copyable. With `level` the element is a heading of that level.
+ * other text, a link or a chip. `strong` makes the text semibold. `tabular` gives all digits the same width, so numbers in a column or a counter line up and do not jump. `gradient` paints the text with the accent gradient (`--bk-accent-gradient-text`, from `--bk-accent` to `--bk-accent-2`), for a word in a hero heading. `shimmer` lets a light band sweep along the text in its own colour, for work in progress (a job that runs). With reduced motion the text stands still. `muted` and `tone` set the colour; `faint` is the quietest level (`--bk-text-faint`, still 4.5:1), for a time, a path or a hint beside other secondary text. `overflow` says what happens with text that does not fit. `ellipsis` keeps the text on one line with an ellipsis (`ellipsis="start"` cuts at the start instead and keeps the end, a path's file name). `lines` shows `lines` lines at most (default 2) and ends with an ellipsis. `nowrap` keeps a short text on one line without cutting it. `pre` keeps the line breaks and spaces of the text as the author typed them (a message of a person). `expandable` (with `overflow="lines"`) adds a "Show more" button when the text is cut; it opens and closes the full text (`expanded`, event `toggle`). `highlight` marks every match of a string, or of each string of a list, with a real `<mark>`, ignoring case and accents: the text of a search result. The text must be plain text; the marks are drawn from it, so the text stays copyable. With `level` the element is a heading of that level.
  *
  * A `bk-icon`, `bk-spinner` or `bk-status-dot` in the `start` slot leads the text: it sits on the
  * text's middle with a small gap, in the text colour (`<bk-text muted><bk-icon slot="start"
@@ -131,7 +131,7 @@ export class BkText extends LitElement {
   /** Whether the `title` on the host is ours (the full text of a cut text), not the author's. */
   private autoTitle = false;
 
-  /** Text that is cut (`truncate`, `lines`) offers its full text as `title`. Measured on hover only, never in a hot path. */
+  /** Text that is cut (`truncate`, `lines`) offers its full text as `title`. The component measures on hover only, never in a hot path. */
   private offerFullText = () => {
     if ((this.overflow !== "ellipsis" && this.overflow !== "lines") || this.expandable) return;
     if (this.hasAttribute("title") && !this.autoTitle) return;
@@ -289,7 +289,7 @@ export class BkText extends LitElement {
     return out;
   }
 
-  /** The heading role is also set as attributes: tools that read only the DOM (axe) then see the heading. */
+  /** The component also sets the heading role as attributes: tools that read only the DOM (axe) then see the heading. */
   private syncHeading() {
     if (this.level) {
       this.setAttribute("role", "heading");
@@ -316,7 +316,7 @@ export class BkText extends LitElement {
     } else if (this.cut) this.cut = false;
   }
 
-  /** Whether the clamp hides text. Measured when the box changes size, not while it is open (then the toggle stays). */
+  /** Whether the clamp hides text. The component measures when the box changes size, not while it is open (then the toggle stays). */
   private measure() {
     if (this.expanded) return;
     const clamp = this.renderRoot.querySelector<HTMLElement>(".clamp");

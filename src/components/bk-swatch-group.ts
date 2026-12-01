@@ -22,8 +22,8 @@ import { LocalizeController } from "../i18n.js";
  * ```
  *
  * - The colours are `<option>` children (the value is a CSS colour, the text its name) or the
- *   `colors` property (CSS colours, or `{ color, label }`). A colour without a name is named by
- *   its value.
+ *   `colors` property (CSS colours, or `{ color, label }`). A colour without a name takes
+ *   its value as the name.
  * - `value` is the chosen colour as the app wrote it, `""` while none is chosen.
  * - `clearable` adds a first swatch that stands for no colour (`value` is `""`): "Automatic",
  *   "None". Name it with `none-label` (default: i18n `noColor`).

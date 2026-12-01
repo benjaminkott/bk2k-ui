@@ -5,7 +5,7 @@ import { base } from "../internal/styles.js";
 
 /**
  * A box that scrolls and shows that it has more: a soft shadow lies on each edge that hides content and goes away when
- * the edge is reached. For lists, menus, code blocks and any content that has a fixed height or width. The shadows come
+ * the user reaches the edge. For lists, menus, code blocks and any content that has a fixed height or width. The shadows come
  * from CSS scroll-driven animations: no scroll listeners. A browser without them shows no shadow; the area still scrolls.
  *
  * ```html

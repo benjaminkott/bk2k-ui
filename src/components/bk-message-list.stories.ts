@@ -118,7 +118,7 @@ export const Slots: Story = {
 
 /**
  * `status`: `sending` while your message is on the way; `error` when it did not arrive, with a
- * retry button (`retry` event); `streaming` while the reply is written (typing dots, `aria-busy`).
+ * retry button (`retry` event); `streaming` while the reply streams in (typing dots, `aria-busy`).
  */
 export const Status: Story = {
   render: () => html`<bk-stack>
@@ -164,8 +164,8 @@ function stream(list: BkMessageList, composer: BkComposer, text: string) {
 }
 
 /**
- * The list with a `bk-composer` under it. Send a message: it is added at the end, the reply is
- * written word by word (`status="streaming"`, the composer is `busy`; Stop ends it). The end
+ * The list with a `bk-composer` under it. Send a message: the list adds it at the end, the reply
+ * appears word by word (`status="streaming"`, the composer is `busy`; Stop ends it). The end
  * stays in view while you are at the end; scroll up and nothing moves.
  */
 export const WithComposer: Story = {

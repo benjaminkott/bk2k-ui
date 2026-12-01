@@ -7,7 +7,7 @@ import { base } from "../internal/styles.js";
 /**
  * A picture in a layout: a hero image, a product photo, a portrait, a picture in an article. It
  * fills the width of its column, keeps an aspect ratio, takes the corners of the containers and
- * shows a calm placeholder until the image is loaded.
+ * shows a calm placeholder until the image loads.
  *
  * ```html
  * <bk-picture src="/oak.jpg" alt="A table top of five oak boards" ratio="16/9"></bk-picture>
@@ -111,7 +111,7 @@ export class BkPicture extends LitElement {
 
   render() {
     const caption = this.slots.has("caption");
-    // The caption slot is always there, so a caption that comes later is seen.
+    // The caption slot is always there, so a caption that comes later shows.
     const slot = html`<figcaption class="caption" part="caption" ?hidden=${!caption}><slot name="caption"></slot></figcaption>`;
     return caption ? html`<figure>${this.frame()}${slot}</figure>` : html`${this.frame()}<div hidden>${slot}</div>`;
   }

@@ -32,7 +32,7 @@ import "./bk-text.js";
  * - Plain text keeps its line breaks. Elements (a `bk-prose` with the thought as markdown) lay out
  *   their own text: the white space around them adds no empty lines.
  * - The thought text is not live: screen readers do not read each chunk. The change of the line
- *   ("Thinking…", "Thought for 12 s") is announced politely.
+ *   ("Thinking…", "Thought for 12 s") the component announces it politely.
  * - The `actions` slot takes buttons under the line ("Answer now" skips the rest of the thought).
  *
  * Content, no surface.

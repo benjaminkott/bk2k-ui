@@ -14,8 +14,8 @@ import "./bk-popover.js";
  * ```
  *
  * It opens on click or Enter/Space, never on hover, so touch and keyboard users get the same text.
- * Esc or a click outside closes it and focus stays on the button. The button is named by `label`
- * (default: the i18n text `moreInformation`); the panel is named by `heading`, else by the button.
+ * Esc or a click outside closes it and focus stays on the button. `label` names the button
+ * (default: the i18n text `moreInformation`); `heading` names the panel, else the button names it.
  *
  * @slot - The explanation. Keep it short; for more, link to a page.
  * @csspart button - The inner icon `<bk-button>`.

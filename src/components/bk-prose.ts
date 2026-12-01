@@ -45,7 +45,7 @@ function closeFence(block: string) {
  * prose.html = DOMPurify.sanitize(marked.parse(text));
  * ```
  *
- * `html` is not cleaned here: give it sanitized HTML only (DOMPurify, or HTML that the app made).
+ * The component does not clean `html`: give it sanitized HTML only (DOMPurify, or HTML that the app made).
  *
  * **Text in the markup**: without `html` and `markdown`, the children of the element are the text.
  * The element shows a copy of them in its shadow root and copies them again when they change, so a
@@ -60,12 +60,12 @@ function closeFence(block: string) {
  *
  * - Each code block (`<pre>`) becomes a `<bk-code copyable>` (code that a highlighter marked with
  *   highlight.js class names keeps its colours): the copy button, its announcement
- *   and its label come from `bk-code`. A `language-*` class on the `<code>` is kept as
+ *   and its label come from `bk-code`. The component keeps a `language-*` class on the `<code>` as
  *   `data-language` on the block; it shows no label.
  * - Prose keeps a readable line length (`--bk-prose-measure`); code blocks and tables take the
  *   full width and scroll sideways.
  * - Links and images stay as they are. `images` lists the images, for a viewer that opens on a
- *   click (`event.composedPath()[0]` is the image that was clicked). An image with `data-zoom`
+ *   click (`event.composedPath()[0]` is the image that the user clicked). An image with `data-zoom`
  *   shows the zoom cursor: say so in the HTML for the images that open in a viewer.
  *
  * - `<mark>` is text marked as with a highlighter (the place a comment is about). An element with
@@ -84,10 +84,10 @@ function closeFence(block: string) {
  *
  * **Markdown that streams in**: set `parse` to the app's Markdown parser (it returns sanitized
  * HTML), then `markdown` to the text, or call `append(chunk)` for each chunk of a reply. While
- * `streaming` is set, only the last block (after the last blank line) is parsed again on each
+ * `streaming` is set, the component parses only the last block (after the last blank line) again on each
  * chunk: the blocks before it keep their DOM nodes, so the text does not jump and a selection
  * stays. A code fence that is still open renders as code. A caret shows at the end (decorative,
- * no blink with reduced motion). When `streaming` ends, the whole text is parsed once more, so
+ * no blink with reduced motion). When `streaming` ends, the component parses the whole text once more, so
  * structures across blank lines (a loose list) come out right. Screen readers hear the reply once,
  * complete: `<bk-message status="streaming">` marks it busy.
  *
@@ -142,7 +142,7 @@ export class BkProse extends LitElement {
   declare markdown: string;
   /** The app's Markdown parser: Markdown in, sanitized HTML out. Without it, each block shows as a plain paragraph. */
   declare parse: ((markdown: string) => string) | undefined;
-  /** The text still grows: only the last block is parsed again, and a caret shows at the end. */
+  /** The text still grows: the component parses only the last block again, and a caret shows at the end. */
   declare streaming: boolean;
 
   /** The Markdown that is in the DOM, and how many of its blocks are final there. */
@@ -268,7 +268,7 @@ export class BkProse extends LitElement {
       color: var(--bk-prose-quote-source-fg, var(--_muted)); font-size: var(--bk-prose-quote-source-size, var(--bk-type-small));
     }
     figure > blockquote + figcaption cite { font-style: normal; font-weight: var(--bk-weight-medium); color: var(--bk-prose-quote-cite-fg, var(--bk-prose-fg, var(--bk-text))); }
-    /* The caret of a reply that is still written: a block at the end of the last line. */
+    /* The caret of a reply that is still streaming: a block at the end of the last line. */
     .caret {
       display: inline-block; inline-size: var(--bk-prose-caret-width, var(--bk-space-1-5)); block-size: 1em; margin-inline-start: var(--bk-space-0);
       vertical-align: text-bottom; border-radius: var(--bk-radius-xs); background: var(--bk-prose-caret-color, var(--bk-accent-solid));
@@ -281,7 +281,7 @@ export class BkProse extends LitElement {
 
   /** Turns the parsed HTML into the elements of the library: code blocks, citation markers. */
   private enhance(root: ParentNode, beside?: ParentNode | null) {
-    // `beside`: the text that is already shown, when `root` is a block that is added to it.
+    // `beside`: the text that the component already shows, when `root` is a block that it adds to it.
     const taken = new Set([...(beside?.querySelectorAll("[id]") ?? []), ...root.querySelectorAll("[id]")].map((el) => el.id));
     for (const h of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
       if (h.id) continue;
@@ -326,7 +326,7 @@ export class BkProse extends LitElement {
     return [...tpl.content.childNodes];
   }
 
-  /** Shows `markdown`: the blocks that are final stay in place, the last one is parsed again. */
+  /** Shows `markdown`: the blocks that are final stay in place, and the component parses the last one again. */
   private renderMarkdown(content: HTMLElement) {
     const md = this.markdown;
     const blocks = markdownBlocks(md);
@@ -339,7 +339,7 @@ export class BkProse extends LitElement {
     for (const n of this.openNodes) n.parentNode?.removeChild(n);
     this.openNodes = [];
     if (!this.streaming) {
-      // A complete text is parsed as a whole.
+      // The component parses a complete text as a whole.
       content.replaceChildren();
       content.append(...this.parsed(md));
     } else {

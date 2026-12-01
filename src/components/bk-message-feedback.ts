@@ -27,7 +27,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * - The `comment` slot shows after a rating: a field or a button that asks for more.
  *
  * Content, no surface. In the `actions` of a `bk-message` it shows with the other actions on
- * hover or focus; with a rating it stays (`data-reveal="false"` is set while it has a value).
+ * hover or focus; with a rating it stays (the component sets `data-reveal="false"` while it has a value).
  *
  * @slot comment - Shown after a rating, for example a button "Tell us more".
  * @csspart group - The radio group.

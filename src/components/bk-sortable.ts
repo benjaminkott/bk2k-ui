@@ -119,10 +119,10 @@ const itemStyles = css`
  *
  * **Keyboard.** The handle (or the item) is focusable: the element gives it `tabindex="0"` when
  * it is not, the role `button` and the name "Move {item}" when a handle has none, and an
- * `aria-description` with the instructions. Space or Enter picks the item up; the arrow keys
+ * `aria-description` with the instructions. Space or Enter picks the item up. The arrow keys
  * move it (Up/Down in a vertical list, Left/Right in a horizontal one, all four in a grid;
- * Home/End go to the first and last place); the other arrow pair moves it to the previous or next
- * list of the same `group`; Space or Enter drops it; Escape (or moving the focus away) cancels.
+ * Home/End go to the first and last place). The other arrow pair moves it to the previous or next
+ * list of the same `group`. Space or Enter drops it. Escape (or moving the focus away) cancels.
  * A live region announces each step (pick up, position, drop, cancel). The text of an item in the
  * announcements is its `data-sortable-label`, else its `aria-label`, else its text.
  *
@@ -136,7 +136,7 @@ const itemStyles = css`
  * name it when an item changes lists. An empty list keeps a drop area with
  * `--bk-sortable-min-block-size`.
  *
- * **Fixed items.** Items with `data-sortable-disabled` can not be picked up and keep their place:
+ * **Fixed items.** Items with `data-sortable-disabled` cannot be picked up and keep their place:
  * no drop pushes them to another index of their list.
  *
  * The element lays out its items like the layout primitives: `vertical` (default) is a column
@@ -571,7 +571,7 @@ export class BkSortable extends LitElement {
     void openHandleMenu(this, handle, point);
   }
 
-  /** A click on a handle (not the end of a drag: that one is stopped) opens the menu. Keyboard clicks have `detail` 0. */
+  /** A click on a handle (not the end of a drag: the code stops that one) opens the menu. Keyboard clicks have `detail` 0. */
   private onClick = (e: MouseEvent) => {
     if (this.disabled || active || e.detail === 0 || claimed.has(e) || e.button !== 0) return;
     const item = this.itemOf(e.target);

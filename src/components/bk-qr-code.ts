@@ -8,8 +8,8 @@ import { base, srOnly } from "../internal/styles.js";
 const QUIET = 4;
 
 /**
- * A QR code for a pairing link, a share link or a two-factor secret. The code is made in the browser by an own
- * encoder (no library, no service that sees the data) and drawn as one SVG path.
+ * A QR code for a pairing link, a share link or a two-factor secret. An own encoder makes the code in the browser
+ * (no library, no service that sees the data). The component draws it as one SVG path.
  *
  * ```html
  * <bk-qr-code value="https://example.com/pair/8f3k" label="Pairing code"></bk-qr-code>

@@ -7,7 +7,7 @@ const PULSE = svg`<path class="track" d="M2 12h4l3-7 5 14 3-7h5"></path><path cl
 
 /**
  * An indeterminate loading indicator. 1em by default, so it matches the surrounding text.
- * With a `label` it is announced as a status; without one it is decorative.
+ * With a `label` it has the role of a status; without one it is decorative.
  *
  * `variant="pulse"` draws a pulse line instead of a ring: a faint trace with a bright beat that
  * runs along it, like a heart monitor. Use it for something that is alive and works (a running job,

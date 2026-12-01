@@ -21,7 +21,7 @@ const END_TOLERANCE = 48;
  * ```
  *
  * - It is a live region (`role="log"`, `aria-live="polite"`): screen readers announce new
- *   messages. A message that is still written has `status="streaming"` (`aria-busy`), so it is read
+ *   messages. A message that is still streaming has `status="streaming"` (`aria-busy`), so screen readers read it
  *   once it is complete.
  * - It scrolls inside: give it a height (a flex child with `flex: 1; min-height: 0`, or a fixed
  *   block size). It opens at the newest message. While the reader is at the end, new messages and
@@ -239,7 +239,7 @@ export class BkMessageList extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // Moved in the document: the observers were stopped on disconnect.
+    // The element moved in the document: disconnect stopped the observers.
     if (this.hasUpdated) this.observe();
   }
 

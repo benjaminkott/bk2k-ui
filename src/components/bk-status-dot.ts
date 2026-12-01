@@ -12,7 +12,7 @@ export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "dang
  * <bk-status-dot tone="warning" pulse label="Needs your answer"></bk-status-dot>
  * ```
  *
- * `pulse` sends sonar rings out from the dot to draw attention; they are left out under
+ * `pulse` sends sonar rings out from the dot to draw attention; the dot leaves them out under
  * reduced motion. With `label` the dot is an image with that accessible name; without, it is
  * decorative (pair it with visible text).
  *

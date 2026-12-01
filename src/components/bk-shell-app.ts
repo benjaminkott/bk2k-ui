@@ -80,16 +80,17 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * **Page or workspace: the content decides.** With ordinary content the document scrolls as a
  * whole (browser find, scroll restoration and anchor links keep working); header, sub-header and
  * sidebar stay in place with `position: sticky`. A `<bk-stack>` directly in the main content is the
- * page: its parts are spaced by `--bk-space-components`, not per page.
+ * page: the shell spaces its parts by `--bk-space-components`, not per page.
  * **A page of sections.** When the main content is only `<bk-page-section>`s and `<bk-page-hero>`s (`sections` is reflected),
- * the sections are the page: each runs edge to edge and holds its content in its width, with the
+ * the sections are the page. Each runs edge to edge and holds its content in its width, with the
  * page padding beside it (`--bk-app-page-padding-inline`, below the breakpoint
  * `--bk-app-page-padding-narrow`), like the footer. `<main>` adds no padding, no page width and no gap.
  * When the main content fills the space it is given (a `<bk-pane>`, `<bk-split>` or `<bk-columns>`
  * directly in it), the shell is a workspace (`workspace` is reflected): it fills the viewport
- * (`--bk-app-viewport-height`, 100dvh), nothing scrolls the document, `<main>` has no padding or max width and the content
- * scrolls inside. A `<bk-pane>` there is the page: it gets the page padding and gap, holds its header and content in the page width (`--bk-width-page`, in the middle; a split or columns in it fill), its `header`
- * (page header, breadcrumbs) stays in view and its content scrolls or fills the rest (a
+ * (`--bk-app-viewport-height`, 100dvh). Nothing scrolls the document, `<main>` has no padding or max width and the content
+ * scrolls inside. A `<bk-pane>` there is the page. It gets the page padding and gap and holds its header and content
+ * in the page width (`--bk-width-page`, in the middle; a split or columns in it fill). Its `header`
+ * (page header, breadcrumbs) stays in view. Its content scrolls or fills the rest (a
  * `<bk-tabs>` whose panel holds a preview, a `<bk-split>`). Split and columns fill edge to edge.
  *
  * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with optional `sidebar-header` brand row and
@@ -122,12 +123,12 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  *
  * **Title bar.** In an installed app with the window controls overlay (a PWA with
  * `display_override: ["window-controls-overlay"]`, Electron's `titleBarOverlay`) the header is the
- * title bar: its empty space drags the window, it is as tall as the title bar area and it leaves
+ * title bar. Its empty space drags the window, it is as tall as the title bar area and it leaves
  * the window controls their room (`env(titlebar-area-*)`). Its content stays clickable.
  *
  * **Header priority.** Nothing in the header overlaps. While the header content does not fit,
- *   elements in it with `data-header-priority` give way: the shell sets `hidden` on them, the
- *   lowest number first (no value counts as 1; among equals the last one first), and removes it
+ *   elements in it with `data-header-priority` give way. The shell sets `hidden` on them, the
+ *   lowest number first (no value counts as 1; among equals the last one first). It removes `hidden`
  *   when the header has room again. The attribute works at any depth (a subtitle in a
  *   `<bk-brand>`, a chip in a cluster). Items give way before the `nav` moves into the drawer. Show
  *   what gave way in the drawer through the `drawer` slot, or reach it another way (a menu).
@@ -161,7 +162,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  *
  * **Large title that collapses.** A `<bk-page-header snap>` in the page tells the shell when it scrolls out of view:
  * the shell then shows its heading in the header, after the brand, with a fade (no fade with reduced motion). The
- * space for it is reserved, so nothing moves. Part `title`.
+ * the shell reserves space for it, so nothing moves. Part `title`.
  *
  * **Page transitions.** With `transitions` the content region has `view-transition-name: bk-content`. Call
  * `transition(() => …)` (exported by the package) around the change of page: the content cross-fades and the shell
@@ -275,7 +276,7 @@ export class BkShellApp extends LitElement {
 
   /** Sidebar shows as a narrow icon rail. */
   declare sidebarCollapsed: boolean;
-  /** Keeps `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app-state>`). Unset: nothing is stored. */
+  /** Keeps `sidebar-collapsed`, `aside-open` and `aside-width` in the app state (entries `app-shell:<key>`, `app-shell:<key>.aside`, `app-shell:<key>.aside-width`, see `<bk-app-state>`). Unset: the shell stores nothing. */
   declare persistKey: string | undefined;
   /** Shell width in px below which the navigation becomes a drawer (default 900). */
   declare breakpoint: number;
@@ -329,7 +330,7 @@ export class BkShellApp extends LitElement {
 
   private i18n = new LocalizeController(this);
   private used = new Set<string>();
-  /** `sidebar-collapsed` / `aside-open` as the markup set them: back to them when the stored entries are removed. */
+  /** `sidebar-collapsed` / `aside-open` as the markup sets them: the shell goes back to them when the stored entries go away. */
   private authored?: Record<PersistedFlag, boolean>;
   /** Changes that came from the store: not written back. */
   private fromState = new Set<PersistedFlag>();
@@ -337,7 +338,7 @@ export class BkShellApp extends LitElement {
     sidebarCollapsed: this.persistedFlag("sidebarCollapsed", ""),
     asideOpen: this.persistedFlag("asideOpen", ".aside"),
   };
-  /** `aside-width` as the markup set it (null: unset): back to it when the stored entry is removed. */
+  /** `aside-width` as the markup sets it (null: unset): the shell goes back to it when the stored entry goes away. */
   private authoredWidth?: number | null;
   private storedWidth = new StateController<number>(this, () => this.persistKey && `app-shell:${this.persistKey}.aside-width`, {
     onChange: (v) => {
@@ -425,7 +426,7 @@ export class BkShellApp extends LitElement {
 
   /**
    * Keeps a focused element clear of the sticky header, the status bar and the bottom bar (WCAG 2.2
-   * SC 2.4.11): the document scrolls it into view past them. Set while the shell is connected.
+   * SC 2.4.11): the document scrolls it into view past them. The shell sets it while it is connected.
    */
   private syncScrollPadding() {
     if (!this.isConnected) return;
@@ -506,7 +507,7 @@ export class BkShellApp extends LitElement {
       padding-inline-start: max(var(--_bk-shell-header-pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
       padding-inline-end: max(var(--_bk-shell-header-pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
     }
-    /* The heading of a collapsed page header (snap): its room is kept, so nothing moves when it fades in. It gives way first. */
+    /* The heading of a collapsed page header (snap): the shell keeps its room, so nothing moves when it fades in. It gives way first. */
     .title {
       flex: 0 100 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; user-select: none;
       font-size: var(--bk-type-body); font-weight: var(--bk-weight-semibold); color: var(--bk-text);
@@ -1018,7 +1019,7 @@ export class BkShellApp extends LitElement {
     this.fromState.clear();
     this.syncNavs();
     // The nav left or came back: the room in the header changed, so every item gets a new chance.
-    // Back from narrow, the nav is rendered again, and only now can it tell whether it fits.
+    // Back from narrow, the shell renders the nav again, and only now can the shell tell whether it fits.
     if (changed.has("narrow") && changed.get("narrow") !== undefined) {
       this.fitHeader();
       requestAnimationFrame(() => this.applyWidth());
@@ -1128,7 +1129,7 @@ export class BkShellApp extends LitElement {
     return out.slice(0, 5);
   }
 
-  /** A click on a bar item acts as a click on the real item: its link is followed or its action runs, and listeners on the nav hear it. */
+  /** A click on a bar item acts as a click on the real item: the link opens or the action runs, and listeners on the nav hear it. */
   private onBottomItem(e: MouseEvent, item: BottomNavItem) {
     if (item.href !== undefined && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || item.target === "_blank")) return;
     e.preventDefault();
@@ -1170,7 +1171,7 @@ export class BkShellApp extends LitElement {
     }
   }
 
-  /** ARIA for the elements with `attr`; ones that lost the attribute are cleaned up. Returns the current set. */
+  /** ARIA for the elements with `attr`; the method cleans up ones that lost the attribute. Returns the current set. */
   private syncTriggers(attr: string, known: Element[], aria?: TriggerAria) {
     const now = [...this.querySelectorAll(`[${attr}]`)];
     for (const el of known) if (!now.includes(el)) setTriggerAria(el, { expanded: null, haspopup: null });

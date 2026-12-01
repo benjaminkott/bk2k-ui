@@ -19,7 +19,7 @@ export interface TabRemoveDetail {
  *
  * `removable` adds a close button. It fires a `remove` event that bubbles, is composed and cancelable; the
  * Delete key on the focused tab fires it too. Unless an `remove` listener calls `preventDefault()`, the tabs
- * remove the tab and its panel and select a neighbour. The button is a pointer target only (a control inside a tab is not allowed): the keyboard has Delete.
+ * remove the tab and its panel and select a neighbour. The button is a pointer target only (a tab cannot hold a control): the keyboard has Delete.
  * The tab says so: `aria-keyshortcuts="Delete"` and the description "Press Delete to close".
  *
  * Styled by the `--bk-tabs-*` tokens documented on `<bk-tabs>`.

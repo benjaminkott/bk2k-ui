@@ -46,7 +46,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * - **Giving way**: in a `<bk-split>` a collapsible panel collapses by itself while the minimum
  *   sizes (`data-min`) of the open panes do not fit the split, the first collapsible panel first.
  *   It opens again when they fit, the last one first. A panel the user opens stays open: the
- *   next panel gives way to it. A panel the user collapses stays collapsed. This state is not kept
+ *   next panel gives way to it. A panel the user collapses stays collapsed. The panel does not keep this state
  *   with `persist-key`. A split with `float-below` or a stacked one gives way in its own manner:
  *   there the panels stay as they are.
  * - **Filling content**: a `<bk-split>`, `<bk-columns>` or `<bk-pane>` in the body, or a child with
@@ -54,7 +54,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   It scrolls inside (a conversation log, an editor next to a preview).
  * - **Tone**: `tone` tints the header (and the collapsed strip) with the soft colour of the tone,
  *   for a panel whose meaning is in its head: a task that waits for an answer, a failed job.
- * - **Persistence**: with `persist-key` the collapsed state the user chose is kept in the app state
+ * - **Persistence**: with `persist-key` the panel keeps the collapsed state that the user chose in the app state
  *   (entry `panel:<key>`, see `<bk-app-state>`; localStorage by default) and restored on load.
  *
  * i18n keys: `collapsePanel`, `expandPanel` (toggle button names); override per instance with
@@ -120,7 +120,7 @@ export class BkPanel extends LitElement {
   };
 
   declare heading: string;
-  /** The content reloads: a veil with a spinner covers the panel and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). `aria-busy` is set at once. */
+  /** The content reloads: a veil with a spinner covers the panel and it is inert. The veil waits for `--bk-loading-delay` (200ms) and stays `--bk-loading-min` (400ms). The component sets `aria-busy` at once. */
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
   declare busyLabel: string | undefined;
@@ -149,7 +149,7 @@ export class BkPanel extends LitElement {
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private busyState = new BusyController(this, this.i18n);
-  /** `collapsed` as the markup set it: back to it when the stored entry is removed. */
+  /** The `collapsed` value that the markup sets: the panel goes back to it when the stored entry goes away. */
   private authored?: boolean;
   private stored = new StateController<boolean>(this, () => this.persistKey && `panel:${this.persistKey}`, {
     onChange: (v) => {
@@ -528,7 +528,7 @@ export class BkPanel extends LitElement {
     }
   }
 
-  /** Collapses or opens the panel for the room of the split. The user did not choose it: it is not kept in the app state. */
+  /** Collapses or opens the panel for the room of the split. The user did not choose it, so the panel does not keep it in the app state. */
   private yieldTo(collapsed: boolean) {
     this.yielded = collapsed;
     this.collapsed = collapsed;
