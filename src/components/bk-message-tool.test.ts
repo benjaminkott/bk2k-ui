@@ -137,9 +137,13 @@ describe("bk-message-tool icon", () => {
     const el = await mount<BkMessageTool>(`<bk-message-tool name="t" state="running"><span slot="icon" id="robot">R</span></bk-message-tool>`);
     const slot = el.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=icon]")!;
     expect(slot.assignedElements()[0].id).toBe("robot");
+    // While it runs the own icon dances in place of the pulse.
+    expect(getComputedStyle(slot.assignedElements()[0]).animationName).toBe("bk-message-tool-dance");
+    expect(el.shadowRoot!.querySelector("bk-spinner")!.getBoundingClientRect().width).toBe(0);
     el.state = "done";
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector("[part=status]")!.textContent).toBe("Done");
+    expect(getComputedStyle(slot.assignedElements()[0]).animationName).toBe("none");
   });
 });
 

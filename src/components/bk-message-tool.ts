@@ -54,7 +54,9 @@ const KEYS = {
  * @slot output - The result of the tool (a `bk-code`, a `bk-code-stack`, a list).
  * @slot summary - Rich text of the line instead of `name`.
  * @slot end - A detail after the state, for example the duration.
- * @slot icon - An icon of its own instead of the state's (a subagent's robot); it takes the state's colour. The state text still says the state.
+ * @slot icon - An icon of its own instead of the state's (a subagent's robot); it takes the state's colour. While `running` it
+ *   dances in place of the pulse: it leans left and right, hops on each beat and lands with a squash (still with reduced motion).
+ *   The state text still says the state.
  * @slot - More content under the input and the result.
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart status - The state text.
@@ -175,6 +177,19 @@ export class BkMessageTool extends LitElement {
     @media (hover: hover) { :host([framed]) .frame:hover { border-color: var(--bk-line-hover); } }
     :host([framed]) .frame.focus { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     :host([framed]) .part[part="output"] { padding-block-start: var(--bk-space-3); border-block-start: var(--bk-border-width) solid var(--bk-line); }
+    /* An own icon dances while it runs, as the pulse would: lean, hop, land. */
+    :host([state="running"]) slot[name="icon"]::slotted(*) {
+      animation: bk-message-tool-dance 0.9s ease-in-out infinite; transform-origin: 50% 100%;
+    }
+    @keyframes bk-message-tool-dance {
+      0%, 50%, 100% { transform: none; }
+      12%, 62% { transform: scale(1.12, 0.86); }
+      25% { transform: translateY(-4px) rotate(-22deg) scale(0.94, 1.08); }
+      38% { transform: rotate(-8deg) scale(1.08, 0.9); }
+      75% { transform: translateY(-4px) rotate(22deg) scale(0.94, 1.08); }
+      88% { transform: rotate(8deg) scale(1.08, 0.9); }
+    }
+    @media (prefers-reduced-motion: reduce) { :host([state="running"]) slot[name="icon"]::slotted(*) { animation: none; } }
     @media (forced-colors: active) { .icon { color: CanvasText; } :host([framed]) .frame { border-color: CanvasText; } }
   `];
 

@@ -76,7 +76,7 @@ export const LongContent: Story = {
   </bk-message-tool>`,
 };
 
-/** `framed`: a long job as a card of its own, here a subagent with its own icon in the `icon` slot. Hover strengthens the border, Tab rings the card. */
+/** `framed`: a long job as a card of its own, here a subagent with its own icon in the `icon` slot, which dances while it runs. Hover strengthens the border, Tab rings the card. */
 export const Framed: Story = {
   render: () => html`<bk-stack>
     <bk-message-tool framed name="Map the stylesheets" state="running">
