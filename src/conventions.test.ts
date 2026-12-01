@@ -190,14 +190,12 @@ describe("story conventions", () => {
     : 3;
   const RENAMED: Record<string, string> = { InteractionStates: "States", InForm: "InAForm", InCard: "InACard", InDialog: "InADialog",
     German: "Localized", Locales: "Localized", Language: "Localized", Colors: "Colours", BrokenPicture: "BrokenImage", TonesAndVariants: "VariantsAndTones" };
-  // layout.stories.ts is the overview of the group.
-  const NO_PLAYGROUND = ["layout.stories.ts"];
   it("component stories start with Playground, use the shared names and keep the shared order", () => {
     const bad: string[] = [];
     for (const [file, src] of Object.entries(stories)) {
       if (!/^\.\/components\/[^/]+\.stories\.ts$/.test(file)) continue;
       const names = [...src.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1]);
-      if (names[0] !== "Playground" && !NO_PLAYGROUND.some((f) => file.endsWith(f))) bad.push(`${file}: the first story is ${names[0]}, not Playground`);
+      if (names[0] !== "Playground") bad.push(`${file}: the first story is ${names[0]}, not Playground`);
       for (const n of names) if (RENAMED[n]) bad.push(`${file}: ${n} is called ${RENAMED[n]}`);
       names.forEach((n, k) => { if (k && RANK(n) < RANK(names[k - 1])) bad.push(`${file}: ${n} comes before ${names[k - 1]}`); });
     }

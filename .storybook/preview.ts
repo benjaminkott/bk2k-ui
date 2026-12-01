@@ -138,7 +138,7 @@ const preview: Preview = {
         method: "alphabetical",
         order: [
           "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Content Guidelines", "Consistency"],
-          "Layout", ["Overview", "Stack", "Lines", "Cluster", "Bar", "Grid", "Columns", "Split", "Split Grid", "Pane", "Scroll", "Divider"],
+          "Layout", ["Stack", "Lines", "Cluster", "Bar", "Grid", "Columns", "Split", "Split Grid", "Pane", "Scroll", "Divider"],
           "Containers", ["Surface", "Card", "Panel"],
           "Page", ["App State", "Shell App", "Shell Centered", "Section", "Page Header", "Hero", "CTA"],
           "Navigation", ["Nav", "Table Of Contents", "Tabs", "Breadcrumbs", "Link", "Pagination", "Steps", "Tree", "Folder Browser", "Brand"],
