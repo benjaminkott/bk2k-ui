@@ -77,6 +77,8 @@ export class BkMessageToolGroup extends LitElement {
   static styles = [base, css`
     :host { display: block; min-width: 0; }
     bk-disclosure { --bk-disclosure-content-gap: var(--bk-space-2); }
+    /* The pulse and the failed count stay whole: a long text in the end slot gives way instead. */
+    bk-spinner, [part="failed"] { flex: none; white-space: nowrap; }
   `];
 
   connectedCallback() {

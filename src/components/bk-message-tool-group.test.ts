@@ -47,6 +47,23 @@ describe("bk-message-tool-group", () => {
     expect(root.querySelector("[part=failed]")!.getAttribute("title")).toBe("2 steps failed");
   });
 
+  it("keeps its label and the failed count whole when a long text of its own end is cut", async () => {
+    const el = await mount<BkMessageToolGroup>(`<div style="width: 320px"><bk-message-tool-group label="Ran 3 commands">
+      <bk-text slot="end" variant="inherit" overflow="ellipsis">Running sed -i 's/ icon: "paintbrush",\\n items: [{ value: "default" }]/' a very long command</bk-text>
+      <span slot="end" style="white-space: nowrap">12 s</span>
+      <bk-message-tool name="a" state="error"></bk-message-tool><bk-message-tool name="b" state="running"></bk-message-tool></bk-message-tool-group></div>`);
+    await settle();
+    const group = el.querySelector<BkMessageToolGroup>("bk-message-tool-group")!;
+    const text = disclosure(group).shadowRoot!.querySelector<HTMLElement>(".text")!;
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    const failed = group.shadowRoot!.querySelector<HTMLElement>("[part=failed]")!;
+    const icon = failed.querySelector("bk-icon")!.getBoundingClientRect();
+    const count = failed.querySelector("span")!.getBoundingClientRect();
+    expect(Math.abs(icon.top + icon.height / 2 - (count.top + count.height / 2))).toBeLessThan(2);
+    const cut = el.querySelector<HTMLElement>("bk-text")!;
+    expect(cut.scrollWidth).toBeGreaterThan(cut.clientWidth);
+  });
+
   it("keeps the triangle right after the text", async () => {
     const el = await mount<BkMessageToolGroup>(`<div style="width: 600px"><bk-message-tool-group label="Ran 2 commands"></bk-message-tool-group></div>`);
     const d = disclosure(el.querySelector<BkMessageToolGroup>("bk-message-tool-group")!);

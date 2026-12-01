@@ -170,7 +170,8 @@ export class BkDisclosure extends LitElement {
   /** An end content with a text that may be cut (`truncate`) gives way before the label. */
   private onEnd(e: Event) {
     const slot = e.target as HTMLSlotElement;
-    slot.parentElement!.classList.toggle("cut", slot.assignedElements().some((el) => el.hasAttribute("truncate") || el.getAttribute("overflow") === "ellipsis"));
+    // Flattened: a component that passes its own end slot on (bk-message-tool-group) hands in a slot, not the text.
+    slot.parentElement!.classList.toggle("cut", slot.assignedElements({ flatten: true }).some((el) => el.hasAttribute("truncate") || el.getAttribute("overflow") === "ellipsis"));
   }
 
   render() {
