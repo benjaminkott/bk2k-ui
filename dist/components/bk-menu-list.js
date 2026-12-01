@@ -1,0 +1,237 @@
+import { LitElement, css, html } from "lit";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
+import { base } from "../internal/styles.js";
+import { Typeahead } from "../internal/typeahead.js";
+import { BkMenuItem } from "./bk-menu-item.js";
+import "./bk-menu-divider.js";
+import "./bk-menu-label.js";
+/** Items directly in `el` or in wrappers inside it, not those of nested menus. */
+function collectItems(el, out) {
+    if (el instanceof BkMenuItem) {
+        out.push(el);
+        return;
+    }
+    // The menu or list `el` belongs to (not `el` itself when it is a nested menu).
+    const scope = el.parentElement?.closest("bk-menu, bk-menu-list") ?? null;
+    for (const item of el.querySelectorAll("bk-menu-item"))
+        if ((item.parentElement?.closest("bk-menu, bk-menu-list") ?? null) === scope)
+            out.push(item);
+}
+/**
+ * An inline list of commands (role=menu): `<bk-menu-item>`s with `<bk-menu-divider>`s and
+ * `<bk-menu-label>`s. Content, not a container: it draws no surface, so it sits in a sidebar, a
+ * card or a `<bk-surface>` as an "actions" list; `<bk-menu>` shows one in a popover behind a button.
+ *
+ * ```html
+ * <bk-surface padding="1">
+ *   <bk-menu-list label="Project actions">
+ *     <bk-menu-item value="rename" icon="edit">Rename</bk-menu-item>
+ *     <bk-menu-divider></bk-menu-divider>
+ *     <bk-menu-item value="delete" icon="delete" tone="danger">Delete</bk-menu-item>
+ *   </bk-menu-list>
+ * </bk-surface>
+ * ```
+ *
+ * - **Keyboard** (WAI-ARIA APG "Menu"): one item is the Tab stop (roving tabindex); ↑/↓ move
+ *   (wrapping), Home/End and PageUp/PageDown jump, typing jumps to the next item starting with the
+ *   typed text, Enter/Space choose. The list skips disabled and hidden items.
+ * - **Choosing** an item (click, Enter, Space) fires a native `click` on the item and then a
+ *   cancelable `select` on the list (`detail` `{ value, item }`). Checkbox items toggle and radio
+ *   items (same `name`) check themselves before `select` fires. A hosting `<bk-menu>` closes after an
+ *   uncancelled `select`.
+ * - **Submenus**: an item with a nested `<bk-menu-list slot="submenu">` opens it beside the item, see `<bk-menu-item>`.
+ *   Its items are not items of this list: the arrow keys here skip them.
+ * - `variant="tiles"` shows the items as a grid of tiles (each with its `preview` above the label),
+ *   `--bk-menu-tile-columns` per row; ←/→ move to the previous/next tile, ↑/↓ by a row.
+ *   This is a documented deviation from the APG menu, which has one axis. The list stays a `menu`
+ *   (the items are commands, and a `grid` would need rows of cells) and drops `aria-orientation`,
+ *   so no axis is promised. ←/→ still reach every tile in order, Home/End jump to the ends.
+ *
+ * i18n keys: `menu` (the list's name when there is no `label`).
+ *
+ * @tag bk-menu-list
+ * @slot - `<bk-menu-item>`, `<bk-menu-divider>` and `<bk-menu-label>` elements.
+ * @cssprop --bk-menu-row-pad - Block padding of the items (default --bk-row-pad).
+ * @cssprop --bk-menu-list-gap - Space between items (default --bk-row-spacing).
+ * @cssprop --bk-menu-tile-columns - Tiles per row with `variant="tiles"` (default 4).
+ * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
+ * @fires select - When an item is chosen; `detail` is `{ value, item }`. Bubbles, composed, cancelable (a hosting menu then stays open).
+ */
+export class BkMenuList extends LitElement {
+    static properties = {
+        label: {},
+        variant: { reflect: true },
+    };
+    internals;
+    i18n = new LocalizeController(this);
+    typeahead = new Typeahead();
+    /** The item that is the Tab stop. */
+    current = null;
+    constructor() {
+        super();
+        this.label = "";
+        this.variant = "list";
+        // The host is the menu; a hosting component can override the role with a `role` attribute.
+        this.internals = this.attachInternals();
+        this.internals.role = "menu";
+        this.internals.ariaOrientation = "vertical";
+        this.addEventListener("keydown", (e) => this.handleKeydown(e));
+        this.addEventListener("click", (e) => this.onClick(e));
+        this.addEventListener("focusin", (e) => {
+            const item = this.itemFromEvent(e);
+            if (item)
+                this.setTabStop(item);
+        });
+    }
+    static styles = [base, css `
+    :host {
+      display: grid; gap: var(--bk-menu-list-gap, var(--bk-row-spacing)); min-width: 0;
+      --_bk-menu-row-pad: var(--bk-menu-row-pad, var(--bk-row-pad));
+    }
+    :host([variant="tiles"]) { grid-template-columns: repeat(var(--bk-menu-tile-columns, 4), max-content); justify-content: start; }
+  `];
+    /** The items of this list (not of nested menus), in order; works for slotted (re-slotted) children too. */
+    get items() {
+        const slot = this.renderRoot?.querySelector("slot");
+        const roots = slot ? slot.assignedElements({ flatten: true }) : [...this.children];
+        const out = [];
+        for (const el of roots)
+            collectItems(el, out);
+        return out;
+    }
+    /** Items the keyboard can reach. */
+    get enabledItems() {
+        return this.items.filter((i) => !i.disabled && !i.hidden);
+    }
+    /** Focuses the first or last enabled item, or the one at `index` of `enabledItems`. */
+    focusItem(which, options) {
+        const items = this.enabledItems;
+        const item = which === "first" ? items[0] : which === "last" ? items.at(-1) : items[which];
+        item?.focus(options);
+        return !!item;
+    }
+    willUpdate() {
+        // Every update, so the default name follows a change of locale too.
+        this.internals.ariaLabel = this.label || this.i18n.t("menu");
+        this.internals.ariaOrientation = this.variant === "tiles" ? null : "vertical";
+    }
+    updated() {
+        this.syncTiles();
+    }
+    /** Hands the tile look to the items. */
+    syncTiles() {
+        const tile = this.variant === "tiles";
+        for (const i of this.items)
+            i.tile = tile;
+    }
+    firstUpdated() {
+        this.syncTabStop();
+    }
+    itemFromEvent(e) {
+        const item = e.composedPath().find((n) => n instanceof BkMenuItem);
+        return item && this.items.includes(item) ? item : undefined;
+    }
+    setTabStop(item) {
+        this.current = item;
+        for (const i of this.items)
+            i.tabStop = i === item;
+    }
+    /** Keeps exactly one enabled item as the Tab stop (the last focused one while it is usable). */
+    syncTabStop() {
+        const items = this.enabledItems;
+        this.setTabStop(this.current && items.includes(this.current) ? this.current : items[0] ?? null);
+    }
+    /**
+     * Applies the menu keyboard model to `e`. Called for keys inside the list; a hosting popover
+     * also forwards keys pressed while its panel itself has focus. Calls `preventDefault()` on
+     * handled keys.
+     */
+    handleKeydown(e) {
+        if (e.defaultPrevented)
+            return;
+        const items = this.enabledItems;
+        const n = items.length;
+        if (!n)
+            return;
+        const current = this.itemFromEvent(e);
+        const i = current ? items.indexOf(current) : -1;
+        const focus = (idx) => items[idx]?.focus();
+        if (this.variant === "tiles" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+            e.preventDefault();
+            // Read once per key press, not in a hot path: how many tiles stand in a row.
+            const cols = Math.max(1, getComputedStyle(this).gridTemplateColumns.split(" ").length);
+            const rtl = getComputedStyle(this).direction === "rtl";
+            const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+            focus(i < 0 ? 0 : Math.min(n - 1, Math.max(0, i + step)));
+            return;
+        }
+        switch (e.key) {
+            case "ArrowDown":
+                e.preventDefault();
+                focus(i < 0 ? 0 : (i + 1) % n);
+                break;
+            case "ArrowUp":
+                e.preventDefault();
+                focus(i < 0 ? n - 1 : (i - 1 + n) % n);
+                break;
+            case "Home":
+            case "PageUp":
+                e.preventDefault();
+                focus(0);
+                break;
+            case "End":
+            case "PageDown":
+                e.preventDefault();
+                focus(n - 1);
+                break;
+            case "Enter":
+            case " ":
+                if (e.key === " " && this.typeahead.active) {
+                    // A space inside a typeahead string ("Move to") belongs to the search.
+                    e.preventDefault();
+                    this.jumpTo(" ", items, i);
+                    break;
+                }
+                if (!current || i < 0)
+                    return;
+                e.preventDefault();
+                current.click();
+                break;
+            default:
+                if (Typeahead.accepts(e)) {
+                    e.preventDefault();
+                    this.jumpTo(e.key, items, i);
+                }
+        }
+    }
+    /** Typeahead: repeating one letter cycles through matches, longer strings match prefixes. */
+    jumpTo(char, items, from) {
+        const idx = this.typeahead.find(char, items.map((it) => it.text), from);
+        if (idx >= 0)
+            items[idx].focus();
+    }
+    onClick(e) {
+        const item = this.itemFromEvent(e);
+        if (!item || item.disabled)
+            return;
+        // The parent of a submenu opens it; it is no command. A pointer click leaves focus where it is, Enter and Space go in.
+        if (item.hasSubmenu) {
+            item.openSubmenu(e.detail === 0 ? "first" : "none");
+            return;
+        }
+        if (item.type === "checkbox")
+            item.checked = !item.checked;
+        else if (item.type === "radio")
+            for (const o of this.items)
+                if (o.type === "radio" && o.name === item.name)
+                    o.checked = o === item;
+        emitDetail(this, "select", { value: item.effectiveValue, item }, true);
+    }
+    render() {
+        return html `<slot @slotchange=${() => { this.syncTabStop(); this.syncTiles(); }}></slot>`;
+    }
+}
+define("bk-menu-list", BkMenuList);
+//# sourceMappingURL=bk-menu-list.js.map

@@ -1,0 +1,101 @@
+import { o as e, p as t, s as n, t as r, u as i } from "./chunks/define-D5nfJz_H.js";
+import { t as a } from "./chunks/i18n-CzvfUhTl.js";
+import { t as o } from "./chunks/events-DQ4e9cPN.js";
+import { t as s, y as c } from "./chunks/styles-DK6FAWjz.js";
+import { n as l } from "./chunks/format-C0w17pfR.js";
+import "./chunks/bk-icon-DOI0g00X.js";
+import "./bk-button.js";
+import "./bk-progress.js";
+import "./bk-spinner.js";
+// dist/components/bk-attachment.js
+var u = class extends e {
+	static properties = {
+		name: {},
+		src: {},
+		state: { reflect: !0 },
+		error: {},
+		progress: { type: Number },
+		retryable: {
+			type: Boolean,
+			reflect: !0
+		},
+		retryLabel: { attribute: "retry-label" },
+		removeLabel: { attribute: "remove-label" },
+		viewLabel: { attribute: "view-label" }
+	};
+	i18n = new a(this);
+	internals = this.attachInternals();
+	constructor() {
+		super(), this.name = "", this.src = "", this.state = "", this.error = "", this.progress = void 0, this.retryable = !1, this.retryLabel = "", this.removeLabel = "", this.viewLabel = "", this.internals.role = "group";
+	}
+	static styles = [
+		s,
+		c,
+		t`
+    :host { display: inline-flex; min-width: 0; --_h: var(--bk-attachment-height, calc(2 * var(--bk-control-sm))); }
+    .tile {
+      position: relative; display: inline-flex; align-items: center; gap: var(--bk-attachment-gap, var(--bk-space-1-5));
+      box-sizing: border-box; block-size: var(--_h); min-width: 0; overflow: hidden;
+      border: var(--bk-border-width) solid var(--bk-attachment-border, var(--bk-line));
+      border-radius: var(--bk-attachment-radius, var(--bk-radius-md));
+      background: var(--bk-attachment-bg, var(--bk-layer-sunken-bg)); color: var(--bk-attachment-fg, var(--bk-text));
+    }
+    :host([state="failed"]) .tile { border-color: var(--bk-attachment-failed-border, var(--bk-danger-solid)); }
+    /* A file: its icon and name, with room at the end for the remove button. */
+    .tile.file {
+      padding-inline: var(--bk-space-3) calc(var(--bk-control-sm) + var(--bk-space-2));
+      max-inline-size: var(--bk-attachment-file-max-width, calc(3 * var(--bk-measure-min)));
+      font-family: var(--bk-font-mono); font-size: var(--bk-text-sm);
+    }
+    .kind { flex: none; --bk-icon-size: var(--bk-icon-lg); color: var(--bk-text-muted); }
+    /* A file that failed shows the error in place of its icon; an image keeps a mark in its corner. */
+    :host([state="failed"]) .kind { color: var(--bk-danger-text); }
+    .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* An image: the thumbnail fills the tile and opens the image. */
+    .thumb { position: relative; display: block; block-size: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: zoom-in; }
+    .thumb:active::after { content: ""; position: absolute; inset: 0; background: var(--bk-pressed); }
+    .thumb img { display: block; block-size: 100%; max-inline-size: var(--bk-attachment-image-max-width, calc(2.5 * var(--_h))); object-fit: cover; }
+    @media (hover: hover) { .tile:has(> .thumb:hover) { border-color: var(--bk-line-hover); } }
+    .thumb:focus { outline: none; }
+    .thumb:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    :host([state="uploading"]) img { opacity: var(--bk-disabled-opacity); }
+    .busy {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: var(--bk-attachment-busy-bg, color-mix(in oklab, var(--bk-layer-base-bg) 60%, transparent));
+    }
+    .failed { position: absolute; inset-inline-start: var(--bk-space-1); inset-block-end: var(--bk-space-1); --bk-icon-size: var(--bk-icon-md); color: var(--bk-danger-text);
+      border-radius: var(--bk-radius-full); background: var(--bk-attachment-bg, var(--bk-layer-sunken-bg)); }
+    .pct { flex: none; font-size: var(--bk-text-xs); font-family: var(--bk-font); font-variant-numeric: tabular-nums; color: var(--bk-attachment-progress-pct-color, var(--bk-text-muted)); }
+    .busy .pct { color: var(--bk-attachment-fg, var(--bk-text)); }
+    .progress {
+      position: absolute; inset-inline: 0; inset-block-end: 0;
+      --bk-progress-height: var(--bk-attachment-progress-height, var(--bk-space-1)); --bk-progress-radius: 0;
+    }
+    .retry { flex: none; margin-inline-start: calc(-1 * var(--bk-space-1)); }
+    .tile.image .retry { position: absolute; inset-inline-end: var(--bk-space-0); inset-block-end: var(--bk-space-1); }
+    .remove { position: absolute; inset-block-start: var(--bk-space-0); inset-inline-end: var(--bk-space-0); }
+    @media (forced-colors: active) { .tile { border-color: CanvasText; } }
+  `
+	];
+	willUpdate(e) {
+		e.has("name") && (this.internals.ariaLabel = this.name || null);
+	}
+	render() {
+		let e = this.name, t = this.state === "failed" ? this.error || this.i18n.t("attachmentFailed") : "", r = this.state === "uploading" && this.progress !== void 0 && !Number.isNaN(this.progress) ? Math.min(1, Math.max(0, this.progress)) : void 0, a = r === void 0 ? "" : l(this.i18n.locale, r);
+		return i`<div class="tile ${this.src ? "image" : "file"}" part="base" title=${this.error || e}>
+      ${this.src ? i`<button class="thumb" part="thumb" type="button" aria-label=${this.viewLabel || this.i18n.t("viewItem", { item: e })}
+            @click=${() => o(this, "select")}><img src=${this.src} alt=""></button>` : i`${this.state === "uploading" && r === void 0 ? i`<bk-spinner class="kind" variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>` : i`<bk-icon class="kind" name=${t ? "error" : "description"}></bk-icon>`}<span class="name">${e}</span>${r === void 0 ? n : i`<span class="pct" aria-hidden="true">${a}</span>`}`}
+      ${this.state === "uploading" && this.src ? i`<span class="busy">${r === void 0 ? i`<bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>` : i`<span class="pct" aria-hidden="true">${a}</span>`}</span>` : n}
+      ${r === void 0 ? n : i`<bk-progress class="progress" part="progress" size="sm" hide-label value=${r * 100}
+        label=${`${this.i18n.t("attachmentUploading")}: ${e}`}></bk-progress>`}
+      ${t && this.src ? i`<bk-icon class="failed" name="error"></bk-icon>` : n}
+      ${t ? i`<span class="sr-only">${t}</span>` : n}
+      ${t && this.retryable ? i`<bk-button variant="ghost" class="retry" part="retry" size="sm" icon="refresh"
+        label=${this.retryLabel || this.i18n.t("fileRetryItem", { item: e })} @click=${() => o(this, "retry")}></bk-button>` : n}
+      <bk-button variant="ghost" class="remove" part="remove" size="sm" floating icon="close" label=${this.removeLabel || this.i18n.t("removeItem", { item: e })}
+        @click=${() => o(this, "remove")}></bk-button>
+    </div>`;
+	}
+};
+r("bk-attachment", u);
+export { u as BkAttachment };

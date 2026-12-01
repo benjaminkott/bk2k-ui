@@ -1,0 +1,150 @@
+import { type PropertyValues } from "lit";
+import { FormControl } from "../internal/form-control.js";
+import "./bk-icon.js";
+/**
+ * A rating: picks a number of stars, or shows one (`readonly`).
+ *
+ * ```html
+ * <bk-input-rating name="stars" label="Your rating" max="5" step="0.5"></bk-input-rating>
+ * ```
+ *
+ * Radio-group semantics (WAI-ARIA APG): one radio for each value, named "3 of 5"; the arrow keys
+ * move and select (Left/Right follow the writing direction), Home and End go to the first and last
+ * value, Backspace and Delete clear a rating that is not `required`. Hovering previews the value
+ * under the pointer. A click on the current value clears it unless the field is `required`.
+ *
+ * `step="0.5"` allows half stars. `readonly` is a display: the stars show the value (also with
+ * halves), and assistive tech reads it as an image named "3.5 of 5". The icon comes from the icon
+ * registry: `icon` (default `star`) draws the empty stars; the filled part uses `<icon>-filled` when
+ * it is registered (the library registers `star-filled`), else the same icon.
+ *
+ * Form-associated: submits `name=value` (a number, nothing while empty), resets to the `value`
+ * attribute and follows a disabled `<fieldset>`. Fires `input` and `change` on each change by the user.
+ *
+ * i18n keys: `ratingOf` (name of one value), `selectOption` (message of `required`).
+ *
+ * @csspart field - Wrapper of label, stars and hint.
+ * @csspart label - The label.
+ * @csspart stars - The row of stars (`role="radiogroup"`).
+ * @csspart star - One star cell.
+ * @csspart hint - Hint text.
+ * @csspart error - Error text.
+ * @cssprop --bk-input-rating-size - Size of a star (default from `size`: 1.25, 1.5 and 2.25 × --bk-icon-md/lg).
+ * @cssprop --bk-input-rating-gap - Space between stars (default --bk-space-0).
+ * @cssprop --bk-input-rating-empty - Colour of an empty star (default --bk-line-strong).
+ * @cssprop --bk-input-rating-fill - Colour of the filled part (default --bk-warning-solid).
+ * @cssprop --bk-input-rating-hover - Colour of the preview under the pointer (default --bk-input-rating-fill).
+ * @cssprop --bk-input-rating-readonly-fill - Colour of the filled part with `readonly` (default --bk-input-rating-fill).
+ * @fires input - The user changed the value.
+ * @fires change - The user changed the value.
+ *
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @tag bk-input-rating
+ */
+export declare class BkInputRating extends FormControl {
+    static properties: {
+        name: {
+            reflect: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        required: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        invalid: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        validationText: {
+            state: boolean;
+        };
+        externalLabel: {
+            state: boolean;
+        };
+        value: {
+            type: NumberConstructor;
+        };
+        max: {
+            type: NumberConstructor;
+        };
+        step: {
+            type: NumberConstructor;
+        };
+        label: {};
+        hint: {};
+        icon: {};
+        size: {
+            reflect: boolean;
+        };
+        readonly: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        preview: {
+            state: boolean;
+        };
+    };
+    /** The current rating: 0 (none) up to `max`, snapped to `step`. */
+    value: number;
+    /** Number of stars (default 5). */
+    max: number;
+    /** Granularity: `1` (default) or `0.5` for half stars. */
+    step: number;
+    /** Visible label. Also the accessible name of the group. */
+    label: string;
+    /** Help text below the stars. */
+    hint: string;
+    /** Registry icon of the empty star (default `star`). */
+    icon: string;
+    /** `sm`, `md` (default), `lg`. */
+    size: "sm" | "md" | "lg";
+    /** Shows the value; the user cannot change it. */
+    readonly: boolean;
+    /** The value under the pointer, while it hovers (0 = none). */
+    private preview;
+    /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+    defaultValue: number | undefined;
+    private readonly i18n;
+    constructor();
+    connectedCallback(): void;
+    static styles: import("lit").CSSResult[];
+    private get cap();
+    private get unit();
+    private sanitize;
+    willUpdate(changed: PropertyValues): void;
+    protected get control(): HTMLElement | null;
+    protected formValue(): string | null;
+    protected resetValue(): void;
+    protected restoreValue(state: string): void;
+    protected computeValidity(): {
+        flags: {
+            valueMissing: boolean;
+        };
+        message: string;
+    } | {
+        flags: {
+            valueMissing?: undefined;
+        };
+        message: string;
+    };
+    /** The value as a number (same as `value`). */
+    get valueAsNumber(): number;
+    set valueAsNumber(v: number);
+    focus(options?: FocusOptions): void;
+    blur(): void;
+    private text;
+    private choose;
+    private onZoneClick;
+    private onKeydown;
+    private onEnter;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-input-rating": BkInputRating;
+    }
+}
+//# sourceMappingURL=bk-input-rating.d.ts.map

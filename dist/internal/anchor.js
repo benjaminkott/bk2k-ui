@@ -1,0 +1,237 @@
+/**
+ * Positions a popover element next to an anchor element, and small helpers every overlay shares.
+ *
+ * Two strategies:
+ *  - CSS anchor positioning (`anchor-name` / `position-anchor` / `position-area`) when the browser
+ *    supports it AND anchor and popover live in the same tree (document or one shadow root).
+ *    Anchor names are tree-scoped, so another shadow root can't see a name set in one;
+ *    components therefore wrap their trigger slot in an element of their own shadow root and use
+ *    that as the anchor. The browser flips the popover when it would overflow the viewport.
+ *  - A JS fallback otherwise: measures once on open, flips to the opposite side when there is no
+ *    room, shifts along the cross axis to stay inside the viewport, and follows scroll/resize
+ *    (passive listeners, rAF-throttled) until you call the returned cleanup function.
+ *
+ *   const stop = anchorPopover(panel, trigger, { placement: "bottom-start", offset: 4 });
+ *   panel.addEventListener("toggle", (e) => e.newState === "closed" && stop(), { once: true });
+ *
+ * Call it right after `showPopover()`, so the function can measure the popover.
+ */
+/** Space kept between a JS-positioned popover and the viewport edge. */
+const VIEWPORT_PADDING = 8;
+export const anchorSupported = typeof CSS !== "undefined" && !!CSS.supports?.("anchor-name: --a");
+let uid = 0;
+const names = new WeakMap();
+export function parsePlacement(p) {
+    const [s, a] = String(p || "bottom-start").split("-");
+    const side = s === "top" || s === "left" || s === "right" ? s : "bottom";
+    const align = a === "start" || a === "end" ? a : "center";
+    return { side, align };
+}
+const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" };
+/** position-area value for a placement. x-start/x-end follow the writing direction, so start/end flip in RTL. */
+function positionArea(side, align) {
+    if (side === "top" || side === "bottom") {
+        const x = align === "start" ? "span-x-end" : align === "end" ? "span-x-start" : "center";
+        return `${side} ${x}`;
+    }
+    const y = align === "start" ? "span-bottom" : align === "end" ? "span-top" : "center";
+    return `${side} ${y}`;
+}
+const marginProp = {
+    bottom: "marginTop", top: "marginBottom", right: "marginLeft", left: "marginRight",
+};
+/**
+ * Pure placement maths of the JS fallback, exported for tests. Returns viewport coordinates of the
+ * popover's top-left corner and the side it ended up on.
+ */
+export function computePosition(a, size, opts) {
+    const { width: w, height: h } = size;
+    const { width: vw, height: vh } = opts.viewport;
+    const off = opts.offset;
+    let side = opts.side;
+    const room = { top: a.top, bottom: vh - a.bottom, left: a.left, right: vw - a.right };
+    const need = side === "top" || side === "bottom" ? h + off : w + off;
+    if (room[side] < need + VIEWPORT_PADDING && room[opposite[side]] > room[side])
+        side = opposite[side];
+    let x;
+    let y;
+    const clamp = (v, size, max) => Math.max(VIEWPORT_PADDING, Math.min(v, max - size - VIEWPORT_PADDING));
+    if (side === "top" || side === "bottom") {
+        y = side === "bottom" ? a.bottom + off : a.top - off - h;
+        const start = opts.rtl ? a.right - w : a.left;
+        const end = opts.rtl ? a.left : a.right - w;
+        x = opts.align === "start" ? start : opts.align === "end" ? end : a.left + (a.width - w) / 2;
+        x = clamp(x, w, vw);
+    }
+    else {
+        x = side === "right" ? a.right + off : a.left - off - w;
+        y = opts.align === "start" ? a.top : opts.align === "end" ? a.bottom - h : a.top + (a.height - h) / 2;
+        y = clamp(y, h, vh);
+    }
+    return { x: Math.round(x), y: Math.round(y), side };
+}
+/**
+ * Anchors `popover` to `anchor`. Writes inline styles on both, sets `data-side` on the popover
+ * (the side it is on, for arrows or enter animations) and returns a cleanup function that stops
+ * following scroll/resize. Positioning styles stay in place so exit transitions don't jump.
+ */
+export function anchorPopover(popover, anchor, options = {}) {
+    const { side, align } = parsePlacement(options.placement);
+    const offset = options.offset ?? 4;
+    const sameTree = anchor.getRootNode() === popover.getRootNode();
+    const useCss = options.strategy === "css" || (options.strategy !== "js" && anchorSupported && sameTree);
+    const s = popover.style;
+    s.position = "fixed";
+    s.inset = "auto";
+    s.margin = "0";
+    popover.dataset.side = side;
+    if (useCss) {
+        let name = names.get(anchor);
+        if (!name)
+            names.set(anchor, (name = `--bk-anchor-${++uid}`));
+        anchor.style.setProperty("anchor-name", name);
+        s.setProperty("position-anchor", name);
+        s.setProperty("position-area", positionArea(side, align));
+        s.setProperty("position-try-fallbacks", side === "top" || side === "bottom"
+            ? "flip-block, flip-inline, flip-block flip-inline"
+            : "flip-inline, flip-block, flip-inline flip-block");
+        s[marginProp[side]] = `${offset}px`;
+        return () => { };
+    }
+    for (const p of ["position-anchor", "position-area", "position-try-fallbacks"])
+        s.removeProperty(p);
+    const rtl = getComputedStyle(anchor).direction === "rtl";
+    const place = () => {
+        if (!anchor.isConnected || !popover.isConnected)
+            return;
+        const r = anchor.getBoundingClientRect();
+        // offsetWidth/Height ignore transforms, so an enter animation doesn't skew the measurement.
+        const pos = computePosition(r, { width: popover.offsetWidth, height: popover.offsetHeight }, {
+            side, align, offset, rtl, viewport: { width: document.documentElement.clientWidth, height: window.innerHeight },
+        });
+        s.left = `${pos.x}px`;
+        s.top = `${pos.y}px`;
+        if (popover.dataset.side !== pos.side)
+            popover.dataset.side = pos.side;
+    };
+    let frame = 0;
+    const schedule = () => {
+        if (!frame)
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                place();
+            });
+    };
+    place();
+    const listen = { capture: true, passive: true };
+    window.addEventListener("scroll", schedule, listen);
+    window.addEventListener("resize", schedule, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : undefined;
+    ro?.observe(popover);
+    ro?.observe(anchor);
+    return () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        window.removeEventListener("scroll", schedule, listen);
+        window.removeEventListener("resize", schedule);
+        ro?.disconnect();
+    };
+}
+/**
+ * The gap of a popup styled with `popupSurface` (its `--_popup-offset` hook, default
+ * --bk-space-1) in px, for the `offset` of anchorPopover(). Call it on open, before anchorPopover().
+ */
+export function popupOffset(popover) {
+    const s = popover.style;
+    s.marginTop = "var(--_popup-offset, var(--bk-space-1))";
+    const px = parseFloat(getComputedStyle(popover).marginTop);
+    s.marginTop = "";
+    return Number.isFinite(px) ? px : 4;
+}
+/**
+ * Whether a popup opens as a bottom sheet now: `mode` is `always`, or `auto` while the viewport is
+ * narrower than the token `--bk-sheet-below` (default 40rem; 0 = never). Reads the token through the
+ * panel's margin, so `rem` and `calc()` resolve to px. Call it on open, not while it shows.
+ */
+export function sheetActive(panel, mode) {
+    if (mode === "always")
+        return true;
+    if (mode === "never")
+        return false;
+    const s = panel.style;
+    s.marginTop = "var(--bk-sheet-below, 40rem)";
+    const px = parseFloat(getComputedStyle(panel).marginTop);
+    s.marginTop = "";
+    return px > 0 && document.documentElement.clientWidth < px;
+}
+/**
+ * The element that actually takes focus for `el`: the first focusable inside an open shadow root
+ * with `delegatesFocus` (for example the native `<button>` of a `<bk-button>`), else `el` itself. ARIA state
+ * such as aria-expanded has to go there, because the host of a delegating component is not what
+ * assistive tech announces.
+ */
+export function focusTarget(el) {
+    const root = el.shadowRoot;
+    if (root?.delegatesFocus) {
+        const inner = root.querySelector("button, a[href], input, select, textarea, [tabindex]");
+        if (inner)
+            return inner;
+    }
+    return el;
+}
+/** Whether a trigger is off: disabled, or focusable but `aria-disabled` (a button with `disabled-reason`, loading). */
+export function triggerInactive(el) {
+    const control = focusTarget(el);
+    return el.hasAttribute("disabled") || control.matches(":disabled") || control.getAttribute("aria-disabled") === "true";
+}
+/** The `controls` of a TriggerAria as the array that `ariaControlsElements` takes (`null` removes it). */
+export function controlsList(controls) {
+    const list = controls instanceof Element ? [controls] : controls ? [...controls] : [];
+    return list.length ? list : null;
+}
+/**
+ * Sets trigger ARIA where assistive tech reads it. Components implementing `forwardAria` (for example
+ * `<bk-button>`) render it themselves, so it survives their re-renders; for anything else it is
+ * written onto `focusTarget(el)`.
+ */
+export function setTriggerAria(el, aria) {
+    if (typeof el.forwardAria === "function") {
+        el.forwardAria(aria);
+        return;
+    }
+    const c = focusTarget(el);
+    const set = (name, v) => {
+        if (v === undefined)
+            return;
+        v === null ? c.removeAttribute(name) : c.setAttribute(name, v);
+    };
+    set("aria-haspopup", aria.haspopup);
+    set("aria-expanded", aria.expanded === undefined ? undefined : aria.expanded === null ? null : String(aria.expanded));
+    if (aria.controls !== undefined) {
+        if ("ariaControlsElements" in c)
+            c.ariaControlsElements = controlsList(aria.controls);
+    }
+    if (aria.details !== undefined && "ariaDetailsElements" in c)
+        c.ariaDetailsElements = controlsList(aria.details);
+    if (aria.description !== undefined)
+        c.ariaDescription = aria.description;
+}
+/** The deepest focused element, looking through open shadow roots. */
+export function deepActiveElement(root = document) {
+    let a = root.activeElement;
+    while (a?.shadowRoot?.activeElement)
+        a = a.shadowRoot.activeElement;
+    return a;
+}
+/** Whether `node` is `container` or inside it, crossing shadow roots (not slots). */
+export function containsDeep(container, node) {
+    for (let n = node ?? null; n; n = n.parentNode ?? (n instanceof ShadowRoot ? n.host : null))
+        if (n === container)
+            return true;
+    return false;
+}
+/** Waits for a Lit element (or anything with `updateComplete`) to render; resolves at once otherwise. */
+export function rendered(el) {
+    return el?.updateComplete ?? Promise.resolve();
+}
+//# sourceMappingURL=anchor.js.map

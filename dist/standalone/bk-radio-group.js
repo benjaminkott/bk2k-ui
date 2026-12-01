@@ -1,0 +1,163 @@
+import { p as e, t, u as n } from "./chunks/define-D5nfJz_H.js";
+import { a as r, n as i } from "./chunks/i18n-CzvfUhTl.js";
+import { t as a } from "./chunks/events-DQ4e9cPN.js";
+import { n as o } from "./chunks/field-DOeP_Pt8.js";
+import { t as s } from "./chunks/form-control-APD7mgD_.js";
+import { s as c, t as l } from "./chunks/styles-DK6FAWjz.js";
+import { BkRadio as u } from "./bk-radio.js";
+// dist/components/bk-radio-group.js
+var d = class extends s {
+	static properties = {
+		...s.properties,
+		optional: {
+			type: Boolean,
+			reflect: !0
+		},
+		value: {},
+		label: {},
+		hint: {},
+		error: {},
+		orientation: { reflect: !0 },
+		size: { reflect: !0 },
+		variant: { reflect: !0 },
+		readonly: {
+			type: Boolean,
+			reflect: !0
+		}
+	};
+	defaultValue = "";
+	radios = [];
+	observer = new MutationObserver(() => this.requestUpdate());
+	constructor() {
+		super(), this.optional = !1, this.value = "", this.label = "", this.hint = "", this.error = "", this.orientation = "vertical", this.size = "md", this.variant = "default", this.readonly = !1, this.addEventListener("click", this.onClick), this.addEventListener("keydown", this.onKeydown);
+	}
+	connectedCallback() {
+		if (super.connectedCallback(), this.defaultValue ||= this.getAttribute("value") ?? this.value, !this.defaultValue) {
+			let e = [...this.children].find((e) => e.localName === "bk-radio" && e.hasAttribute("checked"));
+			e && (this.value = this.defaultValue = e.getAttribute("value") ?? "");
+		}
+		this.observer.observe(this, {
+			childList: !0,
+			subtree: !0,
+			attributes: !0,
+			attributeFilter: [
+				"value",
+				"disabled",
+				"variant"
+			]
+		}), this.requestUpdate();
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.observer.disconnect();
+	}
+	static styles = [
+		l,
+		c,
+		e`
+    :host { display: block; }
+    .group {
+      display: flex; flex-direction: column; gap: var(--bk-radio-group-gap, var(--bk-space-1));
+    }
+    :host([variant="card"]) .group { gap: var(--bk-radio-group-gap, var(--bk-space-2)); }
+    :host([orientation="horizontal"]) .group {
+      flex-direction: row; flex-wrap: wrap; column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-4));
+    }
+    :host([orientation="horizontal"][variant="card"]) .group { column-gap: var(--bk-radio-group-gap-inline, var(--bk-space-2)); }
+    /* Cards side by side share the row */
+    :host([orientation="horizontal"][variant="card"]) ::slotted(bk-radio) { flex: 1 1 0; min-width: min(100%, 7rem); }
+    :host([size="sm"]) .label { font-size: var(--bk-field-label-size, var(--bk-type-small)); }
+  `
+	];
+	get control() {
+		return this.renderRoot?.querySelector(".group") ?? null;
+	}
+	formValue() {
+		return this.value || null;
+	}
+	resetValue() {
+		this.value = this.defaultValue;
+	}
+	restoreValue(e) {
+		this.value = e;
+	}
+	computeValidity() {
+		return this.required && !this.selected ? {
+			flags: { valueMissing: !0 },
+			message: r(i(this), "selectOption")
+		} : {
+			flags: {},
+			message: ""
+		};
+	}
+	get selected() {
+		return this.value ? this.radios.find((e) => e.value === this.value) : void 0;
+	}
+	focus(e) {
+		let t = this.selected;
+		(t && !t.disabled ? t : this.radios.find((e) => !e.disabled))?.focus(e);
+	}
+	willUpdate(e) {
+		super.willUpdate(e), this.radios = [...this.children].filter((e) => e instanceof u);
+		let t = this.internals;
+		t.role = "radiogroup", t.ariaLabel = this.label || null, t.ariaDescription = this.error || this.validationText || this.hint || null, t.ariaRequired = this.required ? "true" : null, t.ariaInvalid = this.invalid || this.error ? "true" : null, t.ariaDisabled = this.isDisabled ? "true" : null, t.ariaReadOnly = this.readonly ? "true" : null, t.ariaOrientation = this.orientation === "horizontal" ? "horizontal" : null;
+	}
+	updated(e) {
+		super.updated(e);
+		for (let e of this.renderRoot.querySelectorAll(".label, .hint, .error")) e.setAttribute("aria-hidden", "true");
+		let t = this.isDisabled, n = this.selected, r = n && !n.disabled ? n : this.radios.find((e) => !e.disabled), i = this.invalid || !!this.error;
+		for (let e of this.radios) e.checked = e === n, e.tabIndex = !t && e === r ? 0 : -1, e.setGroupState({
+			card: (e.variant || this.variant) === "card",
+			invalid: i,
+			groupDisabled: t,
+			size: this.size,
+			readonly: this.readonly
+		});
+	}
+	radioFrom(e) {
+		let t = e.target?.closest?.("bk-radio");
+		return t instanceof u && t.parentElement === this ? t : null;
+	}
+	pick(e) {
+		this.isDisabled || this.readonly || e.disabled || e.value === this.value || (this.value = e.value, a(this, "input"), a(this, "change"));
+	}
+	onClick = (e) => {
+		if (e.target === this) {
+			this.focus();
+			return;
+		}
+		let t = this.radioFrom(e);
+		!t || t.disabled || this.isDisabled || e.target.closest("a, button") && e.target !== t || (t.focus(), this.pick(t));
+	};
+	onKeydown = (e) => {
+		let t = this.radioFrom(e);
+		if (!t || e.target !== t || this.isDisabled) return;
+		if (e.key === " ") {
+			e.preventDefault(), this.pick(t);
+			return;
+		}
+		let n = this.matches(":dir(rtl)"), r = e.key === "ArrowDown" || e.key === (n ? "ArrowLeft" : "ArrowRight") ? 1 : e.key === "ArrowUp" || e.key === (n ? "ArrowRight" : "ArrowLeft") ? -1 : 0;
+		if (!r) return;
+		e.preventDefault();
+		let i = this.radios.filter((e) => !e.disabled);
+		if (!i.length) return;
+		let a = i[(i.indexOf(t) + r + i.length) % i.length];
+		for (let e of this.radios) e.tabIndex = e === a ? 0 : -1;
+		a.focus(), this.pick(a);
+	};
+	render() {
+		let e = this.error || this.validationText;
+		return n`<div @click=${(e) => e.target.matches?.("label") && this.focus()}>${o({
+			label: this.label,
+			hint: this.hint,
+			error: e,
+			required: this.required,
+			requiredText: this.requiredText,
+			optional: this.optional,
+			optionalText: this.optionalText,
+			labelFor: "control",
+			control: n`<div class="group" part="group" id="control"><slot></slot></div>`
+		})}</div>`;
+	}
+};
+t("bk-radio-group", d);
+export { d as BkRadioGroup };

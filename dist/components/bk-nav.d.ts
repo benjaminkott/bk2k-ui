@@ -1,0 +1,143 @@
+import { LitElement, type PropertyValues } from "lit";
+import "./bk-nav-group.js";
+import "./bk-nav-divider.js";
+/**
+ * Vertical app navigation, usually in the `sidebar` slot of a `<bk-shell-app>`.
+ *
+ * ```html
+ * <bk-nav>
+ *   <bk-nav-item href="/" icon="home" current>Home</bk-nav-item>
+ *   <bk-nav-item href="/inbox" icon="inbox" count="3">Inbox</bk-nav-item>
+ *   <bk-nav-group label="Projects" collapsible>
+ *     <bk-nav-item href="/p/alpha" icon="folder">Alpha</bk-nav-item>
+ *   </bk-nav-group>
+ * </bk-nav>
+ * ```
+ *
+ * Renders a `<nav>` landmark holding a list of links. Following the APG, a site navigation is a
+ * list of links, not a menu: Tab moves from link to link, there is no arrow-key model.
+ * Put `<bk-nav-item>` and `<bk-nav-group>` elements directly inside (they become the list items).
+ * A `<bk-nav-divider>` draws a hairline between zones; it is decoration and stays out of the list.
+ *
+ * `orientation="horizontal"` makes it a tab row (for example in the `nav` slot of `<bk-shell-app>`): the
+ * current item gets an underline and each `<bk-nav-group>` becomes a dropdown (a disclosure button
+ * with a panel of links, the APG "disclosure navigation" pattern, not a menu).
+ *
+ * Inside a collapsed `<bk-shell-app>` the shell sets `collapsed`: items show only their icons,
+ * labels turn into tooltips, group headings into dividers and counts into dots.
+ *
+ * i18n keys: `mainNavigation` (landmark name when `label` is not set).
+ *
+ * Landmarks need different names: with two or more navs on a page, give each its own `label`
+ * ("Main navigation", "Account", "Footer"). The nav warns in the console when another `<bk-nav>`
+ * of the document has the same name.
+ *
+ * @slot - `<bk-nav-item>`, `<bk-nav-group>` and `<bk-nav-divider>` elements.
+ * @csspart nav - The `<nav>` element.
+ * @csspart list - The list wrapper.
+ * @cssprop --bk-nav-gap - Space between items (default --bk-row-spacing).
+ * @cssprop --bk-nav-drop-color - Colour of the drop outline and line (`drop` on items and groups; default --bk-accent-solid).
+ * @cssprop --bk-nav-drop-width - Width of the drop outline and line (default --bk-indicator-width).
+ * @cssprop --bk-nav-item-height - Item height (default --bk-icon-md + 1.5 × --bk-row-pad, 32px); also the rail button size.
+ * @cssprop --bk-nav-item-padding - Inline padding of an item (default --bk-row-pad-inline).
+ * @cssprop --bk-nav-item-gap - Space between icon, label and count (default --bk-row-gap).
+ * @cssprop --bk-nav-item-radius - Item corner radius (default --bk-row-radius).
+ * @cssprop --bk-nav-item-font-size - Item text size (default --bk-text-sm).
+ * @cssprop --bk-nav-item-description-font-size - Size of an item's second line (default --bk-text-sm).
+ * @cssprop --bk-nav-item-description-color - Colour of an item's second line (default --bk-text-muted).
+ * @cssprop --bk-nav-item-font-weight - Item text weight (default --bk-weight-medium).
+ * @cssprop --bk-nav-item-fg - Item text colour (default --bk-text-muted).
+ * @cssprop --bk-nav-item-hover-fg - Item text colour on hover (default --bk-text).
+ * @cssprop --bk-nav-item-icon-size - Icon size (default --bk-icon-sm).
+ * @cssprop --bk-nav-item-icon-color - Icon colour (default --bk-text-muted).
+ * @cssprop --bk-nav-item-hover-bg - Item hover background (default --bk-hover).
+ * @cssprop --bk-nav-item-pressed-bg - Item background while pressed (default --bk-pressed).
+ * @cssprop --bk-nav-item-current-bg - Current item background (default --bk-current-bg: --bk-surface-3, tinted by --bk-current-tint).
+ * @cssprop --bk-nav-item-current-shadow - Current item shadow or ring (default none).
+ * @cssprop --bk-nav-item-current-fg - Current item text colour (default --bk-current-fg: --bk-text, accent text with --bk-current-tint).
+ * @cssprop --bk-nav-item-current-icon-color - Current item icon colour (default --bk-accent-text).
+ * @cssprop --bk-nav-item-current-indicator - Colour of a bar at the start edge of the current item (default transparent, for example set --bk-accent-solid).
+ * @cssprop --bk-nav-item-current-indicator-width - Width of that bar (default --bk-indicator-width).
+ * @cssprop --bk-nav-group-gap - Space above a group (default --bk-space-4).
+ * @cssprop --bk-nav-group-label-height - Minimum height of a group heading without an icon (default --bk-control-sm).
+ * @cssprop --bk-nav-group-label-color - Group heading colour (default --bk-text-muted).
+ * @cssprop --bk-nav-group-label-font-size - Group heading text size (default --bk-text-xs).
+ * @cssprop --bk-nav-group-label-font-weight - Group heading weight (default --bk-weight-medium).
+ * @cssprop --bk-nav-group-label-transform - Group heading text transform (default none).
+ * @cssprop --bk-nav-group-label-letter-spacing - Group heading letter spacing (default normal).
+ * @cssprop --bk-nav-group-indent - Indent of items under a group with an icon (default icon size + gap).
+ * @cssprop --bk-nav-group-guide - Tree guide line and rail divider colour (default --bk-line).
+ * @cssprop --bk-nav-count-bg - Count badge background (default --bk-count-bg).
+ * @cssprop --bk-nav-count-fg - Count badge text colour (default --bk-count-fg).
+ * @cssprop --bk-nav-count-current-bg - Count badge background on the current item (default --bk-surface).
+ * @cssprop --bk-nav-count-current-fg - Count badge text colour on the current item (default --bk-text).
+ * @cssprop --bk-nav-count-dot - Colour of the count dot in the rail (default --bk-accent-solid).
+ * @cssprop --bk-nav-count-dot-size - Diameter of the count dot in the rail (default --bk-space-2).
+ * @cssprop --bk-nav-count-dot-ring - Ring colour around the count dot (default --bk-app-sidebar-bg, else the --bk-ring-separator ring).
+ * @cssprop --bk-nav-tooltip-count-bg - Count badge background inside a rail tooltip (default --bk-surface).
+ * @cssprop --bk-nav-tooltip-count-fg - Count badge text colour inside a rail tooltip (default --bk-text).
+ * @cssprop --bk-nav-rail-size - Width of the box the items are centred in while collapsed (default 100%; `<bk-shell-app>` sets it so they don't move during the transition).
+ * @cssprop --bk-nav-horizontal-gap - Space between items in a horizontal nav (default --bk-space-1).
+ * @cssprop --bk-nav-horizontal-indicator - Underline colour of the current item in a horizontal nav (default --bk-accent-solid).
+ * @cssprop --bk-nav-horizontal-indicator-width - Underline thickness (default --bk-indicator-width).
+ * @cssprop --bk-nav-horizontal-indicator-offset - Distance of the underline below the item (default --bk-space-3, the header's bottom edge).
+ * @cssprop --bk-nav-horizontal-current-bg - Current item background in a horizontal nav (default transparent).
+ * @cssprop --bk-nav-flyout-width - Min width of a group's flyout (rail) or dropdown (horizontal) (default --bk-popup-min-width).
+ * @cssprop --bk-nav-flyout-bg - Flyout background (default --bk-layer-overlay-bg).
+ * @cssprop --bk-nav-flyout-border - Flyout border colour (default --bk-layer-overlay-border).
+ * @cssprop --bk-nav-flyout-radius - Flyout corner radius (default --bk-radius-md).
+ * @cssprop --bk-nav-flyout-shadow - Flyout shadow (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-nav-flyout-padding - Flyout inner padding (default --bk-space-1).
+ * @cssprop --bk-nav-panel-width - Width of the dropdown of a group with a `panel` slot, a mega menu (default --bk-width-narrow).
+ * @cssprop --bk-nav-panel-padding - Padding around the content of that panel (default --bk-space-4).
+ * @cssprop --bk-nav-flyout-offset - Gap between button and flyout, read on open (default --bk-space-2 in the rail, --bk-space-1-5 in a horizontal nav).
+ *
+ * @tag bk-nav
+ */
+export declare class BkNav extends LitElement {
+    static properties: {
+        label: {};
+        orientation: {
+            reflect: boolean;
+        };
+        collapsed: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        drawer: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+    };
+    /** Accessible name of the navigation landmark (default: i18n `mainNavigation`). Needed when a page has several navs. */
+    label: string;
+    /** Icon-only rail. Set by `<bk-shell-app sidebar-collapsed>`; set it yourself when using the nav elsewhere. */
+    collapsed: boolean;
+    /** `vertical` (default, sidebar) or `horizontal` (a tab row, for example in the header; groups become dropdowns). */
+    orientation: "vertical" | "horizontal";
+    /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. */
+    drawer: boolean;
+    /** Effective tab-row layout: horizontal and not in a drawer. */
+    get horizontal(): boolean;
+    /** Effective rail: collapsed, vertical and not in a drawer. */
+    get rail(): boolean;
+    private i18n;
+    private checkTimer;
+    /** The accessible name of the landmark. */
+    private get landmarkName();
+    constructor();
+    static styles: import("lit").CSSResult[];
+    protected updated(changed: PropertyValues): void;
+    disconnectedCallback(): void;
+    /** Warns once per name when another nav of the document has the same name (after the page settled). */
+    private checkName;
+    /** Hands rail / horizontal state to every item, group and divider (also ones nested in groups, see navLook). */
+    private syncLook;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-nav": BkNav;
+    }
+}
+//# sourceMappingURL=bk-nav.d.ts.map

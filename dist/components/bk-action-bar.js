@@ -1,0 +1,108 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { emitLifecycle } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
+import { base } from "../internal/styles.js";
+import "./bk-button.js";
+/**
+ * The bar of actions for a selection: "3 selected", the actions that apply to them, and a button
+ * that clears the selection. It shows while `count` is above 0 and hides (with a short fade) at 0.
+ *
+ * ```html
+ * <bk-action-bar count="3">
+ *   <bk-button size="sm" icon="download">Download</bk-button>
+ *   <bk-button size="sm" tone="danger" icon="delete">Delete</bk-button>
+ * </bk-action-bar>
+ * ```
+ *
+ * Role: content with a floating surface, like `<bk-toolbar variant="floating">`: it floats over a
+ * collection (a table, a list), so it has no container to sit in and draws its own small surface on
+ * the overlay layer (--bk-layer-overlay-*). Place it with your layout (a positioned stage, a sticky
+ * footer); the bar does not position itself. The app owns the selection: it sets `count` and acts
+ * on `close`.
+ *
+ * - The clear button fires `close` (a lifecycle event: no bubbling). The app clears its selection and
+ *   sets `count` to 0. The bar does not change `count` itself.
+ * - The text "{count} selected" comes from i18n `selectedCount`, with the count formatted by `Intl` in the
+ *   element's language. The text is no live region: `<bk-table selection>` announces the change.
+ * - Enter and exit use a short transition that is off with reduced motion (--bk-duration-fast is 0 then).
+ *
+ * i18n keys: `selectedCount`, `clearSelection` (name of the clear button), `selectionActions` (name of the group).
+ *
+ * @slot - The actions: `<bk-button>`s (use `size="sm"`, `variant="ghost"` or the default).
+ * @csspart base - The surface.
+ * @csspart count - The text "{count} selected".
+ * @csspart clear - The clear button.
+ * @cssprop --bk-action-bar-bg - Background (default --bk-layer-overlay-bg).
+ * @cssprop --bk-action-bar-border - Border colour (default --bk-layer-overlay-border).
+ * @cssprop --bk-action-bar-shadow - Shadow (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-action-bar-radius - Corner radius (default --bk-radius-container, else --bk-radius-md).
+ * @cssprop --bk-action-bar-padding - Inner padding (default --bk-space-1-5).
+ * @cssprop --bk-action-bar-gap - Space between count, actions and clear button (default --bk-space-2).
+ * @cssprop --bk-action-bar-fg - Text colour of the count (default --bk-text).
+ * @cssprop --bk-action-bar-font-size - Font size of the count (default --bk-type-small).
+ * @cssprop --bk-action-bar-backdrop - Backdrop filter, for example var(--bk-glass) with a translucent --bk-action-bar-bg (default none).
+ * @cssprop --bk-action-bar-offset - Distance the bar travels while it enters and exits (default --bk-space-2).
+ * @fires close - The user pressed the clear button. Does not bubble. Clear your selection and set `count` to 0.
+ *
+ * @tag bk-action-bar
+ */
+export class BkActionBar extends LitElement {
+    static properties = {
+        count: { type: Number, reflect: true },
+        clearLabel: { attribute: "clear-label" },
+        label: {},
+    };
+    i18n = new LocalizeController(this);
+    internals = this.attachInternals();
+    /** The last count above 0: the bar keeps its text while it fades out. */
+    last = 0;
+    constructor() {
+        super();
+        this.count = 0;
+    }
+    static styles = [base, css `
+    :host {
+      display: none; max-inline-size: 100%; vertical-align: middle;
+      opacity: 0; translate: 0 var(--bk-action-bar-offset, var(--bk-space-2));
+      transition: opacity var(--bk-duration-fast), translate var(--bk-duration-fast), display var(--bk-duration-fast) allow-discrete;
+    }
+    :host(:state(shown)) { display: inline-block; opacity: 1; translate: 0 0; }
+    @starting-style { :host(:state(shown)) { opacity: 0; translate: 0 var(--bk-action-bar-offset, var(--bk-space-2)); } }
+    .bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-action-bar-gap, var(--bk-space-2));
+      padding: var(--bk-action-bar-padding, var(--bk-space-1-5));
+      background: var(--bk-action-bar-bg, var(--bk-layer-overlay-bg));
+      border: var(--bk-border-width) solid var(--bk-action-bar-border, var(--bk-layer-overlay-border));
+      border-radius: var(--bk-action-bar-radius, var(--bk-radius-container, var(--bk-radius-md)));
+      box-shadow: var(--bk-action-bar-shadow, var(--bk-layer-overlay-shadow));
+      backdrop-filter: var(--bk-action-bar-backdrop, none); -webkit-backdrop-filter: var(--bk-action-bar-backdrop, none);
+      color: var(--bk-action-bar-fg, var(--bk-text)); font-size: var(--bk-action-bar-font-size, var(--bk-type-small));
+    }
+    .count { padding-inline: var(--bk-space-2); font-variant-numeric: tabular-nums; font-weight: var(--bk-weight-medium); white-space: nowrap; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-action-bar-gap, var(--bk-space-2)); }
+    @media (forced-colors: active) { .bar { border-color: CanvasText; } }
+  `];
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        if (this.count > 0)
+            this.last = this.count;
+        this.internals.states[this.count > 0 ? "add" : "delete"]("shown");
+    }
+    clear() {
+        emitLifecycle(this, "close");
+    }
+    render() {
+        if (!this.last)
+            return nothing;
+        const count = new Intl.NumberFormat(this.i18n.locale).format(this.last);
+        return html `<div class="bar" part="base" role="group" aria-label=${this.label || this.i18n.t("selectionActions")}>
+      <span class="count" part="count">${this.i18n.t("selectedCount", { count })}</span>
+      <div class="actions"><slot></slot></div>
+      <bk-button part="clear" variant="ghost" size="sm" icon="close" label=${this.clearLabel || this.i18n.t("clearSelection")}
+        @click=${this.clear}></bk-button>
+    </div>`;
+    }
+}
+define("bk-action-bar", BkActionBar);
+//# sourceMappingURL=bk-action-bar.js.map

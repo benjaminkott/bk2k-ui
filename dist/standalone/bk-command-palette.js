@@ -1,0 +1,135 @@
+import { o as e, p as t, s as n, t as r, u as i } from "./chunks/define-D5nfJz_H.js";
+import { r as a } from "./chunks/events-DQ4e9cPN.js";
+import { t as o } from "./chunks/i18n-CzvfUhTl.js";
+import { t as s } from "./chunks/styles-DK6FAWjz.js";
+import { f as c, m as l } from "./chunks/bk-kbd-7iBKIw31.js";
+import "./chunks/bk-dialog-U7yBnqlj.js";
+import { matchesQuery as u } from "./bk-command-menu.js";
+// dist/components/bk-command-palette.js
+var d = 0, f = class extends e {
+	static properties = {
+		open: {
+			type: Boolean,
+			reflect: !0
+		},
+		items: { attribute: !1 },
+		search: { attribute: !1 },
+		query: {},
+		shortcut: {},
+		recentKey: { attribute: "recent-key" },
+		debounce: { type: Number },
+		label: {},
+		placeholder: {},
+		emptyText: { attribute: "empty-text" }
+	};
+	shortcutId = `command-palette-${++d}`;
+	i18n = new o(this);
+	unregister;
+	stopShortcut;
+	children$ = new MutationObserver(() => this.requestUpdate());
+	constructor() {
+		super(), this.open = !1, this.items = [], this.query = "", this.shortcut = "Mod+K", this.debounce = 150, this.label = "", this.placeholder = "", this.emptyText = "";
+	}
+	static styles = [s, t`
+    :host {
+      display: contents;
+      --_bg: var(--bk-command-palette-bg, var(--bk-dialog-bg, var(--bk-layer-modal-bg)));
+      --_border: var(--bk-command-palette-border, var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-modal-border)));
+      --_radius: var(--bk-command-palette-radius, var(--bk-dialog-radius, var(--bk-radius-xl)));
+      --_shadow: var(--bk-command-palette-shadow, var(--bk-dialog-shadow, var(--bk-layer-modal-shadow)));
+      --_backdrop: var(--bk-command-palette-backdrop, var(--bk-dialog-backdrop, var(--bk-scrim)));
+    }
+    bk-dialog {
+      --bk-dialog-width: var(--bk-command-palette-width, 640px);
+      --bk-dialog-margin: var(--bk-command-palette-top, 12vh) auto auto;
+      --bk-dialog-max-height: calc(100dvh - var(--bk-command-palette-top, 12vh) - var(--bk-space-4));
+      --bk-dialog-bg: var(--_bg);
+      --bk-dialog-fg: var(--bk-command-palette-fg, var(--bk-text));
+      --bk-dialog-border: var(--_border);
+      --bk-dialog-radius: var(--_radius);
+      --bk-dialog-shadow: var(--_shadow);
+      --bk-dialog-backdrop: var(--_backdrop);
+    }
+    bk-command-menu {
+      --bk-command-menu-bg: transparent;
+      --bk-command-menu-border: 0;
+      --bk-command-menu-radius: 0;
+      --bk-command-menu-shadow: none;
+    }
+    .hint { display: inline-flex; align-items: center; gap: var(--bk-space-1); }
+  `];
+	connectedCallback() {
+		super.connectedCallback(), this.bindShortcut(), this.children$.observe(this, { childList: !0 });
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.unbindShortcut(), this.children$.disconnect();
+	}
+	show() {
+		this.open = !0;
+	}
+	close() {
+		this.open = !1;
+	}
+	toggle(e) {
+		this.open = e ?? !this.open;
+	}
+	get menu() {
+		return this.renderRoot?.querySelector("bk-command-menu") ?? null;
+	}
+	get dialogEl() {
+		return this.renderRoot?.querySelector("bk-dialog") ?? null;
+	}
+	get visibleItems() {
+		return this.menu?.visibleItems ?? [];
+	}
+	async getUpdateComplete() {
+		let e = await super.getUpdateComplete();
+		return await this.dialogEl?.updateComplete, await this.menu?.updateComplete, e;
+	}
+	bindShortcut() {
+		this.unbindShortcut(), this.shortcut && this.shortcut !== "none" && (this.unregister = l([{
+			id: this.shortcutId,
+			keys: this.shortcut,
+			label: this.label || this.i18n.t("openCommandPalette"),
+			global: !0
+		}]), this.stopShortcut = c(this.shortcutId, () => this.toggle()));
+	}
+	unbindShortcut() {
+		this.stopShortcut?.(), this.unregister?.(), this.stopShortcut = this.unregister = void 0;
+	}
+	updated(e) {
+		let t = (t) => e.has(t) && e.get(t) !== void 0;
+		(t("shortcut") || t("label")) && this.bindShortcut();
+	}
+	onDialogOpen(e) {
+		e.target === e.currentTarget && (this.menu?.focus(), a(this, "open"));
+	}
+	onDialogClose(e) {
+		if (e.target !== e.currentTarget) return;
+		this.open &&= !1;
+		let t = this.menu;
+		t && (t.reset(), t.query = this.query), a(this, "close");
+	}
+	onSelect(e) {
+		queueMicrotask(() => {
+			e.defaultPrevented || this.close();
+		});
+	}
+	has(e) {
+		return !!this.querySelector(`:scope > [slot="${e}"]`);
+	}
+	render() {
+		return i`<bk-dialog bare exportparts="dialog" heading=${this.label || this.i18n.t("commandPalette")} .open=${this.open}
+        @open=${this.onDialogOpen} @close=${this.onDialogClose}>
+      <bk-command-menu part="menu" autofocus exportparts="search, input, listbox, group, option, empty, footer"
+          .items=${this.items} .search=${this.search} .query=${this.query} recent-key=${this.recentKey ?? n}
+          .debounce=${this.debounce} .placeholder=${this.placeholder} .emptyText=${this.emptyText} @select=${this.onSelect}>
+        ${this.has("empty") ? i`<slot name="empty" slot="empty"></slot>` : n}
+        ${this.has("footer") ? i`<slot name="footer" slot="footer"></slot>` : n}
+        <span class="hint" slot="hints"><bk-kbd size="sm" keys="Escape"></bk-kbd>${this.i18n.t("commandClose")}</span>
+      </bk-command-menu>
+    </bk-dialog>`;
+	}
+};
+r("bk-command-palette", f);
+export { f as BkCommandPalette, u as matchesQuery };

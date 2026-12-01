@@ -1,0 +1,427 @@
+import { p as e, s as t, u as n } from "./define-D5nfJz_H.js";
+import { t as r } from "./if-defined-BC5fIZRc.js";
+import { t as i } from "./live-Crbf00-c.js";
+import { a } from "./i18n-CzvfUhTl.js";
+import { dateLocaleData as o, dateParts as s, toIso as c, utc as l, validIso as u } from "../bk-calendar.js";
+import { o as d, t as f } from "./anchor-_x6ZIAkL.js";
+import { t as p } from "./events-DQ4e9cPN.js";
+import { n as m, t as h } from "./sheet-DNrqeYjQ.js";
+import { _ as g, v as _ } from "./styles-DK6FAWjz.js";
+import { t as v } from "./text-field-B6CfgFXq.js";
+import "./bk-icon-DOI0g00X.js";
+// dist/internal/date-field.js
+var y = [
+	1632,
+	1776,
+	1984,
+	2406,
+	2534,
+	2662,
+	2790,
+	2918,
+	3046,
+	3174,
+	3302,
+	3430,
+	3664,
+	3792,
+	3872,
+	4160,
+	6112,
+	6160,
+	65296
+];
+function b(e) {
+	return e.replace(/\p{Nd}/gu, (e) => {
+		let t = e.codePointAt(0), n = y.find((e) => t >= e && t <= e + 9);
+		return n === void 0 ? e : String(t - n);
+	});
+}
+function x(e, t) {
+	let n = b(e).trim();
+	if (!n) return null;
+	let r = n.split(/\D+/).filter(Boolean), { order: i } = o(t), a, s, l;
+	if (r.length === 3) {
+		if (r[0].length >= 3) [a, s, l] = r.map(Number);
+		else {
+			let e = {
+				day: "",
+				month: "",
+				year: ""
+			};
+			if (i.forEach((t, n) => e[t] = r[n]), e.day.length > 2 || e.month.length > 2) return null;
+			a = +e.year, s = +e.month, l = +e.day, e.year.length <= 2 && (a = S(a));
+		}
+	} else if (r.length === 1 && (n.length === 8 || n.length === 6) && /^\d+$/.test(n)) {
+		let e = n.length === 8 ? 4 : 2, t = {
+			day: 0,
+			month: 0,
+			year: 0
+		}, r = 0;
+		for (let a of i) {
+			let i = a === "year" ? e : 2;
+			t[a] = +n.slice(r, r + i), r += i;
+		}
+		a = e === 2 ? S(t.year) : t.year, s = t.month, l = t.day;
+	} else return null;
+	return u(c(a, s, l));
+}
+function S(e) {
+	let t = (/* @__PURE__ */ new Date()).getFullYear(), n = Math.floor(t / 100) * 100 + e;
+	return n > t + 50 && (n -= 100), n;
+}
+var C = /\s*[–—～〜]\s*|\s+[-~]\s+|\s+(?:to|bis|au|al)\s+/i;
+function w(e, t) {
+	let n = b(e).trim();
+	if (!n) return null;
+	let r = n.split(C);
+	if (r.some((e) => !e.trim())) return null;
+	let i, a;
+	if (r.length === 1) {
+		let e = n.split(/\D+/).filter(Boolean);
+		e.length === 6 ? (i = x(e.slice(0, 3).join(" "), t), a = x(e.slice(3).join(" "), t)) : i = a = x(n, t);
+	} else if (r.length === 2) {
+		let e = r[0].split(/\D+/).filter(Boolean), n = r[1].split(/\D+/).filter(Boolean);
+		e.length < 3 && n.length === 3 && e.length ? (i = x([...e, ...n.slice(e.length)].join(" "), t), a = x(n.join(" "), t)) : n.length < 3 && e.length === 3 && n.length ? (i = x(e.join(" "), t), a = x([...e.slice(0, 3 - n.length), ...n].join(" "), t)) : (i = x(r[0], t), a = x(r[1], t));
+	} else return null;
+	return !i || !a ? null : i <= a ? [i, a] : [a, i];
+}
+var T = /^now((?:[+-]\d+[smhdwMy])*)(?:\/([smhdwMy]))?$/, E = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/, D = /[\sT]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?m?\.?\s*$/i;
+function O(e) {
+	let t = e?.trim() ?? "";
+	return T.test(t) ? t : null;
+}
+var k = (e) => T.test(e);
+function A(e) {
+	if (!e) return "";
+	let t = E.exec(e);
+	return t ? u(t[1]) && +t[2] < 24 && +t[3] < 60 ? e : "" : u(e) ?? O(e) ?? "";
+}
+var j = (e, t, n = 1) => {
+	switch (t) {
+		case "s":
+			e.setMilliseconds(0);
+			break;
+		case "m":
+			e.setSeconds(0, 0);
+			break;
+		case "h":
+			e.setMinutes(0, 0, 0);
+			break;
+		case "d":
+			e.setHours(0, 0, 0, 0);
+			break;
+		case "w":
+			e.setHours(0, 0, 0, 0), e.setDate(e.getDate() - (e.getDay() - n + 7) % 7);
+			break;
+		case "M":
+			e.setHours(0, 0, 0, 0), e.setDate(1);
+			break;
+		case "y": e.setHours(0, 0, 0, 0), e.setMonth(0, 1);
+	}
+	return e;
+}, M = (e, t, n) => {
+	switch (n) {
+		case "s":
+			e.setSeconds(e.getSeconds() + t);
+			break;
+		case "m":
+			e.setMinutes(e.getMinutes() + t);
+			break;
+		case "h":
+			e.setHours(e.getHours() + t);
+			break;
+		case "d":
+			e.setDate(e.getDate() + t);
+			break;
+		case "w":
+			e.setDate(e.getDate() + 7 * t);
+			break;
+		case "M":
+			e.setMonth(e.getMonth() + t);
+			break;
+		case "y": e.setFullYear(e.getFullYear() + t);
+	}
+	return e;
+};
+function N(e, t = /* @__PURE__ */ new Date(), n = !1) {
+	let r = T.exec(e);
+	if (r) {
+		let e = new Date(t.getTime());
+		for (let [, t, n, i] of r[1].matchAll(/([+-])(\d+)([smhdwMy])/g)) M(e, (t === "-" ? -1 : 1) * n, i);
+		let i = r[2];
+		return i ? (j(e, i), n ? /* @__PURE__ */ new Date(M(new Date(e.getTime()), 1, i).getTime() - 1) : e) : e;
+	}
+	let i = E.exec(e);
+	if (i) {
+		let { y: e, m: t, d: r } = s(i[1]);
+		return new Date(e, t - 1, r, +i[2], +i[3], n ? 59 : 0, n ? 999 : 0);
+	}
+	let a = u(e);
+	if (!a) return null;
+	let { y: o, m: c, d: l } = s(a);
+	return n ? new Date(o, c - 1, l, 23, 59, 59, 999) : new Date(o, c - 1, l);
+}
+function P(e, t, n) {
+	let r = b(e).trim();
+	if (n.relative) {
+		let e = O(r);
+		if (e) return e;
+	}
+	let i = r, a;
+	if (n.time) {
+		let e = D.exec(r);
+		if (e) {
+			let t = +e[1], n = +e[2];
+			if (e[3]) {
+				if (t < 1 || t > 12) return null;
+				t = t % 12 + (e[3].toLowerCase() === "p" ? 12 : 0);
+			}
+			if (t > 23 || n > 59) return null;
+			a = `${String(t).padStart(2, "0")}:${String(n).padStart(2, "0")}`, i = r.slice(0, e.index);
+		}
+	}
+	let o = x(i, t);
+	return o ? a ? `${o}T${a}` : o : null;
+}
+function F(e, t, n) {
+	let r = b(e).trim();
+	if (!r) return null;
+	let i = r.split(C);
+	if (i.length === 2 && i.every((e) => e.trim())) {
+		let e = P(i[0], t, n), a = P(i[1], t, n);
+		return e && a ? u(e) && u(a) && e > a ? [a, e] : [e, a] : w(r, t);
+	}
+	return n.relative || n.time ? i.length === 1 ? w(r, t) : null : w(r, t);
+}
+var I = 0, L = class extends v {
+	static properties = {
+		...v.properties,
+		min: {},
+		max: {},
+		placeholder: {},
+		sheet: { reflect: !0 },
+		enterKeyHint: { attribute: "enterkeyhint" },
+		readonly: {
+			type: Boolean,
+			reflect: !0
+		},
+		locale: {},
+		firstDay: {
+			type: Number,
+			attribute: "first-day"
+		},
+		weekNumbers: {
+			type: Boolean,
+			attribute: "week-numbers",
+			reflect: !0
+		},
+		autofocus: { type: Boolean },
+		text: { state: !0 },
+		expanded: { state: !0 }
+	};
+	key = `bk-date-field-${++I}`;
+	focusPending = !1;
+	triggerWasOpen = null;
+	lastLocale;
+	opened = !1;
+	stopAnchor;
+	constructor() {
+		super(), this.readonly = !1, this.enterKeyHint = "", this.sheet = "auto", this.weekNumbers = !1, this.autofocus = !1, this.text = "", this.expanded = !1;
+	}
+	prepareCalendar(e) {}
+	onCommit() {}
+	onPopupClick(e) {}
+	get tabStops() {
+		return this.calendar?.tabStops ?? [];
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.text = this.displayText();
+	}
+	static styles = [
+		v.styles,
+		_,
+		g,
+		m,
+		e`
+    .box { padding-inline-end: var(--bk-space-1); }
+    :host([size="sm"]) .box { padding-inline-end: var(--bk-space-0); }
+    input { font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
+
+    .trigger {
+      flex: none; display: inline-grid; place-items: center; padding: 0; margin: 0; border: 0; cursor: pointer;
+      font: inherit; inline-size: var(--bk-control-sm); block-size: var(--bk-control-sm); border-radius: var(--bk-radius-sm);
+      background: none; color: var(--_trigger-color, var(--bk-text-muted));
+      --bk-icon-size: var(--_icon);
+      transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
+    }
+    @media (hover: hover) { .trigger:hover:not(:disabled) { background: var(--bk-hover); color: var(--bk-text); } }
+    .trigger:active:not(:disabled) { background: var(--bk-pressed); }
+    .trigger[aria-expanded="true"] { color: var(--bk-accent-text); }
+    .trigger:disabled { cursor: not-allowed; }
+    .trigger:focus { outline: none; }
+    .trigger:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    :host([size="sm"]) .trigger { inline-size: var(--bk-space-6); block-size: var(--bk-space-6); }
+    :host([size="lg"]) .trigger { inline-size: var(--bk-space-8); block-size: var(--bk-space-8); }
+
+    /* The popup is the overlay surface; the calendar inside is content (the --bk-calendar-* tokens inherit into it). */
+    [popover] {
+      --_popup-fg: initial;
+      --_popup-padding: var(--_padding, var(--bk-space-3));
+      --_popup-max-width: initial;
+      --_popup-max-height: initial;
+      font-size: var(--bk-type-body);
+    }
+    bk-calendar { display: block; }
+    @media (forced-colors: active) {
+      .trigger:focus-visible { outline: 2px solid Highlight; }
+    }
+  `
+	];
+	get control() {
+		return this.renderRoot?.querySelector("input") ?? null;
+	}
+	get loc() {
+		return o(this.locale || this.i18n.locale);
+	}
+	tr(e, t) {
+		return this.locale ? a(this.locale, e, t) : this.i18n.t(e, t);
+	}
+	format(e) {
+		return this.loc.numeric.format(l(e));
+	}
+	longDate(e) {
+		return this.loc.long.format(l(e));
+	}
+	get pattern() {
+		let { order: e, separator: t } = this.loc, n = {
+			day: this.tr("dateFormatDay"),
+			month: this.tr("dateFormatMonth"),
+			year: this.tr("dateFormatYear")
+		};
+		return e.map((e) => n[e]).join(t);
+	}
+	get placeholderText() {
+		return this.pattern;
+	}
+	focus(e) {
+		this.control?.focus(e);
+	}
+	blur() {
+		this.control?.blur();
+	}
+	select() {
+		this.control?.select();
+	}
+	showPicker() {
+		this.isDisabled || this.readonly || this.expanded || (this.focusPending = !0, this.opened = !0, this.expanded = !0);
+	}
+	hidePicker() {
+		this.expanded = !1;
+	}
+	get calendar() {
+		return this.renderRoot?.querySelector("bk-calendar") ?? null;
+	}
+	async getUpdateComplete() {
+		let e = await super.getUpdateComplete();
+		return await this.calendar?.updateComplete, e;
+	}
+	willUpdate(e) {
+		super.willUpdate(e);
+		let t = this.loc.locale;
+		t !== this.lastLocale && (this.lastLocale !== void 0 && (this.text = this.displayText() || this.text), this.lastLocale = t);
+	}
+	updated(e) {
+		super.updated(e);
+		let t = this.popup;
+		e.has("expanded") && t && (this.expanded && !t.matches(":popover-open") ? this.openPopup(t) : !this.expanded && t.matches(":popover-open") && t.hidePopover());
+		let n = this.calendar;
+		this.expanded && this.focusPending && n && (this.focusPending = !1, this.prepareCalendar(n), n.reset(), n.focus({ preventScroll: !0 }));
+	}
+	get popup() {
+		return this.renderRoot?.querySelector("[popover]") ?? null;
+	}
+	openPopup(e) {
+		let t = this.renderRoot.querySelector(".box"), n = h(e, this.sheet);
+		e.showPopover(), this.stopAnchor?.(), this.stopAnchor = n ? void 0 : f(e, t, {
+			placement: "bottom-start",
+			offset: d(e)
+		});
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.stopAnchor?.(), this.stopAnchor = void 0;
+	}
+	get filled() {
+		return !!this.text;
+	}
+	get editable() {
+		return super.editable && !this.readonly;
+	}
+	emptyValue() {
+		this.text = "", this.parseText("");
+	}
+	onInput(e) {
+		let t = e.target.value;
+		this.text = t, this.parseText(t);
+	}
+	onChange() {
+		this.text = this.displayText() || this.text, p(this, "change"), this.onCommit();
+	}
+	onInputKeydown(e) {
+		if (e.key === "ArrowDown" && e.altKey) {
+			e.preventDefault(), this.showPicker();
+			return;
+		}
+		if (e.key !== "Enter" || e.isComposing || e.defaultPrevented) return;
+		let t = this.internals.form;
+		t && setTimeout(() => t.requestSubmit());
+	}
+	onTriggerPointerdown() {
+		this.triggerWasOpen = this.expanded;
+	}
+	onTriggerClick() {
+		let e = this.triggerWasOpen ?? this.expanded;
+		this.triggerWasOpen = null, e ? this.close(!1) : this.showPicker();
+	}
+	onToggle(e) {
+		e.newState === "closed" && (this.stopAnchor?.(), this.stopAnchor = void 0, this.expanded &&= !1);
+	}
+	close(e = !0) {
+		this.expanded = !1, e && this.control?.focus();
+	}
+	committed(e) {
+		this.text = this.displayText(), e && (p(this, "input"), p(this, "change"), this.onCommit());
+	}
+	onPopupKeydown(e) {
+		if (e.key === "Escape") e.preventDefault(), e.stopPropagation(), this.close();
+		else if (e.key === "Tab") {
+			let t = this.tabStops, n = e.composedPath(), r = t[(t.findIndex((e) => n.includes(e)) + (e.shiftKey ? -1 : 1) + t.length) % t.length];
+			r && (e.preventDefault(), r.focus());
+		}
+	}
+	render() {
+		let e = this.descriptionIds(), a = this.label ? void 0 : this.forwardedName, o = this.showInvalid, s = this.chooseText, c = `${this.key}-calendar`;
+		return n`<div>
+      ${this.renderField(n`<div class=${this.boxClass} part="box">
+          ${this.renderStart()}
+          ${this.renderPrefix()}
+          <input part="input" id="control" type="text" inputmode="numeric" autocomplete="off" enterkeyhint=${r(this.enterKeyHint || void 0)} .value=${i(this.text)}
+            placeholder=${this.placeholder ?? this.placeholderText} ?disabled=${this.isDisabled} ?readonly=${this.readonly}
+            ?required=${this.required} ?autofocus=${this.autofocus} aria-invalid=${o ? "true" : "false"}
+            aria-describedby=${r(e)} aria-label=${r(a)}
+            @input=${this.onInput} @change=${this.onChange} @keydown=${this.onInputKeydown} />
+          ${this.renderSuffix()}
+          ${this.renderClear()}
+          ${this.renderEnd()}
+          <button type="button" class="trigger" part="trigger" aria-label=${s} aria-haspopup="dialog"
+            aria-expanded=${this.expanded ? "true" : "false"} aria-controls=${c} ?disabled=${this.isDisabled || this.readonly}
+            @pointerdown=${this.onTriggerPointerdown} @click=${this.onTriggerClick}><bk-icon name="calendar"></bk-icon></button>
+        </div>`)}
+      <div popover="auto" part="calendar" role="dialog" aria-modal="true" id=${c} aria-label=${this.label ? `${s}: ${this.label}` : s}
+          @toggle=${this.onToggle} @keydown=${this.onPopupKeydown} @click=${this.onPopupClick}>
+        ${this.opened ? this.renderCalendar() : t}
+      </div>
+    </div>`;
+	}
+};
+export { w as a, O as c, x as i, N as l, b as n, A as o, k as r, F as s, L as t };

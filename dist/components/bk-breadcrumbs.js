@@ -1,0 +1,98 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { base } from "../internal/styles.js";
+import "./bk-icon.js";
+/**
+ * A breadcrumb trail: plain links, and a last item for the current page.
+ *
+ * ```html
+ * <bk-breadcrumbs><a href="/">Home</a><a href="/projects">Projects</a><span>Q3 report</span></bk-breadcrumbs>
+ * ```
+ *
+ * A trail that moves inside the page (a folder browser) takes `<button type="button">`s instead of
+ * links: they look and behave the same.
+ *
+ * Renders an ordered list inside a navigation landmark, separators between items, and marks the
+ * last item `aria-current="page"` unless you set it elsewhere.
+ *
+ * i18n keys: breadcrumb (landmark name; `label` overrides).
+ *
+ * @tag bk-breadcrumbs
+ * @slot - Links / items, one per crumb.
+ * @csspart list - The `<ol>`.
+ * @csspart separator - Each separator.
+ * @cssprop --bk-breadcrumbs-gap - Space around separators (default --bk-space-1).
+ * @cssprop --bk-breadcrumbs-fg - Link colour (default --bk-text-muted).
+ * @cssprop --bk-breadcrumbs-fg-hover - Link hover colour (default --bk-text).
+ * @cssprop --bk-breadcrumbs-current-fg - Current item colour (default --bk-text).
+ * @cssprop --bk-breadcrumbs-separator-color - Separator colour (default --bk-text-faint).
+ * @cssprop --bk-breadcrumbs-font-size - Text size (default --bk-text-sm).
+ */
+export class BkBreadcrumbs extends LitElement {
+    static shadowRootOptions = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
+    static properties = { label: {}, separator: {}, items: { state: true } };
+    i18n = new LocalizeController(this);
+    observer = new MutationObserver(() => this.readItems());
+    /** The crumb we marked `aria-current="page"` (not one the page marked itself). */
+    marked;
+    constructor() {
+        super();
+        this.label = "";
+        this.separator = "chevron-right";
+        this.items = [];
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        this.readItems();
+        this.observer.observe(this, { childList: true });
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.observer.disconnect();
+    }
+    readItems() {
+        this.items = [...this.children];
+    }
+    static styles = [base, css `
+    :host { display: block; font-size: var(--bk-breadcrumbs-font-size, var(--bk-text-sm)); }
+    ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-breadcrumbs-gap, var(--bk-space-1)); margin: 0; padding: 0; list-style: none; }
+    li { display: inline-flex; align-items: center; gap: var(--bk-breadcrumbs-gap, var(--bk-space-1)); min-width: 0; }
+    .sep { color: var(--bk-breadcrumbs-separator-color, var(--bk-text-faint)); --bk-icon-size: 1.1em; }
+    ::slotted(*) {
+      display: inline-block; box-sizing: border-box; line-height: var(--bk-space-6);
+      /* The hit area grows to --bk-target-min with padding and an equal negative margin: the line keeps its height. */
+      padding-block: calc(max(0px, var(--bk-target-min) - var(--bk-space-6)) / 2); margin-block: calc(-1 * max(0px, var(--bk-target-min) - var(--bk-space-6)) / 2);
+      color: var(--bk-breadcrumbs-fg, var(--bk-text-muted)); text-decoration: none; border-radius: var(--bk-radius-xs);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24ch;
+    }
+    ::slotted(button) { margin-inline: 0; padding-inline: 0; border: 0; background: none; font-family: inherit; font-size: inherit; font-weight: inherit; cursor: pointer; }
+    @media (hover: hover) { ::slotted(:is(a, button):hover) { color: var(--bk-breadcrumbs-fg-hover, var(--bk-text)); text-decoration: underline; } }
+    ::slotted(:is(a, button):active) { color: var(--bk-breadcrumbs-fg-hover, var(--bk-text)); background: var(--bk-pressed); }
+    ::slotted(:is(a, button):focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    ::slotted([aria-current="page"]) { color: var(--bk-breadcrumbs-current-fg, var(--bk-text)); font-weight: var(--bk-weight-medium); }
+  `];
+    updated(changed) {
+        super.updated(changed);
+        const slots = this.renderRoot.querySelectorAll("slot");
+        this.items.forEach((item, i) => slots[i]?.assign(item));
+        // The last crumb is the current page, unless the page marked one; a crumb that is no longer last loses our mark.
+        const last = this.items.at(-1);
+        if (this.marked && (this.marked !== last || this.items.some((i) => i !== this.marked && i.hasAttribute("aria-current")))) {
+            this.marked.removeAttribute("aria-current");
+            this.marked = undefined;
+        }
+        if (last && !this.items.some((i) => i.hasAttribute("aria-current"))) {
+            last.setAttribute("aria-current", "page");
+            this.marked = last;
+        }
+    }
+    render() {
+        return html `<nav aria-label=${this.label || this.i18n.t("breadcrumb")}>
+      <ol part="list">${this.items.map((_, i) => html `<li>${i > 0
+            ? html `<bk-icon class="sep" part="separator" name=${this.separator}></bk-icon>` : nothing}<slot></slot></li>`)}</ol>
+    </nav>`;
+    }
+}
+define("bk-breadcrumbs", BkBreadcrumbs);
+//# sourceMappingURL=bk-breadcrumbs.js.map

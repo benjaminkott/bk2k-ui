@@ -1,0 +1,60 @@
+import { LitElement, type PropertyValues } from "lit";
+/**
+ * A box that scrolls and shows that it has more: a soft shadow lies on each edge that hides content and goes away when
+ * the user reaches the edge. For lists, menus, code blocks and any content that has a fixed height or width. The shadows come
+ * from CSS scroll-driven animations: no scroll listeners. A browser without them shows no shadow; the area still scrolls.
+ *
+ * ```html
+ * <bk-scroll axis="block" label="Recent files"><bk-menu-list>…</bk-menu-list></bk-scroll>
+ * ```
+ *
+ * Give the element a height (`max-block-size`) or, for `axis="inline"`, let its container limit the width. While the
+ * content overflows, the scroll area is a named region that the keyboard reaches (Tab) and scrolls (arrow keys, Page Up and
+ * Down). It works in right-to-left text: the inline shadows sit at the inline start and end. In forced colours a hairline
+ * replaces each shadow.
+ *
+ * Content, not a container: it draws no surface. Put it in a card or panel for one.
+ *
+ * i18n keys: `content` (default name of the region; `label` overrides it).
+ *
+ * @slot - The content that scrolls.
+ * @csspart viewport - The scrolling box.
+ * @cssprop --bk-scroll-shadow-size - Thickness of the shadow at an edge (default --bk-space-4).
+ * @cssprop --bk-scroll-shadow-color - Colour of the shadow (default --bk-shadow-edge).
+ *
+ * @tag bk-scroll
+ */
+export declare class BkScroll extends LitElement {
+    static properties: {
+        axis: {
+            reflect: boolean;
+        };
+        label: {};
+        scrolling: {
+            state: boolean;
+        };
+    };
+    /** The direction that scrolls: `block` (default, vertical), `inline` (horizontal) or `both`. */
+    axis: "block" | "inline" | "both";
+    /** Accessible name of the region while it scrolls (default: i18n `content`). */
+    label: string | undefined;
+    private scrolling;
+    private i18n;
+    private sizes;
+    private observed;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    disconnectedCallback(): void;
+    protected firstUpdated(): void;
+    protected updated(changed: PropertyValues): void;
+    /** The viewport and the slotted content: either changing size can start or end overflow. */
+    private observe;
+    private measure;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-scroll": BkScroll;
+    }
+}
+//# sourceMappingURL=bk-scroll.d.ts.map

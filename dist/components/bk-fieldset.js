@@ -1,0 +1,165 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { requiredMarker } from "../internal/field.js";
+import { SlotController } from "../internal/slots.js";
+import { base, fieldStyles } from "../internal/styles.js";
+const NATIVE_CONTROLS = new Set(["button", "input", "select", "textarea"]);
+/** A form control a fieldset disables: a native one or a form-associated custom element. */
+function isFormControl(el) {
+    if (NATIVE_CONTROLS.has(el.localName))
+        return true;
+    const ctor = el.localName.includes("-") ? customElements.get(el.localName) : undefined;
+    return !!ctor?.formAssociated;
+}
+/**
+ * A group of related form fields with a caption (`legend`), like the native `<fieldset>`:
+ * an address, the options of one question, the settings of one topic.
+ *
+ * ```html
+ * <bk-fieldset legend="Delivery address" hint="We only ship within the EU." required>
+ *   <bk-input-text name="street" label="Street" required></bk-input-text>
+ *   <bk-input-text name="city" label="City" required></bk-input-text>
+ * </bk-fieldset>
+ * ```
+ *
+ * The fields stack with the flow rhythm (`--bk-space-flow`); put a `<bk-grid>` or `<bk-columns>`
+ * inside for fields side by side. The fieldset is content, not a container: it draws no surface.
+ * For a boxed group, put it in a `<bk-card>`.
+ *
+ * The group (role="group") takes its name from the legend; `hint` and `error` describe it. Use
+ * `error` for a message about the whole group (for example "Enter a date in the past"); messages of a
+ * single field stay on the field. `required` only marks the legend (the fields carry their own
+ * `required`).
+ *
+ * `disabled` disables every form control inside, like a native disabled `<fieldset>`: native
+ * controls and form-associated elements (`<bk-input-text>`, `<bk-checkbox>`, `<bk-button>`, ...) get
+ * `disabled` and do not submit. Controls added while the fieldset is disabled are disabled too.
+ * Enabling the fieldset again enables only the controls it disabled.
+ *
+ * i18n key: required (announced text of the required marker).
+ *
+ * @slot - The fields.
+ * @slot legend - Rich legend content instead of `legend`.
+ * @csspart base - The `<fieldset>`.
+ * @csspart legend - The legend.
+ * @csspart hint - The hint text.
+ * @csspart error - The group's error message.
+ * @csspart body - The box that stacks the fields.
+ * @cssprop --bk-fieldset-gap - Space between the fields (default --bk-space-flow).
+ * @cssprop --bk-fieldset-head-gap - Space between legend (with hint or error) and the fields (default --bk-space-3).
+ * @cssprop --bk-fieldset-legend-font-size - Legend size (default --bk-type-body).
+ * @cssprop --bk-fieldset-legend-font-weight - Legend weight (default --bk-weight-semibold).
+ * @cssprop --bk-fieldset-legend-fg - Legend colour (default --bk-text).
+ * @cssprop --bk-field-* - Shared hint, error and required marker tokens, see `<bk-input-text>`.
+ *
+ * @tag bk-fieldset
+ */
+export class BkFieldset extends LitElement {
+    static properties = {
+        legend: {},
+        hint: {},
+        error: {},
+        required: { type: Boolean, reflect: true },
+        disabled: { type: Boolean, reflect: true },
+    };
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    /** Controls this fieldset disabled, enabled again when it is enabled. */
+    claimed = new Set();
+    observer = new MutationObserver(() => {
+        // Controls that left the fieldset are no longer disabled by it; new ones are.
+        for (const el of this.claimed) {
+            if (!this.contains(el)) {
+                el.removeAttribute("disabled");
+                this.claimed.delete(el);
+            }
+        }
+        if (this.disabled)
+            this.disableControls();
+    });
+    constructor() {
+        super();
+        this.legend = "";
+        this.hint = "";
+        this.error = "";
+        this.required = false;
+        this.disabled = false;
+    }
+    static styles = [base, fieldStyles, css `
+    :host { display: block; }
+    fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    legend {
+      padding: 0;
+      font-size: var(--bk-fieldset-legend-font-size, var(--bk-type-body));
+      font-weight: var(--bk-fieldset-legend-font-weight, var(--bk-weight-semibold));
+      color: var(--bk-fieldset-legend-fg, var(--bk-text)); line-height: var(--bk-leading-tight);
+    }
+    .hint, .error { margin-block-start: var(--bk-space-1); }
+    .body {
+      display: flex; flex-direction: column; gap: var(--bk-fieldset-gap, var(--bk-space-flow));
+      margin-block-start: var(--bk-fieldset-head-gap, var(--bk-space-3));
+    }
+    .body.first { margin-block-start: 0; }
+  `];
+    connectedCallback() {
+        super.connectedCallback();
+        this.observer.observe(this, { childList: true, subtree: true });
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.observer.disconnect();
+    }
+    updated(changed) {
+        if (changed.has("disabled") && (this.disabled || changed.get("disabled"))) {
+            this.disabled ? this.disableControls() : this.enableControls();
+        }
+    }
+    /** Undefined custom elements already waited for. */
+    waiting = new Set();
+    disableControls() {
+        for (const el of this.querySelectorAll("*")) {
+            if (!isFormControl(el)) {
+                // A custom element that is not defined yet can be a form control: apply the state again once it is defined.
+                if (el.localName.includes("-") && !customElements.get(el.localName) && !this.waiting.has(el.localName)) {
+                    this.waiting.add(el.localName);
+                    customElements.whenDefined(el.localName).then(() => {
+                        this.waiting.delete(el.localName);
+                        if (this.disabled && this.isConnected)
+                            this.disableControls();
+                    });
+                }
+                continue;
+            }
+            if (el.hasAttribute("disabled"))
+                continue;
+            el.setAttribute("disabled", "");
+            this.claimed.add(el);
+        }
+    }
+    enableControls() {
+        for (const el of this.claimed) {
+            // A control inside another disabled fieldset stays disabled: hand it over.
+            const outer = el.parentElement?.closest("bk-fieldset[disabled]");
+            if (outer instanceof BkFieldset && outer !== this)
+                outer.claimed.add(el);
+            else
+                el.removeAttribute("disabled");
+        }
+        this.claimed.clear();
+    }
+    render() {
+        const hasLegend = !!this.legend || this.slots.has("legend");
+        const message = this.error ? html `<div class="error" part="error" id="message">${this.error}</div>`
+            : this.hint ? html `<div class="hint" part="hint" id="message">${this.hint}</div>` : nothing;
+        return html `<fieldset part="base" ?disabled=${this.disabled}
+        aria-label=${hasLegend ? nothing : (this.getAttribute("aria-label") ?? nothing)}
+        aria-describedby=${message === nothing ? nothing : "message"}>
+      <legend part="legend" ?hidden=${!hasLegend}><slot name="legend">${this.legend}</slot>${this.required ? requiredMarker(this.i18n.t("required")) : nothing}</legend>
+      ${message}
+      <div class="body ${hasLegend || message !== nothing ? "" : "first"}" part="body"><slot></slot></div>
+    </fieldset>`;
+    }
+}
+define("bk-fieldset", BkFieldset);
+//# sourceMappingURL=bk-fieldset.js.map

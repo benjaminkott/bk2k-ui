@@ -1,0 +1,292 @@
+import { LitElement, css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { styleMap } from "lit/directives/style-map.js";
+import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
+import { base } from "../internal/styles.js";
+import { checkboxSize } from "../internal/toggle-control.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+/**
+ * One node of a `<bk-tree>`. Nest `<bk-tree-item>` elements in it to make it a branch that opens
+ * and closes; without children it is a leaf.
+ *
+ * ```html
+ * <bk-tree-item label="src" icon="folder" expanded>
+ *   <bk-tree-item label="index.ts" icon="description"></bk-tree-item>
+ * </bk-tree-item>
+ * ```
+ *
+ * `label` is the text; the accessible name is the text of the row (label and `end` content). The
+ * default slot holds the children, not the text. With `href` the row is a real link: a click follows it, and Enter does too. `selected`
+ * marks the chosen node of the tree (`aria-selected`); `current` marks the page you are on in a
+ * navigation tree (`aria-current="page"`). Both look the same.
+ *
+ * Lazy children: `has-children` shows the expander while the item has no child items yet. Opening
+ * it fires `toggle`; the app then appends the children. Set `loading` while they load: a loading
+ * row shows under the item and the item is `aria-busy`. Remove `has-children` when the item turns
+ * out to have none.
+ *
+ * In a `<bk-tree selection="multiple">` the row shows a check box: checked, mixed (some of the
+ * items below are checked) or unchecked (`aria-checked`).
+ *
+ * Only meaningful inside a `<bk-tree>`, which handles the keyboard, the roving focus and the
+ * selection. Styled by the `--bk-tree-*` tokens documented on `<bk-tree>`.
+ *
+ * i18n keys: `loading`.
+ *
+ * @slot - Child `<bk-tree-item>` elements.
+ * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
+ * @slot end - Trailing content, for example a count or a size.
+ * @csspart row - The row (an `<a>` with `href`).
+ * @csspart chevron - The chevron of a branch.
+ * @csspart checkbox - The check box in a tree with `selection="multiple"`.
+ * @csspart loading - The loading row under an item with `loading`.
+ * @csspart label - The label.
+ * @csspart group - The children.
+ * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes the item. Does not bubble, like the native `toggle` of `<details>`.
+ *
+ * @tag bk-tree-item
+ */
+export class BkTreeItem extends LitElement {
+    static properties = {
+        label: {},
+        icon: {},
+        expanded: { type: Boolean, reflect: true },
+        selected: { type: Boolean, reflect: true },
+        current: { type: Boolean, reflect: true },
+        disabled: { type: Boolean, reflect: true },
+        hasChildren: { type: Boolean, reflect: true, attribute: "has-children" },
+        loading: { type: Boolean, reflect: true },
+        value: {},
+        href: {},
+        target: {},
+        rel: {},
+        download: {},
+        branch: { state: true },
+        depth: { state: true },
+        checkable: { state: true },
+        mixed: { state: true },
+    };
+    i18n = new LocalizeController(this);
+    constructor() {
+        super();
+        this.label = "";
+        this.expanded = false;
+        this.selected = false;
+        this.current = false;
+        this.disabled = false;
+        this.hasChildren = false;
+        this.loading = false;
+        this.checkable = false;
+        this.mixed = false;
+        this.branch = false;
+        this.depth = 0;
+    }
+    /** True when the item has child items, or `has-children` (they come later). */
+    get isBranch() {
+        return this.branch || this.hasChildren;
+    }
+    /** The parent item, if any. */
+    get parentItem() {
+        return this.parentElement?.closest("bk-tree-item, bk-tree")?.localName === "bk-tree-item"
+            ? this.parentElement.closest("bk-tree-item")
+            : null;
+    }
+    /** The key `<bk-tree persist-key>` stores the node by: `value`, `id`, `href`, else the path of labels. */
+    get persistId() {
+        if (this.value)
+            return this.value;
+        if (this.id)
+            return `#${this.id}`;
+        if (this.href)
+            return this.href;
+        const path = [];
+        for (let p = this; p; p = p.parentItem)
+            path.unshift(p.label);
+        return path.join("/");
+    }
+    /** The direct child items. */
+    get childItems() {
+        return [...this.children].filter((el) => el instanceof BkTreeItem);
+    }
+    get tree() {
+        return this.closest("bk-tree");
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        this.setAttribute("role", "treeitem");
+        if (!this.hasAttribute("tabindex"))
+            this.tabIndex = -1;
+        let depth = 0;
+        for (let p = this.parentItem; p; p = p.parentItem)
+            depth++;
+        this.depth = depth;
+        this.branch = this.childItems.length > 0;
+    }
+    /** Sets the place among the siblings (`aria-posinset`, `aria-setsize`). Called by `<bk-tree>`. */
+    setPlace(pos, size) {
+        if (this.getAttribute("aria-posinset") !== String(pos))
+            this.setAttribute("aria-posinset", String(pos));
+        if (this.getAttribute("aria-setsize") !== String(size))
+            this.setAttribute("aria-setsize", String(size));
+    }
+    /** Opens or closes the item (default: flips it) as the user would: fires `toggle`. */
+    toggle(open = !this.expanded) {
+        if (!this.isBranch || this.disabled || open === this.expanded)
+            return;
+        // Focus inside a closing branch moves to the branch, as it would otherwise vanish.
+        if (!open && this !== document.activeElement && this.contains(document.activeElement))
+            this.focus();
+        this.expanded = open;
+        emitToggle(this, open);
+    }
+    static styles = [base, css `
+    :host {
+      display: block; outline: none; font-family: var(--bk-tree-item-font-family, var(--bk-font));
+      --_pad: var(--bk-row-pad);
+      --_h: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--_pad))));
+      --_chevron: var(--bk-tree-item-chevron-size, var(--bk-icon-sm));
+    }
+    .row {
+      position: relative; display: flex; align-items: center; gap: var(--bk-tree-item-gap, var(--bk-space-1-5));
+      min-block-size: var(--_h); margin-block-end: var(--bk-row-spacing);
+      padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + var(--_depth) * var(--bk-tree-indent, var(--bk-space-4))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
+      border-radius: var(--bk-tree-item-radius, var(--bk-row-radius));
+      font-size: var(--bk-tree-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-tree-item-font-weight, var(--bk-weight-regular));
+      line-height: var(--bk-leading-tight); color: var(--bk-tree-item-fg, var(--bk-text-muted));
+      text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+      transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
+    }
+    @media (hover: hover) {
+      :host(:not([disabled])) .row:hover { background: var(--bk-tree-item-hover-bg, var(--bk-hover)); color: var(--bk-tree-item-hover-fg, var(--bk-text)); }
+    }
+    :host(:not([disabled])) .row:active { background: var(--bk-tree-item-pressed-bg, var(--bk-pressed)); }
+    :host([selected]) .row, :host([current]) .row {
+      background: var(--bk-tree-item-selected-bg, var(--bk-current-bg));
+      color: var(--bk-tree-item-selected-fg, var(--bk-current-fg));
+      font-weight: var(--bk-tree-item-selected-font-weight, var(--bk-weight-medium));
+    }
+    /* The tree lives in scrolling panels: the ring goes inside the row. */
+    :host(:focus-visible) .row { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    :host([disabled]) .row { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+    .chevron { flex: none; display: inline-grid; place-items: center; inline-size: var(--_chevron); block-size: var(--_chevron); color: var(--bk-tree-item-chevron-color, var(--bk-text-faint)); }
+    .chevron bk-icon { --bk-icon-size: var(--_chevron); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
+    :host(:dir(rtl)) .chevron bk-icon { scale: -1 1; }
+    :host([expanded]) .chevron bk-icon { rotate: 90deg; }
+    :host([expanded]:dir(rtl)) .chevron bk-icon { rotate: -90deg; }
+    .check {
+      --_bk-tree-box: var(--bk-tree-item-checkbox-size, ${checkboxSize.sm});
+      flex: none; display: grid; place-items: center; inline-size: var(--_bk-tree-box); block-size: var(--_bk-tree-box);
+      border-radius: var(--bk-checkbox-radius, var(--bk-radius-xs));
+      background: var(--bk-checkbox-bg, var(--bk-surface)); border: var(--bk-border-width) solid var(--bk-checkbox-border, var(--bk-line-strong));
+      color: var(--bk-checkbox-checked-fg, var(--bk-on-accent));
+      transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast);
+    }
+    .check bk-icon { --bk-icon-size: calc(var(--_bk-tree-box) - 2 * var(--bk-border-width)); }
+    @media (hover: hover) { :host(:not([disabled]):not([selected])) .row:hover .check { border-color: var(--bk-checkbox-border-hover, var(--bk-line-hover)); } }
+    :host([selected]) .check, .check.mixed {
+      background: var(--bk-checkbox-checked-bg, var(--bk-accent-solid)); border-color: var(--bk-checkbox-checked-bg, var(--bk-accent-solid));
+    }
+    .loading {
+      display: flex; align-items: center; gap: var(--bk-tree-item-gap, var(--bk-space-1-5)); min-block-size: var(--_h);
+      padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + (var(--_depth) + 1) * var(--bk-tree-indent, var(--bk-space-4)) + var(--_chevron) + var(--bk-tree-item-gap, var(--bk-space-1-5))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
+      font-size: var(--bk-tree-item-font-size, var(--bk-text-sm)); color: var(--bk-tree-item-loading-color, var(--bk-text-muted));
+    }
+    .loading bk-spinner { --bk-spinner-size: var(--bk-tree-item-icon-size, var(--bk-icon-sm)); }
+    @media (prefers-reduced-motion: reduce) { .chevron bk-icon { transition: none; } }
+    slot[name="start"]::slotted(*), .icon { flex: none; }
+    .icon, slot[name="start"]::slotted(bk-icon) { --bk-icon-size: var(--bk-tree-item-icon-size, var(--bk-icon-sm)); color: var(--bk-tree-item-icon-color, currentColor); }
+    .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    slot[name="end"]::slotted(*) {
+      flex: none; color: var(--bk-tree-item-end-color, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular);
+      font-variant-numeric: tabular-nums;
+    }
+    /* With check boxes the box shows the selection: the row stays at rest. */
+    :host([selected]:not([current])) .row.checkable { background: none; color: var(--bk-tree-item-fg, var(--bk-text-muted)); font-weight: var(--bk-tree-item-font-weight, var(--bk-weight-regular)); }
+    @media (hover: hover) {
+      :host([selected]:not([current]):not([disabled])) .row.checkable:hover { background: var(--bk-tree-item-hover-bg, var(--bk-hover)); color: var(--bk-tree-item-hover-fg, var(--bk-text)); }
+    }
+    :host([selected]:not([current]):not([disabled])) .row.checkable:active { background: var(--bk-tree-item-pressed-bg, var(--bk-pressed)); }
+    @media (forced-colors: active) {
+      .check { border-color: CanvasText; }
+      :host([selected]) .check, .check.mixed { background: Highlight; border-color: Highlight; color: HighlightText; }
+      :host([selected]) .row:not(.checkable), :host([current]) .row { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+      :host(:focus-visible) .row { outline-color: Highlight; }
+    }
+  `];
+    updated(changed) {
+        super.updated(changed);
+        const set = (name, value) => (value === null ? this.removeAttribute(name) : this.setAttribute(name, value));
+        set("aria-level", String(this.depth + 1));
+        set("aria-expanded", this.isBranch ? String(this.expanded) : null);
+        // With check boxes the state is aria-checked (it can be mixed), else the selection.
+        set("aria-checked", this.checkable ? (this.mixed ? "mixed" : String(this.selected)) : null);
+        set("aria-selected", this.checkable ? null : this.selected ? "true" : null);
+        set("aria-busy", this.loading ? "true" : null);
+        set("aria-current", this.current ? "page" : null);
+        set("aria-disabled", this.disabled ? "true" : null);
+    }
+    onSlotChange() {
+        this.branch = this.childItems.length > 0;
+    }
+    onClick(e) {
+        if (this.disabled) {
+            e.preventDefault();
+            return;
+        }
+        const path = e.composedPath();
+        const onChevron = path.some((n) => n.classList?.contains("chevron"));
+        if (onChevron) {
+            e.preventDefault();
+            this.toggle();
+            this.focus();
+            return;
+        }
+        if (this.checkable) {
+            // With check boxes a click checks or unchecks; a link opens only from its text, the box does not follow it.
+            const onBox = path.some((n) => n.classList?.contains("check"));
+            if (this.href && !onBox)
+                return;
+            e.preventDefault();
+            this.focus();
+            this.tree?.choose(this);
+            return;
+        }
+        // A modified click on a link opens it elsewhere: no selection here.
+        if (this.href && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0))
+            return;
+        if (!this.href)
+            this.toggle();
+        this.focus();
+        if (this.tree && !this.tree.choose(this))
+            e.preventDefault();
+    }
+    /** Activates the item as a click would (Enter): follows the link, or selects and opens or closes it. */
+    activate() {
+        this.renderRoot.querySelector(".row")?.click();
+    }
+    render() {
+        const box = this.checkable
+            ? html `<span class="check ${this.mixed ? "mixed" : ""}" part="checkbox" aria-hidden="true">${this.mixed ? html `<bk-icon name="remove"></bk-icon>` : this.selected ? html `<bk-icon name="check"></bk-icon>` : nothing}</span>`
+            : nothing;
+        const row = html `
+      <span class="chevron" part="chevron">${this.isBranch ? html `<bk-icon name="chevron-right"></bk-icon>` : nothing}</span>
+      ${box}
+      <slot name="start">${this.icon ? html `<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}</slot>
+      <span class="label" part="label">${this.label}</span>
+      <slot name="end"></slot>`;
+        const style = styleMap({ "--_depth": String(this.depth) });
+        const rel = this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined);
+        const cls = `row ${this.checkable ? "checkable" : ""}`;
+        return html `${this.href
+            ? html `<a class=${cls} part="row" style=${style} href=${this.href} target=${ifDefined(this.target)} rel=${ifDefined(rel)}
+            download=${ifDefined(this.download)} tabindex="-1" @click=${this.onClick}>${row}</a>`
+            : html `<div class=${cls} part="row" style=${style} @click=${this.onClick}>${row}</div>`}
+      ${this.loading && this.expanded ? html `<div class="loading" part="loading" style=${style} aria-hidden="true"><bk-spinner></bk-spinner>${this.i18n.t("loading")}</div>` : nothing}
+      <div role="group" part="group" ?hidden=${!this.isBranch || !this.expanded}><slot @slotchange=${this.onSlotChange}></slot></div>`;
+    }
+}
+define("bk-tree-item", BkTreeItem);
+//# sourceMappingURL=bk-tree-item.js.map
