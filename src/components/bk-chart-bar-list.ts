@@ -132,7 +132,7 @@ export class BkChartBarList extends LitElement {
   static styles = [base, srOnly, css`
     :host {
       display: block; container-type: inline-size; min-width: 0;
-      --_pad: var(--bk-row-pad);
+      --_bk-chart-bar-list-pad: var(--bk-row-pad);
       font-size: var(--bk-type-body); color: var(--bk-text);
     }
     /* One grid for all rows (subgrid), so the columns line up from row to row. */
@@ -143,7 +143,7 @@ export class BkChartBarList extends LitElement {
     :host([share]) .table { grid-template-columns: minmax(0, 1fr) var(--bk-chart-bar-list-bar-width, minmax(4rem, 10rem)) auto auto; }
     .row {
       display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center;
-      padding: var(--_pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline));
+      padding: var(--_bk-chart-bar-list-pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline));
     }
     .row.sr-only { position: absolute; }
     .bar-cell { display: block; }
@@ -151,7 +151,7 @@ export class BkChartBarList extends LitElement {
     .head { padding-block: var(--bk-space-1); font-size: var(--bk-type-small); color: var(--bk-chart-bar-list-header-color, var(--bk-text-faint)); }
     .name { display: flex; align-items: center; gap: var(--bk-space-2); min-width: 0; }
     .text { display: grid; min-width: 0; }
-    .name bk-icon { flex: none; --bk-icon-size: var(--bk-icon-sm); color: var(--_color, var(--bk-chart-bar-list-icon-color, var(--bk-text-muted))); }
+    .name bk-icon { flex: none; --bk-icon-size: var(--bk-icon-sm); color: var(--_bk-chart-bar-list-color, var(--bk-chart-bar-list-icon-color, var(--bk-text-muted))); }
     a.label { color: inherit; text-decoration: none; border-radius: var(--bk-radius-xs); }
     @media (hover: hover) { a.label:hover { text-decoration: underline; } }
     a.label:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
@@ -162,13 +162,13 @@ export class BkChartBarList extends LitElement {
       display: block; height: var(--bk-chart-bar-list-bar-height, var(--bk-chart-segment-thin)); border-radius: var(--bk-radius-full);
       background: var(--bk-chart-bar-list-track, var(--bk-track)); overflow: hidden;
     }
-    .fill { display: block; height: 100%; border-radius: inherit; background: var(--_color, var(--bk-chart-bar-list-bar-color, var(--bk-chart-1))); }
+    .fill { display: block; height: 100%; border-radius: inherit; background: var(--_bk-chart-bar-list-color, var(--bk-chart-bar-list-bar-color, var(--bk-chart-1))); }
     .share, .value { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .share { font-size: var(--bk-type-small); color: var(--bk-chart-bar-list-share-color, var(--bk-text-muted)); }
     .value { font-weight: var(--bk-chart-bar-list-value-weight, var(--bk-weight-semibold)); }
     .head .share, .head .value { font-size: inherit; font-weight: inherit; color: inherit; }
     .summary { margin: var(--bk-chart-bar-list-summary-gap, var(--bk-space-2)) 0 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
-    .empty { grid-column: 1 / -1; padding: var(--_pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline)); color: var(--bk-text-muted); }
+    .empty { grid-column: 1 / -1; padding: var(--_bk-chart-bar-list-pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline)); color: var(--bk-text-muted); }
     /* Narrow: name and value stay, bar and share give way (thresholds can't be tokens). */
     @container (max-width: 28rem) {
       .table, :host([share]) .table { grid-template-columns: minmax(0, 1fr) auto; }
@@ -217,7 +217,7 @@ export class BkChartBarList extends LitElement {
         const label = r.href
           ? html`<a class="label" part="label" href=${r.href} title=${r.label}>${r.label}</a>`
           : html`<span class="label" part="label" title=${r.label}>${r.label}</span>`;
-        return html`<div class="row" part="row" role="row" style=${styleMap({ "--_color": r.color })}>
+        return html`<div class="row" part="row" role="row" style=${styleMap({ "--_bk-chart-bar-list-color": r.color })}>
           <span class="name" role="cell">${r.icon ? html`<bk-icon name=${r.icon}></bk-icon>` : nothing}<span class="text">${label}
             ${r.description ? html`<span class="description" part="description" title=${r.description}>${r.description}</span>` : nothing}</span></span>
           <span class="bar-cell" aria-hidden="true"><span class="bar" part="bar"><span class="fill" part="fill" style=${styleMap({ width: `${width}%` })}></span></span></span>

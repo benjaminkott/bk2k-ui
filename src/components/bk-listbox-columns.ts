@@ -224,17 +224,17 @@ export class BkListboxColumns extends FormControl {
   static styles = [base, fieldStyles, optionStyles, css`
     :host {
       display: block;
-      --_opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
-      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
-      --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-body));
-      --_opt-hover: var(--bk-listbox-option-hover-bg, var(--bk-hover));
-      --_opt-active: var(--bk-listbox-option-hover-bg, var(--bk-hover));
-      --_opt-pressed: var(--bk-listbox-option-pressed-bg, var(--bk-pressed));
-      --_opt-selected-fg: var(--bk-listbox-option-selected-fg, var(--bk-accent-text));
-      --_opt-selected-bg: var(--bk-listbox-columns-path-bg, var(--bk-selected));
+      --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
+      --_bk-opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
+      --_bk-opt-font: var(--bk-listbox-option-font-size, var(--bk-type-body));
+      --_bk-opt-hover: var(--bk-listbox-option-hover-bg, var(--bk-hover));
+      --_bk-opt-active: var(--bk-listbox-option-hover-bg, var(--bk-hover));
+      --_bk-opt-pressed: var(--bk-listbox-option-pressed-bg, var(--bk-pressed));
+      --_bk-opt-selected-fg: var(--bk-listbox-option-selected-fg, var(--bk-accent-text));
+      --_bk-opt-selected-bg: var(--bk-listbox-columns-path-bg, var(--bk-selected));
     }
-    :host([size="sm"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-small)); }
-    :host([size="lg"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
+    :host([size="sm"]) { --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); --_bk-opt-font: var(--bk-listbox-option-font-size, var(--bk-type-small)); }
+    :host([size="lg"]) { --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_bk-opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
     slot:not([name]) { display: none; }
     .columns { display: flex; align-items: stretch; }
     .col {
@@ -256,8 +256,8 @@ export class BkListboxColumns extends FormControl {
       --bk-icon-size: var(--bk-icon-sm);
     }
     :host(:dir(rtl)) .back bk-icon { scale: -1 1; }
-    @media (hover: hover) { .back:hover { background: var(--_opt-hover); color: var(--bk-text); } }
-    .back:active { background: var(--_opt-pressed); }
+    @media (hover: hover) { .back:hover { background: var(--_bk-opt-hover); color: var(--bk-text); } }
+    .back:active { background: var(--_bk-opt-pressed); }
     .back:focus { outline: none; }
     .back:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     :host([disabled]) .columns { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }

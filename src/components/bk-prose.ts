@@ -200,14 +200,14 @@ export class BkProse extends LitElement {
     :host {
       display: block; min-width: 0; color: var(--bk-prose-fg, inherit);
       font-size: var(--bk-prose-font-size, var(--bk-type-body)); line-height: var(--bk-prose-line-height, var(--bk-leading-body));
-      --_gap: var(--bk-prose-gap, var(--bk-space-3));
-      --_muted: var(--bk-prose-muted, var(--bk-text-muted));
-      --_radius: var(--bk-prose-radius, var(--bk-radius-md));
+      --_bk-prose-gap: var(--bk-prose-gap, var(--bk-space-3));
+      --_bk-prose-muted: var(--bk-prose-muted, var(--bk-text-muted));
+      --_bk-prose-radius: var(--bk-prose-radius, var(--bk-radius-md));
     }
     .content { overflow-wrap: break-word; }
     .content > :first-child { margin-block-start: 0; }
     .content > :last-child { margin-block-end: 0; }
-    p, ul, ol, dl, table, blockquote, figure, bk-code { margin: 0 0 var(--_gap); }
+    p, ul, ol, dl, table, blockquote, figure, bk-code { margin: 0 0 var(--_bk-prose-gap); }
     .content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); }
     h1, h2, h3, h4, h5, h6 {
       margin: var(--bk-space-4) 0 var(--bk-space-2); ${headingType}
@@ -225,7 +225,7 @@ export class BkProse extends LitElement {
     p:has(+ ul, + ol) { margin-block-end: var(--bk-space-1); }
     ul, ol { padding-inline-start: var(--bk-space-5); }
     li + li { margin-block-start: var(--bk-space-1); }
-    li::marker { color: var(--_muted); }
+    li::marker { color: var(--_bk-prose-muted); }
     li > p { margin: 0; }
     li > :is(ul, ol) { margin: var(--bk-space-1) 0 0; }
     hr { margin: var(--bk-space-4) 0; border: 0; border-block-start: var(--bk-border-width) solid var(--bk-line); }
@@ -245,7 +245,7 @@ export class BkProse extends LitElement {
     }
     img {
       display: block; max-inline-size: 100%; max-block-size: var(--bk-prose-image-max-height, none);
-      object-fit: contain; border-radius: var(--_radius);
+      object-fit: contain; border-radius: var(--_bk-prose-radius);
     }
     img[data-zoom] { cursor: zoom-in; }
     table { display: block; max-inline-size: 100%; overflow-x: auto; border-collapse: collapse; }
@@ -253,19 +253,19 @@ export class BkProse extends LitElement {
     th { background: var(--bk-layer-sunken-bg); font-weight: var(--bk-weight-semibold); }
     /* A quote is a softly filled block, no bar on its edge. */
     blockquote {
-      margin-inline: 0; padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--_radius);
-      background: var(--bk-prose-quote-bg, var(--bk-layer-sunken-bg)); color: var(--_muted);
+      margin-inline: 0; padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--_bk-prose-radius);
+      background: var(--bk-prose-quote-bg, var(--bk-layer-sunken-bg)); color: var(--_bk-prose-muted);
     }
     blockquote > :last-child { margin-block-end: 0; }
     /* A quote with its source: the figure is the filled block, the source stands under the words. */
     figure:has(> blockquote) {
-      margin-inline: 0; max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--_radius);
+      margin-inline: 0; max-inline-size: var(--bk-prose-measure, var(--bk-measure-prose)); padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--_bk-prose-radius);
       background: var(--bk-prose-quote-bg, var(--bk-layer-sunken-bg));
     }
     figure > blockquote { margin: 0; padding: 0; border-radius: 0; background: none; }
     figure > blockquote + figcaption {
       margin-block-start: var(--bk-prose-quote-source-gap, var(--bk-space-2));
-      color: var(--bk-prose-quote-source-fg, var(--_muted)); font-size: var(--bk-prose-quote-source-size, var(--bk-type-small));
+      color: var(--bk-prose-quote-source-fg, var(--_bk-prose-muted)); font-size: var(--bk-prose-quote-source-size, var(--bk-type-small));
     }
     figure > blockquote + figcaption cite { font-style: normal; font-weight: var(--bk-weight-medium); color: var(--bk-prose-quote-cite-fg, var(--bk-prose-fg, var(--bk-text))); }
     /* The caret of a reply that is still streaming: a block at the end of the last line. */

@@ -291,20 +291,20 @@ export class BkListbox extends FormControl {
   static styles = [base, fieldStyles, optionStyles, css`
     :host {
       display: block;
-      --_opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
-      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
-      --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-body));
-      --_opt-hover: var(--bk-listbox-option-hover-bg, var(--bk-hover));
-      --_opt-active: var(--bk-listbox-option-hover-bg, var(--bk-hover));
-      --_opt-pressed: var(--bk-listbox-option-pressed-bg, var(--bk-pressed));
-      --_opt-selected-fg: var(--bk-listbox-option-selected-fg, var(--bk-accent-text));
-      --_opt-selected-bg: var(--bk-listbox-option-selected-bg, var(--bk-selected));
+      --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
+      --_bk-opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
+      --_bk-opt-font: var(--bk-listbox-option-font-size, var(--bk-type-body));
+      --_bk-opt-hover: var(--bk-listbox-option-hover-bg, var(--bk-hover));
+      --_bk-opt-active: var(--bk-listbox-option-hover-bg, var(--bk-hover));
+      --_bk-opt-pressed: var(--bk-listbox-option-pressed-bg, var(--bk-pressed));
+      --_bk-opt-selected-fg: var(--bk-listbox-option-selected-fg, var(--bk-accent-text));
+      --_bk-opt-selected-bg: var(--bk-listbox-option-selected-bg, var(--bk-selected));
       --_bk-options-gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing));
       --_bk-loadmore-distance: var(--bk-listbox-loadmore-distance);
     }
     /* A size wins over the default height. */
-    :host([size="sm"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-small)); }
-    :host([size="lg"]) { --_opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
+    :host([size="sm"]) { --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-control-sm)); --_bk-opt-font: var(--bk-listbox-option-font-size, var(--bk-type-small)); }
+    :host([size="lg"]) { --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-control-lg)); --_bk-opt-font: var(--bk-listbox-option-font-size, var(--bk-type-lead)); }
     slot:not([name]) { display: none; }
     .listbox {
       display: grid; gap: var(--bk-listbox-option-spacing, var(--bk-row-spacing)); max-height: var(--bk-listbox-max-height, none); overflow: auto; overscroll-behavior: contain;

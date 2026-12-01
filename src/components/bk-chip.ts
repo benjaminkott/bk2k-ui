@@ -123,45 +123,45 @@ export class BkChip extends LitElement {
 
   static styles = [base, focusRing, srOnly, hueStyles, css`
     :host {
-      --_fill: initial;
+      --_bk-chip-fill: initial;
       display: inline-flex; vertical-align: middle; max-width: 100%;
-      --_bg: var(--bk-chip-neutral-bg, var(--bk-surface-3)); --_fg: var(--bk-chip-neutral-fg, var(--bk-text-muted));
-      --_solid: var(--bk-chip-neutral-solid, var(--bk-text-muted));
-      --_on: var(--bk-chip-on, var(--bk-on-solid));
-      --_h: var(--bk-chip-height-md, calc(var(--bk-control-md) - var(--bk-space-3)));
-      --_px: var(--bk-chip-padding-md, var(--bk-space-2));
-      --_fs: var(--bk-text-xs);
+      --_bk-chip-bg: var(--bk-chip-neutral-bg, var(--bk-surface-3)); --_bk-chip-fg: var(--bk-chip-neutral-fg, var(--bk-text-muted));
+      --_bk-chip-solid: var(--bk-chip-neutral-solid, var(--bk-text-muted));
+      --_bk-chip-on: var(--bk-chip-on, var(--bk-on-solid));
+      --_bk-chip-h: var(--bk-chip-height-md, calc(var(--bk-control-md) - var(--bk-space-3)));
+      --_bk-chip-px: var(--bk-chip-padding-md, var(--bk-space-2));
+      --_bk-chip-fs: var(--bk-text-xs);
     }
     :host([size="sm"]) {
-      --_h: var(--bk-chip-height-sm, calc(var(--bk-control-sm) - var(--bk-space-2)));
-      --_px: var(--bk-chip-padding-sm, var(--bk-space-1-5));
-      --_fs: var(--bk-text-2xs);
+      --_bk-chip-h: var(--bk-chip-height-sm, calc(var(--bk-control-sm) - var(--bk-space-2)));
+      --_bk-chip-px: var(--bk-chip-padding-sm, var(--bk-space-1-5));
+      --_bk-chip-fs: var(--bk-text-2xs);
     }
     :host([size="lg"]) {
-      --_h: var(--bk-chip-height-lg, var(--bk-control-sm));
-      --_px: var(--bk-chip-padding-lg, var(--bk-space-2-5));
-      --_fs: var(--bk-text-sm);
+      --_bk-chip-h: var(--bk-chip-height-lg, var(--bk-control-sm));
+      --_bk-chip-px: var(--bk-chip-padding-lg, var(--bk-space-2-5));
+      --_bk-chip-fs: var(--bk-text-sm);
     }
-    :host([tone="accent"]) { --_bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_solid: var(--bk-chip-accent-solid, var(--bk-accent-solid)); --_on: var(--bk-chip-accent-on, var(--bk-on-accent));
-      --_fill: var(--bk-chip-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_solid), color-mix(in oklch, var(--_solid), var(--bk-accent-2-solid) calc(var(--bk-chip-gradient, var(--bk-gradient)) * 100%)))); }
-    :host([tone="success"]) { --_bg: var(--bk-chip-success-bg, var(--bk-success-soft)); --_fg: var(--bk-chip-success-fg, var(--bk-success-text)); --_solid: var(--bk-chip-success-solid, var(--bk-success-solid)); }
-    :host([tone="warning"]) { --_bg: var(--bk-chip-warning-bg, var(--bk-warning-soft)); --_fg: var(--bk-chip-warning-fg, var(--bk-warning-text)); --_solid: var(--bk-chip-warning-solid, var(--bk-warning-solid)); --_on: var(--bk-chip-warning-on, var(--bk-on-warning)); }
-    :host([tone="danger"]) { --_bg: var(--bk-chip-danger-bg, var(--bk-danger-soft)); --_fg: var(--bk-chip-danger-fg, var(--bk-danger-text)); --_solid: var(--bk-chip-danger-solid, var(--bk-danger-solid)); }
-    :host([tone="info"]) { --_bg: var(--bk-chip-info-bg, var(--bk-info-soft)); --_fg: var(--bk-chip-info-fg, var(--bk-info-text)); --_solid: var(--bk-chip-info-solid, var(--bk-info-solid)); }
-    :host([tone="attention"]) { --_bg: var(--bk-chip-attention-bg, var(--bk-attention-soft)); --_fg: var(--bk-chip-attention-fg, var(--bk-attention-text)); --_solid: var(--bk-chip-attention-solid, var(--bk-attention-solid)); }
+    :host([tone="accent"]) { --_bk-chip-bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_bk-chip-fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_bk-chip-solid: var(--bk-chip-accent-solid, var(--bk-accent-solid)); --_bk-chip-on: var(--bk-chip-accent-on, var(--bk-on-accent));
+      --_bk-chip-fill: var(--bk-chip-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_bk-chip-solid), color-mix(in oklch, var(--_bk-chip-solid), var(--bk-accent-2-solid) calc(var(--bk-chip-gradient, var(--bk-gradient)) * 100%)))); }
+    :host([tone="success"]) { --_bk-chip-bg: var(--bk-chip-success-bg, var(--bk-success-soft)); --_bk-chip-fg: var(--bk-chip-success-fg, var(--bk-success-text)); --_bk-chip-solid: var(--bk-chip-success-solid, var(--bk-success-solid)); }
+    :host([tone="warning"]) { --_bk-chip-bg: var(--bk-chip-warning-bg, var(--bk-warning-soft)); --_bk-chip-fg: var(--bk-chip-warning-fg, var(--bk-warning-text)); --_bk-chip-solid: var(--bk-chip-warning-solid, var(--bk-warning-solid)); --_bk-chip-on: var(--bk-chip-warning-on, var(--bk-on-warning)); }
+    :host([tone="danger"]) { --_bk-chip-bg: var(--bk-chip-danger-bg, var(--bk-danger-soft)); --_bk-chip-fg: var(--bk-chip-danger-fg, var(--bk-danger-text)); --_bk-chip-solid: var(--bk-chip-danger-solid, var(--bk-danger-solid)); }
+    :host([tone="info"]) { --_bk-chip-bg: var(--bk-chip-info-bg, var(--bk-info-soft)); --_bk-chip-fg: var(--bk-chip-info-fg, var(--bk-info-text)); --_bk-chip-solid: var(--bk-chip-info-solid, var(--bk-info-solid)); }
+    :host([tone="attention"]) { --_bk-chip-bg: var(--bk-chip-attention-bg, var(--bk-attention-soft)); --_bk-chip-fg: var(--bk-chip-attention-fg, var(--bk-attention-text)); --_bk-chip-solid: var(--bk-chip-attention-solid, var(--bk-attention-solid)); }
 
-    ${hueSelector} { --_bg: var(--_bk-hue-soft); --_fg: var(--_bk-hue-text); --_solid: var(--_bk-hue-solid); --_on: var(--_bk-hue-on); --_fill: initial; }
+    ${hueSelector} { --_bk-chip-bg: var(--_bk-hue-soft); --_bk-chip-fg: var(--_bk-hue-text); --_bk-chip-solid: var(--_bk-hue-solid); --_bk-chip-on: var(--_bk-hue-on); --_bk-chip-fill: initial; }
 
     .chip {
       display: inline-flex; align-items: center; gap: var(--bk-chip-gap, var(--bk-space-1)); min-width: 0;
-      height: var(--bk-chip-height, var(--_h)); padding: 0 var(--_px);
+      height: var(--bk-chip-height, var(--_bk-chip-h)); padding: 0 var(--_bk-chip-px);
       border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
-      background: var(--_bg); color: var(--_fg);
-      font-size: var(--bk-chip-font-size, var(--_fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      background: var(--_bk-chip-bg); color: var(--_bk-chip-fg);
+      font-size: var(--bk-chip-font-size, var(--_bk-chip-fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
       line-height: 1; white-space: nowrap;
     }
-    :host([variant="solid"]) .chip { background: var(--_fill, var(--_solid)); color: var(--_on); }
-    :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_fg) 40%, transparent)); }
+    :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }
+    :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 40%, transparent)); }
     :host([selected]) .chip {
       background: var(--bk-chip-selected-bg, var(--bk-accent-soft)); color: var(--bk-chip-selected-fg, var(--bk-accent-text));
       border-color: var(--bk-chip-selected-border, var(--bk-accent-solid));

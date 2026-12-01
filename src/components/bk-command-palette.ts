@@ -120,22 +120,22 @@ export class BkCommandPalette extends LitElement {
   static styles = [base, css`
     :host {
       display: contents;
-      --_bg: var(--bk-command-palette-bg, var(--bk-dialog-bg, var(--bk-layer-modal-bg)));
-      --_border: var(--bk-command-palette-border, var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-modal-border)));
-      --_radius: var(--bk-command-palette-radius, var(--bk-dialog-radius, var(--bk-radius-xl)));
-      --_shadow: var(--bk-command-palette-shadow, var(--bk-dialog-shadow, var(--bk-layer-modal-shadow)));
-      --_backdrop: var(--bk-command-palette-backdrop, var(--bk-dialog-backdrop, var(--bk-scrim)));
+      --_bk-command-palette-bg: var(--bk-command-palette-bg, var(--bk-dialog-bg, var(--bk-layer-modal-bg)));
+      --_bk-command-palette-border: var(--bk-command-palette-border, var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-modal-border)));
+      --_bk-command-palette-radius: var(--bk-command-palette-radius, var(--bk-dialog-radius, var(--bk-radius-xl)));
+      --_bk-command-palette-shadow: var(--bk-command-palette-shadow, var(--bk-dialog-shadow, var(--bk-layer-modal-shadow)));
+      --_bk-command-palette-backdrop: var(--bk-command-palette-backdrop, var(--bk-dialog-backdrop, var(--bk-scrim)));
     }
     bk-dialog {
       --bk-dialog-width: var(--bk-command-palette-width, 640px);
       --bk-dialog-margin: var(--bk-command-palette-top, 12vh) auto auto;
       --bk-dialog-max-height: calc(100dvh - var(--bk-command-palette-top, 12vh) - var(--bk-space-4));
-      --bk-dialog-bg: var(--_bg);
+      --bk-dialog-bg: var(--_bk-command-palette-bg);
       --bk-dialog-fg: var(--bk-command-palette-fg, var(--bk-text));
-      --bk-dialog-border: var(--_border);
-      --bk-dialog-radius: var(--_radius);
-      --bk-dialog-shadow: var(--_shadow);
-      --bk-dialog-backdrop: var(--_backdrop);
+      --bk-dialog-border: var(--_bk-command-palette-border);
+      --bk-dialog-radius: var(--_bk-command-palette-radius);
+      --bk-dialog-shadow: var(--_bk-command-palette-shadow);
+      --bk-dialog-backdrop: var(--_bk-command-palette-backdrop);
     }
     bk-command-menu {
       --bk-command-menu-bg: transparent;

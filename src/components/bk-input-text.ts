@@ -208,7 +208,7 @@ export class BkInputText extends TextField {
   }
 
   static styles = [TextField.styles, css`
-    :host { --_font-size: var(--bk-input-font-size); }
+    :host { --_bk-text-field-font-size: var(--bk-input-font-size); }
     :host([mono]) :is(input, textarea) { font-family: var(--bk-input-mono-font, var(--bk-font-mono)); font-variant-numeric: tabular-nums; }
     /* Round controls stay round in one line only: a text box with several lines caps its corners. */
     :host([multiline]) .box {
@@ -221,13 +221,13 @@ export class BkInputText extends TextField {
     input::-ms-clear, input::-ms-reveal { display: none; }
     :host([autogrow]) textarea {
       field-sizing: content; resize: none; overflow-y: auto;
-      min-height: var(--bk-input-textarea-min-height, calc(var(--_rows) * 1lh)); max-height: calc(var(--_max-rows) * 1lh);
+      min-height: var(--bk-input-textarea-min-height, calc(var(--_bk-input-text-rows) * 1lh)); max-height: calc(var(--_bk-input-text-max-rows) * 1lh);
     }
     .affix { color: var(--bk-input-affix-color, var(--bk-field-affix-color, var(--bk-text-muted))); }
     .action {
-      --_hover: var(--bk-input-button-hover-bg, var(--bk-field-button-hover-bg, var(--bk-hover)));
-      --_pressed: var(--bk-input-button-pressed-bg, var(--bk-field-button-pressed-bg, var(--bk-pressed)));
-      --_size: var(--bk-input-button-size, var(--bk-field-button-size, calc(var(--_icon) + 2 * var(--bk-space-1))));
+      --_bk-interactive-hover: var(--bk-input-button-hover-bg, var(--bk-field-button-hover-bg, var(--bk-hover)));
+      --_bk-interactive-pressed: var(--bk-input-button-pressed-bg, var(--bk-field-button-pressed-bg, var(--bk-pressed)));
+      --_bk-text-field-size: var(--bk-input-button-size, var(--bk-field-button-size, calc(var(--_bk-control-icon) + 2 * var(--bk-space-1))));
       border-radius: var(--bk-input-button-radius, var(--bk-field-button-radius, var(--bk-radius-sm)));
       color: var(--bk-input-button-fg, var(--bk-field-button-fg, var(--bk-text-muted)));
     }
@@ -436,7 +436,7 @@ export class BkInputText extends TextField {
     const ariaLabel = this.label ? undefined : this.forwardedName;
     const password = this.type === "password" && !this.multiline;
     const type = password && this.revealed ? "text" : this.nativeType;
-    const rows = this.autogrow ? styleMap({ "--_rows": String(this.rows ?? 2), "--_max-rows": this.maxRows ? String(this.maxRows) : "none" }) : nothing;
+    const rows = this.autogrow ? styleMap({ "--_bk-input-text-rows": String(this.rows ?? 2), "--_bk-input-text-max-rows": this.maxRows ? String(this.maxRows) : "none" }) : nothing;
     const disabled = this.isDisabled;
     const invalid = this.showInvalid ? "true" : "false";
     const control = this.multiline

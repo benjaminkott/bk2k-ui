@@ -117,7 +117,7 @@ export class BkChartWaterfall extends LitElement {
   static styles = [base, srOnly, css`
     :host {
       display: block; min-width: 0; container-type: inline-size;
-      --_pad: var(--bk-row-pad);
+      --_bk-chart-waterfall-pad: var(--bk-row-pad);
       font-size: var(--bk-type-small); color: var(--bk-text);
       --_bk-wf-label: var(--bk-chart-waterfall-label-color, var(--bk-chart-label, var(--bk-text-muted)));
     }
@@ -127,7 +127,7 @@ export class BkChartWaterfall extends LitElement {
     }
     .row {
       display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center;
-      padding: var(--_pad) var(--bk-row-pad-inline); border-radius: var(--bk-radius-row, var(--bk-radius-sm));
+      padding: var(--_bk-chart-waterfall-pad) var(--bk-row-pad-inline); border-radius: var(--bk-radius-row, var(--bk-radius-sm));
     }
     .row + .row { border-block-start: var(--bk-chart-waterfall-divider, var(--bk-border-width) solid var(--bk-line)); }
     .span { cursor: pointer; }
@@ -136,7 +136,7 @@ export class BkChartWaterfall extends LitElement {
     .span:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .span[aria-selected="true"] { background: var(--bk-chart-waterfall-selected-bg, var(--bk-selected)); }
     .head { padding-block: var(--bk-space-1); color: var(--_bk-wf-label); font-size: var(--bk-text-xs); }
-    .name { display: flex; align-items: center; gap: var(--bk-space-1); min-width: 0; padding-inline-start: calc(var(--_level) * var(--bk-chart-waterfall-indent, var(--bk-space-4))); }
+    .name { display: flex; align-items: center; gap: var(--bk-space-1); min-width: 0; padding-inline-start: calc(var(--_bk-chart-waterfall-level) * var(--bk-chart-waterfall-indent, var(--bk-space-4))); }
     .toggle {
       flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-icon-sm); block-size: var(--bk-icon-sm);
       color: var(--bk-text-faint); --bk-icon-size: var(--bk-icon-sm); transition: rotate var(--bk-duration-fast) var(--bk-ease);
@@ -150,22 +150,22 @@ export class BkChartWaterfall extends LitElement {
     /* The time lines: one hairline at each tick, drawn as a background so a row costs no extra nodes. */
     .track {
       position: relative; block-size: max(var(--bk-chart-waterfall-bar-height, var(--bk-chart-segment-thin)), 1lh);
-      background: repeating-linear-gradient(to right, var(--bk-chart-waterfall-grid, var(--bk-chart-grid, var(--bk-line))) 0 var(--bk-border-width), transparent var(--bk-border-width) var(--_step));
+      background: repeating-linear-gradient(to right, var(--bk-chart-waterfall-grid, var(--bk-chart-grid, var(--bk-line))) 0 var(--bk-border-width), transparent var(--bk-border-width) var(--_bk-chart-waterfall-step));
     }
-    :host(:dir(rtl)) .track { background: repeating-linear-gradient(to left, var(--bk-chart-waterfall-grid, var(--bk-chart-grid, var(--bk-line))) 0 var(--bk-border-width), transparent var(--bk-border-width) var(--_step)); }
+    :host(:dir(rtl)) .track { background: repeating-linear-gradient(to left, var(--bk-chart-waterfall-grid, var(--bk-chart-grid, var(--bk-line))) 0 var(--bk-border-width), transparent var(--bk-border-width) var(--_bk-chart-waterfall-step)); }
     .bar {
       position: absolute; inset-block: 0; margin-block: auto; block-size: var(--bk-chart-waterfall-bar-height, var(--bk-chart-segment-thin));
-      inset-inline-start: var(--_from); inline-size: max(var(--_width), var(--bk-border-width));
+      inset-inline-start: var(--_bk-chart-waterfall-from); inline-size: max(var(--_bk-chart-waterfall-width), var(--bk-border-width));
       border-radius: var(--bk-chart-waterfall-bar-radius, var(--bk-radius-xs)); background: var(--_bk-wf-color, var(--bk-chart-waterfall-bar, var(--bk-chart-single)));
     }
     .ticks { display: block; position: relative; block-size: 1lh; }
-    .tick { position: absolute; inset-inline-start: var(--_at); translate: -50% 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .tick { position: absolute; inset-inline-start: var(--_bk-chart-waterfall-at); translate: -50% 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
     :host(:dir(rtl)) .tick { translate: 50% 0; }
     .tick:first-child { translate: 0 0; }
     .tick:last-child { translate: -100% 0; }
     :host(:dir(rtl)) .tick:last-child { translate: 100% 0; }
     .duration { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--_bk-wf-label); }
-    .empty { grid-column: 1 / -1; padding: var(--_pad) var(--bk-row-pad-inline); color: var(--bk-text-muted); }
+    .empty { grid-column: 1 / -1; padding: var(--_bk-chart-waterfall-pad) var(--bk-row-pad-inline); color: var(--bk-text-muted); }
     /* Narrow: the time lines give way to the bar alone (thresholds can't be tokens). */
     @container (max-width: 24rem) { .grid { grid-template-columns: minmax(0, 1fr) minmax(4rem, 1fr) auto; } .description { display: none; } }
     @media (forced-colors: active) {
@@ -271,7 +271,7 @@ export class BkChartWaterfall extends LitElement {
       <div class="row head" part="row" role="row">
         <span role="columnheader">${this.i18n.t("waterfallStep")}</span>
         <span role="columnheader"><span class="sr-only">${this.i18n.t("waterfallTime")}</span>
-          <span class="ticks" aria-hidden="true">${ticks.ticks.map((t) => html`<span class="tick" style=${styleMap({ "--_at": pct(t) })}>${this.duration(t)}</span>`)}</span></span>
+          <span class="ticks" aria-hidden="true">${ticks.ticks.map((t) => html`<span class="tick" style=${styleMap({ "--_bk-chart-waterfall-at": pct(t) })}>${this.duration(t)}</span>`)}</span></span>
         <span role="columnheader" class="duration">${this.i18n.t("waterfallDuration")}</span>
       </div>
       ${rows.length ? rows.map((r) => {
@@ -282,14 +282,14 @@ export class BkChartWaterfall extends LitElement {
             aria-expanded=${r.children ? String(open) : nothing} aria-selected=${String(this.selected === s.id)}
             tabindex=${this.focusId === s.id ? "0" : "-1"} @keydown=${(e: KeyboardEvent) => this.onKeydown(e, r)}
             @click=${() => this.select(r)} @focus=${() => { this.focusId = s.id; }}>
-          <span class="name" part="name" role="gridcell" style=${styleMap({ "--_level": String(r.level - 1) })}>
+          <span class="name" part="name" role="gridcell" style=${styleMap({ "--_bk-chart-waterfall-level": String(r.level - 1) })}>
             <bk-icon class="toggle ${open ? "open" : ""} ${r.children ? "" : "leaf"}" name="arrow-right" aria-hidden="true"
               @click=${(e: Event) => { if (r.children) { e.stopPropagation(); this.toggle(s.id); } }}></bk-icon>
             <span class="text" title=${s.name}>${s.name}${s.description ? html`<span class="description">${s.description}</span>` : nothing}</span>
           </span>
-          <span class="track" role="gridcell" style=${styleMap({ "--_step": pct(ticks.step) })}>
+          <span class="track" role="gridcell" style=${styleMap({ "--_bk-chart-waterfall-step": pct(ticks.step) })}>
             <span class="sr-only">${this.i18n.t("waterfallRange", { from: this.duration(s.start), to: this.duration(s.end) })}</span>
-            <span class="bar" part="bar" aria-hidden="true" style=${styleMap({ "--_from": pct(s.start), "--_width": pct(s.end - s.start), "--_bk-wf-color": color })}></span>
+            <span class="bar" part="bar" aria-hidden="true" style=${styleMap({ "--_bk-chart-waterfall-from": pct(s.start), "--_bk-chart-waterfall-width": pct(s.end - s.start), "--_bk-wf-color": color })}></span>
           </span>
           <span class="duration" part="duration" role="gridcell">${this.duration(Math.max(0, s.end - s.start))}</span>
         </div>`;

@@ -69,10 +69,10 @@ export class BkButtonTop extends LitElement {
 
   static styles = [base, css`
     :host {
-      --_offset: var(--bk-button-top-offset, var(--bk-space-4));
+      --_bk-button-top-offset: var(--bk-button-top-offset, var(--bk-space-4));
       position: fixed; z-index: var(--bk-z-dropdown);
-      inset-inline-end: calc(var(--_offset) + var(--bk-safe-end));
-      inset-block-end: calc(var(--_offset) + var(--bk-safe-bottom) + var(--bk-keyboard-inset, 0px) + var(--_bar, 0px));
+      inset-inline-end: calc(var(--_bk-button-top-offset) + var(--bk-safe-end));
+      inset-block-end: calc(var(--_bk-button-top-offset) + var(--bk-safe-bottom) + var(--bk-keyboard-inset, 0px) + var(--_bk-button-top-bar, 0px));
       opacity: 1; translate: 0 0;
       transition: opacity var(--bk-duration) var(--bk-ease), translate var(--bk-duration) var(--bk-ease), visibility var(--bk-duration) allow-discrete;
     }
@@ -137,7 +137,7 @@ export class BkButtonTop extends LitElement {
     if (shown === this.shown) return;
     this.shown = shown;
     // The bars of an app shell that the button stays above: the shell sets them as scroll padding.
-    if (shown) this.style.setProperty("--_bar", `${parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0}px`);
+    if (shown) this.style.setProperty("--_bk-button-top-bar", `${parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0}px`);
   }
 
   /** Scrolls to the top and puts focus at the start of the page or list. */

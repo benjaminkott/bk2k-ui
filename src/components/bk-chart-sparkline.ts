@@ -70,14 +70,14 @@ export class BkChartSparkline extends LitElement {
     :host {
       display: inline-block; vertical-align: middle;
       width: var(--bk-chart-sparkline-width, 100%); min-width: var(--bk-space-16);
-      --_c: var(--bk-chart-sparkline-color, var(--bk-chart-single));
+      --_bk-chart-c: var(--bk-chart-sparkline-color, var(--bk-chart-single));
     }
     .spark { height: var(--bk-chart-sparkline-height, var(--bk-icon-lg)); }
     svg { display: block; overflow: visible; }
-    .line { fill: none; stroke: var(--_c); stroke-width: var(--bk-chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
-    .fill-top { stop-color: var(--_c); stop-opacity: var(--bk-chart-sparkline-area-opacity, var(--bk-chart-area-fill-opacity)); }
-    .fill-bottom { stop-color: var(--_c); stop-opacity: 0; }
-    .bar { fill: var(--_c); }
+    .line { fill: none; stroke: var(--_bk-chart-c); stroke-width: var(--bk-chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
+    .fill-top { stop-color: var(--_bk-chart-c); stop-opacity: var(--bk-chart-sparkline-area-opacity, var(--bk-chart-area-fill-opacity)); }
+    .fill-bottom { stop-color: var(--_bk-chart-c); stop-opacity: 0; }
+    .bar { fill: var(--_bk-chart-c); }
     @media (forced-colors: active) {
       .line { stroke: CanvasText; } .area { fill: none; } .bar { fill: CanvasText; }
     }

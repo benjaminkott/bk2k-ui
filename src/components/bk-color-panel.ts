@@ -201,41 +201,41 @@ export class BkColorPanel extends LitElement {
   static styles = [base, interactive, css`
     :host {
       display: grid; gap: var(--bk-color-panel-gap, var(--bk-space-3)); min-width: 0;
-      --_thumb: var(--bk-color-panel-thumb-size, var(--bk-icon-md));
-      --_thumb-border: var(--bk-color-panel-thumb-border, var(--bk-thumb));
-      --_thumb-ring: var(--bk-color-panel-thumb-ring, var(--bk-line-strong));
-      --_checker: repeating-conic-gradient(var(--bk-color-panel-checker, var(--bk-line-mid)) 0 25%, transparent 0 50%)
+      --_bk-color-panel-thumb: var(--bk-color-panel-thumb-size, var(--bk-icon-md));
+      --_bk-color-panel-thumb-border: var(--bk-color-panel-thumb-border, var(--bk-thumb));
+      --_bk-color-panel-thumb-ring: var(--bk-color-panel-thumb-ring, var(--bk-line-strong));
+      --_bk-color-panel-checker: repeating-conic-gradient(var(--bk-color-panel-checker, var(--bk-line-mid)) 0 25%, transparent 0 50%)
         0 0 / calc(2 * var(--bk-color-panel-checker-size, var(--bk-space-1-5))) calc(2 * var(--bk-color-panel-checker-size, var(--bk-space-1-5)));
     }
     /* The colour space is the content here: its gradients are model colours, not theme colours. */
     .area {
       position: relative; block-size: var(--bk-color-panel-area-height, calc(4 * var(--bk-control-lg)));
       border-radius: var(--bk-color-panel-area-radius, var(--bk-radius-sm));
-      --_sat-dir: to right;
-      background: linear-gradient(to top, black, transparent), linear-gradient(var(--_sat-dir), white, hsl(var(--_h) 100% 50%));
-      box-shadow: inset 0 0 0 var(--bk-border-width) var(--_thumb-ring);
+      --_bk-color-panel-sat-dir: to right;
+      background: linear-gradient(to top, black, transparent), linear-gradient(var(--_bk-color-panel-sat-dir), white, hsl(var(--_bk-color-panel-h) 100% 50%));
+      box-shadow: inset 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring);
       cursor: crosshair; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent;
       forced-color-adjust: none;
     }
     .thumb {
-      --_hit: max(var(--_thumb), var(--bk-target-min));
+      --_bk-color-panel-hit: max(var(--_bk-color-panel-thumb), var(--bk-target-min));
       /* Saturation grows in the writing direction, like the hue and opacity tracks. */
-      position: absolute; left: calc(var(--_s) * 100%); top: calc((1 - var(--_v)) * 100%);
-      inline-size: var(--_hit); block-size: var(--_hit); translate: -50% -50%;
+      position: absolute; left: calc(var(--_bk-color-panel-s) * 100%); top: calc((1 - var(--_bk-color-panel-v)) * 100%);
+      inline-size: var(--_bk-color-panel-hit); block-size: var(--_bk-color-panel-hit); translate: -50% -50%;
       display: grid; place-items: center; border-radius: var(--bk-radius-full); outline: none;
     }
-    :host(:dir(rtl)) .area { --_sat-dir: to left; }
-    :host(:dir(rtl)) .thumb { left: calc((1 - var(--_s)) * 100%); }
+    :host(:dir(rtl)) .area { --_bk-color-panel-sat-dir: to left; }
+    :host(:dir(rtl)) .thumb { left: calc((1 - var(--_bk-color-panel-s)) * 100%); }
     .knob {
-      inline-size: var(--_thumb); block-size: var(--_thumb); border-radius: var(--bk-radius-full);
-      background: var(--_rgb); border: calc(2 * var(--bk-border-width)) solid var(--_thumb-border);
-      box-shadow: 0 0 0 var(--bk-border-width) var(--_thumb-ring), 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_ring, transparent), var(--bk-shadow-control);
+      inline-size: var(--_bk-color-panel-thumb); block-size: var(--_bk-color-panel-thumb); border-radius: var(--bk-radius-full);
+      background: var(--_bk-color-panel-rgb); border: calc(2 * var(--bk-border-width)) solid var(--_bk-color-panel-thumb-border);
+      box-shadow: 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring), 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_bk-color-panel-ring, transparent), var(--bk-shadow-control);
       transition: box-shadow var(--bk-duration-fast);
     }
     @media (hover: hover) {
-      :host(:not([disabled])) .area:hover .knob { --_ring: var(--bk-color-panel-thumb-hover, var(--bk-hover)); }
+      :host(:not([disabled])) .area:hover .knob { --_bk-color-panel-ring: var(--bk-color-panel-thumb-hover, var(--bk-hover)); }
     }
-    .thumb.dragging .knob, :host(:not([disabled])) .area:active .knob { --_ring: var(--bk-color-panel-thumb-pressed, var(--bk-pressed)); }
+    .thumb.dragging .knob, :host(:not([disabled])) .area:active .knob { --_bk-color-panel-ring: var(--bk-color-panel-thumb-pressed, var(--bk-pressed)); }
     .thumb:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
 
     .sliders { display: flex; align-items: center; gap: var(--bk-space-inline); }
@@ -243,20 +243,20 @@ export class BkColorPanel extends LitElement {
     bk-input-slider {
       --bk-input-slider-fill: transparent;
       --bk-input-slider-track-height: var(--bk-color-panel-track-height, var(--bk-space-3));
-      --bk-input-slider-thumb-border: var(--_thumb-border);
-      --bk-input-slider-thumb-shadow: 0 0 0 var(--bk-border-width) var(--_thumb-ring), var(--bk-shadow-control);
+      --bk-input-slider-thumb-border: var(--_bk-color-panel-thumb-border);
+      --bk-input-slider-thumb-shadow: 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring), var(--bk-shadow-control);
     }
     .hue {
-      --bk-input-slider-thumb-bg: hsl(var(--_h) 100% 50%);
-      --_hues: hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%);
-      --bk-input-slider-track: linear-gradient(to right, var(--_hues));
+      --bk-input-slider-thumb-bg: hsl(var(--_bk-color-panel-h) 100% 50%);
+      --_bk-color-panel-hues: hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%);
+      --bk-input-slider-track: linear-gradient(to right, var(--_bk-color-panel-hues));
     }
-    :host(:dir(rtl)) .hue { --bk-input-slider-track: linear-gradient(to left, var(--_hues)); }
+    :host(:dir(rtl)) .hue { --bk-input-slider-track: linear-gradient(to left, var(--_bk-color-panel-hues)); }
     .alpha {
-      --bk-input-slider-thumb-bg: linear-gradient(var(--_rgba), var(--_rgba)), var(--_checker), var(--bk-thumb);
-      --bk-input-slider-track: linear-gradient(to right, transparent, var(--_rgb)), var(--_checker), var(--bk-thumb);
+      --bk-input-slider-thumb-bg: linear-gradient(var(--_bk-color-panel-rgba), var(--_bk-color-panel-rgba)), var(--_bk-color-panel-checker), var(--bk-thumb);
+      --bk-input-slider-track: linear-gradient(to right, transparent, var(--_bk-color-panel-rgb)), var(--_bk-color-panel-checker), var(--bk-thumb);
     }
-    :host(:dir(rtl)) .alpha { --bk-input-slider-track: linear-gradient(to left, transparent, var(--_rgb)), var(--_checker), var(--bk-thumb); }
+    :host(:dir(rtl)) .alpha { --bk-input-slider-track: linear-gradient(to left, transparent, var(--_bk-color-panel-rgb)), var(--_bk-color-panel-checker), var(--bk-thumb); }
     bk-input-text { font-variant-numeric: tabular-nums; }
     bk-input-text bk-swatch { --bk-swatch-size-sm: var(--bk-control-icon-sm); }
 
@@ -419,7 +419,7 @@ export class BkColorPanel extends LitElement {
       const c = parseCssColor(swatchColor(sw));
       return !!c && formatColor(this.alpha ? c : [c[0], c[1], c[2], 1], "hex") === current;
     });
-    return html`<div class="area" part="area" style="--_h: ${h}; --_s: ${s}; --_v: ${v}; --_rgb: rgb(${r} ${g} ${b})"
+    return html`<div class="area" part="area" style="--_bk-color-panel-h: ${h}; --_bk-color-panel-s: ${s}; --_bk-color-panel-v: ${v}; --_bk-color-panel-rgb: rgb(${r} ${g} ${b})"
         @pointerdown=${this.onAreaPointerdown}>
         <div class="thumb ${this.dragging ? "dragging" : ""}" part="area-thumb" role="slider" tabindex=${this.disabled ? "-1" : "0"}
           aria-roledescription=${t("colorArea2d")} aria-label=${t("colorArea")}
@@ -427,7 +427,7 @@ export class BkColorPanel extends LitElement {
           aria-valuetext=${t("colorAreaValue", { saturation: pct(s), brightness: pct(v) })}
           aria-disabled=${this.disabled ? "true" : "false"} @keydown=${this.onAreaKeydown}><span class="knob"></span></div>
       </div>
-      <div class="sliders" style="--_h: ${h}; --_rgb: rgb(${r} ${g} ${b}); --_rgba: rgb(${r} ${g} ${b} / ${a})">
+      <div class="sliders" style="--_bk-color-panel-h: ${h}; --_bk-color-panel-rgb: rgb(${r} ${g} ${b}); --_bk-color-panel-rgba: rgb(${r} ${g} ${b} / ${a})">
         <div class="tracks">
           <bk-input-slider class="hue" part="hue" size="sm" min="0" max="360" step="1" .value=${Math.round(h)} aria-label=${t("hue")}
             .formatOptions=${{ style: "unit", unit: "degree", maximumFractionDigits: 0 }} ?disabled=${this.disabled}

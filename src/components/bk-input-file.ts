@@ -176,32 +176,32 @@ export class BkInputFile extends FormControl {
   static styles = [base, fieldStyles, css`
     :host {
       display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-input-file-list-gap, var(--bk-space-2));
-      --_pad-block: var(--bk-input-file-padding-block, var(--bk-space-5));
-      --_pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-4));
-      --_font: var(--bk-input-file-font-size, var(--bk-type-small));
-      --_icon-size: var(--bk-input-file-icon-size, var(--bk-icon-lg));
+      --_bk-input-file-pad-block: var(--bk-input-file-padding-block, var(--bk-space-5));
+      --_bk-input-file-pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-4));
+      --_bk-input-file-font: var(--bk-input-file-font-size, var(--bk-type-small));
+      --_bk-input-file-icon-size: var(--bk-input-file-icon-size, var(--bk-icon-lg));
     }
     :host([size="sm"]) {
-      --_pad-block: var(--bk-input-file-padding-block, var(--bk-space-3));
-      --_pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-3));
-      --_icon-size: var(--bk-input-file-icon-size, var(--bk-icon-md));
+      --_bk-input-file-pad-block: var(--bk-input-file-padding-block, var(--bk-space-3));
+      --_bk-input-file-pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-3));
+      --_bk-input-file-icon-size: var(--bk-input-file-icon-size, var(--bk-icon-md));
     }
     :host([size="lg"]) {
-      --_pad-block: var(--bk-input-file-padding-block, var(--bk-space-8));
-      --_pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-6));
-      --_font: var(--bk-input-file-font-size, var(--bk-type-body));
-      --_icon-size: var(--bk-input-file-icon-size, calc(1.5 * var(--bk-icon-lg)));
+      --_bk-input-file-pad-block: var(--bk-input-file-padding-block, var(--bk-space-8));
+      --_bk-input-file-pad-inline: var(--bk-input-file-padding-inline, var(--bk-space-6));
+      --_bk-input-file-font: var(--bk-input-file-font-size, var(--bk-type-body));
+      --_bk-input-file-icon-size: var(--bk-input-file-icon-size, calc(1.5 * var(--bk-icon-lg)));
     }
     .zone {
       position: relative; display: grid; place-items: center; gap: var(--bk-input-file-gap, var(--bk-space-1));
-      padding: var(--_pad-block) var(--_pad-inline);
+      padding: var(--_bk-input-file-pad-block) var(--_bk-input-file-pad-inline);
       background: var(--bk-input-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-input-file-fg, var(--bk-text-muted));
       border: var(--bk-border-width) dashed var(--bk-input-file-border, var(--bk-line-mid));
       border-radius: var(--bk-input-file-radius, var(--bk-radius-control, var(--bk-radius-md)));
-      font-size: var(--_font); line-height: var(--bk-leading-tight); text-align: center;
+      font-size: var(--_bk-input-file-font); line-height: var(--bk-leading-tight); text-align: center;
       cursor: pointer; transition: border-color var(--bk-duration-fast), background-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
     }
-    .zone bk-icon { --bk-icon-size: var(--_icon-size); color: var(--bk-input-file-icon-color, currentColor); }
+    .zone bk-icon { --bk-icon-size: var(--_bk-input-file-icon-size); color: var(--bk-input-file-icon-color, currentColor); }
     @media (hover: hover) { :host(:not([disabled])) .zone:hover:not(:focus-within) { border-color: var(--bk-input-file-hover-border, var(--bk-line-hover)); } }
     /* The zone is the field: it shows focus on any focus, like the box of an input. */
     .zone:focus-within {

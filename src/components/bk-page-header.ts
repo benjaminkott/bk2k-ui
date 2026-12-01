@@ -121,7 +121,7 @@ export class BkPageHeader extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; container-type: inline-size; --_size: var(--bk-type-page); }
+    :host { display: block; container-type: inline-size; --_bk-page-header-size: var(--bk-type-page); }
     .wrap {
       display: grid; gap: var(--bk-page-header-gap, var(--bk-space-2)); padding: var(--bk-page-header-padding, 0);
       border-bottom: var(--bk-page-header-border, none);
@@ -151,9 +151,9 @@ export class BkPageHeader extends LitElement {
     .titles { display: contents; }
     .eyebrow { font-family: var(--bk-font-label, inherit); font-size: var(--bk-type-eyebrow); font-weight: var(--bk-weight-semibold); letter-spacing: var(--bk-tracking-label); text-transform: uppercase; color: var(--bk-text-muted); }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2) var(--bk-space-3); min-width: 0; }
-    :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) { --_size: var(--bk-type-h3); }
+    :host([level="2"]), :host([level="3"]), :host([level="4"]), :host([level="5"]), :host([level="6"]) { --_bk-page-header-size: var(--bk-type-h3); }
     .heading, ::slotted([slot="heading"]) {
-      margin: 0; font-size: var(--bk-page-header-heading-size, var(--_size));
+      margin: 0; font-size: var(--bk-page-header-heading-size, var(--_bk-page-header-size));
       font-weight: var(--bk-page-header-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType} line-height: var(--bk-leading-heading);
       letter-spacing: var(--bk-tracking-heading); color: var(--bk-text-heading); overflow-wrap: anywhere;
     }

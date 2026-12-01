@@ -69,15 +69,15 @@ export class PopoverBase extends LitElement {
     :host { display: inline-block; vertical-align: middle; }
     .anchor { display: inline-flex; vertical-align: middle; max-width: 100%; }
     .panel {
-      --_popup-bg: var(--bk-popover-bg);
-      --_popup-fg: var(--bk-popover-fg);
-      --_popup-border: var(--bk-popover-border);
-      --_popup-radius: var(--bk-popover-radius);
-      --_popup-shadow: var(--bk-popover-shadow);
-      --_popup-padding: var(--bk-popover-padding, var(--bk-space-3));
-      --_popup-offset: var(--bk-popover-offset);
-      --_popup-max-width: var(--bk-popover-max-width, var(--bk-popup-width-lg));
-      --_popup-max-height: var(--bk-popover-max-height, var(--bk-popup-height-lg));
+      --_bk-popup-bg: var(--bk-popover-bg);
+      --_bk-popup-fg: var(--bk-popover-fg);
+      --_bk-popup-border: var(--bk-popover-border);
+      --_bk-popup-radius: var(--bk-popover-radius);
+      --_bk-popup-shadow: var(--bk-popover-shadow);
+      --_bk-popup-padding: var(--bk-popover-padding, var(--bk-space-3));
+      --_bk-popup-offset: var(--bk-popover-offset);
+      --_bk-popup-max-width: var(--bk-popover-max-width, var(--bk-popup-width-lg));
+      --_bk-popup-max-height: var(--bk-popover-max-height, var(--bk-popup-height-lg));
       width: max-content;
       font-size: var(--bk-popover-font-size, var(--bk-text-md)); line-height: var(--bk-leading);
     }

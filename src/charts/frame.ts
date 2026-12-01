@@ -321,7 +321,7 @@ export class ChartController implements ReactiveController {
     return html`<div class="tip" part="tooltip" popover="manual" aria-hidden="true" style=${styleMap(style)}>
       ${t ? html`<div class="tip-title">${t.title}</div>
         ${t.rows.map((r) => html`<div class="tip-row ${r.active ? "active" : ""}">
-          ${r.color ? html`<span class="key ${r.marker ?? "line"}" style=${styleMap({ "--_c": r.color })}></span>` : nothing}
+          ${r.color ? html`<span class="key ${r.marker ?? "line"}" style=${styleMap({ "--_bk-chart-c": r.color })}></span>` : nothing}
           <span class="tip-value">${r.value}</span><span class="tip-label">${r.label}</span>
         </div>`)}` : nothing}
     </div>`;
@@ -432,8 +432,8 @@ export const chartStyles = [srOnly, interactive, css`
   .value-label { fill: var(--bk-chart-value); font-variant-numeric: tabular-nums; }
   .grid { stroke: var(--bk-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
   .axis { stroke: var(--bk-chart-axis); stroke-width: 1; shape-rendering: crispEdges; }
-  .mark { fill: var(--_c); transition: fill var(--bk-duration-fast); }
-  .mark.hot { fill: oklch(from var(--_c) calc(l + 0.07) c h); }
+  .mark { fill: var(--_bk-chart-c); transition: fill var(--bk-duration-fast); }
+  .mark.hot { fill: oklch(from var(--_bk-chart-c) calc(l + 0.07) c h); }
   .hit { fill: transparent; outline: none; cursor: default; }
   .hit:focus-visible { stroke: none; } /* a .ring drawn around the focused mark shows focus */
   .ring { fill: none; stroke: var(--bk-accent-solid); stroke-width: var(--bk-focus-width); pointer-events: none; }
@@ -463,7 +463,7 @@ export const chartStyles = [srOnly, interactive, css`
   .tip-value { font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; color: var(--bk-text); }
   .tip-label { color: var(--bk-text-muted); }
   .tip-row.active .tip-label { color: var(--bk-text); }
-  .key { flex: none; display: inline-block; width: var(--bk-space-3); background: var(--_c); }
+  .key { flex: none; display: inline-block; width: var(--bk-space-3); background: var(--_bk-chart-c); }
   .key.line { height: var(--bk-chart-line-width); border-radius: var(--bk-radius-full); }
   .key.rect { height: var(--bk-space-2-5); border-radius: var(--bk-space-0); }
 

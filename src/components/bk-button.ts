@@ -339,146 +339,146 @@ export class BkButton extends LitElement implements AriaForwarding {
   // The private --_* variables only pick the token set for the current variant/size.
   static styles = [base, controlIcon, countBadge, css`
     :host {
-      --_fill: initial; --_fill-hover: initial;
+      --_bk-button-fill: initial; --_bk-button-fill-hover: initial;
       display: inline-flex; vertical-align: middle;
-      --_h: var(--bk-button-height-md, var(--bk-control-md));
-      --_px: var(--bk-button-padding-md, var(--bk-space-4));
-      --_fs: var(--bk-button-font-size-md, var(--bk-text-md));
-      --_gap: var(--bk-button-gap, var(--bk-space-1-5));
+      --_bk-button-h: var(--bk-button-height-md, var(--bk-control-md));
+      --_bk-button-px: var(--bk-button-padding-md, var(--bk-space-4));
+      --_bk-button-fs: var(--bk-button-font-size-md, var(--bk-text-md));
+      --_bk-button-gap: var(--bk-button-gap, var(--bk-space-1-5));
       /* tone set (neutral) */
-      --_solid: var(--bk-button-neutral-solid, var(--bk-neutral-solid));
-      --_on: var(--bk-button-neutral-on, var(--bk-on-neutral));
-      --_solid-hover: var(--bk-button-neutral-hover, var(--bk-neutral-hover));
-      --_soft: var(--bk-button-neutral-soft, var(--bk-neutral-soft));
-      --_text: var(--bk-button-neutral-text, var(--bk-text));
-      --_frame: var(--bk-button-neutral-border, var(--bk-line-mid));
-      --_tint: var(--bk-button-neutral-tint, var(--bk-hover));
+      --_bk-button-solid: var(--bk-button-neutral-solid, var(--bk-neutral-solid));
+      --_bk-button-on: var(--bk-button-neutral-on, var(--bk-on-neutral));
+      --_bk-button-solid-hover: var(--bk-button-neutral-hover, var(--bk-neutral-hover));
+      --_bk-button-soft: var(--bk-button-neutral-soft, var(--bk-neutral-soft));
+      --_bk-button-text: var(--bk-button-neutral-text, var(--bk-text));
+      --_bk-button-frame: var(--bk-button-neutral-border, var(--bk-line-mid));
+      --_bk-button-tint: var(--bk-button-neutral-tint, var(--bk-hover));
       /* variant (outline) */
-      --_bg: var(--bk-button-outline-bg, var(--bk-surface));
-      --_fg: var(--_text);
-      --_bd: var(--_frame);
-      --_hover: var(--bk-button-hover, var(--bk-hover));
-      --_shadow: var(--bk-button-outline-shadow, var(--bk-shadow-control));
+      --_bk-button-bg: var(--bk-button-outline-bg, var(--bk-surface));
+      --_bk-button-fg: var(--_bk-button-text);
+      --_bk-button-bd: var(--_bk-button-frame);
+      --_bk-button-hover: var(--bk-button-hover, var(--bk-hover));
+      --_bk-button-shadow: var(--bk-button-outline-shadow, var(--bk-shadow-control));
     }
     :host([size="sm"]) {
-      --_h: var(--bk-button-height-sm, var(--bk-control-sm));
-      --_px: var(--bk-button-padding-sm, var(--bk-space-3));
-      --_fs: var(--bk-button-font-size-sm, var(--bk-text-sm));
-      --_gap: var(--bk-button-gap-sm, var(--bk-space-1));
+      --_bk-button-h: var(--bk-button-height-sm, var(--bk-control-sm));
+      --_bk-button-px: var(--bk-button-padding-sm, var(--bk-space-3));
+      --_bk-button-fs: var(--bk-button-font-size-sm, var(--bk-text-sm));
+      --_bk-button-gap: var(--bk-button-gap-sm, var(--bk-space-1));
     }
     :host([size="lg"]) {
-      --_h: var(--bk-button-height-lg, var(--bk-control-lg));
-      --_px: var(--bk-button-padding-lg, var(--bk-space-5));
-      --_fs: var(--bk-button-font-size-lg, var(--bk-text-lg));
-      --_gap: var(--bk-button-gap-lg, var(--bk-space-2));
+      --_bk-button-h: var(--bk-button-height-lg, var(--bk-control-lg));
+      --_bk-button-px: var(--bk-button-padding-lg, var(--bk-space-5));
+      --_bk-button-fs: var(--bk-button-font-size-lg, var(--bk-text-lg));
+      --_bk-button-gap: var(--bk-button-gap-lg, var(--bk-space-2));
     }
     :host([block]) { display: flex; }
     :host([block][align="start"]) { --_bk-button-justify: start; --_bk-button-wrap: wrap; }
     /* A block button is a row; with --bk-button-text-wrap: wrap a long label wraps, and the button grows with it. */
     :host([block]) .control {
-      height: auto; min-height: var(--_h); text-wrap-mode: var(--bk-button-text-wrap, var(--_bk-button-wrap, wrap)); text-align: var(--bk-button-justify, var(--_bk-button-justify, center)); line-height: var(--bk-leading-tight);
+      height: auto; min-height: var(--_bk-button-h); text-wrap-mode: var(--bk-button-text-wrap, var(--_bk-button-wrap, wrap)); text-align: var(--bk-button-justify, var(--_bk-button-justify, center)); line-height: var(--bk-leading-tight);
       justify-content: var(--bk-button-justify, var(--_bk-button-justify, center));
       padding-block: var(--bk-button-padding-block, var(--bk-space-1-5));
     }
 
     :host([tone="accent"]) {
-      --_solid: var(--bk-button-accent-solid, var(--bk-accent-solid));
-      --_on: var(--bk-button-accent-on, var(--bk-on-accent));
-      --_solid-hover: var(--bk-button-accent-hover, var(--bk-accent-hover));
-      --_soft: var(--bk-button-accent-soft, var(--bk-accent-soft));
-      --_text: var(--bk-button-accent-text, var(--bk-accent-text));
-      --_frame: var(--bk-button-accent-border, var(--bk-accent-solid));
-      --_tint: var(--bk-button-accent-tint, var(--bk-accent-soft));
-      --_fill: var(--bk-button-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_solid), color-mix(in oklch, var(--_solid), var(--bk-button-accent-2-solid, var(--bk-accent-2-solid)) calc(var(--bk-button-gradient, var(--bk-gradient)) * 100%))));
-      --_fill-hover: var(--bk-button-accent-fill-hover, linear-gradient(var(--bk-gradient-angle), var(--_solid-hover), color-mix(in oklch, var(--_solid-hover), var(--bk-button-accent-2-hover, var(--bk-accent-2-hover)) calc(var(--bk-button-gradient, var(--bk-gradient)) * 100%))));
+      --_bk-button-solid: var(--bk-button-accent-solid, var(--bk-accent-solid));
+      --_bk-button-on: var(--bk-button-accent-on, var(--bk-on-accent));
+      --_bk-button-solid-hover: var(--bk-button-accent-hover, var(--bk-accent-hover));
+      --_bk-button-soft: var(--bk-button-accent-soft, var(--bk-accent-soft));
+      --_bk-button-text: var(--bk-button-accent-text, var(--bk-accent-text));
+      --_bk-button-frame: var(--bk-button-accent-border, var(--bk-accent-solid));
+      --_bk-button-tint: var(--bk-button-accent-tint, var(--bk-accent-soft));
+      --_bk-button-fill: var(--bk-button-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_bk-button-solid), color-mix(in oklch, var(--_bk-button-solid), var(--bk-button-accent-2-solid, var(--bk-accent-2-solid)) calc(var(--bk-button-gradient, var(--bk-gradient)) * 100%))));
+      --_bk-button-fill-hover: var(--bk-button-accent-fill-hover, linear-gradient(var(--bk-gradient-angle), var(--_bk-button-solid-hover), color-mix(in oklch, var(--_bk-button-solid-hover), var(--bk-button-accent-2-hover, var(--bk-accent-2-hover)) calc(var(--bk-button-gradient, var(--bk-gradient)) * 100%))));
     }
     :host([tone="info"]) {
-      --_solid: var(--bk-button-info-solid, var(--bk-info-solid));
-      --_on: var(--bk-button-info-on, var(--bk-on-info));
-      --_solid-hover: var(--bk-button-info-hover, var(--bk-info-hover));
-      --_soft: var(--bk-button-info-soft, var(--bk-info-soft));
-      --_text: var(--bk-button-info-text, var(--bk-info-text));
-      --_frame: var(--bk-button-info-border, var(--bk-info-solid));
-      --_tint: var(--bk-button-info-tint, var(--bk-info-soft));
+      --_bk-button-solid: var(--bk-button-info-solid, var(--bk-info-solid));
+      --_bk-button-on: var(--bk-button-info-on, var(--bk-on-info));
+      --_bk-button-solid-hover: var(--bk-button-info-hover, var(--bk-info-hover));
+      --_bk-button-soft: var(--bk-button-info-soft, var(--bk-info-soft));
+      --_bk-button-text: var(--bk-button-info-text, var(--bk-info-text));
+      --_bk-button-frame: var(--bk-button-info-border, var(--bk-info-solid));
+      --_bk-button-tint: var(--bk-button-info-tint, var(--bk-info-soft));
     }
     :host([tone="success"]) {
-      --_solid: var(--bk-button-success-solid, var(--bk-success-solid));
-      --_on: var(--bk-button-success-on, var(--bk-on-success));
-      --_solid-hover: var(--bk-button-success-hover, var(--bk-success-hover));
-      --_soft: var(--bk-button-success-soft, var(--bk-success-soft));
-      --_text: var(--bk-button-success-text, var(--bk-success-text));
-      --_frame: var(--bk-button-success-border, var(--bk-success-solid));
-      --_tint: var(--bk-button-success-tint, var(--bk-success-soft));
+      --_bk-button-solid: var(--bk-button-success-solid, var(--bk-success-solid));
+      --_bk-button-on: var(--bk-button-success-on, var(--bk-on-success));
+      --_bk-button-solid-hover: var(--bk-button-success-hover, var(--bk-success-hover));
+      --_bk-button-soft: var(--bk-button-success-soft, var(--bk-success-soft));
+      --_bk-button-text: var(--bk-button-success-text, var(--bk-success-text));
+      --_bk-button-frame: var(--bk-button-success-border, var(--bk-success-solid));
+      --_bk-button-tint: var(--bk-button-success-tint, var(--bk-success-soft));
     }
     :host([tone="warning"]) {
-      --_solid: var(--bk-button-warning-solid, var(--bk-warning-solid));
-      --_on: var(--bk-button-warning-on, var(--bk-on-warning));
-      --_solid-hover: var(--bk-button-warning-hover, var(--bk-warning-hover));
-      --_soft: var(--bk-button-warning-soft, var(--bk-warning-soft));
-      --_text: var(--bk-button-warning-text, var(--bk-warning-text));
-      --_frame: var(--bk-button-warning-border, var(--bk-warning-solid));
-      --_tint: var(--bk-button-warning-tint, var(--bk-warning-soft));
+      --_bk-button-solid: var(--bk-button-warning-solid, var(--bk-warning-solid));
+      --_bk-button-on: var(--bk-button-warning-on, var(--bk-on-warning));
+      --_bk-button-solid-hover: var(--bk-button-warning-hover, var(--bk-warning-hover));
+      --_bk-button-soft: var(--bk-button-warning-soft, var(--bk-warning-soft));
+      --_bk-button-text: var(--bk-button-warning-text, var(--bk-warning-text));
+      --_bk-button-frame: var(--bk-button-warning-border, var(--bk-warning-solid));
+      --_bk-button-tint: var(--bk-button-warning-tint, var(--bk-warning-soft));
     }
     :host([tone="danger"]) {
-      --_solid: var(--bk-button-danger-solid, var(--bk-danger-solid));
-      --_on: var(--bk-button-danger-on, var(--bk-on-danger));
-      --_solid-hover: var(--bk-button-danger-hover, var(--bk-danger-hover));
-      --_soft: var(--bk-button-danger-soft, var(--bk-danger-soft));
-      --_text: var(--bk-button-danger-text, var(--bk-danger-text));
-      --_frame: var(--bk-button-danger-border, var(--bk-danger-solid));
-      --_tint: var(--bk-button-danger-tint, var(--bk-danger-soft));
+      --_bk-button-solid: var(--bk-button-danger-solid, var(--bk-danger-solid));
+      --_bk-button-on: var(--bk-button-danger-on, var(--bk-on-danger));
+      --_bk-button-solid-hover: var(--bk-button-danger-hover, var(--bk-danger-hover));
+      --_bk-button-soft: var(--bk-button-danger-soft, var(--bk-danger-soft));
+      --_bk-button-text: var(--bk-button-danger-text, var(--bk-danger-text));
+      --_bk-button-frame: var(--bk-button-danger-border, var(--bk-danger-solid));
+      --_bk-button-tint: var(--bk-button-danger-tint, var(--bk-danger-soft));
     }
     :host([tone="attention"]) {
-      --_solid: var(--bk-button-attention-solid, var(--bk-attention-solid));
-      --_on: var(--bk-button-attention-on, var(--bk-on-attention));
-      --_solid-hover: var(--bk-button-attention-hover, var(--bk-attention-hover));
-      --_soft: var(--bk-button-attention-soft, var(--bk-attention-soft));
-      --_text: var(--bk-button-attention-text, var(--bk-attention-text));
-      --_frame: var(--bk-button-attention-border, var(--bk-attention-solid));
-      --_tint: var(--bk-button-attention-tint, var(--bk-attention-soft));
+      --_bk-button-solid: var(--bk-button-attention-solid, var(--bk-attention-solid));
+      --_bk-button-on: var(--bk-button-attention-on, var(--bk-on-attention));
+      --_bk-button-solid-hover: var(--bk-button-attention-hover, var(--bk-attention-hover));
+      --_bk-button-soft: var(--bk-button-attention-soft, var(--bk-attention-soft));
+      --_bk-button-text: var(--bk-button-attention-text, var(--bk-attention-text));
+      --_bk-button-frame: var(--bk-button-attention-border, var(--bk-attention-solid));
+      --_bk-button-tint: var(--bk-button-attention-tint, var(--bk-attention-soft));
     }
 
     :host([variant="solid"]) {
-      --_bg: var(--_fill, var(--_solid)); --_fg: var(--_on); --_bd: transparent; --_hover: transparent;
-      --_shadow: var(--bk-button-solid-shadow, 0 var(--bk-space-1) var(--bk-space-4) calc(-1 * var(--bk-space-1)) oklch(from var(--_solid) l c h / calc(0.5 * var(--bk-glow-strength))));
+      --_bk-button-bg: var(--_bk-button-fill, var(--_bk-button-solid)); --_bk-button-fg: var(--_bk-button-on); --_bk-button-bd: transparent; --_bk-button-hover: transparent;
+      --_bk-button-shadow: var(--bk-button-solid-shadow, 0 var(--bk-space-1) var(--bk-space-4) calc(-1 * var(--bk-space-1)) oklch(from var(--_bk-button-solid) l c h / calc(0.5 * var(--bk-glow-strength))));
     }
     @media (hover: hover) {
-      :host([variant="solid"]:not([disabled]):not([pressed])) .control:hover:not([aria-disabled="true"]) { background: var(--_fill-hover, var(--_solid-hover)); }
+      :host([variant="solid"]:not([disabled]):not([pressed])) .control:hover:not([aria-disabled="true"]) { background: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); }
     }
-    :host([variant="soft"]) { --_bg: var(--_soft); --_bd: transparent; --_shadow: none; }
-    :host([variant="ghost"]) { --_bg: var(--bk-button-ghost-bg, transparent); --_bd: transparent; --_hover: var(--_tint); --_shadow: none; }
-    :host([variant="quiet"]) { --_bg: transparent; --_bd: transparent; --_shadow: none; }
-    :host([variant="quiet"][tone="neutral"]) { --_fg: var(--bk-button-quiet-fg, var(--bk-text-muted)); }
+    :host([variant="soft"]) { --_bk-button-bg: var(--_bk-button-soft); --_bk-button-bd: transparent; --_bk-button-shadow: none; }
+    :host([variant="ghost"]) { --_bk-button-bg: var(--bk-button-ghost-bg, transparent); --_bk-button-bd: transparent; --_bk-button-hover: var(--_bk-button-tint); --_bk-button-shadow: none; }
+    :host([variant="quiet"]) { --_bk-button-bg: transparent; --_bk-button-bd: transparent; --_bk-button-shadow: none; }
+    :host([variant="quiet"][tone="neutral"]) { --_bk-button-fg: var(--bk-button-quiet-fg, var(--bk-text-muted)); }
     @media (hover: hover) {
-      :host([variant="quiet"]:not([disabled])) .control:hover:not([aria-disabled="true"]) { color: var(--_text); border-color: var(--_frame); }
+      :host([variant="quiet"]:not([disabled])) .control:hover:not([aria-disabled="true"]) { color: var(--_bk-button-text); border-color: var(--_bk-button-frame); }
     }
-    :host([floating]) { --_shadow: var(--bk-button-floating-shadow, var(--bk-layer-overlay-shadow)); }
+    :host([floating]) { --_bk-button-shadow: var(--bk-button-floating-shadow, var(--bk-layer-overlay-shadow)); }
     :host([floating]:not([variant="solid"])) {
-      --_bg: var(--bk-button-floating-bg, var(--bk-layer-overlay-bg));
-      --_fg: var(--bk-button-floating-fg, var(--_text));
-      --_bd: var(--bk-button-floating-border, var(--bk-layer-overlay-border));
+      --_bk-button-bg: var(--bk-button-floating-bg, var(--bk-layer-overlay-bg));
+      --_bk-button-fg: var(--bk-button-floating-fg, var(--_bk-button-text));
+      --_bk-button-bd: var(--bk-button-floating-border, var(--bk-layer-overlay-border));
     }
     :host([floating]) .control { border-radius: var(--bk-button-floating-radius, var(--bk-radius-full)); }
     :host([pressed]), :host([aria-current]:not([aria-current="false"])) {
-      --_bg: var(--bk-button-pressed-bg, var(--bk-accent-soft));
-      --_fg: var(--bk-button-pressed-fg, var(--bk-accent-text));
-      --_bd: var(--bk-button-pressed-border, transparent);
-      --_shadow: none;
+      --_bk-button-bg: var(--bk-button-pressed-bg, var(--bk-accent-soft));
+      --_bk-button-fg: var(--bk-button-pressed-fg, var(--bk-accent-text));
+      --_bk-button-bd: var(--bk-button-pressed-border, transparent);
+      --_bk-button-shadow: none;
     }
 
     .control {
-      position: relative; flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--_gap);
-      min-width: var(--_h); height: var(--_h); padding: 0 var(--_px); margin: 0;
-      font: inherit; font-size: var(--_fs); font-weight: var(--bk-button-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      position: relative; flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--_bk-button-gap);
+      min-width: var(--_bk-button-h); height: var(--_bk-button-h); padding: 0 var(--_bk-button-px); margin: 0;
+      font: inherit; font-size: var(--_bk-button-fs); font-weight: var(--bk-button-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
       letter-spacing: var(--bk-button-letter-spacing, normal); text-transform: var(--bk-button-text-transform, none);
       line-height: 1; white-space: nowrap;
-      color: var(--_fg); background: var(--_bg); border: var(--bk-button-border-width, var(--bk-border-width)) solid var(--_bd);
-      border-radius: var(--_bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md)))); box-shadow: var(--_shadow);
+      color: var(--_bk-button-fg); background: var(--_bk-button-bg); border: var(--bk-button-border-width, var(--bk-border-width)) solid var(--_bk-button-bd);
+      border-radius: var(--_bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md)))); box-shadow: var(--_bk-button-shadow);
       text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
       transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast), color var(--bk-duration-fast);
     }
     .control::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transition: background-color var(--bk-duration-fast); }
-    @media (hover: hover) { .control:hover::after { background: var(--_hover); } }
+    @media (hover: hover) { .control:hover::after { background: var(--_bk-button-hover); } }
     .control:active::after { background: var(--bk-button-active, var(--bk-pressed)); }
     .control:focus { outline: none; }
     .control:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-button-focus-offset, var(--bk-focus-offset)); }
@@ -499,16 +499,16 @@ export class BkButton extends LitElement implements AriaForwarding {
 
     .content { display: contents; }
     /* An icon's glyph carries its own inner space: the padding on its side gives that back. */
-    .control.has-start { padding-inline-start: calc(var(--_px) - var(--bk-space-0)); }
-    .control.has-end { padding-inline-end: calc(var(--_px) - var(--bk-space-0)); }
-    .icon-only { padding: 0; width: var(--_h); }
+    .control.has-start { padding-inline-start: calc(var(--_bk-button-px) - var(--bk-space-0)); }
+    .control.has-end { padding-inline-end: calc(var(--_bk-button-px) - var(--bk-space-0)); }
+    .icon-only { padding: 0; width: var(--_bk-button-h); }
     /* Only an icon or an avatar in the default slot: it stands in the middle of the square, like the icon of the icon attribute. */
     .icon-only .label { display: contents; }
-    bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--_icon); }
-    .icon-only bk-icon, .icon-only ::slotted(*) { --bk-icon-size: var(--bk-button-icon-size, var(--_icon)); }
+    bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--_bk-control-icon); }
+    .icon-only bk-icon, .icon-only ::slotted(*) { --bk-icon-size: var(--bk-button-icon-size, var(--_bk-control-icon)); }
     /* An avatar is the face of the button: it fills the button, whatever its own size says, and a round one makes the button round. */
-    /* Computed here: in the avatar, --_h is a variable of the avatar's own. */
-    .icon-only { --_bk-button-avatar: calc(var(--_h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
+    /* Computed here: in the avatar, --_bk-button-h is a variable of the avatar's own. */
+    .icon-only { --_bk-button-avatar: calc(var(--_bk-button-h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
     .icon-only ::slotted(bk-avatar) { --bk-avatar-size: var(--_bk-button-avatar); }
     /* Count and dot sit at the top end corner of the square, outside it. */
     .count, .dot {
@@ -527,15 +527,15 @@ export class BkButton extends LitElement implements AriaForwarding {
 
     /* collapse: icon only when the nearest size container is narrow (thresholds can't be tokens) */
     @container (max-width: 480px) {
-      :host([collapse="sm"]) .control { padding: 0; width: var(--_h); }
+      :host([collapse="sm"]) .control { padding: 0; width: var(--_bk-button-h); }
       :host([collapse="sm"]) :is(.label, slot[name="end"]) { display: none; }
     }
     @container (max-width: 640px) {
-      :host([collapse=""]) .control, :host([collapse="md"]) .control { padding: 0; width: var(--_h); }
+      :host([collapse=""]) .control, :host([collapse="md"]) .control { padding: 0; width: var(--_bk-button-h); }
       :host([collapse=""]) :is(.label, slot[name="end"]), :host([collapse="md"]) :is(.label, slot[name="end"]) { display: none; }
     }
     @container (max-width: 960px) {
-      :host([collapse="lg"]) .control { padding: 0; width: var(--_h); }
+      :host([collapse="lg"]) .control { padding: 0; width: var(--_bk-button-h); }
       :host([collapse="lg"]) :is(.label, slot[name="end"]) { display: none; }
     }
   `];

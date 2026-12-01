@@ -146,7 +146,7 @@ export class BkCodeDiff extends LitElement {
       display: flex; align-items: center; gap: var(--bk-space-2); inline-size: 100%; min-width: 0; margin: 0;
       padding: var(--bk-space-1-5) var(--bk-space-3); border: 0; background: none; text-align: start; cursor: pointer;
       font-family: var(--bk-font-mono); font-size: var(--bk-text-xs); line-height: var(--bk-leading); color: var(--bk-text-muted);
-      --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     .file.open .heading { border-block-end: var(--bk-border-width) solid var(--bk-code-diff-border, var(--bk-line)); }
     .chevron { flex: none; --bk-icon-size: var(--bk-icon-xs); transition: rotate var(--bk-duration) var(--bk-ease); }

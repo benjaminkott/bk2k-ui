@@ -364,7 +364,7 @@ export class BkInputSliderRange extends FormControl {
     };
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb-start",
-      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_from: ${pos(this.startValue)}; --_to: ${pos(this.endValue)}">
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_bk-slider-from: ${pos(this.startValue)}; --_bk-slider-to: ${pos(this.endValue)}">
         ${this.editable ? this.field("start", `${outer} ${words.start}`.trim()) : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>

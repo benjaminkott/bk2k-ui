@@ -209,11 +209,11 @@ export class BkText extends LitElement {
     /* Cut at the start: the line runs right to left, the text inside keeps its own order (bdi). */
     :host([overflow="ellipsis"][ellipsis="start"]) { direction: rtl; text-align: end; }
     :host([overflow="ellipsis"][ellipsis="start"]:dir(rtl)) { direction: ltr; }
-    :host([overflow="lines"]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lines, 2); overflow: hidden; }
+    :host([overflow="lines"]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_bk-text-lines, 2); overflow: hidden; }
     /* An expandable text clamps an inner box, so the toggle sits outside the clamp. */
     :host([overflow="lines"][expandable]) { display: block; overflow: visible; }
     .clamp { display: block; }
-    :host([overflow="lines"][expandable]:not([expanded])) .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lines, 2); overflow: hidden; }
+    :host([overflow="lines"][expandable]:not([expanded])) .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_bk-text-lines, 2); overflow: hidden; }
     .toggle {
       display: inline-flex; align-items: center; min-block-size: var(--bk-target-min); margin-block-start: var(--bk-text-expand-gap, var(--bk-space-1));
       padding: 0; border: 0; background: none; cursor: pointer; font: inherit; letter-spacing: inherit;
@@ -302,7 +302,7 @@ export class BkText extends LitElement {
 
   protected updated(changed: PropertyValues) {
     if (changed.has("level")) this.syncHeading();
-    if (changed.has("lines")) this.lines ? this.style.setProperty("--_lines", String(this.lines)) : this.style.removeProperty("--_lines");
+    if (changed.has("lines")) this.lines ? this.style.setProperty("--_bk-text-lines", String(this.lines)) : this.style.removeProperty("--_bk-text-lines");
     if (changed.has("overflow") || changed.has("expandable") || changed.has("lines") || changed.has("highlight")) this.observeClamp();
   }
 

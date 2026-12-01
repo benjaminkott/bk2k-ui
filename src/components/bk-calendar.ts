@@ -392,13 +392,13 @@ export class BkCalendar extends LitElement {
     :host {
       display: inline-block; vertical-align: top;
       color: var(--bk-calendar-fg, var(--bk-text)); font-size: var(--bk-type-body);
-      --_size-day: var(--bk-control-md);
-      --_day: var(--bk-calendar-day-size, var(--_size-day));
-      --_gap: var(--bk-calendar-day-gap, var(--bk-space-0));
-      --_radius: var(--bk-calendar-day-radius, var(--bk-radius-sm));
+      --_bk-calendar-size-day: var(--bk-control-md);
+      --_bk-calendar-day: var(--bk-calendar-day-size, var(--_bk-calendar-size-day));
+      --_bk-calendar-gap: var(--bk-calendar-day-gap, var(--bk-space-0));
+      --_bk-calendar-radius: var(--bk-calendar-day-radius, var(--bk-radius-sm));
     }
-    :host([size="sm"]) { --_size-day: var(--bk-control-sm); }
-    :host([size="lg"]) { --_size-day: var(--bk-control-lg); }
+    :host([size="sm"]) { --_bk-calendar-size-day: var(--bk-control-sm); }
+    :host([size="lg"]) { --_bk-calendar-size-day: var(--bk-control-lg); }
     :host([disabled]) { opacity: var(--bk-disabled-opacity); }
     :host([disabled]) .header, :host([disabled]) [role="grid"], :host([disabled]) .presets { pointer-events: none; }
 
@@ -409,12 +409,12 @@ export class BkCalendar extends LitElement {
     /* Presets and months wrap below each other where there is no room. */
     .layout, .pages { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--bk-calendar-month-gap, var(--bk-space-components)); }
     .pages { touch-action: pan-y; }
-    .pages.slide-next { --_slide-from: var(--bk-space-6); }
-    .pages.slide-prev { --_slide-from: calc(-1 * var(--bk-space-6)); }
-    :host(:dir(rtl)) .pages.slide-next { --_slide-from: calc(-1 * var(--bk-space-6)); }
-    :host(:dir(rtl)) .pages.slide-prev { --_slide-from: var(--bk-space-6); }
+    .pages.slide-next { --_bk-calendar-slide-from: var(--bk-space-6); }
+    .pages.slide-prev { --_bk-calendar-slide-from: calc(-1 * var(--bk-space-6)); }
+    :host(:dir(rtl)) .pages.slide-next { --_bk-calendar-slide-from: calc(-1 * var(--bk-space-6)); }
+    :host(:dir(rtl)) .pages.slide-prev { --_bk-calendar-slide-from: var(--bk-space-6); }
     .pages.slide-next, .pages.slide-prev { animation: bk-calendar-slide var(--bk-calendar-slide-duration, var(--bk-duration)) var(--bk-ease-enter, ease-out); }
-    @keyframes bk-calendar-slide { from { opacity: 0; translate: var(--_slide-from) 0; } }
+    @keyframes bk-calendar-slide { from { opacity: 0; translate: var(--_bk-calendar-slide-from) 0; } }
     @media (prefers-reduced-motion: reduce) { .pages.slide-next, .pages.slide-prev { animation: none; } }
     .presets { display: flex; flex-direction: column; align-items: stretch; gap: var(--bk-calendar-presets-gap, var(--bk-space-1)); }
 
@@ -440,14 +440,14 @@ export class BkCalendar extends LitElement {
     button.heading:active, .nav:active { background: var(--bk-calendar-day-pressed-bg, var(--bk-pressed)); }
     :host(:dir(rtl)) .nav bk-icon { scale: -1 1; }
 
-    [role="grid"] { display: grid; gap: var(--_gap); inline-size: calc(7 * var(--_day) + 6 * var(--_gap)); }
-    [role="row"] { display: grid; grid-template-columns: repeat(var(--_cols, 7), 1fr); gap: var(--_gap); }
+    [role="grid"] { display: grid; gap: var(--_bk-calendar-gap); inline-size: calc(7 * var(--_bk-calendar-day) + 6 * var(--_bk-calendar-gap)); }
+    [role="row"] { display: grid; grid-template-columns: repeat(var(--_bk-calendar-cols, 7), 1fr); gap: var(--_bk-calendar-gap); }
     /* A range is one band: no space between the days of a week. */
     :host([range]) .days [role="row"] { column-gap: 0; }
     /* Month and year grids fill the height of the day grid, so the calendar never jumps. */
     .months, .years {
-      --_cols: 3; align-content: center; row-gap: var(--bk-space-3);
-      block-size: calc(var(--bk-control-sm) + 6 * var(--_day) + 6 * var(--_gap));
+      --_bk-calendar-cols: 3; align-content: center; row-gap: var(--bk-space-3);
+      block-size: calc(var(--bk-control-sm) + 6 * var(--_bk-calendar-day) + 6 * var(--_bk-calendar-gap));
     }
     [role="columnheader"] {
       display: grid; place-items: center; block-size: var(--bk-control-sm); font-size: var(--bk-text-xs);
@@ -455,14 +455,14 @@ export class BkCalendar extends LitElement {
       text-transform: capitalize;
     }
     /* Week numbers: a first column of row headers (spans, so the day cells stay the first and last div of a row). */
-    .weeks { --_wn: var(--bk-calendar-week-width, var(--bk-control-sm)); inline-size: calc(var(--_wn) + var(--_gap) + 7 * var(--_day) + 6 * var(--_gap)); }
-    .weeks [role="row"] { grid-template-columns: var(--_wn) repeat(7, 1fr); }
-    .week-no { display: grid; place-items: center; block-size: var(--_day); font-size: var(--bk-calendar-week-size, var(--bk-text-xs)); font-variant-numeric: tabular-nums; color: var(--bk-calendar-week-color, var(--bk-text-muted)); }
+    .weeks { --_bk-calendar-wn: var(--bk-calendar-week-width, var(--bk-control-sm)); inline-size: calc(var(--_bk-calendar-wn) + var(--_bk-calendar-gap) + 7 * var(--_bk-calendar-day) + 6 * var(--_bk-calendar-gap)); }
+    .weeks [role="row"] { grid-template-columns: var(--_bk-calendar-wn) repeat(7, 1fr); }
+    .week-no { display: grid; place-items: center; block-size: var(--_bk-calendar-day); font-size: var(--bk-calendar-week-size, var(--bk-text-xs)); font-variant-numeric: tabular-nums; color: var(--bk-calendar-week-color, var(--bk-text-muted)); }
     .week-head { color: var(--bk-calendar-week-color, var(--bk-text-muted)); }
-    .cell, .blank { block-size: var(--_day); min-inline-size: var(--_day); }
+    .cell, .blank { block-size: var(--_bk-calendar-day); min-inline-size: var(--_bk-calendar-day); }
     .cell {
       position: relative; display: grid; place-items: center;
-      border-radius: var(--_radius); cursor: pointer; user-select: none;
+      border-radius: var(--_bk-calendar-radius); cursor: pointer; user-select: none;
       font-size: var(--bk-calendar-day-font-size, var(--bk-text-sm)); font-variant-numeric: tabular-nums;
       -webkit-tap-highlight-color: transparent;
       transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
@@ -471,14 +471,14 @@ export class BkCalendar extends LitElement {
     .mark {
       position: absolute; inset-block-end: var(--bk-space-0); inset-inline-start: 50%; translate: -50% 0;
       inline-size: var(--bk-calendar-mark-size, var(--bk-space-1)); block-size: var(--bk-calendar-mark-size, var(--bk-space-1));
-      border-radius: 50%; background: var(--_mark, var(--bk-neutral-solid)); pointer-events: none;
+      border-radius: 50%; background: var(--_bk-calendar-mark, var(--bk-neutral-solid)); pointer-events: none;
     }
     :host(:dir(rtl)) .mark { translate: 50% 0; }
     .cell[aria-selected="true"] .mark { background: currentColor; }
-    .mark.neutral { --_mark: var(--bk-neutral-solid); } .mark.accent { --_mark: var(--bk-accent-solid); }
-    .mark.info { --_mark: var(--bk-info-solid); } .mark.success { --_mark: var(--bk-success-solid); }
-    .mark.warning { --_mark: var(--bk-warning-solid); } .mark.danger { --_mark: var(--bk-danger-solid); }
-    .mark.attention { --_mark: var(--bk-attention-solid); }
+    .mark.neutral { --_bk-calendar-mark: var(--bk-neutral-solid); } .mark.accent { --_bk-calendar-mark: var(--bk-accent-solid); }
+    .mark.info { --_bk-calendar-mark: var(--bk-info-solid); } .mark.success { --_bk-calendar-mark: var(--bk-success-solid); }
+    .mark.warning { --_bk-calendar-mark: var(--bk-warning-solid); } .mark.danger { --_bk-calendar-mark: var(--bk-danger-solid); }
+    .mark.attention { --_bk-calendar-mark: var(--bk-attention-solid); }
     .legend {
       display: flex; flex-wrap: wrap; gap: var(--bk-calendar-legend-gap, var(--bk-space-2)) var(--bk-space-3); margin: 0; padding: 0; list-style: none;
       margin-block-start: var(--bk-calendar-legend-gap, var(--bk-space-2));
@@ -486,7 +486,7 @@ export class BkCalendar extends LitElement {
     }
     .legend li { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); }
     .legend .mark { position: static; translate: none; flex: none; }
-    .months .cell, .years .cell { block-size: calc(var(--_day) + var(--bk-space-1)); text-transform: capitalize; }
+    .months .cell, .years .cell { block-size: calc(var(--_bk-calendar-day) + var(--bk-space-1)); text-transform: capitalize; }
     @media (hover: hover) { .cell:not([aria-disabled="true"]):hover { background: var(--bk-calendar-day-hover-bg, var(--bk-hover)); } }
     .cell:not([aria-disabled="true"]):not([aria-selected="true"]):active { background: var(--bk-calendar-day-pressed-bg, var(--bk-pressed)); }
     .cell.muted { color: var(--bk-calendar-day-muted-fg, var(--bk-text-muted)); }
@@ -503,32 +503,32 @@ export class BkCalendar extends LitElement {
 
     /* Range: solid ends, a soft band between them; square where the band continues. */
     .cell.in-range {
-      --_band: var(--bk-calendar-range-bg, var(--bk-accent-soft));
-      background: var(--_band); color: var(--bk-calendar-range-fg, var(--bk-text)); font-weight: inherit; border-radius: 0;
+      --_bk-calendar-band: var(--bk-calendar-range-bg, var(--bk-accent-soft));
+      background: var(--_bk-calendar-band); color: var(--bk-calendar-range-fg, var(--bk-text)); font-weight: inherit; border-radius: 0;
     }
-    .cell.in-range.preview { --_band: var(--bk-calendar-range-preview-bg, var(--bk-accent-soft)); }
+    .cell.in-range.preview { --_bk-calendar-band: var(--bk-calendar-range-preview-bg, var(--bk-accent-soft)); }
     .cell.in-range[aria-current] {
       color: var(--bk-calendar-today-fg, var(--bk-accent-text)); font-weight: var(--bk-weight-semibold);
       box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-calendar-today-ring, var(--bk-accent-solid));
     }
     @media (hover: hover) {
-      .cell.in-range:hover { background: linear-gradient(var(--bk-calendar-day-hover-bg, var(--bk-hover)) 0 0) var(--_band); }
+      .cell.in-range:hover { background: linear-gradient(var(--bk-calendar-day-hover-bg, var(--bk-hover)) 0 0) var(--_bk-calendar-band); }
     }
-    .cell.in-range:active { background: linear-gradient(var(--bk-calendar-day-pressed-bg, var(--bk-pressed)) 0 0) var(--_band); }
+    .cell.in-range:active { background: linear-gradient(var(--bk-calendar-day-pressed-bg, var(--bk-pressed)) 0 0) var(--_bk-calendar-band); }
     .cell.preview.range-end:not([aria-selected="true"]), .cell.preview.range-start:not([aria-selected="true"]) {
       box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-calendar-range-preview-ring, var(--bk-accent-solid));
     }
     .cell.range-start:not(.range-end) { border-start-end-radius: 0; border-end-end-radius: 0; }
     .cell.range-end:not(.range-start) { border-start-start-radius: 0; border-end-start-radius: 0; }
     [role="row"] > .cell.in-range:first-of-type, [role="row"] > .cell.range-end:first-of-type, .cell.month-first:is(.in-range, .range-end) {
-      border-start-start-radius: var(--_radius); border-end-start-radius: var(--_radius);
+      border-start-start-radius: var(--_bk-calendar-radius); border-end-start-radius: var(--_bk-calendar-radius);
     }
     [role="row"] > .cell.in-range:last-of-type, [role="row"] > .cell.range-start:last-of-type, .cell.month-last:is(.in-range, .range-start) {
-      border-start-end-radius: var(--_radius); border-end-end-radius: var(--_radius);
+      border-start-end-radius: var(--_bk-calendar-radius); border-end-end-radius: var(--_bk-calendar-radius);
     }
 
     .cell[aria-disabled="true"] { opacity: var(--bk-calendar-disabled-opacity, var(--bk-disabled-opacity)); cursor: not-allowed; background: none; }
-    .cell.in-range[aria-disabled="true"] { background: var(--_band); }
+    .cell.in-range[aria-disabled="true"] { background: var(--_bk-calendar-band); }
 
     @media (forced-colors: active) {
       .cell[aria-current] { box-shadow: none; outline: var(--bk-border-width) solid CanvasText; outline-offset: -1px; }

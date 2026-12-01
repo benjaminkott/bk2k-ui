@@ -45,7 +45,7 @@ export const swatchRowStyles = (prefix: string) => css`
     display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: none; font: inherit;
     inline-size: var(--_bk-swatch-row-size, var(--bk-space-6)); block-size: var(--_bk-swatch-row-size, var(--bk-space-6));
     border-radius: var(${unsafeCSS(prefix)}-radius, var(--bk-radius-sm));
-    --_focus-offset: var(--bk-focus-offset-inset);
+    --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
   }
   .swatch.round { border-radius: var(--bk-radius-full); }
   .swatch bk-swatch { --bk-swatch-size-sm: calc(var(--_bk-swatch-row-size, var(--bk-space-6)) - 2 * var(--bk-space-0)); pointer-events: none; }

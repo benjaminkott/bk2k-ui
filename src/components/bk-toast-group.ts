@@ -206,21 +206,21 @@ export class BkToastGroup extends LitElement {
     :host {
       position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible;
       display: flex; flex-direction: column; gap: var(--bk-toast-group-gap, var(--bk-space-2)); pointer-events: none;
-      --_o: var(--bk-toast-group-offset, var(--bk-space-4)); --_dir: -1;
+      --_bk-toast-group-o: var(--bk-toast-group-offset, var(--bk-space-4)); --_bk-toast-group-dir: -1;
       /* Off the edge, the notch and the keyboard. */
-      inset-block-end: calc(var(--_o) + var(--bk-safe-bottom) + var(--bk-keyboard-inset)); inset-inline-end: calc(var(--_o) + var(--bk-safe-end));
-      width: min(var(--bk-toast-width, var(--bk-popup-width-lg)), calc(100vw - 2 * var(--_o) - var(--bk-safe-start) - var(--bk-safe-end)));
+      inset-block-end: calc(var(--_bk-toast-group-o) + var(--bk-safe-bottom) + var(--bk-keyboard-inset)); inset-inline-end: calc(var(--_bk-toast-group-o) + var(--bk-safe-end));
+      width: min(var(--bk-toast-width, var(--bk-popup-width-lg)), calc(100vw - 2 * var(--_bk-toast-group-o) - var(--bk-safe-start) - var(--bk-safe-end)));
     }
     :host(:not(:popover-open)) { display: none; }
-    :host([position^="top"]) { inset-block-end: auto; inset-block-start: calc(var(--_o) + var(--bk-safe-top)); flex-direction: column-reverse; --_dir: 1; }
-    :host([position$="start"]) { inset-inline-end: auto; inset-inline-start: calc(var(--_o) + var(--bk-safe-start)); }
+    :host([position^="top"]) { inset-block-end: auto; inset-block-start: calc(var(--_bk-toast-group-o) + var(--bk-safe-top)); flex-direction: column-reverse; --_bk-toast-group-dir: 1; }
+    :host([position$="start"]) { inset-inline-end: auto; inset-inline-start: calc(var(--_bk-toast-group-o) + var(--bk-safe-start)); }
     :host([position$="center"]) { inset-inline: 0; margin-inline: auto; }
     /* A deck: all toasts share one cell, the older ones are smaller and peek out behind the newest. It opens (the normal
        column) while the pointer or the focus is on it. */
     :host([stacked]:not([data-expanded])) { display: grid; }
     :host([stacked]:not([data-expanded])) .toast {
-      grid-area: 1 / 1; align-self: end; z-index: calc(10 - var(--_depth, 0)); transform-origin: bottom center;
-      transform: translateY(calc(var(--_dir) * var(--_depth, 0) * var(--bk-toast-stack-offset, var(--bk-space-2)))) scale(calc(1 - var(--_depth, 0) * var(--bk-toast-stack-scale, 0.05)));
+      grid-area: 1 / 1; align-self: end; z-index: calc(10 - var(--_bk-toast-group-depth, 0)); transform-origin: bottom center;
+      transform: translateY(calc(var(--_bk-toast-group-dir) * var(--_bk-toast-group-depth, 0) * var(--bk-toast-stack-offset, var(--bk-space-2)))) scale(calc(1 - var(--_bk-toast-group-depth, 0) * var(--bk-toast-stack-scale, 0.05)));
     }
     :host([stacked][position^="top"]:not([data-expanded])) .toast { align-self: start; transform-origin: top center; }
     :host([stacked]:not([data-expanded])) .toast[data-deep] { opacity: 0; pointer-events: none; }
@@ -315,7 +315,7 @@ export class BkToastGroup extends LitElement {
     return repeat(this.items, (t) => t.id, (t) => {
       // Depth in the deck: the newest toast is 0; the ones from the third on fade out.
       const depth = t.leaving ? 0 : live.length - 1 - live.indexOf(t);
-      return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${`--_depth:${depth}`} ?data-deep=${depth > 2}
+      return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${`--_bk-toast-group-depth:${depth}`} ?data-deep=${depth > 2}
         @pointerdown=${this.swipeStart} @pointermove=${this.swipeMove} @pointerup=${this.swipeEnd} @pointercancel=${this.swipeEnd}>
       <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || t.loading ? "none" : (t.icon || nothing)} dismissible
           @cancel=${(e: Event) => {

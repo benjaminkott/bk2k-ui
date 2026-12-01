@@ -126,9 +126,9 @@ export class BkStat extends LitElement {
   }
 
   static styles = [base, srOnly, css`
-    :host { display: block; min-width: 0; --_size: var(--bk-stat-value-size, var(--bk-type-h2)); }
-    :host([size="sm"]) { --_size: var(--bk-stat-value-size, var(--bk-type-h3)); }
-    :host([size="lg"]) { --_size: var(--bk-stat-value-size, var(--bk-chart-hero-size)); }
+    :host { display: block; min-width: 0; --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h2)); }
+    :host([size="sm"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h3)); }
+    :host([size="lg"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-chart-hero-size)); }
     /* The stat fills a host that a row makes taller than its content: the charts of one row stand on one line. */
     .root { display: flex; align-items: center; gap: var(--bk-stat-start-gap, var(--bk-space-3)); min-width: 0; block-size: 100%; }
     .start { display: flex; flex: none; }
@@ -136,7 +136,7 @@ export class BkStat extends LitElement {
     .label { font-size: var(--bk-stat-label-size, var(--bk-type-small)); color: var(--bk-stat-label-color, var(--bk-text-muted)); line-height: var(--bk-leading-tight); }
     .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--bk-space-1); min-width: 0; }
     .value {
-      font-size: var(--_size); font-weight: var(--bk-stat-value-weight, var(--bk-weight-semibold));
+      font-size: var(--_bk-stat-size); font-weight: var(--bk-stat-value-weight, var(--bk-weight-semibold));
       line-height: var(--bk-leading-solid); letter-spacing: var(--bk-tracking-heading); color: var(--bk-stat-value-color, var(--bk-text));
       font-variant-numeric: proportional-nums;
     }

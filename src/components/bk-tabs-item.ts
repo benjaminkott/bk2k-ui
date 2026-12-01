@@ -103,32 +103,32 @@ export class BkTabsItem extends ChoiceItem {
     return this.selected;
   }
 
-  // Size- and variant-dependent values come as private --_tab-* variables from <bk-tabs>.
+  // Size- and variant-dependent values come as private --_bk-tab-* variables from <bk-tabs>.
   static styles = [...choiceItemStyles, css`
     :host {
       flex: none;
-      --_ci-height: var(--_tab-h, var(--bk-control-md));
-      --_ci-min-width: var(--bk-space-6);
-      --_ci-padding: var(--_tab-px, var(--bk-space-3));
-      --_ci-gap: var(--bk-tabs-tab-gap, var(--bk-space-2));
-      --_ci-justify: var(--_tab-justify, center);
-      --_ci-radius: var(--_tab-radius, var(--bk-tabs-tab-radius, var(--bk-radius-sm)));
-      --_ci-font-size: var(--_tab-fs, var(--bk-type-body));
-      --_ci-font-weight: var(--bk-tabs-tab-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
-      --_ci-icon-size: var(--_tab-icon, var(--bk-control-icon-md));
-      --_ci-icon-color: var(--bk-tabs-tab-icon-color, currentColor);
-      --_ci-fg: var(--bk-tabs-tab-fg, var(--bk-text-muted));
-      --_ci-hover-fg: var(--bk-tabs-tab-hover-fg, var(--bk-text));
-      --_ci-hover-bg: var(--bk-tabs-tab-hover-bg, var(--bk-hover));
-      --_ci-pressed-bg: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
-      --_ci-selected-fg: var(--_tab-fg-selected, var(--bk-tabs-tab-selected-fg, var(--bk-text)));
-      --_ci-selected-bg: var(--_tab-bg-selected, transparent);
-      --_ci-count-bg: var(--bk-tabs-count-bg, var(--bk-count-bg));
-      --_ci-count-fg: var(--bk-tabs-count-fg, var(--bk-count-fg));
-      --_ci-count-selected-bg: var(--bk-tabs-count-selected-bg, var(--bk-count-selected-bg));
-      --_ci-count-selected-fg: var(--bk-tabs-count-selected-fg, var(--bk-count-selected-fg));
+      --_bk-ci-height: var(--_bk-tab-h, var(--bk-control-md));
+      --_bk-ci-min-width: var(--bk-space-6);
+      --_bk-ci-padding: var(--_bk-tab-px, var(--bk-space-3));
+      --_bk-ci-gap: var(--bk-tabs-tab-gap, var(--bk-space-2));
+      --_bk-ci-justify: var(--_bk-tab-justify, center);
+      --_bk-ci-radius: var(--_bk-tab-radius, var(--bk-tabs-tab-radius, var(--bk-radius-sm)));
+      --_bk-ci-font-size: var(--_bk-tab-fs, var(--bk-type-body));
+      --_bk-ci-font-weight: var(--bk-tabs-tab-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      --_bk-ci-icon-size: var(--_bk-tab-icon, var(--bk-control-icon-md));
+      --_bk-ci-icon-color: var(--bk-tabs-tab-icon-color, currentColor);
+      --_bk-ci-fg: var(--bk-tabs-tab-fg, var(--bk-text-muted));
+      --_bk-ci-hover-fg: var(--bk-tabs-tab-hover-fg, var(--bk-text));
+      --_bk-ci-hover-bg: var(--bk-tabs-tab-hover-bg, var(--bk-hover));
+      --_bk-ci-pressed-bg: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
+      --_bk-ci-selected-fg: var(--_bk-tab-fg-selected, var(--bk-tabs-tab-selected-fg, var(--bk-text)));
+      --_bk-ci-selected-bg: var(--_bk-tab-bg-selected, transparent);
+      --_bk-ci-count-bg: var(--bk-tabs-count-bg, var(--bk-count-bg));
+      --_bk-ci-count-fg: var(--bk-tabs-count-fg, var(--bk-count-fg));
+      --_bk-ci-count-selected-bg: var(--bk-tabs-count-selected-bg, var(--bk-count-selected-bg));
+      --_bk-ci-count-selected-fg: var(--bk-tabs-count-selected-fg, var(--bk-count-selected-fg));
     }
-    .icon-only { inline-size: var(--_ci-height); }
+    .icon-only { inline-size: var(--_bk-ci-height); }
     /* The close button sits at the end of the tab; the label leaves room for it. */
     :host([removable]) .item { padding-inline-end: calc(var(--bk-tabs-close-size, var(--bk-space-6)) + var(--bk-space-2)); }
     .close {
@@ -144,10 +144,10 @@ export class BkTabsItem extends ChoiceItem {
     :host([disabled]) .close { display: none; }
     /* Selection indicator (underline variant): a bar on the edge facing the panels */
     .item::after {
-      content: ""; position: absolute; pointer-events: none; inset: var(--_tab-indicator-inset, auto 0 0 0);
-      block-size: var(--_tab-indicator-block, var(--bk-tabs-indicator-width, var(--bk-indicator-width))); inline-size: var(--_tab-indicator-inline, auto);
+      content: ""; position: absolute; pointer-events: none; inset: var(--_bk-tab-indicator-inset, auto 0 0 0);
+      block-size: var(--_bk-tab-indicator-block, var(--bk-tabs-indicator-width, var(--bk-indicator-width))); inline-size: var(--_bk-tab-indicator-inline, auto);
       border-radius: var(--bk-radius-full); background: var(--bk-tabs-indicator, var(--bk-accent-solid));
-      display: var(--_tab-indicator-display, block); opacity: 0; scale: var(--_tab-indicator-scale, 0.5 1);
+      display: var(--_bk-tab-indicator-display, block); opacity: 0; scale: var(--_bk-tab-indicator-scale, 0.5 1);
       transition: opacity var(--bk-duration) var(--bk-ease), scale var(--bk-duration) var(--bk-ease);
     }
     :host([selected]) .item::after { opacity: 1; scale: 1; }

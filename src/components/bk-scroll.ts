@@ -52,7 +52,7 @@ export class BkScroll extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; min-width: 0; min-height: 0; --_size: var(--bk-scroll-shadow-size, var(--bk-space-4)); }
+    :host { display: block; min-width: 0; min-height: 0; --_bk-scroll-size: var(--bk-scroll-shadow-size, var(--bk-space-4)); }
     /* The frame is the scope of the two timelines the viewport names: the edges lie beside the viewport, not in it. */
     .frame { position: relative; block-size: inherit; max-block-size: inherit; min-height: 0; timeline-scope: --bk-scroll-block, --bk-scroll-inline; }
     .viewport {
@@ -65,8 +65,8 @@ export class BkScroll extends LitElement {
     .viewport:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* The shadows: lie over the edges, never catch the pointer; shown by the scroll position (scroll-driven animation). */
     .edge { position: absolute; pointer-events: none; opacity: 0; z-index: 1; display: none; }
-    :host(:is([axis="block"], [axis="both"])) .edge.b { display: block; inset-inline: 0; block-size: var(--_size); }
-    :host(:is([axis="inline"], [axis="both"])) .edge.i { display: block; inset-block: 0; inline-size: var(--_size); }
+    :host(:is([axis="block"], [axis="both"])) .edge.b { display: block; inset-inline: 0; block-size: var(--_bk-scroll-size); }
+    :host(:is([axis="inline"], [axis="both"])) .edge.i { display: block; inset-block: 0; inline-size: var(--_bk-scroll-size); }
     .edge.b.start { inset-block-start: 0; background: linear-gradient(to bottom, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
     .edge.b.end { inset-block-end: 0; background: linear-gradient(to top, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
     .edge.i.start { inset-inline-start: 0; background: linear-gradient(to right, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
@@ -76,8 +76,8 @@ export class BkScroll extends LitElement {
     @keyframes bk-scroll-show { to { opacity: 1; } }
     @keyframes bk-scroll-hide { from { opacity: 1; } to { opacity: 0; } }
     @supports (animation-timeline: scroll()) {
-      .edge.start { animation: bk-scroll-show linear both; animation-range: 0px var(--_size); }
-      .edge.end { animation: bk-scroll-hide linear both; animation-range: calc(100% - var(--_size)) 100%; }
+      .edge.start { animation: bk-scroll-show linear both; animation-range: 0px var(--_bk-scroll-size); }
+      .edge.end { animation: bk-scroll-hide linear both; animation-range: calc(100% - var(--_bk-scroll-size)) 100%; }
       .edge.b { animation-timeline: --bk-scroll-block; }
       .edge.i { animation-timeline: --bk-scroll-inline; }
     }

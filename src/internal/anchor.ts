@@ -162,12 +162,12 @@ export function anchorPopover(popover: HTMLElement, anchor: Element, options: An
 }
 
 /**
- * The gap of a popup styled with `popupSurface` (its `--_popup-offset` hook, default
+ * The gap of a popup styled with `popupSurface` (its `--_bk-popup-offset` hook, default
  * --bk-space-1) in px, for the `offset` of anchorPopover(). Call it on open, before anchorPopover().
  */
 export function popupOffset(popover: HTMLElement): number {
   const s = popover.style;
-  s.marginTop = "var(--_popup-offset, var(--bk-space-1))";
+  s.marginTop = "var(--_bk-popup-offset, var(--bk-space-1))";
   const px = parseFloat(getComputedStyle(popover).marginTop);
   s.marginTop = "";
   return Number.isFinite(px) ? px : 4;

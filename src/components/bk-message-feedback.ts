@@ -82,7 +82,7 @@ export class BkMessageFeedback extends LitElement {
     }
     button[aria-checked="true"] {
       background: var(--bk-message-feedback-selected-bg, var(--bk-selected)); color: var(--bk-message-feedback-selected-fg, var(--bk-text));
-      --_hover: var(--bk-message-feedback-selected-bg, var(--bk-selected));
+      --_bk-interactive-hover: var(--bk-message-feedback-selected-bg, var(--bk-selected));
     }
     .comment[hidden] { display: none; }
     @media (forced-colors: active) { button[aria-checked="true"] { outline: var(--bk-border-width) solid Highlight; } }

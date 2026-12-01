@@ -99,12 +99,12 @@ export class BkInputCode extends FormControl {
   }
 
   static styles = [base, fieldStyles, controlBox, css`
-    :host { display: block; --_w: var(--bk-input-code-width, var(--bk-control-md)); }
-    :host([size="sm"]) { --_w: var(--bk-input-code-width, var(--bk-control-sm)); }
-    :host([size="lg"]) { --_w: var(--bk-input-code-width, var(--bk-control-lg)); }
+    :host { display: block; --_bk-input-code-w: var(--bk-input-code-width, var(--bk-control-md)); }
+    :host([size="sm"]) { --_bk-input-code-w: var(--bk-input-code-width, var(--bk-control-sm)); }
+    :host([size="lg"]) { --_bk-input-code-w: var(--bk-input-code-width, var(--bk-control-lg)); }
     .group { display: flex; gap: var(--bk-input-code-gap, var(--bk-space-2)); }
     input.box {
-      display: block; flex: none; inline-size: var(--_w); min-width: 0; padding: 0; margin: 0; text-align: center; font: inherit;
+      display: block; flex: none; inline-size: var(--_bk-input-code-w); min-width: 0; padding: 0; margin: 0; text-align: center; font: inherit;
       font-size: var(--bk-input-code-font-size, var(--bk-type-lead)); font-weight: var(--bk-input-code-font-weight, var(--bk-weight-medium));
       font-variant-numeric: tabular-nums; caret-color: var(--bk-accent-solid);
     }

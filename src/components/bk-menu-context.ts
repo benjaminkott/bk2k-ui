@@ -101,7 +101,7 @@ export class BkMenuContext extends BkMenu {
     .target { display: block; }
     /* The point or box the menu opens at, placed by showAt() and the keyboard. */
     .anchor { position: absolute; display: block; inset-block-start: 0; inset-inline-start: 0; inline-size: 0; block-size: 0; pointer-events: none; }
-    .panel[data-at="pointer"] { --_popup-offset: var(--bk-menu-context-offset, 0); }
+    .panel[data-at="pointer"] { --_bk-popup-offset: var(--bk-menu-context-offset, 0); }
   `];
 
   /** The items of the menu (not those in the target area or in nested menus). */

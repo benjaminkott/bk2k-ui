@@ -129,21 +129,21 @@ export class BkColumns extends LitElement {
   static styles = [base, css`
     :host {
       display: block; min-width: 0;
-      --_pad: var(--bk-columns-padding, var(--bk-space-6));
-      --_gap: var(--bk-columns-gap, var(--bk-space-6));
-      --_divider: var(--bk-columns-divider, var(--bk-border-width) solid var(--bk-line));
+      --_bk-columns-pad: var(--bk-columns-padding, var(--bk-space-6));
+      --_bk-columns-gap: var(--bk-columns-gap, var(--bk-space-6));
+      --_bk-columns-divider: var(--bk-columns-divider, var(--bk-border-width) solid var(--bk-line));
     }
-    :host([mode="flow"]) { --_pad: var(--bk-columns-padding, var(--bk-space-4)); }
+    :host([mode="flow"]) { --_bk-columns-pad: var(--bk-columns-padding, var(--bk-space-4)); }
     .probe { block-size: 0; }
 
     /* flow: one column in the document; the page scrolls. */
-    .frame { display: flex; flex-direction: column; gap: var(--_gap); padding: var(--_pad); }
+    .frame { display: flex; flex-direction: column; gap: var(--_bk-columns-gap); padding: var(--_bk-columns-pad); }
     /* Scroll containers are also containing blocks: absolute content (sr-only text) must not escape them and scroll the page. */
     .frame, .col { position: relative; }
     .col { min-width: 0; display: flex; flex-direction: column; }
-    .inner { display: flex; flex-direction: column; gap: var(--_gap); flex: 1 0 auto; min-height: 0; }
+    .inner { display: flex; flex-direction: column; gap: var(--_bk-columns-gap); flex: 1 0 auto; min-height: 0; }
     .frame:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
-    .content { inline-size: 100%; max-inline-size: var(--bk-columns-content-max-width, none); margin-inline: auto; display: flex; flex-direction: column; gap: var(--_gap); }
+    .content { inline-size: 100%; max-inline-size: var(--bk-columns-content-max-width, none); margin-inline: auto; display: flex; flex-direction: column; gap: var(--_bk-columns-gap); }
 
     /* stack: the columns stack and scroll together inside the element's height. */
     :host([mode="stack"]), :host([mode="split"]) { block-size: 100%; min-height: 0; }
@@ -155,14 +155,14 @@ export class BkColumns extends LitElement {
       block-size: 100%; gap: 0; padding: 0; overflow: hidden;
     }
     :host([mode="split"]) .col {
-      block-size: 100%; padding: var(--_pad); overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+      block-size: 100%; padding: var(--_bk-columns-pad); overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable;
     }
     :host([mode="split"]) .main { overflow-x: auto; }
     :host([mode="split"]) .start {
-      inline-size: var(--_sw); border-inline-end: var(--_divider); background: var(--bk-columns-side-bg, transparent);
+      inline-size: var(--_bk-columns-sw); border-inline-end: var(--_bk-columns-divider); background: var(--bk-columns-side-bg, transparent);
     }
     :host([mode="split"]) .end {
-      inline-size: var(--_ew); border-inline-start: var(--_divider); background: var(--bk-columns-side-bg, transparent);
+      inline-size: var(--_bk-columns-ew); border-inline-start: var(--_bk-columns-divider); background: var(--bk-columns-side-bg, transparent);
     }
     /* A collapsed panel in a side column: the column shrinks to it. */
     :host([mode="split"]) .col.fit { inline-size: auto; }
@@ -395,8 +395,8 @@ export class BkColumns extends LitElement {
     const s = this.slots;
     const fit = (side: string) => `${this.collapsedSides.has(side) ? "fit" : ""} ${this.panelSides.has(side) ? "flush" : ""}`;
     const widths = {
-      "--_sw": length(this.startWidth) ?? "var(--bk-columns-start-width, 360px)",
-      "--_ew": length(this.endWidth) ?? "var(--bk-columns-end-width, 320px)",
+      "--_bk-columns-sw": length(this.startWidth) ?? "var(--bk-columns-start-width, 360px)",
+      "--_bk-columns-ew": length(this.endWidth) ?? "var(--bk-columns-end-width, 320px)",
     };
     const sc = this.scrolling;
     const region = (c: string, name: string) => sc.has(c)

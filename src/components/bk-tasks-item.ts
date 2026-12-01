@@ -113,27 +113,27 @@ export class BkTasksItem extends LitElement {
   static styles = [base, srOnly, interactive, css`
     :host {
       display: block;
-      --_pad-i: var(--bk-tasks-item-padding-inline, var(--bk-space-2));
-      --_gap: var(--bk-tasks-item-gap, var(--bk-space-2-5));
-      --_sym: var(--bk-tasks-item-symbol-size, var(--bk-icon-md));
+      --_bk-tasks-item-pad-i: var(--bk-tasks-item-padding-inline, var(--bk-space-2));
+      --_bk-tasks-item-gap: var(--bk-tasks-item-gap, var(--bk-space-2-5));
+      --_bk-tasks-item-sym: var(--bk-tasks-item-symbol-size, var(--bk-icon-md));
       --_bk-tasks-nest: 0px;
       /* In a divided list the tint of the row keeps off the hairlines: the item has an inset (bk-tasks sets it). */
       padding-block: var(--_bk-tasks-inset, 0px);
     }
     .row {
-      display: flex; align-items: flex-start; gap: var(--_gap); inline-size: 100%; margin: 0; border: 0; background: none;
-      padding: var(--bk-tasks-item-padding-block, var(--bk-row-pad)) var(--_pad-i);
+      display: flex; align-items: flex-start; gap: var(--_bk-tasks-item-gap); inline-size: 100%; margin: 0; border: 0; background: none;
+      padding: var(--bk-tasks-item-padding-block, var(--bk-row-pad)) var(--_bk-tasks-item-pad-i);
       border-radius: var(--bk-tasks-item-radius, var(--bk-radius-md));
       font: inherit; text-align: start; color: var(--bk-tasks-item-fg, var(--bk-text));
-      --_hover: var(--bk-tasks-item-hover-bg, var(--bk-hover));
-      --_pressed: var(--bk-tasks-item-pressed-bg, var(--bk-pressed));
-      --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-hover: var(--bk-tasks-item-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-tasks-item-pressed-bg, var(--bk-pressed));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     :host([open]:state(expandable)) .row { background: var(--bk-tasks-item-open-bg, var(--bk-selected)); }
     .heading { margin: 0; font: inherit; }
     /* The symbol and the chevron stand on the first line of the title. */
     .symbol, .chevron { flex: none; display: grid; place-items: center; block-size: 1lh; line-height: var(--bk-leading-heading); }
-    .symbol { inline-size: var(--_sym); --bk-icon-size: var(--_sym); --bk-spinner-size: var(--_sym); color: var(--bk-tasks-item-muted-fg, var(--bk-text-muted)); }
+    .symbol { inline-size: var(--_bk-tasks-item-sym); --bk-icon-size: var(--_bk-tasks-item-sym); --bk-spinner-size: var(--_bk-tasks-item-sym); color: var(--bk-tasks-item-muted-fg, var(--bk-text-muted)); }
     :host([state="done"]) .symbol { color: var(--bk-tasks-item-done-fg, var(--bk-success-text)); }
     :host([state="running"]) .symbol { color: var(--bk-tasks-item-running-fg, var(--bk-accent-text)); }
     :host([state="waiting"]) .symbol { color: var(--bk-tasks-item-waiting-fg, var(--bk-attention-text)); }
@@ -157,11 +157,11 @@ export class BkTasksItem extends LitElement {
     .content {
       display: block; min-inline-size: 0;
       padding-block: var(--bk-tasks-item-content-gap, var(--bk-space-2));
-      padding-inline: calc(var(--_pad-i) + var(--_sym) + var(--_gap)) var(--_pad-i);
+      padding-inline: calc(var(--_bk-tasks-item-pad-i) + var(--_bk-tasks-item-sym) + var(--_bk-tasks-item-gap)) var(--_bk-tasks-item-pad-i);
     }
     /* A list of steps in the content, also inside a wrapper: its symbols stand under the title, its ends and chevrons
        under the row's. The list reads this inset (bk-tasks); the rest of the item has none. */
-    .content { --_bk-tasks-nest: var(--_pad-i); }
+    .content { --_bk-tasks-nest: var(--_bk-tasks-item-pad-i); }
     @media (prefers-reduced-motion: reduce) { .chevron bk-icon { transition: none; } }
     @media (forced-colors: active) {
       .row:focus-visible { outline-color: Highlight; }

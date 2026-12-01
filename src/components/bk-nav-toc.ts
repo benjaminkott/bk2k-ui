@@ -103,12 +103,12 @@ export class BkNavToc extends LitElement {
     }
     .list { display: flex; flex-direction: column; gap: var(--bk-nav-toc-gap, var(--bk-row-spacing)); margin: 0; padding: 0; list-style: none; }
     .link {
-      --_hover: var(--bk-nav-toc-hover-bg, var(--bk-nav-item-hover-bg, var(--bk-hover)));
-      --_pressed: var(--bk-nav-toc-pressed-bg, var(--bk-nav-item-pressed-bg, var(--bk-pressed)));
-      --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-hover: var(--bk-nav-toc-hover-bg, var(--bk-nav-item-hover-bg, var(--bk-hover)));
+      --_bk-interactive-pressed: var(--bk-nav-toc-pressed-bg, var(--bk-nav-item-pressed-bg, var(--bk-pressed)));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
       display: block; min-block-size: var(--bk-target-min); text-decoration: none; overflow-wrap: anywhere;
       padding: var(--bk-row-pad) var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
-      padding-inline-start: calc(var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--_depth, 0) * var(--bk-nav-toc-indent, var(--bk-space-3)));
+      padding-inline-start: calc(var(--bk-nav-toc-padding, var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--_bk-nav-toc-depth, 0) * var(--bk-nav-toc-indent, var(--bk-space-3)));
       border-radius: var(--bk-nav-toc-radius, var(--bk-nav-item-radius, var(--bk-row-radius)));
       font-size: var(--bk-nav-toc-font-size, var(--bk-nav-item-font-size, var(--bk-text-sm)));
       color: var(--bk-nav-toc-fg, var(--bk-nav-item-fg, var(--bk-text-muted)));
@@ -248,7 +248,7 @@ export class BkNavToc extends LitElement {
     return html`<nav part="nav" aria-labelledby=${titleId}>
       <p class="title" id=${titleId} part="title">${name}</p>
       <ol class="list" part="list">${repeat(this.entries, (e) => e.id, (e) => html`<li>
-        <a class="link interactive" part="link" href=${`#${e.id}`} style=${`--_depth: ${e.depth}`}
+        <a class="link interactive" part="link" href=${`#${e.id}`} style=${`--_bk-nav-toc-depth: ${e.depth}`}
           aria-current=${e.id === this.current ? "location" : nothing} @click=${(ev: MouseEvent) => this.onClick(ev, e)}>${e.text}</a>
       </li>`)}</ol>
     </nav>`;

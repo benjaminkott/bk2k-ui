@@ -92,10 +92,10 @@ export abstract class ToggleControl extends FormControl {
   /** Label, hint, error and required marker come from the shared field styles (--bk-field-* tokens). */
   static toggleStyles = css`
     ${fieldStyles}
-    :host { display: inline-flex; vertical-align: middle; --_fs: var(--bk-text-md); }
-    :host([size="sm"]) { --_fs: var(--bk-type-small); }
-    :host([size="lg"]) { --_fs: var(--bk-type-lead); }
-    label { display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_fs); line-height: var(--bk-leading-tight); }
+    :host { display: inline-flex; vertical-align: middle; --_bk-toggle-control-fs: var(--bk-text-md); }
+    :host([size="sm"]) { --_bk-toggle-control-fs: var(--bk-type-small); }
+    :host([size="lg"]) { --_bk-toggle-control-fs: var(--bk-type-lead); }
+    label { display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-leading-tight); }
     /* Label first: the control goes to the end of the row; the host fills the width it gets. */
     :host([label-position="start"]) label { flex: 1; flex-direction: row-reverse; justify-content: space-between; }
     :host([disabled]) label, :host(:state(disabled)) label { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }

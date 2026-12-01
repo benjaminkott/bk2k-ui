@@ -494,12 +494,12 @@ export class BkInputTime extends TextField {
   /* ---------- rendering ---------- */
 
   static styles = [TextField.styles, css`
-    :host { --_font-size: var(--bk-input-time-font-size); }
+    :host { --_bk-text-field-font-size: var(--bk-input-time-font-size); }
     .box { cursor: text; }
     :host .box:has(.action) { padding-inline-end: var(--bk-space-1); }
     .segments {
       flex: 1; min-width: 0; display: flex; align-items: center; white-space: nowrap;
-      font-size: var(--_fs); font-variant-numeric: tabular-nums;
+      font-size: var(--_bk-text-field-fs); font-variant-numeric: tabular-nums;
       --_bk-input-time-seg-pad: var(--bk-input-time-segment-padding, var(--bk-space-0));
     }
     /* The first text lines up with the text of the other fields; the focus box of the segment reaches into the field padding. */

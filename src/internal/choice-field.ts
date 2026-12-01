@@ -44,18 +44,18 @@ export function choiceFieldStyles(prefix: string) {
     :host {
       display: block;
       /* The popup rows keep the compact look of a dropdown and read the shared listbox tokens. */
-      --_opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
-      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-space-1));
-      --_opt-hover: var(--bk-listbox-option-hover-bg, var(--bk-hover));
-      --_opt-active: var(--bk-listbox-option-hover-bg, var(--bk-hover));
-      --_opt-pressed: var(--bk-listbox-option-pressed-bg, var(--bk-pressed));
-      --_opt-selected-fg: var(--bk-listbox-option-selected-fg, var(--bk-accent-text));
-      --_opt-selected-bg: var(--bk-listbox-option-selected-bg, transparent);
+      --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-row-height));
+      --_bk-opt-pad-block: var(--bk-listbox-row-pad, var(--bk-space-1));
+      --_bk-opt-hover: var(--bk-listbox-option-hover-bg, var(--bk-hover));
+      --_bk-opt-active: var(--bk-listbox-option-hover-bg, var(--bk-hover));
+      --_bk-opt-pressed: var(--bk-listbox-option-pressed-bg, var(--bk-pressed));
+      --_bk-opt-selected-fg: var(--bk-listbox-option-selected-fg, var(--bk-accent-text));
+      --_bk-opt-selected-bg: var(--bk-listbox-option-selected-bg, transparent);
     }
     .box { padding-inline-end: var(--bk-space-2); }
     :host([disabled]) .box { cursor: not-allowed; }
     .chevron {
-      flex: none; cursor: pointer; color: var(${p}-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--_icon);
+      flex: none; cursor: pointer; color: var(${p}-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--_bk-control-icon);
       transition: rotate var(--bk-duration-fast) var(--bk-ease);
     }
     .box.open .chevron { rotate: 180deg; }
@@ -63,15 +63,15 @@ export function choiceFieldStyles(prefix: string) {
     :host([disabled]) .chevron, :host([readonly]) .chevron { cursor: inherit; }
     slot:not([name]) { display: none; }
     [popover] {
-      --_popup-bg: var(${p}-popup-bg);
-      --_popup-fg: initial;
-      --_popup-border: var(${p}-popup-border);
-      --_popup-radius: var(${p}-popup-radius);
-      --_popup-shadow: var(${p}-popup-shadow);
-      --_popup-padding: var(${p}-popup-padding);
-      --_popup-offset: var(${p}-popup-offset);
-      --_popup-max-width: initial;
-      --_popup-max-height: min(var(${p}-popup-max-height, var(--bk-popup-height-sm)), 50vh);
+      --_bk-popup-bg: var(${p}-popup-bg);
+      --_bk-popup-fg: initial;
+      --_bk-popup-border: var(${p}-popup-border);
+      --_bk-popup-radius: var(${p}-popup-radius);
+      --_bk-popup-shadow: var(${p}-popup-shadow);
+      --_bk-popup-padding: var(${p}-popup-padding);
+      --_bk-popup-offset: var(${p}-popup-offset);
+      --_bk-popup-max-width: initial;
+      --_bk-popup-max-height: min(var(${p}-popup-max-height, var(--bk-popup-height-sm)), 50vh);
     }
   `];
 }

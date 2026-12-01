@@ -54,11 +54,11 @@ export class BkSpinner extends LitElement {
        The dash pattern repeats every 54, so one beat leaves on the right while the next one enters on the left. */
     svg.pulse { overflow: visible; animation: none; }
     path { fill: none; stroke-width: var(--bk-spinner-width, 2.5); stroke-linecap: round; stroke-linejoin: round; }
-    svg.pulse { --_c: var(--bk-spinner-pulse-color, var(--bk-spinner-color, currentColor)); }
-    path.track { stroke: var(--bk-spinner-track, color-mix(in oklab, var(--_c) 30%, transparent)); }
-    path.beat { stroke: var(--_c); stroke-dasharray: 14 40; animation: beat var(--bk-spinner-duration, 1.3s) cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    svg.pulse { --_bk-spinner-c: var(--bk-spinner-pulse-color, var(--bk-spinner-color, currentColor)); }
+    path.track { stroke: var(--bk-spinner-track, color-mix(in oklab, var(--_bk-spinner-c) 30%, transparent)); }
+    path.beat { stroke: var(--_bk-spinner-c); stroke-dasharray: 14 40; animation: beat var(--bk-spinner-duration, 1.3s) cubic-bezier(0.4, 0, 0.6, 1) infinite; }
     @keyframes beat { from { stroke-dashoffset: 14; } to { stroke-dashoffset: -40; } }
-    @media (prefers-reduced-motion: reduce) { path.beat { display: none; } path.track { stroke: var(--_c); } }
+    @media (prefers-reduced-motion: reduce) { path.beat { display: none; } path.track { stroke: var(--_bk-spinner-c); } }
     @media (forced-colors: active) { path.track { stroke: GrayText; } path.beat { stroke: CanvasText; } }
   `];
 

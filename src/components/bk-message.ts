@@ -142,13 +142,13 @@ export class BkMessage extends LitElement {
   static styles = [base, css`
     :host {
       display: block; min-width: 0;
-      --_bubble-bg: var(--bk-message-bubble-bg, var(--bk-layer-sunken-bg));
-      --_gap: var(--bk-message-gap, var(--bk-space-1));
+      --_bk-message-bubble-bg: var(--bk-message-bubble-bg, var(--bk-layer-sunken-bg));
+      --_bk-message-gap: var(--bk-message-gap, var(--bk-space-1));
     }
-    :host([from="user"]) { --_bubble-bg: var(--bk-message-user-bubble-bg, var(--bk-accent-soft)); }
+    :host([from="user"]) { --_bk-message-bubble-bg: var(--bk-message-user-bubble-bg, var(--bk-accent-soft)); }
     .message { display: flex; align-items: flex-start; gap: var(--bk-message-start-gap, var(--bk-space-3)); min-width: 0; }
     .start { flex: none; display: flex; }
-    .main { flex: 1; min-width: 0; display: grid; gap: var(--_gap); justify-items: start; grid-template-columns: minmax(0, 1fr); }
+    .main { flex: 1; min-width: 0; display: grid; gap: var(--_bk-message-gap); justify-items: start; grid-template-columns: minmax(0, 1fr); }
     .main > * { max-inline-size: 100%; }
 
     .header {
@@ -176,7 +176,7 @@ export class BkMessage extends LitElement {
     :host([variant="bubble"]) .content, :host([from="user"][variant="auto"]) .content {
       max-inline-size: var(--bk-message-bubble-max-width, min(var(--bk-measure-prose), 85%));
       padding: var(--bk-message-bubble-padding-block, var(--bk-space-2)) var(--bk-message-bubble-padding-inline, var(--bk-space-4));
-      background: var(--_bubble-bg); color: var(--bk-message-bubble-fg, var(--bk-message-fg, var(--bk-text)));
+      background: var(--_bk-message-bubble-bg); color: var(--bk-message-bubble-fg, var(--bk-message-fg, var(--bk-text)));
       border: var(--bk-border-width) solid var(--bk-message-bubble-border, transparent);
       border-radius: var(--bk-message-bubble-radius, var(--bk-radius-xl));
       border-start-start-radius: var(--bk-message-bubble-corner-radius, var(--bk-radius-xs));

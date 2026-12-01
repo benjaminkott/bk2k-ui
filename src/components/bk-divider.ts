@@ -76,14 +76,14 @@ export class BkDivider extends LitElement {
 
   static styles = [base, css`
     :host {
-      --_c: var(--bk-divider-color, var(--bk-line));
-      --_w: var(--bk-divider-width, var(--bk-border-width));
+      --_bk-divider-c: var(--bk-divider-color, var(--bk-line));
+      --_bk-divider-w: var(--bk-divider-width, var(--bk-border-width));
       display: flex; align-items: center; gap: var(--bk-divider-gap, var(--bk-space-inline));
       margin-block: var(--bk-divider-spacing, var(--bk-space-flow));
       color: var(--bk-divider-label-fg, var(--bk-text-muted));
       font-size: var(--bk-divider-label-size, var(--bk-type-small)); line-height: var(--bk-leading-tight);
     }
-    .line { flex: 1 1 0; min-inline-size: 0; block-size: var(--_w); background: var(--_c); }
+    .line { flex: 1 1 0; min-inline-size: 0; block-size: var(--_bk-divider-w); background: var(--_bk-divider-c); }
     .label { flex: none; max-inline-size: 80%; text-align: center; }
 
     :host(:state(vertical)) {
@@ -91,7 +91,7 @@ export class BkDivider extends LitElement {
       min-block-size: 1em; margin-block: var(--bk-divider-inset, var(--bk-space-1));
       margin-inline: var(--bk-divider-spacing, var(--bk-space-inline));
     }
-    :host(:state(vertical)) .line { inline-size: var(--_w); block-size: auto; min-block-size: 0; }
+    :host(:state(vertical)) .line { inline-size: var(--_bk-divider-w); block-size: auto; min-block-size: 0; }
     :host(:state(vertical)) .label { max-inline-size: none; }
     :host(:state(spaced)) { margin-block: 0; }
     :host(:state(spaced):state(vertical)) { margin-inline: 0; margin-block: var(--bk-divider-inset, var(--bk-space-1)); }

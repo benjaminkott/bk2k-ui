@@ -103,33 +103,33 @@ export class BkRadio extends LitElement {
 
   static styles = [base, css`
     :host {
-      --_size: var(--bk-radio-size, ${checkboxSize.md});
-      --_fs: var(--bk-text-md);
-      --_card-pad: var(--bk-radio-card-padding-md, var(--bk-space-3));
+      --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.md});
+      --_bk-toggle-control-fs: var(--bk-text-md);
+      --_bk-radio-card-pad: var(--bk-radio-card-padding-md, var(--bk-space-3));
       display: flex; min-width: 0; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
-    :host(:state(sm)) { --_size: var(--bk-radio-size, ${checkboxSize.sm}); --_fs: var(--bk-type-small); --_card-pad: var(--bk-radio-card-padding-sm, var(--bk-space-2)); }
-    :host(:state(lg)) { --_size: var(--bk-radio-size, ${checkboxSize.lg}); --_fs: var(--bk-type-lead); --_card-pad: var(--bk-radio-card-padding-lg, var(--bk-space-4)); }
+    :host(:state(sm)) { --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.sm}); --_bk-toggle-control-fs: var(--bk-type-small); --_bk-radio-card-pad: var(--bk-radio-card-padding-sm, var(--bk-space-2)); }
+    :host(:state(lg)) { --_bk-radio-size: var(--bk-radio-size, ${checkboxSize.lg}); --_bk-toggle-control-fs: var(--bk-type-lead); --_bk-radio-card-pad: var(--bk-radio-card-padding-lg, var(--bk-space-4)); }
     :host([disabled]), :host(:state(disabled)) { cursor: not-allowed; }
     :host(:state(readonly)) { cursor: default; }
     .base {
       flex: 1; display: flex; align-items: flex-start; gap: var(--bk-radio-gap, var(--bk-space-inline)); min-width: 0;
       position: relative; min-height: var(--bk-space-6); padding-block: var(--bk-space-0);
-      color: var(--bk-radio-fg, var(--bk-text)); font-size: var(--_fs); line-height: var(--bk-leading-tight);
+      color: var(--bk-radio-fg, var(--bk-text)); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-leading-tight);
       user-select: none;
     }
     .base::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     :host([disabled]) .base, :host(:state(disabled)) .base { opacity: var(--bk-disabled-opacity); }
     .control {
-      flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size);
+      flex: none; display: grid; place-items: center; width: var(--_bk-radio-size); height: var(--_bk-radio-size);
       /* The circle centres on the first line of the label (the 1px is the padding of .text). */
-      margin-top: calc((var(--_fs) * var(--bk-leading-tight) - var(--_size)) / 2 + 1px);
+      margin-top: calc((var(--_bk-toggle-control-fs) * var(--bk-leading-tight) - var(--_bk-radio-size)) / 2 + 1px);
       border-radius: var(--bk-radius-full);
       background: var(--bk-radio-bg, var(--bk-surface)); border: var(--bk-border-width) solid var(--bk-radio-border, var(--bk-line-strong)); box-shadow: var(--bk-shadow-control);
       transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast);
     }
     .control::after {
-      content: ""; width: var(--bk-radio-dot-size, calc(var(--_size) * 0.4)); height: var(--bk-radio-dot-size, calc(var(--_size) * 0.4));
+      content: ""; width: var(--bk-radio-dot-size, calc(var(--_bk-radio-size) * 0.4)); height: var(--bk-radio-dot-size, calc(var(--_bk-radio-size) * 0.4));
       border-radius: var(--bk-radius-full); background: var(--bk-radio-checked-fg, var(--bk-on-accent)); scale: 0;
       transition: scale var(--bk-duration-fast) var(--bk-ease);
     }
@@ -155,7 +155,7 @@ export class BkRadio extends LitElement {
 
     /* Choice card */
     :host(:state(card)) .base {
-      align-items: center; gap: var(--bk-radio-card-gap, var(--bk-space-3)); padding: var(--_card-pad);
+      align-items: center; gap: var(--bk-radio-card-gap, var(--bk-space-3)); padding: var(--_bk-radio-card-pad);
       background: var(--bk-radio-card-bg, var(--bk-surface));
       border: var(--bk-border-width) solid var(--bk-radio-card-border, var(--bk-line));
       border-radius: var(--bk-radio-card-radius, var(--bk-radius-container, var(--bk-radius-lg)));

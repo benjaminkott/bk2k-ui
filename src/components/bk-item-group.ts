@@ -161,7 +161,7 @@ export class BkItemGroup extends BkSortable {
   static styles = [...BkSortable.styles, groupLabel, css`
     :host { display: block; }
     /* The heading lines up with the items' text: no inset of its own, unless the items have one. */
-    .group-label { --_group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, 0px) var(--bk-space-1); }
+    .group-label { --_bk-group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, 0px) var(--bk-space-1); }
     /* Lines separate rows that have no surface of their own. Rows with a surface (links and selectable rows, which
        tint on hover; unread rows) are separated by a small gap instead: a line would run into their tint. So
        \`divided\` draws lines only while no row has a surface. */

@@ -281,41 +281,41 @@ export class BkCalendarWeek extends LitElement {
   static styles = [base, srOnly, css`
     :host {
       display: block; color: var(--bk-text); font-size: var(--bk-type-body);
-      --_slot: var(--bk-calendar-week-slot-height, var(--bk-space-8));
-      --_time-w: var(--bk-calendar-week-time-width, var(--bk-space-16));
-      --_head-h: var(--bk-calendar-week-head-height, var(--bk-space-12));
-      --_ev-gap: var(--bk-calendar-event-gap, 0px);
-      --_day-w: var(--bk-calendar-week-day-width, calc(4 * var(--bk-space-8)));
-      --_line: var(--bk-calendar-week-line, var(--bk-line));
+      --_bk-calendar-week-slot: var(--bk-calendar-week-slot-height, var(--bk-space-8));
+      --_bk-calendar-week-time-w: var(--bk-calendar-week-time-width, var(--bk-space-16));
+      --_bk-calendar-week-head-h: var(--bk-calendar-week-head-height, var(--bk-space-12));
+      --_bk-calendar-week-ev-gap: var(--bk-calendar-event-gap, 0px);
+      --_bk-calendar-week-day-w: var(--bk-calendar-week-day-width, calc(4 * var(--bk-space-8)));
+      --_bk-calendar-week-line: var(--bk-calendar-week-line, var(--bk-line));
     }
     slot { display: none; }
     .header { display: flex; align-items: center; gap: var(--bk-space-1); margin-block-end: var(--bk-space-2); }
     .title { flex: 1; margin: 0; font: inherit; font-size: var(--bk-calendar-week-title-size, var(--bk-text-md)); font-weight: var(--bk-weight-semibold); }
     .scroll { overflow: auto; max-block-size: var(--bk-calendar-week-max-height, none); overscroll-behavior: contain; }
     /* The frame is as wide as the grid at its minimum, so the events layer (inset 0 of the frame) covers the same columns as the grid lines. */
-    .frame { position: relative; min-inline-size: calc(var(--_time-w) + var(--_days) * var(--_day-w)); }
+    .frame { position: relative; min-inline-size: calc(var(--_bk-calendar-week-time-w) + var(--_bk-calendar-week-days) * var(--_bk-calendar-week-day-w)); }
     .grid {
-      display: grid; grid-template-columns: var(--_time-w) repeat(var(--_days), minmax(var(--_day-w), 1fr));
+      display: grid; grid-template-columns: var(--_bk-calendar-week-time-w) repeat(var(--_bk-calendar-week-days), minmax(var(--_bk-calendar-week-day-w), 1fr));
     }
     .row, [role="rowgroup"] { display: contents; }
     .head-cell {
-      position: sticky; inset-block-start: 0; z-index: 2; box-sizing: border-box; block-size: var(--_head-h); display: grid; place-content: center; justify-items: center;
-      background: var(--bk-layer-base-bg, var(--bk-surface)); border-block-end: var(--bk-border-width) solid var(--_line);
+      position: sticky; inset-block-start: 0; z-index: 2; box-sizing: border-box; block-size: var(--_bk-calendar-week-head-h); display: grid; place-content: center; justify-items: center;
+      background: var(--bk-layer-base-bg, var(--bk-surface)); border-block-end: var(--bk-border-width) solid var(--_bk-calendar-week-line);
       font-size: var(--bk-text-sm); font-weight: var(--bk-weight-medium); color: var(--bk-calendar-week-time-color, var(--bk-text-muted));
     }
     .head-cell .num { font-size: var(--bk-text-lg); font-weight: var(--bk-weight-semibold); color: var(--bk-text); font-variant-numeric: tabular-nums; }
     .head-cell[aria-current="date"] .num { color: var(--bk-accent-text); }
     .time {
-      box-sizing: border-box; block-size: var(--_slot); padding-inline: var(--bk-space-2); text-align: end; font-size: var(--bk-text-xs);
+      box-sizing: border-box; block-size: var(--_bk-calendar-week-slot); padding-inline: var(--bk-space-2); text-align: end; font-size: var(--bk-text-xs);
       color: var(--bk-calendar-week-time-color, var(--bk-text-muted)); font-variant-numeric: tabular-nums;
       border-block-start: var(--bk-border-width) solid transparent; line-height: 1; padding-block-start: var(--bk-space-1);
     }
     .time.hour { border-block-start-color: transparent; }
     .cell {
-      box-sizing: border-box; block-size: var(--_slot); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
-      border-inline-start: var(--bk-border-width) solid var(--_line); border-block-start: var(--bk-border-width) solid transparent;
+      box-sizing: border-box; block-size: var(--_bk-calendar-week-slot); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+      border-inline-start: var(--bk-border-width) solid var(--_bk-calendar-week-line); border-block-start: var(--bk-border-width) solid transparent;
     }
-    .cell.hour { border-block-start-color: var(--_line); }
+    .cell.hour { border-block-start-color: var(--_bk-calendar-week-line); }
     .cell.today { background: var(--bk-calendar-week-today-bg, var(--bk-layer-sunken-bg)); }
     @media (hover: hover) { .cell:hover { background: var(--bk-hover); } }
     .cell:active { background: var(--bk-pressed); }
@@ -323,8 +323,8 @@ export class BkCalendarWeek extends LitElement {
     .cell:focus { outline: none; }
     .cell:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .events {
-      position: absolute; inset-inline: var(--_time-w) 0; inset-block: var(--_head-h) 0; display: grid;
-      grid-template-columns: repeat(var(--_days), minmax(0, 1fr)); pointer-events: none;
+      position: absolute; inset-inline: var(--_bk-calendar-week-time-w) 0; inset-block: var(--_bk-calendar-week-head-h) 0; display: grid;
+      grid-template-columns: repeat(var(--_bk-calendar-week-days), minmax(0, 1fr)); pointer-events: none;
     }
     .lane { position: relative; min-inline-size: 0; }
     .event {
@@ -333,18 +333,18 @@ export class BkCalendarWeek extends LitElement {
       display: flex; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; text-align: start; cursor: pointer; pointer-events: auto;
       font: inherit; font-size: var(--bk-calendar-event-font-size, var(--bk-text-xs)); line-height: var(--bk-leading-tight);
       border-radius: var(--bk-calendar-event-radius, var(--bk-radius-sm));
-      background: var(--bk-calendar-event-bg, var(--_ev-bg)); color: var(--bk-calendar-event-fg, var(--_ev-fg));
-      border: var(--bk-border-width) solid var(--bk-calendar-event-border, var(--_ev-line));
-      --_ev-bg: var(--bk-accent-soft); --_ev-fg: var(--bk-accent-text); --_ev-line: var(--bk-accent-solid);
+      background: var(--bk-calendar-event-bg, var(--_bk-calendar-week-ev-bg)); color: var(--bk-calendar-event-fg, var(--_bk-calendar-week-ev-fg));
+      border: var(--bk-border-width) solid var(--bk-calendar-event-border, var(--_bk-calendar-week-ev-line));
+      --_bk-calendar-week-ev-bg: var(--bk-accent-soft); --_bk-calendar-week-ev-fg: var(--bk-accent-text); --_bk-calendar-week-ev-line: var(--bk-accent-solid);
     }
-    .event.neutral { --_ev-bg: var(--bk-neutral-soft); --_ev-fg: var(--bk-neutral-text); --_ev-line: var(--bk-neutral-solid); }
-    .event.info { --_ev-bg: var(--bk-info-soft); --_ev-fg: var(--bk-info-text); --_ev-line: var(--bk-info-solid); }
-    .event.success { --_ev-bg: var(--bk-success-soft); --_ev-fg: var(--bk-success-text); --_ev-line: var(--bk-success-solid); }
-    .event.warning { --_ev-bg: var(--bk-warning-soft); --_ev-fg: var(--bk-warning-text); --_ev-line: var(--bk-warning-solid); }
-    .event.danger { --_ev-bg: var(--bk-danger-soft); --_ev-fg: var(--bk-danger-text); --_ev-line: var(--bk-danger-solid); }
-    .event.attention { --_ev-bg: var(--bk-attention-soft); --_ev-fg: var(--bk-attention-text); --_ev-line: var(--bk-attention-solid); }
+    .event.neutral { --_bk-calendar-week-ev-bg: var(--bk-neutral-soft); --_bk-calendar-week-ev-fg: var(--bk-neutral-text); --_bk-calendar-week-ev-line: var(--bk-neutral-solid); }
+    .event.info { --_bk-calendar-week-ev-bg: var(--bk-info-soft); --_bk-calendar-week-ev-fg: var(--bk-info-text); --_bk-calendar-week-ev-line: var(--bk-info-solid); }
+    .event.success { --_bk-calendar-week-ev-bg: var(--bk-success-soft); --_bk-calendar-week-ev-fg: var(--bk-success-text); --_bk-calendar-week-ev-line: var(--bk-success-solid); }
+    .event.warning { --_bk-calendar-week-ev-bg: var(--bk-warning-soft); --_bk-calendar-week-ev-fg: var(--bk-warning-text); --_bk-calendar-week-ev-line: var(--bk-warning-solid); }
+    .event.danger { --_bk-calendar-week-ev-bg: var(--bk-danger-soft); --_bk-calendar-week-ev-fg: var(--bk-danger-text); --_bk-calendar-week-ev-line: var(--bk-danger-solid); }
+    .event.attention { --_bk-calendar-week-ev-bg: var(--bk-attention-soft); --_bk-calendar-week-ev-fg: var(--bk-attention-text); --_bk-calendar-week-ev-line: var(--bk-attention-solid); }
     .event[aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
-    @media (hover: hover) { .event:not([aria-disabled="true"]):hover { background: linear-gradient(var(--bk-hover) 0 0) var(--bk-calendar-event-bg, var(--_ev-bg)); } }
+    @media (hover: hover) { .event:not([aria-disabled="true"]):hover { background: linear-gradient(var(--bk-hover) 0 0) var(--bk-calendar-event-bg, var(--_bk-calendar-week-ev-bg)); } }
     .event:focus { outline: none; }
     .event:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); z-index: 1; }
     .event.short { flex-direction: row; align-items: center; gap: var(--bk-space-1-5); }
@@ -584,7 +584,7 @@ export class BkCalendarWeek extends LitElement {
           @click=${() => this.onEventClick(s.event)}
           style=${styleMap({
             insetBlockStart: `${(s.from / total) * 100}%`, blockSize: `${((s.to - s.from) / total) * 100}%`,
-            insetInlineStart: `calc(${(s.lane / s.lanes) * 100}% + var(--_ev-gap))`, inlineSize: `calc(${100 / s.lanes}% - 2 * var(--_ev-gap))`,
+            insetInlineStart: `calc(${(s.lane / s.lanes) * 100}% + var(--_bk-calendar-week-ev-gap))`, inlineSize: `calc(${100 / s.lanes}% - 2 * var(--_bk-calendar-week-ev-gap))`,
           })}>
         <span class="event-title">${title}</span><span class="event-time">${range}</span>
       </button>`;
@@ -621,7 +621,7 @@ export class BkCalendarWeek extends LitElement {
         <span class="nav-next"><bk-button part="nav" variant="ghost" icon="chevron-right" label=${this.i18n.t("weekNext")} @click=${() => this.move(1)}></bk-button></span>
       </div>
       <div class="scroll">
-        <div class="frame" style=${styleMap({ "--_days": String(n) })}>
+        <div class="frame" style=${styleMap({ "--_bk-calendar-week-days": String(n) })}>
         <div class="grid" part="grid" role="grid" aria-labelledby="title" aria-rowcount=${slots + 1} aria-colcount=${n + 1}
             @pointerdown=${this.onPointerDown} @pointerover=${this.onPointerOver} @pointerup=${this.onPointerUp} @pointercancel=${() => (this.drag = undefined)}
             @click=${this.onCellClick}>

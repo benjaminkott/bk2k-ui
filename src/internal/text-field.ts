@@ -9,33 +9,33 @@ import "../components/bk-icon.js";
 /**
  * Styles of the extras inside a text box (see TextField): the native text control, the leading
  * icon, the `prefix`/`suffix` text and the small buttons (class="action", for example the clear button).
- * Text size: `--_fs`, from `size` (--bk-type-small, --bk-type-body, --bk-type-lead); a component
- * puts its own font-size token on top with the hook `--_font-size` on the host.
+ * Text size: `--_bk-text-field-fs`, from `size` (--bk-type-small, --bk-type-body, --bk-type-lead); a component
+ * puts its own font-size token on top with the hook `--_bk-text-field-font-size` on the host.
  * Shared tokens: --bk-field-affix-color, --bk-field-button-size|fg|hover-bg|pressed-bg|radius.
  */
 export const textFieldStyles = css`
-  /* --_font-size does not inherit from a field around this one: each field sets its own. */
-  :host { display: block; --_font-size: initial; --_fs: var(--_font-size, var(--bk-type-body)); }
-  :host([size="sm"]) { --_fs: var(--_font-size, var(--bk-type-small)); }
-  :host([size="lg"]) { --_fs: var(--_font-size, var(--bk-type-lead)); }
+  /* --_bk-text-field-font-size does not inherit from a field around this one: each field sets its own. */
+  :host { display: block; --_bk-text-field-font-size: initial; --_bk-text-field-fs: var(--_bk-text-field-font-size, var(--bk-type-body)); }
+  :host([size="sm"]) { --_bk-text-field-fs: var(--_bk-text-field-font-size, var(--bk-type-small)); }
+  :host([size="lg"]) { --_bk-text-field-fs: var(--_bk-text-field-font-size, var(--bk-type-lead)); }
   input, textarea {
     flex: 1; min-width: 0; width: 100%; padding: 0; margin: 0; border: 0; outline: 0; background: none;
-    color: inherit; font: inherit; font-size: max(var(--_fs), var(--bk-field-font-min, 0px));
+    color: inherit; font: inherit; font-size: max(var(--_bk-text-field-fs), var(--bk-field-font-min, 0px));
   }
-  bk-icon.lead, ::slotted(bk-icon) { color: var(--bk-text-muted); --bk-icon-size: var(--_icon); }
+  bk-icon.lead, ::slotted(bk-icon) { color: var(--bk-text-muted); --bk-icon-size: var(--_bk-control-icon); }
   .affix {
-    flex: none; font-size: max(var(--_fs), var(--bk-field-font-min, 0px)); color: var(--bk-field-affix-color, var(--bk-text-muted));
+    flex: none; font-size: max(var(--_bk-text-field-fs), var(--bk-field-font-min, 0px)); color: var(--bk-field-affix-color, var(--bk-text-muted));
     white-space: nowrap; user-select: none; cursor: text;
   }
   .action {
-    --_hover: var(--bk-field-button-hover-bg, var(--bk-hover));
-    --_pressed: var(--bk-field-button-pressed-bg, var(--bk-pressed));
-    --_size: var(--bk-field-button-size, calc(var(--_icon) + 2 * var(--bk-space-1)));
-    flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); padding: 0; margin: 0; border: 0;
+    --_bk-interactive-hover: var(--bk-field-button-hover-bg, var(--bk-hover));
+    --_bk-interactive-pressed: var(--bk-field-button-pressed-bg, var(--bk-pressed));
+    --_bk-text-field-size: var(--bk-field-button-size, calc(var(--_bk-control-icon) + 2 * var(--bk-space-1)));
+    flex: none; display: grid; place-items: center; width: var(--_bk-text-field-size); height: var(--_bk-text-field-size); padding: 0; margin: 0; border: 0;
     border-radius: var(--bk-field-button-radius, var(--bk-radius-sm)); background: transparent;
     color: var(--bk-field-button-fg, var(--bk-text-muted)); font: inherit;
   }
-  .action bk-icon { color: inherit; --bk-icon-size: var(--_icon); }
+  .action bk-icon { color: inherit; --bk-icon-size: var(--_bk-control-icon); }
   /* The visible button keeps its size. On a coarse pointer the hit area grows up and down only: buttons sit side by side. */
   .action { position: relative; }
   .action::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }

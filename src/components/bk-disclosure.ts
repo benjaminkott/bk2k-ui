@@ -98,42 +98,42 @@ export class BkDisclosure extends LitElement {
   static styles = [base, interactive, css`
     :host {
       display: block; min-width: 0;
-      --_pad-i: var(--bk-disclosure-padding-inline, var(--bk-space-1));
-      --_pad-b: var(--bk-disclosure-padding-block, var(--bk-space-1));
-      --_icon: var(--bk-disclosure-icon-size, var(--bk-icon-sm));
-      --_gap: var(--bk-disclosure-gap, var(--bk-space-1));
-      --_disclosure-fs: initial; --_disclosure-fg: var(--bk-text-muted); --_disclosure-hover-fg: var(--bk-text);
+      --_bk-disclosure-pad-i: var(--bk-disclosure-padding-inline, var(--bk-space-1));
+      --_bk-disclosure-pad-b: var(--bk-disclosure-padding-block, var(--bk-space-1));
+      --_bk-disclosure-icon: var(--bk-disclosure-icon-size, var(--bk-icon-sm));
+      --_bk-disclosure-gap: var(--bk-disclosure-gap, var(--bk-space-1));
+      --_bk-disclosure-disclosure-fs: initial; --_bk-disclosure-disclosure-fg: var(--bk-text-muted); --_bk-disclosure-disclosure-hover-fg: var(--bk-text);
     }
-    :host([size="sm"]) { --_disclosure-fs: var(--bk-text-sm); }
-    :host([size="lg"]) { --_disclosure-fs: var(--bk-text-lg); }
-    :host([faint]) { --_disclosure-fg: var(--bk-text-faint); --_disclosure-hover-fg: var(--bk-text-muted); }
+    :host([size="sm"]) { --_bk-disclosure-disclosure-fs: var(--bk-text-sm); }
+    :host([size="lg"]) { --_bk-disclosure-disclosure-fs: var(--bk-text-lg); }
+    :host([faint]) { --_bk-disclosure-disclosure-fg: var(--bk-text-faint); --_bk-disclosure-disclosure-hover-fg: var(--bk-text-muted); }
     :host([variant="row"]) {
-      --_pad-i: var(--bk-disclosure-padding-inline, var(--bk-space-3));
-      --_pad-b: var(--bk-disclosure-padding-block, var(--bk-space-2));
+      --_bk-disclosure-pad-i: var(--bk-disclosure-padding-inline, var(--bk-space-3));
+      --_bk-disclosure-pad-b: var(--bk-disclosure-padding-block, var(--bk-space-2));
     }
     :host([variant="row"]:not(:first-child)) { border-block-start: var(--bk-border-width) solid var(--bk-disclosure-divider, var(--bk-line)); }
     .button {
-      display: flex; align-items: center; gap: var(--_gap);
-      inline-size: fit-content; max-inline-size: calc(100% + var(--_pad-i)); min-inline-size: 0; min-block-size: var(--bk-control-sm);
+      display: flex; align-items: center; gap: var(--_bk-disclosure-gap);
+      inline-size: fit-content; max-inline-size: calc(100% + var(--_bk-disclosure-pad-i)); min-inline-size: 0; min-block-size: var(--bk-control-sm);
       /* The text lines up with the text around it; the hover reaches past it by the padding. */
-      margin: 0; margin-inline-start: calc(-1 * var(--_pad-i)); padding: var(--_pad-b) var(--_pad-i);
+      margin: 0; margin-inline-start: calc(-1 * var(--_bk-disclosure-pad-i)); padding: var(--_bk-disclosure-pad-b) var(--_bk-disclosure-pad-i);
       border: 0; border-radius: var(--bk-disclosure-radius, var(--bk-radius-sm)); background: none; text-align: start;
-      font: inherit; font-size: var(--bk-disclosure-font-size, var(--_disclosure-fs, inherit)); color: var(--bk-disclosure-fg, var(--_disclosure-fg));
-      --_focus-offset: var(--bk-focus-offset-inset);
-      --_hover: var(--bk-disclosure-hover-bg, var(--bk-hover));
-      --_pressed: var(--bk-disclosure-hover-bg, var(--bk-pressed));
+      font: inherit; font-size: var(--bk-disclosure-font-size, var(--_bk-disclosure-disclosure-fs, inherit)); color: var(--bk-disclosure-fg, var(--_bk-disclosure-disclosure-fg));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-hover: var(--bk-disclosure-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-disclosure-hover-bg, var(--bk-pressed));
     }
     .button:focus-visible { outline: var(--bk-disclosure-focus-ring, var(--bk-focus-ring)); }
     :host([variant="row"]) .button { inline-size: 100%; max-inline-size: none; margin-inline-start: 0; border-radius: var(--bk-disclosure-radius, 0); }
     /* The text lines up with the text around it; the hover reaches past it on both sides. */
-    :host([variant="thread"]) .button { inline-size: calc(100% + 2 * var(--_pad-i)); max-inline-size: none; margin-inline: calc(-1 * var(--_pad-i)); }
+    :host([variant="thread"]) .button { inline-size: calc(100% + 2 * var(--_bk-disclosure-pad-i)); max-inline-size: none; margin-inline: calc(-1 * var(--_bk-disclosure-pad-i)); }
     /* A row or a thread ends with its status and a chevron, as an accordion does, so the chevrons line up. */
     :host(:is([variant="row"], [variant="thread"])) .end { margin-inline-start: auto; }
     :host(:is([variant="row"], [variant="thread"])) .caret { order: 1; }
     :host(:is([variant="row"], [variant="thread"])[open]) .caret,
     :host(:is([variant="row"], [variant="thread"]):dir(rtl)[open]) .caret { rotate: 180deg; }
-    @media (hover: hover) { .button:hover:not(:disabled) { color: var(--bk-disclosure-hover-fg, var(--_disclosure-hover-fg)); } }
-    .start { display: inline-flex; flex: none; --bk-icon-size: var(--_icon); }
+    @media (hover: hover) { .button:hover:not(:disabled) { color: var(--bk-disclosure-hover-fg, var(--_bk-disclosure-disclosure-hover-fg)); } }
+    .start { display: inline-flex; flex: none; --bk-icon-size: var(--_bk-disclosure-icon); }
     .start[hidden] { display: none; }
     /* The text gives way first: a short status at the end ("42 s") stays whole. */
     .text { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -148,11 +148,11 @@ export class BkDisclosure extends LitElement {
     .end.cut ::slotted(*) { flex: none; }
     .end.cut ::slotted([overflow="ellipsis"]) { flex: 0 1 auto; min-width: 0; }
     .content { padding-block-start: var(--bk-disclosure-content-gap, var(--bk-space-1)); }
-    :host([variant="row"]) .content { padding: 0 var(--_pad-i) var(--_pad-b); }
+    :host([variant="row"]) .content { padding: 0 var(--_bk-disclosure-pad-i) var(--_bk-disclosure-pad-b); }
     /* The guide line runs down from the middle of the start icon; the content starts where the text does. */
     :host([variant="thread"]) .content {
-      margin-inline-start: calc(var(--_icon) / 2); margin-block-start: var(--bk-disclosure-content-gap, var(--bk-space-1));
-      padding-block-start: 0; padding-inline-start: calc(var(--_icon) / 2 + var(--_gap) - var(--bk-border-width));
+      margin-inline-start: calc(var(--_bk-disclosure-icon) / 2); margin-block-start: var(--bk-disclosure-content-gap, var(--bk-space-1));
+      padding-block-start: 0; padding-inline-start: calc(var(--_bk-disclosure-icon) / 2 + var(--_bk-disclosure-gap) - var(--bk-border-width));
       border-inline-start: var(--bk-border-width) solid var(--bk-disclosure-guide, var(--bk-line-strong));
     }
     /* Closed: hidden="until-found" skips the content but find-in-page reaches it. */

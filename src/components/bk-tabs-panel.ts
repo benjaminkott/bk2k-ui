@@ -30,7 +30,7 @@ export class BkTabsPanel extends LitElement {
   static styles = [base, css`
     :host {
       display: block; min-width: 0;
-      padding: var(--bk-tabs-panel-padding, var(--_panel-padding, var(--bk-space-4) 0 0));
+      padding: var(--bk-tabs-panel-padding, var(--_bk-tabs-panel-padding, var(--bk-space-4) 0 0));
       border-radius: var(--bk-radius-xs);
     }
     /* Closed: hidden="until-found" skips the content but find-in-page and #fragment links reach it (bk-tabs selects the tab). */

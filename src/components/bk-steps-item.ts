@@ -175,16 +175,16 @@ export class BkStepsItem extends LitElement {
   static styles = [base, srOnly, css`
     :host {
       display: block;
-      --_m: var(--bk-steps-item-marker-size, var(--_bk-steps-m, var(--bk-icon-lg)));
-      --_lw: var(--bk-steps-item-line-width, var(--bk-indicator-width));
-      --_line: var(--bk-steps-item-line-color, var(--bk-line));
-      --_rp: var(--bk-steps-item-row-padding-block, 0px);
-      --_sp: var(--bk-steps-item-spacing, var(--_bk-steps-sp, var(--bk-space-flow)));
-      --_lg: var(--bk-steps-item-line-gap, var(--bk-space-1));
+      --_bk-steps-item-m: var(--bk-steps-item-marker-size, var(--_bk-steps-m, var(--bk-icon-lg)));
+      --_bk-steps-item-lw: var(--bk-steps-item-line-width, var(--bk-indicator-width));
+      --_bk-steps-item-line: var(--bk-steps-item-line-color, var(--bk-line));
+      --_bk-steps-item-rp: var(--bk-steps-item-row-padding-block, 0px);
+      --_bk-steps-item-space: var(--bk-steps-item-spacing, var(--_bk-steps-sp, var(--bk-space-flow)));
+      --_bk-steps-item-lg: var(--bk-steps-item-line-gap, var(--bk-space-1));
     }
     .step {
       display: flex; gap: var(--bk-steps-item-gap, var(--bk-space-3));
-      padding: var(--_rp) var(--bk-steps-item-row-padding-inline, 0px); margin-block-end: var(--_sp);
+      padding: var(--_bk-steps-item-rp) var(--bk-steps-item-row-padding-inline, 0px); margin-block-end: var(--_bk-steps-item-space);
       border-radius: var(--bk-steps-item-row-radius, var(--bk-radius-sm));
     }
     :host(:last-child) .step { margin-block-end: 0; }
@@ -192,8 +192,8 @@ export class BkStepsItem extends LitElement {
     /* A step the user can open: the link covers the row, like bk-item. */
     :host([href]) .step, :host([selectable]) .step { position: relative; }
     :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step {
-      --_rpi: var(--bk-steps-item-row-padding-inline, var(--bk-space-2));
-      padding-inline: var(--_rpi); margin-inline: calc(-1 * var(--_rpi));
+      --_bk-steps-item-rpi: var(--bk-steps-item-row-padding-inline, var(--bk-space-2));
+      padding-inline: var(--_bk-steps-item-rpi); margin-inline: calc(-1 * var(--_bk-steps-item-rpi));
     }
     .link { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
     .link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -219,7 +219,7 @@ export class BkStepsItem extends LitElement {
     :host([state="current"]) .step { background: var(--bk-steps-item-current-row-bg, transparent); }
     .rail { flex: none; display: flex; flex-direction: column; align-items: center; }
     .marker {
-      flex: none; display: grid; place-items: center; inline-size: var(--_m); block-size: var(--_m);
+      flex: none; display: grid; place-items: center; inline-size: var(--_bk-steps-item-m); block-size: var(--_bk-steps-item-m);
       border-radius: var(--bk-radius-full); border: var(--bk-indicator-width) solid var(--bk-steps-item-pending-border, var(--bk-line-strong));
       color: var(--bk-steps-item-pending-fg, var(--bk-text-muted));
       font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1;
@@ -240,16 +240,16 @@ export class BkStepsItem extends LitElement {
       color: var(--bk-steps-item-error-fg, var(--bk-on-danger));
     }
     .line {
-      flex: 1 1 auto; inline-size: var(--_lw); min-block-size: var(--_bk-steps-line-min, var(--bk-space-2));
-      border-radius: var(--bk-radius-full); background: var(--_line);
+      flex: 1 1 auto; inline-size: var(--_bk-steps-item-lw); min-block-size: var(--_bk-steps-line-min, var(--bk-space-2));
+      border-radius: var(--bk-radius-full); background: var(--_bk-steps-item-line);
       /* The line runs on through the spacing and the row padding to the next marker. */
-      margin-block: var(--_lg) calc(var(--_lg) - var(--_sp) - 2 * var(--_rp));
+      margin-block: var(--_bk-steps-item-lg) calc(var(--_bk-steps-item-lg) - var(--_bk-steps-item-space) - 2 * var(--_bk-steps-item-rp));
     }
     :host([state="done"]) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
     :host(:last-child) .line { display: none; }
 
     .body { display: block; flex: 1 1 auto; min-inline-size: 0; }
-    .head { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_m); }
+    .head { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_bk-steps-item-m); }
     .title {
       flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;
       color: var(--bk-steps-item-title-fg, var(--bk-text)); font-size: var(--bk-steps-item-title-size, var(--_bk-steps-title, var(--bk-type-body)));
@@ -289,7 +289,7 @@ export class BkStepsItem extends LitElement {
     :host(:state(horizontal)) .step { flex-direction: column; gap: var(--bk-space-2); margin-block-end: 0; }
     :host(:state(horizontal)) .rail { flex-direction: row; }
     :host(:state(horizontal)) .line {
-      inline-size: auto; block-size: var(--_lw); min-block-size: 0; min-inline-size: var(--bk-space-2);
+      inline-size: auto; block-size: var(--_bk-steps-item-lw); min-block-size: 0; min-inline-size: var(--bk-space-2);
       margin-block: 0; margin-inline: var(--bk-steps-item-line-gap, var(--bk-space-1));
     }
     :host(:state(horizontal)) .body { padding-inline-end: var(--bk-steps-item-spacing, var(--bk-space-3)); }
@@ -305,8 +305,8 @@ export class BkStepsItem extends LitElement {
     :host(:state(before-end)) .line { margin-inline-end: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
     :host(:state(end)) .rail { align-self: stretch; }
     :host(:state(end)) .line {
-      display: block; order: -1; min-inline-size: 0; background: var(--_line);
-      margin-inline: 0 var(--_lg); border-start-start-radius: 0; border-end-start-radius: 0;
+      display: block; order: -1; min-inline-size: 0; background: var(--_bk-steps-item-line);
+      margin-inline: 0 var(--_bk-steps-item-lg); border-start-start-radius: 0; border-end-start-radius: 0;
     }
     :host(:state(end):state(after-done)) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
 

@@ -67,22 +67,22 @@ export class BkSwatch extends LitElement {
 
   static styles = [base, css`
     :host {
-      --_s: var(--bk-swatch-size-md, var(--bk-avatar-size-sm));
-      display: inline-block; flex: none; vertical-align: middle; inline-size: var(--_s); block-size: var(--_s);
+      --_bk-swatch-s: var(--bk-swatch-size-md, var(--bk-avatar-size-sm));
+      display: inline-block; flex: none; vertical-align: middle; inline-size: var(--_bk-swatch-s); block-size: var(--_bk-swatch-s);
     }
-    :host([size="xs"]) { --_s: var(--bk-swatch-size-xs, var(--bk-space-2-5)); }
-    :host([size="sm"]) { --_s: var(--bk-swatch-size-sm, var(--bk-icon-md)); }
-    :host([size="lg"]) { --_s: var(--bk-swatch-size-lg, var(--bk-avatar-size-md)); }
+    :host([size="xs"]) { --_bk-swatch-s: var(--bk-swatch-size-xs, var(--bk-space-2-5)); }
+    :host([size="sm"]) { --_bk-swatch-s: var(--bk-swatch-size-sm, var(--bk-icon-md)); }
+    :host([size="lg"]) { --_bk-swatch-s: var(--bk-swatch-size-lg, var(--bk-avatar-size-md)); }
     .swatch {
       display: block; inline-size: 100%; block-size: 100%;
       border-radius: var(--bk-swatch-radius, var(--bk-radius-xs));
-      background: linear-gradient(135deg, var(--_c1, transparent) 50%, var(--_c2, var(--_c1, transparent)) 50%);
+      background: linear-gradient(135deg, var(--_bk-swatch-c1, transparent) 50%, var(--_bk-swatch-c2, var(--_bk-swatch-c1, transparent)) 50%);
       box-shadow: inset 0 0 0 var(--bk-swatch-ring-width, var(--bk-border-width)) var(--bk-swatch-ring, var(--bk-line-strong));
     }
     :host([shape="circle"]) .swatch { border-radius: var(--bk-radius-full); }
     :host([variant="hatched"]) .swatch {
-      --_w: var(--bk-swatch-stripe, 2px);
-      background: repeating-linear-gradient(135deg, var(--_c1, var(--bk-line-hover)) 0 var(--_w), transparent var(--_w) calc(2 * var(--_w)));
+      --_bk-swatch-w: var(--bk-swatch-stripe, 2px);
+      background: repeating-linear-gradient(135deg, var(--_bk-swatch-c1, var(--bk-line-hover)) 0 var(--_bk-swatch-w), transparent var(--_bk-swatch-w) calc(2 * var(--_bk-swatch-w)));
     }
     :host([variant="outline"]) .swatch, :host([variant="dashed"]) .swatch { background: none; }
     :host([variant="dashed"]) .swatch {
@@ -102,8 +102,8 @@ export class BkSwatch extends LitElement {
 
   render() {
     const vars: Record<string, string> = {};
-    if (this.color) vars["--_c1"] = this.color;
-    if (this.color2) vars["--_c2"] = this.color2;
+    if (this.color) vars["--_bk-swatch-c1"] = this.color;
+    if (this.color2) vars["--_bk-swatch-c2"] = this.color2;
     return html`<span class="swatch" part="swatch" style=${styleMap(vars)}></span>`;
   }
 }

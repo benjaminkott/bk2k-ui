@@ -196,8 +196,8 @@ describe("bk-toast-group stacked, swipe and hidden tab", () => {
     g.show("Third", { duration: 0 });
     await g.updateComplete;
     const [a, , c] = surfaces(g);
-    expect(a.style.getPropertyValue("--_depth")).toBe("2");
-    expect(c.style.getPropertyValue("--_depth")).toBe("0");
+    expect(a.style.getPropertyValue("--_bk-toast-group-depth")).toBe("2");
+    expect(c.style.getPropertyValue("--_bk-toast-group-depth")).toBe("0");
     expect(getComputedStyle(g).display).toBe("grid");
     const small = a.getBoundingClientRect().width, big = c.getBoundingClientRect().width;
     expect(small).toBeLessThan(big);

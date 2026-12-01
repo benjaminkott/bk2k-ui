@@ -114,26 +114,26 @@ export class BkTimelineItem extends LitElement {
   static styles = [base, css`
     :host {
       display: block;
-      --_m: var(--bk-timeline-marker-size, var(--_bk-tl-m, var(--bk-icon-lg)));
-      --_dot: var(--bk-timeline-dot-size, var(--_bk-tl-dot, var(--bk-space-2-5)));
-      --_c: var(--bk-timeline-dot-color, var(--bk-timeline-neutral, var(--bk-line-strong)));
-      --_soft: var(--bk-neutral-soft);
+      --_bk-timeline-item-m: var(--bk-timeline-marker-size, var(--_bk-tl-m, var(--bk-icon-lg)));
+      --_bk-timeline-item-dot: var(--bk-timeline-dot-size, var(--_bk-tl-dot, var(--bk-space-2-5)));
+      --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-neutral, var(--bk-line-strong)));
+      --_bk-timeline-item-soft: var(--bk-neutral-soft);
     }
-    :host([tone="accent"]), :host([current][tone="neutral"]) { --_c: var(--bk-timeline-dot-color, var(--bk-timeline-accent, var(--bk-accent-solid))); --_soft: var(--bk-accent-soft); }
-    :host([tone="info"]) { --_c: var(--bk-timeline-dot-color, var(--bk-timeline-info, var(--bk-info-solid))); --_soft: var(--bk-info-soft); }
-    :host([tone="success"]) { --_c: var(--bk-timeline-dot-color, var(--bk-timeline-success, var(--bk-success-solid))); --_soft: var(--bk-success-soft); }
-    :host([tone="warning"]) { --_c: var(--bk-timeline-dot-color, var(--bk-timeline-warning, var(--bk-warning-solid))); --_soft: var(--bk-warning-soft); }
-    :host([tone="danger"]) { --_c: var(--bk-timeline-dot-color, var(--bk-timeline-danger, var(--bk-danger-solid))); --_soft: var(--bk-danger-soft); }
-    :host([tone="attention"]) { --_c: var(--bk-timeline-dot-color, var(--bk-timeline-attention, var(--bk-attention-solid))); --_soft: var(--bk-attention-soft); }
+    :host([tone="accent"]), :host([current][tone="neutral"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-accent, var(--bk-accent-solid))); --_bk-timeline-item-soft: var(--bk-accent-soft); }
+    :host([tone="info"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-info, var(--bk-info-solid))); --_bk-timeline-item-soft: var(--bk-info-soft); }
+    :host([tone="success"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-success, var(--bk-success-solid))); --_bk-timeline-item-soft: var(--bk-success-soft); }
+    :host([tone="warning"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-warning, var(--bk-warning-solid))); --_bk-timeline-item-soft: var(--bk-warning-soft); }
+    :host([tone="danger"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-danger, var(--bk-danger-solid))); --_bk-timeline-item-soft: var(--bk-danger-soft); }
+    :host([tone="attention"]) { --_bk-timeline-item-c: var(--bk-timeline-dot-color, var(--bk-timeline-attention, var(--bk-attention-solid))); --_bk-timeline-item-soft: var(--bk-attention-soft); }
 
     .item { display: flex; gap: var(--bk-timeline-gap, var(--bk-space-3)); }
-    .rail { flex: none; display: flex; flex-direction: column; align-items: center; min-inline-size: var(--_m); }
-    .marker { flex: none; display: grid; place-items: center; min-block-size: var(--_m); min-inline-size: var(--_m); }
+    .rail { flex: none; display: flex; flex-direction: column; align-items: center; min-inline-size: var(--_bk-timeline-item-m); }
+    .marker { flex: none; display: grid; place-items: center; min-block-size: var(--_bk-timeline-item-m); min-inline-size: var(--_bk-timeline-item-m); }
     .dot {
-      inline-size: var(--_dot); block-size: var(--_dot);
-      border-radius: var(--bk-radius-full); background: var(--_c);
+      inline-size: var(--_bk-timeline-item-dot); block-size: var(--_bk-timeline-item-dot);
+      border-radius: var(--bk-radius-full); background: var(--_bk-timeline-item-c);
     }
-    :host([current]) .dot { box-shadow: var(--bk-timeline-halo, 0 0 0 var(--bk-space-1) var(--_soft)); }
+    :host([current]) .dot { box-shadow: var(--bk-timeline-halo, 0 0 0 var(--bk-space-1) var(--_bk-timeline-item-soft)); }
     .line {
       flex: 1 1 auto; inline-size: var(--bk-timeline-line-width, var(--bk-indicator-width)); min-block-size: var(--_bk-tl-line-min, var(--bk-space-2));
       margin-block: var(--bk-timeline-line-gap, var(--bk-space-1)); border-radius: var(--bk-radius-full);
@@ -143,7 +143,7 @@ export class BkTimelineItem extends LitElement {
 
     .main { display: block; flex: 1 1 auto; min-inline-size: 0; padding-block-end: var(--bk-timeline-spacing, var(--_bk-tl-sp, var(--bk-space-flow))); }
     :host(:last-child) .main { padding-block-end: 0; }
-    .head { display: flex; flex-wrap: var(--_bk-tl-wrap, wrap); align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_m); }
+    .head { display: flex; flex-wrap: var(--_bk-tl-wrap, wrap); align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_bk-timeline-item-m); }
     .title {
       flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;
       color: var(--bk-timeline-title-fg, var(--bk-text)); font-size: var(--bk-timeline-title-size, var(--_bk-tl-title, var(--bk-type-body)));
@@ -161,7 +161,7 @@ export class BkTimelineItem extends LitElement {
     .body { display: block; margin-block-start: var(--bk-timeline-body-gap, var(--bk-space-2)); }
     /* Without a title the content (a card) starts at the top of the marker. */
     .body.alone { margin-block-start: 0; }
-    :host([current]) ::slotted(bk-card) { --bk-card-border: var(--bk-timeline-card-border, var(--_c)); }
+    :host([current]) ::slotted(bk-card) { --bk-card-border: var(--bk-timeline-card-border, var(--_bk-timeline-item-c)); }
 
     @media (forced-colors: active) {
       .dot { background: CanvasText; }

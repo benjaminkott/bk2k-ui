@@ -40,20 +40,20 @@ export class BkPresenceCursor extends LitElement {
   }
 
   static styles = [base, hueColors, css`
-    :host { display: inline-flex; flex-direction: column; align-items: flex-start; pointer-events: none; --_c: var(--bk-presence-cursor-bg, var(--_hue-bg)); }
-    .arrow { inline-size: var(--bk-presence-cursor-size, var(--bk-icon-md)); block-size: var(--bk-presence-cursor-size, var(--bk-icon-md)); color: var(--_c); }
+    :host { display: inline-flex; flex-direction: column; align-items: flex-start; pointer-events: none; --_bk-presence-cursor-c: var(--bk-presence-cursor-bg, var(--_bk-hue-bg)); }
+    .arrow { inline-size: var(--bk-presence-cursor-size, var(--bk-icon-md)); block-size: var(--bk-presence-cursor-size, var(--bk-icon-md)); color: var(--_bk-presence-cursor-c); }
     :host(:dir(rtl)) .arrow { scale: -1 1; }
-    .arrow path { fill: currentColor; stroke: var(--bk-presence-cursor-fg, var(--_hue-fg)); stroke-width: 1; stroke-linejoin: round; }
+    .arrow path { fill: currentColor; stroke: var(--bk-presence-cursor-fg, var(--_bk-hue-fg)); stroke-width: 1; stroke-linejoin: round; }
     .name {
       margin-inline-start: var(--bk-space-2); padding: var(--bk-presence-cursor-padding, var(--bk-space-0) var(--bk-space-1-5));
-      border-radius: var(--bk-presence-cursor-radius, var(--bk-radius-sm)); background: var(--_c); color: var(--bk-presence-cursor-fg, var(--_hue-fg));
+      border-radius: var(--bk-presence-cursor-radius, var(--bk-radius-sm)); background: var(--_bk-presence-cursor-c); color: var(--bk-presence-cursor-fg, var(--_bk-hue-fg));
       font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); line-height: var(--bk-leading-tight); white-space: nowrap;
     }
     @media (forced-colors: active) { .name { border: var(--bk-border-width) solid CanvasText; } .arrow path { fill: CanvasText; } }
   `];
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("name")) this.style.setProperty("--_h", String(hue(this.name ?? "")));
+    if (changed.has("name")) this.style.setProperty("--_bk-hue-h", String(hue(this.name ?? "")));
   }
 
   render() {

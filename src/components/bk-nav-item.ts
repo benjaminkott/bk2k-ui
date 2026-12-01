@@ -151,20 +151,20 @@ export class BkNavItem extends LitElement {
     :host {
       display: block; -webkit-tap-highlight-color: transparent;
       /* Icon plus 1.5 × the row padding. */
-      --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--bk-row-pad)));
+      --_bk-nav-item-h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--bk-row-pad)));
     }
     .link {
       position: relative; display: flex; align-items: center; gap: var(--bk-nav-item-gap, var(--bk-row-gap));
-      min-height: var(--_h); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
-      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_nav-indent, 0px));
+      min-height: var(--_bk-nav-item-h); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
+      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_bk-nav-indent, 0px));
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
       font: inherit; font-size: var(--bk-nav-item-font-size, var(--bk-text-sm));
-      font-weight: var(--_nav-tree-item-weight, var(--bk-nav-item-font-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-tight);
+      font-weight: var(--_bk-nav-tree-item-weight, var(--bk-nav-item-font-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-tight);
       color: var(--bk-nav-item-fg, var(--bk-text-muted)); text-decoration: none; user-select: none;
       /* Shared interaction states (interactive) with the nav tokens; inside the clipping sidebar / rail the ring goes inside the item */
-      --_hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
-      --_pressed: var(--bk-nav-item-pressed-bg, var(--bk-pressed));
-      --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-nav-item-pressed-bg, var(--bk-pressed));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     button.link { box-sizing: border-box; inline-size: 100%; border: 0; background: transparent; text-align: start; cursor: pointer; }
     @media (hover: hover) {
@@ -218,7 +218,7 @@ export class BkNavItem extends LitElement {
     /* With actions: the link and the actions share one row, which takes hover and current as a whole. */
     .row { display: flex; align-items: center; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); }
     .row > .link { flex: 1; min-width: 0; }
-    .row.has-actions > .link { --_hover: transparent; --_pressed: transparent; }
+    .row.has-actions > .link { --_bk-interactive-hover: transparent; --_bk-interactive-pressed: transparent; }
     @media (hover: hover) {
       :host(:not([disabled])) .row.has-actions:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
       :host(:not([disabled])) .row.has-actions:hover > .link { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
@@ -257,8 +257,8 @@ export class BkNavItem extends LitElement {
     /* Collapsed rail: a square icon button, label visually hidden but still the accessible name */
     :host([collapsed]) bk-tooltip { display: flex; justify-content: center; }
     :host([collapsed]) .link {
-      justify-content: center; padding: 0; width: var(--_h);
-      min-height: var(--_h);
+      justify-content: center; padding: 0; width: var(--_bk-nav-item-h);
+      min-height: var(--_bk-nav-item-h);
     }
     .count.tip-count {
       margin-inline-start: var(--bk-space-1);

@@ -72,7 +72,7 @@ describe("bk-item", () => {
   });
 
   it("a container's private padding does not reach a plain row", async () => {
-    const host = await mount(`<div style="--_pad-inline: 16px; --_item-pad-inline: 16px"><bk-item>Plain</bk-item></div>`);
+    const host = await mount(`<div style="--_pad-inline: 16px; --_bk-item-item-pad-inline: 16px"><bk-item>Plain</bk-item></div>`);
     expect(getComputedStyle(part(host.querySelector("bk-item")!, "base")).paddingInlineStart).toBe("0px");
   });
 });

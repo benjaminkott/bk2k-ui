@@ -147,16 +147,16 @@ export class BkPagination extends LitElement {
     :host {
       display: block; min-inline-size: 0;
       color: var(--bk-pagination-fg, var(--bk-text));
-      --_h: var(--bk-pagination-item-size, var(--bk-control-md));
-      --_fs: var(--bk-pagination-font-size, var(--bk-text-md));
+      --_bk-pagination-h: var(--bk-pagination-item-size, var(--bk-control-md));
+      --_bk-pagination-fs: var(--bk-pagination-font-size, var(--bk-text-md));
     }
     :host([size="sm"]) {
-      --_h: var(--bk-pagination-item-size, var(--bk-control-sm));
-      --_fs: var(--bk-pagination-font-size, var(--bk-text-sm));
+      --_bk-pagination-h: var(--bk-pagination-item-size, var(--bk-control-sm));
+      --_bk-pagination-fs: var(--bk-pagination-font-size, var(--bk-text-sm));
     }
     :host([size="lg"]) {
-      --_h: var(--bk-pagination-item-size, var(--bk-control-lg));
-      --_fs: var(--bk-pagination-font-size, var(--bk-text-lg));
+      --_bk-pagination-h: var(--bk-pagination-item-size, var(--bk-control-lg));
+      --_bk-pagination-fs: var(--bk-pagination-font-size, var(--bk-text-lg));
     }
     /* One row. The full form does not wrap: its width says if it fits. The compact form can wrap its summary.
        The summary stands at the start, the buttons at the end. */
@@ -166,7 +166,7 @@ export class BkPagination extends LitElement {
        so a pagination that is as wide as its content can grow back. */
     .probe { block-size: 0; overflow: clip; visibility: hidden; }
     .probe > .row { inline-size: max-content; }
-    .status { padding-inline: var(--bk-space-1); color: var(--bk-pagination-status-fg, var(--bk-text-muted)); font-size: var(--_fs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .status { padding-inline: var(--bk-space-1); color: var(--bk-pagination-status-fg, var(--bk-text-muted)); font-size: var(--_bk-pagination-fs); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .compact .previous, .compact .next, .icons .previous, .icons .next { padding: 0; }
     .summary {
       color: var(--bk-pagination-summary-fg, var(--bk-text-muted)); font-size: var(--bk-pagination-summary-size, var(--bk-text-sm));
@@ -176,11 +176,11 @@ export class BkPagination extends LitElement {
     li { display: flex; }
     .item, .ellipsis {
       display: inline-flex; align-items: center; justify-content: center; gap: var(--bk-space-1);
-      min-inline-size: var(--_h); block-size: var(--_h); margin: 0;
-      font: inherit; font-size: var(--_fs); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
+      min-inline-size: var(--_bk-pagination-h); block-size: var(--_bk-pagination-h); margin: 0;
+      font: inherit; font-size: var(--_bk-pagination-fs); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
     }
     .item {
-      --_hover: var(--bk-pagination-hover, var(--bk-hover));
+      --_bk-interactive-hover: var(--bk-pagination-hover, var(--bk-hover));
       padding: 0 var(--bk-pagination-item-pad, var(--bk-space-2));
       border: var(--bk-border-width) solid transparent;
       border-radius: var(--bk-pagination-radius, var(--bk-radius-control, var(--bk-radius-md)));
@@ -188,13 +188,13 @@ export class BkPagination extends LitElement {
       font-weight: var(--bk-pagination-weight, var(--bk-control-weight, var(--bk-weight-medium)));
     }
     .item[aria-current="page"] {
-      --_hover: var(--bk-pagination-current-bg, var(--bk-accent-soft));
+      --_bk-interactive-hover: var(--bk-pagination-current-bg, var(--bk-accent-soft));
       background: var(--bk-pagination-current-bg, var(--bk-accent-soft)); color: var(--bk-pagination-current-fg, var(--bk-accent-text));
     }
     /* The icon's glyph has inner space: the padding on its side gives that back. */
     .previous { padding-inline-start: var(--bk-space-1); }
     .next { padding-inline-end: var(--bk-space-1); }
-    bk-icon { --bk-icon-size: var(--_icon); }
+    bk-icon { --bk-icon-size: var(--_bk-control-icon); }
     :host(:dir(rtl)) bk-icon { scale: -1 1; }
     .ellipsis { color: var(--bk-pagination-ellipsis-fg, var(--bk-text-muted)); }
     @media (forced-colors: active) {

@@ -109,22 +109,22 @@ export class BkInputRating extends FormControl {
   }
 
   static styles = [base, fieldStyles, css`
-    :host { display: block; --_size: var(--bk-input-rating-size, calc(1.25 * var(--bk-icon-md))); }
-    :host([size="sm"]) { --_size: var(--bk-input-rating-size, var(--bk-icon-md)); }
-    :host([size="lg"]) { --_size: var(--bk-input-rating-size, calc(1.5 * var(--bk-icon-lg))); }
+    :host { display: block; --_bk-input-rating-size: var(--bk-input-rating-size, calc(1.25 * var(--bk-icon-md))); }
+    :host([size="sm"]) { --_bk-input-rating-size: var(--bk-input-rating-size, var(--bk-icon-md)); }
+    :host([size="lg"]) { --_bk-input-rating-size: var(--bk-input-rating-size, calc(1.5 * var(--bk-icon-lg))); }
     .stars { display: inline-flex; gap: var(--bk-input-rating-gap, var(--bk-space-0)); align-self: start; justify-self: start; }
     .star {
       position: relative; display: grid; place-items: center; flex: none;
-      inline-size: max(var(--_size), var(--bk-target-min)); block-size: max(var(--_size), var(--bk-target-min));
-      border-radius: var(--bk-radius-sm); --bk-icon-size: var(--_size);
+      inline-size: max(var(--_bk-input-rating-size), var(--bk-target-min)); block-size: max(var(--_bk-input-rating-size), var(--bk-target-min));
+      border-radius: var(--bk-radius-sm); --bk-icon-size: var(--_bk-input-rating-size);
     }
     .layer { grid-area: 1 / 1; display: grid; }
     .empty { color: var(--bk-input-rating-empty, var(--bk-line-strong)); }
     .filled {
       color: var(--bk-input-rating-fill, var(--bk-warning-solid));
-      clip-path: inset(0 calc((1 - var(--_fill)) * 100%) 0 0);
+      clip-path: inset(0 calc((1 - var(--_bk-input-rating-fill)) * 100%) 0 0);
     }
-    :host(:dir(rtl)) .filled { clip-path: inset(0 0 0 calc((1 - var(--_fill)) * 100%)); }
+    :host(:dir(rtl)) .filled { clip-path: inset(0 0 0 calc((1 - var(--_bk-input-rating-fill)) * 100%)); }
     :host([readonly]) .filled { color: var(--bk-input-rating-readonly-fill, var(--bk-input-rating-fill, var(--bk-warning-solid))); }
     .stars.previewing .filled { color: var(--bk-input-rating-hover, var(--bk-input-rating-fill, var(--bk-warning-solid))); }
     .zone { position: absolute; inset-block: 0; inline-size: 100%; inset-inline-start: 0; cursor: pointer; outline: none; }
@@ -227,7 +227,7 @@ export class BkInputRating extends FormControl {
     const stars = Array.from({ length: cap }, (_, k) => {
       const fill = Math.max(0, Math.min(1, Math.round((shown - k) / u) * u));
       const values = u === 0.5 ? [k + 0.5, k + 1] : [k + 1];
-      return html`<span class="star" part="star" style="--_fill: ${fill}">
+      return html`<span class="star" part="star" style="--_bk-input-rating-fill: ${fill}">
         <span class="layer empty"><bk-icon name=${this.icon}></bk-icon></span>
         <span class="layer filled"><bk-icon name=${getIcon(`${this.icon}-filled`) ? `${this.icon}-filled` : this.icon}></bk-icon></span>
         ${this.readonly ? nothing : values.map((v, h) => html`<span class="zone ${u === 0.5 ? `half ${h ? "second" : ""}` : ""}" role="radio"

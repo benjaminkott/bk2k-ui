@@ -168,7 +168,7 @@ export class BkInputSearch extends ChoiceField {
   }
 
   static styles = [...choiceFieldStyles("input-search"), css`
-    :host { --_font-size: var(--bk-input-search-font-size); }
+    :host { --_bk-text-field-font-size: var(--bk-input-search-font-size); }
     .box { cursor: text; padding-inline-end: var(--bk-field-padding-md, var(--bk-space-3)); }
     :host([size="sm"]) .box { padding-inline-end: var(--bk-field-padding-sm, var(--bk-space-2)); }
     .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-input-search-token-gap, var(--bk-space-1)); }
@@ -186,7 +186,7 @@ export class BkInputSearch extends ChoiceField {
       --_bk-search-line: calc(var(--bk-field-height-lg, var(--bk-control-lg)) - 2 * var(--bk-space-1) - 2 * var(--bk-field-border-width, var(--bk-border-width)));
     }
     .box.has-tokens bk-icon.lead, .box.has-tokens ::slotted(bk-icon[slot="start"]) {
-      align-self: flex-start; margin-block-start: calc((var(--_bk-search-line) - var(--_icon)) / 2);
+      align-self: flex-start; margin-block-start: calc((var(--_bk-search-line) - var(--_bk-control-icon)) / 2);
     }
     .tokens { display: contents; }
     bk-chip { max-width: 100%; }

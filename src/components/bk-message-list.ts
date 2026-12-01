@@ -127,7 +127,7 @@ export class BkMessageList extends LitElement {
       border: 0; border-block-end: var(--bk-border-width) solid var(--bk-message-list-pinned-border, var(--bk-line));
       background: var(--bk-message-list-pinned-bg, var(--bk-layer-sticky-bg)); color: var(--bk-text-muted);
       font: inherit; font-size: var(--bk-text-sm); text-align: start; cursor: pointer;
-      --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     .pinned .row { display: flex; align-items: center; gap: var(--bk-space-2); inline-size: 100%; max-inline-size: var(--bk-message-list-max-width, none); margin-inline: auto; min-width: 0; }
     .pinned bk-icon { flex: none; --bk-icon-size: var(--bk-icon-sm); color: var(--bk-text-faint); }

@@ -20,11 +20,11 @@ const styles = html`<style>
   .cc p { margin: 0; color: var(--bk-text-muted); max-width: var(--bk-measure-prose); }
   .cc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--bk-space-3); }
   .cc-sw { display: grid; gap: var(--bk-space-1); }
-  .cc-chip { height: 40px; border-radius: var(--bk-radius-sm); background: var(--_c); }
+  .cc-chip { height: 40px; border-radius: var(--bk-radius-sm); background: var(--_bk-chart-colours-c); }
   .cc-name { font-weight: var(--bk-weight-medium); }
   .cc-meta { color: var(--bk-text-muted); font-family: var(--bk-font-mono); font-size: var(--bk-text-xs); }
   .cc-ramp { display: flex; gap: var(--bk-space-0); }
-  .cc-ramp > div { flex: 1; height: 32px; background: var(--_c); }
+  .cc-ramp > div { flex: 1; height: 32px; background: var(--_bk-chart-colours-c); }
   .cc-ramp > div:first-child { border-radius: var(--bk-radius-sm) 0 0 var(--bk-radius-sm); }
   .cc-ramp > div:last-child { border-radius: 0 var(--bk-radius-sm) var(--bk-radius-sm) 0; }
   .cc-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--bk-space-4); }
@@ -36,11 +36,11 @@ const styles = html`<style>
 
 const swatches = () => html`<div class="cc-row">
   ${CHART_PALETTE.map((p) => html`<div class="cc-sw">
-    <div class="cc-chip" style="--_c: var(--bk-chart-${p.slot})"></div>
+    <div class="cc-chip" style="--_bk-chart-colours-c: var(--bk-chart-${p.slot})"></div>
     <span class="cc-name">${p.slot} · ${p.hue}</span>
     <span class="cc-meta">--bk-chart-${p.slot}<br>${p.light} / ${p.dark}</span>
   </div>`)}
-  <div class="cc-sw"><div class="cc-chip" style="--_c: var(--bk-chart-other)"></div><span class="cc-name">other</span><span class="cc-meta">--bk-chart-other</span></div>
+  <div class="cc-sw"><div class="cc-chip" style="--_bk-chart-colours-c: var(--bk-chart-other)"></div><span class="cc-name">other</span><span class="cc-meta">--bk-chart-other</span></div>
 </div>`;
 
 /** The categorical palette in both modes, on the raised surface. */
@@ -61,15 +61,15 @@ export const Categorical: Story = {
 
 const ramps = () => html`<bk-stack>
   <span class="cc-name">Sequential (accent hue)</span>
-  <div class="cc-ramp">${[1, 2, 3, 4, 5].map((i) => html`<div style="--_c: var(--bk-chart-seq-${i})"></div>`)}</div>
+  <div class="cc-ramp">${[1, 2, 3, 4, 5].map((i) => html`<div style="--_bk-chart-colours-c: var(--bk-chart-seq-${i})"></div>`)}</div>
   <span class="cc-meta">--bk-chart-seq-1 … -5: more is darker in light, lighter in dark</span>
   <span class="cc-name">Diverging</span>
   <div class="cc-ramp">
-    <div style="--_c: var(--bk-chart-div-neg)"></div>
-    <div style="--_c: color-mix(in oklab, var(--bk-chart-div-neg) 50%, var(--bk-chart-div-mid))"></div>
-    <div style="--_c: var(--bk-chart-div-mid)"></div>
-    <div style="--_c: color-mix(in oklab, var(--bk-chart-div-pos) 50%, var(--bk-chart-div-mid))"></div>
-    <div style="--_c: var(--bk-chart-div-pos)"></div>
+    <div style="--_bk-chart-colours-c: var(--bk-chart-div-neg)"></div>
+    <div style="--_bk-chart-colours-c: color-mix(in oklab, var(--bk-chart-div-neg) 50%, var(--bk-chart-div-mid))"></div>
+    <div style="--_bk-chart-colours-c: var(--bk-chart-div-mid)"></div>
+    <div style="--_bk-chart-colours-c: color-mix(in oklab, var(--bk-chart-div-pos) 50%, var(--bk-chart-div-mid))"></div>
+    <div style="--_bk-chart-colours-c: var(--bk-chart-div-pos)"></div>
   </div>
   <span class="cc-meta">--bk-chart-div-neg · -mid (neutral grey) · -pos</span>
 </bk-stack>`;

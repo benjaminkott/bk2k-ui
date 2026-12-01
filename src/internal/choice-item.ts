@@ -5,38 +5,38 @@ import { base, countBadge } from "./styles.js";
 /**
  * Styles of one option in a row of choices (`<bk-tabs-item>`, `<bk-segmented-item>`). The box has the class
  * `item`; the subclass maps its public tokens to these private variables on `:host`:
- *   --_ci-height, --_ci-min-width, --_ci-padding, --_ci-gap, --_ci-justify, --_ci-radius,
- *   --_ci-font-size, --_ci-font-weight, --_ci-icon-size, --_ci-icon-color,
- *   --_ci-fg, --_ci-hover-fg, --_ci-hover-bg, --_ci-pressed-bg, --_ci-selected-fg, --_ci-selected-bg,
- *   --_ci-count-bg, --_ci-count-fg, --_ci-count-selected-bg, --_ci-count-selected-fg.
+ *   --_bk-ci-height, --_bk-ci-min-width, --_bk-ci-padding, --_bk-ci-gap, --_bk-ci-justify, --_bk-ci-radius,
+ *   --_bk-ci-font-size, --_bk-ci-font-weight, --_bk-ci-icon-size, --_bk-ci-icon-color,
+ *   --_bk-ci-fg, --_bk-ci-hover-fg, --_bk-ci-hover-bg, --_bk-ci-pressed-bg, --_bk-ci-selected-fg, --_bk-ci-selected-bg,
+ *   --_bk-ci-count-bg, --_bk-ci-count-fg, --_bk-ci-count-selected-bg, --_bk-ci-count-selected-fg.
  * The items fill a scrolling bar or a track: the focus ring goes inside the item.
  */
 export const choiceItemStyles = [base, countBadge, css`
   :host { display: flex; position: relative; outline: none; -webkit-tap-highlight-color: transparent; }
   .item {
-    position: relative; flex: 1; display: inline-flex; align-items: center; justify-content: var(--_ci-justify, center);
-    gap: var(--_ci-gap); min-block-size: var(--_ci-height); min-inline-size: var(--_ci-min-width);
-    padding: 0 var(--_ci-padding);
-    font: inherit; font-size: var(--_ci-font-size); font-weight: var(--_ci-font-weight); line-height: 1; white-space: nowrap;
-    color: var(--_ci-fg); background: transparent; border-radius: var(--_ci-radius);
+    position: relative; flex: 1; display: inline-flex; align-items: center; justify-content: var(--_bk-ci-justify, center);
+    gap: var(--_bk-ci-gap); min-block-size: var(--_bk-ci-height); min-inline-size: var(--_bk-ci-min-width);
+    padding: 0 var(--_bk-ci-padding);
+    font: inherit; font-size: var(--_bk-ci-font-size); font-weight: var(--_bk-ci-font-weight); line-height: 1; white-space: nowrap;
+    color: var(--_bk-ci-fg); background: transparent; border-radius: var(--_bk-ci-radius);
     text-decoration: none; cursor: pointer; user-select: none;
     transition: color var(--bk-duration-fast), background-color var(--bk-duration-fast);
   }
-  .item.current { color: var(--_ci-selected-fg); background: var(--_ci-selected-bg, transparent); }
+  .item.current { color: var(--_bk-ci-selected-fg); background: var(--_bk-ci-selected-bg, transparent); }
   @media (hover: hover) {
-    :host(:not([disabled])) .item:hover { color: var(--_ci-hover-fg); background: var(--_ci-hover-bg); }
+    :host(:not([disabled])) .item:hover { color: var(--_bk-ci-hover-fg); background: var(--_bk-ci-hover-bg); }
   }
-  :host(:not([disabled])) .item:active { color: var(--_ci-hover-fg); background: var(--_ci-pressed-bg); }
+  :host(:not([disabled])) .item:active { color: var(--_bk-ci-hover-fg); background: var(--_bk-ci-pressed-bg); }
   a.item:focus { outline: none; }
   :host(:focus-visible) .item, a.item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
   :host([disabled]) .item { opacity: var(--bk-disabled-opacity); cursor: not-allowed; background: transparent; }
   .icon-only { padding: 0; }
   .icon-only .label { display: none; }
-  bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--_ci-icon-size); color: var(--_ci-icon-color, currentColor); }
-  .count { background: var(--_ci-count-bg, var(--bk-count-bg)); color: var(--_ci-count-fg, var(--bk-count-fg)); }
+  bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--_bk-ci-icon-size); color: var(--_bk-ci-icon-color, currentColor); }
+  .count { background: var(--_bk-ci-count-bg, var(--bk-count-bg)); color: var(--_bk-ci-count-fg, var(--bk-count-fg)); }
   .count.selected {
-    background: var(--_ci-count-selected-bg, var(--bk-count-selected-bg));
-    color: var(--_ci-count-selected-fg, var(--bk-count-selected-fg));
+    background: var(--_bk-ci-count-selected-bg, var(--bk-count-selected-bg));
+    color: var(--_bk-ci-count-selected-fg, var(--bk-count-selected-fg));
   }
   @media (forced-colors: active) {
     .count { border: var(--bk-border-width) solid CanvasText; }

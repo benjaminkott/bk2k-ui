@@ -112,10 +112,10 @@ export class BkAttachment extends LitElement {
   }
 
   static styles = [base, srOnly, css`
-    :host { display: inline-flex; min-width: 0; --_h: var(--bk-attachment-height, calc(2 * var(--bk-control-sm))); }
+    :host { display: inline-flex; min-width: 0; --_bk-attachment-h: var(--bk-attachment-height, calc(2 * var(--bk-control-sm))); }
     .tile {
       position: relative; display: inline-flex; align-items: center; gap: var(--bk-attachment-gap, var(--bk-space-1-5));
-      box-sizing: border-box; block-size: var(--_h); min-width: 0; overflow: hidden;
+      box-sizing: border-box; block-size: var(--_bk-attachment-h); min-width: 0; overflow: hidden;
       border: var(--bk-border-width) solid var(--bk-attachment-border, var(--bk-line));
       border-radius: var(--bk-attachment-radius, var(--bk-radius-md));
       background: var(--bk-attachment-bg, var(--bk-layer-sunken-bg)); color: var(--bk-attachment-fg, var(--bk-text));
@@ -134,7 +134,7 @@ export class BkAttachment extends LitElement {
     /* An image: the thumbnail fills the tile and opens the image. */
     .thumb { position: relative; display: block; block-size: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: zoom-in; }
     .thumb:active::after { content: ""; position: absolute; inset: 0; background: var(--bk-pressed); }
-    .thumb img { display: block; block-size: 100%; max-inline-size: var(--bk-attachment-image-max-width, calc(2.5 * var(--_h))); object-fit: cover; }
+    .thumb img { display: block; block-size: 100%; max-inline-size: var(--bk-attachment-image-max-width, calc(2.5 * var(--_bk-attachment-h))); object-fit: cover; }
     @media (hover: hover) { .tile:has(> .thumb:hover) { border-color: var(--bk-line-hover); } }
     .thumb:focus { outline: none; }
     .thumb:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }

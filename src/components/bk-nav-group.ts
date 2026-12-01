@@ -219,9 +219,9 @@ export class BkNavGroup extends LitElement {
 
   static styles = [base, interactive, countBadge, popupSurface, popupMotion, navDrop, css`
     :host {
-      display: block; --_h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--bk-row-pad)));
+      display: block; --_bk-nav-item-h: var(--bk-nav-item-height, calc(var(--bk-icon-md) + 1.5 * var(--bk-row-pad)));
       /* The indent this group gets from the groups around it; its own items go one level deeper. */
-      --_base-indent: var(--_nav-indent, 0px);
+      --_bk-nav-group-base-indent: var(--_bk-nav-indent, 0px);
     }
     :host(:not(:first-child)) { margin-block-start: var(--bk-nav-group-gap, var(--bk-space-4)); }
     /* A nested group is a row of its parent's tree: no section gap. */
@@ -230,7 +230,7 @@ export class BkNavGroup extends LitElement {
       display: flex; align-items: center; gap: var(--bk-space-1); width: 100%;
       min-height: var(--bk-nav-group-label-height, var(--bk-control-sm)); margin: 0;
       padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
-      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent));
+      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_bk-nav-group-base-indent));
       font: inherit; font-size: var(--bk-nav-group-label-font-size, var(--bk-group-label-size, var(--bk-text-xs)));
       font-weight: var(--bk-nav-group-label-font-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium))));
       letter-spacing: var(--bk-nav-group-label-letter-spacing, var(--bk-group-label-tracking, var(--bk-label-tracking, normal))); text-transform: var(--bk-nav-group-label-transform, var(--bk-group-label-transform, var(--bk-label-transform, none))); font-family: var(--bk-font-label, inherit);
@@ -239,9 +239,9 @@ export class BkNavGroup extends LitElement {
     }
     /* Shared interaction states (interactive) with the nav tokens; the ring goes inside (clipping sidebar) */
     .interactive {
-      --_hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
-      --_pressed: var(--bk-nav-item-pressed-bg, var(--bk-pressed));
-      --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-nav-item-pressed-bg, var(--bk-pressed));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     @media (hover: hover) { .interactive:hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); } }
     .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -253,7 +253,7 @@ export class BkNavGroup extends LitElement {
 
     /* Icon or link heading: looks like a nav item, items indented under it */
     :host([icon]) .heading, :host([href]) .heading, :host([nested][collapsible]) .heading {
-      gap: var(--bk-nav-item-gap, var(--bk-row-gap)); min-height: var(--_h);
+      gap: var(--bk-nav-item-gap, var(--bk-row-gap)); min-height: var(--_bk-nav-item-h);
       font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); color: var(--bk-nav-item-fg, var(--bk-text-muted));
     }
     :host([icon]) .heading .text, :host([href]) .heading .text, :host([nested][collapsible]) .heading .text { flex: 1; }
@@ -265,7 +265,7 @@ export class BkNavGroup extends LitElement {
     .end { display: inline-flex; align-items: center; flex: none; }
     .count { background: var(--bk-nav-count-bg, var(--bk-count-bg)); color: var(--bk-nav-count-fg, var(--bk-count-fg)); }
     /* A row with more than the heading (a link with a chevron, actions) takes hover and current as a whole. */
-    .head.row > .heading { --_hover: transparent; --_pressed: transparent; }
+    .head.row > .heading { --_bk-interactive-hover: transparent; --_bk-interactive-pressed: transparent; }
     @media (hover: hover) {
       .head.row:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); }
       .head.row:hover > .heading { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
@@ -286,8 +286,8 @@ export class BkNavGroup extends LitElement {
     .toggle { position: relative; z-index: 1; }
     /* Without an icon the chevron is the lead: it takes the icon column, the name starts where item names start. */
     .toggle.lead {
-      place-items: center start; inline-size: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
-      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent));
+      place-items: center start; inline-size: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_bk-nav-group-base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
+      padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_bk-nav-group-base-indent));
     }
     .head.lead > .heading { padding-inline-start: 0; }
     .actions { display: none; flex: none; align-items: center; gap: var(--bk-space-0); padding-inline-end: var(--bk-space-1); }
@@ -316,22 +316,22 @@ export class BkNavGroup extends LitElement {
     .items { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
     :host([icon]) .tree, :host([href]) .tree, :host([nested][collapsible]) .tree {
       position: relative; padding-block-start: var(--bk-nav-gap, var(--bk-row-spacing));
-      --_nav-indent: calc(var(--_base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
+      --_bk-nav-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
     }
     :host([icon]) .tree::before, :host([href]) .tree::before, :host([nested][collapsible]) .tree::before {
       content: ""; position: absolute; top: var(--bk-space-1); bottom: var(--bk-space-1); width: var(--bk-border-width);
-      inset-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) / 2);
+      inset-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_bk-nav-group-base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) / 2);
       background: var(--bk-nav-group-guide, var(--bk-line));
     }
 
     /* A group whose chevron leads (nested, collapsible, no icon): the chevron is the icon column of its
        items, so they line up under the heading, without a guide line. Sub-groups still go one level deeper. */
     :host([nested][collapsible]:not([icon])) .tree {
-      --_nav-indent: calc(var(--_base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
-      --_nav-sub-indent: calc(var(--_base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
+      --_bk-nav-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
+      --_bk-nav-sub-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
     }
     :host([nested][collapsible]:not([icon])) .tree::before { content: none; }
-    :host([nested][collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_nav-indent: var(--_nav-sub-indent); }
+    :host([nested][collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_bk-nav-indent: var(--_bk-nav-sub-indent); }
 
     /* A group of a tree (nested, collapsible) is a card: its name in full text and semibold over its items in regular
        weight, the items' marks under its name; a resting surface with padding around its rows, the rows' radius, and
@@ -339,17 +339,17 @@ export class BkNavGroup extends LitElement {
        and that inset come off its rows' indent, so its rows' text stays on the lines of the rows around it.
        A group inside such a card is a plain row of it; in the rail's flyout, which floats, the card is a tint. */
     :host([nested][collapsible]) .heading { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
-    :host([nested][collapsible]) .tree { --_nav-tree-item-weight: var(--bk-weight-regular); }
+    :host([nested][collapsible]) .tree { --_bk-nav-tree-item-weight: var(--bk-weight-regular); }
     :host([nested][collapsible]:not([collapsed])) {
       /* A list of tinted rows: the inset of the card equals the gap between its rows. */
-      --_card-pad: var(--_nav-card-pad, var(--bk-row-spacing));
-      --_card-inset: var(--_nav-card-inset, var(--_nav-indent, 0px));
-      --_base-indent: calc(var(--_nav-indent, 0px) - var(--_card-inset) - var(--_card-pad));
-      margin-inline-start: var(--_card-inset); margin-block-end: var(--_nav-card-gap, var(--bk-space-2)); padding: var(--_card-pad);
-      background: var(--_nav-card-bg, var(--bk-surface)); box-shadow: var(--_nav-card-shadow, var(--bk-layer-raised-shadow));
+      --_bk-nav-group-card-pad: var(--_bk-nav-card-pad, var(--bk-row-spacing));
+      --_bk-nav-group-card-inset: var(--_bk-nav-card-inset, var(--_bk-nav-indent, 0px));
+      --_bk-nav-group-base-indent: calc(var(--_bk-nav-indent, 0px) - var(--_bk-nav-group-card-inset) - var(--_bk-nav-group-card-pad));
+      margin-inline-start: var(--_bk-nav-group-card-inset); margin-block-end: var(--_bk-nav-card-gap, var(--bk-space-2)); padding: var(--_bk-nav-group-card-pad);
+      background: var(--_bk-nav-card-bg, var(--bk-surface)); box-shadow: var(--_bk-nav-card-shadow, var(--bk-layer-raised-shadow));
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
     }
-    :host([nested][collapsible]) .tree { --_nav-card-pad: 0px; --_nav-card-inset: 0px; --_nav-card-gap: 0px; --_nav-card-bg: transparent; --_nav-card-shadow: none; }
+    :host([nested][collapsible]) .tree { --_bk-nav-card-pad: 0px; --_bk-nav-card-inset: 0px; --_bk-nav-card-gap: 0px; --_bk-nav-card-bg: transparent; --_bk-nav-card-shadow: none; }
 
     /* Rail, section group: a divider instead of the heading, items always visible */
     .divider { display: none; height: var(--bk-border-width); margin: var(--bk-space-2) var(--bk-space-1); background: var(--bk-nav-group-guide, var(--bk-line)); }
@@ -360,7 +360,7 @@ export class BkNavGroup extends LitElement {
 
     /* Rail, icon group: one square button and a flyout */
     .rail-button {
-      position: relative; display: grid; place-items: center; width: var(--_h); height: var(--_h); padding: 0; margin: 0;
+      position: relative; display: grid; place-items: center; width: var(--_bk-nav-item-h); height: var(--_bk-nav-item-h); padding: 0; margin: 0;
       border: 0; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); background: none; font: inherit;
       color: var(--bk-nav-item-fg, var(--bk-text-muted));
     }
@@ -369,26 +369,26 @@ export class BkNavGroup extends LitElement {
     .rail-button.current .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
     /* The rail flyout and the horizontal dropdown: the shared popup surface with the --bk-nav-flyout-* tokens. */
     .flyout {
-      --_popup-bg: var(--bk-nav-flyout-bg);
-      --_popup-fg: initial;
-      --_popup-border: var(--bk-nav-flyout-border);
-      --_popup-radius: var(--bk-nav-flyout-radius);
-      --_popup-shadow: var(--bk-nav-flyout-shadow);
-      --_popup-padding: var(--bk-nav-flyout-padding);
-      --_popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-2));
-      --_popup-max-width: var(--bk-width-sidebar);
-      --_popup-max-height: initial;
+      --_bk-popup-bg: var(--bk-nav-flyout-bg);
+      --_bk-popup-fg: initial;
+      --_bk-popup-border: var(--bk-nav-flyout-border);
+      --_bk-popup-radius: var(--bk-nav-flyout-radius);
+      --_bk-popup-shadow: var(--bk-nav-flyout-shadow);
+      --_bk-popup-padding: var(--bk-nav-flyout-padding);
+      --_bk-popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-2));
+      --_bk-popup-max-width: var(--bk-width-sidebar);
+      --_bk-popup-max-height: initial;
       min-width: var(--bk-nav-flyout-width, var(--bk-popup-min-width));
     }
     .panel { padding: var(--bk-nav-panel-padding, var(--bk-space-4)); }
     .panel[hidden], .items[hidden] { display: none; }
-    .flyout.has-panel { --_popup-max-width: var(--bk-nav-panel-width, var(--bk-width-narrow)); min-width: min(var(--bk-nav-panel-width, var(--bk-width-narrow)), 100vw); }
-    :host([horizontal]) .flyout { --_popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-1-5)); }
+    .flyout.has-panel { --_bk-popup-max-width: var(--bk-nav-panel-width, var(--bk-width-narrow)); min-width: min(var(--bk-nav-panel-width, var(--bk-width-narrow)), 100vw); }
+    :host([horizontal]) .flyout { --_bk-popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-1-5)); }
     /* Horizontal: a tab-row button opening a dropdown */
     :host([horizontal]) { margin: 0; display: flex; }
     :host([horizontal]) .popup { display: flex; }
     .drop-button {
-      position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1); height: var(--_h); margin: 0;
+      position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1); height: var(--_bk-nav-item-h); margin: 0;
       padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline)); border: 0; background: none; white-space: nowrap;
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); font: inherit;
       font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-nav-item-font-weight, var(--bk-weight-medium));
@@ -404,7 +404,7 @@ export class BkNavGroup extends LitElement {
     }
     .popup .drop-button .chevron { rotate: 0deg; }
     .popup .drop-button[aria-expanded="true"] .chevron { rotate: 180deg; }
-    .flyout .items { --_nav-indent: 0px; --_nav-card-bg: var(--bk-neutral-soft); --_nav-card-shadow: none; }
+    .flyout .items { --_bk-nav-indent: 0px; --_bk-nav-card-bg: var(--bk-neutral-soft); --_bk-nav-card-shadow: none; }
     .flyout-title {
       display: flex; align-items: center; min-height: var(--bk-control-sm); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
       font-size: var(--bk-nav-group-label-font-size, var(--bk-group-label-size, var(--bk-text-xs))); font-weight: var(--bk-weight-semibold);

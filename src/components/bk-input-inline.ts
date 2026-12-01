@@ -168,11 +168,11 @@ export class BkInputInline extends LitElement {
        reach over the line by the same amount above and below instead of making the line taller, so the text stays. */
     .pencil {
       display: inline-flex;
-      --_ctl: var(--bk-control-md);
-      margin-block: min(0px, calc((1lh - var(--_ctl)) / 2));
+      --_bk-input-inline-ctl: var(--bk-control-md);
+      margin-block: min(0px, calc((1lh - var(--_bk-input-inline-ctl)) / 2));
     }
-    :host([size="sm"]) .pencil { --_ctl: var(--bk-control-sm); }
-    :host([size="lg"]) .pencil { --_ctl: var(--bk-control-lg); }
+    :host([size="sm"]) .pencil { --_bk-input-inline-ctl: var(--bk-control-sm); }
+    :host([size="lg"]) .pencil { --_bk-input-inline-ctl: var(--bk-control-lg); }
     .pencil { opacity: 0; transition: opacity var(--bk-duration-fast); }
     /* The pencil reaches over the line: its focus ring goes inside it, so it does not touch the text around. */
     .pencil bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }

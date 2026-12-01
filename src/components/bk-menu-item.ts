@@ -367,14 +367,14 @@ export class BkMenuItem extends LitElement {
   static styles = [base, popupSurface, popupMotion, css`
     :host {
       display: block;
-      --_fg: var(--bk-menu-item-fg, var(--bk-text));
-      --_icon: var(--bk-menu-item-icon-color, var(--bk-text-muted));
-      --_highlight: var(--bk-menu-item-hover-bg, var(--bk-hover));
+      --_bk-menu-item-fg: var(--bk-menu-item-fg, var(--bk-text));
+      --_bk-menu-item-icon: var(--bk-menu-item-icon-color, var(--bk-text-muted));
+      --_bk-menu-item-highlight: var(--bk-menu-item-hover-bg, var(--bk-hover));
     }
     :host([tone="danger"]) {
-      --_fg: var(--bk-menu-item-danger-fg, var(--bk-danger-text));
-      --_icon: var(--bk-menu-item-danger-fg, var(--bk-danger-text));
-      --_highlight: var(--bk-menu-item-danger-hover-bg, var(--bk-danger-soft));
+      --_bk-menu-item-fg: var(--bk-menu-item-danger-fg, var(--bk-danger-text));
+      --_bk-menu-item-icon: var(--bk-menu-item-danger-fg, var(--bk-danger-text));
+      --_bk-menu-item-highlight: var(--bk-menu-item-danger-hover-bg, var(--bk-danger-soft));
     }
     .item {
       display: flex; align-items: center; gap: var(--bk-menu-item-gap, var(--bk-row-gap));
@@ -382,14 +382,14 @@ export class BkMenuItem extends LitElement {
       padding-inline-end: var(--bk-menu-item-padding-end, var(--bk-row-pad-inline));
       border-radius: var(--bk-menu-item-radius, var(--bk-row-radius));
       font-size: var(--bk-menu-item-font-size, var(--bk-text-md)); line-height: var(--bk-leading-tight);
-      color: var(--_fg); text-decoration: none; white-space: nowrap; cursor: pointer; user-select: none;
+      color: var(--_bk-menu-item-fg); text-decoration: none; white-space: nowrap; cursor: pointer; user-select: none;
       -webkit-tap-highlight-color: transparent; outline: none;
       transition: background-color var(--bk-duration-fast);
     }
     :host([current]) .item { background: var(--bk-menu-item-current-bg, var(--bk-selected)); }
     /* Focus follows the pointer in a menu, so the focused item and the hovered one look the same. */
-    .item:focus { background: var(--_highlight); }
-    @media (hover: hover) { :host(:not([disabled])) .item:hover { background: var(--_highlight); } }
+    .item:focus { background: var(--_bk-menu-item-highlight); }
+    @media (hover: hover) { :host(:not([disabled])) .item:hover { background: var(--_bk-menu-item-highlight); } }
     :host(:not([disabled])) .item:active { background: var(--bk-menu-item-pressed-bg, var(--bk-pressed)); } /* as specific as hover: a press is always over the item */
     /* Keyboard focus also gets the ring, inside the item because the menu panel clips. */
     .item:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
@@ -408,7 +408,7 @@ export class BkMenuItem extends LitElement {
     }
     :host([tile]) .text { flex: none; }
     .preview { display: grid; place-items: center; }
-    bk-icon, ::slotted(bk-icon) { flex: none; color: var(--_icon); --bk-icon-size: var(--bk-icon-sm); }
+    bk-icon, ::slotted(bk-icon) { flex: none; color: var(--_bk-menu-item-icon); --bk-icon-size: var(--bk-icon-sm); }
     /* Start content sits in the icon column: something smaller than an icon (a status dot) is centred in it. */
     /* The start column centres what it holds; the slotted element keeps its own box (a status dot stays a dot). */
     .start {
@@ -434,17 +434,17 @@ export class BkMenuItem extends LitElement {
     .chevron { flex: none; margin-inline-start: var(--bk-space-2); color: var(--bk-menu-item-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-sm); }
     :host(:dir(rtl)) .chevron { scale: -1 1; }
     /* The parent of an open submenu keeps its highlight while focus is in the submenu. */
-    .item.open { background: var(--_highlight); }
+    .item.open { background: var(--_bk-menu-item-highlight); }
     .submenu {
-      --_popup-bg: var(--bk-menu-submenu-bg, var(--bk-menu-bg));
-      --_popup-fg: var(--bk-menu-fg);
-      --_popup-border: var(--bk-menu-submenu-border, var(--bk-menu-border));
-      --_popup-radius: var(--bk-menu-submenu-radius, var(--bk-menu-radius));
-      --_popup-shadow: var(--bk-menu-submenu-shadow, var(--bk-menu-shadow));
-      --_popup-padding: var(--bk-menu-submenu-padding, var(--bk-menu-padding));
-      --_popup-offset: var(--bk-menu-submenu-offset);
-      --_popup-max-width: var(--bk-popup-width-md);
-      --_popup-max-height: var(--bk-menu-submenu-max-height, var(--bk-popup-height-md));
+      --_bk-popup-bg: var(--bk-menu-submenu-bg, var(--bk-menu-bg));
+      --_bk-popup-fg: var(--bk-menu-fg);
+      --_bk-popup-border: var(--bk-menu-submenu-border, var(--bk-menu-border));
+      --_bk-popup-radius: var(--bk-menu-submenu-radius, var(--bk-menu-radius));
+      --_bk-popup-shadow: var(--bk-menu-submenu-shadow, var(--bk-menu-shadow));
+      --_bk-popup-padding: var(--bk-menu-submenu-padding, var(--bk-menu-padding));
+      --_bk-popup-offset: var(--bk-menu-submenu-offset);
+      --_bk-popup-max-width: var(--bk-popup-width-md);
+      --_bk-popup-max-height: var(--bk-menu-submenu-max-height, var(--bk-popup-height-md));
       min-width: var(--bk-menu-submenu-min-width, var(--bk-popup-min-width));
       /* The items of the submenu are rows of a list: the panel itself takes no focus ring. */
       outline: none;

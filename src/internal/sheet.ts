@@ -11,11 +11,11 @@ import { sheetActive } from "./anchor.js";
  */
 export const sheetStyles = css`
   [popover][data-sheet] {
-    --_shift: 0 100%;
+    --_bk-popup-shift: 0 100%;
     position: fixed; inset: auto 0 var(--bk-keyboard-inset, 0px) 0; width: auto; min-width: 0 !important; max-width: none; margin: 0;
     max-height: min(var(--bk-popover-sheet-max-height, 90dvh), calc(100dvh - var(--bk-safe-top) - var(--bk-space-4)));
-    padding-inline: max(var(--_popup-padding, var(--bk-space-3)), var(--bk-safe-start), var(--bk-safe-end));
-    padding-block-end: max(var(--_popup-padding, var(--bk-space-3)), var(--bk-safe-bottom));
+    padding-inline: max(var(--_bk-popup-padding, var(--bk-space-3)), var(--bk-safe-start), var(--bk-safe-end));
+    padding-block-end: max(var(--_bk-popup-padding, var(--bk-space-3)), var(--bk-safe-bottom));
     border-radius: var(--bk-popover-sheet-radius, var(--bk-radius-xl)) var(--bk-popover-sheet-radius, var(--bk-radius-xl)) 0 0;
     border-block-end-width: 0;
   }

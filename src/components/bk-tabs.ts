@@ -204,25 +204,25 @@ export class BkTabs extends LitElement {
     /* In a container with a height (a bk-pane) the tabs fill it and hand the rest to the selected panel; otherwise as tall as their content. */
     :host {
       display: flex; flex-direction: column; block-size: 100%; min-height: 0;
-      --_panel-padding: var(--bk-space-4) 0 0;
-      --_tab-indicator-inset: auto 0 0 0;
-      --_tab-indicator-scale: 0.4 1;
-      --_tab-h: var(--bk-tabs-tab-height-md, var(--bk-control-md));
-      --_tab-px: var(--bk-tabs-tab-padding-md, var(--bk-space-3));
-      --_tab-fs: var(--bk-tabs-tab-font-size-md, var(--bk-type-body));
-      --_tab-icon: var(--bk-control-icon-md);
+      --_bk-tabs-panel-padding: var(--bk-space-4) 0 0;
+      --_bk-tab-indicator-inset: auto 0 0 0;
+      --_bk-tab-indicator-scale: 0.4 1;
+      --_bk-tab-h: var(--bk-tabs-tab-height-md, var(--bk-control-md));
+      --_bk-tab-px: var(--bk-tabs-tab-padding-md, var(--bk-space-3));
+      --_bk-tab-fs: var(--bk-tabs-tab-font-size-md, var(--bk-type-body));
+      --_bk-tab-icon: var(--bk-control-icon-md);
     }
     :host([size="sm"]) {
-      --_tab-h: var(--bk-tabs-tab-height-sm, var(--bk-control-sm));
-      --_tab-px: var(--bk-tabs-tab-padding-sm, var(--bk-space-2));
-      --_tab-fs: var(--bk-tabs-tab-font-size-sm, var(--bk-type-small));
-      --_tab-icon: var(--bk-control-icon-sm);
+      --_bk-tab-h: var(--bk-tabs-tab-height-sm, var(--bk-control-sm));
+      --_bk-tab-px: var(--bk-tabs-tab-padding-sm, var(--bk-space-2));
+      --_bk-tab-fs: var(--bk-tabs-tab-font-size-sm, var(--bk-type-small));
+      --_bk-tab-icon: var(--bk-control-icon-sm);
     }
     :host([size="lg"]) {
-      --_tab-h: var(--bk-tabs-tab-height-lg, var(--bk-control-lg));
-      --_tab-px: var(--bk-tabs-tab-padding-lg, var(--bk-space-4));
-      --_tab-fs: var(--bk-tabs-tab-font-size-lg, var(--bk-type-lead));
-      --_tab-icon: var(--bk-control-icon-lg);
+      --_bk-tab-h: var(--bk-tabs-tab-height-lg, var(--bk-control-lg));
+      --_bk-tab-px: var(--bk-tabs-tab-padding-lg, var(--bk-space-4));
+      --_bk-tab-fs: var(--bk-tabs-tab-font-size-lg, var(--bk-type-lead));
+      --_bk-tab-icon: var(--bk-control-icon-lg);
     }
     .tabs { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
     .bar {
@@ -240,24 +240,24 @@ export class BkTabs extends LitElement {
     :host([orientation="vertical"]) .more { display: none; }
     .end { display: flex; align-items: center; gap: var(--bk-space-cluster); flex: none; }
     .add {
-      flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-tabs-add-size, var(--_tab-h)); block-size: var(--bk-tabs-add-size, var(--_tab-h));
+      flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-tabs-add-size, var(--_bk-tab-h)); block-size: var(--bk-tabs-add-size, var(--_bk-tab-h));
       padding: 0; margin: 0; border: 0; background: none; font: inherit; color: var(--bk-tabs-add-fg, var(--bk-text-muted));
       border-radius: var(--bk-tabs-add-radius, var(--bk-radius-sm));
-      --_hover: var(--bk-tabs-add-hover-bg, var(--bk-hover)); --_pressed: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
-      --bk-icon-size: var(--_tab-icon);
+      --_bk-interactive-hover: var(--bk-tabs-add-hover-bg, var(--bk-hover)); --_bk-interactive-pressed: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
+      --bk-icon-size: var(--_bk-tab-icon);
     }
     .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
     .panels ::slotted(bk-tabs-panel) { flex: 1; min-height: 0; }
 
     :host([orientation="vertical"]) {
-      --_panel-padding: 0 0 0 var(--bk-space-5);
-      --_tab-indicator-inset: 0 0 0 auto;
-      --_tab-indicator-block: auto;
-      --_tab-indicator-inline: var(--bk-tabs-indicator-width, var(--bk-indicator-width));
-      --_tab-indicator-scale: 1 0.4;
-      --_tab-justify: flex-start;
+      --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-5);
+      --_bk-tab-indicator-inset: 0 0 0 auto;
+      --_bk-tab-indicator-block: auto;
+      --_bk-tab-indicator-inline: var(--bk-tabs-indicator-width, var(--bk-indicator-width));
+      --_bk-tab-indicator-scale: 1 0.4;
+      --_bk-tab-justify: flex-start;
     }
-    :host([orientation="vertical"]:dir(rtl)) { --_panel-padding: 0 var(--bk-space-5) 0 0; --_tab-indicator-inset: 0 auto 0 0; }
+    :host([orientation="vertical"]:dir(rtl)) { --_bk-tabs-panel-padding: 0 var(--bk-space-5) 0 0; --_bk-tab-indicator-inset: 0 auto 0 0; }
     :host([orientation="vertical"]) .tabs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
     :host([orientation="vertical"]) .bar {
       flex-direction: column; align-items: stretch; box-shadow: none;
@@ -267,13 +267,13 @@ export class BkTabs extends LitElement {
     :host([orientation="vertical"]) .end { flex-direction: column; align-items: stretch; }
 
     :host([variant="pills"]) {
-      --_tab-indicator-display: none;
-      --_tab-radius: var(--bk-tabs-pill-radius, var(--bk-radius-md));
-      --_tab-bg-selected: var(--bk-tabs-pill-bg, var(--bk-accent-soft));
-      --_tab-fg-selected: var(--bk-tabs-pill-fg, var(--bk-accent-text));
+      --_bk-tab-indicator-display: none;
+      --_bk-tab-radius: var(--bk-tabs-pill-radius, var(--bk-radius-md));
+      --_bk-tab-bg-selected: var(--bk-tabs-pill-bg, var(--bk-accent-soft));
+      --_bk-tab-fg-selected: var(--bk-tabs-pill-fg, var(--bk-accent-text));
     }
     :host([variant="pills"]) .bar { box-shadow: none; border: 0; }
-    :host([variant="pills"][orientation="vertical"]) { --_panel-padding: 0 0 0 var(--bk-space-4); }
+    :host([variant="pills"][orientation="vertical"]) { --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-4); }
     @media (forced-colors: active) {
       .bar { border-block-end: var(--bk-border-width) solid CanvasText; }
       :host([variant="pills"]) .bar { border: 0; }

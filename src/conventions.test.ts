@@ -98,6 +98,15 @@ describe("token naming", () => {
 describe("styling conventions", () => {
   // Spacing and shadows: no literal pixel values except 1px (hairlines), also not as var() fallbacks.
   const SPACING = /(?:^|[;{\s])((?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left|box-shadow)(?:-[a-z-]+)?)\s*:\s*([^;}`]*)/g;
+  it("a private variable carries the name of its component or its shared module: --_bk-<name>-<what>", () => {
+    // A private variable inherits into slotted content and into nested components. A plain name (--_h) of an outer
+    // component reaches an inner component that reads the same name.
+    const all = import.meta.glob(["./components/*.ts", "./internal/**/*.ts", "./charts/**/*.ts", "!./**/*.test.ts", "!./**/*.stories.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const bad = Object.entries(all).flatMap(([file, src]) => [...new Set([...src.matchAll(/--_[a-zA-Z0-9][\w-]*/g)].map((m) => m[0]))]
+      .filter((v) => !v.startsWith("--_bk-")).map((v) => `${file}: ${v}`));
+    expect(bad).toEqual([]);
+  });
+
   it("spacing and shadows use tokens, not pixel literals", () => {
     const bad: string[] = [];
     for (const [file, src] of componentSources) {

@@ -73,22 +73,22 @@ export class BkLogo extends LitElement {
 
   static styles = [base, hueColors, css`
     :host {
-      --_size: var(--bk-logo-size, var(--bk-icon-md));
+      --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-md));
       display: inline-grid; flex: none; vertical-align: middle;
-      width: var(--_size); height: var(--_size);
+      width: var(--_bk-logo-size); height: var(--_bk-logo-size);
     }
-    :host([size="sm"]) { --_size: var(--bk-logo-size, var(--bk-icon-sm)); }
-    :host([size="lg"]) { --_size: var(--bk-logo-size, var(--bk-icon-lg)); }
+    :host([size="sm"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-sm)); }
+    :host([size="lg"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-lg)); }
     img, .initials { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: var(--bk-logo-radius, var(--bk-radius-xs)); }
     img { object-fit: contain; }
     img.loading { visibility: hidden; }
     .initials {
       display: grid; place-items: center;
-      background: var(--bk-logo-bg, var(--_hue-bg)); color: var(--bk-logo-fg, var(--_hue-fg));
-      font-size: calc(var(--_size) * 0.5); font-weight: var(--bk-logo-font-weight, var(--bk-weight-semibold));
+      background: var(--bk-logo-bg, var(--_bk-hue-bg)); color: var(--bk-logo-fg, var(--_bk-hue-fg));
+      font-size: calc(var(--_bk-logo-size) * 0.5); font-weight: var(--bk-logo-font-weight, var(--bk-weight-semibold));
       line-height: 1; letter-spacing: -0.02em; user-select: none;
     }
-    .initials.two { font-size: calc(var(--_size) * 0.4); }
+    .initials.two { font-size: calc(var(--_bk-logo-size) * 0.4); }
     @media (forced-colors: active) { .initials { border: var(--bk-border-width) solid CanvasText; } }
   `];
 
@@ -96,7 +96,7 @@ export class BkLogo extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("src")) this.state = this.src ? known.get(this.src) ?? "loading" : "none";
-    if (changed.has("name")) this.style.setProperty("--_h", String(hue(this.name)));
+    if (changed.has("name")) this.style.setProperty("--_bk-hue-h", String(hue(this.name)));
     // Every update: a locale change re-renders without changed properties.
     if (this.decorative) {
       this.setAttribute("aria-hidden", "true");

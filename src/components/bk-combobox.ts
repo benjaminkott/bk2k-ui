@@ -207,7 +207,7 @@ export class BkCombobox extends ChoiceField {
   }
 
   static styles = [...choiceFieldStyles("combobox"), css`
-    :host { --_font-size: var(--bk-combobox-font-size); }
+    :host { --_bk-text-field-font-size: var(--bk-combobox-font-size); }
     .box { cursor: text; }
     .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-combobox-tag-gap, var(--bk-space-1)); }
     .box.has-tags { padding-block: var(--bk-combobox-tags-padding, var(--bk-space-1)); }
@@ -226,8 +226,8 @@ export class BkCombobox extends ChoiceField {
     }
     .status {
       display: flex; align-items: center; gap: var(--bk-listbox-option-gap, var(--bk-row-gap));
-      min-height: var(--_opt-height);
-      padding: var(--_opt-pad-block) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
+      min-height: var(--_bk-opt-height);
+      padding: var(--_bk-opt-pad-block) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
       font-size: var(--bk-listbox-option-font-size, var(--bk-type-body)); line-height: var(--bk-leading-tight);
       color: var(--bk-combobox-status-color, var(--bk-text-muted));
     }

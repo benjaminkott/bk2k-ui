@@ -206,7 +206,10 @@ role:
 - An element that is only loaded with `import type` is never defined. Load it with a side-effect
   import (`import "./bk-x.js"`) next to the type import.
 - A private `--_x` variable has a name that only its component uses (`--_bk-text-c`, not `--_c`).
-  Private variables inherit into slotted content and into nested components.
+  Private variables inherit into slotted content and into nested components. A variable that shared
+  styles read carries the name of the shared module (`--_bk-popup-bg`, `--_bk-interactive-hover`). A
+  variable that a parent sets for its items carries the name of the family (`--_bk-tab-h`).
+  `src/conventions.test.ts` checks the prefix `--_bk-`.
 - `src/base.ts` (the base styles for the shadow roots of an app) sets `box-sizing: border-box` on
   every element. Do not use `inherit` there: a slot without a base rule passes on `content-box`.
 - A loading visual (spinner, skeleton, busy veil) waits for `--bk-loading-delay` and stays at least

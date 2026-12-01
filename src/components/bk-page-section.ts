@@ -156,35 +156,35 @@ export class BkPageSection extends LitElement {
 
   static styles = [base, css`
     :host {
-      display: block; --_w: var(--bk-page-section-width-default, var(--bk-width-page));
-      background: var(--bk-page-section-bg, var(--_bg, transparent));
+      display: block; --_bk-page-section-w: var(--bk-page-section-width-default, var(--bk-width-page));
+      background: var(--bk-page-section-bg, var(--_bk-page-section-bg, transparent));
       border-block-start: var(--bk-page-section-border, none);
     }
-    .band { padding-block: var(--bk-page-section-padding-block, var(--_pb, var(--bk-space-section))); }
+    .band { padding-block: var(--bk-page-section-padding-block, var(--_bk-page-section-pb, var(--bk-space-section))); }
     /* With a trail, the trail sets the space above: it sits at the same place on every page. */
     .band.trail-on { padding-block-start: 0; }
     /* After a section on the same background, the space between them is one section space, not two. */
     .band.joined { padding-block-start: 0; }
     .trail {
-      --_pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
-      max-width: calc(var(--bk-page-section-width-default, var(--bk-width-page)) + 2 * var(--_pi)); margin-inline: auto;
-      padding: var(--bk-page-section-breadcrumbs-top, var(--bk-space-6)) var(--_pi) var(--bk-page-section-breadcrumbs-gap, var(--bk-space-8));
+      --_bk-page-section-pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
+      max-width: calc(var(--bk-page-section-width-default, var(--bk-width-page)) + 2 * var(--_bk-page-section-pi)); margin-inline: auto;
+      padding: var(--bk-page-section-breadcrumbs-top, var(--bk-space-6)) var(--_bk-page-section-pi) var(--bk-page-section-breadcrumbs-gap, var(--bk-space-8));
     }
     :host([sticky]) {
       position: sticky; top: var(--bk-page-section-sticky-top, var(--bk-shell-app-sticky-top, 0px)); z-index: calc(var(--bk-z-sticky) - 1);
       /* Opaque in the colour of the page (or of its layer), so nothing changes colour under the header. */
-      --_bg: var(--bk-app-bg);
+      --_bk-page-section-bg: var(--bk-app-bg);
       border-block-end: var(--bk-page-section-sticky-border, var(--bk-border-width) solid var(--bk-layer-sticky-border));
-      --_pb: var(--bk-space-2);
+      --_bk-page-section-pb: var(--bk-space-2);
     }
-    :host([width="narrow"]) { --_w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
-    :host([width="wide"]) { --_w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
-    :host([width="full"]) { --_w: none; }
-    :host([layer="base"]) { --_bg: var(--bk-layer-base-bg); }
-    :host([layer="sunken"]) { --_bg: var(--bk-layer-sunken-bg); }
-    :host([layer="raised"]) { --_bg: var(--bk-layer-raised-bg); }
+    :host([width="narrow"]) { --_bk-page-section-w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
+    :host([width="wide"]) { --_bk-page-section-w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
+    :host([width="full"]) { --_bk-page-section-w: none; }
+    :host([layer="base"]) { --_bk-page-section-bg: var(--bk-layer-base-bg); }
+    :host([layer="sunken"]) { --_bk-page-section-bg: var(--bk-layer-sunken-bg); }
+    :host([layer="raised"]) { --_bk-page-section-bg: var(--bk-layer-raised-bg); }
     /* Bands: the section is a scope (data-bk-scope), so the section derives the colours below again inside it. */
-    :host([band]) { --_bg: var(--bk-bg); color: var(--bk-text); }
+    :host([band]) { --_bk-page-section-bg: var(--bk-bg); color: var(--bk-text); }
     /* The ink band is a dark band: the dark canvas of the palette, a step above the dark page, with its full chroma. */
     :host([band="ink"]:not([variant="soft"])) { color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1; }
     :host([band="canvas"]) { color-scheme: light; --bk-canvas-chroma: 1; }
@@ -207,8 +207,8 @@ export class BkPageSection extends LitElement {
     }
     /* The width is the content's: the padding comes on top, so a section's content lines up with the page width. */
     .inner {
-      --_pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
-      max-width: calc(var(--_w) + 2 * var(--_pi)); margin-inline: auto; padding-inline: var(--_pi);
+      --_bk-page-section-pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
+      max-width: calc(var(--_bk-page-section-w) + 2 * var(--_bk-page-section-pi)); margin-inline: auto; padding-inline: var(--_bk-page-section-pi);
     }
     /* The head: the titles keep a readable line, the actions stand at the end of the row, on the last line. */
     .head {
@@ -229,19 +229,19 @@ export class BkPageSection extends LitElement {
     }
     /* With an aside, the box grows by the aside: the content keeps the width of the section. */
     .inner.aside-on {
-      --_aside-w: var(--bk-page-section-aside-width, var(--bk-width-sidebar));
-      --_aside-gap: var(--bk-page-section-aside-gap, var(--bk-space-section));
-      max-width: calc(var(--_w) + var(--_aside-w) + var(--_aside-gap) + 2 * var(--_pi));
+      --_bk-page-section-aside-w: var(--bk-page-section-aside-width, var(--bk-width-sidebar));
+      --_bk-page-section-aside-gap: var(--bk-page-section-aside-gap, var(--bk-space-section));
+      max-width: calc(var(--_bk-page-section-w) + var(--_bk-page-section-aside-w) + var(--_bk-page-section-aside-gap) + 2 * var(--_bk-page-section-pi));
     }
-    .body { display: flex; flex-wrap: wrap; gap: var(--_aside-gap); }
+    .body { display: flex; flex-wrap: wrap; gap: var(--_bk-page-section-aside-gap); }
     /* The column stretches to the height of the content, so the aside in it can stick. A wrapped column is as high as the aside: it does not stick. */
-    .aside { flex: 1 1 var(--_aside-w); min-inline-size: 0; }
+    .aside { flex: 1 1 var(--_bk-page-section-aside-w); min-inline-size: 0; }
     .aside > slot {
       display: block; position: sticky;
       top: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-page-section-aside-top, var(--bk-space-6)));
     }
-    .main { flex: 999 1 var(--_main-basis, var(--_w)); min-inline-size: 0; max-inline-size: var(--_w); }
-    :host([width="full"]) .main { --_main-basis: var(--bk-width-narrow); }
+    .main { flex: 999 1 var(--_bk-page-section-main-basis, var(--_bk-page-section-w)); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
+    :host([width="full"]) .main { --_bk-page-section-main-basis: var(--bk-width-narrow); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];

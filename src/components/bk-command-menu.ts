@@ -167,15 +167,15 @@ export class BkCommandMenu extends LitElement {
       background: var(--bk-command-menu-bg, transparent); color: var(--bk-command-menu-fg, var(--bk-text));
       border: var(--bk-command-menu-border, 0); border-radius: var(--bk-command-menu-radius, inherit);
       box-shadow: var(--bk-command-menu-shadow, none); font-family: var(--bk-font);
-      --_search-h: var(--bk-command-menu-search-height, calc(var(--bk-space-12) + var(--bk-space-2)));
+      --_bk-command-menu-search-h: var(--bk-command-menu-search-height, calc(var(--bk-space-12) + var(--bk-space-2)));
     }
     .search {
       display: flex; align-items: center; gap: var(--bk-space-3); flex: none;
-      padding: 0 var(--bk-space-4); min-block-size: var(--_search-h); border-bottom: var(--bk-border-width) solid var(--bk-line);
+      padding: 0 var(--bk-space-4); min-block-size: var(--_bk-command-menu-search-h); border-bottom: var(--bk-border-width) solid var(--bk-line);
     }
     .search > bk-icon { flex: none; color: var(--bk-text-muted); --bk-icon-size: var(--bk-icon-md); }
     input {
-      flex: 1; min-width: 0; block-size: var(--_search-h); border: 0; padding: 0; background: transparent; color: inherit; outline: none;
+      flex: 1; min-width: 0; block-size: var(--_bk-command-menu-search-h); border: 0; padding: 0; background: transparent; color: inherit; outline: none;
       font: inherit; font-size: var(--bk-command-menu-input-size, var(--bk-type-lead));
     }
     input::placeholder { color: var(--bk-text-faint); opacity: 1; }
@@ -192,14 +192,14 @@ export class BkCommandMenu extends LitElement {
     [role="group"] + [role="group"] { margin-block-start: var(--bk-space-2); }
     /* Listbox rows (optionStyles); the highlighted option (aria-activedescendant, aria-selected) looks like a hovered one: the pointer moves the highlight. */
     .list {
-      --_opt-height: var(--bk-listbox-option-height, var(--bk-control-md));
-      --_opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
-      --_opt-hover: var(--bk-command-menu-option-hover-bg, var(--bk-listbox-option-hover-bg, var(--bk-hover)));
-      --_opt-active: var(--_opt-hover);
-      --_opt-pressed: var(--bk-command-menu-option-pressed-bg, var(--bk-listbox-option-pressed-bg, var(--bk-pressed)));
-      --_opt-selected-fg: var(--bk-command-menu-fg, var(--bk-text));
-      --_opt-selected-bg: var(--_opt-hover);
-      --_opt-selected-weight: var(--bk-weight-regular);
+      --_bk-opt-height: var(--bk-listbox-option-height, var(--bk-control-md));
+      --_bk-opt-pad-block: var(--bk-listbox-row-pad, var(--bk-row-pad));
+      --_bk-opt-hover: var(--bk-command-menu-option-hover-bg, var(--bk-listbox-option-hover-bg, var(--bk-hover)));
+      --_bk-opt-active: var(--_bk-opt-hover);
+      --_bk-opt-pressed: var(--bk-command-menu-option-pressed-bg, var(--bk-listbox-option-pressed-bg, var(--bk-pressed)));
+      --_bk-opt-selected-fg: var(--bk-command-menu-fg, var(--bk-text));
+      --_bk-opt-selected-bg: var(--_bk-opt-hover);
+      --_bk-opt-selected-weight: var(--bk-weight-regular);
     }
     [role="option"].active .icon { color: currentColor; }
     [role="option"] .text { display: flex; align-items: baseline; gap: var(--bk-space-2); overflow: hidden; }

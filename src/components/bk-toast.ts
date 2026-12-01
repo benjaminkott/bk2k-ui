@@ -90,9 +90,9 @@ export class BkToast extends LitElement {
     :host {
       display: block; color: var(--bk-toast-fg, var(--bk-text));
       font-size: var(--bk-type-body); line-height: var(--bk-leading-tight);
-      --_msg-gap: var(--bk-toast-gap, var(--bk-space-3));
-      --_msg-content-gap: var(--bk-toast-content-gap, var(--bk-space-0));
-      --_msg-icon-color: var(--bk-toast-icon-color, var(--_tone-text));
+      --_bk-msg-gap: var(--bk-toast-gap, var(--bk-space-3));
+      --_bk-msg-content-gap: var(--bk-toast-content-gap, var(--bk-space-0));
+      --_bk-msg-icon-color: var(--bk-toast-icon-color, var(--_bk-message-tone-text));
     }
     /* The text starts a little lower to line up with the actions; the icon follows it. */
     .content { padding-block-start: var(--bk-space-0); }

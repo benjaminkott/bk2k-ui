@@ -113,32 +113,32 @@ export class BkAccordionItem extends LitElement {
 
   static styles = [base, interactive, css`
     :host {
-      display: block; border-block-end: var(--_accordion-line, var(--bk-border-width)) solid var(--bk-accordion-border, var(--bk-line));
-      --_pad: var(--bk-accordion-trigger-pad-block, var(--_accordion-pad, var(--bk-space-3)));
-      --_pad-inline: var(--bk-accordion-pad-inline, var(--_accordion-pad-inline, var(--bk-space-3)));
+      display: block; border-block-end: var(--_bk-accordion-line, var(--bk-border-width)) solid var(--bk-accordion-border, var(--bk-line));
+      --_bk-accordion-item-pad: var(--bk-accordion-trigger-pad-block, var(--bk-space-3));
+      --_bk-accordion-item-pad-inline: var(--bk-accordion-pad-inline, var(--bk-space-3));
       /* The hover tint of the button keeps off the hairlines: the item has an inset, the button gives it back. */
-      --_inset: var(--_accordion-inset, var(--bk-accordion-inset, var(--bk-space-1)));
-      padding-block: var(--_inset);
+      --_bk-accordion-item-inset: var(--_bk-accordion-inset, var(--bk-accordion-inset, var(--bk-space-1)));
+      padding-block: var(--_bk-accordion-item-inset);
     }
     .row { display: flex; align-items: center; gap: var(--bk-accordion-actions-gap, var(--bk-space-1)); }
     .heading { flex: 1; min-inline-size: 0; margin: 0; }
     .actions { display: flex; align-items: center; flex: none; gap: var(--bk-accordion-actions-gap, var(--bk-space-1)); }
     .actions[hidden] { display: none; }
     .trigger {
-      --_hover: var(--bk-accordion-hover-bg, var(--bk-hover));
-      --_pressed: var(--bk-accordion-pressed-bg, var(--bk-pressed));
-      --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-hover: var(--bk-accordion-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-accordion-pressed-bg, var(--bk-pressed));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
       display: flex; align-items: center; gap: var(--bk-accordion-gap, var(--bk-space-2)); inline-size: 100%;
       min-block-size: var(--bk-control-md); margin: 0; border: 0; background: none; text-align: start;
-      padding: calc(var(--_pad) - var(--_inset)) var(--_pad-inline);
+      padding: calc(var(--_bk-accordion-item-pad) - var(--_bk-accordion-item-inset)) var(--_bk-accordion-item-pad-inline);
       border-radius: var(--bk-accordion-radius, var(--bk-radius-md));
       font: inherit; font-family: var(--bk-font); font-size: var(--bk-accordion-font-size, var(--bk-type-body));
-      font-weight: var(--bk-accordion-font-weight, var(--_accordion-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-heading);
+      font-weight: var(--bk-accordion-font-weight, var(--_bk-accordion-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-heading);
       color: var(--bk-accordion-fg, var(--bk-text));
     }
     .label { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: var(--bk-space-0); }
     /* In a plain list a row is one line: the title ends in an ellipsis (the accordion sets it). */
-    .title { overflow: hidden; text-overflow: ellipsis; white-space: var(--_accordion-title-wrap, normal); }
+    .title { overflow: hidden; text-overflow: ellipsis; white-space: var(--_bk-accordion-title-wrap, normal); }
     .description {
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       color: var(--bk-accordion-description-fg, var(--bk-text-muted));
@@ -149,10 +149,10 @@ export class BkAccordionItem extends LitElement {
       flex: none; color: var(--bk-accordion-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-md);
       transition: rotate var(--bk-duration) var(--bk-ease);
     }
-    :host([open]) .chevron { rotate: var(--_accordion-chevron-open, 180deg); }
+    :host([open]) .chevron { rotate: var(--_bk-accordion-chevron-open, 180deg); }
     /* In a plain list the chevron leads (order, rotation from the accordion), so it lines up in rows with and without actions. */
-    .chevron { order: var(--_accordion-chevron-order, 0); rotate: calc(var(--_dir, 1) * var(--_accordion-chevron-closed, 0deg)); }
-    :host(:dir(rtl)) { --_dir: -1; }
+    .chevron { order: var(--_bk-accordion-chevron-order, 0); rotate: calc(var(--_bk-accordion-item-dir, 1) * var(--_bk-accordion-chevron-closed, 0deg)); }
+    :host(:dir(rtl)) { --_bk-accordion-item-dir: -1; }
     ::slotted([slot="start"]) { flex: none; }
     .panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--bk-duration) var(--bk-ease); }
     :host([open]) .panel { grid-template-rows: 1fr; }
@@ -161,15 +161,15 @@ export class BkAccordionItem extends LitElement {
        The content stays shown until the close animation ends. */
     .clip[hidden] { content-visibility: hidden; transition: content-visibility var(--bk-duration) allow-discrete; }
     .content {
-      padding: 0 var(--bk-accordion-content-pad-inline, var(--_pad-inline)) var(--bk-accordion-content-pad-block-end, calc(var(--_pad) + var(--bk-space-1)));
+      padding: 0 var(--bk-accordion-content-pad-inline, var(--_bk-accordion-item-pad-inline)) var(--bk-accordion-content-pad-block-end, calc(var(--_bk-accordion-item-pad) + var(--bk-space-1)));
       color: var(--bk-accordion-content-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
     }
     /* In a plain list the content starts after the row's chevron (the accordion sets the indent). Lists inside the
        content do not take it over. */
-    .content { padding-inline-start: calc(var(--bk-accordion-content-pad-inline, var(--_pad-inline)) + var(--_accordion-content-indent, 0px)); }
-    ::slotted(*) { --_accordion-content-indent: 0px; }
+    .content { padding-inline-start: calc(var(--bk-accordion-content-pad-inline, var(--_bk-accordion-item-pad-inline)) + var(--_bk-accordion-content-indent, 0px)); }
+    ::slotted(*) { --_bk-accordion-content-indent: 0px; }
     /* card: the item is the whole card; the surface around it draws the frame. */
-    :host([variant="card"]) { border-block-end: 0; --_inset: 0px; --_pad-inline: var(--bk-accordion-pad-inline, var(--bk-space-4)); }
+    :host([variant="card"]) { border-block-end: 0; --_bk-accordion-item-inset: 0px; --_bk-accordion-item-pad-inline: var(--bk-accordion-pad-inline, var(--bk-space-4)); }
     :host([variant="card"]) .trigger {
       font-weight: var(--bk-accordion-font-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       border-radius: var(--bk-accordion-radius, var(--bk-radius-container, var(--bk-radius-lg)));

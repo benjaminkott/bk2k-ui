@@ -98,7 +98,7 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
     return { y: g.y0 + g.fs + row * (g.fs + 4), flip };
   };
   for (const m of marks) {
-    const style = styleMap({ "--_c": markColor(m.tone) });
+    const style = styleMap({ "--_bk-chart-c": markColor(m.tone) });
     const label = m.label || (m.axis === "value" && m.value !== undefined ? chartT(locale, "chartReference") : "");
     // Pixel extent along the axis the mark sits on
     let a: number, b: number;
@@ -146,9 +146,9 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
 
 /** Styles for the drawing of renderMarks(): shared by the charts that take marks. */
 export const markStyles = css`
-  .mark-line { stroke: var(--_c); stroke-width: 1; stroke-dasharray: 4 3; shape-rendering: crispEdges; }
-  .mark-band { fill: var(--_c); opacity: var(--bk-chart-band-opacity); stroke: none; }
-  .mark-label { fill: var(--_c); paint-order: stroke; stroke: var(--bk-chart-surface); stroke-width: 3px; stroke-linejoin: round; }
+  .mark-line { stroke: var(--_bk-chart-c); stroke-width: 1; stroke-dasharray: 4 3; shape-rendering: crispEdges; }
+  .mark-band { fill: var(--_bk-chart-c); opacity: var(--bk-chart-band-opacity); stroke: none; }
+  .mark-label { fill: var(--_bk-chart-c); paint-order: stroke; stroke: var(--bk-chart-surface); stroke-width: 3px; stroke-linejoin: round; }
   @media (forced-colors: active) {
     .mark-line { stroke: GrayText; } .mark-band { fill: GrayText; } .mark-label { fill: CanvasText; stroke: Canvas; }
   }

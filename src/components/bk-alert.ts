@@ -106,9 +106,9 @@ export class BkAlert extends LitElement {
   static styles = [base, srOnly, messageStyles, css`
     :host {
       display: block;
-      --_msg-gap: var(--bk-alert-gap, var(--bk-space-3));
-      --_msg-content-gap: var(--bk-alert-content-gap, var(--bk-space-1));
-      --_msg-icon-color: var(--bk-alert-icon-color, var(--_tone-text));
+      --_bk-msg-gap: var(--bk-alert-gap, var(--bk-space-3));
+      --_bk-msg-content-gap: var(--bk-alert-content-gap, var(--bk-space-1));
+      --_bk-msg-icon-color: var(--bk-alert-icon-color, var(--_bk-message-tone-text));
     }
     .box {
       padding: var(--bk-alert-padding, var(--bk-space-3) var(--bk-space-4));
@@ -118,8 +118,8 @@ export class BkAlert extends LitElement {
       font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
     }
     :host([variant="soft"]) .box {
-      background: var(--bk-alert-bg, var(--_tone-soft));
-      border-color: var(--bk-alert-border, color-mix(in oklab, var(--_tone-text) 30%, transparent));
+      background: var(--bk-alert-bg, var(--_bk-message-tone-soft));
+      border-color: var(--bk-alert-border, color-mix(in oklab, var(--_bk-message-tone-text) 30%, transparent));
     }
     :host([banner]) .box { border-radius: var(--bk-alert-radius, 0); border-inline: 0; }
     :host(:focus) { outline: none; }

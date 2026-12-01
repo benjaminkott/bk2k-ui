@@ -217,9 +217,9 @@ export class BkDialog extends LitElement {
   static styles = [base, footerRegion, css`
     :host { display: contents; }
     dialog {
-      --_w: var(--bk-dialog-width, var(--bk-dialog-width-md));
-      --_pad: var(--bk-dialog-padding, var(--bk-space-6));
-      width: min(var(--_w), var(--bk-dialog-max-width, calc(100% - 2 * var(--bk-space-4))));
+      --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-md));
+      --_bk-dialog-pad: var(--bk-dialog-padding, var(--bk-space-6));
+      width: min(var(--_bk-dialog-w), var(--bk-dialog-max-width, calc(100% - 2 * var(--bk-space-4))));
       max-width: none; /* the width above is capped already; the UA cap of a modal dialog (100% - 2em - 6px) would cut it */
       max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--bk-space-8)));
       padding: 0; margin: var(--bk-dialog-margin, auto); display: none; flex-direction: column; overflow: hidden;
@@ -231,13 +231,13 @@ export class BkDialog extends LitElement {
       transition: opacity var(--bk-duration) var(--bk-ease), translate var(--bk-duration) var(--bk-ease), scale var(--bk-duration) var(--bk-ease),
         overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
     }
-    :host([size="sm"]) dialog { --_w: var(--bk-dialog-width, var(--bk-dialog-width-sm)); }
-    :host([size="lg"]) dialog { --_w: var(--bk-dialog-width, var(--bk-dialog-width-lg)); }
+    :host([size="sm"]) dialog { --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-sm)); }
+    :host([size="lg"]) dialog { --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-lg)); }
     /* Full: a margin all round, never less than the safe area of the device. */
     :host([size="full"]) dialog {
-      --_full-x: max(var(--bk-space-6), var(--bk-safe-start), var(--bk-safe-end));
-      --_full-y: max(var(--bk-space-6), var(--bk-safe-top), var(--bk-safe-bottom));
-      width: calc(100% - 2 * var(--_full-x)); height: calc(100dvh - 2 * var(--_full-y)); max-height: none;
+      --_bk-dialog-full-x: max(var(--bk-space-6), var(--bk-safe-start), var(--bk-safe-end));
+      --_bk-dialog-full-y: max(var(--bk-space-6), var(--bk-safe-top), var(--bk-safe-bottom));
+      width: calc(100% - 2 * var(--_bk-dialog-full-x)); height: calc(100dvh - 2 * var(--_bk-dialog-full-y)); max-height: none;
     }
     dialog[open] { display: flex; opacity: 1; translate: 0 0; scale: 1; }
     dialog:focus { outline: none; } /* it only takes focus as a fallback target; no UA ring around the whole dialog */
@@ -251,11 +251,11 @@ export class BkDialog extends LitElement {
 
     /* floating: a window above the page. Not modal: no backdrop; the overlay layer, not the modal one. */
     :host([floating]) dialog {
-      --_float: var(--bk-dialog-floating-offset, var(--bk-space-4));
+      --_bk-dialog-float: var(--bk-dialog-floating-offset, var(--bk-space-4));
       position: fixed; inset: auto; margin: 0;
-      inset-block-end: max(var(--_float), var(--bk-safe-bottom)); inset-inline-end: max(var(--_float), var(--bk-safe-end));
+      inset-block-end: max(var(--_bk-dialog-float), var(--bk-safe-bottom)); inset-inline-end: max(var(--_bk-dialog-float), var(--bk-safe-end));
       min-width: min(var(--bk-dialog-floating-min-width, var(--bk-popup-width-sm)), 100%);
-      max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--_float)));
+      max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--_bk-dialog-float)));
       background: var(--bk-dialog-bg, var(--bk-layer-overlay-bg));
       border: var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-overlay-border));
       box-shadow: var(--bk-dialog-floating-shadow, var(--bk-layer-overlay-shadow));
@@ -263,8 +263,8 @@ export class BkDialog extends LitElement {
     /* A window does not slide or scale: its box stays where the pointer and the keys put it. */
     :host([floating]) dialog, :host([floating]) dialog[open] { translate: none; scale: none; z-index: var(--bk-z-dropdown); }
     @starting-style { :host([floating]) dialog[open] { translate: none; scale: none; } }
-    :host([floating]) dialog[data-placed] { inset: auto; left: var(--_fx); top: var(--_fy); }
-    :host([floating]) dialog[data-sized] { width: var(--_fw); height: var(--_fh); max-height: none; }
+    :host([floating]) dialog[data-placed] { inset: auto; left: var(--_bk-dialog-fx); top: var(--_bk-dialog-fy); }
+    :host([floating]) dialog[data-sized] { width: var(--_bk-dialog-fw); height: var(--_bk-dialog-fh); max-height: none; }
     :host([floating]) .header { cursor: grab; touch-action: none; user-select: none; }
     :host([floating]) .header.dragging { cursor: grabbing; }
     .move { margin-block-start: calc(-1 * var(--bk-space-1-5)); margin-inline-start: calc(-1 * var(--bk-space-2)); }
@@ -278,22 +278,22 @@ export class BkDialog extends LitElement {
     .resize:focus { outline: none; }
     .resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     @media (hover: hover) { .resize:hover { color: var(--bk-text-muted); } }
-    .header { display: flex; align-items: flex-start; gap: var(--bk-space-3); padding: var(--_pad); padding-bottom: 0; }
+    .header { display: flex; align-items: flex-start; gap: var(--bk-space-3); padding: var(--_bk-dialog-pad); padding-bottom: 0; }
     .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-1); }
     ::slotted([slot="start"]) { flex: none; }
     /*
      * A heading alone: the start visual, the heading's first line and the close button share one middle line; a heading
      * that wraps runs on below it. The first row is as high as the taller of the start visual and that line. CSS can't
-     * read the start visual's height: the dialog measures it into --_start. With a description the titles are the
+     * read the start visual's height: the dialog measures it into --_bk-dialog-start. With a description the titles are the
      * taller part: everything starts at the top.
      */
     .lead, .end { display: contents; }
     .header.single {
-      --_lh: calc(var(--bk-dialog-heading-size, var(--bk-type-h3)) * var(--bk-leading-heading));
-      --_row: max(var(--_start, 0px), var(--_lh));
+      --_bk-dialog-lh: calc(var(--bk-dialog-heading-size, var(--bk-type-h3)) * var(--bk-leading-heading));
+      --_bk-dialog-row: max(var(--_bk-dialog-start, 0px), var(--_bk-dialog-lh));
     }
-    .header.single .lead, .header.single .end { display: flex; align-items: center; flex: none; block-size: var(--_row); }
-    .header.single .titles { padding-block-start: calc((var(--_row) - var(--_lh)) / 2); }
+    .header.single .lead, .header.single .end { display: flex; align-items: center; flex: none; block-size: var(--_bk-dialog-row); }
+    .header.single .titles { padding-block-start: calc((var(--_bk-dialog-row) - var(--_bk-dialog-lh)) / 2); }
     .header.single .close { margin-block-start: 0; }
     .heading {
       margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType}
@@ -302,12 +302,12 @@ export class BkDialog extends LitElement {
     .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
     .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
     .body {
-      position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_pad);
+      position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad);
       color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
     }
     .footer {
       display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--bk-space-cluster);
-      padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_pad) var(--_pad);
+      padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad) var(--_bk-dialog-pad);
     }
     /* The space above the footer belongs to the footer: a body that scrolls does not run up to the buttons. */
     .body.has-footer { padding-block-end: 0; }
@@ -332,7 +332,7 @@ export class BkDialog extends LitElement {
     const start = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="start"]')?.assignedElements()[0];
     this.startSize.disconnect();
     if (start) this.startSize.observe(start);
-    this.renderRoot.querySelector<HTMLElement>(".header")?.style.setProperty("--_start", `${start?.getBoundingClientRect().height ?? 0}px`);
+    this.renderRoot.querySelector<HTMLElement>(".header")?.style.setProperty("--_bk-dialog-start", `${start?.getBoundingClientRect().height ?? 0}px`);
   }
 
   disconnectedCallback() {
@@ -508,16 +508,16 @@ export class BkDialog extends LitElement {
     const h = d.offsetHeight;
     const left = Math.round(Math.max(0, Math.min(x, document.documentElement.clientWidth - w)));
     const top = Math.round(Math.max(0, Math.min(y, window.innerHeight - h)));
-    d.style.setProperty("--_fx", `${left}px`);
-    d.style.setProperty("--_fy", `${top}px`);
+    d.style.setProperty("--_bk-dialog-fx", `${left}px`);
+    d.style.setProperty("--_bk-dialog-fy", `${top}px`);
     d.setAttribute("data-placed", "");
   }
 
   private applySize(width: number, height: number) {
     const d = this.dialog;
     if (!d) return;
-    d.style.setProperty("--_fw", `${Math.round(width)}px`);
-    d.style.setProperty("--_fh", `${Math.round(height)}px`);
+    d.style.setProperty("--_bk-dialog-fw", `${Math.round(width)}px`);
+    d.style.setProperty("--_bk-dialog-fh", `${Math.round(height)}px`);
     d.setAttribute("data-sized", "");
   }
 

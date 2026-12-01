@@ -191,16 +191,16 @@ export class BkPanel extends LitElement {
   static styles = [base, footerRegion, busyStyles, css`
     :host {
       display: flex; flex-direction: column; min-width: 0; min-height: 0; block-size: 100%;
-      --_hh: var(--bk-panel-header-height, calc(var(--bk-control-md) + var(--bk-space-4)));
-      --_px: var(--bk-panel-header-padding, var(--bk-space-4));
-      --_py: var(--bk-panel-row-padding, var(--bk-row-pad));
-      --_pad: var(--bk-panel-padding, var(--bk-space-4));
-      --_hs: var(--bk-panel-heading-size, var(--bk-type-body));
-      --_strip: var(--bk-panel-strip-width, var(--bk-control-lg));
-      --_divider: var(--bk-panel-divider, var(--bk-border-width) solid var(--bk-line));
+      --_bk-panel-hh: var(--bk-panel-header-height, calc(var(--bk-control-md) + var(--bk-space-4)));
+      --_bk-panel-px: var(--bk-panel-header-padding, var(--bk-space-4));
+      --_bk-panel-py: var(--bk-panel-row-padding, var(--bk-row-pad));
+      --_bk-panel-pad: var(--bk-panel-padding, var(--bk-space-4));
+      --_bk-panel-hs: var(--bk-panel-heading-size, var(--bk-type-body));
+      --_bk-panel-strip: var(--bk-panel-strip-width, var(--bk-control-lg));
+      --_bk-panel-divider: var(--bk-panel-divider, var(--bk-border-width) solid var(--bk-line));
     }
     /* A collapsed side column outside a split becomes as narrow as its strip. */
-    :host([collapsed]:not(:state(in-split)):not(:state(header-only))) { inline-size: var(--_strip); flex: none; }
+    :host([collapsed]:not(:state(in-split)):not(:state(header-only))) { inline-size: var(--_bk-panel-strip); flex: none; }
     :host([collapsed]:state(header-only)) { block-size: auto; }
     .panel {
       position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow: hidden;
@@ -210,12 +210,12 @@ export class BkPanel extends LitElement {
 
     .header {
       display: flex; align-items: center; gap: var(--bk-space-2); flex: none;
-      min-height: var(--_hh); padding-block: var(--_py); padding-inline: var(--_px) var(--bk-space-2);
-      background: var(--bk-panel-header-bg, var(--bk-panel-bg, var(--bk-layer-raised-bg))); border-bottom: var(--_divider);
+      min-height: var(--_bk-panel-hh); padding-block: var(--_bk-panel-py); padding-inline: var(--_bk-panel-px) var(--bk-space-2);
+      background: var(--bk-panel-header-bg, var(--bk-panel-bg, var(--bk-layer-raised-bg))); border-bottom: var(--_bk-panel-divider);
     }
     .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-0); }
     .heading {
-      margin: 0; ${headingType} font-size: var(--_hs); font-weight: var(--bk-panel-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
+      margin: 0; ${headingType} font-size: var(--_bk-panel-hs); font-weight: var(--bk-panel-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       line-height: var(--bk-leading-heading); color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .desc {
@@ -228,32 +228,32 @@ export class BkPanel extends LitElement {
 
     .toolbar {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2); flex: none;
-      padding: var(--_py) var(--_px); border-bottom: var(--_divider);
+      padding: var(--_bk-panel-py) var(--_bk-panel-px); border-bottom: var(--_bk-panel-divider);
     }
     /* A scroll container is also the containing block: absolute content (sr-only text) must not escape it and scroll the page.
        No reserved gutter: a body that does not scroll keeps its padding even on both sides. */
     .body {
       position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
-      padding: var(--_pad); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+      padding: var(--_bk-panel-pad); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
     }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* A filler runs edge to edge and scrolls inside: the body is a flex column with the content as its rest. */
     :host([data-fills]) .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
     :host([data-fills]) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
     :host([data-fills]) .content ::slotted(:is(bk-split, bk-columns, bk-pane)) { flex: 1; min-height: 0; min-width: 0; }
-    :host([tone="neutral"]) { --_tone: var(--bk-neutral-soft); }
-    :host([tone="accent"]) { --_tone: var(--bk-accent-soft); }
-    :host([tone="info"]) { --_tone: var(--bk-info-soft); }
-    :host([tone="success"]) { --_tone: var(--bk-success-soft); }
-    :host([tone="warning"]) { --_tone: var(--bk-warning-soft); }
-    :host([tone="danger"]) { --_tone: var(--bk-danger-soft); }
-    :host([tone="attention"]) { --_tone: var(--bk-attention-soft); }
+    :host([tone="neutral"]) { --_bk-panel-tone: var(--bk-neutral-soft); }
+    :host([tone="accent"]) { --_bk-panel-tone: var(--bk-accent-soft); }
+    :host([tone="info"]) { --_bk-panel-tone: var(--bk-info-soft); }
+    :host([tone="success"]) { --_bk-panel-tone: var(--bk-success-soft); }
+    :host([tone="warning"]) { --_bk-panel-tone: var(--bk-warning-soft); }
+    :host([tone="danger"]) { --_bk-panel-tone: var(--bk-danger-soft); }
+    :host([tone="attention"]) { --_bk-panel-tone: var(--bk-attention-soft); }
     :host([tone]) .header {
-      background: linear-gradient(var(--bk-panel-tone-bg, var(--_tone)) 0 0), var(--bk-panel-header-bg, var(--bk-panel-bg, var(--bk-layer-raised-bg)));
+      background: linear-gradient(var(--bk-panel-tone-bg, var(--_bk-panel-tone)) 0 0), var(--bk-panel-header-bg, var(--bk-panel-bg, var(--bk-layer-raised-bg)));
     }
     .footer {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); flex: none;
-      padding: calc(var(--_py) + var(--bk-space-1)) var(--_px); border-top: var(--_divider);
+      padding: calc(var(--_bk-panel-py) + var(--bk-space-1)) var(--_bk-panel-px); border-top: var(--_bk-panel-divider);
       background: var(--bk-panel-footer-bg, var(--bk-panel-bg, var(--bk-layer-raised-bg)));
     }
 
@@ -262,7 +262,7 @@ export class BkPanel extends LitElement {
     :host([collapsed]:state(header-only)) .header { border-bottom: none; }
     .panel.strip .header {
       flex: 1; flex-direction: column; justify-content: flex-start; gap: var(--bk-space-3);
-      inline-size: 100%; min-width: var(--_strip); padding: var(--bk-space-2) 0 var(--bk-space-4); border-bottom: none;
+      inline-size: 100%; min-width: var(--_bk-panel-strip); padding: var(--bk-space-2) 0 var(--bk-space-4); border-bottom: none;
     }
     /* The whole strip expands a collapsible panel */
     :host([collapsible]) .panel.strip .header { cursor: pointer; }

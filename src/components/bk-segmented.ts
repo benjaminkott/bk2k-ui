@@ -134,30 +134,30 @@ export class BkSegmented extends FormControl {
   static styles = [base, fieldStyles, css`
     :host {
       display: inline-block; vertical-align: middle; max-width: 100%;
-      --_pad: var(--bk-segmented-padding, var(--bk-space-0));
-      --_h: var(--bk-segmented-height-md, var(--bk-control-md));
-      --_seg-px: var(--bk-segmented-segment-padding-md, var(--bk-space-3));
-      --_seg-fs: var(--bk-segmented-font-size-md, var(--bk-type-body));
-      --_seg-icon: var(--bk-control-icon-md);
-      --_seg-h: calc(var(--_h) - 2 * var(--_pad) - 2 * var(--bk-border-width));
-      --_seg-pad: var(--_pad);
-      --_seg-radius: max(0px, calc(var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_pad) - var(--bk-border-width)));
+      --_bk-segmented-pad: var(--bk-segmented-padding, var(--bk-space-0));
+      --_bk-segmented-h: var(--bk-segmented-height-md, var(--bk-control-md));
+      --_bk-seg-px: var(--bk-segmented-segment-padding-md, var(--bk-space-3));
+      --_bk-seg-fs: var(--bk-segmented-font-size-md, var(--bk-type-body));
+      --_bk-seg-icon: var(--bk-control-icon-md);
+      --_bk-seg-h: calc(var(--_bk-segmented-h) - 2 * var(--_bk-segmented-pad) - 2 * var(--bk-border-width));
+      --_bk-seg-pad: var(--_bk-segmented-pad);
+      --_bk-seg-radius: max(0px, calc(var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-segmented-pad) - var(--bk-border-width)));
     }
     :host([size="sm"]) {
-      --_h: var(--bk-segmented-height-sm, var(--bk-control-sm));
-      --_seg-px: var(--bk-segmented-segment-padding-sm, var(--bk-space-2));
-      --_seg-fs: var(--bk-segmented-font-size-sm, var(--bk-type-small));
-      --_seg-icon: var(--bk-control-icon-sm);
+      --_bk-segmented-h: var(--bk-segmented-height-sm, var(--bk-control-sm));
+      --_bk-seg-px: var(--bk-segmented-segment-padding-sm, var(--bk-space-2));
+      --_bk-seg-fs: var(--bk-segmented-font-size-sm, var(--bk-type-small));
+      --_bk-seg-icon: var(--bk-control-icon-sm);
     }
     :host([size="lg"]) {
-      --_h: var(--bk-segmented-height-lg, var(--bk-control-lg));
-      --_seg-px: var(--bk-segmented-segment-padding-lg, var(--bk-space-4));
-      --_seg-fs: var(--bk-segmented-font-size-lg, var(--bk-type-lead));
-      --_seg-icon: var(--bk-control-icon-lg);
+      --_bk-segmented-h: var(--bk-segmented-height-lg, var(--bk-control-lg));
+      --_bk-seg-px: var(--bk-segmented-segment-padding-lg, var(--bk-space-4));
+      --_bk-seg-fs: var(--bk-segmented-font-size-lg, var(--bk-type-lead));
+      --_bk-seg-icon: var(--bk-control-icon-lg);
     }
     :host([block]) { display: block; }
     .group {
-      position: relative; display: flex; gap: var(--_pad); width: fit-content; max-width: 100%; padding: var(--_pad);
+      position: relative; display: flex; gap: var(--_bk-segmented-pad); width: fit-content; max-width: 100%; padding: var(--_bk-segmented-pad);
       background: var(--bk-segmented-bg, var(--bk-layer-sunken-bg));
       border: var(--bk-border-width) solid var(--bk-segmented-border, var(--bk-line));
       border-radius: var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md)));
@@ -167,10 +167,10 @@ export class BkSegmented extends FormControl {
     :host([wrap]) { display: block; }
     :host([wrap]) .group { width: auto; flex-wrap: wrap; }
     .thumb {
-      position: absolute; top: 0; left: 0; width: 0; height: var(--_seg-h); opacity: 0; pointer-events: none;
+      position: absolute; top: 0; left: 0; width: 0; height: var(--_bk-seg-h); opacity: 0; pointer-events: none;
       background: var(--bk-segmented-thumb-bg, color-mix(in oklch, light-dark(var(--bk-layer-raised-bg), var(--bk-surface-3)), var(--bk-accent-soft) calc(var(--bk-current-tint) * 100%)));
       box-shadow: 0 0 0 var(--bk-border-width) var(--bk-segmented-thumb-border, color-mix(in oklch, var(--bk-layer-raised-border), var(--bk-accent-solid) calc(var(--bk-current-tint) * 100%))), var(--bk-segmented-thumb-shadow, var(--bk-layer-raised-shadow));
-      border-radius: var(--_seg-radius);
+      border-radius: var(--_bk-seg-radius);
     }
     .thumb.on { opacity: 1; }
     .thumb.animate { transition: translate var(--bk-duration) var(--bk-ease), width var(--bk-duration) var(--bk-ease), height var(--bk-duration) var(--bk-ease), opacity var(--bk-duration-fast); }

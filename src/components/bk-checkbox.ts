@@ -63,12 +63,12 @@ export class BkCheckbox extends ToggleControl {
   }
 
   static styles = [base, ToggleControl.toggleStyles, css`
-    :host { --_box: ${checkboxSize.md}; }
-    :host([size="sm"]) { --_box: ${checkboxSize.sm}; }
-    :host([size="lg"]) { --_box: ${checkboxSize.lg}; }
+    :host { --_bk-checkbox-box: ${checkboxSize.md}; }
+    :host([size="sm"]) { --_bk-checkbox-box: ${checkboxSize.sm}; }
+    :host([size="lg"]) { --_bk-checkbox-box: ${checkboxSize.lg}; }
     .indicator {
       flex: none; display: grid; place-items: center;
-      width: var(--_box); height: var(--_box); margin-top: calc((1lh - var(--_box)) / 2 + 1px);
+      width: var(--_bk-checkbox-box); height: var(--_bk-checkbox-box); margin-top: calc((1lh - var(--_bk-checkbox-box)) / 2 + 1px);
       border-radius: var(--bk-checkbox-radius, var(--bk-radius-xs));
       background: var(--bk-checkbox-bg, var(--bk-surface)); border: var(--bk-border-width) solid var(--bk-checkbox-border, var(--bk-line-strong)); box-shadow: var(--bk-shadow-control);
       color: var(--bk-checkbox-checked-fg, var(--bk-on-accent));
@@ -88,7 +88,7 @@ export class BkCheckbox extends ToggleControl {
       background: var(--bk-checkbox-checked-bg, var(--bk-accent-solid)); border-color: var(--bk-checkbox-checked-bg, var(--bk-accent-solid));
     }
     :host([invalid]) .indicator, :host(:state(invalid)) .indicator { border-color: var(--bk-danger-solid); }
-    bk-icon { --bk-icon-size: calc(var(--_box) - 2 * var(--bk-border-width)); }
+    bk-icon { --bk-icon-size: calc(var(--_bk-checkbox-box) - 2 * var(--bk-border-width)); }
 
     /* Choice card: the same box as a card radio, the check at the end. */
     :host(:state(card)) { display: flex; min-width: 0; }

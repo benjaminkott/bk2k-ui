@@ -177,9 +177,9 @@ export class BkInputSlider extends FormControl {
   static styles = [base, fieldStyles, controlIcon, sliderStyles, css`
     /* One thumb: hover and press anywhere on the track light it up. */
     @media (hover: hover) {
-      :host(:not([disabled])) .track:hover .knob { --_ring: var(--bk-input-slider-thumb-hover, var(--bk-hover)); }
+      :host(:not([disabled])) .track:hover .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-hover, var(--bk-hover)); }
     }
-    :host(:not([disabled])) .track:active .knob { --_ring: var(--bk-input-slider-thumb-pressed, var(--bk-pressed)); }
+    :host(:not([disabled])) .track:active .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-pressed, var(--bk-pressed)); }
   `];
 
   private get lo() { return Math.min(this.min, this.max); }
@@ -310,7 +310,7 @@ export class BkInputSlider extends FormControl {
     const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(v));
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
-      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_from: 0; --_to: ${pos}">
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_bk-slider-from: 0; --_bk-slider-to: ${pos}">
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>

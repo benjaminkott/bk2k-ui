@@ -114,14 +114,14 @@ export class BkChartTracker extends LitElement {
     .plot { display: flex; align-items: flex-end; gap: var(--bk-chart-surface-gap); height: var(--bk-chart-tracker-height, var(--bk-space-8)); }
     .cell {
       flex: 1 1 0; min-width: 0; outline: none; border-radius: var(--bk-radius-xs);
-      height: calc(var(--_h) * 100%); background: var(--_c); transition: background var(--bk-duration-fast);
+      height: calc(var(--_bk-chart-tracker-h) * 100%); background: var(--_bk-chart-c); transition: background var(--bk-duration-fast);
     }
-    .cell:hover, .cell.hot { background: oklch(from var(--_c) calc(l + 0.07) c h); }
+    .cell:hover, .cell.hot { background: oklch(from var(--_bk-chart-c) calc(l + 0.07) c h); }
     .cell:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
-    .cell[data-status="success"] { --_c: var(--bk-chart-tracker-success, var(--bk-success-solid)); --_h: 1; }
-    .cell[data-status="warning"] { --_c: var(--bk-chart-tracker-warning, var(--bk-warning-solid)); --_h: 0.75; }
-    .cell[data-status="danger"] { --_c: var(--bk-chart-tracker-danger, var(--bk-danger-solid)); --_h: 0.5; }
-    .cell[data-status="neutral"] { --_c: var(--bk-chart-tracker-neutral, var(--bk-chart-other)); --_h: 1; }
+    .cell[data-status="success"] { --_bk-chart-c: var(--bk-chart-tracker-success, var(--bk-success-solid)); --_bk-chart-tracker-h: 1; }
+    .cell[data-status="warning"] { --_bk-chart-c: var(--bk-chart-tracker-warning, var(--bk-warning-solid)); --_bk-chart-tracker-h: 0.75; }
+    .cell[data-status="danger"] { --_bk-chart-c: var(--bk-chart-tracker-danger, var(--bk-danger-solid)); --_bk-chart-tracker-h: 0.5; }
+    .cell[data-status="neutral"] { --_bk-chart-c: var(--bk-chart-tracker-neutral, var(--bk-chart-other)); --_bk-chart-tracker-h: 1; }
     .edges { display: flex; justify-content: space-between; gap: var(--bk-space-3); font-size: var(--bk-chart-label-size); color: var(--bk-chart-label); }
     @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
     @media (forced-colors: active) {

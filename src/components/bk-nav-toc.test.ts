@@ -28,7 +28,7 @@ describe("bk-nav-toc", () => {
   it("lists the headings that have an id, with the level as indent, in a named nav", async () => {
     const el = await mount();
     expect(links(el).map((a) => a.textContent!.trim())).toEqual(["One", "Two", "Two A", "Three"]);
-    expect(links(el).map((a) => getComputedStyle(a).getPropertyValue("--_depth").trim())).toEqual(["0", "0", "1", "0"]);
+    expect(links(el).map((a) => getComputedStyle(a).getPropertyValue("--_bk-nav-toc-depth").trim())).toEqual(["0", "0", "1", "0"]);
     expect(el.shadowRoot!.querySelector("nav")!.getAttribute("aria-labelledby")).not.toBeNull();
     expect(el.shadowRoot!.querySelector(".title")!.textContent).toBe("On this page");
   });

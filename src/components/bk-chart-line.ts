@@ -236,12 +236,12 @@ export class BkChartLine extends LitElement {
 
   static styles = [base, ...chartStyles, css`
     .plot { height: var(--bk-chart-height); }
-    .line { fill: none; stroke: var(--_c); stroke-width: var(--bk-chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
-    .area { fill: var(--_c); opacity: var(--bk-chart-area-opacity); stroke: none; }
-    .dot { fill: var(--_c); stroke: var(--bk-chart-surface); stroke-width: var(--bk-chart-ring); }
+    .line { fill: none; stroke: var(--_bk-chart-c); stroke-width: var(--bk-chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
+    .area { fill: var(--_bk-chart-c); opacity: var(--bk-chart-area-opacity); stroke: none; }
+    .dot { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface); stroke-width: var(--bk-chart-ring); }
     .crosshair { stroke: var(--bk-chart-axis); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
     .compare { stroke-dasharray: 6 4; opacity: var(--bk-chart-compare-opacity); }
-    .layer { fill: var(--_c); stroke: var(--bk-chart-surface); stroke-width: var(--bk-chart-surface-gap); stroke-linejoin: round; }
+    .layer { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface); stroke-width: var(--bk-chart-surface-gap); stroke-linejoin: round; }
     .selection { fill: var(--bk-accent-solid); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--bk-accent-solid); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
     :host([selectable]) svg { touch-action: pan-y; }
     .reference { stroke: var(--bk-chart-reference); stroke-width: 1; stroke-dasharray: 4 3; shape-rendering: crispEdges; }
@@ -634,7 +634,7 @@ export class BkChartLine extends LitElement {
       return segs;
     };
     const paths = L.series.map((se, j) => {
-      const style = styleMap({ "--_c": seriesColor(se, j, L.series.length) });
+      const style = styleMap({ "--_bk-chart-c": seriesColor(se, j, L.series.length) });
       const slot = seriesSlot(se, j);
       if (L.stack !== "none") {
         const top: [number, number][] = L.xs.map((xv, i) => [X(xv), Y(L.vals[j][i]!)]);
@@ -675,7 +675,7 @@ export class BkChartLine extends LitElement {
     // Crosshair + markers at the hot index
     const h = this.hot;
     const cross = h >= 0 && h < L.xs.length ? svg`<line class=${this.ring ? "focus" : "crosshair"} x1=${Math.round(X(L.xs[h])) + 0.5} x2=${Math.round(X(L.xs[h])) + 0.5} y1=${L.y0} y2=${L.y1}></line>
-      ${L.series.map((se, j) => L.vals[j][h] === null ? nothing : svg`<circle class="dot" style=${styleMap({ "--_c": seriesColor(se, j, L.series.length) })}
+      ${L.series.map((se, j) => L.vals[j][h] === null ? nothing : svg`<circle class="dot" style=${styleMap({ "--_bk-chart-c": seriesColor(se, j, L.series.length) })}
         cx=${X(L.xs[h])} cy=${Y(L.vals[j][h]!)} r=${s.marker / 2 + s.ring / 2}></circle>`)}` : nothing;
 
     // Keyboard targets: one band per x, roving tabindex

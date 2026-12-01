@@ -331,8 +331,8 @@ export class BkComposer extends FormControl {
       padding: var(--bk-composer-input-padding-block, var(--bk-space-1)) var(--bk-composer-input-padding-inline, var(--bk-space-2));
       color: inherit; font: inherit; font-size: var(--bk-composer-font-size, var(--bk-type-body)); line-height: var(--bk-leading);
       field-sizing: content; overflow-y: auto;
-      min-height: calc(var(--_rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
-      max-height: calc(var(--_max-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
+      min-height: calc(var(--_bk-composer-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
+      max-height: calc(var(--_bk-composer-max-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
     }
     textarea:disabled { cursor: not-allowed; }
     /* Tokens: the text shows in a mirror under the field, with the tokens tinted; the field keeps the caret and the
@@ -393,10 +393,10 @@ export class BkComposer extends FormControl {
     /* Files dragged over the box: it is the drop target. */
     .box.dropping { border-color: var(--bk-composer-drop-border, var(--bk-accent-solid)); background: var(--bk-composer-drop-bg, var(--bk-accent-soft)); }
     .completions {
-      --_popup-max-height: var(--bk-composer-completions-max-height, var(--bk-popup-height-md));
-      --_popup-max-width: var(--bk-composer-completions-max-width, var(--bk-popup-width-lg));
-      --_popup-offset: var(--bk-space-1);
-      min-width: max(var(--bk-popup-min-width), min(var(--_box-width, 0px), var(--bk-composer-completions-max-width, var(--bk-popup-width-lg))));
+      --_bk-popup-max-height: var(--bk-composer-completions-max-height, var(--bk-popup-height-md));
+      --_bk-popup-max-width: var(--bk-composer-completions-max-width, var(--bk-popup-width-lg));
+      --_bk-popup-offset: var(--bk-space-1);
+      min-width: max(var(--bk-popup-min-width), min(var(--_bk-composer-box-width, 0px), var(--bk-composer-completions-max-width, var(--bk-popup-width-lg))));
     }
     /* In the box: rows under the field, no surface of their own; a line parts them from the text. */
     .completions.inline {
@@ -796,7 +796,7 @@ export class BkComposer extends FormControl {
     } else if (this.suggesting && !panel.matches(":popover-open")) {
       panel.showPopover();
       // As wide as the box, up to the popup's largest width (read once on open, not per key).
-      panel.style.setProperty("--_box-width", `${box.offsetWidth}px`);
+      panel.style.setProperty("--_bk-composer-box-width", `${box.offsetWidth}px`);
       this.stopAnchor = anchorPopover(panel, box, { placement: "top-start", offset: popupOffset(panel) });
     } else if (!this.suggesting && panel.matches(":popover-open")) {
       panel.hidePopover();
@@ -837,7 +837,7 @@ export class BkComposer extends FormControl {
   render() {
     const empty = !this.value.trim() && !this.attached && !this.optional;
     const disabled = this.isDisabled;
-    const rows = styleMap({ "--_rows": String(this.rows || 1), "--_max-rows": String(this.maxRows || 12) });
+    const rows = styleMap({ "--_bk-composer-rows": String(this.rows || 1), "--_bk-composer-max-rows": String(this.maxRows || 12) });
     const name = this.forwardedName || this.label || this.i18n.t("composerLabel");
     const listId = `${this.key}-completions`;
     const activeId = this.suggesting && this.active >= 0 ? `${this.key}-opt-${this.active}` : undefined;

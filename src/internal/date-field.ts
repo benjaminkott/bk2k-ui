@@ -332,8 +332,8 @@ export abstract class DateField extends TextField {
     .trigger {
       flex: none; display: inline-grid; place-items: center; padding: 0; margin: 0; border: 0; cursor: pointer;
       font: inherit; inline-size: var(--bk-control-sm); block-size: var(--bk-control-sm); border-radius: var(--bk-radius-sm);
-      background: none; color: var(--_trigger-color, var(--bk-text-muted));
-      --bk-icon-size: var(--_icon);
+      background: none; color: var(--_bk-date-field-trigger-color, var(--bk-text-muted));
+      --bk-icon-size: var(--_bk-control-icon);
       transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
     }
     @media (hover: hover) { .trigger:hover:not(:disabled) { background: var(--bk-hover); color: var(--bk-text); } }
@@ -347,10 +347,10 @@ export abstract class DateField extends TextField {
 
     /* The popup is the overlay surface; the calendar inside is content (the --bk-calendar-* tokens inherit into it). */
     [popover] {
-      --_popup-fg: initial;
-      --_popup-padding: var(--_padding, var(--bk-space-3));
-      --_popup-max-width: initial;
-      --_popup-max-height: initial;
+      --_bk-popup-fg: initial;
+      --_bk-popup-padding: var(--_bk-date-field-padding, var(--bk-space-3));
+      --_bk-popup-max-width: initial;
+      --_bk-popup-max-height: initial;
       font-size: var(--bk-type-body);
     }
     bk-calendar { display: block; }

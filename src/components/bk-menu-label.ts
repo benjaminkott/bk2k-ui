@@ -49,10 +49,10 @@ export class BkMenuLabel extends LitElement {
     :host { display: block; grid-column: 1 / -1; }
     .group-label {
       display: flex; align-items: center; gap: var(--bk-menu-label-gap, var(--bk-menu-item-gap, var(--bk-row-gap)));
-      --_group-label-padding: var(--bk-menu-label-padding);
-      --_group-label-size: var(--bk-menu-label-size);
-      --_group-label-weight: var(--bk-menu-label-weight);
-      --_group-label-color: var(--bk-menu-label-color);
+      --_bk-group-label-padding: var(--bk-menu-label-padding);
+      --_bk-group-label-size: var(--bk-menu-label-size);
+      --_bk-group-label-weight: var(--bk-menu-label-weight);
+      --_bk-group-label-color: var(--bk-menu-label-color);
     }
     .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     ::slotted([slot="start"]) {

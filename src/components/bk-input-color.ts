@@ -119,7 +119,7 @@ export class BkInputColor extends TextField {
 
   static styles = [TextField.styles, popupSurface, popupMotion, css`
     .box {
-      position: relative; font-size: var(--_fs); cursor: pointer;
+      position: relative; font-size: var(--_bk-text-field-fs); cursor: pointer;
       padding-inline-end: var(--bk-space-2); user-select: none;
     }
     :host([disabled]) .box { cursor: not-allowed; }
@@ -133,23 +133,23 @@ export class BkInputColor extends TextField {
     /* What follows the trigger stays clickable above its cover; the chevron is part of the trigger's area. */
     .action, ::slotted([slot="end"]) { position: relative; }
     .affix { cursor: inherit; }
-    .box bk-swatch { --bk-swatch-size-sm: var(--bk-input-color-swatch-size, var(--_icon)); }
+    .box bk-swatch { --bk-swatch-size-sm: var(--bk-input-color-swatch-size, var(--_bk-control-icon)); }
     .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); }
-    .chevron { flex: none; color: var(--bk-input-color-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--_icon); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
+    .chevron { flex: none; color: var(--bk-input-color-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--_bk-control-icon); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
     .trigger[aria-expanded="true"] ~ .chevron { rotate: 180deg; }
 
     /* The popup is the overlay surface; the panel inside is content (the --bk-color-panel-* tokens inherit into it). */
     [popover] {
-      --_popup-bg: var(--bk-input-color-popup-bg);
-      --_popup-fg: initial;
-      --_popup-border: var(--bk-input-color-popup-border);
-      --_popup-radius: var(--bk-input-color-popup-radius);
-      --_popup-shadow: var(--bk-input-color-popup-shadow);
-      --_popup-padding: var(--bk-input-color-popup-padding, var(--bk-space-3));
-      --_popup-offset: var(--bk-input-color-popup-offset);
-      --_popup-max-width: initial;
-      --_popup-max-height: initial;
+      --_bk-popup-bg: var(--bk-input-color-popup-bg);
+      --_bk-popup-fg: initial;
+      --_bk-popup-border: var(--bk-input-color-popup-border);
+      --_bk-popup-radius: var(--bk-input-color-popup-radius);
+      --_bk-popup-shadow: var(--bk-input-color-popup-shadow);
+      --_bk-popup-padding: var(--bk-input-color-popup-padding, var(--bk-space-3));
+      --_bk-popup-offset: var(--bk-input-color-popup-offset);
+      --_bk-popup-max-width: initial;
+      --_bk-popup-max-height: initial;
       inline-size: var(--bk-input-color-popup-width, var(--bk-popup-width-sm));
       font-size: var(--bk-type-body);
     }

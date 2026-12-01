@@ -128,6 +128,7 @@ export function parseSizes(value: string | null): number[] {
  * @slot - The panes: two or more elements (assigned automatically, no `slot` attribute needed).
  * @csspart divider - Each divider (the focusable separator).
  * @csspart back - The back button above the detail pane of a stacked split with `show`.
+ * @csspart back-row - The row that holds the back button.
  * @cssprop --bk-split-divider-size - Grab area of a divider, across it (default 8px; it overlaps the panes). The keyboard focus ring outlines it.
  * @cssprop --bk-split-divider-width - Thickness of the visible line (default 1px).
  * @cssprop --bk-split-divider-active-width - Thickness of the line while hovered, focused or dragged (default 3px).
@@ -322,15 +323,15 @@ export class BkSplit extends LitElement {
   static styles = [base, grip, handleMenuStyles, css`
     :host {
       display: block; min-width: 0; min-height: 0;
-      --_line: var(--bk-split-divider-width, var(--bk-border-width));
-      --_track: max(var(--bk-split-gap, 0px), var(--_line));
-      --_grab: var(--bk-split-divider-size, 8px);
+      --_bk-split-line: var(--bk-split-divider-width, var(--bk-border-width));
+      --_bk-split-track: max(var(--bk-split-gap, 0px), var(--_bk-split-line));
+      --_bk-split-grab: var(--bk-split-divider-size, 8px);
     }
     .grid {
       display: grid; inline-size: 100%; block-size: 100%;
-      grid-template-columns: var(--_tpl, auto); grid-template-rows: minmax(0, 1fr);
+      grid-template-columns: var(--_bk-split-tpl, auto); grid-template-rows: minmax(0, 1fr);
     }
-    :host([axis="vertical"]) .grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--_tpl, auto); }
+    :host([axis="vertical"]) .grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--_bk-split-tpl, auto); }
     ::slotted(*) { min-width: 0; min-height: 0; overflow: auto; }
     /* A collapsed pane's padding would still poke out of its 0 track: hide it once the track has closed. */
     ::slotted([data-collapsed]) { visibility: hidden; transition: visibility 0s ${ANIMATE_MS}ms; }
@@ -347,17 +348,17 @@ export class BkSplit extends LitElement {
     :host([axis="vertical"]) .divider { cursor: row-resize; }
     /* Grab area: wider than the line and the track, overlapping the panes a little. */
     .divider::before {
-      content: ""; position: absolute; inset-block: 0; left: 50%; width: max(var(--_grab), 100%); translate: -50% 0;
+      content: ""; position: absolute; inset-block: 0; left: 50%; width: max(var(--_bk-split-grab), 100%); translate: -50% 0;
       border-radius: var(--bk-radius-sm);
     }
     /* The visible line. */
     .divider::after {
-      content: ""; position: absolute; inset-block: 0; left: 50%; width: var(--_line); translate: -50% 0;
+      content: ""; position: absolute; inset-block: 0; left: 50%; width: var(--_bk-split-line); translate: -50% 0;
       background: var(--bk-split-divider-color, var(--bk-line));
       transition: background-color var(--bk-duration-fast) var(--bk-ease), width var(--bk-duration-fast) var(--bk-ease);
     }
-    :host([axis="vertical"]) .divider::before { inset-block: auto; inset-inline: 0; top: 50%; left: 0; width: auto; height: max(var(--_grab), 100%); translate: 0 -50%; }
-    :host([axis="vertical"]) .divider::after { inset-block: auto; inset-inline: 0; top: 50%; left: 0; width: auto; height: var(--_line); translate: 0 -50%; }
+    :host([axis="vertical"]) .divider::before { inset-block: auto; inset-inline: 0; top: 50%; left: 0; width: auto; height: max(var(--_bk-split-grab), 100%); translate: 0 -50%; }
+    :host([axis="vertical"]) .divider::after { inset-block: auto; inset-inline: 0; top: 50%; left: 0; width: auto; height: var(--_bk-split-line); translate: 0 -50%; }
     /* Hover lights up after a short delay, so moving the pointer across does not flicker. */
     @media (hover: hover) {
       .divider:hover::after { transition-delay: 150ms; background: var(--bk-split-divider-hover, var(--bk-accent-solid)); width: var(--bk-split-divider-active-width, 3px); }
@@ -664,7 +665,7 @@ export class BkSplit extends LitElement {
     return hit ?? size;
   }
 
-  private template(fr: number[], track = "var(--_track)") {
+  private template(fr: number[], track = "var(--_bk-split-track)") {
     const floats = this.floats();
     // A floating pane and the divider beside it take no track.
     return fr.map((f, i) => (floats.has(i) ? "0px" : `minmax(0, ${(f * 100).toFixed(4)}fr)`)
@@ -735,7 +736,7 @@ export class BkSplit extends LitElement {
 
   /** The only per-frame DOM write: the grid tracks as a custom property on the inner grid. */
   private applyTemplate() {
-    this.grid?.style.setProperty("--_tpl", this.template(this.fr));
+    this.grid?.style.setProperty("--_bk-split-tpl", this.template(this.fr));
   }
 
   /** Moves to `next` with a short track animation (none with reduced motion). */

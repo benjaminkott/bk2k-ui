@@ -57,11 +57,11 @@ export class BkAccordion extends LitElement {
     /* The items read these: the block padding of their button and content, and their hairline. */
     :host([variant="plain"]) {
       display: flex; flex-direction: column; gap: var(--bk-accordion-gap-rows, var(--bk-row-spacing));
-      border-block-start: 0; --_accordion-line: 0px; --_accordion-inset: 0px;
-      --_accordion-title-wrap: nowrap; --_accordion-weight: var(--bk-weight-regular);
-      --_accordion-chevron-order: -1; --_accordion-chevron-closed: -90deg; --_accordion-chevron-open: 0deg;
+      border-block-start: 0; --_bk-accordion-line: 0px; --_bk-accordion-inset: 0px;
+      --_bk-accordion-title-wrap: nowrap; --_bk-accordion-weight: var(--bk-weight-regular);
+      --_bk-accordion-chevron-order: -1; --_bk-accordion-chevron-closed: -90deg; --_bk-accordion-chevron-open: 0deg;
       /* Like in a tree, what a row opens to starts after its chevron. */
-      --_accordion-content-indent: calc(var(--bk-icon-md) + var(--bk-accordion-gap, var(--bk-space-2)));
+      --_bk-accordion-content-indent: calc(var(--bk-icon-md) + var(--bk-accordion-gap, var(--bk-space-2)));
     }
   `];
 

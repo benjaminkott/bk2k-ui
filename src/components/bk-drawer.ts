@@ -105,23 +105,23 @@ export class BkDrawer extends BkDialog {
   }
 
   static styles = [...BkDialog.styles, css`
-    :host { --_size: var(--bk-drawer-size, var(--bk-drawer-size-md)); --_r: var(--bk-drawer-radius, var(--bk-radius-xl)); }
-    :host([size="sm"]) { --_size: var(--bk-drawer-size, var(--bk-drawer-size-sm)); }
-    :host([size="lg"]) { --_size: var(--bk-drawer-size, var(--bk-drawer-size-lg)); }
-    :host([size="full"]) { --_size: 100vmax; } /* capped to the viewport below */
+    :host { --_bk-drawer-size: var(--bk-drawer-size, var(--bk-drawer-size-md)); --_bk-drawer-r: var(--bk-drawer-radius, var(--bk-radius-xl)); }
+    :host([size="sm"]) { --_bk-drawer-size: var(--bk-drawer-size, var(--bk-drawer-size-sm)); }
+    :host([size="lg"]) { --_bk-drawer-size: var(--bk-drawer-size, var(--bk-drawer-size-lg)); }
+    :host([size="full"]) { --_bk-drawer-size: 100vmax; } /* capped to the viewport below */
 
     dialog {
-      --_from: 100% 0;
+      --_bk-drawer-from: 100% 0;
       margin: 0; max-width: none; max-height: none; border-radius: 0;
-      opacity: 1; scale: 1; translate: var(--_from);
+      opacity: 1; scale: 1; translate: var(--_bk-drawer-from);
       transition: translate var(--bk-duration) var(--bk-ease),
         overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
     }
     dialog[open] { opacity: 1; scale: 1; translate: 0 0; }
-    @starting-style { dialog[open] { opacity: 1; scale: 1; translate: var(--_from); } }
+    @starting-style { dialog[open] { opacity: 1; scale: 1; translate: var(--_bk-drawer-from); } }
 
     :host([placement="start"]) dialog, :host([placement="end"]) dialog {
-      width: min(var(--_size), 100%); height: 100dvh; inset-block: 0;
+      width: min(var(--_bk-drawer-size), 100%); height: 100dvh; inset-block: 0;
     }
     /* Safe areas: the drawer pads itself on the edge it touches, so content never sits under a notch or a home bar. */
     :host([placement="end"]) dialog { padding-inline-end: var(--bk-safe-end); }
@@ -131,25 +131,25 @@ export class BkDrawer extends BkDialog {
     :host([placement="top"]) dialog { padding-block-start: var(--bk-safe-top); }
     :host([placement="bottom"]) dialog { padding-block-end: var(--bk-safe-bottom); }
     :host([placement="end"]) dialog {
-      inset-inline: auto 0; border-start-start-radius: var(--_r); border-end-start-radius: var(--_r);
+      inset-inline: auto 0; border-start-start-radius: var(--_bk-drawer-r); border-end-start-radius: var(--_bk-drawer-r);
     }
     :host([placement="start"]) dialog {
-      --_from: -100% 0;
-      inset-inline: 0 auto; border-start-end-radius: var(--_r); border-end-end-radius: var(--_r);
+      --_bk-drawer-from: -100% 0;
+      inset-inline: 0 auto; border-start-end-radius: var(--_bk-drawer-r); border-end-end-radius: var(--_bk-drawer-r);
     }
-    :host([placement="end"]:dir(rtl)) dialog { --_from: -100% 0; }
-    :host([placement="start"]:dir(rtl)) dialog { --_from: 100% 0; }
+    :host([placement="end"]:dir(rtl)) dialog { --_bk-drawer-from: -100% 0; }
+    :host([placement="start"]:dir(rtl)) dialog { --_bk-drawer-from: 100% 0; }
 
     :host([placement="top"]) dialog, :host([placement="bottom"]) dialog {
-      width: 100%; height: min(var(--_size), 100dvh); inset-inline: 0;
+      width: 100%; height: min(var(--_bk-drawer-size), 100dvh); inset-inline: 0;
     }
     :host([placement="bottom"]) dialog {
-      --_from: 0 100%;
-      inset-block: auto 0; border-start-start-radius: var(--_r); border-start-end-radius: var(--_r);
+      --_bk-drawer-from: 0 100%;
+      inset-block: auto 0; border-start-start-radius: var(--_bk-drawer-r); border-start-end-radius: var(--_bk-drawer-r);
     }
     :host([placement="top"]) dialog {
-      --_from: 0 -100%;
-      inset-block: 0 auto; border-end-start-radius: var(--_r); border-end-end-radius: var(--_r);
+      --_bk-drawer-from: 0 -100%;
+      inset-block: 0 auto; border-end-start-radius: var(--_bk-drawer-r); border-end-end-radius: var(--_bk-drawer-r);
     }
 
     /* The bottom sheet: the handle, and a height that follows the gesture. */

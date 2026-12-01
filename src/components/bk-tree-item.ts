@@ -182,14 +182,14 @@ export class BkTreeItem extends LitElement {
   static styles = [base, css`
     :host {
       display: block; outline: none; font-family: var(--bk-tree-item-font-family, var(--bk-font));
-      --_pad: var(--bk-row-pad);
-      --_h: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--_pad))));
-      --_chevron: var(--bk-tree-item-chevron-size, var(--bk-icon-sm));
+      --_bk-tree-item-pad: var(--bk-row-pad);
+      --_bk-tree-item-h: var(--bk-tree-item-height, max(var(--bk-space-6), calc(var(--bk-icon-sm) + 2 * var(--_bk-tree-item-pad))));
+      --_bk-tree-item-chevron: var(--bk-tree-item-chevron-size, var(--bk-icon-sm));
     }
     .row {
       position: relative; display: flex; align-items: center; gap: var(--bk-tree-item-gap, var(--bk-space-1-5));
-      min-block-size: var(--_h); margin-block-end: var(--bk-row-spacing);
-      padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + var(--_depth) * var(--bk-tree-indent, var(--bk-space-4))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
+      min-block-size: var(--_bk-tree-item-h); margin-block-end: var(--bk-row-spacing);
+      padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + var(--_bk-tree-item-depth) * var(--bk-tree-indent, var(--bk-space-4))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
       border-radius: var(--bk-tree-item-radius, var(--bk-row-radius));
       font-size: var(--bk-tree-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-tree-item-font-weight, var(--bk-weight-regular));
       line-height: var(--bk-leading-tight); color: var(--bk-tree-item-fg, var(--bk-text-muted));
@@ -208,8 +208,8 @@ export class BkTreeItem extends LitElement {
     /* The tree lives in scrolling panels: the ring goes inside the row. */
     :host(:focus-visible) .row { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     :host([disabled]) .row { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
-    .chevron { flex: none; display: inline-grid; place-items: center; inline-size: var(--_chevron); block-size: var(--_chevron); color: var(--bk-tree-item-chevron-color, var(--bk-text-faint)); }
-    .chevron bk-icon { --bk-icon-size: var(--_chevron); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
+    .chevron { flex: none; display: inline-grid; place-items: center; inline-size: var(--_bk-tree-item-chevron); block-size: var(--_bk-tree-item-chevron); color: var(--bk-tree-item-chevron-color, var(--bk-text-faint)); }
+    .chevron bk-icon { --bk-icon-size: var(--_bk-tree-item-chevron); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
     :host(:dir(rtl)) .chevron bk-icon { scale: -1 1; }
     :host([expanded]) .chevron bk-icon { rotate: 90deg; }
     :host([expanded]:dir(rtl)) .chevron bk-icon { rotate: -90deg; }
@@ -227,8 +227,8 @@ export class BkTreeItem extends LitElement {
       background: var(--bk-checkbox-checked-bg, var(--bk-accent-solid)); border-color: var(--bk-checkbox-checked-bg, var(--bk-accent-solid));
     }
     .loading {
-      display: flex; align-items: center; gap: var(--bk-tree-item-gap, var(--bk-space-1-5)); min-block-size: var(--_h);
-      padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + (var(--_depth) + 1) * var(--bk-tree-indent, var(--bk-space-4)) + var(--_chevron) + var(--bk-tree-item-gap, var(--bk-space-1-5))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
+      display: flex; align-items: center; gap: var(--bk-tree-item-gap, var(--bk-space-1-5)); min-block-size: var(--_bk-tree-item-h);
+      padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + (var(--_bk-tree-item-depth) + 1) * var(--bk-tree-indent, var(--bk-space-4)) + var(--_bk-tree-item-chevron) + var(--bk-tree-item-gap, var(--bk-space-1-5))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
       font-size: var(--bk-tree-item-font-size, var(--bk-text-sm)); color: var(--bk-tree-item-loading-color, var(--bk-text-muted));
     }
     .loading bk-spinner { --bk-spinner-size: var(--bk-tree-item-icon-size, var(--bk-icon-sm)); }
@@ -315,7 +315,7 @@ export class BkTreeItem extends LitElement {
       <slot name="start">${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}</slot>
       <span class="label" part="label">${this.label}</span>
       <slot name="end"></slot>`;
-    const style = styleMap({ "--_depth": String(this.depth) });
+    const style = styleMap({ "--_bk-tree-item-depth": String(this.depth) });
     const rel = this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined);
     const cls = `row ${this.checkable ? "checkable" : ""}`;
     return html`${this.href

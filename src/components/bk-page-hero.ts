@@ -84,13 +84,13 @@ export class BkPageHero extends LitElement {
       min-block-size: var(--bk-page-hero-min-height, auto);
       background: var(--bk-page-hero-bg, transparent); color: var(--bk-page-hero-fg, var(--bk-text));
       padding-block: var(--bk-page-hero-padding-block, var(--bk-space-16));
-      --_pi: var(--bk-page-hero-padding-inline, var(--bk-space-6));
+      --_bk-page-hero-pi: var(--bk-page-hero-padding-inline, var(--bk-space-6));
     }
     :host([align="center"]) { text-align: center; }
     /* The width is the content's, the padding comes on top: the hero lines up with the sections. */
     .inner {
       display: grid; gap: var(--bk-page-hero-media-gap, var(--bk-space-10)); align-items: center;
-      max-width: calc(var(--bk-page-hero-width, var(--bk-width-page)) + 2 * var(--_pi)); margin-inline: auto; padding-inline: var(--_pi);
+      max-width: calc(var(--bk-page-hero-width, var(--bk-width-page)) + 2 * var(--_bk-page-hero-pi)); margin-inline: auto; padding-inline: var(--_bk-page-hero-pi);
     }
     .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-page-hero-gap, var(--bk-space-5)); min-width: 0; }
     :host([align="center"]) .copy, :host([align="center"]) .media { align-items: center; justify-items: center; }

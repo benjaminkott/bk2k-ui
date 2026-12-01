@@ -49,12 +49,12 @@ export class BkStatGroup extends LitElement {
     /* flow-root: the negative margins of the row stay inside (clip alone does not stop them collapsing). */
     :host {
       display: flow-root; min-width: 0;
-      --_py: var(--bk-stat-group-padding-block, var(--bk-space-3));
-      --_px: var(--bk-stat-group-padding-inline, var(--bk-space-4));
-      --_line: var(--bk-border-width);
+      --_bk-stat-group-py: var(--bk-stat-group-padding-block, var(--bk-space-3));
+      --_bk-stat-group-px: var(--bk-stat-group-padding-inline, var(--bk-space-4));
+      --_bk-stat-group-line: var(--bk-border-width);
     }
     .row { display: flex; flex-wrap: wrap; gap: var(--bk-stat-group-gap, var(--bk-space-components)); }
-    ::slotted(*) { flex: 1 1 var(--_min, var(--bk-stat-group-min, 150px)); min-width: 0; }
+    ::slotted(*) { flex: 1 1 var(--_bk-stat-group-min, var(--bk-stat-group-min, 150px)); min-width: 0; }
     /*
      * Divided: every stat draws a line on its start and top edge. The row reaches out by the
      * padding and the line on the start and top sides, and the host clips it, so the lines of the
@@ -63,19 +63,19 @@ export class BkStatGroup extends LitElement {
     :host([divided]) { overflow: clip; }
     :host([divided]) .row {
       gap: 0;
-      margin-block: calc(-1 * (var(--_py) + var(--_line))) calc(-1 * var(--_py));
-      margin-inline: calc(-1 * (var(--_px) + var(--_line))) calc(-1 * var(--_px));
+      margin-block: calc(-1 * (var(--_bk-stat-group-py) + var(--_bk-stat-group-line))) calc(-1 * var(--_bk-stat-group-py));
+      margin-inline: calc(-1 * (var(--_bk-stat-group-px) + var(--_bk-stat-group-line))) calc(-1 * var(--_bk-stat-group-px));
     }
     :host([divided]) ::slotted(*) {
-      box-sizing: border-box; padding: var(--_py) var(--_px);
-      border-block-start: var(--_line) solid var(--bk-stat-group-divider, var(--bk-line));
-      border-inline-start: var(--_line) solid var(--bk-stat-group-divider, var(--bk-line));
+      box-sizing: border-box; padding: var(--_bk-stat-group-py) var(--_bk-stat-group-px);
+      border-block-start: var(--_bk-stat-group-line) solid var(--bk-stat-group-divider, var(--bk-line));
+      border-inline-start: var(--_bk-stat-group-line) solid var(--bk-stat-group-divider, var(--bk-line));
     }
     @media (forced-colors: active) { :host([divided]) ::slotted(*) { border-color: CanvasText; } }
   `];
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("min")) this.min ? this.style.setProperty("--_min", this.min) : this.style.removeProperty("--_min");
+    if (changed.has("min")) this.min ? this.style.setProperty("--_bk-stat-group-min", this.min) : this.style.removeProperty("--_bk-stat-group-min");
   }
 
   render() {

@@ -122,7 +122,7 @@ export class BkImageCrop extends FormControl {
     .image { position: absolute; inset-block-start: 0; inset-inline-start: 0; max-width: none; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; }
     /* The frame: its shadow darkens everything outside it. */
     .frame {
-      position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--_fw); block-size: var(--_fh); translate: -50% -50%;
+      position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--_bk-image-crop-fw); block-size: var(--_bk-image-crop-fh); translate: -50% -50%;
       box-shadow: 0 0 0 100vmax var(--bk-image-crop-mask, var(--bk-scrim)); border: var(--bk-image-crop-frame-border, var(--bk-focus-width) solid var(--bk-on-media)); pointer-events: none;
     }
     :host(:dir(rtl)) .frame { translate: 50% -50%; }
@@ -354,7 +354,7 @@ export class BkImageCrop extends FormControl {
     return html`<div class="wrap">
       <div class="stage ${this.drag ? "dragging" : ""}" part="stage" tabindex=${disabled ? "-1" : "0"} role="group"
         aria-label=${this.label || t("cropFrame")} aria-describedby="help" aria-disabled=${disabled ? "true" : nothing}
-        style=${g ? `--_fw:${g.fw}px;--_fh:${g.fh}px` : ""}
+        style=${g ? `--_bk-image-crop-fw:${g.fw}px;--_bk-image-crop-fh:${g.fh}px` : ""}
         @keydown=${this.onKeydown} @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove} @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
         ${this.src ? html`<img class="image" part="image" alt="" src=${this.src} crossorigin=${this.crossorigin ?? nothing} draggable="false"
           style=${this.natural ? `width:${this.natural.w}px;height:${this.natural.h}px;transform:translate(${tx}px,${ty}px) scale(${g?.scale ?? 1})` : "visibility:hidden"}

@@ -191,16 +191,16 @@ export class BkInputDateRange extends DateField {
 
   static styles = [DateField.styles, css`
     :host {
-      --_font-size: var(--bk-input-date-font-size);
-      --_trigger-color: var(--bk-input-date-trigger-color);
+      --_bk-text-field-font-size: var(--bk-input-date-font-size);
+      --_bk-date-field-trigger-color: var(--bk-input-date-trigger-color);
     }
     [popover] {
-      --_popup-bg: var(--bk-input-date-popup-bg);
-      --_popup-border: var(--bk-input-date-popup-border);
-      --_popup-radius: var(--bk-input-date-popup-radius);
-      --_popup-shadow: var(--bk-input-date-popup-shadow);
-      --_padding: var(--bk-input-date-popup-padding);
-      --_popup-offset: var(--bk-input-date-popup-offset);
+      --_bk-popup-bg: var(--bk-input-date-popup-bg);
+      --_bk-popup-border: var(--bk-input-date-popup-border);
+      --_bk-popup-radius: var(--bk-input-date-popup-radius);
+      --_bk-popup-shadow: var(--bk-input-date-popup-shadow);
+      --_bk-date-field-padding: var(--bk-input-date-popup-padding);
+      --_bk-popup-offset: var(--bk-input-date-popup-offset);
     }
     .recent { display: flex; flex-direction: column; align-items: stretch; gap: var(--bk-input-date-range-recent-gap, var(--bk-space-1)); }
     .recent-title { padding-inline: var(--bk-space-2); color: var(--bk-input-date-range-recent-color, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium); }

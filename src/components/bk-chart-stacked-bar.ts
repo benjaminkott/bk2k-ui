@@ -145,7 +145,7 @@ export class BkChartStackedBar extends LitElement {
 
     :host([variant="thin"]) .plot { height: var(--bk-chart-segment-thin); }
     .inside {
-      fill: var(--bk-chart-on-fill, oklch(from var(--_c) clamp(0.15, (0.6 - l) * 1000, 1) 0 0));
+      fill: var(--bk-chart-on-fill, oklch(from var(--_bk-chart-c) clamp(0.15, (0.6 - l) * 1000, 1) 0 0));
       font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; pointer-events: none;
     }
     @media (forced-colors: active) { .inside { display: none; } }
@@ -238,7 +238,7 @@ export class BkChartStackedBar extends LitElement {
       const hatched = g.part.pattern === "hatched";
       const text = tall ? (this.show === "amount" ? this.fmt(g.part.value) : formatPercent(locale, g.share)) : "";
       const fits = text && measureText(text, fs, font, 600) + 2 * pad <= g.w;
-      return svg`<g style=${styleMap({ "--_c": g.color })}>
+      return svg`<g style=${styleMap({ "--_bk-chart-c": g.color })}>
         ${hatched ? svg`<defs><pattern id="bk-hatch-${g.i}" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
           <rect width="3" height="6" fill=${g.color}></rect></pattern></defs>` : nothing}
         <path class="mark ${this.hot === g.i ? "hot" : ""}" data-slot=${g.slot} d=${d}

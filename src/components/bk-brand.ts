@@ -85,8 +85,8 @@ export class BkBrand extends LitElement {
     a.brand {
       padding: var(--bk-brand-padding, var(--bk-space-1)); margin: calc(-1 * var(--bk-brand-padding, var(--bk-space-1)));
       border-radius: var(--bk-brand-radius, var(--bk-radius-sm));
-      --_hover: var(--bk-brand-hover-bg, var(--bk-hover));
-      --_pressed: var(--bk-brand-active-bg, var(--bk-pressed));
+      --_bk-interactive-hover: var(--bk-brand-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-brand-active-bg, var(--bk-pressed));
     }
     .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mark { display: grid; place-items: center; flex: none; inline-size: var(--bk-brand-mark-box, auto); }

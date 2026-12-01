@@ -330,7 +330,7 @@ export class BkChartScatter extends LitElement {
     const order = L.placed.map((_, i) => i).sort((a, b) => L.placed[b].r - L.placed[a].r);
     const dots = order.map((i) => {
       const q = L.placed[i];
-      return svg`<circle class="mark ${this.hot === i ? "hot" : ""}" data-i=${i} data-slot=${seriesSlot({}, q.p.j)} style=${styleMap({ "--_c": this.colorOf(q.p) })}
+      return svg`<circle class="mark ${this.hot === i ? "hot" : ""}" data-i=${i} data-slot=${seriesSlot({}, q.p.j)} style=${styleMap({ "--_bk-chart-c": this.colorOf(q.p) })}
         role="img" aria-label=${this.labelOf(q.p)} tabindex=${i === this.active ? 0 : -1} cx=${q.px} cy=${q.py} r=${q.r}
         @focus=${(e: FocusEvent) => this.onFocus(e, i)} @blur=${this.onBlur}></circle>`;
     });

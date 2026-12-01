@@ -186,7 +186,7 @@ export class BkSelect extends ChoiceField {
     /* What follows the trigger stays clickable above its cover; the chevron is part of the trigger's area. */
     .action, ::slotted([slot="end"]) { position: relative; }
     .affix { cursor: inherit; }
-    .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--_fs); display: flex; align-items: center; gap: var(--bk-space-inline); }
+    .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--_bk-text-field-fs); display: flex; align-items: center; gap: var(--bk-space-inline); }
     .value-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); }
   `, collapseRules((host) => `${host} .value-text, ${host} .placeholder { ${visuallyHidden} } ${host} .value { flex: none; }`)];

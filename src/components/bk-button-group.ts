@@ -93,25 +93,25 @@ export class BkButtonGroup extends FormControl {
   static styles = [base, css`
     :host {
       display: inline-flex; vertical-align: middle; max-width: 100%;
-      --_r: var(--bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md))));
-      --_overlap: var(--bk-button-group-overlap, var(--bk-border-width));
+      --_bk-button-group-r: var(--bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md))));
+      --_bk-button-group-overlap: var(--bk-button-group-overlap, var(--bk-border-width));
     }
     :host([hidden]) { display: none; }
     .group { display: inline-flex; max-width: 100%; }
     :host([orientation="vertical"]) .group { flex-direction: column; }
     /* Corners: a button takes its radius from the variable, which carries all four corners. */
     ::slotted(*) { --_bk-button-group-radius: 0; position: relative; display: inline-flex; }
-    ::slotted(:first-child) { --_bk-button-group-radius: var(--_r) 0 0 var(--_r); }
-    ::slotted(:last-child) { --_bk-button-group-radius: 0 var(--_r) var(--_r) 0; }
-    ::slotted(:only-child) { --_bk-button-group-radius: var(--_r); }
-    :host(:dir(rtl)) ::slotted(:first-child) { --_bk-button-group-radius: 0 var(--_r) var(--_r) 0; }
-    :host(:dir(rtl)) ::slotted(:last-child) { --_bk-button-group-radius: var(--_r) 0 0 var(--_r); }
-    :host([orientation="vertical"]) ::slotted(:first-child) { --_bk-button-group-radius: var(--_r) var(--_r) 0 0; }
-    :host([orientation="vertical"]) ::slotted(:last-child) { --_bk-button-group-radius: 0 0 var(--_r) var(--_r); }
-    :host([orientation="vertical"]) ::slotted(:only-child) { --_bk-button-group-radius: var(--_r); }
+    ::slotted(:first-child) { --_bk-button-group-radius: var(--_bk-button-group-r) 0 0 var(--_bk-button-group-r); }
+    ::slotted(:last-child) { --_bk-button-group-radius: 0 var(--_bk-button-group-r) var(--_bk-button-group-r) 0; }
+    ::slotted(:only-child) { --_bk-button-group-radius: var(--_bk-button-group-r); }
+    :host(:dir(rtl)) ::slotted(:first-child) { --_bk-button-group-radius: 0 var(--_bk-button-group-r) var(--_bk-button-group-r) 0; }
+    :host(:dir(rtl)) ::slotted(:last-child) { --_bk-button-group-radius: var(--_bk-button-group-r) 0 0 var(--_bk-button-group-r); }
+    :host([orientation="vertical"]) ::slotted(:first-child) { --_bk-button-group-radius: var(--_bk-button-group-r) var(--_bk-button-group-r) 0 0; }
+    :host([orientation="vertical"]) ::slotted(:last-child) { --_bk-button-group-radius: 0 0 var(--_bk-button-group-r) var(--_bk-button-group-r); }
+    :host([orientation="vertical"]) ::slotted(:only-child) { --_bk-button-group-radius: var(--_bk-button-group-r); }
     /* Neighbours share one border. */
-    ::slotted(:not(:first-child)) { margin-inline-start: calc(-1 * var(--_overlap)); }
-    :host([orientation="vertical"]) ::slotted(:not(:first-child)) { margin-inline-start: 0; margin-block-start: calc(-1 * var(--_overlap)); }
+    ::slotted(:not(:first-child)) { margin-inline-start: calc(-1 * var(--_bk-button-group-overlap)); }
+    :host([orientation="vertical"]) ::slotted(:not(:first-child)) { margin-inline-start: 0; margin-block-start: calc(-1 * var(--_bk-button-group-overlap)); }
     /* The border of the hovered, focused or pressed button lies over its neighbours. */
     ::slotted(:hover), ::slotted(:focus-within), ::slotted([pressed]) { z-index: 1; }
     :host([disabled]) .group { opacity: var(--bk-disabled-opacity); }

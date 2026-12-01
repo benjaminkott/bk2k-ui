@@ -440,30 +440,30 @@ export class BkShellApp extends LitElement {
   static styles = [base, countBadge, grip, interactive, handleMenuStyles, css`
     :host {
       font-weight: var(--bk-weight-body, var(--bk-weight-regular)); font-feature-settings: var(--bk-features, normal);
-      --_vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
-      --_hh: var(--bk-height-header);
-      --_pad: var(--bk-app-region-padding);
-      --_main-start: var(--bk-app-page-padding-block-start);
-      --_main-end: var(--bk-app-page-padding-block-end);
-      --_main-inline: var(--bk-app-page-padding-inline);
+      --_bk-shell-app-vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
+      --_bk-shell-app-hh: var(--bk-height-header);
+      --_bk-shell-app-pad: var(--bk-app-region-padding);
+      --_bk-shell-app-main-start: var(--bk-app-page-padding-block-start);
+      --_bk-shell-app-main-end: var(--bk-app-page-padding-block-end);
+      --_bk-shell-app-main-inline: var(--bk-app-page-padding-inline);
       /* Beside a sidebar with a line, the page padding starts at the line, as on the other side at the window edge. */
-      --_main-inline-start: var(--_main-inline);
+      --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
       /* Block padding of the brand rows: a control-high first row sits centred in the header band, however many rows follow. */
-      --_band-pad: max(0px, calc((var(--_hh) - var(--bk-control-md)) / 2));
+      --_bk-shell-app-band-pad: max(0px, calc((var(--_bk-shell-app-hh) - var(--bk-control-md)) / 2));
       /* Rail icons sit exactly where they sit in the expanded nav, under the toggle button */
-      --_sw-rail: var(--bk-app-rail-width,
-        calc(2 * (var(--_pad) + var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--bk-nav-item-icon-size, var(--bk-icon-sm))));
+      --_bk-shell-app-sw-rail: var(--bk-app-rail-width,
+        calc(2 * (var(--_bk-shell-app-pad) + var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--bk-nav-item-icon-size, var(--bk-icon-sm))));
       /* The box in the rail that icons and marks are centred in. It is fixed, so they don't move while the sidebar changes width. */
-      --_rail-box: calc(var(--_sw-rail) - 2 * var(--_pad));
-      --_sw: calc(var(--bk-width-sidebar) + var(--bk-safe-start));
-      display: block; min-height: var(--_vh);
+      --_bk-shell-app-rail-box: calc(var(--_bk-shell-app-sw-rail) - 2 * var(--_bk-shell-app-pad));
+      --_bk-shell-app-sw: calc(var(--bk-width-sidebar) + var(--bk-safe-start));
+      display: block; min-height: var(--_bk-shell-app-vh);
       background: var(--bk-app-bg); color: var(--bk-text);
     }
-    :host([sidebar-collapsed]:not([narrow])) { --_sw: calc(var(--_sw-rail) + var(--bk-safe-start)); }
+    :host([sidebar-collapsed]:not([narrow])) { --_bk-shell-app-sw: calc(var(--_bk-shell-app-sw-rail) + var(--bk-safe-start)); }
     :host([narrow]) {
-      --_main-start: var(--bk-app-page-padding-narrow); --_main-end: var(--bk-app-page-padding-narrow); --_main-inline: var(--bk-app-page-padding-narrow);
-      --_main-inline-start: var(--_main-inline);
-      --_pad: var(--bk-app-region-padding-narrow, var(--bk-app-region-padding));
+      --_bk-shell-app-main-start: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-end: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-inline: var(--bk-app-page-padding-narrow);
+      --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
+      --_bk-shell-app-pad: var(--bk-app-region-padding-narrow, var(--bk-app-region-padding));
     }
     .shell { display: contents; }
 
@@ -482,7 +482,7 @@ export class BkShellApp extends LitElement {
 
     /* Regions: all on the app background, a line between neighbours. */
     .header {
-      position: sticky; top: 0; z-index: var(--bk-z-sticky); height: calc(var(--_hh) + var(--bk-safe-top));
+      position: sticky; top: 0; z-index: var(--bk-z-sticky); height: calc(var(--_bk-shell-app-hh) + var(--bk-safe-top));
       /* The header draws its background under the notch and pads its content clear of it. */
       padding-block-start: var(--bk-safe-top);
       background: var(--bk-app-header-bg, var(--bk-app-bg));
@@ -493,16 +493,16 @@ export class BkShellApp extends LitElement {
     .header-inner {
       display: flex; align-items: center; gap: var(--bk-app-header-gap); height: 100%;
       max-width: var(--bk-app-frame-width); margin-inline: auto;
-      --_bk-shell-header-pad: var(--_pad);
+      --_bk-shell-header-pad: var(--_bk-shell-app-pad);
     }
     /* --bk-app-header-width: the content keeps that width in the middle, in line with the page sections.
        Not with a sidebar: there the header lines up with the sidebar at the start. */
-    .header-inner.page-width { --_bk-shell-header-pad: max(var(--_pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
+    .header-inner.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
     /* In an installed app whose window controls sit over the page (window controls overlay: a PWA,
        Electron's titleBarOverlay) the header is the title bar: it drags the window, is as tall as the
        title bar area at least, and keeps clear of the controls. Elsewhere the env() values are unset,
        so nothing changes. What sits in the header stays clickable. */
-    .header { -webkit-app-region: drag; app-region: drag; height: calc(max(var(--_hh), env(titlebar-area-height, 0px)) + var(--bk-safe-top)); }
+    .header { -webkit-app-region: drag; app-region: drag; height: calc(max(var(--_bk-shell-app-hh), env(titlebar-area-height, 0px)) + var(--bk-safe-top)); }
     .header-inner {
       padding-inline-start: max(var(--_bk-shell-header-pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
       padding-inline-end: max(var(--_bk-shell-header-pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
@@ -522,7 +522,7 @@ export class BkShellApp extends LitElement {
     .search-toggle, .search-cancel { flex: none; }
     .search-scopes {
       position: absolute; inset-inline: 0; inset-block-start: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster);
-      padding: var(--bk-space-2) max(var(--_pad), var(--bk-safe-start)) var(--bk-space-2) max(var(--_pad), var(--bk-safe-end));
+      padding: var(--bk-space-2) max(var(--_bk-shell-app-pad), var(--bk-safe-start)) var(--bk-space-2) max(var(--_bk-shell-app-pad), var(--bk-safe-end));
       background: var(--bk-app-header-bg, var(--bk-app-bg)); border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
     }
     .header-inner ::slotted(*), .header-inner button { -webkit-app-region: no-drag; app-region: no-drag; }
@@ -533,49 +533,49 @@ export class BkShellApp extends LitElement {
     .toggle { flex: none; }
 
     .body {
-      display: grid; grid-template-columns: var(--_sw) minmax(0, 1fr) auto; align-items: start;
+      display: grid; grid-template-columns: var(--_bk-shell-app-sw) minmax(0, 1fr) auto; align-items: start;
       max-width: var(--bk-app-frame-width); width: 100%; margin-inline: auto;
       /* The screen without header and status bar: what sidebar and aside fill, and the least the content takes. */
-      --_area: calc(var(--_vh) - var(--_top) - var(--_bottom));
+      --_bk-shell-app-area: calc(var(--_bk-shell-app-vh) - var(--_bk-shell-app-top) - var(--_bk-shell-app-bottom));
       transition: grid-template-columns var(--bk-duration) var(--bk-ease);
     }
     /* Without a sidebar the body runs edge to edge: sections and the page width hold the content. */
-    .body.no-sidebar { grid-template-columns: minmax(0, 1fr) auto; max-width: none; --_main-inline-start: var(--_main-inline); }
+    .body.no-sidebar { grid-template-columns: minmax(0, 1fr) auto; max-width: none; --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline); }
 
     .sidebar, .aside, .aside-resize {
-      position: sticky; top: var(--_top); height: var(--_area);
+      position: sticky; top: var(--_bk-shell-app-top); height: var(--_bk-shell-app-area);
       overflow-x: hidden; overscroll-behavior: contain;
     }
     /* A brand lines up with the nav below it: the mark sits over the icons. */
     .sidebar, bk-drawer.start {
-      --bk-nav-rail-size: var(--_rail-box);
-      --bk-brand-mark-box: var(--_rail-box);
+      --bk-nav-rail-size: var(--_bk-shell-app-rail-box);
+      --bk-brand-mark-box: var(--_bk-shell-app-rail-box);
     }
     .sidebar {
       display: flex; flex-direction: column; background: var(--bk-app-sidebar-bg); padding-inline-start: var(--bk-safe-start);
       border-inline-end: var(--bk-border-width) solid var(--bk-app-sidebar-border);
     }
-    .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_hh); padding: var(--_band-pad) var(--_pad); }
-    .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_pad); display: flex; flex-direction: column; }
+    .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
+    .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_bk-shell-app-pad); display: flex; flex-direction: column; }
     /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
-       starts to scroll, and stand as far from the sidebar's end as from its start. (--_sbw is measured.) */
+       starts to scroll, and stand as far from the sidebar's end as from its start. (--_bk-shell-app-sbw is measured.) */
     :host(:not([sidebar-collapsed])) .sidebar-scroll, :host([narrow]) .sidebar-scroll {
-      scrollbar-gutter: stable; padding-inline-end: max(0px, calc(var(--_pad) - var(--_sbw, 0px)));
+      scrollbar-gutter: stable; padding-inline-end: max(0px, calc(var(--_bk-shell-app-pad) - var(--_bk-shell-app-sbw, 0px)));
     }
     /* It stands in the gutter beside the page, so it shows while the pointer or the focus is in the sidebar. */
     @media (hover: hover) {
       :host(:not([sidebar-collapsed])) .sidebar-scroll:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
     }
     .sidebar-header:not([hidden]) + .sidebar-scroll { padding-top: 0; }
-    .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
-    .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_pad); }
+    .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
+    .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); }
     .sidebar-footer:not([hidden]) + .sidebar-toggle { padding-top: 0; }
     .sidebar-footer ::slotted(bk-button[data-sidebar-toggle]) { margin-block-start: var(--bk-app-bar-padding-block); }
     .sidebar-toggle-button { flex: 1; min-width: 0; }
-    :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_rail-box); }
+    :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_bk-shell-app-rail-box); }
 
     .aside {
-      width: calc(var(--_aw) + var(--bk-safe-end)); overflow-y: auto; padding: var(--bk-app-aside-padding); padding-inline-end: calc(var(--bk-app-aside-padding) + var(--bk-safe-end));
+      width: calc(var(--_bk-shell-app-aw) + var(--bk-safe-end)); overflow-y: auto; padding: var(--bk-app-aside-padding); padding-inline-end: calc(var(--bk-app-aside-padding) + var(--bk-safe-end));
       background: var(--bk-app-aside-bg, var(--bk-app-bg));
       border-inline-start: var(--bk-border-width) solid var(--bk-app-aside-border, var(--bk-line));
     }
@@ -601,15 +601,15 @@ export class BkShellApp extends LitElement {
 
     /* Flat by default; an app that sets its work area apart (the backend of a CMS) gives it a background and a corner. */
     .content {
-      min-width: 0; min-height: var(--_area); display: flex; flex-direction: column;
+      min-width: 0; min-height: var(--_bk-shell-app-area); display: flex; flex-direction: column;
       background: var(--bk-app-content-bg, transparent); border-start-start-radius: var(--bk-app-content-radius, 0px);
     }
-    main { flex: 1; padding: var(--_main-start) var(--_main-inline) var(--_main-end); padding-inline-start: var(--_main-inline-start); scroll-margin-top: var(--bk-shell-app-sticky-top); outline: none; min-width: 0; }
+    main { flex: 1; padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end); padding-inline-start: var(--_bk-shell-app-main-inline-start); scroll-margin-top: var(--bk-shell-app-sticky-top); outline: none; min-width: 0; }
     .main-inner { max-width: var(--bk-width-page); margin-inline: auto; }
     /* Where the page touches a screen edge it keeps clear of the notch (landscape) and the home bar. */
-    .body:not(.has-aside) main { padding-inline-end: max(var(--_main-inline), var(--bk-safe-end)); }
+    .body:not(.has-aside) main { padding-inline-end: max(var(--_bk-shell-app-main-inline), var(--bk-safe-end)); }
     .body.no-header { padding-block-start: var(--bk-safe-top); }
-    .body.no-sidebar main { padding-inline-start: max(var(--_main-inline-start), var(--bk-safe-start)); }
+    .body.no-sidebar main { padding-inline-start: max(var(--_bk-shell-app-main-inline-start), var(--bk-safe-start)); }
     .content.edge { padding-block-end: var(--bk-safe-bottom); }
     :host([transitions]) main { view-transition-name: bk-content; }
     /* The page's own stack separates page parts (header, toolbar, cards) as components; stacks inside it keep the flow. */
@@ -618,17 +618,17 @@ export class BkShellApp extends LitElement {
        page padding beside it (like the footer). <main> adds no padding and no page width. */
     :host([sections]) main { padding: 0; }
     :host([sections]) .main-inner { max-width: none; }
-    :host([sections]) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: max(var(--_main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
-    :host([sections]) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: max(var(--_main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
+    :host([sections]) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
+    :host([sections]) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
     /* The footer is sections (bk-page-section), each a band of its own with the footer's line and spacing.
        Other content gets the same as one band in the page padding. */
     .footer-inner {
       display: flex; flex-direction: column;
       --bk-page-section-border: var(--bk-border-width) solid var(--bk-app-footer-border, var(--bk-line));
-      --bk-page-section-padding-inline: max(var(--bk-app-footer-padding-inline, var(--_main-inline)), var(--bk-safe-start), var(--bk-safe-end));
+      --bk-page-section-padding-inline: max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-start), var(--bk-safe-end));
     }
     .footer-inner ::slotted(:not(bk-page-section)) {
-      padding: var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_main-inline)), var(--bk-safe-end)) var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_main-inline)), var(--bk-safe-start));
+      padding: var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-end)) var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-start));
       border-block-start: var(--bk-page-section-border);
     }
     :host([workspace]) .footer { flex: none; }
@@ -638,7 +638,7 @@ export class BkShellApp extends LitElement {
       font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
     }
     .statusbar {
-      position: sticky; bottom: calc(var(--_bottom-nav, 0px) + var(--bk-keyboard-inset)); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
+      position: sticky; bottom: calc(var(--_bk-shell-app-bottom-nav, 0px) + var(--bk-keyboard-inset)); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
       padding: var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-end)) var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-start));
       background: var(--bk-app-statusbar-bg, var(--bk-app-bg)); border-block-start: var(--bk-border-width) solid var(--bk-app-statusbar-border);
       font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
@@ -658,7 +658,7 @@ export class BkShellApp extends LitElement {
     .bottom-list { display: flex; margin: 0; padding: 0; list-style: none; }
     .bottom-list li { flex: 1 1 0; min-width: 0; display: flex; }
     .bn-item {
-      --_hover: var(--bk-app-bottom-nav-hover, var(--bk-hover)); --_pressed: var(--bk-app-bottom-nav-pressed, var(--bk-pressed)); --_focus-offset: var(--bk-focus-offset-inset);
+      --_bk-interactive-hover: var(--bk-app-bottom-nav-hover, var(--bk-hover)); --_bk-interactive-pressed: var(--bk-app-bottom-nav-pressed, var(--bk-pressed)); --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
       flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bk-app-bottom-nav-gap, var(--bk-space-0));
       min-block-size: var(--bk-app-bottom-nav-height, calc(var(--bk-icon-lg) + 1.4 * var(--bk-text-xs) + 2 * var(--bk-space-2)));
       padding: var(--bk-space-1) var(--bk-space-1); border: 0; border-radius: 0; background: transparent; font: inherit; text-decoration: none;
@@ -676,7 +676,7 @@ export class BkShellApp extends LitElement {
     @media (forced-colors: active) { .bottom-nav { border-color: CanvasText; } .bn-item[aria-current="page"] { color: Highlight; } }
 
     /* Workspace: the shell is the viewport, content scrolls inside */
-    :host([workspace]) { display: flex; flex-direction: column; height: var(--_vh); min-height: 0; overflow: hidden; }
+    :host([workspace]) { display: flex; flex-direction: column; height: var(--_bk-shell-app-vh); min-height: 0; overflow: hidden; }
     :host([workspace]) .banner, :host([workspace]) .header, :host([workspace]) .statusbar, :host([workspace]) .bottom-nav { flex: none; position: relative; }
     :host([workspace]) .body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
     :host([workspace]) .sidebar, :host([workspace]) .aside, :host([workspace]) .aside-resize { position: relative; top: 0; height: auto; min-height: 0; }
@@ -686,23 +686,23 @@ export class BkShellApp extends LitElement {
     :host([workspace]) .main-inner { max-width: none; margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
     /* A bk-pane directly in the main content is the page: it fills <main> with the page padding and gap, its content scrolls inside. */
     /* Through the pane's tokens, so a pane may still set its own (a tool view edge to edge: --bk-pane-padding: 0). */
-    :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_main-start) var(--_main-inline) var(--_main-end) var(--_main-inline-start); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
+    :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end) var(--_bk-shell-app-main-inline-start); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
     /* Split and columns fill <main> edge to edge. */
     :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) { flex: 1; min-height: 0; }
 
     /* Drawers: bk-drawer gives surface, motion and modality; here they have square corners and a line only towards the page. */
     bk-drawer { --bk-drawer-radius: 0px; --bk-drawer-size: min(var(--bk-app-drawer-width), calc(100vw - var(--bk-space-12))); }
-    bk-drawer.end { --bk-drawer-size: min(var(--_aw), calc(100vw - var(--bk-space-12))); }
+    bk-drawer.end { --bk-drawer-size: min(var(--_bk-shell-app-aw), calc(100vw - var(--bk-space-12))); }
     bk-drawer::part(dialog) { border-width: 0; }
     bk-drawer.start::part(dialog) { border-inline-end-width: var(--bk-border-width); }
     bk-drawer.end::part(dialog) { border-inline-start-width: var(--bk-border-width); }
     .drawer-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-    .drawer-head { display: flex; align-items: center; gap: var(--bk-space-2); flex: none; min-height: var(--_hh); padding: var(--_band-pad) var(--_pad); }
+    .drawer-head { display: flex; align-items: center; gap: var(--bk-space-2); flex: none; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
     .drawer-head .grow { flex: 1; min-width: 0; display: flex; align-items: center; }
-    .drawer-body { position: relative; flex: 1; overflow-y: auto; padding: 0 var(--_pad) var(--_pad); display: flex; flex-direction: column; gap: var(--bk-app-drawer-gap); }
+    .drawer-body { position: relative; flex: 1; overflow-y: auto; padding: 0 var(--_bk-shell-app-pad) var(--_bk-shell-app-pad); display: flex; flex-direction: column; gap: var(--bk-app-drawer-gap); }
     bk-drawer.end .drawer-head { padding-inline: var(--bk-app-aside-padding); }
     bk-drawer.end .drawer-body { padding: 0 var(--bk-app-aside-padding) var(--bk-app-aside-padding); }
-    .drawer-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
+    .drawer-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
     /* The rail and drawers clip: keyboard rings of their own buttons go inside */
     .sidebar bk-button, bk-drawer bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
     @media (forced-colors: active) {
@@ -1065,7 +1065,7 @@ export class BkShellApp extends LitElement {
     const scroll = this.renderRoot.querySelector<HTMLElement>(".sidebar-scroll");
     if (!scroll || (this.sidebarCollapsed && !this.narrow)) return;
     const width = scroll.offsetWidth - scroll.clientWidth;
-    if (width >= 0 && `${width}px` !== scroll.style.getPropertyValue("--_sbw")) scroll.style.setProperty("--_sbw", `${width}px`);
+    if (width >= 0 && `${width}px` !== scroll.style.getPropertyValue("--_bk-shell-app-sbw")) scroll.style.setProperty("--_bk-shell-app-sbw", `${width}px`);
   }
 
   protected firstUpdated() {
@@ -1501,8 +1501,8 @@ export class BkShellApp extends LitElement {
     const edge = this.bottomNav ? "" : this.has("statusbar") ? "statusbar" : this.has("footer") ? "footer" : "content";
     const footer = html`<footer class="footer ${edge === "footer" ? "edge" : ""}" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;
     const vars = {
-      "--_top": top, "--_bottom": `${this.statusbarHeight + this.bottomNavHeight}px`, "--_bottom-nav": `${this.bottomNavHeight}px`, "--bk-shell-app-sticky-top": top,
-      "--_aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)",
+      "--_bk-shell-app-top": top, "--_bk-shell-app-bottom": `${this.statusbarHeight + this.bottomNavHeight}px`, "--_bk-shell-app-bottom-nav": `${this.bottomNavHeight}px`, "--bk-shell-app-sticky-top": top,
+      "--_bk-shell-app-aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)",
     };
     return html`<div class="shell" style=${styleMap(vars)}>
       <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>

@@ -81,9 +81,9 @@ export class BkSkeleton extends LitElement {
     :host {
       display: block; min-width: 0;
       inline-size: var(--bk-skeleton-width, 100%);
-      --_bg: var(--bk-skeleton-bg, var(--bk-track));
-      --_radius: var(--bk-skeleton-radius, var(--bk-radius-xs));
-      --_line: var(--bk-skeleton-line-height, calc(1em * var(--bk-leading)));
+      --_bk-skeleton-bg: var(--bk-skeleton-bg, var(--bk-track));
+      --_bk-skeleton-radius: var(--bk-skeleton-radius, var(--bk-radius-xs));
+      --_bk-skeleton-line: var(--bk-skeleton-line-height, calc(1em * var(--bk-leading)));
     }
     :host([variant="text"][size="sm"]) { font-size: var(--bk-text-sm); }
     :host([variant="text"][size="md"]) { font-size: var(--bk-text-md); }
@@ -93,30 +93,30 @@ export class BkSkeleton extends LitElement {
     .pending { visibility: hidden; }
     .line {
       position: relative; overflow: hidden;
-      background: var(--_bg); border-radius: var(--_radius);
+      background: var(--_bk-skeleton-bg); border-radius: var(--_bk-skeleton-radius);
     }
     /* A text line is one line box tall; the bar sits in its middle like the x-height of text. */
     .lines .line {
       block-size: var(--bk-skeleton-line-thickness, 0.7em);
-      margin-block: calc((var(--_line) - var(--bk-skeleton-line-thickness, 0.7em)) / 2);
+      margin-block: calc((var(--_bk-skeleton-line) - var(--bk-skeleton-line-thickness, 0.7em)) / 2);
     }
     .lines .line:last-child:not(:first-child) { inline-size: var(--bk-skeleton-last-line-width, 60%); }
 
     :host([variant="block"]) {
-      --_radius: var(--bk-skeleton-radius, var(--bk-radius-md));
-      --_h: calc(2 * var(--bk-space-16));
+      --_bk-skeleton-radius: var(--bk-skeleton-radius, var(--bk-radius-md));
+      --_bk-skeleton-h: calc(2 * var(--bk-space-16));
     }
-    :host([variant="block"][size="sm"]) { --_h: var(--bk-control-md); }
-    :host([variant="block"][size="lg"]) { --_h: calc(4 * var(--bk-space-16)); }
-    :host([variant="block"]) .line { block-size: var(--bk-skeleton-height, var(--_h)); aspect-ratio: var(--bk-skeleton-aspect-ratio, auto); }
+    :host([variant="block"][size="sm"]) { --_bk-skeleton-h: var(--bk-control-md); }
+    :host([variant="block"][size="lg"]) { --_bk-skeleton-h: calc(4 * var(--bk-space-16)); }
+    :host([variant="block"]) .line { block-size: var(--bk-skeleton-height, var(--_bk-skeleton-h)); aspect-ratio: var(--bk-skeleton-aspect-ratio, auto); }
 
     :host([variant="circle"]) {
-      --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-md)));
-      display: inline-block; vertical-align: middle; flex: none; inline-size: var(--_d);
+      --_bk-skeleton-d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-md)));
+      display: inline-block; vertical-align: middle; flex: none; inline-size: var(--_bk-skeleton-d);
     }
-    :host([variant="circle"][size="sm"]) { --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-sm))); }
-    :host([variant="circle"][size="lg"]) { --_d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-lg))); }
-    :host([variant="circle"]) .line { inline-size: var(--_d); block-size: var(--_d); border-radius: var(--bk-radius-full); }
+    :host([variant="circle"][size="sm"]) { --_bk-skeleton-d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-sm))); }
+    :host([variant="circle"][size="lg"]) { --_bk-skeleton-d: var(--bk-skeleton-height, var(--bk-skeleton-width, var(--bk-avatar-size-lg))); }
+    :host([variant="circle"]) .line { inline-size: var(--_bk-skeleton-d); block-size: var(--_bk-skeleton-d); border-radius: var(--bk-radius-full); }
 
     /* The shimmer: a soft band that moves across. Only transform animates (compositor only). */
     .line::after {

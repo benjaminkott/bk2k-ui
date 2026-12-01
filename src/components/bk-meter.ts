@@ -119,25 +119,25 @@ export class BkMeter extends LitElement {
     :host([variant="ring"]) { display: inline-flex; vertical-align: middle; }
     .ring-wrap { display: inline-flex; align-items: center; gap: var(--bk-space-1); }
     .ring {
-      --_size: var(--bk-meter-ring-size, var(--bk-icon-sm));
-      flex: none; inline-size: var(--_size); block-size: var(--_size); border-radius: var(--bk-radius-full);
-      background: conic-gradient(var(--bk-meter-fill, var(--_fill)) calc(var(--_p, 0) * 360deg), var(--bk-meter-track, var(--bk-track)) 0);
+      --_bk-meter-size: var(--bk-meter-ring-size, var(--bk-icon-sm));
+      flex: none; inline-size: var(--_bk-meter-size); block-size: var(--_bk-meter-size); border-radius: var(--bk-radius-full);
+      background: conic-gradient(var(--bk-meter-fill, var(--_bk-bar-fill)) calc(var(--_bk-bar-p, 0) * 360deg), var(--bk-meter-track, var(--bk-track)) 0);
       /* The hole: a mask (only its alpha counts, so any opaque colour works). */
-      mask: radial-gradient(farthest-side, transparent calc(100% - var(--bk-meter-ring-width, calc(var(--_size) / 5))), currentColor calc(100% - var(--bk-meter-ring-width, calc(var(--_size) / 5)) + var(--bk-border-width)));
+      mask: radial-gradient(farthest-side, transparent calc(100% - var(--bk-meter-ring-width, calc(var(--_bk-meter-size) / 5))), currentColor calc(100% - var(--bk-meter-ring-width, calc(var(--_bk-meter-size) / 5)) + var(--bk-border-width)));
     }
     /* The accent fill can be a gradient; the ring needs a colour. */
-    .ring.accent { --_fill: var(--bk-meter-accent, var(--bk-accent-solid)); }
-    :host([size="sm"]) .ring { --_size: var(--bk-meter-ring-size, var(--bk-icon-xs)); }
-    :host([size="lg"]) .ring { --_size: var(--bk-meter-ring-size, var(--bk-icon-md)); }
-    .ring-value { font-size: var(--bk-text-sm); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums; color: var(--bk-meter-value-color, var(--_tone-text)); white-space: nowrap; }
-    .ring-wrap.neutral { --_tone-text: var(--bk-meter-neutral-text, var(--bk-text-muted)); }
-    .ring-wrap.accent { --_tone-text: var(--bk-meter-accent-text, var(--bk-accent-text)); }
-    .ring-wrap.info { --_tone-text: var(--bk-meter-info-text, var(--bk-info-text)); }
-    .ring-wrap.success { --_tone-text: var(--bk-meter-success-text, var(--bk-success-text)); }
-    .ring-wrap.warning { --_tone-text: var(--bk-meter-warning-text, var(--bk-warning-text)); }
-    .ring-wrap.danger { --_tone-text: var(--bk-meter-danger-text, var(--bk-danger-text)); }
-    .ring-wrap.attention { --_tone-text: var(--bk-meter-attention-text, var(--bk-attention-text)); }
-    @media (forced-colors: active) { .ring { background: conic-gradient(Highlight calc(var(--_p, 0) * 360deg), CanvasText 0); } }
+    .ring.accent { --_bk-bar-fill: var(--bk-meter-accent, var(--bk-accent-solid)); }
+    :host([size="sm"]) .ring { --_bk-meter-size: var(--bk-meter-ring-size, var(--bk-icon-xs)); }
+    :host([size="lg"]) .ring { --_bk-meter-size: var(--bk-meter-ring-size, var(--bk-icon-md)); }
+    .ring-value { font-size: var(--bk-text-sm); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums; color: var(--bk-meter-value-color, var(--_bk-meter-tone-text)); white-space: nowrap; }
+    .ring-wrap.neutral { --_bk-meter-tone-text: var(--bk-meter-neutral-text, var(--bk-text-muted)); }
+    .ring-wrap.accent { --_bk-meter-tone-text: var(--bk-meter-accent-text, var(--bk-accent-text)); }
+    .ring-wrap.info { --_bk-meter-tone-text: var(--bk-meter-info-text, var(--bk-info-text)); }
+    .ring-wrap.success { --_bk-meter-tone-text: var(--bk-meter-success-text, var(--bk-success-text)); }
+    .ring-wrap.warning { --_bk-meter-tone-text: var(--bk-meter-warning-text, var(--bk-warning-text)); }
+    .ring-wrap.danger { --_bk-meter-tone-text: var(--bk-meter-danger-text, var(--bk-danger-text)); }
+    .ring-wrap.attention { --_bk-meter-tone-text: var(--bk-meter-attention-text, var(--bk-attention-text)); }
+    @media (forced-colors: active) { .ring { background: conic-gradient(Highlight calc(var(--_bk-bar-p, 0) * 360deg), CanvasText 0); } }
   `];
 
   private get range() {
@@ -155,7 +155,7 @@ export class BkMeter extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("value") || changed.has("min") || changed.has("max")) this.style.setProperty("--_p", String(this.range.fraction));
+    if (changed.has("value") || changed.has("min") || changed.has("max")) this.style.setProperty("--_bk-bar-p", String(this.range.fraction));
   }
 
   private text() {

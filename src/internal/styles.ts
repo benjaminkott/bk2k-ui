@@ -181,26 +181,26 @@ export const countBadge = css`
 `;
 
 /**
- * Icon size of a control from its `size` (--bk-control-icon-sm|md|lg) as `--_icon`: every icon a
+ * Icon size of a control from its `size` (--bk-control-icon-sm|md|lg) as `--_bk-control-icon`: every icon a
  * control shows (leading, chevron, trigger, slotted) reads it, so controls side by side match.
  */
 export const controlIcon = css`
-  :host { --_icon: var(--bk-control-icon-md); }
-  :host([size="sm"]) { --_icon: var(--bk-control-icon-sm); }
-  :host([size="lg"]) { --_icon: var(--bk-control-icon-lg); }
+  :host { --_bk-control-icon: var(--bk-control-icon-md); }
+  :host([size="sm"]) { --_bk-control-icon: var(--bk-control-icon-sm); }
+  :host([size="lg"]) { --_bk-control-icon: var(--bk-control-icon-lg); }
 `;
 
 /**
  * Shared interaction states for clickable parts (class="interactive"): hover only on devices that
  * hover, pressed, keyboard focus ring, disabled. Components layer their own tokens on top via
- * --_hover / --_pressed.
+ * --_bk-interactive-hover / --_bk-interactive-pressed.
  */
 export const interactive = css`
   .interactive { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast), border-color var(--bk-duration-fast); }
-  @media (hover: hover) { .interactive:hover:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_hover, var(--bk-hover)); } }
-  .interactive:active:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_pressed, var(--bk-pressed)); }
+  @media (hover: hover) { .interactive:hover:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_bk-interactive-hover, var(--bk-hover)); } }
+  .interactive:active:not([aria-disabled="true"]):not(:disabled) { background-color: var(--_bk-interactive-pressed, var(--bk-pressed)); }
   .interactive:focus { outline: none; }
-  .interactive:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--_focus-offset, var(--bk-focus-offset)); }
+  .interactive:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--_bk-interactive-focus-offset, var(--bk-focus-offset)); }
   .interactive:disabled, .interactive[aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
 `;
 
@@ -210,16 +210,16 @@ export const interactive = css`
  */
 export const popupMotion = css`
   [popover] {
-    --_shift: 0 calc(-1 * var(--bk-space-1));
-    opacity: 0; translate: var(--_shift);
+    --_bk-popup-shift: 0 calc(-1 * var(--bk-space-1));
+    opacity: 0; translate: var(--_bk-popup-shift);
     transition: opacity var(--bk-duration-fast) var(--bk-ease), translate var(--bk-duration-fast) var(--bk-ease),
       overlay var(--bk-duration-fast) allow-discrete, display var(--bk-duration-fast) allow-discrete;
   }
-  [popover][data-side="top"] { --_shift: 0 var(--bk-space-1); }
-  [popover][data-side="left"] { --_shift: var(--bk-space-1) 0; }
-  [popover][data-side="right"] { --_shift: calc(-1 * var(--bk-space-1)) 0; }
+  [popover][data-side="top"] { --_bk-popup-shift: 0 var(--bk-space-1); }
+  [popover][data-side="left"] { --_bk-popup-shift: var(--bk-space-1) 0; }
+  [popover][data-side="right"] { --_bk-popup-shift: calc(-1 * var(--bk-space-1)) 0; }
   [popover]:popover-open { opacity: 1; translate: 0 0; }
-  @starting-style { [popover]:popover-open { opacity: 0; translate: var(--_shift); } }
+  @starting-style { [popover]:popover-open { opacity: 0; translate: var(--_bk-popup-shift); } }
   @media (prefers-reduced-motion: reduce) { [popover], [popover]:popover-open { translate: none; } }
 `;
 
@@ -240,22 +240,22 @@ export const popupMotion = css`
  * (`--bk-select-popup-`, `--bk-input-date-popup-`, `--bk-nav-flyout-`).
  *
  * The component maps its tokens to the private hooks on the `[popover]`, for example
- * `[popover] { --_popup-bg: var(--bk-select-popup-bg); }`. An unset token leaves the hook
+ * `[popover] { --_bk-popup-bg: var(--bk-select-popup-bg); }`. An unset token leaves the hook
  * invalid, so the default here applies. Set every hook (`initial` when there is no token): hooks
  * inherit into slotted content, so a popup inside another popup must not take the outer values.
- * Hooks: --_popup-bg|border|radius|shadow|padding|offset, and --_popup-fg (default --bk-text),
- * --_popup-max-width, --_popup-max-height (both stay inside the viewport).
+ * Hooks: --_bk-popup-bg|border|radius|shadow|padding|offset, and --_bk-popup-fg (default --bk-text),
+ * --_bk-popup-max-width, --_bk-popup-max-height (both stay inside the viewport).
  */
 export const popupSurface = css`
   [popover] {
-    box-sizing: border-box; margin: 0; padding: var(--_popup-padding, var(--bk-space-1));
-    max-width: min(var(--_popup-max-width, 100vw), calc(100vw - 2 * var(--bk-space-2)));
-    max-height: min(var(--_popup-max-height, 100dvh), calc(100dvh - 2 * var(--bk-space-2)));
+    box-sizing: border-box; margin: 0; padding: var(--_bk-popup-padding, var(--bk-space-1));
+    max-width: min(var(--_bk-popup-max-width, 100vw), calc(100vw - 2 * var(--bk-space-2)));
+    max-height: min(var(--_bk-popup-max-height, 100dvh), calc(100dvh - 2 * var(--bk-space-2)));
     overflow: auto; overscroll-behavior: contain;
-    background: var(--_popup-bg, var(--bk-layer-overlay-bg)); color: var(--_popup-fg, var(--bk-text));
-    border: var(--bk-border-width) solid var(--_popup-border, var(--bk-layer-overlay-border));
-    border-radius: var(--_popup-radius, var(--bk-radius-md));
-    box-shadow: var(--_popup-shadow, var(--bk-layer-overlay-shadow)); font-family: var(--bk-font);
+    background: var(--_bk-popup-bg, var(--bk-layer-overlay-bg)); color: var(--_bk-popup-fg, var(--bk-text));
+    border: var(--bk-border-width) solid var(--_bk-popup-border, var(--bk-layer-overlay-border));
+    border-radius: var(--_bk-popup-radius, var(--bk-radius-md));
+    box-shadow: var(--_bk-popup-shadow, var(--bk-layer-overlay-shadow)); font-family: var(--bk-font);
   }
   @media (forced-colors: active) { [popover] { border-color: CanvasText; } }
 `;
@@ -264,17 +264,17 @@ export const popupSurface = css`
  * A small heading above a group of rows (class="group-label"): menu labels, listbox and command
  * menu groups. Reads the global knobs --bk-group-label-transform|tracking|weight|size|color
  * (transform, tracking and weight fall back to the --bk-label-* knobs).
- * Components put their own tokens on top with the hooks --_group-label-size|weight|color|padding.
+ * Components put their own tokens on top with the hooks --_bk-group-label-size|weight|color|padding.
  */
 export const groupLabel = css`
   .group-label {
-    padding: var(--_group-label-padding, var(--bk-space-2) var(--bk-row-pad-inline) var(--bk-space-1));
-    font-size: var(--_group-label-size, var(--bk-group-label-size, var(--bk-text-xs)));
-    font-weight: var(--_group-label-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium))));
+    padding: var(--_bk-group-label-padding, var(--bk-space-2) var(--bk-row-pad-inline) var(--bk-space-1));
+    font-size: var(--_bk-group-label-size, var(--bk-group-label-size, var(--bk-text-xs)));
+    font-weight: var(--_bk-group-label-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium))));
     font-family: var(--bk-font-label, inherit);
     text-transform: var(--bk-group-label-transform, var(--bk-label-transform, none));
     letter-spacing: var(--bk-group-label-tracking, var(--bk-label-tracking, normal));
-    color: var(--_group-label-color, var(--bk-group-label-color, var(--bk-text-muted)));
+    color: var(--_bk-group-label-color, var(--bk-group-label-color, var(--bk-text-muted)));
     line-height: var(--bk-leading-tight); user-select: none;
   }
 `;

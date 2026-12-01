@@ -234,7 +234,7 @@ export class BkChartBar extends LitElement {
   static styles = [base, ...chartStyles, css`
     .plot { height: var(--bk-chart-height); }
     :host([orientation="horizontal"]) .plot { height: auto; }
-    .ghost { fill: var(--_c); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--_c); stroke-width: 1; }
+    .ghost { fill: var(--_bk-chart-c); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--_bk-chart-c); stroke-width: 1; }
     .selection { fill: var(--bk-accent-solid); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--bk-accent-solid); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
     :host([selectable]) svg { touch-action: pan-y; }
     @media (forced-colors: active) { .ghost { fill: none; stroke: CanvasText; } .selection { fill: Highlight; stroke: Highlight; } }
@@ -623,7 +623,7 @@ export class BkChartBar extends LitElement {
 
     const series = L.series;
     const hot = this.hot;
-    const ghosts = L.ghosts.map((g) => svg`<path class="ghost" style=${styleMap({ "--_c": seriesColor(series[g.j], g.j, series.length) })} d=${g.path}></path>`);
+    const ghosts = L.ghosts.map((g) => svg`<path class="ghost" style=${styleMap({ "--_bk-chart-c": seriesColor(series[g.j], g.j, series.length) })} d=${g.path}></path>`);
     const markGeo = renderMarks(L.marks, {
       vertical: !h, inset: s.clear, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font, value: L.valueScale, fmt: (v) => this.fmt(v),
       span: (raw) => {
@@ -639,7 +639,7 @@ export class BkChartBar extends LitElement {
       ? (h ? svg`<rect class="selection" x=${L.x0} y=${L.bands.start(sel[0])} width=${L.x1 - L.x0} height=${(sel[1] - sel[0] + 1) * L.bands.width}></rect>`
         : svg`<rect class="selection" x=${L.bands.start(sel[0])} y=${L.y0} width=${(sel[1] - sel[0] + 1) * L.bands.width} height=${L.y1 - L.y0}></rect>`) : nothing;
     const marks = L.bars.map((b) => b.path ? svg`<path class="mark ${hot && hot.i === b.i && hot.j === b.j ? "hot" : ""}" data-slot=${seriesSlot(series[b.j], b.j)}
-      style=${styleMap({ "--_c": seriesColor(series[b.j], b.j, series.length) })} d=${b.path}></path>` : svg``);
+      style=${styleMap({ "--_bk-chart-c": seriesColor(series[b.j], b.j, series.length) })} d=${b.path}></path>` : svg``);
 
     // Value labels at bar ends (stack totals when stacked); skipped when they don't fit
     const valueLabels: TemplateResult[] = [];

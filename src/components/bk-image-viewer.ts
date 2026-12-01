@@ -216,33 +216,33 @@ export class BkImageViewer extends LitElement {
     :host { display: block; height: 100%; min-height: 0; }
     .viewer {
       color-scheme: var(--bk-image-viewer-color-scheme, dark);
-      --_pad: var(--bk-image-viewer-padding, var(--bk-space-3));
-      --_control: var(--bk-image-viewer-control-size, var(--bk-control-lg));
-      --_fg: var(--bk-image-viewer-fg, var(--bk-on-media));
-      --_control-bg: var(--bk-image-viewer-control-bg, var(--bk-media-control-bg));
-      --_control-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
+      --_bk-image-viewer-pad: var(--bk-image-viewer-padding, var(--bk-space-3));
+      --_bk-image-viewer-control: var(--bk-image-viewer-control-size, var(--bk-control-lg));
+      --_bk-image-viewer-fg: var(--bk-image-viewer-fg, var(--bk-on-media));
+      --_bk-image-viewer-control-bg: var(--bk-image-viewer-control-bg, var(--bk-media-control-bg));
+      --_bk-image-viewer-control-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
       position: relative; height: 100%; min-height: 0; overflow: hidden; border-radius: inherit;
       display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
       background: var(--bk-image-viewer-bg, var(--bk-media-backdrop));
-      color: var(--_fg); font-family: var(--bk-font);
+      color: var(--_bk-image-viewer-fg); font-family: var(--bk-font);
     }
     .viewer:focus { outline: none; }
     .viewer:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .empty { height: 100%; background: var(--bk-image-viewer-bg, var(--bk-media-backdrop)); }
 
     .control {
-      --bk-button-ghost-bg: var(--_control-bg);
-      --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--_fg));
+      --bk-button-ghost-bg: var(--_bk-image-viewer-control-bg);
+      --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--_bk-image-viewer-fg));
       --bk-button-neutral-tint: var(--bk-image-viewer-control-hover, var(--bk-hover));
-      --bk-button-height-lg: var(--_control);
-      --bk-button-radius: var(--_control-radius);
+      --bk-button-height-lg: var(--_bk-image-viewer-control);
+      --bk-button-radius: var(--_bk-image-viewer-control-radius);
       --bk-button-icon-size: var(--bk-icon-lg);
-      backdrop-filter: var(--bk-glass); border-radius: var(--_control-radius);
+      backdrop-filter: var(--bk-glass); border-radius: var(--_bk-image-viewer-control-radius);
     }
-    ::slotted([slot="actions"]) { border-radius: var(--_control-radius); backdrop-filter: var(--bk-glass); }
+    ::slotted([slot="actions"]) { border-radius: var(--_bk-image-viewer-control-radius); backdrop-filter: var(--bk-glass); }
 
     /* Counter at the start, the zoom tools in the middle, the actions (a close button) at the end. */
-    .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--bk-space-2); padding: var(--_pad); }
+    .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--bk-space-2); padding: var(--_bk-image-viewer-pad); }
     .counter { justify-self: start; }
     .actions { display: flex; align-items: center; justify-self: end; gap: var(--bk-space-2); }
     .counter {
@@ -252,11 +252,11 @@ export class BkImageViewer extends LitElement {
     /* The zoom tools are one bar: one glass background, the buttons in it have none of their own. The bar
        is as tall as a button outside it (the close button), so the toolbar stays one line. */
     .tools {
-      --_tools-pad: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
-      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_tools-pad);
-      border-radius: var(--_control-radius); background: var(--_control-bg); backdrop-filter: var(--bk-glass);
+      --_bk-image-viewer-tools-pad: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_bk-image-viewer-tools-pad);
+      border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
     }
-    .tools .control { --bk-button-ghost-bg: transparent; --bk-button-height-lg: calc(var(--_control) - 2 * var(--_tools-pad)); backdrop-filter: none; }
+    .tools .control { --bk-button-ghost-bg: transparent; --bk-button-height-lg: calc(var(--_bk-image-viewer-control) - 2 * var(--_bk-image-viewer-tools-pad)); backdrop-filter: none; }
     .level {
       min-width: 5ch; text-align: center; font-size: var(--bk-type-small); font-variant-numeric: tabular-nums;
       color: var(--bk-image-viewer-muted, var(--bk-on-media-muted));
@@ -266,7 +266,7 @@ export class BkImageViewer extends LitElement {
     .stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
     .stage.zoomed { cursor: grab; }
     .stage.zoomed:active { cursor: grabbing; }
-    .frame { position: absolute; inset: 0 calc(var(--_control) + 2 * var(--_pad)); transform-origin: 50% 50%; container-type: size; }
+    .frame { position: absolute; inset: 0 calc(var(--_bk-image-viewer-control) + 2 * var(--_bk-image-viewer-pad)); transform-origin: 50% 50%; container-type: size; }
     .frame.animate { transition: transform var(--bk-duration) var(--bk-ease); }
     .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
     .image { z-index: 1; opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease); }
@@ -278,12 +278,12 @@ export class BkImageViewer extends LitElement {
     .placeholder { visibility: hidden; }
     .placeholder.shaped {
       visibility: inherit; margin: auto; object-fit: cover;
-      width: min(100cqw, 100cqh * var(--_ratio)); height: min(100cqh, 100cqw / var(--_ratio));
+      width: min(100cqw, 100cqh * var(--_bk-image-viewer-ratio)); height: min(100cqh, 100cqw / var(--_bk-image-viewer-ratio));
     }
     .image.loaded ~ .placeholder { visibility: hidden; transition: visibility 0s var(--bk-duration); }
     .spinner {
       position: absolute; inset: 0; margin: auto; z-index: 2; width: fit-content; height: fit-content; display: flex;
-      padding: var(--bk-space-2); border-radius: var(--bk-radius-full); background: var(--_control-bg); color: var(--_fg);
+      padding: var(--bk-space-2); border-radius: var(--bk-radius-full); background: var(--_bk-image-viewer-control-bg); color: var(--_bk-image-viewer-fg);
       /* Appears only if loading takes a moment, so cached images don't flash it. */
       opacity: 0; animation: bk-image-viewer-appear var(--bk-duration) var(--bk-ease) 250ms forwards;
     }
@@ -293,29 +293,29 @@ export class BkImageViewer extends LitElement {
       display: flex; align-items: center; gap: var(--bk-space-2); font-size: var(--bk-type-body);
     }
     .pan {
-      position: absolute; z-index: 3; inset-block-end: var(--_pad); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
+      position: absolute; z-index: 3; inset-block-end: var(--_bk-image-viewer-pad); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
       display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
-      border-radius: var(--_control-radius); background: var(--_control-bg); backdrop-filter: var(--bk-glass);
+      border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
     }
     .pan[hidden] { display: none; }
     .pan .control { --bk-button-ghost-bg: transparent; --bk-button-icon-size: var(--bk-icon-md); backdrop-filter: none; }
     .nav { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
-    .prev { left: var(--_pad); }
-    .next { right: var(--_pad); }
+    .prev { left: var(--_bk-image-viewer-pad); }
+    .next { right: var(--_bk-image-viewer-pad); }
 
-    .foot { display: grid; justify-items: center; gap: var(--bk-space-3); padding: var(--_pad); min-width: 0; }
+    .foot { display: grid; justify-items: center; gap: var(--bk-space-3); padding: var(--_bk-image-viewer-pad); min-width: 0; }
     .caption {
       margin: 0; max-width: var(--bk-measure-prose); text-align: center; line-height: var(--bk-leading-body);
       font-size: var(--bk-image-viewer-caption-size, var(--bk-type-body));
-      color: var(--bk-image-viewer-caption-color, var(--_fg));
+      color: var(--bk-image-viewer-caption-color, var(--_bk-image-viewer-fg));
     }
     .filmstrip {
       display: flex; gap: var(--bk-space-2); max-width: 100%; overflow-x: auto;
       padding: var(--bk-space-1); scrollbar-width: thin;
     }
     .thumb {
-      --_size: var(--bk-image-viewer-filmstrip-size, 56px);
-      flex: none; width: var(--_size); height: var(--_size); padding: 0; overflow: hidden; cursor: pointer;
+      --_bk-image-viewer-size: var(--bk-image-viewer-filmstrip-size, 56px);
+      flex: none; width: var(--_bk-image-viewer-size); height: var(--_bk-image-viewer-size); padding: 0; overflow: hidden; cursor: pointer;
       border: 2px solid transparent; border-radius: var(--bk-image-viewer-filmstrip-radius, var(--bk-radius-sm));
       background: var(--bk-image-viewer-thumb-bg, var(--bk-surface-2)); opacity: 0.6;
       -webkit-tap-highlight-color: transparent;
@@ -713,7 +713,7 @@ export class BkImageViewer extends LitElement {
           <div class="frame">${keyed(`${this.index}|${full}`, html`
             <img class="image ${this.loading ? "" : "loaded"} ${this.failed ? "failed" : ""}" part="image" src=${full} alt=${item.alt} decoding="async"
               draggable="false" @load=${this.onImageLoad} @error=${this.onImageError}>
-            ${full !== item.src ? html`<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${this.ratio ? `--_ratio: ${this.ratio}` : nothing}
+            ${full !== item.src ? html`<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${this.ratio ? `--_bk-image-viewer-ratio: ${this.ratio}` : nothing}
               src=${item.src} alt="" aria-hidden="true" decoding="async" draggable="false">` : nothing}`)}
           </div>
           ${this.loading ? html`<span class="spinner"><bk-spinner size="lg"></bk-spinner></span>` : nothing}

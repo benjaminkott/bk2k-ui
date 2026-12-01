@@ -240,7 +240,7 @@ export function renderOptions(opts: ListboxOption[], c: OptionRenderContext): Te
         @click=${(e: MouseEvent) => c.pick(i, e)} @mousemove=${c.hover ? () => c.hover!(i) : nothing}>
       ${o.icon ? html`<bk-icon class="icon" name=${o.icon}></bk-icon>` : nothing}
       ${o.avatar !== undefined ? html`<bk-avatar class="avatar" size="sm" name=${o.label} src=${ifDefined(o.avatar || undefined)} decorative></bk-avatar>` : nothing}
-      ${o.status ? html`<span class="status" style="--_status: var(--bk-${o.status}-solid)"></span>` : nothing}
+      ${o.status ? html`<span class="status" style="--_bk-options-status: var(--bk-${o.status}-solid)"></span>` : nothing}
       <span class="text"><span class="label">${c.label && !all ? c.label(o) : o.label}</span>${o.description ? html`<span class="description" part="description">${o.description}</span>` : nothing}</span>
       ${o.meta ? html`<span class="meta" part="meta">${o.meta}</span>` : nothing}
       ${o.badge ? html`<span class="badge" part="badge">${o.badge}</span>` : nothing}
@@ -288,19 +288,19 @@ export function renderListEnd(loading: boolean): TemplateResult {
 /**
  * Styles of the option rows from `renderOptions` (and of `<bk-command-menu>` rows), with the group
  * headings (`groupLabel`). They read the --bk-listbox-option-* tokens. Hosts tune them with private
- * variables: --_opt-height, --_opt-pad-block, --_opt-font, --_opt-active, --_opt-pressed, --_opt-hover,
- * --_opt-selected-fg, --_opt-selected-bg, --_opt-selected-weight, and --_bk-options-gap (the space
+ * variables: --_bk-opt-height, --_bk-opt-pad-block, --_bk-opt-font, --_bk-opt-active, --_bk-opt-pressed, --_bk-opt-hover,
+ * --_bk-opt-selected-fg, --_bk-opt-selected-bg, --_bk-opt-selected-weight, and --_bk-options-gap (the space
  * between the rows of a virtual list).
  */
 export const optionStyles = css`
   ${groupLabel}
-  .group-label { --_group-label-color: var(--bk-listbox-group-color); }
+  .group-label { --_bk-group-label-color: var(--bk-listbox-group-color); }
   [role="option"] {
     display: flex; align-items: center; gap: var(--bk-listbox-option-gap, var(--bk-row-gap));
-    min-height: var(--_opt-height, var(--bk-row-height));
-    padding: var(--_opt-pad-block, var(--bk-space-1)) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
+    min-height: var(--_bk-opt-height, var(--bk-row-height));
+    padding: var(--_bk-opt-pad-block, var(--bk-space-1)) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
     border-radius: var(--bk-listbox-option-radius, var(--bk-row-radius));
-    font-size: var(--_opt-font, var(--bk-listbox-option-font-size, var(--bk-type-body))); line-height: var(--bk-leading-tight);
+    font-size: var(--_bk-opt-font, var(--bk-listbox-option-font-size, var(--bk-type-body))); line-height: var(--bk-leading-tight);
     cursor: pointer; white-space: nowrap; user-select: none; -webkit-tap-highlight-color: transparent;
     transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
   }
@@ -311,12 +311,12 @@ export const optionStyles = css`
     font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular);
     color: var(--bk-listbox-option-description-color, var(--bk-text-muted));
   }
-  [role="option"] .check { flex: none; visibility: hidden; color: var(--_opt-selected-fg, var(--bk-accent-text)); --bk-icon-size: var(--bk-icon-sm); }
+  [role="option"] .check { flex: none; visibility: hidden; color: var(--_bk-opt-selected-fg, var(--bk-accent-text)); --bk-icon-size: var(--bk-icon-sm); }
   [role="option"] .status {
     flex: none; inline-size: var(--bk-listbox-option-status-size, var(--bk-space-2)); aspect-ratio: 1;
     /* The dot stands in the column of an icon, so rows with a dot and rows with an icon share a start edge. */
     margin-inline: calc((var(--bk-icon-sm) - var(--bk-listbox-option-status-size, var(--bk-space-2))) / 2);
-    border-radius: var(--bk-radius-full); background: var(--_status);
+    border-radius: var(--bk-radius-full); background: var(--_bk-options-status);
   }
   @media (forced-colors: active) { [role="option"] .status { background: CanvasText; } }
   [role="option"] .meta {
@@ -334,26 +334,26 @@ export const optionStyles = css`
   [role="option"] .avatar { flex: none; }
   [role="option"] .icon { flex: none; color: var(--bk-listbox-option-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-sm); }
   [role="option"][aria-selected="true"] {
-    color: var(--_opt-selected-fg, var(--bk-accent-text)); font-weight: var(--_opt-selected-weight, var(--bk-weight-medium));
-    background: var(--_opt-selected-bg, transparent);
+    color: var(--_bk-opt-selected-fg, var(--bk-accent-text)); font-weight: var(--_bk-opt-selected-weight, var(--bk-weight-medium));
+    background: var(--_bk-opt-selected-bg, transparent);
   }
   [role="option"][aria-selected="true"] .check, [role="option"]:is([aria-checked="true"], [aria-checked="mixed"]) .check { visibility: inherit; }
   /* "Select all" stands apart from the options it chooses. */
   [role="option"].all { font-weight: var(--bk-listbox-select-all-font-weight, var(--bk-weight-medium)); }
   @media (hover: hover) {
-    [role="option"]:not([aria-disabled="true"]):hover { background: var(--_opt-hover, var(--bk-hover)); }
+    [role="option"]:not([aria-disabled="true"]):hover { background: var(--_bk-opt-hover, var(--bk-hover)); }
   }
-  [role="option"].active { background: var(--_opt-active, var(--bk-hover)); }
-  [role="option"]:not([aria-disabled="true"]):active { background: var(--_opt-pressed, var(--bk-pressed)); }
+  [role="option"].active { background: var(--_bk-opt-active, var(--bk-hover)); }
+  [role="option"]:not([aria-disabled="true"]):active { background: var(--_bk-opt-pressed, var(--bk-pressed)); }
   [role="option"][aria-disabled="true"] { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
 
   /* A virtual list: a track of the full height, the rendered window moved into place. Every row has one height. */
   .vtrack {
     position: relative;
-    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, var(--_opt-height, var(--bk-row-height)));
+    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, var(--_bk-opt-height, var(--bk-row-height)));
   }
   .vtrack.described {
-    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, calc(var(--_opt-height, var(--bk-row-height)) + var(--bk-text-xs) * var(--bk-leading-tight)));
+    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, calc(var(--_bk-opt-height, var(--bk-row-height)) + var(--bk-text-xs) * var(--bk-leading-tight)));
   }
   .vwindow { position: absolute; inset-inline: 0; inset-block-start: 0; display: grid; gap: var(--_bk-options-gap, 0px); }
   .vwindow > [role="option"], .vwindow > .group-label { block-size: var(--_bk-options-vrow); min-block-size: 0; overflow: hidden; }
@@ -361,8 +361,8 @@ export const optionStyles = css`
 
   /* The end of a list that loads more. */
   .loading-row {
-    display: flex; align-items: center; min-height: var(--_opt-height, var(--bk-row-height));
-    padding: var(--_opt-pad-block, var(--bk-space-1)) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
+    display: flex; align-items: center; min-height: var(--_bk-opt-height, var(--bk-row-height));
+    padding: var(--_bk-opt-pad-block, var(--bk-space-1)) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
   }
   .loading-row bk-skeleton { flex: 1; --bk-skeleton-width: var(--bk-listbox-loading-width, 60%); }
   /* It covers the last stretch of the list: the list loads more when that stretch comes into view. */

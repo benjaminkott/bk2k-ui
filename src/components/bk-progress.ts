@@ -88,24 +88,24 @@ export class BkProgress extends LitElement {
     @keyframes slide { from { translate: -100% 0; } to { translate: 250% 0; } }
     @media (prefers-reduced-motion: reduce) { .indeterminate .bar { animation-duration: 3s; } }
 
-    /* Ring: an SVG circle drawn with pathLength 100, so the fill is a dash of --_p * 100. */
-    :host([variant="ring"]) { display: inline-block; --_ring: var(--bk-progress-ring-size, var(--bk-control-md)); }
-    :host([variant="ring"][size="sm"]) { --_ring: var(--bk-progress-ring-size, var(--bk-control-sm)); }
-    :host([variant="ring"][size="lg"]) { --_ring: var(--bk-progress-ring-size, var(--bk-control-lg)); }
+    /* Ring: an SVG circle drawn with pathLength 100, so the fill is a dash of --_bk-bar-p * 100. */
+    :host([variant="ring"]) { display: inline-block; --_bk-progress-ring: var(--bk-progress-ring-size, var(--bk-control-md)); }
+    :host([variant="ring"][size="sm"]) { --_bk-progress-ring: var(--bk-progress-ring-size, var(--bk-control-sm)); }
+    :host([variant="ring"][size="lg"]) { --_bk-progress-ring: var(--bk-progress-ring-size, var(--bk-control-lg)); }
     .ringrow { display: flex; align-items: center; gap: var(--bk-space-2); }
-    .ring { position: relative; flex: none; display: grid; place-items: center; inline-size: var(--_ring); block-size: var(--_ring); }
+    .ring { position: relative; flex: none; display: grid; place-items: center; inline-size: var(--_bk-progress-ring); block-size: var(--_bk-progress-ring); }
     .ring svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; transform: rotate(-90deg); overflow: visible; }
     .ring circle { fill: none; stroke-width: var(--bk-progress-ring-width, 3); }
     .rtrack { stroke: var(--bk-progress-ring-track, var(--bk-progress-track, var(--bk-track))); }
     .rfill {
-      stroke: var(--bk-progress-fill, var(--_fill)); stroke-linecap: round;
-      stroke-dasharray: calc(var(--_p, 0) * 100) 100; transition: stroke-dasharray var(--bk-duration) var(--bk-ease);
+      stroke: var(--bk-progress-fill, var(--_bk-bar-fill)); stroke-linecap: round;
+      stroke-dasharray: calc(var(--_bk-bar-p, 0) * 100) 100; transition: stroke-dasharray var(--bk-duration) var(--bk-ease);
     }
     .ring.indeterminate svg { animation: spin 1.2s linear infinite; }
     .ring.indeterminate .rfill { stroke-dasharray: 25 75; transition: none; }
     @keyframes spin { to { transform: rotate(270deg); } }
     @media (prefers-reduced-motion: reduce) { .ring.indeterminate svg { animation-duration: 4s; } }
-    .rvalue { position: relative; font-size: var(--bk-progress-ring-value-size, clamp(0.5rem, calc(var(--_ring) * 0.24), var(--bk-text-xs))); color: var(--bk-progress-value-color, var(--bk-text-muted)); font-variant-numeric: tabular-nums; }
+    .rvalue { position: relative; font-size: var(--bk-progress-ring-value-size, clamp(0.5rem, calc(var(--_bk-progress-ring) * 0.24), var(--bk-text-xs))); color: var(--bk-progress-value-color, var(--bk-text-muted)); font-variant-numeric: tabular-nums; }
     .rlabel { display: grid; gap: var(--bk-space-0); min-width: 0; font-size: var(--bk-type-small); color: var(--bk-progress-label-color, var(--bk-text)); }
     @media (forced-colors: active) { .rtrack { stroke: GrayText; } .rfill { stroke: Highlight; } }
   `];
@@ -119,7 +119,7 @@ export class BkProgress extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("value") || changed.has("max")) this.style.setProperty("--_p", String(this.pct ?? 0));
+    if (changed.has("value") || changed.has("max")) this.style.setProperty("--_bk-bar-p", String(this.pct ?? 0));
   }
 
   /** "42 of 120 MB" with `unit`; undefined without one or with a unit that Intl does not know. */

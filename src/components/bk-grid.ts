@@ -54,16 +54,16 @@ export class BkGrid extends LitElement {
     :host([align="start"]) { align-items: start; }
     :host([align="center"]) { align-items: center; }
     :host([align="end"]) { align-items: end; }
-    :host([cols]) { grid-template-columns: repeat(var(--_cols), minmax(0, 1fr)); }
+    :host([cols]) { grid-template-columns: repeat(var(--_bk-grid-cols), minmax(0, 1fr)); }
     /* Shares: a row that wraps. The basis of every item is its share of the minimum, and it grows by the same share,
        so the widths keep the ratio; without room for the row the items wrap and fill the width. */
     /* Masonry: grid-lanes where it exists, CSS columns elsewhere. */
     :host([variant="masonry"]) { display: block; columns: auto var(--bk-grid-min, 240px); column-gap: var(--bk-grid-gap, var(--bk-space-components)); }
-    :host([variant="masonry"][cols]) { columns: var(--_cols); }
+    :host([variant="masonry"][cols]) { columns: var(--_bk-grid-cols); }
     :host([variant="masonry"]) ::slotted(*) { break-inside: avoid; margin-block-end: var(--bk-grid-gap, var(--bk-space-components)); }
     @supports (display: grid-lanes) {
       :host([variant="masonry"]) { display: grid-lanes; columns: auto; gap: var(--bk-grid-gap, var(--bk-space-components)); grid-template-columns: repeat(auto-fill, minmax(min(var(--bk-grid-min, 240px), 100%), 1fr)); }
-      :host([variant="masonry"][cols]) { grid-template-columns: repeat(var(--_cols), minmax(0, 1fr)); }
+      :host([variant="masonry"][cols]) { grid-template-columns: repeat(var(--_bk-grid-cols), minmax(0, 1fr)); }
       :host([variant="masonry"]) ::slotted(*) { margin-block-end: 0; }
     }
     :host([ratio]) { display: flex; flex-wrap: wrap; --_bk-grid-ratio-min: var(--bk-grid-min, 240px); }
@@ -77,7 +77,7 @@ export class BkGrid extends LitElement {
   protected updated() {
     const s = this.style;
     this.min ? s.setProperty("--bk-grid-min", this.min) : s.removeProperty("--bk-grid-min");
-    this.cols ? s.setProperty("--_cols", String(this.cols)) : s.removeProperty("--_cols");
+    this.cols ? s.setProperty("--_bk-grid-cols", String(this.cols)) : s.removeProperty("--_bk-grid-cols");
     // Shares relative to the smallest one: that column is `min` wide at least.
     const shares = (this.ratio ?? "").split(/[:\s]+/).map(Number).filter((n) => n > 0);
     const least = Math.min(...shares);

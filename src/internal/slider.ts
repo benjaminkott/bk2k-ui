@@ -7,18 +7,18 @@ import { live } from "lit/directives/live.js";
  * the number fields of `editable`, the keyboard model of a thumb, the pointer drag and the
  * templates of a thumb and of a number field.
  *
- * Positions are custom properties: the row sets `--_from`/`--_to` (the filled part, 0–1), each
- * thumb `--_pos` (0–1). The rail and the thumb positions run between the thumb centres at both
+ * Positions are custom properties: the row sets `--_bk-slider-from`/`--_bk-slider-to` (the filled part, 0–1), each
+ * thumb `--_bk-slider-pos` (0–1). The rail and the thumb positions run between the thumb centres at both
  * ends, so a thumb never leaves the track.
  */
 export const sliderStyles = css`
-  :host { display: block; --_thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-md)); --_h: var(--bk-input-slider-height, var(--bk-control-md)); }
-  :host([size="sm"]) { --_thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-sm)); --_h: var(--bk-input-slider-height, var(--bk-control-sm)); }
-  :host([size="lg"]) { --_thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-lg)); --_h: var(--bk-input-slider-height, var(--bk-control-lg)); }
+  :host { display: block; --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-md)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-md)); }
+  :host([size="sm"]) { --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-sm)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-sm)); }
+  :host([size="lg"]) { --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-lg)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-lg)); }
   .row {
-    display: flex; align-items: center; gap: var(--bk-input-slider-gap, var(--bk-space-inline)); min-height: var(--_h);
+    display: flex; align-items: center; gap: var(--bk-input-slider-gap, var(--bk-space-inline)); min-height: var(--_bk-slider-h);
   }
-  ::slotted([slot="start"]), ::slotted([slot="end"]) { flex: none; color: var(--bk-text-muted); --bk-icon-size: var(--_icon); }
+  ::slotted([slot="start"]), ::slotted([slot="end"]) { flex: none; color: var(--bk-text-muted); --bk-icon-size: var(--_bk-control-icon); }
   slot[hidden] { display: none; }
   /* The track area is as high as the row, so the whole row takes the pointer. Its inline padding keeps the thumb inside. */
   .track {
@@ -27,36 +27,36 @@ export const sliderStyles = css`
   }
   /* The rail runs between the thumb centres at both ends. */
   .rail {
-    position: absolute; inset-inline: calc(var(--_thumb) / 2); top: 50%; translate: 0 -50%;
+    position: absolute; inset-inline: calc(var(--_bk-slider-thumb) / 2); top: 50%; translate: 0 -50%;
     height: var(--bk-input-slider-track-height, var(--bk-space-1)); border-radius: var(--bk-input-slider-track-radius, var(--bk-radius-full));
     background: var(--bk-input-slider-track, var(--bk-track)); overflow: hidden;
   }
   .fill {
-    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_from) * 100%); width: calc((var(--_to) - var(--_from)) * 100%);
+    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_bk-slider-from) * 100%); width: calc((var(--_bk-slider-to) - var(--_bk-slider-from)) * 100%);
     background: var(--bk-input-slider-fill, var(--bk-accent-fill));
   }
   /* The thumb element is at least the minimum target; the visible knob sits inside it. */
   .thumb {
-    --_hit: max(var(--_thumb), var(--bk-target-min));
-    position: absolute; top: 50%; inset-inline-start: calc(var(--_pos) * (100% - var(--_thumb)) + var(--_thumb) / 2);
-    width: var(--_hit); height: var(--_hit); translate: -50% -50%;
+    --_bk-slider-hit: max(var(--_bk-slider-thumb), var(--bk-target-min));
+    position: absolute; top: 50%; inset-inline-start: calc(var(--_bk-slider-pos) * (100% - var(--_bk-slider-thumb)) + var(--_bk-slider-thumb) / 2);
+    width: var(--_bk-slider-hit); height: var(--_bk-slider-hit); translate: -50% -50%;
     display: grid; place-items: center; border-radius: var(--bk-input-slider-thumb-radius, var(--bk-radius-full)); outline: none;
   }
   :host(:dir(rtl)) .thumb { translate: 50% -50%; }
   /* The thumb in use lies on top of the other one. */
   .thumb.dragging, .thumb:focus-visible { z-index: 1; }
-  /* The halo (--_ring) shows hover and press; it is transparent at rest. */
+  /* The halo (--_bk-slider-ring) shows hover and press; it is transparent at rest. */
   .knob {
-    width: var(--_thumb); height: var(--_thumb); border-radius: var(--bk-input-slider-thumb-radius, var(--bk-radius-full));
+    width: var(--_bk-slider-thumb); height: var(--_bk-slider-thumb); border-radius: var(--bk-input-slider-thumb-radius, var(--bk-radius-full));
     background: var(--bk-input-slider-thumb-bg, var(--bk-thumb));
     border: var(--bk-input-slider-thumb-border-width, calc(2 * var(--bk-border-width))) solid var(--bk-input-slider-thumb-border, var(--bk-input-slider-fill, var(--bk-accent-solid)));
-    box-shadow: 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_ring, transparent), var(--bk-input-slider-thumb-shadow, var(--bk-shadow-control));
+    box-shadow: 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_bk-slider-ring, transparent), var(--bk-input-slider-thumb-shadow, var(--bk-shadow-control));
     transition: box-shadow var(--bk-duration-fast);
   }
   @media (hover: hover) {
-    :host(:not([disabled])) .thumb:hover .knob { --_ring: var(--bk-input-slider-thumb-hover, var(--bk-hover)); }
+    :host(:not([disabled])) .thumb:hover .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-hover, var(--bk-hover)); }
   }
-  .thumb.dragging .knob, :host(:not([disabled])) .thumb:active .knob { --_ring: var(--bk-input-slider-thumb-pressed, var(--bk-pressed)); }
+  .thumb.dragging .knob, :host(:not([disabled])) .thumb:active .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-pressed, var(--bk-pressed)); }
   .thumb:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
   .value {
     flex: none; min-width: var(--bk-input-slider-value-min-width, 4ch); text-align: end; font-variant-numeric: tabular-nums;
@@ -64,17 +64,17 @@ export const sliderStyles = css`
   }
   :host([size="lg"]) .value { font-size: var(--bk-input-slider-value-size, var(--bk-type-body)); }
   /* Marks: a tick on the rail for each mark, its label under the track. The row makes room for the labels. */
-  :host { --_mark-fs: var(--bk-input-slider-mark-font-size, var(--bk-text-xs)); --_mark-gap: var(--bk-input-slider-mark-gap, var(--bk-space-1)); }
-  .row.marked { margin-block-end: max(0px, calc(var(--_thumb) / 2 + var(--_mark-gap) + 1.4 * var(--_mark-fs) - var(--_h) / 2)); }
+  :host { --_bk-slider-mark-fs: var(--bk-input-slider-mark-font-size, var(--bk-text-xs)); --_bk-slider-mark-gap: var(--bk-input-slider-mark-gap, var(--bk-space-1)); }
+  .row.marked { margin-block-end: max(0px, calc(var(--_bk-slider-thumb) / 2 + var(--_bk-slider-mark-gap) + 1.4 * var(--_bk-slider-mark-fs) - var(--_bk-slider-h) / 2)); }
   .tick {
-    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_at) * 100%); translate: -50% 0; inline-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
+    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_bk-slider-at) * 100%); translate: -50% 0; inline-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
     background: var(--bk-input-slider-mark, var(--bk-line-strong));
   }
   :host(:dir(rtl)) .tick { translate: 50% 0; }
-  .marks { position: absolute; inset-inline: calc(var(--_thumb) / 2); inset-block-start: calc(50% + var(--_thumb) / 2 + var(--_mark-gap)); pointer-events: none; }
+  .marks { position: absolute; inset-inline: calc(var(--_bk-slider-thumb) / 2); inset-block-start: calc(50% + var(--_bk-slider-thumb) / 2 + var(--_bk-slider-mark-gap)); pointer-events: none; }
   .mark-label {
-    position: absolute; inset-inline-start: calc(var(--_at) * 100%); translate: -50% 0; white-space: nowrap; line-height: 1.4;
-    font-size: var(--_mark-fs); font-variant-numeric: tabular-nums; color: var(--bk-input-slider-mark-color, var(--bk-text-muted));
+    position: absolute; inset-inline-start: calc(var(--_bk-slider-at) * 100%); translate: -50% 0; white-space: nowrap; line-height: 1.4;
+    font-size: var(--_bk-slider-mark-fs); font-variant-numeric: tabular-nums; color: var(--bk-input-slider-mark-color, var(--bk-text-muted));
   }
   :host(:dir(rtl)) .mark-label { translate: 50% 0; }
   :host([disabled]) .marks { opacity: var(--bk-disabled-opacity); }
@@ -84,30 +84,30 @@ export const sliderStyles = css`
    */
   :host([orientation="vertical"]) { display: inline-block; vertical-align: top; }
   :host([orientation="vertical"]) .row {
-    flex-direction: column-reverse; min-height: 0; block-size: var(--bk-input-slider-length, calc(4 * var(--_h)));
+    flex-direction: column-reverse; min-height: 0; block-size: var(--bk-input-slider-length, calc(4 * var(--_bk-slider-h)));
   }
-  :host([orientation="vertical"]) .track { flex: 1; min-height: 0; align-self: center; inline-size: var(--_h); }
+  :host([orientation="vertical"]) .track { flex: 1; min-height: 0; align-self: center; inline-size: var(--_bk-slider-h); }
   :host([orientation="vertical"]) .rail {
-    inset-inline: auto; inset-block: calc(var(--_thumb) / 2); left: 50%; translate: -50% 0;
+    inset-inline: auto; inset-block: calc(var(--_bk-slider-thumb) / 2); left: 50%; translate: -50% 0;
     width: var(--bk-input-slider-track-height, var(--bk-space-1)); height: auto;
   }
   :host([orientation="vertical"]) .fill {
-    inset-inline: 0; inset-block-start: auto; inset-block-end: calc(var(--_from) * 100%); width: auto; height: calc((var(--_to) - var(--_from)) * 100%);
+    inset-inline: 0; inset-block-start: auto; inset-block-end: calc(var(--_bk-slider-from) * 100%); width: auto; height: calc((var(--_bk-slider-to) - var(--_bk-slider-from)) * 100%);
   }
   :host([orientation="vertical"]) .thumb {
-    top: auto; inset-inline-start: auto; left: 50%; bottom: calc(var(--_pos) * (100% - var(--_thumb)) + var(--_thumb) / 2); translate: -50% 50%;
+    top: auto; inset-inline-start: auto; left: 50%; bottom: calc(var(--_bk-slider-pos) * (100% - var(--_bk-slider-thumb)) + var(--_bk-slider-thumb) / 2); translate: -50% 50%;
   }
   :host([orientation="vertical"]) .tick {
-    inset-inline: 0; inset-block: auto; bottom: calc(var(--_at) * 100%); translate: 0 50%; inline-size: auto; block-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
+    inset-inline: 0; inset-block: auto; bottom: calc(var(--_bk-slider-at) * 100%); translate: 0 50%; inline-size: auto; block-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
   }
   :host([orientation="vertical"]) .row.marked { margin-block-end: 0; }
   :host([orientation="vertical"]) .marks {
-    inset-inline: auto; inset-block: calc(var(--_thumb) / 2); left: calc(50% + var(--_thumb) / 2 + var(--_mark-gap));
+    inset-inline: auto; inset-block: calc(var(--_bk-slider-thumb) / 2); left: calc(50% + var(--_bk-slider-thumb) / 2 + var(--_bk-slider-mark-gap));
   }
-  :host([orientation="vertical"]) .mark-label { inset-inline-start: 0; bottom: calc(var(--_at) * 100%); translate: 0 50%; }
+  :host([orientation="vertical"]) .mark-label { inset-inline-start: 0; bottom: calc(var(--_bk-slider-at) * 100%); translate: 0 50%; }
   :host([orientation="vertical"]) .value { min-width: 0; text-align: center; }
   /* The number fields of editable: narrow, the track takes the rest of the row. */
-  .input { flex: none; inline-size: var(--bk-input-slider-input-width, calc(2 * var(--_h) + 5ch)); }
+  .input { flex: none; inline-size: var(--bk-input-slider-input-width, calc(2 * var(--_bk-slider-h) + 5ch)); }
   /* The number fields dim themselves when disabled. */
   :host([disabled]) slot, :host([disabled]) .track, :host([disabled]) .value { opacity: var(--bk-disabled-opacity); }
   :host([disabled]) .track { cursor: not-allowed; }
@@ -206,7 +206,7 @@ export function thumbTemplate(o: {
   onKeydown: (e: KeyboardEvent) => void;
 }) {
   return html`<div class="thumb ${o.dragging ? "dragging" : ""}" part=${o.part} id=${o.id} role="slider" tabindex=${o.disabled ? "-1" : "0"}
-    style="--_pos: ${o.pos}"
+    style="--_bk-slider-pos: ${o.pos}"
     aria-valuemin=${o.min} aria-valuemax=${o.max} aria-valuenow=${o.value} aria-valuetext=${o.text}
     aria-orientation=${o.vertical ? "vertical" : "horizontal"} aria-disabled=${o.disabled ? "true" : "false"}
     aria-labelledby=${ifDefined(o.labelledby)} aria-label=${ifDefined(o.labelledby ? undefined : o.label || undefined)}
@@ -263,7 +263,7 @@ export function resolveMarks(marks: boolean | SliderMark[] | undefined, lo: numb
 /** The ticks of the marks, for the inside of the `.rail`. */
 export function ticksTemplate(marks: SliderMark[], lo: number, hi: number) {
   const span = hi - lo;
-  return marks.map((m) => html`<span class="tick" part="tick" style="--_at: ${span > 0 ? (m.value - lo) / span : 0}"></span>`);
+  return marks.map((m) => html`<span class="tick" part="tick" style="--_bk-slider-at: ${span > 0 ? (m.value - lo) / span : 0}"></span>`);
 }
 
 /** The labels of the marks, for the `.track`. Decorative: the thumb announces the value. */
@@ -271,7 +271,7 @@ export function marksTemplate(marks: SliderMark[], lo: number, hi: number) {
   const span = hi - lo;
   const labelled = marks.filter((m) => m.label);
   return labelled.length
-    ? html`<div class="marks" part="marks" aria-hidden="true">${labelled.map((m) => html`<span class="mark-label" part="mark" style="--_at: ${span > 0 ? (m.value - lo) / span : 0}">${m.label}</span>`)}</div>`
+    ? html`<div class="marks" part="marks" aria-hidden="true">${labelled.map((m) => html`<span class="mark-label" part="mark" style="--_bk-slider-at: ${span > 0 ? (m.value - lo) / span : 0}">${m.label}</span>`)}</div>`
     : nothing;
 }
 

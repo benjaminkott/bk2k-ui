@@ -133,28 +133,28 @@ export class BkInputNumber extends TextField {
   }
 
   static styles = [TextField.styles, css`
-    :host { --_h: var(--bk-field-height-md, var(--bk-control-md)); --_font-size: var(--bk-input-number-font-size); }
-    :host([size="sm"]) { --_h: var(--bk-field-height-sm, var(--bk-control-sm)); }
-    :host([size="lg"]) { --_h: var(--bk-field-height-lg, var(--bk-control-lg)); }
+    :host { --_bk-input-number-h: var(--bk-field-height-md, var(--bk-control-md)); --_bk-text-field-font-size: var(--bk-input-number-font-size); }
+    :host([size="sm"]) { --_bk-input-number-h: var(--bk-field-height-sm, var(--bk-control-sm)); }
+    :host([size="lg"]) { --_bk-input-number-h: var(--bk-field-height-lg, var(--bk-control-lg)); }
     .box, :host([size]) .box { padding-inline: var(--bk-input-number-padding, var(--bk-space-1)); gap: var(--bk-space-1); }
     input { font-variant-numeric: tabular-nums; text-align: var(--bk-input-number-align, center); }
     /* A unit sits next to the number: the number moves to the side of its suffix (or prefix). */
     .box.affix-start input { text-align: var(--bk-input-number-align, start); }
     .box.affix-end input { text-align: var(--bk-input-number-align, end); }
     .step {
-      --_hover: var(--bk-input-number-button-hover, var(--bk-hover));
-      --_pressed: var(--bk-input-number-button-pressed, var(--bk-pressed));
-      --_size: var(--bk-input-number-button-size, calc(var(--_h) - 2 * var(--bk-input-number-padding, var(--bk-space-1)) - 2 * var(--bk-field-border-width, var(--bk-border-width))));
-      flex: none; display: grid; place-items: center; width: var(--_size); height: var(--_size); padding: 0; margin: 0; border: 0;
+      --_bk-interactive-hover: var(--bk-input-number-button-hover, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-input-number-button-pressed, var(--bk-pressed));
+      --_bk-text-field-size: var(--bk-input-number-button-size, calc(var(--_bk-input-number-h) - 2 * var(--bk-input-number-padding, var(--bk-space-1)) - 2 * var(--bk-field-border-width, var(--bk-border-width))));
+      flex: none; display: grid; place-items: center; width: var(--_bk-text-field-size); height: var(--_bk-text-field-size); padding: 0; margin: 0; border: 0;
       border-radius: var(--bk-input-number-button-radius, var(--bk-radius-sm)); background: transparent;
       color: var(--bk-input-number-button-fg, var(--bk-text-muted)); font: inherit;
     }
-    .step bk-icon { --bk-icon-size: var(--_icon); }
+    .step bk-icon { --bk-icon-size: var(--_bk-control-icon); }
     .step { position: relative; }
     .step::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     :host([disabled]) .step, :host([readonly]) .step { pointer-events: none; }
     :host([scrub]:not([disabled]):not([readonly])) .label { cursor: ew-resize; touch-action: none; user-select: none; }
-    ::slotted([slot="start"]), ::slotted([slot="end"]) { --bk-icon-size: var(--_icon); }
+    ::slotted([slot="start"]), ::slotted([slot="end"]) { --bk-icon-size: var(--_bk-control-icon); }
     @media (forced-colors: active) { .step { color: ButtonText; } .step:disabled { color: GrayText; } }
   `];
 

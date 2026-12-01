@@ -269,7 +269,7 @@ describe("colour lint", () => {
    * Anything not in it fails with file:line. Remove an entry once the component is fixed.
    */
   const KNOWN: Record<string, string[]> = {
-    "bk-avatar.ts": ["oklch(0.9 0.05 var(--_h", "oklch(0.36 0.06 var(--_h", "oklch(0.38 0.09 var(--_h", "oklch(0.9 0.06 var(--_h"], // generated initials colours per name hue
+    "bk-avatar.ts": ["oklch(0.9 0.05 var(--_bk-hue-h", "oklch(0.36 0.06 var(--_bk-hue-h", "oklch(0.38 0.09 var(--_bk-hue-h", "oklch(0.9 0.06 var(--_bk-hue-h"], // generated initials colours per name hue
   };
   /**
    * CONTENT lists literals that are the content itself, not a style: the colour model of the colour
@@ -277,7 +277,7 @@ describe("colour lint", () => {
    * writes, and its `rgba` getter. They never get a token. Comment lines are not checked.
    */
   const CONTENT: Record<string, string[]> = {
-    "bk-color-panel.ts": ["hsl(var(--_h", ...[0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h} 100% 50%`), "rgb(${byte(r", "rgb(${r} ${g} ${b}", "rgb(${r} ${g} ${b} / ${a}", "rgba("],
+    "bk-color-panel.ts": ["hsl(var(--_bk-color-panel-h", ...[0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h} 100% 50%`), "rgb(${byte(r", "rgb(${r} ${g} ${b}", "rgb(${r} ${g} ${b} / ${a}", "rgba("],
   };
   // Matches the head of a literal up to its first ")" or the end of the line: `oklch(1 0 0 / 0.12`.
   const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch)\([^)]*|\boklch\(\s*[\d.][^)]*/gi;

@@ -110,7 +110,7 @@ export class BkMessageSource extends LitElement {
     :host {
       display: inline-flex; min-width: 0; max-inline-size: 100%; vertical-align: middle;
       --_bk-source-gap: var(--bk-message-source-gap, var(--bk-space-1-5));
-      --_hover: var(--bk-message-source-hover-bg, var(--bk-hover));
+      --_bk-interactive-hover: var(--bk-message-source-hover-bg, var(--bk-hover));
     }
     :host([variant="row"]) { display: block; }
     a {
@@ -123,7 +123,7 @@ export class BkMessageSource extends LitElement {
       font-size: var(--bk-message-source-font-size, var(--bk-text-xs)); font-weight: var(--bk-weight-medium); line-height: var(--bk-leading-tight);
       text-decoration: none;
     }
-    @media (hover: hover) { :host(:not([variant="row"])) a:hover { background: color-mix(in oklch, var(--_hover), var(--bk-message-source-bg, var(--bk-chip-neutral-bg, var(--bk-surface-3)))); color: var(--bk-text); } }
+    @media (hover: hover) { :host(:not([variant="row"])) a:hover { background: color-mix(in oklch, var(--_bk-interactive-hover), var(--bk-message-source-bg, var(--bk-chip-neutral-bg, var(--bk-surface-3)))); color: var(--bk-text); } }
     .index { flex: none; font-variant-numeric: tabular-nums; color: var(--bk-text); }
     .index::after { content: "·" / ""; margin-inline-start: var(--_bk-source-gap); color: var(--bk-message-source-fg, var(--bk-text-muted)); }
     .host, .heading { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

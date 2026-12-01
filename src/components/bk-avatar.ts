@@ -73,21 +73,21 @@ export class BkAvatar extends LitElement {
 
   static styles = [base, hueColors, hueStyles, css`
     :host {
-      --_size: var(--bk-avatar-size, var(--bk-avatar-size-md));
+      --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-md));
       position: relative; display: inline-grid; place-items: center; flex: none; vertical-align: middle;
-      width: var(--_size); height: var(--_size); border-radius: var(--bk-avatar-radius, 50%);
+      width: var(--_bk-avatar-size); height: var(--_bk-avatar-size); border-radius: var(--bk-avatar-radius, 50%);
       /* In a group the avatar before covers the start of this one: the initials stand in the middle of the rest. */
       padding-inline-start: var(--_bk-avatar-group-cover, 0px);
-      background: var(--bk-avatar-bg, var(--_hue-bg));
-      color: var(--bk-avatar-fg, var(--_hue-fg));
-      font-size: calc(var(--_size) * 0.38); font-weight: var(--bk-weight-semibold); letter-spacing: 0.02em; line-height: 1;
+      background: var(--bk-avatar-bg, var(--_bk-hue-bg));
+      color: var(--bk-avatar-fg, var(--_bk-hue-fg));
+      font-size: calc(var(--_bk-avatar-size) * 0.38); font-weight: var(--bk-weight-semibold); letter-spacing: 0.02em; line-height: 1;
       user-select: none;
     }
-    ${hueSelector} { --_hue-bg: var(--_bk-hue-soft); --_hue-fg: var(--_bk-hue-text); }
-    :host([size="xs"]) { --_size: var(--bk-avatar-size, var(--bk-avatar-size-xs)); }
-    :host([size="sm"]) { --_size: var(--bk-avatar-size, var(--bk-avatar-size-sm)); }
-    :host([size="lg"]) { --_size: var(--bk-avatar-size, var(--bk-avatar-size-lg)); }
-    :host([size="xl"]) { --_size: var(--bk-avatar-size, var(--bk-avatar-size-xl)); }
+    ${hueSelector} { --_bk-hue-bg: var(--_bk-hue-soft); --_bk-hue-fg: var(--_bk-hue-text); }
+    :host([size="xs"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-xs)); }
+    :host([size="sm"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-sm)); }
+    :host([size="lg"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-lg)); }
+    :host([size="xl"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-xl)); }
     :host([shape="square"]) { border-radius: var(--bk-avatar-radius, var(--bk-radius-md)); }
     img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
     bk-icon { --bk-icon-size: 60%; }
@@ -103,7 +103,7 @@ export class BkAvatar extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("src")) this.failed = false;
-    if (changed.has("name")) this.style.setProperty("--_h", String(nameHue(this.name)));
+    if (changed.has("name")) this.style.setProperty("--_bk-hue-h", String(nameHue(this.name)));
     // Every update, not only on name/status changes: a locale change re-renders without changed properties.
     if (this.decorative) {
       this.setAttribute("aria-hidden", "true");

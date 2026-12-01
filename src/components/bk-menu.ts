@@ -145,17 +145,17 @@ export class BkMenu extends PopoverBase {
 
   static styles = [...PopoverBase.styles, css`
     .panel {
-      --_popup-bg: var(--bk-menu-bg);
-      --_popup-fg: var(--bk-menu-fg);
-      --_popup-border: var(--bk-menu-border);
-      --_popup-radius: var(--bk-menu-radius);
-      --_popup-shadow: var(--bk-menu-shadow);
-      --_popup-padding: var(--bk-menu-padding);
-      --_popup-offset: var(--bk-menu-offset);
-      --_popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-md));
+      --_bk-popup-bg: var(--bk-menu-bg);
+      --_bk-popup-fg: var(--bk-menu-fg);
+      --_bk-popup-border: var(--bk-menu-border);
+      --_bk-popup-radius: var(--bk-menu-radius);
+      --_bk-popup-shadow: var(--bk-menu-shadow);
+      --_bk-popup-padding: var(--bk-menu-padding);
+      --_bk-popup-offset: var(--bk-menu-offset);
+      --_bk-popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-md));
       /* As tall as the room in the window: within its anchor area (position-area) 100% is the room on the side it
          opens to, less the gap to the trigger and a margin to the edge; it opens on the side with more room. */
-      --_popup-max-height: var(--bk-menu-max-height, calc(100% - var(--_popup-offset, var(--bk-space-1)) - var(--bk-space-2)));
+      --_bk-popup-max-height: var(--bk-menu-max-height, calc(100% - var(--_bk-popup-offset, var(--bk-space-1)) - var(--bk-space-2)));
       position-try-order: most-height;
       min-width: var(--bk-menu-min-width, var(--bk-popup-min-width));
       /* Dividers run from panel edge to panel edge. */
@@ -163,10 +163,10 @@ export class BkMenu extends PopoverBase {
     }
     /* Items with a second line can grow wider before they wrap (the panel stays as wide as its content). */
     :host([data-described]) .panel {
-      --_popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-xl));
+      --_bk-popup-max-width: var(--bk-menu-max-width, var(--bk-popup-width-xl));
     }
     /* Tiles take the width their row needs; the viewport still bounds it. */
-    :host([variant="tiles"]) .panel { --_popup-max-width: var(--bk-menu-max-width, 100vw); }
+    :host([variant="tiles"]) .panel { --_bk-popup-max-width: var(--bk-menu-max-width, 100vw); }
     /* The panel is a column: filter, the items (they scroll), footer. */
     .panel:popover-open { display: flex; flex-direction: column; overflow: hidden; }
     /* The list scrolls from panel edge to panel edge, so a bleeding divider stays inside it and
