@@ -13,7 +13,7 @@ const meta = {
       description: {
         component: `The editing backend of a website, composed only from library parts: a workspace shell with a page tree, the blocks
 of a page and the form of one block in three panels of a split, a picker of content elements, a media library, and the history of
-a page with its review. The look is the preset \`ink\`, set on the root of the app. The source is in \`src/stories/examples/pages-editor/\`.`,
+a page with its review. The look is \`sharp\` with the colours of the palette \`sunset\`, set on the root of the app. The source is in \`src/stories/examples/pages-editor/\`.`,
       },
     },
   },

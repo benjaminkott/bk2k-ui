@@ -194,10 +194,10 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 /* Centered shell: the claim in the media area, the link in the header */
 .demo-media-claim { display: grid; place-items: center; block-size: 100%; padding: var(--bk-space-8); background: var(--bk-accent-soft); color: var(--bk-accent-text); font-size: var(--bk-type-h2); font-weight: var(--bk-weight-semibold); text-align: center; }
 
-/* Foundations/Presets: each preset on its own page background */
-.demo-preset { padding: var(--bk-space-6); background: var(--bk-bg); color: var(--bk-text); font-family: var(--bk-font); }
-.demo-preset-grid { --bk-grid-gap: 0px; }
-.demo-preset-col { display: grid; align-content: start; }
+/* Foundations/Looks: each look on its own page background */
+.demo-look { padding: var(--bk-space-6); background: var(--bk-bg); color: var(--bk-text); font-family: var(--bk-font); }
+.demo-look-grid { --bk-grid-gap: 0px; }
+.demo-look-col { display: grid; align-content: start; }
 /* A narrow number field beside a slider (bk-input-slider exact entry, bk-input-number stepper). */
 .demo-w-number { inline-size: 7.5rem; }
 /*

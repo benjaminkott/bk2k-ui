@@ -11,8 +11,8 @@ const meta = {
     docs: {
       description: {
         component: `A workspace where a person works with an assistant on several tasks: a conversation with its steps, a details
-column, conversations side by side, an overview of the tasks and a usage page. Only library parts, and the preset \`graphite\`
-for the look (knobs only). The source is in \`src/stories/examples/workbench/\`.`,
+column, conversations side by side, an overview of the tasks and a usage page. Only library parts, and the look \`dense\`
+(knobs of form) with its own colours. The source is in \`src/stories/examples/workbench/\`.`,
       },
     },
   },

@@ -21,9 +21,9 @@ type Story = StoryObj<Args>;
 /** A small picture of a palette in the scheme around it. */
 export const Playground: Story = {};
 
-/** Every preset; the host is a scope root, so each derives its own colours. */
-export const AllPresets: Story = {
-  name: "All presets",
+/** Every palette; the host is a scope root, so each derives its own colours. */
+export const AllPalettes: Story = {
+  name: "All palettes",
   render: () => html`<bk-cluster>${Object.keys(palettes).map((p) => html`<bk-swatch-palette palette=${p}></bk-swatch-palette>`)}</bk-cluster>`,
 };
 

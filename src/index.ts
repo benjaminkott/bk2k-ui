@@ -8,7 +8,7 @@ export * from "./theme.js";
 export * from "./palettes.js";
 export * from "./appearance.js";
 export * from "./elevation.js";
-export * from "./presets.js";
+export * from "./looks.js";
 export * from "./shortcuts.js";
 export * from "./format.js";
 export * from "./transition.js";

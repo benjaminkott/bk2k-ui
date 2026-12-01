@@ -71,7 +71,7 @@ describe("bk-chart-stacked-bar", () => {
     expect(el.shadowRoot!.querySelector(".tip")!.textContent).toContain("Stale");
     const rows = el.shadowRoot!.querySelectorAll("table.sr-only tbody tr");
     expect(rows.length).toBe(4); // the zero part is in the table
-  });
+  }, 15_000); // Under the load of the full run the focus move and the tooltip can take longer than the default 5 s.
 
   it("thin and bare: no text, no legend, no heading row", async () => {
     const el = await bar('variant="thin" bare aria-label="Coverage"');

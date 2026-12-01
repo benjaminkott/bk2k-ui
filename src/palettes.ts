@@ -1,6 +1,6 @@
 /**
- * Palette presets: named sets of the base colours (see tokens.ts). Every other colour is
- * derived from them, with the same contrast guarantees in light and dark, so a preset only picks
+ * Palettes: named sets of the base colours (see tokens.ts). Every other colour is
+ * derived from them, with the same contrast guarantees in light and dark, so a palette only picks
  * hues and chroma.
  *
  *   import { applyPalette } from "@bk2k/ui/palettes.js";
@@ -14,7 +14,7 @@
  * the others are the accents by chroma. The page then has the colours of the palette in both
  * themes, and bk-page-section `band` shows them as bands.
  *
- * The accent of each preset keeps MIN_HUE_DISTANCE from every status hue, so an accent-coloured
+ * The accent of each palette keeps MIN_HUE_DISTANCE from every status hue, so an accent-coloured
  * button or link never reads as success, warning, danger or info. Check your own brand colour
  * with hueDistanceWarnings().
  */
@@ -28,15 +28,20 @@ import { hueDistance, parseColor, srgbToOklch } from "./internal/color/oklch.js"
  */
 export type BaseColorName = keyof typeof defaultBaseColors | "accent-2" | "accent-3" | "attention" | "canvas" | "ink";
 /**
- * Values for the base colours: any CSS colour. A palette may also carry the knobs that belong to
- * its colours: `accent-light` ("1": light accent fills with dark text in the light theme, "0":
- * dark fills with white text), `bg-light` (the lightness of the canvas) and `bg-dark` (the
- * lightness of the ink, as the dark page).
+ * Values for the base colours: any CSS colour. A palette also carries the knobs of colour (a look,
+ * looks.ts, carries only the knobs of form): `accent-light` ("1": light accent fills with dark
+ * text in the light theme, "0": dark fills with white text), `bg-light` (the lightness of the
+ * canvas), `bg-dark` (the lightness of the ink, as the dark page), `ink-lightness`, `tint` (the
+ * style of the soft tints), `current-tint` (an accent tint on the current item), `gradient` and
+ * `glow-strength`.
  */
-export type BaseColors = Record<BaseColorName, string> & { "accent-light"?: "0" | "1"; "bg-light"?: string; "bg-dark"?: string; "ink-lightness"?: string };
+export type BaseColors = Record<BaseColorName, string> & {
+  "accent-light"?: "0" | "1"; "bg-light"?: string; "bg-dark"?: string; "ink-lightness"?: string;
+  tint?: string; "current-tint"?: string; gradient?: string; "glow-strength"?: string;
+};
 
 /** The knobs a palette may carry; the page keeps its own value where a palette has none. */
-const PALETTE_KNOBS = ["accent-light", "bg-light", "bg-dark", "ink-lightness"] as const;
+const PALETTE_KNOBS = ["accent-light", "bg-light", "bg-dark", "ink-lightness", "tint", "current-tint", "gradient", "glow-strength"] as const;
 
 /** Category colours (and chart series) that a palette fills: its accents, then its ink. */
 const PALETTE_HUES: BaseColorName[] = ["accent", "accent-2", "accent-3", "ink"];
@@ -122,15 +127,15 @@ export function twoTone(light: PaletteRoles, dark: PaletteRoles = {}, extra: Par
 }
 
 export const palettes = {
-  neutral: {
-    label: "Neutral",
-    description: "The default: near-black accent on zinc greys.",
-    colors: { accent: defaultBaseColors.accent, neutral: defaultBaseColors.neutral },
-  },
   indigo: {
     label: "Indigo",
-    description: "Indigo accent on cool, barely tinted greys.",
-    colors: { accent: "oklch(0.55 0.2 264)", neutral: "oklch(0.55 0.012 264)" },
+    description: "The default: indigo accent on zinc greys.",
+    colors: { accent: defaultBaseColors.accent, neutral: defaultBaseColors.neutral },
+  },
+  neutral: {
+    label: "Neutral",
+    description: "Near-black accent on zinc greys: the primary fill is neutral.",
+    colors: { accent: "oklch(0.205 0 0)", neutral: defaultBaseColors.neutral },
   },
   ocean: {
     label: "Ocean",
@@ -182,31 +187,31 @@ export const palettes = {
   },
   "summer-fields": {
     label: "Summer Fields",
-    description: "Pale sage, straw and cream, a light caramel accent with dark text; in dark a calm warm grey.",
+    description: "Pale sage, straw and cream, a light caramel accent with dark text, vivid soft tints; in dark a calm warm grey.",
     colors: twoTone(
       { canvas: "#fefae0", ink: "#3a3a28", accent: "#d4a373", "accent-2": "#ccd5ae", "accent-3": "#e9edc9" },
       { canvas: "#161614", ink: "#f0eee6", accent: "#d4a373", "accent-2": "#a3b18a", "accent-3": "#ccd5ae" },
       // The accent is a caramel: warning turns to a clear yellow, so it stays apart.
-      { "accent-light": "1", warning: "oklch(0.82 0.16 98)" },
+      { "accent-light": "1", warning: "oklch(0.82 0.16 98)", tint: "1", "current-tint": "1" },
     ),
   },
   harbour: {
     label: "Harbour",
-    description: "Harbour blue and petrol, warm taupe and a stone-grey canvas; in dark a deep petrol page.",
+    description: "Harbour blue and petrol, warm taupe and a stone-grey canvas, an accent tint on the current item; in dark a deep petrol page.",
     colors: twoTone(
       { canvas: "#ece7e3", ink: "#204b57", accent: "#1a7abf", "accent-2": "#8d7471", "accent-3": "#125e8a" },
       { canvas: "#0e1a1f", ink: "#e6eef0", accent: "#3d9be0", "accent-2": "#b39a96", "accent-3": "#4a8fbf" },
       // The accent is a blue: info turns to teal, so an info note never reads as the brand.
-      { info: "oklch(0.6 0.11 190)" },
+      { info: "oklch(0.6 0.11 190)", "current-tint": "1" },
     ),
   },
   signal: {
     label: "Signal",
-    description: "A loud red and a rose on dusk greys, a near-black navy as ink; in dark a blue-black page.",
+    description: "A loud red and a rose on dusk greys, a near-black navy as ink, a red-to-rose gradient with a glow; in dark a blue-black page.",
     colors: twoTone(
       { ink: "#1c1f33", accent: "#ff220c", "accent-2": "#d33e43", "accent-3": "#9b7874" },
       { canvas: "#12131c", ink: "#eceef5", accent: "#ff4433", "accent-2": "#e0575b", "accent-3": "#b89490" },
-      { danger: "oklch(0.55 0.21 355)" },
+      { danger: "oklch(0.55 0.21 355)", gradient: "1", "glow-strength": "0.6" },
     ),
   },
 } satisfies Record<string, Palette>;
@@ -214,7 +219,7 @@ export const palettes = {
 export type PaletteName = keyof typeof palettes;
 
 /**
- * Sets the base colours of a preset (or your own) inline on `el`. Base colours the palette doesn't
+ * Sets the base colours of a palette (or your own) inline on `el`. Base colours the palette doesn't
  * set are removed from `el`, so they fall back to the library defaults (or whatever is inherited).
  * A non-root element also gets `data-bk-scope`, so the derived colours recompute inside it.
  * Returns the colours that were applied.

@@ -1,43 +1,41 @@
 /**
- * Presets: the character of an app in a few custom properties. A preset sets base colours and the
- * knobs of tokens.ts (page lightness, corners, control size, lines, shadows, motion,
- * label and heading style). Every component follows; no component CSS changes.
+ * Looks: the form of an app in a few custom properties. A look sets the knobs of form
+ * in tokens.ts (corners, spacing, control size, text size, lines, shadows, motion, fonts, label and
+ * heading style) and no colour. The colours come from a palette (palettes.ts), so any look goes
+ * with any palette. Every component follows; no component CSS changes.
  *
- *   import { applyPreset } from "@bk2k/ui/presets.js";
- *   applyPreset("ink");                              // whole page (`<html>`)
- *   applyPreset("soft", sectionEl);                  // one subtree (gets data-bk-scope)
- *   applyPreset({ "--bk-accent": "#e8590c", "--bk-radius-scale": "0.5" });
+ *   import { applyLook } from "@bk2k/ui/looks.js";
+ *   import { applyPalette } from "@bk2k/ui/palettes.js";
+ *   applyLook("editorial"); applyPalette("fiery-ocean");   // whole page (`<html>`)
+ *   applyLook("soft", sectionEl);                           // one subtree (gets data-bk-scope)
+ *   applyLook({ "--bk-radius-scale": "0.5" });
  *
- * A preset is also a plain list of properties: copy it into the CSS of an app.
+ * A look is also a plain list of properties: copy it into the CSS of an app.
  */
 
-import { palettes, paletteTokens, type PaletteName } from "./palettes.js";
+import type { PaletteName } from "./palettes.js";
 
-export type PresetTokens = Record<`--bk-${string}`, string>;
+export type LookTokens = Record<`--bk-${string}`, string>;
 
-/** The colours of a palette as custom properties, for a preset. */
-const colours = (name: PaletteName): PresetTokens => paletteTokens(palettes[name].colors);
-
-export interface Preset {
+export interface Look {
   label: string;
   description: string;
-  tokens: PresetTokens;
+  /** The palette the look was made with (palettes.ts); a suggestion, `applyLook` does not set it. */
+  palette?: PaletteName;
+  tokens: LookTokens;
 }
 
-export const presets = {
-  neutral: {
-    label: "Neutral",
-    description: "The default: near-black accent on zinc greys, quiet lines, medium corners.",
+export const looks = {
+  default: {
+    label: "Default",
+    description: "Quiet lines, medium corners, Inter.",
     tokens: {},
   },
-  ink: {
-    label: "Ink & Signal",
-    description: "Warm paper and ink, one bright signal colour, sharp corners, strong lines, small capital labels.",
+  sharp: {
+    label: "Sharp",
+    description: "Sharp corners, strong lines, few shadows, small capital labels, bold headings.",
+    palette: "sunset",
     tokens: {
-      "--bk-accent": "oklch(0.63 0.21 36)",
-      "--bk-neutral": "oklch(0.55 0.012 70)",
-      "--bk-bg-light": "0.975",
-      "--bk-bg-dark": "0.16",
       "--bk-radius-scale": "0.5",
       "--bk-radius-chip": "var(--bk-radius-xs)",
       "--bk-line-strength": "1.4",
@@ -49,13 +47,10 @@ export const presets = {
     },
   },
   soft: {
-    label: "Soft Depth",
-    description: "Cool canvas, raised surfaces with soft shadows, round corners, airy spacing, slower motion, a flat indigo accent.",
+    label: "Soft",
+    description: "Raised surfaces with soft shadows, round corners, airy spacing, slower motion.",
+    palette: "indigo",
     tokens: {
-      "--bk-accent": "oklch(0.55 0.2 278)",
-      "--bk-neutral": "oklch(0.55 0.02 270)",
-      "--bk-bg-light": "0.962",
-      "--bk-bg-dark": "0.17",
       "--bk-surface-lift": "0.06",
       "--bk-radius-scale": "1.4",
       "--bk-radius-chip": "var(--bk-radius-full)",
@@ -65,17 +60,13 @@ export const presets = {
       "--bk-space-scale": "1.1",
       "--bk-control-scale": "1.08",
       "--bk-motion": "1.3",
-      "--bk-current-tint": "1",
     },
   },
-  graphite: {
-    label: "Graphite",
-    description: "Technical and dense: graphite greys, small corners, flat, compact controls, a teal signal, IBM Plex.",
+  dense: {
+    label: "Dense",
+    description: "Technical and dense: small corners, flat, compact controls, filled fields, IBM Plex.",
+    palette: "ocean",
     tokens: {
-      "--bk-accent": "oklch(0.58 0.11 200)",
-      "--bk-neutral": "oklch(0.55 0.008 240)",
-      "--bk-bg-light": "0.98",
-      "--bk-bg-dark": "0.14",
       "--bk-font": '"IBM Plex Sans", system-ui, sans-serif',
       "--bk-font-mono": '"IBM Plex Mono", ui-monospace, monospace',
       "--bk-radius-scale": "0.35",
@@ -92,9 +83,9 @@ export const presets = {
   },
   editorial: {
     label: "Editorial",
-    description: "A newspaper: red and navy on cream, a serif for display and headings, almost square corners, no shadows, small capital labels.",
+    description: "A newspaper: a serif for display and headings, almost square corners, no shadows, small capital labels.",
+    palette: "fiery-ocean",
     tokens: {
-      ...colours("fiery-ocean"),
       "--bk-font-display": '"Source Serif 4 Variable", Georgia, serif',
       "--bk-font-heading": '"Source Serif 4 Variable", Georgia, serif',
       "--bk-weight-display": "var(--bk-weight-semibold)",
@@ -109,16 +100,14 @@ export const presets = {
       "--bk-group-label-transform": "uppercase",
     },
   },
-  meadow: {
-    label: "Meadow",
-    description: "Pastel and friendly: sage, straw and caramel, pill controls, vivid soft tints, soft shadows, airy spacing.",
+  rounded: {
+    label: "Rounded",
+    description: "Friendly: pill controls, round corners, soft shadows, airy spacing, slower motion.",
+    palette: "summer-fields",
     tokens: {
-      ...colours("summer-fields"),
       "--bk-radius-scale": "1.6",
       "--bk-radius-control": "var(--bk-radius-full)",
       "--bk-radius-chip": "var(--bk-radius-full)",
-      "--bk-tint": "1",
-      "--bk-current-tint": "1",
       "--bk-line-strength": "0.6",
       "--bk-shadow-strength": "1.3",
       "--bk-space-scale": "1.15",
@@ -126,16 +115,15 @@ export const presets = {
       "--bk-motion": "1.3",
     },
   },
-  harbour: {
-    label: "Harbour",
-    description: "A calm tool: harbour blue and petrol on stone, IBM Plex, compact controls, an accent tint on the current item, translucent lines.",
+  calm: {
+    label: "Calm",
+    description: "A calm tool: IBM Plex, compact controls, translucent lines, filled fields.",
+    palette: "harbour",
     tokens: {
-      ...colours("harbour"),
       "--bk-font": '"IBM Plex Sans", system-ui, sans-serif',
       "--bk-font-mono": '"IBM Plex Mono", ui-monospace, monospace',
       "--bk-radius-scale": "0.7",
       "--bk-control-scale": "0.94",
-      "--bk-current-tint": "1",
       "--bk-line-translucent": "1",
       "--bk-shadow-strength": "0.6",
       "--bk-field-fill": "1",
@@ -143,34 +131,32 @@ export const presets = {
   },
   poster: {
     label: "Poster",
-    description: "Loud: a signal red on dusk greys, heavy upper-case display type, square corners, strong lines, a red-to-rose gradient with a glow.",
+    description: "Loud: heavy upper-case display type, square corners, strong lines, bold controls.",
+    palette: "signal",
     tokens: {
-      ...colours("signal"),
       "--bk-weight-display": "800",
       "--bk-weight-heading": "var(--bk-weight-bold)",
       "--bk-transform-display": "uppercase",
       "--bk-tracking-display": "-0.03em",
       "--bk-radius-scale": "0",
       "--bk-line-strength": "1.8",
-      "--bk-gradient": "1",
-      "--bk-glow-strength": "0.6",
       "--bk-control-weight": "var(--bk-weight-semibold)",
       "--bk-label-weight": "var(--bk-weight-semibold)",
     },
   },
-} satisfies Record<string, Preset>;
+} satisfies Record<string, Look>;
 
-export type PresetName = keyof typeof presets;
+export type LookName = keyof typeof looks;
 
 const applied = new WeakMap<HTMLElement, string[]>();
 
 /**
- * Sets a preset (by name, or a list of properties) on an element. Properties of the preset set
+ * Sets a look (by name, or a list of properties) on an element. Properties of the look set
  * before on the same element are removed first. An element other than `<html>` gets
  * `data-bk-scope`, so the colours and sizes are derived again inside it.
  */
-export function applyPreset(preset: PresetName | PresetTokens, el: HTMLElement = document.documentElement): PresetTokens {
-  const tokens: PresetTokens = typeof preset === "string" ? presets[preset].tokens : preset;
+export function applyLook(look: LookName | LookTokens, el: HTMLElement = document.documentElement): LookTokens {
+  const tokens: LookTokens = typeof look === "string" ? looks[look].tokens : look;
   for (const name of applied.get(el) ?? []) el.style.removeProperty(name);
   for (const [name, value] of Object.entries(tokens)) el.style.setProperty(name, value);
   applied.set(el, Object.keys(tokens));

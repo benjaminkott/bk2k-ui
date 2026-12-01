@@ -5,14 +5,14 @@ import "../index.js";
 import "../components/bk-shell-app.js";
 import { normalizeColor } from "../components/bk-color-panel.js";
 import type { TableSortDetail } from "../components/bk-table.js";
-import { presets, type PresetName } from "../presets.js";
-import { palettes, paletteFromColors, type BaseColors, type PaletteName } from "../palettes.js";
+import { looks, type Look, type LookName } from "../looks.js";
+import { palettes, paletteFromColors, paletteTokens, type BaseColors, type PaletteName } from "../palettes.js";
 import { defaultBaseColors } from "../tokens.js";
 import { activity, people, projects } from "./examples/data.js";
 
 /*
  * Theme builder: every knob of tokens.ts on a control panel, a full app page as the live preview,
- * and the CSS of the look. The state is one map of custom properties (like a preset): a property
+ * and the CSS of the look. The state is one map of custom properties (like a look): a property
  * that is not in the map has its default. `update()` sets the map on the preview scope and
  * renders the panel and the CSS again.
  */
@@ -366,10 +366,16 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
 
 /* -------------------------------------------------------------------------------------- story */
 
+/** A look with the palette it was made with: the colours first, the form over them. */
+const startFrom = (name: LookName): Values => {
+  const p: Look = looks[name];
+  return { ...(p.palette ? paletteTokens(palettes[p.palette].colors) : {}), ...p.tokens };
+};
+
 function builder() {
   const root = document.createElement("div");
   let values: Values = {};
-  let preset: PresetName = "neutral";
+  let look: LookName = "default";
   const resolvedDark = document.documentElement.dataset.theme
     ? document.documentElement.dataset.theme === "dark"
     : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -460,9 +466,9 @@ function builder() {
   const view = () => html`<div class="demo-tb">
     <bk-panel class="demo-tb-panel" heading="Theme builder" description="Base colours and knobs, live on a full page">
       <bk-stack>
-        <bk-select label="Start from" .value=${preset}
-          .options=${Object.entries(presets).map(([value, p]) => ({ value, label: p.label }))}
-          @change=${(e: Event) => { preset = (e.target as HTMLInputElement).value as PresetName; values = { ...presets[preset].tokens }; update(); }}></bk-select>
+        <bk-select label="Start from" .value=${look}
+          .options=${Object.entries(looks).map(([value, p]) => ({ value, label: p.label }))}
+          @change=${(e: Event) => { look = (e.target as HTMLInputElement).value as LookName; values = startFrom(look); update(); }}></bk-select>
         <bk-segmented label="Preview theme" block .value=${theme}
           @change=${(e: Event) => { theme = (e.target as HTMLInputElement).value as "light" | "dark"; update(); }}>
           <bk-segmented-item value="light" icon="light-mode">Light</bk-segmented-item><bk-segmented-item value="dark" icon="dark-mode">Dark</bk-segmented-item>
@@ -482,7 +488,7 @@ function builder() {
           <bk-code language="css" copyable wrap>${css()}</bk-code>
         </bk-stack>
       </bk-stack>
-      <bk-button slot="footer" icon="refresh" @click=${() => { values = {}; preset = "neutral"; update(); }}>Reset to defaults</bk-button>
+      <bk-button slot="footer" icon="refresh" @click=${() => { values = {}; look = "default"; update(); }}>Reset to defaults</bk-button>
     </bk-panel>
     <div class="demo-tb-preview" data-bk-scope data-theme=${theme} ${ref((el) => (scope = el as HTMLElement | undefined))}>
       ${preview(sort, (d) => { sort = d; update(); })}
@@ -505,14 +511,14 @@ const meta = {
     controls: { disable: true },
     docs: {
       description: {
-        component: "Every knob of `tokens.ts` on a control panel, a full app page as the live preview, and the CSS of the look. Start from a preset, change colours and knobs, copy the CSS.",
+        component: "Every knob of `tokens.ts` on a control panel, a full app page as the live preview, and the CSS of the look. Start from a look, change colours and knobs, copy the CSS.",
       },
     },
   },
 } satisfies Meta;
 export default meta;
 
-/** Pick a preset, change base colours and knobs, see a full app page follow, copy the CSS. */
+/** Pick a look, change base colours and knobs, see a full app page follow, copy the CSS. */
 export const ThemeBuilder: StoryObj = {
   name: "Theme builder",
   render: () => builder(),

@@ -59,7 +59,7 @@ export const RENAMES = {
   "bk-badged": "bk-badge",
   "bk-tiles": "bk-split-grid",
 };
-/** Exported types named after an element. */
+/** Exported names that changed: types named after an element, and the looks (once presets). */
 export const TYPES = {
   InlineEditSaveDetail: "InputInlineSaveDetail",
   LineXType: "ChartLineXType",
@@ -74,6 +74,9 @@ export const TYPES = {
   DiffLine: "CodeDiffLine",
   DiffFile: "CodeDiffFile",
   TilesResizeDetail: "SplitGridResizeDetail",
+  PresetName: "LookName",
+  PresetTokens: "LookTokens",
+  applyPreset: "applyLook",
 };
 /** Tokens that keep their name although the tag changes. */
 const KEEP_TOKENS = new Set(["bk-input", "bk-app"]);
@@ -116,6 +119,8 @@ export function rename(text) {
     .replace(/<bk-chart-line\b[^>]*>/g, (tag) => (/\svariant=/.test(tag) ? tag : tag.replace(/(?<=\s)area(?=[\s>/]|$)/, 'variant="area"')))
     // `first-day` is the only name of the first day of the week.
     .replace(/<bk-(calendar|input-date|input-date-range)\b[^>]*>/g, (tag) => tag.replace(/(?<=\s)first-day-of-week=/g, "first-day="))
+    // The presets are looks now: `@bk2k/ui/presets.js` is `@bk2k/ui/looks.js` (`presets` → `looks`: by hand).
+    .replace(/@bk2k\/ui\/presets\.js/g, "@bk2k/ui/looks.js")
     .replace(CLASS, (name) => CLASSES[name])
     .replace(TYPE, (name) => TYPES[name]);
 }

@@ -4,6 +4,24 @@ Generic, composable Lit web components with a token-based theme. This file ships
 (`node_modules/@bk2k/ui/USAGE.md`); the full API of every element (attributes, slots, events,
 CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in Storybook.
 
+## Upgrading: the default accent is indigo; presets are looks without colour
+
+The presets are looks now: `@bk2k/ui/presets.js` is `@bk2k/ui/looks.js`, `applyPreset` is
+`applyLook`, `presets` is `looks`, `Preset`/`PresetName`/`PresetTokens` are `Look`/`LookName`/`LookTokens`
+(the script renames the import path, `applyPreset` and the two types; rename `presets` and `Preset` by hand).
+A look is only the form of an app; the colours come from a palette (`palettes.js`).
+`applyLook("editorial")` sets no colours: add `applyPalette(looks.editorial.palette)`, or set the
+colours in the bridge file. The looks are named after their form: `neutral` → `default`, `ink` →
+`sharp`, `graphite` → `dense`, `meadow` → `rounded`, `harbour` → `calm` (`soft`, `editorial` and
+`poster` stay). The colours of the old `ink`, `soft` and `graphite` are close to the palettes
+`sunset`, `indigo` and `ocean`. `--bk-tint`, `--bk-current-tint`, `--bk-gradient` and
+`--bk-glow-strength` moved from the looks into the palettes `summer-fields`, `harbour` and `signal`.
+
+
+The default `--bk-accent` is an indigo (`oklch(0.55 0.2 264)`) instead of a near black, so the
+accents of a page show at a glance. An app that sets `--bk-accent` sees no change. For the old
+neutral look, set `--bk-accent: oklch(0.205 0 0)` in the bridge file (the palette `neutral`).
+
 ## Upgrading: `bk-tiles` is `bk-split-grid`
 
 `<bk-tiles>` is now `<bk-split-grid>`: panes that fill the element side by side, with resizable
@@ -418,8 +436,10 @@ derived colours are recomputed only on those scope roots:
 <section data-bk-scope style="--bk-accent: #7c3aed">…</section>
 ```
 
-**Palettes:** `@bk2k/ui/palettes.js` ships presets (indigo, ocean, forest, sunset, grape, rose,
-graphite, olive, fiery-ocean, summer-fields, harbour, signal): `applyPalette("forest")` or
+**Palettes:** `@bk2k/ui/palettes.js` ships palettes, all of the colour of an app (indigo, the default; neutral, ocean,
+forest, sunset, grape, rose, graphite, olive, fiery-ocean, summer-fields,
+harbour, signal). A palette sets the base colours and the knobs of colour (`bg-light`, `bg-dark`,
+`accent-light`, `tint`, `current-tint`, `gradient`, `glow-strength`): `applyPalette("forest")` or
 `applyPalette({ accent: "#e8590c" }, element)`. A palette of colours from a palette tool works too:
 `applyPalette(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"])`. `paletteFromColors(light, dark?)`
 gives the colours their roles: `--bk-canvas` is the page, `--bk-ink` the text and headings, then
@@ -496,10 +516,12 @@ The knobs work on a subtree too: set them on an element with `data-bk-scope` or 
 `--bk-ease-emphasized` for a large movement; durations `--bk-duration-fast` (120ms),
 `--bk-duration` (200ms), `--bk-duration-slow` (320ms), all × `--bk-motion`.
 
-**Presets:** `@bk2k/ui/presets.js` ships complete looks made only of knobs and base colours
-(`neutral`, `ink`, `soft`, `graphite`): `applyPreset("ink")` or `applyPreset("soft", element)`.
-Storybook shows them side by side under Foundations/Presets. Read a preset as an example: an app
-sets its own 10 to 15 properties in CSS.
+**Looks:** `@bk2k/ui/looks.js` ships looks: the form of an app, made only of knobs of form, no
+colour (`default`, `sharp`, `soft`, `dense`, `editorial`, `rounded`, `calm`, `poster`):
+`applyLook("sharp")` or `applyLook("soft", element)`. Any look goes with any palette; `palette`
+names the one a look was made with (`applyLook("editorial"); applyPalette("fiery-ocean")`).
+Storybook shows them under Foundations/Looks, and the toolbar sets a look and a palette for every
+story. Read a look as an example: an app sets its own 10 to 15 properties in CSS.
 
 **Other global tokens:** `--bk-font`, `--bk-font-mono`, `--bk-text-{2xs..3xl}`, `--bk-text-scale`,
 `--bk-weight-{regular,medium,semibold,bold}`, `--bk-leading-{tight,body,heading,display,solid}`,

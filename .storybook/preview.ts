@@ -3,6 +3,8 @@ import { html } from "lit";
 import { setCustomElementsManifest } from "@storybook/web-components";
 import customElements from "../custom-elements.json";
 import { adoptTokens } from "../src/tokens.js";
+import { applyPalette, palettes, type PaletteName } from "../src/palettes.js";
+import { applyLook, looks, type LookName } from "../src/looks.js";
 // Fonts: the library default (Inter, JetBrains Mono) and the fonts of the example apps. An app
 // loads its own fonts; Storybook loads them here, so the stories look as they do in the apps.
 import "@fontsource-variable/inter";
@@ -56,13 +58,41 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    // A look (knobs of form) and a palette (colours) for the whole preview. The checks run with the defaults.
+    look: {
+      description: "Look: the form (looks.ts)",
+      toolbar: {
+        title: "Look",
+        icon: "component",
+        items: Object.entries(looks).map(([value, p]) => ({ value, title: p.label })),
+        dynamicTitle: true,
+      },
+    },
+    palette: {
+      description: "Palette: the colours (palettes.ts)",
+      toolbar: {
+        title: "Palette",
+        icon: "paintbrush",
+        items: [{ value: "default", title: "Default" }, ...Object.entries(palettes).map(([value, p]) => ({ value, title: p.label }))],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: "system", dir: "ltr" },
+  initialGlobals: { theme: "system", dir: "ltr", look: "default", palette: "default" },
   decorators: [
     (story, ctx) => {
       const theme = ctx.globals.theme;
       if (theme === "system") document.documentElement.removeAttribute("data-theme");
       else document.documentElement.setAttribute("data-theme", theme);
+      return story();
+    },
+    // The look sets the form, the palette the colours. "default" clears what an earlier choice set on <html>.
+    (story, ctx) => {
+      const root = document.documentElement;
+      const { look, palette } = ctx.globals as { look?: string; palette?: string };
+      applyPalette({}, root);
+      applyLook((look ?? "default") as LookName, root);
+      if (palette && palette !== "default") applyPalette(palette as PaletteName, root);
       return story();
     },
     // `parameters: { width: "xs|sm|md|lg|xl|2xl" }` (story or meta) caps the story's width, so

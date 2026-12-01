@@ -21,7 +21,7 @@ export const PALETTE_STORAGE_KEY = "bk-palette";
 export const TEXT_SCALE_STORAGE_KEY = "bk-text-scale";
 export const APPEARANCE_CHANGE_EVENT = "bk-appearance-change";
 
-/** A palette preset by name, or base colours of your own. */
+/** A palette by name, or base colours of your own. */
 export type PaletteChoice = PaletteName | Partial<BaseColors>;
 
 export interface AppearanceDetail {
@@ -64,7 +64,7 @@ const parsePalette = (raw: string | null): PaletteChoice | null => {
   }
 };
 
-/** The palette in use: a preset name, or the base colours set with `setPalette`. */
+/** The palette in use: a palette name, or the base colours set with `setPalette`. */
 export function getPalette(): PaletteChoice {
   return palette;
 }

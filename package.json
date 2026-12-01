@@ -83,9 +83,9 @@
       "types": "./dist/base.d.ts",
       "default": "./dist/base.js"
     },
-    "./presets.js": {
-      "types": "./dist/presets.d.ts",
-      "default": "./dist/presets.js"
+    "./looks.js": {
+      "types": "./dist/looks.d.ts",
+      "default": "./dist/looks.js"
     },
     "./testing.js": {
       "types": "./dist/testing.d.ts",

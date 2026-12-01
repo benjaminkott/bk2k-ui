@@ -25,7 +25,7 @@ export class BkSwatchPalette extends LitElement {
     colors: { attribute: false },
   };
 
-  /** A preset of palettes.ts. */
+  /** A palette of palettes.ts. */
   declare palette: PaletteName | undefined;
   /** Base colours of your own (win over `palette`). */
   declare colors: Partial<BaseColors> | undefined;

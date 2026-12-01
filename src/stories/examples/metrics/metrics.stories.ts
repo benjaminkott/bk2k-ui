@@ -12,8 +12,8 @@ const meta = {
     docs: {
       description: {
         component: `An analytics app for a web product, composed only from library parts: a top navigation, a KPI strip, charts in cards, a
-report with filters, a sortable table and a details drawer, funnels in tabs, and thresholds with their alerts. The look is the preset
-\`soft\`, set on the app shell. The source is in \`src/stories/examples/metrics/\`.`,
+report with filters, a sortable table and a details drawer, funnels in tabs, and thresholds with their alerts. The look is
+\`soft\` with its own colours, set on the app shell. The source is in \`src/stories/examples/metrics/\`.`,
       },
     },
   },

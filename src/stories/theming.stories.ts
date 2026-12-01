@@ -47,7 +47,7 @@ const meta = {
 
 Beyond colours there are three tiers:
 
-1. **Knobs** (\`--bk-radius-scale\`, \`--bk-space-scale\`, \`--bk-line-strength\`, \`--bk-gradient\`, …) change one quality of every component: shape, spacing, lines, shadows, labels, focus, selection, gradients. A look is about 10–15 of them; see *Foundations/Presets* and the *Knobs* story below. The full list is in USAGE.md.
+1. **Knobs** (\`--bk-radius-scale\`, \`--bk-space-scale\`, \`--bk-line-strength\`, \`--bk-gradient\`, …) change one quality of every component: shape, spacing, lines, shadows, labels, focus, selection, gradients. A look is about 10–15 of them; see *Foundations/Looks* and the *Knobs* story below. The full list is in USAGE.md.
 2. **Global tokens** (\`--bk-accent\`, \`--bk-radius-md\`, \`--bk-font\`, …) change everything at once.
 3. **Component tokens** (\`--bk-button-radius\`, \`--bk-button-accent-solid\`, \`--bk-card-shadow\`, \`--bk-field-border\`, …) change one component. Each one is listed in that component's docs.
 
@@ -131,7 +131,7 @@ export const Palettes: StoryObj = {
     layout: "fullscreen",
     docs: {
       description: {
-        story: "Presets from `palettes.ts`. `applyPalette(\"olive\")` sets them on `<html>`, `applyPalette(\"grape\", el)` on one subtree (it adds `data-bk-scope`), `applyPalette([\"#780000\", …])` takes the colours of a palette tool. Each accent keeps ≥ 15° hue distance from every status colour.",
+        story: "Palettes from `palettes.ts`. `applyPalette(\"olive\")` sets them on `<html>`, `applyPalette(\"grape\", el)` on one subtree (it adds `data-bk-scope`), `applyPalette([\"#780000\", …])` takes the colours of a palette tool. Each accent keeps ≥ 15° hue distance from every status colour.",
       },
     },
   },
@@ -143,7 +143,7 @@ export const Palettes: StoryObj = {
 export const PalettePicker: StoryObj = {
   name: "Palette picker",
   parameters: {
-    docs: { description: { story: "Pick a preset or your own accent and second accent. `hueDistanceWarnings(accent)` flags an accent that sits too close to a status hue. The switch sets `--bk-gradient`." } },
+    docs: { description: { story: "Pick a palette or your own accent and second accent. `hueDistanceWarnings(accent)` flags an accent that sits too close to a status hue. The switch sets `--bk-gradient`." } },
   },
   render: () => {
     const root = document.createElement("div");
@@ -208,7 +208,7 @@ export const Knobs: StoryObj = {
     width: "2xl",
     docs: {
       description: {
-        story: "The same card with one knob changed in each cell. A knob changes one quality of every component; combine 10–15 of them for a look (see Foundations/Presets).",
+        story: "The same card with one knob changed in each cell. A knob changes one quality of every component; combine 10–15 of them for a look (see Foundations/Looks).",
       },
     },
   },

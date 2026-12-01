@@ -1,6 +1,6 @@
 /*
  * The look of the Workbench app: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * The values of the preset "Graphite" (presets.ts), knobs only, and one base colour on top:
+ * The values of the look "Dense" (looks.ts), its own teal colours, and one base colour on top:
  * --bk-attention. Without it the tone attention is the accent, and a task that waits for the user
  * looks like a task that is done (teal beside green). An app sets the same properties on :root; the
  * example sets them on its root (.workbench, a scope).

@@ -1,6 +1,6 @@
 /*
  * The look of the Pages editor: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * The values of the preset "Ink & Signal" (presets.ts): base colours and knobs only. An app sets the
+ * The values of the look "Sharp" (looks.ts) and its own orange-red colours: base colours and knobs only. An app sets the
  * same properties on :root; the example sets them on its root (.pages-editor, a scope).
  */
 .pages-editor {

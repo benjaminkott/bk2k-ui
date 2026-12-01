@@ -1,6 +1,6 @@
 /*
  * The look of the Metrics app: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
- * The values of the preset "Soft Depth" (presets.ts): a cool canvas, raised surfaces with soft
+ * The values of the look "Soft" (looks.ts) and its own colours: a cool canvas, raised surfaces with soft
  * shadows, round corners, airy spacing, slower motion, a flat indigo accent. An app sets the same
  * properties on :root; the example sets them on its root (.metrics, a scope).
  */
