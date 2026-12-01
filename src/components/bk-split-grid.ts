@@ -106,8 +106,8 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * @fires resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes, rowSizes }` (fractions of the available space).
  * @fires change - When the user finished resizing or reset the columns or the rows; `detail` `{ sizes, rowSizes }` (fractions of the available space).
  *
- * @keyboard ArrowLeft, ArrowRight - On a divider between columns: move it by 1 % (with Shift: 10 %), in the writing direction.
- * @keyboard ArrowUp, ArrowDown - On a divider between rows: move it by 1 % (with Shift: 10 %).
+ * @keyboard ←, → - On a divider between columns: move it by 1 % (with Shift: 10 %), in the writing direction.
+ * @keyboard ↑, ↓ - On a divider between rows: move it by 1 % (with Shift: 10 %).
  * @keyboard Home, End - On a divider: make the column or the row before it as small or as large as `min` or `min-row` allows.
  * @a11y Each divider is a focusable `separator` (`aria-orientation` `vertical` between columns, `horizontal` between rows) with a name (`resizeColumn`, `resizeRow`) and its value in percent. While the panes scroll, the scroll area is a focusable, named `region`.
  *
