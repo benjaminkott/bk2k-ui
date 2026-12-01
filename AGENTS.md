@@ -314,10 +314,45 @@ it reads:
 
 These rules come from decisions of the owner. Obey them in each task.
 
-**Language**
-- Write code documentation, rules and commit messages in English.
-- Use Simplified Technical English. Write short sentences. Use the active voice and the present
-  tense. Give one instruction in each sentence. Use the same word for the same thing.
+**Texts**
+
+These rules apply to every text: the messages in `i18n.ts`, JSDoc, USAGE.md, README.md, this
+file, stories, tests and commit messages.
+
+- Write in English. Follow ASD-STE100 (Simplified Technical English). German applies only to the
+  German catalog in `i18n.ts`.
+- Use the active voice. Name who does the action: "The app saves the changes", not "Changes are
+  saved".
+- Use the present tense to describe. Use the imperative to instruct. Do not use "will" for what
+  the code does. Use "can" for an ability and "may" only for a permission.
+- Write short sentences: at most 20 words in an instruction, at most 25 words in a description.
+  Give one instruction in each sentence. Give one topic in each paragraph.
+- Use the same word for the same thing, and a different word for a different thing. Use the word
+  of the platform or of ARIA where one exists (`select`, `check`, `expand`, `dismiss`).
+- Keep the articles ("the", "a") in sentences. Labels, table cells and list entries can be noun
+  phrases.
+- Do not put more than three nouns in a row. Write "the width of the side panel", not "side
+  panel width setting".
+- Do not use filler words: "just", "simply", "easily", "very", "really", "basically".
+- Do not use Latin abbreviations. Write "for example", not "e.g.". Write "that is", not "i.e.". Do
+  not write "etc.": give the full list or write "for example".
+- Use British spelling in text ("colour", "centre", "behaviour"). Code names keep their own
+  spelling (`color`, `center`).
+
+**UI texts** (the catalog in `i18n.ts`)
+
+- Write a label in sentence case, without a period. Start an action label with a verb: "Copy
+  link", "Close panel".
+- Write a message as full sentences, with a period.
+- Speak to the user as "you". Never write "we" or "I".
+- Do not write "please". Give the instruction: "Enter a valid date."
+- An error message says what went wrong and what the user can do. Do not blame the user.
+  Write "Cannot load the image.", not "The image could not be loaded."
+- An announcement for a screen reader says the new state ("Link copied"), not the gesture.
+- Do not describe a part only by its look or its place ("the red button", "below").
+- Put values in placeholders (`{count}`, `{item}`). Never join parts of a message in code.
+- Use the ellipsis character "…" only for a process that runs ("Loading…").
+- German: address the user with "Sie". Apply the same rules where the language allows them.
 
 **Answers**
 - Answer briefly and precisely: the result, the cause, the next step. Do not give long
