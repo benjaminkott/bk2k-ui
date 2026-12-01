@@ -163,10 +163,18 @@ export class BkMessageTool extends LitElement {
       --bk-disclosure-padding-inline: var(--bk-message-tool-padding-inline, var(--bk-space-3));
       --bk-disclosure-padding-block: var(--bk-message-tool-padding-block, var(--bk-space-2));
       --bk-disclosure-hover-bg: transparent; --bk-disclosure-focus-ring: none;
+      --bk-disclosure-gap: var(--bk-space-2);
+    }
+    /* Inside the card the content starts on the line of the title, after the icon's column, and keeps
+       --bk-space-3 from the line above, the border below and between input and result. */
+    :host([framed]) .body {
+      gap: var(--bk-message-tool-gap, var(--bk-space-3));
+      padding-block: var(--bk-space-1);
+      padding-inline-start: calc(var(--bk-disclosure-icon-size, var(--bk-icon-sm)) + var(--bk-space-2));
     }
     @media (hover: hover) { :host([framed]) .frame:hover { border-color: var(--bk-line-hover); } }
     :host([framed]) .frame.focus { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
-    :host([framed]) .part[part="output"] { padding-block-start: var(--bk-space-2); border-block-start: var(--bk-border-width) solid var(--bk-line); }
+    :host([framed]) .part[part="output"] { padding-block-start: var(--bk-space-3); border-block-start: var(--bk-border-width) solid var(--bk-line); }
     @media (forced-colors: active) { .icon { color: CanvasText; } :host([framed]) .frame { border-color: CanvasText; } }
   `];
 
