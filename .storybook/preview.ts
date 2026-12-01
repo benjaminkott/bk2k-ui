@@ -142,7 +142,7 @@ const preview: Preview = {
           "Containers", ["Surface", "Card", "Panel"],
           "Page", ["App State", "Shell App", "Shell Centered", "Section", "Page Header", "Hero", "CTA"],
           "Navigation", ["Nav", "Table Of Contents", "Tabs", "Breadcrumbs", "Link", "Pagination", "Steps", "Tree", "Folder Browser", "Brand"],
-          "Actions", ["Button", "Button Group", "Button Copy", "Button Share", "Button Top", "Toolbar", "Menu Bar", "Overflow", "Action Bar", "Menu List", "Command Menu"],
+          "Actions", ["Button", "Button Group", "Button Copy", "Button Share", "Button Top", "Toolbar", "Zoom", "Menu Bar", "Overflow", "Action Bar", "Menu List", "Command Menu"],
           "Forms", [
             // Fields that take a value (bk-input-*), together.
             "Input Text", "Input Search", "Input Number", "Input Time", "Input Time Zone", "Input Date", "Input Color", "Input Slider", "Input Rating", "Input Code", "Input File", "Input Inline", "Input Group", "Image Crop",

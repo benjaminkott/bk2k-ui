@@ -9,21 +9,22 @@ import "./bk-input-slider.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { label: string; hint: string; value: number; min: number; max: number; step: number; size: string; showValue: boolean; editable: boolean; inputPosition: string; disabled: boolean };
+type Args = { label: string; hint: string; value: number; min: number; max: number; step: number; size: string; showValue: boolean; editable: boolean; inputPosition: string; orientation: string; disabled: boolean };
 
 const meta = {
   title: "Forms/Input Slider",
   component: "bk-input-slider",
   subcomponents: { BkInputSliderRange: "bk-input-slider-range" },
   parameters: { width: "sm" },
-  args: { label: "Volume", hint: "", value: 60, min: 0, max: 100, step: 1, size: "md", showValue: true, editable: false, inputPosition: "end", disabled: false },
+  args: { label: "Volume", hint: "", value: 60, min: 0, max: 100, step: 1, size: "md", showValue: true, editable: false, inputPosition: "end", orientation: "horizontal", disabled: false },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
     // Only with editable; the Editable story shows both positions.
     inputPosition: { control: false },
   },
   render: (a) => html`<bk-input-slider label=${a.label} hint=${a.hint} .value=${a.value} min=${a.min} max=${a.max} step=${a.step}
-    size=${a.size} ?show-value=${a.showValue} ?editable=${a.editable} input-position=${a.inputPosition} ?disabled=${a.disabled}></bk-input-slider>`,
+    size=${a.size} ?show-value=${a.showValue} ?editable=${a.editable} input-position=${a.inputPosition} orientation=${a.orientation} ?disabled=${a.disabled}></bk-input-slider>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;

@@ -107,6 +107,24 @@ describe("bk-input-slider", () => {
     expect(log).toEqual(["input:25", "input:50", "input:100", "change:100"]);
   });
 
+  it("vertical: min at the bottom, the pointer reads the height, the writing direction does not flip the arrows", async () => {
+    const el = await mount(`<bk-input-slider orientation="vertical" dir="rtl" aria-label="Level" value="50"></bk-input-slider>`);
+    const t = thumb(el);
+    expect(t.getAttribute("aria-orientation")).toBe("vertical");
+    const box = track(el).getBoundingClientRect();
+    expect(box.height).toBeGreaterThan(box.width);
+    t.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(el.value).toBe(51);
+    const knob = el.shadowRoot!.querySelector<HTMLElement>(".knob")!.offsetHeight;
+    const at = (f: number) => box.bottom - knob / 2 - f * (box.height - knob);
+    track(el).dispatchEvent(new PointerEvent("pointerdown", { pointerId: 9, button: 0, clientX: box.left + box.width / 2, clientY: at(0.75), bubbles: true, composed: true }));
+    expect(el.value).toBe(75);
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 9, bubbles: true }));
+    await el.updateComplete;
+    expect(t.getBoundingClientRect().top).toBeLessThan(box.top + box.height / 2);
+  });
+
   it("Escape during a drag restores the value from before it, without change", async () => {
     const el = await mount(`<bk-input-slider aria-label="Level" value="10"></bk-input-slider>`);
     el.style.width = "300px";

@@ -179,6 +179,8 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-float-stage { position: relative; block-size: 12.5rem; overflow: hidden; }
 .demo-float-bottom { position: absolute; inset-inline-start: 50%; inset-block-end: var(--bk-space-4); translate: -50% 0; }
 .demo-float-top-end { position: absolute; inset-inline-end: var(--bk-space-4); inset-block-start: var(--bk-space-4); }
+.demo-float-stage-tall { block-size: 20rem; }
+.demo-float-end { position: absolute; inset-inline-end: var(--bk-space-4); inset-block-start: 50%; translate: 0 -50%; }
 /* A size container with a dashed outline; -resize lets the reader drag its corner. */
 .demo-container { container-type: inline-size; max-inline-size: 100%; padding: var(--bk-space-2); border: 1px dashed var(--bk-line-strong); border-radius: var(--bk-radius-md); }
 .demo-container-resize { resize: horizontal; overflow: hidden; inline-size: 45rem; min-inline-size: 12.5rem; }

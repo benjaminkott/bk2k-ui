@@ -174,6 +174,7 @@ export * from "./components/bk-steps.js";
 export * from "./components/bk-steps-item.js";
 export * from "./components/bk-divider.js";
 export * from "./components/bk-toolbar.js";
+export * from "./components/bk-zoom.js";
 export * from "./components/bk-timeline.js";
 export * from "./components/bk-timeline-item.js";
 export * from "./components/bk-code.js";
