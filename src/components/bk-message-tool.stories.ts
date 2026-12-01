@@ -6,6 +6,9 @@ import "./bk-code.js";
 import "./bk-code-stack.js";
 import "./bk-stack.js";
 import "./bk-text.js";
+import "./bk-steps.js";
+import "./bk-steps-item.js";
+import "./bk-chip.js";
 
 type Args = { name: string; state: string; open: boolean; stateText: string };
 
@@ -55,6 +58,21 @@ export const Summary: Story = {
 /** Running with the time it has run in `end`: the time takes the place of "Running", the pulse already says it runs. */
 export const RunningWithTime: Story = {
   render: () => html`<bk-message-tool name="search_docs" state="running"><bk-text slot="end" variant="caption">12 s</bk-text></bk-message-tool>`,
+};
+
+const COMMANDS = [
+  "cd /home/user/projects/site; wc -l assets/css/module/_my-work.scss assets/css/module/_people.scss assets/css/module/_stream.scss",
+  "cd /home/user/projects/site/vendor/acme/template-bundle/assets/css/modules; sed -n 1,60p _details-list.scss; sed -n 1,30p _person-card.scss",
+  "grep -rn 'stream-person' templates assets/ts | head -3; grep -rn 'view-tabs' templates/my/_layout.html.twig",
+];
+
+/** A long job, as a subagent's: its steps and its report under their own labels. Long lines are cut at the row's width. */
+export const LongContent: Story = {
+  render: () => html`<bk-message-tool name="Map the stylesheets" state="done" input-label="Steps" output-label="Report" open>
+    <bk-steps slot="input" label="Steps">${COMMANDS.map((c) => html`<bk-steps-item state="done">
+      <bk-text variant="inherit" overflow="ellipsis" title=${c}><bk-chip size="sm" variant="outline">Bash</bk-chip> ${c}</bk-text></bk-steps-item>`)}</bk-steps>
+    <bk-text slot="output">Three of the five modules map onto parts of the bundle; two stay page-specific.</bk-text>
+  </bk-message-tool>`,
 };
 
 /** Tool calls between the paragraphs of an answer. */

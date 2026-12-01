@@ -132,8 +132,9 @@ export class BkMessageTool extends LitElement {
     /* The state and a detail after it (a duration) are set alike. */
     .status, slot[name="end"] { white-space: nowrap; font-size: var(--bk-text-xs); }
     :host([state="error"]) .status { color: var(--bk-message-tool-error-fg, var(--bk-danger-text)); }
-    .body { display: grid; gap: var(--bk-message-tool-gap, var(--bk-space-2)); grid-template-columns: minmax(0, 1fr); }
-    .part { display: grid; gap: var(--bk-space-1); min-width: 0; }
+    .body { display: grid; gap: var(--bk-message-tool-gap, var(--bk-space-2)); }
+    /* A long line in the input or the result (a command, a list of steps) is cut or wraps there; it never widens the row. */
+    .part { display: grid; gap: var(--bk-space-1); min-width: 0; grid-template-columns: minmax(0, 1fr); }
     .label {
       font-size: var(--bk-message-tool-label-size, var(--bk-text-xs)); color: var(--bk-message-tool-label-fg, var(--bk-text-muted));
       font-weight: var(--bk-weight-medium);

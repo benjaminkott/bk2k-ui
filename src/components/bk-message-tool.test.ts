@@ -85,6 +85,21 @@ describe("bk-message-tool line", () => {
   });
 });
 
+describe("bk-message-tool content", () => {
+  it("a long line in the input or the result stays within the row's width", async () => {
+    // The content's own width (a row of steps whose text is cut inside) must not widen the row.
+    const long = "cd /home/user/projects/site; ".repeat(20);
+    const el = await mount<HTMLElement>(`<div style="width: 400px"><bk-message-tool name="t" open>
+      <div slot="input"><div style="display: flex; white-space: nowrap">${long}</div></div>
+      <div slot="output"><div style="display: flex; white-space: nowrap">${long}</div></div>
+    </bk-message-tool></div>`);
+    const tool = el.querySelector<BkMessageTool>("bk-message-tool")!;
+    await disclosure(tool).updateComplete;
+    for (const part of tool.shadowRoot!.querySelectorAll(".part")) expect(part.getBoundingClientRect().width).toBeLessThanOrEqual(400);
+    for (const slot of ["input", "output"]) expect(tool.querySelector(`[slot=${slot}]`)!.getBoundingClientRect().width).toBeLessThanOrEqual(400);
+  });
+});
+
 describe("bk-message-tool size", () => {
   it("passes size to the disclosure and keeps the muted line", async () => {
     const el = await mount<BkMessageTool>(`<bk-message-tool name="t" size="sm"></bk-message-tool>`);
