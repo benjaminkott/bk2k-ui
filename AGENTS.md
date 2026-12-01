@@ -237,13 +237,17 @@ Run checks only through these commands. Do not write your own chains of check co
 
 | When | Command | Time |
 |---|---|---|
-| While you work, after a change | `make check` (typecheck, tests, build) | ~15 s |
+| While you work, after a change | `make check` (typecheck, the touched tests, build) | ~15 s |
 | While you work, one check on some stories | `make <check> ARGS="--filter=<story-id prefix>"` | seconds |
 | Before every commit | `make verify` | 1–5 min, by the size of the change |
 | When asked | `make verify-all` | ~5 min |
 
 - `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars` and `visual` on the
-  stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It prints
+  stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`).
+  `make check` and `make verify` run only the test files that the change touches
+  (`node scripts/affected.mjs --tests` prints them). A test that reads the whole library
+  (`import.meta.glob`) runs on every change in `src/`. `make test` and `make verify-all` run all
+  tests. It prints
   one line for each check. The full output is in `.run/verify/<check>.log`.
 - A change to a shared file (`tokens.ts`, `base` in `internal/styles.ts`, `.storybook/`, the
   dependencies) touches all stories. Then `make verify` is as long as `make verify-all`.
@@ -282,12 +286,14 @@ How to run them:
   the files that import them. A change of `tokens.ts`, `base`
   in `internal/styles.ts`, `.storybook/` (except `docs-page.ts`, `manager.ts`) or the dependencies
   touches all stories. A change of messages in `i18n.ts` touches only the files that use the
-  changed keys.
+  changed keys. A test file is touched like a story file, and also when it imports a touched
+  component.
 
 Keep `--changed` exact. `scripts/affected.mjs` reads the source as text, so write it in the forms
 it reads:
 - Render an element of the library in a template (`<bk-x`) or with `createElement("bk-x")`. Do not
   keep its tag in a variable or build it from parts.
+- In a test, import the component under test (`import "./bk-x.js"`) and render it with its tag.
 - Write a message in `i18n.ts` on one line: `  key: …,` at the top level of the catalog. Use a key
   as a whole string (`"key"`), or with a fixed prefix in a template (`` `presence_${status}` ``).
 - Give each export of a plain module its own top-level declaration. Put its doc comment directly
