@@ -191,7 +191,8 @@ let checked = 0;
 await pool({
   jobs: storybook.stories,
   workers: args.workers,
-  newPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 } }),
+  // Reduced motion: the check measures where things come to rest, not a pane that still glides to its place.
+  newPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" }),
   run: async (page, s) => {
     if (!(await openStory(page, storyUrl(storybook.base, s.id)))) return;
     await page.waitForTimeout(100); // transitions of opened parts end
