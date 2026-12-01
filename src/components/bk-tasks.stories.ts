@@ -4,7 +4,7 @@ import "./bk-code.js";
 import "./bk-tasks.js";
 import "./bk-tasks-item.js";
 
-type Args = { state: string; heading: string; description: string; open: boolean; divided: boolean };
+type Args = { state: string; heading: string; description: string; open: boolean; divided: boolean; label: string };
 
 const esc = "\u001b";
 const install = `added 812 packages in 41s
@@ -19,7 +19,7 @@ const meta = {
   component: "bk-tasks",
   subcomponents: { BkTasksItem: "bk-tasks-item" },
   parameters: { width: "md" },
-  args: { state: "running", heading: "Run migrations", description: "2 of 3 migrations applied", open: true, divided: false },
+  args: { state: "running", heading: "Run migrations", description: "2 of 3 migrations applied", open: true, divided: false, label: "Deploy to staging" },
   argTypes: {
     state: { control: "select", options: ["pending", "running", "waiting", "done", "error", "skipped", "cancelled"] },
     label: { control: false },

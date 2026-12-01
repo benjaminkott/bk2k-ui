@@ -53,6 +53,9 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * <bk-steps-item heading="Review" selectable disabled></bk-steps-item>
  * ```
  *
+ * The times line up in one column. When a step of the same list has an output, a step without one keeps the room of
+ * the chevron.
+ *
  * Tokens tune the look without new options: --bk-steps-item-current-row-bg highlights the row of the
  * current step (with --bk-steps-item-row-padding-* and --bk-steps-item-row-radius on every row, so the rows
  * stay aligned); transparent --bk-steps-item-current-bg and --bk-steps-item-current-border show the bare
@@ -153,6 +156,7 @@ export class BkStepsItem extends LitElement {
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private hadDescription = false;
+  private hadOutput = false;
   private expandable = false;
   private nudge = false;
   private internals = this.attachInternals();
@@ -256,6 +260,9 @@ export class BkStepsItem extends LitElement {
     .end { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
     .chevron { flex: none; color: var(--bk-text-muted); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
     :host(:state(open)) .chevron { rotate: 180deg; }
+    /* A step without output beside steps with output: an empty chevron and the end padding of a title that opens. */
+    .chevron.room { visibility: hidden; }
+    :host(:state(room)) .summary { padding-inline-end: var(--bk-steps-item-summary-padding-inline, var(--bk-space-1-5)); }
     .toggle {
       position: relative; flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-control-sm); block-size: var(--bk-control-sm);
       border: 0; border-radius: var(--bk-radius-control, var(--bk-radius-sm)); background: none; color: inherit; cursor: pointer; padding: 0;
@@ -335,9 +342,13 @@ export class BkStepsItem extends LitElement {
     this.toggleState("end", wizard && at === steps.length - 1);
     this.toggleState("before-end", wizard && at === steps.length - 2);
     this.toggleState("after-done", wizard && at === steps.length - 1 && steps[at - 1].state === "done");
-    this.nudge = described(this) !== this.hadDescription;
-    this.hadDescription = described(this);
     this.expandable = !horizontal && this.slots.has("output");
+    this.nudge = described(this) !== this.hadDescription || this.expandable !== this.hadOutput;
+    this.hadDescription = described(this);
+    this.hadOutput = this.expandable;
+    // The times line up: a step without output beside steps with output keeps the room of the chevron.
+    const hasOutput = (el: Element) => el.localName === "bk-steps-item" && !!el.querySelector(':scope > [slot="output"]');
+    this.toggleState("room", inSteps && !horizontal && !this.expandable && [...parent!.children].some(hasOutput));
     this.toggleState("expandable", this.expandable && !this.href && !this.selectable);
     this.toggleState("open", this.expandable && this.isOpen);
     this.internals.ariaCurrent = this.state === "current" ? "step" : null;
@@ -370,7 +381,7 @@ export class BkStepsItem extends LitElement {
     const next = this.nextElementSibling;
     if (changed.has("state") && next?.localName === "bk-steps-item") (next as BkStepsItem).requestUpdate();
     if (!this.nudge) return;
-    // The other steps of the row read whether one step has a description.
+    // The other steps of the list read whether one step has a description or an output.
     this.nudge = false;
     for (const el of this.parentElement?.children ?? []) if (el !== this && el.localName === "bk-steps-item") (el as BkStepsItem).requestUpdate();
   }
@@ -412,6 +423,7 @@ export class BkStepsItem extends LitElement {
             ? html`<button class="toggle" part="toggle" type="button" aria-label=${this.i18n.t("stepOutput")} aria-expanded=${open ? "true" : "false"}
                 aria-controls="output" @click=${this.onToggle}>${chevron}</button>`
             : chevron}
+          ${!this.expandable && this.internals.states.has("room") ? html`<bk-icon class="chevron room" name="chevron-down" aria-hidden="true"></bk-icon>` : nothing}
         </span>
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
         </span>

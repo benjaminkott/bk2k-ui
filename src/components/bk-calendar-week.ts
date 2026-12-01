@@ -164,7 +164,7 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @cssprop --bk-calendar-week-time-color - Colour of the time labels (default --bk-text-muted).
  * @cssprop --bk-calendar-week-title-size - Size of the range title (default --bk-text-md).
  * @cssprop --bk-calendar-event-radius - Corner radius of an event (default --bk-radius-sm).
- * @cssprop --bk-calendar-event-padding - Padding inside an event (default --bk-space-1).
+ * @cssprop --bk-calendar-event-padding - Padding inside an event (default --bk-space-1-5).
  * @cssprop --bk-calendar-event-gap - Space between an event and the edge of its lane or the next event (default 0: the borders of the events part them, and no strip of a slot stays too small to click).
  * @cssprop --bk-calendar-event-font-size - Text size in an event (default --bk-text-xs).
  * @cssprop --bk-calendar-event-bg - Event background (default the soft colour of its tone).
@@ -329,7 +329,7 @@ export class BkCalendarWeek extends LitElement {
     .lane { position: relative; min-inline-size: 0; }
     .event {
       /* A short event is still a target of --bk-target-min: it can reach into the next slot. */
-      position: absolute; box-sizing: border-box; min-block-size: var(--bk-target-min); margin: 0; padding: var(--bk-calendar-event-padding, var(--bk-space-1));
+      position: absolute; box-sizing: border-box; min-block-size: var(--bk-target-min); margin: 0; padding: var(--bk-calendar-event-padding, var(--bk-space-1-5));
       display: flex; flex-direction: column; align-items: flex-start; gap: 0; overflow: hidden; text-align: start; cursor: pointer; pointer-events: auto;
       font: inherit; font-size: var(--bk-calendar-event-font-size, var(--bk-text-xs)); line-height: var(--bk-leading-tight);
       border-radius: var(--bk-calendar-event-radius, var(--bk-radius-sm));

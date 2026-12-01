@@ -121,7 +121,9 @@ export class BkZoom extends LitElement {
     .base { display: flex; align-items: center; gap: var(--bk-zoom-gap, var(--bk-space-1)); }
     .slider { flex: 1 1 auto; min-inline-size: 0; inline-size: var(--bk-zoom-length, calc(4 * var(--_bk-zoom-h))); }
     .value {
-      flex: none; min-inline-size: var(--bk-zoom-value-min-width, 5ch); text-align: center; font-variant-numeric: tabular-nums;
+      /* As high as a button: in a column the level keeps the same room to the edge as the buttons. */
+      flex: none; display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--_bk-zoom-h);
+      min-inline-size: var(--bk-zoom-value-min-width, 5ch); text-align: center; font-variant-numeric: tabular-nums;
       font-size: var(--bk-zoom-value-size, var(--bk-type-small)); color: var(--bk-zoom-value-color, var(--bk-text-muted));
     }
     :host([disabled]) .value { opacity: var(--bk-disabled-opacity); }

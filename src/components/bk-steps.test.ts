@@ -354,4 +354,15 @@ describe("bk-steps-item output", () => {
     expect(text(skipped, ".sr-only")).toBe(", übersprungen");
     expect(text(cancelled, ".sr-only")).toBe(", abgebrochen");
   });
+
+  it("times line up: a step without output beside one with output keeps the room of the chevron", async () => {
+    const steps = await mount<BkSteps>(`<bk-steps label="Deploy">
+      <bk-steps-item state="done" heading="Install"><span slot="end">0:42</span><pre slot="output">ok</pre></bk-steps-item>
+      <bk-steps-item state="done" heading="Build"><span slot="end">1:10</span></bk-steps-item>
+    </bk-steps>`);
+    const [open, plain] = [...steps.querySelectorAll("bk-steps-item")];
+    const end = (el: Element) => el.querySelector('[slot="end"]')!.getBoundingClientRect().right;
+    expect(plain.shadowRoot!.querySelector(".chevron.room")).not.toBeNull();
+    expect(Math.abs(end(open) - end(plain))).toBeLessThan(1);
+  });
 });

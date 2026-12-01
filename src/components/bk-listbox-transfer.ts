@@ -68,7 +68,7 @@ type Pane = "available" | "chosen";
  * @csspart error - Error text.
  * @cssprop --bk-listbox-transfer-gap - Space between the lists and the buttons (default --bk-space-3).
  * @cssprop --bk-listbox-transfer-list-height - Height after which a list scrolls (default --bk-popup-height-sm).
- * @cssprop --bk-listbox-transfer-pane-padding - Space inside a list box (default --bk-space-1).
+ * @cssprop --bk-listbox-transfer-pane-padding - Space inside a list box (default --bk-space-1-5).
  * @cssprop --bk-listbox-* - The list and row tokens apply, see `<bk-listbox>`.
  * @cssprop --bk-field-* - Shared field tokens (label, hint, error, border, radius), see `<bk-input-text>`.
  * @fires input - When the chosen set or its order changes by the user.
@@ -186,7 +186,7 @@ export class BkListboxTransfer extends FormControl {
       gap: var(--bk-listbox-transfer-gap, var(--bk-space-3));
     }
     .pane {
-      display: flex; flex-direction: column; gap: var(--bk-space-1); min-width: 0; padding: var(--bk-listbox-transfer-pane-padding, var(--bk-space-1));
+      display: flex; flex-direction: column; gap: var(--bk-space-1); min-width: 0; padding: var(--bk-listbox-transfer-pane-padding, var(--bk-space-1-5));
       background: var(--bk-field-bg, var(--bk-field-surface)); color: var(--bk-field-fg, var(--bk-text));
       border: var(--bk-field-border-width, var(--bk-border-width)) solid var(--bk-field-border, var(--bk-line-strong));
       border-radius: var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md)));

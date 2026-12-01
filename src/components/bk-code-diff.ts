@@ -144,8 +144,8 @@ export class BkCodeDiff extends LitElement {
     }
     .heading {
       display: flex; align-items: center; gap: var(--bk-space-2); inline-size: 100%; min-width: 0; margin: 0;
-      padding: var(--bk-space-1) var(--bk-space-3); border: 0; background: none; text-align: start; cursor: pointer;
-      font-family: var(--bk-font-mono); font-size: var(--bk-text-xs); color: var(--bk-text-muted);
+      padding: var(--bk-space-1-5) var(--bk-space-3); border: 0; background: none; text-align: start; cursor: pointer;
+      font-family: var(--bk-font-mono); font-size: var(--bk-text-xs); line-height: var(--bk-leading); color: var(--bk-text-muted);
       --_focus-offset: var(--bk-focus-offset-inset);
     }
     .file.open .heading { border-block-end: var(--bk-border-width) solid var(--bk-code-diff-border, var(--bk-line)); }
@@ -159,17 +159,17 @@ export class BkCodeDiff extends LitElement {
     .add-n { flex: none; color: var(--bk-code-diff-add-fg, var(--bk-success-text)); }
     .del-n { flex: none; color: var(--bk-code-diff-del-fg, var(--bk-danger-text)); }
     .lines {
-      max-block-size: var(--bk-code-diff-max-height, var(--bk-popup-height-md)); overflow: auto; padding-block: var(--bk-space-1);
+      max-block-size: var(--bk-code-diff-max-height, var(--bk-popup-height-md)); overflow: auto; padding-block: var(--bk-space-1-5);
       font-family: var(--bk-font-mono); font-size: var(--bk-code-diff-font-size, var(--bk-text-sm)); line-height: var(--bk-leading);
     }
-    .line { display: grid; grid-template-columns: var(--bk-space-5) minmax(0, 1fr); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bk-text-muted); }
+    .line { display: grid; grid-template-columns: var(--bk-space-6) minmax(0, 1fr); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bk-text-muted); }
     .sign { text-align: center; user-select: none; color: var(--bk-text-faint); }
     .line.add { background: var(--bk-code-diff-add-bg, var(--bk-success-soft)); color: var(--bk-text); }
     .line.add .sign { color: var(--bk-code-diff-add-fg, var(--bk-success-text)); }
     .line.del { background: var(--bk-code-diff-del-bg, var(--bk-danger-soft)); color: var(--bk-text); }
     .line.del .sign { color: var(--bk-code-diff-del-fg, var(--bk-danger-text)); }
     .gap { margin-block: var(--bk-space-1); border-block-start: var(--bk-border-width) dashed var(--bk-code-diff-border, var(--bk-line)); }
-    .empty { padding: var(--bk-space-1) var(--bk-space-3); color: var(--bk-text-faint); font-size: var(--bk-text-xs); }
+    .empty { padding: var(--bk-space-1-5) var(--bk-space-3); color: var(--bk-text-faint); font-size: var(--bk-text-xs); }
     @media (forced-colors: active) {
       .line.add, .line.del { forced-color-adjust: none; background: Canvas; color: CanvasText; }
       .line.add .sign, .line.del .sign { color: Highlight; }
