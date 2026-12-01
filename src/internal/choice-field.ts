@@ -370,8 +370,8 @@ export abstract class ChoiceField extends TextField {
 
   /**
    * The list keys while the list is open: ↓/↑ move (from no highlight: to the first/last option),
-   * PageDown/PageUp jump 10, Home/End go to the ends when `homeEnd` is set. Disabled options are
-   * skipped. Returns true when it handled the key.
+   * PageDown/PageUp jump 10, Home/End go to the ends when `homeEnd` is set. The list skips disabled
+   * options. Returns true when it handled the key.
    */
   protected listKey(e: KeyboardEvent, homeEnd: boolean) {
     if (!this.expanded || e.altKey) return false;

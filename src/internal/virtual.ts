@@ -37,7 +37,7 @@ const GUESS_ROWS = 12;
  * position and asks the host to render again when the visible rows leave the window.
  *
  * The row height is a token: a hidden probe takes it as its margin, and the computed margin is the
- * resolved length in px. It is read once, and again when the scroller changes its size.
+ * resolved length in px. The controller reads it once, and again when the scroller changes its size.
  */
 export class VirtualController implements ReactiveController {
   /** Number of rows. */
@@ -191,7 +191,7 @@ export interface LoadMoreOptions {
   root?: () => Element | null;
   /** The host shows its loading row: no new event until it ends. */
   loading: () => boolean;
-  /** The number of items now (the event is armed again when it changes). */
+  /** The number of items now (the controller arms the event again when it changes). */
   count: () => number;
 }
 

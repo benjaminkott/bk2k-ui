@@ -70,7 +70,7 @@ export const Navigation: Story = {
   </bk-tree>`,
 };
 
-/** A disabled item can't be selected or opened; the arrow keys skip it. */
+/** The user can't select or open a disabled item; the arrow keys skip it. */
 export const Disabled: Story = {
   render: () => html`<bk-tree aria-label="Projects">
     <bk-tree-item label="Website" icon="folder" expanded>

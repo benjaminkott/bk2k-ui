@@ -96,7 +96,7 @@ const ELEVATION = {
 
 /**
  * Lightness `base`, lowered by up to `k` around hue 190 (green-cyan-azure). sRGB holds little
- * chroma there, so a saturated colour is clipped when painted and comes out lighter than its
+ * chroma there, so the browser clips a saturated colour when it paints it, and it comes out lighter than its
  * OKLCH lightness; the dip keeps white text on such fills at >= 4.5:1.
  */
 const cyan = (base: number, k: number) => `calc(${base} - ${k} * max(0, cos((h - 190) * 1deg)))`;
@@ -104,7 +104,7 @@ const cyan = (base: number, k: number) => `calc(${base} - ${k} * max(0, cos((h -
 function elevation() {
   const px = (v: number) => (v ? `${v}px` : "0");
   // The shadow ink is a near-black tinted by the neutral; the highlight a near-white.
-  // Every alpha is scaled by --bk-shadow-strength (0 = flat, 1 = default, 2 = deep).
+  // --bk-shadow-strength scales every alpha (0 = flat, 1 = default, 2 = deep).
   const ink = (light: number, dark: number) =>
     `light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(${light} * var(--bk-shadow-strength))), oklch(from var(--bk-neutral) 0.1 calc(c * 0.5) h / calc(${dark} * var(--bk-shadow-strength))))`;
   const { distance: D, light: L, dark: K } = ELEVATION;
@@ -401,8 +401,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
 
 
   /*
-   * Derived colours. Declared on :root AND on every theme or scope root: custom properties are
-   * computed where they are declared, so overriding a base colour on a subtree (data-theme or
+   * Derived colours. Declared on :root AND on every theme or scope root: the browser computes custom
+   * properties where they are declared, so overriding a base colour on a subtree (data-theme or
    * data-bk-scope) re-derives everything inside it. Override any derived token directly if needed.
    */
   :root, [data-theme], [data-bk-scope] {
@@ -508,7 +508,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-base-light: calc(var(--bk-bg-light) + var(--bk-level) * (1 - var(--bk-bg-light)));
     --bk-base-dark: calc(var(--bk-bg-dark) + var(--bk-level) * var(--bk-surface-lift));
     /* Hue and chroma of the light page (--bk-canvas) and of the dark page and the text (--bk-ink); default: tints of the neutral.
-       The chroma is capped, so a page stays a page (and its greys keep their contrast) with any colour.
+       The formula caps the chroma, so a page stays a page (and its greys keep their contrast) with any colour.
        --bk-canvas-chroma scales it: by default the light page takes only a hint of the canvas. */
     --bk-canvas-tint: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.15) h)) l calc(min(c, 0.035) * var(--bk-canvas-chroma)) h);
     --bk-ink-tint: oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l min(c, 0.07) h);
@@ -552,7 +552,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-line-strong: light-dark(oklch(from var(--bk-neutral) min(calc(0.64 - 0.14 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.345)) calc(c * 0.7) h), oklch(from var(--bk-neutral) max(calc(0.53 + 0.12 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.39)) calc(c * 0.8) h)); /* >= 3:1 on surface: input and checkbox borders */
     --bk-line-mid: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: buttons, keycaps, dashed areas */
     /* Scroll bars: thin, no arrow buttons, in line colours. scrollbar-color inherits, also into shadow roots;
-       it is set here so a theme or scope root computes it again. */
+       the block sets it here so a theme or scope root computes it again. */
     --bk-scrollbar-thumb: var(--bk-line-mid);
     --bk-scrollbar-track: transparent;
     scrollbar-color: var(--bk-scrollbar-thumb) var(--bk-scrollbar-track);
@@ -584,8 +584,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
 ${elevation()}
 
     /*
-     * Layers: what components use. Each bundles background, border and shadow, so the whole depth
-     * model is restyled here (or with the knobs above) and every component follows.
+     * Layers: what components use. Each bundles background, border and shadow, so you restyle the whole
+     * depth model here (or with the knobs above) and every component follows.
      *   sunken   wells, tracks, disabled fields      raised   cards, panels, segmented thumb
      *   base     the page                            overlay  menus, popovers, listboxes, toasts
      *   sticky   app header / sidebar bars           modal    dialogs, drawers, command palette
@@ -753,7 +753,7 @@ ${hues()}
  * Being first matters: it declares `@layer bk.tokens` before any app layer, which makes it the
  * lowest layer of all, and unlayered CSS beats every layer. So whatever an app writes (plain CSS,
  * its own @layer, Tailwind) overrides these defaults. A page that already links dist/tokens.css
- * (marked with `data-bk-tokens`) is left alone.
+ * (marked with `data-bk-tokens`) keeps its own tokens.
  */
 export function adoptTokens(doc: Document | undefined = globalThis.document) {
   if (!doc?.head || doc.querySelector("[data-bk-tokens]")) return;

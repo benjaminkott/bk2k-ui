@@ -1,5 +1,5 @@
 // Brand marks that Material Symbols does not have: operating systems and the like.
-// They are drawn by hand on a 24 grid, in one colour (`currentColor`), so they follow the text and the
+// The library draws them by hand on a 24 grid, in one colour (`currentColor`), so they follow the text and the
 // tone like every other icon. The registry always registers them, next to the core set.
 const mark = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
 

@@ -26,10 +26,10 @@ let lastHidden = 0;
  * it at once, and it never shows for touch. Following WCAG 1.4.13 it stays while the pointer is
  * over the target or the tooltip itself, and Esc dismisses it without moving focus.
  *
- * The text is exposed as the target's accessible description (`aria-description` on the element
+ * The tooltip exposes the text as the target's accessible description (`aria-description` on the element
  * that takes focus, for example the inner `<button>` of a `<bk-button>`; ARIA id references can't reach into
- * shadow roots). It is skipped when it only repeats the target's `aria-label`. A native `title`
- * on that element is removed while the tooltip is attached, so the two don't double up.
+ * shadow roots). The tooltip skips it when the text only repeats the target's `aria-label`. A native `title`
+ * on that element goes away while the tooltip is attached, so the two don't double up.
  *
  * `shortcut` shows the keys of the action after the text, as keycaps for the platform (`Mod+K`
  * reads ⌘K on a Mac, Ctrl K elsewhere; a registered shortcut id works too, see `<bk-kbd>`), and

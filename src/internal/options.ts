@@ -100,7 +100,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "");
 
 /**
  * Whether `a` and `b` match for a search in `locale`: the collator of the locale says so, or, in a language that
- * spells "ü" as "ue" (German), both are the same after the diacritics are removed.
+ * spells "ü" as "ue" (German), both are the same once the function removes the diacritics.
  */
 function equal(a: string, b: string, locale?: string) {
   if (collator(locale).compare(a, b) === 0) return true;

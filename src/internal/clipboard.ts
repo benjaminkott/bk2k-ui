@@ -3,7 +3,7 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 /**
  * Writes `text` to the clipboard. Uses the async Clipboard API; where it is missing or refused
  * (an insecure context, an old browser), it falls back to a hidden `<textarea>` and
- * `document.execCommand("copy")`. Resolves `true` when the text was copied.
+ * `document.execCommand("copy")`. Resolves `true` when it copied the text.
  */
 export async function copyText(text: string): Promise<boolean> {
   try {

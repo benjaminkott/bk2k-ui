@@ -28,7 +28,7 @@ export function toDate(value: DateInput | null | undefined): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-// Intl formatters are costly to create and are reused across every instance.
+// Intl formatters are costly to create, so the module reuses them across every instance.
 const cache = new Map<string, unknown>();
 function cached<T>(key: string, make: () => T): T {
   let f = cache.get(key) as T | undefined;
@@ -100,7 +100,7 @@ export function formatDuration(ms: number, options: DurationOptions = {}): strin
       rest -= parts[unit]! * size;
     }
   } else {
-    // The largest unit present and the next ones up to `units`; zeros in between are left out.
+    // The largest unit present and the next ones up to `units`; the function leaves out zeros in between.
     const max = Math.max(1, options.units ?? 2);
     const first = DURATION_UNITS.findIndex(([, size]) => rest >= size);
     if (first < 0) parts.seconds = 0;
@@ -172,7 +172,7 @@ export function formatBytes(bytes: number, options: { locale?: string } = {}): s
 
 /**
  * A date and time as the value of an `<input type="datetime-local">`: "2026-11-12T09:30" (seconds only
- * when they are not zero). It is written in `timeZone` (an IANA zone, default: the zone of the
+ * when they are not zero). The function writes it in `timeZone` (an IANA zone, default: the zone of the
  * browser), without an offset, like the native input. Returns "" for an invalid date.
  */
 export function toDateTimeLocal(value: DateInput, options: { timeZone?: string } = {}): string {

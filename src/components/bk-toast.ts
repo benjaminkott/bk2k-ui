@@ -50,7 +50,7 @@ export type ToastTone = MessageTone;
  * @cssprop --bk-toast-gap - Space between icon, text and actions (default --bk-space-3).
  * @cssprop --bk-toast-content-gap - Space between heading and message (default --bk-space-0).
  * @fires cancel - Before dismissing; cancelable to keep it (or to animate it out yourself). Does not bubble.
- * @fires close - After it was dismissed and hidden. Does not bubble.
+ * @fires close - After the toast hides. Does not bubble.
  */
 export class BkToast extends LitElement {
   static properties = {

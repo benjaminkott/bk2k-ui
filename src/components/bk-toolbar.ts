@@ -23,7 +23,7 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
  * Keyboard: Tab enters the toolbar at the control used last, the arrow keys (Left/Right, or
  * Up/Down with `orientation="vertical"`) move between the controls and wrap, Home and End go to
  * the first and the last control. The controls are the focusable children, also inside wrappers
- * such as `<bk-tooltip>`. Hidden controls and controls with `disabled` are skipped. A control that
+ * such as `<bk-tooltip>`. The toolbar skips hidden controls and controls with `disabled`. A control that
  * is off but focusable (`aria-disabled="true"`, a `<bk-button disabled-reason>`) stays in the
  * order, as the APG toolbar asks: keyboard and screen reader users find it and hear why it is off.
  * In a text field the keys move the caret as usual; a control with its own arrow keys (a

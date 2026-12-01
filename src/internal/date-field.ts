@@ -74,7 +74,7 @@ export const RANGE_SEP = /\s*[–—～〜]\s*|\s+[-~]\s+|\s+(?:to|bis|au|al)\s+
  * Parses a typed range: two dates with a range separator (`01.11.2026 – 07.11.2026`), also the
  * shortened form of `Intl.DateTimeFormat.formatRange` where one side leaves out the shared parts
  * (`01.–07.11.2026`, `01.11. – 07.12.2026`), six number groups without a separator, or one date
- * (a one-day range). Start and end are sorted. Returns `[start, end]` (ISO) or null.
+ * (a one-day range). The function sorts start and end. Returns `[start, end]` (ISO) or null.
  */
 export function parseDateRange(text: string, locale: string): [string, string] | null {
   const t = asciiDigits(text).trim();
@@ -158,7 +158,7 @@ const shift = (d: Date, n: number, unit: string) => {
 };
 
 /**
- * The moment a range value stands for. A relative expression is read against `now`: `now-15m`
+ * The moment a range value stands for. The function reads a relative expression against `now`: `now-15m`
  * (15 minutes ago), `now+1h`, `now-7d/d` (7 days ago, rounded to the start of that day). `end` rounds the
  * other way: the last millisecond of the unit (`now/d` as an end is 23:59:59.999), and a day without
  * a time is its last millisecond. Returns null for text that is no moment.
@@ -213,8 +213,8 @@ export function parseMomentText(text: string, locale: string, opts: { relative?:
 
 /**
  * Parses a typed range of two moments with a range separator (`now-15m – now`, `01.11.2026 08:00 – 07.11.2026 18:00`).
- * Dates alone also take the forms of `parseDateRange`. Returns `[start, end]` or null; the order is kept, a
- * range of two dates is sorted.
+ * Dates alone also take the forms of `parseDateRange`. Returns `[start, end]` or null; the function keeps the order, but
+ * it sorts a range of two dates.
  */
 export function parseMomentRange(text: string, locale: string, opts: { relative?: boolean; time?: boolean }): [string, string] | null {
   const t = asciiDigits(text).trim();
@@ -284,7 +284,7 @@ export abstract class DateField extends TextField {
   private focusPending = false;
   private triggerWasOpen: boolean | null = null;
   private lastLocale: string | undefined;
-  /** The calendar is rendered from the first open on, so the close transition keeps its content. */
+  /** The component renders the calendar from the first open on, so the close transition keeps its content. */
   private opened = false;
   private stopAnchor?: () => void;
 
@@ -320,7 +320,7 @@ export abstract class DateField extends TextField {
 
   connectedCallback() {
     super.connectedCallback();
-    // The nearest [lang] is only known once connected.
+    // The component knows the nearest [lang] only once connected.
     this.text = this.displayText();
   }
 

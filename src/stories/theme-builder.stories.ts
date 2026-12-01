@@ -129,7 +129,7 @@ const OPTIONAL_COLOURS: [string, string, string][] = [
   ["--bk-canvas", "Canvas (light page)", "From the neutral"],
   ["--bk-ink", "Ink (text, dark page)", "From the neutral"],
 ];
-/** The properties a palette sets: they are cleared before a palette is applied. */
+/** The properties a palette sets: the builder clears them before it applies a palette. */
 const PALETTE_PROPS = ["accent", "accent-2", "accent-3", "neutral", "success", "warning", "danger", "info", "attention", "canvas", "ink", "accent-light", "bg-light", "bg-dark"].map((n) => `--bk-${n}`);
 const COLOUR_DEFAULTS: Values = Object.fromEntries(Object.entries(defaultBaseColors).map(([k, v]) => [`--bk-${k}`, v]));
 

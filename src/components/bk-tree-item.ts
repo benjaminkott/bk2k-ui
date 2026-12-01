@@ -78,11 +78,11 @@ export class BkTreeItem extends LitElement {
   declare icon: string | undefined;
   /** Shows the children. */
   declare expanded: boolean;
-  /** The chosen node of the tree (`aria-selected`). Set by `<bk-tree>` when the user selects. */
+  /** The chosen node of the tree (`aria-selected`). `<bk-tree>` sets it when the user selects. */
   declare selected: boolean;
   /** The page you are on (`aria-current="page"`); set it from your route. */
   declare current: boolean;
-  /** Can't be selected or opened; skipped by the arrow keys. */
+  /** The user can't select or open it; the arrow keys skip it. */
   declare disabled: boolean;
   /** Shows the expander before the children are there (lazy children): opening fires `toggle`, the app appends them. */
   declare hasChildren: boolean;
@@ -101,9 +101,9 @@ export class BkTreeItem extends LitElement {
   /** True when the item has child items. */
   protected declare branch: boolean;
   private declare depth: number;
-  /** In a tree with `selection="multiple"`: the row shows a check box. Set by `<bk-tree>`. */
+  /** In a tree with `selection="multiple"`: the row shows a check box. `<bk-tree>` sets it. */
   declare checkable: boolean;
-  /** Some, not all, of the items below are selected (the check box shows a dash). Set by `<bk-tree>`. */
+  /** Some, not all, of the items below are selected (the check box shows a dash). `<bk-tree>` sets it. */
   declare mixed: boolean;
 
   private i18n = new LocalizeController(this);

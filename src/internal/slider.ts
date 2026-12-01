@@ -35,7 +35,7 @@ export const sliderStyles = css`
     position: absolute; inset-block: 0; inset-inline-start: calc(var(--_from) * 100%); width: calc((var(--_to) - var(--_from)) * 100%);
     background: var(--bk-input-slider-fill, var(--bk-accent-fill));
   }
-  /* The thumb element is at least the minimum target; the visible knob is drawn inside it. */
+  /* The thumb element is at least the minimum target; the visible knob sits inside it. */
   .thumb {
     --_hit: max(var(--_thumb), var(--bk-target-min));
     position: absolute; top: 50%; inset-inline-start: calc(var(--_pos) * (100% - var(--_thumb)) + var(--_thumb) / 2);
@@ -78,6 +78,34 @@ export const sliderStyles = css`
   }
   :host(:dir(rtl)) .mark-label { translate: 50% 0; }
   :host([disabled]) .marks { opacity: var(--bk-disabled-opacity); }
+  /*
+   * orientation="vertical": the row is a column, the track runs from the bottom (low) to the top (high).
+   * The writing direction does not change it. The track is as wide as a control row is high.
+   */
+  :host([orientation="vertical"]) { display: inline-block; vertical-align: top; }
+  :host([orientation="vertical"]) .row {
+    flex-direction: column-reverse; min-height: 0; block-size: var(--bk-input-slider-length, calc(4 * var(--_h)));
+  }
+  :host([orientation="vertical"]) .track { flex: 1; min-height: 0; align-self: center; inline-size: var(--_h); }
+  :host([orientation="vertical"]) .rail {
+    inset-inline: auto; inset-block: calc(var(--_thumb) / 2); left: 50%; translate: -50% 0;
+    width: var(--bk-input-slider-track-height, var(--bk-space-1)); height: auto;
+  }
+  :host([orientation="vertical"]) .fill {
+    inset-inline: 0; inset-block-start: auto; inset-block-end: calc(var(--_from) * 100%); width: auto; height: calc((var(--_to) - var(--_from)) * 100%);
+  }
+  :host([orientation="vertical"]) .thumb {
+    top: auto; inset-inline-start: auto; left: 50%; bottom: calc(var(--_pos) * (100% - var(--_thumb)) + var(--_thumb) / 2); translate: -50% 50%;
+  }
+  :host([orientation="vertical"]) .tick {
+    inset-inline: 0; inset-block: auto; bottom: calc(var(--_at) * 100%); translate: 0 50%; inline-size: auto; block-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
+  }
+  :host([orientation="vertical"]) .row.marked { margin-block-end: 0; }
+  :host([orientation="vertical"]) .marks {
+    inset-inline: auto; inset-block: calc(var(--_thumb) / 2); left: calc(50% + var(--_thumb) / 2 + var(--_mark-gap));
+  }
+  :host([orientation="vertical"]) .mark-label { inset-inline-start: 0; bottom: calc(var(--_at) * 100%); translate: 0 50%; }
+  :host([orientation="vertical"]) .value { min-width: 0; text-align: center; }
   /* The number fields of editable: narrow, the track takes the rest of the row. */
   .input { flex: none; inline-size: var(--bk-input-slider-input-width, calc(2 * var(--_h) + 5ch)); }
   /* The number fields dim themselves when disabled. */
@@ -116,21 +144,21 @@ export function keyValue(key: string, value: number, r: ThumbRange): number | un
 }
 
 /**
- * Maps a pointer's clientX to a value of the track. Reads the layout once: call it at pointerdown,
+ * Maps a pointer's clientX (clientY on a vertical track) to a value of the track. Reads the layout once: call it at pointerdown,
  * every pointermove after that is arithmetic.
  */
-export function trackScale(track: HTMLElement, lo: number, hi: number, rtl: boolean) {
+export function trackScale(track: HTMLElement, lo: number, hi: number, rtl: boolean, vertical = false) {
   const box = track.getBoundingClientRect();
   const knob = track.querySelector<HTMLElement>(".knob")?.offsetWidth ?? 0;
-  const room = Math.max(1, box.width - knob);
-  return (x: number) => {
-    const offset = (rtl ? box.right - x : x - box.left) - knob / 2;
+  const room = Math.max(1, (vertical ? box.height : box.width) - knob);
+  return (x: number, y = 0) => {
+    const offset = (vertical ? box.bottom - y : rtl ? box.right - x : x - box.left) - knob / 2;
     return lo + Math.min(1, Math.max(0, offset / room)) * (hi - lo);
   };
 }
 
 /**
- * Follows a pointer pressed on `track` until it is released: `move` gets each clientX (and clientY,
+ * Follows a pointer pressed on `track` until the user releases it: `move` gets each clientX (and clientY,
  * for 2D areas), `end` runs once, with `cancelled` true when Escape stopped the drag.
  */
 export function followPointer(e: PointerEvent, track: HTMLElement, move: (x: number, y: number) => void, end: (cancelled: boolean) => void) {
@@ -171,16 +199,16 @@ export function followPointer(e: PointerEvent, track: HTMLElement, move: (x: num
   window.addEventListener("keydown", key, true);
 }
 
-/** One thumb: `role="slider"` with value, bounds, text and name; the knob is drawn inside. */
+/** One thumb: `role="slider"` with value, bounds, text and name; the knob sits inside. */
 export function thumbTemplate(o: {
   id: string; part: string; pos: number; value: number; min: number; max: number; text: string;
-  disabled: boolean; dragging: boolean; labelledby?: string; label?: string; describedby?: string;
+  disabled: boolean; dragging: boolean; labelledby?: string; label?: string; describedby?: string; vertical?: boolean;
   onKeydown: (e: KeyboardEvent) => void;
 }) {
   return html`<div class="thumb ${o.dragging ? "dragging" : ""}" part=${o.part} id=${o.id} role="slider" tabindex=${o.disabled ? "-1" : "0"}
     style="--_pos: ${o.pos}"
     aria-valuemin=${o.min} aria-valuemax=${o.max} aria-valuenow=${o.value} aria-valuetext=${o.text}
-    aria-orientation="horizontal" aria-disabled=${o.disabled ? "true" : "false"}
+    aria-orientation=${o.vertical ? "vertical" : "horizontal"} aria-disabled=${o.disabled ? "true" : "false"}
     aria-labelledby=${ifDefined(o.labelledby)} aria-label=${ifDefined(o.labelledby ? undefined : o.label || undefined)}
     aria-describedby=${ifDefined(o.describedby)}
     @keydown=${o.onKeydown}><span class="knob"></span></div>`;
@@ -221,7 +249,7 @@ export interface SliderMark { value: number; label?: string }
 
 /**
  * The marks as a list. `true` gives a mark on every `step` (a label for most of them, no more than
- * about ten, formatted with `format`); an array is used as it is, restricted to the range.
+ * about ten, formatted with `format`); the function uses an array as it is, restricted to the range.
  */
 export function resolveMarks(marks: boolean | SliderMark[] | undefined, lo: number, hi: number, step: number, format: (v: number) => string): SliderMark[] {
   if (!marks) return [];

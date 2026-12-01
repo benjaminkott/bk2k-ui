@@ -42,7 +42,7 @@ export interface TreeSelectDetail {
  * `selection="multiple"` gives every row a check box (`aria-checked`). A click or Space checks or
  * unchecks an item and all items below it; Enter acts as a click. A branch is checked when all
  * items below it are, mixed (a dash, `aria-checked="mixed"`) when some are. Set `selected` on the
- * leaves; children that arrive under a checked branch are checked too. `select` carries the
+ * leaves; the tree also checks children that arrive under a checked branch. `select` carries the
  * changed item and all `selectedItems` (`event.detail.items`); cancel it to keep the state.
  *
  * Lazy children: an item with `has-children` shows the expander before it has children. Opening it
@@ -123,7 +123,7 @@ export class BkTree extends LitElement {
     // The load-more controller counts the items after an update.
     this.requestUpdate();
   });
-  /** Items the tree has seen: a new item under a checked branch is checked too. */
+  /** Items the tree has seen: the tree checks a new item under a checked branch too. */
   private known = new WeakSet<BkTreeItem>();
   /** `expanded` as the markup set it: back to it when the stored entry is removed. */
   private authored = new WeakMap<BkTreeItem, boolean>();
@@ -257,7 +257,7 @@ export class BkTree extends LitElement {
     }
     for (const list of siblings.values()) list.forEach((i, n) => i.setPlace(n + 1, list.length));
     if (multiple) {
-      // New items under a checked branch are checked too (lazy children of a chosen folder).
+      // The tree checks new items under a checked branch too (lazy children of a chosen folder).
       for (const i of items) {
         if (this.known.has(i)) continue;
         this.known.add(i);

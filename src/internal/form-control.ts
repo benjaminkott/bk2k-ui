@@ -7,7 +7,7 @@ const focusClaimed = new WeakSet<object>();
 /**
  * Depth of running checkValidity() calls. Like on native controls, checkValidity() only answers:
  * the `invalid` events it fires show no message and move no focus. reportValidity() and a submit
- * attempt do both. The form's own checkValidity() is wrapped once for the same reason.
+ * attempt do both. The controller wraps the form's own checkValidity() once for the same reason.
  */
 let silent = 0;
 const quietly = <T>(fn: () => T): T => {

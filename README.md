@@ -25,9 +25,9 @@ presets and five complete example apps.
 - **Themable by tokens.** Six base colours and a set of knobs (radius, spacing, text size, shadow,
   motion) give a complete look in light and dark. Each component has its own tokens on top. The
   CSS of the app always wins.
-- **Accessible.** WCAG 2.2 AA. Each story is checked with axe in light and dark, and each
+- **Accessible.** WCAG 2.2 AA. axe checks each story in light and dark, and each
   interactive part follows the WAI-ARIA keyboard pattern.
-- **Translatable.** Each built-in text has English and German and can be replaced.
+- **Translatable.** Each built-in text has English and German, and an app can replace it.
 - **Light.** `lit` is the only dependency. Each component is its own import.
 
 ## Install

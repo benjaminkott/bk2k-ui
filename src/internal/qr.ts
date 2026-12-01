@@ -247,7 +247,7 @@ function penalty(m: boolean[][]) {
 
 /**
  * Encodes text. `ecc` is the level (default `M`: about 15 % of the code can be damaged). `mask` forces one of the 8
- * mask patterns (for tests); by default the best one is used. Throws a `RangeError` when the text is too long for
+ * mask patterns (for tests); by default the function picks the best one. Throws a `RangeError` when the text is too long for
  * version 40 at that level.
  */
 export function encodeQr(text: string, ecc: QrErrorCorrection = "M", mask?: number): QrCode {

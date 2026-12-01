@@ -26,7 +26,7 @@ export const elevationPresets = {
 
 export type ElevationPreset = keyof typeof elevationPresets;
 
-/** Applies a preset or custom settings; returns what was applied. */
+/** Applies a preset or custom settings; returns what it applied. */
 export function applyElevation(preset: ElevationPreset | Partial<ElevationSettings>, el: HTMLElement = document.documentElement) {
   const settings: Partial<ElevationSettings> = typeof preset === "string" ? elevationPresets[preset].settings : preset;
   const set = (name: string, v: string | number | undefined) => (v === undefined ? el.style.removeProperty(name) : el.style.setProperty(name, String(v)));

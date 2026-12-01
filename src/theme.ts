@@ -1,6 +1,6 @@
 /**
  * Colour scheme switching: "system" follows the OS, "light"/"dark" force one by setting
- * `data-theme` on `<html>` (see tokens.ts). The choice is stored in localStorage. There is no
+ * `data-theme` on `<html>` (see tokens.ts). The module stores the choice in localStorage. There is no
  * component for it: offer the three values in a `<bk-segmented>` or a `<bk-menu>` of radio items and
  * call `setTheme()` in its `change`/`select`. `bk-theme-change` on `window` says that it changed.
  *

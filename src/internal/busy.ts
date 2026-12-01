@@ -8,14 +8,14 @@ import "../components/bk-spinner.js";
 export type BusyHost = ReactiveControllerHost & HTMLElement & { busy: boolean; busyLabel: string | undefined };
 
 /**
- * `busy` on a region (card, panel, pane): the content stays, but a veil and a spinner cover it and it cannot be used
+ * `busy` on a region (card, panel, pane): the content stays, but a veil and a spinner cover it and the user cannot use it
  * while it reloads. Shared by `bk-card`, `bk-panel` and `bk-pane`.
  *
  * - `aria-busy="true"` follows `busy` at once.
  * - The veil, the inert content and the announcement follow after `--bk-loading-delay` and stay
  *   `--bk-loading-min` (see `LoadingController`), so a fast reload does not flash.
  * - Focus inside the region moves to the region itself when the content turns inert.
- * - The text is announced once, politely, through the shared live region (the content is inert and hidden from assistive technology).
+ * - The component announces the text once, politely, through the shared live region (the content is inert and hidden from assistive technology).
  *
  * The component binds `?inert=${busy.inert}` to each content element and renders `busy.veil()` last.
  */

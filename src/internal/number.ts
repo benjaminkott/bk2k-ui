@@ -36,8 +36,8 @@ export function stepFormat(step: number, maxDecimals = 2): Intl.NumberFormatOpti
 
 /**
  * Reads a number typed in `locale`: accepts the locale's decimal and group separators, a plain
- * "." as decimal mark where it cannot be a group separator, and the Unicode minus. Units and
- * other text around the number are ignored. Returns NaN for text without a number.
+ * "." as decimal mark where it cannot be a group separator, and the Unicode minus. The function
+ * ignores units and other text around the number. Returns NaN for text without a number.
  */
 export function parseNumber(text: string, locale: string): number {
   const parts = new Intl.NumberFormat(locale).formatToParts(-12345.6);

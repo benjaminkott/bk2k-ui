@@ -47,7 +47,7 @@ type `TilesResizeDetail` and the `--bk-tiles-*` tokens. Change these by hand:
 `<bk-button>` with `icon` + `label` and no text is the icon button. The second line of `<bk-checkbox>` and
 `<bk-switch>` is `description` now (as on `<bk-radio>`); `hint` stays the help text of a field or a group.
 
-The second line of an option is `description` too. The script does not change this, as it can not
+The second line of an option is `description` too. The script does not change this, as it cannot
 find keys in app data. Rename them by hand:
 
 - option data of `bk-listbox`, `bk-select`, `bk-combobox` and `bk-composer` completions: `{ label, hint }` → `{ label, description }`;
@@ -100,7 +100,7 @@ allow-git=root
 The lockfile resolves the tag over SSH (`git+ssh://git@github.com/benjaminkott/bk2k-ui.git#<commit>`):
 the machine that installs needs read access to the repository.
 
-`lit` is a peer dependency. `package.json` of the app always holds a release tag. A release is made
+`lit` is a peer dependency. `package.json` of the app always holds a release tag. You make a release
 in bk2k-ui with `make release` (see AGENTS.md there).
 
 To change the library and the app together, link the working copy for the time of the work:
@@ -219,7 +219,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-input-file` | drop zone + browse button for files, form-associated (files in `FormData` under `name`); `accept`, `multiple`, `required`; `folders` takes folders too (dropped or chosen, every file with its path: `pathOf(file)`, the file name in `FormData`); list of chosen files with remove buttons; `max-size` (bytes) flags larger files; `setFileState(file, { state: "uploading"\|"done"\|"failed", progress, error })` shows upload progress in the `bk-attachment` look, a failed file has a retry button (fires `retry`, `detail.file`) |
 | `bk-calendar` | inline month/year grid, ISO `value`, `min`/`max`, `isDateDisabled`; `range` (`start-value`/`end-value`, hover preview), `months="2"` side by side, `presets` slot (also the content of `bk-input-date` and `bk-input-date-range`); `week-numbers` (ISO week column), `first-day` (0 Sunday … 6 Saturday), `selection="multiple"` with `values` (toggle days; `select` carries `detail.values`); `dayInfo(iso) => { tone, label }` marks days with a dot and puts the label in the day's name, `legend` lists the marks in view; a horizontal swipe (touch, pen) changes the month |
 | `bk-calendar-week` + `bk-calendar-event` | week or day schedule (APG grid): `value`, `days` (1-7), `start-hour`, `end-hour`, `step`, `first-day`; `<bk-calendar-event start end tone>Title</bk-calendar-event>` children (`yyyy-mm-ddThh:mm`, overlaps share the column); a now line in today's column; cancelable `select` (`{ start, end, event? }`) for a slot, a range (Shift + arrows, Shift + click, mouse drag) or an event; `change` when the week moves |
-| `bk-input-color` | colour field with a styled picker popup (the native colour input can not be styled); `value` is a CSS colour in `format="hex\|rgb\|oklch"`, `alpha` adds opacity, `swatches` (array) a row of colours; typing takes any CSS colour; eyedropper where the browser has one; `clearable` (sets "", no colour) |
+| `bk-input-color` | colour field with a styled picker popup (you cannot style the native colour input); `value` is a CSS colour in `format="hex\|rgb\|oklch"`, `alpha` adds opacity, `swatches` (array) a row of colours; typing takes any CSS colour; eyedropper where the browser has one; `clearable` (sets "", no colour) |
 | `bk-swatch-group` | a choice of one colour from a few the app gives: a row of swatches (APG radio group), form-associated; `<option value="#e03131">Red</option>` children or `.colors`; `clearable` adds a swatch for no colour (`none-label`); `shape`, `size` |
 | `bk-color-panel` | inline colour picker: saturation/brightness area (2D slider), hue and opacity sliders, value field, swatches (also the content of `bk-input-color`) |
 | `bk-segmented` + `bk-segmented-item` | segmented control (one of a few options), form-associated; segments with `href` become link nav, `count` badges; `collapse` on a segment folds it to its icon or dot and count in a narrow size container |
@@ -256,9 +256,9 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-meter` | gauge like native `<meter>` (`low`/`high`/`optimum` pick the tone); `variant="ring"`: a small ring in a line of text, `show-value` after it in the tone's text colour |
 | `bk-tree` + `bk-tree-item` | tree view (APG): nested items with `label`, `icon`, `expanded`, `selected`/`current`, `href`, `end` slot; cancelable `select`, item `toggle`; `selection="multiple"` (a check box per item, tri-state branches, `selectedItems`); lazy children: `has-children` on an item shows the expander, the app appends children on `toggle`, `loading` on the item shows progress; cancelable `loadmore` at the end of the tree, `loading` on the tree (skeleton row) |
 | `bk-swatch` | colour swatch: `color`, `color2` (diagonal two-tone), `size`, `shape="square\|circle"`; `label` makes it an image; `variant="hatched|outline|dashed"` for parts of a whole |
-| `bk-code` | code block or `variant="terminal"`; `language` label; `.html` takes the result of the app's highlighter (highlight.js class names, only spans and text are kept, colours from `--bk-code-token-*`); `wrap`, `copyable`, `live` (growing output keeps its end in view); `heading` (file name cut at its start) + `actions` slot in the header; `line-numbers` + `start-line` (numbers not in the selection or the copy), `highlight="12-13"` marks lines; `ansi` shows terminal colours as tones |
+| `bk-code` | code block or `variant="terminal"`; `language` label; `.html` takes the result of the app's highlighter (highlight.js class names, the component keeps only spans and text, colours from `--bk-code-token-*`); `wrap`, `copyable`, `live` (growing output keeps its end in view); `heading` (file name cut at its start) + `actions` slot in the header; `line-numbers` + `start-line` (numbers not in the selection or the copy), `highlight="12-13"` marks lines; `ansi` shows terminal colours as tones |
 | `bk-disclosure` | a line that shows and hides more below it (APG disclosure): `label` or `summary` slot, `end` slot for a status after the triangle; `variant="inline"` (quiet, as wide as its text) or `row` (full width, a line between rows, in a `bk-surface`); closed content is found by find-in-page (`hidden="until-found"`) and opens |
-| `bk-preview` | a page shown small: an `<iframe>` laid out at `viewport` px (default 1280) and scaled to its box; `src` or `srcdoc`, `label`, `poster` (a picture until the page is there, or alone); a picture of the page by default (no pointer, no focus, lazy), `interactive` makes it a stage that can be used; height from `--bk-preview-ratio` (16 / 10) or the element's own; `facade` shows the `poster` and a real play button ("Play: label") and loads the page (a video player) only when it is activated, then focuses it |
+| `bk-preview` | a page shown small: an `<iframe>` laid out at `viewport` px (default 1280) and scaled to its box; `src` or `srcdoc`, `label`, `poster` (a picture until the page is there, or alone); a picture of the page by default (no pointer, no focus, lazy), `interactive` makes it a stage that the user can use; height from `--bk-preview-ratio` (16 / 10) or the element's own; `facade` shows the `poster` and a real play button ("Play: label") and loads the page (a video player) only when it is activated, then focuses it |
 | `bk-qr-code` | QR code from `value` with an own encoder (no dependency): `error-correction` L/M/Q/H, `label`, `size`; always dark on light with a quiet zone; the value is text for screen readers; `toSVG()` |
 | `bk-image-crop` | choose the part of a picture (avatar, cover): `src`, `ratio`, `shape="circle"`; drag, arrow keys, `+`/`-`, or move and zoom buttons and a slider; form value `x,y,width,height` in source pixels, `toBlob()` crops in the browser; `input`/`change` with the rectangle |
 | `bk-presence-cursor` | the pointer of another person: arrow and name chip in a colour from the name (like `bk-avatar`); the app places it |
@@ -276,6 +276,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-overflow` | a row whose items that do not fit move into a "More" menu, in order (`data-overflow-priority`); the menu acts on the original item |
 | `bk-nav-toc` | "On this page": links to the headings of a container (`for`, `selector`), the section in view has `aria-current="location"` (IntersectionObserver, no scroll listener) |
 | `bk-toolbar` | one tab stop for a row of controls (APG toolbar: arrow keys, Home/End), `label`, `orientation`; `variant="floating"` for a small raised bar over media |
+| `bk-zoom` | zoom control for a view that the app draws: zoom out, slider, zoom in and the level in percent; `value` is a factor (1 = 100 %), `min`, `max`, `step`, `increment`, `orientation="vertical"` for a map-style column |
 | `bk-action-bar` | floating bar for a selection: `count` ("3 selected", hidden at 0), actions in the default slot, a clear button that fires `close`; put it over a `bk-table selection` |
 | `bk-time-relative` | self-updating "3 minutes ago" / durations / dates in the page locale; `time-zone` (IANA) writes the absolute date in that zone |
 | `bk-time-countdown` | time down to `to` (or up from `from`): `<time>` with `format="clock"` (04:12) or `text`; no live region per second, polite announcements at 1 minute, 10 seconds and the end (`silent` off), `end` event, `urgent` last minute, sleeps in a hidden tab |
@@ -284,7 +285,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 | `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone; `live` announces it once at insert and on text change; `autofocus` takes focus once when it renders (after a redirect), as a named region |
 | `bk-alert-offline` | the band that says the connection is gone and, for 3 seconds, that it is back (a live `bk-alert banner`); put it in the `banner` slot; `OnlineController` is exported for your own components |
 | `bk-dialog` | modal; `open`/`show()`/`close(value)`; children with `data-close value="…"` close it; `role="alert"` makes it an alert dialog (`alertdialog`, focus on Cancel, no backdrop dismiss); `floating` (+ `resizable`, `persist-key`): a non-modal window that moves by its header (arrow keys and click-then-click as single-pointer ways); `<button commandfor="id" command="show-modal">` opens it without script (also `close`, `request-close`, `--show|--hide|--toggle`) |
-| `bk-drawer` | modal panel sliding in from an edge (`placement` start/end/top/bottom, `size`); a `bk-dialog` otherwise; `swipe` with `placement="bottom"` is a bottom sheet: drag handle (`handle` part), swipe down to close, snap to the heights of `--bk-drawer-detents`; safe areas of the device are kept |
+| `bk-drawer` | modal panel sliding in from an edge (`placement` start/end/top/bottom, `size`); a `bk-dialog` otherwise; `swipe` with `placement="bottom"` is a bottom sheet: drag handle (`handle` part), swipe down to close, snap to the heights of `--bk-drawer-detents`; the drawer keeps the safe areas of the device |
 | `bk-toast` | one notification as inline content (tone, heading, actions, dismiss) |
 | `bk-toast-group` + `toast()` | notifications; `toast("Saved", { tone: "success" })`; a toast with an `action` or `loading` stays until dismissed or updated (`duration` 0); inside an open modal dialog the toaster moves into it; returns a handle (call it or `close()` to hide, `update(message, options)` to change it); `toast.promise(promise, { loading, success, error })`; `stacked` folds toasts into a deck that opens on hover and focus; a swipe toward the edge dismisses a toast (the close button is the alternative); timers wait while the tab is hidden; the group keeps off notch and keyboard (`--bk-safe-*`, `--bk-keyboard-inset`) |
 | `bk-popover` | non-modal panel: `<bk-button slot="trigger">` + content; `placement`; `for="<id>"` anchors it to an element by id without a trigger slot (a coachmark); `hover` (+ `delay`, `close-delay`): preview card for a link (WCAG 1.4.13); `selection-for="<id>"`: toolbar at the selected text; below `--bk-sheet-below` (40rem) it opens as a bottom sheet (`sheet="never|always"`); `<button commandfor="id" command="--toggle">` works without script |
@@ -393,7 +394,7 @@ Build screens from the primitives instead of adding options to them:
 </bk-card>
 ```
 
-Spacing and alignment are not set per element: layout primitives have no `gap` or `justify`.
+You do not set spacing and alignment per element: layout primitives have no `gap` or `justify`.
 Regions (`header`, `actions`, `footer`) place their content themselves; a free row with something
 at its end is a `<bk-bar>` (`slot="end"`).
 
@@ -401,7 +402,7 @@ at its end is a `<bk-bar>` (`slot="end"`).
 
 Apps restyle the library only through CSS custom properties.
 
-**Colours: set six base colours, everything else is derived.**
+**Colours: set six base colours, the library derives the rest.**
 
 ```css
 :root {
@@ -429,12 +430,12 @@ the text gradient. The colour sweep test proves `--bk-on-accent` readable on bot
 From these the library derives, separately for light and dark: `--bk-bg`, `--bk-surface(-2|-3|-float)`,
 `--bk-text(-muted|-faint)`, `--bk-line(-strong)`, `--bk-hover`, `--bk-pressed`, `--bk-scrim`,
 `--bk-elev-1..3`, `--bk-focus-ring`, and per base colour X: `--bk-X-solid` (fill), `--bk-on-X`
-(text on the fill), `--bk-X-hover`, `--bk-X-soft` (tint), `--bk-X-text` (readable text). Lightness
-is clamped so contrast stays ≥ 4.5:1 for any brand colour. Any derived token can still be
-overridden directly.
+(text on the fill), `--bk-X-hover`, `--bk-X-soft` (tint), `--bk-X-text` (readable text). The library
+clamps the lightness so contrast stays ≥ 4.5:1 for any brand colour. You can still override
+any derived token directly.
 
 To rebrand only part of a page, set the bases on an element with `data-bk-scope` (or `data-theme`);
-derived colours are recomputed only on those scope roots:
+the library recomputes derived colours only on those scope roots:
 
 ```html
 <section data-bk-scope style="--bk-accent: #7c3aed">…</section>
@@ -474,7 +475,7 @@ setting of an app. The app composes the control and applies the choice in `chang
 | Text size | `bk-segmented` with the factors of the app | `setTextScale(value)` |
 
 The
-contrast of every derived token is tested across a sweep of brand colours (`src/tokens.test.ts`).
+test `src/tokens.test.ts` checks the contrast of every derived token across a sweep of brand colours.
 
 **Character knobs.** The default look is neutral. An app gives it a character with a few knobs.
 Each knob changes one quality across all components:
@@ -584,7 +585,7 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
 - Every chart describes its data in one line for screen readers (start, end, trend, peak, marks, comparison; the description of the figure). `show-summary` shows it under the chart, `summary` replaces it.
 - Every chart has hover + keyboard tooltips (one tab stop, arrow keys), a visually hidden data table
   and a "Show as table" toggle; numbers and dates use `Intl` in the page locale.
-- Charts take the app's colour: a single series (and the sparkline's current value) is drawn in
+- Charts take the app's colour: a chart draws a single series (and the sparkline's current value) in
   `--bk-chart-single` (= `--bk-accent-solid`), so the palette's accent carries over.
 - `series-labels="none"` on `bk-chart-line` and `bk-chart-bar`: no series names beside the plot (the
   line ends, the last stacked column); the legend names the series and the plot gets the room.
@@ -595,7 +596,7 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
   their legend.
 - Colours: categorical `--bk-chart-1…8` (two or more series) in fixed order (validated for colour-vision deficiency and
   contrast in both themes; status colours stay reserved), sequential `--bk-chart-seq-1…5` from the
-  accent, diverging `--bk-chart-div-neg|mid|pos`. A rebrand that changes slot 1 should re-validate
+  accent, diverging `--bk-chart-div-neg|mid|pos`. A rebrand that changes slot 1 needs a new validation
   (see Foundations/Chart colours).
 - Never two y-axes; more than 8 series → group into "Other" or small multiples.
 
@@ -618,8 +619,8 @@ Keys match the physical key (`KeyboardEvent.code`), so shortcuts work on every k
 
 ## Translations
 
-Every text a component renders on its own (close and remove buttons, announcements, validation
-messages, calendar and lightbox controls) is translated. English and German ship built in.
+The library translates every text that a component renders on its own (close and remove buttons,
+announcements, validation messages, calendar and lightbox controls). English and German ship built in.
 
 - The language is the closest `lang` attribute (also through shadow roots), else `<html lang>`.
   Set `<html lang="de">` and everything is German; change it at runtime and components re-render.

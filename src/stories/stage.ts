@@ -6,7 +6,7 @@ export type Screen = (typeof SCREENS)[number];
 
 /**
  * Story-only stage: a plain box that limits the space and is the container for container queries.
- * Nothing is scaled and nothing is drawn around it, so the demo behaves as it does in an app (sizes
+ * The stage scales nothing and draws nothing around it, so the demo behaves as it does in an app (sizes
  * in .storybook/preview.css). Stories use `parameters: { stage: "phone" }`, or this function where
  * the screen comes from an arg.
  */

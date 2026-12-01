@@ -39,7 +39,7 @@ export function maskIsNumeric(mask: string) {
 
 /**
  * The raw characters that `text` holds for the mask: the text can hold the fixed characters or not (paste,
- * autofill). Characters that do not fit a slot are dropped.
+ * autofill). The function drops characters that do not fit a slot.
  */
 export function maskRaw(text: string, mask: string): string {
   const tokens = parseMask(mask);

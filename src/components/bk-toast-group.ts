@@ -24,7 +24,7 @@ export interface ToastOptions {
   action?: { label: string; onClick: () => void };
   /** Custom icon name; `false` for none. */
   icon?: string | false;
-  /** Shows a spinner in place of the icon and keeps the toast until it is updated or closed (`duration` defaults to 0). */
+  /** Shows a spinner in place of the icon and keeps the toast until the app updates or closes it (`duration` defaults to 0). */
   loading?: boolean;
 }
 
@@ -35,7 +35,7 @@ export interface ToastOptions {
 export interface ToastHandle {
   (): void;
   readonly id: number;
-  /** Changes the message and merges `options` into the toast. The new text is announced once. Omitted `duration` restarts the default for the new tone. */
+  /** Changes the message and merges `options` into the toast. The component announces the new text once. An omitted `duration` restarts the default for the new tone. */
   update(message: string, options?: ToastOptions): void;
   /** Hides the toast. */
   close(): void;
@@ -66,10 +66,10 @@ let nextId = 1;
  * above open dialogs), timers that pause while the pointer or focus is on the toasts, and one
  * overlay surface per toast. While a modal dialog is open, everything outside it is inert. Then the
  * toaster moves into the dialog and returns to its place when the dialog closes, so toasts stay
- * operable and announced. The content of each is a `<bk-toast>`, which can also be used inline.
+ * operable and announced. The content of each is a `<bk-toast>`, which you can also use inline.
  *
  * A toast can change after it showed: `toast()` returns a handle whose `update()` swaps message, tone
- * and heading in place (a pending save turns into "Saved"). Each update is announced once, politely
+ * and heading in place (a pending save turns into "Saved"). The toaster announces each update once, politely
  * (danger: assertively). `toast.promise()` does this for a promise.
  *
  * `stacked` folds several toasts into a deck: the newest is in front, older ones peek out behind it. The deck opens
@@ -109,7 +109,7 @@ export class BkToastGroup extends LitElement {
   private declare items: ToastItem[];
   /** Remaining time per toast; timers pause while the pointer or focus is on the toasts (WCAG 2.2.1). */
   private timers = new Map<number, { handle?: ReturnType<typeof setTimeout>; remaining: number; started: number }>();
-  /** Why the timers wait: the `pointer` or the `focus` is on the toasts, a toast is dragged (`swipe`), the tab is `hidden` (WCAG 2.2.1). */
+  /** Why the timers wait: the `pointer` or the `focus` is on the toasts, the user drags a toast (`swipe`), the tab is `hidden` (WCAG 2.2.1). */
   private holds = new Set<"pointer" | "focus" | "swipe" | "hidden">();
   private stopKeyboard?: () => void;
   /** Where the toaster sits while it is in a modal dialog: the way back. */
@@ -149,7 +149,7 @@ export class BkToastGroup extends LitElement {
   private relocate() {
     const dialog = topModal();
     const host = dialog ? ((dialog.getRootNode() as ShadowRoot).host ?? dialog) : undefined;
-    // Into the light DOM of a `bk-dialog` (it is slotted into the native dialog), else into the dialog.
+    // Into the light DOM of a `bk-dialog` (the dialog slots it into the native dialog), else into the dialog.
     const target = dialog && host !== dialog ? host : dialog;
     if (target && target !== this.parentNode) {
       if (!this.home) this.home = { parent: this.parentNode!, next: this.nextSibling };
@@ -279,7 +279,7 @@ export class BkToastGroup extends LitElement {
 
   /**
    * Screen readers only announce changes inside live regions that already exist, so the two
-   * regions are rendered permanently and receive the text; the visible toasts are not live.
+   * regions always exist and receive the text; the visible toasts are not live.
    */
   private async announce(item: ToastItem) {
     await this.updateComplete; // the regions don't exist before the first render

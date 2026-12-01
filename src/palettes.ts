@@ -81,7 +81,7 @@ const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo,
 export interface PaletteRoles { canvas?: string; ink?: string; accent?: string; "accent-2"?: string; "accent-3"?: string }
 const ROLES = ["canvas", "ink", "accent", "accent-2", "accent-3"] as const;
 
-/** Splits light-dark(light, dark) into its two colours (commas inside the colours are kept). */
+/** Splits light-dark(light, dark) into its two colours (the function keeps commas inside the colours). */
 function splitLightDark(value: string): [string, string] | null {
   const m = /^\s*light-dark\((.*)\)\s*$/s.exec(value);
   if (!m) return null;
@@ -219,10 +219,10 @@ export const palettes = {
 export type PaletteName = keyof typeof palettes;
 
 /**
- * Sets the base colours of a palette (or your own) inline on `el`. Base colours the palette doesn't
- * set are removed from `el`, so they fall back to the library defaults (or whatever is inherited).
+ * Sets the base colours of a palette (or your own) inline on `el`. The function removes the base colours
+ * that the palette doesn't set from `el`, so they fall back to the library defaults (or whatever is inherited).
  * A non-root element also gets `data-bk-scope`, so the derived colours recompute inside it.
- * Returns the colours that were applied.
+ * Returns the colours that it applied.
  */
 export function applyPalette(palette: PaletteName | Partial<BaseColors> | string[], el: HTMLElement = document.documentElement): Partial<BaseColors> {
   const colors: Partial<BaseColors> = Array.isArray(palette) ? paletteFromColors(palette) : typeof palette === "string" ? palettes[palette].colors : palette;
@@ -259,7 +259,7 @@ export function applyPalette(palette: PaletteName | Partial<BaseColors> | string
  * - neutral: the hue of the ink (else of the canvas) with a little chroma, for lines and greys.
  * `darkList` (optional) names the colours of the dark theme: the darkest is the page, the lightest
  * the text, the others the accents. Without it, each role keeps its colour (see twoTone).
- * Colours that cannot be read are skipped.
+ * The function skips colours that it cannot read.
  */
 export function paletteFromColors(list: string[], darkList: string[] = []): Partial<BaseColors> {
   const readAll = (l: string[]) => l.map((value) => ({ value, ok: toOklch(value) })).filter((x): x is { value: string; ok: NonNullable<ReturnType<typeof toOklch>> } => !!x.ok);

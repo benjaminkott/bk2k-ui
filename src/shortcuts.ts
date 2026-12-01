@@ -13,7 +13,7 @@ import { translate, type MessageKey } from "./i18n.js";
  *   formatKeys("search");             // ["⌘", "K"] on a Mac, ["Ctrl", "K"] elsewhere
  *   shortcutHint("Search", "search"); // "Search (⌘K)" / "Search (Ctrl+K)"
  *
- * Keys are written as modifiers and one key joined by "+": `Mod` (⌘ on Apple platforms, Ctrl
+ * Write keys as modifiers and one key joined by "+": `Mod` (⌘ on Apple platforms, Ctrl
  * elsewhere), `Ctrl`, `Meta`/`Cmd`, `Alt`/`Option`, `Shift`, then a letter, digit, punctuation
  * (`/ , . ; ' [ ] - = \` and the backquote), or a key name (`Enter`, `Escape`, `Space`, `Tab`,
  * `Backspace`, `Delete`, `Up`/`Down`/`Left`/`Right`, `Home`, `End`, `PageUp`, `PageDown`, `F1`-`F12`).
@@ -21,7 +21,7 @@ import { translate, type MessageKey } from "./i18n.js";
  * Matching uses the physical key (`KeyboardEvent.code`), so `Mod+Shift+1` works on a German
  * keyboard where Shift+1 types "!". Punctuation also matches by the character it types (`/` is
  * Shift+7 on German keyboards), and events without a `code` (virtual keyboards) match by `key`.
- * Repeats and IME composition are ignored. While focus is in an editable field (text inputs,
+ * The module ignores repeats and IME composition. While focus is in an editable field (text inputs,
  * textareas, selects, contenteditable), only shortcuts marked `fields` or `global` run. Inside an
  * element with `data-own-keys` (a terminal, a code editor), which uses keys like Ctrl+L itself,
  * only shortcuts marked `global` run.
@@ -85,7 +85,7 @@ function notify() {
   listeners.forEach((fn) => fn());
 }
 
-/** Adds shortcuts (an existing id is replaced). Returns a function that removes them again. */
+/** Adds shortcuts (it replaces an existing id). Returns a function that removes them again. */
 export function registerShortcuts(shortcuts: Shortcut[]): () => void {
   for (const s of shortcuts) registry.set(s.id, { ...s });
   notify();
@@ -106,9 +106,9 @@ export function getShortcut(id: string): Shortcut | undefined {
 }
 
 /**
- * Runs `handler` when the keys of shortcut `id` are pressed, until the returned function is
- * called. The newest handler of an id runs first; returning `false` passes the press to the
- * older ones (a pane that isn't focused). A handled press is `preventDefault`ed and stopped.
+ * Runs `handler` when the keys of shortcut `id` are pressed, until you call the returned
+ * function. The newest handler of an id runs first; returning `false` passes the press to the
+ * older ones (a pane that isn't focused). The module calls `preventDefault` on a handled press and stops it.
  */
 export function onShortcut(id: string, handler: ShortcutHandler): () => void {
   if (!handlers.length && typeof window !== "undefined") window.addEventListener("keydown", onKeydown, true);

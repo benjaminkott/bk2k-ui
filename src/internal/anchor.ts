@@ -4,17 +4,17 @@
  * Two strategies:
  *  - CSS anchor positioning (`anchor-name` / `position-anchor` / `position-area`) when the browser
  *    supports it AND anchor and popover live in the same tree (document or one shadow root).
- *    Anchor names are tree-scoped, so a name set in one shadow root can't be seen from another;
+ *    Anchor names are tree-scoped, so another shadow root can't see a name set in one;
  *    components therefore wrap their trigger slot in an element of their own shadow root and use
  *    that as the anchor. The browser flips the popover when it would overflow the viewport.
  *  - A JS fallback otherwise: measures once on open, flips to the opposite side when there is no
  *    room, shifts along the cross axis to stay inside the viewport, and follows scroll/resize
- *    (passive listeners, rAF-throttled) until the returned cleanup function is called.
+ *    (passive listeners, rAF-throttled) until you call the returned cleanup function.
  *
  *   const stop = anchorPopover(panel, trigger, { placement: "bottom-start", offset: 4 });
  *   panel.addEventListener("toggle", (e) => e.newState === "closed" && stop(), { once: true });
  *
- * Call it right after `showPopover()`, so the popover can be measured.
+ * Call it right after `showPopover()`, so the function can measure the popover.
  */
 
 export type Side = "top" | "bottom" | "left" | "right";

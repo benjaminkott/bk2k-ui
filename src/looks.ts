@@ -148,9 +148,9 @@ export type LookName = keyof typeof looks;
 const applied = new WeakMap<HTMLElement, string[]>();
 
 /**
- * Sets a look (by name, or a list of properties) on an element. Properties of the look set
- * before on the same element are removed first. An element other than `<html>` gets
- * `data-bk-scope`, so the colours and sizes are derived again inside it.
+ * Sets a look (by name, or a list of properties) on an element. The function first removes
+ * properties of the look that it set before on the same element. An element other than `<html>` gets
+ * `data-bk-scope`, so the colours and sizes derive again inside it.
  */
 export function applyLook(look: LookName | LookTokens, el: HTMLElement = document.documentElement): LookTokens {
   const tokens: LookTokens = typeof look === "string" ? looks[look].tokens : look;

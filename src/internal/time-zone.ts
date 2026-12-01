@@ -37,7 +37,7 @@ export function resolveInZone(value: string, now: Date, end: boolean, zone: stri
   const r = resolveRelative(value, fake, end);
   if (!r) return null;
   const asUtc = Date.UTC(r.getFullYear(), r.getMonth(), r.getDate(), r.getHours(), r.getMinutes(), r.getSeconds(), r.getMilliseconds());
-  // Instant whose wall clock in `zone` is `asUtc`; the offset is read at the guess, then once more for a change in between.
+  // Instant whose wall clock in `zone` is `asUtc`; the function reads the offset at the guess, then once more for a change in between.
   let t = asUtc - (wallAsUtc(asUtc, zone!) - asUtc);
   t = asUtc - (wallAsUtc(t, zone!) - t);
   return new Date(t);

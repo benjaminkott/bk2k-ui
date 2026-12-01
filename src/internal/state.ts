@@ -3,14 +3,14 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 /**
  * The central state store: one per `<bk-app-state>`, plus a default store for elements outside any
  * `<bk-app-state>`. Library components keep their UI state in it (sidebar, split sizes, tabs, …) and apps
- * their own data; everything is persisted in one place through an exchangeable adapter.
+ * their own data; the store persists everything in one place through an exchangeable adapter.
  *
- * Elements only ever get a `StateHandle` (read, write, subscribe). Adapters, reset and snapshot are
- * reserved for the root (`<bk-app-state>`).
+ * Elements only ever get a `StateHandle` (read, write, subscribe). Only the root (`<bk-app-state>`)
+ * can use adapters, reset and snapshot.
  */
 
 /**
- * Where an entry lives: `local` is persisted by the adapter, `session` for the tab's session, `memory` not at all,
+ * Where an entry lives: `local` persists through the adapter, `session` for the tab's session, `memory` not at all,
  * `url` in the query string of the address (a link, a reload and Back/Forward restore it).
  */
 export type StateScope = "local" | "session" | "memory" | "url";
@@ -46,7 +46,7 @@ export interface StateChangeDetail {
   scope: StateScope;
 }
 
-/** Web Storage adapter: every entry is its own item `bk:<namespace>:<key>` (JSON); errors (private mode, quota) are ignored. */
+/** Web Storage adapter: every entry is its own item `bk:<namespace>:<key>` (JSON); the adapter ignores errors (private mode, quota). */
 export function webStorageAdapter(kind: "local" | "session", namespace = ""): StateAdapter {
   const prefix = namespace ? `bk:${namespace}:` : "bk:";
   const storage = () => (kind === "local" ? localStorage : sessionStorage);
@@ -99,7 +99,7 @@ export interface UrlAdapterOptions {
 /**
  * The state in the URL: each key is a query parameter, written with `history.replaceState` (or `pushState`).
  * `popstate` (Back, Forward) reports the changed parameters to the store, so the components follow. Other
- * parameters of the address stay as they are. A string is written as it is; any other value as JSON.
+ * parameters of the address stay as they are. The store writes a string as it is and any other value as JSON.
  *
  * ```html
  * <bk-tabs persist-key="tab" persist-scope="url">…</bk-tabs>
@@ -135,7 +135,7 @@ export function urlAdapter(options: UrlAdapterOptions = {}): StateAdapter {
       const url = new URL(location.href);
       if (value === undefined) url.searchParams.delete(name);
       else {
-        // A string that would read back as JSON ("2", "true") is quoted.
+        // The store quotes a string that would read back as JSON ("2", "true").
         const plain = typeof value === "string" && (() => { try { JSON.parse(value); return false; } catch { return true; } })();
         url.searchParams.set(name, plain ? value : JSON.stringify(value));
       }
@@ -167,7 +167,7 @@ const equal = (a: unknown, b: unknown) => {
 };
 
 export class StateStore {
-  /** Values of backends that can't be read back synchronously (memory, `load()`); readable ones are always read. */
+  /** Values of backends that the store can't read back synchronously (memory, `load()`); it always reads readable ones. */
   private values = new Map<string, unknown>();
   /** Every key read, written or loaded per scope: what `snapshot()` and `reset()` cover. */
   private seen = new Map<StateScope, Set<string>>();
@@ -235,7 +235,7 @@ export class StateStore {
     const stop = adapter.watch?.((key, value) => this.external(key, value, scope));
     if (stop) this.unwatch.set(scope, stop);
     else this.unwatch.delete(scope);
-    // Buffered values belonged to the old backend; a readable one is asked directly from now on.
+    // Buffered values belonged to the old backend; the store asks a readable one directly from now on.
     for (const k of [...this.values.keys()]) if (k.startsWith(`${scope}\u0000`)) this.values.delete(k);
     if (!adapter.load) return;
     const loading = Promise.resolve(adapter.load()).then((entries) => {

@@ -48,7 +48,7 @@ const step = (s: Step) => html`<bk-steps-item state=${s.state} heading=${s.headi
 
 /**
  * A run that the user watches: the running step shows its output, the chip says where the run stands.
- * "Cancel run" stops it: the running step is cancelled, the steps after it are skipped, and the change is announced.
+ * "Cancel run" stops it: the app cancels the running step, skips the steps after it and announces the change.
  */
 export const Run: StoryObj = {
   render: () => {

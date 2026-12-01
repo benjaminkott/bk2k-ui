@@ -9,7 +9,7 @@
  * topmost modal dialog (for `<bk-dialog>`: into its native `<dialog>` in the shadow root) and
  * returns to `body` with the next call after the dialog closed.
  *
- * A text that repeats is announced again: the region is cleared first.
+ * The region announces a text that repeats again: it clears the region first.
  */
 
 /** The topmost open modal dialog, also inside the shadow root of a `<bk-dialog>`. */

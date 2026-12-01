@@ -20,7 +20,7 @@ const URGENT = 60;
  * <bk-time-countdown from="2026-11-28T12:00:00Z" format="text"></bk-time-countdown>
  * ```
  *
- * It renders a `<time>` element with the duration. The ticking digits are hidden from assistive technology and no live
+ * It renders a `<time>` element with the duration. The component hides the ticking digits from assistive technology and no live
  * region speaks every second; the element carries the remaining time as text for a screen reader that reads it. A
  * countdown says "1 minute left" and "10 seconds left" once each, and `timerEnded` at the end, politely (`silent` turns
  * that off, for many countdowns on one page). It reads the clock on every tick, so it does not drift; it sleeps while
@@ -129,7 +129,7 @@ export class BkTimeCountdown extends LitElement {
           emit(this, "end");
         }
       } else {
-        // Each step speaks once, when it is crossed. A step that passed long ago (a hidden tab, a late start) stays quiet.
+        // Each step speaks once, when the countdown crosses it. A step that passed long ago (a hidden tab, a late start) stays quiet.
         for (const step of ANNOUNCE_AT) {
           if (left > step || this.said.has(step)) continue;
           this.said.add(step);
