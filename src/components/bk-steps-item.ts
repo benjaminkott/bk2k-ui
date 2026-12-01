@@ -54,7 +54,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * ```
  *
  * A step also stands on its own, outside a `bk-steps`: a run in the history of jobs. The step then has no line and no
- * number: a pending step shows an empty marker. The run is a row with the marker of its state, its duration in `end`,
+ * number: a pending step shows an empty marker. Such steps are rows: a hairline separates each one from the step before. The run is a row with the marker of its state, its duration in `end`,
  * and its `bk-steps` in `output` (see Patterns/Jobs).
  *
  * ```html
@@ -105,7 +105,8 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-current-border - Marker ring of the current step (default --bk-accent-solid).
  * @cssprop --bk-steps-item-current-fg - Spinner colour (default --bk-accent-text).
  * @cssprop --bk-steps-item-current-row-bg - Background of the row of the current step (default transparent).
- * @cssprop --bk-steps-item-row-padding-block - Block padding of every row (default 0).
+ * @cssprop --bk-steps-item-row-padding-block - Block padding of every row (default 0; a step on its own: --bk-space-3).
+ * @cssprop --bk-steps-item-divider - Hairline between steps on their own (default --bk-line).
  * @cssprop --bk-steps-item-row-padding-inline - Inline padding of every row (default 0; --bk-space-2 on a vertical step with `href` or `selectable`, offset by a negative margin so the marker keeps its place and the hover tint and focus ring do not touch it).
  * @cssprop --bk-steps-item-row-radius - Corner radius of a row (default --bk-radius-sm).
  * @cssprop --bk-steps-item-pending-border - Marker ring of a pending step (default --bk-line-strong).
@@ -200,6 +201,9 @@ export class BkStepsItem extends LitElement {
       border-radius: var(--bk-steps-item-row-radius, var(--bk-radius-sm));
     }
     :host(:last-child) .step { margin-block-end: 0; }
+    /* Steps on their own are the rows of a history: padded rows, a hairline between them, no gap. */
+    :host(:not(:state(listed))) { --_sp: 0px; --_rp: var(--bk-steps-item-row-padding-block, var(--bk-space-3)); }
+    :host(:not(:state(listed)):not(:first-child)) { border-block-start: var(--bk-border-width) solid var(--bk-steps-item-divider, var(--bk-line)); }
     :host([disabled]) .step { opacity: var(--bk-disabled-opacity); }
     /* A step the user can open: the link covers the row, like bk-item. */
     :host([href]) .step, :host([selectable]) .step { position: relative; }
