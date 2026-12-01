@@ -69,7 +69,9 @@ describe("bk-image-crop", () => {
 
   it("every drag has a single-pointer alternative: move and zoom buttons, and a slider", async () => {
     const el = await mount();
-    const buttons = [...el.shadowRoot!.querySelectorAll("bk-button")];
+    const zoom = el.shadowRoot!.querySelector("bk-zoom")!;
+    await zoom.updateComplete;
+    const buttons = [...el.shadowRoot!.querySelectorAll("bk-button"), ...zoom.shadowRoot!.querySelectorAll("bk-button")];
     expect(buttons).toHaveLength(6);
     const byLabel = (name: string) => buttons.find((b) => b.label === name)!;
     let detail: unknown;
@@ -82,7 +84,7 @@ describe("bk-image-crop", () => {
     byLabel("Move left").click();
     await el.updateComplete;
     expect(el.rect!.x).toBeGreaterThan(before);
-    expect(el.shadowRoot!.querySelector("bk-input-slider")!.getAttribute("aria-label")).toBe("Zoom level");
+    expect(zoom.shadowRoot!.querySelector("bk-input-slider")!.getAttribute("aria-label")).toBe("Zoom level");
     for (const b of buttons) expect(b.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
   });
 

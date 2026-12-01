@@ -9,7 +9,7 @@ import "./bk-toolbar.js";
 import "./bk-zoom.js";
 import type { BkZoom } from "./bk-zoom.js";
 
-type Args = { value: number; min: number; max: number; step: number; increment: number; orientation: string; size: string; disabled: boolean };
+type Args = { value: number; min: number; max: number; step: number; increment: number; orientation: string; size: string; disabled: boolean; label?: string; zoomInLabel?: string; zoomOutLabel?: string };
 
 const meta = {
   title: "Actions/Zoom",

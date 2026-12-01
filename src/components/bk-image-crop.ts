@@ -6,8 +6,8 @@ import { FormControl } from "../internal/form-control.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
-import "./bk-input-slider.js";
-import type { BkInputSlider } from "./bk-input-slider.js";
+import "./bk-zoom.js";
+import type { BkZoom } from "./bk-zoom.js";
 
 /** The crop rectangle in pixels of the source image. */
 export interface ImageCropRect { x: number; y: number; width: number; height: number }
@@ -33,18 +33,18 @@ const MAX_ZOOM = 4;
  *
  * It works inline and in a dialog. The control does not read or send anything by itself: the picture stays in the browser.
  *
- * i18n keys: `cropFrame`, `cropHelp`, `cropMove`, `moveLeft`, `moveRight`, `moveUp`, `moveDown`, `cropStatus`, `zoomIn`, `zoomOut`,
- * `zoomLevel`, `cropReset`.
+ * i18n keys: `cropFrame`, `cropHelp`, `cropMove`, `moveLeft`, `moveRight`, `moveUp`, `moveDown`, `cropStatus`, `cropReset`. The zoom
+ * buttons and the slider are a `<bk-zoom>` with its own keys (`zoom`, `zoomIn`, `zoomOut`, `zoomLevel`, `zoomAtMax`, `zoomAtMin`).
  *
  * @csspart stage - The box with the picture and the frame (the focusable part).
  * @csspart image - The picture.
  * @csspart frame - The frame that marks the crop.
- * @csspart controls - The row of move buttons, zoom buttons and slider.
+ * @csspart controls - The row of move buttons and the `bk-zoom` (zoom buttons and slider).
  * @cssprop --bk-image-crop-mask - Colour of the part outside the frame (default --bk-scrim).
  * @cssprop --bk-image-crop-bg - Background of the stage (default --bk-media-backdrop, dark in both themes).
  * @cssprop --bk-image-crop-stage-ratio - Aspect ratio of the stage (default 4 / 3).
  * @cssprop --bk-image-crop-inset - Space between the stage and the frame (default --bk-space-6).
- * @cssprop --bk-image-crop-handle-size - Smallest size of a button and of the slider thumb (default --bk-target-min).
+ * @cssprop --bk-image-crop-handle-size - Smallest width of a move button and of a zoom button (default --bk-target-min).
  * @cssprop --bk-image-crop-frame-border - Border of the frame (default --bk-focus-width solid --bk-on-media).
  * @fires input - While the picture is dragged. `detail` is the rectangle. Bubbles.
  * @fires change - After the picture moved or zoomed by the user. `detail` is the rectangle. Bubbles.
@@ -128,8 +128,8 @@ export class BkImageCrop extends FormControl {
     :host(:dir(rtl)) .frame { translate: 50% -50%; }
     :host([shape="circle"]) .frame { border-radius: var(--bk-radius-full); }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
-    .zoom { display: flex; flex: 1 1 10rem; align-items: center; gap: var(--bk-space-2); min-width: 0; }
-    .zoom bk-input-slider { flex: 1; min-width: 0; }
+    bk-zoom { display: block; flex: 1 1 10rem; min-width: 0; }
+    bk-zoom::part(zoom-in), bk-zoom::part(zoom-out) { min-inline-size: var(--bk-image-crop-handle-size, var(--bk-target-min)); }
     .moves { display: flex; gap: var(--bk-space-1); }
     bk-button { min-inline-size: var(--bk-image-crop-handle-size, var(--bk-target-min)); }
     @media (forced-colors: active) { .frame { border-color: Highlight; box-shadow: none; } .stage { border: var(--bk-border-width) solid CanvasText; } }
@@ -288,10 +288,11 @@ export class BkImageCrop extends FormControl {
     this.commit("change");
   }
 
-  /** The slider's own events stop here; the crop sends its own, with the rectangle as detail. */
-  private onSlider(e: Event, type: "input" | "change") {
+  /** The events of the zoom control stop here; the crop sends its own, with the rectangle as detail. */
+  private onZoom(e: Event, type: "input" | "change") {
     e.stopPropagation();
-    this.zoom = (e.target as BkInputSlider).value / 100;
+    if (this.isDisabled) return;
+    this.zoom = (e.target as BkZoom).value;
     this.commit(type);
   }
 
@@ -365,12 +366,8 @@ export class BkImageCrop extends FormControl {
         <div class="moves" role="group" aria-label=${t("cropMove")}>
           ${move("moveLeft", "arrow-back", -0.1, 0)}${move("moveUp", "arrow-up", 0, -0.1)}${move("moveDown", "arrow-down", 0, 0.1)}${move("moveRight", "arrow-forward", 0.1, 0)}
         </div>
-        <div class="zoom">
-          <bk-button variant="ghost" size=${this.size} icon="zoom-out" label=${t("zoomOut")} ?disabled=${disabled || !g} @click=${() => this.setZoom((g?.zoom ?? 1) - 0.25)}></bk-button>
-          <bk-input-slider aria-label=${t("zoomLevel")} size=${this.size} min="100" max=${MAX_ZOOM * 100} step="5" .value=${Math.round((g?.zoom ?? 1) * 100)} ?disabled=${disabled || !g}
-            @input=${(e: Event) => this.onSlider(e, "input")} @change=${(e: Event) => this.onSlider(e, "change")}></bk-input-slider>
-          <bk-button variant="ghost" size=${this.size} icon="zoom-in" label=${t("zoomIn")} ?disabled=${disabled || !g} @click=${() => this.setZoom((g?.zoom ?? 1) + 0.25)}></bk-button>
-        </div>
+        <bk-zoom size=${this.size} min="1" max=${MAX_ZOOM} step="0.05" increment="0.25" .value=${g?.zoom ?? 1} ?disabled=${disabled || !g}
+          @input=${(e: Event) => this.onZoom(e, "input")} @change=${(e: Event) => this.onZoom(e, "change")}></bk-zoom>
       </div>
     </div>`;
   }
