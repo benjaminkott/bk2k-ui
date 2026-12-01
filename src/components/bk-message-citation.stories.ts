@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import "./bk-stack.js";
 import "./bk-message-citation.js";
 import "./bk-prose.js";
 
@@ -18,6 +19,15 @@ type Story = StoryObj<Args>;
 
 /** A marker in a line of text. Hover or focus shows the source; Enter follows the link. */
 export const Playground: Story = {};
+
+/** The marker at rest, under the pointer and with keyboard focus. Hover and focus show the source. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <p>At rest<bk-message-citation index="1" href="https://example.com/notes" heading="Release notes 2.4"></bk-message-citation>.</p>
+    <p>Hover<bk-message-citation index="2" href="https://example.com/notes" heading="Release notes 2.4" data-state="hover"></bk-message-citation>.</p>
+    <p>Focus<bk-message-citation index="3" href="https://example.com/notes" heading="Release notes 2.4" data-state="focus"></bk-message-citation>.</p>
+  </bk-stack>`,
+};
 
 /** `bk-prose` turns a link with `data-citation` into a marker: its `href`, its `title` as the heading. */
 export const InProse: Story = {

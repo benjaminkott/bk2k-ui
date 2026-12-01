@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import "./bk-stack.js";
 import "./bk-grid.js";
 import "./bk-nav-toc.js";
 import "./bk-prose.js";
@@ -29,6 +30,21 @@ type Story = StoryObj<Args>;
 
 /** Links to the headings with an `id`; the entry of the section in view is `aria-current="location"`. A click scrolls and moves focus to the heading. */
 export const Playground: Story = {};
+
+/** An entry at rest, under the pointer, pressed and with keyboard focus. */
+export const States: Story = {
+  render: () => html`<bk-grid min="14rem">
+    <bk-prose id="toc-states">
+      <h2 id="st-1">At rest</h2><p>Text.</p><h2 id="st-2">Hover</h2><p>Text.</p><h2 id="st-3">Pressed</h2><p>Text.</p><h2 id="st-4">Focus</h2><p>Text.</p>
+    </bk-prose>
+    <bk-stack>
+      <bk-nav-toc for="toc-states" label="At rest"></bk-nav-toc>
+      <bk-nav-toc for="toc-states" label="Hover" data-state="hover" data-state-part="a[href='#st-2']"></bk-nav-toc>
+      <bk-nav-toc for="toc-states" label="Pressed" data-state="active" data-state-part="a[href='#st-3']"></bk-nav-toc>
+      <bk-nav-toc for="toc-states" label="Focus" data-state="focus" data-state-part="a[href='#st-4']"></bk-nav-toc>
+    </bk-stack>
+  </bk-grid>`,
+};
 
 /** The list has its own name instead of "On this page". */
 export const Localized: Story = {

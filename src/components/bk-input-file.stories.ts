@@ -89,6 +89,16 @@ export const Disabled: Story = {
   render: () => html`<bk-input-file label="Attachments" disabled multiple .files=${sampleFiles().slice(0, 1)}></bk-input-file>`,
 };
 
+/** The drop zone at rest, under the pointer and with keyboard focus; then a disabled zone, which does not react. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-file label="At rest"></bk-input-file>
+    <bk-input-file label="Hover" data-state="hover"></bk-input-file>
+    <bk-input-file label="Focus" data-state="focus"></bk-input-file>
+    <bk-input-file label="Disabled, hover" disabled data-state="hover" data-state-still></bk-input-file>
+  </bk-stack>`,
+};
+
 /** In a form: `required` blocks the submit until a file is chosen; reset clears the list. */
 export const InAForm: Story = {
   name: "In a form",

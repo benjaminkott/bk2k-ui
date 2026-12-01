@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, nothing } from "lit";
+import "./bk-stack.js";
 import "./bk-message-source.js";
 import "./bk-message.js";
 import "./bk-prose.js";
@@ -34,6 +35,18 @@ export const Variants: Story = {
     </bk-cluster>
     <bk-message-source variant="row" index="1" href="https://example.com/notes" heading="Release notes 2.4">Pagination gives way in steps.</bk-message-source>
   </bk-lines>`,
+};
+
+/** A chip and a row at rest, under the pointer, pressed and with keyboard focus. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-cluster>
+      ${(["", "hover", "active", "focus"] as const).map((state, i) => html`<bk-message-source variant="chip" index=${i + 1} href="#notes"
+        heading=${state ? `Chip, ${state}` : "Chip, at rest"} data-state=${state || nothing}></bk-message-source>`)}
+    </bk-cluster>
+    ${(["", "hover", "active", "focus"] as const).map((state, i) => html`<bk-message-source variant="row" index=${i + 1} href="#notes"
+      heading=${state ? `Row, ${state}` : "Row, at rest"} data-state=${state || nothing}>Pagination gives way in steps.</bk-message-source>`)}
+  </bk-stack>`,
 };
 
 /** Sources of an answer: the markers in the text and the list under it share the numbers. The list is a list under a heading. */

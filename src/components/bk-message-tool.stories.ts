@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, nothing } from "lit";
 import "./bk-message-tool.js";
 import "./bk-message.js";
 import "./bk-code.js";
@@ -88,6 +88,19 @@ export const Framed: Story = {
         <bk-text variant="inherit" overflow="ellipsis" title=${c}><bk-chip size="sm" variant="outline">Bash</bk-chip> ${c}</bk-text></bk-steps-item>`)}</bk-steps>
       <bk-text slot="output">Three of the five modules map onto parts of the bundle; two stay page-specific.</bk-text>
     </bk-message-tool>
+  </bk-stack>`,
+};
+
+/**
+ * The line of a tool call at rest, under the pointer and with keyboard focus; then a framed call at rest and under
+ * the pointer. A framed call shows keyboard focus around its frame: the component sets that ring in script.
+ */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    ${([[false, ""], [false, "hover"], [false, "focus"], [true, ""], [true, "hover"]] as const).map(([framed, state]) => html`<bk-message-tool name="search_docs" state="done" ?framed=${framed}
+      state-text=${`${framed ? "Framed" : "Plain"}, ${state || "at rest"}`} data-state=${state || nothing}>
+      <bk-code slot="output" verbatim>3 results</bk-code>
+    </bk-message-tool>`)}
   </bk-stack>`,
 };
 

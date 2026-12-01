@@ -97,3 +97,14 @@ export const FindInPage: Story = {
     <bk-code wrap>Run git blame on the file to see who changed each line.</bk-code>
   </bk-disclosure>`,
 };
+
+/** The line at rest, under the pointer, pressed and with keyboard focus; then a disabled line, which does not react. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-disclosure label="At rest"><bk-code wrap>npm test</bk-code></bk-disclosure>
+    <bk-disclosure label="Hover" data-state="hover"><bk-code wrap>npm test</bk-code></bk-disclosure>
+    <bk-disclosure label="Pressed" data-state="active"><bk-code wrap>npm test</bk-code></bk-disclosure>
+    <bk-disclosure label="Focus" data-state="focus"><bk-code wrap>npm test</bk-code></bk-disclosure>
+    <bk-disclosure label="Disabled, hover" disabled data-state="hover" data-state-still><bk-code wrap>npm test</bk-code></bk-disclosure>
+  </bk-stack>`,
+};

@@ -102,11 +102,11 @@ export class BkDisclosure extends LitElement {
       --_bk-disclosure-pad-b: var(--bk-disclosure-padding-block, var(--bk-space-1));
       --_bk-disclosure-icon: var(--bk-disclosure-icon-size, var(--bk-icon-sm));
       --_bk-disclosure-gap: var(--bk-disclosure-gap, var(--bk-space-1));
-      --_bk-disclosure-disclosure-fs: initial; --_bk-disclosure-disclosure-fg: var(--bk-text-muted); --_bk-disclosure-disclosure-hover-fg: var(--bk-text);
+      --_bk-disclosure-fs: initial; --_bk-disclosure-fg: var(--bk-text-muted); --_bk-disclosure-hover-fg: var(--bk-text);
     }
-    :host([size="sm"]) { --_bk-disclosure-disclosure-fs: var(--bk-text-sm); }
-    :host([size="lg"]) { --_bk-disclosure-disclosure-fs: var(--bk-text-lg); }
-    :host([faint]) { --_bk-disclosure-disclosure-fg: var(--bk-text-faint); --_bk-disclosure-disclosure-hover-fg: var(--bk-text-muted); }
+    :host([size="sm"]) { --_bk-disclosure-fs: var(--bk-text-sm); }
+    :host([size="lg"]) { --_bk-disclosure-fs: var(--bk-text-lg); }
+    :host([faint]) { --_bk-disclosure-fg: var(--bk-text-faint); --_bk-disclosure-hover-fg: var(--bk-text-muted); }
     :host([variant="row"]) {
       --_bk-disclosure-pad-i: var(--bk-disclosure-padding-inline, var(--bk-space-3));
       --_bk-disclosure-pad-b: var(--bk-disclosure-padding-block, var(--bk-space-2));
@@ -118,7 +118,7 @@ export class BkDisclosure extends LitElement {
       /* The text lines up with the text around it; the hover reaches past it by the padding. */
       margin: 0; margin-inline-start: calc(-1 * var(--_bk-disclosure-pad-i)); padding: var(--_bk-disclosure-pad-b) var(--_bk-disclosure-pad-i);
       border: 0; border-radius: var(--bk-disclosure-radius, var(--bk-radius-sm)); background: none; text-align: start;
-      font: inherit; font-size: var(--bk-disclosure-font-size, var(--_bk-disclosure-disclosure-fs, inherit)); color: var(--bk-disclosure-fg, var(--_bk-disclosure-disclosure-fg));
+      font: inherit; font-size: var(--bk-disclosure-font-size, var(--_bk-disclosure-fs, inherit)); color: var(--bk-disclosure-fg, var(--_bk-disclosure-fg));
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
       --_bk-interactive-hover: var(--bk-disclosure-hover-bg, var(--bk-hover));
       --_bk-interactive-pressed: var(--bk-disclosure-hover-bg, var(--bk-pressed));
@@ -132,7 +132,7 @@ export class BkDisclosure extends LitElement {
     :host(:is([variant="row"], [variant="thread"])) .caret { order: 1; }
     :host(:is([variant="row"], [variant="thread"])[open]) .caret,
     :host(:is([variant="row"], [variant="thread"]):dir(rtl)[open]) .caret { rotate: 180deg; }
-    @media (hover: hover) { .button:hover:not(:disabled) { color: var(--bk-disclosure-hover-fg, var(--_bk-disclosure-disclosure-hover-fg)); } }
+    @media (hover: hover) { .button:hover:not(:disabled) { color: var(--bk-disclosure-hover-fg, var(--_bk-disclosure-hover-fg)); } }
     .start { display: inline-flex; flex: none; --bk-icon-size: var(--_bk-disclosure-icon); }
     .start[hidden] { display: none; }
     /* The text gives way first: a short status at the end ("42 s") stays whole. */

@@ -252,9 +252,9 @@ export class BkItem extends LitElement {
     .swipe-start ::slotted(*), .swipe-end ::slotted(*) { inline-size: var(--bk-item-swipe-action-width, calc(var(--bk-control-lg) * 2)); }
     .row {
       /* Set here, not inherited: a private padding of a container around the item must not reach it. */
-      --_bk-item-item-pad-inline: 0px;
+      --_bk-item-pad-inline: 0px;
       position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-item-gap, var(--bk-space-3));
-      padding: var(--bk-item-pad-block, var(--bk-row-pad)) var(--bk-item-pad-inline, var(--_bk-item-item-pad-inline));
+      padding: var(--bk-item-pad-block, var(--bk-row-pad)) var(--bk-item-pad-inline, var(--_bk-item-pad-inline));
       border-radius: var(--bk-item-radius, var(--bk-radius-md));
       transition: background-color var(--bk-duration-fast);
     }
@@ -293,10 +293,10 @@ export class BkItem extends LitElement {
     /* A press on the title text lands on the link, so the row drags like a link (Chromium starts no drag from text slotted into a link). */
     .link slot { pointer-events: none; }
     .end { position: relative; z-index: 1; }
-    :host([href]) .row, :host([unread]) .row { --_bk-item-item-pad-inline: var(--bk-space-3); }
+    :host([href]) .row, :host([unread]) .row { --_bk-item-pad-inline: var(--bk-space-3); }
     :host([unread]) .row { background: var(--bk-item-unread-bg, var(--bk-accent-soft)); }
     /* In a group with unread rows, a read row keeps the dot's room, so its title starts where the others start. */
-    :host(:not([unread])) .row { padding-inline-start: calc(var(--bk-item-pad-inline, var(--_bk-item-item-pad-inline)) + var(--_bk-item-dot-reserve, 0px)); }
+    :host(:not([unread])) .row { padding-inline-start: calc(var(--bk-item-pad-inline, var(--_bk-item-pad-inline)) + var(--_bk-item-dot-reserve, 0px)); }
     .dot { flex: none; inline-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); block-size: var(--bk-item-unread-dot-size, var(--bk-space-2)); border-radius: 50%; background: var(--bk-item-unread-dot, var(--bk-accent-solid)); }
     @media (forced-colors: active) { .dot { background: Highlight; } }
     @media (hover: hover) { :host([href]) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }
@@ -305,7 +305,7 @@ export class BkItem extends LitElement {
 
     /* A row of a selectable group: the host takes focus, the ring sits on the row. */
     :host(:state(selectable)) { outline: none; }
-    :host(:state(selectable)) .row { --_bk-item-item-pad-inline: var(--bk-space-3); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    :host(:state(selectable)) .row { --_bk-item-pad-inline: var(--bk-space-3); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
     @media (hover: hover) { :host(:state(selectable)) .row:hover { background: var(--bk-item-hover-bg, var(--bk-hover)); } }
     :host(:state(selectable)) .row:active { background: var(--bk-item-pressed-bg, var(--bk-pressed)); }
     :host(:state(selected)) .row { background: var(--bk-item-selected-bg, var(--bk-selected)); }
