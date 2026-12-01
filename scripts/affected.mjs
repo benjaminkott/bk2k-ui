@@ -6,15 +6,27 @@
 // the first component. A touched component touches the components that use its tag (`<bk-kbd`,
 // `"bk-kbd"`), one step. A story file is touched when it is changed, imports a touched plain
 // module, or uses a touched tag. `src/index.ts` passes nothing on: it imports everything.
-// A change outside `src/` that shapes every story (.storybook/, package.json, tsconfig)
-// touches all stories: `affectedStoryFiles()` returns null then.
+// A change outside `src/` that shapes every story (.storybook/, the dependencies, tsconfig)
+// touches all stories: `affectedStoryFiles()` returns null then. Some files touch less:
+// - `src/i18n.ts`: a change of messages only touches the files that use the changed keys. A change
+//   of its code touches every file that imports it.
+// - `package.json`: only a change of the dependencies touches all stories (scripts, version: none).
+// - `.storybook/docs-page.ts`, `.storybook/manager.ts`: the docs page and the manager UI. They
+//   touch no story.
 //
 //   node scripts/affected.mjs [<git ref>]   prints the touched story files
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
 
-const ALL = /^(\.storybook\/|package(-lock)?\.json$|vite\.config|tsconfig|custom-elements-manifest)/;
+const ALL = /^(\.storybook\/|package-lock\.json$|vite\.config|tsconfig|custom-elements-manifest)/;
+const NO_STORY = /^\.storybook\/(docs-page|manager)\.ts$/;
+const I18N = "src/i18n.ts";
+const DEPENDENCIES = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides"];
+
+const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 64 * 2 ** 20 });
+/** A file at `ref`, or "" if it is not there. */
+const atRef = (ref, f) => { try { return git("show", `${ref}:${f}`); } catch { return ""; } };
 
 /** All .ts files below `dir`, relative to the repository root. */
 function tsFiles(dir) {
@@ -27,8 +39,51 @@ function tsFiles(dir) {
 
 /** Changed files since `ref` (default HEAD), working tree and new files included. */
 export function changedFiles(ref = "HEAD") {
-  const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).split("\n").filter(Boolean);
-  return [...new Set([...git("diff", "--name-only", ref), ...git("ls-files", "--others", "--exclude-standard")])];
+  const lines = (...a) => git(...a).split("\n").filter(Boolean);
+  return [...new Set([...lines("diff", "--name-only", ref), ...lines("ls-files", "--others", "--exclude-standard")])];
+}
+
+/** True if the dependencies in package.json differ from `ref`. */
+function dependenciesChanged(ref) {
+  const pick = (t) => { try { const j = JSON.parse(t); return JSON.stringify(DEPENDENCIES.map((k) => j[k])); } catch { return t; } };
+  return pick(atRef(ref, "package.json")) !== pick(readFileSync("package.json", "utf8"));
+}
+
+/**
+ * The message keys whose lines in src/i18n.ts differ from `ref`, or null if a line outside the
+ * catalogs (code, types) differs. A message is one line `  key: …` in the catalog objects.
+ */
+export function changedMessageKeys(ref = "HEAD") {
+  const keysOf = (t) => {
+    const lines = t.split("\n");
+    const out = new Map(); // line text → key, or null outside a catalog
+    let inCatalog = false;
+    for (const line of lines) {
+      if (/^const (en|de)\b.*= \{$/.test(line)) { inCatalog = true; out.set(line, null); continue; }
+      if (inCatalog && line === "};") { inCatalog = false; out.set(line, null); continue; }
+      const key = inCatalog ? line.match(/^ {2}([A-Za-z_$][\w$]*):/)?.[1] : undefined;
+      const comment = inCatalog && /^\s*(\/\/.*)?$/.test(line);
+      out.set(line, key ?? (comment ? "" : null));
+    }
+    return out;
+  };
+  const before = keysOf(atRef(ref, I18N)), after = keysOf(readFileSync(I18N, "utf8"));
+  const keys = new Set();
+  // Lines that are only in one version are the change.
+  for (const [a, b] of [[before, after], [after, before]]) {
+    for (const [line, key] of a) {
+      if (b.has(line)) continue;
+      if (key === null || key === undefined) return null;
+      if (key) keys.add(key);
+    }
+  }
+  return keys;
+}
+
+/** Source files that use one of the message `keys`: as a string, or a template with a prefix (`presence_${s}`). */
+function filesUsingKeys(text, keys) {
+  return [...text].filter(([f, t]) => f !== I18N && [...keys].some((k) =>
+    new RegExp(`["'\`]${k}["'\`]`).test(t) || [...t.matchAll(/`([A-Za-z_]+)\$\{/g)].some((m) => k.startsWith(m[1])))).map(([f]) => f);
 }
 
 /** Local imports of every source file (`import type` left out: it brings no code). */
@@ -65,9 +120,14 @@ export function storyFilesUsing(tag) {
 }
 
 /** Story files (`./src/….stories.ts`, as in Storybook's index) a change touches, or null for all. */
-export function affectedStoryFiles(changed = changedFiles()) {
-  if (changed.some((f) => ALL.test(f))) return null;
+export function affectedStoryFiles(changed = changedFiles(), ref = "HEAD") {
+  changed = changed.filter((f) => !NO_STORY.test(f));
+  if (changed.some((f) => ALL.test(f)) || (changed.includes("package.json") && dependenciesChanged(ref))) return null;
   const { text, imports } = sourceGraph();
+  if (changed.includes(I18N)) {
+    const keys = changedMessageKeys(ref);
+    if (keys) changed = [...changed.filter((f) => f !== I18N), ...filesUsingKeys(text, keys)];
+  }
   // tag → the file that defines it
   const tagOf = new Map();
   for (const [f, t] of text) for (const m of t.matchAll(/define\(\s*"(bk-[a-z0-9-]+)"/g)) tagOf.set(f, [...(tagOf.get(f) ?? []), m[1]]);
@@ -97,6 +157,6 @@ export function affectedStoryFiles(changed = changedFiles()) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const story = affectedStoryFiles(changedFiles(process.argv[2]));
+  const story = affectedStoryFiles(changedFiles(process.argv[2]), process.argv[2]);
   console.log(story === null ? "all stories" : story.join("\n") || "no stories");
 }

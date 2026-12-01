@@ -16,9 +16,13 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { cpus, totalmem } from "node:os";
-import { extname, join, resolve } from "node:path";
+import { basename, extname, join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { affectedStoryFiles, changedFiles } from "./affected.mjs";
+import { lockChecks } from "./lock.mjs";
+
+// One check run at a time on the machine: a check of another session waits (scripts/lock.mjs).
+await lockChecks(`${basename(process.argv[1] ?? "check")} ${process.argv.slice(2).join(" ")}`.trim());
 
 const BUILDS = ".run/sb";
 const INPUTS = ["src", ".storybook", "package-lock.json", "custom-elements-manifest.config.mjs", "tsconfig.json"];
@@ -106,7 +110,7 @@ export async function openStorybook({ filter = "", changed = null } = {}, dir = 
   const all = Object.values(index.entries).filter((e) => e.type === "story");
   let stories = all.filter((e) => e.id.startsWith(filter));
   if (changed) {
-    const files = affectedStoryFiles(changedFiles(changed));
+    const files = affectedStoryFiles(changedFiles(changed), changed);
     if (files) stories = stories.filter((e) => files.includes(e.importPath));
     console.error(files ? `--changed: ${stories.length} stories in ${files.length} touched story files` : "--changed: a shared file changed, all stories");
   }

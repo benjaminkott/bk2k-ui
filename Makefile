@@ -46,8 +46,8 @@ check: typecheck test build ## Typecheck, tests and build only (fast, while you 
 typecheck: ## TypeScript check
 	npm run typecheck
 
-test: ## Component tests (Vitest in headless Chromium)
-	npm test
+test: ## Component tests (Vitest in headless Chromium); waits for a check run of another session
+	@node scripts/lock.mjs npm test
 
 a11y: ## axe-core WCAG 2.2 AA check of every story, light and dark
 	@node scripts/a11y.mjs $(ARGS)

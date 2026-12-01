@@ -7,9 +7,10 @@
 //   node scripts/verify.mjs --only=a11y,states   some checks only
 //
 // The checks run one after the other: each one uses several browser pages already, and two at
-// once only fight for the memory. The full output of each check is in .run/verify/<check>.log.
+// once only fight for the memory. For the same reason a second run (another session) waits. The full output of each check is in .run/verify/<check>.log.
 import { spawn } from "node:child_process";
 import { createWriteStream, mkdirSync, readFileSync } from "node:fs";
+import { lockChecks } from "./lock.mjs";
 
 const argv = process.argv.slice(2);
 const since = argv.find((a) => a.startsWith("--changed="));
@@ -25,6 +26,9 @@ const CHECKS = [
   ["bars", "node", ["scripts/bars.mjs", ...scope]],
   ["visual", "node", ["scripts/visual.mjs", ...scope, ...(since ? [`--base=${since.slice(10)}`] : [])]],
 ].filter(([name]) => !only || only.includes(name));
+
+// One check run at a time on the machine (scripts/lock.mjs); the checks below inherit the lock.
+await lockChecks(`make verify ${argv.join(" ")}`.trim());
 
 const LIMIT = 15 * 60000;
 mkdirSync(".run/verify", { recursive: true });

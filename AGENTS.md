@@ -245,7 +245,7 @@ Run checks only through these commands. Do not write your own chains of check co
 - `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars` and `visual` on the
   stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It prints
   one line for each check. The full output is in `.run/verify/<check>.log`.
-- A change to a shared file (`tokens.ts`, `internal/styles.ts`, `.storybook/`, `package.json`)
+- A change to a shared file (`tokens.ts`, `internal/styles.ts`, `.storybook/`, the dependencies)
   touches all stories. Then `make verify` is as long as `make verify-all`.
 - `make verify` without an uncommitted change in `src/` checks no stories. To check the last
   commit, use `node scripts/verify.mjs --changed=HEAD~1`.
@@ -268,8 +268,17 @@ How to run them:
   check fails this way, report it. Do not start it again unchanged.
 - A crashed browser starts again by itself. If the machine is short of memory, add
   `ARGS=--workers=2`.
-- Another session can run checks at the same time. That is safe: builds and servers are per run.
-  Only `.run/visual/` and `.run/states/` (the review pages) are shared: the last run wins.
+- One check run at a time on the machine. `make verify`, `make test` (also in `make check`) and
+  each browser check take a lock (`scripts/lock.mjs`). A run of another session waits and prints
+  `waiting for another check run: …`. This is correct. Do not stop it and do not work around it.
+  A lock whose process is gone is taken over.
+- `.run/verify/`, `.run/visual/` and `.run/states/` are shared: the last run wins. Read the logs
+  of your run directly after it.
+- What a change touches (`node scripts/affected.mjs` prints it): a change of a component touches
+  its stories and the stories of components that use it. A change of `tokens.ts`,
+  `internal/styles.ts`, `.storybook/` (except `docs-page.ts`, `manager.ts`) or the dependencies
+  touches all stories. A change of messages in `i18n.ts` touches only the files that use the
+  changed keys.
 
 ## Releases
 

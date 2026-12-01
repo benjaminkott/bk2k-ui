@@ -104,7 +104,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/tokens-css.mjs && node scripts/standalone.mjs && cem analyze",
     "build-storybook": "cem analyze && storybook build",
     "analyze": "cem analyze",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "cem analyze && tsc --noEmit",
     "test": "cem analyze && vitest run",
     "test:watch": "vitest",
     "a11y": "node scripts/a11y.mjs",
