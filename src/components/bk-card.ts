@@ -30,8 +30,8 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  *
  * `tone` tints the card (soft background, tone border), `selected` marks a chosen card in a grid
  * of cards. There is no coloured bar on one edge: a card shows its meaning with its whole border.
- * `selected` is visual only: give the
- * state to assistive technology too (an `aria-selected` row or option, `aria-current`, or the name).
+ * `selected` is visual only. Give the state to assistive technology too: an `aria-selected` row or option,
+ * `aria-current`, or the name.
  *
  * `busy` marks a card that reloads (a filter changed): the content stays, a veil with a spinner covers it and it
  * cannot be used until the new data is there. The veil shows after `--bk-loading-delay` (a fast reload does not
@@ -61,6 +61,7 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  * @csspart media-bottom-end - Wrapper of the `media-bottom-end` overlay.
  * @csspart eyebrow - The row above the header.
  * @csspart header - Header row (title and actions).
+ * @csspart start - Wrapper of the `start` visual in the header row.
  * @csspart actions - Actions wrapper in the header row.
  * @csspart heading - The heading rendered from `heading`.
  * @csspart body - Body wrapper.
@@ -92,8 +93,8 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
  * @cssprop --bk-card-footer-divider - Line over the footer, edge to edge (a border value; default none).
  * @cssprop --bk-card-footer-padding-start - Space between that line and the footer content (default 0).
  * @cssprop --bk-card-heading-size - Heading size (default --bk-type-lead).
- * @cssprop --bk-card-icon-color - Colour of an icon in the `start` slot (default --bk-text-muted).
  * @cssprop --bk-card-heading-weight - Heading weight (default --bk-weight-semibold).
+ * @cssprop --bk-card-icon-color - Colour of an icon in the `start` slot (default --bk-text-muted).
  * @cssprop --bk-busy-bg - Veil of a `busy` card (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  *
@@ -159,18 +160,18 @@ export class BkCard extends LitElement {
   }
 
   static styles = [base, footerRegion, busyStyles, css`
-    :host { display: block; min-width: 0; --_pad: var(--bk-card-padding, var(--bk-padding-container, var(--bk-space-5))); }
-    :host([padding="none"]) { --_pad: 0px; }
-    :host([padding="sm"]) { --_pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
-    :host([padding="lg"]) { --_pad: var(--bk-card-padding-lg, var(--bk-space-8)); }
-    :host([tone="neutral"]) { --_soft: var(--bk-neutral-soft); --_solid: var(--bk-neutral-solid); }
-    :host([tone="accent"]) { --_soft: var(--bk-accent-soft); --_solid: var(--bk-accent-solid); }
-    :host([tone="info"]) { --_soft: var(--bk-info-soft); --_solid: var(--bk-info-solid); }
-    :host([tone="success"]) { --_soft: var(--bk-success-soft); --_solid: var(--bk-success-solid); }
-    :host([tone="warning"]) { --_soft: var(--bk-warning-soft); --_solid: var(--bk-warning-solid); }
-    :host([tone="danger"]) { --_soft: var(--bk-danger-soft); --_solid: var(--bk-danger-solid); }
-    :host([tone="attention"]) { --_soft: var(--bk-attention-soft); --_solid: var(--bk-attention-solid); }
-    :host([tone]) { --_tint: var(--bk-card-tone-bg, var(--_soft)); }
+    :host { display: block; min-width: 0; --_bk-card-pad: var(--bk-card-padding, var(--bk-padding-container, var(--bk-space-5))); }
+    :host([padding="none"]) { --_bk-card-pad: 0px; }
+    :host([padding="sm"]) { --_bk-card-pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
+    :host([padding="lg"]) { --_bk-card-pad: var(--bk-card-padding-lg, var(--bk-space-8)); }
+    :host([tone="neutral"]) { --_bk-card-soft: var(--bk-neutral-soft); --_bk-card-solid: var(--bk-neutral-solid); }
+    :host([tone="accent"]) { --_bk-card-soft: var(--bk-accent-soft); --_bk-card-solid: var(--bk-accent-solid); }
+    :host([tone="info"]) { --_bk-card-soft: var(--bk-info-soft); --_bk-card-solid: var(--bk-info-solid); }
+    :host([tone="success"]) { --_bk-card-soft: var(--bk-success-soft); --_bk-card-solid: var(--bk-success-solid); }
+    :host([tone="warning"]) { --_bk-card-soft: var(--bk-warning-soft); --_bk-card-solid: var(--bk-warning-solid); }
+    :host([tone="danger"]) { --_bk-card-soft: var(--bk-danger-soft); --_bk-card-solid: var(--bk-danger-solid); }
+    :host([tone="attention"]) { --_bk-card-soft: var(--bk-attention-soft); --_bk-card-solid: var(--bk-attention-solid); }
+    :host([tone]) { --_bk-card-tint: var(--bk-card-tone-bg, var(--_bk-card-soft)); }
     .card {
       display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative;
       background: var(--bk-card-bg, var(--bk-layer-raised-bg)); color: var(--bk-card-fg, var(--bk-text));
@@ -182,10 +183,10 @@ export class BkCard extends LitElement {
     :host([variant="flat"]) .card { border-color: transparent; box-shadow: none; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
     /* Tone: the tint lies over the layer background, so --bk-card-bg stays the base. */
     :host([tone]) .card {
-      background: linear-gradient(var(--_tint), var(--_tint)), var(--bk-card-bg, var(--bk-layer-raised-bg));
-      border-color: var(--bk-card-tone-border, color-mix(in oklab, var(--_solid) 22%, var(--bk-line)));
+      background: linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)), var(--bk-card-bg, var(--bk-layer-raised-bg));
+      border-color: var(--bk-card-tone-border, color-mix(in oklab, var(--_bk-card-solid) 22%, var(--bk-line)));
     }
-    :host([tone][variant="flat"]) .card { background: linear-gradient(var(--_tint), var(--_tint)), var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
+    :host([tone][variant="flat"]) .card { background: linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)), var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
     :host([href]) .card, :host([interactive]) .card { cursor: pointer; }
     /* The link of a card with href covers it; controls lie above it. */
     .cover { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
@@ -197,7 +198,7 @@ export class BkCard extends LitElement {
       :host([href]) .card:hover, :host([interactive]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
     }
     .card:has(> .cover:active), :host([interactive]) .card:active { box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
-    :host([tone]) .card:has(> .cover:active), :host([tone][interactive]) .card:active { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_tint), var(--_tint)); }
+    :host([tone]) .card:has(> .cover:active), :host([tone][interactive]) .card:active { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)); }
     /* Selected after hover: the choice stays visible under the pointer. */
     :host([selected]) .card, :host([selected]) .card:hover {
       border-color: var(--bk-card-selected-border, var(--bk-accent-solid));
@@ -207,7 +208,7 @@ export class BkCard extends LitElement {
       :host([selected]) .card { border-color: Highlight; outline: var(--bk-border-width) solid Highlight; }
       :host([tone]) .card { border-color: CanvasText; }
     }
-    .media { position: relative; overflow: hidden; aspect-ratio: var(--_ratio, var(--bk-card-media-ratio, auto)); background: var(--bk-card-media-bg, transparent); }
+    .media { position: relative; overflow: hidden; aspect-ratio: var(--_bk-card-ratio, var(--bk-card-media-ratio, auto)); background: var(--bk-card-media-bg, transparent); }
     .pic::slotted(*) { display: block; width: 100%; height: 100%; object-fit: var(--bk-card-media-fit, cover); }
     .overlay {
       position: absolute; max-inline-size: calc(100% - 2 * var(--bk-card-overlay-inset, var(--bk-space-2)));
@@ -235,7 +236,7 @@ export class BkCard extends LitElement {
         position: static; opacity: 1; pointer-events: auto;
       }
     }
-    .inner { display: flex; flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_pad); flex: 1; }
+    .inner { display: flex; flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_bk-card-pad); flex: 1; }
     /* A heading of your own in the header slot (with a chip, a link, a second name) reads like the built-in one. */
     .heading, .titles ::slotted(:is(h1, h2, h3, h4, h5, h6, [role="heading"])) {
       margin: 0; font-size: var(--bk-card-heading-size, var(--bk-type-lead)); font-weight: var(--bk-card-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}
@@ -269,25 +270,26 @@ export class BkCard extends LitElement {
     /* The heading keeps a minimum of room: before it gets narrower, the actions go under it, at the end. */
     .titles { flex: 1 1 var(--bk-card-header-min, 6rem); min-width: 0; }
     /* The visual sits on the heading's line: centred on its first line. */
-    .start {
+    .visual {
       flex: none; display: inline-flex; align-items: center; min-block-size: calc(1em * var(--bk-leading-heading));
       font-size: var(--bk-card-heading-size, var(--bk-type-lead)); color: var(--bk-card-icon-color, var(--bk-text-muted));
     }
-    .start[hidden] { display: none; }
-    /* A heading alone sits on the middle of a start visual that is taller than its line, and so do the actions. Rich
-       header content starts at the top, the visual on its first line. */
+    .visual[hidden] { display: none; }
+    /* A heading alone sits on the middle of a start visual that is taller than its line, and so do the actions. A
+       skeleton in the header slot stands for such a heading. Rich header content starts at the top, the visual on its
+       first line. */
     .header.single { align-items: center; }
-    :host(:has(> bk-skeleton[slot="header"])) .header { align-items: center; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); max-inline-size: 100%; margin-inline-start: auto; }
     .body { flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
-    .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); }
+    .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); }
   `];
 
   render() {
     const s = this.slots;
     const header = s.has("header") || s.has("actions") || s.has("start") || !!this.heading;
+    const single = !s.has("header") || !!this.querySelector(':scope > bk-skeleton[slot="header"]');
     const content = html`
-      <div class="media" part="media" ?inert=${this.busyState.inert} ?hidden=${!s.has("media")} style=${styleMap({ "--_ratio": this.mediaRatio || undefined })}>
+      <div class="media" part="media" ?inert=${this.busyState.inert} ?hidden=${!s.has("media")} style=${styleMap({ "--_bk-card-ratio": this.mediaRatio || undefined })}>
         <slot name="media" class="pic"></slot>
         <div class="overlay top start" part="media-start" ?hidden=${!s.has("media-start")}><slot name="media-start"></slot></div>
         <div class="overlay top end" part="media-end" ?hidden=${!s.has("media-end")}><slot name="media-end"></slot></div>
@@ -296,8 +298,8 @@ export class BkCard extends LitElement {
       </div>
       <div class="inner" ?inert=${this.busyState.inert} ?hidden=${!header && !s.has("") && !s.has("footer") && !s.has("eyebrow")}>
         <div class="eyebrow" part="eyebrow" ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
-        <div class="header ${s.has("header") ? "" : "single"}" part="header" ?hidden=${!header}>
-          <div class="start" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
+        <div class="header ${single ? "single" : ""}" part="header" ?hidden=${!header}>
+          <div class="visual" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
           <div class="titles"><slot name="header">${this.heading
             ? html`<div class="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>`
             : nothing}</slot></div>
