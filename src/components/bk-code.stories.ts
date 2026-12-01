@@ -18,7 +18,7 @@ const meta = {
   component: "bk-code",
   args: { variant: "block", language: "TypeScript", heading: "", tone: "neutral", wrap: false, copyable: true },
   argTypes: {
-    variant: { control: "inline-radio", options: ["block", "terminal"] }, tone: { control: "inline-radio", options: ["neutral", "danger"] }, verbatim: { control: false },
+    variant: { control: "inline-radio", options: ["block", "terminal", "plain"] }, tone: { control: "inline-radio", options: ["neutral", "danger"] }, verbatim: { control: false },
     level: { control: false }, startLine: { control: false }, ansi: { control: false }, highlight: { control: false },
   },
   parameters: { width: "lg" },
@@ -43,6 +43,16 @@ export const Terminal: Story = {
      ✓ src/components/bk-code.test.ts (4 tests)
      ✓ src/components/bk-tree.test.ts (9 tests)
     Test Files  2 passed (2)
+  </bk-code>`,
+};
+
+/** `variant="plain"` has no background, no border and no inline padding: the output of a task in a list (`bk-tasks-item`). */
+export const Plain: Story = {
+  render: () => html`<bk-code variant="plain" line-numbers>
+    Current runner version: 2.338.2
+    Prepare workflow directory
+    Download action repository actions/checkout
+    Complete job name: Build
   </bk-code>`,
 };
 

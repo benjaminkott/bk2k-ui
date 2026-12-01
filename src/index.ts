@@ -172,6 +172,8 @@ export * from "./components/bk-menu-list.js";
 export * from "./components/bk-toast.js";
 export * from "./components/bk-steps.js";
 export * from "./components/bk-steps-item.js";
+export * from "./components/bk-tasks.js";
+export * from "./components/bk-tasks-item.js";
 export * from "./components/bk-divider.js";
 export * from "./components/bk-toolbar.js";
 export * from "./components/bk-zoom.js";

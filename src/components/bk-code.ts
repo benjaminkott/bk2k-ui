@@ -137,8 +137,9 @@ function ranges(set: Set<number>): [number, number][] {
  * <bk-code language="ts" heading="src/app/main.ts" line-numbers start-line="11" highlight="12-13" copyable>…</bk-code>
  * ```
  *
- * `variant="block"` (default) sits on the sunken layer like a field; `variant="terminal"` is dark
- * in both themes, like a real terminal. `language` only shows a label. The library has no
+ * `variant="block"` (default) sits on the sunken layer like a field. `variant="terminal"` is dark
+ * in both themes, like a real terminal. `variant="plain"` has no background, no border and no inline padding: the
+ * output of a task in a list (`bk-tasks-item`). `language` only shows a label. The library has no
  * highlighter: an app that has one sets `html` to its result (see below). Long lines scroll sideways (the block is then reachable with Tab to scroll it by
  * keyboard); `wrap` breaks them instead. `tone="danger"` marks output that failed (an error, a
  * failed command) with the danger border and text. `copyable` adds a button that copies the text and
@@ -240,8 +241,8 @@ export class BkCode extends LitElement {
     text: { state: true },
   };
 
-  /** `block` (default): on the sunken layer. `terminal`: dark in both themes. */
-  declare variant: "block" | "terminal";
+  /** `block` (default): on the sunken layer. `terminal`: dark in both themes. `plain`: no background, no border. */
+  declare variant: "block" | "terminal" | "plain";
   /** Breaks long lines instead of scrolling sideways. */
   declare wrap: boolean;
   /** Name of the language, shown as a label above the code (no highlighting). */
@@ -386,10 +387,15 @@ export class BkCode extends LitElement {
       --bk-button-neutral-text: var(--_fg);
       color-scheme: dark;
     }
+    :host([variant="plain"]) {
+      --_bg: transparent; --_border: transparent;
+      --_pad-i: var(--bk-code-padding-inline, 0px); --_pad-b: var(--bk-code-padding-block, 0px);
+    }
     :host([tone="danger"]) {
       --_fg: var(--bk-code-danger-fg, var(--bk-danger-text));
       --_border: var(--bk-code-danger-border, var(--bk-danger-solid));
     }
+    :host([variant="plain"][tone="danger"]) { --_border: transparent; }
     .base {
       position: relative; display: flex; flex-direction: column; min-width: 0;
       background: var(--_bg); color: var(--_fg);
