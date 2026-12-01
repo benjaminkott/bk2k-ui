@@ -227,7 +227,7 @@ role:
 - axe does not see a heading that `ElementInternals` sets. A page title that the user can edit needs
   a native heading element.
 - `toast()` and `confirmDialog()` render in `document.body`. Inside a scope with its own look
-  (`data-theme`, `data-bk-scope`, a preset on an element), put a `bk-toast-group` or a `bk-dialog` in
+  (`data-theme`, `data-bk-scope`, a look or a palette on an element), put a `bk-toast-group` or a `bk-dialog` in
   the scope.
 - New component → also export it from `src/index.ts` and list it in USAGE.md.
 
@@ -275,8 +275,11 @@ How to run them:
 - `.run/verify/`, `.run/visual/` and `.run/states/` are shared: the last run wins. Read the logs
   of your run directly after it.
 - What a change touches (`node scripts/affected.mjs` prints it): a change of a component touches
-  its stories and the stories of components that use it. A change of `tokens.ts`,
-  `internal/styles.ts`, `.storybook/` (except `docs-page.ts`, `manager.ts`) or the dependencies
+  its stories and the stories of components that render it (`<bk-x` in a template,
+  `createElement("bk-x")`; a tag in a comment or a check like `closest("bk-x")` does not count).
+  A change of some exports of a plain module (`focusRing` in `internal/styles.ts`) touches only
+  the files that import them. A change of `tokens.ts`, `base`
+  in `internal/styles.ts`, `.storybook/` (except `docs-page.ts`, `manager.ts`) or the dependencies
   touches all stories. A change of messages in `i18n.ts` touches only the files that use the
   changed keys.
 
@@ -324,7 +327,7 @@ These rules come from decisions of the owner. Obey them in each task.
   knobs. It needs no CSS of its own for the look.
 - Each example loads one stylesheet, `bk.css` next to its frame, as an app has its bridge file.
   It sets the base colours and knobs on the root of the example (a class and `data-bk-scope`), and
-  component tokens through classes. No inline `style`, no `applyPreset()` in an example.
+  component tokens through classes. No inline `style`, no `applyLook()` or `applyPalette()` in an example.
 - Each example must look good.
 
 **Look of an app**
@@ -356,8 +359,8 @@ These rules come from decisions of the owner. Obey them in each task.
   `--bk-glow-strength`, `--bk-gradient`, `--bk-gradient-angle`, `--bk-contrast`, and the optional
   knobs `--bk-radius-control|chip|container`, `--bk-label-transform|tracking|weight|size|color`,
   `--bk-group-label-transform|tracking|weight|size|color`, `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`,
-  `--bk-font-heading`, `--bk-weight-heading`, `--bk-focus-color`. The presets in `presets.ts`
-  show complete looks made only of knobs.
+  `--bk-font-heading`, `--bk-weight-heading`, `--bk-focus-color`. The looks in `looks.ts`
+  are made only of knobs of form, the palettes in `palettes.ts` only of colours and their knobs.
 - A knob that the scope block reads (scales) is declared in `:root`. An optional knob stays
   undeclared: components read it through a fallback, so it inherits through scope roots.
 - Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).

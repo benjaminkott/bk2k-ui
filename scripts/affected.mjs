@@ -4,8 +4,10 @@
 // Changed files come from git (working tree and index against HEAD, plus new files). A changed
 // plain module (internal/, i18n, tokens, story parts) touches every file that imports it, up to
 // the first component. A touched component touches the components that use its tag (`<bk-kbd`,
-// `"bk-kbd"`), one step. A story file is touched when it is changed, imports a touched plain
-// module, or uses a touched tag. `src/index.ts` passes nothing on: it imports everything.
+// `"bk-kbd"`), one step. A plain module whose change stays in some of its exports (a change
+// of `focusRing` in internal/styles.ts) touches only the files that import one of them, and the
+// exports of the module that use it. A story file is touched when it is changed, imports a
+// touched plain module, or uses a touched tag. `src/index.ts` passes nothing on: it imports everything.
 // A change outside `src/` that shapes every story (.storybook/, the dependencies, tsconfig)
 // touches all stories: `affectedStoryFiles()` returns null then. Some files touch less:
 // - `src/i18n.ts`: a change of messages only touches the files that use the changed keys. A change
@@ -16,7 +18,7 @@
 //
 //   node scripts/affected.mjs [<git ref>]   prints the touched story files
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
 
 const ALL = /^(\.storybook\/|package-lock\.json$|vite\.config|tsconfig|custom-elements-manifest)/;
@@ -26,7 +28,13 @@ const DEPENDENCIES = ["dependencies", "devDependencies", "peerDependencies", "op
 
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 64 * 2 ** 20 });
 /** A file at `ref`, or "" if it is not there. */
-const atRef = (ref, f) => { try { return git("show", `${ref}:${f}`); } catch { return ""; } };
+const atRef = (ref, f) => {
+  try {
+    return execFileSync("git", ["show", `${ref}:${f}`], { encoding: "utf8", maxBuffer: 64 * 2 ** 20, stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return "";
+  }
+};
 
 /** All .ts files below `dir`, relative to the repository root. */
 function tsFiles(dir) {
@@ -86,18 +94,94 @@ function filesUsingKeys(text, keys) {
     new RegExp(`["'\`]${k}["'\`]`).test(t) || [...t.matchAll(/`([A-Za-z_]+)\$\{/g)].some((m) => k.startsWith(m[1])))).map(([f]) => f);
 }
 
-/** Local imports of every source file (`import type` left out: it brings no code). */
+/**
+ * Local imports of every source file (`import type` left out: it brings no code). `names` has the
+ * names each file imports from each module: a set, or null for all (`import * as`, a default
+ * import, a side-effect import, `export *`).
+ */
 function sourceGraph() {
   const text = new Map(tsFiles("src").map((f) => [f, readFileSync(f, "utf8")]));
   const imports = new Map();
+  const names = new Map();
   for (const [f, t] of text) {
     const deps = [];
-    for (const m of t.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s+)?["'](\.[^"']+)["']/gm)) {
-      deps.push(normalize(join(dirname(f), m[1])).replace(/\.js$/, ".ts"));
+    const from = new Map();
+    for (const m of t.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:([^"';]*?)\sfrom\s+)?["'](\.[^"']+)["']/gm)) {
+      const dep = normalize(join(dirname(f), m[2])).replace(/\.js$/, ".ts");
+      deps.push(dep);
+      const list = m[1]?.trim().match(/^\{([^}]*)\}$/)?.[1];
+      const these = list === undefined ? null : new Set(list.split(",").map((n) => n.trim()).filter((n) => n && !n.startsWith("type ")).map((n) => n.split(/\s+as\s+/)[0]));
+      from.set(dep, from.get(dep) === null || these === null ? null : new Set([...(from.get(dep) ?? []), ...these]));
     }
     imports.set(f, deps);
+    names.set(f, from);
   }
-  return { text, imports };
+  return { text, imports, names };
+}
+
+/**
+ * The top-level parts of a module: a declaration (`export const focusRing = …` up to the next
+ * top-level statement) under its name, every other statement (imports, calls) under null.
+ */
+function topLevelParts(source) {
+  const parts = [];
+  let comment = ""; // a comment at the top level belongs to the statement after it
+  let inBlock = false;
+  for (const line of source.split("\n")) {
+    if (inBlock || /^\/[*/]/.test(line)) {
+      comment += `${line}\n`;
+      if (inBlock || line.startsWith("/*")) inBlock = !line.includes("*/");
+      continue;
+    }
+    const starts = line !== "" && !/^[\s})\]`/*]/.test(line);
+    if (starts || parts.length === 0) {
+      const name = line.match(/^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:const|let|var|function\*?|class|enum)\s+([A-Za-z_$][\w$]*)/)?.[1] ?? null;
+      parts.push({ name, text: comment });
+      comment = "";
+    }
+    parts.at(-1).text += `${line}\n`;
+  }
+  if (comment) parts.push({ name: null, text: comment });
+  return parts.map((p) => ({ ...p, text: p.text.trim() }));
+}
+
+/**
+ * The exports of a plain module that differ from `ref`, with the declarations that use them, or
+ * null if the module changed as a whole (new, an import or another top-level statement changed).
+ */
+export function changedExports(f, ref = "HEAD") {
+  const old = atRef(ref, f);
+  if (!old) return null;
+  const now = existsSync(f) ? readFileSync(f, "utf8") : "";
+  const byName = (src) => {
+    const map = new Map();
+    for (const p of topLevelParts(src)) {
+      if (p.name === null) map.set(`\0${p.text}`, null);
+      else map.set(p.name, (map.get(p.name) ?? "") + p.text);
+    }
+    return map;
+  };
+  const a = byName(old), b = byName(now);
+  const changed = new Set();
+  for (const [x, y] of [[a, b], [b, a]]) {
+    for (const [name, body] of x) {
+      if (name.startsWith("\0")) {
+        if (!y.has(name)) return null;
+      } else if (y.get(name) !== body) changed.add(name);
+    }
+  }
+  // A declaration that uses a changed one changed too (`interactive` uses `focusRing`).
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [name, body] of b) {
+      if (name.startsWith("\0") || changed.has(name)) continue;
+      if ([...changed].some((c) => new RegExp(`(?<![\\w$])${c.replace(/\$/g, "\\$")}(?![\\w$])`).test(body))) {
+        changed.add(name);
+        grew = true;
+      }
+    }
+  }
+  return changed;
 }
 
 /**
@@ -119,11 +203,14 @@ export function storyFilesUsing(tag) {
   return [...text.keys()].filter((f) => f.endsWith(".stories.ts") && uses(f)).map((f) => `./${f}`);
 }
 
+/** The source without its comments: a tag in a comment (`Used by <bk-menu>`) is no use of it. */
+const code = (t) => t.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").replace(/(^|[\s;{}(),])\/\/.*$/gm, "$1");
+
 /** Story files (`./src/….stories.ts`, as in Storybook's index) a change touches, or null for all. */
 export function affectedStoryFiles(changed = changedFiles(), ref = "HEAD") {
   changed = changed.filter((f) => !NO_STORY.test(f));
   if (changed.some((f) => ALL.test(f)) || (changed.includes("package.json") && dependenciesChanged(ref))) return null;
-  const { text, imports } = sourceGraph();
+  const { text, imports, names } = sourceGraph();
   if (changed.includes(I18N)) {
     const keys = changedMessageKeys(ref);
     if (keys) changed = [...changed.filter((f) => f !== I18N), ...filesUsingKeys(text, keys)];
@@ -133,26 +220,56 @@ export function affectedStoryFiles(changed = changedFiles(), ref = "HEAD") {
   for (const [f, t] of text) for (const m of t.matchAll(/define\(\s*"(bk-[a-z0-9-]+)"/g)) tagOf.set(f, [...(tagOf.get(f) ?? []), m[1]]);
 
   // 1. Plain modules (internal/, i18n, tokens, story parts) pass a change on to everything that
-  //    imports them, up to the first component.
+  //    imports them, up to the first component. A changed plain module whose change stays in
+  //    some exports passes it on only to the files that import one of them.
   const isComponent = (f) => tagOf.has(f);
-  const touched = new Set(changed.filter((f) => text.has(f)));
+  const touched = new Set();
+  const partly = new Map(); // module → its changed exports
+  for (const f of changed.filter((f) => text.has(f))) {
+    const exports = isComponent(f) || f.endsWith(".stories.ts") ? null : changedExports(f, ref);
+    if (exports) partly.set(f, exports);
+    else touched.add(f);
+  }
+  const reaches = (f, d) => {
+    if (touched.has(d)) return !isComponent(d);
+    const exports = partly.get(d);
+    const used = names.get(f).get(d);
+    return !!exports && (used === null || [...used].some((n) => exports.has(n)));
+  };
   for (let grew = true; grew; ) {
     grew = false;
     for (const [f, deps] of imports) {
       if (touched.has(f) || f === "src/index.ts") continue;
-      if (deps.some((d) => touched.has(d) && !isComponent(d))) {
+      if (deps.some((d) => reaches(f, d))) {
         touched.add(f);
         grew = true;
       }
     }
   }
-  // 2. A touched component touches the components that use it, one step: bk-kbd touches
-  //    bk-tooltip, but not every component with a tooltip.
+  // 2. A touched component touches the components that render it, one step: bk-kbd touches
+  //    bk-tooltip, but not every component with a tooltip. A component renders a tag in a
+  //    template (`<bk-kbd`) or with `createElement("bk-kbd")`. A tag in a comment or in a check
+  //    (`closest("bk-dialog")`, `new Set(["bk-avatar"])`) is no use.
   const tags = new Set([...touched].flatMap((f) => tagOf.get(f) ?? []));
   const uses = (t, set) => set.size > 0 && new RegExp(`["<](${[...set].join("|")})(?![a-z0-9-])`).test(t);
-  for (const [f, t] of text) if (isComponent(f) && !touched.has(f) && uses(t, tags)) for (const tag of tagOf.get(f)) tags.add(tag);
-  // 3. A story file is touched when it is changed or reached in step 1, or uses a touched tag.
-  for (const [f, t] of text) if (f.endsWith(".stories.ts") && uses(t, tags)) touched.add(f);
+  const renders = (t, set) => {
+    if (set.size === 0) return false;
+    const list = [...set].join("|");
+    return new RegExp(`<(${list})(?![a-z0-9-])`).test(t) || new RegExp(`createElement\\(.*["'\`](${list})["'\`]`).test(t);
+  };
+  for (const [f, t] of text) if (isComponent(f) && !touched.has(f) && renders(code(t), tags)) for (const tag of tagOf.get(f)) tags.add(tag);
+  // 3. A story file is touched when it is changed or reached in step 1, or uses a touched tag in
+  //    its own text or in a plain module it imports (story parts, example frames).
+  const memo = new Map();
+  const usesTag = (f, seen = new Set()) => {
+    if (memo.has(f)) return memo.get(f);
+    if (seen.has(f) || !text.has(f) || f === "src/index.ts" || (isComponent(f) && !f.endsWith(".stories.ts"))) return false;
+    seen.add(f);
+    const r = uses(code(text.get(f)), tags) || imports.get(f).some((d) => usesTag(d, seen));
+    memo.set(f, r);
+    return r;
+  };
+  for (const f of text.keys()) if (f.endsWith(".stories.ts") && usesTag(f)) touched.add(f);
   return [...touched].filter((f) => f.endsWith(".stories.ts")).map((f) => `./${relative(".", f)}`).sort();
 }
 
