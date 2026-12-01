@@ -344,6 +344,8 @@ file, stories, tests and commit messages.
   not write "etc.": give the full list or write "for example".
 - Use British spelling in text ("colour", "centre", "behaviour"). Code names keep their own
   spelling (`color`, `center`).
+- Older texts can break these rules. When you change a file, rewrite its texts too: split long
+  sentences and change the passive voice to the active voice. Do not make a separate pass for this.
 
 **UI texts** (the catalog in `i18n.ts`)
 
