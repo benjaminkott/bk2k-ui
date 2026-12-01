@@ -354,4 +354,37 @@ describe("bk-steps-item output", () => {
     expect(text(skipped, ".sr-only")).toBe(", übersprungen");
     expect(text(cancelled, ".sr-only")).toBe(", abgebrochen");
   });
+
+  it("times line up: a step without output beside one with output keeps the room of the chevron", async () => {
+    const steps = await mount<BkSteps>(`<bk-steps label="Deploy">
+      <bk-steps-item state="done" heading="Install"><span slot="end">0:42</span><pre slot="output">ok</pre></bk-steps-item>
+      <bk-steps-item state="done" heading="Build"><span slot="end">1:10</span></bk-steps-item>
+    </bk-steps>`);
+    const [open, plain] = [...steps.querySelectorAll("bk-steps-item")];
+    const end = (el: Element) => el.querySelector('[slot="end"]')!.getBoundingClientRect().right;
+    expect(plain.shadowRoot!.querySelector(".chevron.room")).not.toBeNull();
+    expect(Math.abs(end(open) - end(plain))).toBeLessThan(1);
+    const alone = await mount<BkSteps>(`<bk-steps label="Boot"><bk-steps-item state="done" heading="Build"><span slot="end">1:10</span></bk-steps-item></bk-steps>`);
+    expect(alone.querySelector("bk-steps-item")!.shadowRoot!.querySelector(".chevron.room")).toBeNull();
+  });
+});
+
+describe("bk-steps-item on its own", () => {
+  it("is a run of a history: no line, no number, no list item; its title opens the output", async () => {
+    const host = await mount<HTMLDivElement>(`<div>
+      <bk-steps-item state="done" heading="Deploy" level="3" description="2 days ago"><span slot="end">3:41</span><div slot="output">run</div></bk-steps-item>
+      <bk-steps-item heading="Import"><div slot="output">queued</div></bk-steps-item>
+    </div>`);
+    const [run, queued] = [...host.querySelectorAll<BkStepsItem>("bk-steps-item")];
+    const line = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector(".line")!).display;
+    expect(line(run)).toBe("none");
+    expect(internals(run).role).toBeNull();
+    expect(text(queued, ".marker")).toBe("");
+    const button = run.shadowRoot!.querySelector<HTMLButtonElement>("button.link")!;
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    button.click();
+    await run.updateComplete;
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(run.shadowRoot!.querySelector<HTMLElement>(".output")!.hidden).toBe(false);
+  });
 });

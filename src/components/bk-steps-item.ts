@@ -53,6 +53,20 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * <bk-steps-item heading="Review" selectable disabled></bk-steps-item>
  * ```
  *
+ * A step also stands on its own, outside a `bk-steps`: a run in the history of jobs. The step then has no line and no
+ * number: a pending step shows an empty marker. The run is a row with the marker of its state, its duration in `end`,
+ * and its `bk-steps` in `output` (see Patterns/Jobs).
+ *
+ * ```html
+ * <bk-steps-item state="done" heading="Deploy to staging" description="2 hours ago" level="3" open>
+ *   <span slot="end">1:48</span>
+ *   <bk-steps slot="output" label="Deploy to staging">…</bk-steps>
+ * </bk-steps-item>
+ * ```
+ *
+ * The times line up in one column. When a step of the same parent has an output, a step without one keeps the room of
+ * the chevron.
+ *
  * Tokens tune the look without new options: --bk-steps-item-current-row-bg highlights the row of the
  * current step (with --bk-steps-item-row-padding-* and --bk-steps-item-row-radius on every row, so the rows
  * stay aligned); transparent --bk-steps-item-current-bg and --bk-steps-item-current-border show the bare
@@ -74,8 +88,8 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @csspart end - The trailing wrapper.
  * @csspart output - The wrapper of the output.
  * @csspart toggle - The button that opens the output of a step with `href` or `selectable`.
- * @cssprop --bk-steps-item-marker-size - Diameter of the marker (default --bk-icon-lg; compact: --bk-icon-md).
- * @cssprop --bk-steps-item-icon-size - Size of the check, cross and spinner in the marker (default --bk-icon-sm; compact: --bk-icon-xs).
+ * @cssprop --bk-steps-item-marker-size - Diameter of the marker (default --bk-icon-lg).
+ * @cssprop --bk-steps-item-icon-size - Size of the check, cross and spinner in the marker (default --bk-icon-sm).
  * @cssprop --bk-steps-item-spinner-size - Size of the spinner of the current step (default --bk-steps-item-icon-size). Set it to the marker size for a bare spinner.
  * @cssprop --bk-steps-item-gap - Space between the marker and the text (default --bk-space-3).
  * @cssprop --bk-steps-item-spacing - Space to the next step (default --bk-space-flow; horizontal: --bk-space-3).
@@ -100,7 +114,7 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-error-fg - Cross colour (default --bk-on-danger).
  * @cssprop --bk-steps-item-title-fg - Title colour (default --bk-text).
  * @cssprop --bk-steps-item-title-pending-fg - Title colour of a pending step (default --bk-text-muted).
- * @cssprop --bk-steps-item-title-size - Title size (default --bk-type-body; compact: --bk-type-small).
+ * @cssprop --bk-steps-item-title-size - Title size (default --bk-type-body).
  * @cssprop --bk-steps-item-title-weight - Title weight (default --bk-weight-medium).
  * @cssprop --bk-steps-item-description-fg - Description colour (default --bk-text-muted).
  * @cssprop --bk-steps-item-hover-bg - Row background under the pointer of a step with `href` or `selectable` (default --bk-hover).
@@ -153,6 +167,8 @@ export class BkStepsItem extends LitElement {
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private hadDescription = false;
+  private hadOutput = false;
+  private listed = false;
   private expandable = false;
   private nudge = false;
   private internals = this.attachInternals();
@@ -242,7 +258,8 @@ export class BkStepsItem extends LitElement {
       margin-block: var(--_lg) calc(var(--_lg) - var(--_sp) - 2 * var(--_rp));
     }
     :host([state="done"]) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
-    :host(:last-child) .line { display: none; }
+    /* The line joins a step to the next one of its list: the last step and a step on its own have none. */
+    :host(:last-child) .line, :host(:not(:state(listed))) .line { display: none; }
 
     .body { display: block; flex: 1 1 auto; min-inline-size: 0; }
     .head { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--bk-space-inline); min-block-size: var(--_m); }
@@ -256,6 +273,9 @@ export class BkStepsItem extends LitElement {
     .end { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
     .chevron { flex: none; color: var(--bk-text-muted); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
     :host(:state(open)) .chevron { rotate: 180deg; }
+    /* A step without output beside steps with output: an empty chevron and the end padding of a title that opens. */
+    .chevron.room { visibility: hidden; }
+    :host(:state(room)) .summary { padding-inline-end: var(--bk-steps-item-summary-padding-inline, var(--bk-space-1-5)); }
     .toggle {
       position: relative; flex: none; display: inline-grid; place-items: center; inline-size: var(--bk-control-sm); block-size: var(--bk-control-sm);
       border: 0; border-radius: var(--bk-radius-control, var(--bk-radius-sm)); background: none; color: inherit; cursor: pointer; padding: 0;
@@ -321,6 +341,8 @@ export class BkStepsItem extends LitElement {
     super.willUpdate(changed);
     const parent = this.parentElement;
     const inSteps = parent?.localName === "bk-steps";
+    this.listed = inSteps;
+    this.toggleState("listed", inSteps);
     const steps = inSteps ? [...parent!.children].filter((el) => el.localName === "bk-steps-item" && !(el as HTMLElement).hidden) as BkStepsItem[] : [];
     const at = steps.indexOf(this);
     this.position = inSteps ? at + 1 : 1;
@@ -335,9 +357,13 @@ export class BkStepsItem extends LitElement {
     this.toggleState("end", wizard && at === steps.length - 1);
     this.toggleState("before-end", wizard && at === steps.length - 2);
     this.toggleState("after-done", wizard && at === steps.length - 1 && steps[at - 1].state === "done");
-    this.nudge = described(this) !== this.hadDescription;
-    this.hadDescription = described(this);
     this.expandable = !horizontal && this.slots.has("output");
+    this.nudge = described(this) !== this.hadDescription || this.expandable !== this.hadOutput;
+    this.hadDescription = described(this);
+    this.hadOutput = this.expandable;
+    // The times line up: a step without output beside steps with output keeps the room of the chevron.
+    const hasOutput = (el: Element) => el.localName === "bk-steps-item" && !!el.querySelector(':scope > [slot="output"]');
+    this.toggleState("room", !horizontal && !this.expandable && [...(parent?.children ?? [])].some(hasOutput));
     this.toggleState("expandable", this.expandable && !this.href && !this.selectable);
     this.toggleState("open", this.expandable && this.isOpen);
     this.internals.ariaCurrent = this.state === "current" ? "step" : null;
@@ -370,7 +396,7 @@ export class BkStepsItem extends LitElement {
     const next = this.nextElementSibling;
     if (changed.has("state") && next?.localName === "bk-steps-item") (next as BkStepsItem).requestUpdate();
     if (!this.nudge) return;
-    // The other steps of the row read whether one step has a description.
+    // The other steps of the parent read whether one step has a description or an output.
     this.nudge = false;
     for (const el of this.parentElement?.children ?? []) if (el !== this && el.localName === "bk-steps-item") (el as BkStepsItem).requestUpdate();
   }
@@ -382,7 +408,7 @@ export class BkStepsItem extends LitElement {
       case "error": return html`<bk-icon name="close"></bk-icon>`;
       case "skipped": return html`<bk-icon name="remove"></bk-icon>`;
       case "cancelled": return html`<bk-icon name="block"></bk-icon>`;
-      default: return new Intl.NumberFormat(this.i18n.locale).format(this.position);
+      default: return this.listed ? new Intl.NumberFormat(this.i18n.locale).format(this.position) : nothing;
     }
   }
 
@@ -412,6 +438,7 @@ export class BkStepsItem extends LitElement {
             ? html`<button class="toggle" part="toggle" type="button" aria-label=${this.i18n.t("stepOutput")} aria-expanded=${open ? "true" : "false"}
                 aria-controls="output" @click=${this.onToggle}>${chevron}</button>`
             : chevron}
+          ${!this.expandable && this.internals.states.has("room") ? html`<bk-icon class="chevron room" name="chevron-down" aria-hidden="true"></bk-icon>` : nothing}
         </span>
         <span class="desc" part="description" ?hidden=${!hasDesc}><slot name="description">${this.description}</slot></span>
         </span>

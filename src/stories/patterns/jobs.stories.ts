@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, render } from "lit";
 import { announce } from "../../internal/announcer.js";
+import "../../components/bk-bar.js";
 import "../../components/bk-button.js";
 import "../../components/bk-card.js";
 import "../../components/bk-chip.js";
@@ -25,7 +26,8 @@ const meta = {
 - **A step** is a \`bk-steps-item\` with its state and its duration in \`end\`. What it wrote goes into the \`output\` slot as a \`bk-code live\`: the title opens it, and it stands open while the step is not done. The output follows its end while it grows, unless the reader scrolls up.
 - **States**: \`done\`, \`current\`, \`pending\`, \`error\`, and \`skipped\` or \`cancelled\` for steps that did not run to their end.
 - **Many jobs at once** (checks): one \`bk-steps\` for each workflow under a small heading, the summary in the heading of the card.
-- **History**: past runs are rows of a \`bk-item-group\`; each opens its run. A status dot and the text say the result (the dot is decorative; the text names the result).
+- **History in a pane**: each run is a \`bk-steps-item\` on its own, the same row as a step: the marker says the result, \`end\` the duration, the title opens the run. The run is its \`bk-steps\` in \`output\` (a run of one step: its \`bk-code\`). "Cancel run" stands under the open run, not in the row. One run stands open at a time.
+- **History on a page**: past runs are rows of a \`bk-item-group\`; each opens the page of its run. A status dot and the text say the result (the dot is decorative; the text names the result).
 - **Announce** a change of the result (\`announce()\`), not each line of output.`,
       },
     },
@@ -119,7 +121,37 @@ export const Checks: StoryObj = {
   </bk-card>`,
 };
 
-/** Past runs: each row opens its run; the status dot and the text say the result. */
+/**
+ * The jobs of an app in a side pane: each run is a step on its own. The marker says the result, the title opens the
+ * run under it. Markers, titles, times and chevrons of the runs and of their steps line up.
+ */
+export const HistoryInAPane: StoryObj = {
+  parameters: { width: "md" },
+  render: () => {
+    const runs: { heading: string; state: string; when: string; time: string; open?: boolean; steps?: Step[]; output?: string }[] = [
+      { heading: "Deploy to staging", state: "current", when: "Started 2 minutes ago", time: "2:00", open: true, steps: [
+        { heading: "Install packages", state: "done", time: "0:42", output: "added 812 packages in 41s" },
+        { heading: "Build assets", state: "done", time: "1:10" },
+        { heading: "Run migrations", state: "current", time: "0:08", description: "2 of 3 migrations applied", output: migrate },
+        { heading: "Warm up caches", state: "pending" },
+      ] },
+      { heading: "Import customers", state: "error", when: "Yesterday", time: "0:14", output: `${esc}[31m✗${esc}[0m row 214: e-mail is empty` },
+      { heading: "Deploy to staging", state: "done", when: "2 days ago", time: "3:41", output: "Deployed release 2.4" },
+      { heading: "Rebuild the search index", state: "cancelled", when: "3 days ago", time: "0:19", output: "Stopped by Alex Rivera" },
+    ];
+    return html`<div>${runs.map((r) => html`<bk-steps-item state=${r.state} heading=${r.heading} description=${r.when} level="3" .open=${!!r.open}>
+      <span slot="end">${r.time}</span>
+      ${r.steps
+        ? html`<bk-stack slot="output">
+            <bk-steps label=${r.heading}>${r.steps.map(step)}</bk-steps>
+            <bk-bar><bk-button slot="end" size="sm" variant="ghost">Cancel run</bk-button></bk-bar>
+          </bk-stack>`
+        : html`<bk-code slot="output" variant="terminal" ansi tone=${r.state === "error" ? "danger" : "neutral"}>${r.output}</bk-code>`}
+    </bk-steps-item>`)}</div>`;
+  },
+};
+
+/** Past runs on a page: each row opens the page of its run; the status dot and the text say the result. */
 export const History: StoryObj = {
   parameters: { width: "md" },
   render: () => html`<bk-item-group heading="Runs">
