@@ -26,7 +26,7 @@ const REPLACEMENTS: Record<string, string> = {
   radio: "<bk-radio-group>",
 };
 
-/** Types that were already reported, so each one warns once. */
+/** Types that the component already warned about, so each one warns once. */
 const warned = new Set<string>();
 
 /**
@@ -70,8 +70,8 @@ const warned = new Set<string>();
  *
  * - `mask` turns the box into a masked input: a pattern with `9` (digit), `a` (letter), `*` (any character
  *   that is no space) and fixed text (a backslash makes the next character fixed). The user types the raw
- *   characters and the field adds the fixed text; paste and autofill work with or without it, characters that do
- *   not fit are dropped, and the caret stays where the user edits. `value` and the form value are the raw
+ *   characters and the field adds the fixed text; paste and autofill work with or without it, the field drops characters that do
+ *   not fit, and the caret stays where the user edits. `value` and the form value are the raw
  *   characters; `formattedValue` is the text in the box. `pattern` checks the text in the box. A value that
  *   does not fill the mask is invalid (i18n `maskIncomplete`). A mask of digits sets `inputmode="numeric"`
  *   unless `inputmode` is set. `maxlength` does not apply.
@@ -107,7 +107,7 @@ const warned = new Set<string>();
  *
  * @keyboard Enter - Commit the edit (fires `change`); in a form, submit it.
  * @keyboard Escape - Clear a `type="search"` field.
- * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the count is announced near the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
+ * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the field announces the count near the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-text
  */

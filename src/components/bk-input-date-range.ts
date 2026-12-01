@@ -50,7 +50,7 @@ let probe: HTMLInputElement | undefined;
  *   An expression that does not parse, or a start after the end, shows an error (i18n).
  * - **Time** (`time`): values are days with a time, `yyyy-mm-ddThh:mm` (a day alone means the whole day).
  *   The popup gets a start time and an end time (`<bk-input-time>`) and an Apply button; a pick in the
- *   calendar then keeps the popup open so the times can be set. The box takes `01.11.2026 08:00 – 07.11.2026 18:00`.
+ *   calendar then keeps the popup open, so the user can set the times. The box takes `01.11.2026 08:00 – 07.11.2026 18:00`.
  * - **Recent** (`recent-key`): the field keeps the last five ranges the user committed in the app state
  *   (entry `date-range:<recent-key>`, see `<bk-app-state>`) and lists them under the presets; a click sets the range.
  * - **Calendar**: `first-day` and `week-numbers` pass through to the calendar, as on `bk-input-date`.

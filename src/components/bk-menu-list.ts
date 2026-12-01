@@ -42,7 +42,7 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  *
  * - **Keyboard** (WAI-ARIA APG "Menu"): one item is the Tab stop (roving tabindex); ↑/↓ move
  *   (wrapping), Home/End and PageUp/PageDown jump, typing jumps to the next item starting with the
- *   typed text, Enter/Space choose. Disabled and hidden items are skipped.
+ *   typed text, Enter/Space choose. The list skips disabled and hidden items.
  * - **Choosing** an item (click, Enter, Space) fires a native `click` on the item and then a
  *   cancelable `select` on the list (`detail` `{ value, item }`). Checkbox items toggle and radio
  *   items (same `name`) check themselves before `select` fires. A hosting `<bk-menu>` closes after an

@@ -21,7 +21,7 @@ export function logoInitials(name: string) {
 
 /**
  * The mark of a project, an organisation or a service: its logo, or else up to two initials on a
- * colour from `name`. The image always shows whole (`object-fit: contain`), it is never cropped.
+ * colour from `name`. The image always shows whole (`object-fit: contain`). The logo never crops it.
  *
  * Use `bk-avatar` for people and `bk-brand` for the name of the app itself.
  *
@@ -30,8 +30,8 @@ export function logoInitials(name: string) {
  * ```
  *
  * The tile stays empty while the image loads. If the image fails, has no size (a 204 answer) or
- * `src` is empty, the initials show. The result is kept per `src`, so a list that renders again
- * does not flicker. Named by `name` for assistive tech; set `decorative` when the name is written
+ * `src` is empty, the initials show. The logo keeps the result per `src`, so a list that renders again
+ * does not flicker. `name` gives the name for assistive tech; set `decorative` when the page writes the name
  * next to it. Fires no events.
  *
  * @tag bk-logo

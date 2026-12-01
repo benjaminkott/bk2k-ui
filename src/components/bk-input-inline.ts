@@ -13,7 +13,7 @@ export interface InputInlineSaveDetail {
   /**
    * Confirms the save: `done()` closes the field and takes the value, `done(message)` keeps the
    * field open and shows the message. Call `event.preventDefault()` to confirm later (async);
-   * without it the value is taken at once.
+   * without it the field takes the value at once.
    */
   done: (error?: string) => void;
 }
@@ -26,11 +26,11 @@ export interface InputInlineSaveDetail {
  * ```
  *
  * A pencil button next to the text (shown on hover and focus, always on touch screens) makes the
- * text editable in place; a click on the text does the same. The field takes the focus when it opens;
- * rendered open from the start (`editing` in the markup) it waits for the user. On hover the text takes a tint where
- * the frame of the field will stand. The check button takes the pencil's place. Enter or the check saves; Esc
- * or a click outside cancels; Tab out keeps the field open. Esc never reaches a surrounding dialog. Focus returns to the pencil
- * afterwards.
+ * text editable in place; a click on the text does the same. The field takes the focus when it opens.
+ * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text takes a tint where
+ * the frame of the field will stand. The check button takes the pencil's place. Enter or the check saves.
+ * Esc or a click outside cancels. Tab out keeps the field open. Esc never reaches a surrounding dialog.
+ * Focus returns to the pencil afterwards.
  *
  * Editing does not change the look of the line. The field takes the font, weight, colour and line
  * height of the text, the text stays where it is, and the field is as wide as its text. The frame
@@ -41,8 +41,8 @@ export interface InputInlineSaveDetail {
  *
  * Saving fires `save` with `{ value, done }`. For a server round trip call `preventDefault()`,
  * then `done()` on success or `done("Name already taken")` to keep the field open with that
- * error (shown under the field and announced as an alert); the field is busy meanwhile. Without `preventDefault()` the new
- * value is taken right away. An unchanged value closes the field like cancel.
+ * error (shown under the field and announced as an alert); the field is busy meanwhile. Without `preventDefault()` the field
+ * takes the new value right away. An unchanged value closes the field like cancel.
  *
  * **Any field.** Slot a form control in `edit` to edit more than text: a select, a date, a text area, a
  * combobox. Slot `display` for the read view (a badge, a formatted date, a link); without it the view shows

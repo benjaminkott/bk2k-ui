@@ -13,7 +13,7 @@ import { describeKeys, formatKeys, subscribeShortcuts } from "../shortcuts.js";
  * <bk-kbd>Esc</bk-kbd>                   one keycap with literal text
  * ```
  *
- * See `src/shortcuts.ts` for the key syntax. The symbols are hidden from screen readers, which
+ * See `src/shortcuts.ts` for the key syntax. The component hides the symbols from screen readers, which
  * read the keys spelled out instead ("Command Shift P").
  *
  * @slot - Literal key text, used when neither `keys` nor `shortcut` is set.

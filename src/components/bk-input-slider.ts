@@ -39,6 +39,9 @@ import "./bk-input-number.js";
  * slider, the label as its name and the hint as its description. The slider stays one form value and fires `input` and `change`
  * for both ways of editing; the field's own events stay inside.
  *
+ * `orientation="vertical"` turns the slider upright: `min` is at the bottom, `max` at the top, the `start` slot
+ * under the track and the `end` slot above it. The writing direction does not change a vertical track.
+ *
  * `marks` puts ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
  * and labels the values (about ten labels at most); set the property to an array
  * `[{ value: 0, label: "Low" }, { value: 100, label: "High" }]` for your own marks (a mark without a
@@ -78,6 +81,7 @@ import "./bk-input-number.js";
  * @cssprop --bk-input-slider-mark-color - Colour of the mark labels (default --bk-text-muted).
  * @cssprop --bk-input-slider-mark-font-size - Size of the mark labels (default --bk-text-xs).
  * @cssprop --bk-input-slider-mark-gap - Space between the thumb and the mark labels (default --bk-space-1).
+ * @cssprop --bk-input-slider-length - Length of the control column with `orientation="vertical"` (default 4 × the control height).
  * @cssprop --bk-input-slider-gap - Space between slots, track and value (default --bk-space-inline).
  * @cssprop --bk-input-slider-value-color - Colour of the printed value (default --bk-text).
  * @cssprop --bk-input-slider-value-size - Size of the printed value (default --bk-type-small).
@@ -86,7 +90,7 @@ import "./bk-input-number.js";
  * @fires input - While the value changes (drag, keys, typing or stepping in the field of `editable`).
  * @fires change - When a change is committed: on release of a drag, on each key press, on a commit in the field.
  *
- * @keyboard ←, → - Decrease or increase by `step`; the arrows follow the writing direction.
+ * @keyboard ←, → - Decrease or increase by `step`; the arrows follow the writing direction (not on a vertical track).
  * @keyboard ↓, ↑ - Decrease or increase by `step`.
  * @keyboard PageDown, PageUp - Decrease or increase by 10% of the range.
  * @keyboard Home, End - Go to `min` or `max`.
@@ -108,6 +112,7 @@ export class BkInputSlider extends FormControl {
     showValue: { type: Boolean, attribute: "show-value", reflect: true },
     editable: { type: Boolean, reflect: true },
     inputPosition: { attribute: "input-position", reflect: true },
+    orientation: { reflect: true },
     formatOptions: { attribute: false },
     marks: { converter: marksConverter },
     dragging: { state: true },
@@ -133,6 +138,8 @@ export class BkInputSlider extends FormControl {
   declare editable: boolean;
   /** Side of the track where the number field of `editable` sits: `start` or `end` (default). */
   declare inputPosition: "start" | "end";
+  /** `horizontal` (default) or `vertical`: a vertical track runs from `min` at the bottom to `max` at the top. */
+  declare orientation: "horizontal" | "vertical";
   /** Intl.NumberFormat options for the printed value, the number field and `aria-valuetext` (unit, percent, currency). Replace the default, which prints the precision of `step`. */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
   /** Marks on the track: `true` for one on every `step`, or an array of `{ value, label? }`. */
@@ -158,6 +165,7 @@ export class BkInputSlider extends FormControl {
     this.showValue = false;
     this.editable = false;
     this.inputPosition = "end";
+    this.orientation = "horizontal";
     this.dragging = false;
   }
 
@@ -243,7 +251,7 @@ export class BkInputSlider extends FormControl {
 
   private onKeydown(e: KeyboardEvent) {
     if (this.isDisabled || this.dragging) return;
-    const next = keyValue(e.key, this.value, { min: this.lo, max: this.hi, lo: this.lo, hi: this.hi, step: this.step, rtl: this.matches(":dir(rtl)") });
+    const next = keyValue(e.key, this.value, { min: this.lo, max: this.hi, lo: this.lo, hi: this.hi, step: this.step, rtl: this.orientation !== "vertical" && this.matches(":dir(rtl)") });
     if (next === undefined) return;
     e.preventDefault();
     if (this.setFromUser(next)) emit(this, "change");
@@ -254,11 +262,11 @@ export class BkInputSlider extends FormControl {
     const track = e.currentTarget as HTMLElement;
     e.preventDefault(); // no text selection
     this.control?.focus({ preventScroll: true });
-    const valueAt = trackScale(track, this.lo, this.hi, this.matches(":dir(rtl)"));
+    const valueAt = trackScale(track, this.lo, this.hi, this.matches(":dir(rtl)"), this.orientation === "vertical");
     const before = this.value;
     this.dragging = true;
-    this.setFromUser(valueAt(e.clientX));
-    followPointer(e, track, (x) => this.setFromUser(valueAt(x)), (cancelled) => {
+    this.setFromUser(valueAt(e.clientX, e.clientY));
+    followPointer(e, track, (x, y) => this.setFromUser(valueAt(x, y)), (cancelled) => {
       this.dragging = false;
       if (cancelled) {
         if (this.value !== before) {
@@ -310,7 +318,7 @@ export class BkInputSlider extends FormControl {
           ${thumbTemplate({
             id: "thumb", part: "thumb", pos, value: this.value, min: this.lo, max: this.hi, text, disabled, dragging: this.dragging,
             labelledby: this.label ? "label" : undefined, label: this.forwardedName,
-            describedby: describedBy(this.hint, this.validationText), onKeydown: (e) => this.onKeydown(e),
+            describedby: describedBy(this.hint, this.validationText), vertical: this.orientation === "vertical", onKeydown: (e) => this.onKeydown(e),
           })}
           ${marksTemplate(marks, this.lo, this.hi)}
         </div>

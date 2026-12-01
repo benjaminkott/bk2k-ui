@@ -64,7 +64,7 @@ export const WithIcons: Story = {
 
 /**
  * `editable` adds a number field for an exact value. Dragging and keys update the field; a number
- * typed in the field moves the thumb and is clamped and snapped on commit (blur or Enter). The slider
+ * typed in the field moves the thumb. On commit (blur or Enter) the slider clamps and snaps it. The slider
  * stays one form value. `input-position="start"` puts the field before the track.
  */
 export const Editable: Story = {
@@ -93,7 +93,7 @@ export const Range: Story = {
 
 /**
  * `editable` adds a number field for the start before the track and one for the end after it. A
- * number typed in a field moves its thumb and is clamped at the other thumb on commit.
+ * number typed in a field moves its thumb. On commit the slider clamps it at the other thumb.
  */
 export const RangeEditable: Story = {
   parameters: { width: "lg" },
@@ -120,6 +120,17 @@ export const MinGap: Story = {
     .formatOptions=${{ style: "unit", unit: "hour", unitDisplay: "narrow" }}>
     <bk-icon slot="start" name="schedule"></bk-icon>
   </bk-input-slider-range>`,
+};
+
+/** `orientation="vertical"` turns the slider upright: `min` at the bottom, `max` at the top. The `end` slot sits above the track. */
+export const Vertical: Story = {
+  render: () => html`<bk-cluster align="start">
+    <bk-input-slider orientation="vertical" aria-label="Volume" value="60">
+      <bk-icon slot="start" name="remove"></bk-icon><bk-icon slot="end" name="add"></bk-icon>
+    </bk-input-slider>
+    <bk-input-slider orientation="vertical" size="sm" aria-label="Brightness" value="30"></bk-input-slider>
+    <bk-input-slider orientation="vertical" aria-label="Quality" min="0" max="5" step="1" value="3" marks></bk-input-slider>
+  </bk-cluster>`,
 };
 
 /** `marks` puts ticks on the track and labels under it: on every `step`, or at values you choose. */
@@ -152,6 +163,7 @@ export const States: Story = {
     <bk-input-slider label="Disabled" value="40" disabled></bk-input-slider>
     <bk-input-slider label="At the minimum" value="0" show-value></bk-input-slider>
     <bk-input-slider label="Editable" value="40" editable></bk-input-slider>
+    <bk-input-slider data-state="focus" orientation="vertical" aria-label="Vertical, Focus" value="40"></bk-input-slider>
     <bk-input-slider data-state="focus" data-state-part="input" label="Editable, field focused" value="40" editable></bk-input-slider>
     <bk-input-slider label="Editable, disabled" value="40" editable disabled></bk-input-slider>
   </bk-grid>`,

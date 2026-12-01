@@ -45,7 +45,7 @@ export const Initials: Story = { name: "No image → initials", args: { src: "" 
 
 export const BrokenImage: Story = { name: "Image fails → initials", args: { name: "example-hosting", src: "/does-not-exist.png" } };
 
-/** In a list of projects: the logo is the start visual of each row, the name is written next to it. */
+/** In a list of projects: the logo is the start visual of each row, the name stands next to it. */
 export const InAList: Story = {
   name: "In a list",
   parameters: { width: "sm" },

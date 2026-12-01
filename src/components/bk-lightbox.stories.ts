@@ -130,7 +130,7 @@ export const Strip: Story = {
   </bk-lightbox>`,
 };
 
-/** Thumbnail states: hover, keyboard focus, pressed. The viewer itself is shown inline under "Image Viewer". */
+/** Thumbnail states: hover, keyboard focus, pressed. The story "Image Viewer" shows the viewer itself inline. */
 export const States: Story = {
   render: () => html`<bk-lightbox style="--bk-lightbox-thumb-size: 140px">
     <img src=${items[0].src} alt="Rest">

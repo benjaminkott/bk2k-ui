@@ -30,14 +30,14 @@ import "./bk-listbox.js";
  * (see `<bk-listbox>`).
  *
  * - **Search**: typing filters the options with the match of `<bk-combobox>` (accent and case blind by the
- *   rules of the locale, every typed word). The number of matches is announced.
+ *   rules of the locale, every typed word). The component announces the number of matches.
  * - **Keyboard**: focus starts in the search field (`focus()`). ↓ moves into the list; ↑ on the first option
  *   goes back to the field. The list has the keyboard of `<bk-listbox>`. Escape in the field clears it, a second
  *   Escape closes a popover around it.
  * - **Values**: `values` holds all chosen values, also those that the search hides. `input` fires on each
  *   change. `change` fires on Apply and on Reset, so a filter changes the page once. Reset clears `values`.
  * - **Selected options**: `pin-selected` lists the chosen options first.
- * - **Form**: it is a form field like `<bk-listbox>`: with `name` each chosen value is submitted under that name (also the
+ * - **Form**: it is a form field like `<bk-listbox>`: with `name` the field submits each chosen value under that name (also the
  *   values that the search hides); `required` needs one chosen value; a form reset returns to the first `values`; `disabled`
  *   (also of a fieldset) turns the search and the list off.
  *

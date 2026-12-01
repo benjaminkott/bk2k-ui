@@ -162,7 +162,7 @@ export class BkInputTime extends TextField {
   /** Initial value, restored on form reset. Defaults to the `value` attribute. */
   defaultValue = "";
 
-  /** The clock the segments were filled in. */
+  /** The clock (12-hour or 24-hour) that the segments show. */
   private segCycle: Cycle = "h23";
   /** The value had seconds other than 0: show them even with a whole-minute step. */
   private valueSeconds = false;

@@ -22,7 +22,7 @@ import "./bk-button.js";
  *   why ("This is the first version", i18n `branchFirst`, `branchLast`). The app shows the version
  *   of `index`.
  * - The position ("2 / 3", i18n `branchPosition`) is a polite status: a screen reader hears the new
- *   position after a step. The group is named "Versions" (i18n `branchesLabel`, `label`).
+ *   position after a step. The group has the name "Versions" (i18n `branchesLabel`, `label`).
  * - With one version or none it is hidden.
  *
  * Content, no surface. In the `actions` slot of a `bk-message` it shows with the other actions

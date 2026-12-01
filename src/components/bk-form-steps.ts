@@ -46,12 +46,12 @@ function matches(when: string, data: FormData) {
  * </bk-form-steps>
  * ```
  *
- * - **One step shows.** The other steps are hidden, not removed: the browser submits every value once, natively, as
+ * - **One step shows.** The component hides the other steps and does not remove them: the browser submits every value once, natively, as
  *   one form. Use `<bk-fieldset>` or `<fieldset>` for a step.
  * - **Next validates the step.** The fields of the current step report their problems and the flow stays.
  *   On the last step Next reads "Submit" and submits the form. Enter in a field does the same as Next.
  * - **`data-when="field=value"`** shows a step only while a field of the form has that value (`field!=value`: while it
- *   has not). A skipped step is disabled, so it neither blocks nor submits.
+ *   has not). The component disables a skipped step, so it neither blocks nor submits.
  * - **Progress.** The element says "Step 2 of 3" (a live region). A `<bk-steps slot="progress">` with one
  *   `<bk-steps-item>` for each step shows it as a list: the element sets the `state` of the items, and hides the item of a skipped step.
  * - **`step` event**: cancelable, fired before the step changes, with `{ from, to, direction }`. Cancel it to keep the step

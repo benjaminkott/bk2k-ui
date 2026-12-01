@@ -35,7 +35,7 @@ export type FilterBarRemoveDetail = { key: string };
  * - The chips are a `bk-chip-group`: one Tab stop, arrow keys between the chips, Backspace or
  *   Delete removes the chip with the focus.
  * - Without items the chips and Clear all are not shown; the `start` and `end` slots stay.
- * - A change of the number of items after the first render is announced ("2 filters active").
+ * - The component announces a change of the number of items after the first render ("2 filters active").
  * - Content without a surface: a row that wraps, like a `bk-cluster`.
  *
  * `bk-table` shows its own filters (`th[data-filter]`) in a filter bar above the rows.

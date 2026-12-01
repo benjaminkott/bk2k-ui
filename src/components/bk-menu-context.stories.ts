@@ -88,8 +88,8 @@ export const Keyboard: Story = {
 };
 
 /**
- * `contextTarget` is set before `open` fires: the menu adapts to the row. A file shared with you
- * can't be renamed or deleted, and checkbox items keep the menu open.
+ * The menu sets `contextTarget` before `open` fires, so the menu adapts to the row. A file shared with
+ * you has no rename or delete, and checkbox items keep the menu open.
  */
 export const PerRow: Story = {
   name: "Items per row",

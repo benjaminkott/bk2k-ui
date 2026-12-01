@@ -24,7 +24,7 @@ const MAX_ZOOM = 4;
  *
  * **Without dragging.** Drag the picture, or use the keyboard: the arrow keys move it (Shift: larger steps), `+` and `-` zoom,
  * `0` resets. Every drag has a single-pointer alternative: four move buttons, two zoom buttons and a zoom slider. The frame
- * is a named group; changes are announced politely after a short pause.
+ * is a named group; the component announces changes politely after a short pause.
  *
  * **The value.** The form value is the crop rectangle in source pixels, `x,y,width,height` (`"120,40,600,600"`): a server crops
  * the original with it. `toBlob()` crops in the browser and returns the image (for a preview or an upload); the source has to
@@ -334,7 +334,7 @@ export class BkImageCrop extends FormControl {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
     this.drag = undefined;
-    // What the picture was moved to is kept: the clamped centre.
+    // The component keeps the clamped centre that the picture moved to.
     const g = this.geometry();
     if (g) { this.cx = g.cx; this.cy = g.cy; }
     if (d.moved) this.commit("change");

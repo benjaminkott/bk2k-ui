@@ -45,7 +45,7 @@ type Story = StoryObj<Args>;
 /** One Tab stop. Left and Right move between the titles; Down opens a menu; once one is open, Left, Right and hover switch to the next menu. */
 export const Playground: Story = {};
 
-/** A title that is off is skipped by the arrow keys. */
+/** The arrow keys skip a title that is off. */
 export const Disabled: Story = {
   render: () => html`<bk-menu-bar label="Application">
     <bk-menu>${title("File")}<bk-menu-item value="new">New</bk-menu-item></bk-menu>

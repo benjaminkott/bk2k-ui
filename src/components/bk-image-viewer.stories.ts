@@ -74,7 +74,7 @@ function screenshot() {
 
 /**
  * A small screenshot: the toolbar shows the zoom in real pixels. 1 (or the actual-size button)
- * shows it at 100 %; from 300 % on, pixels are drawn sharp, so the text stays readable.
+ * shows it at 100 %; from 300 % on, the viewer draws pixels sharp, so the text stays readable.
  */
 export const Screenshot: Story = {
   render: () => html`<div class="demo-frame demo-rounded" style="--demo-frame-height: 22.5rem">

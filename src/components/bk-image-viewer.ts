@@ -13,7 +13,7 @@ import { revealInside } from "../internal/scroll.js";
 export interface ImageViewerItem {
   /**
    * Thumbnail (filmstrip, placeholder while `full` loads). Also the full image if `full` is missing.
-   * Any aspect ratio: the placeholder is cut to the shape of the full image.
+   * Any aspect ratio: the viewer cuts the placeholder to the shape of the full image.
    */
   src: string;
   /** Alternative text of the image. */
@@ -36,7 +36,7 @@ export interface ImageViewerChangeDetail {
 const MAX_SCALE = 8;
 /** At most this many screen pixels per image pixel (a small screenshot zooms further than 8×). */
 const MAX_PIXEL_ZOOM = 16;
-/** From this many screen pixels per image pixel on, pixels are drawn sharp instead of smoothed. */
+/** From this many screen pixels per image pixel on, the viewer draws pixels sharp instead of smoothed. */
 const PIXELATED_FROM = 3;
 const ZOOM_STEP = 1.5;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -60,14 +60,14 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  *
  * The toolbar shows the zoom level in percent of the image's real pixels (100 % = one image pixel
  * per screen pixel) and has buttons to zoom out and in, to fit the image to the view and to show
- * it at its actual size. From 3 screen pixels per image pixel on, pixels are drawn sharp, so text
- * in a zoomed screenshot stays readable; zoom goes up to 8× the fitted size or 16 screen pixels
+ * it at its actual size. From 3 screen pixels per image pixel on, the viewer draws pixels sharp, so text
+ * in a zoomed screenshot stays readable. Zoom goes up to 8× the fitted size or 16 screen pixels
  * per image pixel, whichever is more. On narrow screens only the zoom buttons stay.
  *
  * Keys (while the viewer has focus; it is a focusable region): ← → previous/next (pan when
  * zoomed, as do ↑ ↓), Home/End first/last, + and − zoom, 0 fits, 1 shows the actual size. Pointer: double-click or
  * double-tap toggles zoom, wheel or pinch zooms around the pointer, drag pans when zoomed, swipe
- * left/right switches images. The full image loads only when shown; its neighbours are preloaded.
+ * left/right switches images. The full image loads only when shown; it preloads its neighbours.
  *
  * **Pan without dragging.** While the image is zoomed, a group of four arrow buttons (`pan` part) at the
  * bottom of the image moves it in steps (the same step as the arrow keys). A double click or double tap
@@ -539,7 +539,7 @@ export class BkImageViewer extends LitElement {
       if (!f) return;
       f.classList.toggle("animate", this.smooth);
       f.style.transform = `translate3d(${this.tx + this.swipeX}px, ${this.ty}px, 0) scale(${this.scale})`;
-      // Screen pixels per image pixel: the zoom level, and whether pixels are drawn sharp.
+      // Screen pixels per image pixel: the zoom level, and whether the viewer draws pixels sharp.
       const ratio = this.natural.w ? this.scale / this.actualScale : 0;
       this.image?.classList.toggle("pixelated", ratio >= PIXELATED_FROM);
       const level = this.renderRoot.querySelector(".level");

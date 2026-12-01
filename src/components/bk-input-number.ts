@@ -16,7 +16,7 @@ import "./bk-icon.js";
  * - **Keyboard**: ArrowUp/ArrowDown change the value by `step`, PageUp/PageDown by 10 steps,
  *   Home/End go to `min`/`max` (when set).
  * - **Typing**: the field takes the number in the locale's format ("1.234,5" in German). On commit
- *   (blur or Enter) the value is clamped to `min`/`max`, snapped to `step` and printed with
+ *   (blur or Enter) the field clamps the value to `min`/`max`, snaps it to `step` and prints it with
  *   `Intl.NumberFormat`; text that is no number goes back to the last value.
  * - **Value**: a string like the native number input (`""` when empty; `valueAsNumber` gives the
  *   number, NaN when empty). The form gets the plain number ("1234.5"), not the formatted text.

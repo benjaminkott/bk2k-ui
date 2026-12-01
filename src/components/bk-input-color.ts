@@ -16,7 +16,7 @@ let uid = 0;
  * A colour field with a fully styled picker, in every browser. For a picker inline on the page
  * use `<bk-color-panel>`.
  *
- * The native colour input can not be styled.
+ * The native colour input cannot be styled.
  *
  * The box shows a swatch and the value; it opens a non-modal dialog with a `<bk-color-panel>`:
  * saturation/brightness area, hue slider, optional opacity slider (`alpha`), a text field that
@@ -30,7 +30,7 @@ let uid = 0;
  * Behaves like a form field: `value` is a CSS colour string in `format` (`hex` by default, also
  * `rgb` or `oklch`), "" for no colour. Form-associated (`name`, `required`, reset, disabled
  * fieldsets, `<label for>`). Fires `input` while the colour changes and `change` when a change is
- * committed. Values set from outside are normalised to `format`; text that is not a colour gives "".
+ * committed. The field normalises values that an app sets to `format`; text that is not a colour gives "".
  *
  * Extras in the box (the shared text field extras of `bk-input-text`): `clearable` shows a clear
  * button while there is a colour; it sets the value to "" (no colour) and fires `input` and
@@ -98,7 +98,7 @@ export class BkInputColor extends TextField {
 
   private readonly key = `bk-color-picker-${++uid}`;
   private stopAnchor?: () => void;
-  /** The panel is rendered from the first open on, so the close transition keeps its content. */
+  /** The component renders the panel from the first open on, so the close transition keeps its content. */
   private opened = false;
   private focusPending = false;
   private triggerWasOpen: boolean | null = null;

@@ -46,8 +46,8 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  *
  * Form-associated like a native `<input type="file">`: the files are the form value (each one
  * under `name` in the submitted `FormData`), `required` blocks the submit while no file is chosen,
- * form reset clears the list, a disabled `<fieldset>` disables it. Files dropped or pasted that do
- * not match `accept` are left out. Without `multiple` a new file replaces the chosen one; with it,
+ * form reset clears the list, a disabled `<fieldset>` disables it. The field leaves out files, dropped
+ * or pasted, that do not match `accept`. Without `multiple` a new file replaces the chosen one; with it,
  * new files are added to the list. Read the files from `files`.
  *
  * With `folders` the zone takes folders too: a dropped folder gives all the files in it, and a

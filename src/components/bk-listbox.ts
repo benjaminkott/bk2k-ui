@@ -34,7 +34,7 @@ let uid = 0;
  *
  * - **Options** are `<option>`/`<optgroup>` children (read as data) or the `options` property.
  *   `data-icon` adds an icon, `data-description` a second line (`description` in the data);
- *   disabled options are skipped.
+ *   the list skips disabled options.
  *   `data-meta` puts quiet text at the end of the row (where an item lives), `data-badge` a short
  *   tag (the kind of an item), `data-status` a status dot in that tone before the label. The dot
  *   only adds colour: say the status in the label or description too.

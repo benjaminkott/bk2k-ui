@@ -193,7 +193,7 @@ export class BkInputSliderRange extends FormControl {
     const g = this.gap;
     let start = Number.isFinite(this.startValue) ? this.startValue : this.lo;
     let end = Number.isFinite(this.endValue) ? this.endValue : this.hi;
-    // The value that was set keeps its place; the other one gives way.
+    // The value that the app set keeps its place; the other one gives way.
     if (changed.has("endValue") && !changed.has("startValue")) {
       end = this.fit(end, this.lo + g, this.hi);
       start = this.fit(start, this.lo, end - g);

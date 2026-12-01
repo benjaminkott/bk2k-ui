@@ -70,7 +70,7 @@ export class BkMenuContext extends BkMenu {
   contextTarget: Element | null = null;
 
   private returnTo: HTMLElement | null = null;
-  /** The next open was placed by `showAt()` (else `show()` places it at the start of the area). */
+  /** `showAt()` placed the next open (else `show()` places it at the start of the area). */
   private placed = false;
   private keyOpenedAt = -Infinity;
   private press?: { id: number; x: number; y: number; target: Element; timer: ReturnType<typeof setTimeout>; long: boolean };

@@ -55,14 +55,14 @@ const isControl = (el: Element): el is HTMLElement =>
  * `editing` is an edit mode for lists the user manages (favourites, saved items). With `selection="multiple"` each
  * row shows a checkbox at the start, so the user selects rows for a bulk action; a `handle` slot of the row
  * shows at the end. Links in rows do not open while the mode is on.
- * The mode change is announced. Entering the mode moves focus to the first row; leaving it returns focus to the
+ * The group announces the mode change. Entering the mode moves focus to the first row; leaving it returns focus to the
  * element that had it when the mode started (the "Edit" button). The app owns the button and the bulk bar.
  *
  * ```html
  * <bk-item-group label="Favourites" selection="multiple" editing>…</bk-item-group>
  * ```
  *
- * **Reordering.** A row with a `handle` (a `<bk-button slot="handle">`) can be moved while the group is `editing`, with the
+ * **Reordering.** A row with a `handle` (a `<bk-button slot="handle">`) can move while the group is `editing`, with the
  * logic of `bk-sortable`: drag the handle with the pointer, or focus it and press Space or Enter, then the arrow keys,
  * then Space or Enter again (Escape cancels). A click on the handle, or ContextMenu / Shift+F10, opens a menu with Move up,
  * Move down, Move to top and Move to bottom: the way without a drag. A drop fires the cancelable `reorder` on the group;
@@ -223,7 +223,7 @@ export class BkItemGroup extends BkSortable {
       it.setSelectState({ selected: chosen.has(it.itemValue) });
       const t = it === entry ? 0 : -1;
       if (it.tabIndex !== t) it.tabIndex = t;
-      // The controls of a row are reached with →, not with Tab.
+      // The user reaches the controls of a row with →, not with Tab.
       for (const c of this.controlsOf(it)) if (c.tabIndex !== -1) c.tabIndex = -1;
     }
   }

@@ -18,7 +18,7 @@ import "./bk-kbd.js";
  * onShortcut("help", () => document.querySelector("#keys").show());
  * ```
  *
- * Shortcuts marked `hidden` are left out; set `shortcuts` to list your own array instead.
+ * The list leaves out shortcuts marked `hidden`; set `shortcuts` to list your own array instead.
  *
  * @csspart group - One group (a `<section>`).
  * @csspart group-heading - A group heading.

@@ -31,14 +31,14 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * ```
  *
  * The menu is behaviour: a popover (the overlay surface) around a `<bk-menu-list>`, which holds the
- * items (the children are slotted into it) and brings the list keyboard, typeahead, checkbox and
+ * items (the menu slots the children into it) and brings the list keyboard, typeahead, checkbox and
  * radio items and the `select` event. The same list works inline, for example as an actions list in a
  * sidebar.
  *
  * Keyboard: on the trigger Enter, Space and ↓ open the menu and focus the first item (the checked
  * radio item, if there is one: the current choice), ↑ focuses the last. In the menu ↑/↓ move (wrapping), Home/End jump, typing jumps to the next item
  * starting with the typed text, Enter/Space choose, Esc closes and returns focus to the trigger,
- * Tab closes and moves on. Disabled items are skipped. The highlight follows the pointer.
+ * Tab closes and moves on. The menu skips disabled items. The highlight follows the pointer.
  *
  * Choosing an item fires a native `click` on the item and a cancelable `select` (it bubbles out
  * of the menu), then closes the menu; call `preventDefault()` on `select` to keep it open (for example

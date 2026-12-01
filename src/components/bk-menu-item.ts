@@ -31,7 +31,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * A plain item is a `menuitem`; `type="checkbox"` and `type="radio"` make it a
  * `menuitemcheckbox` / `menuitemradio` that shows a check while `checked` (radio items with the
  * same `name` in one menu exclude each other). With `href` it is a real link, so middle-click and
- * "open in new tab" work. Disabled items are skipped by the keyboard and can't be chosen.
+ * "open in new tab" work. The keyboard skips disabled items, and the user can't choose them.
  *
  * `current` marks the entry that stands for what is open or entered now (the page you are on, the
  * folder typed in a field above the list): it gets the selected background and `aria-current`.

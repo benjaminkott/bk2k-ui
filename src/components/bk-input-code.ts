@@ -236,7 +236,7 @@ export class BkInputCode extends FormControl {
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if (changed.has("autofocus") && this.autofocus) this.focus();
-    // Keep the native values in step when the value was set from outside or an input was cancelled.
+    // Keep the native values in step when an app sets the value or a listener cancels an input.
     this.renderRoot.querySelectorAll<HTMLInputElement>("input").forEach((b, k) => {
       const c = this.value[k] ?? "";
       if (b.value !== c) b.value = c;

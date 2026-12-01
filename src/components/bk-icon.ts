@@ -72,7 +72,7 @@ export class BkIcon extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues) {
-    // Host ARIA is set here (once per change), never during render.
+    // This code sets the host ARIA (once per change), never during render.
     if (!changed.has("label")) return;
     if (this.label) {
       this.setAttribute("role", "img");
@@ -104,7 +104,7 @@ export class BkIcon extends LitElement {
 
 /**
  * One Lit template per icon SVG string, shared by every `<bk-icon>` showing it. Lit caches parsed
- * templates by their strings array, so the SVG is parsed once per page instead of once per icon
+ * templates by their strings array, so Lit parses the SVG once per page instead of once per icon
  * (unsafeSVG would build a fresh template for each instance).
  */
 const templates = new Map<string, TemplateResult>();

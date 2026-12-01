@@ -140,7 +140,7 @@ export class BkFieldset extends LitElement {
   private disableControls() {
     for (const el of this.querySelectorAll("*")) {
       if (!isFormControl(el)) {
-        // A custom element that is not defined yet can be a form control: apply again once it is.
+        // A custom element that is not defined yet can be a form control: apply the state again once it is defined.
         if (el.localName.includes("-") && !customElements.get(el.localName) && !this.waiting.has(el.localName)) {
           this.waiting.add(el.localName);
           customElements.whenDefined(el.localName).then(() => {
