@@ -245,8 +245,8 @@ Run checks only through these commands. Do not write your own chains of check co
 - `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars` and `visual` on the
   stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It prints
   one line for each check. The full output is in `.run/verify/<check>.log`.
-- A change to a shared file (`tokens.ts`, `internal/styles.ts`, `.storybook/`, the dependencies)
-  touches all stories. Then `make verify` is as long as `make verify-all`.
+- A change to a shared file (`tokens.ts`, `base` in `internal/styles.ts`, `.storybook/`, the
+  dependencies) touches all stories. Then `make verify` is as long as `make verify-all`.
 - `make verify` without an uncommitted change in `src/` checks no stories. To check the last
   commit, use `node scripts/verify.mjs --changed=HEAD~1`.
 - `make visual` compares the working tree with HEAD. It shoots each story at 1280 px in light and
@@ -271,7 +271,8 @@ How to run them:
 - One check run at a time on the machine. `make verify`, `make test` (also in `make check`) and
   each browser check take a lock (`scripts/lock.mjs`). A run of another session waits and prints
   `waiting for another check run: …`. This is correct. Do not stop it and do not work around it.
-  A lock whose process is gone is taken over.
+  A lock whose process is gone is taken over. The wait counts against the timeout of the tool
+  call. If the call ends while it waits, run the command again. Do not run it in the background.
 - `.run/verify/`, `.run/visual/` and `.run/states/` are shared: the last run wins. Read the logs
   of your run directly after it.
 - What a change touches (`node scripts/affected.mjs` prints it): a change of a component touches
@@ -282,6 +283,18 @@ How to run them:
   in `internal/styles.ts`, `.storybook/` (except `docs-page.ts`, `manager.ts`) or the dependencies
   touches all stories. A change of messages in `i18n.ts` touches only the files that use the
   changed keys.
+
+Keep `--changed` exact. `scripts/affected.mjs` reads the source as text, so write it in the forms
+it reads:
+- Render an element of the library in a template (`<bk-x`) or with `createElement("bk-x")`. Do not
+  keep its tag in a variable or build it from parts.
+- Write a message in `i18n.ts` on one line: `  key: …,` at the top level of the catalog. Use a key
+  as a whole string (`"key"`), or with a fixed prefix in a template (`` `presence_${status}` ``).
+- Give each export of a plain module its own top-level declaration. Put its doc comment directly
+  above it.
+- If a change needs a form that the script does not read, extend `scripts/affected.mjs` in the same
+  change. Test it with `node scripts/affected.mjs`: the list must contain every story that shows
+  the change.
 
 ## Releases
 
