@@ -107,3 +107,11 @@ export const Quotes: Story = {
 export const Quiet: Story = {
   render: (a) => html`<bk-prose style="--bk-prose-fg: var(--bk-text-muted); --bk-prose-font-size: var(--bk-type-small)" .html=${a.html}></bk-prose>`,
 };
+
+/** A link in the text at rest and with keyboard focus. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-prose .html=${`<p>Read the <a href="#notes">release notes</a> before you update.</p>`}></bk-prose>
+    <bk-prose data-state="focus" .html=${`<p>Read the <a href="#guide">migration guide</a> before you update.</p>`}></bk-prose>
+  </bk-stack>`,
+};

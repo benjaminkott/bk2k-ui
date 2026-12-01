@@ -119,3 +119,12 @@ export const TypeRoles: Story = {
     <bk-text mono>Mono text: 0123456789</bk-text>
   </bk-stack>`,
 };
+
+/** The button of an `expandable` text at rest and with keyboard focus. */
+export const States: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-text overflow="lines" lines="2" expandable>${long}</bk-text>
+    <bk-text overflow="lines" lines="2" expandable data-state="focus">${long}</bk-text>
+  </bk-stack>`,
+};
