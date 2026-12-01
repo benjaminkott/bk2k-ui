@@ -1,8 +1,8 @@
 // All checks before a commit, one after the other, with one short result line each.
 //
-//   node scripts/verify.mjs            typecheck, tests, build, then the browser checks on the
-//                                      stories the uncommitted change touches (--changed)
-//   node scripts/verify.mjs --all      the browser checks on all stories
+//   node scripts/verify.mjs            typecheck, the touched tests, build, then the browser checks
+//                                      on the stories the uncommitted change touches (--changed)
+//   node scripts/verify.mjs --all      all tests, the browser checks on all stories
 //   node scripts/verify.mjs --changed=<ref>     the change since a commit (visual compares with it)
 //   node scripts/verify.mjs --only=a11y,states   some checks only
 //
@@ -18,7 +18,7 @@ const scope = argv.includes("--all") ? [] : [since ?? "--changed"];
 const only = argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 const CHECKS = [
   ["typecheck", "npm", ["run", "--silent", "typecheck"]],
-  ["test", "npm", ["test", "--silent"]],
+  ["test", "node", ["scripts/test.mjs", ...scope]],
   ["build", "npm", ["run", "--silent", "build"]],
   ["a11y", "node", ["scripts/a11y.mjs", ...scope]],
   ["controls", "node", ["scripts/controls.mjs", ...scope]],

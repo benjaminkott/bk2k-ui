@@ -41,13 +41,16 @@ verify: ## Before every commit: typecheck, tests, build, browser checks on the c
 verify-all: ## verify with the browser checks on all stories
 	@node scripts/verify.mjs --all
 
-check: typecheck test build ## Typecheck, tests and build only (fast, while you work)
+check: ## Typecheck, the tests the change touches, build (fast, while you work)
+	@$(MAKE) --no-print-directory typecheck
+	@node scripts/test.mjs --changed
+	@$(MAKE) --no-print-directory build
 
 typecheck: ## TypeScript check
 	npm run typecheck
 
-test: ## Component tests (Vitest in headless Chromium); waits for a check run of another session
-	@node scripts/lock.mjs npm test
+test: ## All component tests (Vitest in headless Chromium); ARGS=--changed for the touched ones
+	@node scripts/test.mjs $(ARGS)
 
 a11y: ## axe-core WCAG 2.2 AA check of every story, light and dark
 	@node scripts/a11y.mjs $(ARGS)

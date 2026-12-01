@@ -1,13 +1,17 @@
-// Which story files a change touches. The check scripts use it for `--changed`: they check only
-// the stories of those files instead of all ~700 stories.
+// Which story files and test files a change touches. The check scripts use it for `--changed`:
+// they check only the stories of those files instead of all ~1100 stories. `make verify` runs
+// only the touched test files.
 //
 // Changed files come from git (working tree and index against HEAD, plus new files). A changed
 // plain module (internal/, i18n, tokens, story parts) touches every file that imports it, up to
-// the first component. A touched component touches the components that use its tag (`<bk-kbd`,
-// `"bk-kbd"`), one step. A plain module whose change stays in some of its exports (a change
-// of `focusRing` in internal/styles.ts) touches only the files that import one of them, and the
-// exports of the module that use it. A story file is touched when it is changed, imports a
-// touched plain module, or uses a touched tag. `src/index.ts` passes nothing on: it imports everything.
+// the first component. A plain module whose change stays in some of its exports (a change of
+// `focusRing` in internal/styles.ts) touches only the files that import one of them, and the
+// exports of the module that use it. A component passes a change on to the files that import
+// one of its changed exports (bk-drawer extends BkDialog), and to the components that render its
+// tag, one step. A story or test file is touched when it is changed, is reached so, or uses a
+// touched tag (itself or in a plain module it imports). A test that reads the whole library
+// (`import.meta.glob`) runs on every change in src/. `src/index.ts` passes nothing on: it
+// imports everything.
 // A change outside `src/` that shapes every story (.storybook/, the dependencies, tsconfig)
 // touches all stories: `affectedStoryFiles()` returns null then. Some files touch less:
 // - `src/i18n.ts`: a change of messages only touches the files that use the changed keys. A change
@@ -16,12 +20,14 @@
 // - `.storybook/docs-page.ts`, `.storybook/manager.ts`: the docs page and the manager UI. They
 //   touch no story.
 //
-//   node scripts/affected.mjs [<git ref>]   prints the touched story files
+//   node scripts/affected.mjs [<git ref>]          prints the touched story files
+//   node scripts/affected.mjs --tests [<git ref>]  prints the touched test files
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
 
 const ALL = /^(\.storybook\/|package-lock\.json$|vite\.config|tsconfig|custom-elements-manifest)/;
+const ALL_TESTS = /^(package-lock\.json$|vite(st)?\.config|tsconfig|custom-elements-manifest)/;
 const NO_STORY = /^\.storybook\/(docs-page|manager)\.ts$/;
 const I18N = "src/i18n.ts";
 const DEPENDENCIES = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides"];
@@ -41,7 +47,7 @@ function tsFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
     const p = join(dir, d.name);
     if (d.isDirectory()) return tsFiles(p);
-    return /\.ts$/.test(d.name) && !/\.(test|d)\.ts$/.test(d.name) ? [p] : [];
+    return /\.ts$/.test(d.name) && !/\.d\.ts$/.test(d.name) ? [p] : [];
   });
 }
 
@@ -109,7 +115,8 @@ function sourceGraph() {
     for (const m of t.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:([^"';]*?)\sfrom\s+)?["'](\.[^"']+)["']/gm)) {
       const dep = normalize(join(dirname(f), m[2])).replace(/\.js$/, ".ts");
       deps.push(dep);
-      const list = m[1]?.trim().match(/^\{([^}]*)\}$/)?.[1];
+      // A side-effect import (`import "./bk-x.js"`) gives an empty set.
+      const list = m[1] === undefined ? "" : m[1].trim().match(/^\{([^}]*)\}$/)?.[1];
       const these = list === undefined ? null : new Set(list.split(",").map((n) => n.trim()).filter((n) => n && !n.startsWith("type ")).map((n) => n.split(/\s+as\s+/)[0]));
       from.set(dep, from.get(dep) === null || these === null ? null : new Set([...(from.get(dep) ?? []), ...these]));
     }
@@ -206,10 +213,11 @@ export function storyFilesUsing(tag) {
 /** The source without its comments: a tag in a comment (`Used by <bk-menu>`) is no use of it. */
 const code = (t) => t.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").replace(/(^|[\s;{}(),])\/\/.*$/gm, "$1");
 
-/** Story files (`./src/….stories.ts`, as in Storybook's index) a change touches, or null for all. */
-export function affectedStoryFiles(changed = changedFiles(), ref = "HEAD") {
-  changed = changed.filter((f) => !NO_STORY.test(f));
-  if (changed.some((f) => ALL.test(f)) || (changed.includes("package.json") && dependenciesChanged(ref))) return null;
+/**
+ * The files a change touches (step 1 to 3 at the top), story and test files among them.
+ * `changed` lists the changed files of the repository.
+ */
+function touchedFiles(changed, ref) {
   const { text, imports, names } = sourceGraph();
   if (changed.includes(I18N)) {
     const keys = changedMessageKeys(ref);
@@ -218,23 +226,32 @@ export function affectedStoryFiles(changed = changedFiles(), ref = "HEAD") {
   // tag → the file that defines it
   const tagOf = new Map();
   for (const [f, t] of text) for (const m of t.matchAll(/define\(\s*"(bk-[a-z0-9-]+)"/g)) tagOf.set(f, [...(tagOf.get(f) ?? []), m[1]]);
+  const isComponent = (f) => tagOf.has(f);
+  const isLeaf = (f) => /\.(stories|test)\.ts$/.test(f);
 
   // 1. Plain modules (internal/, i18n, tokens, story parts) pass a change on to everything that
-  //    imports them, up to the first component. A changed plain module whose change stays in
-  //    some exports passes it on only to the files that import one of them.
-  const isComponent = (f) => tagOf.has(f);
+  //    imports them, up to the first component. A changed module whose change stays in some
+  //    exports passes it on only to the files that import one of them. A component passes its
+  //    changed exports on to the files that import them by name.
   const touched = new Set();
-  const partly = new Map(); // module → its changed exports
+  const partly = new Map(); // changed module → its changed exports (null: all)
   for (const f of changed.filter((f) => text.has(f))) {
-    const exports = isComponent(f) || f.endsWith(".stories.ts") ? null : changedExports(f, ref);
-    if (exports) partly.set(f, exports);
-    else touched.add(f);
+    const exports = isLeaf(f) ? null : changedExports(f, ref);
+    if (isComponent(f)) partly.set(f, exports);
+    else if (exports) partly.set(f, exports);
+    if (isComponent(f) || !exports) touched.add(f);
   }
   const reaches = (f, d) => {
-    if (touched.has(d)) return !isComponent(d);
-    const exports = partly.get(d);
     const used = names.get(f).get(d);
-    return !!exports && (used === null || [...used].some((n) => exports.has(n)));
+    if (isComponent(d)) {
+      if (!partly.has(d) && !touched.has(d)) return false;
+      const exports = partly.get(d) ?? null;
+      // A side-effect import passes on nothing: the tag does (step 2).
+      return used === null || [...(used ?? [])].some((n) => !exports || exports.has(n));
+    }
+    if (touched.has(d)) return true;
+    const exports = partly.get(d);
+    return !!exports && (used === null || used.size === 0 || [...used].some((n) => exports.has(n)));
   };
   for (let grew = true; grew; ) {
     grew = false;
@@ -258,22 +275,44 @@ export function affectedStoryFiles(changed = changedFiles(), ref = "HEAD") {
     return new RegExp(`<(${list})(?![a-z0-9-])`).test(t) || new RegExp(`createElement\\(.*["'\`](${list})["'\`]`).test(t);
   };
   for (const [f, t] of text) if (isComponent(f) && !touched.has(f) && renders(code(t), tags)) for (const tag of tagOf.get(f)) tags.add(tag);
-  // 3. A story file is touched when it is changed or reached in step 1, or uses a touched tag in
-  //    its own text or in a plain module it imports (story parts, example frames).
+  // 3. A story or test file is touched when it is changed or reached in step 1, or uses a touched
+  //    tag in its own text or in a plain module it imports (story parts, example frames). A test
+  //    also when it loads a component with a touched tag.
   const memo = new Map();
   const usesTag = (f, seen = new Set()) => {
     if (memo.has(f)) return memo.get(f);
-    if (seen.has(f) || !text.has(f) || f === "src/index.ts" || (isComponent(f) && !f.endsWith(".stories.ts"))) return false;
+    if (seen.has(f) || !text.has(f) || f === "src/index.ts" || isComponent(f)) return false;
     seen.add(f);
     const r = uses(code(text.get(f)), tags) || imports.get(f).some((d) => usesTag(d, seen));
     memo.set(f, r);
     return r;
   };
-  for (const f of text.keys()) if (f.endsWith(".stories.ts") && usesTag(f)) touched.add(f);
-  return [...touched].filter((f) => f.endsWith(".stories.ts")).map((f) => `./${relative(".", f)}`).sort();
+  const loadsTag = (f) => imports.get(f).some((d) => (tagOf.get(d) ?? []).some((t) => tags.has(t)));
+  for (const f of text.keys()) {
+    if (f.endsWith(".stories.ts") && usesTag(f)) touched.add(f);
+    if (f.endsWith(".test.ts") && (usesTag(f) || loadsTag(f))) touched.add(f);
+  }
+  // A test that reads the whole library runs on every change in src/.
+  if (changed.some((f) => f.startsWith("src/"))) for (const [f, t] of text) if (f.endsWith(".test.ts") && t.includes("import.meta.glob")) touched.add(f);
+  return touched;
+}
+
+/** Story files (`./src/….stories.ts`, as in Storybook's index) a change touches, or null for all. */
+export function affectedStoryFiles(changed = changedFiles(), ref = "HEAD") {
+  changed = changed.filter((f) => !NO_STORY.test(f));
+  if (changed.some((f) => ALL.test(f)) || (changed.includes("package.json") && dependenciesChanged(ref))) return null;
+  return [...touchedFiles(changed, ref)].filter((f) => f.endsWith(".stories.ts")).map((f) => `./${relative(".", f)}`).sort();
+}
+
+/** Test files (`src/….test.ts`) a change touches, or null for all. */
+export function affectedTestFiles(changed = changedFiles(), ref = "HEAD") {
+  if (changed.some((f) => ALL_TESTS.test(f)) || (changed.includes("package.json") && dependenciesChanged(ref))) return null;
+  return [...touchedFiles(changed, ref)].filter((f) => f.endsWith(".test.ts")).sort();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const story = affectedStoryFiles(changedFiles(process.argv[2]), process.argv[2]);
-  console.log(story === null ? "all stories" : story.join("\n") || "no stories");
+  const tests = process.argv.includes("--tests");
+  const ref = process.argv.slice(2).find((a) => !a.startsWith("--"));
+  const files = (tests ? affectedTestFiles : affectedStoryFiles)(changedFiles(ref), ref);
+  console.log(files === null ? `all ${tests ? "tests" : "stories"}` : files.join("\n") || `no ${tests ? "tests" : "stories"}`);
 }
