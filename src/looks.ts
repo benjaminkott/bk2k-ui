@@ -28,7 +28,7 @@ export interface Look {
 export const looks = {
   default: {
     label: "Default",
-    description: "Quiet lines, medium corners, Inter.",
+    description: "Round corners, soft shadows, quiet lines, Inter.",
     tokens: {},
   },
   sharp: {
@@ -48,15 +48,12 @@ export const looks = {
   },
   soft: {
     label: "Soft",
-    description: "Raised surfaces with soft shadows, round corners, airy spacing, slower motion.",
+    description: "The default with more room: airy spacing, larger controls, rounder controls and chips, quiet lines, slower motion.",
     palette: "indigo",
     tokens: {
-      "--bk-surface-lift": "0.06",
-      "--bk-radius-scale": "1.4",
       "--bk-radius-chip": "var(--bk-radius-full)",
       "--bk-radius-control": "var(--bk-radius-lg)",
       "--bk-line-strength": "0.6",
-      "--bk-shadow-strength": "1.5",
       "--bk-space-scale": "1.1",
       "--bk-control-scale": "1.08",
       "--bk-motion": "1.3",

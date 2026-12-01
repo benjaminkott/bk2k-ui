@@ -167,13 +167,13 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
 
     /*
      * Elevation knobs: play with the whole depth model through three values.
-     *   --bk-shadow-strength  0 = flat (no shadows), 1 = default, 2 = deep
+     *   --bk-shadow-strength  0 = flat (no shadows), 1 = light, 1.5 = default (soft depth), 2 = deep
      *   --bk-surface-lift     dark mode: how much lighter each layer above the page gets (OKLCH L per level)
      *   --bk-layer-border     border colour of raised/overlay/modal layers (transparent = borderless)
      * Presets: applyElevation() in elevation.ts.
      */
-    --bk-shadow-strength: 1;
-    --bk-surface-lift: 0.05;
+    --bk-shadow-strength: 1.5;
+    --bk-surface-lift: 0.06;
     /*
      * --bk-level  elevation level of the base under a subtree (0 = the page). A layered container
      *             (bk-surface layered) sets 1 on itself: its content steps up from its own colour.
@@ -185,8 +185,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      */
     --bk-bg-light: 0.985;
     --bk-bg-dark: 0.15;
-    /* Corners: every radius step scales with it (0 = square, 1 = default, 1.5 = rounder) */
-    --bk-radius-scale: 1;
+    /* Corners: every radius step scales with it (0 = square, 1 = medium, 1.4 = default, 1.8 = round) */
+    --bk-radius-scale: 1.4;
     /*
      * Character knobs. Each one changes every component at once.
      *   --bk-space-scale    spacing: every space step (0.85 = compact, 1 = default, 1.2 = airy)

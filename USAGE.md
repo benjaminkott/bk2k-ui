@@ -6,6 +6,10 @@ CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in
 
 ## Upgrading: the default accent is indigo; presets are looks without colour
 
+The default corners and depth are those of the old `soft` look: `--bk-radius-scale` is 1.4 (was 1),
+`--bk-shadow-strength` 1.5 (was 1), `--bk-surface-lift` 0.06 (was 0.05). An app that wants the old
+form sets the three knobs to the old values in its bridge file.
+
 The presets are looks now: `@bk2k/ui/presets.js` is `@bk2k/ui/looks.js`, `applyPreset` is
 `applyLook`, `presets` is `looks`, `Preset`/`PresetName`/`PresetTokens` are `Look`/`LookName`/`LookTokens`
 (the script renames the import path, `applyPreset` and the two types; rename `presets` and `Preset` by hand).

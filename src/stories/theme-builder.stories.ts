@@ -58,7 +58,7 @@ const CASES: [string, string][] = [["none", "As written"], ["uppercase", "Upperc
 /** The knobs per section of the panel. */
 const SECTIONS: { heading: string; knobs: Knob[] }[] = [
   { heading: "Shape", knobs: [
-    range("--bk-radius-scale", "Radius scale", 0, 2, 0.05, 1, "Every radius step (0 = square)."),
+    range("--bk-radius-scale", "Radius scale", 0, 2, 0.05, 1.4, "Every radius step (0 = square)."),
     choice("--bk-radius-control", "Control corners", RADII),
     choice("--bk-radius-chip", "Chip corners", RADII),
     choice("--bk-radius-container", "Container corners", RADII),
@@ -73,9 +73,9 @@ const SECTIONS: { heading: string; knobs: Knob[] }[] = [
   { heading: "Lines & depth", knobs: [
     range("--bk-line-strength", "Line strength", 0.3, 2, 0.1, 1),
     toggle("--bk-line-translucent", "Translucent lines", "Ink lines that show on any surface."),
-    range("--bk-shadow-strength", "Shadow strength", 0, 2.5, 0.1, 1, "0 = flat."),
+    range("--bk-shadow-strength", "Shadow strength", 0, 2.5, 0.1, 1.5, "0 = flat."),
     range("--bk-control-shadow-strength", "Control shadow", 0, 2, 0.1, 1, "Buttons, fields, checkboxes only."),
-    range("--bk-surface-lift", "Surface lift (dark)", 0, 0.12, 0.005, 0.05, "How much lighter each layer gets in dark."),
+    range("--bk-surface-lift", "Surface lift (dark)", 0, 0.12, 0.005, 0.06, "How much lighter each layer gets in dark."),
     range("--bk-bg-light", "Page lightness (light)", 0.9, 1, 0.001, 0.985),
     range("--bk-bg-dark", "Page lightness (dark)", 0.08, 0.3, 0.01, 0.15),
   ] },

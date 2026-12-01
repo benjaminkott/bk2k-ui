@@ -8,16 +8,16 @@
  *   applyElevation({ shadowStrength: 0.5, surfaceLift: 0.06 });
  */
 export interface ElevationSettings {
-  /** 0 = no shadows, 1 = default, 2 = deep. */
+  /** 0 = no shadows, 1.5 = default, 2 = deep. */
   shadowStrength: number;
-  /** Dark mode: OKLCH lightness added per layer above the page (default 0.045). */
+  /** Dark mode: OKLCH lightness added per layer above the page (default 0.06). */
   surfaceLift: number;
   /** Border of raised/overlay/modal layers; "transparent" for borderless. */
   layerBorder: string;
 }
 
 export const elevationPresets = {
-  soft: { label: "Soft", description: "Default: light shadows and hairline borders.", settings: { shadowStrength: 1, surfaceLift: 0.045, layerBorder: "var(--bk-line)" } },
+  soft: { label: "Soft", description: "Default: soft shadows and hairline borders.", settings: { shadowStrength: 1.5, surfaceLift: 0.06, layerBorder: "var(--bk-line)" } },
   flat: { label: "Flat", description: "No shadows; layers separate by borders and tone.", settings: { shadowStrength: 0, surfaceLift: 0.035, layerBorder: "var(--bk-line-mid)" } },
   crisp: { label: "Crisp", description: "Subtle shadows, clear borders: dense tools and tables.", settings: { shadowStrength: 0.5, surfaceLift: 0.04, layerBorder: "var(--bk-line-mid)" } },
   deep: { label: "Deep", description: "Pronounced shadows, no borders: airy, content-first apps.", settings: { shadowStrength: 2, surfaceLift: 0.05, layerBorder: "transparent" } },
