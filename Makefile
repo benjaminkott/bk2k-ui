@@ -9,7 +9,7 @@ RUN := scripts/run.sh
 # Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
 ARGS ?=
 
-.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars visual icons outdated clean
+.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing visual icons outdated clean
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -63,6 +63,9 @@ states: ## Simulated interaction states (data-state) look like the real ones; re
 
 bars: ## Nothing in header, nav or status bar overlaps or sticks out, desktop to phone
 	@node scripts/bars.mjs $(ARGS)
+
+spacing: ## Text keeps off the edges of surfaces, tints keep off hairlines, list columns line up
+	@node scripts/spacing.mjs $(ARGS)
 
 visual: ## Screenshots against HEAD (working tree vs. last commit); review page in .run/visual
 	@node scripts/visual.mjs $(ARGS)

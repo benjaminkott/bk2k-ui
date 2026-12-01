@@ -242,7 +242,7 @@ Run checks only through these commands. Do not write your own chains of check co
 | Before every commit | `make verify` | 1–5 min, by the size of the change |
 | When asked | `make verify-all` | ~5 min |
 
-- `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars` and `visual` on the
+- `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars`, `spacing` and `visual` on the
   stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`).
   `make check` and `make verify` run only the test files that the change touches
   (`node scripts/affected.mjs --tests` prints them). A test that reads the whole library
@@ -258,7 +258,13 @@ Run checks only through these commands. Do not write your own chains of check co
   You do not make a baseline. Changed
   screenshots do not fail the check. Look at each changed screenshot in `.run/visual/index.html`.
   Only stories that fail to render fail the check.
-- `make a11y`, `controls`, `states`, `bars` and `visual` alone check all stories. Add
+- `make spacing` measures the spacing in every story, with the interaction states of the States stories in place.
+  Text keeps `--bk-space-1-5` from the edge of a surface. A tint with round corners keeps `--bk-space-1` from a
+  hairline. In a list (`bk-tasks`, `bk-steps`, `bk-item-group`, `bk-accordion`) the ends and the chevrons of the
+  rows end on one edge, also in nested lists. Fix a problem in the component, not in the story. Mark an element
+  that touches an edge on purpose (a picture that bleeds to the edge of a card) with `data-spacing-ok`.
+- Measure a visual change. Do not only look at it: a screenshot does not show a gap of 4 px instead of 8 px.
+- `make a11y`, `controls`, `states`, `bars`, `spacing` and `visual` alone check all stories. Add
   `ARGS=--changed` or `ARGS="--filter=<prefix>"` to check fewer.
 
 How to run them:

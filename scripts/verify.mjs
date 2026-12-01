@@ -24,6 +24,7 @@ const CHECKS = [
   ["controls", "node", ["scripts/controls.mjs", ...scope]],
   ["states", "node", ["scripts/states.mjs", ...scope]],
   ["bars", "node", ["scripts/bars.mjs", ...scope]],
+  ["spacing", "node", ["scripts/spacing.mjs", ...scope]],
   ["visual", "node", ["scripts/visual.mjs", ...scope, ...(since ? [`--base=${since.slice(10)}`] : [])]],
 ].filter(([name]) => !only || only.includes(name));
 
