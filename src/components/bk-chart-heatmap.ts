@@ -49,7 +49,7 @@ adoptChartTokens();
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
- * @keyboard ←, →, ↑, ↓ - Move to the next cell in that direction; ← and → follow the writing direction.
+ * @keyboard ←, →, ↑, ↓ - Move to the next cell in that direction. The chart and its arrows keep one direction in every writing direction.
  * @keyboard Home, End - Move to the first or last cell of the row.
  * @keyboard Ctrl + Home, Ctrl + End - Move to the first or last cell of the chart.
  * @keyboard Escape - Hide the tooltip.
@@ -223,10 +223,9 @@ export class BkChartHeatmap extends LitElement {
     const nx = this.cols.length, ny = this.rowsKeys.length;
     if (!nx || !ny) return;
     let { xi, yi } = this.active;
-    const rtl = getComputedStyle(this).direction === "rtl";
     switch (e.key) {
-      case "ArrowRight": xi = Math.max(0, Math.min(nx - 1, xi + (rtl ? -1 : 1))); break;
-      case "ArrowLeft": xi = Math.max(0, Math.min(nx - 1, xi + (rtl ? 1 : -1))); break;
+      case "ArrowRight": xi = Math.max(0, Math.min(nx - 1, xi + 1)); break;
+      case "ArrowLeft": xi = Math.max(0, Math.min(nx - 1, xi - 1)); break;
       case "ArrowDown": yi = Math.min(ny - 1, yi + 1); break;
       case "ArrowUp": yi = Math.max(0, yi - 1); break;
       case "Home": xi = 0; if (e.ctrlKey) yi = 0; break;

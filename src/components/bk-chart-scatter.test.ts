@@ -65,4 +65,19 @@ describe("bk-chart-scatter", () => {
     expect(el.shadowRoot!.querySelectorAll("table.data tbody tr").length).toBe(4);
     expect([...el.shadowRoot!.querySelectorAll("table.data thead th")].map((t) => t.textContent)).toEqual(["Category", "KB", "ms", "Size", "Group"]);
   });
+
+  it("keeps the direction of the arrows in a right-to-left page: the chart draws from left to right", async () => {
+    document.documentElement.dir = "rtl";
+    try {
+      const el = await chart();
+      const at = (i: number) => el.shadowRoot!.querySelector<SVGCircleElement>(`circle.mark[data-i="${i}"]`)!;
+      at(0).focus();
+      await el.updateComplete;
+      press(el.shadowRoot!.querySelector("svg")!, "ArrowRight");
+      await until(() => at(1).matches(":focus"));
+      expect(at(1).getBoundingClientRect().left).toBeGreaterThan(at(0).getBoundingClientRect().left);
+    } finally {
+      document.documentElement.dir = "";
+    }
+  });
 });

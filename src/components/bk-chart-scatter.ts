@@ -56,7 +56,7 @@ interface Point { i: number; x: number; y: number; size: number | null; group: s
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
- * @keyboard ←, →, ↑, ↓ - Move to the nearest point in that direction; ← and → follow the writing direction.
+ * @keyboard ←, →, ↑, ↓ - Move to the nearest point in that direction. The chart and its arrows keep one direction in every writing direction.
  * @keyboard Home, End - Move to the first or last point along the x axis.
  * @keyboard Escape - Hide the tooltip.
  */
@@ -251,7 +251,6 @@ export class BkChartScatter extends LitElement {
     if (!L || !n) return;
     const cur = L.placed[this.active];
     let next = this.active;
-    const rtl = getComputedStyle(this).direction === "rtl";
     const go = (dx: number, dy: number) => {
       let best = -1, bs = Infinity;
       L.placed.forEach((q, i) => {
@@ -264,8 +263,8 @@ export class BkChartScatter extends LitElement {
       if (best >= 0) next = best;
     };
     switch (e.key) {
-      case "ArrowRight": go(rtl ? -1 : 1, 0); break;
-      case "ArrowLeft": go(rtl ? 1 : -1, 0); break;
+      case "ArrowRight": go(1, 0); break;
+      case "ArrowLeft": go(-1, 0); break;
       case "ArrowUp": go(0, -1); break;
       case "ArrowDown": go(0, 1); break;
       case "Home": case "End": {

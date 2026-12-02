@@ -53,4 +53,18 @@ describe("bk-chart-calendar", () => {
     expect(rows).toBeLessThan(40);
     expect(el.shadowRoot!.querySelector("#summary")!.textContent).toMatch(/Busiest day/);
   });
+
+  it("keeps the direction of the arrows in a right-to-left page: the chart draws from left to right", async () => {
+    document.documentElement.dir = "rtl";
+    try {
+      const el = await chart();
+      cells(el)[10].focus();
+      await el.updateComplete;
+      press(el.shadowRoot!.querySelector("svg")!, "ArrowRight");
+      await until(() => cells(el)[17].matches(":focus"));
+      expect(cells(el)[17].getBoundingClientRect().left).toBeGreaterThan(cells(el)[10].getBoundingClientRect().left);
+    } finally {
+      document.documentElement.dir = "";
+    }
+  });
 });

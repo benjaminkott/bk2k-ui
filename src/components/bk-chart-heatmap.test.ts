@@ -52,4 +52,18 @@ describe("bk-chart-heatmap", () => {
     expect([...el.shadowRoot!.querySelectorAll("table.data thead th")].map((t) => t.textContent)).toEqual(["Category", "0h", "6h", "12h", "18h"]);
     expect(el.shadowRoot!.querySelector("#summary")!.textContent).toContain("Highest: 90 (12h, Wed)");
   });
+
+  it("keeps the direction of the arrows in a right-to-left page: the chart draws from left to right", async () => {
+    document.documentElement.dir = "rtl";
+    try {
+      const el = await chart();
+      cells(el)[0].focus();
+      await el.updateComplete;
+      press(el.shadowRoot!.querySelector("svg")!, "ArrowRight");
+      await until(() => cells(el)[1].matches(":focus"));
+      expect(cells(el)[1].getBoundingClientRect().left).toBeGreaterThan(cells(el)[0].getBoundingClientRect().left);
+    } finally {
+      document.documentElement.dir = "";
+    }
+  });
 });

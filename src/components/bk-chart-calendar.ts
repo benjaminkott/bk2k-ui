@@ -70,7 +70,7 @@ function toDay(v: unknown): Date | null {
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
- * @keyboard ←, → - Move to the same weekday a week before or after; the arrows follow the writing direction.
+ * @keyboard ←, → - Move to the same weekday a week before or after. The chart and its arrows keep one direction in every writing direction.
  * @keyboard ↑, ↓ - Move to the day before or after.
  * @keyboard PageUp, PageDown - Move to the previous or next month.
  * @keyboard Home, End - Move to the first or last day.
@@ -269,7 +269,6 @@ export class BkChartCalendar extends LitElement {
   private async onKey(e: KeyboardEvent) {
     const n = this.days.length;
     if (!n) return;
-    const rtl = getComputedStyle(this).direction === "rtl";
     let i = this.active;
     const month = (dir: number) => {
       const d = new Date(this.days[i].time);
@@ -278,8 +277,9 @@ export class BkChartCalendar extends LitElement {
       return dir > 0 ? this.days.findIndex((x) => x.time >= t) : this.days.findLastIndex((x) => x.time <= t);
     };
     switch (e.key) {
-      case "ArrowRight": i += rtl ? -7 : 7; break;
-      case "ArrowLeft": i += rtl ? 7 : -7; break;
+      // The chart draws from left to right in every writing direction: the arrows follow the drawing.
+      case "ArrowRight": i += 7; break;
+      case "ArrowLeft": i -= 7; break;
       case "ArrowDown": i += 1; break;
       case "ArrowUp": i -= 1; break;
       case "PageDown": { const m = month(1); i = m < 0 ? n - 1 : m; break; }
