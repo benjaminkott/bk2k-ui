@@ -51,6 +51,7 @@ export interface ShareDetail {
  * @fires share - After the link was shared or copied; `detail` is `{ method, url }`. Bubbles, composed.
  *
  * @tag bk-button-share
+ * @a11y A `<bk-button>` with its keyboard. An icon button takes its name from `label`. Where the button copies the link, a polite live region says the new state ("Link copied").
  */
 export class BkButtonShare extends LitElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

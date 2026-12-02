@@ -69,6 +69,7 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  * @keyboard End, PageDown - Move to the last item.
  * @keyboard Enter, Space - Activate the focused item.
  * @keyboard Any letter - Jump to the next item that starts with the typed text.
+ * @a11y WAI-ARIA APG menu: the host is a vertical `menu`, each `<bk-menu-item>` a `menuitem`, `menuitemcheckbox` or `menuitemradio`. Name the menu with `label`. The focus is on the items (roving `tabindex`).
  */
 export class BkMenuList extends LitElement {
   static properties = {

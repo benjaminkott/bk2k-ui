@@ -30,6 +30,7 @@ import "./bk-button.js";
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
  *
  * @tag bk-button-top
+ * @a11y A `<bk-button>` with a name (`label`, else "Back to top"). While it does not show it is not focusable and hidden from assistive technology. After the scroll the focus moves to the first focusable element of the page or the list.
  */
 export class BkButtonTop extends LitElement {
   static properties = {

@@ -47,6 +47,7 @@ import "./bk-button.js";
  * @fires close - The user pressed the clear button. Does not bubble. Clear your selection and set `count` to 0.
  *
  * @tag bk-action-bar
+ * @a11y A `group` with a name (`label`, else the text of the library). It shows the number of selected items as text. The clear button is an icon button with a name.
  */
 export class BkActionBar extends LitElement {
   static properties = {

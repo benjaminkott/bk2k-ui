@@ -43,6 +43,7 @@ import "./bk-icon.js";
  * @fires copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
  *
  * @tag bk-button-copy
+ * @a11y A `<bk-button>` with its keyboard. An icon button takes its name from `label`. After a copy a polite live region says the new state ("Copied").
  */
 export class BkButtonCopy extends LitElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

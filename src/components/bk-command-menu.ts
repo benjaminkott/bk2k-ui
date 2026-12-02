@@ -24,7 +24,7 @@ export interface CommandItem {
   keywords?: string[];
   /** Followed when the item is chosen (unless `select` is cancelled). */
   href?: string;
-  /** Keys shown on the right, for example `Mod+S` (display only). */
+  /** Keys shown at the end of the row, for example `Mod+S` (display only). */
   shortcut?: string;
 }
 
