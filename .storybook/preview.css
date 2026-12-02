@@ -228,11 +228,18 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-split-grid-frame { display: flex; flex-direction: column; block-size: 26rem; }
 .demo-split-grid-frame.short { block-size: 12rem; }
 .demo-split-grid-frame > bk-split-grid { flex: 1; }
-/* Panel stories: a frame with a height that a panel fills, a side column beside a main area, and a placeholder box of a page preview. */
-.demo-panel-frame { block-size: 26rem; overflow: hidden; }
-.demo-panel-frame.tall { block-size: 32rem; }
-.demo-panel-frame.short { block-size: 16rem; }
-.demo-panel-frame bk-split { block-size: 100%; }
+/* A frame with a height that its content fills (a panel, a split, a pane). */
+.demo-fill-frame { block-size: 26rem; overflow: hidden; }
+.demo-fill-frame.tall { block-size: 32rem; }
+.demo-fill-frame.short { block-size: 16rem; }
+.demo-fill-frame.low { block-size: 10rem; }
+.demo-fill-frame.lower { block-size: 7.5rem; }
+.demo-fill-frame > bk-split, .demo-fill-frame > bk-pane { block-size: 100%; }
+/* Columns stories: a frame with a height that stands for the workspace of an app shell. */
+.demo-columns-frame { block-size: min(100dvh, 40rem); overflow: auto; background: var(--bk-bg); }
+/* A box that takes the height of its container. */
+.demo-fill { block-size: 100%; }
+/* Panel stories: a side column beside a main area, and a placeholder box of a page preview. */
 .demo-panel-side { display: flex; block-size: 22rem; overflow: hidden; }
 .demo-panel-side > bk-panel { flex: none; inline-size: var(--bk-width-sidebar); border-inline-end: var(--bk-border-width) solid var(--bk-line); }
 .demo-placeholder { display: grid; place-items: center; min-block-size: 10rem; border-radius: var(--bk-radius-lg); background: var(--bk-surface-2); color: var(--bk-text-muted); font-size: var(--bk-type-small); }

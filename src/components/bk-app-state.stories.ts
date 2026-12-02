@@ -3,6 +3,8 @@ import { LitElement, css, html } from "lit";
 import "./bk-app-state.js";
 import "./bk-bar.js";
 import "./bk-button.js";
+import "./bk-lines.js";
+import "./bk-text.js";
 import "./bk-panel.js";
 import "./bk-split.js";
 import "./bk-stack.js";
@@ -43,25 +45,18 @@ class DemoStateView extends LitElement {
 }
 if (!customElements.get("demo-state-view")) customElements.define("demo-state-view", DemoStateView);
 
-const styles = html`<style>
-  .app-demo .stage { height: 160px; }
-  .app-demo .stage bk-split { height: 100%; }
-  .app-demo .pane { padding: var(--bk-space-4); color: var(--bk-text); font-size: var(--bk-text-sm); }
-  .app-demo demo-share { display: block; font-size: var(--bk-text-xl); font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; }
-</style>`;
-
 /** Story-only: the share of the split its pane takes, measured, so restored and app-set sizes show too. */
 class DemoShare extends HTMLElement {
   private sizer = new ResizeObserver(() => this.paint());
   connectedCallback() {
-    const pane = this.closest(".pane");
+    const pane = this.closest("[role=region]");
     if (pane?.parentElement) [pane, pane.parentElement].forEach((el) => this.sizer.observe(el));
   }
   disconnectedCallback() {
     this.sizer.disconnect();
   }
   private paint() {
-    const pane = this.closest(".pane");
+    const pane = this.closest("[role=region]");
     const total = pane?.parentElement?.getBoundingClientRect().width ?? 0;
     this.textContent = total ? `${Math.round((pane!.getBoundingClientRect().width / total) * 100)}%` : "";
   }
@@ -73,22 +68,22 @@ const app = (e: Event) => (e.target as HTMLElement).closest("bk-app-state")!;
 const meta = {
   title: "Page/App State",
   component: "bk-app-state",
-  render: () => html`${styles}<bk-app-state storage-key="bk-storybook-app" class="app-demo">
+  render: () => html`<bk-app-state storage-key="bk-storybook-app">
     <bk-stack>
       <bk-tabs persist-key="view">
         <bk-tabs-item value="files">Files</bk-tabs-item>
         <bk-tabs-item value="history">History</bk-tabs-item>
         <bk-tabs-panel value="files">
-          <bk-surface class="stage" layer="sunken" bordered padding="0">
+          <bk-surface class="demo-fill-frame low" layer="sunken" bordered padding="0">
             <bk-split persist-key="files" sizes="30 70">
-              <div class="pane" tabindex="0" role="region" aria-label="Folders"><demo-share></demo-share>Drag the divider (or focus it and use the arrow keys)</div>
-              <div class="pane" tabindex="0" role="region" aria-label="Files"><demo-share></demo-share></div>
+              <bk-lines class="demo-pad" tabindex="0" role="region" aria-label="Folders"><demo-share class="demo-xlarge demo-medium demo-tabular"></demo-share><bk-text variant="small">Drag the divider, or focus it and use the arrow keys.</bk-text></bk-lines>
+              <bk-lines class="demo-pad" tabindex="0" role="region" aria-label="Files"><demo-share class="demo-xlarge demo-medium demo-tabular"></demo-share></bk-lines>
             </bk-split>
           </bk-surface>
         </bk-tabs-panel>
-        <bk-tabs-panel value="history"><p>Choose a tab and reload: it comes back.</p></bk-tabs-panel>
+        <bk-tabs-panel value="history"><bk-text>Select a tab and reload the story: the tab comes back.</bk-text></bk-tabs-panel>
       </bk-tabs>
-      <bk-panel heading="Details" persist-key="details" collapsible>Collapse me, then reload.</bk-panel>
+      <bk-panel heading="Details" persist-key="details" collapsible>Collapse the panel, then reload the story.</bk-panel>
       <bk-bar>
         <strong>Write from the app</strong>
         <bk-button slot="end" size="sm" @click=${(e: Event) => app(e).state.set("tabs:view", app(e).state.get("tabs:view") === "history" ? "files" : "history")}>Switch tab</bk-button>

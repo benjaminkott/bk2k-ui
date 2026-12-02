@@ -45,7 +45,7 @@ const meta = {
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
   },
   parameters: { docs: { story: { height: "460px" } } },
-  render: (a) => html`<bk-surface class="demo-panel-frame demo-w-md" layer="base" bordered padding="0">
+  render: (a) => html`<bk-surface class="demo-fill-frame demo-w-md" layer="base" bordered padding="0">
     <bk-panel heading=${a.heading} description=${a.description} tone=${a.tone || nothing} ?collapsible=${a.collapsible} ?collapsed=${a.collapsed} side=${a.side}>
       <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element"></bk-button>
       <bk-button variant="ghost" slot="actions" size="sm" icon="more-horiz" label="More"></bk-button>
@@ -61,7 +61,7 @@ export const Playground: Story = {};
 /** `tone` tints the header, for a panel whose meaning is in its head: a session that waits for you, a failed job. */
 export const Tones: Story = {
   render: () => html`<bk-grid cols="3">
-    ${(["attention", "danger", "success"] as const).map((t) => html`<bk-surface class="demo-panel-frame short" layer="base" bordered padding="0">
+    ${(["attention", "danger", "success"] as const).map((t) => html`<bk-surface class="demo-fill-frame short" layer="base" bordered padding="0">
       <bk-panel heading=${`Tone: ${t}`} description="The header carries the tint" tone=${t}>
         <bk-button variant="ghost" slot="actions" size="sm" icon="more-horiz" label="More"></bk-button>
         ${rows(3)}
@@ -73,7 +73,7 @@ export const Tones: Story = {
 /** The `toolbar` slot is a row under the header. The `footer` slot stays in view under the body. */
 export const ToolbarAndFooter: Story = {
   name: "Toolbar and footer",
-  render: () => html`<bk-surface class="demo-panel-frame demo-w-md" layer="base" bordered padding="0">
+  render: () => html`<bk-surface class="demo-fill-frame demo-w-md" layer="base" bordered padding="0">
     <bk-panel heading="Element library" description="Drag an element onto the page">
       <bk-button variant="ghost" slot="actions" size="sm" icon="filter" label="Filter"></bk-button>
       <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search elements" label="" aria-label="Search elements" class="demo-grow"></bk-input-text>
@@ -94,7 +94,7 @@ export const ToolbarAndFooter: Story = {
 export const Workspace: Story = {
   name: "Workspace in a split",
   parameters: { layout: "padded" },
-  render: () => html`<bk-surface class="demo-panel-frame tall" layer="base" bordered padding="0">
+  render: () => html`<bk-surface class="demo-fill-frame tall" layer="base" bordered padding="0">
     <bk-split sizes="24 48 28">
       <bk-panel heading="Content" description="Home · 9 elements" collapsible data-min="220">
         <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="Add element"></bk-button>
@@ -116,7 +116,7 @@ export const Workspace: Story = {
 /** Collapsed side panels are strips with the heading written along them. Select a strip to expand the panel. */
 export const CollapsedStrips: Story = {
   name: "Collapsed strips",
-  render: () => html`<bk-surface class="demo-panel-frame tall" layer="base" bordered padding="0">
+  render: () => html`<bk-surface class="demo-fill-frame tall" layer="base" bordered padding="0">
     <bk-split sizes="24 48 28">
       <bk-panel heading="Content" collapsible collapsed data-min="220">${rows()}</bk-panel>
       <bk-panel heading="Preview" description="Desktop · 1280px">${preview()}</bk-panel>
@@ -133,7 +133,7 @@ export const CollapsedStrips: Story = {
 export const GivesWay: Story = {
   name: "Gives way in a narrow split",
   parameters: { width: "xl" },
-  render: () => html`<bk-surface class="demo-panel-frame tall" layer="base" bordered padding="0">
+  render: () => html`<bk-surface class="demo-fill-frame tall" layer="base" bordered padding="0">
     <bk-split sizes="24 48 28">
       <bk-panel heading="Content" description="Home · 9 elements" collapsible data-min="220">${rows()}</bk-panel>
       <bk-panel heading="Preview" description="Desktop · 1280px" data-min="320">
@@ -159,7 +159,7 @@ export const SideColumn: Story = {
 
 /** A `<bk-split>` (or `<bk-columns>`, `<bk-pane>`, a child with `flex: 1`) fills the body edge to edge and scrolls inside: no body padding, no scrollbar gutter. */
 export const Filling: Story = {
-  render: () => html`<bk-surface class="demo-panel-frame" layer="base" bordered padding="0">
+  render: () => html`<bk-surface class="demo-fill-frame" layer="base" bordered padding="0">
     <bk-panel heading="Session" description="A log beside its details">
       <bk-split sizes="2 1">
         <bk-pane label="Log"><bk-stack class="demo-pad"><bk-text muted>Every column scrolls on its own.</bk-text>${rows()}</bk-stack></bk-pane>
@@ -189,7 +189,7 @@ export const Busy: Story = {
 /** The collapse button of a panel under the pointer, pressed and with keyboard focus. */
 export const States: Story = {
   render: () => html`<bk-grid cols="3">
-    ${(["hover", "active", "focus"] as const).map((d) => html`<bk-surface class="demo-panel-frame short" layer="base" bordered padding="0">
+    ${(["hover", "active", "focus"] as const).map((d) => html`<bk-surface class="demo-fill-frame short" layer="base" bordered padding="0">
       <bk-panel heading=${`Collapse button: ${d}`} collapsible data-state=${d} data-state-part="button[part='control']">${rows(3)}</bk-panel>
     </bk-surface>`)}
   </bk-grid>`,
