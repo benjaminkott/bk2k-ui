@@ -3,6 +3,7 @@ import { html } from "lit";
 import type { BkFilterBar, FilterBarItem, FilterBarRemoveDetail } from "./bk-filter-bar.js";
 import "./bk-button.js";
 import "./bk-filter-bar.js";
+import "./bk-stack.js";
 
 type Args = { clearLabel?: string; label?: string };
 
@@ -41,4 +42,14 @@ export const Slots: Story = {
     <bk-button slot="start" size="sm" icon="filter">Add filter</bk-button>
     <bk-button slot="end" size="sm" variant="ghost">Save view</bk-button>
   </bk-filter-bar>`,
+};
+
+/** A filter chip with keyboard focus; then its remove button under the pointer and pressed. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-filter-bar .items=${filters.slice(0, 2)}></bk-filter-bar>
+    <bk-filter-bar .items=${filters.slice(0, 2)} data-state="focus"></bk-filter-bar>
+    <bk-filter-bar .items=${filters.slice(0, 2)} data-state="hover" data-state-part=".remove"></bk-filter-bar>
+    <bk-filter-bar .items=${filters.slice(0, 2)} data-state="active" data-state-part=".remove"></bk-filter-bar>
+  </bk-stack>`,
 };

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { lineDiff, type CodeDiffFile } from "./bk-code-diff.js";
 import "./bk-code-diff.js";
+import "./bk-stack.js";
 
 type Args = { collapsed: boolean };
 
@@ -51,4 +52,14 @@ export const Collapsed: Story = { args: { collapsed: true } };
 export const NoLineChanges: Story = {
   name: "No line changes",
   render: () => html`<bk-code-diff .files=${[{ path: "scripts/build.sh", kind: "update", lines: [] }]}></bk-code-diff>`,
+};
+
+/** The heading of a file at rest, under the pointer, pressed and with keyboard focus. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-code-diff collapsed .files=${files.slice(0, 1)}></bk-code-diff>
+    <bk-code-diff collapsed .files=${files.slice(0, 1)} data-state="hover"></bk-code-diff>
+    <bk-code-diff collapsed .files=${files.slice(0, 1)} data-state="active"></bk-code-diff>
+    <bk-code-diff collapsed .files=${files.slice(0, 1)} data-state="focus"></bk-code-diff>
+  </bk-stack>`,
 };

@@ -147,3 +147,14 @@ export const Ansi: Story = {
   name: "ANSI colours",
   render: () => html`<bk-code variant="terminal" ansi verbatim copyable>${"$ make check\n\x1b[32m✓\x1b[0m typecheck\n\x1b[32m✓\x1b[0m 412 tests \x1b[2m(3.9 s)\x1b[0m\n\x1b[33m!\x1b[0m 2 warnings\n\x1b[1;31m✗\x1b[0m build: \x1b[31mcannot find module ./bk-chart.js\x1b[0m\n\x1b[36minfo\x1b[0m see \x1b[4m.run/build.log\x1b[0m"}</bk-code>`,
 };
+
+/** The copy button under the pointer, pressed and with keyboard focus; then the code block with keyboard focus, where the keyboard scrolls it. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-code copyable>npm install</bk-code>
+    <bk-code copyable data-state="hover" data-state-part="button[part='control']">npm install</bk-code>
+    <bk-code copyable data-state="active" data-state-part="button[part='control']">npm install</bk-code>
+    <bk-code copyable data-state="focus" data-state-part="button[part='control']">npm install</bk-code>
+    <bk-code data-state="focus" data-state-part="pre">npm install</bk-code>
+  </bk-stack>`,
+};

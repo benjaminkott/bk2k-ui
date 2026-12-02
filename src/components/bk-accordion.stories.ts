@@ -123,3 +123,14 @@ export const FindInPage: Story = {
     <bk-accordion-item heading="Where do I find my invoices?">Open Billing and choose Invoices.</bk-accordion-item>
   </bk-accordion>`,
 };
+
+/** The header of an item at rest, under the pointer, pressed and with keyboard focus; then a disabled item, which does not react. */
+export const States: Story = {
+  render: () => html`<bk-accordion multiple>
+    <bk-accordion-item heading="At rest">Content</bk-accordion-item>
+    <bk-accordion-item heading="Hover" data-state="hover">Content</bk-accordion-item>
+    <bk-accordion-item heading="Pressed" data-state="active">Content</bk-accordion-item>
+    <bk-accordion-item heading="Focus" data-state="focus">Content</bk-accordion-item>
+    <bk-accordion-item heading="Disabled, hover" disabled data-state="hover" data-state-part="button[part='trigger']" data-state-still>Content</bk-accordion-item>
+  </bk-accordion>`,
+};

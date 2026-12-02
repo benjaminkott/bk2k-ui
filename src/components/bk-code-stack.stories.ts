@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "./bk-code-stack.js";
+import "./bk-stack.js";
 import "./bk-message-tool.js";
 
 type Args = { trace: string; internal: string; copyable: boolean; error?: string };
@@ -37,6 +38,16 @@ export const Playground: Story = {};
 /** A Python traceback: each frame keeps its code line. */
 export const Python: Story = {
   render: () => html`<bk-code-stack copyable .trace=${pyTrace}></bk-code-stack>`,
+};
+
+/** The copy button at rest, under the pointer, pressed and with keyboard focus. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-code-stack .trace=${jsTrace} copyable></bk-code-stack>
+    <bk-code-stack .trace=${jsTrace} copyable data-state="hover" data-state-part="button[part='control']"></bk-code-stack>
+    <bk-code-stack .trace=${jsTrace} copyable data-state="active" data-state-part="button[part='control']"></bk-code-stack>
+    <bk-code-stack .trace=${jsTrace} copyable data-state="focus" data-state-part="button[part='control']"></bk-code-stack>
+  </bk-stack>`,
 };
 
 /** The result of a tool call that failed. */
