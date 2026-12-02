@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import { anchorPopover, computePosition, deepActiveElement, popupOffset } from "../internal/anchor.js";
+import { anchorPopover, computePosition, deepActiveElement, parsePlacement, popupOffset } from "../internal/anchor.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
 import "./bk-popover.js";
@@ -147,6 +147,30 @@ describe("bk-popover", () => {
 });
 
 describe("anchorPopover (JS fallback)", () => {
+  it("the sides start and end follow the writing direction, left and right do not", () => {
+    expect(parsePlacement("end")).toEqual({ side: "right", align: "center" });
+    expect(parsePlacement("end", true)).toEqual({ side: "left", align: "center" });
+    expect(parsePlacement("start-end")).toEqual({ side: "left", align: "end" });
+    expect(parsePlacement("start-end", true)).toEqual({ side: "right", align: "end" });
+    expect(parsePlacement("right", true)).toEqual({ side: "right", align: "center" });
+    expect(parsePlacement("bottom-start", true)).toEqual({ side: "bottom", align: "start" });
+  });
+
+  it("a popover at the end side stands on the left of its anchor in a right-to-left page", async () => {
+    const host = document.createElement("div");
+    host.dir = "rtl";
+    host.innerHTML = `<button style="margin: 100px 120px">Anchor</button><div popover="manual" style="width:80px;height:20px">Tip</div>`;
+    document.body.append(host);
+    const [button, tip] = [host.querySelector("button")!, host.querySelector<HTMLElement>("[popover]")!];
+    tip.showPopover();
+    const stop = anchorPopover(tip, button, { placement: "end", offset: 4 });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    expect(tip.dataset.side).toBe("left");
+    expect(tip.getBoundingClientRect().right).toBeLessThanOrEqual(button.getBoundingClientRect().left);
+    stop();
+    host.remove();
+  });
+
   const viewport = { width: 800, height: 600 };
   const rect = (left: number, top: number, width = 100, height = 30) => ({ left, top, width, height, right: left + width, bottom: top + height });
 

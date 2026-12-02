@@ -19,8 +19,13 @@
 
 export type Side = "top" | "bottom" | "left" | "right";
 export type Align = "start" | "center" | "end";
-/** `side` or `side-align`, for example `bottom-start`. `start`/`end` follow the text direction on top/bottom. */
-export type Placement = Side | `${Side}-start` | `${Side}-end`;
+/** A side that follows the writing direction: `start` is the left side in a left-to-right page. */
+export type LogicalSide = "start" | "end";
+/**
+ * `side` or `side-align`, for example `bottom-start` or `end`. The sides `start` and `end` follow the
+ * writing direction; `left` and `right` do not. The alignments `-start` and `-end` follow it on top and bottom.
+ */
+export type Placement = Side | LogicalSide | `${Side | LogicalSide}-start` | `${Side | LogicalSide}-end`;
 
 export interface AnchorOptions {
   /** Preferred placement (default `bottom-start`). Flips to the opposite side when there is no room. */
@@ -39,9 +44,11 @@ export const anchorSupported = typeof CSS !== "undefined" && !!CSS.supports?.("a
 let uid = 0;
 const names = new WeakMap<Element, string>();
 
-export function parsePlacement(p: Placement | string | undefined): { side: Side; align: Align } {
+/** Reads a placement. With `rtl` the sides `start` and `end` are the right and the left side. */
+export function parsePlacement(p: Placement | string | undefined, rtl = false): { side: Side; align: Align } {
   const [s, a] = String(p || "bottom-start").split("-");
-  const side: Side = s === "top" || s === "left" || s === "right" ? s : "bottom";
+  const side: Side = s === "start" ? (rtl ? "right" : "left") : s === "end" ? (rtl ? "left" : "right")
+    : s === "top" || s === "left" || s === "right" ? s : "bottom";
   const align: Align = a === "start" || a === "end" ? a : "center";
   return { side, align };
 }
@@ -102,7 +109,8 @@ export function computePosition(
  * following scroll/resize. Positioning styles stay in place so exit transitions don't jump.
  */
 export function anchorPopover(popover: HTMLElement, anchor: Element, options: AnchorOptions = {}): () => void {
-  const { side, align } = parsePlacement(options.placement);
+  const rtl = getComputedStyle(anchor).direction === "rtl";
+  const { side, align } = parsePlacement(options.placement, rtl);
   const offset = options.offset ?? 4;
   const sameTree = anchor.getRootNode() === popover.getRootNode();
   const useCss = options.strategy === "css" || (options.strategy !== "js" && anchorSupported && sameTree);
@@ -126,7 +134,6 @@ export function anchorPopover(popover: HTMLElement, anchor: Element, options: An
   }
 
   for (const p of ["position-anchor", "position-area", "position-try-fallbacks"]) s.removeProperty(p);
-  const rtl = getComputedStyle(anchor).direction === "rtl";
   const place = () => {
     if (!anchor.isConnected || !popover.isConnected) return;
     const r = anchor.getBoundingClientRect();

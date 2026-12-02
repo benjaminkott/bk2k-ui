@@ -69,10 +69,10 @@ export const WithFields: Story = {
 /** `orientation="vertical"`: Up and Down move; dividers run across. */
 export const Vertical: Story = {
   render: () => html`<bk-toolbar label="Zoom" orientation="vertical" variant="floating">
-    <bk-tooltip content="Zoom in" placement="right"><bk-button variant="ghost" icon="zoom-in" label="Zoom in"></bk-button></bk-tooltip>
-    <bk-tooltip content="Zoom out" placement="right"><bk-button variant="ghost" icon="zoom-out" label="Zoom out"></bk-button></bk-tooltip>
+    <bk-tooltip content="Zoom in" placement="end"><bk-button variant="ghost" icon="zoom-in" label="Zoom in"></bk-button></bk-tooltip>
+    <bk-tooltip content="Zoom out" placement="end"><bk-button variant="ghost" icon="zoom-out" label="Zoom out"></bk-button></bk-tooltip>
     <bk-divider></bk-divider>
-    <bk-tooltip content="Reset" placement="right"><bk-button variant="ghost" icon="refresh" label="Reset"></bk-button></bk-tooltip>
+    <bk-tooltip content="Reset" placement="end"><bk-button variant="ghost" icon="refresh" label="Reset"></bk-button></bk-tooltip>
   </bk-toolbar>`,
 };
 

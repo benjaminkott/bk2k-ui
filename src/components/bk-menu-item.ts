@@ -232,8 +232,7 @@ export class BkMenuItem extends LitElement {
       if (!panel || !row) return;
       this.expanded = true;
       panel.showPopover();
-      const rtl = getComputedStyle(this).direction === "rtl";
-      this.stopAnchor = anchorPopover(panel, row, { placement: rtl ? "left-start" : "right-start", offset: popupOffset(panel) });
+      this.stopAnchor = anchorPopover(panel, row, { placement: "end-start", offset: popupOffset(panel) });
       openSubmenus.add(this);
       document.addEventListener("pointermove", this.onDocumentPointerMove, { passive: true });
       // A menu that closes takes its submenus with it (a manual popover does not close with its ancestor).

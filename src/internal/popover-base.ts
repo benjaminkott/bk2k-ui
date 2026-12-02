@@ -31,7 +31,7 @@ export class PopoverBase extends LitElement {
 
   /** Whether the panel is showing. Set it, or use `show()`, `hide()` and `toggle()`. */
   declare open: boolean;
-  /** Preferred side and alignment: `bottom-start` (default), `bottom`, `bottom-end`, `top-*`, `left-*`, `right-*`. Flips when there is no room. */
+  /** Preferred side and alignment: `bottom-start` (default), `bottom`, `bottom-end`, `top-*`, `start-*`, `end-*`, `left-*`, `right-*`. The sides `start` and `end` follow the writing direction. The panel flips when the side has no room. */
   declare placement: Placement;
   /** Accessible name of the panel. Defaults to the trigger's name, else the i18n text `dialog`. */
   declare label: string | undefined;

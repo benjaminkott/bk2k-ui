@@ -21,7 +21,7 @@ import "./bk-stack.js";
 
 type Args = { placement: string; label: string; delay?: number; closeDelay?: number };
 
-const placements = ["bottom-start", "bottom", "bottom-end", "top-start", "top", "top-end", "left-start", "left", "left-end", "right-start", "right", "right-end"];
+const placements = ["bottom-start", "bottom", "bottom-end", "top-start", "top", "top-end", "start-start", "start", "start-end", "end-start", "end", "end-end"];
 
 const filters = html`<bk-stack class="demo-fw-xs">
   <strong class="demo-small">Filter artifacts</strong>

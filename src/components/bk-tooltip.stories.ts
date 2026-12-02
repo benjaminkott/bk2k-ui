@@ -10,7 +10,7 @@ const meta = {
   title: "Overlays/Tooltip",
   component: "bk-tooltip",
   args: { content: "Copies a link anyone on the team can open", placement: "top", delay: 400, offset: 6, open: true, shortcut: "" },
-  argTypes: { placement: { control: "select", options: ["top", "top-start", "top-end", "bottom", "bottom-start", "bottom-end", "left", "right"] } },
+  argTypes: { placement: { control: "select", options: ["top", "top-start", "top-end", "bottom", "bottom-start", "bottom-end", "start", "end"] } },
   render: (a) => html`<div class="demo-tooltip-stage demo-tooltip-stage-wide">
     <bk-tooltip content=${a.content} placement=${a.placement} delay=${a.delay} offset=${a.offset} ?open=${a.open} shortcut=${a.shortcut || nothing}>
       <bk-button variant="ghost" icon="link" label="Copy link"></bk-button>
@@ -49,7 +49,7 @@ export const ForAttribute: Story = {
 export const RichContent: Story = {
   name: "Rich content",
   render: () => html`<div class="demo-tooltip-stage">
-    <bk-tooltip placement="right" open>
+    <bk-tooltip placement="end" open>
       <bk-button icon="refresh">Sync</bk-button>
       <span slot="content">Last synced <strong>2 minutes ago</strong></span>
     </bk-tooltip>

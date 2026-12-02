@@ -330,7 +330,7 @@ export class BkNavItem extends LitElement {
       return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>`;
     }
     if (!this.text) return link;
-    return html`<bk-tooltip placement="right" delay="250" offset="8">${link}<span slot="content">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span></bk-tooltip>`;
+    return html`<bk-tooltip placement="end" delay="250" offset="8">${link}<span slot="content">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span></bk-tooltip>`;
   }
 }
 

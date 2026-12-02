@@ -40,7 +40,7 @@ const meta = {
     // The delays belong to the hover card of a popover.
     delay: { control: false },
     closeDelay: { control: false },
-    placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end", "right-start", "left-start"] },
+    placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end", "end-start", "start-start"] },
    
   },
   render: (a) => html`<div class="demo-stage" style="--demo-stage-height: 280px">

@@ -70,7 +70,7 @@ export class BkTooltip extends LitElement {
   declare shortcut: string | undefined;
   /** Id of the target element, as an alternative to wrapping it. */
   declare for: string | undefined;
-  /** Preferred side: `top` (default), `bottom`, `left`, `right`, optionally `-start`/`-end`. Flips when there is no room. */
+  /** Preferred side: `top` (default), `bottom`, `start`, `end`, `left`, `right`, optionally with `-start` or `-end`. `start` and `end` follow the writing direction. The tooltip flips when the side has no room. */
   declare placement: Placement;
   /** Hover delay in ms before it shows (default 400). */
   declare delay: number;

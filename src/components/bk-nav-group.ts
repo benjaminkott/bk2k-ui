@@ -461,7 +461,7 @@ export class BkNavGroup extends LitElement {
         openDropdown = this;
       }
       this.stopAnchor?.();
-      this.stopAnchor = anchorPopover(panel, button, { placement: this.horizontal ? "bottom-start" : "right-start", offset: popupOffset(panel) });
+      this.stopAnchor = anchorPopover(panel, button, { placement: this.horizontal ? "bottom-start" : "end-start", offset: popupOffset(panel) });
       document.addEventListener("pointerdown", this.onDocPointerDown, true);
     } else if (!this.flyout) {
       if (openDropdown === this) openDropdown = undefined;
