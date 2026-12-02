@@ -59,6 +59,7 @@ export function meterTone(o: { value: number; min?: number; max?: number; low?: 
  * @cssprop --bk-meter-{tone}-text - Value colour per tone in the ring (default --bk-{tone}-text; neutral --bk-text-muted).
  * @cssprop --bk-meter-ring-size - Diameter of the ring (default --bk-icon-sm; sm --bk-icon-xs, lg --bk-icon-md).
  * @cssprop --bk-meter-ring-width - Thickness of the ring (default a fifth of its size).
+ * @a11y The track is a `meter` with `aria-valuenow`, the bounds and `aria-valuetext`. `label` names it, else `aria-label` on the element. The tone never carries the meaning alone: the value is in the text.
  */
 export class BkMeter extends LitElement {
   static properties = {

@@ -51,6 +51,7 @@ export type ToastTone = MessageTone;
  * @cssprop --bk-toast-content-gap - Space between heading and message (default --bk-space-0).
  * @fires cancel - Before dismissing; cancelable to keep it (or to animate it out yourself). Does not bubble.
  * @fires close - After the toast hides. Does not bubble.
+ * @a11y Static content, not a live region: the `<bk-toast-group>` announces its toasts. `heading` is a heading of `level`. The dismiss button has a name.
  */
 export class BkToast extends LitElement {
   static properties = {

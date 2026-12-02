@@ -25,6 +25,7 @@ import "./bk-alert.js";
  * @cssprop --bk-alert-offline-notice - How long "Back online" stays (default 3s; a time).
  *
  * @tag bk-alert-offline
+ * @a11y A live alert: a screen reader hears the change of the connection politely. The focus does not move.
  */
 export class BkAlertOffline extends LitElement {
   static properties = {

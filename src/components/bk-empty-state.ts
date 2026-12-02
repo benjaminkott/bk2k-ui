@@ -30,6 +30,7 @@ import "./bk-icon-tile.js";
  * @cssprop --bk-empty-state-radius - Corner radius of variant=dashed (default --bk-radius-lg).
  *
  * @tag bk-empty-state
+ * @a11y Static content. `heading` is a heading of `level`; the icon is decoration.
  */
 export class BkEmptyState extends LitElement {
   static properties = {

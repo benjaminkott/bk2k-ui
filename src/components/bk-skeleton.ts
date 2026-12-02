@@ -47,6 +47,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-skeleton-duration - One pass of the shimmer (default 1.6s, scaled by --bk-motion).
  *
  * @tag bk-skeleton
+ * @a11y Hidden from assistive technology. Mark the region that loads with `aria-busy="true"` and say the state in a `status`.
  */
 export class BkSkeleton extends LitElement {
   static properties = {

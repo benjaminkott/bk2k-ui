@@ -39,6 +39,7 @@ import { formatPercent } from "../charts/format.js";
  * @cssprop --bk-progress-ring-value-size - Size of the percentage in the ring (default 24% of the ring, at most --bk-text-xs, so "100%" stays inside).
  * @cssprop --bk-progress-label-color - Label colour (default --bk-text).
  * @cssprop --bk-progress-value-color - Value colour (default --bk-text-muted).
+ * @a11y A `progressbar` with a name from `label` (`hide-label` keeps the name and hides the text). It has `aria-valuenow`, `aria-valuemax` and `aria-valuetext`; an indeterminate bar has no value.
  */
 export class BkProgress extends LitElement {
   static properties = {

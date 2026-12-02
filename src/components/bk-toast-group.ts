@@ -97,6 +97,7 @@ let nextId = 1;
  * @cssprop --bk-toast-* - Content tokens of each `<bk-toast>` (fg, icon colour, inner gap).
  *
  * @tag bk-toast-group
+ * @a11y A polite live region (`status`) and an assertive one (`alert`) announce each toast once; a danger toast is assertive. The timers wait while the pointer or the focus is on the toasts, so each toast is reachable by keyboard.
  */
 export class BkToastGroup extends LitElement {
   static properties = { position: { reflect: true }, stacked: { type: Boolean, reflect: true }, items: { state: true } };

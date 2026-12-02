@@ -55,6 +55,7 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * @cssprop --bk-alert-icon-color - Icon colour (default --bk-{tone}-text).
  * @fires close - After it was dismissed (the element hides itself). Does not bubble. Cancelable via `cancel`.
  * @fires cancel - Before dismissing; cancelable to keep it. Does not bubble.
+ * @a11y Static content by default. A `live` alert sends its text to the shared live region when it connects and when its text changes. An alert with `autofocus` takes the focus once and is a `region` with the heading as its name. `heading` is a heading of `level`. The close button has a name.
  */
 export class BkAlert extends LitElement {
   static properties = {

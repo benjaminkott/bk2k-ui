@@ -22,6 +22,7 @@ const PULSE = svg`<path class="track" d="M2 12h4l3-7 5 14 3-7h5"></path><path cl
  * @csspart svg - The spinning SVG.
  *
  * @tag bk-spinner
+ * @a11y With `label` the spinner is a `status` with that name. Without `label` it is decoration: say the state in text next to it.
  */
 export class BkSpinner extends LitElement {
   static properties = { label: {}, size: { reflect: true }, variant: { reflect: true } };

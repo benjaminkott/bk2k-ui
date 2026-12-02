@@ -83,6 +83,7 @@ export const AfterARedirect: Story = {
   </bk-stack>`,
 };
 
+/** The close button of a dismissible alert under the pointer, with keyboard focus and pressed. */
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-alert data-state="hover" tone="info" dismissible heading="Hover">The close button is hovered.</bk-alert>
