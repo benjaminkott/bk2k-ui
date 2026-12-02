@@ -42,7 +42,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   resizes its track to the strip itself (through the split's public `sizes`) and gives the room
  *   to its neighbour; dragging the divider of a collapsed panel open expands it again. As a column of
  *   a flex box or of `<bk-columns>` it becomes as narrow as the strip; in a grid of your own,
- *   size its track `auto`. `side="end"` mirrors the toggle icon for panels on the right.
+ *   size its track `auto`. `side="end"` mirrors the toggle icon for a panel at the end.
  * - **Giving way**: in a `<bk-split>` a collapsible panel collapses by itself while the minimum
  *   sizes (`data-min`) of the open panes do not fit the split, the first collapsible panel first.
  *   It opens again when they fit, the last one first. A panel the user opens stays open: the
@@ -55,14 +55,14 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * - **Tone**: `tone` tints the header (and the collapsed strip) with the soft colour of the tone,
  *   for a panel whose meaning is in its head: a task that waits for an answer, a failed job.
  * - **Persistence**: with `persist-key` the panel keeps the collapsed state that the user chose in the app state
- *   (entry `panel:<key>`, see `<bk-app-state>`; localStorage by default) and restored on load.
+ *   (entry `panel:<key>`, see `<bk-app-state>`; localStorage by default). It restores the state on load.
  *
  * i18n keys: `collapsePanel`, `expandPanel` (toggle button names); override per instance with
  * `collapse-label` / `expand-label`.
  *
  * @slot - The body (scrolls).
  * @slot header - Custom header content instead of `heading` / `description` (actions stay).
- * @slot actions - Buttons on the right of the header.
+ * @slot actions - Buttons at the end of the header.
  * @slot toolbar - A row under the header (filters, tabs, a search field).
  * @slot footer - A row under the body that stays in view: actions sit at the end; block content
  *   (`div`, `p`, `bk-stack`, `bk-bar`) fills the row. Something at the start and actions at the
@@ -132,7 +132,7 @@ export class BkPanel extends LitElement {
   declare collapsible: boolean;
   /** Collapsed to a strip (or to the header in vertical layouts). */
   declare collapsed: boolean;
-  /** Where the panel sits: `start` (default, collapses to the left) or `end` (collapses to the right). */
+  /** Where the panel sits: `start` (default, collapses to the start) or `end` (collapses to the end). */
   declare side: "start" | "end";
   /** Accessible name of the collapse button (default: i18n `collapsePanel`). */
   declare collapseLabel: string;

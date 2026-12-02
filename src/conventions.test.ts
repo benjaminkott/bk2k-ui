@@ -166,6 +166,15 @@ describe("story conventions", () => {
     expect(bad).toEqual([]);
   });
 
+  it("stories have no style block of their own: demo classes are in .storybook/preview.css", () => {
+    // These stories still have one. Remove an entry when its stories use library components and demo classes.
+    const KNOWN = ["bk-app-state", "bk-columns", "bk-pane", "bk-shell-app", "bk-split"].map((n) => `./components/${n}.stories.ts`);
+    // The page that bk-preview shows in its frame is a document of its own.
+    const CONTENT = ["./components/bk-preview.stories.ts"];
+    const bad = Object.entries(stories).filter(([file, src]) => /^\.\/components\//.test(file) && /<style[\s>]/.test(src) && !KNOWN.includes(file) && !CONTENT.includes(file)).map(([file]) => file);
+    expect(bad).toEqual([]);
+  });
+
   it("interaction states use data-state (set where a real pointer or Tab lands), not pseudo selectors", () => {
     const bad = Object.entries(stories).flatMap(([f, src]) => [
       ...(/\bpseudo:\s*\{/.test(src) ? [`${f}: parameters.pseudo`] : []),

@@ -228,6 +228,15 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-split-grid-frame { display: flex; flex-direction: column; block-size: 26rem; }
 .demo-split-grid-frame.short { block-size: 12rem; }
 .demo-split-grid-frame > bk-split-grid { flex: 1; }
+/* Panel stories: a frame with a height that a panel fills, a side column beside a main area, and a placeholder box of a page preview. */
+.demo-panel-frame { block-size: 26rem; overflow: hidden; }
+.demo-panel-frame.tall { block-size: 32rem; }
+.demo-panel-frame.short { block-size: 16rem; }
+.demo-panel-frame bk-split { block-size: 100%; }
+.demo-panel-side { display: flex; block-size: 22rem; overflow: hidden; }
+.demo-panel-side > bk-panel { flex: none; inline-size: var(--bk-width-sidebar); border-inline-end: var(--bk-border-width) solid var(--bk-line); }
+.demo-placeholder { display: grid; place-items: center; min-block-size: 10rem; border-radius: var(--bk-radius-lg); background: var(--bk-surface-2); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
+.demo-placeholder.small { min-block-size: 5.5rem; border-radius: var(--bk-radius-md); }
 .demo-pane { display: flex; flex-direction: column; overflow: clip; }
 .demo-pane > bk-text { flex: 1; }
 .demo-pane-head { flex: none; padding: var(--bk-space-2) var(--bk-space-4); border-block-end: var(--bk-border-width) solid var(--bk-line); }

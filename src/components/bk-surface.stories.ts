@@ -33,13 +33,14 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
-/** `tone` tints a surface for a status block or a live notice: soft background, calm tone border. */
+/** `tone` tints a surface for a status block or a live notice: a soft background and a calm border in the tone. */
 export const Tones: Story = {
   render: () => html`<bk-grid min="160px">
     ${["neutral", "accent", "info", "success", "warning", "danger", "attention"].map((t) => html`<bk-surface tone=${t} padding="3" radius="md"><strong>${t}</strong></bk-surface>`)}
   </bk-grid>`,
 };
 
+/** Each `layer` takes its background, border and shadow from the elevation model. */
 export const Layers: Story = {
   render: () => html`<bk-surface layer="base" bordered padding="6"><bk-grid min="160px">
     ${["sunken", "raised", "overlay", "modal", "sticky"].map((l) => html`<bk-surface layer=${l} padding="4"><strong>${l}</strong></bk-surface>`)}
@@ -61,6 +62,7 @@ export const Layered: Story = {
   </bk-grid>`,
 };
 
+/** Content components have no surface of their own: a navigation in a surface. */
 export const NavInAContainer: Story = {
   name: "Content in a container",
   render: () => html`<bk-surface class="demo-w-xs" layer="raised" padding="2">

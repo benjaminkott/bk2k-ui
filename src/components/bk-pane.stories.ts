@@ -71,7 +71,7 @@ export const FillingContent: Story = {
   name: "Filling content",
   render: () => html`${css}<div class="pane-frame tall pane-demo">
     <bk-pane>
-      <bk-page-header slot="header" heading="Import" description="Steps on the left, the log on the right.">
+      <bk-page-header slot="header" heading="Import" description="The steps at the start, the log at the end.">
         <bk-button slot="actions" variant="solid" tone="accent">Run</bk-button>
       </bk-page-header>
       <bk-split sizes="40 60">
