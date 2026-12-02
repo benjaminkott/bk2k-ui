@@ -27,6 +27,7 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
+/** `variant` (soft, solid, outline) and `tone` combine freely. */
 export const VariantsAndTones: Story = {
   name: "Variants × tones",
   render: () => html`<bk-stack>
@@ -41,6 +42,7 @@ export const Hues: Story = {
   </bk-stack>`,
 };
 
+/** The three sizes, each with a remove button. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster align="center">
     <bk-chip size="sm" tone="accent" removable>Small</bk-chip>
@@ -49,6 +51,7 @@ export const Sizes: Story = {
   </bk-cluster>`,
 };
 
+/** `removable` adds a remove button. The chip fires `remove`, and the app takes the chip away. */
 export const Filters: Story = {
   render: () => html`<bk-cluster @remove=${(e: Event) => (e.target as HTMLElement).remove()}>
     ${["lit", "storybook", "tokens"].map((t) => html`<bk-chip removable>${t}</bk-chip>`)}
@@ -63,6 +66,7 @@ export const Border: Story = {
   </bk-cluster>`,
 };
 
+/** `icon` puts an icon before the label. */
 export const WithIcon: Story = { name: "With icon", args: { label: "Private", tone: "neutral", icon: "visibility-off", dot: false } };
 
 /** `overflow="ellipsis"` lets a chip get narrower than its text. In a `bk-cluster nowrap` the chip gives way and the rest of the row keeps its width. */

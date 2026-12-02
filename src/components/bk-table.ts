@@ -594,6 +594,7 @@ const tableStyles = css`
  * @keyboard Home, End - With `navigation="cell"`: the first or last cell of the row (with Ctrl: of the table).
  * @keyboard PageUp, PageDown - With `navigation="cell"`: move by the rows in view.
  * @keyboard Enter, F2 - With `navigation="cell"`: edit the cell, or move into its controls. Enter saves, Escape cancels.
+ * @a11y A native `<table>`: the element adds behaviour and keeps the roles of the table. A sortable header holds a native button and the sorted column has `aria-sort`. A table that scrolls is a focusable `region` with a name. `navigation="cell"` makes it a `grid` with one stop in the tab order.
  */
 export class BkTable extends LitElement {
   static properties = {

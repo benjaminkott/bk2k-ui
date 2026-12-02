@@ -43,6 +43,7 @@ export const Variants: Story = {
   </bk-cluster>`,
 };
 
+/** The four sizes (`xs` is a legend mark), as a square and as a circle. */
 export const Sizes: Story = {
   render: () => html`<bk-stack>
     ${(["square", "circle"] as const).map((shape) => html`<bk-cluster>

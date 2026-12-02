@@ -20,6 +20,7 @@ export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * @csspart svg - The rendered svg element.
  *
  * @tag bk-icon
+ * @a11y Decoration by default: hidden from assistive technology. With `label` the icon is an image with that name.
  */
 export class BkIcon extends LitElement {
   static properties = {

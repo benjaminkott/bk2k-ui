@@ -30,19 +30,24 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
+/** Without an image the logo shows initials on a colour that comes from the name: the same name always gets the same colour. */
 export const Colours: Story = {
   render: () => html`<bk-cluster>${names.map((n) => html`<bk-logo name=${n} size="lg"></bk-logo>`)}</bk-cluster>`,
 };
 
+/** The three sizes, with initials and with an image. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster align="end">${["sm", "md", "lg"].map((s) => html`<bk-logo name="bk2k-ui" size=${s}></bk-logo>`)}
     ${["sm", "md", "lg"].map((s) => html`<bk-logo name="bk2k-ui" src=${square} size=${s}></bk-logo>`)}</bk-cluster>`,
 };
 
+/** A wide image shows whole in the square of the logo: the logo does not crop it. */
 export const WideImage: Story = { name: "Wide image (never cropped)", args: { name: "Acme", src: wide } };
 
+/** Without `src` the logo shows the initials of the name. */
 export const Initials: Story = { name: "No image → initials", args: { src: "" } };
 
+/** An image that fails to load gives way to the initials. */
 export const BrokenImage: Story = { name: "Image fails → initials", args: { name: "example-hosting", src: "/does-not-exist.png" } };
 
 /** In a list of projects: the logo is the start visual of each row, the name stands next to it. */

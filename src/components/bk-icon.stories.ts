@@ -40,6 +40,7 @@ export const Tones: StoryObj<Args> = {
   </bk-cluster>`,
 };
 
+/** Every icon of the library, with its name. */
 export const CoreSet: StoryObj<Args> = {
   name: "Core set",
   render: () => html`<bk-grid min="120px">
@@ -48,6 +49,7 @@ export const CoreSet: StoryObj<Args> = {
   </bk-grid>`,
 };
 
+/** `registerIcons()` adds an icon of the app under a name. `--bk-icon-color` sets its colour. */
 export const CustomIcon: StoryObj<Args> = {
   name: "Registering an icon",
   render: () => {

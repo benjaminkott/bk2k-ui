@@ -57,6 +57,7 @@ import "./bk-icon.js";
  * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-disclosure
+ * @a11y WAI-ARIA APG disclosure: the line is a native button with `aria-expanded` that controls the content. Enter and Space toggle it.
  */
 export class BkDisclosure extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

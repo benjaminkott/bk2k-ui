@@ -33,6 +33,7 @@ function initials(name: string) {
  * @cssprop --bk-avatar-fg - Initials colour (default derived from the name's hue).
  * @cssprop --bk-avatar-ring - Ring colour separating avatars in a group and around the status dot (default: the --bk-ring-separator ring, --bk-layer-raised-bg).
  * @cssprop --bk-avatar-status-size - Minimum diameter of the status dot (default --bk-space-2; grows to 28% of larger avatars).
+ * @a11y An image with the name from `name`. Set `decorative` where the name stands next to it.
  */
 export class BkAvatar extends LitElement {
   static properties = {

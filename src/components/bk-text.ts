@@ -44,6 +44,7 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * @cssprop --bk-text-shimmer-duration - One pass of the `shimmer` band (default 2.4s, scaled by --bk-motion).
  *
  * @tag bk-text
+ * @a11y With `level` the element is a `heading` of that level; else it has no role. The button of `expandable` is a native button with `aria-expanded`.
  */
 export class BkText extends LitElement {
   static properties = {

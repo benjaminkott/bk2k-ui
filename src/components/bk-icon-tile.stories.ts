@@ -21,6 +21,7 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
+/** Every tone, soft (default) and with `variant="solid"`. */
 export const Tones: Story = {
   render: () => html`<bk-cluster>${tones.map((t) => html`<bk-icon-tile icon="folder" tone=${t} label=${t}></bk-icon-tile>`)}
     ${tones.map((t) => html`<bk-icon-tile icon="folder" tone=${t} variant="solid" label="${t}, solid"></bk-icon-tile>`)}</bk-cluster>`,
@@ -32,6 +33,7 @@ export const Hues: Story = {
     ${hues.map((h) => html`<bk-icon-tile icon="folder" hue=${h} variant="solid" label="Hue ${h}, solid"></bk-icon-tile>`)}</bk-cluster>`,
 };
 
+/** The three sizes. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster>${["sm", "md", "lg"].map((s) => html`<bk-icon-tile icon="image" size=${s} label=${s}></bk-icon-tile>`)}</bk-cluster>`,
 };

@@ -53,6 +53,7 @@ export type FilterBarRemoveDetail = { key: string };
  * @fires clear - The user chose Clear all. Bubbles, composed.
  *
  * @tag bk-filter-bar
+ * @a11y The filters are a `<bk-chip-group>` with the keyboard of that element. A live region says the number of active filters after a change.
  */
 export class BkFilterBar extends LitElement {
   static properties = {

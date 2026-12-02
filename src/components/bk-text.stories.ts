@@ -31,6 +31,7 @@ export const Variants: Story = {
   render: () => html`<bk-stack>${variants.map((v) => html`<bk-text variant=${v} overflow="ellipsis">${v}: The quick brown fox</bk-text>`)}</bk-stack>`,
 };
 
+/** Every tone, then `muted`, `faint` and `mono`. */
 export const Tones: Story = {
   render: () => html`<bk-stack>${tones.map((t) => html`<bk-text tone=${t}>${t}</bk-text>`)}<bk-text muted>muted</bk-text><bk-text faint>faint</bk-text><bk-text mono>mono 0123456789</bk-text></bk-stack>`,
 };
@@ -62,7 +63,7 @@ export const Clamp: Story = {
 export const Verbatim: Story = {
   parameters: { width: "xs" },
   render: () => html`<bk-stack>
-    <bk-text overflow="pre">${"Please check three things:\n  1. the build\n  2. the tests\n\nThen open https://example.com/a/very/long/address/that/does/not/fit/into/one/line"}</bk-text>
+    <bk-text overflow="pre">${"Check three things:\n  1. the build\n  2. the tests\n\nThen open https://example.com/a/very/long/address/that/does/not/fit/into/one/line"}</bk-text>
     <bk-text muted>Last reply · <bk-text variant="inherit" overflow="nowrap">2 shells running</bk-text></bk-text>
   </bk-stack>`,
 };

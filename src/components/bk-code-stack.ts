@@ -83,6 +83,7 @@ export function parseStack(trace: string): ParsedStack {
  * @cssprop --bk-code-stack-indent - Indentation of the frames under the error (default --bk-space-4).
  *
  * @tag bk-code-stack
+ * @a11y After a copy a polite live region says "Copied".
  */
 export class BkCodeStack extends LitElement {
   static properties = {

@@ -219,6 +219,7 @@ function ranges(set: Set<number>): [number, number][] {
  * @cssprop --bk-code-highlight-bg - Background of a marked line (default --bk-selected; `terminal`: --bk-on-media at 15 %).
  *
  * @tag bk-code
+ * @a11y A code block that can scroll is reachable with Tab, so the keyboard can scroll it. The copy button has a name; after a copy a polite live region says "Copied". `heading` is a heading of `level`.
  */
 export class BkCode extends LitElement {
   static properties = {

@@ -69,8 +69,10 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
+/** `variant="striped"` tints every second row. */
 export const Striped: Story = { args: { variant: "striped" } };
 
+/** `variant="grid"` draws a line between the columns too. */
 export const Grid: Story = { args: { variant: "grid"} };
 
 /** `selection="multiple"` adds a checkbox per row and a select-all box; Shift+click takes a range, ↑/↓ move between the checkboxes, the app handles `select`. The table stays a native table: the checkbox is the state of the row. */

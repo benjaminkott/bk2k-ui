@@ -54,6 +54,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @fires remove - When the remove button is clicked.
  *
  * @tag bk-chip
+ * @a11y Static text. The remove button of `removable` is a native button whose name says the chip it removes. A status dot is decoration: the label carries the meaning.
  */
 export class BkChip extends LitElement {
   static properties = {

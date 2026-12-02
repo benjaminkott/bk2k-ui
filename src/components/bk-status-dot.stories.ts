@@ -20,10 +20,12 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
+/** Every tone. `label` is the accessible name of the dot. */
 export const Tones: Story = {
   render: () => html`<bk-cluster>${tones.map((t) => html`<bk-status-dot tone=${t} label=${t}></bk-status-dot>`)}</bk-cluster>`,
 };
 
+/** The dot has one size; `--bk-status-dot-size` changes it. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster align="center">
     <bk-status-dot tone="accent" label="Small" style="--bk-status-dot-size: var(--bk-space-1-5)"></bk-status-dot>

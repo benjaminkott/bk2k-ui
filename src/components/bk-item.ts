@@ -91,6 +91,7 @@ import "./bk-icon.js";
  *
  * @tag bk-item
  * @keyboard Escape - Close the open swipe actions.
+ * @a11y In a `<bk-item-group>` the row is a `listitem`. A selectable row is a `row` with `aria-selected`. With `href` the title is a native link whose target covers the row; the controls in the row stay separate stops.
  */
 export class BkItem extends LitElement {
   static properties = {

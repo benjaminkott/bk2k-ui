@@ -28,6 +28,7 @@ function platformKbd(keys: string, platform: "apple" | "other", locale: string) 
 
 export const Playground: Story = {};
 
+/** The three sizes. */
 export const Sizes: Story = {
   render: () => html`<bk-cluster>
     <bk-kbd keys="Mod+K" size="sm"></bk-kbd><bk-kbd keys="Mod+K"></bk-kbd><bk-kbd keys="Mod+K" size="lg"></bk-kbd>
@@ -50,6 +51,7 @@ export const Platforms: Story = {
   },
 };
 
+/** Text in the element shows as it is, for one key or a key without a combination. */
 export const Literal: Story = {
   name: "Literal text",
   render: () => html`<bk-cluster>
@@ -57,6 +59,7 @@ export const Literal: Story = {
   </bk-cluster>`,
 };
 
+/** In a sentence the keys sit on the line of the text. */
 export const InText: Story = {
   name: "In running text",
   parameters: { width: "md" },

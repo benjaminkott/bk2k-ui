@@ -50,6 +50,7 @@ import { BkChip } from "./bk-chip.js";
  * @keyboard Home, End - Move to the first or last chip.
  * @keyboard Space, Enter - With `selection`: choose the focused chip.
  * @keyboard Backspace, Delete - Remove a removable chip; the focus moves to the next chip.
+ * @a11y With a removable chip or `selection` the group is one stop in the tab order. `selection="single"` makes it a `listbox` and each chip an `option` with `aria-selected`; `selection="multiple"` makes it a `toolbar` of toggle buttons (`aria-pressed`). Without both the group is a `list` and the chips are not focusable.
  */
 export class BkChipGroup extends FormControl {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions };

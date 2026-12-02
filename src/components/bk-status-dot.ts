@@ -24,6 +24,7 @@ export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "dang
  * @cssprop --bk-status-dot-pulse-duration - Length of one pulse (default 1.8s).
  *
  * @tag bk-status-dot
+ * @a11y With `label` the dot is an image with that name. Without `label` it is hidden from assistive technology: put visible text next to it. The pulse stops with reduced motion.
  */
 export class BkStatusDot extends LitElement {
   static properties = {

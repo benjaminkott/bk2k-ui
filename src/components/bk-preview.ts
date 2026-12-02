@@ -52,6 +52,7 @@ import "./bk-icon.js";
  * @fires load - The page in the frame is there. Does not bubble, like the `load` of an `<iframe>`.
  *
  * @tag bk-preview
+ * @a11y A still preview with `label` is an image with that name; without `label` it is decoration. A page that loads on demand shows a native button first and takes the focus after the user activates it.
  */
 export class BkPreview extends LitElement {
   static properties = {
