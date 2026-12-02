@@ -38,6 +38,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
  *
  * @tag bk-link
+ * @a11y A native `<a>`: it keeps the keyboard and the context menu of a link. A link that opens a popup takes `aria-haspopup`, `aria-expanded` and `aria-controls` through `setTriggerAria()`.
  */
 export class BkLink extends LitElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

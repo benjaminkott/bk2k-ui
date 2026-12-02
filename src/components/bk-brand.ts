@@ -39,6 +39,7 @@ import { base, interactive, srOnly } from "../internal/styles.js";
  * @cssprop --bk-brand-active-bg - Background of a pressed link (default --bk-pressed).
  *
  * @tag bk-brand
+ * @a11y With `href` a native `<a>`, else plain text. The name is not translated (`translate="no"`). A collapsed brand hides the name on screen and keeps it for assistive technology.
  */
 export class BkBrand extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

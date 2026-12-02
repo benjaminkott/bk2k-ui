@@ -26,6 +26,7 @@ import "./bk-steps-item.js";
  * @csspart base - The list.
  *
  * @tag bk-steps
+ * @a11y The host is a `list` and each `<bk-steps-item>` a `listitem`; name the list with `label`. The current step has `aria-current="step"`.
  */
 export class BkSteps extends LitElement {
   static properties = {

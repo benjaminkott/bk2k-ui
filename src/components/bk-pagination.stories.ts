@@ -105,6 +105,18 @@ export const WithATable: Story = {
   </bk-card>`,
 };
 
+/** A page button at rest, under the pointer, pressed and with keyboard focus; then the current page and the previous button on the first page, which do not react. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-pagination page="2" pages="5" label="At rest"></bk-pagination>
+    <bk-pagination page="2" pages="5" label="Hover" data-state="hover" data-state-part=".item:not(.previous):not(.next):not([aria-current])"></bk-pagination>
+    <bk-pagination page="2" pages="5" label="Pressed" data-state="active" data-state-part=".item:not(.previous):not(.next):not([aria-current])"></bk-pagination>
+    <bk-pagination page="2" pages="5" label="Focus" data-state="focus" data-state-part=".item:not(.previous):not(.next):not([aria-current])"></bk-pagination>
+    <bk-pagination page="2" pages="5" label="Current page, hover" data-state="hover" data-state-part=".item[aria-current]" data-state-still></bk-pagination>
+    <bk-pagination page="1" pages="5" label="First page: previous, hover" data-state="hover" data-state-part=".item.previous" data-state-still></bk-pagination>
+  </bk-stack>`,
+};
+
 /** Numbers and texts follow the language: `lang="de"`. */
 export const Localized: Story = {
   render: () => html`<div lang="de"><bk-pagination page="3" total="12480" page-size="1000" show-summary></bk-pagination></div>`,

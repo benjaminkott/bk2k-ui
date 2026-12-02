@@ -29,6 +29,7 @@ import "./bk-icon.js";
  * @cssprop --bk-breadcrumbs-current-fg - Current item colour (default --bk-text).
  * @cssprop --bk-breadcrumbs-separator-color - Separator colour (default --bk-text-faint).
  * @cssprop --bk-breadcrumbs-font-size - Text size (default --bk-text-sm).
+ * @a11y WAI-ARIA APG breadcrumb: a `<nav>` landmark with a name (`label`, else "Breadcrumb") that holds an ordered list. The last crumb has `aria-current="page"`. The separators are decoration.
  */
 export class BkBreadcrumbs extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };

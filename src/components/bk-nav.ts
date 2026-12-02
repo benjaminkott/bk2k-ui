@@ -98,6 +98,7 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-flyout-offset - Gap between button and flyout, read on open (default --bk-space-2 in the rail, --bk-space-1-5 in a horizontal nav).
  *
  * @tag bk-nav
+ * @a11y A `<nav>` landmark with a name (`label`, else "Main navigation") that holds a list. The item of the current page has `aria-current="page"`. Each item is a link or a button in the tab order; a collapsed nav names its items with their label.
  */
 export class BkNav extends LitElement {
   static properties = {

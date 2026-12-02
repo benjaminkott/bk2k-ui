@@ -74,6 +74,7 @@ const lastStep = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ??
  * @fires navigate - The user opens a folder (a step of the trail, a place, a subfolder); `detail` `{ path }`. Cancelable, bubbles.
  *
  * @tag bk-folder-browser
+ * @a11y The path is a `<bk-breadcrumbs>` of buttons with a name. The folders are a `<bk-menu-list>` with the keyboard of that element; its name says the folder that shows.
  */
 export class BkFolderBrowser extends LitElement {
   static properties = {
