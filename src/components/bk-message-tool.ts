@@ -76,6 +76,7 @@ const KEYS = {
  * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
  *
  * @tag bk-message-tool
+ * @a11y A `<bk-disclosure>` that the tool name names: the line is a button with `aria-expanded`. A screen reader announces each later change of `state`, an error at once (assertive). The first state is part of the message. An error opens the details.
  */
 export class BkMessageTool extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

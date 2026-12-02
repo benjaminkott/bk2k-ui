@@ -42,6 +42,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  *
  * @tag bk-message-feedback
  * @keyboard ←, →, ↑, ↓ - Move to the other rating and choose it.
+ * @a11y The two buttons are a `radiogroup` (`label`, i18n `feedbackLabel`) of `radio` buttons with one Tab stop. Each button has a name (i18n `feedbackGood`, `feedbackBad`) and a tooltip with the same text.
  */
 export class BkMessageFeedback extends LitElement {
   static properties = {

@@ -48,6 +48,7 @@ import "./bk-text.js";
  * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
  *
  * @tag bk-message-reasoning
+ * @a11y A `<bk-disclosure>`: the summary is a button with `aria-expanded`. When `busy` starts or ends, a screen reader announces the label ("Thinking…", "Thought for 5 s").
  */
 export class BkMessageReasoning extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

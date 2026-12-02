@@ -31,6 +31,7 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
+/** A `<bk-breadcrumbs>` in the `breadcrumbs` slot stands above the heading; the action sits at the end. */
 export const WithBreadcrumbs: Story = {
   name: "With breadcrumbs",
   render: () => html`<bk-page-header heading="Q3 report">
@@ -54,11 +55,13 @@ export const WithStartVisual: Story = {
   </bk-stack>`,
 };
 
+/** Only a heading: no eyebrow, no description, no divider. */
 export const Minimal: Story = {
   args: { description: "", eyebrow: "", divider: false, heading: "Settings" },
   render: (a) => html`<bk-page-header heading=${a.heading} description=${a.description} eyebrow=${a.eyebrow} ?divider=${a.divider}></bk-page-header>`,
 };
 
+/** In a narrow container the heading wraps and the actions move below it. */
 export const Narrow: Story = {
   parameters: { width: "md" },
   render: () => html`<div>

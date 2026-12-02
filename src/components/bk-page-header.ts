@@ -41,6 +41,7 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-header-padding - Padding around everything (default 0).
  * @cssprop --bk-page-header-border - Bottom border (default none; `divider` sets 1px --bk-line).
  * @cssprop --bk-page-header-divider-gap - Space above the divider line (default --bk-space-5).
+ * @a11y The heading is a `heading` of `level` (default 1). A native heading in the `heading` slot replaces it. A `<bk-breadcrumbs>` in the `breadcrumbs` slot brings its own `navigation` landmark.
  */
 export class BkPageHeader extends LitElement {
   static properties = {

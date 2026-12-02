@@ -65,6 +65,7 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * @fires scroll - A column scrolled; fired again on the element (it does not bubble) so window capture listeners such as popover anchoring see it.
  *
  * @tag bk-columns
+ * @a11y Each column is a `section`, so a `header` inside it is not the page banner. While a column overflows, it is a focusable region with a name (i18n `options`, `content`, `details`; `start-label`, `main-label` and `end-label` win).
  */
 export class BkColumns extends LitElement {
   static properties = {

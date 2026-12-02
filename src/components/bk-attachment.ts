@@ -61,6 +61,7 @@ import "./bk-spinner.js";
  * @fires remove - The user activated the remove button.
  *
  * @tag bk-attachment
+ * @a11y The tile is a `group` that `name` names. An image is a button (i18n `viewItem`) that fires `select`. The remove and retry buttons name the file (i18n `removeItem`, `fileRetryItem`). During an upload a named spinner or progress bar shows the state. An error is text for screen readers.
  */
 export class BkAttachment extends LitElement {
   static properties = {

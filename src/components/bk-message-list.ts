@@ -57,6 +57,7 @@ const END_TOLERANCE = 48;
  *
  * @tag bk-message-list
  * @keyboard ↑, PageUp, Home, Shift + Space - Scroll up: the list stops following new messages.
+ * @a11y The scroll area is a focusable `log` with `aria-live="polite"` and a name (`label`, i18n `conversation`), so a screen reader reads new messages. The pinned prompt is a button that scrolls to the prompt. The jump button scrolls to the latest message.
  */
 export class BkMessageList extends LitElement {
   static properties = {

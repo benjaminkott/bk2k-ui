@@ -182,6 +182,7 @@ let uid = 0;
  * @keyboard Escape - Close the suggestions; after a walk through the history, restore the draft.
  * @keyboard Backspace, Delete - Next to a token: remove the whole token.
  * @keyboard ←, → - Next to a token: jump over it.
+ * @a11y The text area takes its name from an outer `<label for>`, the `aria-label` of the host, `label` or i18n `composerLabel`. With `triggers` it points to the `listbox` of suggestions through `aria-controls` and `aria-activedescendant`. A screen reader announces the number of suggestions and each added or removed token.
  */
 export class BkComposer extends FormControl {
   static properties = {

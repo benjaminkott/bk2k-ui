@@ -37,6 +37,7 @@ import { base } from "../internal/styles.js";
  * @csspart media - The media area.
  *
  * @tag bk-shell-centered
+ * @a11y Landmarks: the header is a `banner`, the content is `main`, the footer is `contentinfo`. An empty header or footer is hidden.
  */
 export class BkShellCentered extends LitElement {
   private slots = new SlotController(this);

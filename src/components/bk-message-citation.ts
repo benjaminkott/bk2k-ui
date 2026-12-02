@@ -34,6 +34,7 @@ import "./bk-tooltip.js";
  * @cssprop --bk-message-citation-radius - Corner radius of the marker (default --bk-radius-full).
  *
  * @tag bk-message-citation
+ * @a11y With `href` the marker is a link, else an `img`. Both have the name "Source {index}: {name}" (i18n `sourceN`). The tooltip of a link shows the heading and the host.
  */
 export class BkMessageCitation extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

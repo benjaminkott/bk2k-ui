@@ -41,6 +41,7 @@ import { base, headingType } from "../internal/styles.js";
  * @cssprop --bk-page-cta-body-fg - Text colour of the body (default --bk-text-muted).
  *
  * @tag bk-page-cta
+ * @a11y The heading is a `heading` of `level` (default 2), also with rich markup in the `heading` slot.
  */
 export class BkPageCta extends LitElement {
   static properties = {

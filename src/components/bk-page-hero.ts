@@ -54,6 +54,7 @@ import { base, displayType } from "../internal/styles.js";
  * @cssprop --bk-page-hero-lead-fg - Lead text colour (default --bk-text-muted).
  *
  * @tag bk-page-hero
+ * @a11y The heading is a `heading` of `level` (default 1), also with rich markup in the `heading` slot.
  */
 export class BkPageHero extends LitElement {
   static properties = {

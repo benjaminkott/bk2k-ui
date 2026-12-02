@@ -4,6 +4,7 @@ import "./bk-message-feedback.js";
 import "./bk-message-branches.js";
 import "./bk-message.js";
 import "./bk-button.js";
+import "./bk-cluster.js";
 
 type Args = { value: string; disabled: boolean; label?: string };
 
@@ -25,6 +26,18 @@ export const Comment: Story = {
   render: () => html`<bk-message-feedback value="down">
     <bk-button slot="comment" size="sm" variant="ghost">Tell us more</bk-button>
   </bk-message-feedback>`,
+};
+
+/** A rating button at rest, under the pointer, pressed and with keyboard focus; then a chosen rating and a disabled group. */
+export const States: Story = {
+  render: () => html`<bk-cluster>
+    <bk-message-feedback label="At rest"></bk-message-feedback>
+    <bk-message-feedback label="Hover" data-state="hover" data-state-part="button[part='good']"></bk-message-feedback>
+    <bk-message-feedback label="Pressed" data-state="active" data-state-part="button[part='good']"></bk-message-feedback>
+    <bk-message-feedback label="Focus" data-state="focus" data-state-part="button[part='good']"></bk-message-feedback>
+    <bk-message-feedback label="Chosen" value="up"></bk-message-feedback>
+    <bk-message-feedback label="Disabled, hover" disabled data-state="hover" data-state-part="button[part='good']" data-state-still></bk-message-feedback>
+  </bk-cluster>`,
 };
 
 /** In the actions of a message, with copy and the versions of the answer. A rating stays in view. */

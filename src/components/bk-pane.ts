@@ -71,6 +71,7 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  *
  * @tag bk-pane
+ * @a11y With `busy` the pane sets `aria-busy` at once; after the delay its regions are inert. While the body scrolls, it is a focusable region (`label`, i18n `content`), so keyboard users can scroll it.
  */
 export class BkPane extends LitElement {
   static properties = {

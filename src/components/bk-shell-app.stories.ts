@@ -177,11 +177,13 @@ type Story = StoryObj<Args>;
 /** Every control changes the app on the screen; `screen` shows the breakpoints, `content` page versus workspace. */
 export const Playground: Story = {};
 
+/** `sidebar-collapsed`: the sidebar is a rail of icons; each item shows its label in a tooltip. */
 export const Collapsed: Story = { args: { sidebarCollapsed: true } };
 
 /** No header content, no header: brand in `sidebar-header`, Settings in `sidebar-footer`, and the shell puts its collapse toggle at the bottom of the sidebar. Below the breakpoint a header with the menu button appears anyway. */
 export const NoHeader: Story = { name: "No header", render: (a) => stage(shell(a, { header: false }), a.screen) };
 
+/** Without a header and with a collapsed sidebar: the collapse toggle stays at the bottom of the rail. */
 export const NoHeaderCollapsed: Story = { name: "No header, collapsed", args: { sidebarCollapsed: true }, render: (a) => stage(shell(a, { header: false }), a.screen) };
 
 /** A placed toggle: any element with `data-sidebar-toggle` collapses the rail on wide screens and opens the drawer on narrow ones; the shell then adds none of its own. Here it sits in the sidebar header, next to the brand. */

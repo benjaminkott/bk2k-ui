@@ -19,6 +19,7 @@ const meta = {
 export default meta;
 
 export const Playground: StoryObj<Args> = {};
+/** `cols="3"`: always three columns, whatever the width of the container. */
 export const FixedColumns: StoryObj<Args> = { name: "Fixed columns", args: { cols: 3 } };
 
 /**

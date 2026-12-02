@@ -58,6 +58,7 @@ export function sourceHost(href: string | undefined) {
  * @cssprop --bk-message-source-excerpt-fg - Colour of the excerpt of a row (default --bk-text-muted).
  *
  * @tag bk-message-source
+ * @a11y The source is a link with the name "Source {index}: {name}" (i18n `sourceN`), or the name alone without `index`. Screen readers do not read the visible number and host. In a parent with `role="list"` the source is a `listitem`.
  */
 export class BkMessageSource extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

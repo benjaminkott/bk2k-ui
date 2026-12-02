@@ -115,6 +115,7 @@ const keptPane = () => html`<bk-stack>
 /** Drag a divider, or click it (no drag): a menu offers 25 %, 50 %, 75 % and Reset size. */
 export const Playground: Story = {};
 
+/** `orientation="vertical"`: the panes stack, and the divider between them moves up and down. */
 export const Vertical: Story = {
   args: { orientation: "vertical", sizes: "65 35" },
   render: () => html`<bk-surface class="demo-fill-frame" padding="0"><bk-split orientation="vertical" sizes="65 35">
@@ -123,6 +124,7 @@ export const Vertical: Story = {
   </bk-split></bk-surface>`,
 };
 
+/** A split inside a split: a sidebar beside an editor above a terminal. The sidebar and the terminal can collapse. */
 export const Nested: Story = {
   name: "Nested (sidebar | editor / terminal)",
   render: () => html`<bk-surface class="demo-fill-frame tall" padding="0"><bk-split sizes="22 78">
@@ -186,6 +188,7 @@ export const KeptSize: Story = {
   render: () => html`<bk-stack>${keptPane()}<div class="demo-w-md">${keptPane()}</div></bk-stack>`,
 };
 
+/** A divider under the pointer and with keyboard focus, then a pane with keyboard focus. */
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-surface class="demo-fill-frame lower" padding="0"><bk-split data-state="hover" data-state-part=".divider" resize-label="Hovered divider {index}">

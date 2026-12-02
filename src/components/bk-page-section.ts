@@ -112,6 +112,7 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * @cssprop --bk-page-section-width-wide - Content width of `wide` (default --bk-width-wide).
  *
  * @tag bk-page-section
+ * @a11y The heading is a `heading` of `level` (default 2), also with rich markup in the `heading` slot.
  */
 export class BkPageSection extends LitElement {
   static properties = {

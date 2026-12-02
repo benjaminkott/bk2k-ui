@@ -27,6 +27,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-scroll-shadow-color - Colour of the shadow (default --bk-shadow-edge).
  *
  * @tag bk-scroll
+ * @a11y While the content overflows, the viewport is a focusable `region` (`label`, i18n `content`), so keyboard users can scroll it. Without overflow it has no role and no Tab stop.
  */
 export class BkScroll extends LitElement {
   static properties = {

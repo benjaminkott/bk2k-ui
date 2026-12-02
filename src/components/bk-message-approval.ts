@@ -58,6 +58,7 @@ export interface ApprovalDecideDetail {
  * @fires decide - The user allowed or denied; `detail.approved`. Cancelable: cancelled, nothing is decided. Bubbles.
  *
  * @tag bk-message-approval
+ * @a11y The approval is a `group` that its `heading` names. With `level` the heading is a `heading` of that level, else a paragraph.
  */
 export class BkMessageApproval extends LitElement {
   static properties = {

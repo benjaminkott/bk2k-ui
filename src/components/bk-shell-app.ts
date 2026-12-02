@@ -43,6 +43,7 @@ export interface ShellAppToggleDetail {
  * Sidebar: `newState` is "open" when expanded, "closed" when collapsed to the rail. Aside:
  * "open" when shown (docked or overlay), "closed" when hidden. `detail.region` stays for
  * listeners written against the earlier CustomEvent.
+ * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The divider of the aside is a focusable `separator` (i18n `resizePanel`).
  */
 export class ShellAppToggleEvent extends ToggleEvent {
   readonly region: ShellAppToggleDetail["region"];

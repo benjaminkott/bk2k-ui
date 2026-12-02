@@ -34,6 +34,7 @@ const SPACED_PARENTS = new Set(["bk-stack", "bk-cluster", "bk-grid", "bk-bar", "
  * @cssprop --bk-divider-label-size - Label size (default --bk-type-small).
  *
  * @tag bk-divider
+ * @a11y A `separator` with `aria-orientation`. A divider with text has the text as its name.
  */
 export class BkDivider extends LitElement {
   static properties = {
