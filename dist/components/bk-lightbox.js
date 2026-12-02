@@ -1,0 +1,391 @@
+import { LitElement, css, html } from "lit";
+import { deepActiveElement } from "../internal/anchor.js";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { emitLifecycle } from "../internal/events.js";
+import { base } from "../internal/styles.js";
+import "./bk-dialog.js";
+import "./bk-button.js";
+import "./bk-image-viewer.js";
+/**
+ * A gallery that opens a full-screen `<bk-image-viewer>` (zoom, pan, swipe, counter, captions,
+ * optional filmstrip) in a bare, modal `<bk-dialog>` (top layer, inert background, focus trap, Esc
+ * closes). The lightbox is the behaviour; the viewer is the content and can be used inline.
+ *
+ * Composable: the children are the gallery. Clicking one opens the viewer at that image; focus
+ * returns to it on close. A child is an `<img>`, or any element containing one (`<a href>`,
+ * `<button>`, `<figure>`):
+ *
+ * ```html
+ * <bk-lightbox filmstrip>
+ *   <img src="a-thumb.jpg" alt="Harbour at dusk" data-full="a.jpg" data-caption="Hamburg, 2024">
+ *   <a href="b.jpg"><img src="b-thumb.jpg" alt="Old town"></a>
+ *   <figure><img src="c.jpg" alt="Market"><figcaption>Saturday market</figcaption></figure>
+ * </bk-lightbox>
+ * ```
+ *
+ * The full image comes from `data-full` (on the child or the img), else the link's `href`, else the
+ * img's own source. The caption comes from `data-caption`, else a `<figcaption>`. `data-width` and
+ * `data-height` give the size of the full image, if known: the placeholder then has its shape at once. Bare `<img>`
+ * children (and the image of a `<figure>` child) get `tabindex="0"`, `role="button"` and
+ * `aria-haspopup="dialog"` so they are reachable by keyboard; links get `aria-haspopup="dialog"` and keep
+ * working without JavaScript. The default gallery is a grid of square thumbnails; style it with
+ * the `--bk-lightbox-thumb-*` tokens or the `gallery` part.
+ *
+ * `variant="strip"` puts the thumbnails in a wrapping row at one height
+ * (`--bk-lightbox-thumb-height`), as wide as their aspect (`--bk-lightbox-thumb-aspect`, default the
+ * image's own): images in a chat message, the screenshots of a step.
+ *
+ * Without children, set `items` or call `openLightbox(items, index)` from this module. With
+ * `items` and children, the children are thumbnails of the first images, and a child with
+ * `data-index` opens the viewer at that image: a "+5" button after the first three thumbnails.
+ * It looks like a thumbnail; give it a name that starts with its text ("+5: view all 8 images").
+ *
+ * In an installed app whose window controls sit over the page (a PWA with the window controls
+ * overlay, Electron's `titleBarOverlay`) the top of the viewer is the window's title bar: the
+ * toolbar keeps clear of the controls (`env(titlebar-area-*)`), a band in `--bk-lightbox-titlebar-bg`
+ * lies under the title bar area, and the image starts below it. Give the band the colour of the
+ * window controls (the app's header), so they sit on a bar and not over the image. In a browser tab
+ * the title bar area has no height: no band.
+ *
+ * Viewer keys and gestures: see `<bk-image-viewer>`; Esc or a tap beside the image closes. The
+ * `--bk-image-viewer-*` tokens style the viewer (they inherit into it); the close button looks
+ * like the viewer's controls.
+ *
+ * Further buttons for the viewer's toolbar go in the `actions` slot, before the close button. Use
+ * `current` to act on the image shown (open the original, download it):
+ *
+ * ```js
+ * const box = openLightbox(items, 2);
+ * const open = Object.assign(document.createElement("bk-button"), { variant: "ghost", icon: "external", label: "Open in a new tab", target: "_blank" });
+ * const sync = () => (open.href = box.current?.full ?? box.current?.src);
+ * open.slot = "actions";
+ * box.append(open);
+ * box.addEventListener("change", sync);
+ * sync();
+ * ```
+ *
+ * `openLightbox(items, index, { actions: [open] })` does the same appending in one step.
+ *
+ * @slot - The gallery: images, or links/buttons/figures containing one.
+ * @slot actions - Extra buttons in the viewer's toolbar, before the close button. They get the look of the viewer's controls.
+ * @csspart gallery - The grid around the slotted thumbnails.
+ * @csspart dialog - The native `<dialog>` of the viewer.
+ * @csspart viewer - The `<bk-image-viewer>`.
+ * @csspart toolbar - The top row with counter and buttons.
+ * @csspart counter - The "3 / 12" counter.
+ * @csspart zoom-level - The zoom level in percent.
+ * @csspart close - The close button.
+ * @csspart stage - The area that holds the image and takes the gestures.
+ * @csspart image - The full-size `<img>`.
+ * @csspart nav - The previous and next buttons.
+ * @csspart caption - The caption under the image.
+ * @csspart filmstrip - The row of thumbnails (with `filmstrip`).
+ * @csspart thumb - One filmstrip button.
+ * @cssprop --bk-lightbox-titlebar-bg - Band under the title bar area of an installed app, the colour of its window controls (default --bk-media-backdrop).
+ * @cssprop --bk-lightbox-thumb-size - Minimum gallery column width (default 160px).
+ * @cssprop --bk-lightbox-thumb-height - Height of the thumbnails of `variant="strip"` (default 72px).
+ * @cssprop --bk-lightbox-thumb-aspect - Aspect ratio of gallery thumbnails (default 1; `strip`: the image's own).
+ * @cssprop --bk-lightbox-thumb-radius - Corner radius of gallery thumbnails (default --bk-radius-md).
+ * @cssprop --bk-lightbox-thumb-bg - Background behind loading thumbnails (default --bk-surface-2).
+ * @cssprop --bk-lightbox-gap - Gap between gallery thumbnails (default --bk-space-2).
+ * @cssprop --bk-lightbox-blur - Backdrop filter of the page behind the viewer (default --bk-glass).
+ * @cssprop --bk-image-viewer-* - The viewer tokens apply to the full-screen viewer (colours, padding, controls, caption, filmstrip), see `<bk-image-viewer>`.
+ * @fires open - After the viewer opened. Does not bubble.
+ * @fires close - After the viewer closed (Esc, close button, tap beside the image, `close()`). Does not bubble.
+ * @fires change - The user moved to another image; `event.detail.index` is the new index. Bubbles (from the viewer).
+ *
+ * @tag bk-lightbox
+ * @keyboard Enter, Space - On an image of the gallery: open it in the lightbox.
+ * @a11y The viewer is a modal `<bk-dialog>` with a focus trap. An image of the gallery is a `button` in the tab order with `aria-haspopup="dialog"`; a link keeps its role. After the viewer closes the focus returns to the image that opened it.
+ */
+export class BkLightbox extends LitElement {
+    static properties = {
+        open: { type: Boolean, reflect: true },
+        index: { type: Number },
+        items: { attribute: false },
+        filmstrip: { type: Boolean, reflect: true },
+        variant: { reflect: true },
+        label: {},
+        closeLabel: { attribute: "close-label" },
+        prevLabel: { attribute: "prev-label" },
+        nextLabel: { attribute: "next-label" },
+        zoomInLabel: { attribute: "zoom-in-label" },
+        zoomOutLabel: { attribute: "zoom-out-label" },
+        fitLabel: { attribute: "fit-label" },
+        actualSizeLabel: { attribute: "actual-size-label" },
+        errorLabel: { attribute: "error-label" },
+        view: { state: true },
+    };
+    opener = null;
+    i18n = new LocalizeController(this);
+    constructor() {
+        super();
+        this.open = false;
+        this.index = 0;
+        this.items = [];
+        this.filmstrip = false;
+        this.variant = "grid";
+        this.label = "";
+        this.closeLabel = "";
+        this.prevLabel = "";
+        this.nextLabel = "";
+        this.zoomInLabel = "";
+        this.zoomOutLabel = "";
+        this.fitLabel = "";
+        this.actualSizeLabel = "";
+        this.errorLabel = "";
+        this.view = [];
+        this.addEventListener("click", this.onGalleryClick);
+        this.addEventListener("keydown", this.onGalleryKey);
+    }
+    static styles = [base, css `
+    :host { display: block; }
+
+    /* Gallery: the slotted thumbnails in a grid */
+    .gallery {
+      display: grid; gap: var(--bk-lightbox-gap, var(--bk-space-2));
+      grid-template-columns: repeat(auto-fill, minmax(min(var(--bk-lightbox-thumb-size, 160px), 100%), 1fr));
+    }
+    ::slotted(:not([slot])) { margin: 0; min-width: 0; cursor: zoom-in; border-radius: var(--bk-lightbox-thumb-radius, var(--bk-radius-md)); }
+    ::slotted(img) {
+      display: block; width: 100%; height: auto; object-fit: cover;
+      aspect-ratio: var(--bk-lightbox-thumb-aspect, 1);
+      background: var(--bk-lightbox-thumb-bg, var(--bk-surface-2));
+      transition: opacity var(--bk-duration-fast) var(--bk-ease);
+    }
+    @media (hover: hover) { ::slotted(img:hover) { opacity: 0.88; } }
+    ::slotted(img:active) { opacity: 0.8; }
+    /* Strip: a wrapping row at one height, each thumbnail as wide as its aspect. */
+    :host([variant="strip"]) .gallery { display: flex; flex-wrap: wrap; align-items: flex-start; }
+    :host([variant="strip"]) ::slotted(img), :host([variant="strip"]) ::slotted([data-index]) {
+      inline-size: auto; max-inline-size: 100%; block-size: var(--bk-lightbox-thumb-height, 72px);
+      aspect-ratio: var(--bk-lightbox-thumb-aspect, auto);
+    }
+    /* The tile has no aspect of its own: square, unless the thumbnails have one. */
+    :host([variant="strip"]) ::slotted([data-index]) { aspect-ratio: var(--bk-lightbox-thumb-aspect, 1); }
+    /* A "+5" tile: the size of a thumbnail, its count in the middle. */
+    ::slotted([data-index]) {
+      display: grid; place-items: center; aspect-ratio: var(--bk-lightbox-thumb-aspect, 1); padding: 0;
+      border: var(--bk-border-width) solid var(--bk-line); background: var(--bk-lightbox-thumb-bg, var(--bk-surface-2));
+      color: var(--bk-text-muted); font: inherit; font-weight: var(--bk-weight-semibold);
+    }
+    @media (hover: hover) { ::slotted([data-index]:hover) { background: linear-gradient(var(--bk-hover), var(--bk-hover)), var(--bk-lightbox-thumb-bg, var(--bk-surface-2)); } }
+    ::slotted(:not([slot]):focus) { outline: none; }
+    ::slotted(:not([slot]):focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+
+    /* The viewer fills the whole viewport; its own background is the media backdrop. */
+    bk-dialog {
+      --bk-dialog-width: 100vw;
+      --bk-dialog-max-width: 100vw;
+      --bk-dialog-height: 100dvh;
+      --bk-dialog-max-height: 100dvh;
+      --bk-dialog-margin: 0;
+      --bk-dialog-radius: 0;
+      --bk-dialog-border: 0;
+      --bk-dialog-shadow: none;
+      --bk-dialog-bg: transparent;
+      --bk-dialog-backdrop: transparent;
+      --bk-dialog-backdrop-filter: var(--bk-lightbox-blur, var(--bk-glass));
+    }
+    /* Full screen, the toolbar runs along the top edge of the window. In an installed app whose window
+       controls sit over the page (window controls overlay: a PWA, Electron's titleBarOverlay) it keeps
+       clear of them and is as tall as the title bar area at least, like the header of bk-shell-app. Both
+       sides keep the same room, so the zoom tools stay in the middle of the window.
+       Elsewhere the env() values are unset, so nothing changes. */
+    bk-image-viewer::part(toolbar) {
+      min-block-size: env(titlebar-area-height, 0px);
+      /* The band is as tall as the title bar area: 0 in a browser tab. */
+      background: linear-gradient(var(--bk-lightbox-titlebar-bg, var(--bk-media-backdrop)) 0 0) top / 100% env(titlebar-area-height, 0px) no-repeat;
+      padding-inline: max(var(--bk-image-viewer-padding, var(--bk-space-3)), var(--bk-safe-start), var(--bk-safe-end), env(titlebar-area-x, 0px), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+      padding-block-start: max(var(--bk-image-viewer-padding, var(--bk-space-3)), var(--bk-safe-top));
+    }
+    /* Safe areas: the caption, the filmstrip and the arrows keep clear of a notch and the home bar. */
+    bk-image-viewer::part(caption), bk-image-viewer::part(filmstrip) { margin-block-end: var(--bk-safe-bottom); }
+    bk-image-viewer::part(nav) { margin-inline: max(var(--bk-safe-start), var(--bk-safe-end)); }
+    /* The image starts under the title bar: the window controls never lie over it. */
+    bk-image-viewer::part(stage) { inset-block-start: env(titlebar-area-height, 0px); }
+    /* The close button and the slotted actions sit in the viewer's toolbar and look like its controls. */
+    .close, ::slotted([slot="actions"]) {
+      --bk-button-ghost-bg: var(--bk-image-viewer-control-bg, var(--bk-media-control-bg));
+      --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--bk-image-viewer-fg, var(--bk-on-media)));
+      --bk-button-neutral-tint: var(--bk-image-viewer-control-hover, var(--bk-hover));
+      --bk-button-height-lg: var(--bk-image-viewer-control-size, var(--bk-control-lg));
+      --bk-button-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
+      --bk-button-icon-size: var(--bk-icon-lg);
+    }
+  `];
+    get dialogEl() { return this.renderRoot?.querySelector("bk-dialog") ?? null; }
+    /** The image shown now. */
+    get current() {
+        return (this.view.length ? this.view : this.items)[this.index];
+    }
+    /** The inner viewer. */
+    get viewer() { return this.renderRoot?.querySelector("bk-image-viewer") ?? null; }
+    /** Opens the viewer at `index` (default: the current one). */
+    show(index = this.index) {
+        this.index = index;
+        this.open = true;
+    }
+    /** Closes the viewer; focus returns to where it was before opening. */
+    close() {
+        this.open = false;
+    }
+    /** Moves to the previous image (wraps around). */
+    previous() { this.viewer?.previous(); }
+    /** Moves to the next image (wraps around). */
+    next() { this.viewer?.next(); }
+    async getUpdateComplete() {
+        const done = await super.getUpdateComplete();
+        await this.dialogEl?.updateComplete;
+        await this.viewer?.updateComplete;
+        return done;
+    }
+    // ---- gallery (light DOM) ----
+    /** Direct children that are or contain an image. */
+    galleryElements() {
+        return [...this.children].filter((el) => el instanceof HTMLElement && !el.slot && (el instanceof HTMLImageElement || !!el.querySelector("img") || "index" in el.dataset));
+    }
+    readGallery() {
+        return this.galleryElements().filter((el) => !("index" in el.dataset)).map((el) => {
+            const img = el instanceof HTMLImageElement ? el : el.querySelector("img");
+            const src = img.currentSrc || img.src;
+            const href = el instanceof HTMLAnchorElement ? el.href : "";
+            const caption = el.dataset.caption ?? img.dataset.caption ?? el.querySelector("figcaption")?.textContent?.trim() ?? "";
+            const width = Number(el.dataset.width ?? img.dataset.width) || undefined;
+            const height = Number(el.dataset.height ?? img.dataset.height) || undefined;
+            return { src, alt: img.alt, caption, full: el.dataset.full || img.dataset.full || href || src, width, height };
+        });
+    }
+    /**
+     * Bare `<img>` children (and the image of a child without a link or button, such as a
+     * `<figure>`) become keyboard-reachable buttons. Each trigger says that it opens a dialog.
+     */
+    onSlotChange() {
+        for (const child of this.galleryElements()) {
+            const link = child instanceof HTMLAnchorElement ? child : null;
+            if (link) {
+                if (!link.hasAttribute("aria-haspopup"))
+                    link.setAttribute("aria-haspopup", "dialog");
+                continue;
+            }
+            const el = child instanceof HTMLImageElement ? child
+                : child.querySelector("a[href], button, [tabindex]") ? null : child.querySelector("img");
+            if (!el)
+                continue;
+            if (!el.hasAttribute("tabindex"))
+                el.tabIndex = 0;
+            if (!el.hasAttribute("role"))
+                el.setAttribute("role", "button");
+            if (!el.hasAttribute("aria-haspopup"))
+                el.setAttribute("aria-haspopup", "dialog");
+        }
+    }
+    /** The image a gallery child opens: its `data-index`, else its place. */
+    indexOf(child) {
+        const at = Number(this.galleryElements()[child]?.dataset.index);
+        return Number.isInteger(at) && at >= 0 ? at : child;
+    }
+    galleryIndexOf(e) {
+        const path = e.composedPath();
+        if (this.dialogEl && path.includes(this.dialogEl))
+            return -1;
+        return this.galleryElements().findIndex((el) => path.includes(el));
+    }
+    onGalleryClick = (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+            return;
+        const i = this.galleryIndexOf(e);
+        if (i < 0)
+            return;
+        e.preventDefault(); // links open the viewer instead of navigating
+        this.show(this.indexOf(i));
+    };
+    onGalleryKey = (e) => {
+        if (e.key !== "Enter" && e.key !== " ")
+            return;
+        if (!(e.target instanceof HTMLImageElement) || e.target.getAttribute("role") !== "button")
+            return;
+        const i = this.galleryIndexOf(e);
+        if (i < 0)
+            return;
+        e.preventDefault();
+        this.show(this.indexOf(i));
+    };
+    // ---- lifecycle ----
+    willUpdate(changed) {
+        const opening = changed.has("open") && this.open;
+        if (opening) {
+            this.view = this.items.length ? this.items : this.readGallery();
+            if (!this.view.length) {
+                this.open = false; // nothing to show
+                return;
+            }
+            const active = deepActiveElement();
+            this.opener = active instanceof HTMLElement && active !== document.body ? active : null;
+        }
+        else if (changed.has("items") && this.open) {
+            this.view = this.items.length ? this.items : this.readGallery();
+        }
+    }
+    onDialogOpen(e) {
+        if (e.target !== e.currentTarget)
+            return;
+        emitLifecycle(this, "open");
+    }
+    onDialogClose(e) {
+        if (e.target !== e.currentTarget)
+            return;
+        if (this.open)
+            this.open = false; // closed by Esc
+        const opener = this.opener;
+        this.opener = null;
+        if (opener?.isConnected)
+            opener.focus();
+        emitLifecycle(this, "close");
+    }
+    onChange(e) {
+        this.index = e.detail.index; // the event itself bubbles on out of the lightbox
+    }
+    // ---- render ----
+    render() {
+        return html `<div class="gallery" part="gallery"><slot @slotchange=${this.onSlotChange}></slot></div>
+      <bk-dialog bare exportparts="dialog" heading=${this.label || this.i18n.t("imageViewer")} .open=${this.open}
+          @open=${this.onDialogOpen} @close=${this.onDialogClose}>
+        <bk-image-viewer part="viewer" autofocus .items=${this.view} .index=${this.index} ?filmstrip=${this.filmstrip}
+            label=${this.label || this.i18n.t("imageViewer")} prev-label=${this.prevLabel} next-label=${this.nextLabel}
+            zoom-in-label=${this.zoomInLabel} zoom-out-label=${this.zoomOutLabel} fit-label=${this.fitLabel}
+            actual-size-label=${this.actualSizeLabel} error-label=${this.errorLabel}
+            exportparts="toolbar, counter, zoom-level, stage, image, nav, caption, filmstrip, thumb"
+            @change=${this.onChange} @dismiss=${() => this.close()}>
+          <slot name="actions" slot="actions"></slot>
+          <bk-button slot="actions" class="close" part="close" size="lg" icon="close" variant="ghost"
+            label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.close()}></bk-button>
+        </bk-image-viewer>
+      </bk-dialog>`;
+    }
+}
+define("bk-lightbox", BkLightbox);
+/**
+ * Opens a viewer for `items` at `startIndex` without any markup. The temporary `<bk-lightbox>` is
+ * appended to `<body>` and removed after it closes. Returns it, for example to listen for `change`.
+ * `actions` are elements for the viewer's toolbar (they go in the `actions` slot).
+ */
+export function openLightbox(items, startIndex = 0, options = {}) {
+    const el = document.createElement("bk-lightbox");
+    el.items = items;
+    el.filmstrip = !!options.filmstrip;
+    for (const action of options.actions ?? []) {
+        action.slot = "actions";
+        el.append(action);
+    }
+    el.addEventListener("close", () => {
+        const d = el.shadowRoot?.querySelector("bk-dialog")?.shadowRoot?.querySelector("dialog");
+        // Let the closing transition play before removing the element.
+        Promise.allSettled(d?.getAnimations().map((a) => a.finished) ?? []).then(() => el.remove());
+    }, { once: true });
+    document.body.append(el);
+    el.show(startIndex);
+    return el;
+}
+//# sourceMappingURL=bk-lightbox.js.map

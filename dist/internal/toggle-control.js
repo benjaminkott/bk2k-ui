@@ -1,0 +1,139 @@
+import { css, html, nothing } from "lit";
+import { emit } from "./events.js";
+import { requiredMarker } from "./field.js";
+import { FormControl } from "./form-control.js";
+import { fieldStyles } from "./styles.js";
+/**
+ * Box size of a checkbox per `size`. `bk-radio` reads the same tokens, so a checkbox and a radio
+ * of one size stay equal. `--bk-checkbox-size` overrides every size.
+ */
+export const checkboxSize = {
+    sm: css `var(--bk-checkbox-size, var(--bk-checkbox-size-sm, var(--bk-icon-sm)))`,
+    md: css `var(--bk-checkbox-size, var(--bk-checkbox-size-md, calc((var(--bk-icon-sm) + var(--bk-icon-md)) / 2)))`,
+    lg: css `var(--bk-checkbox-size, var(--bk-checkbox-size-lg, var(--bk-icon-md)))`,
+};
+/**
+ * Shared base for checkbox and switch: a native checkbox input in the shadow root, a label slot
+ * (or `label` attribute) and an optional description, a second line under the label. Submits `value` (default "on") when checked.
+ */
+export class ToggleControl extends FormControl {
+    static properties = {
+        ...FormControl.properties,
+        checked: { type: Boolean, reflect: true },
+        value: {},
+        label: {},
+        description: {},
+        size: { reflect: true },
+        labelPosition: { attribute: "label-position", reflect: true },
+        variant: { reflect: true },
+    };
+    /** Initial state, restored on form reset. Defaults to the `checked` attribute. */
+    defaultChecked = false;
+    /** State a group (`<bk-checkbox-group>`) passes down; null outside a group. */
+    group = null;
+    constructor() {
+        super();
+        this.checked = false;
+        this.value = "on";
+        this.label = "";
+        this.description = "";
+        this.size = "md";
+        this.labelPosition = "end";
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        this.defaultChecked ||= this.hasAttribute("checked");
+    }
+    /**
+     * Called by a group that submits for its boxes (`<bk-checkbox-group>`). In a group the box submits
+     * nothing and has no validity of its own; the group's disabled and invalid state show on it.
+     * Pass null to release the box.
+     */
+    setGroupState(o) {
+        this.group = o;
+        this.requestUpdate();
+    }
+    get isDisabled() {
+        return super.isDisabled || !!this.group?.disabled;
+    }
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        const s = this.internals.states;
+        this.isDisabled ? s.add("disabled") : s.delete("disabled");
+        this.invalid || this.group?.invalid ? s.add("invalid") : s.delete("invalid");
+        this.variant === "card" || (this.variant !== "default" && this.group?.card) ? s.add("card") : s.delete("card");
+        this.group?.readonly ? s.add("readonly") : s.delete("readonly");
+    }
+    /** Label, hint, error and required marker come from the shared field styles (--bk-field-* tokens). */
+    static toggleStyles = css `
+    ${fieldStyles}
+    :host { display: inline-flex; vertical-align: middle; --_bk-toggle-control-fs: var(--bk-text-md); }
+    :host([size="sm"]) { --_bk-toggle-control-fs: var(--bk-type-small); }
+    :host([size="lg"]) { --_bk-toggle-control-fs: var(--bk-type-lead); }
+    label { display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-leading-tight); }
+    /* Label first: the control goes to the end of the row; the host fills the width it gets. */
+    :host([label-position="start"]) label { flex: 1; flex-direction: row-reverse; justify-content: space-between; }
+    :host([disabled]) label, :host(:state(disabled)) label { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }
+    :host(:state(readonly)) label { cursor: default; }
+    .text { display: grid; gap: var(--bk-space-0); padding-top: 1px; }
+    .text:empty { display: none; }
+    /* The pointer target is at least --bk-target-min, also for a small control without a label. */
+    .indicator { position: relative; }
+    .indicator::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    @media (forced-colors: active) { .indicator { border: var(--bk-border-width) solid CanvasText; } }
+    input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+    input:focus-visible + .indicator { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  `;
+    get control() {
+        return this.renderRoot?.querySelector("input") ?? null;
+    }
+    formValue() {
+        return this.checked && !this.group ? this.value : null;
+    }
+    computeValidity() {
+        return this.group ? { flags: {}, message: "" } : super.computeValidity();
+    }
+    resetValue() {
+        this.checked = this.defaultChecked;
+    }
+    restoreValue(state) {
+        this.checked = state === this.value;
+    }
+    focus(options) {
+        this.control?.focus(options);
+    }
+    /** Flips the checked state like a user click, firing input and change. */
+    toggle() {
+        if (this.isDisabled || this.group?.readonly)
+            return;
+        this.checked = !this.checked;
+        emit(this, "input");
+        emit(this, "change");
+    }
+    onChange(e) {
+        this.checked = e.target.checked;
+        emit(this, "change");
+    }
+    inputAttrs() {
+        return {};
+    }
+    render() {
+        const error = this.validationText;
+        const describedBy = error ? "error" : this.description ? "description" : undefined;
+        return html `<label part="base">
+      <input type="checkbox" .checked=${this.checked} ?disabled=${this.isDisabled} ?required=${this.required}
+        role=${this.inputAttrs().role ?? nothing} aria-describedby=${describedBy ?? nothing}
+        aria-invalid=${this.invalid ? "true" : nothing} aria-label=${this.label ? nothing : (this.forwardedName ?? nothing)}
+        aria-readonly=${this.group?.readonly ? "true" : nothing}
+        @click=${(e) => { if (this.group?.readonly)
+            e.preventDefault(); }} @change=${this.onChange} />
+      ${this.renderIndicator()}
+      <slot name="start"></slot>
+      <span class="text"><span part="label"><slot>${this.label}</slot>${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error
+            ? html `<span class="error" part="error" id="error">${error}</span>`
+            : this.description ? html `<span class="hint" part="description" id="description">${this.description}</span>` : nothing}</span>
+      <slot name="end"></slot>
+    </label>`;
+    }
+}
+//# sourceMappingURL=toggle-control.js.map

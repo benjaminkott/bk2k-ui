@@ -1,0 +1,101 @@
+import { LitElement, type PropertyValues } from "lit";
+/**
+ * Progress of a task: a bar or a ring with a known `value`, or an indeterminate animation without one.
+ *
+ * `variant="ring"` draws a circle for tight places (a button row, a card corner, a file row): the
+ * label sits beside it and `show-value` puts the percentage in its centre.
+ *
+ * `unit` shows the amount instead of the percentage: "42 of 120 MB". It is a unit of `Intl.NumberFormat`
+ * (`megabyte`, `second`, `kilometer`, …), formatted in the locale. A count of things that are not a unit
+ * (files, records) goes into the default slot as a plural message of the app.
+ *
+ * ```html
+ * <bk-progress label="Export" value="42" max="120" unit="megabyte" show-value>Packing the attachments.</bk-progress>
+ * ```
+ *
+ * Announced as a progressbar named by `label`. With `hide-label` the label names the bar but does
+ * not show: for a bar whose context already says what it is (a row in a job list, a card).
+ *
+ * @tag bk-progress
+ * @slot - Extra text under the bar (for example "12 of 40 files", an ETA).
+ * @csspart track - The bar's track.
+ * @csspart indicator - The filled part.
+ * @csspart label - The label row.
+ * @cssprop --bk-progress-height - Bar height (default --bk-space-1-5; sm --bk-space-1, lg --bk-space-2-5).
+ * @cssprop --bk-progress-track - Track colour (default --bk-track).
+ * @cssprop --bk-progress-radius - Corner radius (default --bk-radius-full).
+ * @cssprop --bk-progress-fill - Fill colour, overriding the tone.
+ * @cssprop --bk-progress-{tone} - Fill per tone (default --bk-{tone}-solid; accent --bk-accent-fill, a gradient with --bk-gradient; neutral --bk-text-muted).
+ * @cssprop --bk-progress-ring-size - Ring diameter (default from `size`: --bk-control-sm, --bk-control-md, --bk-control-lg).
+ * @cssprop --bk-progress-ring-width - Ring stroke width in units of a 24 box (default 3).
+ * @cssprop --bk-progress-ring-track - Ring track colour (default --bk-progress-track, else --bk-track).
+ * @cssprop --bk-progress-ring-value-size - Size of the percentage in the ring (default 24% of the ring, at most --bk-text-xs, so "100%" stays inside).
+ * @cssprop --bk-progress-label-color - Label colour (default --bk-text).
+ * @cssprop --bk-progress-value-color - Value colour (default --bk-text-muted).
+ * @a11y A `progressbar` with a name from `label` (`hide-label` keeps the name and hides the text). It has `aria-valuenow`, `aria-valuemax` and `aria-valuetext`; an indeterminate bar has no value.
+ */
+export declare class BkProgress extends LitElement {
+    static properties: {
+        value: {
+            type: NumberConstructor;
+        };
+        max: {
+            type: NumberConstructor;
+        };
+        label: {};
+        showValue: {
+            type: BooleanConstructor;
+            attribute: string;
+        };
+        hideLabel: {
+            type: BooleanConstructor;
+            attribute: string;
+            reflect: boolean;
+        };
+        tone: {
+            reflect: boolean;
+        };
+        size: {
+            reflect: boolean;
+        };
+        variant: {
+            reflect: boolean;
+        };
+        unit: {};
+    };
+    /** Current value; omit for an indeterminate bar. */
+    value: number | undefined;
+    /** Maximum (default 100). */
+    max: number;
+    /** Visible label and accessible name. */
+    label: string;
+    /** A unit of `Intl.NumberFormat` (`megabyte`, `second`, …): the value reads as an amount, "42 of 120 MB". */
+    unit: string | undefined;
+    /** Shows the value next to the label: the percentage, or the amount with `unit`. */
+    showValue: boolean;
+    /** Keeps `label` as the accessible name but does not show it. */
+    hideLabel: boolean;
+    /** `accent` (default), `neutral`, `info`, `success`, `warning`, `danger`, `attention`. */
+    tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
+    /** Bar height: `sm`, `md` (default) or `lg`. */
+    size: "sm" | "md" | "lg";
+    /** `bar` (default) or `ring`. */
+    variant: "bar" | "ring";
+    constructor();
+    static styles: import("lit").CSSResult[];
+    private i18n;
+    private slots;
+    private get pct();
+    protected willUpdate(changed: PropertyValues): void;
+    /** "42 of 120 MB" with `unit`; undefined without one or with a unit that Intl does not know. */
+    private amount;
+    /** The ring shows the percentage in its centre (an amount does not fit); its value text is the amount. */
+    private renderRing;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-progress": BkProgress;
+    }
+}
+//# sourceMappingURL=bk-progress.d.ts.map

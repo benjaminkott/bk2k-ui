@@ -1,0 +1,106 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { dismissMessage, messageHeading, messageIcon, messageStyles, messageTemplate } from "../internal/message.js";
+import { SlotController } from "../internal/slots.js";
+import { base } from "../internal/styles.js";
+import "./bk-icon.js";
+import "./bk-button.js";
+/**
+ * One notification: icon, optional heading, message, actions and a dismiss button.
+ *
+ * Content, not a container: it draws no surface, so it sits in whatever frames it. `<bk-toast-group>` (and so
+ * `toast()`) puts each one on an overlay surface in the corner of the screen; inline it can sit in
+ * a `<bk-surface>`, a notification list or a side panel.
+ *
+ * ```html
+ * <bk-surface layer="overlay" padding="3">
+ *   <bk-toast tone="success" heading="Published" dismissible>
+ *     The project is live.
+ *     <bk-button slot="actions" size="sm" variant="ghost">View</bk-button>
+ *   </bk-toast>
+ * </bk-surface>
+ * ```
+ *
+ * The heading is plain bold text by default; set `level` (1-6) to expose it as a heading of that
+ * level, for example in a notification list.
+ *
+ * The toast itself is static (not a live region): `<bk-toast-group>` announces its toasts through its
+ * own live regions. Dismissing fires a cancelable `cancel`, then hides the element and fires
+ * `close` (like `<bk-alert>`); a host can cancel `cancel` to run its own exit animation.
+ *
+ * i18n keys: `dismiss` (name of the dismiss button; `dismiss-label` overrides it).
+ *
+ * @tag bk-toast
+ * @slot - The message.
+ * @slot heading - Rich heading instead of `heading`.
+ * @slot icon - Custom icon instead of the tone's.
+ * @slot actions - Actions at the end of the row, for example a small ghost `<bk-button>` (Undo, Retry, View).
+ * @csspart base - The row of icon, text and actions.
+ * @csspart icon - The icon.
+ * @csspart heading - The heading.
+ * @csspart message - The message.
+ * @csspart close - The dismiss button.
+ * @cssprop --bk-toast-fg - Text colour (default --bk-text).
+ * @cssprop --bk-toast-message-color - Message colour under a heading (default --bk-text-muted).
+ * @cssprop --bk-toast-icon-color - Icon colour (default --bk-{tone}-text; neutral --bk-text-muted).
+ * @cssprop --bk-toast-gap - Space between icon, text and actions (default --bk-space-3).
+ * @cssprop --bk-toast-content-gap - Space between heading and message (default --bk-space-0).
+ * @fires cancel - Before dismissing; cancelable to keep it (or to animate it out yourself). Does not bubble.
+ * @fires close - After the toast hides. Does not bubble.
+ * @a11y Static content, not a live region: the `<bk-toast-group>` announces its toasts. `heading` is a heading of `level`. The dismiss button has a name.
+ */
+export class BkToast extends LitElement {
+    static properties = {
+        tone: { reflect: true },
+        heading: {},
+        level: { type: Number },
+        icon: {},
+        dismissible: { type: Boolean, reflect: true },
+        dismissLabel: { attribute: "dismiss-label" },
+    };
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    constructor() {
+        super();
+        this.tone = "neutral";
+        this.heading = "";
+        this.dismissible = false;
+        this.dismissLabel = "";
+    }
+    static styles = [base, messageStyles, css `
+    :host {
+      display: block; color: var(--bk-toast-fg, var(--bk-text));
+      font-size: var(--bk-type-body); line-height: var(--bk-leading-tight);
+      --_bk-msg-gap: var(--bk-toast-gap, var(--bk-space-3));
+      --_bk-msg-content-gap: var(--bk-toast-content-gap, var(--bk-space-0));
+      --_bk-msg-icon-color: var(--bk-toast-icon-color, var(--_bk-message-tone-text));
+    }
+    /* The text starts a little lower to line up with the actions; the icon follows it. */
+    .content { padding-block-start: var(--bk-space-0); }
+    .icon, ::slotted([slot="icon"]) { margin-block-start: calc(var(--bk-space-0) + (1lh - var(--bk-icon-md)) / 2); }
+    .box:has(.heading) .icon { margin-block-start: calc(var(--bk-space-0) + (1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2); }
+    .has-heading .message { font-size: var(--bk-type-small); color: var(--bk-toast-message-color, var(--bk-text-muted)); }
+    .actions {
+      flex: none; flex-wrap: nowrap; gap: var(--bk-space-1);
+      margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1)) 0;
+    }
+  `];
+    /** Dismisses like the dismiss button: `cancel` (cancelable), then hides and fires `close`. */
+    dismiss() {
+        dismissMessage(this);
+    }
+    render() {
+        return messageTemplate({
+            icon: messageIcon(this.tone, this.icon),
+            heading: messageHeading(this.heading, this.level),
+            actions: "end",
+            hasActions: this.slots.has("actions"),
+            close: this.dismissible ? html `<bk-button variant="ghost" class="close" part="close" icon="close" size="sm"
+        label=${this.dismissLabel || this.i18n.t("dismiss")} @click=${() => this.dismiss()}></bk-button>` : nothing,
+            boxClass: this.heading || this.slots.has("heading") ? "has-heading" : "",
+        });
+    }
+}
+define("bk-toast", BkToast);
+//# sourceMappingURL=bk-toast.js.map
