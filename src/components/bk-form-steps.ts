@@ -71,6 +71,9 @@ function matches(when: string, data: FormData) {
  * @csspart next - The Next (Submit) button.
  * @fires step - `CustomEvent<FormStepDetail>`. Before the step changes; cancelable. Bubbles.
  * @tag bk-form-steps
+ * @keyboard Enter - In a field: the same as the Next button (validate the step and move on, or submit on the last step).
+ * @keyboard 1–9 - With `shortcuts`: pick that choice of the step, when the focus is not in a text field.
+ * @a11y Only the current step shows; the other steps are hidden from all users. A live region says the progress ("Step 2 of 3"). After a move the focus goes to the first field of the new step.
  */
 export class BkFormSteps extends LitElement {
   static properties = {

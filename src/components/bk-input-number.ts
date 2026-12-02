@@ -66,6 +66,11 @@ import "./bk-icon.js";
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-number
+ * @keyboard ↑, ↓ - Increase or decrease by `step`.
+ * @keyboard PageUp, PageDown - Increase or decrease by 10 steps.
+ * @keyboard Home, End - Go to `min` or `max`, where set.
+ * @keyboard Enter - Commit the text (fires `change`); in a form, submit it.
+ * @a11y WAI-ARIA APG spinbutton: the input has `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext` (the formatted value with its unit). The stepper buttons are out of the tab order: the arrow keys do the same. `scrub` is a pointer extra.
  */
 export class BkInputNumber extends TextField {
   static properties = {

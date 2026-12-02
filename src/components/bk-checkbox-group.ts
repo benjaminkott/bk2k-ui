@@ -59,6 +59,9 @@ import { BkCheckbox } from "./bk-checkbox.js";
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-checkbox-group
+ * @keyboard Tab - Move to the next box. Each box is a stop in the tab order.
+ * @keyboard Space - Check or uncheck the focused box.
+ * @a11y WAI-ARIA APG checkbox: the host is a `group`. Name it with `label`, an outer `<label for>` or `aria-label`. The description and the error message describe the group. The box of `select-all` is mixed when some boxes are checked.
  */
 export class BkCheckboxGroup extends FormControl {
   static properties = {

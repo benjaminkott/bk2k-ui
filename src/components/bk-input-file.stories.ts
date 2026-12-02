@@ -84,18 +84,14 @@ export const MaxSize: Story = {
   render: () => html`<bk-input-file name="files" label="Documents" hint="Up to 1 MB each" multiple max-size="1000000" .files=${sampleFiles()}></bk-input-file>`,
 };
 
-/** A disabled zone shows its files and takes no new ones. */
-export const Disabled: Story = {
-  render: () => html`<bk-input-file label="Attachments" disabled multiple .files=${sampleFiles().slice(0, 1)}></bk-input-file>`,
-};
-
-/** The drop zone at rest, under the pointer and with keyboard focus; then a disabled zone, which does not react. */
+/** The drop zone at rest, under the pointer and with keyboard focus; then a disabled zone, which does not react, also with a file. */
 export const States: Story = {
   render: () => html`<bk-stack>
     <bk-input-file label="At rest"></bk-input-file>
     <bk-input-file label="Hover" data-state="hover"></bk-input-file>
     <bk-input-file label="Focus" data-state="focus"></bk-input-file>
     <bk-input-file label="Disabled, hover" disabled data-state="hover" data-state-still></bk-input-file>
+    <bk-input-file label="Disabled with a file" disabled multiple .files=${sampleFiles().slice(0, 1)}></bk-input-file>
   </bk-stack>`,
 };
 

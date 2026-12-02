@@ -43,6 +43,8 @@ import { ToggleControl } from "../internal/toggle-control.js";
  * @fires change - When toggled.
  *
  * @tag bk-switch
+ * @keyboard Space - Switch on or off.
+ * @a11y A native checkbox with `role="switch"` in its `<label>`. The description and the error message describe it. The state labels of `state-labels` are hidden from assistive technology: the role says the state.
  */
 export class BkSwitch extends ToggleControl {
   static properties = {

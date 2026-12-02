@@ -124,6 +124,15 @@ let probe: HTMLInputElement | undefined;
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-time
+ * @keyboard ←, → - Move to the previous or next segment.
+ * @keyboard ↑, ↓ - Increase or decrease the segment by one step.
+ * @keyboard PageUp, PageDown - Increase or decrease the minutes or the seconds by 10; the other segments by one step.
+ * @keyboard Home, End - Set the segment to its lowest or highest value.
+ * @keyboard 0–9 - Type the value of the segment; a complete value moves to the next segment.
+ * @keyboard A, P - In the AM/PM segment: set AM or PM.
+ * @keyboard Backspace, Delete - Clear the segment. Backspace in an empty segment moves to the segment before it.
+ * @keyboard Enter - In a form, submit it.
+ * @a11y The box is a `group` with the name of the field. Each segment is a `spinbutton` with its own name (hours, minutes, seconds, AM/PM), `aria-valuenow`, the bounds and `aria-valuetext`. The segments keep one order in every writing direction.
  */
 export class BkInputTime extends TextField {
   static properties = {

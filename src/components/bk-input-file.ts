@@ -99,6 +99,9 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-file
+ * @keyboard Enter, Space - On the browse button: open the file picker.
+ * @keyboard Tab - Move through the browse button and the remove button of each file.
+ * @a11y The browse button has the name of the field and its own text. The file list is a named list. After a removal the focus moves to the next file, else to the browse button. A live region says the number of files after each change. Drop is an extra: the file picker does the same.
  */
 export class BkInputFile extends FormControl {
   static properties = {

@@ -50,6 +50,7 @@ const CONTROL = "bk-input-text, bk-input-number, bk-input-date, bk-input-time, b
  * @fires change - After a child fires `change`.
  *
  * @tag bk-input-group
+ * @a11y The row is a `group` named by its label; hint and error describe it. Each child is a field with its own name (`aria-label`) and its own keyboard. A click on the label focuses the first child.
  */
 export class BkInputGroup extends FormControl {
   static properties = {

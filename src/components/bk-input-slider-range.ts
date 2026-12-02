@@ -81,6 +81,13 @@ type Thumb = "start" | "end";
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-slider-range
+ * @keyboard Tab - Move from the start thumb to the end thumb.
+ * @keyboard ←, → - Decrease or increase the focused thumb by `step`; the arrows follow the writing direction.
+ * @keyboard ↓, ↑ - Decrease or increase the focused thumb by `step`.
+ * @keyboard PageDown, PageUp - Decrease or increase by 10% of the range.
+ * @keyboard Home, End - Go to the lowest or highest value that the other thumb allows.
+ * @keyboard Escape - During a drag: return to the values before the drag.
+ * @a11y WAI-ARIA APG multi-thumb slider: each thumb is `role="slider"` with its own name, `aria-valuenow`, `aria-valuetext` and the bounds that the other thumb sets. The hit area is at least `--bk-target-min`.
  */
 export class BkInputSliderRange extends FormControl {
   static properties = {

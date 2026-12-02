@@ -27,8 +27,8 @@ export interface InputInlineSaveDetail {
  *
  * A pencil button next to the text (shown on hover and focus, always on touch screens) makes the
  * text editable in place; a click on the text does the same. The field takes the focus when it opens.
- * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text takes a tint where
- * the frame of the field will stand. The check button takes the pencil's place. Enter or the check saves.
+ * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text takes a tint in
+ * the place of the frame of the open field. The check button takes the pencil's place. Enter or the check saves.
  * Esc or a click outside cancels. Tab out keeps the field open. Esc never reaches a surrounding dialog.
  * Focus returns to the pencil afterwards.
  *
@@ -83,6 +83,10 @@ export interface InputInlineSaveDetail {
  * @fires cancel - The field closed without saving: Esc or a click outside (does not bubble, so dialogs around it stay open).
  *
  * @tag bk-input-inline
+ * @keyboard Enter, Space - On the edit button: open the field.
+ * @keyboard Enter - In the field: save. A multiline field and a list in the `edit` slot keep their own Enter.
+ * @keyboard Escape - Cancel and show the old value. A dialog around the field stays open.
+ * @a11y The read view is text with an edit button that names what it edits. The open field takes the focus and says the Escape key in its description. After save or cancel the focus returns to the edit button. An error is an alert.
  */
 export class BkInputInline extends LitElement {
   static properties = {

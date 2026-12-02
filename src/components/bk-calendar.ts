@@ -254,6 +254,12 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @cssprop --bk-calendar-disabled-opacity - Opacity of out-of-range cells (default --bk-disabled-opacity).
  * @fires select - A day (or a preset) was picked; `detail.value` (ISO), in range mode also `detail.start`/`detail.end`. Bubbles; cancelable: `preventDefault()` keeps the selection.
  * @fires change - The selection changed by a pick: `value`, or in range mode a complete range.
+ * @keyboard ←, → - The previous or next day; the arrows follow the writing direction.
+ * @keyboard ↑, ↓ - The same day a week before or after.
+ * @keyboard Home, End - The start or end of the week.
+ * @keyboard PageUp, PageDown - The previous or next month (with Shift: year).
+ * @keyboard Enter, Space - Pick the focused day.
+ * @a11y WAI-ARIA APG date grid: the days are a `grid` with one day in the tab order. The buttons for the previous and next month are native buttons, and a live region says the month that shows.
  */
 export class BkCalendar extends LitElement {
   static properties = {

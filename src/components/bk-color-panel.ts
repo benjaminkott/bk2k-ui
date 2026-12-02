@@ -146,6 +146,13 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @fires change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch or the eyedropper.
  *
  * @tag bk-color-panel
+ * @keyboard ←, → - On the area: change the saturation by 1% (with Shift: 10%); the arrows follow the writing direction.
+ * @keyboard ↑, ↓ - On the area: change the brightness by 1% (with Shift: 10%).
+ * @keyboard PageUp, PageDown - On the area: change the brightness by 10%.
+ * @keyboard Home, End - On the area: set the saturation to 0% or 100%.
+ * @keyboard Escape - During a drag: return to the colour before the drag.
+ * @keyboard Enter - In the text: commit the typed colour.
+ * @a11y The area is one `role="slider"` thumb with `aria-roledescription` and an `aria-valuetext` that names both values. Hue and opacity are `<bk-input-slider>` elements. The swatches are a radio group.
  */
 export class BkColorPanel extends LitElement {
   static properties = {

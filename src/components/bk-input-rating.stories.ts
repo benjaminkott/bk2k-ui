@@ -51,7 +51,8 @@ export const Max: Story = {
 };
 
 /** `readonly` shows a value, also with halves: an average of many ratings. */
-export const Readonly: Story = {
+export const ReadOnly: Story = {
+  name: "Read-only",
   render: () => html`<bk-stack>
     <bk-input-rating label="Average" value="4.5" step="0.5" readonly></bk-input-rating>
     <bk-input-rating label="Reviewers" value="2" readonly size="sm"></bk-input-rating>

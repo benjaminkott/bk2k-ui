@@ -69,6 +69,11 @@ let uid = 0;
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-color
+ * @keyboard ↓, ↑ - On the box: open the colour panel.
+ * @keyboard Enter, Space - On the box: open or close the colour panel.
+ * @keyboard Escape - Close the panel and return to the box. A dialog around the field stays open.
+ * @keyboard Tab - Move through the parts of the panel. The panel closes when the focus leaves it.
+ * @a11y The box is a button with `aria-haspopup="dialog"` and `aria-expanded`; its name is the label and the value. The popup is a `dialog` that holds a `<bk-color-panel>` with the keyboard of that element.
  */
 export class BkInputColor extends TextField {
   static properties = {

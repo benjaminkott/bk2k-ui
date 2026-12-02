@@ -56,6 +56,7 @@ function isFormControl(el: Element) {
  * @cssprop --bk-field-* - Shared hint, error and required marker tokens, see `<bk-input-text>`.
  *
  * @tag bk-fieldset
+ * @a11y A `group` that takes its name from the legend; `hint` and `error` describe it. A disabled fieldset disables every field inside, as a native `<fieldset>` does.
  */
 export class BkFieldset extends LitElement {
   static properties = {

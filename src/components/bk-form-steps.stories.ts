@@ -27,7 +27,7 @@ const flow = html`<bk-steps slot="progress" label="Progress" orientation="horizo
   <form @submit=${submit}>
     <bk-fieldset data-step legend="What is your team size?">
       <bk-radio-group name="size" label="Team size" variant="card" required>
-        <bk-radio value="small">1. Just me</bk-radio>
+        <bk-radio value="small">1. Only me</bk-radio>
         <bk-radio value="medium">2. 2 to 10 people</bk-radio>
         <bk-radio value="large">3. More than 10 people</bk-radio>
       </bk-radio-group>

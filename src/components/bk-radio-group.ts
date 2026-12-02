@@ -49,6 +49,10 @@ import { BkRadio } from "./bk-radio.js";
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-radio-group
+ * @keyboard Tab - Enter the group at the checked radio (or at the first one), and leave it.
+ * @keyboard ←, →, ↑, ↓ - Move to the previous or next radio and check it (wrapping, skipping disabled ones). ← and → follow the writing direction.
+ * @keyboard Space - Check the focused radio.
+ * @a11y WAI-ARIA APG radio group: the host is a `radiogroup`, each `<bk-radio>` a `radio`. Name it with `label`, an outer `<label for>` or `aria-label`. In a `readonly` group the arrow keys move the focus and the choice stays.
  */
 export class BkRadioGroup extends FormControl {
   static properties = {

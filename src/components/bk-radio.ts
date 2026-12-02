@@ -56,6 +56,7 @@ import { checkboxSize } from "../internal/toggle-control.js";
  * @cssprop --bk-radio-card-selected-border - Card border colour when checked (default --bk-accent-solid).
  *
  * @tag bk-radio
+ * @a11y The host is a `radio` and takes its name from its content. `description` is its accessible description. The `<bk-radio-group>` handles the keyboard and the tab order.
  */
 export class BkRadio extends LitElement {
   static properties = {

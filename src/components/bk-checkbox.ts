@@ -47,6 +47,8 @@ import "./bk-icon.js";
  * @fires change - When toggled.
  *
  * @tag bk-checkbox
+ * @keyboard Space - Check or uncheck the box.
+ * @a11y A native checkbox in its `<label>`. The description and the error message describe it. `indeterminate` is the mixed state. The whole card of `variant="card"` is the target.
  */
 export class BkCheckbox extends ToggleControl {
   static properties = {

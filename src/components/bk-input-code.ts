@@ -44,6 +44,12 @@ import { base, controlBox, fieldStyles } from "../internal/styles.js";
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-code
+ * @keyboard Any character - Fill the box and move to the next box.
+ * @keyboard Backspace - Clear the box. In an empty box: clear the box before it and move there.
+ * @keyboard Delete - Clear the box.
+ * @keyboard ←, → - Move to the previous or next box; the arrows follow the writing direction.
+ * @keyboard Home, End - Move to the first or last box.
+ * @a11y The boxes are native inputs in a `group` that has the name of the field. Each box has its own name ("Character 2 of 6"). Only one box is in the tab order.
  */
 export class BkInputCode extends FormControl {
   static properties = {

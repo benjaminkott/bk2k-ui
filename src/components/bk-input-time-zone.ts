@@ -40,6 +40,12 @@ function part(fmt: Intl.DateTimeFormat, date: Date, type: Intl.DateTimeFormatPar
  * @cssprop --bk-combobox-* - The combobox tokens apply (box, popup, match mark).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @tag bk-input-time-zone
+ * @keyboard ↓, ↑ - Open the list and move down or up.
+ * @keyboard Alt + ↓, Alt + ↑ - Open the list without a move, close it.
+ * @keyboard PageUp, PageDown - Jump in the list.
+ * @keyboard Enter - Pick the active time zone.
+ * @keyboard Escape - Close the list, then clear the text.
+ * @a11y A `<bk-combobox>` (WAI-ARIA APG combobox with list autocomplete). Each option says the zone and its offset from UTC.
  */
 export class BkInputTimeZone extends BkCombobox {
   static properties = {

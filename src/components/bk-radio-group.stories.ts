@@ -7,6 +7,7 @@ import "./bk-icon-tile.js";
 import "./bk-input-text.js";
 import "./bk-radio-group.js";
 import "./bk-stack.js";
+import "./bk-swatch.js";
 import "./bk-text.js";
 
 type Args = { label: string; hint: string; error: string; value: string; orientation: string; size: string; variant: string; required: boolean; disabled: boolean };
@@ -85,9 +86,9 @@ export const Cards: Story = {
       </bk-radio>
     </bk-radio-group>
     <bk-radio-group label="Accent colour" variant="card" orientation="horizontal" value="blue" size="sm">
-      <bk-radio value="blue"><span slot="start" class="demo-radio-swatch" style="--demo-bg: oklch(0.55 0.2 260)"></span>Blue</bk-radio>
-      <bk-radio value="green"><span slot="start" class="demo-radio-swatch" style="--demo-bg: oklch(0.55 0.15 150)"></span>Green</bk-radio>
-      <bk-radio value="orange"><span slot="start" class="demo-radio-swatch" style="--demo-bg: oklch(0.65 0.17 55)"></span>Orange</bk-radio>
+      <bk-radio value="blue"><bk-swatch slot="start" shape="circle" color="oklch(0.55 0.2 260)"></bk-swatch>Blue</bk-radio>
+      <bk-radio value="green"><bk-swatch slot="start" shape="circle" color="oklch(0.55 0.15 150)"></bk-swatch>Green</bk-radio>
+      <bk-radio value="orange"><bk-swatch slot="start" shape="circle" color="oklch(0.65 0.17 55)"></bk-swatch>Orange</bk-radio>
     </bk-radio-group>
   </bk-stack>`,
 };

@@ -50,6 +50,11 @@ const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-rating
+ * @keyboard Tab - Enter the stars at the chosen value, and leave them.
+ * @keyboard ←, →, ↑, ↓ - Lower or raise the rating by one step. ← and → follow the writing direction.
+ * @keyboard Home, End - Set the lowest or the highest rating.
+ * @keyboard Backspace, Delete - Clear the rating (not when the field is `required`).
+ * @a11y The stars are a `radiogroup` with one `radio` for each value, named in words ("3 of 5"). A `readonly` rating is an image with the value as its name.
  */
 export class BkInputRating extends FormControl {
   static properties = {

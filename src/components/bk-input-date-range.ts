@@ -105,6 +105,15 @@ let probe: HTMLInputElement | undefined;
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-date-range
+ * @keyboard Alt + ↓ - In the text: open the calendar.
+ * @keyboard Enter - In the text: commit the typed range.
+ * @keyboard ←, → - In the calendar: the previous or next day.
+ * @keyboard ↑, ↓ - In the calendar: the same day a week before or after.
+ * @keyboard Home, End - In the calendar: the start or end of the week.
+ * @keyboard PageUp, PageDown - In the calendar: the previous or next month (with Shift: year).
+ * @keyboard Enter, Space - In the calendar: pick the start, then the end.
+ * @keyboard Escape - Close the calendar, keep the old range and return to the text.
+ * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a dialog with a `grid` of days. The text stays typeable. The presets and the recent ranges are buttons in the tab order of the dialog.
  */
 export class BkInputDateRange extends DateField {
   static properties = {
