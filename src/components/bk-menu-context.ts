@@ -61,6 +61,7 @@ const claimed = new WeakSet<Event>();
  *
  * @tag bk-menu-context
  * @keyboard ContextMenu, Shift + F10 - Open the menu for the focused element.
+ * @a11y WAI-ARIA APG menu, with the keyboard of `<bk-menu>`. From the keyboard the menu opens at the focused element and its first item has the focus. Escape returns the focus to that element; Tab closes the menu and moves on.
  */
 export class BkMenuContext extends BkMenu {
   static properties = { ...BkMenu.properties, disabled: { type: Boolean, reflect: true } };

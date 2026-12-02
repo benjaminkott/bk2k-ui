@@ -31,6 +31,9 @@ import "./bk-popover.js";
  * @fires close - After the panel closed. Does not bubble.
  *
  * @tag bk-popover-help
+ * @keyboard Enter, Space - On the button: open or close the help text.
+ * @keyboard Escape - Close the help text; the focus stays on the button.
+ * @a11y An icon button with a name (`label`) and a `<bk-popover>`. It opens on a click or a key, never on hover, so touch and keyboard users get the same text.
  */
 export class BkPopoverHelp extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

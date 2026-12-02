@@ -94,6 +94,7 @@ export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
  * @tag bk-popover
  * @keyboard Escape - Close the popover.
  * @keyboard Alt + F10 - With `selection-for`: move the focus into the toolbar of the selection.
+ * @a11y The panel is a non-modal `dialog` with a name (`label`, else the trigger). The trigger takes `aria-haspopup="dialog"` and `aria-expanded`. On open the focus moves to the first focusable element inside; on close it returns to the trigger.
  */
 export class BkPopover extends PopoverBase {
   static properties = {

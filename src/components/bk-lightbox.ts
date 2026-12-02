@@ -104,6 +104,7 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  *
  * @tag bk-lightbox
  * @keyboard Enter, Space - On an image of the gallery: open it in the lightbox.
+ * @a11y The viewer is a modal `<bk-dialog>` with a focus trap. An image of the gallery is a `button` in the tab order with `aria-haspopup="dialog"`; a link keeps its role. After the viewer closes the focus returns to the image that opened it.
  */
 export class BkLightbox extends LitElement {
   static properties = {

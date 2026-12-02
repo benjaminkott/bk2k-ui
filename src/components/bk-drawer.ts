@@ -67,6 +67,7 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * @tag bk-drawer
  * @keyboard ↑, ↓ - On the handle of a sheet: the next larger or smaller height.
  * @keyboard Home, End - On the handle of a sheet: the smallest or the largest height.
+ * @a11y A modal dialog like `<bk-dialog>`: focus trap, Escape, a name from `heading`. The handle of a sheet is a focusable `separator`; a click on it moves to the next height, so the sheet needs no drag.
  */
 export class BkDrawer extends BkDialog {
   /** `floating` and its options (`resizable`, `persist-key`, the move and resize labels) are for the dialog only. */

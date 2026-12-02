@@ -63,6 +63,9 @@ let uid = 0;
  * @fires close - After the palette closed. Does not bubble.
  *
  * @tag bk-command-palette
+ * @keyboard Mod + K - Open or close the palette (`shortcut` changes the keys; Mod is ⌘ on a Mac and Ctrl elsewhere).
+ * @keyboard Escape - Close the palette; the focus returns to where it was.
+ * @a11y A modal `<bk-dialog>` with a name that holds a `<bk-command-menu>` with the keyboard of that element. The shortcut is in the shortcut registry, so `<bk-kbd-shortcuts>` lists it.
  */
 export class BkCommandPalette extends LitElement {
   static properties = {

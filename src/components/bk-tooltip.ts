@@ -52,6 +52,7 @@ let lastHidden = 0;
  *
  * @tag bk-tooltip
  * @keyboard Escape - Hide the tooltip. A dialog or a menu around it stays open.
+ * @a11y The text is the accessible description of the target (`aria-description` on the element that takes the focus), not its name. The tooltip shows on hover and on keyboard focus, stays while the pointer is over it, and Escape hides it. It holds no interactive content.
  */
 export class BkTooltip extends LitElement {
   static properties = {
