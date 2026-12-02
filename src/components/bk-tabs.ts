@@ -247,7 +247,8 @@ export class BkTabs extends LitElement {
       --bk-icon-size: var(--_bk-tab-icon);
     }
     .panels { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-    .panels ::slotted(bk-tabs-panel) { flex: 1; min-height: 0; }
+    /* Only the selected panel takes the rest. A closed panel (hidden="until-found") stays in the flow and has no height. */
+    .panels ::slotted(bk-tabs-panel:not([hidden])) { flex: 1; min-height: 0; }
 
     :host([orientation="vertical"]) {
       --_bk-tabs-panel-padding: 0 0 0 var(--bk-space-5);

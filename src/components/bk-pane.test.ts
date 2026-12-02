@@ -93,6 +93,10 @@ describe("bk-pane", () => {
     expect(part(inner, "body").scrollHeight).toBeGreaterThan(part(inner, "body").clientHeight);
     expect(part(outer, "body").scrollHeight).toBeLessThanOrEqual(part(outer, "body").clientHeight + 1);
     expect(Math.round(inner.getBoundingClientRect().bottom)).toBeLessThanOrEqual(Math.round(outer.getBoundingClientRect().bottom));
+    // The selected panel has all the room under the tabs: the closed panel takes none of it.
+    const panels = host.querySelectorAll("bk-tabs-panel");
+    expect(height(panels[1])).toBe(0);
+    expect(Math.round(panels[0].getBoundingClientRect().bottom)).toBe(Math.round(part(outer, "body").getBoundingClientRect().bottom));
   });
 
   it("tabs without a height around them are as tall as their content", async () => {
