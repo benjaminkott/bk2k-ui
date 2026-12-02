@@ -583,6 +583,17 @@ const tableStyles = css`
  * @fires loadmore - With `virtual`: the end of the rows came into view; `detail` is `{ count }`. Bubbles, composed, cancelable.
  *
  * @tag bk-table
+ * @keyboard Space - On a row checkbox: select the row (with Shift: a range from the last choice).
+ * @keyboard Ctrl + C - Copy the selected rows (⌘ + C on a Mac).
+ * @keyboard ←, → - On a column divider: change the width (with Shift: larger steps); the arrows follow the writing direction.
+ * @keyboard Home - On a column divider: reset the width.
+ * @keyboard Space, Enter - On a row handle: lift the row, then drop it. ↑, ↓, Home and End move a lifted row, Escape cancels.
+ * @keyboard ↓, ↑, Home, End - On a tree row: move between the visible rows.
+ * @keyboard →, ← - On a tree row: expand or collapse it; ← on a collapsed row goes to the parent. The arrows follow the writing direction.
+ * @keyboard ←, →, ↑, ↓ - With `navigation="cell"`: move between the cells.
+ * @keyboard Home, End - With `navigation="cell"`: the first or last cell of the row (with Ctrl: of the table).
+ * @keyboard PageUp, PageDown - With `navigation="cell"`: move by the rows in view.
+ * @keyboard Enter, F2 - With `navigation="cell"`: edit the cell, or move into its controls. Enter saves, Escape cancels.
  */
 export class BkTable extends LitElement {
   static properties = {

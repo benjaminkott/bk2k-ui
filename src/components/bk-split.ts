@@ -147,6 +147,12 @@ export function parseSizes(value: string | null): number[] {
  * @fires change - When the user finished resizing, collapsing, restoring or resetting (`detail.sizes`), and when the back button shows the list (`detail.show`).
  *
  * @tag bk-split
+ * @keyboard ←, → - On a divider: move it by 1% (with Shift: 10%); ↑ and ↓ in a vertical split. The arrows follow the writing direction.
+ * @keyboard Home, End - On a divider: move it to the minimum or the maximum.
+ * @keyboard Enter - On a divider: collapse or restore a collapsible neighbour.
+ * @keyboard ContextMenu, Shift + F10 - On a divider: open the menu of sizes.
+ * @keyboard Escape - Cancel a drag; close an open floating pane.
+ * @a11y WAI-ARIA APG window splitter: each divider is a focusable `separator` with `aria-valuenow` (the size of the pane before it in percent) and `aria-controls`.
  */
 export class BkSplit extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };

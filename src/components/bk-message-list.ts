@@ -56,6 +56,7 @@ const END_TOLERANCE = 48;
  * @cssprop --bk-message-list-pinned-padding-inline - Space before and after the pinned bar's text (default --bk-space-4).
  *
  * @tag bk-message-list
+ * @keyboard ↑, PageUp, Home, Shift + Space - Scroll up: the list stops following new messages.
  */
 export class BkMessageList extends LitElement {
   static properties = {

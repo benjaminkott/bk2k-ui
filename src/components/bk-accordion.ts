@@ -31,6 +31,11 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
  * @cssprop --bk-accordion-gap-rows - Space between the items of `variant="plain"` (default --bk-row-spacing).
  *
  * @tag bk-accordion
+ * @keyboard Tab - Move through the headers.
+ * @keyboard Enter, Space - Expand or collapse the focused item.
+ * @keyboard ↓, ↑ - Move to the next or previous header (wrapping).
+ * @keyboard Home, End - Move to the first or last header.
+ * @a11y WAI-ARIA APG accordion: each header is a button with `aria-expanded` that controls its panel.
  */
 export class BkAccordion extends LitElement {
   static properties = {

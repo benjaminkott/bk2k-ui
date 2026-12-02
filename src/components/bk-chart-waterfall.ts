@@ -85,6 +85,11 @@ interface Row {
  * @fires select - A row was selected (Enter or click); `detail.span`. Bubbles.
  *
  * @tag bk-chart-waterfall
+ * @keyboard ↑, ↓ - Move to the previous or next row.
+ * @keyboard Home, End - Move to the first or last row.
+ * @keyboard → - Expand a collapsed row; on an expanded row, move to its first child. The arrow follows the writing direction.
+ * @keyboard ← - Collapse an expanded row; else move to the parent row. The arrow follows the writing direction.
+ * @keyboard Enter, Space - Select the row.
  */
 export class BkChartWaterfall extends LitElement {
   static properties = {

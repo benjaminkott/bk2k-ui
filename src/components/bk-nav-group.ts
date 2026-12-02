@@ -103,6 +103,7 @@ const CLOSE_DELAY = 150;
  * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes a collapsible group. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-nav-group
+ * @keyboard Escape - Close the flyout of a collapsed group and return to its button.
  */
 export class BkNavGroup extends LitElement {
   static properties = {

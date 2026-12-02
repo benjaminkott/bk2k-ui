@@ -90,6 +90,7 @@ import "./bk-icon.js";
  * @fires toggle - A `ToggleEvent` (`newState` `open` or `closed`) after a swipe opened or closed the actions. Does not bubble.
  *
  * @tag bk-item
+ * @keyboard Escape - Close the open swipe actions.
  */
 export class BkItem extends LitElement {
   static properties = {

@@ -174,6 +174,14 @@ let uid = 0;
  * @fires change - When an edit is committed (blur).
  *
  * @tag bk-composer
+ * @keyboard Enter - Send the message. With `send-on="mod-enter"`: a new line.
+ * @keyboard Shift + Enter - A new line.
+ * @keyboard Ctrl + Enter - With `send-on="mod-enter"`: send the message (⌘ + Enter on a Mac).
+ * @keyboard ↓, ↑ - In the suggestions: move down or up. With `history` at the edge of the text: the previous or next sent message.
+ * @keyboard Enter, Tab - Take the highlighted suggestion.
+ * @keyboard Escape - Close the suggestions; after a walk through the history, restore the draft.
+ * @keyboard Backspace, Delete - Next to a token: remove the whole token.
+ * @keyboard ←, → - Next to a token: jump over it.
  */
 export class BkComposer extends FormControl {
   static properties = {

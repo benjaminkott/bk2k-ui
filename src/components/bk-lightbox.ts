@@ -103,6 +103,7 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  * @fires change - The user moved to another image; `event.detail.index` is the new index. Bubbles (from the viewer).
  *
  * @tag bk-lightbox
+ * @keyboard Enter, Space - On an image of the gallery: open it in the lightbox.
  */
 export class BkLightbox extends LitElement {
   static properties = {

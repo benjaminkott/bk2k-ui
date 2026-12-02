@@ -70,6 +70,11 @@ function toDay(v: unknown): Date | null {
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
+ * @keyboard ←, → - Move to the same weekday a week before or after; the arrows follow the writing direction.
+ * @keyboard ↑, ↓ - Move to the day before or after.
+ * @keyboard PageUp, PageDown - Move to the previous or next month.
+ * @keyboard Home, End - Move to the first or last day.
+ * @keyboard Escape - Hide the tooltip.
  */
 export class BkChartCalendar extends LitElement {
   static properties = {

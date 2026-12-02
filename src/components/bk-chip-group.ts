@@ -45,6 +45,11 @@ import { BkChip } from "./bk-chip.js";
  * @fires change - With `selection`: when the user changes the choice.
  *
  * @tag bk-chip-group
+ * @keyboard Tab - Enter the group at the chosen chip (else the chip used last, else the first), and leave it.
+ * @keyboard ←, →, ↑, ↓ - Move to the previous or next chip; ← and → follow the writing direction.
+ * @keyboard Home, End - Move to the first or last chip.
+ * @keyboard Space, Enter - With `selection`: choose the focused chip.
+ * @keyboard Backspace, Delete - Remove a removable chip; the focus moves to the next chip.
  */
 export class BkChipGroup extends FormControl {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions };

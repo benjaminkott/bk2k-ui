@@ -98,6 +98,8 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @fires click - Native click; not fired while disabled.
  *
  * @tag bk-menu-item
+ * @keyboard → - Open the submenu and move to its first item; the arrow follows the writing direction.
+ * @keyboard ←, Escape - In the submenu: close it and return to its item.
  */
 export class BkMenuItem extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

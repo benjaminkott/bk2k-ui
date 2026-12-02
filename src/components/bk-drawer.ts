@@ -65,6 +65,8 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * @fires open - After the drawer opened. Does not bubble.
  *
  * @tag bk-drawer
+ * @keyboard ↑, ↓ - On the handle of a sheet: the next larger or smaller height.
+ * @keyboard Home, End - On the handle of a sheet: the smallest or the largest height.
  */
 export class BkDrawer extends BkDialog {
   /** `floating` and its options (`resizable`, `persist-key`, the move and resize labels) are for the dialog only. */

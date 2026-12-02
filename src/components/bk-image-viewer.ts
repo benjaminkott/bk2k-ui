@@ -111,6 +111,12 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @fires dismiss - A single tap or click beside the (unzoomed) image; `<bk-lightbox>` closes on it. Bubbles, composed.
  *
  * @tag bk-image-viewer
+ * @keyboard ←, → - The previous or next image. In a zoomed image: pan.
+ * @keyboard ↑, ↓ - In a zoomed image: pan.
+ * @keyboard Home, End - The first or last image.
+ * @keyboard Plus, Minus - Zoom in or out.
+ * @keyboard 0 - Fit the image to the view.
+ * @keyboard 1 - Show the image at its actual size.
  */
 export class BkImageViewer extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

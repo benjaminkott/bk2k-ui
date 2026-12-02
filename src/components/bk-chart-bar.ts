@@ -106,6 +106,12 @@ interface Bar {
  * @cssprop --bk-chart-tooltip-border - Tooltip border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-chart-tooltip-shadow - Tooltip shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-chart-tooltip-max-width - Tooltip width cap (default --bk-popup-width-md).
+ * @keyboard ←, → - Move to the previous or next category (↑ and ↓ in a horizontal chart).
+ * @keyboard ↑, ↓ - Move between the series of a category (← and → in a horizontal chart).
+ * @keyboard Home, End - Move to the first or last category.
+ * @keyboard Shift + ←, Shift + → - With `selectable`: extend the range.
+ * @keyboard Enter - With `selectable`: select the range.
+ * @keyboard Escape - Cancel the range and hide the tooltip.
  */
 export class BkChartBar extends LitElement {
   static properties = {

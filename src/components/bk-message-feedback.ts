@@ -41,6 +41,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * @fires change - The user rated the answer or took the rating back; read `value`. Bubbles.
  *
  * @tag bk-message-feedback
+ * @keyboard ←, →, ↑, ↓ - Move to the other rating and choose it.
  */
 export class BkMessageFeedback extends LitElement {
   static properties = {

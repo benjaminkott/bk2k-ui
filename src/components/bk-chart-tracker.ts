@@ -62,6 +62,9 @@ const KEY = { success: "chartStatusSuccess", warning: "chartStatusWarning", dang
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
+ * @keyboard ←, → - Move to the previous or next block; the arrows follow the writing direction.
+ * @keyboard Home, End - Move to the first or last block.
+ * @keyboard Escape - Hide the tooltip.
  */
 export class BkChartTracker extends LitElement {
   static properties = {

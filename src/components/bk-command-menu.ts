@@ -103,6 +103,11 @@ interface Group { label: string; rows: Row[] }
  * @fires select - An item was chosen; `detail.item`. Bubbles, composed, cancelable: `preventDefault()` skips `href` and recents.
  *
  * @tag bk-command-menu
+ * @keyboard ↓, ↑ - Move to the next or previous option (wrapping).
+ * @keyboard PageDown, PageUp - Move by eight options.
+ * @keyboard Home, End - Move to the first or last option (with Shift: select text in the field).
+ * @keyboard Enter - Run the highlighted option.
+ * @a11y WAI-ARIA APG combobox: the focus stays in the field and `aria-activedescendant` marks the option.
  */
 export class BkCommandMenu extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };

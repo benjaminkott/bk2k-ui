@@ -87,6 +87,10 @@ const isControl = (el: Element): el is HTMLElement =>
  * @fires select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`). Cancelable: cancel it to keep the selection.
  *
  * @tag bk-item-group
+ * @keyboard ↓, ↑ - With `selection`: move to the next or previous row.
+ * @keyboard Home, End - With `selection`: move to the first or last row.
+ * @keyboard →, ← - With `selection`: move into the controls of the row and back to the row; the arrows follow the writing direction.
+ * @keyboard Space, Enter - With `selection`: choose the focused row.
  */
 export class BkItemGroup extends BkSortable {
   static properties = {

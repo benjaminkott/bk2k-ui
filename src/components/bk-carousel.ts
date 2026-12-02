@@ -58,6 +58,9 @@ import "./bk-carousel-item.js";
  * @fires change - The visible slide changed (swipe, buttons, dots, keys, autoplay). Bubbles, composed.
  *
  * @tag bk-carousel
+ * @keyboard ←, → - On the track: the previous or next slide; the arrows follow the writing direction.
+ * @keyboard ←, →, Home, End - On the dots: move to the previous, next, first or last slide.
+ * @a11y WAI-ARIA APG carousel: the pause button comes first in the tab order, the dots are a tab list, and each dot points to its slide with `aria-controls`. Autoplay stops while the pointer or the focus is in the carousel.
  */
 export class BkCarousel extends LitElement {
   static properties = {

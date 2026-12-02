@@ -42,6 +42,11 @@ export type ButtonGroupSelection = "none" | "single" | "multiple";
  * @fires change - When the user presses or releases a button of a toggle group.
  *
  * @tag bk-button-group
+ * @keyboard Tab - In a toggle group: enter the group at one button, and leave it.
+ * @keyboard ←, → - In a toggle group: move to the previous or next button (wrapping); ↑ and ↓ in a vertical group. The arrows follow the writing direction.
+ * @keyboard Home, End - In a toggle group: move to the first or last button.
+ * @keyboard Space, Enter - Toggle the focused button.
+ * @a11y The host part is a `group` with the name from `label`. A toggle group has one stop in the tab order; each button says its state with `aria-pressed`.
  */
 export class BkButtonGroup extends FormControl {
   static properties = {

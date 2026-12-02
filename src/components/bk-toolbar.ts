@@ -49,6 +49,10 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
  * @cssprop --bk-toolbar-backdrop - Backdrop filter of the floating variant, for example var(--bk-glass) with a translucent --bk-toolbar-bg (default none).
  *
  * @tag bk-toolbar
+ * @keyboard Tab - Enter the toolbar at the control used last, and leave it.
+ * @keyboard ←, → - Move to the previous or next control (wrapping); ↑ and ↓ in a vertical toolbar. The arrows follow the writing direction.
+ * @keyboard Home, End - Move to the first or last control.
+ * @a11y WAI-ARIA APG toolbar: one stop in the tab order. A disabled control stays focusable. In a text field the arrow keys move the caret.
  */
 export class BkToolbar extends LitElement {
   static properties = {

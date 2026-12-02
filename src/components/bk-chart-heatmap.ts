@@ -49,6 +49,10 @@ adoptChartTokens();
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
+ * @keyboard ←, →, ↑, ↓ - Move to the next cell in that direction; ← and → follow the writing direction.
+ * @keyboard Home, End - Move to the first or last cell of the row.
+ * @keyboard Ctrl + Home, Ctrl + End - Move to the first or last cell of the chart.
+ * @keyboard Escape - Hide the tooltip.
  */
 export class BkChartHeatmap extends LitElement {
   static properties = {

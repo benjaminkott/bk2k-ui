@@ -60,6 +60,7 @@ const claimed = new WeakSet<Event>();
  * @fires toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
  *
  * @tag bk-menu-context
+ * @keyboard ContextMenu, Shift + F10 - Open the menu for the focused element.
  */
 export class BkMenuContext extends BkMenu {
   static properties = { ...BkMenu.properties, disabled: { type: Boolean, reflect: true } };

@@ -51,6 +51,7 @@ let lastHidden = 0;
  * @cssprop --bk-tooltip-max-width - Max width before the text wraps (default --bk-popup-width-sm).
  *
  * @tag bk-tooltip
+ * @keyboard Escape - Hide the tooltip. A dialog or a menu around it stays open.
  */
 export class BkTooltip extends LitElement {
   static properties = {

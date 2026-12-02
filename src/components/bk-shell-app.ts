@@ -245,6 +245,11 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * @fires close - After the navigation drawer closed. Does not bubble.
  *
  * @tag bk-shell-app
+ * @keyboard ←, → - On the divider of the aside: change its width (with Shift: larger steps); the arrows follow the writing direction.
+ * @keyboard Home, End - On the divider of the aside: the smallest or the largest width.
+ * @keyboard Enter - On the divider of the aside: reset the width.
+ * @keyboard ContextMenu, Shift + F10 - On the divider of the aside: open the menu of widths.
+ * @keyboard Escape - Close the open search; during a drag of the divider: cancel it.
  */
 export class BkShellApp extends LitElement {
   static properties = {

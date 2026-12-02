@@ -106,6 +106,13 @@ function toTime(v: unknown): number {
  * @cssprop --bk-chart-tooltip-border - Tooltip border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-chart-tooltip-shadow - Tooltip shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-chart-tooltip-max-width - Tooltip width cap (default --bk-popup-width-md).
+ * @keyboard →, ↑ - Move to the next point.
+ * @keyboard ←, ↓ - Move to the previous point.
+ * @keyboard PageUp, PageDown - Move forward or back by a tenth of the points.
+ * @keyboard Home, End - Move to the first or last point.
+ * @keyboard Shift + ←, Shift + → - With `selectable`: extend the range.
+ * @keyboard Enter - With `selectable`: select the range.
+ * @keyboard Escape - Cancel the range and hide the tooltip.
  */
 export class BkChartLine extends LitElement {
   static properties = {

@@ -92,6 +92,8 @@ export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
  * @fires toggle - A `ToggleEvent` (`oldState`/`newState`) after it opened or closed. Does not bubble.
  *
  * @tag bk-popover
+ * @keyboard Escape - Close the popover.
+ * @keyboard Alt + F10 - With `selection-for`: move the focus into the toolbar of the selection.
  */
 export class BkPopover extends PopoverBase {
   static properties = {

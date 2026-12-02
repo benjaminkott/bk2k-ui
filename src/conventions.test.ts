@@ -95,6 +95,18 @@ describe("token naming", () => {
   });
 });
 
+describe("documentation conventions", () => {
+  // These components listen for keys and give the user no key: they watch what the user does.
+  const NO_KEYS = new Set(["bk-columns", "bk-error-summary"]);
+  it("a component that handles keys documents them with `@keyboard`", () => {
+    const bad = Object.entries(sources)
+      .filter(([file, src]) => !/\.(stories|test)\.ts$/.test(file) && /@keydown|"keydown"/.test(src) && !/^ \* @keyboard /m.test(src))
+      .map(([file]) => file.replace(/^.*\/(bk-[^/]+)\.ts$/, "$1"))
+      .filter((name) => !NO_KEYS.has(name));
+    expect(bad).toEqual([]);
+  });
+});
+
 describe("styling conventions", () => {
   // Spacing and shadows: no literal pixel values except 1px (hairlines), also not as var() fallbacks.
   const SPACING = /(?:^|[;{\s])((?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left|box-shadow)(?:-[a-z-]+)?)\s*:\s*([^;}`]*)/g;

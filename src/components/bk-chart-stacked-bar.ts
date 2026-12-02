@@ -80,6 +80,10 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  * @cssprop --bk-chart-tooltip-border - Tooltip border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-chart-tooltip-shadow - Tooltip shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-chart-tooltip-max-width - Tooltip width cap (default --bk-popup-width-md).
+ * @keyboard →, ↓ - Move to the next segment.
+ * @keyboard ←, ↑ - Move to the previous segment.
+ * @keyboard Home, End - Move to the first or last segment.
+ * @keyboard Escape - Hide the tooltip.
  */
 export class BkChartStackedBar extends LitElement {
   static properties = {

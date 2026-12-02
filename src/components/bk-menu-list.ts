@@ -64,6 +64,11 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  * @cssprop --bk-menu-tile-columns - Tiles per row with `variant="tiles"` (default 4).
  * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
  * @fires select - When an item is chosen; `detail` is `{ value, item }`. Bubbles, composed, cancelable (a hosting menu then stays open).
+ * @keyboard ↓, ↑ - Move to the next or previous item (wrapping). In `variant="tiles"` the four arrows move in the grid.
+ * @keyboard Home, PageUp - Move to the first item.
+ * @keyboard End, PageDown - Move to the last item.
+ * @keyboard Enter, Space - Activate the focused item.
+ * @keyboard Any letter - Jump to the next item that starts with the typed text.
  */
 export class BkMenuList extends LitElement {
   static properties = {

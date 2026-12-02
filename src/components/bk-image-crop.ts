@@ -51,6 +51,9 @@ const MAX_ZOOM = 4;
  * @fires error - The picture could not be loaded. Does not bubble.
  *
  * @tag bk-image-crop
+ * @keyboard ←, →, ↑, ↓ - Move the image under the frame (with Shift: larger steps).
+ * @keyboard Plus, Minus - Zoom in or out (with Shift: larger steps).
+ * @keyboard 0 - Centre the image and reset the zoom.
  */
 export class BkImageCrop extends FormControl {
   static properties = {

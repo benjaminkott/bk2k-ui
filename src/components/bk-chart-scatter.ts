@@ -56,6 +56,9 @@ interface Point { i: number; x: number; y: number; size: number | null; group: s
  * @cssprop --bk-chart-label-size - Label size (default --bk-text-xs).
  * @cssprop --bk-chart-gap - Space between heading, legend and plot (default --bk-space-3).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
+ * @keyboard ←, →, ↑, ↓ - Move to the nearest point in that direction; ← and → follow the writing direction.
+ * @keyboard Home, End - Move to the first or last point along the x axis.
+ * @keyboard Escape - Hide the tooltip.
  */
 export class BkChartScatter extends LitElement {
   static properties = {

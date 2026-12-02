@@ -157,6 +157,11 @@ const itemStyles = css`
  * @fires reorder - Cancelable, bubbles. On a drop that changes the order, on the list the item comes from. `detail`: `{ item, from, to, fromList, toList }`.
  *
  * @tag bk-sortable
+ * @keyboard Space, Enter - On the handle (or the item): pick the item up; then drop it.
+ * @keyboard ↑, ↓, ←, → - With an item picked up: move it along the list. The other pair of arrows moves it to the previous or next list of the same `group`. ← and → follow the writing direction.
+ * @keyboard Home, End - With an item picked up: move it to the first or last place.
+ * @keyboard Escape, Tab - Cancel the move.
+ * @keyboard ContextMenu, Shift + F10 - On the handle: open the menu of moves.
  */
 export class BkSortable extends LitElement {
   static properties = {
