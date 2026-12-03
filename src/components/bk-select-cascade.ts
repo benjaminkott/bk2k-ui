@@ -7,6 +7,7 @@ import { readColumnItems, pathOf, type BkListboxColumns, type ListboxColumnsItem
 import "./bk-icon.js";
 import "./bk-listbox-columns.js";
 import "./bk-listbox-item.js";
+import { lightDom } from "../internal/server.js";
 
 const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flatMap((i) => (i.children?.length ? leaves(i.children) : [i]));
 
@@ -166,11 +167,11 @@ export class BkSelectCascade extends ChoiceField {
   }
 
   private readData() {
-    this.childItems = readColumnItems(this);
+    this.childItems = readColumnItems(lightDom(this));
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("childOptions")) this.childItems = readColumnItems(this);
+    if (changed.has("childOptions")) this.childItems = readColumnItems(lightDom(this));
     if (changed.has("childOptions") || changed.has("childItems") || changed.has("items")) {
       this.flat = leaves(this.data).map((l) => ({ value: l.value, label: l.label, disabled: l.disabled, icon: l.icon }));
     }

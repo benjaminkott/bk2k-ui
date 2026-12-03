@@ -12,6 +12,7 @@ import "./bk-input-text.js";
 import "./bk-icon.js";
 import { matchesText } from "../internal/options.js";
 import { revealInside } from "../internal/scroll.js";
+import { lightDom } from "../internal/server.js";
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 
@@ -207,7 +208,7 @@ export class BkMenu extends PopoverBase {
 
   /** All items of this menu (not of nested menus), in order. */
   get items(): BkMenuItem[] {
-    return [...this.querySelectorAll("bk-menu-item")].filter((i) => i.closest(MENU_HOSTS) === this && !i.parentElement?.closest("bk-menu-item"));
+    return [...(lightDom(this)?.querySelectorAll("bk-menu-item") ?? [])].filter((i) => i.closest(MENU_HOSTS) === this && !i.parentElement?.closest("bk-menu-item"));
   }
 
   private itemFromEvent(e: Event) {

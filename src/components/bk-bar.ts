@@ -1,6 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
+import { resizeObserver } from "../internal/server.js";
 
 /**
  * A row with a start and an end: its content sits at the start, anything in the `end` slot at the
@@ -52,7 +53,7 @@ export class BkBar extends LitElement {
   private slots = new SlotController(this);
   /** Elements that gave way (the bar set `hidden` on them). */
   private gaveWay = new Set<HTMLElement>();
-  private sizes = new ResizeObserver(() => this.fit());
+  private sizes = resizeObserver(() => this.fit());
 
   /** A font that arrives later changes how wide the text is, not the bar: it fits again. */
   private onFonts = () => this.fit();

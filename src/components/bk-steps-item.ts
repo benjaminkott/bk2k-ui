@@ -7,6 +7,7 @@ import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+import { lightDom } from "../internal/server.js";
 
 export type StepsItemState = "done" | "current" | "pending" | "error" | "skipped" | "cancelled";
 
@@ -326,7 +327,8 @@ export class BkStepsItem extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    const parent = this.parentElement;
+    // The server sees no parent: it renders the step on its own.
+    const parent = lightDom(this) ? this.parentElement : null;
     const inSteps = parent?.localName === "bk-steps";
     const steps = inSteps ? [...parent!.children].filter((el) => el.localName === "bk-steps-item" && !(el as HTMLElement).hidden) as BkStepsItem[] : [];
     const at = steps.indexOf(this);
@@ -334,7 +336,7 @@ export class BkStepsItem extends LitElement {
     const horizontal = inSteps && parent!.getAttribute("orientation") === "horizontal";
     this.toggleState("horizontal", horizontal);
     // A row of steps with descriptions is a row of columns: each text starts under its marker.
-    const described = (el: Element) => el.localName === "bk-steps-item" && (!!(el as BkStepsItem).description || !!el.querySelector(':scope > [slot="description"]'));
+    const described = (el: Element) => el.localName === "bk-steps-item" && (!!(el as BkStepsItem).description || !!lightDom(el)?.querySelector(':scope > [slot="description"]'));
     const columns = horizontal && [...parent!.children].some(described);
     this.toggleState("described", columns);
     // Titles only: the line to the last marker runs through the last step's box (see the styles).
@@ -347,7 +349,7 @@ export class BkStepsItem extends LitElement {
     this.hadDescription = described(this);
     this.hadOutput = this.expandable;
     // The times line up: a step without output beside steps with output keeps the room of the chevron.
-    const hasOutput = (el: Element) => el.localName === "bk-steps-item" && !!el.querySelector(':scope > [slot="output"]');
+    const hasOutput = (el: Element) => el.localName === "bk-steps-item" && !!lightDom(el)?.querySelector(':scope > [slot="output"]');
     this.toggleState("room", inSteps && !horizontal && !this.expandable && [...parent!.children].some(hasOutput));
     this.toggleState("expandable", this.expandable && !this.href && !this.selectable);
     this.toggleState("open", this.expandable && this.isOpen);

@@ -9,6 +9,7 @@ import type { BkCommandMenu, CommandItem, CommandSearch } from "./bk-command-men
 import "./bk-dialog.js";
 import "./bk-command-menu.js";
 import "./bk-kbd.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 export { matchesQuery, type CommandItem, type CommandSearch, type CommandSelectDetail } from "./bk-command-menu.js";
 
@@ -106,7 +107,7 @@ export class BkCommandPalette extends LitElement {
   private i18n = new LocalizeController(this);
   private unregister?: () => void;
   private stopShortcut?: () => void;
-  private children$ = new MutationObserver(() => this.requestUpdate());
+  private children$ = mutationObserver(() => this.requestUpdate());
 
   constructor() {
     super();
@@ -245,7 +246,7 @@ export class BkCommandPalette extends LitElement {
   }
 
   private has(slot: string) {
-    return !!this.querySelector(`:scope > [slot="${slot}"]`);
+    return !!lightDom(this)?.querySelector(`:scope > [slot="${slot}"]`);
   }
 
   render() {

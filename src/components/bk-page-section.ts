@@ -1,4 +1,4 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, type PropertyValues, isServer } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
@@ -262,6 +262,8 @@ export class BkPageSection extends LitElement {
     if (this.sticky) return null;
     // An own background, a line or an own padding (a flush picture), also one that a container sets
     // (the footer of bk-shell-app): the section stands apart.
+    // The server has no styles to read: it renders every section as its own area.
+    if (isServer) return null;
     const own = getComputedStyle(this);
     if (["bg", "border", "padding-block"].some((p) => own.getPropertyValue(`--bk-page-section-${p}`).trim())) return null;
     const layer = this.layer === "base" ? "" : this.layer ?? "";

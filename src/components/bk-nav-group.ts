@@ -8,6 +8,7 @@ import { StateController } from "../internal/state.js";
 import { base, countBadge, interactive, popupMotion, popupSurface } from "../internal/styles.js";
 import { navDrop, navLook } from "./bk-nav-item.js";
 import "./bk-icon.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 let uid = 0;
 /** The horizontal group whose dropdown is open: opening another one closes it. */
@@ -178,7 +179,7 @@ export class BkNavGroup extends LitElement {
   private i18n = new LocalizeController(this);
   private stopAnchor?: () => void;
   /** Re-renders when an item becomes current, so the rail button can show it. */
-  private observer = new MutationObserver(() => this.requestUpdate());
+  private observer = mutationObserver(() => this.requestUpdate());
   /** The `open` value that the markup sets: the group goes back to it when the stored entry goes away. */
   private authored?: boolean;
   private stored = new StateController<boolean>(this, () => this.persistKey && `nav-group:${this.persistKey}`, {
@@ -434,17 +435,17 @@ export class BkNavGroup extends LitElement {
   }
 
   private get labelText() {
-    return this.label || (this.querySelector('[slot="label"]')?.textContent ?? "").replace(/\s+/g, " ").trim();
+    return this.label || (lightDom(this)?.querySelector('[slot="label"]')?.textContent ?? "").replace(/\s+/g, " ").trim();
   }
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     if ((changed.has("collapsed") || changed.has("icon") || changed.has("horizontal")) && !this.popup) this.flyout = false;
-    this.hasCurrent = this.current || !!this.querySelector("bk-nav-item[current], bk-nav-group[current]");
-    this.hasEnd = this.hasCount || !!this.querySelector(':scope > [slot="end"]');
-    this.hasActions = !!this.querySelector(':scope > [slot="actions"]');
-    this.hasPanel = !!this.querySelector(':scope > [slot="panel"]');
-    this.hasItems = !this.hasPanel || !!this.querySelector(":scope > :not([slot])");
+    this.hasCurrent = this.current || !!lightDom(this)?.querySelector("bk-nav-item[current], bk-nav-group[current]");
+    this.hasEnd = this.hasCount || !!lightDom(this)?.querySelector(':scope > [slot="end"]');
+    this.hasActions = !!lightDom(this)?.querySelector(':scope > [slot="actions"]');
+    this.hasPanel = !!lightDom(this)?.querySelector(':scope > [slot="panel"]');
+    this.hasItems = !this.hasPanel || !!lightDom(this)?.querySelector(":scope > :not([slot])");
   }
 
   protected updated(changed: PropertyValues) {

@@ -5,6 +5,7 @@ import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
+import { mutationObserver } from "../internal/server.js";
 
 /** Removes blank lines at the start and end and the indentation all lines share. */
 export function dedent(text: string) {
@@ -287,7 +288,7 @@ export class BkCode extends LitElement {
   private i18n = new LocalizeController(this);
   private clip = new CopyController(this);
   private slots = new SlotController(this);
-  private observer = new MutationObserver(() => this.readText());
+  private observer = mutationObserver(() => this.readText());
 
   constructor() {
     super();

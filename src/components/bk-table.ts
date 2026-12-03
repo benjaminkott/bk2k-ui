@@ -27,6 +27,7 @@ import "./bk-skeleton.js";
 import type { BkMenuContext } from "./bk-menu-context.js";
 import type { BkPopover } from "./bk-popover.js";
 import type { FilterBarItem, FilterBarRemoveDetail } from "./bk-filter-bar.js";
+import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 
 export type TableSortDir = "asc" | "desc";
 /** Detail of the `select` event: the keys (`data-key` of the rows) that are selected after the change. */
@@ -697,10 +698,10 @@ export class BkTable extends LitElement {
   private widths = new StateController<Record<string, number>>(this, () => this.persistKey && `table:${this.persistKey}:widths`);
   private columnState = new StateController<ColumnsState>(this, () => this.persistKey && `table:${this.persistKey}:columns`);
   private openRows = new StateController<string[]>(this, () => this.persistKey && `table:${this.persistKey}:expanded`);
-  private sizes = new ResizeObserver(() => this.measure());
+  private sizes = resizeObserver(() => this.measure());
   private observedTable: Element | null = null;
   /** Re-applies the sort buttons, checkboxes and handles when the app renders the rows again. */
-  private heads = new MutationObserver(() => this.syncAll());
+  private heads = mutationObserver(() => this.syncAll());
   private vc = new VirtualController(this, {
     scroller: () => this.scroller,
     track: () => (this.virtual ? this.body : null),
@@ -871,24 +872,24 @@ export class BkTable extends LitElement {
   }
 
   private get table() {
-    return this.querySelector<HTMLTableElement>(":scope > table");
+    return lightDom(this)?.querySelector<HTMLTableElement>(":scope > table") ?? null;
   }
 
   /** The body the app renders into (the first `<tbody>`, not the one the element adds). */
   private get body() {
-    return this.querySelector<HTMLTableSectionElement>(":scope > table > tbody:not([data-bk-state])");
+    return lightDom(this)?.querySelector<HTMLTableSectionElement>(":scope > table > tbody:not([data-bk-state])") ?? null;
   }
 
   private get headRow() {
-    return this.querySelector<HTMLTableRowElement>(":scope > table > thead > tr");
+    return lightDom(this)?.querySelector<HTMLTableRowElement>(":scope > table > thead > tr") ?? null;
   }
 
   private get headRows() {
-    return [...this.querySelectorAll<HTMLTableRowElement>(":scope > table > thead > tr")];
+    return [...(lightDom(this)?.querySelectorAll<HTMLTableRowElement>(":scope > table > thead > tr") ?? [])];
   }
 
   private get footRows() {
-    return [...this.querySelectorAll<HTMLTableRowElement>(":scope > table > tfoot > tr")];
+    return [...(lightDom(this)?.querySelectorAll<HTMLTableRowElement>(":scope > table > tfoot > tr") ?? [])];
   }
 
   /** Body rows of the app (with detail rows, without the spacer rows of `virtual`). */
@@ -908,7 +909,7 @@ export class BkTable extends LitElement {
 
   /** Header, body and footer rows that have one cell per column (no detail rows). */
   private get columnRows() {
-    return [...this.querySelectorAll<HTMLTableRowElement>(OWN_ROWS)].filter((r) => !r.hasAttribute("data-detail"));
+    return [...(lightDom(this)?.querySelectorAll<HTMLTableRowElement>(OWN_ROWS) ?? [])].filter((r) => !r.hasAttribute("data-detail"));
   }
 
   /** The cells of the app in a row (not the checkbox and handle cells). */
@@ -969,7 +970,7 @@ export class BkTable extends LitElement {
 
   /** Header cells that sort (only in the own table's head, never in a nested table). */
   private get sortHeaders() {
-    return [...this.querySelectorAll<HTMLTableCellElement>(":scope > table > thead > tr > th[data-sort]")];
+    return [...(lightDom(this)?.querySelectorAll<HTMLTableCellElement>(":scope > table > thead > tr > th[data-sort]") ?? [])];
   }
 
   /** Puts a sort button with its icon into each sortable header cell and sets `aria-sort` (light DOM: after updates only). */
@@ -1478,7 +1479,7 @@ export class BkTable extends LitElement {
     if (!this.applyFilters({})) return;
     keys.forEach((k) => this.clearField(k));
     // The bar goes away with the focus: the first filter button takes it.
-    this.updateComplete.then(() => this.querySelector<HTMLElement>(":scope > table > thead > tr > th > .bk-table-filter")?.focus());
+    this.updateComplete.then(() => lightDom(this)?.querySelector<HTMLElement>(":scope > table > thead > tr > th > .bk-table-filter")?.focus());
   };
 
   /* ---- Columns: widths, pins, visibility, order ------------------------------------------------ */
@@ -2191,7 +2192,7 @@ export class BkTable extends LitElement {
         this.vc.reveal(index);
         this.requestUpdate();
         await this.updateComplete;
-        return this.querySelector<HTMLTableRowElement>(`:scope > table > tbody > tr[data-bk-index="${index}"]`);
+        return lightDom(this)?.querySelector<HTMLTableRowElement>(`:scope > table > tbody > tr[data-bk-index="${index}"]`) ?? null;
       }
       return this.footRows[i - heads.length - n] ?? null;
     }
@@ -2498,8 +2499,8 @@ export class BkTable extends LitElement {
     const scrolling = !!s && (s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1);
     if (scrolling !== this.scrolling) this.scrolling = scrolling;
     // A sticky head and foot cover rows: the scroll padding keeps a focused cell clear of them (WCAG 2.4.11).
-    const thead = this.querySelector<HTMLElement>(":scope > table > thead");
-    const tfoot = this.querySelector<HTMLElement>(":scope > table > tfoot");
+    const thead = lightDom(this)?.querySelector<HTMLElement>(":scope > table > thead");
+    const tfoot = lightDom(this)?.querySelector<HTMLElement>(":scope > table > tfoot");
     const pad = this.stickyHeader && thead ? `${thead.offsetHeight}px` : "";
     const padEnd = this.stickyFooter && tfoot ? `${tfoot.offsetHeight}px` : "";
     if (s && s.style.scrollPaddingBlockStart !== pad) s.style.scrollPaddingBlockStart = pad;
@@ -2516,7 +2517,7 @@ export class BkTable extends LitElement {
   }
 
   private get regionName() {
-    const caption = this.querySelector(":scope > table > caption")?.textContent?.replace(/\s+/g, " ").trim();
+    const caption = lightDom(this)?.querySelector(":scope > table > caption")?.textContent?.replace(/\s+/g, " ").trim();
     return this.label || caption || this.i18n.t("table");
   }
 

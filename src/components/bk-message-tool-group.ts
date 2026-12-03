@@ -9,6 +9,7 @@ import "./bk-spinner.js";
 import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-text.js";
+import { mutationObserver } from "../internal/server.js";
 
 /**
  * A run of steps of an agent as one group: a quiet line saying what the run did, which opens to
@@ -65,7 +66,7 @@ export class BkMessageToolGroup extends LitElement {
   declare failed: number;
 
   private i18n = new LocalizeController(this);
-  private observer = new MutationObserver(() => this.readSteps());
+  private observer = mutationObserver(() => this.readSteps());
 
   constructor() {
     super();

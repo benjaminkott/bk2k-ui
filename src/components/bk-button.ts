@@ -10,6 +10,7 @@ import { emit, emitLifecycle } from "../internal/events.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import "./bk-tooltip.js";
+import { lightDom } from "../internal/server.js";
 
 export type ButtonVariant = "solid" | "soft" | "outline" | "ghost" | "quiet";
 export type ButtonTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
@@ -627,7 +628,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     const off = !!reason || this.loading; // off, but focusable
     const f = this.forwarded;
     // A collapsible button keeps its text as name and tooltip, since the text can be hidden.
-    const name = this.label ?? (this.collapsible ? this.textContent?.replace(/\s+/g, " ").trim() || undefined : undefined);
+    const name = this.label ?? (this.collapsible ? lightDom(this)?.textContent?.replace(/\s+/g, " ").trim() || undefined : undefined);
     // With a reason the built-in tooltip shows the name and the reason instead of a native title.
     // An icon-only button shows its name in a real tooltip (hover and keyboard focus, not touch): a native title never shows on focus.
     // Not in an overlay (a close button that gets focus when it opens): the tip would swallow the first Esc, which closes it. The title stays there.

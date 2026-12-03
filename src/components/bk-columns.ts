@@ -5,6 +5,7 @@ import { LocalizeController, type MessageKey } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
 import { stateFor } from "../internal/state.js";
 import { base } from "../internal/styles.js";
+import { mutationObserver, resizeObserver } from "../internal/server.js";
 
 export type ColumnsMode = "split" | "stack" | "flow";
 
@@ -108,14 +109,14 @@ export class BkColumns extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
-  private overflow = new ResizeObserver(() => this.measureOverflow());
+  private overflow = resizeObserver(() => this.measureOverflow());
 
   private width = 0;
-  private sizer = new ResizeObserver(([entry]) => {
+  private sizer = resizeObserver(([entry]) => {
     this.width = entry.contentRect.width;
     this.updateMode();
   });
-  private watch = new MutationObserver(() => this.readCollapsed());
+  private watch = mutationObserver(() => this.readCollapsed());
 
   constructor() {
     super();

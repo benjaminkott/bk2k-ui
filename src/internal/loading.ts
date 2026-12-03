@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { isServer } from "lit";
 
 /**
  * Turns a state that can be short (a button waits for a save, a region reloads) into a visual that
@@ -29,6 +30,8 @@ export class LoadingController implements ReactiveController {
   /** Sets the real state; the visual follows with the delay and the minimum time. Call it from `willUpdate()`. */
   set(active: boolean) {
     if (active === this.active) return;
+    // The server renders the state; the visual waits for the browser.
+    if (isServer) { this.active = active; return; }
     this.active = active;
     clearTimeout(this.timer);
     if (active) {

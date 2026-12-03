@@ -4,6 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion } from "../internal/styles.js";
+import { resizeObserver } from "../internal/server.js";
 
 /** Children that fill the pane: with one of them the pane has no content width. */
 const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
@@ -94,7 +95,7 @@ export class BkPane extends LitElement {
   private busyState = new BusyController(this, this.i18n);
   private observed: Element[] = [];
   /** The content area and the slotted content: either changing size can start or end overflow. */
-  private sizes = new ResizeObserver(() => this.measure());
+  private sizes = resizeObserver(() => this.measure());
 
   constructor() {
     super();

@@ -5,6 +5,7 @@ import { LocalizeController } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
+import { lightDom } from "../internal/server.js";
 
 /**
  * A surface that groups related content. Fill the slots you need; empty ones take no space.
@@ -284,7 +285,7 @@ export class BkCard extends LitElement {
         <div class="body" part="body" ?hidden=${!s.has("")}><slot></slot></div>
         <div class="footer" part="footer" ?hidden=${!s.has("footer")}><slot name="footer"></slot></div>
       </div>`;
-    const name = this.label || this.heading || (this.textContent ?? "").replace(/\s+/g, " ").trim();
+    const name = this.label || this.heading || (lightDom(this)?.textContent ?? "").replace(/\s+/g, " ").trim();
     return html`<div class="card" part="base">${this.href
       ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.href} aria-label=${name}></a>` : nothing}${content}${this.busyState.veil()}</div>`;
   }

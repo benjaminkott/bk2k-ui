@@ -2,6 +2,7 @@ import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-divider.js";
+import { mutationObserver } from "../internal/server.js";
 
 const NATIVE_FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not(slot), [contenteditable]:not([contenteditable=false])";
 /** Fields where the arrow keys, Home and End move the caret: the toolbar leaves them alone there. */
@@ -71,7 +72,7 @@ export class BkToolbar extends LitElement {
   private internals = this.attachInternals();
   /** The control the user focused last; it keeps the Tab stop while it is a control. */
   private active: HTMLElement | null = null;
-  private observer = new MutationObserver(() => this.syncItems());
+  private observer = mutationObserver(() => this.syncItems());
 
   constructor() {
     super();

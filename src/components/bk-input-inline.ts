@@ -6,6 +6,7 @@ import { base, srOnly } from "../internal/styles.js";
 import { shortcutHint } from "../shortcuts.js";
 import type { BkButton } from "./bk-button.js";
 import "./bk-button.js";
+import { lightDom } from "../internal/server.js";
 
 export interface InputInlineSaveDetail {
   /** The new, trimmed value. */
@@ -257,7 +258,7 @@ export class BkInputInline extends LitElement {
 
   /** The slotted form control of the `edit` slot. */
   private get control() {
-    return this.querySelector<HTMLElement & { value: string; disabled?: boolean; reportValidity?: () => boolean }>(":scope > [slot='edit']");
+    return this.querySelector?.<HTMLElement & { value: string; disabled?: boolean; reportValidity?: () => boolean }>(":scope > [slot='edit']");
   }
 
   /** Puts the saved value into the slotted control. */
@@ -268,7 +269,7 @@ export class BkInputInline extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("editing") && !this.editing) this.busy = false;
-    this.customDisplay = !!this.querySelector(":scope > [slot='display']");
+    this.customDisplay = !!lightDom(this)?.querySelector(":scope > [slot='display']");
     this.customEdit = !!this.control;
     // A control with a value and no `value` on the field: the control's value is the saved one.
     if (!this.adopted && this.customEdit) {

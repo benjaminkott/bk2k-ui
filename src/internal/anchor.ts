@@ -1,3 +1,4 @@
+import { isServer } from "lit";
 /**
  * Positions a popover element next to an anchor element, and small helpers every overlay shares.
  *
@@ -231,6 +232,7 @@ export interface TriggerAria {
 
 /** The `controls` of a TriggerAria as the array that `ariaControlsElements` takes (`null` removes it). */
 export function controlsList(controls: Element | readonly Element[] | null | undefined): Element[] | null {
+  if (isServer) return null;
   const list = controls instanceof Element ? [controls] : controls ? [...controls] : [];
   return list.length ? list : null;
 }

@@ -13,7 +13,8 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
  * ```
  */
 export class OnlineController implements ReactiveController {
-  online = typeof navigator === "undefined" ? true : navigator.onLine;
+  // Node has a `navigator` without `onLine`: the server renders the page as online.
+  online = typeof navigator?.onLine === "boolean" ? navigator.onLine : true;
 
   constructor(private host: ReactiveControllerHost, private onChange?: (online: boolean) => void) {
     host.addController(this);

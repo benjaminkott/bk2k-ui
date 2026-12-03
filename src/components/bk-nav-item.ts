@@ -5,6 +5,7 @@ import { define } from "../internal/define.js";
 import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
+import { lightDom } from "../internal/server.js";
 
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
 
@@ -291,12 +292,12 @@ export class BkNavItem extends LitElement {
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     // The label text names the link and fills the tooltip in the rail (read only, no writes).
-    this.text = [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
-    this.hasDescription = !!this.description || !!this.querySelector(':scope > [slot="description"]');
+    this.text = [...(lightDom(this)?.childNodes ?? [])].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
+    this.hasDescription = !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
     // Empty icon / end boxes would still take a flex gap.
-    this.hasStart = !!this.icon || !!this.querySelector(':scope > [slot="start"]');
-    this.hasEnd = this.hasCount || !!this.querySelector(':scope > [slot="end"]');
-    this.hasActions = !!this.querySelector(':scope > [slot="actions"]');
+    this.hasStart = !!this.icon || !!lightDom(this)?.querySelector(':scope > [slot="start"]');
+    this.hasEnd = this.hasCount || !!lightDom(this)?.querySelector(':scope > [slot="end"]');
+    this.hasActions = !!lightDom(this)?.querySelector(':scope > [slot="actions"]');
   }
 
   private onLabelSlot = () => this.requestUpdate();

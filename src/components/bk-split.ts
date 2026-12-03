@@ -7,6 +7,7 @@ import { deepActiveElement } from "../internal/anchor.js";
 import { StateController } from "../internal/state.js";
 import { base, grip } from "../internal/styles.js";
 import "./bk-button.js";
+import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 
 export type SplitOrientation = "horizontal" | "vertical" | "auto";
 
@@ -250,11 +251,11 @@ export class BkSplit extends LitElement {
   /** The px sizes of the `data-keep-size` panes in the app state (entry `split:<persist-key>:px`). */
   private storedPx = new StateController<Record<string, (number | null)[]>>(this, () => this.persistKey && `split:${this.persistKey}:px`);
 
-  private mutations = new MutationObserver((records) => {
+  private mutations = mutationObserver((records) => {
     if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
   });
 
-  private sizer = new ResizeObserver(([entry]) => {
+  private sizer = resizeObserver(([entry]) => {
     const box = entry.contentRect;
     this.width = box.width;
     this.updateAxis(box.width, box.height);
@@ -444,7 +445,7 @@ export class BkSplit extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     super.willUpdate(changed);
-    this.panes = [...this.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !SKIP.has(el.tagName));
+    this.panes = [...(lightDom(this)?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && !SKIP.has(el.tagName));
     const n = this.panes.length;
     const countChanged = n !== this.fr.length;
     const own = this.ownSizes;

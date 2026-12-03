@@ -7,6 +7,7 @@ import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkCheckbox } from "./bk-checkbox.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 /**
  * A group of checkboxes that is one form field: the user chooses any number of a few visible
@@ -113,7 +114,7 @@ export class BkCheckboxGroup extends FormControl {
 
   private boxes: BkCheckbox[] = [];
   private initialized = false;
-  private observer = new MutationObserver(() => this.requestUpdate());
+  private observer = mutationObserver(() => this.requestUpdate());
   private i18n = new LocalizeController(this);
 
   constructor() {
@@ -137,7 +138,7 @@ export class BkCheckboxGroup extends FormControl {
     super.connectedCallback();
     if (!this.initialized) {
       this.initialized = true;
-      const checked = [...this.children].filter((el) => el.localName === "bk-checkbox" && el.hasAttribute("checked"))
+      const checked = [...(lightDom(this)?.children ?? [])].filter((el) => el.localName === "bk-checkbox" && el.hasAttribute("checked"))
         .map((el) => el.getAttribute("value") ?? "on");
       if (!this.value.length) this.value = checked;
       this.defaultValue = [...this.value];
@@ -237,7 +238,7 @@ export class BkCheckboxGroup extends FormControl {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    this.boxes = [...this.children].filter((el): el is BkCheckbox => el instanceof BkCheckbox);
+    this.boxes = [...(lightDom(this)?.children ?? [])].filter((el): el is BkCheckbox => el instanceof BkCheckbox);
     // The host is the group; the visible label and hint live in the shadow root, out of reach of
     // aria-labelledby: mirror their text instead (like bk-radio-group).
     const i = this.internals;

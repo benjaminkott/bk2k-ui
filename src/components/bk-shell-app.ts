@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues, isServer } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
@@ -12,6 +12,7 @@ import "./bk-drawer.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 /** An item of the `nav` as the bottom bar shows it. */
 interface BottomNavItem {
@@ -43,9 +44,11 @@ export interface ShellAppToggleDetail {
  * Sidebar: `newState` is "open" when expanded, "closed" when collapsed to the rail. Aside:
  * "open" when shown (docked or overlay), "closed" when hidden. `detail.region` stays for
  * listeners written against the earlier CustomEvent.
- * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The divider of the aside is a focusable `separator` (i18n `resizePanel`).
  */
-export class ShellAppToggleEvent extends ToggleEvent {
+// `ToggleEvent` is missing during server rendering; no event fires there.
+const ToggleEventBase = (isServer ? Event : ToggleEvent) as typeof ToggleEvent;
+
+export class ShellAppToggleEvent extends ToggleEventBase {
   readonly region: ShellAppToggleDetail["region"];
   constructor(region: ShellAppToggleDetail["region"], open: boolean) {
     super("toggle", { oldState: open ? "closed" : "open", newState: open ? "open" : "closed" });
@@ -251,6 +254,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * @keyboard Enter - On the divider of the aside: reset the width.
  * @keyboard ContextMenu, Shift + F10 - On the divider of the aside: open the menu of widths.
  * @keyboard Escape - Close the open search; during a drag of the divider: cancel it.
+ * @a11y Landmarks: the header is a `banner`, the content is `main`, the aside is `complementary` (`aside-label`, i18n `sidePanel`), the footer is `contentinfo`. The skip link is the first focusable element and moves the focus to `main`. The divider of the aside is a focusable `separator` (i18n `resizePanel`).
  */
 export class BkShellApp extends LitElement {
   static properties = {
@@ -355,7 +359,7 @@ export class BkShellApp extends LitElement {
   /** True while the user drags the aside edge. */
   private draggingAside = false;
   private resizeObserver?: ResizeObserver;
-  private children$ = new MutationObserver(() => this.requestUpdate());
+  private children$ = mutationObserver(() => this.requestUpdate());
   /** Elements with `data-aside-toggle` / `data-sidebar-toggle` we put ARIA on. */
   private asideTriggers: Element[] = [];
   private sidebarTriggers: Element[] = [];
@@ -764,13 +768,13 @@ export class BkShellApp extends LitElement {
 
   /** `data-sidebar-toggle` elements the app placed, and whether one sits in the header. */
   private get placedToggles() {
-    const all = [...this.querySelectorAll("[data-sidebar-toggle]")];
+    const all = [...(lightDom(this)?.querySelectorAll("[data-sidebar-toggle]") ?? [])];
     return { all, inHeader: all.some((el) => ["header", "nav", "header-end"].includes(this.slotOf(el))) };
   }
 
   /** The element of the `header` slot (or a descendant of it) marked `data-header-search`. */
   private get searchElement() {
-    return [...this.querySelectorAll<HTMLElement>("[data-header-search]")].find((el) => this.slotOf(el) === "header") ?? null;
+    return [...(lightDom(this)?.querySelectorAll<HTMLElement>("[data-header-search]") ?? [])].find((el) => this.slotOf(el) === "header") ?? null;
   }
 
   private get hasSearch() {
@@ -858,7 +862,7 @@ export class BkShellApp extends LitElement {
   /** `data-header-priority` items in the header, in the order they give way: lowest priority first, the last of equals first. */
   private get optionalItems() {
     const slots = this.headerSlots;
-    return [...this.querySelectorAll<HTMLElement>("[data-header-priority]")]
+    return [...(lightDom(this)?.querySelectorAll<HTMLElement>("[data-header-priority]") ?? [])]
       .filter((el) => slots.includes(this.slotOf(el)))
       .map((el, i) => ({ el, i, p: Number(el.dataset.headerPriority) || 1 }))
       .sort((a, b) => a.p - b.p || b.i - a.i)
@@ -973,7 +977,7 @@ export class BkShellApp extends LitElement {
     let workspace = false;
     let sectionCount = 0;
     let other = false;
-    for (const node of this.childNodes) {
+    for (const node of lightDom(this)?.childNodes ?? []) {
       if (node instanceof Element) {
         const slot = node.getAttribute("slot") || "default";
         used.add(slot);
@@ -994,7 +998,7 @@ export class BkShellApp extends LitElement {
     if (changed.has("breakpoint") || changed.has("asideBreakpoint")) this.applyWidth();
     if (!this.narrow && this.navigationOpen) this.navigationOpen = false;
     if ((!this.narrow || !this.hasSearch) && this.searchOpen) this.searchOpen = false;
-    const snap = this.querySelector<HTMLElement & { headingText?: string; collapsed?: boolean }>("bk-page-header[snap]");
+    const snap = lightDom(this)?.querySelector<HTMLElement & { headingText?: string; collapsed?: boolean }>("bk-page-header[snap]");
     const title = snap?.headingText ?? "";
     if (title !== this.snapTitle) this.snapTitle = title;
     const collapsed = !!snap?.collapsed;
@@ -1097,7 +1101,7 @@ export class BkShellApp extends LitElement {
       if (!box && this.navFitsFrom) this.navContent.observe(child, { childList: true, subtree: true, characterData: true });
     }
   }
-  private navContent = new MutationObserver(() => {
+  private navContent = mutationObserver(() => {
     this.navFitsFrom = 0;
     this.applyWidth();
   });
@@ -1111,7 +1115,7 @@ export class BkShellApp extends LitElement {
   }
 
   /** The bottom bar copies its items from the `nav`: when they change, it renders again. */
-  private bottomItems = new MutationObserver(() => this.requestUpdate());
+  private bottomItems = mutationObserver(() => this.requestUpdate());
 
   private watchBottomItems() {
     this.bottomItems.disconnect();
@@ -1179,7 +1183,7 @@ export class BkShellApp extends LitElement {
 
   /** ARIA for the elements with `attr`; the method cleans up ones that lost the attribute. Returns the current set. */
   private syncTriggers(attr: string, known: Element[], aria?: TriggerAria) {
-    const now = [...this.querySelectorAll(`[${attr}]`)];
+    const now = [...(lightDom(this)?.querySelectorAll(`[${attr}]`) ?? [])];
     for (const el of known) if (!now.includes(el)) setTriggerAria(el, { expanded: null, haspopup: null });
     if (aria) for (const el of now) setTriggerAria(el, aria);
     return now;

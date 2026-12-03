@@ -10,6 +10,7 @@ import type { BkTreeItem } from "./bk-tree-item.js";
 import "./bk-icon.js";
 import "./bk-tree.js";
 import "./bk-tree-item.js";
+import { lightDom } from "../internal/server.js";
 
 /** One node of the tree data that `<bk-select-tree>` reads from its `<bk-tree-item>` children. */
 interface TreeNode {
@@ -21,9 +22,9 @@ interface TreeNode {
   children: TreeNode[];
 }
 
-function readTree(host: Element): TreeNode[] {
+function readTree(host: Element | null): TreeNode[] {
   const out: TreeNode[] = [];
-  for (const el of host.children) {
+  for (const el of host?.children ?? []) {
     if (el.localName !== "bk-tree-item") continue;
     const label = el.getAttribute("label") ?? (el as BkTreeItem).label ?? "";
     out.push({
@@ -167,7 +168,7 @@ export class BkSelectTree extends ChoiceField {
 
   /** The `selected` nodes of the markup: with `multiple` their leaves, else the first one. */
   protected initialSelection(): string[] {
-    const nodes = readTree(this);
+    const nodes = readTree(lightDom(this));
     const chosen = [...this.querySelectorAll("bk-tree-item[selected]")].map((el) => el.getAttribute("value") ?? el.getAttribute("label") ?? "");
     if (!this.multiple) return chosen.slice(0, 1);
     const out = new Set<string>();
@@ -210,7 +211,7 @@ export class BkSelectTree extends ChoiceField {
   }
 
   private readNodes() {
-    this.nodes = readTree(this);
+    this.nodes = readTree(lightDom(this));
     const flat: ListboxOption[] = [];
     walk(this.nodes, (n) => flat.push({ value: n.value, label: n.label, disabled: n.disabled, icon: n.icon }));
     this.flat = flat;

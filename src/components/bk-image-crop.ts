@@ -8,6 +8,7 @@ import { base, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-zoom.js";
 import type { BkZoom } from "./bk-zoom.js";
+import { resizeObserver } from "../internal/server.js";
 
 /** The crop rectangle in pixels of the source image. */
 export interface ImageCropRect { x: number; y: number; width: number; height: number }
@@ -92,7 +93,7 @@ export class BkImageCrop extends FormControl {
   private declare cy: number;
 
   private i18n = new LocalizeController(this);
-  private sizes = new ResizeObserver(([entry]) => {
+  private sizes = resizeObserver(([entry]) => {
     this.box = { w: entry.contentRect.width, h: entry.contentRect.height };
   });
   private drag?: { id: number; x: number; y: number; cx: number; cy: number; moved: boolean };

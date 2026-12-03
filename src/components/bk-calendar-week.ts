@@ -9,6 +9,7 @@ import { addDays, dateLocaleData, fromUtc, utc, validIso } from "./bk-calendar.j
 import type { BkCalendarEvent } from "./bk-calendar-event.js";
 import "./bk-button.js";
 import "./bk-calendar-event.js";
+import { mutationObserver } from "../internal/server.js";
 
 export interface CalendarWeekSelectDetail {
   /** Start of the chosen range, `yyyy-mm-ddThh:mm` (local time). */
@@ -217,7 +218,7 @@ export class BkCalendarWeek extends LitElement {
   private suppressClick = false;
   private focusPending = false;
   private timer?: ReturnType<typeof setInterval>;
-  private observer = new MutationObserver(() => (this.childEvents = this.readEvents()));
+  private observer = mutationObserver(() => (this.childEvents = this.readEvents()));
   private readonly i18n = new LocalizeController(this);
 
   constructor() {

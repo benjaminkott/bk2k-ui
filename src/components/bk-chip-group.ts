@@ -5,6 +5,7 @@ import { FormControl } from "../internal/form-control.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { BkChip } from "./bk-chip.js";
+import { mutationObserver } from "../internal/server.js";
 
 /**
  * A set of `<bk-chip>`s that is one Tab stop: tags to remove, or filter chips to choose.
@@ -78,7 +79,7 @@ export class BkChipGroup extends FormControl {
   /** Where a removed chip stood: the focus goes to the chip in its place. */
   private removedAt = -1;
   private i18n = new LocalizeController(this);
-  private observer = new MutationObserver(() => this.onChildren());
+  private observer = mutationObserver(() => this.onChildren());
 
   constructor() {
     super();

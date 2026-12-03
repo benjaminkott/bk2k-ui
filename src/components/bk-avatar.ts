@@ -104,7 +104,7 @@ export class BkAvatar extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("src")) this.failed = false;
-    if (changed.has("name")) this.style.setProperty("--_bk-hue-h", String(nameHue(this.name)));
+    if (changed.has("name")) this.style?.setProperty("--_bk-hue-h", String(nameHue(this.name)));
     // Every update, not only on name/status changes: a locale change re-renders without changed properties.
     if (this.decorative) {
       this.setAttribute("aria-hidden", "true");

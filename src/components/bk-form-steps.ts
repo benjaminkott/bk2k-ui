@@ -8,6 +8,7 @@ import { base, srOnly } from "../internal/styles.js";
 import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-steps.js";
+import { lightDom } from "../internal/server.js";
 
 /** Detail of the cancelable `step` event, fired before the step changes. */
 export interface FormStepDetail {
@@ -133,11 +134,11 @@ export class BkFormSteps extends LitElement {
 
   /** The steps: the `data-step` elements of the form. */
   get steps(): Step[] {
-    return [...this.querySelectorAll<Step>("form [data-step]")];
+    return [...(lightDom(this)?.querySelectorAll<Step>("form [data-step]") ?? [])];
   }
 
   private get form() {
-    return this.querySelector("form");
+    return lightDom(this)?.querySelector("form") ?? null;
   }
 
   /** Indexes of the steps that show in the flow, in order. */
@@ -276,7 +277,7 @@ export class BkFormSteps extends LitElement {
       step.toggleAttribute("inert", hide);
     });
     // The list in the progress slot: before the current step done, the current one, then pending.
-    const list = this.querySelector(":scope > [slot='progress']");
+    const list = lightDom(this)?.querySelector(":scope > [slot='progress']");
     list?.querySelectorAll<HTMLElement & { state?: string }>("bk-steps-item").forEach((item, i) => {
       item.hidden = this.skipped.includes(i);
       item.state = i < this.current ? "done" : i === this.current ? "current" : "pending";

@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
+import { resizeObserver } from "../internal/server.js";
 
 /**
  * A box that scrolls and shows that it has more: a soft shadow lies on each edge that hides content and goes away when
@@ -43,7 +44,7 @@ export class BkScroll extends LitElement {
   private declare scrolling: boolean;
 
   private i18n = new LocalizeController(this);
-  private sizes = new ResizeObserver(() => this.measure());
+  private sizes = resizeObserver(() => this.measure());
   private observed: Element[] = [];
 
   constructor() {

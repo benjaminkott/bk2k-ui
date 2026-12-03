@@ -8,6 +8,7 @@ import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-spinner.js";
 import { revealInside } from "../internal/scroll.js";
+import { resizeObserver } from "../internal/server.js";
 
 /** One image of the viewer. */
 export interface ImageViewerItem {
@@ -191,7 +192,7 @@ export class BkImageViewer extends LitElement {
   private lastTap = { t: 0, x: 0, y: 0 };
   private preloaded = new Set<string>();
   private observed: Element | null = null;
-  private resizer = new ResizeObserver(() => {
+  private resizer = resizeObserver(() => {
     this.measure();
     this.clampPan();
     this.apply(false);

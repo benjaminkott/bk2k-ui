@@ -96,7 +96,7 @@ export class BkLogo extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("src")) this.state = this.src ? known.get(this.src) ?? "loading" : "none";
-    if (changed.has("name")) this.style.setProperty("--_bk-hue-h", String(hue(this.name)));
+    if (changed.has("name")) this.style?.setProperty("--_bk-hue-h", String(hue(this.name)));
     // Every update: a locale change re-renders without changed properties.
     if (this.decorative) {
       this.setAttribute("aria-hidden", "true");

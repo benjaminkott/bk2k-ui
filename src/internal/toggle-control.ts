@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { emit } from "./events.js";
 import { requiredMarker } from "./field.js";
 import { FormControl } from "./form-control.js";
@@ -156,7 +156,7 @@ export abstract class ToggleControl extends FormControl {
     const error = this.validationText;
     const describedBy = error ? "error" : this.description ? "description" : undefined;
     return html`<label part="base">
-      <input type="checkbox" .checked=${this.checked} ?disabled=${this.isDisabled} ?required=${this.required}
+      <input type="checkbox" ?checked=${this.checked} .checked=${isServer ? nothing : this.checked} ?disabled=${this.isDisabled} ?required=${this.required}
         role=${this.inputAttrs().role ?? nothing} aria-describedby=${describedBy ?? nothing}
         aria-invalid=${this.invalid ? "true" : nothing} aria-label=${this.label ? nothing : (this.forwardedName ?? nothing)}
         aria-readonly=${this.group?.readonly ? "true" : nothing}

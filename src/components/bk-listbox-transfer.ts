@@ -11,6 +11,7 @@ import type { BkListbox } from "./bk-listbox.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
 import "./bk-listbox.js";
+import { mutationObserver } from "../internal/server.js";
 
 type Pane = "available" | "chosen";
 
@@ -124,7 +125,7 @@ export class BkListboxTransfer extends FormControl {
   defaultValues: string[] = [];
 
   private chosen: string[] = [];
-  private observer = new MutationObserver(() => (this.childOptions = readOptions(this)));
+  private observer = mutationObserver(() => (this.childOptions = readOptions(this)));
   private i18n = new LocalizeController(this);
 
   constructor() {

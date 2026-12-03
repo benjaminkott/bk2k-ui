@@ -4,6 +4,7 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import type { BkMenu } from "./bk-menu.js";
 import "./bk-menu.js";
+import { mutationObserver } from "../internal/server.js";
 
 /**
  * A row of menus, the menubar of a desktop-style app (File, Edit, View), following the WAI-ARIA APG
@@ -57,7 +58,7 @@ export class BkMenuBar extends LitElement {
   private internals = this.attachInternals();
   /** The title the user focused last; it keeps the Tab stop. */
   private active: HTMLElement | null = null;
-  private observer = new MutationObserver(() => this.syncItems());
+  private observer = mutationObserver(() => this.syncItems());
 
   constructor() {
     super();

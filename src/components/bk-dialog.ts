@@ -9,6 +9,7 @@ import { SlotController } from "../internal/slots.js";
 import { StateController } from "../internal/state.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
 import "./bk-button.js";
+import { resizeObserver } from "../internal/server.js";
 
 /** Position and size of a floating dialog, in px (what `persist-key` keeps). */
 export interface FloatingState {
@@ -326,7 +327,7 @@ export class BkDialog extends LitElement {
   private slots = new SlotController(this);
 
   /** The start visual's height, for the header's first row (see the styles); it changes with the text size. */
-  private startSize = new ResizeObserver(() => this.measureStart());
+  private startSize = resizeObserver(() => this.measureStart());
 
   private measureStart() {
     const start = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="start"]')?.assignedElements()[0];

@@ -9,6 +9,7 @@ import { SlotController } from "../internal/slots.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
 import type { BkSplit } from "./bk-split.js";
 import "./bk-button.js";
+import { mutationObserver, resizeObserver } from "../internal/server.js";
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 
@@ -168,10 +169,10 @@ export class BkPanel extends LitElement {
   private yielded = false;
   /** Opened by the user while the minimums did not fit: it stays open until they fit again. */
   private held = false;
-  private roomWatch = new ResizeObserver(() => this.giveWay());
-  private overflow = new ResizeObserver(() => this.measureOverflow());
-  private sizer = new ResizeObserver(() => this.fitSplit());
-  private splitWatch = new MutationObserver(() => this.syncContext());
+  private roomWatch = resizeObserver(() => this.giveWay());
+  private overflow = resizeObserver(() => this.measureOverflow());
+  private sizer = resizeObserver(() => this.fitSplit());
+  private splitWatch = mutationObserver(() => this.syncContext());
 
   constructor() {
     super();

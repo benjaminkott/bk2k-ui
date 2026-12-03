@@ -11,6 +11,7 @@ import { base, fieldStyles } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
 import "./bk-icon.js";
 import "./bk-listbox-item.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 /** One entry of the data of `<bk-listbox-columns>`: a leaf, or a branch with `children`. */
 export interface ListboxColumnsItem {
@@ -23,9 +24,9 @@ export interface ListboxColumnsItem {
 }
 
 /** Reads the `<bk-listbox-item>` children of `host` as data. */
-export function readColumnItems(host: Element): ListboxColumnsItem[] {
+export function readColumnItems(host: Element | null): ListboxColumnsItem[] {
   const out: ListboxColumnsItem[] = [];
-  for (const el of host.children) {
+  for (const el of host?.children ?? []) {
     if (el.localName !== "bk-listbox-item") continue;
     const label = el.getAttribute("label") ?? "";
     const children = readColumnItems(el);
@@ -150,7 +151,7 @@ export class BkListboxColumns extends FormControl {
 
   private _value = "";
   private readonly key = `bk-listbox-columns-${++uid}`;
-  private observer = new MutationObserver(() => (this.childItems = readColumnItems(this)));
+  private observer = mutationObserver(() => (this.childItems = readColumnItems(lightDom(this))));
   private typeahead = new Typeahead();
   private i18n = new LocalizeController(this);
   private focusPending = false;
@@ -206,7 +207,7 @@ export class BkListboxColumns extends FormControl {
 
   connectedCallback() {
     super.connectedCallback();
-    this.childItems = readColumnItems(this);
+    this.childItems = readColumnItems(lightDom(this));
     if (!this._value) {
       const sel = this.querySelector("bk-listbox-item[selected]");
       if (sel) this._value = sel.getAttribute("value") ?? sel.getAttribute("label") ?? "";

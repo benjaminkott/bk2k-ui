@@ -6,6 +6,7 @@ import { FormControl } from "../internal/form-control.js";
 import { fieldStyles, base, interactive } from "../internal/styles.js";
 import { swatchRow, swatchRowStyles, type ColorSwatch, type SwatchItem } from "../internal/swatches.js";
 import { LocalizeController } from "../i18n.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 /**
  * A choice of one colour from a few: a row of swatches. For any colour use `<bk-input-color>`.
@@ -84,7 +85,7 @@ export class BkSwatchGroup extends FormControl {
 
   private i18n = new LocalizeController(this);
   private items: SwatchItem[] = [];
-  private observer = new MutationObserver(() => this.requestUpdate());
+  private observer = mutationObserver(() => this.requestUpdate());
 
   constructor() {
     super();
@@ -150,7 +151,7 @@ export class BkSwatchGroup extends FormControl {
     const t = (value: string) => this.i18n.t("colorSwatch", { value });
     const given: SwatchItem[] = this.colors.length
       ? this.colors.map((c) => (typeof c === "string" ? { color: c, label: t(c) } : { color: c.color, label: c.label || t(c.color) }))
-      : [...this.querySelectorAll("option")].map((o) => ({ color: o.value, label: o.label || o.textContent?.trim() || t(o.value) }));
+      : [...(lightDom(this)?.querySelectorAll("option") ?? [])].map((o) => ({ color: o.value, label: o.label || o.textContent?.trim() || t(o.value) }));
     const colours = given.filter((item) => item.color);
     this.items = this.clearable ? [{ color: "", label: this.noneLabel || this.i18n.t("noColor") }, ...colours] : colours;
   }

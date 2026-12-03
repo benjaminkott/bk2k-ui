@@ -53,7 +53,7 @@ export class BkPresenceCursor extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("name")) this.style.setProperty("--_bk-hue-h", String(hue(this.name ?? "")));
+    if (changed.has("name")) this.style?.setProperty("--_bk-hue-h", String(hue(this.name ?? "")));
   }
 
   render() {

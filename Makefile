@@ -9,7 +9,7 @@ RUN := scripts/run.sh
 # Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
 ARGS ?=
 
-.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing visual icons outdated clean
+.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons outdated clean
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -66,6 +66,9 @@ bars: ## Nothing in header, nav or status bar overlaps or sticks out, desktop to
 
 spacing: ## Text keeps off the edges of surfaces, tints keep off hairlines, list columns line up
 	@node scripts/spacing.mjs $(ARGS)
+
+ssr: ## Every component renders on a server (@lit-labs/ssr) and upgrades over that HTML in Chromium (needs the build)
+	@node scripts/ssr.mjs $(ARGS)
 
 visual: ## Screenshots against HEAD (working tree vs. last commit); review page in .run/visual
 	@node scripts/visual.mjs $(ARGS)

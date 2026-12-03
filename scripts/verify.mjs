@@ -25,6 +25,8 @@ const CHECKS = [
   ["states", "node", ["scripts/states.mjs", ...scope]],
   ["bars", "node", ["scripts/bars.mjs", ...scope]],
   ["spacing", "node", ["scripts/spacing.mjs", ...scope]],
+  // On all components: a change in a shared module reaches every component, and the run is short.
+  ["ssr", "node", ["scripts/ssr.mjs"]],
   ["visual", "node", ["scripts/visual.mjs", ...scope, ...(since ? [`--base=${since.slice(10)}`] : [])]],
 ].filter(([name]) => !only || only.includes(name));
 

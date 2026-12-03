@@ -4,6 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { requiredMarker } from "../internal/field.js";
 import { SlotController } from "../internal/slots.js";
 import { base, fieldStyles } from "../internal/styles.js";
+import { mutationObserver } from "../internal/server.js";
 
 const NATIVE_CONTROLS = new Set(["button", "input", "select", "textarea"]);
 
@@ -82,7 +83,7 @@ export class BkFieldset extends LitElement {
   private slots = new SlotController(this);
   /** Controls this fieldset disabled, enabled again when it is enabled. */
   private claimed = new Set<Element>();
-  private observer = new MutationObserver(() => {
+  private observer = mutationObserver(() => {
     // Controls that left the fieldset are no longer disabled by it; new ones are.
     for (const el of this.claimed) {
       if (!this.contains(el)) {

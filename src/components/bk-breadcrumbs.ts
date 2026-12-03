@@ -3,6 +3,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
+import { mutationObserver } from "../internal/server.js";
 
 /**
  * A breadcrumb trail: plain links, and a last item for the current page.
@@ -42,7 +43,7 @@ export class BkBreadcrumbs extends LitElement {
   private declare items: Element[];
 
   private i18n = new LocalizeController(this);
-  private observer = new MutationObserver(() => this.readItems());
+  private observer = mutationObserver(() => this.readItems());
   /** The crumb we marked `aria-current="page"` (not one the page marked itself). */
   private marked?: Element;
 

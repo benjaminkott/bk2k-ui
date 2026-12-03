@@ -7,6 +7,7 @@ import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
 import { revealInside } from "./scroll.js";
 import { LoadMoreController, VirtualController } from "./virtual.js";
+import { mutationObserver } from "./server.js";
 
 /*
  * The shared part of <bk-select> (select-only combobox) and <bk-combobox> (editable combobox):
@@ -109,7 +110,7 @@ export abstract class ChoiceField extends TextField {
   protected selection: string[] = [];
   /** Id prefix of the rows: `${key}-opt-${i}`; the list is `${key}-list`. */
   protected readonly key = `${this.localName}-${++uid}`;
-  private observer = new MutationObserver(() => (this.childOptions = readOptions(this)));
+  private observer = mutationObserver(() => (this.childOptions = readOptions(this)));
   private stopAnchor?: () => void;
   protected virtual = new VirtualController(this, {
     scroller: () => this.popup,

@@ -1,5 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { emitDetail } from "./events.js";
+import { resizeObserver } from "./server.js";
 
 /*
  * Long lists: VirtualController renders only the rows in view (a window), LoadMoreController
@@ -54,7 +55,7 @@ export class VirtualController implements ReactiveController {
   private trackTop = 0;
   private scrollTop = 0;
   private attached: HTMLElement | null = null;
-  private resize = new ResizeObserver(() => this.measure(true));
+  private resize = resizeObserver(() => this.measure(true));
   private readonly threshold: number;
   private readonly overscan: number;
 

@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { isServer } from "lit";
 
 /**
  * Translations for every text the components render themselves (button names, announcements,
@@ -1043,6 +1044,8 @@ export function registerTranslations(locale: string, messages: Partial<Messages>
 
 /** The locale an element renders in: closest [lang] up through shadow hosts, else `<html lang>`, else "en". */
 export function localeOf(el: Element): string {
+  // The server has no tree to walk: the element's own `lang`, else English.
+  if (isServer) return el.getAttribute?.("lang") || "en";
   let node: Node | null = el;
   while (node) {
     if (node instanceof Element) {

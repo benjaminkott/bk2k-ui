@@ -1,6 +1,7 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 /** Parents whose gap spaces their children: a divider in them takes no margin of its own. */
 const SPACED_PARENTS = new Set(["bk-stack", "bk-cluster", "bk-grid", "bk-bar", "bk-toolbar"]);
@@ -48,7 +49,7 @@ export class BkDivider extends LitElement {
   /** The label text, read from the light DOM (text edits fire no slotchange). */
   private label = "";
   private labelled = false;
-  private observer = new MutationObserver(() => this.requestUpdate());
+  private observer = mutationObserver(() => this.requestUpdate());
 
   constructor() {
     super();
@@ -107,8 +108,8 @@ export class BkDivider extends LitElement {
     vertical ? states.add("vertical") : states.delete("vertical");
     SPACED_PARENTS.has(this.parentElement?.localName ?? "") ? states.add("spaced") : states.delete("spaced");
     this.internals.ariaOrientation = vertical ? "vertical" : "horizontal";
-    const hasElement = [...this.childNodes].some((n) => n.nodeType === Node.ELEMENT_NODE);
-    this.label = this.textContent?.trim().replace(/\s+/g, " ") ?? "";
+    const hasElement = [...(lightDom(this)?.childNodes ?? [])].some((n) => n.nodeType === Node.ELEMENT_NODE);
+    this.label = lightDom(this)?.textContent?.trim().replace(/\s+/g, " ") ?? "";
     this.internals.ariaLabel = this.label || null;
     this.labelled = hasElement || !!this.label;
   }

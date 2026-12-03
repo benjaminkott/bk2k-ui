@@ -5,6 +5,7 @@ import { emit } from "../internal/events.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { base, focusRing, srOnly, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
+import { lightDom } from "../internal/server.js";
 
 export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";
 
@@ -198,7 +199,7 @@ export class BkChip extends LitElement {
   private i18n = new LocalizeController(this);
 
   private get removeName() {
-    const item = this.textContent?.trim();
+    const item = lightDom(this)?.textContent?.trim();
     return this.removeLabel || (item ? this.i18n.t("removeItem", { item }) : this.i18n.t("remove"));
   }
 

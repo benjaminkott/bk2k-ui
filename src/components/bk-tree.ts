@@ -7,6 +7,7 @@ import { Typeahead } from "../internal/typeahead.js";
 import { LoadMoreController } from "../internal/virtual.js";
 import { BkTreeItem } from "./bk-tree-item.js";
 import "./bk-skeleton.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 export interface TreeSelectDetail {
   /** The item the user selected (with `selection="multiple"`: checked or unchecked). */
@@ -116,7 +117,7 @@ export class BkTree extends LitElement {
 
   private active: BkTreeItem | null = null;
   private typeahead = new Typeahead();
-  private observer = new MutationObserver(() => {
+  private observer = mutationObserver(() => {
     this.restore();
     this.syncItems();
     this.syncFocus();
@@ -184,7 +185,7 @@ export class BkTree extends LitElement {
 
   /** All items in document order. */
   get items(): BkTreeItem[] {
-    return [...this.querySelectorAll("bk-tree-item")].filter((el): el is BkTreeItem => el instanceof BkTreeItem && el.closest("bk-tree") === this);
+    return [...(lightDom(this)?.querySelectorAll("bk-tree-item") ?? [])].filter((el): el is BkTreeItem => el instanceof BkTreeItem && el.closest("bk-tree") === this);
   }
 
   /** The items the user can see: those whose ancestors are all open. */

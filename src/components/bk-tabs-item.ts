@@ -4,6 +4,7 @@ import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
 import "./bk-icon.js";
+import { lightDom } from "../internal/server.js";
 
 export interface TabRemoveDetail {
   /** The `value` of the tab that asks to be removed. */
@@ -68,7 +69,7 @@ export class BkTabsItem extends ChoiceItem {
 
   /** The text of the tab: its `label` or its content. */
   get text() {
-    return this.label || this.textContent?.replace(/\s+/g, " ").trim() || this.value;
+    return this.label || lightDom(this)?.textContent?.replace(/\s+/g, " ").trim() || this.value;
   }
 
   /** Asks to remove the tab: fires `remove`. Returns false when a listener cancelled it. */

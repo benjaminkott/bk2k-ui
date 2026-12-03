@@ -156,7 +156,7 @@ export class BkMeter extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("value") || changed.has("min") || changed.has("max")) this.style.setProperty("--_bk-bar-p", String(this.range.fraction));
+    if (changed.has("value") || changed.has("min") || changed.has("max")) this.style?.setProperty("--_bk-bar-p", String(this.range.fraction));
   }
 
   private text() {

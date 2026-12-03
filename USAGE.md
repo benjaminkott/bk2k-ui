@@ -165,6 +165,45 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 - The page above loads 23 files, about 260 kB before the server compresses them.
 - An app with a bundler does not use this build: it imports from `@bk2k/ui`.
 
+## Server rendering
+
+The elements render on a server with `@lit-labs/ssr`. The page then holds their shadow roots as
+Declarative Shadow DOM. It shows before a script runs, and search engines can read it.
+
+```js
+// On the server. Import @lit-labs/ssr first: it gives Node the DOM that the elements need.
+import { render } from "@lit-labs/ssr";
+import { collectResult } from "@lit-labs/ssr/lib/render-result.js";
+import { html } from "lit";
+import "@bk2k/ui/bk-card.js";
+import "@bk2k/ui/bk-button.js";
+
+const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-card>`));
+```
+
+```html
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/assets/bk/tokens.css" data-bk-tokens>
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>…the body from the server…</body>
+</html>
+```
+
+- Link `tokens.css` in the head. The elements put the tokens into the page only when their scripts run.
+- In the browser, each element renders its shadow root again when it upgrades. It does not hydrate the
+  HTML of the server. The elements do not need the hydrate support of `@lit-labs/ssr-client`. An app
+  can load it for its own elements: the elements of the library still render again.
+- The server does not see the children of an element, its parent or the page. It renders each element
+  as if it stood alone. For example, a region that shows the content of a slot stays hidden, and a chart
+  has no size. The render in the browser corrects this.
+- The server writes the texts of the elements in the language of their own `lang` attribute, else in
+  English. In the browser they use the language of the page.
+- `make ssr` checks every element: it renders on the server and renders again over that HTML in Chromium.
+
 ## Elements
 
 | Tag | For |

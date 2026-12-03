@@ -6,6 +6,7 @@ import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkRadio } from "./bk-radio.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 /**
  * A group of radio buttons: the user chooses exactly one of a few visible options.
@@ -91,7 +92,7 @@ export class BkRadioGroup extends FormControl {
   defaultValue = "";
 
   private radios: BkRadio[] = [];
-  private observer = new MutationObserver(() => this.requestUpdate());
+  private observer = mutationObserver(() => this.requestUpdate());
 
   constructor() {
     super();
@@ -112,7 +113,7 @@ export class BkRadioGroup extends FormControl {
     super.connectedCallback();
     if (!this.defaultValue) this.defaultValue = this.getAttribute("value") ?? this.value;
     if (!this.defaultValue) {
-      const checked = [...this.children].find((el) => el.localName === "bk-radio" && el.hasAttribute("checked"));
+      const checked = [...(lightDom(this)?.children ?? [])].find((el) => el.localName === "bk-radio" && el.hasAttribute("checked"));
       if (checked) this.value = this.defaultValue = checked.getAttribute("value") ?? "";
     }
     this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["value", "disabled", "variant"] });
@@ -174,7 +175,7 @@ export class BkRadioGroup extends FormControl {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    this.radios = [...this.children].filter((el): el is BkRadio => el instanceof BkRadio);
+    this.radios = [...(lightDom(this)?.children ?? [])].filter((el): el is BkRadio => el instanceof BkRadio);
     // The host is the radiogroup, so the <bk-radio> children are its radios and an outer
     // <label for> or aria-label names it natively. The visible label and hint live in the shadow
     // root, out of reach of aria-labelledby: mirror their text instead.

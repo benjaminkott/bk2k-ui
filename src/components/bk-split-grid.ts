@@ -5,6 +5,7 @@ import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { StateController } from "../internal/state.js";
 import { base, grip } from "../internal/styles.js";
+import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MOVE_MS = 260;
@@ -198,7 +199,7 @@ export class BkSplitGrid extends LitElement {
 
   /** The panes: element children that are not hidden. */
   get panes(): HTMLElement[] {
-    return [...this.children].filter((el): el is HTMLElement =>
+    return [...(lightDom(this)?.children ?? [])].filter((el): el is HTMLElement =>
       el instanceof HTMLElement && !el.hidden && !["TEMPLATE", "SCRIPT", "STYLE"].includes(el.tagName));
   }
 
@@ -294,9 +295,9 @@ export class BkSplitGrid extends LitElement {
     return valid(want, n) ? normalize(want) : even(n);
   }
 
-  private mutations = new MutationObserver(() => this.requestUpdate());
+  private mutations = mutationObserver(() => this.requestUpdate());
 
-  private sizer = new ResizeObserver(([entry]) => {
+  private sizer = resizeObserver(([entry]) => {
     this.width = entry.contentRect.width;
     const grid = this.renderRoot.querySelector<HTMLElement>(".grid");
     this.gapPx = (grid && parseFloat(getComputedStyle(grid).columnGap)) || 0;
@@ -312,7 +313,7 @@ export class BkSplitGrid extends LitElement {
   private gridHeight = 0;
 
   /** The grid changes size with its panes: that can start or end the scrolling. */
-  private gridSizer = new ResizeObserver(([entry]) => {
+  private gridSizer = resizeObserver(([entry]) => {
     const height = entry.contentRect.height;
     if (Math.abs(height - this.gridHeight) > 0.5) {
       this.gridHeight = height;
@@ -348,7 +349,7 @@ export class BkSplitGrid extends LitElement {
   }
 
   /** Watches `data-zoomed` and `hidden` on the panes themselves. */
-  private paneObserver = new MutationObserver(() => this.requestUpdate());
+  private paneObserver = mutationObserver(() => this.requestUpdate());
   private observePanes() {
     this.paneObserver.disconnect();
     for (const el of this.children) this.paneObserver.observe(el, { attributes: true, attributeFilter: ["data-zoomed", "hidden"] });

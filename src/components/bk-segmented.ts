@@ -6,6 +6,7 @@ import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { BkSegmentedItem } from "./bk-segmented-item.js";
+import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 
 /**
  * A segmented control: a compact, always-visible choice of one option, for example a view switcher.
@@ -99,10 +100,10 @@ export class BkSegmented extends FormControl {
 
   private segments: BkSegmentedItem[] = [];
   private placed = false;
-  private observer = new MutationObserver((records) => {
+  private observer = mutationObserver((records) => {
     if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
   });
-  private resizer = new ResizeObserver(() => this.placeThumb());
+  private resizer = resizeObserver(() => this.placeThumb());
 
   constructor() {
     super();
@@ -225,7 +226,7 @@ export class BkSegmented extends FormControl {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    this.segments = [...this.children].filter((el): el is BkSegmentedItem => el instanceof BkSegmentedItem);
+    this.segments = [...(lightDom(this)?.children ?? [])].filter((el): el is BkSegmentedItem => el instanceof BkSegmentedItem);
     // Segments change size without the host (labels load, the row wraps): the thumb follows them.
     for (const seg of this.segments) this.resizer.observe(seg);
     // The host is the radiogroup, so the <bk-segmented-item> children are its radios and an outer

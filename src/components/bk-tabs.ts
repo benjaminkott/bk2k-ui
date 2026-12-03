@@ -13,6 +13,7 @@ import "./bk-button.js";
 import "./bk-icon.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
+import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 
 export type TabsVariant = "underline" | "pills";
 export type TabsOrientation = "horizontal" | "vertical";
@@ -146,7 +147,7 @@ export class BkTabs extends LitElement {
   declare addLabel: string | undefined;
   private declare overflowed: BkTabsItem[];
   private i18n = new LocalizeController(this);
-  private resizer = new ResizeObserver(() => this.measureOverflow());
+  private resizer = resizeObserver(() => this.measureOverflow());
   private tabs: BkTabsItem[] = [];
   private panels: BkTabsPanel[] = [];
   private others: Element[] = [];
@@ -163,7 +164,7 @@ export class BkTabs extends LitElement {
       else if (typeof v === "string" && this.tabs.some((t, i) => !t.disabled && keyOf(t, i) === v)) this.value = v;
     },
   });
-  private observer = new MutationObserver((records) => {
+  private observer = mutationObserver((records) => {
     if (records.some((r) => r.type === "childList" || (r.target as Element).parentElement === this)) this.requestUpdate();
   });
 
@@ -288,7 +289,7 @@ export class BkTabs extends LitElement {
     this.panels = [];
     this.others = [];
     this.ends = [];
-    for (const el of this.children) {
+    for (const el of lightDom(this)?.children ?? []) {
       if (el.getAttribute("slot") === "end") this.ends.push(el);
       else if (el instanceof BkTabsItem) this.tabs.push(el);
       else if (el instanceof BkTabsPanel) this.panels.push(el);

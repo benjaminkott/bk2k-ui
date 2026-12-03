@@ -7,6 +7,7 @@ import { emit, emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, interactive } from "../internal/styles.js";
 import "./bk-icon.js";
+import { resizeObserver } from "../internal/server.js";
 
 /** Detail of the `select` event: the page the user asks for (1-based). */
 export type PaginationSelectDetail = { page: number };
@@ -131,7 +132,7 @@ export class BkPagination extends LitElement {
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
   /** Watches the room of the row and the width that the full form needs. */
-  private fit = new ResizeObserver(() => this.measure());
+  private fit = resizeObserver(() => this.measure());
   private watched: Element[] = [];
 
   constructor() {

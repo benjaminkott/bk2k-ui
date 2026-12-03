@@ -119,7 +119,7 @@ export class BkSurface extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("padding")) this.style.setProperty("--_bk-surface-pad", space(this.padding, "var(--bk-space-4)"));
+    if (changed.has("padding")) this.style?.setProperty("--_bk-surface-pad", space(this.padding, "var(--bk-space-4)"));
     if (changed.has("layered") && (this.layered || changed.get("layered"))) this.toggleAttribute("data-bk-scope", this.layered);
   }
 

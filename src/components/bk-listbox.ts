@@ -11,6 +11,7 @@ import { Typeahead } from "../internal/typeahead.js";
 import { LoadMoreController, VirtualController } from "../internal/virtual.js";
 import "./bk-icon.js";
 import { revealInside } from "../internal/scroll.js";
+import { mutationObserver } from "../internal/server.js";
 
 // The shared option rows live in internal/options.ts (no element registration); re-exported for the public API.
 export { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption, type OptionRenderContext } from "../internal/options.js";
@@ -162,7 +163,7 @@ export class BkListbox extends FormControl {
   /** Where Shift ranges start: the option toggled last. */
   private anchor = -1;
   private readonly key = `bk-listbox-${++uid}`;
-  private observer = new MutationObserver(() => (this.childOptions = readOptions(this)));
+  private observer = mutationObserver(() => (this.childOptions = readOptions(this)));
   private typeahead = new Typeahead();
   private i18n = new LocalizeController(this);
   private virtual = new VirtualController(this, {

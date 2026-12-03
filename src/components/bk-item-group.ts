@@ -5,6 +5,7 @@ import { emitDetail } from "../internal/events.js";
 import { groupLabel } from "../internal/styles.js";
 import { BkItem } from "./bk-item.js";
 import { BkSortable } from "./bk-sortable.js";
+import { mutationObserver } from "../internal/server.js";
 
 export interface ItemGroupSelectDetail {
   /** The values of the selected rows after the change, in row order. */
@@ -121,7 +122,7 @@ export class BkItemGroup extends BkSortable {
   private returnFocus: HTMLElement | null = null;
   /** The row with the Tab stop. */
   private active: BkItem | null = null;
-  private observer = new MutationObserver(() => this.syncRows());
+  private observer = mutationObserver(() => this.syncRows());
 
   constructor() {
     super();

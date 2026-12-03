@@ -9,6 +9,7 @@ import { base, srOnly } from "../internal/styles.js";
 import type { ButtonSize, ButtonVariant } from "./bk-button.js";
 import "./bk-button.js";
 import "./bk-icon.js";
+import { mutationObserver, lightDom } from "../internal/server.js";
 
 if (!getIcon("share")) {
   registerIcons({
@@ -90,7 +91,7 @@ export class BkButtonShare extends LitElement implements AriaForwarding {
 
   private readonly i18n = new LocalizeController(this);
   private declare labelText: string;
-  private observer = new MutationObserver(() => this.readLabel());
+  private observer = mutationObserver(() => this.readLabel());
   private readonly clip = new CopyController(this);
   private forwarded: TriggerAria = {};
 
@@ -113,7 +114,7 @@ export class BkButtonShare extends LitElement implements AriaForwarding {
   }
 
   private readLabel() {
-    const text = (this.textContent ?? "").replace(/\s+/g, " ").trim();
+    const text = (lightDom(this)?.textContent ?? "").replace(/\s+/g, " ").trim();
     if (text !== this.labelText) this.labelText = text;
   }
 

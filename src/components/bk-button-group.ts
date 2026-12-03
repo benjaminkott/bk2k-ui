@@ -6,6 +6,7 @@ import { FormControl } from "../internal/form-control.js";
 import { base } from "../internal/styles.js";
 import type { BkButton } from "./bk-button.js";
 import "./bk-button.js";
+import { mutationObserver } from "../internal/server.js";
 
 export type ButtonGroupSelection = "none" | "single" | "multiple";
 
@@ -73,7 +74,7 @@ export class BkButtonGroup extends FormControl {
   private defaults: string[] | undefined;
   /** Buttons the group disabled, so it enables exactly those again. */
   private disabledByGroup = new Set<BkButton>();
-  private observer = new MutationObserver(() => this.requestUpdate());
+  private observer = mutationObserver(() => this.requestUpdate());
 
   constructor() {
     super();

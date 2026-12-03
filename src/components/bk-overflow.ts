@@ -7,6 +7,7 @@ import type { MenuSelectDetail } from "./bk-menu.js";
 import "./bk-button.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
+import { resizeObserver } from "../internal/server.js";
 
 /**
  * A row of items that gives way: the items that do not fit the width move into a "More" menu, in order.
@@ -52,7 +53,7 @@ export class BkOverflow extends LitElement {
   private declare overflowed: HTMLElement[];
 
   private i18n = new LocalizeController(this);
-  private resizer = new ResizeObserver(() => this.schedule());
+  private resizer = resizeObserver(() => this.schedule());
   private frame = 0;
   /** The items this element hid (so an item the app hid itself stays hidden). */
   private hiding = new Set<HTMLElement>();

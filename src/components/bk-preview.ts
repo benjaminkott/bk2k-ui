@@ -4,6 +4,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
+import { resizeObserver } from "../internal/server.js";
 
 /**
  * A page shown small: an `<iframe>` that lays the page out at a fixed width (`viewport`) and is
@@ -92,7 +93,7 @@ export class BkPreview extends LitElement {
 
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
-  private sizer = new ResizeObserver(([entry]) => this.fit(entry.contentRect.width, entry.contentRect.height));
+  private sizer = resizeObserver(([entry]) => this.fit(entry.contentRect.width, entry.contentRect.height));
   private box = { width: 0, height: 0 };
 
   constructor() {

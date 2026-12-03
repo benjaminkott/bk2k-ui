@@ -120,7 +120,7 @@ export class BkProgress extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("value") || changed.has("max")) this.style.setProperty("--_bk-bar-p", String(this.pct ?? 0));
+    if (changed.has("value") || changed.has("max")) this.style?.setProperty("--_bk-bar-p", String(this.pct ?? 0));
   }
 
   /** "42 of 120 MB" with `unit`; undefined without one or with a unit that Intl does not know. */

@@ -3,6 +3,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emitToggle } from "../internal/events.js";
 import { base, headingType, displayType } from "../internal/styles.js";
+import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 
 export type TextVariant = "inherit" | "body" | "small" | "caption" | "lead" | "eyebrow" | "h3" | "h2" | "h1" | "page" | "display";
 export type TextOverflow = "ellipsis" | "lines" | "nowrap" | "pre";
@@ -137,7 +138,7 @@ export class BkText extends LitElement {
     if ((this.overflow !== "ellipsis" && this.overflow !== "lines") || this.expandable) return;
     if (this.hasAttribute("title") && !this.autoTitle) return;
     const cut = this.overflow === "lines" ? this.scrollHeight > this.clientHeight : this.scrollWidth > this.clientWidth;
-    const text = this.textContent?.replace(/\s+/g, " ").trim();
+    const text = lightDom(this)?.textContent?.replace(/\s+/g, " ").trim();
     if (cut && text) {
       this.setAttribute("title", text);
       this.autoTitle = true;
@@ -229,8 +230,8 @@ export class BkText extends LitElement {
 
   /** The segments of a highlighted text: plain strings and matches. */
   private segments: { text: string; mark: boolean }[] | undefined;
-  private text = new MutationObserver(() => this.requestUpdate());
-  private sizes = new ResizeObserver(() => this.measure());
+  private text = mutationObserver(() => this.requestUpdate());
+  private sizes = resizeObserver(() => this.measure());
 
   connectedCallback() {
     super.connectedCallback();

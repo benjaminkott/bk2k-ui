@@ -7,6 +7,7 @@ import { base, popupMotion, popupSurface } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeys } from "../shortcuts.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
+import { lightDom } from "../internal/server.js";
 
 /** Items whose submenu is open: a menu asks them whether the pointer is on its way to the submenu. */
 const openSubmenus = new Set<BkMenuItem>();
@@ -339,7 +340,7 @@ export class BkMenuItem extends LitElement {
 
   /** The second line as text: `description` or the description slot. */
   get descriptionText() {
-    const slotted = this.querySelector(':scope > [slot="description"]');
+    const slotted = lightDom(this)?.querySelector(':scope > [slot="description"]');
     return (this.description || slotted?.textContent || "").replace(/\s+/g, " ").trim();
   }
 
@@ -460,11 +461,11 @@ export class BkMenuItem extends LitElement {
   `];
 
   private get hasStart() {
-    return !!this.querySelector(':scope > [slot="start"]');
+    return !!lightDom(this)?.querySelector(':scope > [slot="start"]');
   }
 
   private get hasDescription() {
-    return !!this.description || !!this.querySelector(':scope > [slot="description"]');
+    return !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
   }
 
   render() {

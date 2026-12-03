@@ -169,6 +169,11 @@ role:
 
 ## Conventions
 
+- **Server rendering.** Every component renders on a server with `@lit-labs/ssr` (`make ssr`). There is no
+  DOM on the server, and the element has no light DOM. A component creates an observer in a class field with
+  `resizeObserver()` or `mutationObserver()`, and reads its light DOM in `willUpdate` or `render` through
+  `lightDom(this)` (all in `internal/server.ts`). It reads the layout, `window` and `document` only after it is
+  connected. In the browser a component renders over the HTML of the server; it does not hydrate it.
 - **Names put the family first, then the kind.** A field that takes a value is `bk-input-<kind>`
   (`bk-input-text`, `bk-input-number`, `bk-input-date`). An item takes the name of its family
   (`bk-tabs-item`, `bk-steps-item`). A family with several kinds puts the family first
@@ -246,7 +251,8 @@ Run checks only through these commands. Do not write your own chains of check co
 | When asked | `make verify-all` | ~5 min |
 
 - `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars`, `spacing` and `visual` on the
-  stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`).
+  stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It also runs `ssr` on
+  all components.
   `make check` and `make verify` run only the test files that the change touches
   (`node scripts/affected.mjs --tests` prints them). A test that reads the whole library
   (`import.meta.glob`) runs on every change in `src/`. `make test` and `make verify-all` run all
