@@ -63,5 +63,22 @@ describe("consistency: controls composed in one row", () => {
       expect(icons.length).toBeGreaterThan(5);
       expect(icons).toEqual(icons.map((i) => `${i.split(":")[0]}:${expected}`));
     });
+
+    it(`every ${size} control with a frame has the border colour of the text field`, async () => {
+      const host = document.createElement("div");
+      host.style.width = "1600px";
+      document.body.append(host);
+      render(controlRow(size), host);
+      await settled();
+      const frame = (el: Element) => {
+        const inner = el.shadowRoot?.querySelector("[part=box], [part=control], [part=group]") ?? el;
+        return getComputedStyle(inner).borderTopColor;
+      };
+      // The solid button has no frame; every other control in the row frames itself like a field.
+      const controls = [...host.querySelectorAll("bk-input-text, bk-select, bk-input-date, bk-segmented, bk-button:not([variant=solid])")];
+      const field = frame(controls[0]);
+      expect(field).not.toBe("rgba(0, 0, 0, 0)");
+      expect(controls.map((el) => `${el.localName}:${frame(el)}`)).toEqual(controls.map((el) => `${el.localName}:${field}`));
+    });
   }
 });

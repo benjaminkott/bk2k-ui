@@ -19,7 +19,8 @@
  * themes): --bk-text >= 7:1 on --bk-surface; --bk-text-muted/-faint >= 4.5:1 on bg, surface,
  * surface-2 and surface-float; --bk-on-X >= 4.5:1 on --bk-X-solid and --bk-X-hover; --bk-X-text
  * >= 4.5:1 on the surface and on --bk-X-soft; the focus ring (--bk-accent-solid) and
- * --bk-line-strong (input borders) >= 3:1 against the surface.
+ * --bk-line-strong (the border of every control in a row: fields, checkboxes, outline buttons,
+ * segmented tracks) >= 3:1 against the surface.
  *
  * Beyond colours:
  *   --bk-icon-sm|md|lg         icon sizes, scale with --bk-text-scale like text and controls
@@ -33,7 +34,7 @@
  *   --bk-popup-width-sm|md|lg|xl, --bk-popup-height-sm|md|lg, --bk-popup-min-width  anchored popups
  *   --bk-focus-offset-inset    negative outline offset for items inside clipping lists/menus
  *   --bk-selected              neutral selected state (current row/item), distinct from --bk-accent-soft
- *   --bk-line-mid              softer frame for buttons, keycaps, dashed areas (not needed to identify them, so < 3:1 is fine)
+ *   --bk-line-mid              softer frame for keycaps, dashed areas and table cells (< 3:1 is fine there)
  *   --bk-line-hover            hovered field border, stronger than --bk-line-strong
  *   --bk-blur-scrim, --bk-glass  backdrop-filter values: behind modals / under translucent sticky
  *                              bars (with background: var(--bk-surface-glass))
@@ -549,8 +550,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /* Lines. --bk-line-strength-used: the line strength in effect; --bk-contrast: 1 makes it at least 2. */
     --bk-line-strength-used: calc(var(--bk-line-strength) + var(--bk-contrast) * max(0, 2 - var(--bk-line-strength)));
     --bk-line: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.075 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.075 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.35) h / calc(1 - var(--bk-line-translucent) * (1 - 0.075 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.14 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.65) h / calc(1 - var(--bk-line-translucent) * (1 - 0.14 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark))))));
-    --bk-line-strong: light-dark(oklch(from var(--bk-neutral) min(calc(0.64 - 0.14 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.345)) calc(c * 0.7) h), oklch(from var(--bk-neutral) max(calc(0.53 + 0.12 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.39)) calc(c * 0.8) h)); /* >= 3:1 on surface: input and checkbox borders */
-    --bk-line-mid: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: buttons, keycaps, dashed areas */
+    --bk-line-strong: light-dark(oklch(from var(--bk-neutral) min(calc(0.64 - 0.14 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.345)) calc(c * 0.7) h), oklch(from var(--bk-neutral) max(calc(0.53 + 0.12 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.39)) calc(c * 0.8) h)); /* >= 3:1 on surface: the border of fields, checkboxes, outline buttons and segmented tracks */
+    --bk-line-mid: light-dark(oklch(from var(--bk-neutral) calc((var(--bk-base-light) - 0.145 * var(--bk-line-strength-used)) + (0.2 - (var(--bk-base-light) - 0.145 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.5) h / calc(1 - var(--bk-line-translucent) * (1 - 0.145 * var(--bk-line-strength-used) / (var(--bk-base-light) - 0.2)))), oklch(from var(--bk-neutral) calc((var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used)) + (0.98 - (var(--bk-base-dark) + 0.23 * var(--bk-line-strength-used))) * var(--bk-line-translucent)) calc(c * 0.8) h / calc(1 - var(--bk-line-translucent) * (1 - 0.23 * var(--bk-line-strength-used) / (0.98 - var(--bk-base-dark)))))); /* frames of elements identified by their content: keycaps, dashed areas, table cells */
     /* Scroll bars: thin, no arrow buttons, in line colours. scrollbar-color inherits, also into shadow roots;
        the block sets it here so a theme or scope root computes it again. */
     --bk-scrollbar-thumb: var(--bk-line-mid);

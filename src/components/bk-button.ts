@@ -98,7 +98,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-{tone}-hover - Fill of `solid` on hover (default --bk-{tone}-hover).
  * @cssprop --bk-button-{tone}-soft - Background of `soft` (default --bk-{tone}-soft).
  * @cssprop --bk-button-{tone}-text - Text colour of `soft`, `outline`, `ghost` and `quiet` (default --bk-{tone}-text; neutral --bk-text).
- * @cssprop --bk-button-{tone}-border - Frame of `outline` (default --bk-{tone}-solid; neutral --bk-line-mid).
+ * @cssprop --bk-button-{tone}-border - Frame of `outline` (default --bk-{tone}-solid; neutral --bk-line-strong, the border of a field, so that buttons and fields in one row match).
  * @cssprop --bk-button-{tone}-tint - Hover overlay of `ghost` (default --bk-{tone}-soft; neutral --bk-hover).
  * @cssprop --bk-button-ghost-bg - Background of `ghost` at rest (default transparent; controls over media give it a scrim).
  * @cssprop --bk-button-outline-bg - Background of `outline` (default --bk-surface).
@@ -352,7 +352,7 @@ export class BkButton extends LitElement implements AriaForwarding {
       --_bk-button-solid-hover: var(--bk-button-neutral-hover, var(--bk-neutral-hover));
       --_bk-button-soft: var(--bk-button-neutral-soft, var(--bk-neutral-soft));
       --_bk-button-text: var(--bk-button-neutral-text, var(--bk-text));
-      --_bk-button-frame: var(--bk-button-neutral-border, var(--bk-line-mid));
+      --_bk-button-frame: var(--bk-button-neutral-border, var(--bk-line-strong));
       --_bk-button-tint: var(--bk-button-neutral-tint, var(--bk-hover));
       /* variant (outline) */
       --_bk-button-bg: var(--bk-button-outline-bg, var(--bk-surface));

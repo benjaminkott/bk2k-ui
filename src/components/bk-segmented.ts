@@ -36,7 +36,7 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @csspart group - The track holding the segments.
  * @csspart thumb - The sliding highlight behind the selected segment.
  * @cssprop --bk-segmented-bg - Track background (default --bk-layer-sunken-bg).
- * @cssprop --bk-segmented-border - Track border colour (default --bk-line).
+ * @cssprop --bk-segmented-border - Track border colour (default --bk-line-strong, the border of a field).
  * @cssprop --bk-segmented-radius - Track corner radius; segments follow it (default --bk-radius-md).
  * @cssprop --bk-segmented-padding - Space between track and segments, and between the segments, so a hovered segment does not touch the selected one (default --bk-space-0).
  * @cssprop --bk-segmented-height-{sm|md|lg} - Total height per size (default --bk-control-sm / --bk-control-md / --bk-control-lg).
@@ -160,7 +160,7 @@ export class BkSegmented extends FormControl {
     .group {
       position: relative; display: flex; gap: var(--_bk-segmented-pad); width: fit-content; max-width: 100%; padding: var(--_bk-segmented-pad);
       background: var(--bk-segmented-bg, var(--bk-layer-sunken-bg));
-      border: var(--bk-border-width) solid var(--bk-segmented-border, var(--bk-line));
+      border: var(--bk-border-width) solid var(--bk-segmented-border, var(--bk-line-strong));
       border-radius: var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md)));
       transition: border-color var(--bk-duration-fast);
     }
