@@ -1,5 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
+import { resizeObserver } from "../internal/server.js";
 
 /**
  * Responsive grid. By default it fits as many columns as there is room for, each at least `min`
@@ -13,10 +14,17 @@ import { define } from "../internal/define.js";
  * images, cards of different length). It uses `display: grid-lanes` where the browser has it and CSS columns elsewhere
  * (the items then run down each column in order). No script lays it out. `fit`, `ratio` and `align` do not apply.
  *
+ * An item can take more room (a bento grid): `data-span="2"` (up to 4) spans columns, `data-rows="2"`
+ * (up to 3) spans rows. The grid counts its columns: a span never asks for more columns than the
+ * row has, and with one column every item takes one cell. The items keep their order, so the order of
+ * reading and of the focus is the order of the markup. Give the rows a height with `--bk-grid-row`,
+ * so that an item with `data-rows="2"` is as high as two rows.
+ *
  * @slot - The grid items.
  * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components). Spacing is global:
  *   there is no per-element gap; retheme the role token or this one in CSS.
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute sets it.
+ * @cssprop --bk-grid-row - Height of a row (default auto: as high as its items). A bento grid sets a length.
  *
  * @tag bk-grid
  */
@@ -48,13 +56,24 @@ export class BkGrid extends LitElement {
       /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. */
       display: grid; gap: var(--bk-grid-gap, var(--bk-space-components)); min-width: 0; text-align: inherit !important;
       grid-template-columns: repeat(auto-fill, minmax(min(var(--bk-grid-min, 240px), 100%), 1fr));
+      grid-auto-rows: var(--bk-grid-row, auto);
     }
     :host([fit]) { grid-template-columns: repeat(auto-fit, minmax(min(var(--bk-grid-min, 240px), 100%), 1fr)); }
     :host([hidden]) { display: none; }
+    .probe { position: absolute; inline-size: var(--bk-grid-min, 240px); block-size: 0; visibility: hidden; pointer-events: none; }
     :host([align="start"]) { align-items: start; }
     :host([align="center"]) { align-items: center; }
     :host([align="end"]) { align-items: end; }
     :host([cols]) { grid-template-columns: repeat(var(--_bk-grid-cols), minmax(0, 1fr)); }
+    /* Spans: as many columns or rows as the item asks for, never more columns than the grid has. */
+    ::slotted([data-span="2"]) { grid-column: span 2; }
+    ::slotted([data-span="3"]) { grid-column: span 3; }
+    ::slotted([data-span="4"]) { grid-column: span 4; }
+    ::slotted([data-rows="2"]) { grid-row: span 2; }
+    ::slotted([data-rows="3"]) { grid-row: span 3; }
+    :host(:state(cols-1)) ::slotted(*) { grid-column: auto; grid-row: auto; }
+    :host(:state(cols-2)) ::slotted(:is([data-span="3"], [data-span="4"])) { grid-column: span 2; }
+    :host(:state(cols-3)) ::slotted([data-span="4"]) { grid-column: span 3; }
     /* Shares: a row that wraps. The basis of every item is its share of the minimum, and it grows by the same share,
        so the widths keep the ratio; without room for the row the items wrap and fill the width. */
     /* Masonry: grid-lanes where it exists, CSS columns elsewhere. */
@@ -74,6 +93,39 @@ export class BkGrid extends LitElement {
     :host([ratio]) ::slotted(:nth-child(4)) { --_bk-grid-share: var(--_bk-grid-s4, 1); }
   `;
 
+  private internals = this.attachInternals();
+  // The number of columns follows the width of the grid: count them when it changes.
+  private sizes = resizeObserver(() => this.countColumns());
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.sizes.observe(this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.sizes.disconnect();
+  }
+
+  /**
+   * Marks a grid of one, two or three columns (`:state(cols-1)` …), so the spans fit into its rows.
+   * It counts as `auto-fill` does: the width and the gap against the minimum width of a column. The
+   * computed track list does not do: it also holds the columns that a too wide item adds.
+   */
+  private countColumns() {
+    const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
+    let n = 0;
+    if (!this.ratio && !this.variant && probe) {
+      const gap = parseFloat(getComputedStyle(this).columnGap) || 0;
+      const min = probe.getBoundingClientRect().width;
+      n = this.cols || Math.max(1, Math.floor((this.clientWidth + gap) / (Math.min(min, this.clientWidth) + gap)));
+    }
+    for (const k of [1, 2, 3]) {
+      if (n === k) this.internals.states.add(`cols-${k}`);
+      else this.internals.states.delete(`cols-${k}`);
+    }
+  }
+
   protected updated() {
     const s = this.style;
     this.min ? s.setProperty("--bk-grid-min", this.min) : s.removeProperty("--bk-grid-min");
@@ -82,10 +134,13 @@ export class BkGrid extends LitElement {
     const shares = (this.ratio ?? "").split(/[:\s]+/).map(Number).filter((n) => n > 0);
     const least = Math.min(...shares);
     for (let i = 1; i <= 4; i++) shares[i - 1] ? s.setProperty(`--_bk-grid-s${i}`, String(shares[i - 1] / least)) : s.removeProperty(`--_bk-grid-s${i}`);
+    // A fixed count or a change of the mode changes the columns without a change of the width.
+    this.countColumns();
   }
 
   render() {
-    return html`<slot></slot>`;
+    // The probe has the minimum width of a column: `countColumns` reads it as a length in px.
+    return html`<slot></slot><span class="probe" aria-hidden="true"></span>`;
   }
 }
 

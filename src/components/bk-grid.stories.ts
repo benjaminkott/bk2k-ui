@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-grid.js";
+import "./bk-stack.js";
 import "./bk-surface.js";
 
 const box = (t: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center">${t}</bk-surface>`;
@@ -32,6 +33,21 @@ export const Ratio: StoryObj<Args> = {
     <bk-grid ratio="3:2" min="200px">${[1, 2].map(box)}</bk-grid>
     <div class="demo-w-sm"><bk-grid ratio="3:2" min="200px">${[1, 2].map(box)}</bk-grid></div>
   </bk-grid>`,
+};
+
+const tile = (t: number, span?: number, rows?: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center"
+  data-span=${ifDefined(span)} data-rows=${ifDefined(rows)}>${t}</bk-surface>`;
+const bento = () => html`<bk-grid min="240px" style="--bk-grid-row: 7.5rem">
+  ${tile(1, 2, 2)}${tile(2)}${tile(3, undefined, 2)}${tile(4)}${tile(5, 2)}${tile(6)}${tile(7)}</bk-grid>`;
+
+/**
+ * A bento grid: `data-span` makes an item wider by columns, `data-rows` higher by rows, and
+ * `--bk-grid-row` gives the rows a height. The narrow grid below has one column: there every item
+ * takes one cell. The items keep the order of the markup.
+ */
+export const Spans: StoryObj<Args> = {
+  argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
+  render: () => html`<bk-stack>${bento()}<div class="demo-w-sm">${bento()}</div></bk-stack>`,
 };
 
 const words = "Orders from the last quarter, grouped by region, with the refunds and the notes of the support team.".split(" ");
