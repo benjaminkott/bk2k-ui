@@ -136,6 +136,45 @@ describe("bk-image-viewer", () => {
     expect(group.hidden).toBe(true);
   });
 
+  it("the wheel zooms at the pointer; a drag pans and stops at the edges of the image", async () => {
+    const el = await mount();
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const img = () => sr(el).querySelector<HTMLImageElement>(".image")!;
+    for (let i = 0; i < 50 && !img().classList.contains("loaded"); i++) await frame();
+    await frame();
+    const stage = sr(el).querySelector<HTMLElement>(".stage")!;
+    const r0 = img().getBoundingClientRect();
+    // The image fills the height of the wide frame: a point at a quarter of its height stays under the pointer while the wheel zooms.
+    const px = r0.left + r0.width / 2, py = r0.top + r0.height / 4;
+    const fy = (py - r0.top) / r0.height;
+    stage.dispatchEvent(new WheelEvent("wheel", { deltaY: -300, clientX: px, clientY: py, bubbles: true, cancelable: true }));
+    await frame();
+    const r1 = img().getBoundingClientRect();
+    expect(r1.width).toBeGreaterThan(r0.width * 1.5);
+    expect(Math.abs(r1.top + fy * r1.height - py)).toBeLessThan(1.5);
+    // A long drag stops where the edge of the image meets the edge of the frame, on both sides.
+    const pointer = (type: string, x: number, y: number) => stage.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 5, pointerType: "mouse", button: 0, bubbles: true, composed: true }));
+    const drag = async (dx: number) => {
+      pointer("pointerdown", px, py);
+      pointer("pointermove", px + Math.sign(dx) * 20, py);
+      pointer("pointermove", px + dx, py);
+      pointer("pointerup", px + dx, py);
+      await frame();
+    };
+    const box = sr(el).querySelector<HTMLElement>(".frame")!;
+    const shift = () => new DOMMatrix(box.style.transform).m41;
+    const zoom = () => new DOMMatrix(box.style.transform).a;
+    // The 40 × 30 image fills the width of the frame or its height, whichever comes first.
+    const fitW = Math.min(box.offsetWidth / 40, box.offsetHeight / 30) * 40;
+    const limit = Math.max(0, (fitW * zoom() - box.offsetWidth) / 2);
+    await drag(5000);
+    expect(shift()).toBeCloseTo(limit, 0);
+    await drag(5000);
+    expect(shift()).toBeCloseTo(limit, 0);
+    await drag(-10000);
+    expect(shift()).toBeCloseTo(-limit, 0);
+  });
+
   it("cuts the placeholder to the shape of the full image, so nothing jumps when it arrives", async () => {
     const wide = (fill: string) =>
       `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50"><rect width="200" height="50" fill="${fill}"/></svg>`)}`;

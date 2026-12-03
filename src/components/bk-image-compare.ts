@@ -127,7 +127,7 @@ export class BkImageCompare extends LitElement {
   declare private sliding: boolean;
 
   private i18n = new LocalizeController(this);
-  private pz = new PanZoom(this, MAX_ZOOM);
+  private pz = new PanZoom(this, { max: MAX_ZOOM });
   private internals = this.attachInternals();
 
   constructor() {

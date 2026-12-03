@@ -9,6 +9,7 @@ import "./bk-button.js";
 import "./bk-spinner.js";
 import { revealInside } from "../internal/scroll.js";
 import { resizeObserver } from "../internal/server.js";
+import { PanZoom, capture } from "../internal/pan-zoom.js";
 
 /** One image of the viewer. */
 export interface ImageViewerItem {
@@ -173,9 +174,13 @@ export class BkImageViewer extends LitElement {
   declare private ratio: number;
 
   // Zoom and pan live outside Lit's update cycle: gestures write one transform per frame.
-  private scale = 1;
-  private tx = 0;
-  private ty = 0;
+  private pz = new PanZoom(this, {
+    // Below the fitted size only down to the actual size (a small image is fitted larger).
+    min: () => Math.min(1, this.actualScale),
+    max: () => Math.max(MAX_SCALE, this.actualScale * MAX_PIXEL_ZOOM),
+    content: () => (this.box.w && this.box.h ? { w: this.fit.w / this.box.w, h: this.fit.h / this.box.h } : { w: 1, h: 1 }),
+    onChange: () => undefined,
+  });
   private swipeX = 0;
   private smooth = false;
   private raf = 0;
@@ -187,8 +192,8 @@ export class BkImageViewer extends LitElement {
   private percent?: Intl.NumberFormat;
   private sizeWatch = 0;
   private pointers = new Map<number, { x: number; y: number }>();
-  private drag = { x: 0, y: 0, tx: 0, ty: 0, moved: false };
-  private pinch = { dist: 1, scale: 1, x: 0, y: 0 };
+  private drag = { x: 0, y: 0, vx: 0.5, vy: 0.5, moved: false };
+  private pinch = { dist: 1, zoom: 1, x: 0, y: 0 };
   private lastTap = { t: 0, x: 0, y: 0 };
   private preloaded = new Set<string>();
   private observed: Element | null = null;
@@ -379,8 +384,7 @@ export class BkImageViewer extends LitElement {
 
   /** Back to the fitted size. */
   resetZoom() {
-    this.scale = 1;
-    this.tx = this.ty = 0;
+    this.pz.set({ zoom: 1, x: 0.5, y: 0.5 });
     this.apply(true);
   }
 
@@ -417,8 +421,8 @@ export class BkImageViewer extends LitElement {
     if (changed.has("index") || changed.has("items")) {
       this.loading = n > 0;
       this.failed = false;
-      this.scale = 1;
-      this.tx = this.ty = this.swipeX = 0;
+      this.swipeX = 0;
+      this.pz.set({ zoom: 1, x: 0.5, y: 0.5 });
       this.zoomed = false;
       this.natural = { w: 0, h: 0 };
       const item = this.items[this.index];
@@ -507,9 +511,9 @@ export class BkImageViewer extends LitElement {
     Object.assign(keys, {
       Home: () => this.go(0),
       End: () => this.go(this.items.length - 1),
-      "+": () => this.zoomTo(this.scale * ZOOM_STEP),
-      "=": () => this.zoomTo(this.scale * ZOOM_STEP),
-      "-": () => this.zoomTo(this.scale / ZOOM_STEP),
+      "+": () => this.zoomTo(this.pz.zoom * ZOOM_STEP),
+      "=": () => this.zoomTo(this.pz.zoom * ZOOM_STEP),
+      "-": () => this.zoomTo(this.pz.zoom / ZOOM_STEP),
       "0": () => this.resetZoom(),
       "1": () => this.actualSize(),
     });
@@ -525,9 +529,11 @@ export class BkImageViewer extends LitElement {
     const f = this.frame;
     if (!f) return;
     const r = f.getBoundingClientRect();
-    // Untransformed size: divide out the current scale.
-    const w = r.width / this.scale, h = r.height / this.scale;
-    this.box = { x: r.left + r.width / 2 - this.tx - this.swipeX, y: r.top + r.height / 2 - this.ty, w, h };
+    // Untransformed size: divide out the current zoom.
+    const z = this.pz.zoom;
+    const w = r.width / z, h = r.height / z;
+    const { tx, ty } = this.offset(w, h);
+    this.box = { x: r.left + r.width / 2 - tx - this.swipeX, y: r.top + r.height / 2 - ty, w, h };
     const img = this.image;
     if (img?.naturalWidth && img.naturalHeight) {
       const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
@@ -543,10 +549,16 @@ export class BkImageViewer extends LitElement {
     }
   }
 
+  /** The shift of the frame (transform origin in its centre) that puts the centre of the view in the middle. */
+  private offset(w = this.box.w, h = this.box.h) {
+    const { zoom, x, y } = this.pz.get();
+    return { tx: (0.5 - x) * w * zoom, ty: (0.5 - y) * h * zoom };
+  }
+
   /** Writes the transform once per frame. */
   private apply(animate: boolean) {
     this.smooth = animate;
-    const zoomed = this.scale > 1.001;
+    const zoomed = this.pz.zoom > 1.001;
     if (zoomed !== this.zoomed) this.zoomed = zoomed;
     if (this.raf) return;
     this.raf = requestAnimationFrame(() => {
@@ -554,9 +566,10 @@ export class BkImageViewer extends LitElement {
       const f = this.frame;
       if (!f) return;
       f.classList.toggle("animate", this.smooth);
-      f.style.transform = `translate3d(${this.tx + this.swipeX}px, ${this.ty}px, 0) scale(${this.scale})`;
+      const { tx, ty } = this.offset();
+      f.style.transform = `translate3d(${tx + this.swipeX}px, ${ty}px, 0) scale(${this.pz.zoom})`;
       // Screen pixels per image pixel: the zoom level, and whether the viewer draws pixels sharp.
-      const ratio = this.natural.w ? this.scale / this.actualScale : 0;
+      const ratio = this.natural.w ? this.pz.zoom / this.actualScale : 0;
       this.image?.classList.toggle("pixelated", ratio >= PIXELATED_FROM);
       const level = this.renderRoot.querySelector(".level");
       if (level) level.textContent = ratio ? this.formatPercent(ratio) : "";
@@ -571,50 +584,43 @@ export class BkImageViewer extends LitElement {
     return this.percent.format(ratio);
   }
 
+  /** Keeps the image in view after a change of the size of the frame or the image. */
   private clampPan() {
-    const mx = Math.max(0, (this.fit.w * this.scale - this.box.w) / 2);
-    const my = Math.max(0, (this.fit.h * this.scale - this.box.h) / 2);
-    this.tx = clamp(this.tx, -mx, mx);
-    this.ty = clamp(this.ty, -my, my);
+    this.pz.set({});
   }
 
   /** Zooms to `s`, keeping the image point under (cx, cy) in place; centre by default. */
   private zoomTo(s: number, cx = this.box.x, cy = this.box.y, animate = true) {
     if (!this.box.w) this.measure();
-    const actual = this.actualScale;
-    // Below the fitted size only down to the actual size (a small image is fitted larger).
-    const next = clamp(s, Math.min(1, actual), Math.max(MAX_SCALE, actual * MAX_PIXEL_ZOOM));
-    const px = cx - this.box.x, py = cy - this.box.y;
-    this.tx = px - (px - this.tx) * (next / this.scale);
-    this.ty = py - (py - this.ty) * (next / this.scale);
-    this.scale = next;
-    this.clampPan();
+    this.pz.zoomAt(s, 0.5 + (cx - this.box.x) / this.box.w, 0.5 + (cy - this.box.y) / this.box.h);
     this.apply(animate);
   }
 
+  /** Moves the image by (dx, dy) screen pixels. */
   private panBy(dx: number, dy: number) {
-    this.tx += dx;
-    this.ty += dy;
-    this.clampPan();
+    if (!this.box.w) this.measure();
+    const { zoom, x, y } = this.pz.get();
+    this.pz.set({ x: x - dx / (this.box.w * zoom), y: y - dy / (this.box.h * zoom) });
     this.apply(true);
   }
 
   private onWheel(e: WheelEvent) {
     e.preventDefault();
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // lines → pixels; pinch on trackpads arrives as ctrl+wheel
-    this.zoomTo(this.scale * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY, false);
+    this.zoomTo(this.pz.zoom * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY, false);
   }
 
   private onPointerDown(e: PointerEvent) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    capture(e);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pointers.size === 1) {
       this.measure();
-      this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, moved: false };
+      const { x, y } = this.pz.get();
+      this.drag = { x: e.clientX, y: e.clientY, vx: x, vy: y, moved: false };
     } else if (this.pointers.size === 2) {
       const [a, b] = [...this.pointers.values()];
-      this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, scale: this.scale, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: this.pz.zoom, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       this.swipeX = 0;
       this.drag.moved = true;
     }
@@ -628,11 +634,12 @@ export class BkImageViewer extends LitElement {
     if (this.pointers.size === 2) {
       const [a, b] = [...this.pointers.values()];
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      this.tx += mx - this.pinch.x;
-      this.ty += my - this.pinch.y;
+      // The image follows the middle of the two fingers, then zooms around it.
+      const { zoom, x, y } = this.pz.get();
+      this.pz.set({ x: x - (mx - this.pinch.x) / (this.box.w * zoom), y: y - (my - this.pinch.y) / (this.box.h * zoom) });
       this.pinch.x = mx;
       this.pinch.y = my;
-      this.zoomTo(this.pinch.scale * (Math.hypot(a.x - b.x, a.y - b.y) / this.pinch.dist), mx, my, false);
+      this.zoomTo(this.pinch.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / this.pinch.dist), mx, my, false);
       return;
     }
     if (this.pointers.size !== 1) return;
@@ -640,9 +647,8 @@ export class BkImageViewer extends LitElement {
     if (!this.drag.moved && Math.hypot(dx, dy) < TAP_SLOP) return;
     this.drag.moved = true;
     if (this.zoomed) {
-      this.tx = this.drag.tx + dx;
-      this.ty = this.drag.ty + dy;
-      this.clampPan();
+      const z = this.pz.zoom;
+      this.pz.set({ x: this.drag.vx - dx / (this.box.w * z), y: this.drag.vy - dy / (this.box.h * z) });
     } else if (this.items.length > 1) {
       this.swipeX = dx;
     }
@@ -654,7 +660,8 @@ export class BkImageViewer extends LitElement {
     if (this.pointers.size === 1) {
       // Pinch ended: keep panning with the remaining finger.
       const [r] = [...this.pointers.values()];
-      this.drag = { x: r.x, y: r.y, tx: this.tx, ty: this.ty, moved: true };
+      const { x, y } = this.pz.get();
+      this.drag = { x: r.x, y: r.y, vx: x, vy: y, moved: true };
       return;
     }
     if (this.pointers.size) return;
@@ -714,9 +721,9 @@ export class BkImageViewer extends LitElement {
       <div class="bar" part="toolbar">
         <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${many ? html`<span aria-hidden="true">${this.index + 1} / ${n}</span><span class="sr-only">${this.i18n.t("imageCounter", { index: this.index + 1, total: n })}</span>` : ""}</span>
         <span class="tools">
-          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.scale / ZOOM_STEP)}></bk-button>
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.pz.zoom / ZOOM_STEP)}></bk-button>
           <output class="level" part="zoom-level" aria-live="off" aria-label=${this.i18n.t("zoomLevel")}></output>
-          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.scale * ZOOM_STEP)}></bk-button>
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.pz.zoom * ZOOM_STEP)}></bk-button>
           <bk-button variant="ghost" class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.resetZoom()}></bk-button>
           <bk-button variant="ghost" class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.actualSize()}></bk-button>
         </span>

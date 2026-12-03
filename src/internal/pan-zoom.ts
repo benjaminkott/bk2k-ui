@@ -22,6 +22,20 @@ const DOUBLE_CLICK_ZOOM = 2.5;
 /** A key pans this fraction of the visible part. */
 const PAN_STEP = 0.1;
 
+/** Options of `PanZoom`. A function is read on each change, so it can follow the size of the picture. */
+export interface PanZoomOptions {
+  /** The smallest zoom (default 1). A small picture that the box shows larger than its real size can go below 1. */
+  min?: number | (() => number);
+  /** The largest zoom (default 8). */
+  max?: number | (() => number);
+  /** The part of the box that the picture covers at zoom 1, as fractions (default the whole box). The pan keeps the picture in view. */
+  content?: () => { w: number; h: number };
+  /** Called on each change instead of an update of the host: for a host that draws the transform itself. */
+  onChange?: () => void;
+}
+
+const read = (v: number | (() => number)) => (typeof v === "function" ? v() : v);
+
 /**
  * Zoom and pan of a box that shows a picture. The controller keeps the view and changes it on the
  * gestures of the user: Ctrl + wheel or a pinch zooms at the pointer, a drag pans a zoomed box,
@@ -40,12 +54,17 @@ export class PanZoom implements ReactiveController {
   private drag = { x: 0, y: 0, vx: 0.5, vy: 0.5, w: 1, h: 1 };
   private pinch = { dist: 1, zoom: 1 };
   private readonly host: ReactiveControllerHost;
-  private readonly max: number;
+  private readonly options: PanZoomOptions;
 
-  constructor(host: ReactiveControllerHost, max = 8) {
+  constructor(host: ReactiveControllerHost, options: PanZoomOptions = {}) {
     this.host = host;
-    this.max = max;
+    this.options = options;
     host.addController(this);
+  }
+
+  private clampZoom(z: number) {
+    const min = read(this.options.min ?? 1);
+    return clamp(z, Math.min(min, 1), Math.max(read(this.options.max ?? 8), min));
   }
 
   hostDisconnected() {
@@ -59,20 +78,28 @@ export class PanZoom implements ReactiveController {
   /** A copy of the view. */
   get(): PanZoomView { return { ...this.view }; }
 
-  /** Sets the view. The controller keeps the zoom between 1 and the maximum and the visible part inside the box. */
+  /**
+   * Sets the view. The controller keeps the zoom between the minimum and the maximum, and the
+   * picture in view: a picture larger than the box covers it, a smaller one stays in the centre.
+   * Call it without a change to apply new limits (a new size of the box or the picture).
+   */
   set(next: Partial<PanZoomView>) {
-    const zoom = clamp(next.zoom ?? this.view.zoom, 1, this.max);
-    const half = 0.5 / zoom;
-    const view = { zoom, x: clamp(next.x ?? this.view.x, half, 1 - half), y: clamp(next.y ?? this.view.y, half, 1 - half) };
+    const zoom = this.clampZoom(next.zoom ?? this.view.zoom);
+    const c = this.options.content?.() ?? { w: 1, h: 1 };
+    // How far the centre can move from the middle: half of the part of the picture outside the box.
+    const mx = Math.max(0, (c.w * zoom - 1) / 2) / zoom;
+    const my = Math.max(0, (c.h * zoom - 1) / 2) / zoom;
+    const view = { zoom, x: clamp(next.x ?? this.view.x, 0.5 - mx, 0.5 + mx), y: clamp(next.y ?? this.view.y, 0.5 - my, 0.5 + my) };
     if (view.zoom === this.view.zoom && view.x === this.view.x && view.y === this.view.y) return;
     this.view = view;
-    this.host.requestUpdate();
+    if (this.options.onChange) this.options.onChange();
+    else this.host.requestUpdate();
   }
 
   /** Zooms to `zoom` and keeps the point at (`fx`, `fy`), fractions of the box, in place. */
   zoomAt(zoom: number, fx = 0.5, fy = 0.5) {
     const z0 = this.view.zoom;
-    const z = clamp(zoom, 1, this.max);
+    const z = this.clampZoom(zoom);
     const ix = this.view.x + (fx - 0.5) / z0;
     const iy = this.view.y + (fy - 0.5) / z0;
     this.set({ zoom: z, x: ix - (fx - 0.5) / z, y: iy - (fy - 0.5) / z });
