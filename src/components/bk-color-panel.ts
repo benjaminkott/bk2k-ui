@@ -157,8 +157,8 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @cssprop --bk-color-panel-thumb-size - Size of the area thumb (default --bk-icon-md).
  * @cssprop --bk-color-panel-thumb-border - Border colour of the area thumb and the slider thumbs (default --bk-thumb).
  * @cssprop --bk-color-panel-thumb-ring - Hairline around the thumbs, so they show on light colours (default --bk-line-strong).
- * @cssprop --bk-color-panel-thumb-hover - Halo around the area thumb on hover (default --bk-hover).
- * @cssprop --bk-color-panel-thumb-pressed - Halo around the area thumb while pressed or dragged (default --bk-pressed).
+ * @cssprop --bk-color-panel-thumb-hover - Halo around every thumb of the panel on hover (default --bk-input-slider-thumb-hover, else --bk-accent-soft, as a slider).
+ * @cssprop --bk-color-panel-thumb-pressed - Halo around every thumb of the panel while the user holds it (default --bk-input-slider-thumb-pressed, else as a slider). The thumb grows a little then, as a slider knob.
  * @cssprop --bk-color-panel-preview-size - Size of the preview circle (default --bk-control-md).
  * @cssprop --bk-color-panel-track-height - Thickness of the hue and opacity tracks (default --bk-space-3).
  * @cssprop --bk-color-panel-checker - Colour of the checkerboard behind transparent colours (default --bk-line-mid).
@@ -239,6 +239,9 @@ export class BkColorPanel extends LitElement {
       --_bk-color-panel-thumb: var(--bk-color-panel-thumb-size, var(--bk-icon-md));
       --_bk-color-panel-thumb-border: var(--bk-color-panel-thumb-border, var(--bk-thumb));
       --_bk-color-panel-thumb-ring: var(--bk-color-panel-thumb-ring, var(--bk-line-strong));
+      /* Every knob of the panel reacts as the knob of a slider: an accent halo on hover, a stronger one while held. */
+      --_bk-color-panel-hover: var(--bk-color-panel-thumb-hover, var(--bk-input-slider-thumb-hover, var(--bk-accent-soft)));
+      --_bk-color-panel-pressed: var(--bk-color-panel-thumb-pressed, var(--bk-input-slider-thumb-pressed, color-mix(in oklch, var(--bk-accent-soft), var(--bk-accent-solid) 25%)));
       --_bk-color-panel-checker: repeating-conic-gradient(var(--bk-color-panel-checker, var(--bk-line-mid)) 0 25%, transparent 0 50%)
         0 0 / calc(2 * var(--bk-color-panel-checker-size, var(--bk-space-1-5))) calc(2 * var(--bk-color-panel-checker-size, var(--bk-space-1-5)));
     }
@@ -264,13 +267,15 @@ export class BkColorPanel extends LitElement {
     .knob {
       inline-size: var(--_bk-color-panel-thumb); block-size: var(--_bk-color-panel-thumb); border-radius: var(--bk-radius-full);
       background: var(--_bk-color-panel-rgb); border: calc(2 * var(--bk-border-width)) solid var(--_bk-color-panel-thumb-border);
-      box-shadow: 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring), 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_bk-color-panel-ring, transparent), var(--bk-shadow-control);
-      transition: box-shadow var(--bk-duration-fast);
+      box-shadow: 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring), 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1-5)) var(--_bk-color-panel-ring, transparent), var(--bk-shadow-control);
+      transition: box-shadow var(--bk-duration-fast), scale var(--bk-duration-fast) var(--bk-ease);
     }
     @media (hover: hover) {
-      :host(:not([disabled])) .area:hover .knob { --_bk-color-panel-ring: var(--bk-color-panel-thumb-hover, var(--bk-hover)); }
+      :host(:not([disabled])) .area:hover .knob { --_bk-color-panel-ring: var(--_bk-color-panel-hover); }
     }
-    .thumb.dragging .knob, :host(:not([disabled])) .area:active .knob { --_bk-color-panel-ring: var(--bk-color-panel-thumb-pressed, var(--bk-pressed)); }
+    .thumb.dragging .knob, :host(:not([disabled])) .area:active .knob {
+      --_bk-color-panel-ring: var(--_bk-color-panel-pressed); scale: var(--bk-input-slider-thumb-grab-scale, 1.15);
+    }
     .thumb:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
 
     .sliders { display: flex; align-items: center; gap: var(--bk-space-inline); }
@@ -285,11 +290,13 @@ export class BkColorPanel extends LitElement {
       --_bk-color-panel-ramp-end: calc(100% - var(--_bk-color-panel-slider-thumb) / 2);
       --bk-input-slider-thumb-size: var(--_bk-color-panel-slider-thumb);
       --bk-input-slider-thumb-dot: transparent;
-      --bk-input-slider-thumb-hover: var(--bk-color-panel-thumb-hover, var(--bk-hover));
-      --bk-input-slider-thumb-pressed: var(--bk-color-panel-thumb-pressed, var(--bk-pressed));
+      --bk-input-slider-thumb-hover: var(--_bk-color-panel-hover);
+      --bk-input-slider-thumb-pressed: var(--_bk-color-panel-pressed);
       --bk-input-slider-fill: transparent;
       --bk-input-slider-track-height: var(--bk-color-panel-track-height, var(--bk-space-3));
       --bk-input-slider-thumb-border: var(--_bk-color-panel-thumb-border);
+      /* A white edge of 2 px, as the area thumb: the knob stands out on every colour. */
+      --bk-input-slider-thumb-border-width: calc(2 * var(--bk-border-width));
       --bk-input-slider-thumb-shadow: 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring), var(--bk-shadow-control);
     }
     bk-input-slider::part(bubble) { display: none; }
