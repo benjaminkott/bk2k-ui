@@ -1,7 +1,8 @@
 # bk2k UI: working on the library
 
 Shared Lit component set for all bk2k apps. Apps consume it as `@bk2k/ui`, installed from a release tag of this repository (see Releases).
-Read USAGE.md for the consumer view; this file is for changing the library itself.
+Read USAGE.md (the reference) and BUILDING.md (how to build a screen) for the consumer view. This
+file is for changing the library itself.
 
 ## Non-negotiables
 
@@ -58,21 +59,10 @@ Read USAGE.md for the consumer view; this file is for changing the library itsel
 
 ## Composition model (the core rule)
 
-The interface is composed, never configured into big components. Every component has exactly ONE
-role:
+The roles (container, content, behaviour, layout) and their rules are in BUILDING.md,
+"Composition model". BUILDING.md ships with the package: app agents read it. Keep it current when
+a role or a rule changes. Library-only rules:
 
-| Role | Gives | Examples |
-|---|---|---|
-| **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
-| **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-kbd-shortcuts` |
-| **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toast-group` (region) |
-| **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-columns`, `bk-split` |
-
-- Content never draws a card look (no own background/border/shadow/outer padding); put it in a
-  container. Controls keep their control box (field border, button fill) — that is not a surface.
-- Anything an overlay shows exists as inline content first (select → `bk-listbox`, date picker →
-  `bk-calendar`, menu → `bk-menu-list`, palette → `bk-command-menu`, lightbox →
-  `bk-image-viewer`, toast → `bk-toast`).
 - Exception: where ARIA id references must point into the content (combobox →
   `aria-activedescendant`), the overlay renders the content's rows with the content component's
   shared template/styles instead of nesting the element (bk-select uses bk-listbox's exports).
@@ -405,53 +395,15 @@ file, stories, tests and commit messages.
   component tokens through classes. No inline `style`, no `applyLook()` or `applyPalette()` in an example.
 - Each example must look good.
 
-**Look of an app**
-- Apps share the components. Apps do not share one look.
-- Banned looks: a coloured bar on one edge of a card, surface, alert or toast.
-- Colour is an accent. It marks the actions, the links and the current item, the logo, badges and
-  pictures. The page, the sections, icon tiles, eyebrows and kickers stay neutral. A colour band is
-  the exception: at most one on a site, not one on each page.
-- Banned as decoration: gradient text, a gradient or glow behind a hero, gradient buttons, a tinted
-  tile in a different tone over each feature. A tone carries a meaning (`warning` is a risk), never
-  variety.
-- Sections that belong together share one background. Change the background where the topic
-  changes, not on every section: a page has few, calm changes.
-- Prefer a gap to a divider line. Divider lines stand only between rows without a surface. Rows
-  with a surface are separated by a gap (`bk-item-group` does this itself).
-- A list of tinted rows inside a container has an outer inset equal to the gap between its rows.
-- A page beside a sidebar with a visible line has the full page padding from that line.
-- An eyebrow carries information the heading does not have: a category, a date, a step, a version,
-  a read time. It never repeats the heading ("Features" over a feature list), and it is never a
-  decorative pill with a status dot. An announcement that matters is a real link to what it
-  announces. A container shows
-  its meaning with its whole border or its tint.
-- An app sets its look with custom properties. Avoid CSS rules that only one app has.
-- An app keeps all its `--bk-*` tokens in one bridge file (for example `src/styles/bk.css`).
-- Set few properties. Set the base colours and the knobs: `--bk-bg-light`, `--bk-bg-dark`,
-  `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
-  `--bk-space-scale`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
-  `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`, `--bk-canvas-chroma`, `--bk-field-fill`,
-  `--bk-glow-strength`, `--bk-gradient`, `--bk-gradient-angle`, `--bk-contrast`, and the optional
-  knobs `--bk-radius-control|chip|container`, `--bk-label-transform|tracking|weight|size|color`,
-  `--bk-group-label-transform|tracking|weight|size|color`, `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`,
-  `--bk-font-heading`, `--bk-weight-heading`, `--bk-focus-color`. The looks in `looks.ts`
-  are made only of knobs of form, the palettes in `palettes.ts` only of colours and their knobs.
+**Look of an app and structure**
+- The rules of the look of an app and of the structure of a page are in BUILDING.md ("Look of an
+  app", "Structure"). They apply to the examples and the patterns too.
+- The recipes in BUILDING.md come from `Patterns/*` and `Examples/*`. When you change one of these
+  stories, update its recipe in the same change.
+- If the knobs cannot give a look, add a knob to `tokens.ts`. Do not set a derived token by hand.
+- A new knob goes into the list in BUILDING.md ("Look of an app") and into USAGE.md.
 - A knob that the scope block reads (scales) is declared in `:root`. An optional knob stays
   undeclared: components read it through a fallback, so it inherits through scope roots.
-- Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).
-  If the knobs cannot give the look, add a knob to `tokens.ts`.
-- Do not keep a property that has no effect.
-- To change a scaled token for a subtree, set the knob. As an alternative, set the token on the
-  element that has `data-theme` or `data-bk-scope`.
-
-**Structure**
-- The app shell is flat. The document scrolls. The shell draws no frame around the page. A
-  workspace fills the viewport and scrolls inside.
-- A page is a sequence of `bk-page-section` elements. Each section runs from edge to edge and holds
-  its content in its width. The footer of the app shell is a sequence of sections too. For one
-  more footer row, add one more section.
-- Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit
-  must give way: collapse a label, hide an extra, or move the nav to the menu.
 - If the structure causes a problem, change the library. Do not correct it with calculations or
   with CSS in one app.
 - The library keeps components that no app uses yet. Do not remove a component, and do not

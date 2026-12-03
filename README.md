@@ -72,6 +72,9 @@ the guide.
 translations and icons. It ships with the package, together with `custom-elements.json` (the full
 API of each element for editors and tools).
 
+**[BUILDING.md](BUILDING.md)** tells you how to build a good screen: the frame, the containers, recipes
+to copy and the rules of the look of an app. It ships with the package too.
+
 ## Develop
 
 ```

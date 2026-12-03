@@ -4,6 +4,9 @@ Generic, composable Lit web components with a token-based theme. This file ships
 (`node_modules/@bk2k/ui/USAGE.md`); the full API of every element (attributes, slots, events,
 CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in Storybook.
 
+**Before you build a screen, read `node_modules/@bk2k/ui/BUILDING.md`.** It tells you which frame,
+container and recipe to use, and it holds the rules of the look of an app. This file is the reference.
+
 ## Upgrading: the default accent is indigo; presets are looks without colour
 
 The default corners and depth are those of the old `soft` look: `--bk-radius-scale` is 1.4 (was 1),

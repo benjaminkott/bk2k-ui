@@ -1,0 +1,356 @@
+# @bk2k/ui: building screens
+
+This file tells you how to build a good screen with `@bk2k/ui`. It ships with the package
+(`node_modules/@bk2k/ui/BUILDING.md`).
+
+- **BUILDING.md** (this file): the decisions, the rules of the look and recipes to copy. Read it
+  before you build a screen.
+- **USAGE.md**: the reference. It lists every element, the tokens and the setup.
+- **custom-elements.json**: the full API of every element. Look up each attribute there.
+
+The recipes come from the stories `Patterns/*` and `Examples/*` in Storybook. Open them to see the
+recipes run.
+
+## Work order
+
+1. Write the job of the screen in one sentence. For example: "The user finds a record and
+   releases it." If you cannot write the sentence, ask.
+2. Choose the frame (see [Choose the frame](#choose-the-frame)).
+3. Choose the recipe that fits the job. Copy its skeleton and fill it.
+4. Look up each attribute in `custom-elements.json` before you use it. Do not guess. An unknown
+   attribute does nothing and gives no error.
+5. Look at the result in a browser at 1440 px, 1024 px and 390 px, in light and in dark.
+6. Go through [Before you call a screen done](#before-you-call-a-screen-done). Fix each point that
+   fails.
+
+## Choose the frame
+
+| The screen | Frame | Main content |
+|---|---|---|
+| A website, a documentation page, a landing page | `bk-shell-app`, top `nav` | `bk-page-hero`, then `bk-page-section`s |
+| An overview of records, a settings page, a form | `bk-shell-app` | `bk-stack` with `bk-page-header` first; the document scrolls |
+| A tool with panes that scroll on their own: list and detail, an editor, a chat | `bk-shell-app` | `bk-split`, `bk-pane` or `bk-columns`; the shell fills the viewport |
+| One task without navigation: sign in, onboarding, an error page | `bk-shell-centered` | the form or the message |
+
+- **The sidebar holds the sections of the app**, not the records. A list of 20 records in the
+  sidebar repeats the content and gives no overview. Show records as content: a table or a list.
+- **The aside is closed by default.** A log, a job queue or help is something the user looks at
+  sometimes. Open it with a `data-aside-toggle` button. Do not let it take a third of every screen.
+- **One frame for the whole app.** Do not mix a scrolling page and a workspace in one view.
+
+## Choose the container
+
+| You need | Use | Not |
+|---|---|---|
+| A band of a page, edge to edge | `bk-page-section` | a `bk-card` as wide as the page |
+| A group of fields or facts with a heading | `bk-card heading="…"` | a `div` with a border |
+| A pane in a workspace: heading, toolbar, a body that scrolls, a footer | `bk-panel` | a `bk-card` with your own scroll box |
+| A table | `bk-card padding="none"` around `bk-table` | a table on the bare page next to cards |
+| A row of label and value pairs | `bk-facts` | a grid of `bk-text` |
+| Rows of records | `bk-table` (many columns) or `bk-item-group` (one title and one description) | a stack of cards |
+| A note that matters now | `bk-alert` | a block of help text |
+| Nothing to show | `bk-empty-state` | an empty card |
+
+- Put a container around content only where the content needs a surface. Content on the page
+  needs no card.
+- Do not nest cards. A card inside a card is a `bk-item-group`, a `bk-facts` or a `bk-fieldset`.
+- Many equal things (files, variants, plates) are rows of one table or tiles of one `bk-grid`. They
+  are not one tall card each.
+
+## Composition model
+
+The interface is composed, never configured into big components. Every component has exactly one
+role:
+
+| Role | Gives | Examples |
+|---|---|---|
+| **Container** | a surface: layer background, border, shadow, radius, padding | `bk-surface`, `bk-card`, `bk-panel`, shell regions, the modal surface of `bk-dialog`, the popover surface |
+| **Content / control** | function, no surface of its own | `bk-nav`, `bk-tabs`, `bk-listbox`, `bk-menu-list`, `bk-calendar`, form fields, charts, `bk-stat`, `bk-image-viewer`, `bk-command-menu`, `bk-kbd-shortcuts` |
+| **Behaviour** | invisible behaviour around content | `bk-dialog` (modal), `bk-popover` (anchor, light dismiss), `bk-tooltip`, `bk-toast-group` (region) |
+| **Layout** | arrangement, no surface | `bk-stack`, `bk-lines`, `bk-cluster`, `bk-bar`, `bk-grid`, `bk-columns`, `bk-split` |
+
+- Content never draws a card look (no background, border, shadow or outer padding of its own). Put
+  it in a container. Controls keep their control box (the border of a field, the fill of a
+  button). That is not a surface.
+- Anything an overlay shows exists as inline content first: select → `bk-listbox`, date picker →
+  `bk-calendar`, menu → `bk-menu-list`, palette → `bk-command-menu`, lightbox → `bk-image-viewer`,
+  toast → `bk-toast`.
+- **Spacing is global.** Layout primitives have no `gap` attribute. `bk-stack` uses
+  `--bk-space-flow`, `bk-lines` `--bk-space-lines`, `bk-cluster` `--bk-space-cluster`, `bk-grid`
+  `--bk-space-components`. If something needs other spacing, it is a different structure (a
+  `bk-lines` instead of a `bk-stack`, a region of a container).
+- **Alignment comes from regions.** There is no `justify`. Container regions place their content:
+  `header` + `actions` (the title at the start, the actions at the end), `footer` (the actions at
+  the end). A free row with something at its end is a `bk-bar` (`slot="end"`).
+- **There is one density.** No component has a `density` attribute. Rows take their padding from
+  `--bk-row-pad`.
+
+## Recipes
+
+Each recipe gives the job, a skeleton, the rules and the mistakes that agents made with it.
+
+### Overview of records
+
+**Job:** the user finds a record, sees its state and starts the main action on it.
+**Story:** `Examples/Pages Editor` (the page Media).
+
+```html
+<bk-shell-app persist-key="app">
+  <bk-brand slot="header" href="/">…</bk-brand>
+  <bk-nav slot="sidebar" label="Sections">
+    <bk-nav-item href="/records" icon="inventory-2" current>Records</bk-nav-item>
+    <bk-nav-item href="/jobs" icon="history">Jobs</bk-nav-item>
+  </bk-nav>
+  <bk-stack>
+    <bk-page-header heading="Records" description="19 records. 3 have changes since their release.">
+      <bk-button slot="actions" variant="solid" tone="accent" icon="add">New record</bk-button>
+    </bk-page-header>
+    <bk-bar>
+      <bk-input-text type="search" aria-label="Search records" placeholder="Search…" clearable></bk-input-text>
+      <bk-select slot="end" aria-label="State" value="all">…</bk-select>
+    </bk-bar>
+    <bk-card padding="none">
+      <bk-table hover-rows sortable label="Records">
+        <table>
+          <thead><tr>
+            <th scope="col" data-sort="name">Name</th>
+            <th scope="col">State</th>
+            <th scope="col" data-type="number">Files</th>
+            <th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><a href="/records/r1">Record name</a></td>
+              <td><bk-chip size="sm" tone="success" dot>Released</bk-chip></td>
+              <td>9</td>
+              <td><bk-menu placement="bottom-end">…</bk-menu></td>
+            </tr>
+          </tbody>
+        </table>
+        <bk-empty-state slot="empty" icon="inventory-2" heading="No records">…</bk-empty-state>
+      </bk-table>
+    </bk-card>
+    <bk-pagination page="1" total="19" page-size="25" show-summary></bk-pagination>
+  </bk-stack>
+</bk-shell-app>
+```
+
+Rules:
+- The page header says what the list holds and what needs attention. It holds the one primary
+  action of the page.
+- A state is a `bk-chip` with a tone and a short word: "Released", "Changed", "Failed". The chip
+  does not wrap. Put the details (versions, counts, dates) in a column of their own or on the
+  detail page.
+- The name links to the detail page. The actions of a row go into one menu in the last column.
+- Give the table the width it needs. If a column does not fit, mark it `data-hideable` or move
+  its content to the detail page. A clipped column or a state over five lines is a failure.
+
+Mistakes that agents made:
+- The sidebar listed every record a second time.
+- An always open aside took a third of the width, so the table clipped its last column.
+- A long `bk-alert` at the top explained the workflow. Put such help on the empty state or in
+  the documentation, not above every list.
+- The state was text with a dot in a narrow column and wrapped to five lines.
+
+### List and detail
+
+**Job:** the user goes through records one by one and works on the open record.
+**Story:** `Patterns/List And Detail`.
+
+```html
+<bk-shell-app persist-key="app">
+  <bk-brand slot="header" href="/">…</bk-brand>
+  <bk-split stack-below="720" sizes="35 65" show="list" persist-key="records">
+    <bk-panel heading="Records" level="1" data-min="280">
+      <bk-input-text slot="toolbar" type="search" aria-label="Search records" clearable></bk-input-text>
+      <bk-item-group label="Records" selection="single">
+        <bk-item value="r1" description="9 files">
+          Record name
+          <bk-chip slot="end" size="sm" tone="success">Released</bk-chip>
+        </bk-item>
+      </bk-item-group>
+    </bk-panel>
+    <bk-panel heading="Record name" description="Release 1 · 3 days ago" level="2" data-min="360">
+      <bk-button slot="actions" variant="solid" tone="accent">Release</bk-button>
+      <bk-menu slot="actions" placement="bottom-end">…</bk-menu>
+      <bk-tabs persist-key="record-tab">
+        <bk-tabs-item value="files">Files</bk-tabs-item>
+        <bk-tabs-panel value="files">…</bk-tabs-panel>
+      </bk-tabs>
+    </bk-panel>
+  </bk-split>
+</bk-shell-app>
+```
+
+Rules:
+- The main content is a `bk-split`, so the shell is a workspace: each panel scrolls on its own.
+- On a compact width the split shows one pane. The app sets `show="detail"` when the user opens a
+  record. The Back button fires `change` with `detail.show`.
+- The detail panel holds one primary action in `actions`. Other actions go into a menu.
+- In the detail, many equal things are a table or a `bk-grid` of small tiles, not one tall card
+  each.
+
+### Form
+
+**Job:** the user enters or changes data and saves it.
+**Stories:** `Examples/Pages Editor` (the page Edit block), `Patterns/Validation Timing`.
+
+```html
+<bk-form-guard>
+  <form>
+    <bk-stack>
+      <bk-page-header heading="Edit record" description="The changes go live after a save.">
+        <bk-button slot="actions" type="reset">Discard</bk-button>
+        <bk-button slot="actions" variant="solid" tone="accent" type="submit">Save</bk-button>
+      </bk-page-header>
+      <bk-error-summary heading="The record was not saved"></bk-error-summary>
+      <bk-grid ratio="3:2" min="320px" align="start">
+        <bk-card heading="Content" level="2">
+          <bk-stack>
+            <bk-input-text name="title" label="Title" required></bk-input-text>
+            <bk-input-text name="text" label="Text" multiline autogrow></bk-input-text>
+          </bk-stack>
+        </bk-card>
+        <bk-card heading="Access" level="2">
+          <bk-stack>
+            <bk-switch name="visible" description="A hidden record stays in the list.">Visible</bk-switch>
+            <bk-fieldset legend="Schedule" hint="Empty: the record shows at once.">…</bk-fieldset>
+          </bk-stack>
+        </bk-card>
+      </bk-grid>
+    </bk-stack>
+  </form>
+</bk-form-guard>
+```
+
+Rules:
+- Use a real `<form>`. The fields are form-associated: `FormData`, `reset`, `required` and
+  `checkValidity()` work as on native fields.
+- Every field has a visible `label`. A `hint` says what the field needs before the user types.
+  An `error` says what is wrong and how to correct it.
+- Group fields by topic in cards with a heading. A short form needs no card.
+- Use the field for the value: `bk-input-number`, `bk-input-date`, `bk-select`, `bk-switch`. Do not
+  use `bk-input-text` for a number or a date.
+- Put `Save` once, at the end of the page header or in the footer of the card. Do not put it in
+  both.
+
+### Dashboard
+
+**Job:** the user sees the state of a system at a glance and finds what needs attention.
+**Story:** `Patterns/Dashboard`.
+
+```html
+<bk-stack>
+  <bk-page-header heading="Overview" description="The last 30 days."></bk-page-header>
+  <bk-card>
+    <bk-stat-group divided>
+      <bk-stat label="Releases" value="42" delta="0.12" delta-label="vs. last month"></bk-stat>
+      <bk-stat label="Failed jobs" value="3" delta="-0.5" inverted></bk-stat>
+    </bk-stat-group>
+  </bk-card>
+  <bk-grid min="20rem">
+    <bk-card heading="Jobs per day" level="2">
+      <bk-chart-line x="date" show-summary></bk-chart-line>
+    </bk-card>
+    <bk-card heading="Needs attention" level="2">
+      <bk-item-group label="Needs attention">…</bk-item-group>
+    </bk-card>
+  </bk-grid>
+</bk-stack>
+```
+
+Rules:
+- Show a few numbers that lead to an action. A number that nobody acts on does not belong here.
+- Each card is as high as its content. The page scrolls.
+- One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
+- A list of things that need attention links each row to the record.
+
+## Look of an app
+
+- Apps share the components. Apps do not share one look.
+- Banned looks: a coloured bar on one edge of a card, surface, alert or toast.
+- Colour is an accent. It marks the actions, the links and the current item, the logo, badges and
+  pictures. The page, the sections, icon tiles, eyebrows and kickers stay neutral. A colour band is
+  the exception: at most one on a site, not one on each page.
+- Banned as decoration: gradient text, a gradient or glow behind a hero, gradient buttons, a tinted
+  tile in a different tone over each feature. A tone carries a meaning (`warning` is a risk), never
+  variety.
+- One `variant="solid" tone="accent"` button in each region of a view.
+- Sections that belong together share one background. Change the background where the topic
+  changes, not on every section: a page has few, calm changes.
+- Prefer a gap to a divider line. Divider lines stand only between rows without a surface. Rows
+  with a surface are separated by a gap (`bk-item-group` does this itself).
+- A list of tinted rows inside a container has an outer inset equal to the gap between its rows.
+- A page beside a sidebar with a visible line has the full page padding from that line.
+- An eyebrow carries information the heading does not have: a category, a date, a step, a version,
+  a read time. It never repeats the heading, and it is never a decorative pill with a status dot.
+  An announcement that matters is a real link to what it announces.
+- A container shows its meaning with its whole border or its tint.
+- An app sets its look with custom properties. Avoid CSS rules that only one app has.
+- An app keeps all its `--bk-*` tokens in one bridge file (for example `src/styles/bk.css`).
+- Set few properties. Set the base colours and the knobs: `--bk-bg-light`, `--bk-bg-dark`,
+  `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
+  `--bk-space-scale`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
+  `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`,
+  `--bk-canvas-chroma`, `--bk-field-fill`, `--bk-glow-strength`, `--bk-gradient`,
+  `--bk-gradient-angle`, `--bk-contrast`, and the optional knobs `--bk-radius-control|chip|container`,
+  `--bk-label-transform|tracking|weight|size|color`, `--bk-group-label-transform|tracking|weight|size|color`,
+  `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`, `--bk-font-heading`,
+  `--bk-weight-heading`, `--bk-focus-color`. "Theming: tokens only" in USAGE.md says what each does.
+- The looks in `looks.js` are made only of knobs of form, the palettes in `palettes.js` only of
+  colours and their knobs. An app can start from one of them.
+- Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).
+  If the knobs cannot give the look, ask for a knob in the library.
+- Do not keep a property that has no effect.
+- To change a scaled token for a subtree, set the knob. As an alternative, set the token on the
+  element that has `data-theme` or `data-bk-scope`.
+
+## Structure
+
+- The app shell is flat. The document scrolls. The shell draws no frame around the page. A
+  workspace fills the viewport and scrolls inside.
+- A page of a site is a sequence of `bk-page-section` elements. Each section runs from edge to
+  edge and holds its content in its width. The footer of the app shell is a sequence of sections
+  too. For one more footer row, add one more section.
+- Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit
+  must give way: collapse a label (`collapse`), hide an extra (`data-header-priority`), or move the
+  nav to the menu.
+- If the structure causes a problem, change the library. Do not correct it with calculations or
+  with CSS in one app.
+
+## Texts on the screen
+
+- Write a label in sentence case, without a period. Start an action label with a verb: "Release",
+  "Download all files".
+- Show names, not identifiers. A slug or a file path is secondary text, not a heading or an eyebrow.
+- A text that depends on a number has a singular and a plural form. Do not write "file(s)".
+- Do not put a manual on the screen. A screen explains itself through its labels, its empty states
+  and its hints.
+- Do not use `title` as a tooltip. Use `bk-tooltip`, or `label` on an icon-only button.
+
+## Mistakes that agents made
+
+- **Guessed attributes.** `density="compact"` on `bk-table` and `gap="3"` on `bk-stack` do not
+  exist and do nothing. Look up each attribute in `custom-elements.json`.
+- **Inline styles** (`style="--bk-grid-min: 300px"`) next to the attribute that does the same
+  (`min="300px"`). Use the attribute. Put tokens in the bridge file.
+- **Own wrappers.** A `div` with its own scroll box inside a `bk-pane`. The pane or the panel
+  scrolls its body itself.
+- **A component for each thing.** Nine equal cards under each other, each with one heading, one
+  chip and four pictures. One table or one grid shows the same in one screen.
+- **No look at the result.** The agent did not open the screen at a narrow width and did not see
+  the clipped table.
+
+## Before you call a screen done
+
+- [ ] The screen has one job, and the primary action of that job is the only solid accent button
+      in its region.
+- [ ] The frame fits the job (see the table above). The sidebar holds sections, not records.
+- [ ] Every attribute exists in `custom-elements.json`.
+- [ ] No inline `style`, no CSS of the app for spacing, colour or alignment.
+- [ ] Nothing is clipped and nothing wraps badly at 1440 px, 1024 px and 390 px.
+- [ ] Light and dark both look right.
+- [ ] A list with no entries shows a `bk-empty-state`. A slow load shows a skeleton or `busy`.
+- [ ] Every icon-only button has a `label`. Every field has a visible `label`.
+- [ ] The keyboard reaches every action. The focus ring shows on the focused part.
+- [ ] The texts follow [Texts on the screen](#texts-on-the-screen).

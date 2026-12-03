@@ -23,6 +23,7 @@
     "dist",
     "custom-elements.json",
     "USAGE.md",
+    "BUILDING.md",
     "scripts/rename-elements.mjs",
     "LICENSE"
   ],
@@ -47,6 +48,7 @@
     },
     "./custom-elements.json": "./custom-elements.json",
     "./USAGE.md": "./USAGE.md",
+    "./BUILDING.md": "./BUILDING.md",
     "./i18n.js": {
       "types": "./dist/i18n.d.ts",
       "default": "./dist/i18n.js"
