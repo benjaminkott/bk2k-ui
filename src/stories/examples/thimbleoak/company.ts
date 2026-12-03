@@ -1,6 +1,7 @@
 import { html } from "lit";
 import { benefits, companyStats, daysAgo, departments, faq, jobs, locations, milestones, picture, team, values } from "./data.js";
-import { photo, submit } from "./frame.js";
+import { submit } from "./frame.js";
+import { DEMO_CAPTIONS_DE, DEMO_CAPTIONS_EN, DEMO_VIDEO } from "../../media.js";
 import "../../../index.js";
 
 /* The pages about the company: its story, its people, its open positions and how to reach it. */
@@ -24,7 +25,13 @@ const story = `<p>In 2009 Mara Lind built a bench for her kitchen from the board
 export const aboutPage = () => html`
   <bk-page-hero align="start" heading="We make furniture slowly, so it can stay long.">
     Thimbleoak is a workshop of twenty-two people in an old dairy. We design, build and repair every piece under one roof.
-    ${photo(picture("workshop", 30, "#c79a63", 960, 720), "The main bench of the workshop", "4/3", "media")}
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Book a tour</bk-button>
+    <bk-video slot="media" ratio="16/9" label="A day in the workshop">
+      <video src=${DEMO_VIDEO} poster=${picture("workshop", 30, "#c79a63", 960, 540)} preload="metadata">
+        <track kind="captions" src=${DEMO_CAPTIONS_EN} srclang="en" label="English">
+        <track kind="captions" src=${DEMO_CAPTIONS_DE} srclang="de" label="Deutsch">
+      </video>
+    </bk-video>
   </bk-page-hero>
 
   <bk-page-section width="narrow" heading="The story">
