@@ -325,13 +325,12 @@ export abstract class DateField extends TextField {
   }
 
   static styles: CSSResultGroup = [TextField.styles, popupSurface, popupMotion, sheetStyles, css`
-    .box { padding-inline-end: var(--bk-space-1); }
-    :host([size="sm"]) .box { padding-inline-end: var(--bk-space-0); }
+    .box, :host([size]) .box { padding-inline-end: var(--_bk-control-box-inset); }
     input { font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
 
     .trigger {
       flex: none; display: inline-grid; place-items: center; padding: 0; margin: 0; border: 0; cursor: pointer;
-      font: inherit; inline-size: var(--bk-control-sm); block-size: var(--bk-control-sm); border-radius: var(--bk-radius-sm);
+      font: inherit; inline-size: var(--_bk-control-box-button-size); block-size: var(--_bk-control-box-button-size); border-radius: var(--_bk-control-box-button-radius);
       background: none; color: var(--_bk-date-field-trigger-color, var(--bk-text-muted));
       --bk-icon-size: var(--_bk-control-icon);
       transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
@@ -340,10 +339,15 @@ export abstract class DateField extends TextField {
     .trigger:active:not(:disabled) { background: var(--bk-pressed); }
     .trigger[aria-expanded="true"] { color: var(--bk-accent-text); }
     .trigger:disabled { cursor: not-allowed; }
+    /* The visible button keeps its size; on a coarse pointer the hit area grows up and down. */
+    .trigger { position: relative; }
+    .trigger::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    /* Focus shows once: the focused button rings itself, the box stays calm. */
+    .box:has(.trigger:focus-visible) {
+      border-color: var(--bk-field-border, var(--bk-line-strong)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
+    }
     .trigger:focus { outline: none; }
     .trigger:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
-    :host([size="sm"]) .trigger { inline-size: var(--bk-space-6); block-size: var(--bk-space-6); }
-    :host([size="lg"]) .trigger { inline-size: var(--bk-space-8); block-size: var(--bk-space-8); }
 
     /* The popup is the overlay surface; the calendar inside is content (the --bk-calendar-* tokens inherit into it). */
     [popover] {

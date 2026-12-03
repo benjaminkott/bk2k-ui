@@ -126,9 +126,31 @@ export const fieldStyles = css`
  *   a soft halo), --bk-field-shadow (default --bk-shadow-control), --bk-field-radius, --bk-field-border-width,
  *   --bk-field-height-{sm|md|lg} (default --bk-control-*), --bk-field-padding-{sm|md|lg},
  *   --bk-field-gap-inline, --bk-field-font-min (16px on a coarse pointer, else none: the text of a field never gets smaller),
- *   --bk-field-placeholder, --bk-field-disabled-bg (default --bk-layer-sunken-bg)
+ *   --bk-field-placeholder, --bk-field-disabled-bg (default --bk-layer-sunken-bg),
+ *   --bk-field-button-inset (the gap around a button inside the box, default --bk-space-0|1|1-5 by size)
+ * A button inside the box (calendar, clear, reveal, step) has the same gap on every side. Its size is
+ * --_bk-control-box-button-size, and its corner --_bk-control-box-button-radius follows the corner of the
+ * box: the radius of the box minus the border and the gap. Its box sets padding-inline-end to
+ * --_bk-control-box-inset.
  */
 export const controlBox = css`
+  :host {
+    --_bk-control-box-h: var(--bk-field-height-md, var(--bk-control-md));
+    --_bk-control-box-inset: var(--bk-field-button-inset, var(--bk-space-1));
+  }
+  :host([size="sm"]) {
+    --_bk-control-box-h: var(--bk-field-height-sm, var(--bk-control-sm));
+    --_bk-control-box-inset: var(--bk-field-button-inset, var(--bk-space-0));
+  }
+  :host([size="lg"]) {
+    --_bk-control-box-h: var(--bk-field-height-lg, var(--bk-control-lg));
+    --_bk-control-box-inset: var(--bk-field-button-inset, var(--bk-space-1-5));
+  }
+  .box {
+    --_bk-control-box-bw: var(--bk-field-border-width, var(--bk-border-width));
+    --_bk-control-box-button-size: calc(var(--_bk-control-box-h) - 2 * var(--_bk-control-box-bw) - 2 * var(--_bk-control-box-inset));
+    --_bk-control-box-button-radius: max(0px, calc(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-control-box-bw) - var(--_bk-control-box-inset)));
+  }
   .box {
     display: flex; align-items: center; gap: var(--bk-field-gap-inline, var(--bk-space-inline));
     min-height: var(--bk-field-height-md, var(--bk-control-md));

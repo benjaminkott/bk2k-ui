@@ -65,10 +65,15 @@ const results = await pool({
         return { x: Math.max(0, b.x - 8), y: Math.max(0, b.y - 8), width: b.width + 16, height: b.height + 16 };
       };
       const settle = () => page.waitForTimeout(300);
+      // A cell below the viewport gets no real pointer: scroll it into view before each picture.
+      const reveal = (i) => page.evaluate((i) => document.querySelector(`[data-state-i="${i}"]`).scrollIntoView({ block: "nearest" }), i);
       await page.mouse.move(0, 0);
       await settle();
       const rests = [];
-      for (const c of cells) rests[c.i] = await page.screenshot({ clip: await clipOf(c.i), animations: "disabled", caret: "hide" });
+      for (const c of cells) {
+        await reveal(c.i);
+        rests[c.i] = await page.screenshot({ clip: await clipOf(c.i), animations: "disabled", caret: "hide" });
+      }
       // Then the story as Storybook shows it, with the states simulated.
       await openStory(page, storyUrl(base, s.id, theme, { dir }));
       await page.evaluate(async () => {
@@ -86,6 +91,7 @@ const results = await pool({
           st.clearStates();
           st.applyState(document.querySelector(`[data-state-i="${i}"]`));
         }, c.i);
+        await reveal(c.i);
         await settle();
         const clip = await clipOf(c.i);
         const sim = await page.screenshot({ clip, animations: "disabled", caret: "hide" });

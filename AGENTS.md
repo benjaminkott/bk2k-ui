@@ -164,7 +164,8 @@ role:
   lightboxes, no `play()` that opens them. Show the content inline and offer a button that opens
   it; open-state behaviour is tested in `*.test.ts`.
 - **Shared internals, no copies**: `srOnly`, `countBadge`, `focusRing`, `grip` (the focus of a divider), `fieldStyles`,
-  `controlBox` (styles.ts), `SlotController` (slots.ts), `Typeahead` (typeahead.ts),
+  `controlBox` (styles.ts; a button inside a field takes `--_bk-control-box-button-size` and
+  `--_bk-control-box-button-radius`, so its gap is the same on every side and its corner is concentric), `SlotController` (slots.ts), `Typeahead` (typeahead.ts),
   `anchorPopover`/`setTriggerAria` (anchor.ts), `FormControl`, `LocalizeController`.
 
 ## Conventions

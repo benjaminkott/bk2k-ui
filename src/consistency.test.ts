@@ -1,6 +1,8 @@
 import { render } from "lit";
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { SIZES, controlRow } from "./stories/consistency.js";
+import "./components/bk-input-number.js";
 import { settled } from "./test-utils.js";
 
 afterEach(() => (document.body.innerHTML = ""));
@@ -67,8 +69,13 @@ describe("consistency: controls composed in one row", () => {
     it(`every ${size} control with a frame has the border colour of the text field`, async () => {
       const host = document.createElement("div");
       host.style.width = "1600px";
+      // No transitions: a border that is still fading in has a colour between two values.
+      host.style.setProperty("--bk-motion", "0");
+      host.dataset.bkScope = "";
       document.body.append(host);
       render(controlRow(size), host);
+      // The pointer of an earlier test can rest on a control: a hovered field has a stronger border.
+      await userEvent.hover(document.body, { position: { x: 1, y: 1 } });
       await settled();
       const frame = (el: Element) => {
         const inner = el.shadowRoot?.querySelector("[part=box], [part=control], [part=group]") ?? el;
@@ -80,5 +87,42 @@ describe("consistency: controls composed in one row", () => {
       expect(field).not.toBe("rgba(0, 0, 0, 0)");
       expect(controls.map((el) => `${el.localName}:${frame(el)}`)).toEqual(controls.map((el) => `${el.localName}:${field}`));
     });
+  }
+});
+
+describe("consistency: buttons inside a field", () => {
+  const fields = (size: string) => `
+    <bk-input-date size="${size}" aria-label="Date" value="2026-11-03"></bk-input-date>
+    <bk-input-text size="${size}" aria-label="Name" value="Alex" clearable></bk-input-text>
+    <bk-input-text size="${size}" aria-label="Password" type="password" value="secret"></bk-input-text>
+    <bk-input-number size="${size}" aria-label="Count" value="3"></bk-input-number>`;
+  for (const size of SIZES) {
+    for (const radius of ["", "--bk-radius-scale: 3"]) {
+      it(`every button inside a ${size} field has the same gap on every side and a concentric corner${radius ? " (round look)" : ""}`, async () => {
+        const host = document.createElement("div");
+        host.setAttribute("style", radius);
+        host.innerHTML = fields(size);
+        document.body.append(host);
+        await settled();
+        const rows: string[] = [];
+        const expected: string[] = [];
+        for (const field of host.children) {
+          const box = field.shadowRoot!.querySelector<HTMLElement>("[part=box]")!;
+          const b = box.getBoundingClientRect();
+          const cs = getComputedStyle(box);
+          const bw = parseFloat(cs.borderTopWidth);
+          const outer = parseFloat(cs.borderTopRightRadius);
+          const buttons = [...box.querySelectorAll<HTMLElement>("button")].filter((el) => el.getBoundingClientRect().width > 0);
+          expect(buttons.length, field.localName).toBeGreaterThan(0);
+          const last = buttons.at(-1)!.getBoundingClientRect();
+          const top = Math.round(last.top - b.top - bw);
+          const bottom = Math.round(b.bottom - last.bottom - bw);
+          const end = Math.round(b.right - last.right - bw);
+          rows.push(`${field.localName}: gaps ${top} ${bottom} ${end}, radius ${Math.round(parseFloat(getComputedStyle(buttons.at(-1)!).borderTopRightRadius))}`);
+          expected.push(`${field.localName}: gaps ${top} ${top} ${top}, radius ${Math.round(Math.max(0, outer - bw - top))}`);
+        }
+        expect(rows).toEqual(expected);
+      });
+    }
   }
 });

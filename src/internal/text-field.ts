@@ -30,9 +30,9 @@ export const textFieldStyles = css`
   .action {
     --_bk-interactive-hover: var(--bk-field-button-hover-bg, var(--bk-hover));
     --_bk-interactive-pressed: var(--bk-field-button-pressed-bg, var(--bk-pressed));
-    --_bk-text-field-size: var(--bk-field-button-size, calc(var(--_bk-control-icon) + 2 * var(--bk-space-1)));
+    --_bk-text-field-size: var(--bk-field-button-size, var(--_bk-control-box-button-size));
     flex: none; display: grid; place-items: center; width: var(--_bk-text-field-size); height: var(--_bk-text-field-size); padding: 0; margin: 0; border: 0;
-    border-radius: var(--bk-field-button-radius, var(--bk-radius-sm)); background: transparent;
+    border-radius: var(--bk-field-button-radius, var(--_bk-control-box-button-radius)); background: transparent;
     color: var(--bk-field-button-fg, var(--bk-text-muted)); font: inherit;
   }
   .action bk-icon { color: inherit; --bk-icon-size: var(--_bk-control-icon); }

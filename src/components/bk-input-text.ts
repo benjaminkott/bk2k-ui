@@ -94,11 +94,11 @@ const warned = new Set<string>();
  * @cssprop --bk-input-mono-font - Font of the value with `mono` (default --bk-font-mono).
  * @cssprop --bk-input-textarea-min-height - Minimum textarea height (default 5lh; with `autogrow` the `rows` lines).
  * @cssprop --bk-input-affix-color - Colour of the `prefix` and `suffix` text (default --bk-field-affix-color, else --bk-text-muted).
- * @cssprop --bk-input-button-size - Size of the clear and reveal buttons (default --bk-field-button-size, else the icon plus --bk-space-1 on each side).
+ * @cssprop --bk-input-button-size - Size of the clear and reveal buttons (default --bk-field-button-size, else the height of the box minus the border and --bk-field-button-inset on each side).
  * @cssprop --bk-input-button-fg - Icon colour of the clear and reveal buttons (default --bk-field-button-fg, else --bk-text-muted).
  * @cssprop --bk-input-button-hover-bg - Hover background of the buttons (default --bk-field-button-hover-bg, else --bk-hover).
  * @cssprop --bk-input-button-pressed-bg - Pressed background of the buttons (default --bk-field-button-pressed-bg, else --bk-pressed).
- * @cssprop --bk-input-button-radius - Corner radius of the buttons (default --bk-field-button-radius, else --bk-radius-sm).
+ * @cssprop --bk-input-button-radius - Corner radius of the buttons (default --bk-field-button-radius, else the radius of the box minus the border and the inset).
  * @cssprop --bk-input-counter-color - Colour of the character counter (default --bk-text-muted).
  * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-warning-text).
  * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button), multiline-radius (corners with `multiline`; default the field radius, at most --bk-radius-lg).
@@ -227,17 +227,17 @@ export class BkInputText extends TextField {
     .action {
       --_bk-interactive-hover: var(--bk-input-button-hover-bg, var(--bk-field-button-hover-bg, var(--bk-hover)));
       --_bk-interactive-pressed: var(--bk-input-button-pressed-bg, var(--bk-field-button-pressed-bg, var(--bk-pressed)));
-      --_bk-text-field-size: var(--bk-input-button-size, var(--bk-field-button-size, calc(var(--_bk-control-icon) + 2 * var(--bk-space-1))));
-      border-radius: var(--bk-input-button-radius, var(--bk-field-button-radius, var(--bk-radius-sm)));
+      --_bk-text-field-size: var(--bk-input-button-size, var(--bk-field-button-size, var(--_bk-control-box-button-size)));
+      border-radius: var(--bk-input-button-radius, var(--bk-field-button-radius, var(--_bk-control-box-button-radius)));
       color: var(--bk-input-button-fg, var(--bk-field-button-fg, var(--bk-text-muted)));
     }
-    :host(:not([multiline])) .box:has(.action) { padding-inline-end: var(--bk-space-1); }
+    :host(:not([multiline])) .box:has(.action) { padding-inline-end: var(--_bk-control-box-inset); }
     /* A button in the end slot sits as close to the edge as the clear and reveal buttons. */
     :host { --_bk-input-text-end-pad: var(--bk-field-padding-md, var(--bk-space-3)); }
     :host([size="sm"]) { --_bk-input-text-end-pad: var(--bk-field-padding-sm, var(--bk-space-2)); }
     :host([size="lg"]) { --_bk-input-text-end-pad: var(--bk-field-padding-lg, var(--bk-space-4)); }
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button[slot="end"]),
-    :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--bk-space-1) - var(--_bk-input-text-end-pad)); }
+    :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--_bk-control-box-inset) - var(--_bk-input-text-end-pad)); }
     .foot-end .limit { color: var(--bk-input-counter-limit-color, var(--bk-warning-text)); }
     .foot-end { color: var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted))); font-variant-numeric: tabular-nums; }
     @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }

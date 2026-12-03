@@ -54,9 +54,9 @@ import "./bk-icon.js";
  * @csspart error - Error text.
  * @cssprop --bk-input-number-align - Alignment of the number (default center; end with a `suffix`, start with only a `prefix`).
  * @cssprop --bk-input-number-font-size - Text size (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
- * @cssprop --bk-input-number-padding - Space between the box edge and the buttons (default --bk-space-1).
+ * @cssprop --bk-input-number-padding - Space between the box edge and the buttons (default --bk-field-button-inset, else --bk-space-0|1|1-5 by size).
  * @cssprop --bk-input-number-button-size - Size of the − and + buttons (default: box height minus the padding).
- * @cssprop --bk-input-number-button-radius - Corners of the buttons (default --bk-radius-sm).
+ * @cssprop --bk-input-number-button-radius - Corners of the buttons (default: the radius of the box minus the border and the padding, so the corners are concentric).
  * @cssprop --bk-input-number-button-fg - Icon colour of the buttons (default --bk-text-muted).
  * @cssprop --bk-input-number-button-hover - Button background on hover (default --bk-hover).
  * @cssprop --bk-input-number-button-pressed - Button background while pressed (default --bk-pressed).
@@ -141,7 +141,7 @@ export class BkInputNumber extends TextField {
     :host { --_bk-input-number-h: var(--bk-field-height-md, var(--bk-control-md)); --_bk-text-field-font-size: var(--bk-input-number-font-size); }
     :host([size="sm"]) { --_bk-input-number-h: var(--bk-field-height-sm, var(--bk-control-sm)); }
     :host([size="lg"]) { --_bk-input-number-h: var(--bk-field-height-lg, var(--bk-control-lg)); }
-    .box, :host([size]) .box { padding-inline: var(--bk-input-number-padding, var(--bk-space-1)); gap: var(--bk-space-1); }
+    .box, :host([size]) .box { padding-inline: var(--bk-input-number-padding, var(--_bk-control-box-inset)); gap: var(--bk-space-1); }
     input { font-variant-numeric: tabular-nums; text-align: var(--bk-input-number-align, center); }
     /* A unit sits next to the number: the number moves to the side of its suffix (or prefix). */
     .box.affix-start input { text-align: var(--bk-input-number-align, start); }
@@ -149,9 +149,9 @@ export class BkInputNumber extends TextField {
     .step {
       --_bk-interactive-hover: var(--bk-input-number-button-hover, var(--bk-hover));
       --_bk-interactive-pressed: var(--bk-input-number-button-pressed, var(--bk-pressed));
-      --_bk-text-field-size: var(--bk-input-number-button-size, calc(var(--_bk-input-number-h) - 2 * var(--bk-input-number-padding, var(--bk-space-1)) - 2 * var(--bk-field-border-width, var(--bk-border-width))));
+      --_bk-text-field-size: var(--bk-input-number-button-size, calc(var(--_bk-input-number-h) - 2 * var(--bk-input-number-padding, var(--_bk-control-box-inset)) - 2 * var(--_bk-control-box-bw)));
       flex: none; display: grid; place-items: center; width: var(--_bk-text-field-size); height: var(--_bk-text-field-size); padding: 0; margin: 0; border: 0;
-      border-radius: var(--bk-input-number-button-radius, var(--bk-radius-sm)); background: transparent;
+      border-radius: var(--bk-input-number-button-radius, max(0px, calc(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-control-box-bw) - var(--bk-input-number-padding, var(--_bk-control-box-inset))))); background: transparent;
       color: var(--bk-input-number-button-fg, var(--bk-text-muted)); font: inherit;
     }
     .step bk-icon { --bk-icon-size: var(--_bk-control-icon); }

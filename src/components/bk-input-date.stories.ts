@@ -253,7 +253,7 @@ export const CalendarDayMarks: Story = {
     .dayInfo=${(iso: string) => (iso === "2026-12-24" || iso === "2026-12-25" ? { tone: "info", label: "Holiday" } : ["2026-12-03", "2026-12-10", "2026-12-17"].includes(iso) ? { tone: "danger", label: "Fully booked" } : iso === "2026-12-08" ? { tone: "success", label: "Few places left" } : undefined)}></bk-calendar>`,
 };
 
-/** Hover, keyboard focus, invalid, disabled and required, for one date and for a range; then the days of the calendar. */
+/** Hover, keyboard focus (on the text and on the calendar button), invalid, disabled and required, for one date and for a range; then the days of the calendar. */
 export const States: Story = {
   name: "States",
   parameters: { width: "2xl" },
@@ -264,6 +264,9 @@ export const States: Story = {
     <bk-input-date label="Invalid" error="Something is wrong." locale="en-GB" value="2026-11-01"></bk-input-date>
     <bk-input-date label="Disabled" disabled locale="en-GB" value="2026-11-01"></bk-input-date>
     <bk-input-date label="Required" required locale="en-GB" value="2026-11-01"></bk-input-date>
+    <bk-input-date data-state="focus" data-state-part="button[part='trigger']" label="Focus on the calendar button" locale="en-GB" value="2026-11-01"></bk-input-date>
+    <bk-input-date data-state="focus" data-state-part="button[part='trigger']" size="sm" label="Focus on the button, sm" locale="en-GB" value="2026-11-01"></bk-input-date>
+    <bk-input-date data-state="focus" data-state-part="button[part='trigger']" size="lg" label="Focus on the button, lg" locale="en-GB" value="2026-11-01"></bk-input-date>
     <bk-input-date-range label="Range, Default" locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-input-date-range>
     <bk-input-date-range data-state="hover" label="Range, Hover" locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-input-date-range>
     <bk-input-date-range data-state="focus" label="Range, Focus" locale="en-GB" start-value="2026-11-01" end-value="2026-11-07"></bk-input-date-range>
