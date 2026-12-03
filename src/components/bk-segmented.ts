@@ -50,7 +50,7 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @cssprop --bk-segmented-hover-bg - Segment hover background (default --bk-hover).
  * @cssprop --bk-segmented-pressed-bg - Segment background while pressed (default --bk-pressed).
  * @cssprop --bk-segmented-selected-fg - Selected segment text colour (default --bk-text).
- * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg in light, --bk-surface-3 in dark so it is lighter than the track; tinted by --bk-current-tint).
+ * @cssprop --bk-segmented-thumb-bg - Thumb background (default --bk-layer-raised-bg in light, --bk-surface-3 in dark so it is lighter than the track; --bk-accent-soft lies over it by --bk-current-tint, so the thumb stays opaque).
  * @cssprop --bk-segmented-thumb-border - Thumb border colour (default --bk-layer-raised-border, accent with --bk-current-tint).
  * @cssprop --bk-segmented-thumb-shadow - Thumb shadow (default --bk-layer-raised-shadow).
  * @cssprop --bk-segmented-count-bg - Count badge background (default --bk-count-bg).
@@ -173,7 +173,10 @@ export class BkSegmented extends FormControl {
     :host([wrap]) .group { width: auto; flex-wrap: wrap; }
     .thumb {
       position: absolute; top: 0; left: 0; width: 0; height: var(--_bk-seg-h); opacity: 0; pointer-events: none;
-      background: var(--bk-segmented-thumb-bg, color-mix(in oklch, light-dark(var(--bk-layer-raised-bg), var(--bk-surface-3)), var(--bk-accent-soft) calc(var(--bk-current-tint) * 100%)));
+      /* The tint lies over the opaque surface: --bk-accent-soft can be translucent, and the track must not show through. */
+      background: var(--bk-segmented-thumb-bg,
+        linear-gradient(var(--_bk-segmented-tint), var(--_bk-segmented-tint)) light-dark(var(--bk-layer-raised-bg), var(--bk-surface-3)));
+      --_bk-segmented-tint: color-mix(in oklch, transparent, var(--bk-accent-soft) calc(var(--bk-current-tint) * 100%));
       box-shadow: 0 0 0 var(--bk-border-width) var(--bk-segmented-thumb-border, color-mix(in oklch, var(--bk-layer-raised-border), var(--bk-accent-solid) calc(var(--bk-current-tint) * 100%))), var(--bk-segmented-thumb-shadow, var(--bk-layer-raised-shadow));
       border-radius: var(--_bk-seg-radius);
     }
