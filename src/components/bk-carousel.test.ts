@@ -82,6 +82,52 @@ describe("bk-carousel", () => {
     expect(el.index).toBe(1);
   });
 
+  it("pans with a mouse drag and goes to the next slide", async () => {
+    const el = await mount();
+    const track = root(el).querySelector<HTMLElement>(".track")!;
+    const changes: number[] = [];
+    el.addEventListener("change", () => changes.push(el.index));
+    const at = (type: string, x: number) => track.dispatchEvent(new PointerEvent(type, { pointerType: "mouse", pointerId: 1, button: 0, clientX: x, bubbles: true, composed: true }));
+    at("pointerdown", 300);
+    at("pointermove", 250);
+    at("pointermove", 200);
+    expect(track.classList.contains("dragging")).toBe(true);
+    expect(track.scrollLeft).toBeGreaterThan(0);
+    at("pointerup", 200);
+    expect(track.classList.contains("dragging")).toBe(false);
+    expect(el.index).toBe(1);
+    expect(changes).toEqual([1]);
+    // The click after the pan does not reach the slide.
+    const clicked = vi.fn();
+    el.querySelector("p")!.addEventListener("click", clicked);
+    track.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the slide after a short mouse drag, and a click without movement stays a click", async () => {
+    const el = await mount();
+    const track = root(el).querySelector<HTMLElement>(".track")!;
+    const at = (type: string, x: number) => track.dispatchEvent(new PointerEvent(type, { pointerType: "mouse", pointerId: 1, button: 0, clientX: x, bubbles: true, composed: true }));
+    at("pointerdown", 300);
+    at("pointermove", 290);
+    at("pointerup", 290);
+    expect(el.index).toBe(0);
+    at("pointerdown", 300);
+    at("pointerup", 302);
+    expect(track.classList.contains("dragging")).toBe(false);
+  });
+
+  it("gives the shadows of the slides room inside the track without a change of the layout", async () => {
+    const el = await mount();
+    const track = root(el).querySelector<HTMLElement>(".track")!;
+    const slide = el.querySelector("bk-carousel-item")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    expect(parseFloat(getComputedStyle(track).paddingBlockEnd)).toBeGreaterThan(0);
+    expect(Math.round(slide.left)).toBe(Math.round(box.left));
+    expect(Math.round(slide.width)).toBe(Math.round(box.width));
+    expect(Math.round(slide.top)).toBe(Math.round(box.top));
+  });
+
   it("starts at `index`", async () => {
     const el = await mount("index=2");
     await frames(4);

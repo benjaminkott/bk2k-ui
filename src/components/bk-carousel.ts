@@ -61,6 +61,7 @@ import "./bk-carousel-item.js";
  * @cssprop --bk-carousel-dot-color - Colour of a dot (default --bk-line-strong).
  * @cssprop --bk-carousel-dot-current-color - Colour of the current dot (default --bk-accent-solid).
  * @cssprop --bk-carousel-dot-hover-color - Colour of a dot on hover (default --bk-text-muted).
+ * @cssprop --bk-carousel-bleed - Room around the slides inside the track, so that their shadows show; a negative margin keeps the layout (default --bk-space-3).
  * @cssprop --bk-carousel-radius - Corner radius of the track and its focus ring (default --bk-radius-md).
  * @cssprop --bk-carousel-duration - Duration of the slide animation of the dots (default --bk-duration).
  * @fires change - The visible slide changed (swipe, buttons, dots, keys, autoplay). Bubbles, composed.
@@ -114,6 +115,8 @@ export class BkCarousel extends LitElement {
   private targetTimer = 0;
   /** The slides were set up once (a start `index` scrolled there). */
   private started = false;
+  /** A mouse drag on the track: where it started, and whether it moved far enough to pan. */
+  private drag: { id: number; x: number; scroll: number; from: number; moved: boolean } | null = null;
 
   constructor() {
     super();
@@ -128,12 +131,19 @@ export class BkCarousel extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; }
+    /* Flex: the negative margin of the track must not collapse with the margins of the rows around it. */
+    :host { display: flex; flex-direction: column; }
     .track {
       display: flex; gap: var(--bk-carousel-gap, var(--bk-space-4)); overflow-x: auto; overscroll-behavior-x: contain;
       scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--bk-carousel-radius, var(--bk-radius-md));
+      /* A scroll container clips on both axes: the bleed gives the shadows of the slides room. */
+      --_bk-carousel-bleed: var(--bk-carousel-bleed, var(--bk-space-3));
+      padding: var(--_bk-carousel-bleed); margin: calc(-1 * var(--_bk-carousel-bleed));
+      scroll-padding-inline: var(--_bk-carousel-bleed);
     }
     .track::-webkit-scrollbar { display: none; }
+    /* While the mouse pans, the track follows the pointer: no snap, no text selection. */
+    .track.dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; user-select: none; }
     .track:focus { outline: none; }
     .track:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .rotation { display: flex; justify-content: flex-end; margin-block-end: var(--bk-carousel-controls-gap, var(--bk-space-3)); }
@@ -176,10 +186,12 @@ export class BkCarousel extends LitElement {
     const track = this.track;
     const first = this.items[0];
     if (!track || !first) return;
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    const cs = getComputedStyle(track);
+    const gap = parseFloat(cs.columnGap) || 0;
+    const inner = track.clientWidth - (parseFloat(cs.paddingInlineStart) || 0) - (parseFloat(cs.paddingInlineEnd) || 0);
     const size = first.getBoundingClientRect().width;
     // A slide that fits to the half pixel counts: rounding of the widths must not drop one.
-    this.perView = size > 0 ? Math.max(1, Math.floor((track.clientWidth + gap + 0.5) / (size + gap))) : 1;
+    this.perView = size > 0 ? Math.max(1, Math.floor((inner + gap + 0.5) / (size + gap))) : 1;
   }
 
   /** Whether the slides advance on their own right now. */
@@ -274,6 +286,8 @@ export class BkCarousel extends LitElement {
     if (typeof IntersectionObserver === "undefined") return;
     this.observer = new IntersectionObserver((entries) => {
       for (const e of entries) this.visible.set(e.target, e.intersectionRatio);
+      // While the mouse pans, the release picks the slide.
+      if (this.drag?.moved) return;
       let best = -1;
       let ratio = 0.5;
       this.items.forEach((el, k) => {
@@ -319,6 +333,54 @@ export class BkCarousel extends LitElement {
     }
   }
 
+  /**
+   * A mouse cannot swipe a scroll container: the carousel pans the track with a drag.
+   * Touch and trackpads scroll it natively.
+   */
+  private onPointerDown(e: PointerEvent) {
+    if (e.pointerType !== "mouse" || e.button !== 0 || this.stops < 2 || !this.track) return;
+    this.drag = { id: e.pointerId, x: e.clientX, scroll: this.track.scrollLeft, from: this.index, moved: false };
+  }
+
+  private onPointerMove(e: PointerEvent) {
+    const d = this.drag;
+    const track = this.track;
+    if (!d || d.id !== e.pointerId || !track) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved) {
+      // A small movement stays a click.
+      if (Math.abs(dx) < 6) return;
+      d.moved = true;
+      // A pointer that is gone cannot be captured; the pan goes on without the capture.
+      try { track.setPointerCapture(e.pointerId); } catch { /* not active */ }
+      track.classList.add("dragging");
+      clearTimeout(this.timer);
+    }
+    track.scrollLeft = d.scroll - dx;
+  }
+
+  private onPointerUp(e: PointerEvent) {
+    const d = this.drag;
+    const track = this.track;
+    if (!d || d.id !== e.pointerId) return;
+    this.drag = null;
+    if (!d.moved || !track) return;
+    track.classList.remove("dragging");
+    if (track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
+    // The click after a pan does not activate the slide under the pointer.
+    const swallow = (c: Event) => { c.preventDefault(); c.stopPropagation(); };
+    track.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => track.removeEventListener("click", swallow, { capture: true }), 0);
+    const first = this.items[0];
+    const step = (first?.getBoundingClientRect().width ?? 0) + (parseFloat(getComputedStyle(track).columnGap) || 0);
+    const dx = e.type === "pointercancel" ? 0 : e.clientX - d.x;
+    // A pan of a fifth of a slide goes on in its direction; a longer one passes more slides.
+    const k = step > 0 && Math.abs(dx) >= step / 5 ? Math.max(1, Math.round(Math.abs(dx) / step)) : 0;
+    const forward = (dx < 0) !== this.matches(":dir(rtl)");
+    this.goTo(Math.min(this.stops - 1, Math.max(0, d.from + (forward ? k : -k))));
+    this.requestUpdate();
+  }
+
   private onTrackKeydown(e: KeyboardEvent) {
     const rtl = this.matches(":dir(rtl)");
     if (e.key === "ArrowRight") rtl ? this.previous() : this.next();
@@ -353,6 +415,9 @@ export class BkCarousel extends LitElement {
           label=${this.userPaused ? t("playSlides") : t("pauseSlides")} @click=${() => { this.userPaused = !this.userPaused; }}></bk-button>
       </div>` : nothing}
       <div class="track" part="track" tabindex="0" @keydown=${this.onTrackKeydown}
+        @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove}
+        @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}
+        @dragstart=${(e: DragEvent) => { if (this.drag) e.preventDefault(); }}
         @scrollend=${() => { this.target = null; }}>
         <slot @slotchange=${this.onSlots}></slot>
       </div>
