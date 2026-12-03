@@ -24,7 +24,7 @@ const views: readonly (readonly [View, string, string])[] = [
 export function metricsFrame(current: View, content: TemplateResult) {
   return html`<bk-shell-app class="metrics" data-bk-scope>
     <bk-brand slot="header" href="#">${metricsLogo()}Metrics</bk-brand>
-    <bk-nav slot="nav" orientation="horizontal">
+    <bk-nav slot="nav" orientation="horizontal" variant="solid">
       ${views.map(([view, label, icon]) => html`<bk-nav-item href="#" icon=${icon} ?current=${view === current} count=${view === "alerts" ? "1" : ""}>${label}</bk-nav-item>`)}
     </bk-nav>
     <bk-select slot="header-end" class="demo-fw-2xs" data-header-priority size="sm" icon="language" aria-label="Site" value=${site}>

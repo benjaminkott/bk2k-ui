@@ -211,6 +211,41 @@ describe("bk-nav", () => {
     }
   });
 
+  it("variant sets the mark of the current item in a horizontal nav: a bar, a fill or only the colour", async () => {
+    const nav = await mount(`<bk-nav orientation="horizontal" label="Project">
+      <bk-nav-item href="#o" current>Overview</bk-nav-item>
+      <bk-nav-group label="Insights"><bk-nav-item href="#a" current>Activity</bk-nav-item></bk-nav-group>
+    </bk-nav>`);
+    nav.style.setProperty("--bk-duration-fast", "0s"); // no colour transition between the reads
+    const item = nav.querySelector<BkNavItem>("bk-nav-item")!;
+    const group = nav.querySelector<BkNavGroup>("bk-nav-group")!;
+    const clear = (c: string) => c === "rgba(0, 0, 0, 0)" || /\/ 0\)$/.test(c);
+    const mark = () => {
+      const a = getComputedStyle(link(item)), bar = getComputedStyle(link(item), "::before");
+      const button = group.shadowRoot!.querySelector(".drop-button")!;
+      return { bg: a.backgroundColor, fg: a.color, bar: bar.display, groupBg: getComputedStyle(button).backgroundColor, groupBar: getComputedStyle(button, "::after").display };
+    };
+    expect(nav.variant).toBe("underline");
+    const underline = mark();
+    expect(underline).toMatchObject({ bar: "block", groupBar: "block" });
+    expect(clear(underline.bg) && clear(underline.groupBg)).toBe(true);
+    for (const variant of ["pills", "solid"] as const) {
+      nav.variant = variant;
+      await nav.updateComplete;
+      const m = mark();
+      expect(m.bar).toBe("none");
+      expect(m.groupBar).toBe("none");
+      expect(clear(m.bg)).toBe(false);
+      expect(m.groupBg).toBe(m.bg);
+    }
+    nav.variant = "text";
+    await nav.updateComplete;
+    const text = mark();
+    expect(text).toMatchObject({ bar: "none", groupBar: "none" });
+    expect(clear(text.bg)).toBe(true);
+    expect(text.fg).not.toBe(underline.fg);
+  });
+
   it("horizontal: tab-row items, groups are disclosure dropdowns (click, Esc, outside press, link click)", async () => {
     const nav = await mount(`<bk-nav orientation="horizontal" label="Project">
       <bk-nav-item href="#o" current>Overview</bk-nav-item>

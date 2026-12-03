@@ -24,9 +24,14 @@ import "./bk-nav-divider.js";
  * Put `<bk-nav-item>` and `<bk-nav-group>` elements directly inside (they become the list items).
  * A `<bk-nav-divider>` draws a hairline between zones; it is decoration and stays out of the list.
  *
- * `orientation="horizontal"` makes it a tab row (for example in the `nav` slot of `<bk-shell-app>`): the
- * current item gets an underline and each `<bk-nav-group>` becomes a dropdown (a disclosure button
- * with a panel of links, the APG "disclosure navigation" pattern, not a menu).
+ * `orientation="horizontal"` makes it a tab row (for example in the `nav` slot of `<bk-shell-app>`): each
+ * `<bk-nav-group>` becomes a dropdown (a disclosure button with a panel of links, the APG "disclosure
+ * navigation" pattern, not a menu). `variant` sets the mark of the current item in that row:
+ *
+ * - `underline` (default): a bar at the bottom edge of the header.
+ * - `pills`: a soft accent fill with round ends.
+ * - `solid`: a solid accent fill.
+ * - `text`: the accent colour on the text, no bar and no fill.
  *
  * Inside a collapsed `<bk-shell-app>` the shell sets `collapsed`: items show only their icons,
  * labels turn into tooltips, group headings into dividers and counts into dots.
@@ -86,7 +91,13 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-horizontal-indicator - Underline colour of the current item in a horizontal nav (default --bk-accent-solid).
  * @cssprop --bk-nav-horizontal-indicator-width - Underline thickness (default --bk-indicator-width).
  * @cssprop --bk-nav-horizontal-indicator-offset - Distance of the underline below the item (default --bk-space-3, the header's bottom edge).
- * @cssprop --bk-nav-horizontal-current-bg - Current item background in a horizontal nav (default transparent).
+ * @cssprop --bk-nav-horizontal-current-bg - Current item background in a horizontal nav with the underline variant (default transparent).
+ * @cssprop --bk-nav-pill-bg - Current item background in the pills variant (default --bk-accent-soft).
+ * @cssprop --bk-nav-pill-fg - Current item text colour in the pills variant (default --bk-accent-text).
+ * @cssprop --bk-nav-pill-radius - Item corner radius in the pills variant (default --bk-radius-full).
+ * @cssprop --bk-nav-solid-bg - Current item background in the solid variant (default --bk-accent-solid).
+ * @cssprop --bk-nav-solid-fg - Current item text colour in the solid variant (default --bk-on-accent).
+ * @cssprop --bk-nav-text-fg - Current item text colour in the text variant (default --bk-accent-text).
  * @cssprop --bk-nav-flyout-width - Min width of a group's flyout (rail) or dropdown (horizontal) (default --bk-popup-min-width).
  * @cssprop --bk-nav-flyout-bg - Flyout background (default --bk-layer-overlay-bg).
  * @cssprop --bk-nav-flyout-border - Flyout border colour (default --bk-layer-overlay-border).
@@ -104,6 +115,7 @@ export class BkNav extends LitElement {
   static properties = {
     label: {},
     orientation: { reflect: true },
+    variant: { reflect: true },
     collapsed: { type: Boolean, reflect: true },
     drawer: { type: Boolean, reflect: true },
   };
@@ -114,6 +126,8 @@ export class BkNav extends LitElement {
   declare collapsed: boolean;
   /** `vertical` (default, sidebar) or `horizontal` (a tab row, for example in the header; groups become dropdowns). */
   declare orientation: "vertical" | "horizontal";
+  /** Mark of the current item in a horizontal nav: `underline` (default), `pills`, `solid` or `text`. A vertical nav ignores it. */
+  declare variant: NavVariant;
   /** Set by `<bk-shell-app>` while the nav sits in its drawer: always vertical with full labels. */
   declare drawer: boolean;
 
@@ -140,6 +154,7 @@ export class BkNav extends LitElement {
     this.label = "";
     this.collapsed = false;
     this.orientation = "vertical";
+    this.variant = "underline";
     this.drawer = false;
   }
 
@@ -151,6 +166,16 @@ export class BkNav extends LitElement {
     :host([orientation="horizontal"]:not([drawer])) .list {
       flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-1));
     }
+    /* The variants hand the mark of the current item to the items and groups of the row (they read it only when horizontal). */
+    :host([variant="pills"]), :host([variant="solid"]), :host([variant="text"]) { --_bk-nav-mark-bar: none; }
+    :host([variant="pills"]) {
+      --_bk-nav-mark-bg: var(--bk-nav-pill-bg, var(--bk-accent-soft)); --_bk-nav-mark-fg: var(--bk-nav-pill-fg, var(--bk-accent-text));
+      --_bk-nav-mark-radius: var(--bk-nav-pill-radius, var(--bk-radius-full));
+    }
+    :host([variant="solid"]) {
+      --_bk-nav-mark-bg: var(--bk-nav-solid-bg, var(--bk-accent-solid)); --_bk-nav-mark-fg: var(--bk-nav-solid-fg, var(--bk-on-accent));
+    }
+    :host([variant="text"]) { --_bk-nav-mark-fg: var(--bk-nav-text-fg, var(--bk-accent-text)); }
   `];
 
   protected updated(changed: PropertyValues) {
@@ -191,6 +216,9 @@ export class BkNav extends LitElement {
     </nav>`;
   }
 }
+
+/** Mark of the current item in a horizontal nav. */
+export type NavVariant = "underline" | "pills" | "solid" | "text";
 
 /** Names that the component already reported: one warning per name and page. */
 const warned = new Set<string>();

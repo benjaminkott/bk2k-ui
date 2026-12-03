@@ -12,7 +12,7 @@ import "./bk-grid.js";
 import "./bk-item.js";
 import "./bk-stack.js";
 
-type Args = { label: string; collapsed: boolean; orientation?: string };
+type Args = { label: string; collapsed: boolean; orientation?: string; variant?: string };
 
 const frame = (content: unknown, collapsed = false) =>
   html`<div class=${collapsed ? "demo-fit" : "demo-fw-xs"}>${content}</div>`;
@@ -39,7 +39,7 @@ const meta = {
   component: "bk-nav",
   subcomponents: { BkNavItem: "bk-nav-item", BkNavGroup: "bk-nav-group", BkNavDivider: "bk-nav-divider" },
   args: { label: "", collapsed: false },
-  argTypes: { orientation: { control: false } },
+  argTypes: { orientation: { control: false }, variant: { control: false } },
   render: (a) => frame(items(a), a.collapsed),
 } satisfies Meta<Args>;
 export default meta;
@@ -47,6 +47,30 @@ type Story = StoryObj<Args>;
 
 /** A navigation with items and groups; collapse it to a rail with the control. */
 export const Playground: Story = {};
+
+const row = (variant: string, label: string) => html`<bk-nav orientation="horizontal" variant=${variant} label=${label}>
+  <bk-nav-item href="#" current>Overview</bk-nav-item>
+  <bk-nav-item href="#" count="4">Issues</bk-nav-item>
+  <bk-nav-group label="Insights">
+    <bk-nav-item href="#">Activity</bk-nav-item>
+    <bk-nav-item href="#">Contributors</bk-nav-item>
+  </bk-nav-group>
+  <bk-nav-item href="#">Settings</bk-nav-item>
+</bk-nav>`;
+
+/**
+ * The mark of the current item in a horizontal nav. `underline` (the default) puts a bar at the bottom
+ * edge of the header. `pills` and `solid` fill the item, `text` only colours it. A vertical nav ignores
+ * `variant`.
+ */
+export const Variants: Story = {
+  render: () => html`<bk-stack>
+    ${row("underline", "Underline")}
+    ${row("pills", "Pills")}
+    ${row("solid", "Solid")}
+    ${row("text", "Text")}
+  </bk-stack>`,
+};
 
 /** Icons only; labels become tooltips, section headings dividers, counts dots. The "Projects" group (it has an icon) opens its items in a flyout on hover, focus or click. */
 export const Rail: Story = { args: { collapsed: true } };

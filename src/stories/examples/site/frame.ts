@@ -53,7 +53,7 @@ export function siteFrame(current: Page, content: unknown, opts: { sidebar?: unk
   const item = (page: Page, label: string) => html`<bk-nav-item href="#" ?current=${current === page}>${label}</bk-nav-item>`;
   return html`<bk-shell-app class="acme" data-bk-scope>
     ${brand("header")}
-    <bk-nav slot="nav" orientation="horizontal">
+    <bk-nav slot="nav" orientation="horizontal" variant="pills">
       ${item("home", "Product")}
       ${item("pricing", "Pricing")}
       ${item("docs", "Docs")}

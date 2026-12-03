@@ -392,13 +392,20 @@ export class BkNavGroup extends LitElement {
     .drop-button {
       position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1); height: var(--_bk-nav-item-h); margin: 0;
       padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline)); border: 0; background: none; white-space: nowrap;
-      border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); font: inherit;
+      border-radius: var(--_bk-nav-mark-radius, var(--bk-nav-item-radius, var(--bk-row-radius))); font: inherit;
       font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-nav-item-font-weight, var(--bk-weight-medium));
       color: var(--bk-nav-item-fg, var(--bk-text-muted));
     }
     .drop-button[aria-expanded="true"] { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
-    .drop-button.current { color: var(--bk-nav-item-current-fg, var(--bk-text)); }
+    /* The variant of the nav sets the mark of a group that holds the current page, as on an item. */
+    .drop-button.current:not([aria-expanded="true"]) { background: var(--_bk-nav-mark-bg, none); }
+    .drop-button.current {
+      color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-fg, var(--bk-text)));
+      --_bk-interactive-hover: var(--_bk-nav-mark-bg, var(--bk-nav-item-hover-bg, var(--bk-hover)));
+      --_bk-interactive-pressed: var(--_bk-nav-mark-bg, var(--bk-nav-item-pressed-bg, var(--bk-pressed)));
+    }
     .drop-button.current::after {
+      display: var(--_bk-nav-mark-bar, block);
       content: ""; position: absolute; left: var(--bk-nav-item-padding, var(--bk-row-pad-inline)); right: var(--bk-nav-item-padding, var(--bk-row-pad-inline));
       bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
       height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); border-radius: var(--bk-radius-full);

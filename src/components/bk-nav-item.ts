@@ -265,17 +265,22 @@ export class BkNavItem extends LitElement {
       margin-inline-start: var(--bk-space-1);
       background: var(--bk-nav-tooltip-count-bg, var(--bk-surface)); color: var(--bk-nav-tooltip-count-fg, var(--bk-text));
     }
-    /* Horizontal (tab row): no fill when current, an underline instead */
-    :host([horizontal]) .link { white-space: nowrap; }
+    /* Horizontal (tab row): the variant of the nav sets the mark of the current item (an underline by default) */
+    :host([horizontal]) .link { white-space: nowrap; border-radius: var(--_bk-nav-mark-radius, var(--bk-nav-item-radius, var(--bk-row-radius))); }
     :host([horizontal]) .link::before {
       inset: auto var(--bk-nav-item-padding, var(--bk-row-pad-inline)) calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
       width: auto; height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); top: auto;
-      background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid));
+      background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid)); display: var(--_bk-nav-mark-bar, block);
     }
     :host([horizontal][current]) .link {
-      background: var(--bk-nav-horizontal-current-bg, transparent); color: var(--bk-nav-item-current-fg, var(--bk-current-fg));
+      background: var(--_bk-nav-mark-bg, var(--bk-nav-horizontal-current-bg, transparent));
+      color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg)));
+      /* A filled mark stays under the pointer. */
+      --_bk-interactive-hover: var(--_bk-nav-mark-bg, var(--bk-nav-item-hover-bg, var(--bk-hover)));
+      --_bk-interactive-pressed: var(--_bk-nav-mark-bg, var(--bk-nav-item-pressed-bg, var(--bk-pressed)));
     }
-    @media (hover: hover) { :host([horizontal][current]) .link:hover { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); } }
+    :host([horizontal][current]) .icon { color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-icon-color, var(--bk-accent-text))); }
+    @media (hover: hover) { :host([horizontal][current]) .link:hover { background: var(--_bk-nav-mark-bg, var(--bk-nav-item-hover-bg, var(--bk-hover))); color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg))); } }
     :host([horizontal]) .label { overflow: visible; }
     @media (forced-colors: active) {
       :host([horizontal]) .link::before { background: Highlight; }

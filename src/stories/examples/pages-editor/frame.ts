@@ -31,7 +31,7 @@ export function pagesFrame(current: Module, content: TemplateResult, opts: Frame
       <bk-brand slot="header" href="#">
         <bk-icon-tile slot="start" icon="account-tree" variant="solid" tone="accent" size="sm"></bk-icon-tile>Pages
       </bk-brand>
-      <bk-nav slot="nav" orientation="horizontal" label="Modules">
+      <bk-nav slot="nav" orientation="horizontal" variant="text" label="Modules">
         ${item("editor", "Editor", "edit-note")}
         ${item("media", "Media", "photo-library")}
         ${item("history", "History", "history")}
