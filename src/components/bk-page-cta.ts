@@ -75,11 +75,11 @@ export class BkPageCta extends LitElement {
       margin: 0; max-inline-size: 100%; overflow-wrap: break-word; text-wrap: balance;
       ${headingType} font-size: var(--bk-page-cta-heading-font-size, var(--bk-type-h2));
       font-weight: var(--bk-page-cta-heading-font-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
-      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
+      line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading);
     }
     .body {
       max-inline-size: var(--bk-page-cta-measure, var(--bk-measure-lead)); text-wrap: pretty;
-      color: var(--bk-page-cta-body-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+      color: var(--bk-page-cta-body-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--bk-space-cluster); margin-block-start: var(--bk-space-2); }
     @media (forced-colors: active) { .box { border-color: CanvasText; } }

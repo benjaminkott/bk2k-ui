@@ -101,7 +101,7 @@ export const sliderStyles = css`
     position: absolute; left: 50%; bottom: calc(50% + var(--_bk-slider-thumb) / 2 + var(--bk-input-slider-bubble-gap, var(--bk-space-2)));
     translate: -50% 0; padding: var(--bk-space-0) var(--bk-space-1-5); border-radius: var(--bk-radius-sm); white-space: nowrap; pointer-events: none;
     background: var(--_bk-slider-bubble-bg); color: var(--bk-input-slider-bubble-fg, var(--bk-on-accent)); box-shadow: var(--bk-shadow-control);
-    font-size: var(--bk-text-xs); line-height: var(--bk-leading-tight); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums;
+    font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums;
     opacity: 0; scale: 0.9; transform-origin: bottom center; transition: opacity var(--bk-duration-fast), scale var(--bk-duration-fast) var(--bk-ease);
   }
   /* The point: a small square turned by 45 degrees, half under the label. */

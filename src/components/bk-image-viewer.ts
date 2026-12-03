@@ -326,7 +326,7 @@ export class BkImageViewer extends LitElement {
 
     .foot { display: grid; justify-items: center; gap: var(--bk-space-3); padding: var(--_bk-image-viewer-pad); min-width: 0; }
     .caption {
-      margin: 0; max-width: var(--bk-measure-prose); text-align: center; line-height: var(--bk-leading-body);
+      margin: 0; max-width: var(--bk-measure-prose); text-align: center; line-height: var(--bk-line-height-body);
       font-size: var(--bk-image-viewer-caption-size, var(--bk-type-body));
       color: var(--bk-image-viewer-caption-color, var(--_bk-image-viewer-fg));
     }

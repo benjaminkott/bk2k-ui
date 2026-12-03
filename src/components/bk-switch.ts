@@ -33,6 +33,7 @@ import { ToggleControl } from "../internal/toggle-control.js";
  * @cssprop --bk-switch-border-hover - Track outline on hover when off (default --bk-line-hover).
  * @cssprop --bk-switch-thumb - Knob colour (default --bk-thumb).
  * @cssprop --bk-switch-thumb-shadow - Knob shadow (default --bk-shadow-control).
+ * @cssprop --bk-switch-thumb-stretch - How far the knob stretches while the user presses the switch, as a share of the track height (default 0.3).
  * @cssprop --bk-switch-width-labelled - Track width with `state-labels` (default 2.6 × the track height).
  * @cssprop --bk-switch-state-fg - Colour of the state text when off (default --bk-text).
  * @cssprop --bk-switch-state-fg-on - Colour of the state text when on (default --bk-on-accent).
@@ -87,14 +88,21 @@ export class BkSwitch extends ToggleControl {
       background: var(--bk-switch-track, var(--bk-line-mid)); box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-switch-border, var(--bk-line-strong));
       transition: background-color var(--bk-duration) var(--bk-ease);
     }
+    /*
+     * While the user presses the switch, the knob stretches toward the other end (--_bk-switch-stretch), as
+     * the knob of a slider grows while held. A knob that is on keeps its end and stretches inward.
+     * The knob moves with inset-inline-start, not with translate: a transform paints between the pixels, and
+     * the knob then sits off the centre of a track that stands on half a pixel.
+     */
     .thumb {
+      --_bk-switch-stretch: 0px;
       position: absolute; top: var(--_bk-switch-inset); inset-inline-start: var(--_bk-switch-inset);
-      width: calc(var(--_bk-switch-h) - 2 * var(--_bk-switch-inset)); height: calc(var(--_bk-switch-h) - 2 * var(--_bk-switch-inset));
+      width: calc(var(--_bk-switch-h) - 2 * var(--_bk-switch-inset) + var(--_bk-switch-stretch)); height: calc(var(--_bk-switch-h) - 2 * var(--_bk-switch-inset));
       border-radius: max(0px, calc(var(--_bk-switch-radius) - var(--_bk-switch-inset))); background: var(--bk-switch-thumb, var(--bk-thumb)); box-shadow: var(--bk-switch-thumb-shadow, var(--bk-shadow-control));
-      transition: translate var(--bk-duration) var(--bk-ease);
+      transition: inset-inline-start var(--bk-duration) var(--bk-ease), width var(--bk-duration-fast) var(--bk-ease);
     }
     @media (hover: hover) { :host(:not([disabled]):not(:state(disabled)):not([checked])) label:hover .indicator { box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-switch-border-hover, var(--bk-line-hover)); } }
-    :host(:not([disabled]):not(:state(disabled))) label:active .thumb { scale: 0.9; }
+    :host(:not([disabled]):not(:state(disabled))) label:active .thumb { --_bk-switch-stretch: calc(var(--bk-switch-thumb-stretch, 0.3) * var(--_bk-switch-h)); }
     :host([invalid]) .indicator, :host(:state(invalid)) .indicator { box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-danger-solid); }
     .state {
       position: absolute; inset-block: 0; inset-inline-end: calc(var(--_bk-switch-h) / 3); display: grid; align-items: center;
@@ -104,8 +112,7 @@ export class BkSwitch extends ToggleControl {
     :host([checked]) .state { inset-inline-end: auto; inset-inline-start: calc(var(--_bk-switch-h) / 3); color: var(--bk-switch-state-fg-on, var(--bk-on-accent)); }
     :host([checked]) .indicator { background: var(--bk-switch-track-on, var(--bk-accent-fill)); box-shadow: none; }
     @media (hover: hover) { :host([checked]:not([disabled]):not(:state(disabled))) label:hover .indicator { background: var(--bk-switch-track-on-hover, var(--bk-accent-fill-hover)); } }
-    :host([checked]) .thumb { translate: calc(var(--_bk-switch-w) - var(--_bk-switch-h)) 0; }
-    :host([checked]:dir(rtl)) .thumb { translate: calc(var(--_bk-switch-h) - var(--_bk-switch-w)) 0; }
+    :host([checked]) .thumb { inset-inline-start: calc(var(--_bk-switch-w) - var(--_bk-switch-h) + var(--_bk-switch-inset) - var(--_bk-switch-stretch)); }
   `];
 
   protected inputAttrs() {

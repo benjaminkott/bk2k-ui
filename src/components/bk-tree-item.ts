@@ -192,7 +192,7 @@ export class BkTreeItem extends LitElement {
       padding-inline: calc(var(--bk-tree-item-padding, var(--bk-row-pad-inline)) + var(--_bk-tree-item-depth) * var(--bk-tree-indent, var(--bk-space-4))) var(--bk-tree-item-padding, var(--bk-row-pad-inline));
       border-radius: var(--bk-tree-item-radius, var(--bk-row-radius));
       font-size: var(--bk-tree-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-tree-item-font-weight, var(--bk-weight-regular));
-      line-height: var(--bk-leading-tight); color: var(--bk-tree-item-fg, var(--bk-text-muted));
+      line-height: var(--bk-line-height-tight); color: var(--bk-tree-item-fg, var(--bk-text-muted));
       text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
       transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
     }

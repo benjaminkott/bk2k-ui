@@ -123,7 +123,7 @@ export class BkMessageApproval extends LitElement {
       border: var(--bk-border-width) solid var(--bk-message-approval-border, var(--_bk-appr-solid));
       border-radius: var(--bk-message-approval-radius, var(--bk-radius-container, var(--bk-radius-md)));
     }
-    .heading { display: flex; align-items: center; gap: var(--bk-space-1-5); margin: 0; font-size: inherit; font-weight: var(--bk-weight-semibold); line-height: var(--bk-leading-heading); }
+    .heading { display: flex; align-items: center; gap: var(--bk-space-1-5); margin: 0; font-size: inherit; font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-heading); }
     .heading bk-icon { flex: none; --bk-icon-size: var(--bk-icon-md); color: var(--_bk-appr-text); }
     .detail { min-width: 0; }
     .detail[hidden] { display: none; }

@@ -236,6 +236,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *   --bk-features|-display|-heading   font-feature-settings of body, display and heading text
      *                                     (default normal): "ss01", "tnum", "case"
      *   The tracking and leading of each role are the declared --bk-tracking-* and --bk-leading-*.
+     *   Components read the leading through --bk-line-height-*: the line in whole pixels.
      *   --bk-focus-color       colour of the keyboard focus ring and the focused field border
      *                          (default --bk-accent-solid)
      * Looks made of the knobs of form: looks.ts; palettes of the colours and their knobs: palettes.ts.
@@ -436,6 +437,15 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-heading-wrap: balance; /* text-wrap of headings: even lines, no single word on the last line */
     --bk-body-wrap: pretty; /* text-wrap of running text: no orphan on the last line */
     --bk-type-eyebrow: var(--bk-text-xs); /* uppercase eyebrows and group labels, with --bk-tracking-label */
+    /*
+     * Line heights in whole pixels: the leading of a role (--bk-leading-*) times the size of the text, rounded
+     * up. A line of 19.5px puts all that follows on half a pixel, and edges and centred parts then blur. Use these
+     * for line-height and for heights that follow a line; 1em is the size of the element that uses them.
+     */
+    --bk-line-height-body: round(up, calc(var(--bk-leading-body) * 1em), 1px);
+    --bk-line-height-tight: round(up, calc(var(--bk-leading-tight) * 1em), 1px);
+    --bk-line-height-heading: round(up, calc(var(--bk-leading-heading) * 1em), 1px);
+    --bk-line-height-display: round(up, calc(var(--bk-leading-display) * 1em), 1px);
     --bk-row-height: calc(32px * var(--bk-text-scale) * var(--bk-control-scale)); /* minimum height of a selectable row at the default size */
     --bk-radius-xs: calc(4px * var(--bk-radius-scale));
     --bk-radius-sm: calc(6px * var(--bk-radius-scale));

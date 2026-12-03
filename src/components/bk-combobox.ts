@@ -228,7 +228,7 @@ export class BkCombobox extends ChoiceField {
       display: flex; align-items: center; gap: var(--bk-listbox-option-gap, var(--bk-row-gap));
       min-height: var(--_bk-opt-height);
       padding: var(--_bk-opt-pad-block) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
-      font-size: var(--bk-listbox-option-font-size, var(--bk-type-body)); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-listbox-option-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-tight);
       color: var(--bk-combobox-status-color, var(--bk-text-muted));
     }
     .status bk-spinner { --bk-spinner-size: var(--bk-icon-sm); }

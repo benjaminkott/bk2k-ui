@@ -303,7 +303,7 @@ export class BkInputFile extends FormControl {
       background: var(--bk-input-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-input-file-fg, var(--bk-text-muted));
       border: var(--bk-border-width) dashed var(--bk-input-file-border, var(--bk-line-mid));
       border-radius: var(--bk-input-file-radius, var(--bk-radius-control, var(--bk-radius-md)));
-      font-size: var(--_bk-input-file-font); line-height: var(--bk-leading-tight); text-align: center;
+      font-size: var(--_bk-input-file-font); line-height: var(--bk-line-height-tight); text-align: center;
       cursor: pointer; transition: border-color var(--bk-duration-fast), background-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
     }
     .zone bk-icon { --bk-icon-size: var(--_bk-input-file-icon-size); color: var(--bk-input-file-icon-color, currentColor); }
@@ -341,7 +341,7 @@ export class BkInputFile extends FormControl {
       background: var(--bk-input-file-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-text);
       border: var(--bk-border-width) solid var(--bk-input-file-file-border, var(--bk-line));
       border-radius: var(--_bk-input-file-row-radius);
-      font-size: var(--bk-type-small); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-type-small); line-height: var(--bk-line-height-tight);
     }
     .file.failed { border-color: var(--bk-input-file-file-failed-border, var(--bk-danger-solid)); }
     /* The box of the thumbnail or icon: concentric with the corner of the row. */
@@ -393,7 +393,7 @@ export class BkInputFile extends FormControl {
     .tile.failed { border-color: var(--bk-input-file-file-failed-border, var(--bk-danger-solid)); color: var(--bk-danger-text); }
     .tile .thumb { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; background: none; }
     .tile .thumb:focus-visible { outline-offset: var(--bk-focus-offset-inset); }
-    .tile-file { display: grid; justify-items: center; gap: var(--bk-space-1); max-inline-size: 100%; padding: var(--bk-space-1-5); font-size: var(--bk-text-xs); line-height: var(--bk-leading-tight); }
+    .tile-file { display: grid; justify-items: center; gap: var(--bk-space-1); max-inline-size: 100%; padding: var(--bk-space-1-5); font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight); }
     .tile-file bk-icon { --bk-icon-size: var(--bk-icon-lg); }
     .tile-file .name { max-inline-size: 100%; color: var(--bk-text); }
     .tile > bk-spinner { position: absolute; --bk-spinner-size: var(--bk-icon-md); }
@@ -412,7 +412,7 @@ export class BkInputFile extends FormControl {
       display: grid; place-content: center; justify-items: center; gap: var(--bk-space-1); padding: var(--bk-space-1); margin: 0;
       background: var(--bk-input-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-input-file-fg, var(--bk-text-muted));
       border: var(--bk-border-width) dashed var(--bk-input-file-border, var(--bk-line-mid));
-      font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular); line-height: var(--bk-leading-tight); text-align: center; text-decoration: none;
+      font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular); line-height: var(--bk-line-height-tight); text-align: center; text-decoration: none;
       cursor: pointer; outline: none; transition: border-color var(--bk-duration-fast), background-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
     }
     .tiles ::slotted(button[slot="actions"])::before { content: none; }

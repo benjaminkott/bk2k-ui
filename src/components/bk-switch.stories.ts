@@ -62,7 +62,7 @@ export const StateLabels: StoryObj<Args> = {
   </bk-stack>`,
 };
 
-/** Every cell shows the state a real pointer or Tab gives. */
+/** Every cell shows the state a real pointer or Tab gives. A pressed knob stretches toward the other end. */
 export const States: StoryObj<Args> = {
   name: "States",
   render: () => html`<bk-grid min="200px">
@@ -71,6 +71,7 @@ export const States: StoryObj<Args> = {
     <bk-switch data-state="active">Pressed</bk-switch>
     <bk-switch data-state="focus">Focus</bk-switch>
     <bk-switch checked data-state="hover">Checked, hover</bk-switch>
+    <bk-switch checked data-state="active">Checked, pressed</bk-switch>
     <bk-switch checked data-state="focus">Checked, focus</bk-switch>
     <bk-switch disabled>Disabled</bk-switch>
     <bk-switch checked disabled>Checked, disabled</bk-switch>

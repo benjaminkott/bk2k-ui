@@ -217,7 +217,7 @@ export class BkInputInline extends LitElement {
       position: absolute; inset-block-start: calc(100% + var(--_bk-inline-py) + var(--bk-space-1)); inset-inline-start: calc(-1 * var(--_bk-inline-px)); z-index: 1;
       padding: var(--bk-space-1) var(--bk-space-2); border-radius: var(--bk-radius-sm);
       background: var(--bk-input-inline-error-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-input-inline-error-shadow, var(--bk-layer-overlay-shadow));
-      color: var(--bk-input-inline-error-color, var(--bk-danger-text)); font-size: var(--bk-type-small); font-weight: var(--bk-weight-regular); line-height: var(--bk-leading-tight);
+      color: var(--bk-input-inline-error-color, var(--bk-danger-text)); font-size: var(--bk-type-small); font-weight: var(--bk-weight-regular); line-height: var(--bk-line-height-tight);
       white-space: nowrap; text-transform: none; letter-spacing: normal;
     }
     @media (forced-colors: active) { .pencil { opacity: 1; } input { border-color: Highlight; } }

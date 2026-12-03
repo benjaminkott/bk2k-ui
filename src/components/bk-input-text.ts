@@ -215,7 +215,7 @@ export class BkInputText extends TextField {
       align-items: flex-start; padding-block: var(--bk-space-2);
       border-radius: var(--bk-field-multiline-radius, min(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))), var(--bk-radius-lg)));
     }
-    textarea { resize: vertical; min-height: var(--bk-input-textarea-min-height, 5lh); line-height: var(--bk-leading); }
+    textarea { resize: vertical; min-height: var(--bk-input-textarea-min-height, 5lh); line-height: var(--bk-line-height-body); }
     /* Unstyled browser UI: the clear and reveal buttons replace it. */
     input::-webkit-search-cancel-button, input::-webkit-search-decoration { appearance: none; display: none; }
     input::-ms-clear, input::-ms-reveal { display: none; }

@@ -116,7 +116,9 @@ export class BkRadio extends LitElement {
     .base {
       flex: 1; display: flex; align-items: flex-start; gap: var(--bk-radio-gap, var(--bk-space-inline)); min-width: 0;
       position: relative; min-height: var(--bk-space-6); padding-block: var(--bk-space-0);
-      color: var(--bk-radio-fg, var(--bk-text)); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-leading-tight);
+      color: var(--bk-radio-fg, var(--bk-text)); font-size: var(--_bk-toggle-control-fs);
+      /* Whole pixels, so the circle does not stand on half a pixel (see toggle-control.ts). */
+      line-height: var(--bk-line-height-tight);
       user-select: none;
     }
     .base::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
@@ -124,7 +126,7 @@ export class BkRadio extends LitElement {
     .control {
       flex: none; display: grid; place-items: center; width: var(--_bk-radio-size); height: var(--_bk-radio-size);
       /* The circle centres on the first line of the label (the 1px is the padding of .text). */
-      margin-top: calc((var(--_bk-toggle-control-fs) * var(--bk-leading-tight) - var(--_bk-radio-size)) / 2 + 1px);
+      margin-top: round(calc((round(up, calc(var(--_bk-toggle-control-fs) * var(--bk-leading-tight)), 1px) - var(--_bk-radio-size)) / 2 + 1px), 1px);
       border-radius: var(--bk-radius-full);
       background: var(--bk-radio-bg, var(--bk-surface)); border: var(--bk-border-width) solid var(--bk-radio-border, var(--bk-line-strong)); box-shadow: var(--bk-shadow-control);
       transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast);

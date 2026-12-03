@@ -486,7 +486,7 @@ export class BkVideo extends LitElement {
       inline-size: fit-content; max-inline-size: calc(100% - 2 * var(--_bk-video-inset)); text-align: center; white-space: pre-line;
       padding: var(--bk-space-0) var(--bk-space-2); border-radius: var(--bk-radius-sm);
       background: var(--bk-video-caption-bg, var(--bk-media-backdrop)); color: var(--bk-video-caption-fg, var(--bk-on-media));
-      font-size: var(--bk-video-caption-size, var(--bk-type-body)); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-video-caption-size, var(--bk-type-body)); line-height: var(--bk-line-height-tight);
       transition: translate var(--bk-duration) var(--bk-ease);
     }
     /* Above the bar while the bar shows. */

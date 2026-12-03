@@ -160,7 +160,7 @@ export class BkNavItem extends LitElement {
       padding-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_bk-nav-indent, 0px));
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
       font: inherit; font-size: var(--bk-nav-item-font-size, var(--bk-text-sm));
-      font-weight: var(--_bk-nav-tree-item-weight, var(--bk-nav-item-font-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-tight);
+      font-weight: var(--_bk-nav-tree-item-weight, var(--bk-nav-item-font-weight, var(--bk-weight-medium))); line-height: var(--bk-line-height-tight);
       color: var(--bk-nav-item-fg, var(--bk-text-muted)); text-decoration: none; user-select: none;
       /* Shared interaction states (interactive) with the nav tokens; inside the clipping sidebar / rail the ring goes inside the item */
       --_bk-interactive-hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
@@ -230,7 +230,7 @@ export class BkNavItem extends LitElement {
     .row.two { align-items: flex-start; }
     .row.two .actions {
       block-size: calc(1lh + 2 * var(--bk-space-1));
-      font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); line-height: var(--bk-line-height-tight);
     }
     .row.has-actions:focus-within .actions { display: flex; }
     .row.has-actions:focus-within .end { display: none; }

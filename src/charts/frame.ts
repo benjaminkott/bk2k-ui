@@ -415,10 +415,10 @@ export const chartStyles = [srOnly, interactive, css`
   .heading {
     font-size: var(--bk-chart-heading-size, var(--bk-type-lead));
     font-weight: var(--bk-chart-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}
-    line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); color: var(--bk-chart-heading-color, var(--bk-text));
+    line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); color: var(--bk-chart-heading-color, var(--bk-text));
   }
-  .description { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-description-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
-  .summary { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
+  .description { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-description-color, var(--bk-text-muted)); line-height: var(--bk-line-height-body); }
+  .summary { margin: 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-line-height-body); }
   .tools { display: flex; justify-content: flex-end; }
   .toggle {
     flex: none; font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium);
@@ -457,7 +457,7 @@ export const chartStyles = [srOnly, interactive, css`
     background: var(--bk-chart-tooltip-bg, var(--bk-layer-overlay-bg)); color: var(--bk-text);
     border: var(--bk-border-width) solid var(--bk-chart-tooltip-border, var(--bk-layer-overlay-border));
     box-shadow: var(--bk-chart-tooltip-shadow, var(--bk-layer-overlay-shadow));
-    font-size: var(--bk-text-xs); line-height: var(--bk-leading-tight);
+    font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight);
   }
   .tip:not(:popover-open) { display: none; }
   .tip-title { color: var(--bk-text-muted); margin-bottom: var(--bk-space-1); }

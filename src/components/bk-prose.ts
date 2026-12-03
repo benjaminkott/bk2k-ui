@@ -104,7 +104,7 @@ function closeFence(block: string) {
  * @csspart caret - The caret at the end of the text while `streaming`.
  * @cssprop --bk-prose-fg - Text colour (default inherited).
  * @cssprop --bk-prose-font-size - Font size of the text (default --bk-type-body).
- * @cssprop --bk-prose-line-height - Line height (default --bk-leading-body).
+ * @cssprop --bk-prose-line-height - Line height (default --bk-line-height-body).
  * @cssprop --bk-prose-gap - Space after paragraphs, lists, code blocks and tables (default --bk-space-3).
  * @cssprop --bk-prose-measure - Widest a paragraph, list, quote or heading gets (default --bk-measure-prose).
  * @cssprop --bk-prose-muted - Colour of list markers and quotes (default --bk-text-muted).
@@ -199,7 +199,7 @@ export class BkProse extends LitElement {
   static styles = [base, css`
     :host {
       display: block; min-width: 0; color: var(--bk-prose-fg, inherit);
-      font-size: var(--bk-prose-font-size, var(--bk-type-body)); line-height: var(--bk-prose-line-height, var(--bk-leading-body));
+      font-size: var(--bk-prose-font-size, var(--bk-type-body)); line-height: var(--bk-prose-line-height, var(--bk-line-height-body));
       --_bk-prose-gap: var(--bk-prose-gap, var(--bk-space-3));
       --_bk-prose-muted: var(--bk-prose-muted, var(--bk-text-muted));
       --_bk-prose-radius: var(--bk-prose-radius, var(--bk-radius-md));
@@ -212,7 +212,7 @@ export class BkProse extends LitElement {
     h1, h2, h3, h4, h5, h6 {
       margin: var(--bk-space-4) 0 var(--bk-space-2); ${headingType}
       font-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
-      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
+      line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
     /* A heading with an id is a link target: it stops below a sticky header. */
     :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-block-start: var(--bk-prose-scroll-margin, calc(var(--bk-height-header) + var(--bk-space-4))); }

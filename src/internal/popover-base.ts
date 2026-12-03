@@ -79,7 +79,7 @@ export class PopoverBase extends LitElement {
       --_bk-popup-max-width: var(--bk-popover-max-width, var(--bk-popup-width-lg));
       --_bk-popup-max-height: var(--bk-popover-max-height, var(--bk-popup-height-lg));
       width: max-content;
-      font-size: var(--bk-popover-font-size, var(--bk-text-md)); line-height: var(--bk-leading);
+      font-size: var(--bk-popover-font-size, var(--bk-text-md)); line-height: var(--bk-line-height-body);
     }
     .panel:focus { outline: none; }
     /* The bottom sheet: below --bk-sheet-below the panel rises from the bottom edge over a scrim. */

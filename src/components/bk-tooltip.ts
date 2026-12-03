@@ -109,7 +109,7 @@ export class BkTooltip extends LitElement {
       border: var(--bk-border-width) solid transparent; border-radius: var(--bk-tooltip-radius, var(--bk-radius-sm));
       box-shadow: var(--bk-tooltip-shadow, var(--bk-layer-overlay-shadow));
       font-family: var(--bk-font); font-size: var(--bk-tooltip-font-size, var(--bk-text-xs));
-      font-weight: var(--bk-tooltip-font-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-tight);
+      font-weight: var(--bk-tooltip-font-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-tight);
       text-align: start; overflow-wrap: break-word; white-space: normal;
       --_bk-tooltip-from: 0 var(--bk-space-0);
       opacity: 0; translate: var(--_bk-tooltip-from);

@@ -47,7 +47,7 @@ export class BkPresenceCursor extends LitElement {
     .name {
       margin-inline-start: var(--bk-space-2); padding: var(--bk-presence-cursor-padding, var(--bk-space-0) var(--bk-space-1-5));
       border-radius: var(--bk-presence-cursor-radius, var(--bk-radius-sm)); background: var(--_bk-presence-cursor-c); color: var(--bk-presence-cursor-fg, var(--_bk-hue-fg));
-      font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); line-height: var(--bk-leading-tight); white-space: nowrap;
+      font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-tight); white-space: nowrap;
     }
     @media (forced-colors: active) { .name { border: var(--bk-border-width) solid CanvasText; } .arrow path { fill: CanvasText; } }
   `];

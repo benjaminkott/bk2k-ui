@@ -377,7 +377,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     :host([block][align="start"]) { --_bk-button-justify: start; --_bk-button-wrap: wrap; }
     /* A block button is a row; with --bk-button-text-wrap: wrap a long label wraps, and the button grows with it. */
     :host([block]) .control {
-      height: auto; min-height: var(--_bk-button-h); text-wrap-mode: var(--bk-button-text-wrap, var(--_bk-button-wrap, wrap)); text-align: var(--bk-button-justify, var(--_bk-button-justify, center)); line-height: var(--bk-leading-tight);
+      height: auto; min-height: var(--_bk-button-h); text-wrap-mode: var(--bk-button-text-wrap, var(--_bk-button-wrap, wrap)); text-align: var(--bk-button-justify, var(--_bk-button-justify, center)); line-height: var(--bk-line-height-tight);
       justify-content: var(--bk-button-justify, var(--_bk-button-justify, center));
       padding-block: var(--bk-button-padding-block, var(--bk-space-1-5));
     }

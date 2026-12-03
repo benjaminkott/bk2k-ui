@@ -41,7 +41,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-skeleton-width - Width (default 100%; for `circle` its size).
  * @cssprop --bk-skeleton-height - Height of a block, or the diameter of a circle (default from `size`).
  * @cssprop --bk-skeleton-aspect-ratio - Aspect ratio of a block, for example `16 / 9`; set --bk-skeleton-height to `auto` with it (default auto).
- * @cssprop --bk-skeleton-line-height - Height of one text line incl. the gap (default 1lh of the text: --bk-leading).
+ * @cssprop --bk-skeleton-line-height - Height of one text line with its gap (default --bk-line-height-body: one line of body text in whole pixels).
  * @cssprop --bk-skeleton-line-thickness - Height of the bar in a text line (default 0.7em).
  * @cssprop --bk-skeleton-last-line-width - Width of the last of several lines (default 60%).
  * @cssprop --bk-skeleton-duration - One pass of the shimmer (default 1.6s, scaled by --bk-motion).
@@ -84,7 +84,7 @@ export class BkSkeleton extends LitElement {
       inline-size: var(--bk-skeleton-width, 100%);
       --_bk-skeleton-bg: var(--bk-skeleton-bg, var(--bk-track));
       --_bk-skeleton-radius: var(--bk-skeleton-radius, var(--bk-radius-xs));
-      --_bk-skeleton-line: var(--bk-skeleton-line-height, calc(1em * var(--bk-leading)));
+      --_bk-skeleton-line: var(--bk-skeleton-line-height, var(--bk-line-height-body));
     }
     :host([variant="text"][size="sm"]) { font-size: var(--bk-text-sm); }
     :host([variant="text"][size="md"]) { font-size: var(--bk-text-md); }

@@ -124,8 +124,9 @@ export const srOnly = css`
 export const fieldStyles = css`
   ${srOnly}
   .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-field-gap, var(--bk-space-1)); min-width: 0; } /* long values ellipsize instead of widening the field */
+  /* Label, hint and error set their own line, in whole pixels: an inherited 1.5 × 13px puts the control on half a pixel. */
   .label {
-    font-size: var(--bk-field-label-size, var(--bk-label-size, var(--bk-type-small)));
+    font-size: var(--bk-field-label-size, var(--bk-label-size, var(--bk-type-small))); line-height: var(--bk-line-height-body);
     font-weight: var(--bk-field-label-weight, var(--bk-label-weight, var(--bk-weight-medium)));
     font-family: var(--bk-font-label, inherit);
     text-transform: var(--bk-label-transform, none); letter-spacing: var(--bk-label-tracking, normal);
@@ -137,11 +138,11 @@ export const fieldStyles = css`
   .label-row ::slotted(*) { margin-block: min(0px, calc((1lh - var(--bk-control-sm)) / 2)); }
   .req { color: var(--bk-field-required-color, var(--bk-danger-text)); margin-inline-start: var(--bk-space-0); }
   .opt { color: var(--bk-field-optional-color, var(--bk-text-muted)); font-weight: var(--bk-weight-regular); text-transform: none; letter-spacing: normal; }
-  .hint { font-size: var(--bk-text-xs); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
-  .error { font-size: var(--bk-text-xs); color: var(--bk-field-error-color, var(--bk-danger-text)); }
+  .hint { font-size: var(--bk-text-xs); line-height: var(--bk-line-height-body); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
+  .error { font-size: var(--bk-text-xs); line-height: var(--bk-line-height-body); color: var(--bk-field-error-color, var(--bk-danger-text)); }
   .foot { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--bk-space-inline); }
   .foot > :not(.foot-end) { flex: 1; min-width: 0; }
-  .foot-end { flex: none; font-size: var(--bk-text-xs); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
+  .foot-end { flex: none; font-size: var(--bk-text-xs); line-height: var(--bk-line-height-body); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
 `;
 
 /**
@@ -324,7 +325,7 @@ export const groupLabel = css`
     text-transform: var(--bk-group-label-transform, var(--bk-label-transform, none));
     letter-spacing: var(--bk-group-label-tracking, var(--bk-label-tracking, normal));
     color: var(--_bk-group-label-color, var(--bk-group-label-color, var(--bk-text-muted)));
-    line-height: var(--bk-leading-tight); user-select: none;
+    line-height: var(--bk-line-height-tight); user-select: none;
   }
 `;
 

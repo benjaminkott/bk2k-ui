@@ -133,7 +133,7 @@ export class BkStat extends LitElement {
     .root { display: flex; align-items: center; gap: var(--bk-stat-start-gap, var(--bk-space-3)); min-width: 0; block-size: 100%; }
     .start { display: flex; flex: none; }
     .stat { flex: 1; align-self: stretch; display: flex; flex-direction: column; gap: var(--bk-stat-gap, var(--bk-space-1)); min-width: 0; }
-    .label { font-size: var(--bk-stat-label-size, var(--bk-type-small)); color: var(--bk-stat-label-color, var(--bk-text-muted)); line-height: var(--bk-leading-tight); }
+    .label { font-size: var(--bk-stat-label-size, var(--bk-type-small)); color: var(--bk-stat-label-color, var(--bk-text-muted)); line-height: var(--bk-line-height-tight); }
     .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--bk-space-1); min-width: 0; }
     .value {
       font-size: var(--_bk-stat-size); font-weight: var(--bk-stat-value-weight, var(--bk-weight-semibold));
@@ -150,7 +150,7 @@ export class BkStat extends LitElement {
     /* The line of the unit is not taller than the value: a stat with a unit is as tall as one without. */
     .unit { font-size: var(--bk-type-small); line-height: var(--bk-leading-solid); color: var(--bk-text-muted); }
     :host([size="lg"]) .unit { font-size: var(--bk-type-lead); }
-    .delta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--bk-space-1); font-size: var(--bk-type-small); line-height: var(--bk-leading-tight); }
+    .delta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--bk-space-1); font-size: var(--bk-type-small); line-height: var(--bk-line-height-tight); }
     .change { display: inline-flex; align-items: center; gap: var(--bk-space-0); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums; }
     .good { color: var(--bk-stat-good, var(--bk-success-text)); }
     .bad { color: var(--bk-stat-bad, var(--bk-danger-text)); }

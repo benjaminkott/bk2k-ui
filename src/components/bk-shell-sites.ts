@@ -60,7 +60,7 @@ export class BkShellSites extends LitElement {
     :host {
       display: block; color-scheme: dark; --bk-bg-dark: var(--bk-ink-lightness, 0.22); --bk-dark-true: 1;
       background: var(--bk-shell-sites-bg, var(--bk-bg)); color: var(--bk-text);
-      font-size: var(--bk-shell-sites-font-size, var(--bk-text-sm)); line-height: var(--bk-leading-tight, 1.25);
+      font-size: var(--bk-shell-sites-font-size, var(--bk-text-sm)); line-height: var(--bk-line-height-tight);
     }
     /* The padding of the app header (bk-shell-app): the text of the first link starts where the brand starts. */
     .row {

@@ -92,9 +92,9 @@ export const messageStyles = css`
     margin-block-start: calc((1lh - var(--bk-icon-md)) / 2); color: var(--_bk-msg-icon-color, var(--_bk-message-tone-text));
   }
   /* With a heading the first line is the heading's: the icon centres on its line height. */
-  .box:has(.heading) .icon { margin-block-start: calc((1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2); }
+  .box:has(.heading) .icon { margin-block-start: round(calc((var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px); }
   .content { flex: 1; min-width: 0; display: grid; gap: var(--_bk-msg-content-gap); }
-  .heading, ::slotted([slot="heading"]) { margin: 0; font-size: inherit; font-weight: var(--bk-weight-semibold); line-height: var(--bk-leading-heading); }
+  .heading, ::slotted([slot="heading"]) { margin: 0; font-size: inherit; font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-heading); }
   .message { overflow-wrap: anywhere; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
 `;

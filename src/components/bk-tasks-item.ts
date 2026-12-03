@@ -132,7 +132,7 @@ export class BkTasksItem extends LitElement {
     :host([open]:state(expandable)) .row { background: var(--bk-tasks-item-open-bg, var(--bk-selected)); }
     .heading { margin: 0; font: inherit; }
     /* The symbol and the chevron stand on the first line of the title. */
-    .symbol, .chevron { flex: none; display: grid; place-items: center; block-size: 1lh; line-height: var(--bk-leading-heading); }
+    .symbol, .chevron { flex: none; display: grid; place-items: center; block-size: 1lh; line-height: var(--bk-line-height-heading); }
     .symbol { inline-size: var(--_bk-tasks-item-sym); --bk-icon-size: var(--_bk-tasks-item-sym); --bk-spinner-size: var(--_bk-tasks-item-sym); color: var(--bk-tasks-item-muted-fg, var(--bk-text-muted)); }
     :host([state="done"]) .symbol { color: var(--bk-tasks-item-done-fg, var(--bk-success-text)); }
     :host([state="running"]) .symbol { color: var(--bk-tasks-item-running-fg, var(--bk-accent-text)); }
@@ -140,15 +140,15 @@ export class BkTasksItem extends LitElement {
     :host([state="error"]) .symbol { color: var(--bk-tasks-item-error-fg, var(--bk-danger-text)); }
     .text { flex: 1 1 auto; min-inline-size: 0; display: flex; flex-direction: column; }
     .title {
-      overflow-wrap: anywhere; font-size: var(--bk-type-body); line-height: var(--bk-leading-heading);
+      overflow-wrap: anywhere; font-size: var(--bk-type-body); line-height: var(--bk-line-height-heading);
       font-weight: var(--bk-tasks-item-title-weight, var(--bk-weight-regular));
     }
     .description {
-      color: var(--bk-tasks-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-type-small); line-height: var(--bk-leading-body);
+      color: var(--bk-tasks-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-type-small); line-height: var(--bk-line-height-body);
     }
     .end {
       flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); block-size: 1lh;
-      line-height: var(--bk-leading-heading); color: var(--bk-tasks-item-end-fg, var(--bk-text-muted));
+      line-height: var(--bk-line-height-heading); color: var(--bk-tasks-item-end-fg, var(--bk-text-muted));
       font-size: var(--bk-type-small); font-variant-numeric: tabular-nums;
     }
     .chevron { inline-size: var(--bk-icon-md); color: var(--bk-text-muted); --bk-icon-size: var(--bk-icon-md); }

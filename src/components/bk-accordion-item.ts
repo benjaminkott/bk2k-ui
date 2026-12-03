@@ -133,7 +133,7 @@ export class BkAccordionItem extends LitElement {
       padding: calc(var(--_bk-accordion-item-pad) - var(--_bk-accordion-item-inset)) var(--_bk-accordion-item-pad-inline);
       border-radius: var(--bk-accordion-radius, var(--bk-radius-md));
       font: inherit; font-family: var(--bk-font); font-size: var(--bk-accordion-font-size, var(--bk-type-body));
-      font-weight: var(--bk-accordion-font-weight, var(--_bk-accordion-weight, var(--bk-weight-medium))); line-height: var(--bk-leading-heading);
+      font-weight: var(--bk-accordion-font-weight, var(--_bk-accordion-weight, var(--bk-weight-medium))); line-height: var(--bk-line-height-heading);
       color: var(--bk-accordion-fg, var(--bk-text));
     }
     .label { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: var(--bk-space-0); }
@@ -142,7 +142,7 @@ export class BkAccordionItem extends LitElement {
     .description {
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       color: var(--bk-accordion-description-fg, var(--bk-text-muted));
-      font-size: var(--bk-accordion-description-font-size, var(--bk-type-small)); font-weight: var(--bk-weight-regular); line-height: var(--bk-leading-body);
+      font-size: var(--bk-accordion-description-font-size, var(--bk-type-small)); font-weight: var(--bk-weight-regular); line-height: var(--bk-line-height-body);
     }
     .description[hidden] { display: none; }
     .chevron {
@@ -162,7 +162,7 @@ export class BkAccordionItem extends LitElement {
     .clip[hidden] { content-visibility: hidden; transition: content-visibility var(--bk-duration) allow-discrete; }
     .content {
       padding: 0 var(--bk-accordion-content-pad-inline, var(--_bk-accordion-item-pad-inline)) var(--bk-accordion-content-pad-block-end, calc(var(--_bk-accordion-item-pad) + var(--bk-space-1)));
-      color: var(--bk-accordion-content-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+      color: var(--bk-accordion-content-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     /* In a plain list the content starts after the row's chevron (the accordion sets the indent). Lists inside the
        content do not take it over. */

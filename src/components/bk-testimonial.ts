@@ -82,7 +82,7 @@ export class BkTestimonial extends LitElement {
       --_bk-testimonial-quote-weight: var(--bk-weight-regular);
       --_bk-testimonial-mark: var(--bk-icon-lg);
       --_bk-testimonial-measure: var(--bk-measure-prose);
-      --_bk-testimonial-leading: var(--bk-leading-body);
+      --_bk-testimonial-leading: var(--bk-line-height-body);
       --_bk-testimonial-byline-size: var(--bk-type-small);
     }
     :host([size="md"]) { --_bk-testimonial-quote-size: var(--bk-type-lead); --_bk-testimonial-mark: calc(var(--bk-icon-lg) * 1.5); }
@@ -91,7 +91,7 @@ export class BkTestimonial extends LitElement {
       --_bk-testimonial-quote-weight: var(--bk-weight-heading, var(--bk-weight-semibold));
       --_bk-testimonial-mark: calc(var(--bk-icon-lg) * 2);
       --_bk-testimonial-measure: var(--bk-measure-lead);
-      --_bk-testimonial-leading: var(--bk-leading-heading);
+      --_bk-testimonial-leading: var(--bk-line-height-heading);
       --_bk-testimonial-byline-size: var(--bk-type-body);
     }
     figure { margin: 0; display: flex; flex-direction: column; gap: var(--bk-testimonial-gap, var(--bk-space-flow)); }
@@ -111,7 +111,7 @@ export class BkTestimonial extends LitElement {
     ::slotted(p:not(:last-child)) { margin-block-end: var(--bk-space-lines); }
     figcaption { display: flex; align-items: center; gap: var(--bk-testimonial-person-gap, var(--bk-space-inline)); min-inline-size: 0; }
     .avatar { display: contents; }
-    .who { display: flex; flex-direction: column; min-inline-size: 0; flex: 1; font-size: var(--_bk-testimonial-byline-size); line-height: var(--bk-leading-tight); }
+    .who { display: flex; flex-direction: column; min-inline-size: 0; flex: 1; font-size: var(--_bk-testimonial-byline-size); line-height: var(--bk-line-height-tight); }
     .name { font-weight: var(--bk-testimonial-name-font-weight, var(--bk-weight-semibold)); color: var(--bk-text); }
     .byline { color: var(--bk-testimonial-byline-color, var(--bk-text-muted)); }
     .logo { flex: none; display: flex; align-items: center; }

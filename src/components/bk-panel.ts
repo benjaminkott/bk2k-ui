@@ -217,10 +217,10 @@ export class BkPanel extends LitElement {
     .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-0); }
     .heading {
       margin: 0; ${headingType} font-size: var(--_bk-panel-hs); font-weight: var(--bk-panel-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
-      line-height: var(--bk-leading-heading); color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      line-height: var(--bk-line-height-heading); color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .desc {
-      margin: 0; font-size: var(--bk-text-xs); line-height: var(--bk-leading-tight);
+      margin: 0; font-size: var(--bk-text-xs); line-height: var(--bk-line-height-tight);
       color: var(--bk-panel-description-color, var(--bk-text-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .actions { display: flex; align-items: center; gap: var(--bk-space-1); flex: none; }
@@ -235,7 +235,7 @@ export class BkPanel extends LitElement {
        No reserved gutter: a body that does not scroll keeps its padding even on both sides. */
     .body {
       position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
-      padding: var(--_bk-panel-pad); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+      padding: var(--_bk-panel-pad); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* A filler runs edge to edge and scrolls inside: the body is a flex column with the content as its rest. */

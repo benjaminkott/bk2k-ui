@@ -110,7 +110,7 @@ export class BkFieldset extends LitElement {
       padding: 0;
       font-size: var(--bk-fieldset-legend-font-size, var(--bk-type-body));
       font-weight: var(--bk-fieldset-legend-font-weight, var(--bk-weight-semibold));
-      color: var(--bk-fieldset-legend-fg, var(--bk-text)); line-height: var(--bk-leading-tight);
+      color: var(--bk-fieldset-legend-fg, var(--bk-text)); line-height: var(--bk-line-height-tight);
     }
     .hint, .error { margin-block-start: var(--bk-space-1); }
     .body {

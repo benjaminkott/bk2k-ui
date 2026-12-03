@@ -290,7 +290,7 @@ export class BkDialog extends LitElement {
      */
     .lead, .end { display: contents; }
     .header.single {
-      --_bk-dialog-lh: calc(var(--bk-dialog-heading-size, var(--bk-type-h3)) * var(--bk-leading-heading));
+      --_bk-dialog-lh: round(up, calc(var(--bk-dialog-heading-size, var(--bk-type-h3)) * var(--bk-leading-heading)), 1px);
       --_bk-dialog-row: max(var(--_bk-dialog-start, 0px), var(--_bk-dialog-lh));
     }
     .header.single .lead, .header.single .end { display: flex; align-items: center; flex: none; block-size: var(--_bk-dialog-row); }
@@ -298,13 +298,13 @@ export class BkDialog extends LitElement {
     .header.single .close { margin-block-start: 0; }
     .heading {
       margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType}
-      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
+      line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
-    .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
+    .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
     .body {
       position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad);
-      color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+      color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .footer {
       display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--bk-space-cluster);

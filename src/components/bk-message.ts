@@ -74,7 +74,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * @cssprop --bk-message-start-gap - Gap between the `start` slot and the message (default --bk-space-3).
  * @cssprop --bk-message-fg - Text colour of the content (default --bk-text).
  * @cssprop --bk-message-font-size - Size of the content text (default --bk-type-body).
- * @cssprop --bk-message-line-height - Line height of the content (default --bk-leading-body).
+ * @cssprop --bk-message-line-height - Line height of the content (default --bk-line-height-body).
  * @cssprop --bk-message-content-gap - Space between blocks of the content: paragraphs, lists, code (default --bk-space-3).
  * @cssprop --bk-message-header-fg - Colour of the header (default --bk-text-muted).
  * @cssprop --bk-message-header-font-size - Size of the header text (default --bk-text-xs).
@@ -153,7 +153,7 @@ export class BkMessage extends LitElement {
 
     .header {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-message-header-gap, var(--bk-space-1));
-      font-size: var(--bk-message-header-font-size, var(--bk-text-xs)); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-message-header-font-size, var(--bk-text-xs)); line-height: var(--bk-line-height-tight);
       color: var(--bk-message-header-fg, var(--bk-text-muted));
     }
     .header ::slotted(bk-icon), .header ::slotted(svg) { flex: none; }
@@ -161,7 +161,7 @@ export class BkMessage extends LitElement {
 
     .content {
       min-width: 0; color: var(--bk-message-fg, var(--bk-text));
-      font-size: var(--bk-message-font-size, var(--bk-type-body)); line-height: var(--bk-message-line-height, var(--bk-leading-body));
+      font-size: var(--bk-message-font-size, var(--bk-type-body)); line-height: var(--bk-message-line-height, var(--bk-line-height-body));
       overflow-wrap: anywhere;
     }
     :host(:not([variant="bubble"]):not([from="user"])) .content,

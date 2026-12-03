@@ -87,7 +87,7 @@ const tableStyles = css`
     bk-table > table {
       inline-size: 100%; border-collapse: separate; border-spacing: 0;
       font-family: var(--bk-font); font-size: var(--bk-table-font-size, var(--bk-type-small));
-      line-height: var(--bk-leading-body); color: var(--bk-table-fg, var(--bk-text));
+      line-height: var(--bk-line-height-body); color: var(--bk-table-fg, var(--bk-text));
     }
     bk-table > table > caption {
       caption-side: top; text-align: start; padding-block-end: var(--bk-table-caption-gap, var(--bk-space-2));
@@ -104,7 +104,7 @@ const tableStyles = css`
     bk-table > table > thead > tr > th {
       font-weight: var(--bk-table-head-weight, var(--bk-group-label-weight, var(--bk-label-weight, var(--bk-weight-medium)))); color: var(--bk-table-head-fg, var(--bk-group-label-color, var(--bk-text-muted)));
       font-size: var(--bk-table-head-size, var(--bk-group-label-size, 1em));
-      line-height: var(--bk-table-head-leading, var(--bk-leading-heading));
+      line-height: var(--bk-table-head-leading, var(--bk-line-height-heading));
       text-transform: var(--bk-group-label-transform, var(--bk-label-transform, none)); letter-spacing: var(--bk-group-label-tracking, var(--bk-label-tracking, normal)); font-family: var(--bk-font-label, inherit);
       background: var(--bk-table-head-bg, transparent); white-space: nowrap;
     }
@@ -515,7 +515,7 @@ const tableStyles = css`
  * @cssprop --bk-table-head-fg - Header text colour (default --bk-text-muted).
  * @cssprop --bk-table-head-weight - Header font weight (default --bk-weight-medium).
  * @cssprop --bk-table-head-size - Header font size (default: --bk-group-label-size, else the table size).
- * @cssprop --bk-table-head-leading - Header line height (default --bk-leading-heading).
+ * @cssprop --bk-table-head-leading - Header line height (default --bk-line-height-heading).
  * @cssprop --bk-table-head-bg - Header background (default transparent; --bk-layer-sticky-bg with `sticky-header`).
  * @cssprop --bk-table-foot-bg - Footer background (default transparent; --bk-layer-sticky-bg with `sticky-footer`).
  * @cssprop --bk-table-row-head-weight - Weight of `<th>` in body rows (default --bk-weight-medium).

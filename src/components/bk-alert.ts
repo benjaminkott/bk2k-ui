@@ -127,7 +127,7 @@ export class BkAlert extends LitElement {
       background: var(--bk-alert-bg, var(--bk-layer-raised-bg)); color: var(--bk-alert-fg, var(--bk-text));
       border: var(--bk-border-width) solid var(--bk-alert-border, var(--bk-layer-border));
       border-radius: var(--bk-alert-radius, var(--bk-radius-container, var(--bk-radius-lg)));
-      font-size: var(--bk-type-body); line-height: var(--bk-leading-body);
+      font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     :host([variant="soft"]) .box {
       background: var(--bk-alert-bg, var(--_bk-message-tone-soft));

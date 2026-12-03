@@ -300,7 +300,7 @@ export const optionStyles = css`
     min-height: var(--_bk-opt-height, var(--bk-row-height));
     padding: var(--_bk-opt-pad-block, var(--bk-space-1)) var(--bk-listbox-option-padding-inline, var(--bk-row-pad-inline));
     border-radius: var(--bk-listbox-option-radius, var(--bk-row-radius));
-    font-size: var(--_bk-opt-font, var(--bk-listbox-option-font-size, var(--bk-type-body))); line-height: var(--bk-leading-tight);
+    font-size: var(--_bk-opt-font, var(--bk-listbox-option-font-size, var(--bk-type-body))); line-height: var(--bk-line-height-tight);
     cursor: pointer; white-space: nowrap; user-select: none; -webkit-tap-highlight-color: transparent;
     transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
   }
@@ -325,7 +325,7 @@ export const optionStyles = css`
     color: var(--bk-listbox-option-meta-color, var(--bk-text-muted));
   }
   [role="option"] .badge {
-    flex: none; padding: 0 var(--bk-space-1-5); line-height: var(--bk-leading-body);
+    flex: none; padding: 0 var(--bk-space-1-5); line-height: var(--bk-line-height-body);
     font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium);
     color: var(--bk-listbox-option-badge-fg, var(--bk-text-muted));
     background: var(--bk-listbox-option-badge-bg, var(--bk-neutral-soft));
@@ -353,7 +353,7 @@ export const optionStyles = css`
     --_bk-options-vrow: var(--bk-listbox-virtual-row-height, var(--_bk-opt-height, var(--bk-row-height)));
   }
   .vtrack.described {
-    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, calc(var(--_bk-opt-height, var(--bk-row-height)) + var(--bk-text-xs) * var(--bk-leading-tight)));
+    --_bk-options-vrow: var(--bk-listbox-virtual-row-height, calc(var(--_bk-opt-height, var(--bk-row-height)) + round(up, calc(var(--bk-text-xs) * var(--bk-leading-tight)), 1px)));
   }
   .vwindow { position: absolute; inset-inline: 0; inset-block-start: 0; display: grid; gap: var(--_bk-options-gap, 0px); }
   .vwindow > [role="option"], .vwindow > .group-label { block-size: var(--_bk-options-vrow); min-block-size: 0; overflow: hidden; }

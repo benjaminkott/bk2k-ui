@@ -73,7 +73,7 @@ export class BkChartLegend extends LitElement {
       display: flex; flex-wrap: wrap; gap: var(--bk-chart-legend-gap, var(--bk-space-1) var(--bk-space-4));
       margin: 0; padding: 0; list-style: none;
       font-size: var(--bk-chart-legend-size, var(--bk-text-xs)); color: var(--bk-chart-legend-color, var(--bk-text-muted));
-      line-height: var(--bk-leading-tight);
+      line-height: var(--bk-line-height-tight);
     }
     li { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); min-width: 0; }
     .sw { flex: none; display: inline-block; background: var(--_bk-chart-c); width: var(--bk-chart-legend-swatch, var(--bk-space-3)); height: var(--bk-space-2-5); border-radius: var(--bk-space-0); }

@@ -109,7 +109,7 @@ export class BkMessageList extends LitElement {
     :host { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
     .scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--bk-message-list-padding, 0); }
     /* A message scrolled to stays clear of the pinned bar. */
-    :host([pin-prompt]) .scroller { scroll-padding-block-start: calc(var(--bk-text-sm) * var(--bk-leading) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
+    :host([pin-prompt]) .scroller { scroll-padding-block-start: calc(round(up, calc(var(--bk-text-sm) * var(--bk-leading-body)), 1px) + 2 * var(--bk-space-1-5) + var(--bk-border-width)); }
     .scroller:focus { outline: none; }
     .scroller:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .messages {

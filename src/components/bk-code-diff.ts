@@ -146,7 +146,7 @@ export class BkCodeDiff extends LitElement {
     .heading {
       display: flex; align-items: center; gap: var(--bk-space-2); inline-size: 100%; min-width: 0; margin: 0;
       padding: var(--bk-space-1-5) var(--bk-space-3); border: 0; background: none; text-align: start; cursor: pointer;
-      font-family: var(--bk-font-mono); font-size: var(--bk-text-xs); line-height: var(--bk-leading); color: var(--bk-text-muted);
+      font-family: var(--bk-font-mono); font-size: var(--bk-text-xs); line-height: var(--bk-line-height-body); color: var(--bk-text-muted);
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     .file.open .heading { border-block-end: var(--bk-border-width) solid var(--bk-code-diff-border, var(--bk-line)); }
@@ -161,7 +161,7 @@ export class BkCodeDiff extends LitElement {
     .del-n { flex: none; color: var(--bk-code-diff-del-fg, var(--bk-danger-text)); }
     .lines {
       max-block-size: var(--bk-code-diff-max-height, var(--bk-popup-height-md)); overflow: auto; padding-block: var(--bk-space-1-5);
-      font-family: var(--bk-font-mono); font-size: var(--bk-code-diff-font-size, var(--bk-text-sm)); line-height: var(--bk-leading);
+      font-family: var(--bk-font-mono); font-size: var(--bk-code-diff-font-size, var(--bk-text-sm)); line-height: var(--bk-line-height-body);
     }
     .line { display: grid; grid-template-columns: var(--bk-space-6) minmax(0, 1fr); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bk-text-muted); }
     .sign { text-align: center; user-select: none; color: var(--bk-text-faint); }

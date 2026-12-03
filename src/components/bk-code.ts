@@ -208,7 +208,7 @@ function ranges(set: Set<number>): [number, number][] {
  * @cssprop --bk-code-padding-block - Space above and below the code (default --bk-space-3).
  * @cssprop --bk-code-padding-inline - Space before and after the code (default --bk-space-4).
  * @cssprop --bk-code-font-size - Text size (default --bk-text-sm).
- * @cssprop --bk-code-line-height - Line height (default --bk-leading).
+ * @cssprop --bk-code-line-height - Line height, a length (default --bk-line-height-body). The copy button centres on the first line with it.
  * @cssprop --bk-code-max-height - Highest the block grows before it scrolls (default none).
  * @cssprop --bk-code-danger-fg - Text colour of `tone="danger"` (default --bk-danger-text).
  * @cssprop --bk-code-danger-border - Border colour of `tone="danger"` (default --bk-danger-solid).
@@ -459,7 +459,7 @@ export class BkCode extends LitElement {
     .actions { display: flex; align-items: center; gap: var(--bk-space-0); flex: none; }
     pre {
       margin: 0; padding: var(--_bk-code-pad-b) var(--_bk-code-pad-i); overflow: auto; max-block-size: var(--bk-code-max-height, none);
-      font: inherit; line-height: var(--bk-code-line-height, var(--bk-leading)); tab-size: 2; white-space: pre;
+      font: inherit; line-height: var(--bk-code-line-height, var(--bk-line-height-body)); tab-size: 2; white-space: pre;
       border-radius: inherit;
     }
     .header:not([hidden]) + pre { padding-block-start: var(--bk-space-1); }
@@ -467,7 +467,7 @@ export class BkCode extends LitElement {
     :host([wrap]) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     pre:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* Without a header the copy button floats in the top end corner; the text keeps clear of it. */
-    .float { position: absolute; inset-block-start: max(var(--bk-space-1), calc(var(--_bk-code-pad-b) + (var(--bk-code-line-height, var(--bk-leading)) * 1em - var(--bk-control-sm)) / 2)); inset-inline-end: var(--bk-space-1); }
+    .float { position: absolute; inset-block-start: max(var(--bk-space-1), calc(var(--_bk-code-pad-b) + round(calc((var(--bk-code-line-height, var(--bk-line-height-body)) - var(--bk-control-sm)) / 2), 1px))); inset-inline-end: var(--bk-space-1); }
     .float ~ pre { padding-inline-end: calc(var(--bk-control-sm) + var(--bk-space-2)); min-block-size: calc(var(--bk-control-sm) + 2 * var(--bk-space-1)); }
     code { font: inherit; }
     /* Lines: each line is a block as wide as the longest line, so a mark reaches the end of a line that scrolls. The

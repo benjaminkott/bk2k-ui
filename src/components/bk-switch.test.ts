@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import "./bk-switch.js";
 import "./bk-checkbox.js";
 
@@ -56,5 +57,35 @@ describe("bk-switch track boundary", () => {
     expect(off).not.toBe("none");
     expect(off).not.toContain("rgba(0, 0, 0, 0)");
     expect(on).toBe("none");
+  });
+
+  it("the knob keeps the same gap to the track on every side, also on half pixels", async () => {
+    // A transform paints between the pixels: a knob moved with translate sat a pixel off its track.
+    for (const off of [0, 0.3, 0.5, 0.7]) for (const size of ["sm", "md", "lg"]) {
+      const host = await mount(`<div style="padding: ${4 + off}px 4px 4px ${4 + off}px; background: #333"><bk-switch size="${size}" checked>Email</bk-switch></div>`);
+      const sw = host.querySelector("bk-switch")!;
+      await new Promise((r) => setTimeout(r, 400)); // the knob slides in
+      const track = sw.shadowRoot!.querySelector<HTMLElement>(".indicator")!;
+      // Without a file, the screenshot comes back as a base64 string.
+      const shot: unknown = await page.screenshot({ element: track, base64: true, save: false });
+      const img = new Image();
+      img.src = `data:image/png;base64,${typeof shot === "string" ? shot : (shot as { base64: string }).base64}`;
+      await img.decode();
+      const g = document.createElement("canvas").getContext("2d")!;
+      g.canvas.width = img.width;
+      g.canvas.height = img.height;
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, img.width, img.height).data;
+      // The bounding boxes of the white knob and of the accent track.
+      const knob = { x1: -1, y0: Infinity, y1: -1 }, fill = { x1: -1, y0: Infinity, y1: -1 };
+      for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) {
+        const i = (y * img.width + x) * 4;
+        const box = d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 200 ? knob : d[i + 2] > 150 && d[i] < 120 ? fill : null;
+        if (box) { box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y); }
+      }
+      const gaps = [fill.x1 - knob.x1, knob.y0 - fill.y0, fill.y1 - knob.y1];
+      expect(new Set(gaps).size, `${size} at ${off}px: end, top, bottom ${gaps.join(", ")}`).toBe(1);
+      host.remove();
+    }
   });
 });

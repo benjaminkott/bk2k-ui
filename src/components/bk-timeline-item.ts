@@ -147,7 +147,7 @@ export class BkTimelineItem extends LitElement {
     .title {
       flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;
       color: var(--bk-timeline-title-fg, var(--bk-text)); font-size: var(--bk-timeline-title-size, var(--_bk-tl-title, var(--bk-type-body)));
-      font-weight: var(--bk-timeline-title-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-heading);
+      font-weight: var(--bk-timeline-title-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
     }
     .end {
       flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster);
@@ -156,7 +156,7 @@ export class BkTimelineItem extends LitElement {
     }
     .desc {
       display: block; color: var(--bk-timeline-description-fg, var(--bk-text-muted));
-      font-size: var(--bk-timeline-description-size, var(--bk-type-small)); line-height: var(--bk-leading-body);
+      font-size: var(--bk-timeline-description-size, var(--bk-type-small)); line-height: var(--bk-line-height-body);
     }
     .body { display: block; margin-block-start: var(--bk-timeline-body-gap, var(--bk-space-2)); }
     /* Without a title the content (a card) starts at the top of the marker. */

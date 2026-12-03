@@ -198,7 +198,7 @@ export class BkImageCompare extends LitElement {
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       padding: var(--bk-space-1) var(--bk-space-2); border-radius: var(--bk-radius-full);
       background: var(--_bk-image-compare-control-bg); color: var(--_bk-image-compare-control-fg); backdrop-filter: var(--bk-glass);
-      font-size: var(--bk-type-small); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-type-small); line-height: var(--bk-line-height-tight);
     }
     .tags.before .tag { inset-inline-start: var(--_bk-image-compare-pad); }
     .tags.after .tag { inset-inline-end: var(--_bk-image-compare-pad); }

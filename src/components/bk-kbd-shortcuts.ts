@@ -68,7 +68,7 @@ export class BkKbdShortcuts extends LitElement {
       padding-block: var(--bk-kbd-shortcuts-row-padding, var(--bk-space-2));
       border-bottom: var(--bk-border-width) solid var(--bk-kbd-shortcuts-divider, var(--bk-line));
       font-size: var(--bk-kbd-shortcuts-font-size, var(--bk-text-md)); color: var(--bk-kbd-shortcuts-fg, var(--bk-text));
-      line-height: var(--bk-leading-tight);
+      line-height: var(--bk-line-height-tight);
     }
     .row:last-child { border-bottom: 0; }
     dt { min-width: 0; }

@@ -222,12 +222,12 @@ export class BkPageSection extends LitElement {
       margin: 0; overflow-wrap: break-word; text-wrap: balance; color: var(--bk-text-heading);
       font-family: var(--bk-font-heading, inherit); font-size: var(--bk-page-section-heading-size, var(--bk-type-h2));
       font-weight: var(--bk-page-section-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
-      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading);
+      line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading);
     }
     :host([level="1"]) .heading { font-size: var(--bk-page-section-heading-size, var(--bk-type-h1)); }
     .description {
       margin: 0; text-wrap: pretty; color: var(--bk-page-section-description-fg, var(--bk-text-muted));
-      font-size: var(--bk-type-lead); line-height: var(--bk-leading-body);
+      font-size: var(--bk-type-lead); line-height: var(--bk-line-height-body);
     }
     /* With an aside, the box grows by the aside: the content keeps the width of the section. */
     .inner.aside-on {

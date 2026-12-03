@@ -83,7 +83,7 @@ export class BkDivider extends LitElement {
       display: flex; align-items: center; gap: var(--bk-divider-gap, var(--bk-space-inline));
       margin-block: var(--bk-divider-spacing, var(--bk-space-flow));
       color: var(--bk-divider-label-fg, var(--bk-text-muted));
-      font-size: var(--bk-divider-label-size, var(--bk-type-small)); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-divider-label-size, var(--bk-type-small)); line-height: var(--bk-line-height-tight);
     }
     .line { flex: 1 1 0; min-inline-size: 0; block-size: var(--_bk-divider-w); background: var(--_bk-divider-c); }
     .label { flex: none; max-inline-size: 80%; text-align: center; }

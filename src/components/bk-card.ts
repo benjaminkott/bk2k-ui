@@ -241,7 +241,7 @@ export class BkCard extends LitElement {
     /* A heading of your own in the header slot (with a chip, a link, a second name) reads like the built-in one. */
     .heading, .titles ::slotted(:is(h1, h2, h3, h4, h5, h6, [role="heading"])) {
       margin: 0; font-size: var(--bk-card-heading-size, var(--bk-type-lead)); font-weight: var(--bk-card-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}
-      line-height: var(--bk-leading-heading); letter-spacing: var(--bk-tracking-heading); overflow-wrap: anywhere;
+      line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); overflow-wrap: anywhere;
     }
     .eyebrow { min-width: 0; display: flex; flex-direction: column; }
     .eyebrow[hidden] { display: none; }
@@ -272,7 +272,7 @@ export class BkCard extends LitElement {
     .titles { flex: 1 1 var(--bk-card-header-min, 6rem); min-width: 0; }
     /* The visual sits on the heading's line: centred on its first line. */
     .visual {
-      flex: none; display: inline-flex; align-items: center; min-block-size: calc(1em * var(--bk-leading-heading));
+      flex: none; display: inline-flex; align-items: center; min-block-size: var(--bk-line-height-heading);
       font-size: var(--bk-card-heading-size, var(--bk-type-lead)); color: var(--bk-card-icon-color, var(--bk-text-muted));
     }
     .visual[hidden] { display: none; }
@@ -281,7 +281,7 @@ export class BkCard extends LitElement {
        first line. */
     .header.single { align-items: center; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); max-inline-size: 100%; margin-inline-start: auto; }
-    .body { flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
+    .body { flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
   `];
 

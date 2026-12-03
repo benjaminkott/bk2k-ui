@@ -271,17 +271,17 @@ export class BkItem extends LitElement {
     .text { flex: 1; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-item-text-gap, var(--bk-space-0)); }
     .title {
       color: var(--bk-item-fg, var(--bk-text)); font-size: var(--bk-item-font-size, var(--bk-type-body));
-      font-weight: var(--bk-item-font-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-heading);
+      font-weight: var(--bk-item-font-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
       text-decoration: none; overflow-wrap: anywhere;
     }
     .desc {
       color: var(--bk-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-item-description-font-size, var(--bk-type-small));
-      line-height: var(--bk-leading-body);
+      line-height: var(--bk-line-height-body);
     }
     /* align="start": the visual and the end line up with the title, not with the middle of a long text. */
     :host([align="start"]) .row, :host([align="start"]) .lead { align-items: flex-start; }
     :host([align="start"]) .start, :host([align="start"]) .end {
-      margin-block-start: max(0px, calc((1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2));
+      margin-block-start: max(0px, round(calc((var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px));
     }
     /* overflow="ellipsis": one line each. The row does not wrap: the text gives way with an ellipsis. */
     :host([overflow="ellipsis"]) .row { flex-wrap: nowrap; }

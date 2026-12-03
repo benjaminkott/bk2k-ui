@@ -90,7 +90,7 @@ export class BkToast extends LitElement {
   static styles = [base, messageStyles, css`
     :host {
       display: block; color: var(--bk-toast-fg, var(--bk-text));
-      font-size: var(--bk-type-body); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-type-body); line-height: var(--bk-line-height-tight);
       --_bk-msg-gap: var(--bk-toast-gap, var(--bk-space-3));
       --_bk-msg-content-gap: var(--bk-toast-content-gap, var(--bk-space-0));
       --_bk-msg-icon-color: var(--bk-toast-icon-color, var(--_bk-message-tone-text));
@@ -98,7 +98,7 @@ export class BkToast extends LitElement {
     /* The text starts a little lower to line up with the actions; the icon follows it. */
     .content { padding-block-start: var(--bk-space-0); }
     .icon, ::slotted([slot="icon"]) { margin-block-start: calc(var(--bk-space-0) + (1lh - var(--bk-icon-md)) / 2); }
-    .box:has(.heading) .icon { margin-block-start: calc(var(--bk-space-0) + (1em * var(--bk-leading-heading) - var(--bk-icon-md)) / 2); }
+    .box:has(.heading) .icon { margin-block-start: round(calc(var(--bk-space-0) + (var(--bk-line-height-heading) - var(--bk-icon-md)) / 2), 1px); }
     .has-heading .message { font-size: var(--bk-type-small); color: var(--bk-toast-message-color, var(--bk-text-muted)); }
     .actions {
       flex: none; flex-wrap: nowrap; gap: var(--bk-space-1);

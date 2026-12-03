@@ -221,6 +221,20 @@ a role or a rule changes. Library-only rules:
   content is then hidden under real focus.
 - Do not use `:host(:has(...))`: it does not match in Chromium. Set a host attribute in
   `willUpdate` and select it (`bk-menu` sets `data-described`).
+- **Whole pixels.** A box on a fraction of a pixel paints blurred edges, and a part inside it can
+  sit one pixel off centre (the knob of a switch, the dot of a slider). Avoid fractions:
+  - Place a part that stays in one place with `inset-*` or a size, not with `translate`. A transform
+    paints between the pixels; the box around it snaps to the pixels.
+  - Draw a mark that must stay concentric (a dot, a ring) as a gradient in the background of its
+    box, not as a child element. A size with a percentage also needs a gradient: `box-shadow`
+    drops it without an error.
+  - Set `line-height` with the tokens `--bk-line-height-body|tight|heading|display`: the leading
+    of the role at the size of the text, rounded up to whole pixels. Do not use the factors
+    `--bk-leading-*` there. A height from a size times a factor needs `round(up, …, 1px)`.
+  - Round a centred offset to whole pixels: `round(calc((line - icon) / 2), 1px)`.
+  - Align an inline control to the top of the line (`vertical-align: top`), not to the middle.
+  - Check the position with a pixel test (`bk-switch.test.ts`): a screenshot of the part, the edges
+    of each colour, the same gap on each side.
 - Add behaviour tests to `src/components/*.test.ts` (Vitest browser mode, real Chromium). The
   helpers that apps need too (`settled`, `chooseOption`, `fill`, `fillDate`, `toggle`) are in
   `src/testing.ts` (`@bk2k/ui/testing.js`); keep them working when a control changes its shadow DOM.

@@ -254,7 +254,7 @@ export class BkStepsItem extends LitElement {
     .title {
       flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere;
       color: var(--bk-steps-item-title-fg, var(--bk-text)); font-size: var(--bk-steps-item-title-size, var(--_bk-steps-title, var(--bk-type-body)));
-      font-weight: var(--bk-steps-item-title-weight, var(--bk-weight-medium)); line-height: var(--bk-leading-heading);
+      font-weight: var(--bk-steps-item-title-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
     }
     :host(:is([state="pending"], [state="skipped"], [state="cancelled"])) .title { color: var(--bk-steps-item-title-pending-fg, var(--bk-text-muted)); }
     :host([state="done"]) .title { color: var(--bk-steps-item-done-title-fg, var(--bk-steps-item-title-fg, var(--bk-text))); }
@@ -277,7 +277,7 @@ export class BkStepsItem extends LitElement {
     @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
     .desc {
       display: block; color: var(--bk-steps-item-description-fg, var(--bk-text-muted)); font-size: var(--bk-steps-item-description-size, var(--bk-type-small));
-      line-height: var(--bk-leading-body);
+      line-height: var(--bk-line-height-body);
     }
 
     /* Horizontal (set by the parent bk-steps): marker and line in a row, the text below. */

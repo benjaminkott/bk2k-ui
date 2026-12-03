@@ -383,7 +383,7 @@ export class BkMenuItem extends LitElement {
       min-height: var(--bk-menu-item-height, var(--bk-row-height)); padding: var(--bk-menu-item-padding, var(--_bk-menu-row-pad, var(--bk-row-pad)) var(--bk-row-pad-inline));
       padding-inline-end: var(--bk-menu-item-padding-end, var(--bk-row-pad-inline));
       border-radius: var(--bk-menu-item-radius, var(--bk-row-radius));
-      font-size: var(--bk-menu-item-font-size, var(--bk-text-md)); line-height: var(--bk-leading-tight);
+      font-size: var(--bk-menu-item-font-size, var(--bk-text-md)); line-height: var(--bk-line-height-tight);
       color: var(--_bk-menu-item-fg); text-decoration: none; white-space: nowrap; cursor: pointer; user-select: none;
       -webkit-tap-highlight-color: transparent; outline: none;
       transition: background-color var(--bk-duration-fast);

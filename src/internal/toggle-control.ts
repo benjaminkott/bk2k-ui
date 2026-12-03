@@ -92,10 +92,15 @@ export abstract class ToggleControl extends FormControl {
   /** Label, hint, error and required marker come from the shared field styles (--bk-field-* tokens). */
   static toggleStyles = css`
     ${fieldStyles}
-    :host { display: inline-flex; vertical-align: middle; --_bk-toggle-control-fs: var(--bk-text-md); }
+    /*
+     * Whole pixels: the control stands at the top of a line of text (middle gives a fraction of a pixel),
+     * and the line of its label is a whole number of pixels high. A track or a box on half a pixel paints
+     * its knob or its mark off centre.
+     */
+    :host { display: inline-flex; vertical-align: top; --_bk-toggle-control-fs: var(--bk-text-md); }
     :host([size="sm"]) { --_bk-toggle-control-fs: var(--bk-type-small); }
     :host([size="lg"]) { --_bk-toggle-control-fs: var(--bk-type-lead); }
-    label { display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-leading-tight); }
+    label { display: inline-flex; align-items: flex-start; gap: var(--bk-space-inline); cursor: pointer; color: var(--bk-text); font-size: var(--_bk-toggle-control-fs); line-height: var(--bk-line-height-tight); }
     /* Label first: the control goes to the end of the row; the host fills the width it gets. */
     :host([label-position="start"]) label { flex: 1; flex-direction: row-reverse; justify-content: space-between; }
     :host([disabled]) label, :host(:state(disabled)) label { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }

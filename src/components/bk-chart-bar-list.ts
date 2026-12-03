@@ -167,7 +167,7 @@ export class BkChartBarList extends LitElement {
     .share { font-size: var(--bk-type-small); color: var(--bk-chart-bar-list-share-color, var(--bk-text-muted)); }
     .value { font-weight: var(--bk-chart-bar-list-value-weight, var(--bk-weight-semibold)); }
     .head .share, .head .value { font-size: inherit; font-weight: inherit; color: inherit; }
-    .summary { margin: var(--bk-chart-bar-list-summary-gap, var(--bk-space-2)) 0 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-leading-body); }
+    .summary { margin: var(--bk-chart-bar-list-summary-gap, var(--bk-space-2)) 0 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-line-height-body); }
     .empty { grid-column: 1 / -1; padding: var(--_bk-chart-bar-list-pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline)); color: var(--bk-text-muted); }
     /* Narrow: name and value stay, bar and share give way (thresholds can't be tokens). */
     @container (max-width: 28rem) {

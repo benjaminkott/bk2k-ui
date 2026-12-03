@@ -338,7 +338,7 @@ export class BkComposer extends FormControl {
     textarea {
       display: block; width: 100%; min-width: 0; margin: 0; border: 0; outline: 0; background: none; resize: none;
       padding: var(--bk-composer-input-padding-block, var(--bk-space-1)) var(--bk-composer-input-padding-inline, var(--bk-space-2));
-      color: inherit; font: inherit; font-size: var(--bk-composer-font-size, var(--bk-type-body)); line-height: var(--bk-leading);
+      color: inherit; font: inherit; font-size: var(--bk-composer-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-body);
       field-sizing: content; overflow-y: auto;
       min-height: calc(var(--_bk-composer-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
       max-height: calc(var(--_bk-composer-max-rows) * 1lh + 2 * var(--bk-composer-input-padding-block, var(--bk-space-1)));
@@ -351,7 +351,7 @@ export class BkComposer extends FormControl {
     .mirror {
       position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none;
       padding: var(--bk-composer-input-padding-block, var(--bk-space-1)) var(--bk-composer-input-padding-inline, var(--bk-space-2));
-      font: inherit; font-size: var(--bk-composer-font-size, var(--bk-type-body)); line-height: var(--bk-leading);
+      font: inherit; font-size: var(--bk-composer-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-body);
       white-space: pre-wrap; overflow-wrap: break-word; color: inherit;
     }
     .mirror[hidden] { display: none; }

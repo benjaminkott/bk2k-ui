@@ -73,8 +73,8 @@ export class BkEmptyState extends LitElement {
       --bk-icon-tile-bg: var(--bk-empty-state-icon-bg, var(--bk-surface-2));
       --bk-icon-tile-fg: var(--bk-empty-state-icon-color, var(--bk-text-muted));
     }
-    .heading, ::slotted([slot="heading"]) { margin: 0; font-size: var(--bk-type-lead); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType} line-height: var(--bk-leading-heading); }
-    .body { max-width: var(--bk-empty-state-max-width, 42ch); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
+    .heading, ::slotted([slot="heading"]) { margin: 0; font-size: var(--bk-type-lead); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType} line-height: var(--bk-line-height-heading); }
+    .body { max-width: var(--bk-empty-state-max-width, 42ch); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--bk-space-cluster); margin-top: var(--bk-space-2); }
   `];
 
