@@ -444,3 +444,6 @@ file, stories, tests and commit messages.
   must give way: collapse a label, hide an extra, or move the nav to the menu.
 - If the structure causes a problem, change the library. Do not correct it with calculations or
   with CSS in one app.
+- The library keeps components that no app uses yet. Do not remove a component, and do not
+  propose to remove it, only because no app uses it. Options of a component are different:
+  remove an option that nothing uses.
