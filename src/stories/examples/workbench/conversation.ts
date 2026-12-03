@@ -71,7 +71,7 @@ const modelMenu = (current: string) => html`<bk-menu slot="end" placement="top-e
  * The composer of the main conversation: two files wait in `header`, the toolbar holds the attach
  * button and the mode at the start, the context meter and the model at the end. `busy`: a turn runs.
  */
-export const composer = (t: Task) => html`<bk-composer slot="footer" class="demo-grow" busy attached label="Message to the Assistant"
+export const composer = (t: Task) => html`<bk-composer slot="footer" busy attached label="Message to the Assistant"
     placeholder="Add to the running turn…" @send=${sent} @stop=${() => toast("Stopped", { tone: "warning" })} @remove=${removed}>
   <bk-cluster slot="header">
     <bk-attachment name="cart-total.png" src=${picture(200, 320, 200)}></bk-attachment>
@@ -90,7 +90,7 @@ export const composer = (t: Task) => html`<bk-composer slot="footer" class="demo
 </bk-composer>`;
 
 /** The small composer of a tile. */
-export const paneComposer = (t: Task) => html`<bk-composer slot="footer" class="demo-grow" ?busy=${t.status === "running"} label="Message in ${t.title}"
+export const paneComposer = (t: Task) => html`<bk-composer slot="footer" ?busy=${t.status === "running"} label="Message in ${t.title}"
     placeholder=${t.status === "running" ? "Add to the running turn…" : "Reply…"} @send=${sent}>
   <bk-button variant="ghost" slot="start" icon="attach-file" label="Attach files" size="sm"></bk-button>
   ${modelMenu(t.model)}

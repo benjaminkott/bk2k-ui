@@ -44,7 +44,7 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * @slot - The content: scrolls, or fills the pane.
  * @slot header - Region above the content that stays in view: a page header, a toolbar, tabs.
  * @slot footer - Region under the content that stays in view: actions sit at the end; block
- *   content (`div`, `p`, `bk-stack`, `bk-bar`) fills the row.
+ *   content (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the row.
  * @csspart header - The header region.
  * @csspart body - The content area (the scroll container).
  * @csspart footer - The footer region.

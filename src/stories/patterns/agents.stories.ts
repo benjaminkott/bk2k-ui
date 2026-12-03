@@ -13,6 +13,7 @@ import "../../components/bk-code.js";
 import "../../components/bk-code-diff.js";
 import "../../components/bk-composer.js";
 import "../../components/bk-empty-state.js";
+import "../../components/bk-icon.js";
 import "../../components/bk-item.js";
 import "../../components/bk-item-group.js";
 import "../../components/bk-lines.js";
@@ -24,7 +25,11 @@ import "../../components/bk-message-approval.js";
 import "../../components/bk-message-branches.js";
 import "../../components/bk-message-feedback.js";
 import "../../components/bk-message-list.js";
+import "../../components/bk-message-tool.js";
 import "../../components/bk-meter.js";
+import "../../components/bk-panel.js";
+import "../../components/bk-preview.js";
+import "../../components/bk-split.js";
 import "../../components/bk-stack.js";
 import "../../components/bk-status-dot.js";
 import "../../components/bk-tasks.js";
@@ -37,7 +42,7 @@ const meta = {
     width: "lg",
     docs: {
       description: {
-        component: `The work of an agent around the conversation: the start, the states of a run, the plan, the context, the list of sessions, and the review of the changes.
+        component: `The work of an agent around the conversation: the start, the states of a run, the plan, the subagents, the context, the memory, the list of sessions, the review of the changes, and the result beside the chat.
 
 - A run is **running**, **stopped**, **failed** or **done**. Each state shows in the reply itself, not in a banner above the page.
 - A session that waits for the user has the tone \`attention\`. It comes first in the list.
@@ -175,6 +180,32 @@ export const PlanInProgress: Story = {
   </bk-message>`,
 };
 
+/**
+ * Subagents: the agent hands parts of the work to subagents. Each subagent is a framed tool call with its own
+ * icon. It opens to its steps and its report. The main reply goes on when the reports are there.
+ */
+export const Subagents: Story = {
+  render: () => html`<bk-message author="Assistant">
+    <p>I let three subagents look at the parts of the checkout at the same time.</p>
+    <bk-stack>
+      <bk-message-tool framed name="Read the cart module" state="done" input-label="Steps" output-label="Report">
+        <bk-icon slot="icon" name="smart-toy"></bk-icon>
+        <bk-text slot="end" variant="small" muted tabular>0:34</bk-text>
+        <bk-text slot="output">The cart rounds each line in total.ts, line 14.</bk-text>
+      </bk-message-tool>
+      <bk-message-tool framed name="Read the invoice module" state="done" input-label="Steps" output-label="Report">
+        <bk-icon slot="icon" name="smart-toy"></bk-icon>
+        <bk-text slot="end" variant="small" muted tabular>0:41</bk-text>
+        <bk-text slot="output">The invoices round only the sum.</bk-text>
+      </bk-message-tool>
+      <bk-message-tool framed name="Search the orders for differences" state="running">
+        <bk-icon slot="icon" name="smart-toy"></bk-icon>
+        <bk-text slot="end" variant="small" muted tabular>1:12</bk-text>
+      </bk-message-tool>
+    </bk-stack>
+  </bk-message>`,
+};
+
 const modelMenu = html`<bk-menu slot="end" placement="top-end">
   <bk-button slot="trigger" variant="ghost" size="sm" icon-end="chevron-down">Balanced</bk-button>
   <bk-menu-label>Model</bk-menu-label>
@@ -214,6 +245,44 @@ export const ContextAlmostFull: Story = {
     <bk-meter slot="end" variant="ring" value="93" max="100" low="70" high="90" optimum="0" label="Context used" show-value></bk-meter>
     ${modelMenu}
   </bk-composer>`,
+};
+
+/**
+ * Memory, in the conversation: the agent saves a fact for later sessions. A system message says what it saved.
+ * The user finds the fact again in the memory list and can remove it there.
+ */
+export const MemorySaved: Story = {
+  name: "Memory saved",
+  render: () => html`<bk-message-list label="Conversation">
+    <bk-message from="user" author="You">Always round money only once, on the sum.</bk-message>
+    <bk-message author="Assistant">Understood. I use this rule in this project from now on.</bk-message>
+    <bk-message from="system"><bk-icon name="neurology"></bk-icon> Saved to memory: round money once, on the sum</bk-message>
+  </bk-message-list>`,
+};
+
+const MEMORY = [
+  ["Round money once, on the sum", "From the session Order total rounding"],
+  ["Run the checkout tests before a pull request", "From the session Flaky sign-in test"],
+  ["Write release notes in British English", "Added by you"],
+];
+
+/**
+ * Memory, in the settings: one row for each fact, with its source. A menu at the end of the row edits or
+ * removes the fact.
+ */
+export const MemoryList: Story = {
+  name: "Memory list",
+  parameters: { width: "md" },
+  render: () => html`<bk-item-group divided heading="Memory" level="2">
+    ${MEMORY.map(([fact, source]) => html`<bk-item description=${source}>
+      ${fact}
+      <bk-menu slot="end" placement="bottom-end">
+        <bk-button slot="trigger" variant="ghost" size="sm" icon="more-horiz" label="Actions for ${fact}"></bk-button>
+        <bk-menu-item icon="edit">Edit</bk-menu-item>
+        <bk-menu-item icon="delete">Remove</bk-menu-item>
+      </bk-menu>
+    </bk-item>`)}
+  </bk-item-group>`,
 };
 
 type Status = "attention" | "running" | "failed" | "done";
@@ -309,4 +378,30 @@ export const ChangeReview: Story = {
     draw();
     return root;
   },
+};
+
+const PAGE = "<body style='font: 16px system-ui; margin: 0; padding: 2rem'><h1>Order 1043</h1><p>Total: 1.01 €</p></body>";
+
+/**
+ * Result beside the chat: what the agent builds shows in a panel next to the conversation. The user resizes
+ * the two panels; the composer stays in the footer of the conversation.
+ */
+export const ResultBesideTheChat: Story = {
+  name: "Result beside the chat",
+  parameters: { width: "xl" },
+  render: () => html`<div class="demo-frame">
+    <bk-split sizes="50 50">
+      <bk-panel heading="Conversation" data-min="280">
+        <bk-message-list label="Conversation">
+          <bk-message from="user" author="You">Show the invoice of order 1043 with the new rounding.</bk-message>
+          <bk-message author="Assistant">The preview shows the invoice. The total is now 1.01 €.</bk-message>
+        </bk-message-list>
+        <bk-composer slot="footer" label="Message to the Assistant" placeholder="Reply…"></bk-composer>
+      </bk-panel>
+      <bk-panel heading="Preview" description="invoice-1043.html" data-min="280">
+        <bk-button slot="actions" variant="ghost" size="sm" icon="external" label="Open the preview" href="https://example.com/invoice-1043" target="_blank"></bk-button>
+        <bk-preview srcdoc=${PAGE} viewport="480" label="The invoice of order 1043"></bk-preview>
+      </bk-panel>
+    </bk-split>
+  </div>`,
 };

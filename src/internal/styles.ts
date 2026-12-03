@@ -61,11 +61,11 @@ export const focusRing = css`
 `;
 
 /**
- * A `footer` region (class="footer"): block content (a div, p, stack or bar) fills the row and lays
- * itself out; everything else stays an action at the end.
+ * A `footer` region (class="footer"): block content (a div, p, stack, bar or composer) fills the row and
+ * lays itself out. Everything else stays an action at the end.
  */
 export const footerRegion = css`
-  .footer ::slotted(div), .footer ::slotted(p), .footer ::slotted(bk-stack), .footer ::slotted(bk-bar) { flex: 1 1 100%; min-width: 0; }
+  .footer ::slotted(div), .footer ::slotted(p), .footer ::slotted(bk-stack), .footer ::slotted(bk-bar), .footer ::slotted(bk-composer) { flex: 1 1 100%; min-width: 0; }
 `;
 
 /**

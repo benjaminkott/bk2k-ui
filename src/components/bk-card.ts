@@ -61,8 +61,8 @@ import "./bk-checkbox.js";
  *   element (`h1`–`h6`, `role="heading"`) in it gets the card's heading type.
  * @slot actions - Buttons or chips at the end of the header row.
  * @slot - Body.
- * @slot footer - Bottom row: actions sit at the end; block content (`div`, `p`, `bk-stack`,
- *   `bk-bar`) fills the row. Something at the start and actions at the end: `<bk-bar slot="footer">`.
+ * @slot footer - Bottom row: actions sit at the end; block content (`div`, `p`, `bk-stack`, `bk-bar`,
+ *   `bk-composer`) fills the row. Something at the start and actions at the end: `<bk-bar slot="footer">`.
  * @csspart base - The card box.
  * @csspart busy - The veil of a `busy` card.
  * @csspart link - The link that covers a card with `href`.

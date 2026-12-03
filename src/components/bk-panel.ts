@@ -66,7 +66,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @slot actions - Buttons at the end of the header.
  * @slot toolbar - A row under the header (filters, tabs, a search field).
  * @slot footer - A row under the body that stays in view: actions sit at the end; block content
- *   (`div`, `p`, `bk-stack`, `bk-bar`) fills the row. Something at the start and actions at the
+ *   (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the row. Something at the start and actions at the
  *   end: `<bk-bar slot="footer">`.
  * @csspart base - The panel box.
  * @csspart busy - The veil of a `busy` panel.

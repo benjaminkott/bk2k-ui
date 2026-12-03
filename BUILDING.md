@@ -267,7 +267,8 @@ Rules:
 
 ### Work of an agent
 
-**Job:** the user starts a run, approves its plan, follows it, sees which sessions wait, and reviews what the agent changed.
+**Job:** the user starts a run, approves its plan, follows it and its subagents, sees which sessions wait,
+reviews what the agent changed, and sees the result beside the conversation.
 **Stories:** `Patterns/Agents`, `Patterns/Conversation`, `Examples/Workbench`.
 
 ```html
@@ -283,6 +284,12 @@ Rules:
     <bk-tasks-item state="pending" heading="Change the cart to round the sum once"></bk-tasks-item>
   </bk-tasks>
 </bk-message-approval>
+
+<!-- A subagent: a framed tool call that opens to its steps and its report. -->
+<bk-message-tool framed name="Read the cart module" state="running">
+  <bk-icon slot="icon" name="smart-toy"></bk-icon>
+  <bk-text slot="output">…</bk-text>
+</bk-message-tool>
 
 <!-- The context: attached files, the part of the context in use, the model. -->
 <bk-composer label="Message to the Assistant">
@@ -316,6 +323,18 @@ Rules:
   </bk-item>
 </bk-item-group>
 
+<!-- The memory: a system message in the conversation, a list in the settings. -->
+<bk-message from="system"><bk-icon name="neurology"></bk-icon> Saved to memory: …</bk-message>
+
+<!-- The result beside the conversation: two panels in a split. The composer fills the footer. -->
+<bk-split sizes="50 50">
+  <bk-panel heading="Conversation" data-min="280">
+    <bk-message-list label="Conversation">…</bk-message-list>
+    <bk-composer slot="footer" label="Message to the Assistant"></bk-composer>
+  </bk-panel>
+  <bk-panel heading="Preview" data-min="280"><bk-preview srcdoc="…" label="…"></bk-preview></bk-panel>
+</bk-split>
+
 <!-- The review of the changes: per file Undo and Keep, then all at once. -->
 <bk-card heading="Changes" padding="sm">
   <bk-stack>
@@ -337,6 +356,8 @@ Rules:
   send: the user changes the text first.
 - The agent shows its plan before it changes anything. While it runs, the same `bk-tasks` list
   shows the state of each step. The running step stands open with its output.
+- A subagent is a `framed` tool call with its own icon. Its report is the `output`. The main
+  reply continues after the reports.
 - The composer shows what the agent reads. When the context is almost full, a strip in `above`
   says so and offers one action.
 - A run shows its state in the reply: `status="streaming"`, a status line "Stopped by you", or a
@@ -347,6 +368,10 @@ Rules:
   the row gives the next step, not the first prompt.
 - The agent proposes changes to files. The user keeps or undoes each file. A decided file closes
   and shows its decision as a chip.
+- When the agent saves a fact for later sessions, a system message says so. The settings list
+  each fact with its source, and the user can edit or remove it.
+- A result that the user looks at while the conversation goes on (a page, a document) stands in
+  a panel beside the conversation, not in a dialog.
 
 ## Look of an app
 
