@@ -67,6 +67,7 @@ const en = {
   remove: "Remove",
   removeItem: "Remove {item}",
   viewItem: "View {item}",
+  selectItem: "Select {item}",
   attachmentUploading: "Uploading…",
   attachmentFailed: "Cannot attach the file",
   // toaster
@@ -611,6 +612,7 @@ const de: Messages = {
   remove: "Entfernen",
   removeItem: "{item} entfernen",
   viewItem: "{item} ansehen",
+  selectItem: "{item} auswählen",
   attachmentUploading: "Wird hochgeladen…",
   attachmentFailed: "Die Datei lässt sich nicht anhängen",
   notifications: "Benachrichtigungen",

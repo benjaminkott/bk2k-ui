@@ -10,6 +10,7 @@ import "./bk-grid.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
 import "./bk-lines.js";
+import "./bk-progress.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
@@ -113,6 +114,28 @@ export const MediaOverlays: Story = {
 };
 
 /**
+ * `media-bottom-start` and `media-bottom-end` sit in the bottom corners, `media-bottom` is a strip across the bottom edge:
+ * a picture in a gallery with its size, a delete button and the progress of its upload.
+ */
+export const MediaBottom: Story = {
+  name: "Media bottom",
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid min="200px">
+    <bk-card padding="sm" media-ratio="1">
+      <img slot="media" src=${img} alt="" />
+      <bk-chip slot="media-bottom-start" size="sm" tone="neutral">1024 × 1024</bk-chip>
+      <bk-button slot="media-bottom-end" data-reveal size="sm" variant="outline" icon="delete" label="Delete"></bk-button>
+      <bk-text variant="small">The size stays. The delete button shows on hover or focus.</bk-text>
+    </bk-card>
+    <bk-card padding="sm" media-ratio="1">
+      <img slot="media" src=${img} alt="" />
+      <bk-progress slot="media-bottom" size="sm" hide-label label="Upload" value="60"></bk-progress>
+      <bk-text variant="small">A strip from edge to edge: the progress of the upload.</bk-text>
+    </bk-card>
+  </bk-grid>`,
+};
+
+/**
  * `media-position="start"` or `"end"` puts the media beside the content: a teaser in a list of rows.
  * Below 30rem the card puts the media on top again.
  */
@@ -179,6 +202,16 @@ export const Selected: Story = {
     <bk-card padding="sm" media-ratio="1" role="option" aria-selected="false"><img slot="media" src=${img} alt="" /><bk-text variant="small">First</bk-text></bk-card>
     <bk-card padding="sm" media-ratio="1" role="option" aria-selected="true" selected><img slot="media" src=${img} alt="" /><bk-text variant="small">Chosen</bk-text></bk-card>
     <bk-card padding="sm" media-ratio="1" role="option" aria-selected="false"><img slot="media" src=${img} alt="" /><bk-text variant="small">Third</bk-text></bk-card>
+  </bk-grid>`,
+};
+
+/** `selectable` adds a checkbox for `selected`: over the media, else at the start of the header row. A change fires `change`. */
+export const Selectable: Story = {
+  parameters: { width: "xl" },
+  render: () => html`<bk-grid min="160px">
+    <bk-card padding="sm" media-ratio="1" selectable heading="Harbour"><img slot="media" src=${img} alt="" /></bk-card>
+    <bk-card padding="sm" media-ratio="1" selectable selected heading="Old town"><img slot="media" src=${img} alt="" /></bk-card>
+    <bk-card padding="sm" selectable heading="Market">Without media the checkbox sits in the header row.</bk-card>
   </bk-grid>`,
 };
 

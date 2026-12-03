@@ -5,6 +5,7 @@ import "./bk-icon.js";
 import "./bk-icon-tile.js";
 import type { BkCard } from "./bk-card.js";
 import { mount } from "../charts/test-utils.js";
+import { toggle } from "../testing.js";
 
 afterEach(() => (document.body.innerHTML = ""));
 const part = (el: BkCard, name: string) => el.shadowRoot!.querySelector(`[part="${name}"]`) as HTMLElement;
@@ -177,5 +178,57 @@ describe("bk-card", () => {
     const tile = el.querySelector("bk-icon-tile")!.getBoundingClientRect();
     const heading = part(el, "heading").getBoundingClientRect();
     expect(Math.abs(tile.top + tile.height / 2 - (heading.top + heading.height / 2))).toBeLessThanOrEqual(1);
+  });
+  it("media-bottom-start, media-bottom-end and media-bottom sit at the bottom of the media; empty ones take no space", async () => {
+    const el = await mount<BkCard>(`<bk-card media-ratio="2">${img}
+      <span slot="media-bottom-start" id="bs">A</span><span slot="media-bottom-end" id="be">B</span>Body</bk-card>`, "bk-card");
+    const media = part(el, "media").getBoundingClientRect();
+    const bs = part(el, "media-bottom-start").getBoundingClientRect();
+    const be = part(el, "media-bottom-end").getBoundingClientRect();
+    expect(media.bottom - bs.bottom).toBeGreaterThan(0);
+    expect(media.bottom - bs.bottom).toBeLessThan(16);
+    expect(bs.left - media.left).toBeLessThan(16);
+    expect(media.right - be.right).toBeLessThan(16);
+    expect(part(el, "media-bottom").hidden).toBe(true);
+    const strip = await mount<BkCard>(`<bk-card media-ratio="2">${img}<div slot="media-bottom">Name</div>Body</bk-card>`, "bk-card");
+    const m = part(strip, "media").getBoundingClientRect();
+    const r = part(strip, "media-bottom").getBoundingClientRect();
+    expect([r.left, r.right, r.bottom]).toEqual([m.left, m.right, m.bottom]);
+  });
+
+  it("selectable: a named checkbox over the media sets selected and fires change", async () => {
+    const el = await mount<BkCard>(`<bk-card selectable heading="Harbour">${img}Body</bk-card>`, "bk-card");
+    const box = part(el, "select") as HTMLElement & { checked: boolean };
+    expect(part(el, "media-start").contains(box)).toBe(true);
+    expect(part(el, "media-start").hidden).toBe(false);
+    expect(box.getAttribute("aria-label")).toBe("Select Harbour");
+    let changes = 0, inputs = 0;
+    el.addEventListener("change", () => changes++);
+    el.addEventListener("input", () => inputs++);
+    await toggle(box);
+    await el.updateComplete;
+    expect(el.selected).toBe(true);
+    expect(el.hasAttribute("selected")).toBe(true);
+    expect(changes).toBe(1);
+    expect(inputs).toBe(0);
+    el.selected = false;
+    await el.updateComplete;
+    expect(box.checked).toBe(false);
+  });
+
+  it("selectable without media: the checkbox sits at the start of the header row; select-label names it", async () => {
+    const el = await mount<BkCard>(`<bk-card selectable select-label="Choose the plan" heading="Pro">Body</bk-card>`, "bk-card");
+    const box = part(el, "select");
+    expect(part(el, "header").contains(box)).toBe(true);
+    expect(box.getAttribute("aria-label")).toBe("Choose the plan");
+    expect(box.getBoundingClientRect().right).toBeLessThanOrEqual(part(el, "heading").getBoundingClientRect().left);
+  });
+
+  it("selectable with href: the checkbox lies above the link", async () => {
+    const el = await mount<BkCard>(`<bk-card selectable href="#a" heading="Harbour">${img}Body</bk-card>`, "bk-card");
+    const r = part(el, "select").getBoundingClientRect();
+    const hit = el.shadowRoot!.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    expect(hit?.closest?.("[part=select]") ?? (hit as Element | null)?.localName).toBeTruthy();
+    expect(hit?.classList.contains("cover")).toBe(false);
   });
 });

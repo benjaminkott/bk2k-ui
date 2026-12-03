@@ -6,6 +6,8 @@ import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
 import { lightDom } from "../internal/server.js";
+import { emit } from "../internal/events.js";
+import "./bk-checkbox.js";
 
 /**
  * A surface that groups related content. Fill the slots you need; empty ones take no space.
@@ -20,7 +22,9 @@ import { lightDom } from "../internal/server.js";
  * `media-position="start"` or `"end"` puts the media beside the content: a teaser in a list of
  * rows. The card is then a size container and takes the width of its container. Below 30rem the
  * card puts the media on top again.
- * `media-start` and `media-end` put badges or buttons in the top corners over the media. An overlay
+ * `media-start` and `media-end` put badges or buttons in the top corners over the media,
+ * `media-bottom-start` and `media-bottom-end` in the bottom corners. `media-bottom` is a strip
+ * across the bottom edge of the media, from edge to edge: a bar with a name, a note. An overlay
  * item with `data-reveal` shows only while the card is hovered or holds focus (always on touch
  * screens): a favourite star stays, the delete button next to it shows on hover.
  * A hidden item takes no space, so a visible item sits flush in the corner. It stays in the Tab
@@ -32,8 +36,13 @@ import { lightDom } from "../internal/server.js";
  *
  * `tone` tints the card (soft background, tone border), `selected` marks a chosen card in a grid
  * of cards. There is no coloured bar on one edge: a card shows its meaning with its whole border.
- * `selected` is visual only. Give the state to assistive technology too: an `aria-selected` row or option,
+ * `selected` alone is visual only. Give the state to assistive technology too: an `aria-selected` row or option,
  * `aria-current`, or the name.
+ *
+ * `selectable` adds a checkbox for `selected`: in the top start corner of the media, else at the
+ * start of the header row. The user checks it to choose the card, for example to delete several
+ * pictures of a gallery. A change fires `change`; read `selected`. The name of the checkbox is
+ * "Select" and the name of the card (`select-label` changes it).
  *
  * `busy` marks a card that reloads (a filter changed): the content stays, a veil with a spinner covers it and it
  * cannot be used until the new data is there. The veil shows after `--bk-loading-delay` (a fast reload does not
@@ -42,6 +51,9 @@ import { lightDom } from "../internal/server.js";
  * @slot media - Full-bleed media on top (image, video, preview).
  * @slot media-start - Badges or buttons over the top start corner of the media.
  * @slot media-end - Badges or buttons over the top end corner of the media.
+ * @slot media-bottom-start - Badges or buttons over the bottom start corner of the media.
+ * @slot media-bottom-end - Badges or buttons over the bottom end corner of the media.
+ * @slot media-bottom - A strip across the bottom edge of the media, from edge to edge.
  * @slot start - Leading visual of the header, before the heading: a `<bk-icon>` or `<bk-icon-tile>` that shows what the card is about.
  * @slot eyebrow - A row above the heading: what the card belongs to (a project and its path, a category), a status at its
  *   end with a `<bk-bar>`. Not interactive: with `href` a click there opens the card.
@@ -57,6 +69,10 @@ import { lightDom } from "../internal/server.js";
  * @csspart media - Media wrapper.
  * @csspart media-start - Wrapper of the `media-start` overlay.
  * @csspart media-end - Wrapper of the `media-end` overlay.
+ * @csspart media-bottom-start - Wrapper of the `media-bottom-start` overlay.
+ * @csspart media-bottom-end - Wrapper of the `media-bottom-end` overlay.
+ * @csspart media-bottom - Wrapper of the `media-bottom` strip.
+ * @csspart select - The checkbox of a `selectable` card.
  * @csspart eyebrow - The row above the header.
  * @csspart header - Header row (title and actions).
  * @csspart start - Wrapper of the `start` visual in the header row.
@@ -81,6 +97,7 @@ import { lightDom } from "../internal/server.js";
  * @cssprop --bk-card-media-size - Width of the media beside the content, with `media-position` (default 33%).
  * @cssprop --bk-card-overlay-inset - Distance of the media overlays from the media edges (default --bk-space-2).
  * @cssprop --bk-card-overlay-gap - Gap between items in a media overlay (default --bk-space-1).
+ * @cssprop --bk-card-select-bg - Background behind the checkbox of a `selectable` card over the media (default --bk-layer-overlay-bg).
  * @cssprop --bk-card-tone-bg - Tint over the background with `tone` (default --bk-{tone}-soft).
  * @cssprop --bk-card-tone-border - Border colour with `tone` (default 22 % of --bk-{tone}-solid mixed into --bk-line).
  * @cssprop --bk-card-selected-border - Border and ring colour of a `selected` card (default --bk-accent-solid).
@@ -97,6 +114,7 @@ import { lightDom } from "../internal/server.js";
  * @cssprop --bk-card-icon-color - Colour of an icon in the `start` slot (default --bk-text-muted).
  * @cssprop --bk-busy-bg - Veil of a `busy` card (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
+ * @fires change - The user checked or cleared the checkbox of a `selectable` card; read `selected`.
  *
  * @tag bk-card
  */
@@ -110,6 +128,8 @@ export class BkCard extends LitElement {
     level: { type: Number },
     tone: { reflect: true },
     selected: { type: Boolean, reflect: true },
+    selectable: { type: Boolean, reflect: true },
+    selectLabel: { attribute: "select-label" },
     mediaRatio: { attribute: "media-ratio", reflect: true },
     mediaPosition: { attribute: "media-position", reflect: true },
     busy: { type: Boolean, reflect: true },
@@ -132,6 +152,10 @@ export class BkCard extends LitElement {
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
   /** Marks the card as chosen: accent border and ring. */
   declare selected: boolean;
+  /** Shows a checkbox for `selected`. */
+  declare selectable: boolean;
+  /** Name of the checkbox of a `selectable` card (default: i18n `selectItem` with the name of the card). */
+  declare selectLabel: string | undefined;
   /** Aspect ratio of the media region, a CSS aspect-ratio (`4/3`, `16/9`, `1`). */
   declare mediaRatio: string | undefined;
   /** Place of the media: `top` (default), or `start`/`end` beside the content where the card has room. */
@@ -142,7 +166,8 @@ export class BkCard extends LitElement {
   declare busyLabel: string | undefined;
 
   private slots = new SlotController(this);
-  private busyState = new BusyController(this, new LocalizeController(this));
+  private i18n = new LocalizeController(this);
+  private busyState = new BusyController(this, this.i18n);
 
   constructor() {
     super();
@@ -151,6 +176,7 @@ export class BkCard extends LitElement {
     this.heading = "";
     this.level = 3;
     this.selected = false;
+    this.selectable = false;
     this.busy = false;
     this.mediaPosition = "top";
   }
@@ -224,6 +250,15 @@ export class BkCard extends LitElement {
     }
     .start { inset-inline-start: var(--bk-card-overlay-inset, var(--bk-space-2)); }
     .end { inset-inline-end: var(--bk-card-overlay-inset, var(--bk-space-2)); justify-content: flex-end; }
+    .overlay.bottom { inset-block: auto var(--bk-card-overlay-inset, var(--bk-space-2)); }
+    .strip { position: absolute; inset-inline: 0; inset-block-end: 0; }
+    :host([href]) .strip { z-index: 2; }
+    /* The checkbox over a picture sits on a small plate, so it reads on any picture. */
+    .select { display: inline-flex; }
+    .overlay .select {
+      padding: var(--bk-space-1); border-radius: var(--bk-radius-sm);
+      background: var(--bk-card-select-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-layer-raised-shadow);
+    }
     /* Revealed items: hidden until the card is hovered or holds focus. Touch screens always show them.
        A hidden item leaves the flow (absolute), so the visible items sit flush in the corner. It stays
        focusable: Tab reaches it, the card then holds focus and shows it. */
@@ -285,19 +320,34 @@ export class BkCard extends LitElement {
     .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
   `];
 
+  private onSelect(e: Event) {
+    e.stopPropagation();
+    this.selected = (e.target as HTMLElement & { checked: boolean }).checked;
+    emit(this, "change");
+  }
+
   render() {
     const s = this.slots;
-    const header = s.has("header") || s.has("actions") || s.has("start") || !!this.heading;
+    const media = s.has("media");
+    const name = this.label || this.heading || (lightDom(this)?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const select = html`<bk-checkbox class="select" part="select" .checked=${this.selected}
+      aria-label=${this.selectLabel || this.i18n.t("selectItem", { item: name })} @input=${(e: Event) => e.stopPropagation()} @change=${this.onSelect}></bk-checkbox>`;
+    const selectInHeader = this.selectable && !media;
+    const header = s.has("header") || s.has("actions") || s.has("start") || !!this.heading || selectInHeader;
     const single = !s.has("header") || !!this.querySelector(':scope > bk-skeleton[slot="header"]');
     const content = html`
       <div class="media" part="media" ?inert=${this.busyState.inert} ?hidden=${!s.has("media")} style=${styleMap({ "--_bk-card-ratio": this.mediaRatio || undefined })}>
         <slot name="media" class="pic"></slot>
-        <div class="overlay start" part="media-start" ?hidden=${!s.has("media-start")}><slot name="media-start"></slot></div>
+        <div class="overlay start" part="media-start" ?hidden=${!s.has("media-start") && !(this.selectable && media)}>${this.selectable && media ? select : nothing}<slot name="media-start"></slot></div>
         <div class="overlay end" part="media-end" ?hidden=${!s.has("media-end")}><slot name="media-end"></slot></div>
+        <div class="strip" part="media-bottom" ?hidden=${!s.has("media-bottom")}><slot name="media-bottom"></slot></div>
+        <div class="overlay bottom start" part="media-bottom-start" ?hidden=${!s.has("media-bottom-start")}><slot name="media-bottom-start"></slot></div>
+        <div class="overlay bottom end" part="media-bottom-end" ?hidden=${!s.has("media-bottom-end")}><slot name="media-bottom-end"></slot></div>
       </div>
       <div class="inner" ?inert=${this.busyState.inert} ?hidden=${!header && !s.has("") && !s.has("footer") && !s.has("eyebrow")}>
         <div class="eyebrow" part="eyebrow" ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
         <div class="header ${single ? "single" : ""}" part="header" ?hidden=${!header}>
+          ${selectInHeader ? select : nothing}
           <div class="visual" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
           <div class="titles"><slot name="header">${this.heading
             ? html`<div class="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>`
@@ -307,7 +357,6 @@ export class BkCard extends LitElement {
         <div class="body" part="body" ?hidden=${!s.has("")}><slot></slot></div>
         <div class="footer" part="footer" ?hidden=${!s.has("footer")}><slot name="footer"></slot></div>
       </div>`;
-    const name = this.label || this.heading || (lightDom(this)?.textContent ?? "").replace(/\s+/g, " ").trim();
     return html`<div class="card" part="base">${this.href
       ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.href} aria-label=${name}></a>` : nothing}${content}${this.busyState.veil()}</div>`;
   }
