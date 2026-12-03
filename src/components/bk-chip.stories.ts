@@ -1,17 +1,26 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { toast } from "./bk-toast-group.js";
+import "./bk-button.js";
 import "./bk-chip.js";
+import "./bk-chip-group.js";
 import "./bk-cluster.js";
+import "./bk-fieldset.js";
+import "./bk-grid.js";
 import "./bk-stack.js";
 
 type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; href?: string; target?: string; rel?: string; download?: string };
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
 const tones = ["neutral", "accent", "success", "warning", "danger", "attention", "info"];
+const filters = ["Open", "In review", "Done", "Archived"];
+/** The stories of `bk-chip-group` render fixed chips: the controls of the single chip do nothing there. */
+const fixed = { tone: { control: false }, hue: { control: false }, variant: { control: false }, size: { control: false }, dot: { control: false }, removable: { control: false }, label: { control: false }, icon: { control: false }, href: { control: false } } as const;
 
 const meta = {
   title: "Display/Chip",
   component: "bk-chip",
+  subcomponents: { BkChipGroup: "bk-chip-group" },
   args: { label: "Published", tone: "success", variant: "soft", size: "md", dot: true, removable: false },
   argTypes: {
     tone: { control: "inline-radio", options: tones },
@@ -51,13 +60,6 @@ export const Sizes: Story = {
   </bk-cluster>`,
 };
 
-/** `removable` adds a remove button. The chip fires `remove`, and the app takes the chip away. */
-export const Filters: Story = {
-  render: () => html`<bk-cluster @remove=${(e: Event) => (e.target as HTMLElement).remove()}>
-    ${["lit", "storybook", "tokens"].map((t) => html`<bk-chip removable>${t}</bk-chip>`)}
-  </bk-cluster>`,
-};
-
 /** `--bk-chip-border` draws a border on any variant: a soft chip with a fine tone ring. */
 export const Border: Story = {
   render: () => html`<bk-cluster>
@@ -90,18 +92,80 @@ export const Links: Story = {
   </bk-cluster>`,
 };
 
-/** Hover, pressed and keyboard focus on the remove button (the chip border shows focus too). */
+/** `removable` adds a remove button. The chip fires `remove`, and the app takes the chip away. In a `bk-chip-group` the tags are one Tab stop: ←/→ move, Backspace or Delete fires `remove`, and the next chip takes the focus. */
+export const Removable: Story = {
+  argTypes: fixed,
+  render: () => html`<bk-chip-group label="Keywords" @remove=${(e: Event) => (e.target as HTMLElement).remove()}>
+    ${["accessibility", "components", "design", "forms", "tokens"].map((t) => html`<bk-chip removable>${t}</bk-chip>`)}
+  </bk-chip-group>`,
+};
+
+/** `bk-chip-group selection="multiple"`: filter chips are toggle buttons (`aria-pressed`). Space, Enter or a click chooses. */
+export const Filters: Story = {
+  argTypes: fixed,
+  render: () => html`<bk-chip-group label="Status" selection="multiple" .values=${["open", "in review"]}>
+    ${filters.map((f) => html`<bk-chip value=${f.toLowerCase()}>${f}</bk-chip>`)}
+  </bk-chip-group>`,
+};
+
+/** `bk-chip-group selection="single"`: the user chooses one of the chips, a listbox of options (`aria-selected`). */
+export const SingleChoice: Story = {
+  argTypes: fixed,
+  name: "Single choice",
+  render: () => html`<bk-chip-group label="Period" selection="single" value="week">
+    <bk-chip value="day">Today</bk-chip><bk-chip value="week">This week</bk-chip><bk-chip value="month">This month</bk-chip>
+  </bk-chip-group>`,
+};
+
+/** Hover, pressed and keyboard focus on the remove button and on a link chip (the chip border shows focus too). In a group: a filter chip, a chosen chip, a removable tag with focus, and a disabled group. */
 export const States: Story = {
-  name: "States",
-  render: () => html`<bk-cluster align="center">
-    <bk-chip removable>Default</bk-chip>
-    <bk-chip removable data-state="hover">Hover</bk-chip>
-    <bk-chip removable data-state="active">Pressed</bk-chip>
-    <bk-chip removable data-state="focus">Focus</bk-chip>
-    <bk-chip removable tone="accent" variant="solid" data-state="focus">Focus (solid)</bk-chip>
-    <bk-chip href="#">Link</bk-chip>
-    <bk-chip href="#" data-state="hover" data-state-part="a">Link hover</bk-chip>
-    <bk-chip href="#" data-state="active" data-state-part="a">Link pressed</bk-chip>
-    <bk-chip href="#" data-state="focus" data-state-part="a">Link focus</bk-chip>
-  </bk-cluster>`,
+  render: () => html`<bk-stack>
+    <bk-cluster align="center">
+      <bk-chip removable>Default</bk-chip>
+      <bk-chip removable data-state="hover">Hover</bk-chip>
+      <bk-chip removable data-state="active">Pressed</bk-chip>
+      <bk-chip removable data-state="focus">Focus</bk-chip>
+      <bk-chip removable tone="accent" variant="solid" data-state="focus">Focus (solid)</bk-chip>
+      <bk-chip href="#">Link</bk-chip>
+      <bk-chip href="#" data-state="hover" data-state-part="a">Link hover</bk-chip>
+      <bk-chip href="#" data-state="active" data-state-part="a">Link pressed</bk-chip>
+      <bk-chip href="#" data-state="focus" data-state-part="a">Link focus</bk-chip>
+    </bk-cluster>
+    <bk-grid min="200px" class="demo-grid-start">
+      <bk-chip-group label="Rest" selection="multiple"><bk-chip>Rest</bk-chip></bk-chip-group>
+      <bk-chip-group label="Hover" selection="multiple"><bk-chip data-state="hover">Hover</bk-chip></bk-chip-group>
+      <bk-chip-group label="Pressed" selection="multiple"><bk-chip data-state="active">Pressed</bk-chip></bk-chip-group>
+      <bk-chip-group label="Focus" selection="multiple"><bk-chip data-state="focus">Keyboard focus</bk-chip></bk-chip-group>
+      <bk-chip-group label="Chosen" selection="multiple" .values=${["Chosen"]}><bk-chip>Chosen</bk-chip></bk-chip-group>
+      <bk-chip-group label="Chosen, focus" selection="single" value="Chosen"><bk-chip data-state="focus">Chosen</bk-chip></bk-chip-group>
+      <bk-chip-group label="Tag"><bk-chip removable data-state="focus">Tag, focus</bk-chip></bk-chip-group>
+      <bk-chip-group label="Disabled" selection="multiple" disabled .values=${["On"]}><bk-chip>On</bk-chip><bk-chip>Off</bk-chip></bk-chip-group>
+    </bk-grid>
+  </bk-stack>`,
+};
+
+const submit = (e: SubmitEvent) => {
+  e.preventDefault();
+  const data = new FormData(e.target as HTMLFormElement);
+  toast(`Submitted: ${JSON.stringify([...data.entries()])}`, { tone: "success" });
+};
+
+/** With `selection`, a `bk-chip-group` is a form field: `name`, one entry for each chosen chip, `required` and reset. The fieldset gives it a visible legend. */
+export const InAForm: Story = {
+  argTypes: fixed,
+  name: "In a form",
+  parameters: { width: "md" },
+  render: () => html`<form @submit=${submit}>
+    <bk-stack>
+      <bk-fieldset legend="Topics">
+        <bk-chip-group name="topics" label="Topics" selection="multiple" required>
+          ${["Design", "Code", "Writing", "Operations"].map((t) => html`<bk-chip value=${t.toLowerCase()}>${t}</bk-chip>`)}
+        </bk-chip-group>
+      </bk-fieldset>
+      <bk-cluster>
+        <bk-button type="submit" variant="solid" tone="accent">Submit</bk-button>
+        <bk-button type="reset">Reset</bk-button>
+      </bk-cluster>
+    </bk-stack>
+  </form>`,
 };

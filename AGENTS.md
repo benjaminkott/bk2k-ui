@@ -273,6 +273,7 @@ How often (the checks take most of the time of a task):
   change in Storybook. Measure a visual detail with one small test or one filtered check.
 - Run `make verify` once: when the change is accepted, before the commit.
 - Run `make check` once for a group of edits, not for each edit.
+- A change that only moves, merges or renames stories needs no `make verify`. Commit it when the owner accepts it.
 - A change of `tokens.ts` makes `make verify` as long as `make verify-all`. Collect such changes and
   verify them together.
 

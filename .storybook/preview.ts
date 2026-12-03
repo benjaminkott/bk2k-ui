@@ -184,7 +184,7 @@ const preview: Preview = {
           ],
           "Display", [
             "Text", "Prose", "Code", "Code Diff", "Code Stack", "Kbd", "Kbd Shortcuts",
-            "Icon", "Icon Tile", "Avatar", "Logo", "Badge", "Chip", "Chip Group", "Filter Bar", "Status Dot", "Swatch", "Time Relative", "Time Countdown", "QR Code", "Presence Cursor",
+            "Icon", "Icon Tile", "Avatar", "Logo", "Badge", "Chip", "Filter Bar", "Status Dot", "Swatch", "Time Relative", "Time Countdown", "QR Code", "Presence Cursor",
             "Item", "Facts", "Stat", "Table", "Timeline", "Tasks", "Calendar Week",
             "Accordion", "Disclosure",
             "Preview", "Image Viewer", "Carousel", "Swatch Palette",
