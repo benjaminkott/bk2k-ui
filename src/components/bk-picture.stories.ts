@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-picture.js";
+import "./bk-button.js";
+import "./bk-cluster.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 import "./bk-text.js";
@@ -45,6 +47,27 @@ export const Fit: Story = {
     <bk-picture src=${scene(600, 900)} alt="" ratio="16/9"></bk-picture>
     <bk-picture src=${scene(600, 900)} alt="" ratio="16/9" fit="contain"></bk-picture>
   </bk-grid>`,
+};
+
+/** A new `src` keeps the last image in view until the next one has loaded, and the next one fades in. Choose a picture with the buttons. */
+export const ChangeImage: Story = {
+  name: "Change image",
+  parameters: { width: "md" },
+  render: () => {
+    const pictures = [scene(1200, 800), scene(1200, 800, "#e8d9c4", "#8a6a4a"), scene(1200, 800, "#d4cfe8", "#5b4f8a")];
+    const show = (e: Event, i: number) => { (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector("bk-picture")!.src = pictures[i]; };
+    return html`<bk-stack>
+      <bk-picture src=${pictures[0]} alt="Low hills" ratio="3/2"></bk-picture>
+      <bk-cluster>${pictures.map((_, i) => html`<bk-button size="sm" @click=${(e: Event) => show(e, i)}>Picture ${i + 1}</bk-button>`)}</bk-cluster>
+    </bk-stack>`;
+  },
+};
+
+/** An image that cannot load shows a message and a button that loads it again. */
+export const LoadError: Story = {
+  name: "Load error",
+  parameters: { width: "md" },
+  render: () => html`<bk-picture src="/missing-picture.jpg" alt="Low hills" ratio="3/2"></bk-picture>`,
 };
 
 /** A caption makes the picture a figure. */

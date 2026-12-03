@@ -45,4 +45,54 @@ describe("bk-picture", () => {
     expect(el.shadowRoot!.querySelector("figure figcaption")).not.toBeNull();
     expect(part(el, "caption").hidden).toBe(false);
   });
+  it("fades the image in once it has loaded; an image from the cache shows at once", async () => {
+    const el = await mount(`<bk-picture src="${svg}" alt="Grey" loading="eager"></bk-picture>`);
+    const img = () => part(el, "image");
+    for (let i = 0; i < 50 && !img().classList.contains("in"); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(img().classList.contains("in")).toBe(true);
+    expect(getComputedStyle(img()).transitionProperty).toContain("opacity");
+    const again = await mount(`<bk-picture src="${svg}" alt="Grey" loading="eager"></bk-picture>`);
+    await again.updateComplete;
+    await again.updateComplete;
+    expect(part(again, "image").classList.contains("in")).toBe(true);
+  });
+
+  it("keeps the last image in view while the next one loads", async () => {
+    const el = await mount(`<bk-picture src="${svg}" alt="Grey" ratio="4/1" loading="eager"></bk-picture>`);
+    for (let i = 0; i < 50 && !part(el, "image").classList.contains("in"); i++) await new Promise((r) => setTimeout(r, 10));
+    // An address that never answers: the next image stays loading.
+    el.src = "http://10.255.255.1/next.png";
+    await el.updateComplete;
+    const previous = el.shadowRoot!.querySelector<HTMLImageElement>("img.previous");
+    expect(previous?.getAttribute("src")).toBe(svg);
+    expect(part(el, "frame").classList.contains("swap")).toBe(true);
+    el.src = svg.replace("888", "444");
+    for (let i = 0; i < 50 && !part(el, "image").classList.contains("in"); i++) await new Promise((r) => setTimeout(r, 10));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("img.previous")).toBeNull();
+  });
+
+  it("an image that cannot load shows a message and a button that loads it again", async () => {
+    const el = await mount(`<bk-picture src="/does-not-exist.png" alt="Missing" ratio="2" loading="eager"></bk-picture>`);
+    for (let i = 0; i < 100 && !el.shadowRoot!.querySelector("[part=error]"); i++) await new Promise((r) => setTimeout(r, 10));
+    const error = part(el, "error");
+    expect(error.textContent).toContain("Cannot load the image.");
+    const button = error.querySelector("bk-button")!;
+    expect(button.textContent!.trim()).toBe("Try again");
+    const before = part(el, "image");
+    button.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=error]")).toBeNull();
+    expect(part(el, "image")).not.toBe(before);
+  });
+
+  it("error-label and retry-label change the texts; German by default in a German page", async () => {
+    const el = await mount(`<bk-picture src="/does-not-exist.png" alt="" error-label="No picture." retry-label="Load again" loading="eager"></bk-picture>`);
+    for (let i = 0; i < 100 && !el.shadowRoot!.querySelector("[part=error]"); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(part(el, "error").textContent).toContain("No picture.");
+    expect(part(el, "error").querySelector("bk-button")!.textContent!.trim()).toBe("Load again");
+    const de = await mount(`<bk-picture lang="de" src="/does-not-exist.png" alt="" loading="eager"></bk-picture>`);
+    for (let i = 0; i < 100 && !de.shadowRoot!.querySelector("[part=error]"); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(part(de, "error").textContent).toContain("Das Bild lässt sich nicht laden.");
+  });
 });

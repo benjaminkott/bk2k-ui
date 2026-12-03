@@ -124,6 +124,7 @@ const en = {
   zoomAtMax: "The zoom is at its largest level.",
   zoomAtMin: "The zoom is at its smallest level.",
   imageError: "Cannot load the image.",
+  pictureRetry: "Try again",
   imageCounter: "{index} of {total}",
   openImage: "Open image {index}",
   // video
@@ -661,6 +662,7 @@ const de: Messages = {
   zoomAtMax: "Die größte Zoomstufe ist erreicht.",
   zoomAtMin: "Die kleinste Zoomstufe ist erreicht.",
   imageError: "Das Bild lässt sich nicht laden.",
+  pictureRetry: "Erneut versuchen",
   imageCounter: "{index} von {total}",
   openImage: "Bild {index} öffnen",
   video: "Video",
