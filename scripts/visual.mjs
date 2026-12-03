@@ -23,7 +23,6 @@ const THRESHOLD = 20; // number of noticeably different pixels that counts as a 
 /** Examples are pages: they also get a picture at a wide screen, where page widths and centring show. */
 const WIDE = 1920;
 const wide = (s) => s.id.startsWith("examples-");
-const NOW = new Date("2026-06-15T10:00:00Z"); // frozen clock: durations and relative times in stories don't drift between runs
 
 // Sources and screenshots of other commits go after a day.
 for (const dir of [".run/base", root]) {
@@ -86,7 +85,6 @@ async function shoot(storybook, stories, dir) {
     newPage: async (browser) => {
       // Reduced motion: components skip their transitions, so a short wait gives the same picture every time.
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
-      await page.clock.setFixedTime(NOW);
       return page;
     },
     run: async (page, s) => {

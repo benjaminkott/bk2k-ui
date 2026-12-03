@@ -18,6 +18,8 @@ const meta = {
     format: { control: "inline-radio", options: ["relative", "duration", "datetime"] },
     numeric: { control: "inline-radio", options: ["auto", "always"] },
     lang: { control: "inline-radio", options: ["en", "de", "fr", "ja"], description: "Story only: lang of the wrapper" },
+    // A relative text does not depend on a zone: the TimeZones story shows it.
+    timeZone: { control: false },
   },
   render: (a) => html`<span lang=${a.lang} class="demo-text">
     <bk-time-relative datetime=${at(a.offset)} format=${a.format} numeric=${a.numeric}></bk-time-relative></span>`,

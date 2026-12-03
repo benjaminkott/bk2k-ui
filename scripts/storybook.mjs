@@ -170,9 +170,15 @@ export async function openStory(page, url) {
 }
 
 /**
+ * The fixed clock of every page of the checks. Stories that place things relative to today (events of
+ * a week, relative times, durations) then give the same result at every hour of every day.
+ */
+export const NOW = new Date("2026-06-15T10:00:00Z");
+
+/**
  * Runs `run(page, job, index)` for every job on `workers` parallel pages of one browser and
  * returns what each run returned, in job order. Every
- * worker gets a page from `newPage(browser, job)` (called again when the job needs another kind
+ * worker gets a page from `newPage(browser, job)`, with the clock fixed at `NOW` (called again when the job needs another kind
  * of page, see `pageKey`). A job that throws or hangs gets a fresh page and one
  * more try (`timeout` in ms, default 90 s); a crashed browser is started again. A job that fails twice gives `onError(job, error)`.
  */
@@ -204,6 +210,7 @@ export async function pool({ jobs, workers = DEFAULT_WORKERS, newPage, run, onEr
             await page?.close().catch(() => {});
             key = pageKey(job);
             page = await newPage(browser, job);
+            await page.clock.setFixedTime(NOW);
           }
           let timer;
           results[i] = await Promise.race([
