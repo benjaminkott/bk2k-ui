@@ -78,7 +78,7 @@ describe("bk-input-file", () => {
     expect(button.getAttribute("aria-labelledby")).toBe("label control");
     el.addFiles([file("a.txt"), file("b.txt")]);
     await el.updateComplete;
-    const remove = el.shadowRoot!.querySelector<HTMLElement>(".file bk-button")!;
+    const remove = el.shadowRoot!.querySelector<HTMLElement>(".file bk-button.remove")!;
     expect(remove.getAttribute("label")).toBe("Remove a.txt");
     remove.click();
     await el.updateComplete;
@@ -176,26 +176,56 @@ describe("bk-input-file", () => {
     expect(el.validity.valid).toBe(true);
   });
 
-  it("setFileState shows progress with a percentage, done, and failed with a retry that fires retry", async () => {
+  it("setFileState shows progress with a percentage, done, and failed with a retry that fires retry; the row keeps its look", async () => {
     const el = await mount(`<bk-input-file label="Files" multiple></bk-input-file>`) as BkInputFile;
-    const a = file("a.txt", "text/plain");
+    const a = file("a.txt", "text/plain", 1000);
     const b = file("b.txt", "text/plain");
     el.addFiles([a, b]);
+    await el.updateComplete;
+    const [ra, rb] = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".file")];
+    const height = ra.getBoundingClientRect().height;
     el.setFileState(a, { state: "uploading", progress: 0.4 });
     el.setFileState(b, { state: "failed", error: "Offline" });
     await el.updateComplete;
-    const [ua, ub] = [...el.shadowRoot!.querySelectorAll("bk-attachment")];
-    await Promise.all([ua.updateComplete, ub.updateComplete]);
-    expect(ua.state).toBe("uploading");
-    expect(ua.shadowRoot!.querySelector(".pct")!.textContent).toBe("40%");
-    expect(ua.shadowRoot!.querySelector("bk-progress")).not.toBeNull();
-    expect(ub.state).toBe("failed");
+    expect(ra.querySelector(".meta")!.textContent).toBe("40% · 1 kB");
+    expect(ra.querySelector("bk-progress")!.getAttribute("label")).toBe("Uploading…: a.txt");
+    expect(ra.getBoundingClientRect().height).toBe(height);
+    expect(rb.classList.contains("failed")).toBe(true);
+    expect(rb.querySelector(".meta")!.textContent).toBe("Offline");
     let retried: File | undefined;
     el.addEventListener("retry", (e) => (retried = (e as CustomEvent<{ file: File }>).detail.file));
-    ub.shadowRoot!.querySelector<HTMLElement>(".retry")!.click();
+    rb.querySelector<HTMLElement>("bk-button.retry")!.click();
     expect(retried).toBe(b);
     el.setFileState(a, { state: "done" });
     await el.updateComplete;
-    expect(el.shadowRoot!.querySelector("bk-attachment")!.state).toBe("");
+    expect(ra.querySelector("bk-progress")).toBeNull();
+    expect(ra.querySelector(".meta")!.textContent).toBe("1 kB");
+  });
+
+  it("an image shows a thumbnail that fires select; the field releases its URL when the file leaves", async () => {
+    const png = await new Promise<Blob>((ok) => { const c = document.createElement("canvas"); c.width = c.height = 4; c.toBlob((x) => ok(x!), "image/png"); });
+    const img = new File([png], "photo.png", { type: "image/png" });
+    const revoked: string[] = [];
+    const revoke = URL.revokeObjectURL;
+    URL.revokeObjectURL = (u: string) => { revoked.push(u); revoke(u); };
+    try {
+      const el = await mount(`<bk-input-file label="Files" multiple></bk-input-file>`) as BkInputFile;
+      el.addFiles([img, file("notes.txt", "text/plain")]);
+      await el.updateComplete;
+      const thumb = el.shadowRoot!.querySelector<HTMLButtonElement>(".file button.thumb")!;
+      expect(thumb.getAttribute("aria-label")).toBe("View photo.png");
+      const url = thumb.querySelector("img")!.src;
+      expect(url.startsWith("blob:")).toBe(true);
+      expect(el.shadowRoot!.querySelectorAll(".file button.thumb").length).toBe(1);
+      let selected: File | undefined;
+      el.addEventListener("select", (e) => (selected = (e as CustomEvent<{ file: File }>).detail.file));
+      thumb.click();
+      expect(selected).toBe(img);
+      el.removeFile(img);
+      await el.updateComplete;
+      expect(revoked).toContain(url);
+    } finally {
+      URL.revokeObjectURL = revoke;
+    }
   });
 });

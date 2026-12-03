@@ -50,7 +50,9 @@ describe("format", () => {
   });
 
   it("formatBytes picks a unit and follows the locale", () => {
-    expect(formatBytes(512, { locale: "en" })).toMatch(/^512\s?byte/);
+    expect(formatBytes(512, { locale: "en" })).toBe("512 B");
+    expect(formatBytes(512, { locale: "de" })).toBe("512 B");
+    expect(formatBytes(0, { locale: "en" })).toBe("0 B");
     expect(formatBytes(1_500_000, { locale: "en" })).toBe("1.5 MB");
     expect(formatBytes(1_500_000, { locale: "de" })).toMatch(/^1,5\s?MB$/);
     expect(formatBytes(5_000_000_000_000, { locale: "en" })).toMatch(/GB$/);

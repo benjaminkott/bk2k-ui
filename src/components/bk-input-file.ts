@@ -1,16 +1,18 @@
-import { css, html, nothing } from "lit";
+import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { formatBytes } from "../format.js";
+import { formatPercent } from "../charts/format.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
-import "./bk-attachment.js";
 import "./bk-icon.js";
 import "./bk-button.js";
+import "./bk-progress.js";
+import "./bk-spinner.js";
 
 /** True if `file` matches an `accept` list like the native file input's (".pdf,image/*,text/plain"). */
 export function acceptsFile(file: File, accept: string) {
@@ -34,11 +36,16 @@ export interface FileRetryDetail {
   file: File;
 }
 
+export interface FileSelectDetail {
+  file: File;
+}
+
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 /**
  * A drop zone for files with a button that opens the file dialog. The chosen files show as a list
- * below the zone, each with a remove button.
+ * below the zone. Each row shows a thumbnail of an image or the icon of the file, the name, the size
+ * and a remove button.
  *
  * ```html
  * <bk-input-file name="attachments" label="Attachments" accept="image/*,.pdf" multiple></bk-input-file>
@@ -55,10 +62,14 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * (`pathOf(file)`, "site/css/main.css"): the list shows it, and it is the file name in the
  * submitted `FormData`. `folders` takes many files, as `multiple` does.
  *
- * Show the upload of each file with `setFileState(file, { state, progress, error })`: the row then
- * takes the look of `<bk-attachment>` with a progress bar and the percentage; a failed file shows
+ * Show the upload of each file with `setFileState(file, { state, progress, error })`. The row keeps
+ * its look: a bar along its bottom edge and the percentage show the progress. A failed file shows
  * its error and a retry button that fires `retry` (`event.detail.file`). The component does not
- * upload: the app does, and reports. `max-size` (bytes) marks a file that is larger as invalid,
+ * upload: the app does, and reports.
+ *
+ * The thumbnail of an image is a button that fires `select` (`event.detail.file`): show the image,
+ * for example in a `<bk-lightbox>`. The component makes the thumbnail from the file in the browser
+ * and releases it when the file leaves the list. An image that the browser cannot show keeps the icon. `max-size` (bytes) marks a file that is larger as invalid,
  * with a message that names the size limit.
  *
  * The browse button is the control: it takes focus, opens the file dialog with Enter or Space and
@@ -73,6 +84,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @csspart browse-folder - The button that opens the folder dialog (`folders`).
  * @csspart files - The list of chosen files.
  * @csspart file - One row of the list.
+ * @csspart thumb - The thumbnail button of an image in a row.
  * @csspart hint - Hint text.
  * @csspart error - Error text.
  * @cssprop --bk-input-file-bg - Zone background (default --bk-layer-sunken-bg).
@@ -90,18 +102,24 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @cssprop --bk-input-file-icon-color - Zone icon colour (default: the text colour).
  * @cssprop --bk-input-file-browse-fg - Browse button text colour (default --bk-accent-text).
  * @cssprop --bk-input-file-list-gap - Space between the field and the list of files (default --bk-space-2).
- * @cssprop --bk-input-file-file-gap - Space between icon, name, size and button in a row (default --bk-space-2).
- * @cssprop --bk-input-file-file-meta - Size text colour in a row (default --bk-text-muted).
+ * @cssprop --bk-input-file-file-gap - Space between the rows, and between thumbnail, text and buttons in a row (default --bk-space-2).
+ * @cssprop --bk-input-file-file-bg - Background of a row (default --bk-layer-sunken-bg).
+ * @cssprop --bk-input-file-file-border - Border colour of a row (default --bk-line).
+ * @cssprop --bk-input-file-file-failed-border - Border colour of a failed row (default --bk-danger-solid).
+ * @cssprop --bk-input-file-file-padding - Space between the edge of a row and its content (default --bk-space-1-5).
+ * @cssprop --bk-input-file-file-meta - Colour of the size and the percentage in a row (default --bk-text-muted).
+ * @cssprop --bk-input-file-thumb-size - Size of the thumbnail or icon box in a row (default --bk-control-md).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires input - When the user adds or removes files.
  * @fires change - When the user adds or removes files.
  * @fires retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
+ * @fires select - The user activated the thumbnail of an image; `event.detail.file` is the file.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-file
  * @keyboard Enter, Space - On the browse button: open the file picker.
- * @keyboard Tab - Move through the browse button and the remove button of each file.
- * @a11y The browse button has the name of the field and its own text. The file list is a named list. After a removal the focus moves to the next file, else to the browse button. A live region says the number of files after each change. Drop is an extra: the file picker does the same.
+ * @keyboard Tab - Move through the browse button and the thumbnail, retry and remove buttons of each file.
+ * @a11y The browse button has the name of the field and its own text. The file list is a named list. The thumbnail button, the progress bar and the retry and remove buttons name the file. An error is visible text in the row. After a removal the focus moves to the next file, else to the browse button. A live region says the number of files after each change. Drop is an extra: the file picker does the same.
  */
 export class BkInputFile extends FormControl {
   static properties = {
@@ -155,6 +173,10 @@ export class BkInputFile extends FormControl {
   /** The path of a file below the folder it came with. */
   private paths = new WeakMap<File, string>();
   private dragDepth = 0;
+  /** Object URLs of the thumbnails, one for each image in `files`. */
+  private previews = new Map<File, string>();
+  /** Images that the browser cannot show (HEIC, for example): the row keeps the icon. */
+  private broken = new WeakSet<File>();
 
   constructor() {
     super();
@@ -208,7 +230,7 @@ export class BkInputFile extends FormControl {
     @media (hover: hover) { :host(:not([disabled])) .zone:hover:not(:focus-within) { border-color: var(--bk-input-file-hover-border, var(--bk-line-hover)); } }
     /* The zone is the field: it shows focus on any focus, like the box of an input. */
     .zone:focus-within {
-      border-color: var(--bk-input-file-active-border, var(--bk-accent-solid));
+      border-style: solid; border-color: var(--bk-input-file-active-border, var(--bk-accent-solid));
       box-shadow: var(--bk-field-focus-ring, var(--bk-ring-focus));
     }
     .zone.dragging {
@@ -225,23 +247,82 @@ export class BkInputFile extends FormControl {
     }
     .browse::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     .browse:disabled { cursor: not-allowed; }
+    /* With two buttons in the zone, the thick line shows which one has the keyboard focus. */
+    .browse:focus-visible { text-decoration-thickness: calc(2 * var(--bk-border-width)); }
     input[type="file"] { display: none; }
-    .files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--bk-space-0); }
+    .files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--bk-input-file-file-gap, var(--bk-space-2)); }
+    /* One look for every row, at rest, uploading or failed: the row is a tile in the radius of the zone. */
     .file {
-      display: flex; align-items: center; gap: var(--bk-input-file-file-gap, var(--bk-space-2));
-      padding-inline-start: var(--bk-space-2); min-block-size: var(--bk-control-sm);
-      font-size: var(--bk-type-small); color: var(--bk-text);
+      --_bk-input-file-row-pad: var(--bk-input-file-file-padding, var(--bk-space-1-5));
+      --_bk-input-file-row-radius: var(--bk-input-file-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      position: relative; display: flex; align-items: center; gap: var(--bk-input-file-file-gap, var(--bk-space-2));
+      padding: var(--_bk-input-file-row-pad); overflow: hidden;
+      background: var(--bk-input-file-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-text);
+      border: var(--bk-border-width) solid var(--bk-input-file-file-border, var(--bk-line));
+      border-radius: var(--_bk-input-file-row-radius);
+      font-size: var(--bk-type-small); line-height: var(--bk-leading-tight);
     }
-    .file bk-icon { flex: none; --bk-icon-size: var(--bk-icon-sm); color: var(--bk-text-muted); }
-    .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .size { flex: none; color: var(--bk-input-file-file-meta, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-variant-numeric: tabular-nums; }
-    .upload { display: flex; min-width: 0; }
+    .file.failed { border-color: var(--bk-input-file-file-failed-border, var(--bk-danger-solid)); }
+    /* The box of the thumbnail or icon: concentric with the corner of the row. */
+    .media {
+      flex: none; position: relative; display: grid; place-items: center; overflow: hidden;
+      inline-size: var(--bk-input-file-thumb-size, var(--bk-control-md)); block-size: var(--bk-input-file-thumb-size, var(--bk-control-md));
+      border-radius: max(0px, calc(var(--_bk-input-file-row-radius) - var(--_bk-input-file-row-pad) - var(--bk-border-width)));
+      background: var(--bk-layer-raised-bg); color: var(--bk-text-muted);
+    }
+    .media bk-icon { --bk-icon-size: var(--bk-icon-md); }
+    .failed .media { color: var(--bk-danger-text); }
+    .thumb { padding: 0; margin: 0; border: 0; cursor: zoom-in; }
+    .thumb img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+    /* While an image uploads, a veil keeps the spinner readable over the picture. */
+    .thumb.busy::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--bk-layer-base-bg) 60%, transparent); }
+    .media bk-spinner { position: absolute; --bk-spinner-size: var(--bk-icon-md); }
+    .thumb:active::after { content: ""; position: absolute; inset: 0; background: var(--bk-pressed); }
+    .thumb:focus { outline: none; }
+    .thumb:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .text { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-0); }
+    .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { color: var(--bk-input-file-file-meta, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-variant-numeric: tabular-nums; }
+    .failed .meta { color: var(--bk-danger-text); }
+    .file bk-button { flex: none; }
+    .progress {
+      position: absolute; inset-inline: 0; inset-block-end: 0;
+      --bk-progress-height: var(--bk-space-1); --bk-progress-radius: 0;
+    }
     @media (forced-colors: active) {
       .zone { border-color: CanvasText; }
       .zone:focus-within, .zone.dragging { border-color: Highlight; outline: 2px solid Highlight; }
       .browse { color: LinkText; }
+      .file { border-color: CanvasText; }
     }
   `];
+
+  protected willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    if (changed.has("files")) this.syncPreviews();
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.files?.length) this.syncPreviews();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    for (const url of this.previews.values()) URL.revokeObjectURL(url);
+    this.previews.clear();
+  }
+
+  /** Makes a thumbnail URL for each new image and releases the URLs of the files that left the list. */
+  private syncPreviews() {
+    if (isServer || !this.isConnected) return;
+    for (const [file, url] of this.previews) {
+      if (!this.files.includes(file)) { URL.revokeObjectURL(url); this.previews.delete(file); }
+    }
+    for (const f of this.files) {
+      if (f.type.startsWith("image/") && !this.previews.has(f)) this.previews.set(f, URL.createObjectURL(f));
+    }
+  }
 
   protected get control() {
     return this.renderRoot?.querySelector<HTMLButtonElement>("#control") ?? null;
@@ -416,19 +497,39 @@ export class BkInputFile extends FormControl {
     this.updateComplete.then(() => {
       const rows = this.renderRoot.querySelectorAll<HTMLElement>(".files > li");
       const row = rows[Math.min(index, rows.length - 1)];
-      const target = row?.querySelector<HTMLElement>("bk-button") ?? row?.querySelector("bk-attachment")?.shadowRoot?.querySelector<HTMLElement>(".remove");
-      (target ?? this.control)?.focus();
+      (row?.querySelector<HTMLElement>("bk-button.remove") ?? this.control)?.focus();
     });
   }
 
-  private renderUpload(f: File, i: number) {
-    const u = this.uploads.get(f)!;
-    const stop = (e: Event) => e.stopPropagation(); // the inner events re-emit as the field's own
-    return html`<li class="upload" part="file">
-      <bk-attachment name=${this.pathOf(f)} state=${u.state === "done" ? "" : u.state} progress=${ifDefined(u.state === "uploading" ? u.progress : undefined)}
-        error=${u.error ?? ""} ?retryable=${u.state === "failed" && !this.isDisabled}
-        @remove=${(e: Event) => { stop(e); if (!this.isDisabled) this.onRemove(f, i); }}
-        @retry=${(e: Event) => { stop(e); emitDetail<FileRetryDetail>(this, "retry", { file: f }); }}></bk-attachment>
+  private renderFile(f: File, i: number) {
+    const item = this.pathOf(f);
+    const locale = this.i18n.locale;
+    const u = this.uploads.get(f);
+    const failed = u?.state === "failed";
+    const busy = u?.state === "uploading";
+    const p = busy && u.progress !== undefined && !Number.isNaN(u.progress) ? Math.min(1, Math.max(0, u.progress)) : undefined;
+    const src = this.broken.has(f) || failed ? undefined : this.previews.get(f);
+    const spinner = html`<bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>`;
+    const media = src
+      ? html`<button type="button" class="media thumb ${busy ? "busy" : ""}" part="thumb" aria-label=${this.i18n.t("viewItem", { item })}
+          @click=${() => emitDetail<FileSelectDetail>(this, "select", { file: f })}><img src=${src} alt="" decoding="async"
+          @error=${() => { this.broken.add(f); this.requestUpdate(); }}>${busy && p === undefined ? spinner : nothing}</button>`
+      : html`<span class="media">${busy && p === undefined ? spinner
+        : html`<bk-icon name=${failed ? "error" : f.type.startsWith("image/") ? "image" : "description"}></bk-icon>`}</span>`;
+    const meta = failed
+      ? u.error || this.i18n.t("attachmentFailed")
+      : p !== undefined
+        ? `${formatPercent(locale, p)} · ${formatBytes(f.size, { locale })}`
+        : formatBytes(f.size, { locale });
+    return html`<li class="file ${failed ? "failed" : ""}" part="file">
+      ${media}
+      <span class="text"><span class="name" title=${item}>${item}</span><span class="meta">${meta}</span></span>
+      ${failed && !this.isDisabled ? html`<bk-button variant="ghost" class="retry" size="sm" icon="refresh"
+        label=${this.i18n.t("fileRetryItem", { item })} @click=${() => emitDetail<FileRetryDetail>(this, "retry", { file: f })}></bk-button>` : nothing}
+      <bk-button variant="ghost" class="remove" icon="close" size="sm" label=${this.i18n.t("removeItem", { item })} ?disabled=${this.isDisabled}
+        @click=${() => this.onRemove(f, i)}></bk-button>
+      ${p !== undefined ? html`<bk-progress class="progress" size="sm" hide-label value=${p * 100}
+        label=${`${this.i18n.t("attachmentUploading")}: ${item}`}></bk-progress>` : nothing}
     </li>`;
   }
 
@@ -464,13 +565,7 @@ export class BkInputFile extends FormControl {
       control: zone,
     })}
     ${this.files.length ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
-      ${repeat(this.files, (f) => f, (f, i) => this.uploads.has(f) ? this.renderUpload(f, i) : html`<li class="file" part="file">
-        <bk-icon name=${f.type.startsWith("image/") ? "image" : "description"}></bk-icon>
-        <span class="name" title=${this.pathOf(f)}>${this.pathOf(f)}</span>
-        <span class="size">${formatBytes(f.size, { locale: this.i18n.locale })}</span>
-        <bk-button variant="ghost" icon="close" size="sm" label=${this.i18n.t("removeItem", { item: this.pathOf(f) })} ?disabled=${this.isDisabled}
-          @click=${() => this.onRemove(f, i)}></bk-button>
-      </li>`)}
+      ${repeat(this.files, (f) => f, (f, i) => this.renderFile(f, i))}
     </ul>` : nothing}
     <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
   }

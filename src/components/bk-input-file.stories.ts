@@ -21,8 +21,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
+/** A small picture as an SVG file: the row shows it as a thumbnail. */
+const picture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#9bb7d4"/><circle cx="58" cy="22" r="9" fill="#f4e3a1"/><path d="M0 80 L28 40 L46 62 L58 50 L80 80 Z" fill="#4d7a5a"/></svg>`;
+
 const sampleFiles = () => [
   new File([new Uint8Array(482_000)], "site-plan.pdf", { type: "application/pdf" }),
+  new File([picture], "garden.svg", { type: "image/svg+xml" }),
   new File([new Uint8Array(2_350_000)], "front-view-with-a-rather-long-file-name.jpg", { type: "image/jpeg" }),
   new File([new Uint8Array(912)], "notes.txt", { type: "text/plain" }),
 ];
@@ -39,7 +43,7 @@ export const Sizes: Story = {
   </bk-stack>`,
 };
 
-/** The chosen files show as a list below the zone; each has a remove button. */
+/** The chosen files show as a list below the zone. An image shows as a thumbnail; a click on it fires `select`. A JPEG without content keeps the icon. */
 export const WithFiles: Story = {
   name: "With files",
   render: () => html`<bk-input-file name="files" label="Documents" multiple .files=${sampleFiles()}></bk-input-file>`,

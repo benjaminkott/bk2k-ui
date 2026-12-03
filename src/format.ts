@@ -157,7 +157,7 @@ export function formatDateTime(value: DateInput, options: { locale?: string } & 
 
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
 
-/** A size in bytes as the locale writes it, in steps of 1000: "512 byte", "1.5 MB" ("1,5 MB" in German). Units stop at gigabyte. */
+/** A size in bytes as the locale writes it, in steps of 1000: "512 B", "1.5 MB" ("1,5 MB" in German). Units stop at gigabyte. */
 export function formatBytes(bytes: number, options: { locale?: string } = {}): string {
   const locale = options.locale ?? defaultLocale();
   let n = Math.max(0, bytes);
@@ -166,8 +166,11 @@ export function formatBytes(bytes: number, options: { locale?: string } = {}): s
     n /= 1000;
     u++;
   }
-  return cached(`nf-b|${locale}|${u}`, () =>
-    new Intl.NumberFormat(locale, { style: "unit", unit: BYTE_UNITS[u], unitDisplay: "short", maximumFractionDigits: u ? 1 : 0 })).format(n);
+  const format = (unit: number) => cached(`nf-b|${locale}|${unit}`, () =>
+    new Intl.NumberFormat(locale, { style: "unit", unit: BYTE_UNITS[unit], unitDisplay: "short", maximumFractionDigits: unit ? 1 : 0 }));
+  if (u) return format(u).format(n);
+  // Intl writes a plain byte as a word ("512 byte"). Take the symbol of the kilobyte without its "k": "512 B", "512 o".
+  return format(1).formatToParts(n).map((p) => p.type === "unit" ? p.value.replace(/^k/i, "") : p.value).join("");
 }
 
 /**
