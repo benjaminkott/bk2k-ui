@@ -2,7 +2,7 @@ import type { Preview } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { setCustomElementsManifest } from "@storybook/web-components";
 import customElements from "../custom-elements.json";
-import { adoptTokens } from "../src/tokens.js";
+import { adoptTokens, defaultBaseColors } from "../src/tokens.js";
 import { applyPalette, palettes, type PaletteName } from "../src/palettes.js";
 import { applyLook, looks, type LookName } from "../src/looks.js";
 // Fonts: the library default (Inter, JetBrains Mono) and the fonts of the example apps. An app
@@ -25,6 +25,30 @@ import { stage, type Screen } from "../src/stories/stage.js";
 setCustomElementsManifest(customElements);
 
 adoptTokens();
+
+// The tokens that a palette or a look sets: the base colours, the knobs of colour, the category colours, the knobs of form.
+const PALETTE_NAMES = [
+  ...[...Object.keys(defaultBaseColors), "accent-2", "accent-3", "attention", "canvas", "ink"].map((n) => `--bk-${n}`),
+  ...["accent-light", "bg-light", "bg-dark", "ink-lightness", "tint", "current-tint", "gradient", "glow-strength"].map((n) => `--bk-${n}`),
+  ...Array.from({ length: 8 }, (_, i) => [`--bk-hue-${i + 1}`, `--bk-chart-${i + 1}`]).flat(),
+];
+const LOOK_NAMES = [...new Set(Object.values(looks).flatMap((l) => Object.keys(l.tokens)))];
+const setOnExample = new WeakMap<HTMLElement, string[]>();
+
+/**
+ * Copies the tokens of the toolbar palette and look from `<html>` to the root of each example. A token
+ * that `<html>` does not declare becomes `initial`, so the components use their fallback, as on a page without it.
+ */
+function toolbarOnExamples({ look = "default", palette = "default" }: { look?: string; palette?: string }) {
+  const names = [...(palette !== "default" ? PALETTE_NAMES : []), ...(look !== "default" ? LOOK_NAMES : [])];
+  const page = getComputedStyle(document.documentElement);
+  for (const el of document.querySelectorAll<HTMLElement>("#storybook-root [data-bk-scope], .docs-story [data-bk-scope]")) {
+    if (el.parentElement?.closest("[data-bk-scope]")) continue;
+    for (const name of setOnExample.get(el) ?? []) el.style.removeProperty(name);
+    for (const name of names) el.style.setProperty(name, page.getPropertyValue(name).trim() || "initial");
+    setOnExample.set(el, names);
+  }
+}
 
 const preview: Preview = {
   // Components are read on their docs page: every story shows there, the sidebar lists only "Docs".
@@ -94,6 +118,13 @@ const preview: Preview = {
       applyLook((look ?? "default") as LookName, root);
       if (palette && palette !== "default") applyPalette(palette as PaletteName, root);
       return story();
+    },
+    // An example sets its own colours and knobs on its root (a scope). A palette or a look from the toolbar
+    // replaces them there too; "default" shows the example with its own look.
+    (story, ctx) => {
+      const result = story();
+      if (ctx.title.startsWith("Examples/")) setTimeout(() => toolbarOnExamples(ctx.globals as { look?: string; palette?: string }));
+      return result;
     },
     // `parameters: { width: "xs|sm|md|lg|xl|2xl" }` (story or meta) caps the story's width, so
     // stories need no inline `max-width` wrapper (classes in preview.css).
