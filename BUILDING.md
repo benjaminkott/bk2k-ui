@@ -265,6 +265,63 @@ Rules:
 - One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
 - A list of things that need attention links each row to the record.
 
+### Work of an agent
+
+**Job:** the user follows a run, sees which sessions wait, and reviews what the agent changed.
+**Stories:** `Patterns/Agents`, `Patterns/Conversation`, `Examples/Workbench`.
+
+```html
+<!-- A run: the reply streams, the composer can stop it. -->
+<bk-message-list label="Conversation">
+  <bk-message from="user" author="You">…</bk-message>
+  <bk-message author="Assistant" status="streaming">…</bk-message>
+</bk-message-list>
+<bk-composer busy label="Message to the Assistant"></bk-composer>
+
+<!-- A failed run: the partial reply stays, the error is in the reply. -->
+<bk-message author="Assistant">
+  <p>…</p>
+  <bk-alert tone="danger" heading="The run stopped">
+    The model did not answer within 60 seconds.
+    <bk-button slot="actions" size="sm" icon="replay">Try again</bk-button>
+  </bk-alert>
+</bk-message>
+
+<!-- The sessions: the ones that wait for the user first. -->
+<bk-item-group divided label="Sessions">
+  <bk-item href="/sessions/s1" description="storefront · Asks to run the migration">
+    <bk-status-dot slot="start" tone="attention" pulse label="Waits for you"></bk-status-dot>
+    Order total rounding
+    <bk-text slot="end" variant="small" muted tabular>2 min</bk-text>
+  </bk-item>
+</bk-item-group>
+
+<!-- The review of the changes: per file Undo and Keep, then all at once. -->
+<bk-card heading="Changes" padding="sm">
+  <bk-stack>
+    <bk-lines>
+      <bk-code-diff></bk-code-diff>
+      <bk-bar>
+        <bk-button slot="end" size="sm" variant="ghost" icon="replay">Undo</bk-button>
+        <bk-button slot="end" size="sm" icon="check">Keep</bk-button>
+      </bk-bar>
+    </bk-lines>
+  </bk-stack>
+  <bk-button slot="footer">Undo all</bk-button>
+  <bk-button slot="footer" variant="solid" tone="accent">Keep all</bk-button>
+</bk-card>
+```
+
+Rules:
+- A run shows its state in the reply: `status="streaming"`, a status line "Stopped by you", or a
+  `bk-alert` for an error. Do not put a banner above the page.
+- A stopped or failed run keeps its partial reply. One action continues it or tries again.
+- "Try again" keeps the earlier answer as a version (`bk-message-branches`).
+- A session that waits for the user has the tone `attention` and comes first. The description of
+  the row gives the next step, not the first prompt.
+- The agent proposes changes to files. The user keeps or undoes each file. A decided file closes
+  and shows its decision as a chip.
+
 ## Look of an app
 
 - Apps share the components. Apps do not share one look.
