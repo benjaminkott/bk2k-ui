@@ -28,21 +28,27 @@ const mainNav = html`<bk-nav slot="nav" orientation="horizontal" label="Main">
   </bk-nav-group>`)}
 </bk-nav>`;
 
-/** Footer band 1, dark: the brand, the link columns and the channels of the community. */
+/** The channels of the community: a brand mark and the name of the network. */
+const socials = [["mastodon", "Mastodon"], ["bluesky", "Bluesky"], ["linkedin", "LinkedIn"], ["github", "GitHub"], ["youtube", "YouTube"], ["rss", "News feed"]];
+
+/**
+ * Footer band 1, dark: the brand, the links of the site and the channels of the community.
+ * The links are one navigation, "Footer": each column is a list of links, named by its caption. The
+ * channels are a second navigation with icon links; the label of each one is its name.
+ */
 const footerNav = html`<bk-page-section slot="footer" band="ink">
   <bk-stack>
     ${brand()}
-    <bk-grid min="160px">
-      ${footerLinks.map((column) => html`<bk-lines role="navigation" aria-label=${column.label} align="start">
-        <bk-text variant="eyebrow">${column.label}</bk-text>
-        ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
+    <bk-grid role="navigation" aria-label="Footer" min="160px">
+      ${footerLinks.map((column, i) => html`<bk-lines align="start">
+        <bk-text variant="eyebrow" id="commons-footer-${i}">${column.label}</bk-text>
+        <bk-lines role="list" aria-labelledby="commons-footer-${i}" align="start">
+          ${column.links.map((name) => html`<bk-link role="listitem" variant="quiet" href="#">${name}</bk-link>`)}
+        </bk-lines>
       </bk-lines>`)}
     </bk-grid>
-    <bk-cluster>
-      <bk-button variant="soft" icon="forum" label="Forum" href="#"></bk-button>
-      <bk-button variant="soft" icon="chat" label="Chat" href="#"></bk-button>
-      <bk-button variant="soft" icon="mail" label="Newsletter" href="#"></bk-button>
-      <bk-button variant="soft" icon="campaign" label="News feed" href="#"></bk-button>
+    <bk-cluster role="navigation" aria-label="Social media">
+      ${socials.map(([icon, name]) => html`<bk-button variant="soft" icon=${icon} label=${name} href="#"></bk-button>`)}
     </bk-cluster>
   </bk-stack>
 </bk-page-section>`;
