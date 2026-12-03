@@ -151,12 +151,19 @@ export const isRtlStory = (id) => RTL_STORIES.some((p) => id.startsWith(p));
  * of silence per page.
  */
 export async function openStory(page, url) {
-  await page.goto(url, { waitUntil: "load", timeout: 30000 });
-  await page.waitForFunction(
-    () => document.body.classList.contains("sb-show-errordisplay") || document.querySelector("#storybook-root")?.childElementCount,
-    null,
-    { timeout: 15000 },
-  );
+  for (let attempt = 1; ; attempt++) {
+    await page.goto(url, { waitUntil: "load", timeout: 30000 });
+    await page.waitForFunction(
+      () => document.body.classList.contains("sb-show-errordisplay") || document.querySelector("#storybook-root")?.childElementCount,
+      null,
+      { timeout: 15000 },
+    );
+    // Under load, Chromium sometimes fails to fetch a module of the build that exists. Load the story again.
+    // A real render error stays an error.
+    const lostModule = await page.evaluate(() => document.body.classList.contains("sb-show-errordisplay")
+      && /Failed to fetch dynamically imported module/.test(document.querySelector("#error-message")?.textContent ?? ""));
+    if (!lostModule || attempt === 3) break;
+  }
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => window.__bkStatesApplied);
   return !(await page.evaluate(() => document.body.classList.contains("sb-show-errordisplay")));
