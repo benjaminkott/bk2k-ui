@@ -8,8 +8,8 @@ import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import "./bk-icon.js";
 
-// A solid star for the filled part; the registry star is an outline. Apps can register their own `star-filled`.
-const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
+// A solid star with round points; the registry star is an outline. Apps can register their own `star-filled`.
+const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3.4 14.75 9.32 21.2 10.1 16.43 14.53 17.69 20.9 12 17.73 6.31 20.9 7.57 14.53 2.8 10.1 9.25 9.32Z"/></svg>`;
 
 /**
  * A rating: picks a number of stars, or shows one (`readonly`).
@@ -25,8 +25,9 @@ const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
  *
  * `step="0.5"` allows half stars. `readonly` is a display: the stars show the value (also with
  * halves), and assistive tech reads it as an image named "3.5 of 5". The icon comes from the icon
- * registry: `icon` (default `star`) draws the empty stars; the filled part uses `<icon>-filled` when
- * it is registered (the library registers `star-filled`), else the same icon.
+ * registry. The component draws `<icon>-filled` when it is registered (the library registers
+ * `star-filled`), else `icon` (default `star`). An empty star and a filled star have the same shape
+ * and differ in colour, so a half star shows one shape in two colours.
  *
  * Form-associated: submits `name=value` (a number, nothing while empty), resets to the `value`
  * attribute and follows a disabled `<fieldset>`. Fires `input` and `change` on each change by the user.
@@ -40,8 +41,8 @@ const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
  * @csspart hint - Hint text.
  * @csspart error - Error text.
  * @cssprop --bk-input-rating-size - Size of a star (default from `size`: 1.25, 1.5 and 2.25 × --bk-icon-md/lg).
- * @cssprop --bk-input-rating-gap - Space between stars (default --bk-space-0).
- * @cssprop --bk-input-rating-empty - Colour of an empty star (default --bk-line-strong).
+ * @cssprop --bk-input-rating-gap - Space between stars (default --bk-space-1).
+ * @cssprop --bk-input-rating-empty - Colour of an empty star (default --bk-line-mid).
  * @cssprop --bk-input-rating-fill - Colour of the filled part (default --bk-warning-solid).
  * @cssprop --bk-input-rating-hover - Colour of the preview under the pointer (default --bk-input-rating-fill).
  * @cssprop --bk-input-rating-readonly-fill - Colour of the filled part with `readonly` (default --bk-input-rating-fill).
@@ -117,14 +118,14 @@ export class BkInputRating extends FormControl {
     :host { display: block; --_bk-input-rating-size: var(--bk-input-rating-size, calc(1.25 * var(--bk-icon-md))); }
     :host([size="sm"]) { --_bk-input-rating-size: var(--bk-input-rating-size, var(--bk-icon-md)); }
     :host([size="lg"]) { --_bk-input-rating-size: var(--bk-input-rating-size, calc(1.5 * var(--bk-icon-lg))); }
-    .stars { display: inline-flex; gap: var(--bk-input-rating-gap, var(--bk-space-0)); align-self: start; justify-self: start; }
+    .stars { display: inline-flex; gap: var(--bk-input-rating-gap, var(--bk-space-1)); align-self: start; justify-self: start; }
     .star {
       position: relative; display: grid; place-items: center; flex: none;
       inline-size: max(var(--_bk-input-rating-size), var(--bk-target-min)); block-size: max(var(--_bk-input-rating-size), var(--bk-target-min));
       border-radius: var(--bk-radius-sm); --bk-icon-size: var(--_bk-input-rating-size);
     }
     .layer { grid-area: 1 / 1; display: grid; }
-    .empty { color: var(--bk-input-rating-empty, var(--bk-line-strong)); }
+    .empty { color: var(--bk-input-rating-empty, var(--bk-line-mid)); }
     .filled {
       color: var(--bk-input-rating-fill, var(--bk-warning-solid));
       clip-path: inset(0 calc((1 - var(--_bk-input-rating-fill)) * 100%) 0 0);
@@ -139,7 +140,12 @@ export class BkInputRating extends FormControl {
     :host([disabled]) .stars, :host(:state(disabled)) .stars { opacity: var(--bk-disabled-opacity); }
     :host([disabled]) .zone, :host(:state(disabled)) .zone { cursor: not-allowed; }
     :host([invalid]) .empty { color: var(--bk-danger-solid); }
-    @media (prefers-reduced-motion: no-preference) { .filled { transition: color var(--bk-duration-fast); } }
+    @media (hover: hover) { .stars.previewing .star:has(.zone:hover) .layer { scale: 1.12; } }
+    .star:has(.zone:active) .layer { scale: 0.92; }
+    @media (prefers-reduced-motion: no-preference) {
+      .filled { transition: color var(--bk-duration-fast); }
+      .layer { transition: scale var(--bk-duration-fast) var(--bk-ease); }
+    }
     @media (forced-colors: active) { .empty { color: GrayText; } .filled { color: Highlight; } }
   `];
 
@@ -229,12 +235,13 @@ export class BkInputRating extends FormControl {
     const shown = this.preview || this.value;
     const describe = describedBy(this.hint, this.validationText);
     const tabbable = this.value > 0 ? this.value : u;
+    const shape = getIcon(`${this.icon}-filled`) ? `${this.icon}-filled` : this.icon;
     const stars = Array.from({ length: cap }, (_, k) => {
       const fill = Math.max(0, Math.min(1, Math.round((shown - k) / u) * u));
       const values = u === 0.5 ? [k + 0.5, k + 1] : [k + 1];
       return html`<span class="star" part="star" style="--_bk-input-rating-fill: ${fill}">
-        <span class="layer empty"><bk-icon name=${this.icon}></bk-icon></span>
-        <span class="layer filled"><bk-icon name=${getIcon(`${this.icon}-filled`) ? `${this.icon}-filled` : this.icon}></bk-icon></span>
+        <span class="layer empty"><bk-icon name=${shape}></bk-icon></span>
+        <span class="layer filled"><bk-icon name=${shape}></bk-icon></span>
         ${this.readonly ? nothing : values.map((v, h) => html`<span class="zone ${u === 0.5 ? `half ${h ? "second" : ""}` : ""}" role="radio"
           aria-checked=${this.value === v ? "true" : "false"} aria-label=${this.text(v)} aria-disabled=${this.isDisabled ? "true" : nothing}
           tabindex=${!this.isDisabled && v === tabbable ? "0" : "-1"}
