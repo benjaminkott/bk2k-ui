@@ -267,6 +267,15 @@ Run checks only through these commands. Do not write your own chains of check co
 - `make a11y`, `controls`, `states`, `bars`, `spacing` and `visual` alone check all stories. Add
   `ARGS=--changed` or `ARGS="--filter=<prefix>"` to check fewer.
 
+How often (the checks take most of the time of a task):
+- Run a check only when its result can change what you do next. Do not run a check after each edit.
+- While the owner still gives feedback on a change, do not run `make verify`. The owner looks at the
+  change in Storybook. Measure a visual detail with one small test or one filtered check.
+- Run `make verify` once: when the change is accepted, before the commit.
+- Run `make check` once for a group of edits, not for each edit.
+- A change of `tokens.ts` makes `make verify` as long as `make verify-all`. Collect such changes and
+  verify them together.
+
 How to run them:
 - Run `make verify` and every single check in the foreground, with a timeout of 600000 ms. Do not
   put it in the background and do not poll with `sleep`.

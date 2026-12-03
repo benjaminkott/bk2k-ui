@@ -55,8 +55,8 @@ let uid = 0;
  * @csspart panel - The `<bk-color-panel>` in the popup.
  * @csspart hint - Hint text.
  * @csspart error - Error text.
- * @cssprop --bk-input-color-swatch-gap - Gap around the swatch in the box, on every side (default --bk-space-0).
- * @cssprop --bk-input-color-swatch-size - Size of the swatch in the box (default: the height of the box minus the border and the gap on both sides).
+ * @cssprop --bk-input-color-swatch-gap - Gap around the swatch in the box, on every side (default 2px: a fixed gap that does not scale with --bk-space-scale). The swatch fills the rest of the height of the box.
+ * @cssprop --bk-input-color-swatch-ring - Hairline at the edge of the swatch in the box (default --bk-line-ink: translucent, so the colour stays clean).
  * @cssprop --bk-input-color-swatch-radius - Corner radius of the swatch in the box (default: concentric with the corner of the box).
  * @cssprop --bk-input-color-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-input-color-popup-bg - Popup background (default --bk-layer-overlay-bg).
@@ -132,7 +132,7 @@ export class BkInputColor extends TextField {
 
   static styles = [TextField.styles, popupSurface, popupMotion, css`
     /* The swatch leads the box with the same gap on every side; the size rules of the box come first, so repeat them. */
-    :host { --_bk-input-color-gap: var(--bk-input-color-swatch-gap, var(--bk-space-0)); }
+    :host { --_bk-input-color-gap: var(--bk-input-color-swatch-gap, 2px); }
     .box, :host([size="sm"]) .box, :host([size="lg"]) .box {
       position: relative; font-size: var(--_bk-text-field-fs); cursor: pointer;
       padding-inline: var(--_bk-input-color-gap) var(--bk-space-2); user-select: none;
@@ -148,8 +148,10 @@ export class BkInputColor extends TextField {
     /* What follows the trigger stays clickable above its cover; the chevron is part of the trigger's area. */
     .action, ::slotted([slot="end"]) { position: relative; }
     .affix { cursor: inherit; }
+    /* The swatch takes the real height of the box less the gap, whatever the text makes of that height. */
     .box bk-swatch {
-      --bk-swatch-size-sm: var(--bk-input-color-swatch-size, calc(var(--_bk-control-box-h) - 2 * var(--_bk-control-box-bw) - 2 * var(--_bk-input-color-gap)));
+      align-self: stretch; block-size: auto; inline-size: auto; aspect-ratio: 1; margin-block: var(--_bk-input-color-gap);
+      --bk-swatch-ring: var(--bk-input-color-swatch-ring, var(--bk-line-ink));
       --bk-swatch-radius: var(--bk-input-color-swatch-radius, max(0px, calc(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-control-box-bw) - var(--_bk-input-color-gap))));
     }
     .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
