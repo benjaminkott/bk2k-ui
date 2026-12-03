@@ -4,7 +4,7 @@ import { formatCompactNumber, formatDuration, formatRelative } from "../format.j
 import "./bk-time-relative.js";
 import "./bk-stack.js";
 
-type Args = { offset: number; format: string; numeric: string; lang: string };
+type Args = { offset: number; format: string; numeric: string; lang: string; timeZone?: string };
 
 const MIN = 60_000;
 const at = (ms: number) => new Date(Date.now() + ms).toISOString();
