@@ -241,6 +241,8 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * `--bk-app-page-*`, `--bk-app-footer-*`, `--bk-app-statusbar-*`, `--bk-app-bar-*`, `--bk-app-drawer-*`,
  * `--bk-app-region-padding`, `--bk-app-frame-width`, `--bk-app-header-width`, `--bk-app-viewport-height`, `--bk-app-rail-width`)
  * and the layout sizes `--bk-width-sidebar`, `--bk-width-panel`, `--bk-width-page`, `--bk-height-header`.
+ * Below the breakpoint the header takes the optional `--bk-height-header-narrow`. A site can then give the
+ * header more height on wide screens than on a phone.
  * It has no tokens of its own: the frame exists once per app. The bottom bar reads these `--bk-app-bottom-nav-*`
  * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
  * `-icon-size`, `-font-size`, `-gap`.
@@ -439,11 +441,16 @@ export class BkShellApp extends LitElement {
    * Keeps a focused element clear of the sticky header, the status bar and the bottom bar (WCAG 2.2
    * SC 2.4.11): the document scrolls it into view past them. The shell sets it while it is connected.
    */
+  /** The height of the header band: below the breakpoint the optional `--bk-height-header-narrow`. */
+  private headerHeight() {
+    return this.narrow ? "var(--bk-height-header-narrow, var(--bk-height-header))" : "var(--bk-height-header)";
+  }
+
   private syncScrollPadding() {
     if (!this.isConnected) return;
     const root = document.documentElement.style;
     this.savedPadding ??= { top: root.scrollPaddingTop, bottom: root.scrollPaddingBottom };
-    root.scrollPaddingTop = this.showHeader ? "calc(var(--bk-height-header) + var(--bk-safe-top))" : this.savedPadding.top;
+    root.scrollPaddingTop = this.showHeader ? `calc(${this.headerHeight()} + var(--bk-safe-top))` : this.savedPadding.top;
     const bottom = this.statusbarHeight + this.bottomNavHeight;
     root.scrollPaddingBottom = bottom ? `${bottom}px` : this.savedPadding.bottom;
   }
@@ -475,6 +482,7 @@ export class BkShellApp extends LitElement {
       --_bk-shell-app-main-start: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-end: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-inline: var(--bk-app-page-padding-narrow);
       --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
       --_bk-shell-app-pad: var(--bk-app-region-padding-narrow, var(--bk-app-region-padding));
+      --_bk-shell-app-hh: var(--bk-height-header-narrow, var(--bk-height-header));
     }
     .shell { display: contents; }
 
@@ -1507,7 +1515,7 @@ export class BkShellApp extends LitElement {
     const header = this.showHeader;
     const asideLabel = this.asideLabel || this.t("sidePanel");
     const docked = this.has("aside") && !this.asideOverlay && this.asideOpen;
-    const top = header ? "calc(var(--bk-height-header) + var(--bk-safe-top))" : "var(--bk-safe-top)";
+    const top = header ? "calc(var(--_bk-shell-app-hh) + var(--bk-safe-top))" : "var(--bk-safe-top)";
     // The region at the bottom edge of the screen keeps clear of the home bar.
     const edge = this.bottomNav ? "" : this.has("statusbar") ? "statusbar" : this.has("footer") ? "footer" : "content";
     const footer = html`<footer class="footer ${edge === "footer" ? "edge" : ""}" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`;

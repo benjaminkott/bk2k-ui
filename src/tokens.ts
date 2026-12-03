@@ -375,7 +375,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /*
      * App frame (bk-shell-app). The frame exists once per app, so its values are global; the shell
      * only reads them. Widths: --bk-width-sidebar, --bk-width-panel (aside), --bk-width-page (page
-     * max width); header height: --bk-height-header. Unset optional ones fall back as noted.
+     * max width); header height: --bk-height-header (below the breakpoint of the shell the optional
+     * --bk-height-header-narrow, unset: --bk-height-header). Unset optional ones fall back as noted.
      *   --bk-app-header-bg       header background (unset: --bk-app-bg); glass: --bk-surface-glass
      *   --bk-app-header-backdrop header backdrop-filter (unset: none); glass: --bk-glass
      *   --bk-app-header-shadow   shadow under the header (unset: none)

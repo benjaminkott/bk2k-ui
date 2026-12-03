@@ -215,7 +215,7 @@ export class BkProse extends LitElement {
       line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
     }
     /* A heading with an id is a link target: it stops below a sticky header. */
-    :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-block-start: var(--bk-prose-scroll-margin, calc(var(--bk-height-header) + var(--bk-space-4))); }
+    :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-block-start: var(--bk-prose-scroll-margin, calc(var(--bk-shell-app-sticky-top, var(--bk-height-header)) + var(--bk-space-4))); }
     p, li, blockquote { text-wrap-style: var(--bk-body-wrap); }
     h1 { font-size: var(--bk-type-h3); }
     h2, h3 { font-size: var(--bk-type-lead); }
