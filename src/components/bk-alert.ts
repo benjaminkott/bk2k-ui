@@ -4,6 +4,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { dismissMessage, messageHeading, messageIcon, messageStyles, messageTemplate, type MessageTone } from "../internal/message.js";
 import { SlotController } from "../internal/slots.js";
+import { StateController } from "../internal/state.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-button.js";
@@ -24,6 +25,10 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * `variant="soft"` tints the whole box in the tone (background and border), for a message that must
  * stand out from the content around it (an error in a conversation). The default box is the raised
  * layer; there the tone shows in the icon.
+ *
+ * `banner` makes a strip across the page without corners and side borders: an announcement in the `banner`
+ * slot of `<bk-shell-app>`, above the header. With `dismissible` and `persist-key` a dismissed announcement
+ * stays hidden on the next pages and visits. Use a new key for a new announcement.
  *
  * The heading is plain bold text by default, since most alerts sit inside content whose outline
  * they shouldn't change; set `level` (1-6) to expose it as a heading of that level.
@@ -68,6 +73,7 @@ export class BkAlert extends LitElement {
     banner: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
     dismissLabel: { attribute: "dismiss-label" },
+    persistKey: { attribute: "persist-key" },
   };
 
   /** `info` (default), `success`, `warning`, `danger`, `attention`, `neutral`, `accent`. */
@@ -88,10 +94,15 @@ export class BkAlert extends LitElement {
   declare live: boolean;
   /** Accessible name of the close button (default: i18n `dismiss`). */
   declare dismissLabel: string;
+  /** Keeps a dismissal in the app state (entry `alert:<key>`): the alert stays hidden on the next pages and visits. */
+  declare persistKey: string | undefined;
 
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
   private slots = new SlotController(this);
+  private dismissed = new StateController<boolean>(this, () => this.persistKey && `alert:${this.persistKey}`, {
+    onChange: (v) => { if (v) this.hidden = true; },
+  });
 
   constructor() {
     super();
@@ -179,6 +190,12 @@ export class BkAlert extends LitElement {
     this.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    // A dismissal that the app state keeps: the alert stays hidden.
+    if (changed.has("persistKey") && this.dismissed.value) this.hidden = true;
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
     if (this.live && (changed.has("live") || changed.has("heading") || changed.has("tone"))) this.queueAnnounce();
@@ -187,6 +204,7 @@ export class BkAlert extends LitElement {
   /** Dismisses like the close button: `cancel` (cancelable), then hides and fires `close`. */
   dismiss() {
     dismissMessage(this);
+    if (this.hidden && this.persistKey) this.dismissed.set(true);
   }
 
   render() {

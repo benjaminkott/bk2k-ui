@@ -3,6 +3,8 @@ import { html } from "lit";
 import "./bk-alert.js";
 import "./bk-button.js";
 import "./bk-card.js";
+import "./bk-cluster.js";
+import "./bk-link.js";
 import "./bk-stack.js";
 
 type Args = { tone: string; variant: "plain" | "soft"; heading: string; text: string; dismissible: boolean; banner: boolean };
@@ -89,5 +91,24 @@ export const States: Story = {
     <bk-alert data-state="hover" tone="info" dismissible heading="Hover">The close button is hovered.</bk-alert>
     <bk-alert data-state="focus" tone="warning" dismissible heading="Focus visible">The close button has keyboard focus.</bk-alert>
     <bk-alert data-state="active" tone="danger" dismissible heading="Pressed">The close button is pressed.</bk-alert>
+  </bk-stack>`,
+};
+
+/**
+ * An announcement above the header of a site: `banner`, `dismissible` and `persist-key`. After a
+ * dismissal the alert stays hidden on the next pages and visits; a new announcement takes a new key.
+ * The button below shows it again (it clears the entry `alert:launch-2026-12`).
+ */
+export const Persisted: Story = {
+  render: () => html`<bk-stack>
+    <bk-alert id="demo-announcement" banner dismissible persist-key="launch-2026-12" tone="neutral" icon="campaign" heading="Previews for every branch">
+      Every push gets its own address.
+      <bk-link slot="actions" href="#previews">Read the release notes</bk-link>
+    </bk-alert>
+    <bk-cluster><bk-button @click=${() => {
+      localStorage.removeItem("bk:alert:launch-2026-12");
+      const el = document.getElementById("demo-announcement");
+      if (el) el.hidden = false;
+    }}>Show the announcement again</bk-button></bk-cluster>
   </bk-stack>`,
 };

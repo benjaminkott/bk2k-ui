@@ -70,3 +70,30 @@ describe("bk-alert autofocus", () => {
     expect(document.activeElement).not.toBe(el);
   });
 });
+
+describe("bk-alert persist-key", () => {
+  it("keeps a dismissal: the alert stays hidden on the next load", async () => {
+    localStorage.removeItem("bk:alert:launch");
+    const el = await mount(`<bk-alert banner dismissible persist-key="launch" heading="New: previews for every branch">Read the notes.</bk-alert>`);
+    expect(el.hidden).toBe(false);
+    el.shadowRoot!.querySelector<HTMLElement>("[part=close]")!.click();
+    await el.updateComplete;
+    expect(el.hidden).toBe(true);
+    expect(localStorage.getItem("bk:alert:launch")).toBe("true");
+    document.body.innerHTML = "";
+    const again = await mount(`<bk-alert banner dismissible persist-key="launch" heading="New: previews for every branch">Read the notes.</bk-alert>`);
+    expect(again.hidden).toBe(true);
+    const other = await mount(`<bk-alert banner dismissible persist-key="next" heading="Another">Text.</bk-alert>`);
+    expect(other.hidden).toBe(false);
+    localStorage.removeItem("bk:alert:launch");
+  });
+
+  it("a cancelled dismissal keeps nothing", async () => {
+    localStorage.removeItem("bk:alert:kept");
+    const el = await mount(`<bk-alert dismissible persist-key="kept">Text.</bk-alert>`);
+    el.addEventListener("cancel", (e) => e.preventDefault());
+    el.dismiss();
+    expect(el.hidden).toBe(false);
+    expect(localStorage.getItem("bk:alert:kept")).toBeNull();
+  });
+});
