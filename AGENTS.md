@@ -330,6 +330,9 @@ it reads:
   tests and build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is released and the app holds the new tag.
 - Do not move or delete a tag that is released. Make a new version.
+- A release raises the patch version (`0.5.0` → `0.5.1`). Raise the minor version only for an
+  essential change, for example a new concept or a change of the structure of the library. New
+  components, new options and the removal of options are patch releases.
 - A release needs the explicit approval of the owner in the session. The command tags and pushes.
 
 ## Working rules
