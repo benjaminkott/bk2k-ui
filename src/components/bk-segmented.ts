@@ -35,7 +35,7 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @csspart label - The visible label.
  * @csspart group - The track holding the segments.
  * @csspart thumb - The sliding highlight behind the selected segment.
- * @cssprop --bk-segmented-bg - Track background (default --bk-layer-sunken-bg; dark: --bk-bg, the page colour, so the track lies below the thumb).
+ * @cssprop --bk-segmented-bg - Track background (default --bk-surface-3 in light and --bk-bg, the page colour, in dark: the track lies below the thumb).
  * @cssprop --bk-segmented-border - Track border colour (default --bk-line-strong, the border of a field).
  * @cssprop --bk-segmented-radius - Track corner radius; segments follow it (default --bk-radius-md).
  * @cssprop --bk-segmented-padding - Space between track and segments, and between the segments, so a hovered segment does not touch the selected one (default --bk-field-button-inset, else --bk-space-0, --bk-space-1 or --bk-space-1-5 by size: the gap of a button inside a field).
@@ -161,8 +161,9 @@ export class BkSegmented extends FormControl {
     :host([block]) { display: block; }
     .group {
       position: relative; display: flex; gap: var(--_bk-segmented-pad); width: fit-content; max-width: 100%; padding: var(--_bk-segmented-pad);
-      /* Dark: the track takes the page colour, so it lies below the thumb (the sunken layer is lighter than the page there). */
-      background: var(--bk-segmented-bg, light-dark(var(--bk-layer-sunken-bg), var(--bk-bg)));
+      /* Light: the track takes the third surface step, so the white thumb stands out from it.
+         Dark: the track takes the page colour, so it lies below the thumb (the sunken layer is lighter than the page there). */
+      background: var(--bk-segmented-bg, light-dark(var(--bk-surface-3), var(--bk-bg)));
       border: var(--bk-border-width) solid var(--bk-segmented-border, var(--bk-line-strong));
       border-radius: var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md)));
       transition: border-color var(--bk-duration-fast);

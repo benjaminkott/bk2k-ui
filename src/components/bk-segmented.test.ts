@@ -265,16 +265,16 @@ describe("bk-segmented: the thumb stands out from the track", () => {
   };
   const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
-  // In the light theme the border and the shadow of the thumb carry it; in the dark theme a shadow does not show.
-  for (const theme of ["dark"]) {
+  // The fill alone sets the thumb apart. In the light theme the border and the shadow add to it, so a smaller step is enough.
+  for (const [theme, min] of [["light", 1.2], ["dark", 1.25]] as const) {
     it(`in the ${theme} theme`, async () => {
       const el = await mount<BkSegmented>(`<div data-theme="${theme}">${group('value="a"')}</div>`).then((d) => d.querySelector("bk-segmented")!);
       await new Promise((r) => setTimeout(r, 50));
       const track = getComputedStyle(el.shadowRoot!.querySelector(".group")!).backgroundColor;
       const thumb = getComputedStyle(el.shadowRoot!.querySelector(".thumb")!).backgroundColor;
-      // At least 1.25:1: the selected segment reads as a raised tile in the well of the track.
+      // The selected segment reads as a raised tile in the well of the track.
       const r = ratio(luminance(track), luminance(thumb));
-      expect(r, `ratio ${r.toFixed(2)}`).toBeGreaterThanOrEqual(1.25);
+      expect(r, `ratio ${r.toFixed(2)}`).toBeGreaterThanOrEqual(min);
     });
   }
 });
