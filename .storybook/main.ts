@@ -5,6 +5,18 @@ const config: StorybookConfig = {
   stories: ["../src/**/*.mdx", "../src/**/*.stories.ts"],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "storybook-addon-pseudo-states"],
   core: { disableTelemetry: true },
+  // The order of the sidebar. The groups follow the roles of the composition model (AGENTS.md): arrangement,
+  // surfaces, the frame of a page, then content and controls by what they do, then behaviour. Inside a group,
+  // the entries sort by the alphabet. Only Foundations keeps an order: its pages build on each other.
+  // The stories of a component keep the order of their exports (Playground first).
+  storySorts: [{
+    method: "alphabetical",
+    order: [
+      "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Content Guidelines", "Consistency"],
+      "Layout", "Containers", "Page", "Navigation", "Actions", "Forms", "Display", "Conversation", "Feedback", "Overlays",
+      "Drag & Drop", "Charts", "Patterns", "Examples",
+    ],
+  }],
   // `storybook build --test` is what the check scripts run against (scripts/storybook.mjs): no docs
   // pages, and no a11y addon, which would run axe in every page next to scripts/a11y.mjs.
   build: { test: { disabledAddons: ["@storybook/addon-docs", "@storybook/addon-a11y"] } },

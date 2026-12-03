@@ -161,45 +161,6 @@ const preview: Preview = {
     controls: { expanded: true, sort: "none" },
     backgrounds: { disable: true },
     docs: { toc: true, extractArgTypes, page: DocsPage, stories: { filter: (story: { id: string }) => !isUsageStory(story.id) } },
-    options: {
-      // The groups follow the roles of the composition model (AGENTS.md): arrangement, surfaces, the frame of a page,
-      // then content and controls by what they do, then behaviour. Inside a group, related components stand together:
-      // the most used first, then its relatives, helpers last. A name that is not in a list sorts by the alphabet at the end.
-      storySort: {
-        method: "alphabetical",
-        order: [
-          "Foundations", ["Tokens", "Theming", "Presets", "Theme Builder", "Elevation & Surfaces", "Chart Colours", "Translations", "Content Guidelines", "Consistency"],
-          "Layout", ["Stack", "Lines", "Cluster", "Bar", "Grid", "Columns", "Split", "Split Grid", "Pane", "Scroll", "Divider"],
-          "Containers", ["Surface", "Card", "Panel"],
-          "Page", ["App State", "Shell App", "Shell Centered", "Section", "Page Header", "Hero", "CTA"],
-          "Navigation", ["Nav", "Table Of Contents", "Tabs", "Breadcrumbs", "Link", "Pagination", "Steps", "Tree", "Folder Browser", "Brand"],
-          "Actions", ["Button", "Button Group", "Button Copy", "Button Share", "Button Top", "Toolbar", "Zoom", "Menu Bar", "Overflow", "Action Bar", "Menu List", "Command Menu"],
-          "Forms", [
-            // Fields that take a value (bk-input-*), together.
-            "Input Text", "Input Search", "Input Number", "Input Time", "Input Time Zone", "Input Date", "Input Color", "Input Slider", "Input Rating", "Input Code", "Input File", "Input Inline", "Input Group", "Image Crop",
-            // Choices.
-            "Select", "Select Tree", "Select Cascade", "Combobox", "Listbox", "Listbox Search", "Listbox Transfer", "Checkbox", "Radio", "Switch", "Segmented", "Swatch Group",
-            // The structure of a form.
-            "Fieldset", "Form Steps", "Form Guard", "Error Summary",
-          ],
-          "Display", [
-            "Text", "Prose", "Code", "Code Diff", "Code Stack", "Kbd", "Kbd Shortcuts",
-            "Icon", "Icon Tile", "Avatar", "Logo", "Badge", "Chip", "Filter Bar", "Status Dot", "Swatch", "Time Relative", "Time Countdown", "QR Code", "Presence Cursor",
-            "Item", "Facts", "Stat", "Table", "Timeline", "Tasks", "Calendar Week",
-            "Accordion", "Disclosure",
-            "Preview", "Image Viewer", "Carousel", "Swatch Palette",
-            "Visually Hidden",
-          ],
-          "Conversation", ["Message List", "Composer", "Attachment", "Message Tool", "Message Approval", "Message Reasoning", "Message Source", "Message Citation", "Message Feedback", "Message Branches"],
-          "Feedback", ["Alert", "Alert Offline", "Toast", "Empty State", "Progress", "Meter", "Spinner", "Skeleton"],
-          "Overlays", ["Dialog", "Drawer", "Popover", "Popover Help", "Tooltip", "Menu", "Menu Context", "Command Palette", "Lightbox"],
-          "Drag & Drop", ["Sortable", "Drop Target"],
-          "Charts", ["Line", "Area", "Bar", "Stacked Bar", "Bar List", "Histogram", "Scatter", "Heatmap", "Calendar", "Tracker", "Waterfall", "Mark", "Sparkline", "Legend"],
-          "Patterns", ["Composition", "Loading", "Validation Timing", "Empty States", "Notification Center", "Steps", "Saved Views", "List And Detail", "Dashboard", "Mobile Header", "Conversation", "Reading Progress", "Media", "Deep Links", "Jobs", "Search Results"],
-          "Examples", ["Studio", "Workbench", "Metrics", "Pages", "Acme", "Thimbleoak"],
-        ],
-      },
-    },
   },
 };
 

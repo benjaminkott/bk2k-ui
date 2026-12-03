@@ -198,7 +198,9 @@ a role or a rule changes. Library-only rules:
   `Layout` (arrangement, no surface), `Containers` (a surface), `Page` (the frame and the bands of a
   page), `Navigation`, `Actions`, `Forms`, `Display`, `Conversation` (the parts of a chat), `Feedback`,
   `Overlays` (behaviour only: the inline content of an overlay stands in the group of what it is,
-  `bk-menu-list` in `Actions`), `Drag & Drop`, `Charts`. The order is in `.storybook/preview.ts`.
+  `bk-menu-list` in `Actions`), `Drag & Drop`, `Charts`. The order of the groups is in `storySorts` in `.storybook/main.ts`.
+- Inside a group, the entries sort by the alphabet. Do not add an order for the entries of a group.
+  Only `Foundations` keeps its order, because its pages build on each other.
 - An element that is only loaded with `import type` is never defined. Load it with a side-effect
   import (`import "./bk-x.js"`) next to the type import.
 - A private `--_x` variable has a name that only its component uses (`--_bk-text-c`, not `--_c`).
