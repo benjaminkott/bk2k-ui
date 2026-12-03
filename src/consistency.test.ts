@@ -126,3 +126,26 @@ describe("consistency: buttons inside a field", () => {
     }
   }
 });
+
+describe("consistency: a segmented control keeps the inset of a field", () => {
+  for (const size of SIZES) {
+    it(`the selected ${size} segment has the gap of the calendar button in a ${size} date field`, async () => {
+      const host = document.createElement("div");
+      host.innerHTML = `<bk-input-date size="${size}" aria-label="Date" value="2026-11-03"></bk-input-date>
+        <bk-segmented size="${size}" aria-label="View" value="grid"><bk-segmented-item value="grid">Grid</bk-segmented-item><bk-segmented-item value="list">List</bk-segmented-item></bk-segmented>`;
+      document.body.append(host);
+      await settled();
+      await new Promise((r) => setTimeout(r, 50));
+      const gap = (outer: Element, inner: Element) => {
+        const o = outer.getBoundingClientRect(), i = inner.getBoundingClientRect();
+        const bw = parseFloat(getComputedStyle(outer).borderTopWidth);
+        return [Math.round(i.top - o.top - bw), Math.round(o.bottom - i.bottom - bw)];
+      };
+      const date = host.querySelector("bk-input-date")!.shadowRoot!;
+      const seg = host.querySelector("bk-segmented")!.shadowRoot!;
+      const field = gap(date.querySelector("[part=box]")!, date.querySelector("[part=trigger]")!);
+      const track = gap(seg.querySelector(".group")!, seg.querySelector(".thumb")!);
+      expect(track).toEqual(field);
+    });
+  }
+});

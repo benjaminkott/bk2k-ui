@@ -250,3 +250,31 @@ describe("bk-segmented-item collapse", () => {
     wrap.remove();
   });
 });
+
+describe("bk-segmented: the thumb stands out from the track", () => {
+  /** Relative luminance (WCAG) of a CSS colour, read through a canvas. */
+  const luminance = (colour: string) => {
+    const g = document.createElement("canvas").getContext("2d")!;
+    g.fillStyle = colour;
+    g.fillRect(0, 0, 1, 1);
+    const [r, gr, b] = [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+  };
+  const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+  // In the light theme the border and the shadow of the thumb carry it; in the dark theme a shadow does not show.
+  for (const theme of ["dark"]) {
+    it(`in the ${theme} theme`, async () => {
+      const el = await mount<BkSegmented>(`<div data-theme="${theme}">${group('value="a"')}</div>`).then((d) => d.querySelector("bk-segmented")!);
+      await new Promise((r) => setTimeout(r, 50));
+      const track = getComputedStyle(el.shadowRoot!.querySelector(".group")!).backgroundColor;
+      const thumb = getComputedStyle(el.shadowRoot!.querySelector(".thumb")!).backgroundColor;
+      // At least 1.25:1: the selected segment reads as a raised tile in the well of the track.
+      const r = ratio(luminance(track), luminance(thumb));
+      expect(r, `ratio ${r.toFixed(2)}`).toBeGreaterThanOrEqual(1.25);
+    });
+  }
+});

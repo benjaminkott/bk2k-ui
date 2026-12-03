@@ -35,10 +35,10 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @csspart label - The visible label.
  * @csspart group - The track holding the segments.
  * @csspart thumb - The sliding highlight behind the selected segment.
- * @cssprop --bk-segmented-bg - Track background (default --bk-layer-sunken-bg).
+ * @cssprop --bk-segmented-bg - Track background (default --bk-layer-sunken-bg; dark: --bk-bg, the page colour, so the track lies below the thumb).
  * @cssprop --bk-segmented-border - Track border colour (default --bk-line-strong, the border of a field).
  * @cssprop --bk-segmented-radius - Track corner radius; segments follow it (default --bk-radius-md).
- * @cssprop --bk-segmented-padding - Space between track and segments, and between the segments, so a hovered segment does not touch the selected one (default --bk-space-0).
+ * @cssprop --bk-segmented-padding - Space between track and segments, and between the segments, so a hovered segment does not touch the selected one (default --bk-field-button-inset, else --bk-space-0, --bk-space-1 or --bk-space-1-5 by size: the gap of a button inside a field).
  * @cssprop --bk-segmented-height-{sm|md|lg} - Total height per size (default --bk-control-sm / --bk-control-md / --bk-control-lg).
  * @cssprop --bk-segmented-segment-padding-{sm|md|lg} - Inline padding of a segment per size (default --bk-space-2 / --bk-space-3 / --bk-space-4).
  * @cssprop --bk-segmented-font-size-{sm|md|lg} - Text size per size (default --bk-type-small / --bk-type-body / --bk-type-lead).
@@ -135,7 +135,7 @@ export class BkSegmented extends FormControl {
   static styles = [base, fieldStyles, css`
     :host {
       display: inline-block; vertical-align: middle; max-width: 100%;
-      --_bk-segmented-pad: var(--bk-segmented-padding, var(--bk-space-0));
+      --_bk-segmented-pad: var(--bk-segmented-padding, var(--bk-field-button-inset, var(--bk-space-1)));
       --_bk-segmented-h: var(--bk-segmented-height-md, var(--bk-control-md));
       --_bk-seg-px: var(--bk-segmented-segment-padding-md, var(--bk-space-3));
       --_bk-seg-fs: var(--bk-segmented-font-size-md, var(--bk-type-body));
@@ -145,12 +145,14 @@ export class BkSegmented extends FormControl {
       --_bk-seg-radius: max(0px, calc(var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-segmented-pad) - var(--bk-border-width)));
     }
     :host([size="sm"]) {
+      --_bk-segmented-pad: var(--bk-segmented-padding, var(--bk-field-button-inset, var(--bk-space-0)));
       --_bk-segmented-h: var(--bk-segmented-height-sm, var(--bk-control-sm));
       --_bk-seg-px: var(--bk-segmented-segment-padding-sm, var(--bk-space-2));
       --_bk-seg-fs: var(--bk-segmented-font-size-sm, var(--bk-type-small));
       --_bk-seg-icon: var(--bk-control-icon-sm);
     }
     :host([size="lg"]) {
+      --_bk-segmented-pad: var(--bk-segmented-padding, var(--bk-field-button-inset, var(--bk-space-1-5)));
       --_bk-segmented-h: var(--bk-segmented-height-lg, var(--bk-control-lg));
       --_bk-seg-px: var(--bk-segmented-segment-padding-lg, var(--bk-space-4));
       --_bk-seg-fs: var(--bk-segmented-font-size-lg, var(--bk-type-lead));
@@ -159,7 +161,8 @@ export class BkSegmented extends FormControl {
     :host([block]) { display: block; }
     .group {
       position: relative; display: flex; gap: var(--_bk-segmented-pad); width: fit-content; max-width: 100%; padding: var(--_bk-segmented-pad);
-      background: var(--bk-segmented-bg, var(--bk-layer-sunken-bg));
+      /* Dark: the track takes the page colour, so it lies below the thumb (the sunken layer is lighter than the page there). */
+      background: var(--bk-segmented-bg, light-dark(var(--bk-layer-sunken-bg), var(--bk-bg)));
       border: var(--bk-border-width) solid var(--bk-segmented-border, var(--bk-line-strong));
       border-radius: var(--bk-segmented-radius, var(--bk-radius-control, var(--bk-radius-md)));
       transition: border-color var(--bk-duration-fast);
