@@ -52,18 +52,17 @@ describe("bk-avatar-group", () => {
     expect(more.height).toBe(avatar.height);
   });
 
-  it("the initials of a covered avatar stand in the part that stays in view", async () => {
-    const el = await mount<BkAvatarGroup>(`<bk-avatar-group><bk-avatar name="Alex Rivera" size="sm"></bk-avatar><bk-avatar name="Grace Holt" size="sm"></bk-avatar></bk-avatar-group>`);
+  it("the avatars overlap, and the initials stay in the middle of each avatar", async () => {
+    const el = await mount<BkAvatarGroup>(`<bk-avatar-group><bk-avatar name="Alex Rivera" size="lg"></bk-avatar><bk-avatar name="Grace Holt" size="lg"></bk-avatar></bk-avatar-group>`);
     await settle();
     const [first, second] = [...el.querySelectorAll<BkAvatar>("bk-avatar")];
     await second.updateComplete;
+    expect(second.getBoundingClientRect().left).toBeLessThan(first.getBoundingClientRect().right);
     const range = document.createRange();
     range.selectNodeContents(second.shadowRoot!.querySelector("slot")!);
     const text = range.getBoundingClientRect();
-    expect(second.getBoundingClientRect().left).toBeLessThan(first.getBoundingClientRect().right);
-    // The first avatar and its ring end before the text starts, and the text keeps the same room at its end.
-    expect(text.left).toBeGreaterThan(first.getBoundingClientRect().right + 2);
-    expect(second.getBoundingClientRect().right - text.right).toBeGreaterThan(1);
+    const box = second.getBoundingClientRect();
+    expect(Math.abs((text.left + text.right) / 2 - (box.left + box.right) / 2)).toBeLessThan(1);
   });
 
   it("shows at most max avatars and follows later changes of max", async () => {
@@ -88,5 +87,73 @@ describe("bk-avatar hue", () => {
     expect(getComputedStyle(el).backgroundColor).toBe(colour("background: var(--bk-hue-3-soft)"));
     expect(getComputedStyle(el).color).toBe(colour("background: var(--bk-hue-3-text)"));
     expect(getComputedStyle(plain).backgroundColor).not.toBe(getComputedStyle(el).backgroundColor);
+  });
+});
+
+describe("bk-avatar status symbols", () => {
+  const dot = (a: BkAvatar) => a.shadowRoot!.querySelector("bk-status-dot")!;
+  it("shows a symbol per status from size md, a ring for offline at every size", async () => {
+    document.body.innerHTML = ["online", "away", "busy", "offline"].map((s) => `<bk-avatar name="A B" status="${s}"></bk-avatar>`).join("")
+      + `<bk-avatar name="A B" size="sm" status="online"></bk-avatar><bk-avatar name="A B" size="xs" status="offline"></bk-avatar>`;
+    await settle();
+    const avatars = [...document.querySelectorAll<BkAvatar>("bk-avatar")];
+    await Promise.all(avatars.map((a) => a.updateComplete));
+    expect(avatars.map((a) => [dot(a).getAttribute("icon"), dot(a).getAttribute("variant")])).toEqual([
+      ["check", "solid"], ["schedule", "solid"], ["remove", "solid"], [null, "ring"], [null, "solid"], [null, "ring"],
+    ]);
+  });
+
+  it("the offline ring is drawn, not empty", async () => {
+    const a = await mount<BkAvatar>(`<bk-avatar name="A B" size="xl" status="offline"></bk-avatar>`);
+    await dot(a).updateComplete;
+    const inner = dot(a).shadowRoot!.querySelector(".dot")!;
+    expect(getComputedStyle(inner).backgroundImage).toContain("radial-gradient");
+  });
+});
+
+describe("bk-avatar-group: label, spread and the list of hidden people", () => {
+  const group = (attrs: string) => mount<BkAvatarGroup>(`<bk-avatar-group ${attrs}>
+    <bk-avatar name="Alex Rivera"></bk-avatar><bk-avatar name="Mina Okafor"></bk-avatar>
+    <bk-avatar name="Jonas Lindqvist" status="away"></bk-avatar><bk-avatar name="Priya Raman"></bk-avatar></bk-avatar-group>`);
+  const internals = (el: BkAvatarGroup) => (el as unknown as { internals: ElementInternals }).internals;
+
+  it("label makes the row a named group", async () => {
+    const el = await group(`label="Team"`);
+    expect([internals(el).role, internals(el).ariaLabel]).toEqual(["group", "Team"]);
+  });
+
+  it("+N is a button that opens a list of the hidden people", async () => {
+    const el = await group(`max="2"`);
+    await settle();
+    await el.updateComplete;
+    const more = el.shadowRoot!.querySelector<HTMLButtonElement>("button.more")!;
+    expect(more.getAttribute("aria-label")).toBe("Show 2 more people");
+    more.click();
+    await settle();
+    const popover = el.shadowRoot!.querySelector("bk-popover")!;
+    await (popover as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    const items = [...el.shadowRoot!.querySelectorAll("bk-item")];
+    expect(items.map((i) => i.textContent!.trim())).toEqual(["Jonas Lindqvist", "Priya Raman"]);
+    expect(items[0].getAttribute("description")).toBe("away");
+    expect(popover.shadowRoot!.querySelector("[popover]")!.matches(":popover-open")).toBe(true);
+  });
+
+  it("spread puts the avatars side by side without overlap", async () => {
+    const el = await group(`variant="spread"`);
+    await settle();
+    const [a, b] = [...el.querySelectorAll("bk-avatar")].map((x) => x.getBoundingClientRect());
+    expect(b.left).toBeGreaterThan(a.right);
+  });
+});
+
+describe("bk-avatar active", () => {
+  it("draws the ring, names the state and lies on top in a group", async () => {
+    const group = await mount<BkAvatarGroup>(`<bk-avatar-group><bk-avatar name="A B"></bk-avatar><bk-avatar name="C D" active></bk-avatar><bk-avatar name="E F"></bk-avatar></bk-avatar-group>`);
+    await settle();
+    const [, active, next] = [...group.querySelectorAll<BkAvatar>("bk-avatar")];
+    await active.updateComplete;
+    expect(active.getAttribute("aria-label")).toBe("C D, active");
+    expect(getComputedStyle(active).boxShadow).toContain("0px 0px 0px 4px");
+    expect(Number(getComputedStyle(active).zIndex)).toBeGreaterThan(Number(getComputedStyle(next).zIndex));
   });
 });

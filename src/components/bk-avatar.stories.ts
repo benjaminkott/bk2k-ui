@@ -4,8 +4,9 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-avatar.js";
 import "./bk-avatar-group.js";
 import "./bk-cluster.js";
+import "./bk-stack.js";
 
-type Args = { name: string; hue?: string; src?: string; size: string; shape: string; status?: string; max?: number };
+type Args = { name: string; hue?: string; src?: string; size: string; shape: string; status?: string };
 
 const photo = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f5a35c"/><stop offset="1" stop-color="#c3467a"/></linearGradient></defs><rect width="96" height="96" fill="url(#g)"/><circle cx="48" cy="38" r="16" fill="#fff8"/><ellipse cx="48" cy="86" rx="30" ry="22" fill="#fff8"/></svg>`);
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
@@ -47,17 +48,61 @@ export const Sizes: Story = {
     <bk-avatar name="Acme Corp" shape="square" size="xl"></bk-avatar></bk-cluster>`,
 };
 
-/** `max` on a `bk-avatar-group` shows that many avatars and a "+N" for the rest. */
+/**
+ * `status` at every size. From `md` the dot holds a symbol (check, clock, minus); offline is a hollow ring at every
+ * size. The name of the avatar says the status.
+ */
+export const Status: Story = {
+  render: () => html`<bk-stack>${(["online", "away", "busy", "offline"] as const).map((st) => html`<bk-cluster align="end">
+    ${["xs", "sm", "md", "lg", "xl"].map((s) => html`<bk-avatar name="Grace Holt" size=${s} status=${st}></bk-avatar>`)}</bk-cluster>`)}</bk-stack>`,
+};
+
+/** `active` draws a ring in the accent colour around the avatar: the person who speaks now. It lies under the status dot. */
+export const Active: Story = {
+  render: () => html`<bk-cluster align="end">${["sm", "md", "lg", "xl"].map((s) => html`<bk-avatar name="Grace Holt" size=${s} active status="online"></bk-avatar>`)}
+    <bk-avatar name="Acme Corp" shape="square" size="xl" active></bk-avatar></bk-cluster>`,
+};
+
+const team: [string, string?][] = [
+  ["Ada Lindholm", "online"], ["Grace Holt"], ["Alan Tran", "away"], ["Margaret Hale"], ["Linus Thorn", "busy"], ["Barbara Lang"], ["Ken Takeda", "offline"],
+];
+const members = (size = "md") => team.map(([name, status]) => html`<bk-avatar name=${name} size=${size} status=${ifDefined(status)}></bk-avatar>`);
+
+/**
+ * `bk-avatar-group` puts avatars in a row. `max` shows that many and a "+N" button: it opens a list of the hidden
+ * people with their status. `label` names the group.
+ */
 export const Group: Story = {
-  args: { max: 4 },
-  argTypes: { max: { control: { type: "number", min: 1, max: people.length } } },
-  render: (a) => html`<bk-avatar-group max=${ifDefined(a.max)}>${people.map((p) => html`<bk-avatar name=${p}></bk-avatar>`)}</bk-avatar-group>`,
+  render: () => html`<bk-avatar-group label="Team" max="4">${members()}</bk-avatar-group>`,
+};
+
+/** `variant="stack"` (default) lets the avatars overlap; `spread` puts them side by side with a gap. */
+export const GroupVariants: Story = {
+  name: "Group variants",
+  render: () => html`<bk-stack>
+    <bk-avatar-group label="Team, stacked" max="5">${members()}</bk-avatar-group>
+    <bk-avatar-group label="Team, spread" variant="spread" max="5">${members()}</bk-avatar-group>
+  </bk-stack>`,
+};
+
+/** The group follows the size of its avatars, the "+N" button too. */
+export const GroupSizes: Story = {
+  name: "Group sizes",
+  render: () => html`<bk-stack>${["xs", "sm", "md", "lg", "xl"].map((s) => html`<bk-avatar-group label="Team" max="4">${members(s)}</bk-avatar-group>`)}</bk-stack>`,
+};
+
+/** An `active` avatar in a group lies on top, so its ring shows in full: the person who speaks now in a call. */
+export const GroupActive: Story = {
+  name: "Group with an active avatar",
+  render: () => html`<bk-avatar-group label="In the call">
+    ${team.slice(0, 5).map(([name], k) => html`<bk-avatar name=${name} size="lg" ?active=${k === 2}></bk-avatar>`)}
+  </bk-avatar-group>`,
 };
 
 /** Without `max` every avatar of the group shows. */
-export const GroupAll: Story = {
+export const GroupWithoutMax: Story = {
   name: "Group without max",
-  render: () => html`<bk-avatar-group>${people.map((p) => html`<bk-avatar name=${p}></bk-avatar>`)}</bk-avatar-group>`,
+  render: () => html`<bk-avatar-group label="Team">${members()}</bk-avatar-group>`,
 };
 
 /** A picture with a status dot. */
@@ -65,3 +110,19 @@ export const WithPicture: Story = { name: "With picture", args: { src: photo, st
 
 /** A picture that fails to load falls back to the initials. */
 export const BrokenImage: Story = { name: "Picture fails → initials", args: { src: "/does-not-exist.png" } };
+
+/** The "+N" button of a group under the pointer and with keyboard focus. */
+export const States: Story = {
+  render: () => html`<bk-stack>
+    <bk-avatar-group label="Hover" max="3" data-state="hover" data-state-part="button.more">${members()}</bk-avatar-group>
+    <bk-avatar-group label="Focus" max="3" data-state="focus" data-state-part="button.more">${members()}</bk-avatar-group>
+  </bk-stack>`,
+};
+
+/** German names: the status in the name of an avatar, the "+N" button and the list of a group. */
+export const Localized: Story = {
+  render: () => html`<div lang="de"><bk-cluster>
+    <bk-avatar name="Grace Holt" size="lg" status="away" active></bk-avatar>
+    <bk-avatar-group label="Team" max="3">${members()}</bk-avatar-group>
+  </bk-cluster></div>`,
+};
