@@ -1,0 +1,242 @@
+import { afterEach, describe, expect, it } from "vitest";
+import "./bk-image-compare.js";
+import type { BkImageCompare } from "./bk-image-compare.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const png = (w: number, h: number) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#888"/></svg>`)}`;
+
+async function mount(attrs = ""): Promise<BkImageCompare> {
+  const host = document.createElement("div");
+  host.style.width = "400px";
+  host.innerHTML = `<bk-image-compare before-src="${png(400, 200)}" after-src="${png(400, 200)}" before-label="Original" after-label="Edited" ${attrs}></bk-image-compare>`;
+  document.body.append(host);
+  const el = host.firstElementChild as BkImageCompare;
+  await el.updateComplete;
+  await settle();
+  return el;
+}
+const key = (target: Element, k: string, init: KeyboardEventInit = {}) =>
+  target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true, ...init }));
+const imagesLoaded = (el: BkImageCompare) => Promise.all([...el.shadowRoot!.querySelectorAll("img")].map((i) => i.decode().catch(() => undefined)));
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("bk-image-compare", () => {
+  it("slider: a divider that is a named slider; the keys move it and fire input and change", async () => {
+    const el = await mount();
+    const divider = el.shadowRoot!.querySelector<HTMLElement>(".divider")!;
+    expect(divider.getAttribute("role")).toBe("slider");
+    expect(divider.getAttribute("aria-label")).toBe("Divider between Original and Edited");
+    expect(divider.getAttribute("aria-valuenow")).toBe("50");
+    expect(divider.getAttribute("aria-valuetext")).toBe("Original: 50%");
+    const events: string[] = [];
+    el.addEventListener("input", () => events.push("input"));
+    el.addEventListener("change", () => events.push("change"));
+    key(divider, "ArrowRight");
+    await el.updateComplete;
+    expect(el.position).toBe(52);
+    expect(events).toEqual(["input", "change"]);
+    key(divider, "ArrowLeft", { shiftKey: true });
+    key(divider, "Home");
+    await el.updateComplete;
+    expect(el.position).toBe(0);
+    key(divider, "End");
+    expect(el.position).toBe(100);
+  });
+
+  it("slider: the grip stands in the middle of the line, also at the ends; the corners cut the line", async () => {
+    const el = await mount(`position="30"`);
+    const root = el.shadowRoot!;
+    const rect = (q: string) => root.querySelector(q)!.getBoundingClientRect();
+    const over = rect(".over");
+    const centre = (r: DOMRect) => r.left + r.width / 2;
+    expect(centre(rect(".line"))).toBeCloseTo(over.left + over.width * 0.3, 0);
+    expect(centre(rect(".handle"))).toBeCloseTo(centre(rect(".line")), 0);
+    expect(centre(rect(".divider"))).toBeCloseTo(centre(rect(".line")), 0);
+    el.position = 0;
+    await el.updateComplete;
+    expect(centre(rect(".handle"))).toBeCloseTo(over.left, 0);
+    el.position = 100;
+    await el.updateComplete;
+    expect(centre(rect(".handle"))).toBeCloseTo(over.right, 0);
+    expect(getComputedStyle(root.querySelector(".line")!).visibility).toBe("hidden");
+    const rail = root.querySelector<HTMLElement>(".rail")!;
+    expect(getComputedStyle(rail).overflow).toBe("hidden");
+    expect(getComputedStyle(rail).borderRadius).toBe(getComputedStyle(root.querySelector(".stage")!).borderRadius);
+  });
+
+  it("slider: the line grows with keyboard focus and stays centred", async () => {
+    const el = await mount(`position="40"`);
+    const root = el.shadowRoot!;
+    const line = root.querySelector<HTMLElement>(".line")!;
+    line.style.transition = "none";
+    const before = line.getBoundingClientRect();
+    expect(before.width).toBe(2);
+    root.querySelector<HTMLElement>(".divider")!.focus({ focusVisible: true } as FocusOptions);
+    key(root.querySelector(".divider")!, "Shift");
+    const after = line.getBoundingClientRect();
+    expect(root.querySelector(".divider")!.matches(":focus-visible")).toBe(true);
+    expect(after.width).toBe(4);
+    expect(after.left + after.width / 2).toBeCloseTo(before.left + before.width / 2, 1);
+  });
+
+  it("slider: the grip has the look of a slider thumb in the colours of the page; its corners follow the radius scale", async () => {
+    const el = await mount();
+    const handle = el.shadowRoot!.querySelector<HTMLElement>(".handle")!;
+    const probe = document.createElement("div");
+    probe.style.background = "var(--bk-thumb)";
+    document.body.append(probe);
+    expect(getComputedStyle(handle).backgroundColor).toBe(getComputedStyle(probe).backgroundColor);
+    expect(getComputedStyle(handle).colorScheme).not.toBe("dark");
+    expect(getComputedStyle(handle).borderTopLeftRadius).toBe(`${handle.offsetWidth / 2}px`);
+    el.style.setProperty("--bk-radius-scale", "0");
+    expect(getComputedStyle(handle).borderTopLeftRadius).toBe("0px");
+    el.style.setProperty("--bk-radius-scale", "0.5");
+    expect(getComputedStyle(handle).borderTopLeftRadius).toBe(`${handle.offsetWidth / 4}px`);
+  });
+
+  it("slider: right to left, the arrows follow the writing direction", async () => {
+    document.documentElement.dir = "rtl";
+    try {
+      const el = await mount();
+      key(el.shadowRoot!.querySelector(".divider")!, "ArrowRight");
+      expect(el.position).toBe(48);
+    } finally {
+      document.documentElement.dir = "";
+    }
+  });
+
+  it("slider: a drag of the divider sets the position", async () => {
+    const el = await mount();
+    const divider = el.shadowRoot!.querySelector<HTMLElement>(".divider")!;
+    const r = el.shadowRoot!.querySelector(".over")!.getBoundingClientRect();
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    const pointer = (type: string, x: number) => divider.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: r.top + 10, pointerId: 2, pointerType: "mouse", button: 0, bubbles: true, composed: true }));
+    pointer("pointerdown", r.left + r.width * 0.5);
+    pointer("pointermove", r.left + r.width * 0.25);
+    pointer("pointerup", r.left + r.width * 0.25);
+    expect(el.position).toBeCloseTo(25, 0);
+    expect(changes).toBe(1);
+  });
+
+  it("slider: one rounded box holds both pictures; the backdrop stays a hairline inside its edge", async () => {
+    const el = await mount();
+    const root = el.shadowRoot!;
+    expect(root.querySelectorAll(".stage").length).toBe(1);
+    expect(root.querySelectorAll(".stage .layer").length).toBe(2);
+    const stage = root.querySelector(".stage")!;
+    const backdrop = getComputedStyle(stage, "::before");
+    expect(getComputedStyle(stage).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(backdrop.top).toBe("1px");
+    expect(backdrop.left).toBe("1px");
+  });
+
+  it("the group has a name; each picture has its label as its text alternative", async () => {
+    const el = await mount();
+    const internals = (el as unknown as { internals: ElementInternals }).internals;
+    expect(internals.role).toBe("group");
+    expect(internals.ariaLabel).toBe("Image comparison");
+    expect([...el.shadowRoot!.querySelectorAll("img")].map((i) => i.alt)).toEqual(["Original", "Edited"]);
+  });
+
+  it("the box takes the shape of the after picture", async () => {
+    const el = await mount();
+    await imagesLoaded(el);
+    await settle();
+    await el.updateComplete;
+    const stage = el.shadowRoot!.querySelector<HTMLElement>(".stage")!;
+    const r = stage.getBoundingClientRect();
+    expect(r.width / r.height).toBeCloseTo(2, 1);
+  });
+
+  it("side: two stages next to each other with captions; no divider", async () => {
+    const el = await mount(`variant="side"`);
+    const [a, b] = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".stage")].map((s) => s.getBoundingClientRect());
+    expect(b.left).toBeGreaterThan(a.right - 1);
+    expect(el.shadowRoot!.querySelector(".divider")).toBeNull();
+    expect([...el.shadowRoot!.querySelectorAll(".caption")].map((c) => c.textContent)).toEqual(["Original", "Edited"]);
+  });
+
+  it("toggle: a segmented control chooses the picture and fires change", async () => {
+    const el = await mount(`variant="toggle"`);
+    const hidden = () => [...el.shadowRoot!.querySelectorAll(".layer")].map((s) => s.classList.contains("hidden"));
+    expect(hidden()).toEqual([true, false]);
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    const seg = el.shadowRoot!.querySelector("bk-segmented")!;
+    await seg.updateComplete;
+    seg.querySelector<HTMLElement>("bk-segmented-item[value=before]")!.click();
+    await el.updateComplete;
+    expect(el.show).toBe("before");
+    expect(hidden()).toEqual([false, true]);
+    expect(changes).toBe(1);
+  });
+
+  it("without before-src it shows the after picture alone", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-image-compare after-src="${png(10, 10)}"></bk-image-compare>`;
+    document.body.append(host);
+    const el = host.firstElementChild as BkImageCompare;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelectorAll(".stage").length).toBe(1);
+    expect(el.shadowRoot!.querySelectorAll(".layer").length).toBe(1);
+    expect(el.shadowRoot!.querySelector(".divider")).toBeNull();
+  });
+
+  it("zoomable: the keys zoom and pan both pictures the same; 0 shows the whole picture", async () => {
+    const el = await mount(`zoomable`);
+    const view = el.shadowRoot!.querySelector<HTMLElement>(".view")!;
+    expect(view.tabIndex).toBe(0);
+    expect(view.getAttribute("aria-describedby")).toBe("zoom-help");
+    key(view, "+");
+    await el.updateComplete;
+    expect(el.view.zoom).toBe(1.5);
+    key(view, "ArrowRight");
+    await el.updateComplete;
+    expect(el.view.x).toBeGreaterThan(0.5);
+    const frames = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".frame")].map((f) => f.style.transform);
+    expect(frames[0]).toBe(frames[1]);
+    expect(frames[0]).toContain("scale(1.5)");
+    key(view, "0");
+    await el.updateComplete;
+    expect(el.view).toEqual({ zoom: 1, x: 0.5, y: 0.5 });
+  });
+
+  it("zoomable: the zoom control zooms; a plain wheel at rest leaves the page scroll alone", async () => {
+    const el = await mount(`zoomable`);
+    const zoom = el.shadowRoot!.querySelector("bk-zoom")!;
+    let leaked = 0;
+    el.addEventListener("input", () => leaked++);
+    zoom.value = 2;
+    zoom.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.view.zoom).toBe(2);
+    expect(leaked).toBe(0);
+    el.resetZoom();
+    const wheel = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true });
+    el.shadowRoot!.querySelector(".stage")!.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false);
+    expect(el.view.zoom).toBe(1);
+  });
+
+  it("without zoomable the pictures take no zoom keys and no focus", async () => {
+    const el = await mount();
+    const view = el.shadowRoot!.querySelector<HTMLElement>(".view")!;
+    expect(view.hasAttribute("tabindex")).toBe(false);
+    key(view, "+");
+    expect(el.view.zoom).toBe(1);
+    expect(el.shadowRoot!.querySelector("bk-zoom")).toBeNull();
+  });
+
+  it("speaks German", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-image-compare lang="de" variant="toggle" before-src="${png(10, 10)}" after-src="${png(10, 10)}"></bk-image-compare>`;
+    document.body.append(host);
+    const el = host.firstElementChild as BkImageCompare;
+    await el.updateComplete;
+    expect([...el.shadowRoot!.querySelectorAll("bk-segmented-item")].map((i) => i.textContent!.trim())).toEqual(["Vorher", "Nachher"]);
+  });
+});

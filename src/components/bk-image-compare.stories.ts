@@ -1,0 +1,79 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import "./bk-image-compare.js";
+import "./bk-stack.js";
+
+type Args = { label?: string; variant: "slider" | "side" | "toggle"; position: number; zoomable: boolean; beforeLabel: string; afterLabel: string };
+
+/** A landscape as an SVG picture, 1200 × 800. `muted` gives the before picture: grey and flat. */
+const scene = (muted: boolean) => {
+  const c = muted
+    ? { sky: "#b9bec4", sun: "#d9d9d6", far: "#8e959c", near: "#6d747b", lake: "#a3a9ae", tree: "#4f555b" }
+    : { sky: "#8fc1e8", sun: "#ffd36b", far: "#6f9bc4", near: "#3f7f5a", lake: "#5aa7d6", tree: "#1f5a3a" };
+  const trees = Array.from({ length: 14 }, (_, i) => {
+    const x = 60 + i * 80;
+    return `<path d="M${x} 640 l24 -90 l24 90 Z" fill="${c.tree}"/><rect x="${x + 20}" y="640" width="8" height="18" fill="#5b4636"/>`;
+  }).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+    <rect width="1200" height="800" fill="${c.sky}"/><circle cx="920" cy="180" r="70" fill="${c.sun}"/>
+    <path d="M0 520 L220 300 L380 440 L560 260 L760 470 L940 330 L1200 520 L1200 800 L0 800 Z" fill="${c.far}"/>
+    <path d="M0 600 L300 470 L620 590 L900 500 L1200 610 L1200 800 L0 800 Z" fill="${c.near}"/>
+    <ellipse cx="600" cy="720" rx="420" ry="50" fill="${c.lake}"/>${trees}</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+const before = scene(true);
+const after = scene(false);
+
+const meta = {
+  title: "Display/Image Compare",
+  component: "bk-image-compare",
+  args: { variant: "slider", position: 50, zoomable: false, beforeLabel: "Original", afterLabel: "Edited" },
+  argTypes: { label: { control: false }, variant: { control: "inline-radio", options: ["slider", "side", "toggle"] }, position: { control: { type: "range", min: 0, max: 100 } } },
+  parameters: { width: "lg" },
+  render: (a) => html`<bk-image-compare before-src=${before} after-src=${after} before-label=${a.beforeLabel} after-label=${a.afterLabel}
+    variant=${a.variant} position=${a.position} ?zoomable=${a.zoomable}></bk-image-compare>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** Two pictures of the same subject, with a control for each property. */
+export const Playground: Story = {};
+
+/** `slider` lays the pictures on top of each other with a divider, `side` puts them next to each other, `toggle` shows one at a time. */
+export const Variants: Story = {
+  render: () => html`<bk-stack>
+    <bk-image-compare before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+    <bk-image-compare variant="side" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+    <bk-image-compare variant="toggle" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+  </bk-stack>`,
+};
+
+/** `zoomable`: Ctrl + wheel, a pinch or a double click zooms, a drag pans. Both pictures show the same part. The keys and the zoom control do the same. */
+export const Zoomable: Story = {
+  render: () => html`<bk-stack>
+    <bk-image-compare zoomable before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+    <bk-image-compare zoomable variant="side" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+  </bk-stack>`,
+};
+
+/** Without `before-src` the component shows the after picture alone, for example while the edit is not there yet. */
+export const Single: Story = {
+  render: () => html`<bk-image-compare after-src=${after} after-label="Edited"></bk-image-compare>`,
+};
+
+/** The divider at rest, under the pointer and with keyboard focus; then at both ends, where the grip reaches past the edge. */
+export const States: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-image-compare before-src=${before} after-src=${after} position="30"></bk-image-compare>
+    <bk-image-compare before-src=${before} after-src=${after} position="50" data-state="hover" data-state-part=".divider"></bk-image-compare>
+    <bk-image-compare before-src=${before} after-src=${after} position="70" data-state="focus" data-state-part=".divider"></bk-image-compare>
+    <bk-image-compare before-src=${before} after-src=${after} position="0"></bk-image-compare>
+    <bk-image-compare before-src=${before} after-src=${after} position="100"></bk-image-compare>
+  </bk-stack>`,
+};
+
+/** The built-in texts in German. */
+export const Localized: Story = {
+  render: () => html`<bk-image-compare lang="de" variant="toggle" before-src=${before} after-src=${after}></bk-image-compare>`,
+};
