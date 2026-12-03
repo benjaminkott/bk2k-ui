@@ -14,6 +14,7 @@ import "./bk-bar.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-progress.js";
+import "./bk-sortable.js";
 import "./bk-spinner.js";
 
 /** True if `file` matches an `accept` list like the native file input's (".pdf,image/*,text/plain"). */
@@ -41,6 +42,9 @@ export interface FileRetryDetail {
 export interface FileSelectDetail {
   file: File;
 }
+
+/** How the field shows the chosen files: rows below the zone, or tiles in place of the zone. */
+export type FileVariant = "list" | "tiles";
 
 /** Where the field takes pasted files from: only while it has the focus, or from the whole page. */
 export type FilePasteScope = "focus" | "page";
@@ -113,6 +117,12 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * has free places, and it announces the files that it leaves out. With `multiple` a footer below the
  * list shows the number of files and a button that removes all of them.
  *
+ * `variant="tiles"` shows the chosen files as square tiles in place of the zone, for a set of
+ * images. An add tile after them opens the file dialog, and the tiles still take dropped and pasted
+ * files. When `max-files` is reached, the add tile and the actions leave. With `sortable` the user
+ * can put the tiles in a different order. The number on each tile shows its position and is the
+ * handle of `<bk-sortable>`: drag it, use the arrow keys, or click it for a menu of moves.
+ *
  * Put other sources of files in the `actions` slot as `<button type="button">` elements, for example
  * a button that opens a gallery of the app. The field gives them the look of its browse button. The
  * app gives the chosen files to `addFiles()`. `accept` and `max-files` apply to them too.
@@ -125,6 +135,10 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @csspart browse - The button that opens the file dialog.
  * @csspart browse-folder - The button that opens the folder dialog (`folders`).
  * @csspart files - The list of chosen files.
+ * @csspart tiles - The area of the tiles (`variant="tiles"`).
+ * @csspart tile - One tile.
+ * @csspart position - The number on a tile that moves it (`sortable`).
+ * @csspart add - The add tile that opens the file dialog.
  * @csspart footer - The row below the list with the number of files and the remove-all button (`multiple`).
  * @csspart remove-all - The button that removes all files.
  * @csspart file - One row of the list.
@@ -158,12 +172,16 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @fires change - When the user adds or removes files.
  * @fires retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
  * @fires select - The user activated the thumbnail of an image; `event.detail.file` is the file.
+ * @cssprop --bk-input-file-tile-size - Width and height of a tile (default 2 × --bk-control-lg).
+ * @cssprop --bk-input-file-tile-gap - Space between the tiles (default --bk-space-2).
  * @cssprop --bk-input-file-count-fg - Colour of the number of files in the footer (default --bk-text-muted).
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-file
  * @keyboard Enter, Space - On the browse button: open the file picker.
  * @keyboard Tab - Move through the browse button and the thumbnail, retry and remove buttons of each file.
+ * @keyboard Space, Enter - On the number of a tile (`sortable`): pick the tile up; then drop it.
+ * @keyboard ←, → - With a tile picked up: move it. The arrows follow the writing direction.
  * @a11y The browse button has the name of the field and its own text. The file list is a named list. The thumbnail button, the progress bar and the retry and remove buttons name the file. An error is visible text in the row. After a removal the focus moves to the next file, else to the browse button. A live region says the number of files after each change. Drop is an extra: the file picker does the same.
  */
 export class BkInputFile extends FormControl {
@@ -178,6 +196,8 @@ export class BkInputFile extends FormControl {
     maxSize: { type: Number, attribute: "max-size" },
     maxFiles: { type: Number, attribute: "max-files" },
     paste: { reflect: true },
+    variant: { reflect: true },
+    sortable: { type: Boolean, reflect: true },
     icon: {},
     size: { reflect: true },
     browseLabel: { attribute: "browse-label" },
@@ -206,6 +226,10 @@ export class BkInputFile extends FormControl {
   declare maxFiles: number | undefined;
   /** Where the field takes pasted files from: `focus` (default) while it has the focus, `page` from a paste anywhere on the page. */
   declare paste: FilePasteScope;
+  /** `list` (default): rows below the zone. `tiles`: square tiles in place of the zone. */
+  declare variant: FileVariant;
+  /** With `variant="tiles"`: the user can put the tiles in a different order. Each tile shows its position. */
+  declare sortable: boolean;
   /** Icon in the zone (default `upload`). */
   declare icon: string;
   /** Size of the zone (padding, text and icon): `sm`, `md` (default), `lg`. */
@@ -248,6 +272,8 @@ export class BkInputFile extends FormControl {
     this.maxSize = undefined;
     this.maxFiles = undefined;
     this.paste = "focus";
+    this.variant = "list";
+    this.sortable = false;
     this.uploads = new Map();
     this.addEventListener("paste", this.onPaste);
   }
@@ -345,7 +371,66 @@ export class BkInputFile extends FormControl {
       position: absolute; inset-inline: 0; inset-block-end: 0;
       --bk-progress-height: var(--bk-space-1); --bk-progress-radius: 0;
     }
+    .tiles {
+      --_bk-input-file-tile: var(--bk-input-file-tile-size, calc(2 * var(--bk-control-lg)));
+      --_bk-input-file-tile-gap: var(--bk-input-file-tile-gap, var(--bk-space-2));
+      --_bk-input-file-tile-radius: var(--bk-input-file-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--_bk-input-file-tile-gap);
+      border-radius: var(--_bk-input-file-tile-radius);
+    }
+    .tiles.dragging { outline: var(--bk-border-width) solid var(--bk-input-file-active-border, var(--bk-accent-solid)); outline-offset: var(--bk-space-1);
+      background: var(--bk-input-file-active-bg, var(--bk-accent-soft)); }
+    .tile-list { display: flex; flex-wrap: wrap; gap: var(--_bk-input-file-tile-gap); margin: 0; padding: 0; list-style: none; --bk-sortable-gap: var(--_bk-input-file-tile-gap); }
+    .tile, .add, .tiles ::slotted(button[slot="actions"]) {
+      position: relative; box-sizing: border-box; inline-size: var(--_bk-input-file-tile); block-size: var(--_bk-input-file-tile);
+      border-radius: var(--_bk-input-file-tile-radius);
+    }
+    .tile {
+      display: grid; place-items: center; overflow: hidden;
+      background: var(--bk-input-file-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-text-muted);
+      border: var(--bk-border-width) solid var(--bk-input-file-file-border, var(--bk-line));
+    }
+    .tile.failed { border-color: var(--bk-input-file-file-failed-border, var(--bk-danger-solid)); color: var(--bk-danger-text); }
+    .tile .thumb { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; background: none; }
+    .tile .thumb:focus-visible { outline-offset: var(--bk-focus-offset-inset); }
+    .tile-file { display: grid; justify-items: center; gap: var(--bk-space-1); max-inline-size: 100%; padding: var(--bk-space-1-5); font-size: var(--bk-text-xs); line-height: var(--bk-leading-tight); }
+    .tile-file bk-icon { --bk-icon-size: var(--bk-icon-lg); }
+    .tile-file .name { max-inline-size: 100%; color: var(--bk-text); }
+    .tile > bk-spinner { position: absolute; --bk-spinner-size: var(--bk-icon-md); }
+    .tile-remove { position: absolute; inset-block-start: var(--bk-space-1); inset-inline-end: var(--bk-space-1); }
+    .tile-retry { position: absolute; inset-block-end: var(--bk-space-1-5); inset-inline-end: var(--bk-space-1); }
+    .position {
+      position: absolute; inset-block-start: var(--bk-space-1); inset-inline-start: var(--bk-space-1);
+      display: inline-grid; place-items: center; min-inline-size: var(--bk-space-6); block-size: var(--bk-space-6); padding: 0 var(--bk-space-1); margin: 0;
+      background: var(--bk-layer-overlay-bg); color: var(--bk-text); border: var(--bk-border-width) solid var(--bk-layer-overlay-border, var(--bk-line));
+      border-radius: var(--bk-radius-full); font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums;
+      line-height: 1; cursor: grab; outline: none;
+    }
+    .position::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    .position:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .add, .tiles ::slotted(button[slot="actions"]) {
+      display: grid; place-content: center; justify-items: center; gap: var(--bk-space-1); padding: var(--bk-space-1); margin: 0;
+      background: var(--bk-input-file-bg, var(--bk-layer-sunken-bg)); color: var(--bk-input-file-fg, var(--bk-text-muted));
+      border: var(--bk-border-width) dashed var(--bk-input-file-border, var(--bk-line-mid));
+      font: inherit; font-size: var(--bk-text-xs); font-weight: var(--bk-weight-regular); line-height: var(--bk-leading-tight); text-align: center; text-decoration: none;
+      cursor: pointer; outline: none; transition: border-color var(--bk-duration-fast), background-color var(--bk-duration-fast), box-shadow var(--bk-duration-fast);
+    }
+    .tiles ::slotted(button[slot="actions"])::before { content: none; }
+    .add[hidden], .tiles slot[hidden] { display: none; }
+    .add bk-icon { --bk-icon-size: var(--bk-icon-md); }
+    @media (hover: hover) {
+      :host(:not([disabled])) .add:hover, :host(:not([disabled])) .tiles ::slotted(button[slot="actions"]:hover) {
+        border-color: var(--bk-input-file-hover-border, var(--bk-line-hover)); background: var(--bk-hover);
+      }
+    }
+    .add:active, .tiles ::slotted(button[slot="actions"]:active) { background: var(--bk-pressed); }
+    /* The add tile is the control of the field: it shows focus on any focus, like the zone. */
+    .add:focus, .tiles ::slotted(button[slot="actions"]:focus-visible) {
+      border-style: solid; border-color: var(--bk-input-file-active-border, var(--bk-accent-solid)); box-shadow: var(--bk-field-focus-ring, var(--bk-ring-focus));
+    }
+    .add:disabled { cursor: not-allowed; opacity: var(--bk-disabled-opacity); }
     @media (forced-colors: active) {
+      .tile, .add { border-color: CanvasText; }
       .zone { border-color: CanvasText; }
       .zone:focus-within, .zone.dragging { border-color: Highlight; outline: 2px solid Highlight; }
       .browse, ::slotted(button[slot="actions"]) { color: LinkText; }
@@ -383,7 +468,9 @@ export class BkInputFile extends FormControl {
   }
 
   protected get control() {
-    return this.renderRoot?.querySelector<HTMLButtonElement>("#control") ?? null;
+    // A full set of tiles has no add tile: the first remove button takes the focus then.
+    return this.renderRoot?.querySelector<HTMLElement>("#control:not([hidden])")
+      ?? this.renderRoot?.querySelector<HTMLElement>(".tile-remove") ?? null;
   }
 
   protected formValue() {
@@ -509,10 +596,10 @@ export class BkInputFile extends FormControl {
     this.commit(this.files.filter((f) => f !== file));
   }
 
-  private commit(files: File[]) {
+  private commit(files: File[], announce = true) {
     this.files = files;
     if (this.maxSize !== undefined && files.some((f) => f.size > this.maxSize!)) this.invalid = true;
-    this.announcement = this.i18n.t("filesSelected", { count: files.length });
+    if (announce) this.announcement = this.i18n.t("filesSelected", { count: files.length });
     emit(this, "input");
     emit(this, "change");
   }
@@ -578,6 +665,15 @@ export class BkInputFile extends FormControl {
     this.onPaste(e);
   };
 
+  /** A tile moved (`sortable`). The list announces the move itself. */
+  private onReorder(e: CustomEvent<{ from: number; to: number }>) {
+    e.stopPropagation();
+    const files = [...this.files];
+    const [moved] = files.splice(e.detail.from, 1);
+    files.splice(e.detail.to, 0, moved);
+    this.commit(files, false);
+  }
+
   private onRemoveAll() {
     this.commit([]);
     this.updateComplete.then(() => this.control?.focus());
@@ -587,7 +683,7 @@ export class BkInputFile extends FormControl {
     this.removeFile(file);
     // Focus moves to the row that takes the removed one's place, else to the browse button.
     this.updateComplete.then(() => {
-      const rows = this.renderRoot.querySelectorAll<HTMLElement>(".files > li");
+      const rows = this.renderRoot.querySelectorAll<HTMLElement>(".files > li, .tile");
       const row = rows[Math.min(index, rows.length - 1)];
       (row?.querySelector<HTMLElement>("bk-button.remove") ?? this.control)?.focus();
     });
@@ -625,6 +721,56 @@ export class BkInputFile extends FormControl {
     </li>`;
   }
 
+  private renderTile(f: File, i: number) {
+    const item = this.pathOf(f);
+    const u = this.uploads.get(f);
+    const failed = u?.state === "failed";
+    const busy = u?.state === "uploading";
+    const p = busy && u.progress !== undefined && !Number.isNaN(u.progress) ? Math.min(1, Math.max(0, u.progress)) : undefined;
+    const src = this.broken.has(f) || failed ? undefined : this.previews.get(f);
+    const content = html`${src
+        ? html`<button type="button" class="thumb ${busy ? "busy" : ""}" part="thumb" aria-label=${this.i18n.t("viewItem", { item })}
+            @click=${() => emitDetail<FileSelectDetail>(this, "select", { file: f })}><img src=${src} alt="" decoding="async"
+            @error=${() => { this.broken.add(f); this.requestUpdate(); }}></button>`
+        : html`<span class="tile-file" title=${item}><bk-icon name=${failed ? "error" : f.type.startsWith("image/") ? "image" : "description"}></bk-icon><span
+            class="name">${item}</span></span>`}
+      ${busy && p === undefined ? html`<bk-spinner variant="pulse" label=${this.i18n.t("attachmentUploading")}></bk-spinner>` : nothing}
+      ${failed ? html`<span class="sr-only">${u.error || this.i18n.t("attachmentFailed")}</span>` : nothing}
+      ${this.sortable ? html`<button type="button" class="position" part="position" data-sortable-handle ?disabled=${this.isDisabled}
+        aria-label=${this.i18n.t("fileMoveItem", { item, position: i + 1 })}>${i + 1}</button>` : nothing}
+      ${failed && !this.isDisabled ? html`<bk-button variant="ghost" floating class="tile-retry" size="sm" icon="refresh"
+        label=${this.i18n.t("fileRetryItem", { item })} @click=${() => emitDetail<FileRetryDetail>(this, "retry", { file: f })}></bk-button>` : nothing}
+      <bk-button variant="ghost" floating class="tile-remove remove" icon="close" size="sm" label=${this.i18n.t("removeItem", { item })} ?disabled=${this.isDisabled}
+        @click=${() => this.onRemove(f, i)}></bk-button>
+      ${p !== undefined ? html`<bk-progress class="progress" size="sm" hide-label value=${p * 100}
+        label=${`${this.i18n.t("attachmentUploading")}: ${item}`}></bk-progress>` : nothing}`;
+    return this.sortable
+      ? html`<div class="tile ${failed ? "failed" : ""}" part="tile" data-sortable-label=${item}>${content}</div>`
+      : html`<li class="tile ${failed ? "failed" : ""}" part="tile">${content}</li>`;
+  }
+
+  /** The tiles in place of the zone (`variant="tiles"` with files), with the add tile and the actions. */
+  private renderTiles(inputs: unknown, desc: string | undefined, external: string | undefined) {
+    const many = this.multiple || this.folders;
+    const full = many && this.maxFiles !== undefined && this.files.length >= this.maxFiles;
+    const add = this.browseLabel || this.i18n.t(many ? "fileAdd" : "fileReplace");
+    const tiles = repeat(this.files, (f) => f, (f, i) => this.renderTile(f, i));
+    return html`<div class="tiles ${this.dragging ? "dragging" : ""}" part="tiles"
+        @dragenter=${this.onDragEnter} @dragover=${this.onDragOver} @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
+      ${this.sortable
+        ? html`<bk-sortable class="tile-list" part="files" role="group" orientation="horizontal" label=${this.i18n.t("fileList")}
+            aria-label=${this.i18n.t("fileList")} @reorder=${this.onReorder}>${tiles}</bk-sortable>`
+        : html`<ul class="tile-list" part="files" aria-label=${this.i18n.t("fileList")}>${tiles}</ul>`}
+      <button type="button" class="add" part="add" id="control" ?hidden=${full} ?disabled=${this.isDisabled}
+        aria-labelledby=${ifDefined(this.label ? "label control" : undefined)}
+        aria-label=${ifDefined(external ? `${external}, ${add}` : undefined)}
+        aria-describedby=${ifDefined(desc)} aria-invalid=${this.invalid ? "true" : "false"}
+        @click=${() => this.showPicker()}><bk-icon name="add"></bk-icon><span>${add}</span></button>
+      <slot name="actions" ?hidden=${full}></slot>
+      ${inputs}
+    </div>`;
+  }
+
   render() {
     const error = this.validationText;
     const desc = describedBy(this.hint, error);
@@ -632,6 +778,10 @@ export class BkInputFile extends FormControl {
     const browse = this.browseLabel || this.i18n.t(many ? "fileBrowseMany" : "fileBrowse");
     const folder = this.folderLabel || this.i18n.t("fileBrowseFolder");
     const external = this.label ? undefined : this.forwardedName;
+    const inputs = html`<input type="file" tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${many}
+        ?disabled=${this.isDisabled} @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />
+      ${this.folders ? html`<input type="file" webkitdirectory tabindex="-1" aria-hidden="true" ?disabled=${this.isDisabled}
+        @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />` : nothing}`;
     const zone = html`<div class="zone ${this.dragging ? "dragging" : ""} ${this.invalid ? "has-error" : ""}" part="zone"
         aria-disabled=${ifDefined(this.isDisabled ? "true" : undefined)}
         @click=${this.onZoneClick} @dragenter=${this.onDragEnter} @dragover=${this.onDragOver}
@@ -649,16 +799,14 @@ export class BkInputFile extends FormControl {
           aria-label=${ifDefined(external ? `${external}, ${folder}` : undefined)}
           @click=${() => this.showFolderPicker()}>${folder}</button>` : nothing}${this.slots.has("actions")
           ? html`<span aria-hidden="true"> · </span>` : nothing}<slot name="actions"></slot></span>
-      <input type="file" tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${many}
-        ?disabled=${this.isDisabled} @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />
-      ${this.folders ? html`<input type="file" webkitdirectory tabindex="-1" aria-hidden="true" ?disabled=${this.isDisabled}
-        @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />` : nothing}
+      ${inputs}
     </div>`;
+    const tiles = this.variant === "tiles" && this.files.length > 0;
     return html`${fieldTemplate({
       label: this.label, hint: this.hint, error, required: this.required, requiredText: this.requiredText, optional: this.optional, optionalText: this.optionalText, labelFor: "control",
-      control: zone,
+      control: tiles ? this.renderTiles(inputs, desc, external) : zone,
     })}
-    ${this.files.length ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
+    ${this.files.length && !tiles ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
       ${repeat(this.files, (f) => f, (f, i) => this.renderFile(f, i))}
     </ul>` : nothing}
     ${many && this.files.length ? html`<bk-bar class="footer" part="footer">

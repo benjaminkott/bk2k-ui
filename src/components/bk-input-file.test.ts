@@ -219,6 +219,72 @@ describe("bk-input-file", () => {
     expect(opened).toBe(0);
   });
 
+  it("tiles: the files show as tiles in place of the zone; the add tile is the labelled control", async () => {
+    const el = (await mount(`<bk-input-file label="Images" variant="tiles" accept="image/*" multiple></bk-input-file>`)) as BkInputFile;
+    expect(el.shadowRoot!.querySelector(".zone")).not.toBeNull();
+    el.addFiles([file("a.png", "image/png"), file("b.png", "image/png")]);
+    await el.updateComplete;
+    const root = el.shadowRoot!;
+    expect(root.querySelector(".zone")).toBeNull();
+    expect(root.querySelectorAll(".tile").length).toBe(2);
+    expect(root.querySelector(".files")).toBeNull();
+    const add = root.querySelector<HTMLButtonElement>("button.add")!;
+    expect(add.id).toBe("control");
+    expect(add.getAttribute("aria-labelledby")).toBe("label control");
+    expect(add.textContent!.trim()).toBe("Add");
+    expect(root.querySelector(".footer")!.textContent).toContain("2 files");
+    expect(root.querySelector(".tiles")!.contains(root.querySelector("slot[name=actions]"))).toBe(true);
+  });
+
+  it("tiles: a drop on the tiles adds files; a full set hides the add tile and the actions, and the focus goes to a remove button", async () => {
+    const el = (await mount(`<bk-input-file variant="tiles" multiple max-files="2"><button slot="actions" type="button">Gallery</button></bk-input-file>`)) as BkInputFile;
+    el.addFiles([file("a.txt")]);
+    await el.updateComplete;
+    const tiles = el.shadowRoot!.querySelector(".tiles")!;
+    tiles.dispatchEvent(dropEvent("drop", [file("b.txt"), file("c.txt")]));
+    await el.updateComplete;
+    expect(el.files.map((f) => f.name)).toEqual(["a.txt", "b.txt"]);
+    expect(el.shadowRoot!.querySelector<HTMLButtonElement>("button.add")!.hidden).toBe(true);
+    expect(el.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=actions]")!.hidden).toBe(true);
+    el.focus();
+    expect(el.shadowRoot!.activeElement?.classList.contains("tile-remove")).toBe(true);
+  });
+
+  it("tiles without multiple: the add tile replaces the file", async () => {
+    const el = (await mount(`<bk-input-file variant="tiles"></bk-input-file>`)) as BkInputFile;
+    el.addFiles([file("a.png", "image/png")]);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("button.add")!.textContent!.trim()).toBe("Replace");
+    expect(el.shadowRoot!.querySelector(".footer")).toBeNull();
+  });
+
+  it("sortable: each tile shows its position; the keyboard moves a tile and the field fires change with the new order", async () => {
+    const el = (await mount(`<bk-input-file variant="tiles" multiple sortable></bk-input-file>`)) as BkInputFile;
+    el.addFiles([file("a.txt"), file("b.txt"), file("c.txt")]);
+    await el.updateComplete;
+    await settle();
+    const handles = () => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>("button.position")];
+    expect(handles().map((h) => h.textContent)).toEqual(["1", "2", "3"]);
+    expect(handles()[0].getAttribute("aria-label")).toBe("1: Move a.txt");
+    let changes = 0;
+    let leaked = 0;
+    el.addEventListener("change", () => changes++);
+    el.addEventListener("reorder", () => leaked++);
+    const press = async (k: string) => {
+      handles()[0].dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
+      await settle();
+    };
+    handles()[0].focus();
+    await press(" ");
+    await press("ArrowRight");
+    await press(" ");
+    await el.updateComplete;
+    expect(el.files.map((f) => f.name)).toEqual(["b.txt", "a.txt", "c.txt"]);
+    expect(changes).toBe(1);
+    expect(leaked).toBe(0);
+    expect(handles().map((h) => h.textContent)).toEqual(["1", "2", "3"]);
+  });
+
   it("disabled: no files added, button disabled", async () => {
     const el = (await mount(`<bk-input-file disabled></bk-input-file>`)) as BkInputFile;
     el.shadowRoot!.querySelector(".zone")!.dispatchEvent(dropEvent("drop", [file("a.txt")]));

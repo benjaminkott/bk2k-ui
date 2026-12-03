@@ -7,13 +7,13 @@ import "./bk-bar.js";
 import "./bk-button.js";
 import "./bk-stack.js";
 
-type Args = { maxSize?: number; label: string; hint: string; accept: string; size: "sm" | "md" | "lg"; multiple: boolean; required: boolean; disabled: boolean };
+type Args = { maxSize?: number; maxFiles?: number; variant?: string; sortable?: boolean; label: string; hint: string; accept: string; size: "sm" | "md" | "lg"; multiple: boolean; required: boolean; disabled: boolean };
 
 const meta = {
   title: "Forms/Input File",
   component: "bk-input-file",
   args: { label: "Attachments", hint: "PNG, JPG or PDF, up to 10 MB each", accept: "image/png,image/jpeg,.pdf", size: "md", multiple: true, required: false, disabled: false },
-  argTypes: { maxSize: { control: false }, maxFiles: { control: false } },
+  argTypes: { maxSize: { control: false }, maxFiles: { control: false }, variant: { control: false }, sortable: { control: false } },
   parameters: { width: "md" },
   render: (a) => html`<bk-input-file name="attachments" label=${a.label} hint=${a.hint} accept=${a.accept} size=${a.size}
     ?multiple=${a.multiple} ?required=${a.required} ?disabled=${a.disabled}></bk-input-file>`,
@@ -29,6 +29,14 @@ const sampleFiles = () => [
   new File([picture], "garden.svg", { type: "image/svg+xml" }),
   new File([new Uint8Array(2_350_000)], "front-view-with-a-rather-long-file-name.jpg", { type: "image/jpeg" }),
   new File([new Uint8Array(912)], "notes.txt", { type: "text/plain" }),
+];
+
+/** Pictures in other colours, for the tiles. */
+const scene = (sky: string, hill: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="${sky}"/><circle cx="58" cy="22" r="9" fill="#f4e3a1"/><path d="M0 80 L28 40 L46 62 L58 50 L80 80 Z" fill="${hill}"/></svg>`;
+const images = () => [
+  new File([picture], "garden.svg", { type: "image/svg+xml" }),
+  new File([scene("#e8c6a8", "#9a5b3c")], "dunes.svg", { type: "image/svg+xml" }),
+  new File([scene("#c9c2e6", "#5b4f8a")], "dusk.svg", { type: "image/svg+xml" }),
 ];
 
 /** A drop zone for files, with a control for each property. */
@@ -81,6 +89,27 @@ export const Actions: Story = {
   },
 };
 
+/** `variant="tiles"` shows the files as tiles in place of the zone. The add tile opens the file dialog. The tiles take dropped and pasted files too. */
+export const Tiles: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-file name="references" label="Reference images" accept="image/*" variant="tiles" multiple max-files="4" .files=${images().slice(0, 2)}></bk-input-file>
+    <bk-input-file name="documents" label="Documents" variant="tiles" multiple .files=${sampleFiles()}></bk-input-file>
+    <bk-input-file name="source" label="Source image" accept="image/*" variant="tiles" .files=${images().slice(2)}></bk-input-file>
+  </bk-stack>`,
+};
+
+/** `sortable`: the number on each tile shows its position and moves the tile. Drag it, or press Space and the arrow keys. A click on it opens a menu of moves. */
+export const Sortable: Story = {
+  render: () => {
+    const field = createRef<BkInputFile>();
+    return html`<bk-input-file ${ref(field)} name="references" label="Reference images" hint="The first image leads" accept="image/*"
+      variant="tiles" multiple sortable max-files="4" paste="page" .files=${images()}>
+      Drop, paste or
+      <button slot="actions" type="button" @click=${() => field.value?.addFiles([new File([scene("#bfe0d0", "#2f6b52")], "meadow.svg", { type: "image/svg+xml" })])}>From the gallery</button>
+    </bk-input-file>`;
+  },
+};
+
 /** `setFileState()` shows the upload of each file in the look of `bk-attachment`: a progress bar with the percentage, `done`, or `failed` with its error and a retry button. The app uploads; the field reports. */
 export const UploadProgress: Story = {
   name: "Upload progress",
@@ -118,6 +147,8 @@ export const States: Story = {
     <bk-input-file label="Focus" data-state="focus"></bk-input-file>
     <bk-input-file label="Disabled, hover" disabled data-state="hover" data-state-still></bk-input-file>
     <bk-input-file label="Disabled with a file" disabled multiple .files=${sampleFiles().slice(0, 1)}></bk-input-file>
+    <bk-input-file label="Tiles, add tile under the pointer" variant="tiles" multiple .files=${images().slice(0, 1)} data-state="hover" data-state-part=".add"></bk-input-file>
+    <bk-input-file label="Tiles, add tile with focus" variant="tiles" multiple .files=${images().slice(0, 1)} data-state="focus" data-state-part=".add"></bk-input-file>
   </bk-stack>`,
 };
 
