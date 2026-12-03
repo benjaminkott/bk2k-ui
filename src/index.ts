@@ -29,6 +29,7 @@ export * from "./components/bk-action-bar.js";
 export * from "./components/bk-app-state.js";
 export * from "./components/bk-shell-app.js";
 export * from "./components/bk-shell-centered.js";
+export * from "./components/bk-shell-sites.js";
 export * from "./components/bk-attachment.js";
 export * from "./components/bk-avatar.js";
 export * from "./components/bk-avatar-group.js";

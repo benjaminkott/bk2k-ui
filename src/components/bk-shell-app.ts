@@ -176,8 +176,9 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * corners and the home bar of a phone through `--bk-safe-top|bottom|start|end` (set `viewport-fit=cover` in the viewport
  * meta tag; without it they are 0). A region draws its background under the unsafe zone and pads its content.
  *
- * **Other regions.** `banner` above everything takes an element that brings its own look
- * (`<bk-alert banner>`); the shell only places it. `footer` closes the main content, `statusbar`
+ * **Other regions.** `banner` above everything takes an element that brings its own look; the
+ * shell only places it. That is a notice (`<bk-alert banner>`) or a row of links to the other sites
+ * of an organisation (`<bk-shell-sites>`). `footer` closes the main content, `statusbar`
  * runs along the bottom (sticky in a page, fixed in a workspace). Breadcrumbs or a tab row belong
  * to the page: the `header` of a `<bk-pane>` or the top of the page stack.
  *
@@ -200,7 +201,7 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * `resizePanel` (the aside edge). `skip-label`, `aside-label` and `aside-resize-label` win.
  *
  * @slot - Main content, rendered inside `<main>`.
- * @slot banner - Full-width notice above the header, an element with its own look: `<bk-alert banner>`.
+ * @slot banner - Full-width row above the header, an element with its own look: a notice (`<bk-alert banner>`) or the links to other sites (`<bk-shell-sites>`).
  * @slot header - Start of the header: `<bk-brand>`, search. Grows unless there is a `nav`.
  * @slot nav - Horizontal navigation in the header (for example `<bk-nav orientation="horizontal">`); moves into the drawer below the breakpoint.
  * @slot header-end - End of the header: actions, account.

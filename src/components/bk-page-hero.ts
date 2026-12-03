@@ -1,7 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { base, displayType } from "../internal/styles.js";
+import { base, displayType, headingRule } from "../internal/styles.js";
 
 /**
  * The opening band of a page: an eyebrow, a large heading, a lead text, the main actions and an
@@ -49,6 +49,7 @@ import { base, displayType } from "../internal/styles.js";
  * @cssprop --bk-page-hero-measure - Maximum width of the lead text (default --bk-measure-lead).
  * @cssprop --bk-page-hero-heading-measure - Maximum width of the heading (default --bk-measure-display).
  * @cssprop --bk-page-hero-heading-font-size - Heading size (default --bk-type-display).
+ * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). See "Look of an app" in BUILDING.md.
  * @cssprop --bk-page-hero-heading-font-weight - Heading weight (default --bk-weight-display, else --bk-weight-heading).
  * @cssprop --bk-page-hero-lead-font-size - Lead text size (default --bk-type-lead).
  * @cssprop --bk-page-hero-lead-fg - Lead text colour (default --bk-text-muted).
@@ -79,7 +80,7 @@ export class BkPageHero extends LitElement {
     this.align = "center";
   }
 
-  static styles = [base, css`
+  static styles = [base, headingRule, css`
     :host {
       display: block; container: bk-page-hero / inline-size;
       min-block-size: var(--bk-page-hero-min-height, auto);
@@ -87,7 +88,7 @@ export class BkPageHero extends LitElement {
       padding-block: var(--bk-page-hero-padding-block, var(--bk-space-16));
       --_bk-page-hero-pi: var(--bk-page-hero-padding-inline, var(--bk-space-6));
     }
-    :host([align="center"]) { text-align: center; }
+    :host([align="center"]) { text-align: center; --_bk-heading-rule-x: 50%; }
     /* The width is the content's, the padding comes on top: the hero lines up with the sections. */
     .inner {
       display: grid; gap: var(--bk-page-hero-media-gap, var(--bk-space-10)); align-items: center;

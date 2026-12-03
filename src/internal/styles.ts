@@ -67,6 +67,31 @@ export const footerRegion = css`
 `;
 
 /**
+ * The rule under the heading of a page band (`.heading`): the knob `--bk-heading-rule` sets its
+ * thickness (default 0: no rule, no space). `--bk-heading-rule-length` sets its length,
+ * `--bk-heading-rule-start` and `--bk-heading-rule-end` its colours from the start to the end (a fade:
+ * `end` transparent). A component with a centred heading sets `--_bk-heading-rule-x: 50%`.
+ * `--_bk-heading-rule-pad` is the space that the rule takes under the heading (0 without a rule).
+ */
+export const headingRule = css`
+  :host {
+    --_bk-heading-rule-pad: calc(var(--bk-heading-rule, 0px) + min(var(--bk-heading-rule, 0px) * 1000, var(--bk-heading-rule-gap, var(--bk-space-3))));
+  }
+  .heading {
+    --_bk-heading-rule-w: var(--bk-heading-rule, 0px);
+    --_bk-heading-rule-c: var(--bk-heading-rule-start, var(--bk-accent-solid));
+    padding-block-end: var(--_bk-heading-rule-pad);
+    background-image: linear-gradient(to right, var(--_bk-heading-rule-c), var(--bk-heading-rule-end, var(--_bk-heading-rule-c)));
+    background-repeat: no-repeat; background-position: var(--_bk-heading-rule-x, 0%) 100%;
+    background-size: var(--bk-heading-rule-length, calc(2 * var(--bk-space-16))) var(--_bk-heading-rule-w);
+  }
+  :host(:dir(rtl)) .heading {
+    background-image: linear-gradient(to left, var(--_bk-heading-rule-c), var(--bk-heading-rule-end, var(--_bk-heading-rule-c)));
+    background-position: var(--_bk-heading-rule-x, 100%) 100%;
+  }
+`;
+
+/**
  * The declarations that hide a box from sight and keep it for screen readers. Pinned to the start
  * of its containing block: at its own place an absolute box can reach past the end of a scroll
  * area and make an outer element scroll.

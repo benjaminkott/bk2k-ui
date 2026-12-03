@@ -22,8 +22,11 @@ import { base } from "../internal/styles.js";
  *   colour and the underline. For a list of links whose place marks them as links (the link
  *   columns of a footer, a sitemap). Each link is at least `--bk-space-6` tall, and its hit area is at least `--bk-target-min`. Do not use it
  *   inside a sentence.
+ * - `variant="title"`: the text of a heading is the link (a teaser, an entry of a list of articles).
+ *   It takes the colour, the size and the weight of the heading, wraps like it and shows the
+ *   underline on hover. Put it in the heading: `<bk-text variant="h3" level="3"><bk-link variant="title">`.
  *
- * It takes the font size of the text around it and does not wrap inside. With `target="_blank"` it
+ * It takes the font size of the text around it and does not wrap inside (a `title` link wraps). With `target="_blank"` it
  * sets `rel="noopener noreferrer"` unless `rel` is set. Keyboard focus shows the focus ring.
  *
  * @slot - The link text.
@@ -33,6 +36,8 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-link-inline-fg - Colour of an inline link (default the colour of the text around it).
  * @cssprop --bk-link-quiet-fg - Colour of a quiet link (default --bk-text-muted).
  * @cssprop --bk-link-quiet-hover-fg - Colour of a quiet link on hover (default --bk-text).
+ * @cssprop --bk-link-title-fg - Colour of a title link (default the colour of the heading).
+ * @cssprop --bk-link-title-hover-fg - Colour of a title link on hover (default the colour of the heading).
  * @cssprop --bk-link-underline - Underline colour of a standalone link at rest (default the link colour at 35 %).
  * @cssprop --bk-link-underline-offset - Space between the text and its underline (default 0.15em).
  * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
@@ -55,9 +60,9 @@ export class BkLink extends LitElement implements AriaForwarding {
   declare href: string | undefined;
   /**
    * `standalone` (default): accent colour, faint underline, full on hover. `inline`: the text's colour, underlined.
-   * `quiet`: muted, no underline at rest.
+   * `quiet`: muted, no underline at rest. `title`: the text of a heading, underline on hover.
    */
-  declare variant: "standalone" | "inline" | "quiet";
+  declare variant: "standalone" | "inline" | "quiet" | "title";
   /** Link target, passed to the inner `<a>` when `href` is set. */
   declare target: string | undefined;
   /** Link `rel`, passed to the inner `<a>` when `href` is set. */
@@ -105,6 +110,12 @@ export class BkLink extends LitElement implements AriaForwarding {
     :host([variant="quiet"]) a::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
     @media (hover: hover) {
       :host([variant="quiet"]) a:hover { color: var(--bk-link-quiet-hover-fg, var(--bk-text)); text-decoration-color: currentColor; }
+    }
+    /* A title link is the text of a heading: its colour, and it wraps like the heading. */
+    :host([variant="title"]) { white-space: normal; }
+    :host([variant="title"]) a { color: var(--bk-link-title-fg, inherit); text-decoration-color: transparent; }
+    @media (hover: hover) {
+      :host([variant="title"]) a:hover { color: var(--bk-link-title-hover-fg, inherit); text-decoration-color: currentColor; }
     }
     a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     @media (forced-colors: active) { a { color: LinkText; } a:focus-visible { outline-color: Highlight; } }

@@ -23,7 +23,7 @@ import { base } from "../internal/styles.js";
  *
  * Content, not a container: no border, shadow or padding.
  *
- * @slot - Your own `<img>` or `<video>`, instead of `src`.
+ * @slot - Your own `<img>`, `<video>` or inline `<svg>` (an illustration in the colours of the palette), instead of `src`. An `<svg>` covers a fixed `ratio` with `preserveAspectRatio="xMidYMid slice"`.
  * @slot caption - The caption under the picture (the picture becomes a `<figure>`).
  * @csspart frame - The box of the picture.
  * @csspart image - The `<img>` made from `src`.
@@ -87,10 +87,10 @@ export class BkPicture extends LitElement {
       background: var(--bk-picture-bg, var(--bk-layer-sunken-bg));
     }
     .frame.loaded { background: none; }
-    img, ::slotted(:is(img, video)) {
+    img, ::slotted(:is(img, video, svg)) {
       display: block; inline-size: 100%; block-size: auto; max-inline-size: 100%;
     }
-    :host([ratio]) :is(img, ::slotted(:is(img, video))) { block-size: 100%; object-fit: cover; }
+    :host([ratio]) :is(img, ::slotted(:is(img, video, svg))) { block-size: 100%; object-fit: cover; }
     :host([ratio][fit="contain"]) :is(img, ::slotted(:is(img, video))) { object-fit: contain; }
     .caption { color: var(--bk-picture-caption-fg, var(--bk-text-muted)); font-size: var(--bk-picture-caption-size, var(--bk-text-sm)); line-height: var(--bk-leading-body); }
     @media (forced-colors: active) { .frame { border: var(--bk-border-width) solid CanvasText; } }

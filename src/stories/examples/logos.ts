@@ -34,3 +34,9 @@ export const metricsLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0
   <rect fill="currentColor" x="9.75" y="8" width="4.5" height="13" rx="1.5" />
   <rect fill="currentColor" x="16.5" y="3" width="4.5" height="18" rx="1.5" />
 </svg>`;
+
+/** Commons: a half ring in the text colour that opens to a dot in the accent orange. */
+export const commonsLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
+  <path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M19 7.5A8.5 8.5 0 1 0 19.5 16" />
+  <circle cx="19.5" cy="12" r="2.6" fill="#e2620c" />
+</svg>`;

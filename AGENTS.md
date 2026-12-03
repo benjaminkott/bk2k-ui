@@ -30,7 +30,8 @@ file is for changing the library itself.
 5. **Accessibility is part of done**: correct roles/names, visible focus (`--bk-focus-ring`),
    targets ≥ `--bk-target-min` (24px, 44px on a coarse pointer: extend the hit area, not the
    visible control), contrast ≥ 4.5:1 in both themes and with `--bk-contrast: 1`, reduced motion,
-   forced colors, right to left (arrow keys follow the writing direction). `make verify` must pass.
+   forced colors, right to left (arrow keys follow the writing direction). The verification before a
+   release must pass (see Checks).
 6. **Performance**: no DOM writes in `render()` (use `willUpdate`), share parsed templates and
    constructed stylesheets, no layout reads in hot paths, no runtime dependencies besides `lit`.
    Code that needs a token as a number (charts, layout) reads it through a hidden probe element:
@@ -240,8 +241,8 @@ Run checks only through these commands. Do not write your own chains of check co
 |---|---|---|
 | While you work, after a change | `make check` (typecheck, the touched tests, build) | ~15 s |
 | While you work, one check on some stories | `make <check> ARGS="--filter=<story-id prefix>"` | seconds |
-| Before every commit | `make verify` | 1–5 min, by the size of the change |
-| When asked | `make verify-all` | ~5 min |
+| Before a release | `node scripts/verify.mjs --changed=<last release tag>` | 1–5 min, by the size of the change |
+| To find a fault | `make verify`, `make verify-all` or one check | 1–5 min |
 
 - `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars`, `spacing` and `visual` on the
   stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It also runs `ssr` on
@@ -253,8 +254,9 @@ Run checks only through these commands. Do not write your own chains of check co
   one line for each check. The full output is in `.run/verify/<check>.log`.
 - A change to a shared file (`tokens.ts`, `base` in `internal/styles.ts`, `.storybook/`, the
   dependencies) touches all stories. Then `make verify` is as long as `make verify-all`.
-- `make verify` without an uncommitted change in `src/` checks no stories. To check the last
-  commit, use `node scripts/verify.mjs --changed=HEAD~1`.
+- `make verify` without an uncommitted change in `src/` checks no stories. Before a release the
+  changes are committed: check them with `node scripts/verify.mjs --changed=<last release tag>`
+  (for example `--changed=v0.5.0`).
 - `make visual` compares the working tree with HEAD. It shoots each story at 1280 px in light and
   dark, and the examples also at 1920 px (`wide`), where page widths and centring show.
   You do not make a baseline. Changed
@@ -271,13 +273,12 @@ Run checks only through these commands. Do not write your own chains of check co
 
 How often (the checks take most of the time of a task):
 - Run a check only when its result can change what you do next. Do not run a check after each edit.
-- While the owner still gives feedback on a change, do not run `make verify`. The owner looks at the
-  change in Storybook. Measure a visual detail with one small test or one filtered check.
-- Run `make verify` once: when the change is accepted, before the commit.
+- Run `make verify` or `make verify-all` for two reasons only: to find a fault, and before a release.
+  The owner decides this. Do not run them for a commit, and do not offer them as the next step.
+- The owner looks at a change in Storybook. Measure a visual detail with one small test or one
+  filtered check.
 - Run `make check` once for a group of edits, not for each edit.
-- A change that only moves, merges or renames stories needs no `make verify`. Commit it when the owner accepts it.
-- A change of `tokens.ts` makes `make verify` as long as `make verify-all`. Collect such changes and
-  verify them together.
+- A change of `tokens.ts` makes the verification as long as `make verify-all`.
 
 How to run them:
 - Run `make verify` and every single check in the foreground, with a timeout of 600000 ms. Do not
@@ -333,6 +334,8 @@ it reads:
 - Make a release with `make release` (the version of `package.json`) or `make release VERSION=x.y.z`
   (a new version: the command sets it on `main` first). `make release ARGS=--dry-run` does all steps
   but the tag and the push.
+- Before a release, run `node scripts/verify.mjs --changed=<last release tag>`. It checks all
+  stories that changed since the last release. It must pass.
 - The command releases only what is on `origin/main`, from a clean working tree. It runs typecheck,
   tests and build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is released and the app holds the new tag.
@@ -395,9 +398,9 @@ file, stories, tests and commit messages.
   word. If there are more questions, number them and give each one its proposal.
 
 **Work sequence**
-- Make the changes first. Run `make verify` at the end of the task (see Checks).
-- The owner confirms each visual change in Storybook. Do not offer `make verify` as the next step.
-  Run it only after the confirmation, before the commit.
+- Make the changes first. Run `make check` at the end of the task. Run the verification only to
+  find a fault or before a release (see Checks).
+- The owner confirms each visual change in Storybook. Commit after the confirmation.
 - When you finish a visual change, give the owner the screenshots and the Storybook links:
   - Shoot the stories that show the change with `make visual ARGS="--filter=<story-id prefix>"`.
   - Send the changed pictures from `.run/visual/current/` (and the pair from `.run/visual/base-*/`)
@@ -411,7 +414,7 @@ file, stories, tests and commit messages.
   - Then wait for the confirmation.
 - Fix a problem when you see it. Do not only report it. Report only what you cannot fix, and say
   why.
-- Commit when a task is complete and its checks pass. Commit to `main`. Do not make branches.
+- Commit when the owner accepts the task and `make check` passes. Commit to `main`. Do not make branches.
 - A commit message has no `Co-Authored-By` line and no other line that names a tool or an agent.
 
 **Examples**

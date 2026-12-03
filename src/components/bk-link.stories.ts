@@ -7,13 +7,13 @@ import "./bk-lines.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { variant: "standalone" | "inline" | "quiet"; text: string };
+type Args = { variant: "standalone" | "inline" | "quiet" | "title"; text: string };
 
 const meta = {
   title: "Navigation/Link",
   component: "bk-link",
   args: { variant: "standalone", text: "See all usage" },
-  argTypes: { variant: { control: "inline-radio", options: ["standalone", "inline", "quiet"] } },
+  argTypes: { variant: { control: "inline-radio", options: ["standalone", "inline", "quiet", "title"] } },
   render: (a) => html`<bk-link href="#" variant=${a.variant}>${a.text}</bk-link>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -24,7 +24,8 @@ export const Playground: Story = {};
 
 /**
  * `standalone` at the end of a row; `inline` inside a sentence, in the colour of the text around it;
- * `quiet` in a list of links under its caption, as in the link columns of a footer.
+ * `quiet` in a list of links under its caption, as in the link columns of a footer; `title` as the text of
+ * a heading, as in a teaser of an article.
  */
 export const Variants: Story = {
   parameters: { width: "sm" },
@@ -40,12 +41,17 @@ export const Variants: Story = {
       <bk-link variant="quiet" href="#">API reference</bk-link>
       <bk-link variant="quiet" href="#">Examples</bk-link>
     </bk-lines>
+    <bk-lines>
+      <bk-text variant="small" muted>Case study · 12 August 2026</bk-text>
+      <bk-text variant="h3" level="3"><bk-link variant="title" href="#">A city moves sixty sites to one installation in one year</bk-link></bk-text>
+      <bk-text>The team moved one site each week. The editors kept their workflow.</bk-text>
+    </bk-lines>
   </bk-stack>`,
 };
 
 /**
- * Interaction states: hover makes the underline of a standalone link full and gives a quiet link
- * the text colour and its underline, keyboard focus shows the ring.
+ * Interaction states: hover makes the underline of a standalone link full, gives a quiet link the
+ * text colour and its underline, and underlines a title link. Keyboard focus shows the ring.
  */
 export const States: Story = {
   argTypes: { variant: { control: false }, text: { control: false } },
@@ -57,5 +63,8 @@ export const States: Story = {
     <bk-link href="#" variant="quiet">Quiet rest</bk-link>
     <bk-link href="#" variant="quiet" data-state="hover">Quiet hover</bk-link>
     <bk-link href="#" variant="quiet" data-state="focus">Quiet focus</bk-link>
+    <bk-text variant="h3"><bk-link href="#" variant="title">Title rest</bk-link></bk-text>
+    <bk-text variant="h3"><bk-link href="#" variant="title" data-state="hover">Title hover</bk-link></bk-text>
+    <bk-text variant="h3"><bk-link href="#" variant="title" data-state="focus">Title focus</bk-link></bk-text>
   </bk-stack>`,
 };

@@ -1,7 +1,7 @@
 import { LitElement, css, html, type PropertyValues, isServer } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
-import { base } from "../internal/styles.js";
+import { base, headingRule } from "../internal/styles.js";
 
 export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
 export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent-3";
@@ -96,6 +96,7 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * @cssprop --bk-page-section-measure - Longest line of the head (default --bk-measure-prose).
  * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
  * @cssprop --bk-page-section-heading-weight - Heading weight (default --bk-weight-heading).
+ * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). See "Look of an app" in BUILDING.md.
  * @cssprop --bk-page-section-description-fg - Colour of the lead text (default --bk-text-muted).
  * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
  * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).
@@ -155,7 +156,7 @@ export class BkPageSection extends LitElement {
     this.description = "";
   }
 
-  static styles = [base, css`
+  static styles = [base, headingRule, css`
     :host {
       display: block; --_bk-page-section-w: var(--bk-page-section-width-default, var(--bk-width-page));
       background: var(--bk-page-section-bg, var(--_bk-page-section-bg, transparent));
@@ -244,6 +245,8 @@ export class BkPageSection extends LitElement {
     .main { flex: 999 1 var(--_bk-page-section-main-basis, var(--_bk-page-section-w)); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
     :host([width="full"]) .main { --_bk-page-section-main-basis: var(--bk-width-narrow); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
+    /* A rule under a heading that ends the titles: the actions end on the heading, not on the rule. */
+    .head:has(> .titles > .description[hidden]) > .actions { margin-block-end: var(--_bk-heading-rule-pad); }
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];
 

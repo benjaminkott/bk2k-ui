@@ -9,9 +9,11 @@ import "./bk-cluster.js";
 import "./bk-grid.js";
 import "./bk-icon.js";
 import "./bk-icon-tile.js";
+import "./bk-lines.js";
+import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { variant: string; padding: string; href?: string; tone?: string; selected: boolean; mediaRatio?: string; label?: string };
+type Args = { variant: string; padding: string; href?: string; tone?: string; selected: boolean; mediaRatio?: string; mediaPosition?: string; label?: string };
 
 const img = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6d7cff"/><stop offset="1" stop-color="#c86dff"/></linearGradient></defs><rect width="640" height="320" fill="url(#g)"/></svg>`);
 
@@ -25,6 +27,7 @@ const meta = {
     padding: { control: "inline-radio", options: ["none", "sm", "md"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
     mediaRatio: { control: "select", options: ["", "1", "4/3", "16/9"] },
+    mediaPosition: { control: false },
   },
   render: (a) => html`<bk-card class="demo-w-sm" variant=${a.variant} padding=${a.padding} href=${ifDefined(a.href || undefined)}
     tone=${ifDefined(a.tone || undefined)} ?selected=${a.selected}
@@ -106,6 +109,42 @@ export const MediaOverlays: Story = {
       <bk-button slot="media-end" data-reveal size="sm" variant="outline" icon="more-vert" label="More"></bk-button>
       <bk-text variant="small">The favourite stays. The menu button shows on hover or focus.</bk-text>
     </bk-card>
+  </bk-grid>`,
+};
+
+/**
+ * `media-position="start"` or `"end"` puts the media beside the content: a teaser in a list of rows.
+ * Below 30rem the card puts the media on top again.
+ */
+export const MediaBeside: Story = {
+  name: "Media beside",
+  parameters: { width: "xl" },
+  render: () => html`<bk-stack>
+    <bk-card heading="A city moves 60 sites to one installation" level="3" media-position="start" media-ratio="4/3" href="#">
+      <img slot="media" src=${img} alt="" />
+      <bk-text slot="eyebrow" variant="small" muted>Case study</bk-text>
+      The team moved one site each week. The editors kept their workflow.
+    </bk-card>
+    <bk-card heading="The media at the end" level="3" media-position="end">
+      <img slot="media" src=${img} alt="" />
+      Without a ratio the media keeps its own ratio.
+    </bk-card>
+  </bk-stack>`,
+};
+
+/** `--bk-card-text-align` and `--bk-card-footer-justify` centre the text and the actions: a plan, a person. */
+export const CentredText: Story = {
+  name: "Centred text",
+  parameters: { width: "lg" },
+  render: () => html`<bk-grid min="200px" style="--bk-card-text-align: center; --bk-card-footer-justify: center">
+    ${["Community", "Support"].map((name, i) => html`<bk-card heading=${name} level="3" media-ratio="16/9" ?selected=${i === 1}>
+      <img slot="media" src=${img} alt="" />
+      <bk-lines>
+        <bk-text variant="h3">${i ? "€250" : "Free"}</bk-text>
+        <bk-text variant="small" muted>per year</bk-text>
+      </bk-lines>
+      <bk-button slot="footer" variant=${i ? "outline" : "solid"} tone=${i ? "neutral" : "accent"}>${i ? "Your current plan" : "Get started"}</bk-button>
+    </bk-card>`)}
   </bk-grid>`,
 };
 

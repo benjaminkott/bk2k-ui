@@ -86,6 +86,7 @@ const en = {
   progressAmount: "{value} of {max}",
   // page header
   breadcrumb: "Breadcrumb",
+  sites: "Sites",
   // select / validation
   required: "required",
   optional: "optional",
@@ -625,6 +626,7 @@ const de: Messages = {
   progress: "Fortschritt",
   progressAmount: "{value} von {max}",
   breadcrumb: "Brotkrumen-Navigation",
+  sites: "Websites",
   required: "Pflichtfeld",
   optional: "optional",
   selectRequired: "Wählen Sie einen Eintrag aus der Liste.",

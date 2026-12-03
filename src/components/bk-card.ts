@@ -17,6 +17,9 @@ import { lightDom } from "../internal/server.js";
  * a plain title set `heading` (and `level`); the `header` slot takes rich markup instead.
  *
  * Media: `media-ratio` fixes the aspect ratio of the media region (the media covers it).
+ * `media-position="start"` or `"end"` puts the media beside the content: a teaser in a list of
+ * rows. The card is then a size container and takes the width of its container. Below 30rem the
+ * card puts the media on top again.
  * `media-start` and `media-end` put badges or buttons in the top corners over the media. An overlay
  * item with `data-reveal` shows only while the card is hovered or holds focus (always on touch
  * screens): a favourite star stays, the delete button next to it shows on hover.
@@ -75,12 +78,15 @@ import { lightDom } from "../internal/server.js";
  * @cssprop --bk-card-media-ratio - Aspect ratio of the media region (default auto; `media-ratio` sets it per card).
  * @cssprop --bk-card-media-fit - object-fit of the media in a fixed ratio (default cover; contain shows all of it).
  * @cssprop --bk-card-media-bg - Background behind the media (default transparent).
+ * @cssprop --bk-card-media-size - Width of the media beside the content, with `media-position` (default 33%).
  * @cssprop --bk-card-overlay-inset - Distance of the media overlays from the media edges (default --bk-space-2).
  * @cssprop --bk-card-overlay-gap - Gap between items in a media overlay (default --bk-space-1).
  * @cssprop --bk-card-tone-bg - Tint over the background with `tone` (default --bk-{tone}-soft).
  * @cssprop --bk-card-tone-border - Border colour with `tone` (default 22 % of --bk-{tone}-solid mixed into --bk-line).
  * @cssprop --bk-card-selected-border - Border and ring colour of a `selected` card (default --bk-accent-solid).
  * @cssprop --bk-card-gap - Gap between header, body and footer (default --bk-space-3).
+ * @cssprop --bk-card-text-align - Alignment of the text (default start; center for a plan or a person).
+ * @cssprop --bk-card-footer-justify - Place of the actions in the footer (default flex-end; center under centred text).
  * @cssprop --bk-card-header-divider - Line under the header, edge to edge (a border value; default none).
  * @cssprop --bk-card-header-min - Room the heading keeps beside the actions; with less, the actions go under it (default 6rem).
  * @cssprop --bk-card-header-padding-end - Space between header content and that line (default 0).
@@ -105,6 +111,7 @@ export class BkCard extends LitElement {
     tone: { reflect: true },
     selected: { type: Boolean, reflect: true },
     mediaRatio: { attribute: "media-ratio", reflect: true },
+    mediaPosition: { attribute: "media-position", reflect: true },
     busy: { type: Boolean, reflect: true },
     busyLabel: { attribute: "busy-label" },
   };
@@ -127,6 +134,8 @@ export class BkCard extends LitElement {
   declare selected: boolean;
   /** Aspect ratio of the media region, a CSS aspect-ratio (`4/3`, `16/9`, `1`). */
   declare mediaRatio: string | undefined;
+  /** Place of the media: `top` (default), or `start`/`end` beside the content where the card has room. */
+  declare mediaPosition: "top" | "start" | "end";
   /** The content reloads: a veil with a spinner covers it and it is inert. The veil waits for `--bk-loading-delay`. */
   declare busy: boolean;
   /** Text announced when the veil shows (default: i18n `loading`). */
@@ -143,6 +152,7 @@ export class BkCard extends LitElement {
     this.level = 3;
     this.selected = false;
     this.busy = false;
+    this.mediaPosition = "top";
   }
 
   static styles = [base, footerRegion, busyStyles, css`
@@ -193,7 +203,17 @@ export class BkCard extends LitElement {
       :host([selected]) .card { border-color: Highlight; outline: var(--bk-border-width) solid Highlight; }
       :host([tone]) .card { border-color: CanvasText; }
     }
-    .media { position: relative; overflow: hidden; aspect-ratio: var(--_bk-card-ratio, var(--bk-card-media-ratio, auto)); background: var(--bk-card-media-bg, transparent); }
+    .media {
+      position: relative; overflow: hidden; aspect-ratio: var(--_bk-card-ratio, var(--bk-card-media-ratio, auto));
+      background: var(--bk-card-media-bg, transparent);
+    }
+    /* Media beside the content: the card is a size container, so the layout follows the room of the card. */
+    :host([media-position="start"]), :host([media-position="end"]) { container-type: inline-size; }
+    @container (min-width: 30rem) {
+      :host([media-position="start"]) .card, :host([media-position="end"]) .card { flex-direction: row; }
+      :host([media-position="start"]) .media, :host([media-position="end"]) .media { flex: 0 0 var(--bk-card-media-size, 33%); align-self: flex-start; }
+      :host([media-position="end"]) .media { order: 1; }
+    }
     /* Media runs to the edges of the card: a picture or a video in it has no corners of its own. */
     .media { --bk-radius-container: 0px; }
     .pic::slotted(*) { display: block; width: 100%; height: 100%; object-fit: var(--bk-card-media-fit, cover); }
@@ -217,7 +237,7 @@ export class BkCard extends LitElement {
         position: static; opacity: 1; pointer-events: auto;
       }
     }
-    .inner { display: flex; flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_bk-card-pad); flex: 1; }
+    .inner { display: flex; flex-direction: column; gap: var(--bk-card-gap, var(--bk-space-3)); padding: var(--_bk-card-pad); flex: 1; min-inline-size: 0; text-align: var(--bk-card-text-align, start); }
     /* A heading of your own in the header slot (with a chip, a link, a second name) reads like the built-in one. */
     .heading, .titles ::slotted(:is(h1, h2, h3, h4, h5, h6, [role="heading"])) {
       margin: 0; font-size: var(--bk-card-heading-size, var(--bk-type-lead)); font-weight: var(--bk-card-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}
@@ -262,7 +282,7 @@ export class BkCard extends LitElement {
     .header.single { align-items: center; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); max-inline-size: 100%; margin-inline-start: auto; }
     .body { flex: 1; color: var(--bk-card-body-fg, var(--bk-card-fg, var(--bk-text))); font-size: var(--bk-type-body); line-height: var(--bk-leading-body); }
-    .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--bk-space-cluster); }
+    .footer { position: relative; padding-block-start: var(--bk-card-footer-padding-start, 0px); margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--bk-card-footer-justify, flex-end); gap: var(--bk-space-cluster); }
   `];
 
   render() {
