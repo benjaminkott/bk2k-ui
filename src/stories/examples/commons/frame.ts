@@ -2,6 +2,8 @@ import { html, nothing } from "lit";
 import { themeMenu } from "../theme-control.js";
 import { commonsLogo } from "../logos.js";
 import { footerLinks, navigation, sites } from "./data.js";
+import type { BkButton } from "../../../components/bk-button.js";
+import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import "../../../index.js";
 // The look: base colours and knobs in one stylesheet, as an app keeps them in its bridge file.
 import "./bk.css";
@@ -45,6 +47,23 @@ const footerNav = html`<bk-page-section slot="footer" band="ink">
   </bk-stack>
 </bk-page-section>`;
 
+const languages = [["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["es", "Español"]];
+
+/**
+ * The language of the site: a button with a menu of radio items. The button shows the language that
+ * is chosen. A real site opens the page in that language; the example only changes the button.
+ */
+const languageMenu = html`<bk-menu @select=${(e: CustomEvent<MenuSelectDetail>) => {
+  const button = (e.currentTarget as HTMLElement).querySelector<BkButton>("bk-button")!;
+  const name = languages.find(([code]) => code === e.detail.value)![1];
+  button.textContent = name;
+  // The name says what the button is for and contains the visible text (WCAG 2.5.3).
+  button.label = `Language: ${name}`;
+}}>
+  <bk-button slot="trigger" size="sm" variant="solid" tone="accent" icon="language" icon-end="chevron-down" label="Language: English">English</bk-button>
+  ${languages.map(([code, name]) => html`<bk-menu-item type="radio" name="language" value=${code} ?checked=${code === "en"} lang=${code}>${name}</bk-menu-item>`)}
+</bk-menu>`;
+
 /** Footer band 2, dark: the legal links and the language. */
 const footerLegal = html`<bk-page-section slot="footer" band="ink" class="legal">
   <bk-bar>
@@ -56,7 +75,7 @@ const footerLegal = html`<bk-page-section slot="footer" band="ink" class="legal"
     </bk-cluster>
     <bk-cluster slot="end" nowrap>
       ${themeMenu({ size: "sm" })}
-      <bk-button size="sm" variant="solid" tone="accent" icon="language" icon-end="chevron-down">English</bk-button>
+      ${languageMenu}
     </bk-cluster>
   </bk-bar>
 </bk-page-section>`;
