@@ -267,10 +267,30 @@ Rules:
 
 ### Work of an agent
 
-**Job:** the user follows a run, sees which sessions wait, and reviews what the agent changed.
+**Job:** the user starts a run, approves its plan, follows it, sees which sessions wait, and reviews what the agent changed.
 **Stories:** `Patterns/Agents`, `Patterns/Conversation`, `Examples/Workbench`.
 
 ```html
+<!-- The start: the suggestions fill the composer. -->
+<bk-empty-state icon="forum" heading="What do you want to change?">
+  The Assistant makes a plan and asks before it changes a file.
+  <bk-button slot="actions" size="sm">Update the dependencies</bk-button>
+</bk-empty-state>
+
+<!-- The plan: the user starts it. While it runs, the same list shows the progress. -->
+<bk-message-approval heading="Start this plan?" allow-label="Start" deny-label="Change the plan">
+  <bk-tasks label="Plan">
+    <bk-tasks-item state="pending" heading="Change the cart to round the sum once"></bk-tasks-item>
+  </bk-tasks>
+</bk-message-approval>
+
+<!-- The context: attached files, the part of the context in use, the model. -->
+<bk-composer label="Message to the Assistant">
+  <bk-cluster slot="header"><bk-attachment name="total.ts"></bk-attachment></bk-cluster>
+  <bk-meter slot="end" variant="ring" value="42" max="100" low="70" high="90" optimum="0" label="Context used" show-value></bk-meter>
+  <bk-menu slot="end" placement="top-end">…</bk-menu>
+</bk-composer>
+
 <!-- A run: the reply streams, the composer can stop it. -->
 <bk-message-list label="Conversation">
   <bk-message from="user" author="You">…</bk-message>
@@ -313,6 +333,12 @@ Rules:
 ```
 
 Rules:
+- An empty conversation says what the agent can do. Its suggestions fill the composer and do not
+  send: the user changes the text first.
+- The agent shows its plan before it changes anything. While it runs, the same `bk-tasks` list
+  shows the state of each step. The running step stands open with its output.
+- The composer shows what the agent reads. When the context is almost full, a strip in `above`
+  says so and offers one action.
 - A run shows its state in the reply: `status="streaming"`, a status line "Stopped by you", or a
   `bk-alert` for an error. Do not put a banner above the page.
 - A stopped or failed run keeps its partial reply. One action continues it or tries again.

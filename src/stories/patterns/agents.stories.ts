@@ -1,22 +1,34 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing, render } from "lit";
 import { lineDiff, type CodeDiffFile } from "../../components/bk-code-diff.js";
+import type { BkComposer } from "../../components/bk-composer.js";
 import "../../components/bk-alert.js";
+import "../../components/bk-attachment.js";
 import "../../components/bk-bar.js";
 import "../../components/bk-button.js";
 import "../../components/bk-card.js";
 import "../../components/bk-chip.js";
+import "../../components/bk-cluster.js";
+import "../../components/bk-code.js";
 import "../../components/bk-code-diff.js";
 import "../../components/bk-composer.js";
+import "../../components/bk-empty-state.js";
 import "../../components/bk-item.js";
 import "../../components/bk-item-group.js";
 import "../../components/bk-lines.js";
+import "../../components/bk-menu.js";
+import "../../components/bk-menu-item.js";
+import "../../components/bk-menu-label.js";
 import "../../components/bk-message.js";
+import "../../components/bk-message-approval.js";
 import "../../components/bk-message-branches.js";
 import "../../components/bk-message-feedback.js";
 import "../../components/bk-message-list.js";
+import "../../components/bk-meter.js";
 import "../../components/bk-stack.js";
 import "../../components/bk-status-dot.js";
+import "../../components/bk-tasks.js";
+import "../../components/bk-tasks-item.js";
 import "../../components/bk-text.js";
 
 const meta = {
@@ -25,10 +37,12 @@ const meta = {
     width: "lg",
     docs: {
       description: {
-        component: `The work of an agent around the conversation: the states of a run, the list of sessions, and the review of the changes.
+        component: `The work of an agent around the conversation: the start, the states of a run, the plan, the context, the list of sessions, and the review of the changes.
 
 - A run is **running**, **stopped**, **failed** or **done**. Each state shows in the reply itself, not in a banner above the page.
 - A session that waits for the user has the tone \`attention\`. It comes first in the list.
+- The agent shows its plan before it starts. While it works, the plan shows the progress.
+- The composer shows what the agent reads: the attached files, the context used and the model.
 - The agent changes files only as a proposal. The user keeps or undoes each file, or all at once.`,
       },
     },
@@ -39,6 +53,27 @@ type Story = StoryObj;
 
 const ASK = html`<bk-message from="user" author="You">Find out why the order total is one cent off.</bk-message>`;
 const PARTIAL = html`<p>The cart rounds each line and then the sum. The invoices round only the sum, so the two can differ by one cent.</p>`;
+
+/**
+ * Start: an empty conversation. The empty state says what the agent can do. Its actions are prompt suggestions: one fills the
+ * composer; the user changes the text and sends it.
+ */
+export const Start: Story = {
+  render: () => {
+    const fill = (e: Event) => {
+      const composer = (e.currentTarget as HTMLElement).closest("bk-stack")!.querySelector<BkComposer>("bk-composer")!;
+      composer.value = (e.currentTarget as HTMLElement).dataset.prompt!;
+      composer.focus();
+    };
+    return html`<bk-stack>
+      <bk-empty-state icon="forum" heading="What do you want to change?">
+        The Assistant makes a plan, works in a branch of your project and asks before it changes a file.
+        ${["Find the cause of a failing test", "Update the dependencies", "Write release notes for the last version"].map((p) => html`<bk-button slot="actions" size="sm" data-prompt=${p} @click=${fill}>${p}</bk-button>`)}
+      </bk-empty-state>
+      <bk-composer label="Message to the Assistant" placeholder="Describe the change…"></bk-composer>
+    </bk-stack>`;
+  },
+};
 
 /**
  * Running: the reply streams (`status="streaming"`). The composer is `busy`: its stop button ends the run.
@@ -100,6 +135,85 @@ export const Regenerated: Story = {
       <bk-message-feedback slot="actions"></bk-message-feedback>
     </bk-message>
   </bk-message-list>`,
+};
+
+/**
+ * Plan: before it changes anything, the agent proposes a plan. The user starts it or asks for a different one.
+ * The steps are `pending` until the run starts.
+ */
+export const Plan: Story = {
+  render: () => html`<bk-message author="Assistant">
+    <p>The cart rounds each line, the invoices round the sum. I suggest this plan:</p>
+    <bk-message-approval heading="Start this plan?" allow-label="Start" deny-label="Change the plan">
+      <bk-tasks label="Plan">
+        <bk-tasks-item state="pending" heading="Change the cart to round the sum once"></bk-tasks-item>
+        <bk-tasks-item state="pending" heading="Add a test for three items at 0.335"></bk-tasks-item>
+        <bk-tasks-item state="pending" heading="Run the checkout tests"></bk-tasks-item>
+      </bk-tasks>
+    </bk-message-approval>
+  </bk-message>`,
+};
+
+/**
+ * Plan in progress: the same list shows the state of each step. The running step stands open with its output.
+ * A step that waits for the user has the state `waiting`.
+ */
+export const PlanInProgress: Story = {
+  name: "Plan in progress",
+  render: () => html`<bk-message author="Assistant">
+    <bk-tasks label="Plan">
+      <bk-tasks-item state="done" heading="Change the cart to round the sum once"><bk-text slot="end" variant="small" muted tabular>0:12</bk-text></bk-tasks-item>
+      <bk-tasks-item state="done" heading="Add a test for three items at 0.335"><bk-text slot="end" variant="small" muted tabular>0:08</bk-text></bk-tasks-item>
+      <bk-tasks-item state="running" heading="Run the checkout tests" open>
+        <bk-text slot="end" variant="small" muted tabular>0:42</bk-text>
+        <bk-code variant="plain" live>✓ cart.test.ts (12)
+✓ total.test.ts (3)
+… checkout.test.ts</bk-code>
+      </bk-tasks-item>
+      <bk-tasks-item state="pending" heading="Open a pull request"></bk-tasks-item>
+    </bk-tasks>
+  </bk-message>`,
+};
+
+const modelMenu = html`<bk-menu slot="end" placement="top-end">
+  <bk-button slot="trigger" variant="ghost" size="sm" icon-end="chevron-down">Balanced</bk-button>
+  <bk-menu-label>Model</bk-menu-label>
+  <bk-menu-item type="radio" name="model" value="fast" description="Short tasks, low cost">Fast</bk-menu-item>
+  <bk-menu-item type="radio" name="model" value="balanced" description="Most tasks" checked>Balanced</bk-menu-item>
+  <bk-menu-item type="radio" name="model" value="thorough" description="Large changes, high cost">Thorough</bk-menu-item>
+</bk-menu>`;
+
+/**
+ * Context: the composer shows what the agent reads. The attached files stand in `header`. At the end of the
+ * toolbar, a ring meter shows the part of the context that the conversation uses, and a menu chooses the model.
+ */
+export const Context: Story = {
+  render: () => html`<bk-composer label="Message to the Assistant" placeholder="Reply…">
+    <bk-cluster slot="header">
+      <bk-attachment name="orders-week-46.csv"></bk-attachment>
+      <bk-attachment name="total.ts"></bk-attachment>
+    </bk-cluster>
+    <bk-button slot="start" variant="ghost" size="sm" icon="attach-file" label="Attach files"></bk-button>
+    <bk-meter slot="end" variant="ring" value="42" max="100" low="70" high="90" optimum="0" label="Context used" show-value></bk-meter>
+    ${modelMenu}
+  </bk-composer>`,
+};
+
+/**
+ * Context almost full: the meter changes its tone by itself (`low`, `high`). A strip in `above` says what
+ * happens next and offers one action.
+ */
+export const ContextAlmostFull: Story = {
+  name: "Context almost full",
+  render: () => html`<bk-composer label="Message to the Assistant" placeholder="Reply…">
+    <bk-bar slot="above">
+      <bk-text variant="small">The context is almost full. Summarize the conversation to continue in it.</bk-text>
+      <bk-button slot="end" size="sm" variant="ghost" icon="compress">Summarize</bk-button>
+    </bk-bar>
+    <bk-button slot="start" variant="ghost" size="sm" icon="attach-file" label="Attach files"></bk-button>
+    <bk-meter slot="end" variant="ring" value="93" max="100" low="70" high="90" optimum="0" label="Context used" show-value></bk-meter>
+    ${modelMenu}
+  </bk-composer>`,
 };
 
 type Status = "attention" | "running" | "failed" | "done";
