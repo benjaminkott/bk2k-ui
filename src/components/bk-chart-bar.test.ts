@@ -126,6 +126,9 @@ describe("bk-chart-bar", () => {
     expect(el.shadowRoot!.querySelector("table.data")).not.toBeNull();
     expect(el.shadowRoot!.querySelector("svg")).toBeNull();
     expect((el.shadowRoot!.querySelector(".toggle") as HTMLElement).textContent!.trim()).toBe("Show as chart");
+    const rows = el.shadowRoot!.querySelectorAll("table.data tbody tr");
+    expect(getComputedStyle(rows[0].firstElementChild!).borderBottomStyle).toBe("solid");
+    expect(getComputedStyle(rows[rows.length - 1].firstElementChild!).borderBottomStyle).toBe("none");
   });
 
   it("names the figure by its heading", async () => {

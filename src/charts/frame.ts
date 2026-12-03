@@ -445,6 +445,8 @@ export const chartStyles = [srOnly, interactive, css`
     text-align: start; padding: var(--bk-space-1) var(--bk-space-2);
     border-bottom: var(--bk-border-width) solid var(--bk-line); font-weight: var(--bk-weight-regular);
   }
+  /* Like bk-table: lines separate the rows, the last row has none (the container gives the end). */
+  table.data tbody tr:last-child > * { border-bottom: 0; }
   table.data thead th { color: var(--bk-text-muted); font-weight: var(--bk-weight-medium); }
   table.data .num { text-align: end; font-variant-numeric: tabular-nums; }
 

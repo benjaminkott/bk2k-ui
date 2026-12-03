@@ -393,6 +393,19 @@ file, stories, tests and commit messages.
 
 **Work sequence**
 - Make the changes first. Run `make verify` at the end of the task (see Checks).
+- The owner confirms each visual change in Storybook. Do not offer `make verify` as the next step.
+  Run it only after the confirmation, before the commit.
+- When you finish a visual change, give the owner the screenshots and the Storybook links:
+  - Shoot the stories that show the change with `make visual ARGS="--filter=<story-id prefix>"`.
+  - Send the changed pictures from `.run/visual/current/` (and the pair from `.run/visual/base-*/`)
+    with `SendUserFile`.
+  - Give a link to each story on the dev server:
+    `http://localhost:6020/?path=/story/<story-id>`. Start it with `make start` if `make status`
+    shows that it does not run.
+  - If no story shows the change on load (for example, the table of a chart), put the state into
+    the link with `&args=<name>:<value>`. Or shoot the story on the dev server after the click
+    that shows the change.
+  - Then wait for the confirmation.
 - Fix a problem when you see it. Do not only report it. Report only what you cannot fix, and say
   why.
 - Commit when a task is complete and its checks pass. Commit to `main`. Do not make branches.
