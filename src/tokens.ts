@@ -44,8 +44,8 @@
  *   --bk-shadow-control        small shadow under fields, outline buttons and checkboxes
  *   --bk-elev-1..3             contact + ambient shadow per level; in dark, levels 2 and 3 add an
  *                              inset 1px top highlight (always a valid box-shadow list)
- *   --bk-media-backdrop, --bk-on-media(-muted)  image/video viewer, dark in both themes;
- *                              --bk-media-control-bg  translucent round buttons over the media
+ *   --bk-media-backdrop, --bk-on-media(-muted)  image/video viewer, in the dark theme of the app in both themes;
+ *                              --bk-media-control-bg  translucent buttons over the media
  *                              --bk-media-line  edge of such a surface, shows on a dark page only
  *   --bk-duration-fast|-|slow  transition lengths (120, 200, 320ms × --bk-motion; 0 with reduced motion)
  *   --bk-ease                  standard easing: a state change in place (hover, a thumb that moves)
@@ -523,13 +523,18 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * A dark band (bk-page-section band="ink") sets --bk-dark-true: 1 and keeps the chroma of its colour.
      */
     --bk-canvas-dark: oklch(from var(--bk-canvas, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) l calc(min(c, calc(0.035 + 0.035 * var(--bk-dark-true, 0))) * (var(--bk-dark-true, 0) + (1 - var(--bk-dark-true, 0)) * (1 - 0.8 * max(0, cos((h - 85) * 1deg))))) h);
+    /* The dark values of some roles, in both themes: the dark theme takes them, and the media surfaces
+       (--bk-media-*) take them in the light theme too. */
+    --bk-dark-surface-modal: oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h);
+    --bk-dark-text: oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) max(0.93, l) calc(min(c, 0.025) * (1 - 0.8 * max(0, cos((h - 85) * 1deg)))) h);
+    --bk-dark-text-muted: oklch(from var(--bk-neutral) max(calc(0.74 + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.52)) calc(c * 0.8) h);
     /* Surfaces, page background up to floating layers */
     --bk-bg: light-dark(oklch(from var(--bk-canvas-tint) var(--bk-base-light) c h), oklch(from var(--bk-canvas-dark) var(--bk-base-dark) c h));
     --bk-surface: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + var(--bk-surface-lift)) min(calc(c * 1.2), 0.045) h));
     --bk-surface-2: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.02) min(calc(c * 1.67), 0.025) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.08) min(calc(c * 1.3), 0.045) h));
     --bk-surface-3: light-dark(oklch(from var(--bk-canvas-tint) calc(var(--bk-base-light) - 0.055) min(calc(c * 2.33), 0.03) h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 0.13) min(calc(c * 1.5), 0.045) h));
     --bk-surface-float: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
-    --bk-surface-modal: light-dark(oklch(from var(--bk-neutral) 1 0 h), oklch(from var(--bk-canvas-dark) calc(var(--bk-base-dark) + 2.5 * var(--bk-surface-lift)) min(calc(c * 1.3), 0.045) h));
+    --bk-surface-modal: light-dark(oklch(from var(--bk-neutral) 1 0 h), var(--bk-dark-surface-modal));
     --bk-scrim: light-dark(oklch(from var(--bk-neutral) 0.2 c h / 0.4), oklch(0 0 0 / 0.6));
 
     /* Fill behind progress: meter, progress bar, switch when off */
@@ -545,8 +550,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /* Headings take the ink in light (its own colour, at most L 0.3), the text colour in dark. */
     --bk-text-heading: light-dark(oklch(from var(--bk-ink, var(--bk-text)) min(l, 0.3) min(c, 0.12) h), var(--bk-text));
     /* Text in light takes the ink; text in dark the canvas. Muted text in dark stays clear of a lighter dark page. */
-    --bk-text: light-dark(oklch(from var(--bk-ink-tint) 0.22 min(calc(c * 1.6), 0.09) h), oklch(from var(--bk-ink, oklch(from var(--bk-neutral) l calc(c * 0.5) h)) max(0.93, l) calc(min(c, 0.025) * (1 - 0.8 * max(0, cos((h - 85) * 1deg)))) h));
-    --bk-text-muted: light-dark(oklch(from var(--bk-neutral) min(calc(0.46 - 0.1 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.525)) c h), oklch(from var(--bk-neutral) max(calc(0.74 + 0.1 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.52)) calc(c * 0.8) h));
+    --bk-text: light-dark(oklch(from var(--bk-ink-tint) 0.22 min(calc(c * 1.6), 0.09) h), var(--bk-dark-text));
+    --bk-text-muted: light-dark(oklch(from var(--bk-neutral) min(calc(0.46 - 0.1 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.525)) c h), var(--bk-dark-text-muted));
     --bk-text-faint: light-dark(oklch(from var(--bk-neutral) min(calc(0.53 - 0.12 * var(--bk-contrast)), calc(var(--bk-base-light) - 0.455)) calc(c * 0.8) h), oklch(from var(--bk-neutral) max(calc(0.64 + 0.14 * var(--bk-contrast)), calc(var(--bk-base-dark) + 0.5)) calc(c * 0.8) h)); /* >= 4.5:1 on surface: placeholders */
 
     /* Lines. --bk-line-strength-used: the line strength in effect; --bk-contrast: 1 makes it at least 2. */
@@ -573,11 +578,12 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /* Translucent surface for sticky bars; pair with backdrop-filter: var(--bk-glass) */
     --bk-surface-glass: oklch(from var(--bk-surface) l c h / 0.78);
 
-    /* Media viewer (lightbox, video): dark in both themes, so photos look the same in light and dark */
-    --bk-media-backdrop: oklch(from var(--bk-neutral) 0.13 calc(c * 0.5) h / 0.94);
-    --bk-on-media: oklch(from var(--bk-neutral) 0.97 calc(c * 0.2) h);
-    --bk-on-media-muted: oklch(from var(--bk-neutral) 0.78 calc(c * 0.4) h);
-    --bk-media-control-bg: oklch(from var(--bk-layer-modal-bg) l c h / 0.72); /* round buttons over media, with --bk-glass */
+    /* Media viewer (lightbox, video): dark in both themes, so photos look the same in light and dark.
+       The surfaces take the colours of the dark theme of the app (its canvas, ink and lightness knobs). */
+    --bk-media-backdrop: oklch(from var(--bk-canvas-dark) var(--bk-bg-dark) c h / 0.94);
+    --bk-on-media: var(--bk-dark-text);
+    --bk-on-media-muted: var(--bk-dark-text-muted);
+    --bk-media-control-bg: oklch(from var(--bk-dark-surface-modal) l c h / 0.72); /* buttons over media, with --bk-glass */
     --bk-media-line: light-dark(transparent, var(--bk-line)); /* edge of a media surface: a dark page is as dark as the surface */
 
     /*

@@ -251,7 +251,7 @@ export class BkLightbox extends LitElement {
       --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--bk-image-viewer-fg, var(--bk-on-media)));
       --bk-button-neutral-tint: var(--bk-image-viewer-control-hover, var(--bk-hover));
       --bk-button-height-lg: var(--bk-image-viewer-control-size, var(--bk-control-lg));
-      --bk-button-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
+      --bk-button-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-control, var(--bk-radius-md)));
       --bk-button-icon-size: var(--bk-icon-lg);
     }
   `];

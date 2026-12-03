@@ -95,13 +95,13 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-viewer-fg - Text and icon colour (default --bk-on-media).
  * @cssprop --bk-image-viewer-muted - Counter colour (default --bk-on-media-muted).
  * @cssprop --bk-image-viewer-padding - Space around toolbar, image and footer (default --bk-space-3).
- * @cssprop --bk-image-viewer-control-bg - Background of the round buttons and of the zoom bar (default --bk-media-control-bg).
+ * @cssprop --bk-image-viewer-control-bg - Background of the buttons and of the zoom bar (default --bk-media-control-bg).
  * @cssprop --bk-image-viewer-tools-padding - Space between the edge of the zoom bar and its buttons (default --bk-space-1).
  * @cssprop --bk-image-viewer-tools-gap - Space between the buttons of the zoom bar (default --bk-space-0).
  * @cssprop --bk-image-viewer-control-fg - Icon colour of the buttons (default the viewer fg).
  * @cssprop --bk-image-viewer-control-hover - Hover overlay of the buttons (default --bk-hover).
  * @cssprop --bk-image-viewer-control-size - Size of the buttons (default --bk-control-lg).
- * @cssprop --bk-image-viewer-control-radius - Corner radius of the buttons (default --bk-radius-full).
+ * @cssprop --bk-image-viewer-control-radius - Corner radius of the buttons (default --bk-radius-control, else --bk-radius-md).
  * @cssprop --bk-image-viewer-caption-color - Caption colour (default the viewer fg).
  * @cssprop --bk-image-viewer-caption-size - Caption font size (default --bk-type-body).
  * @cssprop --bk-image-viewer-filmstrip-size - Size of filmstrip thumbnails (default 56px).
@@ -228,7 +228,7 @@ export class BkImageViewer extends LitElement {
       --_bk-image-viewer-control: var(--bk-image-viewer-control-size, var(--bk-control-lg));
       --_bk-image-viewer-fg: var(--bk-image-viewer-fg, var(--bk-on-media));
       --_bk-image-viewer-control-bg: var(--bk-image-viewer-control-bg, var(--bk-media-control-bg));
-      --_bk-image-viewer-control-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-full));
+      --_bk-image-viewer-control-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-control, var(--bk-radius-md)));
       position: relative; height: 100%; min-height: 0; overflow: hidden; border-radius: inherit;
       display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
       background: var(--bk-image-viewer-bg, var(--bk-media-backdrop));
@@ -264,7 +264,11 @@ export class BkImageViewer extends LitElement {
       display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_bk-image-viewer-tools-pad);
       border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
     }
-    .tools .control { --bk-button-ghost-bg: transparent; --bk-button-height-lg: calc(var(--_bk-image-viewer-control) - 2 * var(--_bk-image-viewer-tools-pad)); backdrop-filter: none; }
+    .tools .control {
+      --bk-button-ghost-bg: transparent; --bk-button-height-lg: calc(var(--_bk-image-viewer-control) - 2 * var(--_bk-image-viewer-tools-pad));
+      /* Concentric with the corner of the bar. */
+      --bk-button-radius: max(0px, calc(var(--_bk-image-viewer-control-radius) - var(--_bk-image-viewer-tools-pad))); backdrop-filter: none;
+    }
     .level {
       min-width: 5ch; text-align: center; font-size: var(--bk-type-small); font-variant-numeric: tabular-nums;
       color: var(--bk-image-viewer-muted, var(--bk-on-media-muted));
@@ -302,11 +306,15 @@ export class BkImageViewer extends LitElement {
     }
     .pan {
       position: absolute; z-index: 3; inset-block-end: var(--_bk-image-viewer-pad); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
-      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      --_bk-image-viewer-tools-pad: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_bk-image-viewer-tools-pad);
       border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
     }
     .pan[hidden] { display: none; }
-    .pan .control { --bk-button-ghost-bg: transparent; --bk-button-icon-size: var(--bk-icon-md); backdrop-filter: none; }
+    .pan .control {
+      --bk-button-ghost-bg: transparent; --bk-button-icon-size: var(--bk-icon-md); backdrop-filter: none;
+      --bk-button-radius: max(0px, calc(var(--_bk-image-viewer-control-radius) - var(--_bk-image-viewer-tools-pad)));
+    }
     .nav { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
     .prev { left: var(--_bk-image-viewer-pad); }
     .next { right: var(--_bk-image-viewer-pad); }
