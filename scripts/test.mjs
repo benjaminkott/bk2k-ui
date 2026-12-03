@@ -25,6 +25,7 @@ if (changed) {
     files = touched;
   }
 }
-await lockChecks(`tests ${argv.join(" ")}`.trim());
+// A run of some test files is quick: it comes before a long run in the queue.
+await lockChecks(`tests ${argv.join(" ")}`.trim(), { quick: files.length > 0 || rest.some((a) => !a.startsWith("-")) });
 const child = spawn("npm", ["test", "--silent", "--", ...files, ...rest], { stdio: "inherit" });
 child.on("close", (code) => process.exit(code ?? 1));

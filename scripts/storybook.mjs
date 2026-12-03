@@ -22,7 +22,10 @@ import { affectedStoryFiles, changedFiles } from "./affected.mjs";
 import { lockChecks } from "./lock.mjs";
 
 // One check run at a time on the machine: a check of another session waits (scripts/lock.mjs).
-await lockChecks(`${basename(process.argv[1] ?? "check")} ${process.argv.slice(2).join(" ")}`.trim());
+// A check with --filter is quick: it comes before a long run in the queue.
+await lockChecks(`${basename(process.argv[1] ?? "check")} ${process.argv.slice(2).join(" ")}`.trim(), {
+  quick: process.argv.some((a) => a.startsWith("--filter=")),
+});
 
 const BUILDS = ".run/sb";
 const INPUTS = ["src", ".storybook", "package-lock.json", "custom-elements-manifest.config.mjs", "tsconfig.json"];

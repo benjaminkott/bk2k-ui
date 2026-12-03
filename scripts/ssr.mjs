@@ -24,7 +24,7 @@ if (!existsSync(dist)) {
   console.log("✗ no build in dist/: run make build first");
   process.exit(1);
 }
-await lockChecks("ssr");
+await lockChecks("ssr", { quick: true });
 
 // Node: render every component. @lit-labs/ssr installs its DOM shim when it loads.
 const { render } = await import("@lit-labs/ssr");

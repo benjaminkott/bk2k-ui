@@ -7,10 +7,17 @@
 //   node scripts/verify.mjs --only=a11y,states   some checks only
 //
 // The checks run one after the other: each one uses several browser pages already, and two at
-// once only fight for the memory. For the same reason a second run (another session) waits. The full output of each check is in .run/verify/<check>.log.
-import { spawn } from "node:child_process";
-import { createWriteStream, mkdirSync, readFileSync } from "node:fs";
-import { lockChecks } from "./lock.mjs";
+// once only fight for the memory. For the same reason a second run (another session) waits.
+// Between two checks, the run gives the lock to waiting quick runs (`make check`, scripts/lock.mjs).
+// The full output of each check is in .run/verify/<check>.log.
+//
+// Sessions share the working tree. When a run finds that the last run checked the same state (the
+// same commit, the same uncommitted change, the same arguments), it prints that result again and
+// does not run the checks. A run whose state changed while it ran leaves no such result.
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { lockChecks, yieldChecks } from "./lock.mjs";
 
 const argv = process.argv.slice(2);
 const since = argv.find((a) => a.startsWith("--changed="));
@@ -33,10 +40,35 @@ const CHECKS = [
 // One check run at a time on the machine (scripts/lock.mjs); the checks below inherit the lock.
 await lockChecks(`make verify ${argv.join(" ")}`.trim());
 
-const LIMIT = 15 * 60000;
+/** The state that the run checks: the arguments, the commit, the uncommitted change and the new files. */
+function fingerprint() {
+  const git = (...args) => execFileSync("git", args, { maxBuffer: 1 << 30 });
+  const hash = createHash("sha256").update(JSON.stringify(argv)).update(git("rev-parse", "HEAD")).update(git("diff", "HEAD", "--binary"));
+  for (const file of git("ls-files", "--others", "--exclude-standard", "-z").toString().split("\0").filter(Boolean)) {
+    hash.update(file).update(existsSync(file) ? readFileSync(file) : "");
+  }
+  return hash.digest("hex");
+}
+
+const RESULT = ".run/verify/result.json";
+const state = fingerprint();
 mkdirSync(".run/verify", { recursive: true });
+const last = existsSync(RESULT) ? JSON.parse(readFileSync(RESULT, "utf8")) : null;
+if (last?.state === state) {
+  console.log(`= the run of ${last.finished} checked the same state (commit, change, arguments):\n`);
+  console.log(last.output);
+  process.exit(last.code);
+}
+
+const LIMIT = 15 * 60000;
+const output = [];
+const print = (line) => {
+  console.log(line);
+  output.push(line);
+};
 let failed = 0;
-for (const [name, cmd, args] of CHECKS) {
+for (const [i, [name, cmd, args]] of CHECKS.entries()) {
+  if (i > 0) await yieldChecks();
   const log = `.run/verify/${name}.log`;
   const start = Date.now();
   const code = await new Promise((done) => {
@@ -49,11 +81,15 @@ for (const [name, cmd, args] of CHECKS) {
     child.on("close", (c) => { clearTimeout(timer); out.end(() => done(c ?? 1)); });
   });
   const lines = readFileSync(log, "utf8").trim().split("\n").filter(Boolean);
-  const last = lines.findLast((l) => /^[✓✗~]|violation|problem|controls|screenshots|passed|failed|error/i.test(l)) ?? lines.at(-1) ?? "";
+  const line = lines.findLast((l) => /^[✓✗~]|violation|problem|controls|screenshots|passed|failed|error/i.test(l)) ?? lines.at(-1) ?? "";
   const secs = ((Date.now() - start) / 1000).toFixed(0).padStart(4);
-  console.log(`${code ? "✗" : "✓"} ${name.padEnd(9)} ${secs}s  ${last.trim().slice(0, 140)}`);
+  print(`${code ? "✗" : "✓"} ${name.padEnd(9)} ${secs}s  ${line.trim().slice(0, 140)}`);
   if (code) failed++;
 }
-console.log(failed ? `\n✗ ${failed} check(s) failed: read .run/verify/<check>.log` : "\n✓ all checks passed");
-console.log("visual: look at every changed screenshot in .run/visual/index.html");
+print(failed ? `\n✗ ${failed} check(s) failed: read .run/verify/<check>.log` : "\n✓ all checks passed");
+print("visual: look at every changed screenshot in .run/visual/index.html");
+// Only a state that stayed the same for the whole run has a result that another run can use.
+if (fingerprint() === state) {
+  writeFileSync(RESULT, JSON.stringify({ state, code: failed ? 1 : 0, finished: new Date().toISOString(), output: output.join("\n") }));
+}
 process.exit(failed ? 1 : 0);

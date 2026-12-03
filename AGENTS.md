@@ -292,6 +292,11 @@ How to run them:
   the files that import them. A change of `tokens.ts`, `base`
   in `internal/styles.ts`, `.storybook/` (except `docs-page.ts`, `manager.ts`) or the dependencies
   touches all stories. A change of messages in `i18n.ts` touches only the files that use the
+- The waiting runs form a queue. A quick run (the tests of `make check`, a check with `--filter`)
+  comes before a long one. `make verify` gives the lock to waiting quick runs between its checks.
+- The sessions share one working tree, so `make verify` checks the change of all sessions. If the
+  last run checked the same state, `make verify` prints its result again (`= the run of …`) and
+  does not run the checks. Then do not run it again: the result is valid for your change.
   changed keys. A test file is touched like a story file, and also when it imports a touched
   component.
 
