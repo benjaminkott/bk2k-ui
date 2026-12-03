@@ -5,7 +5,7 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { popupMotion, popupSurface } from "../internal/styles.js";
 import { TextField } from "../internal/text-field.js";
-import { normalizeColor, type BkColorPanel, type ColorFormat, type ColorSwatch } from "./bk-color-panel.js";
+import { allowedFormats, normalizeColor, type BkColorPanel, type ColorFormat, type ColorSwatch } from "./bk-color-panel.js";
 import "./bk-color-panel.js";
 import "./bk-icon.js";
 import "./bk-swatch.js";
@@ -18,9 +18,10 @@ let uid = 0;
  *
  * The native colour input cannot be styled.
  *
- * The box shows a swatch and the value; it opens a non-modal dialog with a `<bk-color-panel>`:
- * saturation/brightness area, hue slider, optional opacity slider (`alpha`), a text field that
- * takes any CSS colour, optional `swatches` and an eyedropper where the browser has one. The
+ * The box shows a swatch and the value. The swatch fills the height of the box with the same gap on
+ * every side and a concentric corner. The box opens a non-modal dialog with a `<bk-color-panel>`:
+ * saturation/brightness area, hue slider, optional opacity slider (`alpha`), a format switch, a text
+ * field that takes any CSS colour, optional `swatches` and an eyedropper where the browser has one. The
  * picker is the behaviour (field, popup, focus, Esc); the panel is the content and works inline
  * too. The popup lives in the top layer, so dialogs and cards never clip it.
  *
@@ -28,7 +29,8 @@ let uid = 0;
  * returns focus to the box; Tab moves through the panel and leaving it closes the popup.
  *
  * Behaves like a form field: `value` is a CSS colour string in `format` (`hex` by default, also
- * `rgb` or `oklch`), "" for no colour. Form-associated (`name`, `required`, reset, disabled
+ * `rgb`, `hsl` or `oklch`), "" for no colour. `formats` limits the formats that the user can select
+ * in the panel: `formats="hex"` keeps the value in hex, without `formats` every format is free. Form-associated (`name`, `required`, reset, disabled
  * fieldsets, `<label for>`). Fires `input` while the colour changes and `change` when a change is
  * committed. The field normalises values that an app sets to `format`; text that is not a colour gives "".
  *
@@ -37,7 +39,7 @@ let uid = 0;
  * `change`. It is not in the tab order. `prefix` and `suffix` show short fixed text next to the
  * value. The `icon` attribute puts an icon in the `start` slot.
  *
- * @slot start - Leading content inside the box, before the swatch.
+ * @slot start - Leading content inside the box, after the swatch.
  * @slot end - Trailing content inside the box, before the chevron, for example a `<bk-button variant="ghost">`.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
@@ -53,7 +55,9 @@ let uid = 0;
  * @csspart panel - The `<bk-color-panel>` in the popup.
  * @csspart hint - Hint text.
  * @csspart error - Error text.
- * @cssprop --bk-input-color-swatch-size - Size of the swatch in the box (default from `size`: --bk-control-icon-sm|md|lg).
+ * @cssprop --bk-input-color-swatch-gap - Gap around the swatch in the box, on every side (default --bk-space-0).
+ * @cssprop --bk-input-color-swatch-size - Size of the swatch in the box (default: the height of the box minus the border and the gap on both sides).
+ * @cssprop --bk-input-color-swatch-radius - Corner radius of the swatch in the box (default: concentric with the corner of the box).
  * @cssprop --bk-input-color-chevron-color - Chevron colour (default --bk-text-muted).
  * @cssprop --bk-input-color-popup-bg - Popup background (default --bk-layer-overlay-bg).
  * @cssprop --bk-input-color-popup-border - Popup border colour (default --bk-layer-overlay-border).
@@ -64,8 +68,8 @@ let uid = 0;
  * @cssprop --bk-input-color-popup-width - Width of the popup (default --bk-popup-width-sm).
  * @cssprop --bk-color-panel-* - The panel tokens apply to the panel in the popup, see `<bk-color-panel>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - While the colour changes in the panel, and when the field is cleared.
- * @fires change - When a change in the panel is committed, and when the field is cleared.
+ * @fires input - While the colour changes in the panel, when the user selects a format, and when the field is cleared.
+ * @fires change - When a change in the panel is committed, when the user selects a format, and when the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-color
@@ -80,6 +84,7 @@ export class BkInputColor extends TextField {
     ...TextField.properties,
     value: {},
     format: { reflect: true },
+    formats: {},
     alpha: { type: Boolean, reflect: true },
     swatches: { attribute: false },
     placeholder: {},
@@ -88,8 +93,10 @@ export class BkInputColor extends TextField {
 
   /** The colour as a CSS string in `format`; "" for no colour. */
   declare value: string;
-  /** Format of `value`: `hex` (default; `#rrggbb`, `#rrggbbaa` with opacity), `rgb` or `oklch`. */
+  /** Format of `value`: `hex` (default; `#rrggbb`, `#rrggbbaa` with opacity), `rgb`, `hsl` or `oklch`. */
   declare format: ColorFormat;
+  /** The formats that the user can select in the panel, separated by spaces (`"hex rgb"`). Empty: every format. One format: no switch. */
+  declare formats: string;
   /** Offers an opacity slider; the value then keeps an alpha channel. */
   declare alpha: boolean;
   /** Colours to pick from: CSS colours, or `{ color, label }` with a name for the button. */
@@ -112,6 +119,7 @@ export class BkInputColor extends TextField {
     super();
     this.value = "";
     this.format = "hex";
+    this.formats = "";
     this.alpha = false;
     this.swatches = [];
     this.expanded = false;
@@ -123,9 +131,11 @@ export class BkInputColor extends TextField {
   }
 
   static styles = [TextField.styles, popupSurface, popupMotion, css`
-    .box {
+    /* The swatch leads the box with the same gap on every side; the size rules of the box come first, so repeat them. */
+    :host { --_bk-input-color-gap: var(--bk-input-color-swatch-gap, var(--bk-space-0)); }
+    .box, :host([size="sm"]) .box, :host([size="lg"]) .box {
       position: relative; font-size: var(--_bk-text-field-fs); cursor: pointer;
-      padding-inline-end: var(--bk-space-2); user-select: none;
+      padding-inline: var(--_bk-input-color-gap) var(--bk-space-2); user-select: none;
     }
     :host([disabled]) .box { cursor: not-allowed; }
     /* The trigger fills the box: its ::before covers the whole box, so a click anywhere opens the panel. */
@@ -138,7 +148,10 @@ export class BkInputColor extends TextField {
     /* What follows the trigger stays clickable above its cover; the chevron is part of the trigger's area. */
     .action, ::slotted([slot="end"]) { position: relative; }
     .affix { cursor: inherit; }
-    .box bk-swatch { --bk-swatch-size-sm: var(--bk-input-color-swatch-size, var(--_bk-control-icon)); }
+    .box bk-swatch {
+      --bk-swatch-size-sm: var(--bk-input-color-swatch-size, calc(var(--_bk-control-box-h) - 2 * var(--_bk-control-box-bw) - 2 * var(--_bk-input-color-gap)));
+      --bk-swatch-radius: var(--bk-input-color-swatch-radius, max(0px, calc(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-control-box-bw) - var(--_bk-input-color-gap))));
+    }
     .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); }
     .chevron { flex: none; color: var(--bk-input-color-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--_bk-control-icon); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
@@ -193,7 +206,11 @@ export class BkInputColor extends TextField {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    if (changed.has("value") || changed.has("format") || changed.has("alpha")) {
+    if (changed.has("format") || changed.has("formats")) {
+      const allowed = allowedFormats(this.formats);
+      if (!allowed.includes(this.format)) this.format = allowed[0];
+    }
+    if (changed.has("value") || changed.has("format") || changed.has("formats") || changed.has("alpha")) {
       const v = normalizeColor(this.value, this.format, this.alpha);
       if (v !== this.value) this.value = v;
     }
@@ -309,7 +326,9 @@ export class BkInputColor extends TextField {
   /** The panel's events stay inside; the picker owns the value and fires its own. */
   private onPanelInput(e: Event) {
     e.stopPropagation();
-    this.value = (e.target as BkColorPanel).value;
+    const panel = e.target as BkColorPanel;
+    this.format = panel.format;
+    this.value = panel.value;
     emit(this, "input");
   }
 
@@ -331,8 +350,8 @@ export class BkInputColor extends TextField {
             aria-labelledby=${ifDefined(this.label ? "label value" : undefined)} aria-label=${ifDefined(name)}
             aria-describedby=${ifDefined(desc)} aria-invalid=${invalid ? "true" : "false"} ?disabled=${this.isDisabled}
             @pointerdown=${this.onBoxPointerdown} @click=${this.onBoxClick} @keydown=${this.onBoxKeydown}>
-          ${this.renderStart()}
           <bk-swatch part="swatch" size="sm" color=${this.value}></bk-swatch>
+          ${this.renderStart()}
           ${this.renderPrefix()}
           <span class="value ${this.value ? "" : "placeholder"}" part="value" id="value">${text}</span>
           ${this.renderSuffix()}
@@ -343,7 +362,7 @@ export class BkInputColor extends TextField {
       </div>`)}
       <div popover="auto" part="popup" role="dialog" id=${popupId} aria-label=${this.label ? `${choose}: ${this.label}` : choose}
           @toggle=${this.onToggle} @keydown=${this.onPopupKeydown} @focusout=${this.onPopupFocusout}>
-        ${this.opened ? html`<bk-color-panel part="panel" .value=${this.value} .format=${this.format} ?alpha=${this.alpha}
+        ${this.opened ? html`<bk-color-panel part="panel" .value=${this.value} .format=${this.format} .formats=${this.formats} ?alpha=${this.alpha}
             .swatches=${this.swatches} label=${this.label || choose}
             @input=${this.onPanelInput} @change=${this.onPanelChange}></bk-color-panel>` : nothing}
       </div>`;

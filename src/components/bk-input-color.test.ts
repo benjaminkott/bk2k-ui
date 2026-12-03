@@ -55,8 +55,11 @@ describe("colour maths", () => {
     expect(parseCssColor("")).toBeNull();
   });
 
-  it("writes hex, rgb and oklch", () => {
+  it("writes hex, rgb, hsl and oklch", () => {
     expect(formatColor([1, 0, 0, 1], "hex")).toBe("#ff0000");
+    expect(formatColor([1, 0, 0, 1], "hsl")).toBe("hsl(0 100% 50%)");
+    expect(formatColor([0.2, 0.4, 0.8, 0.5], "hsl")).toBe("hsl(220 60% 50% / 0.5)");
+    expect(formatColor([0.5, 0.5, 0.5, 1], "hsl")).toBe("hsl(0 0% 50%)");
     expect(formatColor([1, 0, 0, 0.5], "rgb")).toBe("rgb(255 0 0 / 0.5)");
     expect(formatColor([1, 0, 0, 1], "oklch")).toBe("oklch(0.628 0.258 29.2)");
     expect(formatColor([1, 1, 1, 1], "oklch")).toBe("oklch(1 0 0)");
@@ -198,7 +201,51 @@ describe("bk-color-panel", () => {
   });
 });
 
+describe("bk-color-panel formats", () => {
+  const segments = (p: BkColorPanel) => [...p.shadowRoot!.querySelectorAll("bk-segmented-item")].map((i) => i.getAttribute("value"));
+
+  it("without formats every format is free; the switch writes the value again and fires input and change", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel value="#ff0000"></bk-color-panel>`);
+    expect(segments(p)).toEqual(["hex", "rgb", "hsl", "oklch"]);
+    const log = record(p);
+    const seg = $(p, "bk-segmented") as HTMLElement & { value: string };
+    seg.value = "hsl";
+    seg.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    seg.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    await p.updateComplete;
+    expect(p.format).toBe("hsl");
+    expect(p.value).toBe("hsl(0 100% 50%)");
+    expect(log).toEqual(["input", "change"]);
+  });
+
+  it("formats limits the switch; one format shows none; a format outside the list falls back to the first", async () => {
+    const two = await mount<BkColorPanel>(`<bk-color-panel formats="hex rgb" value="#ff0000"></bk-color-panel>`);
+    expect(segments(two)).toEqual(["hex", "rgb"]);
+    const one = await mount<BkColorPanel>(`<bk-color-panel formats="hex" format="oklch" value="oklch(0.628 0.258 29.2)"></bk-color-panel>`);
+    expect($(one, "bk-segmented")).toBeNull();
+    expect(one.format).toBe("hex");
+    expect(one.value).toBe("#ff0000");
+  });
+});
+
 describe("bk-input-color", () => {
+  it("formats: the format that the user selects in the panel becomes the format of the field", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color value="#ff0000"></bk-input-color>`);
+    el.showPicker();
+    await el.updateComplete;
+    const panel = $(el, "bk-color-panel") as BkColorPanel;
+    const log = record(el);
+    const seg = $(panel, "bk-segmented") as HTMLElement & { value: string };
+    seg.value = "rgb";
+    seg.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.format).toBe("rgb");
+    expect(el.value).toBe("rgb(255 0 0)");
+    expect(log).toEqual(["input", "change"]);
+    const locked = await mount<BkInputColor>(`<bk-input-color formats="hex" format="rgb" value="red"></bk-input-color>`);
+    expect(locked.value).toBe("#ff0000");
+  });
+
   it("normalises the value to the format and shows it in the box", async () => {
     const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="RED"></bk-input-color>`);
     expect(el.value).toBe("#ff0000");

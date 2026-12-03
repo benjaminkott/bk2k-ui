@@ -9,11 +9,22 @@ import { base, interactive } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
 import "./bk-input-slider.js";
-import "./bk-swatch.js";
+import "./bk-segmented.js";
+import "./bk-segmented-item.js";
 import { swatchRow, swatchRowStyles, type ColorSwatch } from "../internal/swatches.js";
 
 /** Output format of a colour value. */
-export type ColorFormat = "hex" | "rgb" | "oklch";
+export type ColorFormat = "hex" | "rgb" | "hsl" | "oklch";
+/** Every format, in the order the format switch shows them. */
+export const COLOR_FORMATS: readonly ColorFormat[] = ["hex", "rgb", "hsl", "oklch"];
+const FORMAT_NAMES: Record<ColorFormat, string> = { hex: "HEX", rgb: "RGB", hsl: "HSL", oklch: "OKLCH" };
+
+/** Reads a `formats` attribute: the known formats in it, or every format when it has none. */
+export function allowedFormats(formats: string | undefined): ColorFormat[] {
+  const set = new Set((formats ?? "").toLowerCase().split(/[\s,]+/));
+  const list = COLOR_FORMATS.filter((f) => set.has(f));
+  return list.length ? list : [...COLOR_FORMATS];
+}
 export type { ColorSwatch } from "../internal/swatches.js";
 /** A colour in the HSV model of the area: hue 0–360, saturation, value (brightness) and alpha 0–1. */
 export interface Hsva { h: number; s: number; v: number; a: number }
@@ -55,6 +66,12 @@ const byte = (n: number) => Math.round(clip(n) * 255);
 export function formatColor([r, g, b, a]: Rgba, format: ColorFormat = "hex"): string {
   const alpha = a < 1 ? round(a, 3) : "";
   if (format === "rgb") return `rgb(${byte(r)} ${byte(g)} ${byte(b)}${alpha ? ` / ${alpha}` : ""})`;
+  if (format === "hsl") {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    const sat = d < 1e-6 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    const h = d < 1e-6 ? 0 : rgbToHsva([r, g, b, 1]).h;
+    return `hsl(${round(h, 1)} ${round(sat * 100, 1)}% ${round(l * 100, 1)}%${alpha ? ` / ${alpha}` : ""})`;
+  }
   if (format === "oklch") {
     const { l, c, h } = srgbToOklch([r, g, b, 1]);
     return `oklch(${round(l, 3)} ${round(c, 3)} ${c < 0.0005 ? "0" : round(h, 1)}${alpha ? ` / ${alpha}` : ""})`;
@@ -100,8 +117,9 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * The content of a colour picker, inline. Use it where the choice stays on the page (an editor
  * sidebar, a theme form).
  *
- * It has a saturation/brightness area, a hue slider, an optional opacity slider, a text field for
- * the value and optional swatches. `<bk-input-color>` shows the same panel in a popup.
+ * It has a saturation/brightness area, a preview of the colour, a hue slider, an optional opacity
+ * slider, a format switch, a text field for the value and optional swatches. `<bk-input-color>`
+ * shows the same panel in a popup.
  *
  * - **Area**: a 2D slider (one `role="slider"` thumb with `aria-roledescription` "2D slider";
  *   `aria-valuetext` names both values). Saturation grows in the writing direction (to the left in
@@ -111,19 +129,24 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  *   restores the colour from before it.
  * - **Hue and opacity**: `<bk-input-slider>` elements with the slider keyboard; the tracks show the hue
  *   circle and the opacity ramp.
+ * - **Format**: `formats` lists the formats that the user can select (`formats="hex rgb"`). Without
+ *   `formats` every format is free: `hex`, `rgb`, `hsl` and `oklch`. With one format, for example
+ *   `formats="hex"`, the panel shows no switch. The switch sets `format` and writes the value again.
  * - **Text**: type any CSS colour (hex, `rgb()`, `hsl()`, `oklch()`, a colour name) and press
  *   Enter or leave the field. Text that is not a colour goes back to the current value.
  * - **Swatches**: `swatches` shows a radio group of colours (arrow keys move and pick).
  * - **Eyedropper**: a button that picks a colour from the screen, where the browser has the
  *   EyeDropper API.
  *
- * `value` is a CSS colour string in `format` (`hex`, `rgb` or `oklch`), "" for no colour. The panel
+ * `value` is a CSS colour string in `format` (`hex`, `rgb`, `hsl` or `oklch`), "" for no colour. The panel
  * keeps the hue while the colour is grey, so dragging back to colour does not jump to red.
  *
  * @csspart area - The saturation/brightness area.
  * @csspart area-thumb - The thumb of the area (`role="slider"`), takes focus.
  * @csspart hue - The hue `<bk-input-slider>`.
  * @csspart alpha - The opacity `<bk-input-slider>`.
+ * @csspart preview - The preview of the colour, next to the sliders.
+ * @csspart formats - The `<bk-segmented>` that selects the format.
  * @csspart input - The `<bk-input-text>` with the value text.
  * @csspart swatches - The group of swatches.
  * @csspart swatch - Each swatch button.
@@ -136,14 +159,15 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @cssprop --bk-color-panel-thumb-ring - Hairline around the thumbs, so they show on light colours (default --bk-line-strong).
  * @cssprop --bk-color-panel-thumb-hover - Halo around the area thumb on hover (default --bk-hover).
  * @cssprop --bk-color-panel-thumb-pressed - Halo around the area thumb while pressed or dragged (default --bk-pressed).
+ * @cssprop --bk-color-panel-preview-size - Size of the preview circle (default --bk-control-md).
  * @cssprop --bk-color-panel-track-height - Thickness of the hue and opacity tracks (default --bk-space-3).
  * @cssprop --bk-color-panel-checker - Colour of the checkerboard behind transparent colours (default --bk-line-mid).
  * @cssprop --bk-color-panel-checker-size - Size of one checkerboard square (default --bk-space-1-5).
  * @cssprop --bk-color-panel-swatch-gap - Space between swatches (default --bk-space-1).
  * @cssprop --bk-color-panel-swatch-radius - Corner radius of the swatch buttons (default --bk-radius-sm).
  * @cssprop --bk-input-slider-* - The hue and opacity sliders read the `<bk-input-slider>` tokens for thumb and halo.
- * @fires input - While the colour changes (drag, keys, a typed value, a swatch, the eyedropper).
- * @fires change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch or the eyedropper.
+ * @fires input - While the colour changes (drag, keys, a typed value, a swatch, the eyedropper), and when the user selects a format.
+ * @fires change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch, the eyedropper or a format.
  *
  * @tag bk-color-panel
  * @keyboard ←, → - On the area: change the saturation by 1% (with Shift: 10%); the arrows follow the writing direction.
@@ -152,12 +176,13 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @keyboard Home, End - On the area: set the saturation to 0% or 100%.
  * @keyboard Escape - During a drag: return to the colour before the drag.
  * @keyboard Enter - In the text: commit the typed colour.
- * @a11y The area is one `role="slider"` thumb with `aria-roledescription` and an `aria-valuetext` that names both values. Hue and opacity are `<bk-input-slider>` elements. The swatches are a radio group.
+ * @a11y The area is one `role="slider"` thumb with `aria-roledescription` and an `aria-valuetext` that names both values. Hue and opacity are `<bk-input-slider>` elements. The format switch is a `<bk-segmented>` radio group. The swatches are a radio group.
  */
 export class BkColorPanel extends LitElement {
   static properties = {
     value: {},
     format: { reflect: true },
+    formats: {},
     alpha: { type: Boolean, reflect: true },
     swatches: { attribute: false },
     disabled: { type: Boolean, reflect: true },
@@ -168,8 +193,10 @@ export class BkColorPanel extends LitElement {
 
   /** The colour as a CSS string in `format`; "" for no colour. */
   declare value: string;
-  /** Format of `value`: `hex` (default; `#rrggbb`, `#rrggbbaa` with opacity), `rgb` or `oklch`. */
+  /** Format of `value`: `hex` (default; `#rrggbb`, `#rrggbbaa` with opacity), `rgb`, `hsl` or `oklch`. */
   declare format: ColorFormat;
+  /** The formats that the user can select, separated by spaces (`"hex rgb"`). Empty: every format. One format: no switch. */
+  declare formats: string;
   /** Shows the opacity slider; the value then keeps an alpha channel. */
   declare alpha: boolean;
   /** Colours to pick from: CSS colours, or `{ color, label }` with a name for the button. */
@@ -195,6 +222,7 @@ export class BkColorPanel extends LitElement {
     super();
     this.value = "";
     this.format = "hex";
+    this.formats = "";
     this.alpha = false;
     this.swatches = [];
     this.disabled = false;
@@ -264,8 +292,14 @@ export class BkColorPanel extends LitElement {
       --bk-input-slider-track: linear-gradient(to right, transparent, var(--_bk-color-panel-rgb)), var(--_bk-color-panel-checker), var(--bk-thumb);
     }
     :host(:dir(rtl)) .alpha { --bk-input-slider-track: linear-gradient(to left, transparent, var(--_bk-color-panel-rgb)), var(--_bk-color-panel-checker), var(--bk-thumb); }
+    /* The preview shows the colour over the checkerboard, so an opacity below 100% shows. */
+    .preview {
+      flex: none; inline-size: var(--bk-color-panel-preview-size, var(--bk-control-md)); block-size: var(--bk-color-panel-preview-size, var(--bk-control-md));
+      border-radius: var(--bk-radius-full); forced-color-adjust: none;
+      background: linear-gradient(var(--_bk-color-panel-rgba), var(--_bk-color-panel-rgba)), var(--_bk-color-panel-checker), var(--bk-thumb);
+      box-shadow: inset 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring);
+    }
     bk-input-text { font-variant-numeric: tabular-nums; }
-    bk-input-text bk-swatch { --bk-swatch-size-sm: var(--bk-control-icon-sm); }
 
     :host([disabled]) .area, :host([disabled]) .swatches { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
     @media (forced-colors: active) {
@@ -282,7 +316,11 @@ export class BkColorPanel extends LitElement {
       if (c) this.color = rgbToHsva(c, this.color);
       this.empty = !c;
     }
-    if (changed.has("value") || changed.has("format") || changed.has("alpha")) {
+    if (changed.has("format") || changed.has("formats")) {
+      const allowed = allowedFormats(this.formats);
+      if (!allowed.includes(this.format)) this.format = allowed[0];
+    }
+    if (changed.has("value") || changed.has("format") || changed.has("formats") || changed.has("alpha")) {
       if (!this.alpha) this.color = { ...this.color, a: 1 };
       this.written = this.empty ? "" : formatColor(hsvaToRgb(this.color), this.format);
       this.value = this.written;
@@ -304,9 +342,9 @@ export class BkColorPanel extends LitElement {
     return hsvaToRgb(this.color);
   }
 
-  /** Every focusable part, in order: area, sliders, field, eyedropper, swatches. */
+  /** Every focusable part, in order: area, sliders, eyedropper, formats, field, swatches. */
   get tabStops(): HTMLElement[] {
-    return [...(this.renderRoot?.querySelectorAll<HTMLElement>('.thumb, bk-input-slider, bk-input-text, bk-button, .swatch[tabindex="0"]') ?? [])];
+    return [...(this.renderRoot?.querySelectorAll<HTMLElement>('.thumb, bk-input-slider, bk-button, bk-segmented, bk-input-text, .swatch[tabindex="0"]') ?? [])];
   }
 
   /** Sets the colour from user input; fires `input` when the value changed. */
@@ -399,6 +437,21 @@ export class BkColorPanel extends LitElement {
     field.value = this.value;
   }
 
+  /** The user selects a format: the panel writes the value again in it. */
+  private onFormat(e: Event) {
+    e.stopPropagation();
+    if (e.type !== "change" || this.disabled) return;
+    const next = (e.target as HTMLElement & { value: string }).value as ColorFormat;
+    if (next === this.format || !allowedFormats(this.formats).includes(next)) return;
+    this.format = next;
+    if (this.empty) return;
+    const value = formatColor(hsvaToRgb(this.color), next);
+    this.written = value;
+    this.value = value;
+    emit(this, "input");
+    emit(this, "change");
+  }
+
   private pickSwatch(s: ColorSwatch) {
     const c = parseCssColor(swatchColor(s));
     if (c && this.setRgba(c)) emit(this, "change");
@@ -419,6 +472,7 @@ export class BkColorPanel extends LitElement {
   render() {
     const t = (k: MessageKey, p?: Record<string, string | number>) => this.i18n.t(k, p);
     const { h, s, v, a } = this.color;
+    const formats = allowedFormats(this.formats);
     const [r, g, b] = hsvaToRgb(this.color).map(byte);
     const pct = (n: number) => new Intl.NumberFormat(this.i18n.locale, { style: "percent" }).format(Math.round(n * 100) / 100);
     const current = this.value ? formatColor(hsvaToRgb(this.color), "hex") : "";
@@ -435,6 +489,7 @@ export class BkColorPanel extends LitElement {
           aria-disabled=${this.disabled ? "true" : "false"} @keydown=${this.onAreaKeydown}><span class="knob"></span></div>
       </div>
       <div class="sliders" style="--_bk-color-panel-h: ${h}; --_bk-color-panel-rgb: rgb(${r} ${g} ${b}); --_bk-color-panel-rgba: rgb(${r} ${g} ${b} / ${a})">
+        <span class="preview" part="preview"></span>
         <div class="tracks">
           <bk-input-slider class="hue" part="hue" size="sm" min="0" max="360" step="1" .value=${Math.round(h)} aria-label=${t("hue")}
             .formatOptions=${{ style: "unit", unit: "degree", maximumFractionDigits: 0 }} ?disabled=${this.disabled}
@@ -446,10 +501,12 @@ export class BkColorPanel extends LitElement {
         ${this.eyedropper ? html`<bk-button variant="ghost" part="eyedropper" icon="eyedropper" size="sm" label=${t("eyedropper")}
           ?disabled=${this.disabled} @click=${this.pickFromScreen}></bk-button>` : nothing}
       </div>
+      ${formats.length > 1 ? html`<bk-segmented part="formats" size="sm" block aria-label=${t("colorFormat")} .value=${this.format}
+        ?disabled=${this.disabled} @input=${this.onFormat} @change=${this.onFormat}>
+        ${formats.map((f) => html`<bk-segmented-item value=${f}>${FORMAT_NAMES[f]}</bk-segmented-item>`)}
+      </bk-segmented>` : nothing}
       <bk-input-text part="input" size="sm" mono autocomplete="off" aria-label=${t("colorValue")} .value=${live(this.value)}
-        ?disabled=${this.disabled} @input=${(e: Event) => e.stopPropagation()} @change=${this.onFieldChange}>
-        <bk-swatch slot="start" size="sm" color=${this.value}></bk-swatch>
-      </bk-input-text>
+        ?disabled=${this.disabled} @input=${(e: Event) => e.stopPropagation()} @change=${this.onFieldChange}></bk-input-text>
       ${this.swatches.length ? swatchRow({
         host: this, checked, disabled: this.disabled, label: t("colorSwatches"),
         items: this.swatches.map((sw) => ({ color: swatchColor(sw), label: (typeof sw === "string" ? "" : sw.label) || t("colorSwatch", { value: swatchColor(sw) }) })),

@@ -12,7 +12,7 @@ import "./bk-stack.js";
 import "./bk-text.js";
 
 type Args = {
-  label: string; hint: string; error: string; value: string; format: string; placeholder: string;
+  label: string; hint: string; error: string; value: string; format: string; formats: string; placeholder: string;
   size: string; alpha: boolean; required: boolean; disabled: boolean;
 };
 
@@ -24,14 +24,15 @@ const meta = {
   subcomponents: { BkColorPanel: "bk-color-panel" },
   parameters: { width: "sm" },
   args: {
-    label: "Brand colour", hint: "Pick a colour or type any CSS colour.", error: "", value: "#4f46e5", format: "hex", placeholder: "",
+    label: "Brand colour", hint: "Pick a colour or type any CSS colour.", error: "", value: "#4f46e5", format: "hex", formats: "", placeholder: "",
     size: "md", alpha: false, required: false, disabled: false,
   },
   argTypes: {
-    format: { control: "inline-radio", options: ["hex", "rgb", "oklch"] },
+    format: { control: "inline-radio", options: ["hex", "rgb", "hsl", "oklch"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
   },
   render: (a) => html`<bk-input-color label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} format=${a.format}
+    formats=${ifDefined(a.formats || undefined)}
     placeholder=${ifDefined(a.placeholder || undefined)} size=${a.size} ?alpha=${a.alpha} ?required=${a.required}
     ?disabled=${a.disabled}></bk-input-color>`,
 } satisfies Meta<Args>;
@@ -91,14 +92,39 @@ export const PanelLive: Story = {
   </bk-stack>`,
 };
 
-/** `format` sets how the value is written; the text field takes any CSS colour. `alpha` keeps opacity. */
+/**
+ * `format` sets how the field writes the value: `hex` (default), `rgb`, `hsl` or `oklch`. The text field
+ * takes any CSS colour. `alpha` keeps the opacity.
+ */
 export const Formats: Story = {
   render: () => html`<bk-stack>
     <bk-input-color label="Hex (default)" value="#db2777"></bk-input-color>
     <bk-input-color label="RGB" format="rgb" value="#db2777"></bk-input-color>
+    <bk-input-color label="HSL" format="hsl" value="#db2777"></bk-input-color>
     <bk-input-color label="OKLCH" format="oklch" value="#db2777"></bk-input-color>
     <bk-input-color label="OKLCH with opacity" format="oklch" alpha value="oklch(0.6 0.2 250 / 0.5)"></bk-input-color>
   </bk-stack>`,
+};
+
+/**
+ * `formats` sets the formats that the user can select in the panel. Without `formats` every format is
+ * free, and the value is a CSS colour in the selected format. `formats="hex"` keeps the value in hex
+ * and shows no switch.
+ */
+export const AllowedFormats: Story = {
+  name: "Allowed formats",
+  render: () => html`<bk-stack>
+    <bk-input-color label="Every format (default)" value="#669bbc" hint="The value is a CSS colour in the selected format."></bk-input-color>
+    <bk-input-color label="Hex or RGB" formats="hex rgb" value="#669bbc"></bk-input-color>
+    <bk-input-color label="Hex only" formats="hex" value="#669bbc" hint="The value is always hex."></bk-input-color>
+  </bk-stack>`,
+};
+
+/** On the panel, `formats="hex"` removes the format switch. */
+export const PanelOneFormat: Story = {
+  parameters: { width: "xs" },
+  name: "Panel with one format",
+  render: () => html`<bk-color-panel formats="hex" value="#669bbc"></bk-color-panel>`,
 };
 
 /**
