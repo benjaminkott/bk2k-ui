@@ -3,6 +3,7 @@ import { LocalizeController } from "../i18n.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
+import { resizeObserver } from "../internal/server.js";
 import { base } from "../internal/styles.js";
 import type { BkCarouselItem } from "./bk-carousel-item.js";
 import "./bk-button.js";
@@ -32,9 +33,16 @@ import "./bk-carousel-item.js";
  * visible for the scroll, but their links and fields leave the tab order. The pause button comes
  * first in the tab order (APG). Each dot has `aria-controls` that points to its slide. `loop` lets previous and next wrap around; autoplay always wraps.
  *
+ * **Several slides at once.** `--bk-carousel-item-size` on the carousel or on a slide makes the slides
+ * narrower than the carousel (`280px`), so several stand side by side. The carousel measures how many fit.
+ * It steps slide by slide and stops when the last slide is in view: the dots, the buttons, `loop` and
+ * autoplay count these stops. `index` is the first visible slide. Every slide in view can be operated;
+ * only the hidden ones are `inert`. When all slides fit, the controls do not show. A change is
+ * announced as "Slides 2 to 4 of 8".
+ *
  * Fires `change` when the visible slide changes; read `index`.
  *
- * i18n keys: `carousel` (default name), `slideOf`, `slides`, `previousSlide`, `nextSlide`, `goToSlide`,
+ * i18n keys: `carousel` (default name), `slideOf`, `slidesOf`, `slides`, `previousSlide`, `nextSlide`, `goToSlide`,
  * `pauseSlides`, `playSlides`.
  *
  * @slot - `<bk-carousel-item>` elements.
@@ -70,6 +78,7 @@ export class BkCarousel extends LitElement {
     loop: { type: Boolean, reflect: true },
     index: { type: Number },
     count: { state: true },
+    perView: { state: true },
     userPaused: { state: true },
     hold: { state: true },
   };
@@ -85,6 +94,8 @@ export class BkCarousel extends LitElement {
   /** Index of the visible slide (0-based). Set it to move; `goTo()` does the same. */
   declare index: number;
   private declare count: number;
+  /** How many slides fit side by side (measured). */
+  private declare perView: number;
   /** The user pressed pause (or reduced motion keeps autoplay off). */
   private declare userPaused: boolean;
   /** Pointer or focus is in the carousel: autoplay waits. */
@@ -97,6 +108,7 @@ export class BkCarousel extends LitElement {
   private pointerIn = false;
   private focusIn = false;
   private visible = new Map<Element, number>();
+  private sizes = resizeObserver(() => this.measure());
   /** The slide a scroll goes to (set by code); the component ignores the scroll position until it is there. */
   private target: number | null = null;
   private targetTimer = 0;
@@ -110,6 +122,7 @@ export class BkCarousel extends LitElement {
     this.loop = false;
     this.index = 0;
     this.count = 0;
+    this.perView = 1;
     this.userPaused = this.reduced?.matches ?? false;
     this.hold = false;
   }
@@ -153,15 +166,31 @@ export class BkCarousel extends LitElement {
     return [...this.children].filter((c): c is BkCarouselItem => c.localName === "bk-carousel-item");
   }
 
+  /** The number of stops: one for each first visible slide, up to the one that shows the last slide. */
+  private get stops() {
+    return Math.max(1, this.count - this.perView + 1);
+  }
+
+  /** Counts the slides that fit side by side. */
+  private measure() {
+    const track = this.track;
+    const first = this.items[0];
+    if (!track || !first) return;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    const size = first.getBoundingClientRect().width;
+    // A slide that fits to the half pixel counts: rounding of the widths must not drop one.
+    this.perView = size > 0 ? Math.max(1, Math.floor((track.clientWidth + gap + 0.5) / (size + gap))) : 1;
+  }
+
   /** Whether the slides advance on their own right now. */
   get playing() {
-    return this.autoplay && !this.userPaused && !this.hold && this.count > 1;
+    return this.autoplay && !this.userPaused && !this.hold && this.stops > 1;
   }
 
   /** Scrolls to slide `i` (0-based; out-of-range values wrap with `loop`, else clamp). */
   goTo(i: number) {
-    const n = this.items.length;
-    if (!n) return;
+    const n = this.stops;
+    if (!this.items.length) return;
     const next = this.loop ? ((i % n) + n) % n : Math.min(n - 1, Math.max(0, i));
     this.scrollToSlide(next);
     this.setIndex(next);
@@ -186,7 +215,14 @@ export class BkCarousel extends LitElement {
     if (i === this.index) return;
     this.index = i;
     emit(this, "change");
-    if (!this.playing) announce(this.i18n.t("slideOf", { n: i + 1, m: this.items.length }));
+    if (!this.playing) announce(this.position(i));
+  }
+
+  /** "Slide 2 of 8", or "Slides 2 to 4 of 8" while several are in view. */
+  private position(i: number) {
+    const m = this.items.length;
+    const to = Math.min(m, i + this.perView);
+    return to - i > 1 ? this.i18n.t("slidesOf", { from: i + 1, to, m }) : this.i18n.t("slideOf", { n: i + 1, m });
   }
 
   connectedCallback() {
@@ -205,6 +241,7 @@ export class BkCarousel extends LitElement {
     this.removeEventListener("focusout", this.onFocusOut);
     this.observer?.disconnect();
     this.observer = undefined;
+    this.sizes.disconnect();
     clearTimeout(this.timer);
     clearTimeout(this.targetTimer);
   }
@@ -229,7 +266,12 @@ export class BkCarousel extends LitElement {
     if (!this.started && this.index > 0 && items[this.index]) items[this.index].scrollIntoView({ behavior: "instant", inline: "start", block: "nearest" });
     this.started = items.length > 0;
     const track = this.track;
-    if (!track || typeof IntersectionObserver === "undefined") return;
+    if (!track) return;
+    this.sizes.disconnect();
+    this.sizes.observe(track);
+    if (items[0]) this.sizes.observe(items[0]);
+    this.measure();
+    if (typeof IntersectionObserver === "undefined") return;
     this.observer = new IntersectionObserver((entries) => {
       for (const e of entries) this.visible.set(e.target, e.intersectionRatio);
       let best = -1;
@@ -242,13 +284,15 @@ export class BkCarousel extends LitElement {
         if (best !== this.target) return;
         this.target = null;
       }
-      if (best >= 0) this.setIndex(best);
+      if (best >= 0) this.setIndex(Math.min(best, this.stops - 1));
     }, { root: track, threshold: [0.5, 0.6, 0.75, 1] });
     for (const el of items) this.observer.observe(el);
   }
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    // A wider carousel shows more slides: the index stays within the stops.
+    if ((changed.has("perView") || changed.has("count")) && this.count && this.index > this.stops - 1) this.index = this.stops - 1;
     if (changed.has("index") && changed.get("index") !== undefined && this.track && this.items[this.index]) {
       // A set `index` scrolls there; a scroll or `goTo()` that set it is already on its way.
       if (this.target !== this.index && (this.visible.get(this.items[this.index]) ?? 0) < 0.99) this.scrollToSlide(this.index);
@@ -262,13 +306,13 @@ export class BkCarousel extends LitElement {
     const dotEls = this.renderRoot.querySelectorAll<HTMLElement>(".dot");
     items.forEach((el, k) => {
       el.setPosition(this.i18n.t("slideOf", { n: k + 1, m: items.length }));
-      el.inert = k !== this.index;
+      el.inert = k < this.index || k >= this.index + this.perView;
       if (dotEls[k]) dotEls[k].ariaControlsElements = [el];
     });
     clearTimeout(this.timer);
     if (this.playing) {
       this.timer = window.setTimeout(() => {
-        const n = this.items.length;
+        const n = this.stops;
         this.goTo(this.index + 1 >= n ? 0 : this.index + 1);
         this.requestUpdate();
       }, this.interval);
@@ -284,7 +328,7 @@ export class BkCarousel extends LitElement {
   }
 
   private onDotKeydown(e: KeyboardEvent) {
-    const n = this.count;
+    const n = this.stops;
     const rtl = this.matches(":dir(rtl)");
     let to = -1;
     if (e.key === "ArrowRight") to = this.index + (rtl ? -1 : 1);
@@ -299,7 +343,7 @@ export class BkCarousel extends LitElement {
   }
 
   render() {
-    const n = this.count;
+    const n = this.stops;
     const t = (k: Parameters<typeof this.i18n.t>[0], p?: Record<string, string | number>) => this.i18n.t(k, p);
     const atStart = !this.loop && this.index <= 0;
     const atEnd = !this.loop && this.index >= n - 1;
@@ -315,7 +359,7 @@ export class BkCarousel extends LitElement {
       ${n > 1 ? html`<div class="controls" part="controls">
         <bk-button part="previous" variant="quiet" size="sm" icon="chevron-left" label=${t("previousSlide")} ?disabled=${atStart} @click=${() => this.previous()}></bk-button>
         <div class="dots" part="dots" role="tablist" aria-label=${t("slides")}>
-          ${this.items.map((_, k) => html`<button class="dot" part="dot" type="button" role="tab" aria-selected=${k === this.index ? "true" : "false"}
+          ${this.items.slice(0, n).map((_, k) => html`<button class="dot" part="dot" type="button" role="tab" aria-selected=${k === this.index ? "true" : "false"}
             tabindex=${k === this.index ? "0" : "-1"} aria-label=${t("goToSlide", { n: k + 1 })}
             @click=${() => this.goTo(k)} @keydown=${this.onDotKeydown}></button>`)}
         </div>

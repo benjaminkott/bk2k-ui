@@ -3,7 +3,7 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
 /**
- * One slide of a `<bk-carousel>`: a content box as wide as the carousel. The carousel names it
+ * One slide of a `<bk-carousel>`: a content box, as wide as the carousel or as `--bk-carousel-item-size`. The carousel names it
  * "Slide n of m" (i18n `slideOf`); `label` adds the slide's own name in front of that.
  *
  * ```html
@@ -11,7 +11,8 @@ import { base } from "../internal/styles.js";
  * ```
  *
  * @slot - The slide content.
- * @cssprop --bk-carousel-item-align - Vertical alignment of the content (default start).
+ * @cssprop --bk-carousel-item-align - Vertical alignment of the slide (default start). `stretch` makes every slide as high as the highest, and a single child, for example a card, fills it.
+ * @cssprop --bk-carousel-item-size - Width of a slide (default 100%). A smaller width shows several slides side by side, for example `280px`; `calc(100% - var(--bk-space-12))` lets the next slide peek in.
  *
  * @tag bk-carousel-item
  */
@@ -31,7 +32,9 @@ export class BkCarouselItem extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; flex: 0 0 100%; min-inline-size: 0; scroll-snap-align: start; scroll-snap-stop: always; align-self: var(--bk-carousel-item-align, start); }
+    :host { display: block; flex: 0 0 var(--bk-carousel-item-size, 100%); min-inline-size: 0; scroll-snap-align: start; scroll-snap-stop: always; align-self: var(--bk-carousel-item-align, start); }
+    /* With align stretch the slides are as high as the highest: a single child (a card) fills its slide. */
+    ::slotted(:only-child) { block-size: 100%; }
   `];
 
   /** Called by the carousel: the text "Slide n of m". */

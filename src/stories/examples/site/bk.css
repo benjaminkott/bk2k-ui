@@ -27,5 +27,8 @@
 .acme .ruled { --bk-page-section-border: var(--bk-border-width) solid var(--bk-line); }
 /* The steps of the home page are all to come: their titles read as text, not as pending. */
 .acme .how-it-works { --bk-steps-item-title-pending-fg: var(--bk-text); }
+
+/* Four testimonials side by side on a wide page; a narrower page scrolls through them. */
+.acme .testimonials { --bk-carousel-item-size: max(16rem, calc((100% - 3 * var(--bk-space-4)) / 4)); --bk-carousel-item-align: stretch; }
 /* The changelog hero has the width of the entries below it. */
 .acme .changelog-hero { --bk-page-hero-width: var(--bk-width-narrow); }

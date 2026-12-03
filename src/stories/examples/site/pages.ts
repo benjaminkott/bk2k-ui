@@ -99,13 +99,13 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
   </bk-page-section>
 
   <bk-page-section heading="Teams that stopped thinking about deploys.">
-    <bk-grid min="260px">
-      ${testimonials.map((t) => html`<bk-card>
+    <bk-carousel label="Testimonials" class="testimonials">
+      ${testimonials.map((t) => html`<bk-carousel-item><bk-card>
         <bk-testimonial size="sm" name=${t.name} byline=${t.role}>
           ${t.quote}<bk-avatar slot="avatar" name=${t.name} decorative></bk-avatar>
         </bk-testimonial>
-      </bk-card>`)}
-    </bk-grid>
+      </bk-card></bk-carousel-item>`)}
+    </bk-carousel>
   </bk-page-section>
 
   ${callToAction("Ready to ship?",

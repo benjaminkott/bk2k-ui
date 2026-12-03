@@ -42,6 +42,31 @@ export const Loop: Story = {
   args: { loop: true },
 };
 
+const more = [
+  ...slides,
+  ["Measure", "Check that the change did what it should."],
+  ["Learn", "Write down what you would do the same, and what not."],
+  ["Share", "Tell the other teams what changed and why."],
+  ["Repeat", "Start the next round with a smaller goal."],
+];
+
+/**
+ * `--bk-carousel-item-size` makes the slides narrower than the carousel: several stand side by side.
+ * The carousel steps slide by slide and stops when the last slide is in view. The dots count these stops.
+ */
+export const SeveralSlides: Story = {
+  name: "Several slides",
+  parameters: { width: "xl" },
+  render: () => html`<bk-carousel label="Steps" style="--bk-carousel-item-size: 240px">
+    ${more.map(([h, t]) => html`<bk-carousel-item><bk-card><strong slot="header">${h}</strong>${t}</bk-card></bk-carousel-item>`)}
+  </bk-carousel>`,
+};
+
+/** A slide a little narrower than the carousel lets the next slide peek in at the edge: there is more. */
+export const Peek: Story = {
+  render: () => html`<bk-carousel label="Steps" style="--bk-carousel-item-size: calc(100% - var(--bk-space-12))">${items()}</bk-carousel>`,
+};
+
 const plain = () => slides.map(([h]) => html`<bk-carousel-item>${h}</bk-carousel-item>`);
 
 /** The buttons and the track in their interaction states, and a carousel with the pause button. */

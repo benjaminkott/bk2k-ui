@@ -139,3 +139,44 @@ describe("bk-carousel accessibility", () => {
     expect(pause.compareDocumentPosition(track) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe("bk-carousel with several slides in view", () => {
+  // 400px wide, a gap of 16px: slides of 120px put three side by side.
+  const several = (n: number, attrs = "") => mount(`style="--bk-carousel-item-size: 120px; --bk-carousel-gap: 16px" ${attrs}`, n);
+  const until = async (check: () => boolean) => {
+    for (let k = 0; k < 120 && !check(); k++) await frames(1);
+    expect(check()).toBe(true);
+  };
+
+  it("counts the stops: a dot for each first visible slide, up to the one that shows the last slide", async () => {
+    const el = await several(8);
+    expect(dots(el)).toHaveLength(6);
+    const inert = [...el.children].map((c) => (c as HTMLElement).inert);
+    expect(inert).toEqual([false, false, false, true, true, true, true, true]);
+  });
+
+  it("stops at the last stop and says which slides are in view", async () => {
+    const el = await several(8);
+    el.goTo(10);
+    await until(() => el.index === 5);
+    await el.updateComplete;
+    expect(btn(el, "next").hasAttribute("disabled")).toBe(true);
+    expect([...el.children].map((c) => (c as HTMLElement).inert).slice(-3)).toEqual([false, false, false]);
+    expect((el as unknown as { position(i: number): string }).position(5)).toBe("Slides 6 to 8 of 8");
+  });
+
+  it("with loop the next stop after the last is the first", async () => {
+    const el = await several(5, "loop");
+    expect(dots(el)).toHaveLength(3);
+    el.goTo(2);
+    await until(() => el.index === 2);
+    el.next();
+    await until(() => el.index === 0);
+  });
+
+  it("shows no controls when all slides fit", async () => {
+    const el = await several(3);
+    expect(root(el).querySelector("[part=controls]")).toBeNull();
+    expect([...el.children].every((c) => !(c as HTMLElement).inert)).toBe(true);
+  });
+});
