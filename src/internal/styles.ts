@@ -23,7 +23,9 @@ export const displayType = css`
 /** Box-sizing, font inheritance and the [hidden] contract every component shares. */
 export const base = css`
   :host { box-sizing: border-box; font-family: var(--bk-font); }
-  :host([hidden]), [hidden] { display: none !important; }
+  /* Like the browser: hidden="until-found" keeps the box (content-visibility: hidden), so find-in-page reaches it
+     and a closing panel can animate. */
+  :host([hidden]:not([hidden="until-found"])), [hidden]:not([hidden="until-found"]) { display: none !important; }
   *, *::before, *::after { box-sizing: inherit; }
   :host, * { scrollbar-width: var(--bk-scrollbar-width, thin); }
   /* A popover opens in the top layer but inherits from where its trigger stands (a cell with
