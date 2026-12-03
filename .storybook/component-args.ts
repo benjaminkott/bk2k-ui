@@ -10,8 +10,8 @@ import manifest from "../custom-elements.json";
  * `componentArgTypes` keeps all rows as documentation but gives a control only to properties a
  * control can drive (booleans, numbers, strings, string-literal unions) and that show on screen;
  * attribute rows that only repeat a property are hidden (the property row names the attribute).
- * A story's render function applies the args it declares; `applyComponentArgs` sets the other
- * controlled properties on every element of the story's component (reset: the documented default).
+ * A story's render function applies the args it declares. `applyComponentArgs` sets the other
+ * controlled properties on every element of the story's component. A reset sets the documented default.
  * `scripts/controls.mjs` checks that every control of every Playground changes the picture.
  */
 
@@ -27,14 +27,32 @@ function defaultOf(summary: unknown) {
   }
 }
 
+type ArgType = { control?: unknown; table?: { category?: string; defaultValue?: { summary?: unknown } } };
+const TYPES = new Map<string, Record<string, ArgType>>();
+
+/**
+ * The arg types of a component as the Controls panel shows them. Storybook 11 no longer passes
+ * `argTypes` in the story context, so the decorator builds them from the manifest with the same enhancer.
+ * A control that a story switches off never changes its arg, so the story's own arg types are not needed.
+ */
+function argTypesOf(tag: string) {
+  let types = TYPES.get(tag);
+  if (!types) {
+    types = componentArgTypes({ argTypes: extractArgTypes(tag) ?? {}, initialArgs: {} } as unknown as Parameters<ArgTypesEnhancer>[0]) as Record<string, ArgType>;
+    TYPES.set(tag, types);
+  }
+  return types;
+}
+
 function apply(root: ParentNode | null, ctx: StoryContext) {
   const tag = typeof ctx.component === "string" ? ctx.component : undefined;
   if (!root || !tag) return;
   const own = new Set(Object.keys(ctx.initialArgs));
+  const types = argTypesOf(tag);
   for (const el of root.querySelectorAll<HTMLElement>(tag)) {
     let applied = APPLIED.get(el);
     if (!applied) APPLIED.set(el, (applied = new Set()));
-    for (const [key, type] of Object.entries(ctx.argTypes)) {
+    for (const [key, type] of Object.entries(types)) {
       const category = type.table?.category;
       if (own.has(key) || category !== "properties" || !type.control || (typeof type.control === "object" && type.control.disable)) continue;
       const value = ctx.args[key];

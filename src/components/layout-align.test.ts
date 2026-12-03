@@ -9,7 +9,11 @@ it("the align attribute does not align text (legacy HTML presentational hint)", 
   const [c, s] = [document.querySelector("bk-cluster")!, document.querySelector("bk-stack")!];
   expect(getComputedStyle(c).textAlign).toBe("left");
   expect(getComputedStyle(s).textAlign).toBe("left");
-  expect(getComputedStyle(c).alignItems).toBe("flex-end");
+  // Compare with a reference: Chromium 159 serializes `flex-end` as `flow-end`.
+  const ref = document.createElement("div");
+  ref.style.cssText = "display:flex;align-items:flex-end";
+  document.body.append(ref);
+  expect(getComputedStyle(c).alignItems).toBe(getComputedStyle(ref).alignItems);
 });
 
 it("bk-columns keeps content in the wide track when the start column is empty", async () => {
