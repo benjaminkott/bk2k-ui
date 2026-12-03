@@ -18,6 +18,13 @@ function dropEvent(type: string, files: File[]) {
   return new DragEvent(type, { dataTransfer: dt, bubbles: true, composed: true, cancelable: true });
 }
 
+function pasteEvent(files: File[], text?: string) {
+  const dt = new DataTransfer();
+  for (const f of files) dt.items.add(f);
+  if (text) dt.setData("text/plain", text);
+  return new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, composed: true, cancelable: true });
+}
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -127,6 +134,89 @@ describe("bk-input-file", () => {
     await el.updateComplete;
     // The picture is left out by `accept`.
     expect(el.files.map((f) => el.pathOf(f))).toEqual(["site/index.html", "site/css/main.css", "site/about.html"]);
+  });
+
+  it("paste: the focused field takes pasted files, also a picture that is only an item, and names a nameless one", async () => {
+    const el = (await mount(`<bk-input-file accept="image/*" multiple></bk-input-file>`)) as BkInputFile;
+    const named = pasteEvent([file("a.png", "image/png")]);
+    el.shadowRoot!.querySelector("button.browse")!.dispatchEvent(named);
+    expect(named.defaultPrevented).toBe(true);
+    const nameless = pasteEvent([new File([new Uint8Array(4)], "", { type: "image/png" })]);
+    el.shadowRoot!.querySelector("button.browse")!.dispatchEvent(nameless);
+    expect(el.files.map((f) => f.name)).toEqual(["a.png", "pasted.png"]);
+  });
+
+  it("paste=page: a paste anywhere adds the files; a paste with text into a text box stays there", async () => {
+    const host = await mount(`<div><bk-input-file paste="page" accept="image/*" multiple></bk-input-file><textarea></textarea></div>`);
+    const el = host.querySelector("bk-input-file")!;
+    const box = host.querySelector("textarea")!;
+    document.body.dispatchEvent(pasteEvent([file("a.png", "image/png")]));
+    expect(el.files.map((f) => f.name)).toEqual(["a.png"]);
+    const withText = pasteEvent([file("b.png", "image/png")], "some text");
+    box.dispatchEvent(withText);
+    expect(withText.defaultPrevented).toBe(false);
+    box.dispatchEvent(pasteEvent([file("c.png", "image/png")]));
+    expect(el.files.map((f) => f.name)).toEqual(["a.png", "c.png"]);
+  });
+
+  it("paste=focus (default) ignores a paste elsewhere on the page", async () => {
+    const el = (await mount(`<bk-input-file multiple></bk-input-file>`)) as BkInputFile;
+    document.body.dispatchEvent(pasteEvent([file("a.png", "image/png")]));
+    expect(el.files).toEqual([]);
+  });
+
+  it("max-files takes only the free places, announces the rest and shows the count", async () => {
+    const el = (await mount(`<bk-input-file multiple max-files="3"></bk-input-file>`)) as BkInputFile;
+    expect(el.addFiles([file("a.txt"), file("b.txt")]).length).toBe(2);
+    expect(el.addFiles([file("c.txt"), file("d.txt"), file("e.txt")]).map((f) => f.name)).toEqual(["c.txt"]);
+    await el.updateComplete;
+    expect(el.files.map((f) => f.name)).toEqual(["a.txt", "b.txt", "c.txt"]);
+    expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent).toBe("Cannot add 2 files. Remove files to make room.");
+    expect(el.shadowRoot!.querySelector(".footer")!.textContent).toContain("3 of 3 files");
+  });
+
+  it("the footer removes all files and moves the focus to the browse button", async () => {
+    const el = (await mount(`<bk-input-file multiple></bk-input-file>`)) as BkInputFile;
+    el.addFiles([file("a.txt"), file("b.txt")]);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".footer")!.textContent).toContain("2 files");
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    el.shadowRoot!.querySelector<HTMLElement>("bk-button.remove-all")!.click();
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el.files).toEqual([]);
+    expect(changes).toBe(1);
+    expect(el.shadowRoot!.querySelector(".footer")).toBeNull();
+    expect(el.shadowRoot!.activeElement?.classList.contains("browse")).toBe(true);
+  });
+
+  it("without multiple there is no footer", async () => {
+    const el = (await mount(`<bk-input-file></bk-input-file>`)) as BkInputFile;
+    el.addFiles([file("a.txt")]);
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".footer")).toBeNull();
+  });
+
+  it("replaceFile puts the new file in the place of the old one", async () => {
+    const el = (await mount(`<bk-input-file multiple></bk-input-file>`)) as BkInputFile;
+    const [a] = el.addFiles([file("a.png", "image/png"), file("b.png", "image/png")]);
+    let changes = 0;
+    el.addEventListener("change", () => changes++);
+    el.replaceFile(a, file("a-cropped.png", "image/png"));
+    expect(el.files.map((f) => f.name)).toEqual(["a-cropped.png", "b.png"]);
+    expect(changes).toBe(1);
+  });
+
+  it("the actions slot shows after the browse button; a click on it does not open the file dialog", async () => {
+    const el = (await mount(`<bk-input-file multiple><button slot="actions" type="button">From gallery</button></bk-input-file>`)) as BkInputFile;
+    await el.updateComplete;
+    const slot = el.shadowRoot!.querySelector<HTMLSlotElement>("slot[name=actions]")!;
+    expect(slot.assignedElements().length).toBe(1);
+    let opened = 0;
+    el.shadowRoot!.querySelector<HTMLInputElement>("input[type=file]")!.addEventListener("click", (e) => { e.preventDefault(); opened++; });
+    el.querySelector("button")!.click();
+    expect(opened).toBe(0);
   });
 
   it("disabled: no files added, button disabled", async () => {

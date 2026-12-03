@@ -13,7 +13,7 @@ const meta = {
   title: "Forms/Input File",
   component: "bk-input-file",
   args: { label: "Attachments", hint: "PNG, JPG or PDF, up to 10 MB each", accept: "image/png,image/jpeg,.pdf", size: "md", multiple: true, required: false, disabled: false },
-  argTypes: { maxSize: { control: false } },
+  argTypes: { maxSize: { control: false }, maxFiles: { control: false } },
   parameters: { width: "md" },
   render: (a) => html`<bk-input-file name="attachments" label=${a.label} hint=${a.hint} accept=${a.accept} size=${a.size}
     ?multiple=${a.multiple} ?required=${a.required} ?disabled=${a.disabled}></bk-input-file>`,
@@ -57,6 +57,28 @@ export const Single: Story = {
 /** `folders`: the zone takes folders too. A dropped or chosen folder gives all its files, and each keeps its path. */
 export const Folders: Story = {
   render: () => html`<bk-input-file name="site" label="Site" hint="A folder with an index.html, or single files" folders></bk-input-file>`,
+};
+
+/** `max-files` limits the number of files. The field takes only as many as it has free places. The footer shows the number and removes all files. */
+export const MaxFiles: Story = {
+  name: "Max files",
+  render: () => html`<bk-input-file name="references" label="Reference images" accept="image/*" multiple max-files="4" .files=${sampleFiles().slice(1, 3)}></bk-input-file>`,
+};
+
+/** `paste="page"`: a paste anywhere on the page adds the files. A paste into a text field stays there when the clipboard holds text too. */
+export const PastePage: Story = {
+  name: "Paste page",
+  render: () => html`<bk-input-file name="images" label="Images" accept="image/*" multiple paste="page">Drop, paste or</bk-input-file>`,
+};
+
+/** The `actions` slot takes other sources of files, as buttons in the look of the browse button. The app gives the chosen files to `addFiles()`. */
+export const Actions: Story = {
+  render: () => {
+    const field = createRef<BkInputFile>();
+    return html`<bk-input-file ${ref(field)} name="images" label="Images" accept="image/*" multiple max-files="4">
+      <button slot="actions" type="button" @click=${() => field.value?.addFiles([new File([picture], "from-gallery.svg", { type: "image/svg+xml" })])}>Choose from the gallery</button>
+    </bk-input-file>`;
+  },
 };
 
 /** `setFileState()` shows the upload of each file in the look of `bk-attachment`: a progress bar with the percentage, `done`, or `failed` with its error and a retry button. The app uploads; the field reports. */

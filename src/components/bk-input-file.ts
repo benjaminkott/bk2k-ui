@@ -8,7 +8,9 @@ import { formatBytes } from "../format.js";
 import { formatPercent } from "../charts/format.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
+import { SlotController } from "../internal/slots.js";
 import { base, fieldStyles } from "../internal/styles.js";
+import "./bk-bar.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-progress.js";
@@ -38,6 +40,33 @@ export interface FileRetryDetail {
 
 export interface FileSelectDetail {
   file: File;
+}
+
+/** Where the field takes pasted files from: only while it has the focus, or from the whole page. */
+export type FilePasteScope = "focus" | "page";
+
+/** True if the paste goes to a text field: it has the focus and the clipboard holds text too. */
+function pasteIsText(e: ClipboardEvent) {
+  const target = e.composedPath()[0] as HTMLElement | undefined;
+  const tag = target?.tagName?.toLowerCase();
+  const field = tag === "textarea" || tag === "input" || !!target?.isContentEditable;
+  return field && !!e.clipboardData?.types.includes("text/plain");
+}
+
+/**
+ * The files of a paste. A file copied in a file manager is in `files`; a copied picture (a
+ * screenshot, "Copy image") can be only an item. A file without a name gets one from its type.
+ */
+function pastedFiles(data: DataTransfer | null): File[] {
+  if (!data) return [];
+  const found = [...data.files];
+  if (!found.length) {
+    for (const item of [...data.items]) {
+      const f = item.kind === "file" ? item.getAsFile() : null;
+      if (f) found.push(f);
+    }
+  }
+  return found.map((f) => f.name ? f : new File([f], `pasted.${f.type.split("/")[1]?.split("+")[0] || "bin"}`, { type: f.type, lastModified: f.lastModified }));
 }
 
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
@@ -73,16 +102,31 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * with a message that names the size limit.
  *
  * The browse button is the control: it takes focus, opens the file dialog with Enter or Space and
- * carries the label. A click anywhere on the zone opens the dialog too. Paste files into the
- * focused control to add them.
+ * carries the label. A click anywhere on the zone opens the dialog too.
+ *
+ * Paste files into the focused field to add them. With `paste="page"` the field takes the files of
+ * a paste anywhere on the page. A paste into a text field stays there when the clipboard also holds
+ * text. Give `paste="page"` to one field on a page only. A pasted picture without a file name gets
+ * a name from its type ("pasted.png").
+ *
+ * `max-files` limits the number of files with `multiple`. The field takes only as many files as it
+ * has free places, and it announces the files that it leaves out. With `multiple` a footer below the
+ * list shows the number of files and a button that removes all of them.
+ *
+ * Put other sources of files in the `actions` slot as `<button type="button">` elements, for example
+ * a button that opens a gallery of the app. The field gives them the look of its browse button. The
+ * app gives the chosen files to `addFiles()`. `accept` and `max-files` apply to them too.
  *
  * @slot - Prompt in the zone before the browse button (default: i18n `fileDropPrompt`).
+ * @slot actions - Other sources of files after the browse button: `<button type="button">` elements, in the look of the browse button.
  * @csspart field - Wrapper of label, zone, hint and list.
  * @csspart label - The visible label.
  * @csspart zone - The dashed drop zone.
  * @csspart browse - The button that opens the file dialog.
  * @csspart browse-folder - The button that opens the folder dialog (`folders`).
  * @csspart files - The list of chosen files.
+ * @csspart footer - The row below the list with the number of files and the remove-all button (`multiple`).
+ * @csspart remove-all - The button that removes all files.
  * @csspart file - One row of the list.
  * @csspart thumb - The thumbnail button of an image in a row.
  * @csspart hint - Hint text.
@@ -114,6 +158,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @fires change - When the user adds or removes files.
  * @fires retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
  * @fires select - The user activated the thumbnail of an image; `event.detail.file` is the file.
+ * @cssprop --bk-input-file-count-fg - Colour of the number of files in the footer (default --bk-text-muted).
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-file
@@ -131,6 +176,8 @@ export class BkInputFile extends FormControl {
     multiple: { type: Boolean, reflect: true },
     folders: { type: Boolean, reflect: true },
     maxSize: { type: Number, attribute: "max-size" },
+    maxFiles: { type: Number, attribute: "max-files" },
+    paste: { reflect: true },
     icon: {},
     size: { reflect: true },
     browseLabel: { attribute: "browse-label" },
@@ -155,6 +202,10 @@ export class BkInputFile extends FormControl {
   declare folders: boolean;
   /** Largest allowed file in bytes. A larger file stays in the list and makes the field invalid (`rangeOverflow`) until the user removes it. Unset: no limit. */
   declare maxSize: number | undefined;
+  /** Most files with `multiple`. The field leaves out the files that do not fit. Unset: no limit. */
+  declare maxFiles: number | undefined;
+  /** Where the field takes pasted files from: `focus` (default) while it has the focus, `page` from a paste anywhere on the page. */
+  declare paste: FilePasteScope;
   /** Icon in the zone (default `upload`). */
   declare icon: string;
   /** Size of the zone (padding, text and icon): `sm`, `md` (default), `lg`. */
@@ -170,6 +221,7 @@ export class BkInputFile extends FormControl {
   private declare uploads: Map<File, FileUploadState>;
 
   private i18n = new LocalizeController(this);
+  private slots = new SlotController(this);
   /** The path of a file below the folder it came with. */
   private paths = new WeakMap<File, string>();
   private dragDepth = 0;
@@ -194,6 +246,8 @@ export class BkInputFile extends FormControl {
     this.dragging = false;
     this.announcement = "";
     this.maxSize = undefined;
+    this.maxFiles = undefined;
+    this.paste = "focus";
     this.uploads = new Map();
     this.addEventListener("paste", this.onPaste);
   }
@@ -240,15 +294,16 @@ export class BkInputFile extends FormControl {
     .zone.has-error { border-color: var(--bk-danger-solid); }
     :host([disabled]) .zone { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
     .prompt { display: inline; }
-    .browse {
+    .browse, ::slotted(button[slot="actions"]) {
       position: relative; display: inline-flex; align-items: center; min-block-size: var(--bk-space-6); padding: 0; margin: 0; border: 0; background: none;
       font: inherit; font-weight: var(--bk-weight-medium); color: var(--bk-input-file-browse-fg, var(--bk-accent-text));
       text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; outline: none;
     }
-    .browse::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
-    .browse:disabled { cursor: not-allowed; }
+    .browse::before, ::slotted(button[slot="actions"])::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, max(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2))); }
+    .browse:disabled, ::slotted(button[slot="actions"]:disabled) { cursor: not-allowed; }
+    ::slotted(button[slot="actions"]) { gap: var(--bk-space-1); }
     /* With two buttons in the zone, the thick line shows which one has the keyboard focus. */
-    .browse:focus-visible { text-decoration-thickness: calc(2 * var(--bk-border-width)); }
+    .browse:focus-visible, ::slotted(button[slot="actions"]:focus-visible) { text-decoration-thickness: calc(2 * var(--bk-border-width)); }
     input[type="file"] { display: none; }
     .files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--bk-input-file-file-gap, var(--bk-space-2)); }
     /* One look for every row, at rest, uploading or failed: the row is a tile in the radius of the zone. */
@@ -285,6 +340,7 @@ export class BkInputFile extends FormControl {
     .meta { color: var(--bk-input-file-file-meta, var(--bk-text-muted)); font-size: var(--bk-text-xs); font-variant-numeric: tabular-nums; }
     .failed .meta { color: var(--bk-danger-text); }
     .file bk-button { flex: none; }
+    .footer { color: var(--bk-input-file-count-fg, var(--bk-text-muted)); font-size: var(--bk-type-small); font-variant-numeric: tabular-nums; }
     .progress {
       position: absolute; inset-inline: 0; inset-block-end: 0;
       --bk-progress-height: var(--bk-space-1); --bk-progress-radius: 0;
@@ -292,7 +348,7 @@ export class BkInputFile extends FormControl {
     @media (forced-colors: active) {
       .zone { border-color: CanvasText; }
       .zone:focus-within, .zone.dragging { border-color: Highlight; outline: 2px solid Highlight; }
-      .browse { color: LinkText; }
+      .browse, ::slotted(button[slot="actions"]) { color: LinkText; }
       .file { border-color: CanvasText; }
     }
   `];
@@ -305,10 +361,12 @@ export class BkInputFile extends FormControl {
   connectedCallback() {
     super.connectedCallback();
     if (this.files?.length) this.syncPreviews();
+    if (!isServer) document.addEventListener("paste", this.onPagePaste);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    document.removeEventListener("paste", this.onPagePaste);
     for (const url of this.previews.values()) URL.revokeObjectURL(url);
     this.previews.clear();
   }
@@ -379,15 +437,37 @@ export class BkInputFile extends FormControl {
     return this.paths.get(file) || file.webkitRelativePath || file.name;
   }
 
-  /** Adds files as if the user chose them (filtered by `accept`); fires `input` and `change`. */
-  addFiles(list: Iterable<File>) {
+  /**
+   * Adds files as if the user chose them; fires `input` and `change`. The field leaves out files that
+   * do not match `accept` and, with `max-files`, the files that do not fit. Returns the added files.
+   */
+  addFiles(list: Iterable<File>): File[] {
     const incoming = [...list].filter((f) => acceptsFile(f, this.accept));
-    if (!incoming.length || this.isDisabled) return;
+    if (!incoming.length || this.isDisabled) return [];
+    if (!(this.multiple || this.folders)) {
+      this.commit([incoming[0]]);
+      return [incoming[0]];
+    }
     const same = (a: File, b: File) => sameFile(a, b) && this.pathOf(a) === this.pathOf(b);
-    const next = this.multiple || this.folders
-      ? [...this.files, ...incoming.filter((f) => !this.files.some((g) => same(f, g)))]
-      : [incoming[0]];
-    this.commit(next);
+    const fresh = incoming.filter((f) => !this.files.some((g) => same(f, g)));
+    const free = this.maxFiles === undefined ? fresh.length : Math.max(0, this.maxFiles - this.files.length);
+    const added = fresh.slice(0, free);
+    const left = fresh.length - added.length;
+    if (added.length) this.commit([...this.files, ...added]);
+    if (left) this.announcement = this.i18n.t("filesLeftOut", { count: left, max: this.maxFiles! });
+    return added;
+  }
+
+  /** Puts `next` in the place of `file`, for example an image that the user cropped; fires `input` and `change`. */
+  replaceFile(file: File, next: File) {
+    const i = this.files.indexOf(file);
+    if (i < 0 || this.isDisabled) return;
+    const files = [...this.files];
+    files[i] = next;
+    const path = this.paths.get(file);
+    if (path) this.paths.set(next, path);
+    this.uploads.delete(file);
+    this.commit(files);
   }
 
   /** The files of dropped entries, folders walked to the end. Each file gets its path below the dropped folder. */
@@ -444,7 +524,7 @@ export class BkInputFile extends FormControl {
   }
 
   private onZoneClick(e: MouseEvent) {
-    if ((e.target as Element).closest?.(".browse")) return;
+    if ((e.target as Element).closest?.(".browse, [slot='actions']")) return;
     this.showPicker();
   }
 
@@ -485,11 +565,23 @@ export class BkInputFile extends FormControl {
   }
 
   private onPaste = (e: ClipboardEvent) => {
-    const files = e.clipboardData?.files;
-    if (!files?.length || this.isDisabled) return;
+    if (this.isDisabled || e.defaultPrevented || pasteIsText(e)) return;
+    const files = pastedFiles(e.clipboardData);
+    if (!files.length) return;
     e.preventDefault();
     this.addFiles(files);
   };
+
+  /** A paste anywhere on the page (`paste="page"`). A field or a text box that took the paste first cancels it. */
+  private onPagePaste = (e: ClipboardEvent) => {
+    if (this.paste !== "page") return;
+    this.onPaste(e);
+  };
+
+  private onRemoveAll() {
+    this.commit([]);
+    this.updateComplete.then(() => this.control?.focus());
+  }
 
   private onRemove(file: File, index: number) {
     this.removeFile(file);
@@ -545,7 +637,8 @@ export class BkInputFile extends FormControl {
         @click=${this.onZoneClick} @dragenter=${this.onDragEnter} @dragover=${this.onDragOver}
         @dragleave=${this.onDragLeave} @drop=${this.onDrop}>
       <bk-icon name=${this.icon}></bk-icon>
-      <span><span class="prompt" id="prompt"><slot>${this.i18n.t(this.folders ? "fileDropPromptFolders" : this.multiple ? "fileDropPromptMany" : "fileDropPrompt")}</slot></span>
+      <span><span class="prompt" id="prompt"><slot></slot>${this.slots.has("") ? nothing
+        : this.i18n.t(this.folders ? "fileDropPromptFolders" : this.multiple ? "fileDropPromptMany" : "fileDropPrompt")}</span>
         <button type="button" class="browse" part="browse" id="control" ?disabled=${this.isDisabled}
           aria-labelledby=${ifDefined(this.label ? "label control" : undefined)}
           aria-label=${ifDefined(external ? `${external}, ${browse}` : undefined)}
@@ -554,7 +647,8 @@ export class BkInputFile extends FormControl {
           class="browse" part="browse-folder" id="folder" ?disabled=${this.isDisabled}
           aria-labelledby=${ifDefined(this.label ? "label folder" : undefined)}
           aria-label=${ifDefined(external ? `${external}, ${folder}` : undefined)}
-          @click=${() => this.showFolderPicker()}>${folder}</button>` : nothing}</span>
+          @click=${() => this.showFolderPicker()}>${folder}</button>` : nothing}${this.slots.has("actions")
+          ? html`<span aria-hidden="true"> · </span>` : nothing}<slot name="actions"></slot></span>
       <input type="file" tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${many}
         ?disabled=${this.isDisabled} @change=${this.onPick} @click=${(e: Event) => e.stopPropagation()} />
       ${this.folders ? html`<input type="file" webkitdirectory tabindex="-1" aria-hidden="true" ?disabled=${this.isDisabled}
@@ -567,6 +661,13 @@ export class BkInputFile extends FormControl {
     ${this.files.length ? html`<ul class="files" part="files" aria-label=${this.i18n.t("fileList")}>
       ${repeat(this.files, (f) => f, (f, i) => this.renderFile(f, i))}
     </ul>` : nothing}
+    ${many && this.files.length ? html`<bk-bar class="footer" part="footer">
+      <span>${this.maxFiles === undefined
+        ? this.i18n.t("fileCount", { count: this.files.length })
+        : this.i18n.t("fileCountOf", { count: this.files.length, max: this.maxFiles })}</span>
+      <bk-button slot="end" class="remove-all" part="remove-all" variant="ghost" size="sm" ?disabled=${this.isDisabled}
+        @click=${this.onRemoveAll}>${this.i18n.t("fileRemoveAll")}</bk-button>
+    </bk-bar>` : nothing}
     <span class="sr-only" aria-live="polite">${this.announcement}</span>`;
   }
 }
