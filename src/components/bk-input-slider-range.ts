@@ -5,7 +5,7 @@ import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, type SliderMark } from "../internal/slider.js";
+import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles } from "../internal/styles.js";
 import "./bk-input-number.js";
@@ -51,6 +51,7 @@ type Thumb = "start" | "end";
  * @csspart track - The track.
  * @csspart fill - The filled part of the track, between the thumbs.
  * @csspart thumb - Both thumbs (`role="slider"`); also `thumb-start` and `thumb-end`.
+ * @csspart bubble - The value at a knob while the user moves it (without `show-value` and `editable`).
  * @csspart value - The printed range (`show-value`).
  * @csspart tick - A tick of `marks`, on the track.
  * @csspart marks - The row of mark labels under the track.
@@ -58,19 +59,31 @@ type Thumb = "start" | "end";
  * @csspart input - Both number fields of `editable`; also `input-start` and `input-end`.
  * @csspart hint - Hint text.
  * @cssprop --bk-input-slider-height - Height of the control row (default from `size`: --bk-control-sm|md|lg).
- * @cssprop --bk-input-slider-track - Track colour (default --bk-track).
- * @cssprop --bk-input-slider-track-height - Track thickness (default --bk-space-1).
- * @cssprop --bk-input-slider-track-radius - Track corners (default --bk-radius-full).
+ * @cssprop --bk-input-slider-track - Colour of the rail (default --bk-accent-soft with 20 % of --bk-accent-solid: a tint of the accent).
+ * @cssprop --bk-input-slider-track-height - Thickness of the rail (default from `size`: --bk-space-1, --bk-space-1-5, --bk-space-2).
+ * @cssprop --bk-input-slider-track-radius - Track corners (default: half the thickness × --bk-radius-scale, at most round).
  * @cssprop --bk-input-slider-fill - Colour of the filled part (default --bk-accent-fill: the accent, a gradient with the --bk-gradient knob).
  * @cssprop --bk-input-slider-thumb-size - Visible thumb size (default from `size`: --bk-icon-sm|md|lg).
  * @cssprop --bk-input-slider-thumb-bg - Thumb colour (default --bk-thumb).
- * @cssprop --bk-input-slider-thumb-border - Thumb border colour (default --bk-input-slider-fill, else --bk-accent-solid).
- * @cssprop --bk-input-slider-thumb-border-width - Thumb border width (default 2 × --bk-border-width).
- * @cssprop --bk-input-slider-thumb-radius - Thumb corners (default --bk-radius-full).
+ * @cssprop --bk-input-slider-thumb-border - Border colour of a knob (default --bk-line).
+ * @cssprop --bk-input-slider-thumb-dot - Colour of the dot in the centre of a knob (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-dot-size - Size of that dot (default 45 % of a knob).
+ * @cssprop --bk-input-slider-thumb-hover - Halo around a knob while the pointer is on the track (default --bk-accent-soft).
+ * @cssprop --bk-input-slider-thumb-border-width - Thumb border width (default --bk-border-width).
+ * @cssprop --bk-input-slider-thumb-radius - Thumb corners (default: half the thumb × --bk-radius-scale, at most round).
  * @cssprop --bk-input-slider-thumb-shadow - Thumb shadow (default --bk-shadow-control).
- * @cssprop --bk-input-slider-thumb-hover - Halo around a thumb on hover (default --bk-hover).
- * @cssprop --bk-input-slider-thumb-pressed - Halo around a thumb while pressed or dragged (default --bk-pressed).
- * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1).
+ * @cssprop --bk-input-slider-thumb-pressed - Halo around a knob while the user holds it (default --bk-accent-soft with 25 % of --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-grab-scale - Scale of a knob while the user holds it (default 1.15).
+ * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble and its point (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-bubble-fg - Text colour of the value bubble (default --bk-on-accent).
+ * @cssprop --bk-input-slider-bubble-gap - Space between a knob and the value bubble (default --bk-space-2).
+ * @cssprop --bk-input-slider-mark - Colour of the dots of `marks` (default --bk-accent-solid with 25 % of --bk-text: visible on the rail and on the fill).
+ * @cssprop --bk-input-slider-mark-size - Size of a dot (default half the thickness of the groove).
+ * @cssprop --bk-input-slider-mark-color - Colour of the mark labels (default --bk-text-muted).
+ * @cssprop --bk-input-slider-mark-active-color - Colour of the mark labels in the chosen part (default --bk-accent-text).
+ * @cssprop --bk-input-slider-mark-font-size - Size of the mark labels (default --bk-text-xs).
+ * @cssprop --bk-input-slider-mark-gap - Space between the thumb and the mark labels (default --bk-space-1).
+ * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1-5).
  * @cssprop --bk-input-slider-gap - Space between fields, slots, track and value (default --bk-space-inline).
  * @cssprop --bk-input-slider-value-color - Colour of the printed range (default --bk-text).
  * @cssprop --bk-input-slider-value-size - Size of the printed range (default --bk-type-small).
@@ -256,6 +269,13 @@ export class BkInputSliderRange extends FormControl {
   }
 
   /** The range formatted for the locale ("20–80"): the printed value of `show-value`. */
+  /** The longest text that the printed range can show: it keeps the width of the value. */
+  private widestText() {
+    const f = this.format;
+    const [a, b] = widestValues(this.lo, this.hi, this.step, (v) => f.format(v));
+    return b === undefined || a === b ? f.format(a) : f.formatRange(Math.min(a, b), Math.max(a, b));
+  }
+
   get valueText() {
     const f = this.format;
     return this.startValue === this.endValue ? f.format(this.startValue) : f.formatRange(this.startValue, this.endValue);
@@ -366,7 +386,7 @@ export class BkInputSliderRange extends FormControl {
         id: `thumb-${which}`, part: `thumb thumb-${which}`, pos: pos(value), value, min, max, text: f.format(value),
         disabled, dragging: this.dragging === which,
         labelledby: this.label ? `label name-${which}` : undefined, label: `${outer} ${words[which]}`.trim(),
-        describedby: desc, onKeydown: (e) => this.onKeydown(which, e),
+        describedby: desc, bubble: !this.showValue && !this.editable, onKeydown: (e) => this.onKeydown(which, e),
       });
     };
     return fieldTemplate({
@@ -377,11 +397,11 @@ export class BkInputSliderRange extends FormControl {
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>
           <div class="rail"><div class="fill" part="fill"></div>${ticksTemplate(marks, this.lo, this.hi)}</div>
           ${thumb("start")}${thumb("end")}
-          ${marksTemplate(marks, this.lo, this.hi)}
+          ${marksTemplate(marks, this.lo, this.hi, [this.startValue, this.endValue])}
         </div>
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${this.editable ? this.field("end", `${outer} ${words.end}`.trim()) : nothing}
-        ${this.showValue && !this.editable ? html`<span class="value" part="value" aria-hidden="true" aria-disabled=${this.isDisabled ? "true" : nothing}>${this.valueText}</span>` : nothing}
+        ${this.showValue && !this.editable ? valueTemplate(this.valueText, this.widestText(), this.isDisabled) : nothing}
         <span id="name-start" hidden>${words.start}</span><span id="name-end" hidden>${words.end}</span>
       </div>`,
     });

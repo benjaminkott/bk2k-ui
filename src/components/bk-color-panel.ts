@@ -275,23 +275,35 @@ export class BkColorPanel extends LitElement {
 
     .sliders { display: flex; align-items: center; gap: var(--bk-space-inline); }
     .tracks { flex: 1; min-width: 0; display: grid; }
+    /*
+     * The knob of a hue or opacity slider shows the colour: no accent dot, a neutral halo, no value bubble.
+     * The rail runs under the whole track, so the ramps start and end at the thumb centres (half a thumb in).
+     */
     bk-input-slider {
+      --_bk-color-panel-slider-thumb: var(--bk-icon-sm);
+      --_bk-color-panel-ramp-start: calc(var(--_bk-color-panel-slider-thumb) / 2);
+      --_bk-color-panel-ramp-end: calc(100% - var(--_bk-color-panel-slider-thumb) / 2);
+      --bk-input-slider-thumb-size: var(--_bk-color-panel-slider-thumb);
+      --bk-input-slider-thumb-dot: transparent;
+      --bk-input-slider-thumb-hover: var(--bk-color-panel-thumb-hover, var(--bk-hover));
+      --bk-input-slider-thumb-pressed: var(--bk-color-panel-thumb-pressed, var(--bk-pressed));
       --bk-input-slider-fill: transparent;
       --bk-input-slider-track-height: var(--bk-color-panel-track-height, var(--bk-space-3));
       --bk-input-slider-thumb-border: var(--_bk-color-panel-thumb-border);
       --bk-input-slider-thumb-shadow: 0 0 0 var(--bk-border-width) var(--_bk-color-panel-thumb-ring), var(--bk-shadow-control);
     }
+    bk-input-slider::part(bubble) { display: none; }
     .hue {
       --bk-input-slider-thumb-bg: hsl(var(--_bk-color-panel-h) 100% 50%);
-      --_bk-color-panel-hues: hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%);
-      --bk-input-slider-track: linear-gradient(to right, var(--_bk-color-panel-hues));
+      --_bk-color-panel-hue-ramp: hsl(0 100% 50%) var(--_bk-color-panel-ramp-start), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%) var(--_bk-color-panel-ramp-end);
+      --bk-input-slider-track: linear-gradient(to right, var(--_bk-color-panel-hue-ramp));
     }
-    :host(:dir(rtl)) .hue { --bk-input-slider-track: linear-gradient(to left, var(--_bk-color-panel-hues)); }
+    :host(:dir(rtl)) .hue { --bk-input-slider-track: linear-gradient(to left, var(--_bk-color-panel-hue-ramp)); }
     .alpha {
       --bk-input-slider-thumb-bg: linear-gradient(var(--_bk-color-panel-rgba), var(--_bk-color-panel-rgba)), var(--_bk-color-panel-checker), var(--bk-thumb);
-      --bk-input-slider-track: linear-gradient(to right, transparent, var(--_bk-color-panel-rgb)), var(--_bk-color-panel-checker), var(--bk-thumb);
+      --bk-input-slider-track: linear-gradient(to right, transparent var(--_bk-color-panel-ramp-start), var(--_bk-color-panel-rgb) var(--_bk-color-panel-ramp-end)), var(--_bk-color-panel-checker), var(--bk-thumb);
     }
-    :host(:dir(rtl)) .alpha { --bk-input-slider-track: linear-gradient(to left, transparent, var(--_bk-color-panel-rgb)), var(--_bk-color-panel-checker), var(--bk-thumb); }
+    :host(:dir(rtl)) .alpha { --bk-input-slider-track: linear-gradient(to left, transparent var(--_bk-color-panel-ramp-start), var(--_bk-color-panel-rgb) var(--_bk-color-panel-ramp-end)), var(--_bk-color-panel-checker), var(--bk-thumb); }
     /* The preview shows the colour over the checkerboard, so an opacity below 100% shows. */
     .preview {
       flex: none; inline-size: var(--bk-color-panel-preview-size, var(--bk-control-md)); block-size: var(--bk-color-panel-preview-size, var(--bk-control-md));

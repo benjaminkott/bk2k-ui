@@ -8,13 +8,29 @@ import { live } from "lit/directives/live.js";
  * templates of a thumb and of a number field.
  *
  * Positions are custom properties: the row sets `--_bk-slider-from`/`--_bk-slider-to` (the filled part, 0–1), each
- * thumb `--_bk-slider-pos` (0–1). The rail and the thumb positions run between the thumb centres at both
- * ends, so a thumb never leaves the track.
+ * thumb `--_bk-slider-pos` (0–1). The rail runs over the whole track, so every size starts and ends at the
+ * same edge. The thumb centres and the ends of the fill run between half a thumb from each end, so a thumb
+ * never leaves the rail.
  */
 export const sliderStyles = css`
-  :host { display: block; --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-md)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-md)); }
-  :host([size="sm"]) { --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-sm)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-sm)); }
-  :host([size="lg"]) { --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-lg)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-lg)); }
+  /* Round at the default --bk-radius-scale; a look with sharper corners makes the thumb and the rail squarer, as the switch. */
+  :host { --_bk-slider-thumb-radius: var(--bk-input-slider-thumb-radius, calc(var(--_bk-slider-thumb) / 2 * min(1, var(--bk-radius-scale)))); }
+  :host {
+    display: block; --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-md)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-md));
+    --_bk-slider-track-h: var(--bk-input-slider-track-height, var(--bk-space-1-5));
+  }
+  :host([size="sm"]) {
+    --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-sm)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-sm));
+    --_bk-slider-track-h: var(--bk-input-slider-track-height, var(--bk-space-1));
+  }
+  :host([size="lg"]) {
+    --_bk-slider-thumb: var(--bk-input-slider-thumb-size, var(--bk-icon-lg)); --_bk-slider-h: var(--bk-input-slider-height, var(--bk-control-lg));
+    --_bk-slider-track-h: var(--bk-input-slider-track-height, var(--bk-space-2));
+  }
+  /* Under the pointer the knob shows a soft accent halo (--_bk-slider-ring); the whole track takes the pointer. */
+  @media (hover: hover) {
+    :host(:not([disabled])) .track:hover .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-hover, var(--bk-accent-soft)); }
+  }
   .row {
     display: flex; align-items: center; gap: var(--bk-input-slider-gap, var(--bk-space-inline)); min-height: var(--_bk-slider-h);
   }
@@ -25,14 +41,21 @@ export const sliderStyles = css`
     position: relative; flex: 1; min-width: 0; align-self: stretch; cursor: pointer; touch-action: none;
     -webkit-tap-highlight-color: transparent; user-select: none;
   }
-  /* The rail runs between the thumb centres at both ends. */
+  /*
+   * The rail runs over the whole track: a soft tint of the accent, which the accent fill covers. A position
+   * p (0–1) lies at half a thumb plus p of the rest: --_bk-slider-run is that rest.
+   */
   .rail {
-    position: absolute; inset-inline: calc(var(--_bk-slider-thumb) / 2); top: 50%; translate: 0 -50%;
-    height: var(--bk-input-slider-track-height, var(--bk-space-1)); border-radius: var(--bk-input-slider-track-radius, var(--bk-radius-full));
-    background: var(--bk-input-slider-track, var(--bk-track)); overflow: hidden;
+    --_bk-slider-run: calc(100% - var(--_bk-slider-thumb));
+    position: absolute; inset-inline: 0; top: 50%; translate: 0 -50%; height: var(--_bk-slider-track-h);
+    border-radius: var(--bk-input-slider-track-radius, calc(var(--_bk-slider-track-h) / 2 * min(1, var(--bk-radius-scale))));
+    background: var(--bk-input-slider-track, color-mix(in oklch, var(--bk-accent-soft), var(--bk-accent-solid) 20%)); overflow: hidden;
   }
+  /* The fill of one value starts at the start of the rail (--_bk-slider-from is unset); a range fills between its thumb centres. */
   .fill {
-    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_bk-slider-from) * 100%); width: calc((var(--_bk-slider-to) - var(--_bk-slider-from)) * 100%);
+    position: absolute; inset-block: 0;
+    inset-inline-start: var(--_bk-slider-from-at, calc(var(--_bk-slider-thumb) / 2 + var(--_bk-slider-from) * var(--_bk-slider-run)));
+    inset-inline-end: calc(100% - var(--_bk-slider-thumb) / 2 - var(--_bk-slider-to) * var(--_bk-slider-run));
     background: var(--bk-input-slider-fill, var(--bk-accent-fill));
   }
   /* The thumb element is at least the minimum target; the visible knob sits inside it. */
@@ -40,42 +63,82 @@ export const sliderStyles = css`
     --_bk-slider-hit: max(var(--_bk-slider-thumb), var(--bk-target-min));
     position: absolute; top: 50%; inset-inline-start: calc(var(--_bk-slider-pos) * (100% - var(--_bk-slider-thumb)) + var(--_bk-slider-thumb) / 2);
     width: var(--_bk-slider-hit); height: var(--_bk-slider-hit); translate: -50% -50%;
-    display: grid; place-items: center; border-radius: var(--bk-input-slider-thumb-radius, var(--bk-radius-full)); outline: none;
+    display: grid; place-items: center; border-radius: var(--_bk-slider-thumb-radius); outline: none;
   }
   :host(:dir(rtl)) .thumb { translate: 50% -50%; }
   /* The thumb in use lies on top of the other one. */
   .thumb.dragging, .thumb:focus-visible { z-index: 1; }
-  /* The halo (--_bk-slider-ring) shows hover and press; it is transparent at rest. */
+  /*
+   * The knob: a white disc with a soft edge and a shadow, and an accent dot in its centre. While the user
+   * holds it, it grows a little and the halo gets stronger.
+   */
+  /*
+   * The dot is a radial gradient in the background of the knob, not an element: a gradient stays concentric,
+   * while a child element snaps to other pixels than the knob. With closest-side, 100 % is half the knob, so
+   * a stop at the dot size gives a dot of that share of the knob.
+   */
   .knob {
-    width: var(--_bk-slider-thumb); height: var(--_bk-slider-thumb); border-radius: var(--bk-input-slider-thumb-radius, var(--bk-radius-full));
-    background: var(--bk-input-slider-thumb-bg, var(--bk-thumb));
-    border: var(--bk-input-slider-thumb-border-width, calc(2 * var(--bk-border-width))) solid var(--bk-input-slider-thumb-border, var(--bk-input-slider-fill, var(--bk-accent-solid)));
-    box-shadow: 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1)) var(--_bk-slider-ring, transparent), var(--bk-input-slider-thumb-shadow, var(--bk-shadow-control));
-    transition: box-shadow var(--bk-duration-fast);
+    --_bk-slider-dot: var(--bk-input-slider-thumb-dot-size, 45%);
+    width: var(--_bk-slider-thumb); height: var(--_bk-slider-thumb); border-radius: var(--_bk-slider-thumb-radius);
+    background:
+      radial-gradient(circle closest-side, var(--bk-input-slider-thumb-dot, var(--bk-accent-solid)) calc(var(--_bk-slider-dot) - 4%), transparent var(--_bk-slider-dot)),
+      var(--bk-input-slider-thumb-bg, var(--bk-thumb));
+    border: var(--bk-input-slider-thumb-border-width, var(--bk-border-width)) solid var(--bk-input-slider-thumb-border, var(--bk-line));
+    box-shadow: 0 0 0 var(--bk-input-slider-halo, var(--bk-space-1-5)) var(--_bk-slider-ring, transparent), var(--bk-input-slider-thumb-shadow, var(--bk-shadow-control));
+    transition: box-shadow var(--bk-duration-fast), scale var(--bk-duration-fast) var(--bk-ease);
   }
-  @media (hover: hover) {
-    :host(:not([disabled])) .thumb:hover .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-hover, var(--bk-hover)); }
+  .thumb.dragging .knob, :host(:not([disabled])) .thumb:active .knob {
+    --_bk-slider-ring: var(--bk-input-slider-thumb-pressed, color-mix(in oklch, var(--bk-accent-soft), var(--bk-accent-solid) 25%));
+    scale: var(--bk-input-slider-thumb-grab-scale, 1.15);
   }
-  .thumb.dragging .knob, :host(:not([disabled])) .thumb:active .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-pressed, var(--bk-pressed)); }
+  /*
+   * The bubble shows the value above the knob while the user drags it or moves it with the keyboard, when
+   * the value does not stand beside the track. An accent label with a point to the knob. The thumb names
+   * the value for screen readers, so the bubble is hidden from them.
+   */
+  .bubble {
+    --_bk-slider-bubble-bg: var(--bk-input-slider-bubble-bg, var(--bk-accent-solid));
+    position: absolute; left: 50%; bottom: calc(50% + var(--_bk-slider-thumb) / 2 + var(--bk-input-slider-bubble-gap, var(--bk-space-2)));
+    translate: -50% 0; padding: var(--bk-space-0) var(--bk-space-1-5); border-radius: var(--bk-radius-sm); white-space: nowrap; pointer-events: none;
+    background: var(--_bk-slider-bubble-bg); color: var(--bk-input-slider-bubble-fg, var(--bk-on-accent)); box-shadow: var(--bk-shadow-control);
+    font-size: var(--bk-text-xs); line-height: var(--bk-leading-tight); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums;
+    opacity: 0; scale: 0.9; transform-origin: bottom center; transition: opacity var(--bk-duration-fast), scale var(--bk-duration-fast) var(--bk-ease);
+  }
+  /* The point: a small square turned by 45 degrees, half under the label. */
+  .bubble::after {
+    content: ""; position: absolute; left: 50%; top: 100%; inline-size: var(--bk-space-1-5); block-size: var(--bk-space-1-5);
+    translate: -50% -50%; rotate: 45deg; background: var(--_bk-slider-bubble-bg);
+  }
+  .thumb.dragging .bubble, .thumb:focus-visible .bubble { opacity: 1; scale: 1; }
   .thumb:focus-visible .knob { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  /*
+   * The printed value keeps the width of the widest value it can show: an invisible copy of that value lies
+   * in the same grid cell. So the track does not jump when the value gets longer ("20–90", "20–100").
+   */
   .value {
-    flex: none; min-width: var(--bk-input-slider-value-min-width, 4ch); text-align: end; font-variant-numeric: tabular-nums;
+    flex: none; display: inline-grid; justify-items: end; min-width: var(--bk-input-slider-value-min-width, 4ch); text-align: end; font-variant-numeric: tabular-nums;
     font-size: var(--bk-input-slider-value-size, var(--bk-type-small)); color: var(--bk-input-slider-value-color, var(--bk-text));
   }
+  .value > span { grid-area: 1 / 1; }
+  .value-size { visibility: hidden; }
   :host([size="lg"]) .value { font-size: var(--bk-input-slider-value-size, var(--bk-type-body)); }
   /* Marks: a tick on the rail for each mark, its label under the track. The row makes room for the labels. */
   :host { --_bk-slider-mark-fs: var(--bk-input-slider-mark-font-size, var(--bk-text-xs)); --_bk-slider-mark-gap: var(--bk-input-slider-mark-gap, var(--bk-space-1)); }
   .row.marked { margin-block-end: max(0px, calc(var(--_bk-slider-thumb) / 2 + var(--_bk-slider-mark-gap) + 1.4 * var(--_bk-slider-mark-fs) - var(--_bk-slider-h) / 2)); }
+  /* A mark is a dot on the rail: accent on the soft part, a darker accent on the fill. */
   .tick {
-    position: absolute; inset-block: 0; inset-inline-start: calc(var(--_bk-slider-at) * 100%); translate: -50% 0; inline-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
-    background: var(--bk-input-slider-mark, var(--bk-line-strong));
+    position: absolute; top: 50%; inset-inline-start: calc(var(--_bk-slider-thumb) / 2 + var(--_bk-slider-at) * var(--_bk-slider-run)); translate: -50% -50%;
+    inline-size: var(--bk-input-slider-mark-size, calc(var(--_bk-slider-track-h) / 2)); block-size: var(--bk-input-slider-mark-size, calc(var(--_bk-slider-track-h) / 2));
+    border-radius: var(--bk-radius-full); background: var(--bk-input-slider-mark, color-mix(in oklch, var(--bk-accent-solid), var(--bk-text) 25%));
   }
-  :host(:dir(rtl)) .tick { translate: 50% 0; }
+  :host(:dir(rtl)) .tick { translate: 50% -50%; }
   .marks { position: absolute; inset-inline: calc(var(--_bk-slider-thumb) / 2); inset-block-start: calc(50% + var(--_bk-slider-thumb) / 2 + var(--_bk-slider-mark-gap)); pointer-events: none; }
   .mark-label {
     position: absolute; inset-inline-start: calc(var(--_bk-slider-at) * 100%); translate: -50% 0; white-space: nowrap; line-height: 1.4;
     font-size: var(--_bk-slider-mark-fs); font-variant-numeric: tabular-nums; color: var(--bk-input-slider-mark-color, var(--bk-text-muted));
   }
+  /* The labels of the marks in the chosen part take the accent. */
+  .mark-label.in { color: var(--bk-input-slider-mark-active-color, var(--bk-accent-text)); }
   :host(:dir(rtl)) .mark-label { translate: 50% 0; }
   :host([disabled]) .marks { opacity: var(--bk-disabled-opacity); }
   /*
@@ -88,18 +151,25 @@ export const sliderStyles = css`
   }
   :host([orientation="vertical"]) .track { flex: 1; min-height: 0; align-self: center; inline-size: var(--_bk-slider-h); }
   :host([orientation="vertical"]) .rail {
-    inset-inline: auto; inset-block: calc(var(--_bk-slider-thumb) / 2); left: 50%; translate: -50% 0;
-    width: var(--bk-input-slider-track-height, var(--bk-space-1)); height: auto;
+    inset-inline: auto; inset-block: 0; left: 50%; translate: -50% 0;
+    width: var(--_bk-slider-track-h); height: auto;
   }
   :host([orientation="vertical"]) .fill {
-    inset-inline: 0; inset-block-start: auto; inset-block-end: calc(var(--_bk-slider-from) * 100%); width: auto; height: calc((var(--_bk-slider-to) - var(--_bk-slider-from)) * 100%);
+    inset-inline: 0;
+    inset-block-end: var(--_bk-slider-from-at, calc(var(--_bk-slider-thumb) / 2 + var(--_bk-slider-from) * var(--_bk-slider-run)));
+    inset-block-start: calc(100% - var(--_bk-slider-thumb) / 2 - var(--_bk-slider-to) * var(--_bk-slider-run));
   }
   :host([orientation="vertical"]) .thumb {
     top: auto; inset-inline-start: auto; left: 50%; bottom: calc(var(--_bk-slider-pos) * (100% - var(--_bk-slider-thumb)) + var(--_bk-slider-thumb) / 2); translate: -50% 50%;
   }
   :host([orientation="vertical"]) .tick {
-    inset-inline: 0; inset-block: auto; bottom: calc(var(--_bk-slider-at) * 100%); translate: 0 50%; inline-size: auto; block-size: var(--bk-input-slider-mark-size, var(--bk-border-width));
+    top: auto; inset-inline-start: auto; left: 50%; bottom: calc(var(--_bk-slider-thumb) / 2 + var(--_bk-slider-at) * var(--_bk-slider-run)); translate: -50% 50%;
   }
+  /* A vertical slider shows the bubble beside the knob, at the side of the mark labels. */
+  :host([orientation="vertical"]) .bubble {
+    left: calc(50% + var(--_bk-slider-thumb) / 2 + var(--bk-input-slider-bubble-gap, var(--bk-space-2))); bottom: 50%; translate: 0 50%; transform-origin: left center;
+  }
+  :host([orientation="vertical"]) .bubble::after { left: 0; top: 50%; }
   :host([orientation="vertical"]) .row.marked { margin-block-end: 0; }
   :host([orientation="vertical"]) .marks {
     inset-inline: auto; inset-block: calc(var(--_bk-slider-thumb) / 2); left: calc(50% + var(--_bk-slider-thumb) / 2 + var(--_bk-slider-mark-gap));
@@ -115,6 +185,7 @@ export const sliderStyles = css`
     .rail { background: GrayText; }
     .fill { background: Highlight; }
     .knob { background: ButtonFace; border-color: ButtonText; }
+    .bubble, .bubble::after { background: Canvas; color: CanvasText; outline: 1px solid CanvasText; }
     :host([disabled]) .fill, :host([disabled]) .knob { background: GrayText; border-color: GrayText; }
   }
 `;
@@ -203,6 +274,8 @@ export function followPointer(e: PointerEvent, track: HTMLElement, move: (x: num
 export function thumbTemplate(o: {
   id: string; part: string; pos: number; value: number; min: number; max: number; text: string;
   disabled: boolean; dragging: boolean; labelledby?: string; label?: string; describedby?: string; vertical?: boolean;
+  /** Shows the value in a bubble at the knob while the user moves it (when the value does not stand beside the track). */
+  bubble?: boolean;
   onKeydown: (e: KeyboardEvent) => void;
 }) {
   return html`<div class="thumb ${o.dragging ? "dragging" : ""}" part=${o.part} id=${o.id} role="slider" tabindex=${o.disabled ? "-1" : "0"}
@@ -211,7 +284,7 @@ export function thumbTemplate(o: {
     aria-orientation=${o.vertical ? "vertical" : "horizontal"} aria-disabled=${o.disabled ? "true" : "false"}
     aria-labelledby=${ifDefined(o.labelledby)} aria-label=${ifDefined(o.labelledby ? undefined : o.label || undefined)}
     aria-describedby=${ifDefined(o.describedby)}
-    @keydown=${o.onKeydown}><span class="knob"></span></div>`;
+    @keydown=${o.onKeydown}><span class="knob"></span>${o.bubble ? html`<span class="bubble" part="bubble" aria-hidden="true">${o.text}</span>` : nothing}</div>`;
 }
 
 /**
@@ -244,6 +317,20 @@ export function inputTemplate(o: {
     @input=${onInput} @change=${onChange} @keydown=${onKeydown}></bk-input-number>`;
 }
 
+/**
+ * The values whose text is the widest of a range: the ends, and one step inside each end (a step can add
+ * decimals, "0.75" next to "1"). The printed value reserves the width of the longest one.
+ */
+export function widestValues(lo: number, hi: number, step: number, format: (v: number) => string): number[] {
+  const all = [lo, hi, ...(step > 0 && hi - lo > step ? [lo + step, hi - step] : [])];
+  return all.sort((a, b) => format(b).length - format(a).length);
+}
+
+/** The printed value of `show-value`, with an invisible copy of the widest text that keeps its width. */
+export function valueTemplate(text: string, widest: string, disabled: boolean) {
+  return html`<span class="value" part="value" aria-hidden="true" aria-disabled=${disabled ? "true" : nothing}><span>${text}</span><span class="value-size">${widest}</span></span>`;
+}
+
 /** A mark of a slider: a tick on the rail and, with a `label`, text under the track. */
 export interface SliderMark { value: number; label?: string }
 
@@ -267,11 +354,14 @@ export function ticksTemplate(marks: SliderMark[], lo: number, hi: number) {
 }
 
 /** The labels of the marks, for the `.track`. Decorative: the thumb announces the value. */
-export function marksTemplate(marks: SliderMark[], lo: number, hi: number) {
+export function marksTemplate(marks: SliderMark[], lo: number, hi: number, chosen?: [number, number]) {
   const span = hi - lo;
   const labelled = marks.filter((m) => m.label);
+  // A label in the chosen part (`chosen`: from, to) takes the accent.
+  const inside = (v: number) => !!chosen && v >= chosen[0] && v <= chosen[1];
   return labelled.length
-    ? html`<div class="marks" part="marks" aria-hidden="true">${labelled.map((m) => html`<span class="mark-label" part="mark" style="--_bk-slider-at: ${span > 0 ? (m.value - lo) / span : 0}">${m.label}</span>`)}</div>`
+    ? html`<div class="marks" part="marks" aria-hidden="true">${labelled.map((m) => html`<span class="mark-label ${inside(m.value) ? "in" : ""}" part="mark"
+        style="--_bk-slider-at: ${span > 0 ? (m.value - lo) / span : 0}">${m.label}</span>`)}</div>`
     : nothing;
 }
 

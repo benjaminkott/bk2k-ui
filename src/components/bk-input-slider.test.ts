@@ -167,7 +167,8 @@ describe("bk-input-slider", () => {
 
   it("show-value prints the value with Intl in the locale; it is the aria-valuetext", async () => {
     const el = await mount(`<bk-input-slider lang="de" show-value min="0" max="2" step="0.05" value="0.95"></bk-input-slider>`);
-    const out = el.shadowRoot!.querySelector("[part=value]")!;
+    // The first child is the value; the second is an invisible copy of the widest value, which keeps the width.
+    const out = el.shadowRoot!.querySelector("[part=value] > span")!;
     expect(out.textContent).toBe("0,95");
     expect(thumb(el).getAttribute("aria-valuetext")).toBe("0,95");
     el.formatOptions = { style: "percent" };

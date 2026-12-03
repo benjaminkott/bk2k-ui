@@ -153,12 +153,21 @@ describe("bk-input-slider-range", () => {
 
   it("show-value prints the range with Intl in the locale", async () => {
     const el = await mount(`<bk-input-slider-range lang="de" show-value min="0" max="1000" step="50" start-value="100" end-value="1500"></bk-input-slider-range>`);
-    const out = el.shadowRoot!.querySelector("[part=value]")!;
+    const out = el.shadowRoot!.querySelector("[part=value] > span")!;
     expect(out.textContent).toMatch(/^100\s?–\s?1\.000$/);
     el.formatOptions = { style: "currency", currency: "EUR", maximumFractionDigits: 0 };
     await el.updateComplete;
     expect(out.textContent).toMatch(/^100\s?–\s?1\.000\s€$/);
     expect(thumbs(el)[1].getAttribute("aria-valuetext")).toMatch(/^1\.000\s€$/);
+  });
+
+  it("show-value keeps its width, so the track does not jump when the value gets longer", async () => {
+    const el = await mount(`<bk-input-slider-range aria-label="Price" show-value min="0" max="100" step="10" start-value="20" end-value="90"></bk-input-slider-range>`);
+    const rail = () => el.shadowRoot!.querySelector(".rail")!.getBoundingClientRect().width;
+    const before = rail();
+    el.endValue = 100;
+    await el.updateComplete;
+    expect(rail()).toBe(before);
   });
 
   describe("editable", () => {

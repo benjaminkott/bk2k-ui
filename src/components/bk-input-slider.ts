@@ -1,11 +1,11 @@
-import { css, html, nothing, type PropertyValues } from "lit";
+import { html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
-import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, type SliderMark } from "../internal/slider.js";
+import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
 import { base, controlIcon, fieldStyles } from "../internal/styles.js";
 import "./bk-input-number.js";
@@ -56,6 +56,7 @@ import "./bk-input-number.js";
  * @csspart track - The track.
  * @csspart fill - The filled part of the track, from `min` to the value.
  * @csspart thumb - The thumb (`role="slider"`), takes focus.
+ * @csspart bubble - The value at the knob while the user moves it (without `show-value` and `editable`).
  * @csspart value - The printed value (`show-value`).
  * @csspart tick - A tick of `marks`, on the track.
  * @csspart marks - The row of mark labels under the track.
@@ -63,22 +64,29 @@ import "./bk-input-number.js";
  * @csspart input - The `bk-input-number` of `editable`.
  * @csspart hint - Hint text.
  * @cssprop --bk-input-slider-height - Height of the control row (default from `size`: --bk-control-sm|md|lg).
- * @cssprop --bk-input-slider-track - Track colour (default --bk-track).
- * @cssprop --bk-input-slider-track-height - Track thickness (default --bk-space-1).
- * @cssprop --bk-input-slider-track-radius - Track corners (default --bk-radius-full).
+ * @cssprop --bk-input-slider-track - Colour of the rail (default --bk-accent-soft with 20 % of --bk-accent-solid: a tint of the accent).
+ * @cssprop --bk-input-slider-track-height - Thickness of the rail (default from `size`: --bk-space-1, --bk-space-1-5, --bk-space-2).
+ * @cssprop --bk-input-slider-track-radius - Track corners (default: half the thickness × --bk-radius-scale, at most round).
  * @cssprop --bk-input-slider-fill - Colour of the filled part (default --bk-accent-fill: the accent, a gradient with the --bk-gradient knob).
  * @cssprop --bk-input-slider-thumb-size - Visible thumb size (default from `size`: --bk-icon-sm|md|lg).
  * @cssprop --bk-input-slider-thumb-bg - Thumb colour (default --bk-thumb).
- * @cssprop --bk-input-slider-thumb-border - Thumb border colour (default --bk-input-slider-fill, else --bk-accent-solid).
- * @cssprop --bk-input-slider-thumb-border-width - Thumb border width (default 2 × --bk-border-width).
- * @cssprop --bk-input-slider-thumb-radius - Thumb corners (default --bk-radius-full).
+ * @cssprop --bk-input-slider-thumb-border - Border colour of the knob (default --bk-line).
+ * @cssprop --bk-input-slider-thumb-dot - Colour of the dot in the centre of the knob (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-dot-size - Size of that dot (default 45 % of the knob).
+ * @cssprop --bk-input-slider-thumb-hover - Halo around the knob while the pointer is on the track (default --bk-accent-soft).
+ * @cssprop --bk-input-slider-thumb-border-width - Thumb border width (default --bk-border-width).
+ * @cssprop --bk-input-slider-thumb-radius - Thumb corners (default: half the thumb × --bk-radius-scale, at most round).
  * @cssprop --bk-input-slider-thumb-shadow - Thumb shadow (default --bk-shadow-control).
- * @cssprop --bk-input-slider-thumb-hover - Halo around the thumb on hover (default --bk-hover).
- * @cssprop --bk-input-slider-thumb-pressed - Halo around the thumb while pressed or dragged (default --bk-pressed).
- * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1).
- * @cssprop --bk-input-slider-mark - Colour of the ticks of `marks` (default --bk-line-strong).
- * @cssprop --bk-input-slider-mark-size - Width of a tick (default --bk-border-width).
+ * @cssprop --bk-input-slider-thumb-pressed - Halo around the knob while the user holds it (default --bk-accent-soft with 25 % of --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-grab-scale - Scale of the knob while the user holds it (default 1.15).
+ * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1-5).
+ * @cssprop --bk-input-slider-mark - Colour of the dots of `marks` (default --bk-accent-solid with 25 % of --bk-text: visible on the rail and on the fill).
+ * @cssprop --bk-input-slider-mark-size - Size of a dot (default half the thickness of the groove).
+ * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble and its point (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-bubble-fg - Text colour of the value bubble (default --bk-on-accent).
+ * @cssprop --bk-input-slider-bubble-gap - Space between the knob and the value bubble (default --bk-space-2).
  * @cssprop --bk-input-slider-mark-color - Colour of the mark labels (default --bk-text-muted).
+ * @cssprop --bk-input-slider-mark-active-color - Colour of the mark labels in the chosen part (default --bk-accent-text).
  * @cssprop --bk-input-slider-mark-font-size - Size of the mark labels (default --bk-text-xs).
  * @cssprop --bk-input-slider-mark-gap - Space between the thumb and the mark labels (default --bk-space-1).
  * @cssprop --bk-input-slider-length - Length of the control column with `orientation="vertical"` (default 4 × the control height).
@@ -174,13 +182,7 @@ export class BkInputSlider extends FormControl {
     if (this.defaultValue === undefined && this.hasAttribute("value")) this.defaultValue = Number(this.getAttribute("value"));
   }
 
-  static styles = [base, fieldStyles, controlIcon, sliderStyles, css`
-    /* One thumb: hover and press anywhere on the track light it up. */
-    @media (hover: hover) {
-      :host(:not([disabled])) .track:hover .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-hover, var(--bk-hover)); }
-    }
-    :host(:not([disabled])) .track:active .knob { --_bk-slider-ring: var(--bk-input-slider-thumb-pressed, var(--bk-pressed)); }
-  `];
+  static styles = [base, fieldStyles, controlIcon, sliderStyles];
 
   private get lo() { return Math.min(this.min, this.max); }
   private get hi() { return Math.max(this.min, this.max); }
@@ -238,6 +240,12 @@ export class BkInputSlider extends FormControl {
   /** The value formatted for the locale: the printed value and `aria-valuetext`. */
   get valueText() {
     return new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(this.value);
+  }
+
+  /** The longest text that the printed value can show: it keeps the width of the value. */
+  private widestText() {
+    const f = new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step));
+    return f.format(widestValues(this.lo, this.hi, this.step, (v) => f.format(v))[0]);
   }
 
   /** Sets a new value from user input; fires `input` when it changed. */
@@ -310,7 +318,7 @@ export class BkInputSlider extends FormControl {
     const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(v));
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
-      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_bk-slider-from: 0; --_bk-slider-to: ${pos}">
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_bk-slider-from: 0; --_bk-slider-from-at: 0px; --_bk-slider-to: ${pos}">
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>
@@ -318,13 +326,14 @@ export class BkInputSlider extends FormControl {
           ${thumbTemplate({
             id: "thumb", part: "thumb", pos, value: this.value, min: this.lo, max: this.hi, text, disabled, dragging: this.dragging,
             labelledby: this.label ? "label" : undefined, label: this.forwardedName,
-            describedby: describedBy(this.hint, this.validationText), vertical: this.orientation === "vertical", onKeydown: (e) => this.onKeydown(e),
+            describedby: describedBy(this.hint, this.validationText), vertical: this.orientation === "vertical",
+            bubble: !this.showValue && !this.editable, onKeydown: (e) => this.onKeydown(e),
           })}
-          ${marksTemplate(marks, this.lo, this.hi)}
+          ${marksTemplate(marks, this.lo, this.hi, [this.lo, this.value])}
         </div>
         <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
         ${before ? nothing : field}
-        ${this.showValue && !this.editable ? html`<span class="value" part="value" aria-hidden="true" aria-disabled=${disabled ? "true" : nothing}>${text}</span>` : nothing}
+        ${this.showValue && !this.editable ? valueTemplate(text, this.widestText(), disabled) : nothing}
       </div>`,
     });
   }

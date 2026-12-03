@@ -39,6 +39,7 @@ import { ToggleControl } from "../internal/toggle-control.js";
  * @cssprop --bk-switch-state-size - Size of the state text (default --bk-text-2xs).
  * @cssprop --bk-switch-state-weight - Weight of the state text (default --bk-weight-semibold).
  * @cssprop --bk-switch-inset - Space between track edge and knob (default --bk-space-0).
+ * @cssprop --bk-switch-radius - Corner radius of the track; the thumb follows it (default: half the height × --bk-radius-scale, at most round).
  * @fires input - When toggled.
  * @fires change - When toggled.
  *
@@ -80,14 +81,16 @@ export class BkSwitch extends ToggleControl {
     }
     .indicator {
       --_bk-switch-inset: var(--bk-switch-inset, var(--bk-space-0));
-      flex: none; width: var(--_bk-switch-w); height: var(--_bk-switch-h); border-radius: var(--bk-radius-full);
+      /* Round at the default --bk-radius-scale; a look with sharper corners makes the track and the thumb squarer. */
+      --_bk-switch-radius: var(--bk-switch-radius, calc(var(--_bk-switch-h) / 2 * min(1, var(--bk-radius-scale))));
+      flex: none; width: var(--_bk-switch-w); height: var(--_bk-switch-h); border-radius: var(--_bk-switch-radius);
       background: var(--bk-switch-track, var(--bk-line-mid)); box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-switch-border, var(--bk-line-strong));
       transition: background-color var(--bk-duration) var(--bk-ease);
     }
     .thumb {
       position: absolute; top: var(--_bk-switch-inset); inset-inline-start: var(--_bk-switch-inset);
       width: calc(var(--_bk-switch-h) - 2 * var(--_bk-switch-inset)); height: calc(var(--_bk-switch-h) - 2 * var(--_bk-switch-inset));
-      border-radius: 50%; background: var(--bk-switch-thumb, var(--bk-thumb)); box-shadow: var(--bk-switch-thumb-shadow, var(--bk-shadow-control));
+      border-radius: max(0px, calc(var(--_bk-switch-radius) - var(--_bk-switch-inset))); background: var(--bk-switch-thumb, var(--bk-thumb)); box-shadow: var(--bk-switch-thumb-shadow, var(--bk-shadow-control));
       transition: translate var(--bk-duration) var(--bk-ease);
     }
     @media (hover: hover) { :host(:not([disabled]):not(:state(disabled)):not([checked])) label:hover .indicator { box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-switch-border-hover, var(--bk-line-hover)); } }
