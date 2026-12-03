@@ -57,6 +57,10 @@ const ICONS = {
   "shopping-bag": "shopping_bag", "shopping-cart": "shopping_cart", "local-shipping": "local_shipping", "location-on": "location_on",
   "storefront": "storefront", "credit-card": "credit_card", "sell": "sell", "receipt": "receipt_long", "redeem": "redeem",
   "inventory": "inventory_2", "verified": "verified", "call": "call", "chair": "chair", "eco": "eco",
+  // Media: the controls of bk-video. Quotes: bk-testimonial. Announcements: bk-banner.
+  "pause": "pause", "pause-fill": "pause-fill", "volume-up": "volume_up", "volume-off": "volume_off",
+  "closed-caption": "closed_caption", "closed-caption-fill": "closed_caption-fill",
+  "fullscreen": "fullscreen", "fullscreen-exit": "fullscreen_exit", "format-quote": "format_quote-fill", "campaign": "campaign",
 };
 
 const entries = Object.entries(ICONS).map(([name, file]) => {

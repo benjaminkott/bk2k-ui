@@ -141,6 +141,7 @@ export const RTL_STORIES = [
   "layout-split--",
   "layout-split-grid--",
   "display-carousel--",
+  "display-video--",
 ];
 export const isRtlStory = (id) => RTL_STORIES.some((p) => id.startsWith(p));
 

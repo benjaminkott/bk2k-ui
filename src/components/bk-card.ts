@@ -194,6 +194,8 @@ export class BkCard extends LitElement {
       :host([tone]) .card { border-color: CanvasText; }
     }
     .media { position: relative; overflow: hidden; aspect-ratio: var(--_bk-card-ratio, var(--bk-card-media-ratio, auto)); background: var(--bk-card-media-bg, transparent); }
+    /* Media runs to the edges of the card: a picture or a video in it has no corners of its own. */
+    .media { --bk-radius-container: 0px; }
     .pic::slotted(*) { display: block; width: 100%; height: 100%; object-fit: var(--bk-card-media-fit, cover); }
     .overlay {
       position: absolute; inset-block-start: var(--bk-card-overlay-inset, var(--bk-space-2));
