@@ -63,12 +63,9 @@ export const homePage = () => html`
   </bk-page-section>
 
   <bk-page-section width="narrow">
-    <figure>
-      <bk-stack>
-        <bk-text variant="h2" level="2">“${testimonial.quote}”</bk-text>
-        <figcaption><bk-item description=${testimonial.role}><bk-avatar slot="start" name=${testimonial.name} decorative></bk-avatar>${testimonial.name}</bk-item></figcaption>
-      </bk-stack>
-    </figure>
+    <bk-testimonial size="lg" name=${testimonial.name} byline=${testimonial.role}>
+      ${testimonial.quote}<bk-avatar slot="avatar" name=${testimonial.name} decorative></bk-avatar>
+    </bk-testimonial>
   </bk-page-section>
 
   <bk-page-section>

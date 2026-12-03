@@ -78,6 +78,7 @@ export * from "./components/bk-input-inline.js";
 export * from "./components/bk-image-viewer.js";
 export * from "./components/bk-picture.js";
 export * from "./components/bk-video.js";
+export * from "./components/bk-testimonial.js";
 export * from "./components/bk-image-crop.js";
 export * from "./components/bk-input-text.js";
 export * from "./components/bk-item-group.js";
