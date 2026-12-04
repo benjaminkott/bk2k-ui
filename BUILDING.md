@@ -272,6 +272,14 @@ reviews what the agent changed, and sees the result beside the conversation.
 **Stories:** `Patterns/Agents`, `Patterns/Conversation`, `Examples/Workbench`.
 
 ```html
+<!-- A session: project and branch, title, status, the conversation, the composer. -->
+<bk-card heading="Order total rounding" level="2">
+  <bk-text slot="eyebrow" variant="small" muted>storefront · <bk-text variant="inherit" mono>fix/total-rounding</bk-text></bk-text>
+  <bk-chip slot="actions" size="sm" tone="info" dot>Running</bk-chip>
+  <bk-message-list label="Conversation">…</bk-message-list>
+  <bk-composer slot="footer" busy label="Message to the Assistant">…</bk-composer>
+</bk-card>
+
 <!-- The start: the suggestions fill the composer. -->
 <bk-empty-state icon="forum" heading="What do you want to change?">
   The Assistant makes a plan and asks before it changes a file.
@@ -333,6 +341,23 @@ reviews what the agent changed, and sees the result beside the conversation.
   </bk-select>
 </bk-item>
 
+<!-- The header of a session: the status as a chip, the facts in the meta row. -->
+<bk-page-header heading="Order total rounding" level="1">
+  <bk-chip slot="badges" size="sm" tone="attention" dot>Waits for you</bk-chip>
+  <span slot="meta">storefront</span>
+  <bk-text slot="meta" variant="inherit" mono>fix/total-rounding</bk-text>
+  <bk-button slot="actions" size="sm" icon="stop-circle">Stop</bk-button>
+  <bk-menu slot="actions" placement="bottom-end">…</bk-menu>
+</bk-page-header>
+
+<!-- A connection: the state as a chip, the action that fixes it next to it. -->
+<bk-item description="Posts the result of a run">
+  <bk-icon-tile slot="start" icon="chat"></bk-icon-tile>
+  Team chat
+  <bk-chip slot="end" size="sm" tone="attention" dot>Sign-in expired</bk-chip>
+  <bk-button slot="end" size="sm">Sign in</bk-button>
+</bk-item>
+
 <!-- A session that waits, while the user is on another page. -->
 toast("The Assistant asks to run the migration.", { tone: "attention", heading: "Order total rounding waits for you", action: { label: "Open", onClick } });
 
@@ -343,7 +368,7 @@ toast("The Assistant asks to run the migration.", { tone: "attention", heading: 
       <thead><tr><th scope="col">Task</th><th scope="col">Schedule</th><th scope="col">Next run</th>
         <th scope="col">Last run</th><th scope="col">Active</th></tr></thead>
       <tbody><tr>
-        <td><bk-link href="/schedules/s1">Dependency updates</bk-link></td>
+        <td><bk-lines><bk-link href="/schedules/s1">Dependency updates</bk-link><bk-text variant="small" muted>storefront</bk-text></bk-lines></td>
         <td>Mondays at 07:00</td><td>Mon 07:00</td>
         <td><bk-chip size="sm" dot tone="success">Done</bk-chip></td>
         <td><bk-switch size="sm" checked aria-label="Run Dependency updates on schedule"></bk-switch></td>
@@ -381,6 +406,12 @@ toast("The Assistant asks to run the migration.", { tone: "attention", heading: 
 ```
 
 Rules:
+- A session has one status, a chip in the header: "Waits for you" (`attention`), "Running"
+  (`info`), "Stopped", "Failed" (`danger`), "Done" (`success`). The reply shows the detail.
+- The composer of a session always has the same toolbar: attach and the permission mode at the
+  start, the context meter and the model at the end.
+- A card of the settings has a heading, one sentence that says what it controls, and its rows.
+  Each row starts with an icon tile.
 - An empty conversation says what the agent can do. Its suggestions fill the composer and do not
   send: the user changes the text first.
 - The agent shows its plan before it changes anything. While it runs, the same `bk-tasks` list
@@ -401,6 +432,12 @@ Rules:
 - The settings give each tool Allow, Ask or Deny in a select with icons. The row has the icon of
   the tool and says what it does. "Ask" makes the agent wait for a `bk-message-approval` in the
   conversation.
+- The header of a session shows its status as a chip next to the heading. The meta row gives the
+  project, the branch and the model. Stop is an action of the header while the session runs.
+- The cost of a reply goes into the `meta` slot of the message. When the budget runs out, the run
+  stops with a `bk-alert` in the tone `warning` in the reply, with one action.
+- A connection shows its state as a chip. A state that needs the user (an expired sign-in) has the
+  tone `attention` and the button that fixes it.
 - A session that waits while the user is on another page shows a toast in the tone `attention`.
   It names the session and the question. Its action opens the session.
 - The scheduled runs are a table: the task, the schedule, the next run, the last run as a chip

@@ -77,6 +77,13 @@ describe("bk-message", () => {
     const el = await mount<BkMessage>(`<bk-message>x</bk-message>`, "bk-message");
     for (const part of ["start", "status", "actions"]) expect(el.shadowRoot!.querySelector<HTMLElement>(`[part=${part}]`)!.hidden).toBe(true);
   });
+
+  it("the first block of the content has no gap above it, also after an element of a named slot", async () => {
+    const el = await mount<BkMessage>(`<bk-message author="Assistant"><span slot="meta">$0.42</span><p>First</p><p>Second</p></bk-message>`, "bk-message");
+    const [first, second] = el.querySelectorAll("p");
+    expect(getComputedStyle(first).marginBlockStart).toBe("0px");
+    expect(parseFloat(getComputedStyle(second).marginBlockStart)).toBeGreaterThan(0);
+  });
 });
 
 describe("bk-message-list", () => {

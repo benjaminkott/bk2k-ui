@@ -166,9 +166,10 @@ export class BkMessage extends LitElement {
     }
     :host(:not([variant="bubble"]):not([from="user"])) .content,
     :host([variant="plain"]) .content { justify-self: stretch; }
-    /* Blocks of the content: no outer margins, one gap between them. */
+    /* Blocks of the content: no outer margins, one gap between them. The first block is the first child without a
+       slot: the elements of the named slots (meta, actions, status) can stand before it in the light DOM. */
     ::slotted(:is(p, ul, ol, dl, pre, blockquote, table, figure, h1, h2, h3, h4, h5, h6, div, bk-code, bk-table, bk-stack, bk-alert, bk-surface, bk-steps, bk-prose, bk-code-stack, bk-message-approval, bk-message-reasoning, bk-disclosure, bk-cluster, bk-lines, bk-tree, bk-card)) { margin-block: 0; }
-    ::slotted(:is(p, ul, ol, dl, pre, blockquote, table, figure, h1, h2, h3, h4, h5, h6, div, bk-code, bk-table, bk-stack, bk-alert, bk-surface, bk-steps, bk-prose, bk-code-stack, bk-message-approval, bk-message-reasoning, bk-disclosure, bk-cluster, bk-lines, bk-tree, bk-card):not(:first-child)) {
+    ::slotted(:is(p, ul, ol, dl, pre, blockquote, table, figure, h1, h2, h3, h4, h5, h6, div, bk-code, bk-table, bk-stack, bk-alert, bk-surface, bk-steps, bk-prose, bk-code-stack, bk-message-approval, bk-message-reasoning, bk-disclosure, bk-cluster, bk-lines, bk-tree, bk-card):not(:nth-child(1 of :not([slot])))) {
       margin-block-start: var(--bk-message-content-gap, var(--bk-space-3));
     }
 
