@@ -82,7 +82,9 @@ export class BkIcon extends LitElement {
     :host([size="md"]) { --bk-icon-size: var(--bk-icon-md); }
     :host([size="lg"]) { --bk-icon-size: var(--bk-icon-lg); }
     :host([size="xl"]) { --bk-icon-size: var(--bk-icon-xl); }
-    svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+    svg { width: 100%; height: 100%; display: block; }
+    /* An SVG with its own fill (a stroke icon has fill="none") keeps it; its stroke stays as the SVG sets it. */
+    svg:not([fill]) { fill: currentColor; }
     :host([spin]) svg { animation: bk-icon-spin var(--bk-icon-spin-duration, calc(3 * var(--bk-duration-slow))) linear infinite; }
     @keyframes bk-icon-spin { to { transform: rotate(1turn); } }
     @media (prefers-reduced-motion: reduce) { :host([spin]) svg { animation: none; } }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-pagination.js";
-import type { BkPagination, PaginationSelectDetail } from "./bk-pagination.js";
+import type { BkPagination, PaginationChangeDetail, PaginationSelectDetail } from "./bk-pagination.js";
 
 async function mount(markup: string): Promise<BkPagination> {
   const host = document.createElement("div");
@@ -55,14 +55,14 @@ describe("bk-pagination", () => {
     const p = await mount(`<bk-pagination page="1" pages="3"></bk-pagination>`);
     const log: string[] = [];
     p.addEventListener("select", (e) => log.push(`select ${(e as CustomEvent<PaginationSelectDetail>).detail.page}`));
-    p.addEventListener("change", () => log.push(`change ${p.page}`));
+    p.addEventListener("change", (e) => log.push(`change ${p.page} ${(e as CustomEvent<PaginationChangeDetail>).detail.page}`));
     const prev = control(p, ".previous");
     expect(prev.getAttribute("aria-disabled")).toBe("true");
     prev.click();
     expect(log).toEqual([]);
     control(p, ".next").click();
     await p.updateComplete;
-    expect(log).toEqual(["select 2", "change 2"]);
+    expect(log).toEqual(["select 2", "change 2 2"]);
     page(p, 3).click();
     await p.updateComplete;
     expect(p.page).toBe(3);

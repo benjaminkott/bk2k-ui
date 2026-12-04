@@ -545,6 +545,9 @@ Rules:
 - Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit
   must give way: collapse a label (`collapse`), hide an extra (`data-header-priority`), or move the
   nav to the menu.
+- A popover over a canvas or a 3D view (floating tools, a layer menu) gets `sheet="never"`. By
+  default a `bk-popover` becomes a bottom sheet on a phone. The sheet covers the view and puts a
+  scrim over it, so the user cannot see the change that the tool makes.
 - If the structure causes a problem, change the library. Do not correct it with calculations or
   with CSS in one app.
 

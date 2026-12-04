@@ -1,4 +1,5 @@
-import { css } from "lit";
+import { css, unsafeCSS } from "lit";
+import { cloakCss } from "./internal/cloak.js";
 
 /**
  * Base rules for the shadow roots of an app's own components: the same box sizing, font,
@@ -25,3 +26,19 @@ export const base = css`
     outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset);
   }
 `;
+
+/**
+ * The cloak for the shadow root of an app's own component. `tokens.css` hides each element of the
+ * library until its module defines it, but only in the light DOM: its rule does not reach into a
+ * shadow root. Add `cloak` to the styles of a component that renders elements of the library:
+ *
+ * ```ts
+ * import { base, cloak } from "@bk2k/ui/base.js";
+ * static styles = [base, cloak, css`…`];
+ * ```
+ *
+ * The rule is the same as in `tokens.css`: after `--bk-cloak-timeout` (default `3s`) the elements show
+ * again, and `--bk-cloak-timeout: 0s` switches the cloak off (the token inherits into the shadow root).
+ * `data-bk-cloak="off"` works only inside the same shadow root.
+ */
+export const cloak = unsafeCSS(cloakCss);

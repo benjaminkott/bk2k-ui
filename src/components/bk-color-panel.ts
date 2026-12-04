@@ -136,7 +136,9 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  *   `formats` every format is free: `hex`, `rgb`, `hsl` and `oklch`. With one format, for example
  *   `formats="hex"`, the panel shows no switch. The switch sets `format` and writes the value again.
  * - **Text**: type any CSS colour (hex, `rgb()`, `hsl()`, `oklch()`, a colour name) and press
- *   Enter or leave the field. Text that is not a colour goes back to the current value.
+ *   Enter or leave the field. Text that is not a colour stays in the field with an error message
+ *   ("Enter a valid colour.") until the user corrects it or the colour changes. Empty text goes back
+ *   to the current value.
  * - **Swatches**: `swatches` shows a radio group of colours (arrow keys move and pick).
  * - **Eyedropper**: a button that picks a colour from the screen, where the browser has the
  *   EyeDropper API.
@@ -192,6 +194,7 @@ export class BkColorPanel extends LitElement {
     label: {},
     color: { state: true },
     dragging: { state: true },
+    draft: { state: true },
   };
 
   /** The colour as a CSS string in `format`; "" for no colour. */
@@ -210,6 +213,8 @@ export class BkColorPanel extends LitElement {
   declare label: string;
   private declare color: Hsva;
   private declare dragging: boolean;
+  /** Text in the value field that is not a colour; it stays there with an error message. */
+  private declare draft: string | undefined;
 
   private i18n = new LocalizeController(this);
   private readonly internals: ElementInternals;
@@ -333,6 +338,8 @@ export class BkColorPanel extends LitElement {
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     if (changed.has("label")) this.internals.ariaLabel = this.label || null;
+    // A new colour replaces the text that was not a colour.
+    if (changed.has("value") && changed.get("value") !== undefined) this.draft = undefined;
     if (changed.has("value") && this.value !== this.written) {
       const c = this.value ? parseCssColor(this.value) : null;
       if (c) this.color = rgbToHsva(c, this.color);
@@ -453,9 +460,16 @@ export class BkColorPanel extends LitElement {
   private onFieldChange(e: Event) {
     e.stopPropagation();
     const field = e.target as HTMLElement & { value: string };
-    const c = parseCssColor(field.value);
+    const text = field.value.trim();
+    const c = text ? parseCssColor(text) : null;
+    if (text && !c) {
+      // Text that is not a colour stays, so the user can correct it.
+      this.draft = field.value;
+      return;
+    }
+    this.draft = undefined;
     if (c && this.setRgba(c)) emit(this, "change");
-    // Text that is not a colour, or a new spelling of the same colour, shows the value again.
+    // Empty text, or a new spelling of the same colour, shows the value again.
     field.value = this.value;
   }
 
@@ -527,8 +541,8 @@ export class BkColorPanel extends LitElement {
         ?disabled=${this.disabled} @input=${this.onFormat} @change=${this.onFormat}>
         ${formats.map((f) => html`<bk-segmented-item value=${f}>${FORMAT_NAMES[f]}</bk-segmented-item>`)}
       </bk-segmented>` : nothing}
-      <bk-input-text part="input" size="sm" mono autocomplete="off" aria-label=${t("colorValue")} .value=${live(this.value)}
-        ?disabled=${this.disabled} @input=${(e: Event) => e.stopPropagation()} @change=${this.onFieldChange}></bk-input-text>
+      <bk-input-text part="input" size="sm" mono autocomplete="off" aria-label=${t("colorValue")} .value=${live(this.draft ?? this.value)}
+        error=${this.draft === undefined ? "" : t("colorInvalid")} ?disabled=${this.disabled} @input=${(e: Event) => e.stopPropagation()} @change=${this.onFieldChange}></bk-input-text>
       ${this.swatches.length ? swatchRow({
         host: this, checked, disabled: this.disabled, label: t("colorSwatches"),
         items: this.swatches.map((sw) => ({ color: swatchColor(sw), label: (typeof sw === "string" ? "" : sw.label) || t("colorSwatch", { value: swatchColor(sw) }) })),

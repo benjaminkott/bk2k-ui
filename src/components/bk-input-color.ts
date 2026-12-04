@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { live } from "lit/directives/live.js";
 import { anchorPopover, containsDeep, popupOffset } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -37,6 +38,11 @@ let uid = 0;
  * fieldsets, `<label for>`). Fires `input` while the colour changes and `change` when a change is
  * committed. The field normalises values that an app sets to `format`; text that is not a colour gives "".
  *
+ * `editable` puts a text field into the box: the user types a colour there (hex or any other CSS colour).
+ * Enter or leaving the field commits the text in `format`. Empty text sets no colour. Text that is not
+ * a colour stays in the field, and the field shows "Enter a valid colour." and is invalid (`badInput`)
+ * until the user corrects it. The swatch is then the button that opens the panel; the chevron opens it too.
+ *
  * Extras in the box (the shared text field extras of `bk-input-text`): `clearable` shows a clear
  * button while there is a colour; it sets the value to "" (no colour) and fires `input` and
  * `change`. It is not in the tab order. `prefix` and `suffix` show short fixed text next to the
@@ -47,7 +53,8 @@ let uid = 0;
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
- * @csspart trigger - The `<button>` in the box that opens the panel. It covers the whole box, except the clear button and the `end` slot.
+ * @csspart trigger - The `<button>` in the box that opens the panel. It covers the whole box, except the clear button and the `end` slot. With `editable` it is the swatch.
+ * @csspart input - The text field of `editable`.
  * @csspart swatch - The swatch in the box.
  * @csspart value - The value text.
  * @csspart prefix - The `prefix` text.
@@ -77,10 +84,12 @@ let uid = 0;
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-color
  * @keyboard ↓, ↑ - On the box: open the colour panel.
+ * @keyboard ↓ - In the text field of `editable`: open the colour panel.
+ * @keyboard Enter - In the text field of `editable`: commit the typed colour.
  * @keyboard Enter, Space - On the box: open or close the colour panel.
  * @keyboard Escape - Close the panel and return to the box. A dialog around the field stays open.
  * @keyboard Tab - Move through the parts of the panel. The panel closes when the focus leaves it.
- * @a11y The box is a button with `aria-haspopup="dialog"` and `aria-expanded`; its name is the label and the value. The popup is a `dialog` that holds a `<bk-color-panel>` with the keyboard of that element.
+ * @a11y The box is a button with `aria-haspopup="dialog"` and `aria-expanded`; its name is the label and the value. With `editable` the label names a native text `<input>`, and the swatch is the button (name: i18n `chooseColor`). The popup is a `dialog` that holds a `<bk-color-panel>` with the keyboard of that element.
  */
 export class BkInputColor extends TextField {
   static properties = {
@@ -91,7 +100,10 @@ export class BkInputColor extends TextField {
     alpha: { type: Boolean, reflect: true },
     swatches: { attribute: false },
     placeholder: {},
+    editable: { type: Boolean, reflect: true, useDefault: true },
     expanded: { state: true },
+    draft: { state: true },
+    badText: { state: true },
   };
 
   /** The colour as a CSS string in `format`; "" for no colour. */
@@ -106,7 +118,13 @@ export class BkInputColor extends TextField {
   declare swatches: ColorSwatch[];
   /** Text shown while there is no colour (default: i18n `noColor`). */
   declare placeholder: string | undefined;
+  /** Puts a text field into the box: the user types the colour there. The swatch opens the panel. */
+  declare editable: boolean;
   private declare expanded: boolean;
+  /** Text in the field of `editable` that is not committed yet. */
+  private declare draft: string | undefined;
+  /** The committed text of `editable` is not a colour. */
+  private declare badText: boolean;
 
   /** Initial value, restored on form reset. Defaults to the `value` attribute. */
   defaultValue = "";
@@ -125,7 +143,10 @@ export class BkInputColor extends TextField {
     this.formats = "";
     this.alpha = false;
     this.swatches = [];
+    this.editable = false;
     this.expanded = false;
+    this.draft = undefined;
+    this.badText = false;
   }
 
   connectedCallback() {
@@ -141,6 +162,22 @@ export class BkInputColor extends TextField {
       padding-inline: var(--_bk-input-color-gap) var(--bk-space-2); user-select: none;
     }
     :host([disabled]) .box { cursor: not-allowed; }
+    :host([editable]) .box { cursor: auto; user-select: auto; }
+    .box { --_bk-input-color-radius: var(--bk-input-color-swatch-radius, max(0px, calc(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-control-box-bw) - var(--_bk-input-color-gap)))); }
+    /* editable: the swatch is the button that opens the panel. Its ring shows once, on the swatch; the box stays calm. */
+    .pick {
+      position: relative; flex: none; align-self: stretch; display: flex; padding: 0; margin: 0; border: 0; background: none;
+      color: inherit; cursor: pointer; border-radius: var(--_bk-input-color-radius); outline: none; -webkit-tap-highlight-color: transparent;
+    }
+    .pick::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    .pick:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .pick:disabled { cursor: not-allowed; }
+    .box:has(.pick:focus) {
+      border-color: var(--bk-field-border, var(--bk-line-strong)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
+    }
+    :host([editable]) .chevron { cursor: pointer; }
+    :host([editable][disabled]) .chevron { cursor: not-allowed; }
+    input { font-variant-numeric: tabular-nums; }
     /* The trigger fills the box: its ::before covers the whole box, so a click anywhere opens the panel. */
     .trigger {
       flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: inherit;
@@ -155,12 +192,12 @@ export class BkInputColor extends TextField {
     .box bk-swatch {
       align-self: stretch; block-size: auto; inline-size: auto; aspect-ratio: 1; margin-block: var(--_bk-input-color-gap);
       --bk-swatch-ring: var(--bk-input-color-swatch-ring, var(--bk-line-ink));
-      --bk-swatch-radius: var(--bk-input-color-swatch-radius, max(0px, calc(var(--bk-field-radius, var(--bk-radius-control, var(--bk-radius-md))) - var(--_bk-control-box-bw) - var(--_bk-input-color-gap))));
+      --bk-swatch-radius: var(--_bk-input-color-radius);
     }
     .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .placeholder { color: var(--bk-field-placeholder, var(--bk-text-faint)); }
     .chevron { flex: none; color: var(--bk-input-color-chevron-color, var(--bk-text-muted)); --bk-icon-size: var(--_bk-control-icon); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
-    .trigger[aria-expanded="true"] ~ .chevron { rotate: 180deg; }
+    :is(.trigger, .pick)[aria-expanded="true"] ~ .chevron { rotate: 180deg; }
 
     /* The popup is the overlay surface; the panel inside is content (the --bk-color-panel-* tokens inherit into it). */
     [popover] {
@@ -179,16 +216,26 @@ export class BkInputColor extends TextField {
     @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
   `];
 
+  /** The button of the box, or the text field of `editable`. */
   protected get control() {
-    return this.renderRoot?.querySelector<HTMLElement>(".trigger") ?? null;
+    return this.renderRoot?.querySelector<HTMLElement>("#control") ?? null;
+  }
+
+  /** The button that opens the panel: the box, or the swatch of `editable`. */
+  private get opener() {
+    return this.renderRoot?.querySelector<HTMLElement>(".trigger, .pick") ?? null;
   }
 
   protected get filled() {
-    return !!this.value;
+    return !!this.value || !!this.draft;
   }
 
   protected emptyValue() {
+    const had = !!this.value;
+    this.draft = undefined;
+    this.badText = false;
     this.value = "";
+    return had ? undefined : false;
   }
 
   protected formValue() {
@@ -196,14 +243,19 @@ export class BkInputColor extends TextField {
   }
 
   protected resetValue() {
+    this.draft = undefined;
+    this.badText = false;
     this.value = this.defaultValue;
   }
 
   protected restoreValue(state: string) {
+    this.draft = undefined;
+    this.badText = false;
     this.value = state;
   }
 
   protected computeValidity() {
+    if (this.badText) return { flags: { badInput: true } as ValidityStateFlags, message: this.i18n.t("colorInvalid") };
     return this.required && !this.value
       ? { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("colorRequired") }
       : { flags: {}, message: "" };
@@ -211,6 +263,11 @@ export class BkInputColor extends TextField {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    // A new colour (from the panel or the app) replaces the typed text.
+    if (changed.has("value") && changed.get("value") !== undefined) {
+      this.draft = undefined;
+      this.badText = false;
+    }
     if (changed.has("format") || changed.has("formats")) {
       const allowed = allowedFormats(this.formats);
       if (!allowed.includes(this.format)) this.format = allowed[0];
@@ -286,7 +343,7 @@ export class BkInputColor extends TextField {
 
   private close(focusBox = true) {
     this.expanded = false;
-    if (focusBox) this.control?.focus();
+    if (focusBox) this.opener?.focus();
   }
 
   private onBoxPointerdown() {
@@ -327,6 +384,39 @@ export class BkInputColor extends TextField {
     if (this.expanded && next && !containsDeep(this.popup, next)) this.close(false);
   }
 
+  /** Typing in the field of `editable`: the text waits for the commit. */
+  private onTextInput(e: Event) {
+    e.stopPropagation();
+    this.draft = (e.target as HTMLInputElement).value;
+    this.badText = false;
+  }
+
+  /** Enter or leaving the field of `editable` commits the text: a colour in `format`, "" for empty text. */
+  private onTextChange(e: Event) {
+    e.stopPropagation();
+    if (this.draft === undefined) return;
+    const text = this.draft.trim();
+    const next = text ? normalizeColor(text, this.format, this.alpha) : "";
+    if (text && !next) {
+      // The text stays, so the user can correct it; the field shows the error at once.
+      this.badText = true;
+      this.invalid = true;
+      return;
+    }
+    this.draft = undefined;
+    this.badText = false;
+    if (next === this.value) return;
+    this.value = next;
+    emit(this, "input");
+    emit(this, "change");
+  }
+
+  private onTextKeydown(e: KeyboardEvent) {
+    if (e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    this.showPicker();
+  }
+
   /** The panel's events stay inside; the picker owns the value and fires its own. */
   private onPanelInput(e: Event) {
     e.stopPropagation();
@@ -348,7 +438,7 @@ export class BkInputColor extends TextField {
     const text = this.value || this.placeholder || this.i18n.t("noColor");
     const name = this.label ? undefined : `${this.forwardedName ?? choose}, ${text}`;
     const popupId = `${this.key}-popup`;
-    return html`${this.renderField(html`<div class=${this.boxClass} part="box">
+    const box = this.editable ? this.renderEditableBox(popupId, choose, desc, invalid) : html`<div class=${this.boxClass} part="box">
         <button type="button" class="trigger" part="trigger" id="control"
             aria-haspopup="dialog" aria-expanded=${this.expanded ? "true" : "false"} aria-controls=${popupId}
             aria-labelledby=${ifDefined(this.label ? "label value" : undefined)} aria-label=${ifDefined(name)}
@@ -363,13 +453,48 @@ export class BkInputColor extends TextField {
         ${this.renderClear()}
         ${this.renderEnd()}
         <bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>
-      </div>`)}
+      </div>`;
+    return html`${this.renderField(box)}
       <div popover="auto" part="popup" role="dialog" id=${popupId} aria-label=${this.label ? `${choose}: ${this.label}` : choose}
           @toggle=${this.onToggle} @keydown=${this.onPopupKeydown} @focusout=${this.onPopupFocusout}>
         ${this.opened ? html`<bk-color-panel part="panel" .value=${this.value} .format=${this.format} .formats=${this.formats} ?alpha=${this.alpha}
             .swatches=${this.swatches} label=${this.label || choose}
             @input=${this.onPanelInput} @change=${this.onPanelChange}></bk-color-panel>` : nothing}
       </div>`;
+  }
+
+  /** The box of `editable`: the swatch opens the panel, the text field holds the colour as text. */
+  private renderEditableBox(popupId: string, choose: string, desc: string | undefined, invalid: boolean) {
+    const name = this.label ? undefined : this.forwardedName ?? this.i18n.t("colorValue");
+    return html`<div class=${this.boxClass} part="box">
+      <button type="button" class="pick" part="trigger" aria-label=${choose}
+          aria-haspopup="dialog" aria-expanded=${this.expanded ? "true" : "false"} aria-controls=${popupId} ?disabled=${this.isDisabled}
+          @pointerdown=${this.onBoxPointerdown} @click=${this.onBoxClick} @keydown=${this.onBoxKeydown}>
+        <bk-swatch part="swatch" size="sm" color=${this.value}></bk-swatch>
+      </button>
+      ${this.renderStart()}
+      ${this.renderPrefix()}
+      <input part="input" id="control" type="text" .value=${live(this.draft ?? this.value)}
+        placeholder=${this.placeholder || this.i18n.t("noColor")} autocomplete="off" autocapitalize="off" spellcheck="false"
+        aria-label=${ifDefined(name)} aria-describedby=${ifDefined(desc)} aria-invalid=${invalid ? "true" : "false"} ?disabled=${this.isDisabled}
+        @input=${this.onTextInput} @change=${this.onTextChange} @keydown=${this.onTextKeydown}>
+      ${this.renderSuffix()}
+      ${this.renderClear()}
+      ${this.renderEnd()}
+      <bk-icon class="chevron" part="chevron" name="chevron-down"
+        @pointerdown=${this.onChevronPointerdown} @click=${this.onChevronClick}></bk-icon>
+    </div>`;
+  }
+
+  /** The chevron of `editable` opens and closes the panel like the swatch, and keeps the focus where it is. */
+  private onChevronPointerdown(e: PointerEvent) {
+    e.preventDefault();
+    this.onBoxPointerdown();
+  }
+
+  private onChevronClick() {
+    if (this.isDisabled) return;
+    this.onBoxClick();
   }
 }
 

@@ -135,7 +135,7 @@ export abstract class TextField extends FormControl {
   protected abstract emptyValue(): void | false;
 
   /** The user can change the value. Fields with `readonly` add it. */
-  protected get editable() {
+  protected get changeable() {
     return !this.isDisabled;
   }
 
@@ -168,7 +168,7 @@ export abstract class TextField extends FormControl {
 
   /** Empties the field like a user edit: the focus goes to (or stays in) the field, `input` and `change` fire. */
   protected clear() {
-    if (!this.filled || !this.editable) return;
+    if (!this.filled || !this.changeable) return;
     const changed = this.emptyValue() !== false;
     this.focus();
     if (!changed) return;
@@ -211,7 +211,7 @@ export abstract class TextField extends FormControl {
   }
 
   protected renderClear() {
-    return this.clearable && this.filled && this.editable
+    return this.clearable && this.filled && this.changeable
       ? html`<button class="action interactive clear" part="clear-button" type="button" tabindex="-1"
           aria-label=${this.clearLabel || this.i18n.t("clear")} @pointerdown=${this.keepFocus} @click=${this.onClear}><bk-icon name="close"></bk-icon></button>`
       : nothing;

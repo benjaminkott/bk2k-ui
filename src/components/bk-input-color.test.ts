@@ -29,7 +29,7 @@ function record(el: HTMLElement) {
 
 /** Types into the panel's text field and commits it (Enter or blur). */
 async function type(p: BkColorPanel, text: string) {
-  const field = $(p, "bk-input-text") as HTMLElement & { value: string; updateComplete: Promise<unknown> };
+  const field = $(p, "bk-input-text") as HTMLElement & { value: string; error: string; updateComplete: Promise<unknown> };
   field.value = text;
   field.dispatchEvent(new Event("change", { bubbles: true }));
   await p.updateComplete;
@@ -165,7 +165,7 @@ describe("bk-color-panel", () => {
     expect(p.value).toHaveLength(9);
   });
 
-  it("typing a value: any CSS colour, written in the format; invalid text goes back", async () => {
+  it("typing a value: any CSS colour, written in the format; invalid text stays with an error", async () => {
     const p = await mount<BkColorPanel>(`<bk-color-panel format="rgb" value="#000"></bk-color-panel>`);
     expect(p.value).toBe("rgb(0 0 0)");
     const log = record(p);
@@ -174,10 +174,26 @@ describe("bk-color-panel", () => {
     expect(log).toEqual(["input", "change"]);
     const field = await type(p, "banana");
     expect(p.value).toBe("rgb(0 0 255)");
-    expect(field.value).toBe("rgb(0 0 255)");
+    expect(field.value).toBe("banana");
+    expect(field.error).toBe("Enter a valid colour.");
     expect(log).toHaveLength(2);
     await type(p, "oklch(0.7 0.1 150)");
     expect(p.value).toMatch(/^rgb\(\d+ \d+ \d+\)$/);
+    expect(field.error).toBe("");
+    // Empty text shows the value again, without an error.
+    await type(p, "  ");
+    expect(field.value).toBe(p.value);
+    expect(field.error).toBe("");
+  });
+
+  it("a new colour replaces the text that was not a colour", async () => {
+    const p = await mount<BkColorPanel>(`<bk-color-panel value="#000000"></bk-color-panel>`);
+    const field = await type(p, "banana");
+    expect(field.error).not.toBe("");
+    await key(thumb(p), p, "PageUp");
+    await field.updateComplete;
+    expect(field.value).toBe(p.value);
+    expect(field.error).toBe("");
   });
 
   it("swatches: a radio group; click and arrows pick", async () => {
@@ -340,5 +356,90 @@ describe("bk-input-color text field extras", () => {
     await el.updateComplete;
     await settle();
     expect($(el, "[popover]").matches(":popover-open")).toBe(true);
+  });
+});
+
+describe("bk-input-color editable", () => {
+  /** Types text into the field of `editable` and commits it (Enter or blur). */
+  async function enter(el: BkInputColor, text: string) {
+    const input = $(el, "input") as HTMLInputElement;
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await el.updateComplete;
+    return input;
+  }
+
+  it("the label names a text field in the box; the swatch opens the panel", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699" editable></bk-input-color>`);
+    const input = $(el, "input") as HTMLInputElement;
+    expect(input.id).toBe("control");
+    expect(input.value).toBe("#336699");
+    expect(el.shadowRoot!.querySelector("label")!.htmlFor).toBe("control");
+    const pick = $(el, ".pick");
+    expect(pick.getAttribute("aria-label")).toBe("Select colour");
+    expect(pick.getAttribute("aria-haspopup")).toBe("dialog");
+    pick.click();
+    await el.updateComplete;
+    await settle();
+    expect($(el, "[popover]").matches(":popover-open")).toBe(true);
+    expect(pick.getAttribute("aria-expanded")).toBe("true");
+    const panel = $(el, "bk-color-panel") as BkColorPanel;
+    await key(thumb(panel), el, "Escape");
+    expect(el.shadowRoot!.activeElement).toBe(pick);
+    await key(input, el, "ArrowDown");
+    await settle();
+    expect($(el, "[popover]").matches(":popover-open")).toBe(true);
+  });
+
+  it("commits a typed colour in the format and fires input and change once", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#000000" editable></bk-input-color>`);
+    const log = record(el);
+    const input = await enter(el, "#F00");
+    expect(el.value).toBe("#ff0000");
+    expect(input.value).toBe("#ff0000");
+    expect(log).toEqual(["input", "change"]);
+    await enter(el, "red");
+    expect(log).toHaveLength(2);
+    el.format = "rgb";
+    await el.updateComplete;
+    await enter(el, "#0000ff");
+    expect(el.value).toBe("rgb(0 0 255)");
+  });
+
+  it("text that is not a colour stays with an error and makes the field invalid until the user corrects it", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699" editable></bk-input-color>`);
+    const log = record(el);
+    const input = await enter(el, "#12345");
+    expect(el.value).toBe("#336699");
+    expect(input.value).toBe("#12345");
+    expect(el.checkValidity()).toBe(false);
+    expect(el.validity.badInput).toBe(true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect($(el, "[part=error]").textContent!.trim()).toBe("Enter a valid colour.");
+    expect(log).toEqual([]);
+    await enter(el, "#123456");
+    expect(el.value).toBe("#123456");
+    expect(el.checkValidity()).toBe(true);
+    expect($(el, "[part=error]")).toBeNull();
+    expect(log).toEqual(["input", "change"]);
+  });
+
+  it("empty text sets no colour; a new value and a form reset replace the typed text", async () => {
+    const form = await mount<HTMLFormElement>(`<form><bk-input-color name="c" label="Colour" value="#336699" editable></bk-input-color></form>`);
+    const el = form.querySelector("bk-input-color")!;
+    await el.updateComplete;
+    await enter(el, " ");
+    expect(el.value).toBe("");
+    const input = await enter(el, "nope");
+    el.value = "#00ff00";
+    await el.updateComplete;
+    expect(input.value).toBe("#00ff00");
+    expect(el.checkValidity()).toBe(true);
+    await enter(el, "nope");
+    form.reset();
+    await el.updateComplete;
+    expect(input.value).toBe("#336699");
+    expect(el.checkValidity()).toBe(true);
   });
 });

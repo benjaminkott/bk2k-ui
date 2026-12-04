@@ -255,8 +255,8 @@ export class BkCombobox extends ChoiceField {
     this.text = this.multiple ? "" : this.labelOf(this.value);
   }
 
-  protected get editable() {
-    return super.editable && !this.readonly;
+  protected get changeable() {
+    return super.changeable && !this.readonly;
   }
 
   /** There is typed text or a chosen value: the clear button of `clearable` shows. */

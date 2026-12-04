@@ -160,8 +160,10 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  *   lowest number first (no value counts as 1; among equals the last one first). It removes `hidden`
  *   when the header has room again. The attribute works at any depth (a subtitle in a
  *   `<bk-brand>`, a chip in a cluster). A search field gets narrower first (see "Search in the header"), then the
- *   items give way, and only then the `nav` moves into the drawer. Show what gave way in the drawer through the
- *   `drawer` slot, or reach it another way (a menu). The shell measures again when the content of the `header`,
+ *   items give way, and only then the `nav` moves into the drawer. The shell does not move an item that gave way:
+ *   the item keeps its place, its state and its listeners, and the drawer does not show it. If the user needs the
+ *   item on a narrow screen, put a second copy of it into the `drawer` slot (only the drawer shows it), or reach it
+ *   another way (a menu). The shell measures again when the content of the `header`,
  *   `nav` or `header-end` slot changes (an element comes, goes, gets `hidden` or changes its text) or gets smaller.
  *
  * **Aside.** The `aside` slot is a complementary panel on the right, shown while `aside-open` is

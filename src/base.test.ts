@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LitElement, css, html } from "lit";
-import { base } from "./base.js";
+import { base, cloak } from "./base.js";
+import { cloakTags } from "./internal/cloak.js";
 import "./components/bk-stack.js";
 import "./components/bk-chip.js";
 
@@ -23,5 +24,43 @@ describe("base (styles for an app's own components)", () => {
     const chip = view.shadowRoot!.querySelector("bk-chip")!;
     expect(getComputedStyle(chip).boxSizing).toBe("border-box");
     expect(getComputedStyle(view.shadowRoot!.querySelector("button")!).boxSizing).toBe("border-box");
+  });
+});
+
+/** An app's own component with the cloak: an element of the library that nobody defined, and an element of the app. */
+class XCloakedView extends LitElement {
+  static styles = [base, cloak];
+  render() {
+    return html`<bk-zoom-never-defined></bk-zoom-never-defined><bk-tree>Tree</bk-tree><x-app-thing>Thing</x-app-thing>`;
+  }
+}
+customElements.define("x-cloaked-view", XCloakedView);
+
+describe("cloak (for an app's own components)", () => {
+  it("hides an undefined element of the library in the app's shadow root, and not other elements", async () => {
+    const view = document.createElement("x-cloaked-view") as XCloakedView;
+    document.body.append(view);
+    await view.updateComplete;
+    const root = view.shadowRoot!;
+    // bk-tree is a tag of the library; this test does not import its module, so it is not defined.
+    expect(customElements.get("bk-tree")).toBeUndefined();
+    expect(getComputedStyle(root.querySelector("bk-tree")!).visibility).toBe("hidden");
+    expect(getComputedStyle(root.querySelector("x-app-thing")!).visibility).toBe("visible");
+    expect(getComputedStyle(root.querySelector("bk-zoom-never-defined")!).visibility).toBe("visible");
+  });
+
+  it("is off with --bk-cloak-timeout: 0s", async () => {
+    const view = document.createElement("x-cloaked-view") as XCloakedView;
+    view.style.setProperty("--bk-cloak-timeout", "0s");
+    document.body.append(view);
+    await view.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    expect(getComputedStyle(view.shadowRoot!.querySelector("bk-tree")!).visibility).toBe("visible");
+  });
+
+  it("names the tag of each module in src/components", () => {
+    const modules = Object.keys(import.meta.glob(["./components/bk-*.ts", "!./components/*.test.ts", "!./components/*.stories.ts"]))
+      .map((f) => f.slice("./components/".length, -".ts".length));
+    expect([...cloakTags].sort()).toEqual(modules.sort());
   });
 });

@@ -13,7 +13,7 @@ import "./bk-text.js";
 
 type Args = {
   label: string; hint: string; error: string; value: string; format: string; formats: string; placeholder: string;
-  size: string; alpha: boolean; required: boolean; disabled: boolean;
+  size: string; alpha: boolean; editable: boolean; required: boolean; disabled: boolean;
 };
 
 const swatches = ["#e4572e", "#f3a712", "#a8c686", "#669bbc", "#7c3aed", "#db2777", "#111827", "#ffffff"];
@@ -25,7 +25,7 @@ const meta = {
   parameters: { width: "sm" },
   args: {
     label: "Brand colour", hint: "Pick a colour or type any CSS colour.", error: "", value: "#4f46e5", format: "hex", formats: "", placeholder: "",
-    size: "md", alpha: false, required: false, disabled: false,
+    size: "md", alpha: false, editable: false, required: false, disabled: false,
   },
   argTypes: {
     format: { control: "inline-radio", options: ["hex", "rgb", "hsl", "oklch"] },
@@ -33,7 +33,7 @@ const meta = {
   },
   render: (a) => html`<bk-input-color label=${a.label} hint=${a.hint} error=${a.error} value=${a.value} format=${a.format}
     formats=${ifDefined(a.formats || undefined)}
-    placeholder=${ifDefined(a.placeholder || undefined)} size=${a.size} ?alpha=${a.alpha} ?required=${a.required}
+    placeholder=${ifDefined(a.placeholder || undefined)} size=${a.size} ?alpha=${a.alpha} ?editable=${a.editable} ?required=${a.required}
     ?disabled=${a.disabled}></bk-input-color>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -131,6 +131,14 @@ export const PanelOneFormat: Story = {
  * `clearable` shows a clear button while there is a colour: it sets the value to "" (no colour),
  * for colours that are optional.
  */
+/** `editable` puts a text field into the box: type a colour there. The swatch opens the panel. Text that is not a colour shows an error. */
+export const Editable: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-color label="Accent" value="#4f46e5" editable hint="Type a hex value or any CSS colour."></bk-input-color>
+    <bk-input-color label="Border" format="rgb" editable clearable></bk-input-color>
+  </bk-stack>`,
+};
+
 export const Clearable: Story = {
   render: () => html`<bk-stack>
     <bk-input-color label="Highlight" value="#f3a712" clearable hint="No colour uses the theme accent."></bk-input-color>

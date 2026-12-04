@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-icon.js";
+import { registerIcons } from "../icons/registry.js";
 import type { BkIcon } from "./bk-icon.js";
 
 /** The computed colour of a probe that takes a token as its colour. */
@@ -83,5 +84,21 @@ describe("bk-icon", () => {
     document.body.innerHTML = "";
     const still = await mount(`<bk-icon name="sync"></bk-icon>`);
     expect(getComputedStyle(still.shadowRoot!.querySelector("svg")!).animationName).toBe("none");
+  });
+
+  it("keeps the fill and the stroke of a stroke icon", async () => {
+    registerIcons({
+      "test-stroke": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>',
+    });
+    const icon = await mount(`<bk-icon name="test-stroke"></bk-icon>`);
+    const path = icon.shadowRoot!.querySelector("path")!;
+    expect(getComputedStyle(path).fill).toBe("none");
+    expect(getComputedStyle(path).stroke).toBe("rgb(1, 2, 3)");
+  });
+
+  it("fills an icon that has no fill of its own", async () => {
+    const icon = await mount(`<bk-icon name="check"></bk-icon>`);
+    const svg = icon.shadowRoot!.querySelector("svg")!;
+    expect(getComputedStyle(svg).fill).toBe("rgb(1, 2, 3)");
   });
 });

@@ -292,8 +292,8 @@ export class BkInputText extends TextField {
     return !!this.value;
   }
 
-  protected get editable() {
-    return super.editable && !this.readonly;
+  protected get changeable() {
+    return super.changeable && !this.readonly;
   }
 
   protected get showAffixes() {

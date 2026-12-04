@@ -492,8 +492,8 @@ export abstract class DateField extends TextField {
     return !!this.text;
   }
 
-  protected get editable() {
-    return super.editable && !this.readonly;
+  protected get changeable() {
+    return super.changeable && !this.readonly;
   }
 
   protected emptyValue() {

@@ -4,7 +4,7 @@ import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { announce } from "../internal/announcer.js";
-import { emit, emitDetail } from "../internal/events.js";
+import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, interactive } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -20,6 +20,8 @@ export type { NavigateDetail } from "../internal/link.js";
 
 /** Detail of the `select` event: the page the user asks for (1-based). */
 export type PaginationSelectDetail = { page: number };
+/** The detail of `change`: the page that is current now. */
+export type PaginationChangeDetail = { page: number };
 
 type Item = { key: string; page?: number };
 /** How much room the row has: all buttons with text, the arrows without text, or the compact form. */
@@ -48,9 +50,9 @@ const numberFormat = (locale: string) => {
  *   `aria-current="page"`.
  * - **Links**: with `href` (a template such as `?page={page}`) every page is a real `<a>`.
  *   Without it the pages are buttons.
- * - **Choosing** a page fires a cancelable `select` (`detail.page`). Unless cancelled, `page`
- *   becomes that page and `change` fires; a link then navigates. Cancel it to route links
- *   in the app.
+ * - **Choosing** a page fires a cancelable `select` (`detail.page`, the chosen page). If no
+ *   listener cancels it, `page` becomes that page and `change` fires (`detail.page`, the new page).
+ *   A link then navigates. Cancel `select` to route links in the app.
  * - `show-summary` adds the range of items, for example "21–40 of 312" (needs `total`). It stands
  *   at the start and the buttons at the end, across the width of the element. Numbers are
  *   formatted with `Intl` in the element's language.
@@ -95,7 +97,7 @@ const numberFormat = (locale: string) => {
  * @cssprop --bk-pagination-summary-gap - Space between the summary and the buttons (default --bk-space-3).
  * @fires {CustomEvent<PaginationSelectDetail>} select - A page was chosen; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` keeps `page` and stops the link.
  * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
- * @fires {Event} change - `page` changed by a choice.
+ * @fires {CustomEvent<PaginationChangeDetail>} change - `page` changed by a choice; `detail.page` is the new page. Bubbles, composed.
  * @a11y A `<nav>` landmark with a name (`label`, else "Pagination"). The current page has `aria-current="page"`. Previous and next stay focusable with `aria-disabled` on the first and the last page. A live region says the new page after a choice.
  */
 export class BkPagination extends LitElement {
@@ -260,7 +262,7 @@ export class BkPagination extends LitElement {
       return;
     }
     this.page = page;
-    emit(this, "change");
+    emitDetail<PaginationChangeDetail>(this, "change", { page });
     const n = numberFormat(this.i18n.locale);
     announce(this.i18n.t("pageOf", { page: n.format(page), pages: n.format(this.pageCount) }));
   }

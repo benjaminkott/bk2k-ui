@@ -423,7 +423,7 @@ export class BkInputSearch extends ChoiceField {
   }
 
   private removeToken(i: number) {
-    if (!this.editable) return;
+    if (!this.changeable) return;
     this.tokens = this.tokens.filter((_, n) => n !== i);
     emit(this, "input");
     this.commit();
@@ -459,14 +459,14 @@ export class BkInputSearch extends ChoiceField {
   }
 
   private open(move: -1 | 1) {
-    if (!this.editable) return;
+    if (!this.changeable) return;
     this.expanded = true;
     this.visible = this.computeRows();
     this.activeIndex = edgeOption(this.visible, move);
   }
 
   private onKeydown(e: KeyboardEvent) {
-    if (!this.editable || e.isComposing) return;
+    if (!this.changeable || e.isComposing) return;
     switch (e.key) {
       case "ArrowDown":
       case "ArrowUp":
@@ -514,7 +514,7 @@ export class BkInputSearch extends ChoiceField {
   }
 
   private onBoxClick(e: MouseEvent) {
-    if (!this.editable) return;
+    if (!this.changeable) return;
     const path = e.composedPath();
     if (path.some((n) => n instanceof Element && (n.localName === "bk-chip" || n.classList.contains("clear") || (n.parentElement === this && n.slot === "end")))) return;
     this.control?.focus();
@@ -535,7 +535,7 @@ export class BkInputSearch extends ChoiceField {
     const listId = `${this.key}-list`;
     const name = this.label ? undefined : this.forwardedName;
     const expanded = this.popupShown;
-    const removable = this.editable;
+    const removable = this.changeable;
     return html`<div @focusout=${this.onFocusOut}>
       ${this.renderField(html`<div class="${this.boxClass}${has ? " has-tokens" : ""}${expanded ? " open" : ""}" part="box" @click=${this.onBoxClick}>
           ${this.renderStart()}

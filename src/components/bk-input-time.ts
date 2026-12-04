@@ -484,8 +484,8 @@ export class BkInputTime extends TextField {
     return Object.values(this.segs).some((v) => v !== null);
   }
 
-  protected get editable() {
-    return super.editable && !this.readonly;
+  protected get changeable() {
+    return super.changeable && !this.readonly;
   }
 
   protected emptyValue() {

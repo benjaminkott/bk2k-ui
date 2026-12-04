@@ -295,7 +295,7 @@ export class BkInputNumber extends TextField {
   /** A drag that starts on the label of a `scrub` field. */
   private onScrubStart = (e: PointerEvent) => {
     const label = e.composedPath()[0] as HTMLElement | undefined;
-    if (!this.scrub || e.button !== 0 || !label?.matches?.("label.label") || !this.editable) return;
+    if (!this.scrub || e.button !== 0 || !label?.matches?.("label.label") || !this.changeable) return;
     let moved = 0;
     let carry = 0;
     let dragging = false;
@@ -402,8 +402,8 @@ export class BkInputNumber extends TextField {
     return this.value !== "" || !!this.text.trim();
   }
 
-  protected get editable() {
-    return super.editable && !this.readonly;
+  protected get changeable() {
+    return super.changeable && !this.readonly;
   }
 
   protected emptyValue() {

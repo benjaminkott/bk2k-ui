@@ -153,6 +153,8 @@ export const tokensCss = String.raw`
 @layer bk.tokens {
   :root {
     color-scheme: light dark;
+    /* A marker: adoptTokens() reads it and adds no second copy when the tokens are in the page already (a bundle of tokens.css). */
+    --bk-tokens-loaded: yes;
 
     /*
      * Base colours: the only colours an app needs to set. Any CSS colour works (also light-dark()).
@@ -796,10 +798,14 @@ ${hues()}
  * Being first matters: it declares `@layer bk.tokens` before any app layer, which makes it the
  * lowest layer of all, and unlayered CSS beats every layer. So whatever an app writes (plain CSS,
  * its own @layer, Tailwind) overrides these defaults. A page that already links dist/tokens.css
- * (marked with `data-bk-tokens`) keeps its own tokens.
+ * (marked with `data-bk-tokens`) keeps its own tokens. A page whose bundler put tokens.css into its own
+ * stylesheet without the attribute keeps them too: the function finds the marker `--bk-tokens-loaded`
+ * on the root and adds nothing.
  */
 export function adoptTokens(doc: Document | undefined = globalThis.document) {
   if (!doc?.head || doc.querySelector("[data-bk-tokens]")) return;
+  // A bundler (Vite) can put tokens.css into its own stylesheet and drop the attribute: the marker of the tokens shows it.
+  if (doc.defaultView?.getComputedStyle(doc.documentElement).getPropertyValue("--bk-tokens-loaded").trim()) return;
   const style = doc.createElement("style");
   style.setAttribute("data-bk-tokens", "");
   style.textContent = tokensCss;
