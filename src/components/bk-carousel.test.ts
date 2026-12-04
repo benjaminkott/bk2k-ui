@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { frames, settled } from "../test-utils.js";
 import "./bk-carousel.js";
+import "./bk-carousel-controls.js";
+import "./bk-page-section.js";
 import type { BkCarousel } from "./bk-carousel.js";
+import type { BkCarouselControls } from "./bk-carousel-controls.js";
 
 const slides = (n: number) => Array.from({ length: n }, (_, k) => `<bk-carousel-item><p>Slide ${k + 1}</p></bk-carousel-item>`).join("");
 async function mount(attrs = "", n = 3) {
@@ -224,5 +227,82 @@ describe("bk-carousel with several slides in view", () => {
     const el = await several(3);
     expect(root(el).querySelector("[part=controls]")).toBeNull();
     expect([...el.children].every((c) => !(c as HTMLElement).inert)).toBe(true);
+  });
+});
+
+describe("bk-carousel-controls", () => {
+  async function section(lang = "") {
+    const host = document.createElement("div");
+    host.style.width = "400px";
+    if (lang) host.lang = lang;
+    host.innerHTML = `<bk-page-section heading="Resources">
+      <bk-carousel-controls slot="actions" for="res"></bk-carousel-controls>
+      <bk-carousel id="res" label="Resources">${slides(3)}</bk-carousel>
+    </bk-page-section>`;
+    document.body.append(host);
+    await settled(host);
+    const el = host.querySelector("bk-carousel") as BkCarousel;
+    const controls = host.querySelector("bk-carousel-controls") as BkCarouselControls;
+    await controls.updateComplete;
+    return { el, controls };
+  }
+  const part = (c: BkCarouselControls, name: string) => c.shadowRoot!.querySelector<HTMLElement & { updateComplete: Promise<boolean> }>(`bk-button[part=${name}]`)!;
+  const inner = (b: HTMLElement) => b.shadowRoot!.querySelector("button")!;
+
+  it("takes the place of the own controls of the carousel, in the actions of a section", async () => {
+    const { el, controls } = await section();
+    expect(root(el).querySelector(".controls")).toBeNull();
+    expect(controls.hasAttribute("data-linked")).toBe(true);
+    expect(controls.assignedSlot?.name).toBe("actions");
+    expect(part(controls, "previous")).not.toBeNull();
+  });
+
+  it("names the buttons and points them to the carousel", async () => {
+    const { el, controls } = await section();
+    const prev = part(controls, "previous");
+    const next = part(controls, "next");
+    await prev.updateComplete;
+    expect(inner(prev).getAttribute("aria-label")).toBe("Previous slide");
+    expect(inner(next).getAttribute("aria-label")).toBe("Next slide");
+    expect(inner(next).ariaControlsElements).toEqual([el]);
+  });
+
+  it("scrolls the carousel and disables a button at its end", async () => {
+    const { el, controls } = await section();
+    expect(part(controls, "previous").hasAttribute("disabled")).toBe(true);
+    expect(part(controls, "next").hasAttribute("disabled")).toBe(false);
+    inner(part(controls, "next")).click();
+    await el.updateComplete;
+    await controls.updateComplete;
+    expect(el.index).toBe(1);
+    expect(part(controls, "previous").hasAttribute("disabled")).toBe(false);
+    inner(part(controls, "next")).click();
+    await el.updateComplete;
+    await controls.updateComplete;
+    expect(el.index).toBe(2);
+    expect(part(controls, "next").hasAttribute("disabled")).toBe(true);
+    inner(part(controls, "previous")).click();
+    await el.updateComplete;
+    expect(el.index).toBe(1);
+  });
+
+  it("speaks German in a German page", async () => {
+    const { controls } = await section("de");
+    const prev = part(controls, "previous");
+    await prev.updateComplete;
+    expect(inner(prev).getAttribute("aria-label")).toBe("Vorherige Folie");
+  });
+
+  it("hides without a carousel, and the carousel shows its own controls again", async () => {
+    const { el, controls } = await section();
+    controls.remove();
+    await el.updateComplete;
+    expect(root(el).querySelector(".controls")).not.toBeNull();
+    const lone = document.createElement("bk-carousel-controls");
+    lone.setAttribute("for", "missing");
+    document.body.append(lone);
+    await lone.updateComplete;
+    expect(lone.hasAttribute("data-linked")).toBe(false);
+    expect(getComputedStyle(lone).display).toBe("none");
   });
 });

@@ -5,6 +5,7 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { resizeObserver } from "../internal/server.js";
 import { base } from "../internal/styles.js";
+import { attachControls, controlsOf, registerCarousel } from "../internal/carousel-link.js";
 import type { BkCarouselItem } from "./bk-carousel-item.js";
 import "./bk-button.js";
 import "./bk-carousel-item.js";
@@ -46,6 +47,10 @@ import "../icons/set/play-circle.js";
  * autoplay count these stops. `index` is the first visible slide. Every slide in view can be operated;
  * only the hidden ones are `inert`. When all slides fit, the controls do not show. A change is
  * announced as "Slides 2 to 4 of 8".
+ *
+ * **Controls in another place.** A `<bk-carousel-controls for="<id>">` shows the previous and next buttons of the
+ * carousel with that `id` somewhere else in the same root, for example in the `actions` of a `<bk-page-section>`.
+ * While such controls point to the carousel, the carousel hides its own buttons and dots. The pause button of `autoplay` stays.
  *
  * Fires `change` when the visible slide changes; read `index`.
  *
@@ -89,6 +94,7 @@ export class BkCarousel extends LitElement {
     perView: { state: true },
     userPaused: { state: true },
     hold: { state: true },
+    external: { state: true },
   };
 
   /** Accessible name of the carousel (default: i18n `carousel`). */
@@ -108,6 +114,8 @@ export class BkCarousel extends LitElement {
   private declare userPaused: boolean;
   /** Pointer or focus is in the carousel: autoplay waits. */
   private declare hold: boolean;
+  /** A `<bk-carousel-controls>` points to the carousel: it hides its own controls. */
+  private declare external: boolean;
 
   private readonly i18n = new LocalizeController(this);
   private observer?: IntersectionObserver;
@@ -135,6 +143,13 @@ export class BkCarousel extends LitElement {
     this.perView = 1;
     this.userPaused = this.reduced?.matches ?? false;
     this.hold = false;
+    this.external = false;
+    registerCarousel(this, {
+      state: () => ({ multiple: this.stops > 1, atStart: !this.loop && this.index <= 0, atEnd: !this.loop && this.index >= this.stops - 1 }),
+      previous: () => this.previous(),
+      next: () => this.next(),
+      changed: () => { this.external = controlsOf(this).length > 0; },
+    });
   }
 
   static styles = [base, css`
@@ -250,6 +265,14 @@ export class BkCarousel extends LitElement {
     this.addEventListener("pointerleave", this.onLeave);
     this.addEventListener("focusin", this.onFocusIn);
     this.addEventListener("focusout", this.onFocusOut);
+    // Controls before the carousel in the document connect first: the carousel attaches them when it comes.
+    if (this.id) {
+      for (const c of (this.getRootNode() as Document | ShadowRoot).querySelectorAll("bk-carousel-controls")) {
+        if (c.getAttribute("for") === this.id && typeof (c as Partial<{ requestUpdate(): void }>).requestUpdate === "function") {
+          attachControls(c as HTMLElement & { requestUpdate(): void }, this);
+        }
+      }
+    }
   }
 
   disconnectedCallback() {
@@ -258,6 +281,7 @@ export class BkCarousel extends LitElement {
     this.removeEventListener("pointerleave", this.onLeave);
     this.removeEventListener("focusin", this.onFocusIn);
     this.removeEventListener("focusout", this.onFocusOut);
+    for (const c of controlsOf(this)) attachControls(c, null);
     this.observer?.disconnect();
     this.observer = undefined;
     this.sizes.disconnect();
@@ -330,6 +354,7 @@ export class BkCarousel extends LitElement {
       el.inert = k < this.index || k >= this.index + this.perView;
       if (dotEls[k]) dotEls[k].ariaControlsElements = [el];
     });
+    for (const c of controlsOf(this)) c.requestUpdate();
     clearTimeout(this.timer);
     if (this.playing) {
       this.timer = window.setTimeout(() => {
@@ -428,7 +453,7 @@ export class BkCarousel extends LitElement {
         @scrollend=${() => { this.target = null; }}>
         <slot @slotchange=${this.onSlots}></slot>
       </div>
-      ${n > 1 ? html`<div class="controls" part="controls">
+      ${n > 1 && !this.external ? html`<div class="controls" part="controls">
         <bk-button part="previous" variant="quiet" size="sm" icon="chevron-left" label=${t("previousSlide")} ?disabled=${atStart} @click=${() => this.previous()}></bk-button>
         <div class="dots" part="dots" role="tablist" aria-label=${t("slides")}>
           ${this.items.slice(0, n).map((_, k) => html`<button class="dot" part="dot" type="button" role="tab" aria-selected=${k === this.index ? "true" : "false"}

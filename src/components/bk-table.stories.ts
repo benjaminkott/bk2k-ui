@@ -423,6 +423,44 @@ export const SurfaceOnAPhone: Story = {
   </bk-table>`,
 };
 
+const plans = ["Starter", "Team", "Business"];
+const features: [string, string, string, string][] = [
+  ["Projects", "3", "Unlimited", "Unlimited"],
+  ["Members", "Up to 2", "Up to 10", "Unlimited"],
+  ["Custom domain", "no", "yes", "yes"],
+  ["Version history", "yes", "yes", "yes"],
+  ["Shared templates", "no", "yes", "yes"],
+  ["Single sign-on", "no", "no", "yes"],
+  ["Audit log", "no", "no", "yes"],
+  ["Priority support", "no", "yes", "yes"],
+];
+const comparison = () => html`<bk-table label="Plans">
+  <table><caption>Compare the plans</caption>
+    <thead><tr><th scope="col" data-pin="start">Feature</th>${plans.map((p) => html`<th scope="col" data-type="check" ?data-highlight=${p === "Team"}>${p}</th>`)}</tr></thead>
+    <tbody>
+      <tr><th scope="row">Price per month</th><td>$0</td><td>$12</td><td>$29</td></tr>
+      ${features.map(([name, ...values]) => html`<tr><th scope="row">${name}</th>${values.map((v) => html`<td>${v}</td>`)}</tr>`)}
+    </tbody>
+  </table>
+</bk-table>`;
+
+/**
+ * A comparison of plans. `data-type="check"` on the plan columns shows yes and no as a check mark and a dash, with a
+ * hidden "Yes" or "No" for a screen reader. Other values ("Unlimited") stay text. `data-highlight` marks the recommended
+ * plan from the header to the last row, and `data-pin="start"` keeps the feature names in view.
+ */
+export const Comparison: Story = {
+  parameters: { width: "lg" },
+  render: comparison,
+};
+
+/** On a phone the table scrolls sideways; the pinned feature column stays at the start. */
+export const ComparisonOnAPhone: Story = {
+  name: "Comparison on a phone",
+  parameters: { stage: "phone" },
+  render: comparison,
+};
+
 /** The keyboard focus of the parts the table adds: the sort, disclosure, filter, column menu and row handle buttons, the resize handle, a grid cell and a tree row (their styles are light DOM, so Storybook cannot simulate hover). */
 export const States: Story = {
   render: () => html`<bk-grid cols="2">

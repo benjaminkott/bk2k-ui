@@ -1101,3 +1101,89 @@ describe("bk-table surface", () => {
     expect(getComputedStyle(t.shadowRoot!.querySelector(".frame")!).borderTopStyle).toBe("none");
   });
 });
+
+describe("bk-table comparison", () => {
+  const compare = (attrs = "") => `<bk-table ${attrs}><table><caption>Plans</caption>
+    <thead><tr><th scope="col" data-pin="start">Feature</th><th scope="col" data-type="check">Starter</th><th scope="col" data-type="check" data-highlight>Team</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Price</th><td>$0</td><td>$12</td></tr>
+      <tr><th scope="row">Domain</th><td>no</td><td>yes</td></tr>
+      <tr><th scope="row">Log</th><td data-value="false"></td><td>1</td></tr>
+    </tbody></table></bk-table>`;
+
+  it("shows yes and no as a mark with a hidden text, and keeps other values as text", async () => {
+    const t = await mount(compare());
+    const [, domain, log] = [...t.querySelectorAll("tbody tr")];
+    const [no, yes] = domain.querySelectorAll("td");
+    expect(no.getAttribute("data-bk-check")).toBe("no");
+    expect(no.querySelector(".bk-table-check bk-icon")!.getAttribute("name")).toBe("remove");
+    expect(no.querySelector(".bk-table-check .bk-table-sr")!.textContent).toBe("No");
+    expect(yes.getAttribute("data-bk-check")).toBe("yes");
+    expect(yes.querySelector(".bk-table-check bk-icon")!.getAttribute("name")).toBe("check");
+    expect(yes.querySelector(".bk-table-check .bk-table-sr")!.textContent).toBe("Yes");
+    // the value of the app is hidden, so a screen reader reads only the hidden text
+    expect((yes.querySelector("[data-bk-check-value]") as HTMLElement).hidden).toBe(true);
+    expect(log.querySelectorAll("td")[0].getAttribute("data-bk-check")).toBe("no");
+    expect(log.querySelectorAll("td")[1].getAttribute("data-bk-check")).toBe("yes");
+    const price = t.querySelector("tbody tr td")!;
+    expect(price.hasAttribute("data-bk-check")).toBe(false);
+    expect(price.textContent).toBe("$0");
+    // the header cell gets no mark
+    expect(t.querySelector("thead .bk-table-check")).toBeNull();
+  });
+
+  it("follows a change of the value", async () => {
+    const t = await mount(compare());
+    const cell = t.querySelectorAll("tbody tr")[1].querySelector("td")!;
+    cell.setAttribute("data-value", "yes");
+    t.requestUpdate();
+    await t.updateComplete;
+    expect(cell.getAttribute("data-bk-check")).toBe("yes");
+  });
+
+  it("highlights the column of th[data-highlight] from the header to the last row, with a hidden note", async () => {
+    const t = await mount(compare());
+    const cells = [...t.querySelectorAll("tr")].map((r) => r.cells[2]);
+    expect(cells.map((c) => c.getAttribute("data-bk-highlight"))).toEqual(["first", "", "", "last"]);
+    expect(t.querySelectorAll("tr")[1].cells[1].hasAttribute("data-bk-highlight")).toBe(false);
+    const note = cells[0].querySelector("[data-bk-note]")!;
+    expect(note.classList.contains("bk-table-sr")).toBe(true);
+    expect(note.textContent!.trim()).toBe("Recommended");
+    expect(getComputedStyle(cells[1]).boxShadow).not.toBe("none");
+    cells[0].setAttribute("data-highlight", "Most popular");
+    t.requestUpdate();
+    await t.updateComplete;
+    expect(note.textContent!.trim()).toBe("Most popular");
+  });
+
+  it("speaks German in a German page", async () => {
+    const host = document.createElement("div");
+    host.lang = "de";
+    host.innerHTML = compare();
+    document.body.append(host);
+    const t = host.querySelector("bk-table")!;
+    await settle();
+    await t.updateComplete;
+    expect(t.querySelector("tbody tr:nth-child(2) td:last-child .bk-table-sr")!.textContent).toBe("Ja");
+    expect(t.querySelector("thead [data-bk-note]")!.textContent!.trim()).toBe("Empfohlen");
+  });
+
+  it("keeps the pinned first column in view when the table scrolls sideways", async () => {
+    const host = document.createElement("div");
+    host.style.width = "160px";
+    host.innerHTML = compare();
+    document.body.append(host);
+    const t = host.querySelector("bk-table")!;
+    await settle();
+    await t.updateComplete;
+    await frame();
+    const s = scroller(t);
+    const first = t.querySelector("tbody th")!;
+    expect(first.getAttribute("data-pin")).toBe("start");
+    const x = first.getBoundingClientRect().left;
+    s.scrollLeft = 80;
+    await frame();
+    expect(s.scrollLeft).toBeGreaterThan(0);
+    expect(first.getBoundingClientRect().left).toBe(x);
+  });
+});

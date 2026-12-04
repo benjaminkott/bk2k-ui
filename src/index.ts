@@ -221,5 +221,6 @@ export * from "./components/bk-tree-item.js";
 export * from "./components/bk-popover-help.js";
 export * from "./components/bk-carousel.js";
 export * from "./components/bk-carousel-item.js";
+export * from "./components/bk-carousel-controls.js";
 export * from "./components/bk-input-rating.js";
 export * from "./components/bk-input-code.js";

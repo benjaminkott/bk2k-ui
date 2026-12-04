@@ -36,6 +36,7 @@ import "../icons/set/arrow-back.js";
 import "../icons/set/arrow-down.js";
 import "../icons/set/arrow-forward.js";
 import "../icons/set/arrow-up.js";
+import "../icons/set/check.js";
 import "../icons/set/chevron-right.js";
 import "../icons/set/drag-indicator.js";
 import "../icons/set/filter.js";
@@ -97,6 +98,9 @@ const ROW_ACTIONS = "button, a[href], input, select, textarea, label, summary, [
 const OWN_ROWS = ":scope > table > :is(thead, tbody:not([data-bk-state]), tfoot) > tr:not([data-bk-spacer])";
 
 const squash = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+/** The values of a yes/no cell (`data-type="check"`). */
+const YES = new Set(["true", "yes", "1"]);
+const NO = new Set(["false", "no", "0", ""]);
 const isEmptyValue = (v: unknown) => v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0);
 /** One field of RFC 4180: quoted when it holds the delimiter, a quote or a line break. */
 const csvField = (s: string, delimiter: string) => (s.includes(delimiter) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
@@ -138,6 +142,28 @@ const tableStyles = css`
       background: var(--bk-table-foot-bg, transparent);
     }
     bk-table > table > * > tr > [data-type="number"] { text-align: end; font-variant-numeric: tabular-nums; }
+    /* Yes/no cells: a mark in place of the value, centred in the column. */
+    bk-table > table > * > tr > :is([data-bk-check], th[data-type="check"]) { text-align: center; }
+    bk-table > table > * > tr > [data-bk-check] > .bk-table-check {
+      display: inline-flex; align-items: center; justify-content: center; vertical-align: top;
+      block-size: var(--bk-line-height-body); color: var(--bk-table-check-yes-fg, var(--bk-success-text));
+    }
+    bk-table > table > * > tr > [data-bk-check="no"] > .bk-table-check { color: var(--bk-table-check-no-fg, var(--bk-text-faint)); }
+    bk-table > table > * > tr > [data-bk-check] > .bk-table-check > bk-icon { --bk-icon-size: var(--bk-table-check-size, var(--bk-icon-sm)); }
+    /* The highlighted column: a tint and a frame from the header to the last row. Inset shadows, so the layout stays. */
+    bk-table > table > * > tr > [data-bk-highlight] {
+      --_bk-table-hl-w: var(--bk-table-highlight-border-width, var(--bk-border-width));
+      --_bk-table-hl-c: var(--bk-table-highlight-border, var(--bk-accent-solid));
+      background-color: var(--bk-table-highlight-bg, var(--bk-accent-soft));
+      box-shadow: inset var(--_bk-table-hl-w) 0 0 0 var(--_bk-table-hl-c), inset calc(-1 * var(--_bk-table-hl-w)) 0 0 0 var(--_bk-table-hl-c);
+    }
+    bk-table > table > * > tr > [data-bk-highlight="first"] {
+      box-shadow: inset var(--_bk-table-hl-w) 0 0 0 var(--_bk-table-hl-c), inset calc(-1 * var(--_bk-table-hl-w)) 0 0 0 var(--_bk-table-hl-c), inset 0 var(--_bk-table-hl-w) 0 0 var(--_bk-table-hl-c);
+    }
+    bk-table > table > * > tr > [data-bk-highlight="last"] {
+      box-shadow: inset var(--_bk-table-hl-w) 0 0 0 var(--_bk-table-hl-c), inset calc(-1 * var(--_bk-table-hl-w)) 0 0 0 var(--_bk-table-hl-c), inset 0 calc(-1 * var(--_bk-table-hl-w)) 0 0 var(--_bk-table-hl-c);
+    }
+    bk-table > table > thead > tr > th[data-bk-highlight] { color: var(--bk-table-highlight-head-fg, var(--bk-accent-text)); }
     bk-table[variant="striped"] > table > tbody > tr:nth-child(even) > :is(th, td) { background: var(--bk-table-stripe, var(--bk-hover)); }
     /* Stripes are the divider: no hairline runs into the edge of a tinted row. */
     bk-table[variant="striped"] > table > tbody > tr > :is(th, td) { border-block-end-color: transparent; }
@@ -362,6 +388,8 @@ const tableStyles = css`
     bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > :is([data-bk-card="hidden"], [data-bk-handle]) { display: none; }
     bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-select] { justify-content: start; }
     @media (forced-colors: active) {
+      bk-table > table > * > tr > [data-bk-highlight] { --_bk-table-hl-c: Highlight; forced-color-adjust: none; background-color: Canvas; color: CanvasText; }
+      bk-table > table > * > tr > [data-bk-check] > .bk-table-check { color: CanvasText; }
       bk-table > table > tbody > tr[data-bk-drop] { outline: calc(var(--bk-border-width) * 2) solid Highlight; }
       bk-table > table > thead > tr > th > .bk-table-filter[data-active] { color: Highlight; }
     }
@@ -386,6 +414,15 @@ const tableStyles = css`
  * ```
  *
  * - `data-type="number"` on a cell aligns it to the end with tabular figures.
+ * - `data-type="check"` on a header cell (the whole column) or on one cell shows a yes/no value as a mark. The
+ *   value is `data-value`, else the text of the cell: `true`, `yes` and `1` show a check mark, `false`, `no`, `0` and
+ *   an empty cell a quiet dash. A hidden text "Yes" or "No" (i18n `tableYes`, `tableNo`) names the mark, and the
+ *   element hides the value of the app.
+ * - `data-highlight` on a header cell marks its column, for example the recommended plan of a comparison: a tint
+ *   and a frame from the header to the last row. A hidden note in the header cell names it: the value of
+ *   `data-highlight`, else "Recommended" (i18n `tableRecommended`).
+ * - `data-pin="start"` on the first header cell keeps the row names in view while a wide table scrolls sideways
+ *   (a comparison on a phone).
  * - `data-selected` on a body row shows it selected (`aria-selected` is not valid on the rows of
  *   a table; the look still follows it for older markup).
  * - `variant`: `line` (default, a hairline under each row), `striped` (alternating rows), `grid`
@@ -612,6 +649,13 @@ const tableStyles = css`
  * @cssprop --bk-table-resize-fg - Colour of the resize handle line (default --bk-line-strong).
  * @cssprop --bk-table-resize-active-fg - Colour of the resize handle on hover, focus and drag (default --bk-accent-solid).
  * @cssprop --bk-table-resize-active-size - Width of the handle line on hover (default twice --bk-border-width).
+ * @cssprop --bk-table-check-yes-fg - Colour of the check mark of a yes cell (default --bk-success-text; `var(--bk-accent-text)` for the accent tone).
+ * @cssprop --bk-table-check-no-fg - Colour of the dash of a no cell (default --bk-text-faint).
+ * @cssprop --bk-table-check-size - Size of the mark of a yes/no cell (default --bk-icon-sm).
+ * @cssprop --bk-table-highlight-bg - Background of the highlighted column, `th[data-highlight]` (default --bk-accent-soft).
+ * @cssprop --bk-table-highlight-border - Colour of the frame of the highlighted column (default --bk-accent-solid).
+ * @cssprop --bk-table-highlight-border-width - Width of the frame of the highlighted column (default --bk-border-width).
+ * @cssprop --bk-table-highlight-head-fg - Text colour of the header cell of the highlighted column (default --bk-accent-text).
  * @cssprop --bk-table-pin-bg - Background of pinned columns (default --bk-layer-base-bg; the header cells --bk-layer-sticky-bg).
  * @cssprop --bk-table-pin-border - Line at the inner edge of the pinned columns (default --bk-line-strong).
  * @cssprop --bk-table-lifted-bg - Background of a row that the user moves (default --bk-layer-raised-bg).
@@ -912,7 +956,11 @@ export class BkTable extends LitElement {
       "responsive", "busy", "skeletonRows", "virtual", "rows", "renderRow", "filters", "hiddenColumns"];
     if (all.some((k) => changed.has(k))) this.syncAll();
     // An entry that changed elsewhere re-renders without a property change.
-    else if (this.persistKey) this.syncColumns();
+    else {
+      if (this.persistKey) this.syncColumns();
+      // The hidden texts follow the language.
+      if (this.table) { this.syncMarks(); this.heads.takeRecords(); }
+    }
     if (changed.has("stickyHeader") || changed.has("stickyFooter") || changed.has("responsive")) this.measure();
   }
 
@@ -944,6 +992,7 @@ export class BkTable extends LitElement {
       this.syncTools();
       this.syncColumns();
       this.syncCards();
+      this.syncMarks();
       this.syncRoles();
       this.syncFocus();
       this.syncState();
@@ -1012,8 +1061,13 @@ export class BkTable extends LitElement {
 
   /** The visible text of a cell or a header, without the parts the element adds. */
   private text(cell: Element) {
+    const check = cell.querySelector(":scope > .bk-table-check");
+    if (check) return squash(check.textContent);
     const sort = cell.querySelector(":scope > .bk-table-sort");
-    return squash((sort ?? cell).textContent);
+    if (sort) return squash(sort.textContent);
+    const note = cell.querySelector(":scope > [data-bk-note]")?.textContent ?? "";
+    const all = cell.textContent ?? "";
+    return squash(note && all.endsWith(note) ? all.slice(0, -note.length) : all);
   }
 
   private rowName(row: HTMLTableRowElement) {
@@ -2543,6 +2597,85 @@ export class BkTable extends LitElement {
         else c.removeAttribute("data-bk-card");
       }
     }
+  }
+
+  /* ---- Yes/no cells and the highlighted column ---------------------------------------------- */
+
+  /** Marks of `data-type="check"` cells and of the column of `th[data-highlight]`, with their hidden texts. */
+  private syncMarks() {
+    const head = this.headRow;
+    const rows = this.columnRows.filter((r) => !r.hasAttribute("data-bk-spacer"));
+    const highlight = new Set<number>();
+    const checks = new Set<number>();
+    if (head) {
+      for (const th of this.appCells(head)) {
+        const on = th.hasAttribute("data-highlight");
+        if (on) highlight.add(th.cellIndex);
+        if (th.dataset.type === "check") checks.add(th.cellIndex);
+        let note = th.querySelector<HTMLElement>(":scope > [data-bk-note]");
+        if (!on) { note?.remove(); continue; }
+        if (!note) {
+          note = document.createElement("span");
+          note.className = "bk-table-sr";
+          note.setAttribute("data-bk-note", "");
+          th.append(note);
+        }
+        const text = ` ${th.getAttribute("data-highlight")?.trim() || this.i18n.t("tableRecommended")}`;
+        if (note.textContent !== text) note.textContent = text;
+      }
+    }
+    rows.forEach((row, i) => {
+      const inHead = row.parentElement?.localName === "thead";
+      for (const c of this.appCells(row)) {
+        const edge = i === 0 ? "first" : i === rows.length - 1 ? "last" : "";
+        if (highlight.has(c.cellIndex)) { if (c.getAttribute("data-bk-highlight") !== edge) c.setAttribute("data-bk-highlight", edge); }
+        else c.removeAttribute("data-bk-highlight");
+        this.syncCheck(c, !inHead && (c.dataset.type ?? (checks.has(c.cellIndex) ? "check" : "")) === "check");
+      }
+    });
+  }
+
+  /**
+   * Shows the value of a yes/no cell as a mark with a hidden text; keeps the content of the app in a hidden wrapper.
+   * A value that is not yes or no (a text such as "5 GB") stays as it is.
+   */
+  private syncCheck(cell: HTMLTableCellElement, want: boolean) {
+    let mark = cell.querySelector<HTMLElement>(":scope > .bk-table-check");
+    let wrap = cell.querySelector<HTMLElement>(":scope > [data-bk-check-value]");
+    const raw = want ? (cell.dataset.value ?? [...cell.childNodes].filter((n) => n !== mark).map((n) => n.textContent).join("")) : "";
+    const value = raw.trim().toLowerCase();
+    const yes = YES.has(value);
+    const on = want && (yes || NO.has(value));
+    if (!on) {
+      if (!mark) return;
+      mark.remove();
+      wrap?.replaceWith(...wrap.childNodes);
+      cell.removeAttribute("data-bk-check");
+      return;
+    }
+    if (!wrap) {
+      wrap = document.createElement("span");
+      wrap.setAttribute("data-bk-check-value", "");
+      wrap.hidden = true;
+      cell.append(wrap);
+    }
+    // Content that the app added since the last pass goes into the wrapper too.
+    const loose = [...cell.childNodes].filter((n) => n !== mark && n !== wrap);
+    if (loose.length) wrap.append(...loose);
+    const state = yes ? "yes" : "no";
+    if (!mark) {
+      mark = document.createElement("span");
+      mark.className = "bk-table-check";
+      mark.append(document.createElement("bk-icon"), Object.assign(document.createElement("span"), { className: "bk-table-sr" }));
+      cell.prepend(mark);
+    }
+    const icon = mark.querySelector("bk-icon")!;
+    const name = yes ? "check" : "remove";
+    if (icon.getAttribute("name") !== name) icon.setAttribute("name", name);
+    const text = this.i18n.t(yes ? "tableYes" : "tableNo");
+    const sr = mark.querySelector(".bk-table-sr")!;
+    if (sr.textContent !== text) sr.textContent = text;
+    if (cell.getAttribute("data-bk-check") !== state) cell.setAttribute("data-bk-check", state);
   }
 
   /* ---- Loading, empty, error -------------------------------------------------------------- */
