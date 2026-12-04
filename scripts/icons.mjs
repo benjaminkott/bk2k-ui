@@ -61,6 +61,9 @@ const ICONS = {
   "pause": "pause", "pause-fill": "pause-fill", "volume-up": "volume_up", "volume-off": "volume_off",
   "closed-caption": "closed_caption", "closed-caption-fill": "closed_caption-fill",
   "fullscreen": "fullscreen", "fullscreen-exit": "fullscreen_exit", "format-quote": "format_quote-fill", "campaign": "campaign",
+  // Text formatting: the toolbar of bk-input-rich.
+  "format-bold": "format_bold", "format-italic": "format_italic", "format-h2": "format_h2", "format-h3": "format_h3",
+  "format-list-bulleted": "format_list_bulleted", "format-list-numbered": "format_list_numbered",
 };
 
 const entries = Object.entries(ICONS).map(([name, file]) => {
