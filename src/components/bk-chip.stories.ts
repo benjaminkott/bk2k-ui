@@ -10,7 +10,7 @@ import "./bk-fieldset.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
 
-type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; href?: string; target?: string; rel?: string; download?: string };
+type Args = { label: string; tone: string; hue?: string; variant: string; size: string; icon?: string; dot: boolean; removable: boolean; href?: string; target?: string; rel?: string; download?: string; copyText?: string };
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
 const tones = ["neutral", "accent", "success", "warning", "danger", "attention", "info"];
 const filters = ["Open", "In review", "Done", "Archived"];
@@ -23,6 +23,8 @@ const meta = {
   subcomponents: { BkChipGroup: "bk-chip-group" },
   args: { label: "Published", tone: "success", variant: "soft", size: "md", dot: true, removable: false },
   argTypes: {
+    // copy-text acts on a copy chip: see the Copy story.
+    copyText: { control: false },
     tone: { control: "inline-radio", options: tones },
     hue: { control: "inline-radio", options: [undefined, ...hues] },
     variant: { control: "inline-radio", options: ["soft", "solid", "outline"] },

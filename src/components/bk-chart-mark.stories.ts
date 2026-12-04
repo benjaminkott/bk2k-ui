@@ -14,6 +14,8 @@ const meta = {
   parameters: { width: "xl" },
   args: { value: 250, label: "SLO", tone: "danger" },
   argTypes: {
+    // short shows on an event line of a category axis: see the Linked marks story of Charts/Line.
+    short: { control: false },
     tone: { control: "select", options: ["neutral", "accent", "info", "success", "warning", "danger", "attention"] },
     // A line needs no range, and the axis is the value axis here: the stories below show bands and the category axis.
     axis: { control: false }, from: { control: false }, to: { control: false },

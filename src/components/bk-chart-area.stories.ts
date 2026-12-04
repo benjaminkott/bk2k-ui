@@ -25,6 +25,8 @@ const meta = {
   parameters: { width: "xl" },
   args: { heading: "Traffic by source", description: "Sessions per day, September and October 2026", variant: "stacked", zero: false, bare: false, showSummary: false },
   argTypes: {
+    // a stacked area starts at 0: min acts on bk-chart-line.
+    min: { control: false },
     variant: { control: "inline-radio", options: ["stacked", "percent"] },
     // A stack always starts at zero, and the area is always on: the Playground has nothing for them to change.
     zero: { control: false }, labels: { control: false },

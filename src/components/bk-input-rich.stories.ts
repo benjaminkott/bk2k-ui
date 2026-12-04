@@ -12,7 +12,7 @@ import "./bk-prose.js";
 import "./bk-stack.js";
 import "./bk-toolbar.js";
 
-type Args = { label: string; hint: string; error: string; placeholder: string; value: string; size: string; format: string; required: boolean; optional: boolean; disabled: boolean; readonly: boolean };
+type Args = { label: string; hint: string; error: string; placeholder: string; value: string; size: string; format: string; required: boolean; optional: boolean; disabled: boolean; readonly: boolean; maxlength?: number };
 
 const NOTES = `<h2>Release notes</h2><p>The export now runs in the <strong>background</strong>. You can <em>close the page</em> while it runs.</p><ul><li>Exports keep the order of the table.</li><li>The file name holds the date, for example <code>orders-2026-12-04.csv</code>.</li></ul><p>Read more in the <a href="https://example.com/docs">documentation</a>.</p>`;
 
@@ -22,6 +22,8 @@ const meta = {
   parameters: { width: "lg" },
   args: { label: "Description", hint: "Bold, italic, links, headings, quotes and lists.", error: "", placeholder: "What is this about?", value: "", size: "md", format: "html", required: false, optional: false, disabled: false, readonly: false },
   argTypes: {
+    // maxlength acts with counter: see the Counter story.
+    maxlength: { control: false },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     format: { control: "inline-radio", options: ["html", "markdown"] },
     value: { control: "text" },
