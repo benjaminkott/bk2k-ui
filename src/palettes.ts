@@ -264,6 +264,21 @@ export const palettes = {
 export type PaletteName = keyof typeof palettes;
 
 /**
+ * Gives the custom properties of a set of base colours: the base colours, the knobs of the palette and the hues of the
+ * charts. A name that the colours do not set has an empty value: the caller removes it.
+ * In a scope (`scope` true) a palette without `accent-light` sets it to 0, so the scope does not inherit the page's knob.
+ */
+export function paletteVars(colors: Partial<BaseColors>, scope: boolean): Record<string, string> {
+  const vars: Record<string, string> = {};
+  for (const name of BASE_NAMES) vars[`--bk-${name}`] = colors[name] ?? "";
+  for (const knob of PALETTE_KNOBS) vars[`--bk-${knob}`] = colors[knob] ?? (scope && knob === "accent-light" ? "0" : "");
+  const tokens = paletteTokens(colors);
+  for (let n = 1; n <= 8; n++)
+    for (const name of [`--bk-hue-${n}`, `--bk-chart-${n}`] as const) vars[name] = tokens[name] ?? "";
+  return vars;
+}
+
+/**
  * Sets the base colours of a palette (or your own) inline on `el`. The function removes the base colours
  * that the palette doesn't set from `el`, so they fall back to the library defaults (or whatever is inherited).
  * A non-root element also gets `data-bk-scope`, so the derived colours recompute inside it.
@@ -271,25 +286,12 @@ export type PaletteName = keyof typeof palettes;
  */
 export function applyPalette(palette: PaletteName | Partial<BaseColors> | string[], el: HTMLElement = document.documentElement): Partial<BaseColors> {
   const colors: Partial<BaseColors> = Array.isArray(palette) ? paletteFromColors(palette) : typeof palette === "string" ? palettes[palette].colors : palette;
-  for (const name of BASE_NAMES) {
-    const value = colors[name];
-    if (value) el.style.setProperty(`--bk-${name}`, value);
-    else el.style.removeProperty(`--bk-${name}`);
-  }
-  // On the page a palette without a knob leaves the app's own value; a scope (a palette preview) must not inherit the page's.
   const scope = el !== el.ownerDocument.documentElement;
-  for (const knob of PALETTE_KNOBS) {
-    const value = colors[knob] ?? (scope && knob === "accent-light" ? "0" : "");
-    if (value) el.style.setProperty(`--bk-${knob}`, value);
-    else el.style.removeProperty(`--bk-${knob}`);
+  for (const [name, value] of Object.entries(paletteVars(colors, scope))) {
+    if (value) el.style.setProperty(name, value);
+    else el.style.removeProperty(name);
   }
-  const tokens = paletteTokens(colors);
-  for (let n = 1; n <= 8; n++)
-    for (const name of [`--bk-hue-${n}`, `--bk-chart-${n}`] as const) {
-      if (tokens[name]) el.style.setProperty(name, tokens[name]);
-      else el.style.removeProperty(name);
-    }
-  if (el !== el.ownerDocument.documentElement && !el.hasAttribute("data-theme")) el.setAttribute("data-bk-scope", "");
+  if (scope && !el.hasAttribute("data-theme")) el.setAttribute("data-bk-scope", "");
   return colors;
 }
 

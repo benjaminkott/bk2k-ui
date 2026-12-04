@@ -45,6 +45,19 @@ describe("bk-facts layout rows", () => {
     const value = item.shadowRoot!.querySelector("[part=value]")!.getBoundingClientRect();
     expect(value.top).toBeGreaterThanOrEqual(label.bottom - 1);
   });
+
+  it("breaks a long German compound inside the label column", async () => {
+    const host = await mount(`<bk-facts layout="rows" lang="de"><bk-facts-item label="Beitragsbemessungsgrenze">7.550 €</bk-facts-item></bk-facts>`, "260px");
+    const item = host.querySelector("bk-facts-item")!;
+    const label = item.shadowRoot!.querySelector<HTMLElement>("[part=label]")!;
+    const value = item.shadowRoot!.querySelector("[part=value]")!.getBoundingClientRect();
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    const range = document.createRange();
+    range.selectNodeContents(item.shadowRoot!.querySelector("slot[name=label]")!);
+    const text = [...range.getClientRects()];
+    expect(Math.max(...text.map((r) => r.right))).toBeLessThanOrEqual(label.getBoundingClientRect().right + 0.5);
+    if (Math.abs(value.top - label.getBoundingClientRect().top) < 1) expect(value.left).toBeGreaterThanOrEqual(label.getBoundingClientRect().right - 0.5);
+  });
 });
 
 describe("bk-facts layout", () => {

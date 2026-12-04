@@ -64,3 +64,27 @@ describe("bk-grid sticky item", () => {
     expect(getComputedStyle(inputs).position).toBe("static");
   });
 });
+
+describe("bk-grid masonry", () => {
+  it("packs items of different heights: an item starts at the end of the item above it plus the gap", async () => {
+    const heights = [40, 120, 60, 30, 90, 50, 70, 20];
+    document.body.innerHTML = `<div style="width:620px"><bk-grid variant="masonry" min="200px" style="--bk-grid-gap:10px">
+      ${heights.map((h, i) => `<div style="height:${h}px">${i}</div>`).join("")}</bk-grid></div>`;
+    await settled();
+    await frames(2);
+    const boxes = [...document.querySelector("bk-grid")!.children].map((i) => i.getBoundingClientRect());
+    const columns = new Map<number, DOMRect[]>();
+    for (const b of boxes) columns.set(Math.round(b.left), [...(columns.get(Math.round(b.left)) ?? []), b]);
+    expect(columns.size).toBe(3);
+    for (const column of columns.values()) {
+      column.sort((a, b) => a.top - b.top);
+      for (let i = 1; i < column.length; i++) expect(column[i].top - column[i - 1].bottom).toBeCloseTo(10, 0);
+    }
+  });
+
+  it("the min attribute sets the width of a column without a style attribute on the host", async () => {
+    const { el } = await grid(600, 'min="250px"');
+    expect(getComputedStyle(el).gridTemplateColumns.split(" ")).toHaveLength(2);
+    expect(el.getAttribute("style")).not.toContain("--bk-grid-min");
+  });
+});

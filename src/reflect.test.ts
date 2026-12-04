@@ -65,6 +65,7 @@ test("an element with the attributes of an app writes no attribute of its own on
     <bk-avatar name="Alex Rivera" status="online"></bk-avatar><bk-logo name="backoffice"></bk-logo>
     <bk-spinner label="Loading"></bk-spinner><bk-meter value="40"></bk-meter><bk-progress value="40"></bk-progress>
     <bk-brand href="/">Backoffice</bk-brand>
+    <bk-swatch-palette palette="ocean"></bk-swatch-palette><bk-grid min="200px" ratio="2:1"><p>a</p><p>b</p></bk-grid>
     <bk-nav orientation="horizontal" label="Site"><bk-nav-item href="#a" current>A</bk-nav-item><bk-nav-divider></bk-nav-divider>
       <bk-nav-group label="G"><bk-nav-item href="#b">B</bk-nav-item><bk-nav-group label="H"><bk-nav-item href="#c">C</bk-nav-item></bk-nav-group></bk-nav-group></bk-nav>
     <bk-nav collapsed label="Rail"><bk-nav-item href="#d" icon="home">D</bk-nav-item></bk-nav>

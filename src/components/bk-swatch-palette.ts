@@ -2,7 +2,8 @@ import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { scopeRoot } from "../internal/scope.js";
 import { base } from "../internal/styles.js";
-import { applyPalette, palettes, type BaseColors, type PaletteName } from "../palettes.js";
+import { setHostVars } from "../internal/host-vars.js";
+import { paletteVars, palettes, type BaseColors, type PaletteName } from "../palettes.js";
 
 /**
  * A small picture of a palette: a page with a sidebar, a card with text lines, an accent button and
@@ -13,7 +14,8 @@ import { applyPalette, palettes, type BaseColors, type PaletteName } from "../pa
  * <bk-swatch-palette palette="ocean"></bk-swatch-palette>
  * ```
  *
- * The host is a scope root: the palette's base colours re-derive every colour inside it.
+ * The host is a scope root: the palette's base colours re-derive every colour inside it. The element sets them in a
+ * stylesheet of its shadow root, not in its `style` attribute.
  *
  * @tag bk-swatch-palette
  * @cssprop --bk-swatch-palette-width - Width (default --bk-space-16).
@@ -60,7 +62,8 @@ export class BkSwatchPalette extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("palette") || changed.has("colors")) applyPalette(this.colors ?? (this.palette && palettes[this.palette] ? palettes[this.palette].colors : {}), this);
+    // A `:host` rule of the shadow root, not the `style` attribute (a strict CSP, hydration). `scopeRoot` derives the colours.
+    if (changed.has("palette") || changed.has("colors")) setHostVars(this, paletteVars(this.colors ?? (this.palette && palettes[this.palette] ? palettes[this.palette].colors : {}), true));
   }
 
   render() {

@@ -48,7 +48,8 @@ export class BkFactsItem extends LitElement {
       gap: var(--bk-facts-item-gap, var(--bk-space-1)) var(--_bk-facts-col-gap, 0px);
       padding-block: var(--_bk-facts-pad, 0px); align-items: baseline;
     }
-    .label { flex: var(--_bk-facts-label-flex, none); min-inline-size: 0; }
+    /* A long word (a German compound) breaks inside the label column: hyphens in the language of the page, else anywhere. */
+    .label { flex: var(--_bk-facts-label-flex, none); min-inline-size: 0; hyphens: auto; overflow-wrap: anywhere; }
     .value { flex: var(--_bk-facts-value-flex, none); }
     .actions { flex: none; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); justify-self: start; }
     .actions[hidden] { display: none; }
