@@ -2,6 +2,40 @@
 
 An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`.
 
+## 0.6.5
+
+### Changes that need a line in the app
+
+- **`@bk2k/ui/i18n/de-du.js` is deprecated** and goes in the next release. The tone ("du" or "Sie") is the voice of the
+  app: import `de.js` and override the texts with `registerTranslations("de", { … })`, which merges into the catalog.
+  USAGE.md lists every key that addresses the user, in both forms.
+- **Peers at the newest tested versions:** `lit ^3.3.3`, `three >=0.187.0` (the 3D view only).
+- **`bk-brand`** no longer writes `translate="no"` on its host: write it in your markup.
+- **Fewer host attributes:** roles and ARIA states of `bk-nav-item`, `bk-nav-group`, `bk-nav-divider`, `bk-tree`,
+  `bk-tree-item`, `bk-toast-group` and others are set through ElementInternals, `horizontal`, `collapsed` and `nested`
+  are custom states (`:state(horizontal)`), and no element writes a `style` attribute on its host or on `<html>`. CSS of
+  an app that selected `bk-nav-item[horizontal]` or `[role=…]` on these hosts selects `:state(…)` instead.
+
+### New
+
+- **`bk-page-section align="center"`**: a centred band centres its head, its text and the rows of the clusters in it.
+- **`width="prose"`** on `bk-page-section` and `bk-page-hero`: a reading column in the measure of `bk-prose`, shared by
+  the head, notices and text.
+- **Links of the app:** `resolveHref()` and `installLinkDelegation()` in `@bk2k/ui/links.js`; the links of
+  `bk-breadcrumbs` and the row links of `bk-table` fire `navigate`.
+- **`bk-table surface`**: a table carries its own surface; in card mode it falls away.
+- **`bk-select renderValue`** and **`open`** on `bk-select` and `bk-combobox`.
+- **The pattern "Source and rendering"** (tabs over the rendering, the source and a view of the app) with its recipe.
+
+### Fixes
+
+- The chart tokens come as an adopted stylesheet: a strict CSP blocks nothing.
+- `bk-zoom`: one level in the field and the slider; text without a number shows an error. `bk-input-color` takes a hex
+  without `#`, and Escape restores the last valid colour.
+- The sort button of `bk-table` fills its header cell; no update after an update when the table hydrates.
+- `bk-facts`: a long label breaks (hyphens), and does not run into the value.
+- `bk-swatch-palette` and `bk-grid` write no `style` attribute on their host (a strict CSP, hydration).
+
 ## 0.6.4
 
 ### Changes that need a line in the app
