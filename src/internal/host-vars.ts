@@ -30,7 +30,9 @@ export function setHostVars(el: HTMLElement, vars: Record<string, string>) {
     entry.vars.set(name, value);
     changed = true;
   }
-  const rule = () => `:host { ${[...entry.vars].filter(([, value]) => value).map(([name, value]) => `${name}: ${value};`).join(" ")} }`;
+  // A higher specificity than the plain :host rules of the component: the values win whatever the order of the
+  // stylesheets (Storybook writes the styles of Lit as <style> elements, and their order is not fixed).
+  const rule = () => `:host(:not(#_)) { ${[...entry.vars].filter(([, value]) => value).map(([name, value]) => `${name}: ${value};`).join(" ")} }`;
   if (supportsAdoptingStyleSheets) {
     entry.sheet ??= new CSSStyleSheet();
     // Checked on every call: Lit sets the sheets of the root when it creates it.
