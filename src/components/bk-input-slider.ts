@@ -42,6 +42,9 @@ import "./bk-input-number.js";
  * `orientation="vertical"` turns the slider upright: `min` is at the bottom, `max` at the top, the `start` slot
  * under the track and the `end` slot above it. The writing direction does not change a vertical track.
  *
+ * `origin` starts the fill at a value: for a value around a centre (a correction from -100 to 100), the fill runs
+ * from `origin` to the value, to either side.
+ *
  * `marks` puts ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
  * and labels the values (about ten labels at most); set the property to an array
  * `[{ value: 0, label: "Low" }, { value: 100, label: "High" }]` for your own marks (a mark without a
@@ -123,6 +126,7 @@ export class BkInputSlider extends FormControl {
     orientation: { reflect: true },
     formatOptions: { attribute: false },
     marks: { converter: marksConverter },
+    origin: { type: Number },
     dragging: { state: true },
   };
 
@@ -152,6 +156,8 @@ export class BkInputSlider extends FormControl {
   declare formatOptions: Intl.NumberFormatOptions | undefined;
   /** Marks on the track: `true` for one on every `step`, or an array of `{ value, label? }`. */
   declare marks: boolean | SliderMark[] | undefined;
+  /** The value where the fill starts, for a value around a centre (`0` of -100 to 100): the fill runs from it to the value. Unset: from the start of the track. */
+  declare origin: number | undefined;
   /** True while a pointer drags the thumb. */
   private declare dragging: boolean;
 
@@ -301,6 +307,13 @@ export class BkInputSlider extends FormControl {
     if (changed.has("label") || changed.has("externalLabel") || changed.has("hint") || changed.has("validationText")) this.renderRoot.querySelector<HTMLElement & { requestUpdate(): void }>(".input")?.requestUpdate();
   }
 
+  /** The filled part of the track: from the start, or between `origin` and the value. */
+  private fillStyle(pos: number, span: number) {
+    if (this.origin === undefined || !(span > 0)) return `--_bk-slider-from: 0; --_bk-slider-from-at: 0px; --_bk-slider-to: ${pos}`;
+    const o = Math.min(1, Math.max(0, (this.origin - this.lo) / span));
+    return `--_bk-slider-from: ${Math.min(o, pos)}; --_bk-slider-to: ${Math.max(o, pos)}`;
+  }
+
   render() {
     const span = this.hi - this.lo;
     const pos = span > 0 ? (this.value - this.lo) / span : 0;
@@ -318,7 +331,7 @@ export class BkInputSlider extends FormControl {
     const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(v));
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
-      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_bk-slider-from: 0; --_bk-slider-from-at: 0px; --_bk-slider-to: ${pos}">
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${this.fillStyle(pos, span)}>
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>

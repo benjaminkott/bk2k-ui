@@ -127,11 +127,11 @@ describe("bk-image-crop", () => {
   it("free: starts with the whole picture; arrows move the frame, Shift and the arrows change its size, 0 selects all", async () => {
     const el = await mount(`variant="free"`);
     expect(el.rect).toEqual({ x: 0, y: 0, width: 400, height: 200 });
-    expect(stage(el).querySelectorAll(".grip").length).toBe(8);
+    expect(stage(el).querySelectorAll("[part=grip]").length).toBe(8);
     // Each grip sits on the outer line of the frame: the corner grips on its corners.
-    const f = stage(el).querySelector(".frame")!.getBoundingClientRect();
-    const g = stage(el).querySelector('.grip[data-hx="1"][data-hy="1"]')!.getBoundingClientRect();
-    const g0 = stage(el).querySelector('.grip[data-hx="-1"][data-hy="-1"]')!.getBoundingClientRect();
+    const f = stage(el).querySelector("[part=frame]")!.getBoundingClientRect();
+    const g = stage(el).querySelector('[part=grip][data-hx="1"][data-hy="1"]')!.getBoundingClientRect();
+    const g0 = stage(el).querySelector('[part=grip][data-hx="-1"][data-hy="-1"]')!.getBoundingClientRect();
     expect(g.left + g.width / 2).toBeCloseTo(f.right, 0);
     expect(g.top + g.height / 2).toBeCloseTo(f.bottom, 0);
     expect(g0.left + g0.width / 2).toBeCloseTo(f.left, 0);
@@ -182,7 +182,7 @@ describe("bk-image-crop", () => {
     expect(el.rect!.width).toBe(100);
     expect(events).toEqual(["input", "change"]);
     // Resize: the bottom end grip to (300, 150).
-    const grip = s.querySelector<HTMLElement>('.grip[data-hx="1"][data-hy="1"]')!;
+    const grip = s.querySelector<HTMLElement>('[part=grip][data-hx="1"][data-hy="1"]')!;
     pointer(grip, "pointerdown", 240, 100);
     pointer(grip, "pointermove", 300, 150);
     pointer(grip, "pointerup", 300, 150);
@@ -222,23 +222,29 @@ describe("bk-image-crop", () => {
     const el = await mount(`variant="free" lang="de"`);
     expect(el.shadowRoot!.querySelector("#help")!.textContent).toContain("Die Pfeiltasten verschieben den Ausschnitt.");
   });
-  it("free: the grips have the look of a slider thumb in the colours of the page; their corners follow the radius scale", async () => {
+  it("free: the corner grips draw an L, the edge grips a bar, in the colour of the frame; the ends follow the radius scale", async () => {
     const el = await mount(`variant="free"`);
-    const grip = stage(el).querySelector<HTMLElement>(".grip")!;
+    const corner = stage(el).querySelector<HTMLElement>('[part=grip][data-hx="-1"][data-hy="-1"]')!;
+    const edge = stage(el).querySelector<HTMLElement>('[part=grip][data-hx="0"][data-hy="-1"]')!;
+    const l = getComputedStyle(corner, "::after"), bar = getComputedStyle(edge, "::after");
+    expect(parseFloat(l.borderTopWidth)).toBeGreaterThan(2);
+    expect(parseFloat(l.borderLeftWidth)).toBeGreaterThan(2);
+    expect(l.borderRightWidth).toBe("0px");
+    expect(parseFloat(bar.width)).toBeGreaterThan(parseFloat(bar.height) * 3);
     const probe = document.createElement("div");
-    probe.style.background = "var(--bk-thumb)";
+    probe.style.color = "var(--bk-on-media)";
     document.body.append(probe);
-    expect(getComputedStyle(grip).backgroundColor).toBe(getComputedStyle(probe).backgroundColor);
-    expect(getComputedStyle(grip).borderTopLeftRadius).toBe(`${grip.offsetWidth / 2}px`);
+    expect(l.borderTopColor).toBe(getComputedStyle(probe).color);
+    expect(corner.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
     el.style.setProperty("--bk-radius-scale", "0");
-    expect(getComputedStyle(grip).borderTopLeftRadius).toBe("0px");
+    expect(getComputedStyle(corner, "::after").borderTopLeftRadius).toBe("0px");
   });
   it("free: the zoom enlarges the picture behind the frame; the frame stays, the crop becomes smaller around its centre", async () => {
     const el = await mount(`variant="free"`);
     el.setRect({ x: 200, y: 50, width: 100, height: 100 });
     await el.updateComplete;
     const img = () => stage(el).querySelector<HTMLElement>(".image")!.getBoundingClientRect();
-    const frame = () => stage(el).querySelector<HTMLElement>(".frame")!.getBoundingClientRect();
+    const frame = () => stage(el).querySelector<HTMLElement>("[part=frame]")!.getBoundingClientRect();
     const width = img().width;
     const before = frame();
     let changes = 0;

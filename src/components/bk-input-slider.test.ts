@@ -315,4 +315,21 @@ describe("marks", () => {
     const el = await mount(`<bk-input-slider marks='[{"value":0,"label":"A"},{"value":100,"label":"B"}]'></bk-input-slider>`);
     expect([...el.shadowRoot!.querySelectorAll(".mark-label")].map((m) => m.textContent)).toEqual(["A", "B"]);
   });
+  it("origin: the fill runs from the origin to the value, to either side", async () => {
+    const host = document.createElement("div");
+    host.style.width = "300px";
+    host.innerHTML = `<bk-input-slider label="Warmth" min="-100" max="100" value="50" origin="0"></bk-input-slider>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-input-slider")!;
+    await el.updateComplete;
+    const fill = () => el.shadowRoot!.querySelector<HTMLElement>("[part=fill]")!.getBoundingClientRect();
+    const rail = el.shadowRoot!.querySelector<HTMLElement>(".rail")!.getBoundingClientRect();
+    const mid = rail.left + rail.width / 2;
+    expect(fill().left).toBeCloseTo(mid, 0);
+    expect(fill().right).toBeGreaterThan(mid + 10);
+    el.value = -50;
+    await el.updateComplete;
+    expect(fill().right).toBeCloseTo(mid, 0);
+    expect(fill().left).toBeLessThan(mid - 10);
+  });
 });

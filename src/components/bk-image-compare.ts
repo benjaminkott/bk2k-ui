@@ -7,6 +7,7 @@ import { PanZoom, capture, type PanZoomView } from "../internal/pan-zoom.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-segmented.js";
+import "./bk-button.js";
 import "./bk-zoom.js";
 
 /** How the component shows the two pictures. */
@@ -36,7 +37,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  *
  * With `zoomable` the user can zoom and pan, and both pictures show the same part. Ctrl + wheel or a
  * pinch zooms at the pointer, a double click zooms in or back out, and a drag pans. The keys Plus,
- * Minus and 0 and a `<bk-zoom>` at the bottom do the same, and the arrow keys pan. `view` reads and
+ * Minus and 0 and a compact `<bk-zoom>` with a button that fits the picture do the same, and the arrow keys pan. `view` reads and
  * sets the zoom and the part that shows, `resetZoom()` shows the whole picture again.
  *
  * The box takes the shape of the after picture when it loads (4 / 3 before). The pictures sit on the
@@ -67,7 +68,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-compare-handle-size - Size of the grip on the divider (default --bk-control-md).
  * @cssprop --bk-image-compare-handle-radius - Corner radius of the grip (default round, scaled by --bk-radius-scale like the thumb of a slider).
  * @cssprop --bk-image-compare-handle-bg - Surface of the grip (default --bk-thumb).
- * @cssprop --bk-image-compare-handle-fg - Icon colour of the grip (default --bk-text).
+ * @cssprop --bk-image-compare-handle-fg - Icon colour of the grip (default --bk-accent-solid, as the dot of a slider thumb).
  * @cssprop --bk-image-compare-handle-border - Border colour of the grip (default --bk-line).
  * @cssprop --bk-image-compare-handle-shadow - Shadow of the grip (default --bk-shadow-control).
  * @cssprop --bk-image-compare-handle-halo - Width of the halo around the grip under the pointer and while the user drags (default --bk-space-1-5).
@@ -237,7 +238,7 @@ export class BkImageCompare extends LitElement {
       inline-size: var(--_bk-image-compare-handle); block-size: var(--_bk-image-compare-handle);
       /* The look of the thumb of a slider: its surface, border, shadow and halo, and corners that follow the radius scale of the theme. */
       border-radius: var(--bk-image-compare-handle-radius, calc(var(--_bk-image-compare-handle) / 2 * min(1, var(--bk-radius-scale))));
-      background: var(--bk-image-compare-handle-bg, var(--bk-thumb)); color: var(--bk-image-compare-handle-fg, var(--bk-text));
+      background: var(--bk-image-compare-handle-bg, var(--bk-thumb)); color: var(--bk-image-compare-handle-fg, var(--bk-accent-solid));
       border: var(--bk-border-width) solid var(--bk-image-compare-handle-border, var(--bk-line));
       box-shadow: 0 0 0 var(--bk-image-compare-handle-halo, var(--bk-space-1-5)) var(--_bk-image-compare-ring, transparent), var(--bk-image-compare-handle-shadow, var(--bk-shadow-control));
       transition: box-shadow var(--bk-duration-fast) var(--bk-ease);
@@ -403,8 +404,11 @@ export class BkImageCompare extends LitElement {
         @pointerdown=${this.onDividerDown} @pointermove=${this.onDividerMove} @pointerup=${this.onDividerUp}
         @pointercancel=${this.onDividerUp}><bk-icon name="chevron-left"></bk-icon><bk-icon name="chevron-right"></bk-icon></span>
       <div class="rail"><span class="line ${this.position <= 0 || this.position >= 100 ? "ends" : ""}" part="line"></span></div>` : nothing;
-    const zoom = this.zoomable ? html`<span class="zoom" part="zoom"><bk-zoom size="sm" min="1" max=${MAX_ZOOM} .value=${this.pz.zoom}
-      @input=${this.onZoomInput} @change=${(e: Event) => e.stopPropagation()}></bk-zoom></span>` : nothing;
+    const zoom = this.zoomable ? html`<span class="zoom" part="zoom"><bk-zoom variant="compact" size="sm" min="1" max=${MAX_ZOOM} .value=${this.pz.zoom}
+      @input=${this.onZoomInput} @change=${(e: Event) => e.stopPropagation()}>
+      <bk-button slot="end" variant="ghost" size="sm" icon="fit-screen" label=${this.i18n.t("zoomFit")} ?disabled=${this.pz.zoom <= 1}
+        @click=${() => this.resetZoom()}></bk-button>
+    </bk-zoom></span>` : nothing;
     return html`<div class="compare">
       <div class="view ${mode} ${this.zoomable ? "zoomable" : ""} ${zoomed ? "zoomed" : ""}" part="view"
         style=${ifDefined(this.ratio ? `--_bk-image-compare-ratio: ${this.ratio}; --_bk-image-compare-pos: ${this.position}%` : `--_bk-image-compare-pos: ${this.position}%`)}

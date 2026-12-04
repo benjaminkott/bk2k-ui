@@ -6,15 +6,16 @@ import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-text.js";
 import "./bk-toolbar.js";
+import "./bk-button.js";
 import "./bk-zoom.js";
 import type { BkZoom } from "./bk-zoom.js";
 
-type Args = { value: number; min: number; max: number; step: number; increment: number; orientation: string; size: string; disabled: boolean; label?: string; zoomInLabel?: string; zoomOutLabel?: string };
+type Args = { value: number; min: number; max: number; step: number; increment: number; orientation: string; variant: string; size: string; disabled: boolean; label?: string; zoomInLabel?: string; zoomOutLabel?: string };
 
 const meta = {
   title: "Actions/Zoom",
   component: "bk-zoom",
-  args: { value: 1, min: 0.25, max: 4, step: 0.05, increment: 0.25, orientation: "horizontal", size: "md", disabled: false },
+  args: { value: 1, min: 0.25, max: 4, step: 0.05, increment: 0.25, orientation: "horizontal", variant: "default", size: "md", disabled: false },
   argTypes: {
     orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
@@ -23,7 +24,7 @@ const meta = {
     zoomInLabel: { control: false },
     zoomOutLabel: { control: false },
   },
-  render: (a) => html`<bk-zoom .value=${a.value} min=${a.min} max=${a.max} step=${a.step} increment=${a.increment}
+  render: (a) => html`<bk-zoom variant=${a.variant} .value=${a.value} min=${a.min} max=${a.max} step=${a.step} increment=${a.increment}
     orientation=${a.orientation} size=${a.size} ?disabled=${a.disabled}></bk-zoom>`,
 } satisfies Meta<Args>;
 export default meta;
@@ -47,6 +48,16 @@ export const Vertical: Story = {
     <bk-zoom orientation="vertical" size="sm" value="0.75"></bk-zoom>
     <bk-zoom orientation="vertical" value="1.25"></bk-zoom>
     <bk-zoom orientation="vertical" size="lg" value="2"></bk-zoom>
+  </bk-cluster>`,
+};
+
+/** `variant="compact"`: zoom out, the level and zoom in, without a slider, for a small bar over a picture. The `end` slot takes a button that fits the picture. */
+export const Compact: Story = {
+  render: () => html`<bk-cluster>
+    <bk-zoom variant="compact" size="sm" value="1"></bk-zoom>
+    <bk-zoom variant="compact" value="3.06">
+      <bk-button slot="end" variant="ghost" icon="fit-screen" label="Fit to view"></bk-button>
+    </bk-zoom>
   </bk-cluster>`,
 };
 

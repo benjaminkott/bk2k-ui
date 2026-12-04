@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-image-compare.js";
 import type { BkImageCompare } from "./bk-image-compare.js";
 
@@ -74,8 +75,9 @@ describe("bk-image-compare", () => {
     line.style.transition = "none";
     const before = line.getBoundingClientRect();
     expect(before.width).toBe(2);
+    // A real key press first: the browser then treats the focus as keyboard focus, whatever input came before.
+    await userEvent.keyboard("{Shift}");
     root.querySelector<HTMLElement>(".divider")!.focus({ focusVisible: true } as FocusOptions);
-    key(root.querySelector(".divider")!, "Shift");
     const after = line.getBoundingClientRect();
     expect(root.querySelector(".divider")!.matches(":focus-visible")).toBe(true);
     expect(after.width).toBe(4);

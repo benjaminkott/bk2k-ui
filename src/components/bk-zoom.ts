@@ -27,6 +27,10 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * `vertical` puts them in a column, as on a map: zoom in at the top, the slider (low at the bottom), zoom out
  * and the level at the bottom.
  *
+ * **Compact.** `variant="compact"` leaves the slider out: zoom out, the level and zoom in, for a small floating bar over a
+ * picture. The level then is a polite live region. The `end` slot takes more controls after them, for example a button
+ * that fits the picture.
+ *
  * The control has no surface. Over a map or a canvas, put it in a `<bk-toolbar variant="floating">` or in a
  * container. The app applies the zoom in `input` (live, while the user drags) or in `change`.
  *
@@ -38,6 +42,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * @csspart zoom-out - The button that zooms out.
  * @csspart slider - The `bk-input-slider`.
  * @csspart value - The zoom level in percent.
+ * @slot end - More controls after the zoom controls, for example a "Fit" button.
  * @cssprop --bk-zoom-gap - Space between the controls (default --bk-space-1).
  * @cssprop --bk-zoom-length - Length of the slider (default 4 × the control height of `size`).
  * @cssprop --bk-zoom-value-color - Colour of the zoom level (default --bk-text-muted).
@@ -52,7 +57,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * @keyboard PageDown, PageUp - On the slider: zoom out or in by 10% of the range.
  * @keyboard Home, End - On the slider: go to `min` or `max`.
  * @keyboard Enter, Space - On a button: zoom out or in by `increment`.
- * @a11y The host is a `group` named by `label` (default i18n `zoom`). The slider is an APG slider named by i18n `zoomLevel`; its value text is the level in percent. The buttons have the names `zoomOut` and `zoomIn`. The printed level is hidden from assistive technology: the slider announces it.
+ * @a11y The host is a `group` named by `label` (default i18n `zoom`). The slider is an APG slider named by i18n `zoomLevel`; its value text is the level in percent. The buttons have the names `zoomOut` and `zoomIn`. The printed level is hidden from assistive technology: the slider announces it. With `variant="compact"` (no slider) the level is a polite live region.
  * @tag bk-zoom
  */
 export class BkZoom extends LitElement {
@@ -65,6 +70,7 @@ export class BkZoom extends LitElement {
     step: { type: Number },
     increment: { type: Number },
     orientation: { reflect: true },
+    variant: { reflect: true },
     size: { reflect: true },
     disabled: { type: Boolean, reflect: true },
     label: {},
@@ -84,6 +90,8 @@ export class BkZoom extends LitElement {
   declare increment: number;
   /** `horizontal` (default): a row. `vertical`: a column with zoom in at the top. */
   declare orientation: "horizontal" | "vertical";
+  /** `default`: buttons, slider and level. `compact`: zoom out, the level and zoom in, without a slider. */
+  declare variant: "default" | "compact";
   /** Size of the buttons and the slider: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Turns all controls off. */
@@ -106,6 +114,7 @@ export class BkZoom extends LitElement {
     this.step = 0.05;
     this.increment = 0.25;
     this.orientation = "horizontal";
+    this.variant = "default";
     this.size = "md";
     this.disabled = false;
     this.internals.role = "group";
@@ -196,8 +205,12 @@ export class BkZoom extends LitElement {
       orientation=${vertical ? "vertical" : "horizontal"} .min=${this.lo} .max=${this.hi} .step=${this.step} .value=${this.value}
       .formatOptions=${{ style: "percent", maximumFractionDigits: 0 }} ?disabled=${this.disabled}
       @input=${(e: Event) => this.onSlider(e, "input")} @change=${(e: Event) => this.onSlider(e, "change")}></bk-input-slider>`;
+    const end = html`<slot name="end"></slot>`;
+    if (this.variant === "compact") {
+      return html`<div class="base" part="base">${zoomOut}<span class="value" part="value" role="status">${this.valueText}</span>${zoomIn}${end}</div>`;
+    }
     const value = html`<span class="value" part="value" aria-hidden="true">${this.valueText}</span>`;
-    return html`<div class="base" part="base">${vertical ? html`${zoomIn}${slider}${zoomOut}${value}` : html`${zoomOut}${slider}${zoomIn}${value}`}</div>`;
+    return html`<div class="base" part="base">${vertical ? html`${zoomIn}${slider}${zoomOut}${value}` : html`${zoomOut}${slider}${zoomIn}${value}`}${end}</div>`;
   }
 }
 

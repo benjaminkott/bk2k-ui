@@ -83,7 +83,7 @@ describe("bk-zoom", () => {
 
   it("puts zoom in at the top in a column", async () => {
     const el = await mount(`<bk-zoom orientation="vertical"></bk-zoom>`);
-    const parts = [...el.shadowRoot!.querySelector(".base")!.children].map((n) => n.getAttribute("part"));
+    const parts = [...el.shadowRoot!.querySelector(".base")!.children].filter((n) => n.localName !== "slot").map((n) => n.getAttribute("part"));
     expect(parts).toEqual(["zoom-in", "slider", "zoom-out", "value"]);
     expect(thumb(el).getAttribute("aria-orientation")).toBe("vertical");
     const zoomIn = part(el, "zoom-in").getBoundingClientRect(), zoomOut = part(el, "zoom-out").getBoundingClientRect();
@@ -102,5 +102,20 @@ describe("bk-zoom", () => {
     const el = await mount(`<div lang="de"><bk-zoom value="1.5"></bk-zoom></div>`);
     expect(part<BkButton>(el, "zoom-in").label).toBe("Vergrößern");
     expect(part(el, "value").textContent).toMatch(/^150\s%$/);
+  });
+  it("compact: zoom out, the level as a live region and zoom in, without a slider; the end slot takes more controls", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-zoom variant="compact" value="1.5"><button slot="end">Fit</button></bk-zoom>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-zoom")!;
+    await el.updateComplete;
+    const root = el.shadowRoot!;
+    expect(root.querySelector("bk-input-slider")).toBeNull();
+    const parts = [...root.querySelector("[part=base]")!.children].map((c) => c.getAttribute("part") ?? c.localName);
+    expect(parts).toEqual(["zoom-out", "value", "zoom-in", "slot"]);
+    expect(root.querySelector("[part=value]")!.getAttribute("role")).toBe("status");
+    expect(root.querySelector("[part=value]")!.textContent).toBe("150%");
+    expect(root.querySelector<HTMLSlotElement>("slot[name=end]")!.assignedElements().length).toBe(1);
+    host.remove();
   });
 });

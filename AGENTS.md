@@ -211,6 +211,9 @@ a role or a rule changes. Library-only rules:
   `src/conventions.test.ts` checks the prefix `--_bk-`.
 - `src/base.ts` (the base styles for the shadow roots of an app) sets `box-sizing: border-box` on
   every element. Do not use `inherit` there: a slot without a base rule passes on `content-box`.
+- A control on `--bk-media-backdrop` needs light tracks and lines. The tokens of the page (`--bk-accent-soft`,
+  `--bk-line`) are too weak there.
+- `--bk-media-backdrop` is a little transparent. An overlay on it lets the layer below show through.
 - A loading visual (spinner, skeleton, busy veil) waits for `--bk-loading-delay` and stays at least
   `--bk-loading-min`: use `LoadingController` (internal/loading.ts). The state itself (`aria-busy`,
   blocked clicks) starts at once.
@@ -286,6 +289,7 @@ Run checks only through these commands. Do not write your own chains of check co
   rows end on one edge, also in nested lists. Fix a problem in the component, not in the story. Mark an element
   that touches an edge on purpose (a picture that bleeds to the edge of a card) with `data-spacing-ok`.
 - Measure a visual change. Do not only look at it: a screenshot does not show a gap of 4 px instead of 8 px.
+  Measure the visible ink (icons, text), not the boxes of the buttons: a ghost button has padding around its icon.
 - `make a11y`, `controls`, `states`, `bars`, `spacing` and `visual` alone check all stories. Add
   `ARGS=--changed` or `ARGS="--filter=<prefix>"` to check fewer.
 

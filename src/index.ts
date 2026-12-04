@@ -82,6 +82,7 @@ export * from "./components/bk-picture.js";
 export * from "./components/bk-video.js";
 export * from "./components/bk-testimonial.js";
 export * from "./components/bk-image-crop.js";
+export * from "./components/bk-image-editor.js";
 export * from "./components/bk-input-text.js";
 export * from "./components/bk-input-rich.js";
 export * from "./components/bk-item-group.js";
