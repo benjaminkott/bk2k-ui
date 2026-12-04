@@ -397,6 +397,8 @@ const tableStyles = css`
  *   The scroller keeps a scroll padding as high as the header and the footer, so a focused cell never
  *   hides under them.
  * - `flush` removes the edge padding of the first and last cell, so the text lines up with a heading above (a card). Tints still span the full row.
+ * - `surface` gives the table a surface of its own (background, border, radius, clipped corners): a table as a card.
+ *   In card mode (`responsive="cards"`) the surface falls away: the row cards stand free.
  * - `hover-rows` shows the row under the pointer (for rows that open or select something).
  *
  * **Row links.** A link with `data-row-link` in a cell makes its whole row a link (the stretched-link pattern). Its hit
@@ -622,6 +624,10 @@ const tableStyles = css`
  * @cssprop --bk-table-row-height - Height of every row with `virtual` (default --bk-control-lg).
  * @cssprop --bk-table-cards-below - With `responsive="cards"`: the width below which the rows are cards (default 1.5 × --bk-width-panel).
  * @cssprop --bk-table-card-bg - Background of a card (default --bk-layer-raised-bg).
+ * @cssprop --bk-table-surface-bg - With `surface`: background (default --bk-layer-raised-bg).
+ * @cssprop --bk-table-surface-border - With `surface`: border colour (default --bk-layer-raised-border).
+ * @cssprop --bk-table-surface-radius - With `surface`: corner radius (default --bk-radius-container, else --bk-radius-md).
+ * @cssprop --bk-table-surface-shadow - With `surface`: shadow (default --bk-layer-raised-shadow).
  * @cssprop --bk-table-card-border - Border of a card (default --bk-layer-raised-border).
  * @cssprop --bk-table-card-radius - Corner radius of a card (default --bk-radius-container, else --bk-radius-md).
  * @cssprop --bk-table-card-padding - Padding of a card (default --bk-space-3).
@@ -661,6 +667,7 @@ export class BkTable extends LitElement {
     stickyHeader: { type: Boolean, reflect: true, attribute: "sticky-header" },
     stickyFooter: { type: Boolean, reflect: true, attribute: "sticky-footer" },
     hoverRows: { type: Boolean, reflect: true, attribute: "hover-rows" },
+    surface: { type: Boolean, reflect: true },
     flush: { type: Boolean, reflect: true },
     sortable: { type: Boolean, reflect: true },
     sortKey: { reflect: true, attribute: "sort-key" },
@@ -695,6 +702,8 @@ export class BkTable extends LitElement {
   declare stickyFooter: boolean;
   /** Shows a hover background on body rows. */
   declare hoverRows: boolean;
+  /** The table carries a surface: background, border, radius and clipping. In card mode the surface falls away. */
+  declare surface: boolean;
   /** Removes the edge padding of the first and last cell: their text lines up with the content edge of the container. Row tints still span the full row. */
   declare flush: boolean;
   /** Turns header cells with `data-sort` into sort buttons. */
@@ -791,6 +800,7 @@ export class BkTable extends LitElement {
     this.stickyHeader = false;
     this.stickyFooter = false;
     this.hoverRows = false;
+    this.surface = false;
     this.flush = false;
     this.sortable = false;
     this.sortDir = "asc";
@@ -843,6 +853,13 @@ export class BkTable extends LitElement {
       --_bk-table-pad: var(--bk-table-cell-pad-block, var(--bk-row-pad));
     }
     .frame { position: relative; max-block-size: inherit; block-size: inherit; display: flex; flex-direction: column; }
+    :host([surface]:not([data-bk-cards])) .frame {
+      background: var(--bk-table-surface-bg, var(--bk-layer-raised-bg));
+      border: var(--bk-border-width) solid var(--bk-table-surface-border, var(--bk-layer-raised-border));
+      border-radius: var(--bk-table-surface-radius, var(--bk-radius-container, var(--bk-radius-md)));
+      box-shadow: var(--bk-table-surface-shadow, var(--bk-layer-raised-shadow));
+      overflow: hidden;
+    }
     .scroller { overflow: auto; flex: 1 1 auto; min-block-size: 0; max-block-size: inherit; overscroll-behavior-inline: contain; }
     .scroller:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .filter-bar { margin-block-end: var(--bk-table-filter-bar-gap, var(--bk-space-2)); }

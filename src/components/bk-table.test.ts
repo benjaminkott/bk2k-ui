@@ -1073,3 +1073,31 @@ describe("bk-table row links", () => {
     expect(seen).toEqual(["#r3"]);
   });
 });
+
+describe("bk-table surface", () => {
+  const sticky = (w: string) => `<div style="width: ${w}"><bk-table surface sticky-header responsive="cards"><table><thead><tr><th scope="col">Name</th><th scope="col">Owner</th></tr></thead>
+    <tbody><tr><th scope="row">A</th><td>x</td></tr></tbody></table></bk-table></div>`;
+  it("draws border, radius and clipping on the frame; the header sits inside the clipped corners", async () => {
+    const t = await mount(sticky("800px"));
+    const frame = t.shadowRoot!.querySelector<HTMLElement>(".frame")!;
+    const cs = getComputedStyle(frame);
+    expect(cs.borderTopStyle).toBe("solid");
+    expect(parseFloat(cs.borderTopLeftRadius)).toBeGreaterThan(0);
+    expect(cs.overflow).toBe("hidden");
+    const th = t.querySelector("thead th")!.getBoundingClientRect();
+    const fr = frame.getBoundingClientRect();
+    expect(th.top).toBeGreaterThanOrEqual(fr.top);
+    expect(getComputedStyle(t.querySelector("thead th")!).position).toBe("sticky");
+  });
+  it("has no surface in card mode", async () => {
+    const t = await mount(sticky("300px"));
+    expect(t.hasAttribute("data-bk-cards")).toBe(true);
+    const cs = getComputedStyle(t.shadowRoot!.querySelector(".frame")!);
+    expect(cs.borderTopStyle).toBe("none");
+    expect(cs.borderTopLeftRadius).toBe("0px");
+  });
+  it("has no surface without the attribute", async () => {
+    const t = await mount(table());
+    expect(getComputedStyle(t.shadowRoot!.querySelector(".frame")!).borderTopStyle).toBe("none");
+  });
+});

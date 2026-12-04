@@ -400,6 +400,29 @@ export const Flush: Story = {
   </bk-card>`,
 };
 
+/** `surface` gives the table a surface of its own: one element, no `bk-card` around it. In card mode the surface falls away. */
+export const Surface: Story = {
+  parameters: { width: "xl" },
+  render: () => html`<bk-stack>
+    <bk-table surface sticky-header sortable sort-key="p95" sort-dir="desc" hover-rows responsive="cards">
+      <table>${sortHead}<tbody>${endpoints.map(([path, region, p95, status]) => html`<tr data-key=${path}>
+        <th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td><td><bk-chip size="sm" tone=${tone[status]}>${status}</bk-chip></td>
+      </tr>`)}</tbody></table>
+    </bk-table>
+  </bk-stack>`,
+};
+
+/** On a phone the surface falls away: the sort bar stands above free row cards. */
+export const SurfaceOnAPhone: Story = {
+  name: "Surface on a phone",
+  parameters: { stage: "phone" },
+  render: () => html`<bk-table surface sortable sort-key="p95" sort-dir="desc" responsive="cards">
+    <table>${sortHead}<tbody>${endpoints.map(([path, region, p95, status]) => html`<tr data-key=${path}>
+      <th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td><td><bk-chip size="sm" tone=${tone[status]}>${status}</bk-chip></td>
+    </tr>`)}</tbody></table>
+  </bk-table>`,
+};
+
 /** The keyboard focus of the parts the table adds: the sort, disclosure, filter, column menu and row handle buttons, the resize handle, a grid cell and a tree row (their styles are light DOM, so Storybook cannot simulate hover). */
 export const States: Story = {
   render: () => html`<bk-grid cols="2">
