@@ -4,6 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
 import { mutationObserver } from "../internal/server.js";
+import { anchorOf, navigateAnchor } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-right.js";
 // end of icons
@@ -15,6 +16,9 @@ import "../icons/set/chevron-right.js";
  * <bk-breadcrumbs><a href="/">Home</a><a href="/projects">Projects</a><span>Q3 report</span></bk-breadcrumbs>
  * ```
  *
+ * The crumbs are links of the app: the app renders their `href` with `resolveHref()` (`@bk2k/ui/links.js`). A plain
+ * click (or Enter) on a crumb fires `navigate` on its `<a>`, with the same rule as the elements with `href`.
+ *
  * A trail that moves inside the page (a folder browser) takes `<button type="button">`s instead of
  * links: they look and behave the same.
  *
@@ -25,6 +29,7 @@ import "../icons/set/chevron-right.js";
  *
  * @tag bk-breadcrumbs
  * @slot - Links / items, one per crumb.
+ * @fires navigate - A plain click on a crumb link (`detail.href`). Bubbles, composed, cancelable: `preventDefault()` stops the browser.
  * @csspart list - The `<ol>`.
  * @csspart separator - Each separator.
  * @cssprop --bk-breadcrumbs-gap - Space around separators (default --bk-space-1).
@@ -55,7 +60,14 @@ export class BkBreadcrumbs extends LitElement {
     this.label = "";
     this.separator = "chevron-right";
     this.items = [];
+    this.addEventListener("click", this.onClick);
   }
+
+  /** A click on a crumb link fires `navigate` on the link. */
+  private onClick = (e: MouseEvent) => {
+    const a = anchorOf(e);
+    if (a?.parentElement === this) navigateAnchor(a, e);
+  };
 
   connectedCallback() {
     super.connectedCallback();

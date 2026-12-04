@@ -22,27 +22,69 @@ export function setLinkResolver(resolve: LinkResolver | undefined): void {
   for (const host of hosts) host.requestUpdate();
 }
 
-/** The `href` that an element renders in its `<a>`: the result of the resolver, or `href` without one. */
+/**
+ * The `href` that an element renders in its `<a>`: the result of the resolver, or `href` without one. An app renders
+ * the `href` of its own links with it, for example `<a data-bk-link href=${resolveHref("/models")}>`.
+ */
 export function resolveHref(href: string): string;
 export function resolveHref(href: string | undefined): string | undefined;
 export function resolveHref(href: string | undefined): string | undefined {
   return href === undefined || !resolver ? href : resolver(href);
 }
 
+/** The clicks that already fired `navigate`: the delegation of the document does not fire it again. */
+const handled = new WeakSet<Event>();
+
 /**
- * Fires the cancelable event `navigate` on `host` for a click on its link. The event fires only for a plain
- * click of the primary button: no modifier key, no `target` other than `_self`, no `download`. When a listener
- * cancels the event, the browser does not follow the link (the router of the app takes over).
+ * Fires the cancelable event `navigate` on `target` for a plain click on the link `a`. The event fires only for the
+ * primary button, with no modifier key, no `target` other than `_self` and no `download`. `detail.href` is the `href`
+ * of `a` as it stands. When a listener cancels the event, the browser does not follow the link.
+ */
+export function navigateAnchor(a: HTMLAnchorElement, e: MouseEvent, target: HTMLElement = a): void {
+  if (e.defaultPrevented || handled.has(e) || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const href = a.getAttribute("href");
+  if (href === null || a.hasAttribute("download")) return;
+  const frame = a.getAttribute("target");
+  if (frame && frame.toLowerCase() !== "_self") return;
+  handled.add(e);
+  if (!emitDetail<NavigateDetail>(target, "navigate", { href }, true)) e.preventDefault();
+}
+
+/** The first `<a>` on the path of an event, also inside open shadow roots. */
+export function anchorOf(e: Event): HTMLAnchorElement | undefined {
+  return e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement);
+}
+
+/**
+ * Fires the cancelable event `navigate` on `host` for a click on its link (the rule of `navigateAnchor`). When a
+ * listener cancels the event, the browser does not follow the link (the router of the app takes over).
  */
 export function navigateClick(host: HTMLElement, e: MouseEvent): void {
-  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  const a = e.currentTarget instanceof HTMLAnchorElement ? e.currentTarget
-    : e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement);
-  const href = a?.getAttribute("href");
-  if (!a || href === null || href === undefined || a.hasAttribute("download")) return;
-  const target = a.getAttribute("target");
-  if (target && target.toLowerCase() !== "_self") return;
-  if (!emitDetail<NavigateDetail>(host, "navigate", { href }, true)) e.preventDefault();
+  const a = e.currentTarget instanceof HTMLAnchorElement ? e.currentTarget : anchorOf(e);
+  if (a) navigateAnchor(a, e, host);
+}
+
+let delegated: Document | undefined;
+
+const onDelegatedClick = (e: MouseEvent) => {
+  const a = anchorOf(e);
+  if (a?.hasAttribute("data-bk-link")) navigateAnchor(a, e);
+};
+
+/**
+ * Fires `navigate` for the own links of the app: a plain click (or Enter) on an `<a data-bk-link>` anywhere in the
+ * document, also inside open shadow roots, fires it on the `<a>`. The rule is the same as for the elements. The app
+ * renders the `href` of such a link with `resolveHref()`. Returns a function that removes the delegation.
+ */
+export function installLinkDelegation(): () => void {
+  if (!delegated) {
+    delegated = document;
+    delegated.addEventListener("click", onDelegatedClick);
+  }
+  return () => {
+    delegated?.removeEventListener("click", onDelegatedClick);
+    delegated = undefined;
+  };
 }
 
 /**

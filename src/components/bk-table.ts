@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues,
 import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { announce } from "../internal/announcer.js";
+import { anchorOf, navigateAnchor } from "../internal/link.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { adoptLightStyles } from "../internal/light-styles.js";
@@ -395,6 +396,9 @@ const tableStyles = css`
  * row `data-row-action` to keep it on top too. The keyboard reaches the row
  * through the link (one tab stop per row), and its focus ring goes around the row. The text of the link names the row:
  * put the link on the name (the title of the row), not on "Open". Add `hover-rows` to show the row under the pointer.
+ * A plain click on the row (or Enter on the link) fires `navigate` on the link, with the same rule as the elements
+ * with `href`: `preventDefault()` stops the browser. A modified or a middle click stays with the browser. The app
+ * renders the `href` of the link with `resolveHref()` (`@bk2k/ui/links.js`), also in `renderRow`.
  *
  * ```html
  * <tr><td><a data-row-link href="/models/42">Desk organiser</a></td><td>Draft</td><td><bk-button-copy …></bk-button-copy></td></tr>
@@ -619,6 +623,7 @@ const tableStyles = css`
  * @cssprop --bk-table-card-title-weight - Font weight of the title of a card (default --bk-weight-semibold).
  * @cssprop --bk-busy-bg - Veil of a `busy` table (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
+ * @fires navigate - A plain click on a row link (`detail.href`). Bubbles, composed, cancelable: `preventDefault()` stops the browser.
  * @fires {CustomEvent<TableSelectDetail>} select - The user changed the selection; `detail` is `{ keys }`. Bubbles, composed, cancelable: `preventDefault()` keeps `selectedKeys`.
  * @fires {CustomEvent<TableSortDetail>} sort - A sortable header was activated; `detail` is `{ key, dir }`. Bubbles, composed, cancelable: `preventDefault()` keeps `sort-key` and `sort-dir`.
  * @fires {CustomEvent<TableFilterDetail>} filter - The user applied or removed a filter; `detail` is `{ filters }`. Bubbles, composed, cancelable: `preventDefault()` keeps `filters`.
@@ -793,6 +798,7 @@ export class BkTable extends LitElement {
     this.addEventListener("click", this.onClick);
     this.addEventListener("click", this.onRowLink);
     this.addEventListener("auxclick", this.onRowLink);
+    this.addEventListener("click", this.onRowLinkNavigate);
     this.addEventListener("dblclick", this.onDoubleClick);
     // Shift+click, and Shift+Space on a checkbox (a key press gives its click no shiftKey), choose a range.
     this.addEventListener("click", (e) => { this.shift = e.shiftKey || this.shiftDown; setTimeout(() => (this.shift = false)); }, true);
@@ -1085,6 +1091,12 @@ export class BkTable extends LitElement {
       bubbles: true, cancelable: true, composed: true, view: window, detail: e.detail, button: e.button, buttons: e.buttons,
       clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey,
     }));
+  };
+
+  /** A plain click on a row link (direct, or given to it by `onRowLink`) fires `navigate` on the link. */
+  private onRowLinkNavigate = (e: MouseEvent) => {
+    const a = anchorOf(e);
+    if (a?.hasAttribute("data-row-link") && a.closest("bk-table") === this) navigateAnchor(a, e);
   };
 
   private onClick = (e: MouseEvent) => {

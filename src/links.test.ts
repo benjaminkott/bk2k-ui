@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { setLinkResolver, type NavigateDetail } from "./links.js";
+import { installLinkDelegation, resolveHref, setLinkResolver, type NavigateDetail } from "./links.js";
 import { settled } from "./testing.js";
+import "./components/bk-breadcrumbs.js";
 import "./components/bk-button.js";
 import "./components/bk-card.js";
 import "./components/bk-chip.js";
@@ -9,6 +10,7 @@ import "./components/bk-menu-item.js";
 import "./components/bk-nav-item.js";
 import "./components/bk-pagination.js";
 import "./components/bk-tabs.js";
+import "./components/bk-table.js";
 import "./components/bk-tabs-item.js";
 
 async function mount(markup: string) {
@@ -151,6 +153,85 @@ describe("links", () => {
     click(anchor(mine));
     click(page3);
     expect(got).toEqual(["/mine", "/list?page=3"]);
+    off();
+  });
+
+  it("resolves the href of an own link of the app with resolveHref", () => {
+    expect(resolveHref("/models")).toBe("/models");
+    setLinkResolver(locale);
+    expect(resolveHref("/models")).toBe("/de/models");
+    expect(resolveHref("https://example.com/")).toBe("https://example.com/");
+  });
+
+  it("fires navigate for a crumb link of bk-breadcrumbs with the resolved href", async () => {
+    setLinkResolver(locale);
+    const host = await mount(`<bk-breadcrumbs><a href="${resolveHref("/")}">Home</a><a href="${resolveHref("/models")}">Models</a><span>Desk organiser</span></bk-breadcrumbs>`);
+    const [home, models] = [...host.querySelectorAll("a")];
+    const { got, off } = record();
+    click(models, { ctrlKey: true });
+    click(models);
+    click(home);
+    expect(got).toEqual(["/de/models", "/de/"]);
+    off();
+  });
+
+  it("fires navigate for a row link of bk-table: preventDefault stops the browser, a modifier or a middle click does not fire it", async () => {
+    const host = await mount(`<bk-table><table><thead><tr><th scope="col">Name</th><th scope="col">Status</th></tr></thead>
+      <tbody><tr><td><a data-row-link href="#/models/1">Model 1</a></td><td class="status">Draft</td></tr></tbody></table></bk-table>`);
+    const link = host.querySelector<HTMLAnchorElement>("a[data-row-link]")!;
+    const status = host.querySelector<HTMLElement>(".status")!;
+    const before = location.hash;
+    const got: string[] = [];
+    const onNavigate = (e: Event) => { got.push((e as CustomEvent<NavigateDetail>).detail.href); e.preventDefault(); };
+    const modified: Event[] = [];
+    const stopModified = (e: Event) => { modified.push(e); e.preventDefault(); };
+    document.addEventListener("navigate", onNavigate);
+    expect(click(link)).toBe(false);
+    // A click on the row that misses the link goes to the link.
+    click(status);
+    expect(got).toEqual(["#/models/1", "#/models/1"]);
+    expect(location.hash).toBe(before);
+    document.addEventListener("click", stopModified);
+    click(link, { ctrlKey: true });
+    click(link, { button: 1 });
+    click(status, { metaKey: true });
+    document.removeEventListener("click", stopModified);
+    document.removeEventListener("navigate", onNavigate);
+    expect(got).toHaveLength(2);
+    expect(modified.length).toBeGreaterThan(0);
+  });
+
+  it("delegates a plain click on an own link with data-bk-link, also in a shadow root", async () => {
+    setLinkResolver(locale);
+    const outer = document.createElement("div");
+    document.body.append(outer);
+    const root = outer.attachShadow({ mode: "open" });
+    root.innerHTML = `<a data-bk-link href="${resolveHref("/models")}">Models</a><a href="/plain">Plain</a>`;
+    const [own, plain] = [...root.querySelectorAll("a")];
+    // The delegation listens before record() stops the clicks of the test.
+    const remove = installLinkDelegation();
+    const { got, off } = record();
+    let first: EventTarget | undefined;
+    document.addEventListener("navigate", (e) => (first = e.composedPath()[0]), { once: true });
+    click(own, { shiftKey: true });
+    click(plain);
+    click(own);
+    expect(got).toEqual(["/de/models"]);
+    expect(first).toBe(own);
+    // Without the delegation an own link fires no navigate.
+    remove();
+    click(own);
+    expect(got).toEqual(["/de/models"]);
+    off();
+  });
+
+  it("fires navigate once when a crumb link also has data-bk-link", async () => {
+    const remove = installLinkDelegation();
+    const host = await mount(`<bk-breadcrumbs><a data-bk-link href="/models">Models</a><span>Desk organiser</span></bk-breadcrumbs>`);
+    const { got, off } = record();
+    click(host.querySelector("a")!);
+    expect(got).toEqual(["/models"]);
+    remove();
     off();
   });
 });

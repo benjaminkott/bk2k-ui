@@ -3,6 +3,8 @@
  *
  * - `setLinkResolver(resolve)` sets the function that turns each `href` of an element into the `href` of
  *   its `<a>`. Middle click, "open in a new tab" and crawlers get the resolved address.
+ * - `resolveHref(href)` gives the resolved address. The app renders the `href` of its own `<a>` with it.
+ * - `installLinkDelegation()` fires `navigate` for a plain click on each `<a data-bk-link>` of the app.
  * - Each element with `href` fires `navigate` (`detail.href`, the resolved address) on a plain click of its
  *   link. The event bubbles, is composed and is cancelable: `preventDefault()` stops the browser, and the
  *   router of the app takes over.
@@ -12,4 +14,4 @@
  * document.addEventListener("navigate", (e) => { if ("href" in e.detail) { e.preventDefault(); router.go(e.detail.href); } });
  * ```
  */
-export { setLinkResolver, type LinkResolver, type NavigateDetail } from "./internal/link.js";
+export { setLinkResolver, resolveHref, installLinkDelegation, type LinkResolver, type NavigateDetail } from "./internal/link.js";

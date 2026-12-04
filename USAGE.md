@@ -240,7 +240,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
   | `toast.js` | `toast()` | about 190 kB |
   | `confirm.js` | `confirmDialog()`, `chooseDialog()`, `promptDialog()` | about 240 kB |
   | `appearance.js` | `initAppearance()`, `setTheme()`, `setPalette()`, `setTextScale()`, the getters | about 50 kB |
-  | `links.js` | `setLinkResolver()` (see "Routers and localised links") | about 1 kB |
+  | `links.js` | `setLinkResolver()`, `resolveHref()`, `installLinkDelegation()` (see "Routers and localised links") | about 1 kB |
 
   ```html
   <script type="module">
@@ -920,6 +920,28 @@ document.addEventListener("navigate", (e) => {
   e.preventDefault();
   router.go(href);
 });
+```
+
+### The own links of the app
+
+The resolver changes only the `href` that an element renders. An `<a>` that the app renders itself keeps the `href` of
+the app. Render its `href` with `resolveHref()`: it gives the result of the resolver.
+
+- Give such a link `data-bk-link` and call `installLinkDelegation()` once. Then a plain click (or Enter) on the link
+  fires `navigate` on the `<a>`, with the same rule as above. The delegation also finds links in open shadow roots.
+  It returns a function that removes it.
+- `bk-breadcrumbs` fires `navigate` for its crumb links, and `bk-table` for its row links (`a[data-row-link]`), also
+  without `data-bk-link`. A click on the row that the table gives to the link fires it too. Render their `href` with
+  `resolveHref()`, also in `renderRow`.
+
+```ts
+import { installLinkDelegation, resolveHref } from "@bk2k/ui/links.js";
+
+installLinkDelegation();
+
+html`<a data-bk-link href=${resolveHref("/models")}>Models</a>
+  <bk-breadcrumbs><a href=${resolveHref("/")}>Home</a><a href=${resolveHref("/models")}>Models</a><span>Desk organiser</span></bk-breadcrumbs>
+  <bk-table><table>…<td><a data-row-link href=${resolveHref(`/models/${id}`)}>Desk organiser</a></td>…</table></bk-table>`;
 ```
 
 Elements with a choice (`bk-tabs`, `bk-pagination`, `bk-steps-item`, `bk-tree`) fire their `select`
