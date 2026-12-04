@@ -151,8 +151,8 @@
     "release": "node scripts/release.mjs"
   },
   "peerDependencies": {
-    "lit": "^3.3.0",
-    "three": ">=0.160.0"
+    "lit": "^3.3.3",
+    "three": ">=0.187.0"
   },
   "peerDependenciesMeta": {
     "three": {

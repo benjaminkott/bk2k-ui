@@ -45,7 +45,9 @@ file is for changing the library itself.
 7. **Lit web components only.** The library ships custom elements built on Lit, and nothing else:
    no wrappers or packages for React, Vue, Angular or other frameworks. Apps use the elements
    directly. Tooling that only describes the elements (the manifest, editor data) is allowed.
-8. **Always the latest packages.** `make outdated` must be empty; update instead of pinning old.
+8. **Always the latest packages.** `make outdated` must be empty; update instead of pinning old. This holds for
+   dependencies, devDependencies and peer dependencies. The minimum of a peer is the newest version that the library
+   builds and tests with (`lit` `^3.3.3`, `three` `>=0.187.0`), raised with each new release of the package.
 9. **Composable over configurable.** Prefer slots and small primitives to new boolean options.
    Rich form elements are generic: no component knows one setting of an app (theme, palette,
    text size). The app composes a generic control (`bk-segmented`, `bk-radio-group variant="card"`,

@@ -539,7 +539,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 ## 3D models
 
 `bk-model-viewer` draws with three.js. `three` is an optional peer dependency: the library does not
-install it, and only the model viewer loads it, when it shows a model. It works with `three` 0.160 or later.
+install it, and only the model viewer loads it, when it shows a model. It needs `three` 0.187 or later, the version the library is built and tested with.
 
 - With a bundler: install `three`, then import the element and the module that gives it three. The
   bundler puts three in a chunk of its own.
