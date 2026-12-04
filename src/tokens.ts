@@ -153,6 +153,7 @@ function hues() {
 export const tokensCss = String.raw`
 @layer bk.tokens {
   :root {
+    /* Both schemes. An app with one scheme writes <meta name="color-scheme" content="light"> and data-theme="light" on <html>: data-theme overrides this line. */
     color-scheme: light dark;
     /* A marker: adoptTokens() reads it and adds no second copy when the tokens are in the page already (a bundle of tokens.css). */
     --bk-tokens-loaded: yes;

@@ -4,6 +4,9 @@
  * app keeps settings on its server and only applies what the server pushes) and fires
  * `bk-appearance-change` on `window`, so every picker on the page follows.
  *
+ * With `<meta name="color-scheme" content="light">` (or `dark`) the app has one scheme: `initAppearance()` sets it and
+ * ignores the stored choice (see `supportedThemes()` in theme.ts).
+ *
  * `initAppearance()` restores all three as early as possible and keeps other windows and tabs of
  * the app in step (the `storage` event): a change in one window shows in all.
  *
@@ -14,7 +17,7 @@
  * setTextScale(1.15);
  * ```
  */
-import { THEME_STORAGE_KEY, setTheme, type Theme } from "./theme.js";
+import { THEME_STORAGE_KEY, setTheme, supportedThemes, type Theme } from "./theme.js";
 import { applyPalette, palettes, type BaseColors, type PaletteName } from "./palettes.js";
 
 export const PALETTE_STORAGE_KEY = "bk-palette";
@@ -104,7 +107,9 @@ let syncing: ((e: StorageEvent) => void) | undefined;
 
 /** Restores theme, palette and text size from localStorage and (by default) keeps other windows in step. */
 export function initAppearance({ themeKey = THEME_STORAGE_KEY, paletteKey = PALETTE_STORAGE_KEY, textScaleKey = TEXT_SCALE_STORAGE_KEY, sync = true }: InitAppearanceOptions = {}) {
-  const theme = (read(themeKey) as Theme | null) ?? "system";
+  const only = supportedThemes();
+  const stored = (read(themeKey) as Theme | null) ?? "system";
+  const theme = only.length === 1 ? only[0] : stored;
   setTheme(theme === "light" || theme === "dark" ? theme : "system", { persist: false, storageKey: themeKey });
   setPalette(parsePalette(read(paletteKey)) ?? "neutral", { persist: false, storageKey: paletteKey });
   setTextScale(parseFloat(read(textScaleKey) ?? "1"), { persist: false, storageKey: textScaleKey });
@@ -113,7 +118,7 @@ export function initAppearance({ themeKey = THEME_STORAGE_KEY, paletteKey = PALE
   if (sync) {
     syncing = (e: StorageEvent) => {
       if (e.storageArea !== localStorage) return;
-      if (e.key === themeKey) setTheme(e.newValue === "light" || e.newValue === "dark" ? e.newValue : "system", { persist: false, storageKey: themeKey });
+      if (e.key === themeKey) { if (supportedThemes().length === 1) return; setTheme(e.newValue === "light" || e.newValue === "dark" ? e.newValue : "system", { persist: false, storageKey: themeKey }); }
       else if (e.key === paletteKey) setPalette(parsePalette(e.newValue) ?? "neutral", { persist: false, storageKey: paletteKey });
       else if (e.key === textScaleKey) setTextScale(parseFloat(e.newValue ?? "1"), { persist: false, storageKey: textScaleKey });
     };

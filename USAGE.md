@@ -845,6 +845,24 @@ Light/dark: the page follows the OS. Force one with `<html data-theme="dark">` (
 subtree can set its own `data-theme`. Derived tokens use `light-dark()`; overrides of derived
 tokens can too: `--bk-accent-solid: light-dark(#2457ff, #8aa4ff);`.
 
+### One scheme only
+
+An app can support light or dark only. Write both of these, so the page is right before scripts and on the server:
+
+```html
+<html lang="en" data-theme="light">
+<head><meta name="color-scheme" content="light"></head>
+```
+
+`<meta name="color-scheme" content="dark">` with `data-theme="dark"` is the other case. `light dark`, or no meta, means both.
+With one scheme:
+
+- `initTheme()` and `initAppearance()` set that scheme. They ignore the stored choice and the system preference.
+- `setTheme()` with another value (or `"system"`) does nothing and warns once in the console.
+- `resolvedTheme()` returns the one scheme.
+- `supportedThemes()` (`@bk2k/ui/theme.js`) returns the schemes. Hide your theme switch when it has one entry.
+- Images and colours of the app need only that scheme.
+
 `::part()` exists for structural tweaks (`bk-dialog::part(body) { padding: 0 }`), but reach for
 tokens first.
 
