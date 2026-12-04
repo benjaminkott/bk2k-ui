@@ -1,6 +1,7 @@
 /**
  * The viewport helper: sets `--bk-keyboard-inset` on `<html>` to the height of the on-screen keyboard (or any
- * other UI that shrinks the visual viewport) over the layout viewport. Regions at the bottom edge (toasts,
+ * other UI that shrinks the visual viewport) over the layout viewport. A `:root` rule in a stylesheet of the document
+ * holds the value, so `<html>` gets no `style` attribute that the hydration of a framework could see. Regions at the bottom edge (toasts,
  * composer, sheet footers, action bar) lift by it: `bottom: calc(var(--space) + var(--bk-keyboard-inset))`.
  *
  * Without a `visualViewport` the token stays 0. Every user calls `trackKeyboardInset()` and later the function it
@@ -24,13 +25,17 @@ export function trackKeyboardInset(): () => void {
 }
 
 function start(vv: VisualViewport) {
-  const root = document.documentElement;
+  const sheet = new CSSStyleSheet();
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   let frame = 0;
+  let last = -1;
   const update = () => {
     frame = 0;
     // The part of the layout viewport under the visual one: below its bottom edge.
     const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-    root.style.setProperty("--bk-keyboard-inset", `${inset}px`);
+    if (inset === last) return;
+    last = inset;
+    sheet.replaceSync(`:root { --bk-keyboard-inset: ${inset}px; }`);
   };
   const schedule = () => { frame ||= requestAnimationFrame(update); };
   vv.addEventListener("resize", schedule);
@@ -40,6 +45,6 @@ function start(vv: VisualViewport) {
     vv.removeEventListener("resize", schedule);
     vv.removeEventListener("scroll", schedule);
     cancelAnimationFrame(frame);
-    root.style.removeProperty("--bk-keyboard-inset");
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
   };
 }

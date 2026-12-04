@@ -120,8 +120,8 @@ export class BkNavItem extends LitElement {
     description: {},
     current: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
-    collapsed: { type: Boolean, reflect: true },
-    horizontal: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean },
+    horizontal: { type: Boolean },
     drop: { reflect: true },
   };
 
@@ -166,9 +166,12 @@ export class BkNavItem extends LitElement {
   private labelSize = resizeObserver(() => this.measure());
 
   private links = new LinkController(this);
+  /** The role `listitem` and the states `collapsed` and `horizontal`: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
 
   constructor() {
     super();
+    this.internals.role = "listitem";
     this.current = false;
     this.disabled = false;
     this.collapsed = false;
@@ -206,7 +209,6 @@ export class BkNavItem extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    if (!this.hasAttribute("role")) this.setAttribute("role", "listitem");
     Object.assign(this, navLook(this));
   }
 
@@ -330,8 +332,8 @@ export class BkNavItem extends LitElement {
     }
 
     /* Collapsed rail: a square icon button, label visually hidden but still the accessible name */
-    :host([collapsed]) bk-tooltip { display: flex; justify-content: center; }
-    :host([collapsed]) .link {
+    :host(:state(collapsed)) bk-tooltip { display: flex; justify-content: center; }
+    :host(:state(collapsed)) .link {
       justify-content: center; padding: 0; width: var(--_bk-nav-item-h);
       min-height: var(--_bk-nav-item-h);
     }
@@ -342,28 +344,28 @@ export class BkNavItem extends LitElement {
     /* Horizontal (tab row): the variant of the nav sets the mark of the current item (an underline by default) */
     /* A horizontal nav has its own height and padding: an item in a header row is taller and roomier than a row of a
        vertical nav, and the tokens of the vertical nav (in the drawer) do not change it. */
-    :host([horizontal]) { --_bk-nav-item-h: var(--bk-nav-horizontal-item-height, var(--bk-control-md)); }
-    :host([horizontal]) .link {
+    :host(:state(horizontal)) { --_bk-nav-item-h: var(--bk-nav-horizontal-item-height, var(--bk-control-md)); }
+    :host(:state(horizontal)) .link {
       white-space: nowrap; border-radius: var(--_bk-nav-mark-radius, var(--bk-nav-item-radius, var(--bk-row-radius)));
       padding: 0 var(--bk-nav-horizontal-item-padding, var(--bk-space-3));
     }
-    :host([horizontal]) .link::before {
+    :host(:state(horizontal)) .link::before {
       inset: auto var(--bk-nav-horizontal-item-padding, var(--bk-space-3)) calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
       width: auto; height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); top: auto;
       background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid)); display: var(--_bk-nav-mark-bar, block);
     }
-    :host([horizontal][current]) .link {
+    :host(:state(horizontal)[current]) .link {
       background: var(--_bk-nav-mark-bg, var(--bk-nav-horizontal-current-bg, transparent));
       color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg)));
       /* A filled mark stays under the pointer. */
       --_bk-interactive-hover: var(--_bk-nav-mark-bg, var(--bk-nav-item-hover-bg, var(--bk-hover)));
       --_bk-interactive-pressed: var(--_bk-nav-mark-bg, var(--bk-nav-item-pressed-bg, var(--bk-pressed)));
     }
-    :host([horizontal][current]) .icon { color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-icon-color, var(--bk-accent-text))); }
-    @media (hover: hover) { :host([horizontal][current]) .link:hover { background: var(--_bk-nav-mark-bg, var(--bk-nav-item-hover-bg, var(--bk-hover))); color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg))); } }
-    :host([horizontal]) .label { overflow: visible; }
+    :host(:state(horizontal)[current]) .icon { color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-icon-color, var(--bk-accent-text))); }
+    @media (hover: hover) { :host(:state(horizontal)[current]) .link:hover { background: var(--_bk-nav-mark-bg, var(--bk-nav-item-hover-bg, var(--bk-hover))); color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-fg, var(--bk-current-fg))); } }
+    :host(:state(horizontal)) .label { overflow: visible; }
     @media (forced-colors: active) {
-      :host([horizontal]) .link::before { background: Highlight; }
+      :host(:state(horizontal)) .link::before { background: Highlight; }
       :host([current]) .link { outline: 2px solid Highlight; outline-offset: -2px; }
       .count, .tip-count { border: var(--bk-border-width) solid CanvasText; }
       .dot { background: Highlight; }
@@ -376,6 +378,10 @@ export class BkNavItem extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    for (const state of ["collapsed", "horizontal"] as const) {
+      if (this[state]) this.internals.states.add(state);
+      else this.internals.states.delete(state);
+    }
     // The label text names the link and fills the tooltip in the rail (read only, no writes).
     this.text = [...(lightDom(this)?.childNodes ?? [])].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent ?? "").join("").replace(/\s+/g, " ").trim();
     this.hasDescription = !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');

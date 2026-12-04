@@ -1,5 +1,6 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { hue, hueColors } from "../internal/hue.js";
 import { base } from "../internal/styles.js";
 
@@ -53,7 +54,7 @@ export class BkPresenceCursor extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("name")) this.style?.setProperty("--_bk-hue-h", String(hue(this.name ?? "")));
+    if (changed.has("name")) setHostVars(this, { "--_bk-hue-h": String(hue(this.name ?? "")) });
   }
 
   render() {

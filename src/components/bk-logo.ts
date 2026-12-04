@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { hue, hueColors } from "../internal/hue.js";
@@ -62,6 +63,9 @@ export class BkLogo extends LitElement {
   declare decorative: boolean;
   private declare state: "loading" | "ok" | "none";
 
+  /** The role and the name: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
+
   constructor() {
     super();
     this.name = "";
@@ -96,17 +100,12 @@ export class BkLogo extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("src")) this.state = this.src ? known.get(this.src) ?? "loading" : "none";
-    if (changed.has("name")) this.style?.setProperty("--_bk-hue-h", String(hue(this.name)));
+    if (changed.has("name")) setHostVars(this, { "--_bk-hue-h": String(hue(this.name)) });
     // Every update: a locale change re-renders without changed properties.
-    if (this.decorative) {
-      this.setAttribute("aria-hidden", "true");
-      this.removeAttribute("role");
-      this.removeAttribute("aria-label");
-    } else {
-      this.removeAttribute("aria-hidden");
-      this.setAttribute("role", "img");
-      this.setAttribute("aria-label", this.name || this.i18n.t("logo"));
-    }
+    const i = this.internals;
+    i.ariaHidden = this.decorative ? "true" : null;
+    i.role = this.decorative ? null : "img";
+    i.ariaLabel = this.decorative ? null : this.name || this.i18n.t("logo");
   }
 
   private settle(src: string, state: "ok" | "none") {

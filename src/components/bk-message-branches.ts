@@ -68,6 +68,7 @@ export class BkMessageBranches extends LitElement {
 
   static styles = [base, css`
     :host { display: inline-flex; align-items: center; gap: var(--bk-space-0); }
+    :host(:state(single)) { display: none; }
     .position {
       min-inline-size: 3ch; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap;
       font-size: var(--bk-message-branches-font-size, var(--bk-text-xs)); color: var(--bk-message-branches-fg, var(--bk-text-muted));
@@ -90,7 +91,9 @@ export class BkMessageBranches extends LitElement {
 
   protected willUpdate() {
     this.internals.ariaLabel = this.label || this.i18n.t("branchesLabel");
-    this.hidden = this.clamped.count < 2;
+    // A state, not the attribute `hidden`: the host keeps only the attributes of the app.
+    if (this.clamped.count < 2) this.internals.states.add("single");
+    else this.internals.states.delete("single");
   }
 
   render() {

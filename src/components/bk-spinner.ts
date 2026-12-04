@@ -34,6 +34,9 @@ export class BkSpinner extends LitElement {
   /** `ring` (default) or `pulse`: a pulse line with a running beat. */
   declare variant: "ring" | "pulse";
 
+  /** The role and the name: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
+
   constructor() {
     super();
     this.label = "";
@@ -65,15 +68,10 @@ export class BkSpinner extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (!changed.has("label")) return;
-    if (this.label) {
-      this.setAttribute("role", "status");
-      this.setAttribute("aria-label", this.label);
-      this.removeAttribute("aria-hidden");
-    } else {
-      this.removeAttribute("role");
-      this.removeAttribute("aria-label");
-      this.setAttribute("aria-hidden", "true");
-    }
+    const i = this.internals;
+    i.role = this.label ? "status" : null;
+    i.ariaLabel = this.label || null;
+    i.ariaHidden = this.label ? null : "true";
   }
 
   render() {

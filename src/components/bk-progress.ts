@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { barStyles, barTemplate } from "../internal/bar.js";
 import { base } from "../internal/styles.js";
@@ -133,7 +134,7 @@ export class BkProgress extends LitElement {
   private start?: { t: number; v: number };
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("value") || changed.has("max")) this.style?.setProperty("--_bk-bar-p", String(this.pct ?? 0));
+    if (changed.has("value") || changed.has("max")) setHostVars(this, { "--_bk-bar-p": String(this.pct ?? 0) });
     if (changed.has("value")) {
       const v = this.pct;
       if (v === undefined || (this.start && v < this.start.v)) this.start = undefined;

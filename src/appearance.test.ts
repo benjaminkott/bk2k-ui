@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { APPEARANCE_CHANGE_EVENT, PALETTE_STORAGE_KEY, TEXT_SCALE_STORAGE_KEY, getPalette, getTextScale, initAppearance, setPalette, setTextScale } from "./appearance.js";
 import { palettes } from "./palettes.js";
 import "./components/bk-swatch-palette.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const root = document.documentElement;
 afterEach(() => {
@@ -65,6 +66,6 @@ describe("bk-swatch-palette", () => {
     await b.updateComplete;
     const fill = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector(".side i")!).backgroundColor;
     expect(fill(a)).not.toBe(fill(b));
-    expect(a.getAttribute("aria-hidden")).toBe("true");
+    expect(internals(a).ariaHidden).toBe("true");
   });
 });

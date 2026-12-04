@@ -180,7 +180,8 @@ const SEARCH = `bk-input-search, bk-input-text[type="search"], [data-header-sear
  *
  * **Focus stays visible.** While the shell is connected it sets `scroll-padding-top` (the header) and
  * `scroll-padding-bottom` (status bar and bottom bar) on the document, so a focused element scrolls clear of
- * the sticky bars (WCAG 2.2 SC 2.4.11). The values it found are back when the shell leaves.
+ * the sticky bars (WCAG 2.2 SC 2.4.11). The shell writes them in a stylesheet of the document, not in the
+ * `style` attribute of `<html>`. When the shell leaves, it removes the stylesheet.
  *
  * **State.** With `persist-key` the shell keeps `sidebar-collapsed`, `aside-open` and `aside-width`
  * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
@@ -373,8 +374,8 @@ export class BkShellApp extends LitElement {
   private declare asideMoves: HandleAction[];
   /** Where the last press on the aside edge started: a click that moved is the end of a drag. */
   private pressAt = { x: 0, y: 0 };
-  /** The scroll padding the document had before the shell set its own. */
-  private savedPadding: { top: string; bottom: string } | null = null;
+  /** The scroll padding of the document: a rule in a stylesheet of the document, so `<html>` gets no `style` attribute. */
+  private paddingSheet?: CSSStyleSheet;
 
   private i18n = new LocalizeController(this);
   private links = new LinkController(this);
@@ -469,12 +470,7 @@ export class BkShellApp extends LitElement {
     this.bottomItems.disconnect();
     this.resizeObserver?.disconnect();
     cancelAnimationFrame(this.fitFrame);
-    if (this.savedPadding) {
-      const root = document.documentElement.style;
-      root.scrollPaddingTop = this.savedPadding.top;
-      root.scrollPaddingBottom = this.savedPadding.bottom;
-      this.savedPadding = null;
-    }
+    if (this.paddingSheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== this.paddingSheet);
   }
 
   /** The height of the header: below the breakpoint the optional `--bk-height-header-narrow`; a nav below the header adds a row. */
@@ -490,11 +486,12 @@ export class BkShellApp extends LitElement {
 
   private syncScrollPadding() {
     if (!this.isConnected) return;
-    const root = document.documentElement.style;
-    this.savedPadding ??= { top: root.scrollPaddingTop, bottom: root.scrollPaddingBottom };
-    root.scrollPaddingTop = this.showHeader ? `calc(${this.headerHeight()} + var(--bk-safe-top))` : this.savedPadding.top;
+    const sheet = (this.paddingSheet ??= new CSSStyleSheet());
+    if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    // Without a bar the rule sets nothing, and the scroll padding of the app applies.
+    const top = this.showHeader ? `scroll-padding-top: calc(${this.headerHeight()} + var(--bk-safe-top));` : "";
     const bottom = this.statusbarHeight + this.bottomNavHeight;
-    root.scrollPaddingBottom = bottom ? `${bottom}px` : this.savedPadding.bottom;
+    sheet.replaceSync(`:root { ${top} ${bottom ? `scroll-padding-bottom: ${bottom}px;` : ""} }`);
   }
 
   static styles = [base, countBadge, grip, interactive, handleMenuStyles, css`

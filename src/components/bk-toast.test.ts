@@ -6,6 +6,7 @@ import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
 import type { BkToast } from "./bk-toast.js";
 import { toast } from "./bk-toast-group.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkToast> {
@@ -231,10 +232,10 @@ describe("bk-toast-group stacked, swipe and hidden tab", () => {
 
   it("the name of the region follows the language; a name of the app stays", async () => {
     const g = await group();
-    expect(g.getAttribute("aria-label")).toBe("Notifications");
+    expect(internals(g).ariaLabel).toBe("Notifications");
     document.documentElement.lang = "de";
     try {
-      await vi.waitFor(() => expect(g.getAttribute("aria-label")).toBe("Benachrichtigungen"));
+      await vi.waitFor(() => expect(internals(g).ariaLabel).toBe("Benachrichtigungen"));
       const own = document.createElement("bk-toast-group");
       own.setAttribute("aria-label", "Messages");
       document.body.append(own);
@@ -243,7 +244,7 @@ describe("bk-toast-group stacked, swipe and hidden tab", () => {
     } finally {
       document.documentElement.lang = "";
     }
-    await vi.waitFor(() => expect(g.getAttribute("aria-label")).toBe("Notifications"));
+    await vi.waitFor(() => expect(internals(g).ariaLabel).toBe("Notifications"));
   });
 
   it("max: a new toast dismisses the oldest toast with a timer; toasts without a timer wait behind a line", async () => {

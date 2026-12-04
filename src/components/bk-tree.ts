@@ -139,8 +139,12 @@ export class BkTree extends LitElement {
     },
   });
 
+  /** The role and the ARIA state: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
+
   constructor() {
     super();
+    this.internals.role = "tree";
     this.selection = "single";
     this.loading = false;
     // Fires `loadmore` when the end of the tree comes into view.
@@ -157,7 +161,6 @@ export class BkTree extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    if (!this.hasAttribute("role")) this.setAttribute("role", "tree");
     this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["expanded", "selected", "current", "disabled", "has-children"] });
     queueMicrotask(() => {
       this.restore();
@@ -396,9 +399,9 @@ export class BkTree extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    // The host is the tree (role set on connect): its state as attributes, like the items.
-    if (changed.has("loading")) this.loading ? this.setAttribute("aria-busy", "true") : this.removeAttribute("aria-busy");
-    if (changed.has("selection")) this.selection === "multiple" ? this.setAttribute("aria-multiselectable", "true") : this.removeAttribute("aria-multiselectable");
+    // The host is the tree: its state through the internals, like the items. The host keeps only the attributes of the app.
+    if (changed.has("loading")) this.internals.ariaBusy = this.loading ? "true" : null;
+    if (changed.has("selection")) this.internals.ariaMultiSelectable = this.selection === "multiple" ? "true" : null;
   }
 
   render() {

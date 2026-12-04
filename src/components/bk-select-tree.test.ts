@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-select-tree.js";
 import type { BkSelectTree } from "./bk-select-tree.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkSelectTree> {
@@ -49,7 +50,7 @@ describe("bk-select-tree", () => {
     expect(t.getAttribute("role")).toBe("combobox");
     expect(t.getAttribute("aria-haspopup")).toBe("tree");
     expect(t.getAttribute("aria-expanded")).toBe("false");
-    expect($(el, "bk-tree").getAttribute("role")).toBe("tree");
+    expect(internals($(el, "bk-tree")).role).toBe("tree");
     expect(items(el).map((i) => i.label)).toEqual(["Clothing", "Shirts", "Shoes", "Sneakers", "Boots", "Gift cards"]);
   });
 
@@ -101,7 +102,7 @@ describe("bk-select-tree", () => {
     expect(el.values).toEqual(["sneakers"]);
     expect(item(el, "shoes").mixed).toBe(true);
     expect(item(el, "clothing").mixed).toBe(true);
-    expect(item(el, "shoes").getAttribute("aria-checked")).toBe("mixed");
+    expect(internals(item(el, "shoes")).ariaChecked).toBe("mixed");
     item(el, "shoes").shadowRoot!.querySelector<HTMLElement>(".row")!.click();
     await settleAll(el);
     expect(el.values).toEqual(["sneakers", "boots"]);

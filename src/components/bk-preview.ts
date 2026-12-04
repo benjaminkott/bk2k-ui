@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
@@ -171,11 +172,12 @@ export class BkPreview extends LitElement {
     if (width <= 0 || height <= 0) return;
     const fill = width / viewport;
     const scale = this.interactive || this.facade ? Math.min(1, fill) : fill;
-    const set = (name: string, value: string) => this.style.setProperty(`--_bk-preview-${name}`, value);
-    set("s", String(scale));
-    set("w", `${Math.round(viewport * scale)}px`);
-    set("vw", `${viewport}px`);
-    set("vh", `${Math.ceil(height / scale)}px`);
+    setHostVars(this, {
+      "--_bk-preview-s": String(scale),
+      "--_bk-preview-w": `${Math.round(viewport * scale)}px`,
+      "--_bk-preview-vw": `${viewport}px`,
+      "--_bk-preview-vh": `${Math.ceil(height / scale)}px`,
+    });
   }
 
   private activate() {

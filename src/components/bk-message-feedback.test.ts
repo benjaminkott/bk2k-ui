@@ -67,6 +67,10 @@ describe("bk-message-branches", () => {
 
   it("hides itself with one version", async () => {
     const el = await mount<BkMessageBranches>(`<bk-message-branches count="1"></bk-message-branches>`);
-    expect(el.hidden).toBe(true);
+    // A state hides it, not the attribute `hidden`: the host keeps only the attributes of the app.
+    expect([el.matches(":state(single)"), el.hasAttribute("hidden"), getComputedStyle(el).display]).toEqual([true, false, "none"]);
+    el.count = 2;
+    await el.updateComplete;
+    expect(getComputedStyle(el).display).toBe("inline-flex");
   });
 });

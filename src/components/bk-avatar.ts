@@ -1,6 +1,7 @@
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { base, hueStyles, hueSelector } from "../internal/styles.js";
 import { hue as nameHue, hueColors } from "../internal/hue.js";
@@ -88,6 +89,9 @@ export class BkAvatar extends LitElement {
   declare decorative: boolean;
   private declare failed: boolean;
 
+  /** The role and the name: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
+
   constructor() {
     super();
     this.name = "";
@@ -141,19 +145,14 @@ export class BkAvatar extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("src")) this.failed = false;
-    if (changed.has("name")) this.style?.setProperty("--_bk-hue-h", String(nameHue(this.name)));
+    if (changed.has("name")) setHostVars(this, { "--_bk-hue-h": String(nameHue(this.name)) });
     // Every update, not only on name/status changes: a locale change re-renders without changed properties.
-    if (this.decorative) {
-      this.setAttribute("aria-hidden", "true");
-      this.removeAttribute("role");
-      this.removeAttribute("aria-label");
-    } else {
-      this.removeAttribute("aria-hidden");
-      this.setAttribute("role", "img");
-      const status = this.status ? this.i18n.t(`presence_${this.status}`) : "";
-      const active = this.active ? this.i18n.t("avatarActive") : "";
-      this.setAttribute("aria-label", [this.name || this.i18n.t("avatar"), status, active].filter(Boolean).join(", "));
-    }
+    const i = this.internals;
+    i.ariaHidden = this.decorative ? "true" : null;
+    i.role = this.decorative ? null : "img";
+    const status = this.status ? this.i18n.t(`presence_${this.status}`) : "";
+    const active = this.active ? this.i18n.t("avatarActive") : "";
+    i.ariaLabel = this.decorative ? null : [this.name || this.i18n.t("avatar"), status, active].filter(Boolean).join(", ");
   }
 
   /** At xs and sm the dot has no room for a symbol. */

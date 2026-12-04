@@ -74,11 +74,13 @@ describe("bk-brand", () => {
 });
 
 describe("bk-brand translation", () => {
-  it("is not translated by a page translator", async () => {
-    document.body.innerHTML = `<bk-brand>Backoffice</bk-brand>`;
-    const el = document.body.querySelector<BkBrand>("bk-brand")!;
+  it("is not translated by a page translator; the app marks the slotted name", async () => {
+    document.body.innerHTML = `<bk-brand>Backoffice</bk-brand><bk-brand translate="no">Backoffice</bk-brand>`;
+    const [el, marked] = document.body.querySelectorAll<BkBrand>("bk-brand");
     await el.updateComplete;
-    expect(el.getAttribute("translate")).toBe("no");
+    // The brand writes no attribute on its host: the server HTML and a hydration see only the attributes of the app.
+    expect(el.hasAttribute("translate")).toBe(false);
     expect(el.shadowRoot!.querySelector(".brand")!.getAttribute("translate")).toBe("no");
+    expect(marked.translate).toBe(false);
   });
 });

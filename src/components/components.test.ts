@@ -5,6 +5,7 @@ import type { BkInputText } from "./bk-input-text.js";
 import type { BkSelect } from "./bk-select.js";
 import type { BkSwitch } from "./bk-switch.js";
 import { chooseDialog, confirmDialog } from "./confirm.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount<T extends HTMLElement = HTMLElement>(markup: string): Promise<T> {
@@ -411,7 +412,7 @@ describe("display", () => {
   it("bk-icon renders a registered icon and is decorative without label", async () => {
     const icon = await mount(`<bk-icon name="close"></bk-icon>`);
     expect(icon.shadowRoot!.querySelector("svg")).not.toBeNull();
-    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(internals(icon).ariaHidden).toBe("true");
   });
 
   it("layout primitives are spaced by the global role tokens", async () => {

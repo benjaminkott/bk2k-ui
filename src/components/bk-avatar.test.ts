@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import "./bk-avatar-group.js";
 import type { BkAvatar } from "./bk-avatar.js";
 import type { BkAvatarGroup } from "./bk-avatar-group.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount<T extends HTMLElement>(markup: string): Promise<T> {
@@ -19,13 +20,13 @@ afterEach(() => (document.body.innerHTML = ""));
 describe("bk-avatar", () => {
   it("is an image named by name and presence, decorative on request", async () => {
     const el = await mount<BkAvatar>(`<bk-avatar name="Ada Lindholm" status="online"></bk-avatar>`);
-    expect(el.getAttribute("role")).toBe("img");
-    expect(el.getAttribute("aria-label")).toBe("Ada Lindholm, online");
+    expect(internals(el).role).toBe("img");
+    expect(internals(el).ariaLabel).toBe("Ada Lindholm, online");
     expect(el.shadowRoot!.textContent).toContain("AL");
     el.decorative = true;
     await el.updateComplete;
-    expect(el.getAttribute("aria-hidden")).toBe("true");
-    expect(el.hasAttribute("role")).toBe(false);
+    expect(internals(el).ariaHidden).toBe("true");
+    expect(internals(el).role).toBeNull();
   });
 
   it("shows the presence as a bk-status-dot in the matching tone", async () => {
@@ -152,7 +153,7 @@ describe("bk-avatar active", () => {
     await settle();
     const [, active, next] = [...group.querySelectorAll<BkAvatar>("bk-avatar")];
     await active.updateComplete;
-    expect(active.getAttribute("aria-label")).toBe("C D, active");
+    expect(internals(active).ariaLabel).toBe("C D, active");
     expect(getComputedStyle(active).boxShadow).toContain("0px 0px 0px 4px");
     expect(Number(getComputedStyle(active).zIndex)).toBeGreaterThan(Number(getComputedStyle(next).zIndex));
   });

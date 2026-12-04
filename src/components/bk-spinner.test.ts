@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-spinner.js";
 import type { BkSpinner } from "./bk-spinner.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkSpinner> {
@@ -18,10 +19,10 @@ afterEach(() => (document.body.innerHTML = ""));
 describe("bk-spinner", () => {
   it("is a status named by label, hidden without", async () => {
     const named = await mount(`<bk-spinner label="Loading"></bk-spinner>`);
-    expect(named.getAttribute("role")).toBe("status");
-    expect(named.getAttribute("aria-label")).toBe("Loading");
+    expect(internals(named).role).toBe("status");
+    expect(internals(named).ariaLabel).toBe("Loading");
     const plain = await mount(`<bk-spinner></bk-spinner>`);
-    expect(plain.getAttribute("aria-hidden")).toBe("true");
+    expect(internals(plain).ariaHidden).toBe("true");
   });
 
   it("draws a ring by default and a pulse line with variant=pulse", async () => {

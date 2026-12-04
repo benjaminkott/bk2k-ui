@@ -30,9 +30,12 @@ export class BkSwatchPalette extends LitElement {
   /** Base colours of your own (win over `palette`). */
   declare colors: Partial<BaseColors> | undefined;
 
-  connectedCallback() {
-    super.connectedCallback();
-    this.setAttribute("aria-hidden", "true");
+  /** Decoration: hidden through the internals, so the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
+
+  constructor() {
+    super();
+    this.internals.ariaHidden = "true";
   }
 
   static styles = [scopeRoot, base, css`

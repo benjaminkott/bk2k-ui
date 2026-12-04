@@ -10,6 +10,7 @@ import type { BkNavGroup } from "./bk-nav-group.js";
 import type { BkNavItem } from "./bk-nav-item.js";
 import { settled } from "../test-utils.js";
 
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkNav> {
   const host = document.createElement("div");
@@ -52,8 +53,9 @@ describe("bk-nav", () => {
   it("a divider is decoration: hidden from the list, a line across or upright", async () => {
     const nav = await mount(`<bk-nav><bk-nav-item href="#a">A</bk-nav-item><bk-nav-divider></bk-nav-divider><bk-nav-item href="#b">B</bk-nav-item></bk-nav>`);
     const divider = nav.querySelector("bk-nav-divider")! as HTMLElement & { horizontal: boolean; updateComplete: Promise<unknown> };
-    expect(divider.getAttribute("role")).toBe("none");
-    expect(divider.getAttribute("aria-hidden")).toBe("true");
+    expect([internals(divider).role, internals(divider).ariaHidden]).toEqual(["none", "true"]);
+    // The host keeps only the attributes of the app: the nav sets a state, not an attribute.
+    expect(divider.getAttributeNames()).toEqual([]);
     let box = divider.getBoundingClientRect();
     expect(box.width).toBeGreaterThan(box.height);
     expect(box.height).toBeGreaterThan(0);
@@ -61,6 +63,8 @@ describe("bk-nav", () => {
     await nav.updateComplete;
     await divider.updateComplete;
     expect(divider.horizontal).toBe(true);
+    expect(divider.matches(":state(horizontal)")).toBe(true);
+    expect(divider.getAttributeNames()).toEqual([]);
     box = divider.getBoundingClientRect();
     expect(box.height).toBeGreaterThan(box.width);
     expect(box.width).toBeGreaterThan(0);
@@ -72,7 +76,11 @@ describe("bk-nav", () => {
     expect(el.getAttribute("aria-label")).toBe("Main navigation");
     expect(el.querySelector("[role=list]")).not.toBeNull();
     const items = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
-    expect(items.every((i) => i.getAttribute("role") === "listitem")).toBe(true);
+    expect(items.every((i) => internals(i).role === "listitem")).toBe(true);
+    const groups = [...nav.querySelectorAll<BkNavGroup>("bk-nav-group")];
+    expect(groups.every((g) => internals(g).role === "listitem")).toBe(true);
+    // The host keeps only the attributes of the app.
+    expect(items.every((i) => !i.hasAttribute("role"))).toBe(true);
     expect(link(items[0]).getAttribute("href")).toBe("#home");
     nav.label = "Docs";
     await nav.updateComplete;
@@ -150,6 +158,8 @@ describe("bk-nav", () => {
     const inbox = nav.querySelectorAll<BkNavItem>("bk-nav-item")[1];
     await inbox.updateComplete;
     expect(inbox.collapsed).toBe(true);
+    // The look is a custom state, not an attribute: the server HTML and a hydration see only the attributes of the app.
+    expect([inbox.matches(":state(collapsed)"), inbox.hasAttribute("collapsed")]).toEqual([true, false]);
     const tooltip = inbox.shadowRoot!.querySelector("bk-tooltip")!;
     expect(tooltip).not.toBeNull();
     expect(tooltip.text).toBe("Inbox 12");
@@ -268,8 +278,10 @@ describe("bk-nav", () => {
     const [overview, activity] = nav.querySelectorAll<BkNavItem>("bk-nav-item");
     expect(overview.horizontal).toBe(true);
     expect(activity.horizontal).toBe(false); // full item look inside the dropdown
+    expect([overview.matches(":state(horizontal)"), overview.hasAttribute("horizontal"), activity.matches(":state(horizontal)")]).toEqual([true, false, false]);
     const group = nav.querySelector<BkNavGroup>("bk-nav-group")!;
     await group.updateComplete;
+    expect([group.matches(":state(horizontal)"), group.hasAttribute("horizontal")]).toEqual([true, false]);
     const button = group.shadowRoot!.querySelector<HTMLButtonElement>(".drop-button")!;
     const panel = group.shadowRoot!.querySelector<HTMLElement>(".flyout")!;
     expect(button.textContent!.trim()).toBe("Insights");

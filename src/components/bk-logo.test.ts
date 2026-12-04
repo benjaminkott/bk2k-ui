@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { logoInitials, type BkLogo } from "./bk-logo.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const square = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="red"/></svg>`);
@@ -35,12 +36,12 @@ describe("bk-logo", () => {
 
   it("is an image named by name, decorative on request", async () => {
     const el = await mount(`<bk-logo name="backoffice"></bk-logo>`);
-    expect(el.getAttribute("role")).toBe("img");
-    expect(el.getAttribute("aria-label")).toBe("backoffice");
+    expect(internals(el).role).toBe("img");
+    expect(internals(el).ariaLabel).toBe("backoffice");
     el.decorative = true;
     await el.updateComplete;
-    expect(el.getAttribute("aria-hidden")).toBe("true");
-    expect(el.hasAttribute("role")).toBe(false);
+    expect(internals(el).ariaHidden).toBe("true");
+    expect(internals(el).role).toBeNull();
   });
 
   it("shows the initials without src", async () => {

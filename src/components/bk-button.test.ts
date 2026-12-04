@@ -6,6 +6,7 @@ import "./bk-button.js";
 import type { BkButton } from "./bk-button.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<HTMLElement> {
@@ -166,7 +167,7 @@ describe("bk-button: disabled-reason", () => {
     expect(getComputedStyle(control(square)).borderRadius).toBe(getComputedStyle(control(plain)).borderRadius);
     // The avatar names the button: no label covers it.
     expect(control(round).hasAttribute("aria-label")).toBe(false);
-    expect(round.querySelector("bk-avatar")!.getAttribute("aria-label")).toBe("Alex Rivera");
+    expect(internals(round.querySelector("bk-avatar")!).ariaLabel).toBe("Alex Rivera");
   });
 
   it("a link with a reason has no href and stays focusable", async () => {

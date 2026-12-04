@@ -163,8 +163,10 @@ const tableStyles = css`
         background-image: linear-gradient(var(--bk-table-row-hover, var(--bk-hover)), var(--bk-table-row-hover, var(--bk-hover)));
       }
     }
+    /* The sort button fills the header cell beside its tools: a click anywhere in the cell sorts. */
     bk-table > table > thead > tr > th > .bk-table-sort {
-      display: inline-flex; align-items: center; gap: var(--bk-table-sort-gap, var(--bk-space-1));
+      display: inline-flex; align-items: center; gap: var(--bk-table-sort-gap, var(--bk-space-1)); box-sizing: border-box;
+      inline-size: calc(100% + 2 * var(--bk-table-sort-pad, var(--bk-space-1)) - var(--_bk-table-sort-tools, 0px));
       position: relative; min-block-size: var(--bk-space-6); margin: 0 calc(-1 * var(--bk-table-sort-pad, var(--bk-space-1)));
       padding: 0 var(--bk-table-sort-pad, var(--bk-space-1)); border: 0; border-radius: var(--bk-table-sort-radius, var(--bk-radius-xs));
       background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit;
@@ -178,7 +180,14 @@ const tableStyles = css`
     bk-table > table > thead > tr > th > .bk-table-sort:focus { outline: none; }
     bk-table > table > thead > tr > th > .bk-table-sort:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     bk-table > table > thead > tr > th[aria-sort] > .bk-table-sort { color: var(--bk-table-sort-active-fg, var(--bk-text)); }
-    /* Numbers align to the end: the icon goes first, so the labels line up with the figures. */
+    bk-table > table > thead > tr > th:has(> .bk-table-tool) > .bk-table-sort {
+      --_bk-table-sort-tools: calc(var(--bk-table-tool-size, var(--bk-space-6)) + var(--bk-table-tool-gap, var(--bk-space-1)));
+    }
+    bk-table > table > thead > tr > th:has(> .bk-table-tool ~ .bk-table-tool) > .bk-table-sort {
+      --_bk-table-sort-tools: calc(2 * (var(--bk-table-tool-size, var(--bk-space-6)) + var(--bk-table-tool-gap, var(--bk-space-1))));
+    }
+    /* Numbers align to the end: the icon goes first, so the labels line up with the figures. In the reversed row the
+       start of the content is the end of the cell. */
     bk-table > table > thead > tr > th[data-type="number"] > .bk-table-sort { flex-direction: row-reverse; }
     bk-table > table > thead > tr > th > .bk-table-sort > .bk-table-sort-icon {
       --bk-icon-size: var(--bk-table-sort-icon-size, var(--bk-icon-sm)); color: var(--bk-table-sort-icon-fg, var(--bk-text-faint));
@@ -864,6 +873,17 @@ export class BkTable extends LitElement {
     super.willUpdate(changed);
     if (this.virtual && this.renderRow) this.vc.setCount(this.rows?.length ?? 0);
     else if (this.vc.count) this.vc.setCount(0);
+    // The state that the light DOM gives, before the render (read only): a set in updated() schedules a second update.
+    if (lightDom(this)) {
+      this.empty = this.isEmpty;
+      const head = this.headRow;
+      this.resizable = this.columnMenu || (!!head && this.appCells(head).some((th) => th.hasAttribute("data-resizable")));
+    }
+  }
+
+  /** The table has no data rows. */
+  private get isEmpty() {
+    return this.virtual && this.renderRow ? !(this.rows?.length) : this.dataRows.length === 0;
   }
 
   protected updated(changed: PropertyValues) {
@@ -2518,7 +2538,7 @@ export class BkTable extends LitElement {
   /** The skeleton rows of a first load, in a body the element owns. */
   private syncState() {
     const table = this.table!;
-    const empty = this.virtual && this.renderRow ? !(this.rows?.length) : this.dataRows.length === 0;
+    const empty = this.isEmpty;
     if (empty !== this.empty) this.empty = empty;
     let state = table.querySelector<HTMLTableSectionElement>(":scope > tbody[data-bk-state]");
     const want = this.busy && empty ? Math.max(1, this.skeletonRows || 0) : 0;

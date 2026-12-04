@@ -54,6 +54,9 @@ export class BkIcon extends LitElement {
 
   private off?: () => void;
 
+  /** The role and the name: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
+
   constructor() {
     super();
     this.name = "";
@@ -95,15 +98,10 @@ export class BkIcon extends LitElement {
     if (changed.has("name") && this.name && !isServer && !getIcon(this.name)) loadIcon(this.name);
     // This code sets the host ARIA (once per change), never during render.
     if (!changed.has("label")) return;
-    if (this.label) {
-      this.setAttribute("role", "img");
-      this.setAttribute("aria-label", this.label);
-      this.removeAttribute("aria-hidden");
-    } else {
-      this.removeAttribute("role");
-      this.removeAttribute("aria-label");
-      this.setAttribute("aria-hidden", "true");
-    }
+    const i = this.internals;
+    i.role = this.label ? "img" : null;
+    i.ariaLabel = this.label || null;
+    i.ariaHidden = this.label ? null : "true";
   }
 
   connectedCallback() {

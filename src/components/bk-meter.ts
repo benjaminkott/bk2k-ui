@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { setHostVars } from "../internal/host-vars.js";
 import { LocalizeController } from "../i18n.js";
 import { barStyles, barTemplate } from "../internal/bar.js";
 import { base } from "../internal/styles.js";
@@ -156,7 +157,7 @@ export class BkMeter extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has("value") || changed.has("min") || changed.has("max")) this.style?.setProperty("--_bk-bar-p", String(this.range.fraction));
+    if (changed.has("value") || changed.has("min") || changed.has("max")) setHostVars(this, { "--_bk-bar-p": String(this.range.fraction) });
   }
 
   private text() {

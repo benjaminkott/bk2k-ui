@@ -8,8 +8,8 @@ export function hue(text: string) {
 }
 
 /**
- * The tile colours of a name: `--_bk-hue-bg` and `--_bk-hue-fg` from the hue in `--_bk-hue-h` (set it with
- * `style.setProperty("--_bk-hue-h", String(hue(name)))` in `willUpdate`). Shared by `bk-avatar` and `bk-logo`.
+ * The tile colours of a name: `--_bk-hue-bg` and `--_bk-hue-fg` from the hue in `--_bk-hue-h`. Set the hue with
+ * `setHostVars(this, { "--_bk-hue-h": String(hue(name)) })` in `willUpdate`. Shared by `bk-avatar` and `bk-logo`.
  */
 export const hueColors = css`
   :host {

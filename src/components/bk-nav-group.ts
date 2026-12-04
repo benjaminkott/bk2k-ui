@@ -126,9 +126,9 @@ export class BkNavGroup extends LitElement {
     icon: { reflect: true },
     collapsible: { type: Boolean, reflect: true },
     open: { type: Boolean, reflect: true },
-    collapsed: { type: Boolean, reflect: true },
-    horizontal: { type: Boolean, reflect: true },
-    nested: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean },
+    horizontal: { type: Boolean },
+    nested: { type: Boolean },
     persistKey: { attribute: "persist-key" },
     href: {},
     target: {},
@@ -206,9 +206,12 @@ export class BkNavGroup extends LitElement {
   });
 
   private links = new LinkController(this);
+  /** The role `listitem` and the states `collapsed`, `horizontal` and `nested`: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
 
   constructor() {
     super();
+    this.internals.role = "listitem";
     this.editing = false;
     this.label = "";
     this.collapsible = false;
@@ -222,7 +225,6 @@ export class BkNavGroup extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    if (!this.hasAttribute("role")) this.setAttribute("role", "listitem");
     this.nested = !!this.parentElement?.closest("bk-nav-group");
     if (this.closest("bk-nav")) Object.assign(this, navLook(this));
     this.observer.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ["current", "slot"] });
@@ -245,7 +247,7 @@ export class BkNavGroup extends LitElement {
     }
     :host(:not(:first-child)) { margin-block-start: var(--bk-nav-group-gap, var(--bk-space-4)); }
     /* A nested group is a row of its parent's tree: no section gap. */
-    :host([nested][icon]), :host([nested][href]), :host([nested][collapsible]) { margin-block-start: 0; }
+    :host(:state(nested)[icon]), :host(:state(nested)[href]), :host(:state(nested)[collapsible]) { margin-block-start: 0; }
     .heading {
       display: flex; align-items: center; gap: var(--bk-space-1); width: 100%;
       min-height: var(--bk-nav-group-label-height, var(--bk-control-sm)); margin: 0;
@@ -273,11 +275,11 @@ export class BkNavGroup extends LitElement {
     :host(:not([open]):dir(rtl)) .chevron { rotate: 90deg; }
 
     /* Icon or link heading: looks like a nav item, items indented under it */
-    :host([icon]) .heading, :host([href]) .heading, :host([nested][collapsible]) .heading {
+    :host([icon]) .heading, :host([href]) .heading, :host(:state(nested)[collapsible]) .heading {
       gap: var(--bk-nav-item-gap, var(--bk-row-gap)); min-height: var(--_bk-nav-item-h);
       font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); color: var(--bk-nav-item-fg, var(--bk-text-muted));
     }
-    :host([icon]) .heading .text, :host([href]) .heading .text, :host([nested][collapsible]) .heading .text { flex: 1; }
+    :host([icon]) .heading .text, :host([href]) .heading .text, :host(:state(nested)[collapsible]) .heading .text { flex: 1; }
     .icon { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); color: var(--bk-nav-item-icon-color, var(--bk-text-muted)); }
 
     /* The heading row: the heading, its actions and (with href) the chevron button. */
@@ -335,11 +337,11 @@ export class BkNavGroup extends LitElement {
     .flyout-title a { color: inherit; text-decoration: none; }
     @media (hover: hover) { .flyout-title a:hover { text-decoration: underline; } }
     .items { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
-    :host([icon]) .tree, :host([href]) .tree, :host([nested][collapsible]) .tree {
+    :host([icon]) .tree, :host([href]) .tree, :host(:state(nested)[collapsible]) .tree {
       position: relative; padding-block-start: var(--bk-nav-gap, var(--bk-row-spacing));
       --_bk-nav-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
     }
-    :host([icon]) .tree::before, :host([href]) .tree::before, :host([nested][collapsible]) .tree::before {
+    :host([icon]) .tree::before, :host([href]) .tree::before, :host(:state(nested)[collapsible]) .tree::before {
       content: ""; position: absolute; top: var(--bk-space-1); bottom: var(--bk-space-1); width: var(--bk-border-width);
       inset-inline-start: calc(var(--bk-nav-item-padding, var(--bk-row-pad-inline)) + var(--_bk-nav-group-base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) / 2);
       background: var(--bk-nav-group-guide, var(--bk-line));
@@ -347,20 +349,20 @@ export class BkNavGroup extends LitElement {
 
     /* A group whose chevron leads (nested, collapsible, no icon): the chevron is the icon column of its
        items, so they line up under the heading, without a guide line. Sub-groups still go one level deeper. */
-    :host([nested][collapsible]:not([icon])) .tree {
+    :host(:state(nested)[collapsible]:not([icon])) .tree {
       --_bk-nav-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)));
       --_bk-nav-sub-indent: calc(var(--_bk-nav-group-base-indent) + var(--bk-nav-group-indent, calc(var(--bk-nav-item-icon-size, var(--bk-icon-sm)) + var(--bk-nav-item-gap, var(--bk-row-gap)))));
     }
-    :host([nested][collapsible]:not([icon])) .tree::before { content: none; }
-    :host([nested][collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_bk-nav-indent: var(--_bk-nav-sub-indent); }
+    :host(:state(nested)[collapsible]:not([icon])) .tree::before { content: none; }
+    :host(:state(nested)[collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_bk-nav-indent: var(--_bk-nav-sub-indent); }
 
     /* A group of a tree (nested, collapsible) is a menu group: its name in full text and semibold over its items in
        regular weight, the items' marks under its name. By default it has no surface. An app can give it one with the
        tokens --bk-nav-group-bg, -shadow, -padding, -inset and -spacing; its padding and inset come off its rows' indent,
        so its rows' text stays on the lines of the rows around it. A group inside such a group is a plain row of it. */
-    :host([nested][collapsible]) .heading { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
-    :host([nested][collapsible]) .tree { --_bk-nav-tree-item-weight: var(--bk-weight-regular); }
-    :host([nested][collapsible]:not([collapsed])) {
+    :host(:state(nested)[collapsible]) .heading { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
+    :host(:state(nested)[collapsible]) .tree { --_bk-nav-tree-item-weight: var(--bk-weight-regular); }
+    :host(:state(nested)[collapsible]:not(:state(collapsed))) {
       /* A list of tinted rows: the inset of the card equals the gap between its rows. */
       --_bk-nav-group-card-pad: var(--_bk-nav-card-pad, var(--bk-nav-group-padding, 0px));
       --_bk-nav-group-card-inset: var(--_bk-nav-card-inset, var(--bk-nav-group-inset, 0px));
@@ -369,14 +371,14 @@ export class BkNavGroup extends LitElement {
       background: var(--_bk-nav-card-bg, var(--bk-nav-group-bg, transparent)); box-shadow: var(--_bk-nav-card-shadow, var(--bk-nav-group-shadow, none));
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
     }
-    :host([nested][collapsible]) .tree { --_bk-nav-card-pad: 0px; --_bk-nav-card-inset: 0px; --_bk-nav-card-gap: 0px; --_bk-nav-card-bg: transparent; --_bk-nav-card-shadow: none; }
+    :host(:state(nested)[collapsible]) .tree { --_bk-nav-card-pad: 0px; --_bk-nav-card-inset: 0px; --_bk-nav-card-gap: 0px; --_bk-nav-card-bg: transparent; --_bk-nav-card-shadow: none; }
 
     /* Rail, section group: a divider instead of the heading, items always visible */
     .divider { display: none; height: var(--bk-border-width); margin: var(--bk-space-2) var(--bk-space-1); background: var(--bk-nav-group-guide, var(--bk-line)); }
-    :host([collapsed]) { margin-block-start: 0; }
-    :host([collapsed]:not([icon])) .divider { display: block; }
-    :host([collapsed]:first-child) .divider { display: none; }
-    :host([collapsed]:not([icon])) .heading { display: none; }
+    :host(:state(collapsed)) { margin-block-start: 0; }
+    :host(:state(collapsed):not([icon])) .divider { display: block; }
+    :host(:state(collapsed):first-child) .divider { display: none; }
+    :host(:state(collapsed):not([icon])) .heading { display: none; }
 
     /* Rail, icon group: one square button and a flyout */
     .rail-button {
@@ -403,11 +405,11 @@ export class BkNavGroup extends LitElement {
     .panel { padding: var(--bk-nav-panel-padding, var(--bk-space-4)); }
     .panel[hidden], .items[hidden] { display: none; }
     .flyout.has-panel { --_bk-popup-max-width: var(--bk-nav-panel-width, var(--bk-width-narrow)); min-width: min(var(--bk-nav-panel-width, var(--bk-width-narrow)), 100vw); }
-    :host([horizontal]) .flyout { --_bk-popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-1-5)); }
+    :host(:state(horizontal)) .flyout { --_bk-popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-1-5)); }
     /* Horizontal: a tab-row button opening a dropdown */
     /* The button of a group in a horizontal nav: the height and padding of a horizontal item. */
-    :host([horizontal]) { margin: 0; display: flex; --_bk-nav-item-h: var(--bk-nav-horizontal-item-height, var(--bk-control-md)); --_bk-nav-group-h-pad: var(--bk-nav-horizontal-item-padding, var(--bk-space-3)); }
-    :host([horizontal]) .popup { display: flex; }
+    :host(:state(horizontal)) { margin: 0; display: flex; --_bk-nav-item-h: var(--bk-nav-horizontal-item-height, var(--bk-control-md)); --_bk-nav-group-h-pad: var(--bk-nav-horizontal-item-padding, var(--bk-space-3)); }
+    :host(:state(horizontal)) .popup { display: flex; }
     .drop-button {
       position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1); height: var(--_bk-nav-item-h); margin: 0;
       padding: 0 var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline))); border: 0; background: none; white-space: nowrap;
@@ -505,6 +507,10 @@ export class BkNavGroup extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    for (const state of ["collapsed", "horizontal", "nested"] as const) {
+      if (this[state]) this.internals.states.add(state);
+      else this.internals.states.delete(state);
+    }
     if ((changed.has("collapsed") || changed.has("icon") || changed.has("horizontal")) && !this.popup) this.flyout = false;
     this.hasCurrent = this.current || !!lightDom(this)?.querySelector("bk-nav-item[current], bk-nav-group[current]");
     this.hasEnd = this.hasCount || !!lightDom(this)?.querySelector(':scope > [slot="end"]');

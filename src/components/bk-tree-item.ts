@@ -119,9 +119,12 @@ export class BkTreeItem extends LitElement {
   private i18n = new LocalizeController(this);
 
   private links = new LinkController(this);
+  /** The role and the ARIA state: the host keeps only the attributes of the app (and `tabindex` for the roving focus). */
+  private internals = this.attachInternals();
 
   constructor() {
     super();
+    this.internals.role = "treeitem";
     this.label = "";
     this.expanded = false;
     this.selected = false;
@@ -168,7 +171,6 @@ export class BkTreeItem extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.setAttribute("role", "treeitem");
     if (!this.hasAttribute("tabindex")) this.tabIndex = -1;
     let depth = 0;
     for (let p = this.parentItem; p; p = p.parentItem) depth++;
@@ -178,8 +180,8 @@ export class BkTreeItem extends LitElement {
 
   /** Sets the place among the siblings (`aria-posinset`, `aria-setsize`). Called by `<bk-tree>`. */
   setPlace(pos: number, size: number) {
-    if (this.getAttribute("aria-posinset") !== String(pos)) this.setAttribute("aria-posinset", String(pos));
-    if (this.getAttribute("aria-setsize") !== String(size)) this.setAttribute("aria-setsize", String(size));
+    this.internals.ariaPosInSet = String(pos);
+    this.internals.ariaSetSize = String(size);
   }
 
   /** Opens or closes the item (default: flips it) as the user would: fires `toggle`. */
@@ -268,15 +270,15 @@ export class BkTreeItem extends LitElement {
 
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    const set = (name: string, value: string | null) => (value === null ? this.removeAttribute(name) : this.setAttribute(name, value));
-    set("aria-level", String(this.depth + 1));
-    set("aria-expanded", this.isBranch ? String(this.expanded) : null);
+    const i = this.internals;
+    i.ariaLevel = String(this.depth + 1);
+    i.ariaExpanded = this.isBranch ? String(this.expanded) : null;
     // With check boxes the state is aria-checked (it can be mixed), else the selection.
-    set("aria-checked", this.checkable ? (this.mixed ? "mixed" : String(this.selected)) : null);
-    set("aria-selected", this.checkable ? null : this.selected ? "true" : null);
-    set("aria-busy", this.loading ? "true" : null);
-    set("aria-current", this.current ? "page" : null);
-    set("aria-disabled", this.disabled ? "true" : null);
+    i.ariaChecked = this.checkable ? (this.mixed ? "mixed" : String(this.selected)) : null;
+    i.ariaSelected = this.checkable ? null : this.selected ? "true" : null;
+    i.ariaBusy = this.loading ? "true" : null;
+    i.ariaCurrent = this.current ? "page" : null;
+    i.ariaDisabled = this.disabled ? "true" : null;
   }
 
   private onSlotChange() {

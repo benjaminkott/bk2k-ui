@@ -3,6 +3,7 @@ import "./bk-tree.js";
 import type { BkTree } from "./bk-tree.js";
 import type { BkTreeItem } from "./bk-tree-item.js";
 import { frames } from "../test-utils.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkTree> {
@@ -41,13 +42,13 @@ afterEach(() => {
 describe("bk-tree", () => {
   it("has tree roles, levels, expanded state and one tab stop", async () => {
     const tree = await mount(markup);
-    expect(tree.getAttribute("role")).toBe("tree");
+    expect(internals(tree).role).toBe("tree");
     const src = item(tree, "src");
-    expect(src.getAttribute("role")).toBe("treeitem");
-    expect(src.getAttribute("aria-expanded")).toBe("true");
-    expect(item(tree, "lib").getAttribute("aria-expanded")).toBe("false");
-    expect(item(tree, "index.ts").hasAttribute("aria-expanded")).toBe(false);
-    expect(item(tree, "util.ts").getAttribute("aria-level")).toBe("3");
+    expect(internals(src).role).toBe("treeitem");
+    expect(internals(src).ariaExpanded).toBe("true");
+    expect(internals(item(tree, "lib")).ariaExpanded).toBe("false");
+    expect(internals(item(tree, "index.ts")).ariaExpanded).toBeNull();
+    expect(internals(item(tree, "util.ts")).ariaLevel).toBe("3");
     expect(src.shadowRoot!.querySelector('[role="group"]')).not.toBeNull();
     expect(tree.items.filter((i) => i.tabIndex === 0)).toEqual([src]);
     expect(tree.visibleItems.map((i) => i.label)).toEqual(["src", "lib", "index.ts", "main.ts", "docs", "README.md"]);
@@ -56,8 +57,8 @@ describe("bk-tree", () => {
   it("Tab enters at the selected item", async () => {
     const tree = await mount(markup.replace('label="index.ts"', 'label="index.ts" selected'));
     expect(item(tree, "index.ts").tabIndex).toBe(0);
-    expect(item(tree, "index.ts").getAttribute("aria-selected")).toBe("true");
-    expect(item(tree, "src").hasAttribute("aria-selected")).toBe(false);
+    expect(internals(item(tree, "index.ts")).ariaSelected).toBe("true");
+    expect(internals(item(tree, "src")).ariaSelected).toBeNull();
   });
 
   it("Up/Down move between visible items and skip disabled ones; Home/End", async () => {
@@ -173,7 +174,7 @@ describe("bk-tree", () => {
     const a = team.shadowRoot!.querySelector("a")!;
     expect(a.getAttribute("href")).toBe("#team");
     expect(a.tabIndex).toBe(-1);
-    expect(team.getAttribute("aria-current")).toBe("page");
+    expect(internals(team).ariaCurrent).toBe("page");
     expect(team.tabIndex).toBe(0);
   });
 
@@ -215,7 +216,7 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     const tree = await mount(`<bk-tree aria-label="Files"><bk-tree-item label="remote" has-children></bk-tree-item></bk-tree>`);
     const remote = item(tree, "remote");
     expect(remote.isBranch).toBe(true);
-    expect(remote.getAttribute("aria-expanded")).toBe("false");
+    expect(internals(remote).ariaExpanded).toBe("false");
     expect(remote.shadowRoot!.querySelector(".chevron bk-icon")).not.toBeNull();
     remote.addEventListener("toggle", () => {
       remote.loading = true;
@@ -224,7 +225,7 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     await press(tree, "ArrowRight");
     await remote.updateComplete;
     expect(remote.expanded).toBe(true);
-    expect(remote.getAttribute("aria-busy")).toBe("true");
+    expect(internals(remote).ariaBusy).toBe("true");
     expect(remote.shadowRoot!.querySelector(".loading")!.textContent).toContain("Loading");
     const child = document.createElement("bk-tree-item") as BkTreeItem;
     child.label = "a.txt";
@@ -232,8 +233,8 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     remote.loading = false;
     await settle();
     await remote.updateComplete;
-    expect(remote.getAttribute("aria-busy")).toBeNull();
-    expect(child.getAttribute("aria-level")).toBe("2");
+    expect(internals(remote).ariaBusy).toBeNull();
+    expect(internals(child).ariaLevel).toBe("2");
     await press(tree, "ArrowRight");
     expect(document.activeElement).toBe(child);
   });
@@ -247,20 +248,20 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
       <bk-tree-item label="README.md"></bk-tree-item>
     </bk-tree>`);
     const src = item(tree, "src"), a = item(tree, "a.ts"), b = item(tree, "b.ts");
-    expect(a.getAttribute("aria-checked")).toBe("false");
-    expect(a.hasAttribute("aria-selected")).toBe(false);
+    expect(internals(a).ariaChecked).toBe("false");
+    expect(internals(a).ariaSelected).toBeNull();
     expect(a.shadowRoot!.querySelector("[part=checkbox]")).not.toBeNull();
     const details: string[][] = [];
     tree.addEventListener("select", (e) => details.push((e as CustomEvent<{ items: BkTreeItem[] }>).detail.items.map((i) => i.label)));
     a.focus();
     await press(tree, " ");
     await src.updateComplete;
-    expect(src.getAttribute("aria-checked")).toBe("mixed");
+    expect(internals(src).ariaChecked).toBe("mixed");
     expect(details.at(-1)).toEqual(["a.ts"]);
     await press(tree, "ArrowDown");
     await press(tree, " ");
     await src.updateComplete;
-    expect(src.getAttribute("aria-checked")).toBe("true");
+    expect(internals(src).ariaChecked).toBe("true");
     expect(details.at(-1)).toEqual(["src", "a.ts", "b.ts"]);
     // A click on the branch unchecks it and everything below it.
     src.shadowRoot!.querySelector<HTMLElement>(".row")!.click();
@@ -284,15 +285,15 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     await settle();
     await child.updateComplete;
     expect(child.selected).toBe(true);
-    expect(dir.getAttribute("aria-checked")).toBe("true");
+    expect(internals(dir).ariaChecked).toBe("true");
   });
 
   it("says aria-multiselectable with selection=\"multiple\" only", async () => {
     const tree = await mount(`<bk-tree aria-label="Files" selection="multiple"><bk-tree-item label="a"></bk-tree-item></bk-tree>`);
-    expect(tree.getAttribute("aria-multiselectable")).toBe("true");
+    expect(internals(tree).ariaMultiSelectable).toBe("true");
     tree.selection = "single";
     await tree.updateComplete;
-    expect(tree.hasAttribute("aria-multiselectable")).toBe(false);
+    expect(internals(tree).ariaMultiSelectable).toBeNull();
   });
 
   it("fires loadmore at the end; loading shows a skeleton row", async () => {
@@ -308,7 +309,7 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     expect(counts).toEqual([1]);
     tree.loading = true;
     await tree.updateComplete;
-    expect(tree.getAttribute("aria-busy")).toBe("true");
+    expect(internals(tree).ariaBusy).toBe("true");
     expect(tree.shadowRoot!.querySelector(".loading-row bk-skeleton")).not.toBeNull();
     const more = document.createElement("bk-tree-item") as BkTreeItem;
     more.label = "two";
@@ -318,7 +319,7 @@ describe("bk-tree: lazy children, multiple selection, load more", () => {
     await tree.updateComplete;
     await frames(3);
     expect(counts).toEqual([1, 2]);
-    expect(more.getAttribute("aria-posinset")).toBe("2");
-    expect(more.getAttribute("aria-setsize")).toBe("2");
+    expect(internals(more).ariaPosInSet).toBe("2");
+    expect(internals(more).ariaSetSize).toBe("2");
   });
 });

@@ -130,10 +130,12 @@ export class BkToastGroup extends LitElement {
   private home?: { parent: Node; next: Node | null };
   private i18n = new LocalizeController(this);
   /** The region name that the group set (not the app): it follows the language. */
-  private ownLabel?: string;
+  /** The role and the name of the region: an `aria-label` of the app wins over it. */
+  private internals = this.attachInternals();
 
   constructor() {
     super();
+    this.internals.role = "region";
     this.position = "bottom-end";
     this.stacked = false;
     this.max = 5;
@@ -142,17 +144,13 @@ export class BkToastGroup extends LitElement {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    // The name of the region follows the language, unless the app set its own `aria-label`.
-    const current = this.getAttribute("aria-label");
-    if (current !== null && current !== this.ownLabel) return;
-    this.ownLabel = this.i18n.t("notifications");
-    if (current !== this.ownLabel) this.setAttribute("aria-label", this.ownLabel);
+    // The name of the region follows the language. An `aria-label` of the app replaces it.
+    this.internals.ariaLabel = this.i18n.t("notifications");
   }
 
   connectedCallback() {
     super.connectedCallback();
     this.setAttribute("popover", "manual");
-    this.setAttribute("role", "region");
     this.addEventListener("pointerenter", this.onPointerEnter);
     this.addEventListener("pointerleave", this.onPointerLeave);
     this.addEventListener("focusin", this.onFocusIn);

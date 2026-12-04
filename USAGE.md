@@ -28,8 +28,11 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
   texts.
 - **Vite after a new tag.** The dev server keeps its pre-bundle of the old version, and the page then runs the old
   code. Delete `node_modules/.vite`, or start the dev server once with `vite --force`.
-- **npm with `allow-git=root`.** npm can refuse the new tag over an installed one (`EALLOWGIT`). Remove the package and
-  install the tag again: `npm uninstall @bk2k/ui`, then `npm install git+https://github.com/benjaminkott/bk2k-ui.git#v<version>`.
+- **npm with `allow-git=root`.** npm can refuse the new tag over an installed one (`EALLOWGIT`). npm 12 then reports
+  "non-root packages of type git", although `@bk2k/ui` is a direct dependency. Install the tag once with all git
+  packages allowed: `npm install git+https://github.com/benjaminkott/bk2k-ui.git#v<version> --allow-git=all`. After
+  that, `npm ci` works with `allow-git=root`. If the error stays, remove the package (`npm uninstall @bk2k/ui`) and
+  install the tag again.
 
 ## Upgrading: the default accent is indigo; presets are looks without colour
 
@@ -387,7 +390,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-page-hero` | the opening band of a page: `width="narrow|default|wide|prose|full"` like `bk-page-section` (`prose`: a reading column); slots `eyebrow`, `heading` (or `heading` + `level`, default 1), lead text, `actions`, `media`; `align="center\|start"`; glow via `--bk-page-hero-bg` |
 | `bk-page-footer` + `bk-page-footer-column` | the footer of a site, in the `footer` slot of `bk-shell-app`: a band in the widths of `bk-page-section` (`width`, lines up with the sections), `layer` for a background; slots `brand` (the start column: brand, a short text, a form), the default slot for `bk-page-footer-column`s (a `heading`, `level`, and quiet links; each column is a navigation named by its heading), and the legal row under a hairline: `legal` (copyright, at the start), `notes` (short quiet notes after it), `legal-end` (legal links at the end, a navigation, `legal-label`, i18n `footerLegal`); the gaps separate the items, no separator characters; below 40rem the brand takes the full width, the columns stand as many in a row as fit `--bk-page-footer-column-min` (two on a phone) and the legal row stacks: copyright, notes, legal links |
 | `bk-page-cta` | narrow centred call-to-action box: `heading`, text, `actions` slot; `variant="card"` (default, a surface from the raised layer, `--bk-page-cta-bg`) or `variant="plain"` (no background, border or shadow: on the canvas or in a tinted `bk-page-section` band) |
-| `bk-brand` | app name with its mark (`start` slot), a link with `href`; in the rail of a collapsed `bk-shell-app` only the mark shows |
+| `bk-brand` | app name with its mark (`start` slot), a link with `href`; in the rail of a collapsed `bk-shell-app` only the mark shows; write `translate="no"` on it to keep the name from a page translator |
 | `bk-panel` | pane frame for workspaces: heading, actions, toolbar, body that scrolls on its own, footer, collapsible strip; in a `bk-split` a collapsible panel gives way by itself (collapses) while the `data-min` of the open panes do not fit, and comes back when they fit; `busy` veils and blocks the panel while it reloads |
 | `bk-columns` | page of independently scrolling columns (`start` / default / `end` slots), stacks on narrow screens |
 | `bk-pane` | fills its container: `header`/`footer` regions stay in view, the content scrolls or fills the rest (`bk-split`, `bk-tabs`, another pane); in a workspace `bk-shell-app` the page; `busy` veils and blocks the pane while it reloads |

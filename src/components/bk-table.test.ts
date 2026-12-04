@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-table.js";
 import type { BkTable, TableColumnsDetail, TableEditDetail, TableFilterDetail, TableReorderDetail, TableSelectDetail, TableSortDetail } from "./bk-table.js";
 import "./bk-checkbox.js";
@@ -149,6 +149,64 @@ describe("bk-table", () => {
       button(name).click();
       await t.updateComplete;
       expect([t.sortKey, t.sortDir]).toEqual(["size", "desc"]);
+    });
+
+    it("the sort button fills the header cell: a click in the free area sorts; a number keeps its label at the end", async () => {
+      const t = await mount(sortTable().replace("<bk-table", `<bk-table style="inline-size: 900px"`));
+      const [name, size] = ths(t);
+      for (const th of [name, size]) {
+        const cell = th.getBoundingClientRect();
+        const b = button(th).getBoundingClientRect();
+        const cs = getComputedStyle(th);
+        const out = -parseFloat(getComputedStyle(button(th)).marginLeft);
+        expect(cell.width).toBeGreaterThan(200);
+        expect(out).toBeGreaterThan(0);
+        // The button reaches from edge to edge of the content box, plus its own padding on each side.
+        expect(Math.abs(b.left - (cell.left + parseFloat(cs.paddingLeft) - out))).toBeLessThanOrEqual(1);
+        expect(Math.abs(b.right - (cell.right - parseFloat(cs.paddingRight) + out))).toBeLessThanOrEqual(1);
+      }
+      // The label of a number column stands at the end of the cell, the label of a text column at the start.
+      const label = (th: HTMLElement) => {
+        const r = document.createRange();
+        r.selectNodeContents(button(th).firstChild!);
+        return r.getBoundingClientRect();
+      };
+      expect(label(name).left - name.getBoundingClientRect().left).toBeLessThan(40);
+      expect(size.getBoundingClientRect().right - label(size).right).toBeLessThan(40);
+      const seen: string[] = [];
+      t.addEventListener("sort", (e) => seen.push((e as CustomEvent<TableSortDetail>).detail.key));
+      const free = name.getBoundingClientRect();
+      document.elementFromPoint(free.right - 20, free.top + free.height / 2)!.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+      expect(seen).toEqual(["name"]);
+    });
+
+    it("a sorted table with attributes renders without a Lit warning about an update in updated() (change-in-update)", async () => {
+      // Lit warns once per message: forget the warnings of earlier tests.
+      const issued = (globalThis as { litIssuedWarnings?: Set<string> }).litIssuedWarnings;
+      for (const w of [...(issued ?? [])]) if (w.includes("change-in-update")) issued!.delete(w);
+      const warn = vi.spyOn(console, "warn");
+      try {
+        // A parsed document upgrades the element as the HTML of a server does: the attributes come first.
+        const doc = document.implementation.createHTMLDocument("");
+        doc.body.innerHTML = `<div>${sortTable(`sortable sort-key="size" sort-dir="desc" column-menu`).replace(rows(2), "")}</div>`;
+        const host = document.adoptNode(doc.body.firstElementChild!);
+        document.body.append(host);
+        const t = host.querySelector("bk-table")!;
+        await t.updateComplete;
+        await frame();
+        expect(warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes("change-in-update"))).toEqual([]);
+        expect(ths(t)[1].getAttribute("aria-sort")).toBe("descending");
+        // The sort button leaves room for the tools of the cell: the menu button stays in the same line, inside the cell.
+        for (const th of ths(t).slice(0, 2)) {
+          const sort = button(th).getBoundingClientRect();
+          const tool = th.querySelector(".bk-table-tool")!.getBoundingClientRect();
+          expect(tool.top).toBeLessThan(sort.bottom);
+          expect(tool.bottom).toBeGreaterThan(sort.top);
+          expect(tool.right).toBeLessThanOrEqual(th.getBoundingClientRect().right);
+        }
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it("keyboard: the sort button takes focus and Enter activates it like any native button", async () => {

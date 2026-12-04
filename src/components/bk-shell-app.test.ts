@@ -907,17 +907,21 @@ describe("bottom navigation (nav-placement=bottom)", () => {
   });
 
   it("scroll padding keeps a focused element clear of the sticky bars, and is removed with the shell", async () => {
-    document.documentElement.style.scrollPaddingTop = "3px";
+    const own = document.createElement("style");
+    own.textContent = "html { scroll-padding-top: 3px; }";
+    document.head.append(own);
     const s = await mountMarkup("1000px", `<bk-shell-app><span slot="header">Brand</span><div slot="statusbar">Status</div><p>x</p></bk-shell-app>`);
     await frames(3);
     await s.updateComplete;
     const root = getComputedStyle(document.documentElement);
     expect(parseFloat(root.scrollPaddingTop)).toBeGreaterThan(3);
     expect(parseFloat(root.scrollPaddingBottom)).toBeGreaterThan(0);
+    // A stylesheet of the document holds the values: `<html>` gets no `style` attribute that a hydration could see.
+    expect(document.documentElement.hasAttribute("style")).toBe(false);
     s.remove();
-    expect(document.documentElement.style.scrollPaddingTop).toBe("3px");
-    expect(document.documentElement.style.scrollPaddingBottom).toBe("");
-    document.documentElement.style.scrollPaddingTop = "";
+    expect(root.scrollPaddingTop).toBe("3px");
+    expect(root.scrollPaddingBottom).toBe("auto");
+    own.remove();
   });
 });
 
@@ -1124,7 +1128,7 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
     s.append(probe);
     expect(parseFloat(getComputedStyle(probe).marginTop)).toBeCloseTo(header.height, 0);
     probe.remove();
-    expect(document.documentElement.style.scrollPaddingTop).toContain("2 * var(--bk-height-header)");
+    expect(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)).toBeCloseTo(header.height, 0);
   });
 
   it("nav-placement=below: a nav that does not fit its row moves into the drawer", async () => {

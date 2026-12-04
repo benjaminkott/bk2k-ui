@@ -1,4 +1,4 @@
-import { LitElement, css } from "lit";
+import { LitElement, css, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 
@@ -29,24 +29,33 @@ import { base } from "../internal/styles.js";
  */
 export class BkNavDivider extends LitElement {
   static properties = {
-    horizontal: { type: Boolean, reflect: true },
+    horizontal: { type: Boolean },
   };
 
   /** Upright line in a horizontal nav. Set by `<bk-nav>`; don't set it yourself. */
   declare horizontal: boolean;
 
+  /** The role, the hidden state and the state `horizontal`: the host keeps only the attributes of the app. */
+  private internals = this.attachInternals();
+
   constructor() {
     super();
+    // Decoration only: a role="list" can own list items, nothing else.
+    this.internals.role = "none";
+    this.internals.ariaHidden = "true";
     this.horizontal = false;
   }
 
   connectedCallback() {
     super.connectedCallback();
-    // Decoration only: a role="list" may own list items, nothing else.
-    this.setAttribute("role", "none");
-    this.setAttribute("aria-hidden", "true");
     const nav = this.closest("bk-nav") as (HTMLElement & { horizontal?: boolean }) | null;
     this.horizontal = !!nav?.horizontal;
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    if (this.horizontal) this.internals.states.add("horizontal");
+    else this.internals.states.delete("horizontal");
   }
 
   static styles = [base, css`
@@ -56,7 +65,7 @@ export class BkNavDivider extends LitElement {
       margin-inline: var(--bk-nav-divider-inset, var(--bk-space-1));
       background: var(--bk-nav-divider-color, var(--bk-nav-group-guide, var(--bk-line)));
     }
-    :host([horizontal]) {
+    :host(:state(horizontal)) {
       inline-size: var(--bk-border-width); block-size: var(--bk-nav-divider-length, var(--bk-icon-md)); align-self: center;
       margin-block: 0;
       margin-inline: calc(var(--bk-nav-divider-spacing, var(--bk-space-2)) - var(--bk-nav-horizontal-gap, var(--bk-space-1)));

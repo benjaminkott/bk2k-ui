@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 import "./bk-picture.js";
 import "./bk-item.js";
 import type { BkPicture } from "./bk-picture.js";
+const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const svg = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100"><rect width="400" height="100" fill="#888"/></svg>`);
 
@@ -119,7 +120,7 @@ describe("bk-picture", () => {
     expect(getComputedStyle(frame).borderTopLeftRadius).not.toBe("0px");
     const icon = part(el, "placeholder").querySelector("bk-icon")!;
     expect(icon.getAttribute("name")).toBe("image");
-    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(internals(icon).ariaHidden).toBe("true");
     const r = icon.getBoundingClientRect();
     expect(Math.abs(r.left + r.width / 2 - (box.left + box.width / 2))).toBeLessThan(1);
     expect(Math.abs(r.top + r.height / 2 - (box.top + box.height / 2))).toBeLessThan(1);
@@ -155,8 +156,8 @@ describe("bk-picture", () => {
     expect(error.classList.contains("compact")).toBe(true);
     expect(error.querySelector("bk-button")).toBeNull();
     const icon = error.querySelector("bk-icon")!;
-    expect(icon.getAttribute("role")).toBe("img");
-    expect(icon.getAttribute("aria-label")).toBe("Cannot load the image.");
+    expect(internals(icon).role).toBe("img");
+    expect(internals(icon).ariaLabel).toBe("Cannot load the image.");
     expect(icon.getAttribute("title")).toBe("Cannot load the image.");
     const box = part(el, "frame").getBoundingClientRect();
     expect(Math.round(box.height)).toBe(48);

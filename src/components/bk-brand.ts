@@ -27,7 +27,15 @@ export type { NavigateDetail } from "../internal/link.js";
  * where it is, over the rail icons, and the name is only hidden visually, so it still names the link. Give the
  * mark an empty `alt` or `aria-hidden`: the name is the brand's accessible name.
  *
- * @slot - The name. May hold more than text (a muted suffix).
+ * A page translator must not translate a brand name. The slotted name is content of the page, so
+ * write `translate="no"` on the brand (or on the name). The brand does not set the attribute itself:
+ * the server HTML and the hydration of a framework see only the attributes of the app.
+ *
+ * ```html
+ * <bk-brand href="/" translate="no">Northwind</bk-brand>
+ * ```
+ *
+ * @slot - The name. Can hold more than text (a muted suffix).
  * @slot start - The mark: logo image, svg or icon.
  * @csspart brand - The `<a>`, or the `<span>` without `href`.
  * @cssprop --bk-brand-gap - Space between mark and name (default --bk-space-2).
@@ -43,7 +51,7 @@ export type { NavigateDetail } from "../internal/link.js";
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-brand
- * @a11y With `href` a native `<a>`, else plain text. The name is not translated (`translate="no"`). A collapsed brand hides the name on screen and keeps it for assistive technology.
+ * @a11y With `href` a native `<a>`, else plain text. A collapsed brand hides the name on screen and keeps it for assistive technology.
  */
 export class BkBrand extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -74,12 +82,6 @@ export class BkBrand extends LitElement {
   constructor() {
     super();
     this.collapsed = false;
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    // A brand name is a name: a page translator leaves it alone (the slotted text is the host's own content).
-    if (!this.hasAttribute("translate")) this.setAttribute("translate", "no");
   }
 
   static styles = [base, srOnly, interactive, css`
