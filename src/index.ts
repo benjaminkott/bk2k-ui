@@ -157,6 +157,7 @@ export * from "./components/bk-visually-hidden.js";
 export * from "./components/confirm.js";
 export * from "./components/bk-chart-bar.js";
 export * from "./components/bk-chart-bridge.js";
+export * from "./components/bk-diagram.js";
 export * from "./components/bk-chart-area.js";
 export * from "./components/bk-chart-calendar.js";
 export * from "./components/bk-chart-heatmap.js";

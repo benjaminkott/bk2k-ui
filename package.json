@@ -19,7 +19,11 @@
     "components",
     "design-tokens"
   ],
+  "bin": {
+    "bk-diagram": "bin/bk-diagram.mjs"
+  },
   "files": [
+    "bin",
     "dist",
     "custom-elements.json",
     "USAGE.md",
