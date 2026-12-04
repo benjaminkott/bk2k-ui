@@ -9,9 +9,9 @@ type Args = { heading: string; text: string; level?: number; variant?: string };
 const meta = {
   title: "Page/CTA",
   component: "bk-page-cta",
-  args: { heading: "Find one. Make it fit.", text: "Every model in the catalog is a starting point: open it, change what does not fit, print the result." },
+  args: { heading: "Find one. Make it fit.", text: "Every model in the catalog is a starting point: open it, change what does not fit, print the result.", variant: "card" },
   argTypes: { level: { control: false }, variant: { control: "inline-radio", options: ["card", "plain"] } },
-  render: (a) => html`<bk-page-cta heading=${a.heading}>
+  render: (a) => html`<bk-page-cta heading=${a.heading} variant=${a.variant ?? "card"}>
     ${a.text}
     <bk-button slot="actions" variant="solid" tone="accent" href="#">Browse models</bk-button>
   </bk-page-cta>`,

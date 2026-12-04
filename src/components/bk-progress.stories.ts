@@ -5,7 +5,7 @@ import { ref } from "lit/directives/ref.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
 
-type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string; unit: string };
+type Args = { value?: number; max: number; label: string; showValue: boolean; hideLabel: boolean; tone: string; size: string; variant: string; extra: string; unit: string; eta?: boolean };
 
 const meta = {
   title: "Feedback/Progress",
@@ -17,6 +17,8 @@ const meta = {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     variant: { control: "inline-radio", options: ["bar", "ring"] },
     unit: { control: "select", options: ["", "megabyte", "second", "kilometer"] },
+    // The time left needs a value that moves: the story TimeLeft shows it.
+    eta: { control: false },
   },
   parameters: { width: "md" },
   render: (a) => html`<bk-progress value=${ifDefined(a.value)} max=${a.max} label=${a.label}

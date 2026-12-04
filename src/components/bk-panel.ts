@@ -51,7 +51,8 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   with `persist-key`. A split with `float-below` or a stacked one gives way in its own manner:
  *   there the panels stay as they are.
  * - **Filling content**: a `<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>` or `<bk-message-list>` in the body, or a child with
- *   `flex: 1`, fills the body edge to edge instead of scrolling: no body padding, no scrollbar gutter.
+ *   `flex: 1`, fills the body edge to edge instead of scrolling: no body padding, no scrollbar gutter. A
+ *   `<bk-message-list>` takes the padding of the body inside its scroller.
  *   It scrolls inside (a conversation log, an editor next to a preview).
  * - **Tone**: `tone` tints the header (and the collapsed strip) with the soft colour of the tone,
  *   for a panel whose meaning is in its head: a task that waits for an answer, a failed job.
@@ -242,6 +243,8 @@ export class BkPanel extends LitElement {
     :host([data-fills]) .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
     :host([data-fills]) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
     :host([data-fills]) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
+    /* A conversation fills the body but keeps the padding of the body inside its scroller: the messages do not touch the edges. */
+    .content ::slotted(bk-message-list) { --bk-message-list-padding: var(--_bk-panel-pad); }
     :host([tone="neutral"]) { --_bk-panel-tone: var(--bk-neutral-soft); }
     :host([tone="accent"]) { --_bk-panel-tone: var(--bk-accent-soft); }
     :host([tone="info"]) { --_bk-panel-tone: var(--bk-info-soft); }
