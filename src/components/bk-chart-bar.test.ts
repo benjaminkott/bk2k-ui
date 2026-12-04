@@ -24,6 +24,14 @@ const $$ = (el: Element, sel: string) => [...el.shadowRoot!.querySelectorAll(sel
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-chart-bar", () => {
+  it("draws with a percent value-format that asks for more fraction digits than the ticks have", async () => {
+    const d = [{ q: "2017", real: 0.01 }, { q: "2022", real: -0.04 }, { q: "2023", real: 0.001 }];
+    const el = await chart(`labels value-format='{"style":"percent","minimumFractionDigits":1,"signDisplay":"exceptZero"}'`, d, [{ key: "real", label: "Real wages" }]);
+    expect($$(el, "path.mark").length).toBe(3);
+    // The values keep the digits of the app.
+    expect($$(el, "text").map((t) => t.textContent!.trim())).toContain("+1.0%");
+  });
+
   it("names a stacked series at the last column only where its segment is tall enough to read as its own", async () => {
     const d = [{ q: "Q1", web: 4200, ios: 3100 }, { q: "Q2", web: 4650, ios: 3380 }, { q: "Q3", web: 5120, ios: 4 }];
     const el = await chart(`mode="stacked"`, d);

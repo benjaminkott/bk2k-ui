@@ -361,6 +361,7 @@ it reads:
 - The command releases only what is on `origin/main`, from a clean working tree. It runs typecheck,
   tests and build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is released and the app holds the new tag.
+- Do not update an app, and do not propose it. The owner moves the apps to a new tag.
 - Do not move or delete a tag that is released. Make a new version.
 - A release raises the patch version (`0.5.0` → `0.5.1`). Raise the minor version only for an
   essential change, for example a new concept or a change of the structure of the library. New

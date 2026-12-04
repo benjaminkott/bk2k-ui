@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { niceTicks, niceStep, timeTicks, linearScale, nearestIndex } from "./scale.js";
-import { axisFormatter, timeTickFormatter } from "./format.js";
+import { axisFormatter, formatValue, timeTickFormatter } from "./format.js";
+
+describe("number formats with the fraction digits of the app", () => {
+  it("do not throw when the minimum of the app is above the digits of the ticks or of the default", () => {
+    const pct = axisFormatter("en", [0, 0.02, 0.04], { style: "percent", minimumFractionDigits: 1 });
+    expect(pct(0.02)).toBe("2%");
+    const compact = axisFormatter("en", [0, 20_000, 40_000], { minimumFractionDigits: 2 });
+    expect(compact(20_000)).toBe("20K");
+    expect(formatValue("en", 1.5, { minimumFractionDigits: 3 })).toBe("1.500");
+  });
+});
 import { chartT } from "./i18n.js";
 import { CHART_PALETTE, adoptChartTokens } from "./chart-tokens.js";
 import { barPath, measureText } from "./frame.js";

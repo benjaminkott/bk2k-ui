@@ -30,7 +30,8 @@ function dtf(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFor
 /** Formats a data value (tooltips, tables, direct labels) with the chart's Intl options. */
 export function formatValue(locale: string, v: number | null | undefined, opts: Intl.NumberFormatOptions = {}): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "–";
-  return numberFormat(locale, { maximumFractionDigits: 2, ...opts }).format(v);
+  // An app's minimumFractionDigits above 2 raises the default maximum with it: Intl throws when the minimum is larger.
+  return numberFormat(locale, { maximumFractionDigits: Math.max(2, opts.minimumFractionDigits ?? 0), ...opts }).format(v);
 }
 
 /** Formats a share 0..1 in whole percent; a share above 0 below 1 % reads "<1%", not "0%". */
@@ -43,16 +44,21 @@ export function formatPercent(locale: string, share: number, digits = 0): string
   return numberFormat(locale, { style: "percent", maximumFractionDigits: digits }).format(Number.isFinite(share) ? share : 0);
 }
 
-/** A formatter for one axis: full numbers under 10,000, compact when the axis reaches it. */
+/**
+ * A formatter for one axis: full numbers under 10,000, compact when the axis reaches it. The ticks take the fraction
+ * digits of their step, not the minimumFractionDigits of the app: the minimum would be above the maximum of the step,
+ * and Intl throws then.
+ */
 export function axisFormatter(locale: string, ticks: readonly number[], opts: Intl.NumberFormatOptions = {}) {
   const reach = Math.max(...ticks.map(Math.abs), 0);
   const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 1;
   if (opts.style === "percent") {
     const digits = Math.max(0, -Math.floor(Math.log10(step * 100 || 1)));
-    return (v: number) => numberFormat(locale, { ...opts, maximumFractionDigits: digits }).format(v);
+    const f = numberFormat(locale, { ...opts, minimumFractionDigits: 0, maximumFractionDigits: digits });
+    return (v: number) => f.format(v);
   }
   if (reach >= 10_000) {
-    const f = numberFormat(locale, { ...opts, notation: "compact", maximumFractionDigits: 1 });
+    const f = numberFormat(locale, { ...opts, notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 });
     return (v: number) => f.format(v);
   }
   const digits = step >= 1 ? 0 : Math.min(6, Math.ceil(-Math.log10(step) - 1e-9));
