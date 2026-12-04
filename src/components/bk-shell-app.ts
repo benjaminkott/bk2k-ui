@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues, isServer } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { setTriggerAria, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";

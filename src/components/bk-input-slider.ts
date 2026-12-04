@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -322,9 +323,9 @@ export class BkInputSlider extends FormControl {
 
   /** The filled part of the track: from the start, or between `origin` and the value. */
   private fillStyle(pos: number, span: number) {
-    if (this.origin === undefined || !(span > 0)) return `--_bk-slider-from: 0; --_bk-slider-from-at: 0px; --_bk-slider-to: ${pos}`;
+    if (this.origin === undefined || !(span > 0)) return { "--_bk-slider-from": "0", "--_bk-slider-from-at": "0px", "--_bk-slider-to": String(pos) };
     const o = Math.min(1, Math.max(0, (this.origin - this.lo) / span));
-    return `--_bk-slider-from: ${Math.min(o, pos)}; --_bk-slider-to: ${Math.max(o, pos)}`;
+    return { "--_bk-slider-from": String(Math.min(o, pos)), "--_bk-slider-to": String(Math.max(o, pos)) };
   }
 
   render() {
@@ -344,7 +345,7 @@ export class BkInputSlider extends FormControl {
     const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, this.formatter());
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
-      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${this.fillStyle(pos, span)}>
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${styleMap(this.fillStyle(pos, span))}>
         ${before ? field : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>

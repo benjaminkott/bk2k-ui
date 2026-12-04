@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit, emitDetail } from "../internal/events.js";

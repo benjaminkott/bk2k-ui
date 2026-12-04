@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "./style-map.js";
 import { groupLabel } from "./styles.js";
 import type { VirtualController } from "./virtual.js";
 import "../components/bk-avatar.js";
@@ -254,7 +254,7 @@ export function renderOptions(opts: ListboxOption[], c: OptionRenderContext): Te
         @click=${(e: MouseEvent) => c.pick(i, e)} @mousemove=${c.hover ? () => c.hover!(i) : nothing}>
       ${o.icon ? html`<bk-icon class="icon" name=${o.icon}></bk-icon>` : nothing}
       ${o.avatar !== undefined ? html`<bk-avatar class="avatar" size="sm" name=${o.label} src=${ifDefined(o.avatar || undefined)} decorative></bk-avatar>` : nothing}
-      ${o.status ? html`<span class="status" style="--_bk-options-status: var(--bk-${o.status}-solid)"></span>` : nothing}
+      ${o.status ? html`<span class="status" style=${styleMap({ "--_bk-options-status": `var(--bk-${o.status}-solid)` })}></span>` : nothing}
       <span class="text"><span class="label">${c.label && !all ? c.label(o) : o.label}</span>${o.description ? html`<span class="description" part="description">${o.description}</span>` : nothing}</span>
       ${o.meta ? html`<span class="meta" part="meta">${o.meta}</span>` : nothing}
       ${o.badge ? html`<span class="badge" part="badge">${o.badge}</span>` : nothing}

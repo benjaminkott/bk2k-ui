@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { emitToggle } from "../internal/events.js";
@@ -333,14 +333,14 @@ export class BkTreeItem extends LitElement {
       <slot name="start">${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}</slot>
       <span class="label" part="label">${this.label}</span>
       <slot name="end"></slot>`;
-    const style = styleMap({ "--_bk-tree-item-depth": String(this.depth) });
+    const style = { "--_bk-tree-item-depth": String(this.depth) };
     const rel = this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined);
     const cls = `row ${this.checkable ? "checkable" : ""}`;
     return html`${this.href
-        ? html`<a class=${cls} part="row" style=${style} href=${this.links.href(this.href)} target=${ifDefined(this.target)} rel=${ifDefined(rel)}
+        ? html`<a class=${cls} part="row" style=${styleMap(style)} href=${this.links.href(this.href)} target=${ifDefined(this.target)} rel=${ifDefined(rel)}
             download=${ifDefined(this.download)} tabindex="-1" @click=${this.onLinkClick}>${row}</a>`
-        : html`<div class=${cls} part="row" style=${style} @click=${this.onClick}>${row}</div>`}
-      ${this.loading && this.expanded ? html`<div class="loading" part="loading" style=${style} aria-hidden="true"><bk-spinner></bk-spinner>${this.i18n.t("loading")}</div>` : nothing}
+        : html`<div class=${cls} part="row" style=${styleMap(style)} @click=${this.onClick}>${row}</div>`}
+      ${this.loading && this.expanded ? html`<div class="loading" part="loading" style=${styleMap(style)} aria-hidden="true"><bk-spinner></bk-spinner>${this.i18n.t("loading")}</div>` : nothing}
       <div role="group" part="group" ?hidden=${!this.isBranch || !this.expanded}><slot @slotchange=${this.onSlotChange}></slot></div>`;
   }
 }

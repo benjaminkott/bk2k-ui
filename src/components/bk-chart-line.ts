@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -852,12 +852,12 @@ export class BkChartLine extends LitElement {
     };
     const paths = L.series.map((se, j) => {
       if (!L.on[j]) return nothing;
-      const style = styleMap({ "--_bk-chart-c": seriesColor(se, j, L.series.length) });
+      const style = { "--_bk-chart-c": seriesColor(se, j, L.series.length) };
       const slot = seriesSlot(se, j);
       if (L.stack !== "none") {
         const top: [number, number][] = L.xs.map((xv, i) => [X(xv), Y(L.vals[j][i]!)]);
         const bottom: [number, number][] = L.xs.map((xv, i) => [X(xv), j ? Y(L.vals[j - 1][i]!) : base0]).reverse() as [number, number][];
-        return svg`<g style=${style}><path class="layer" data-slot=${slot} d=${`M${pathD(top)}L${pathD(bottom)}Z`}></path></g>`;
+        return svg`<g style=${styleMap(style)}><path class="layer" data-slot=${slot} d=${`M${pathD(top)}L${pathD(bottom)}Z`}></path></g>`;
       }
       const segs = segments(L.vals[j]);
       const d = segs.filter((p) => p.length > 1).map((p) => `M${pathD(p)}`).join("");
@@ -865,7 +865,7 @@ export class BkChartLine extends LitElement {
         `M${p[0][0].toFixed(1)},${base0}L${pathD(p)}L${p[p.length - 1][0].toFixed(1)},${base0}Z`).join("") : "";
       const singles = segs.filter((p) => p.length === 1).map(([[x, y]]) => svg`<circle class="dot" cx=${x} cy=${y} r=${s.marker / 2}></circle>`);
       const before = L.cmp ? segments(L.cmp[j]).filter((p) => p.length > 1).map((p) => `M${pathD(p)}`).join("") : "";
-      return svg`<g style=${style}>${area ? svg`<path class="area" d=${area}></path>` : nothing}${before ? svg`<path class="line compare" d=${before}></path>` : nothing}<path class="line" data-slot=${slot} d=${d}></path>${singles}</g>`;
+      return svg`<g style=${styleMap(style)}>${area ? svg`<path class="area" d=${area}></path>` : nothing}${before ? svg`<path class="line compare" d=${before}></path>` : nothing}<path class="line" data-slot=${slot} d=${d}></path>${singles}</g>`;
     });
 
     // Marks: a category-axis position is a time, a number or the label of a point

@@ -11,7 +11,7 @@
  * outer padding of their own. Put them in a `<bk-surface>` or `<bk-card>`.
  */
 import { css, html, nothing, svg, type LitElement, type ReactiveController, type TemplateResult } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { srOnly, interactive, headingType } from "../internal/styles.js";
 import { chartT } from "./i18n.js";
 import { CHART_SLOTS, slotColor } from "./chart-tokens.js";

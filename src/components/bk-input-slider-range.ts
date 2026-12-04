@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
@@ -393,7 +394,7 @@ export class BkInputSliderRange extends FormControl {
     };
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb-start",
-      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style="--_bk-slider-from: ${pos(this.startValue)}; --_bk-slider-to: ${pos(this.endValue)}">
+      control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${styleMap({ "--_bk-slider-from": String(pos(this.startValue)), "--_bk-slider-to": String(pos(this.endValue)) })}>
         ${this.editable ? this.field("start", `${outer} ${words.start}`.trim()) : nothing}
         <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
         <div class="track" part="track" @pointerdown=${this.onPointerdown}>

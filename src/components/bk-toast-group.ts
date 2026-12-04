@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -371,7 +372,7 @@ export class BkToastGroup extends LitElement {
       ${repeat(shown, (t) => t.id, (t) => {
       // Depth in the deck: the newest toast is 0; the ones from the third on fade out.
       const depth = t.leaving ? 0 : live.length - 1 - live.indexOf(t);
-      return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${`--_bk-toast-group-depth:${depth}`} ?data-deep=${depth > 2}
+      return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${styleMap({ "--_bk-toast-group-depth": String(depth) })} ?data-deep=${depth > 2}
         @pointerdown=${this.swipeStart} @pointermove=${this.swipeMove} @pointerup=${this.swipeEnd} @pointercancel=${this.swipeEnd}>
       <bk-toast tone=${t.tone ?? "neutral"} heading=${t.heading ?? ""} icon=${t.icon === false || t.loading ? "none" : (t.icon || nothing)} dismissible
           @cancel=${(e: Event) => {

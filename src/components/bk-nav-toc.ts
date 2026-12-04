@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
@@ -248,7 +249,7 @@ export class BkNavToc extends LitElement {
     return html`<nav part="nav" aria-labelledby=${titleId}>
       <p class="title" id=${titleId} part="title">${name}</p>
       <ol class="list" part="list">${repeat(this.entries, (e) => e.id, (e) => html`<li>
-        <a class="link interactive" part="link" href=${`#${e.id}`} style=${`--_bk-nav-toc-depth: ${e.depth}`}
+        <a class="link interactive" part="link" href=${`#${e.id}`} style=${styleMap({ "--_bk-nav-toc-depth": String(e.depth) })}
           aria-current=${e.id === this.current ? "location" : nothing} @click=${(ev: MouseEvent) => this.onClick(ev, e)}>${e.text}</a>
       </li>`)}</ol>
     </nav>`;

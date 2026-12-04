@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -304,7 +304,7 @@ export class BkChartStackedBar extends LitElement {
         ${hatched ? svg`<defs><pattern id="bk-hatch-${g.i}" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
           <rect width="3" height="6" fill=${g.color}></rect></pattern></defs>` : nothing}
         <path class="mark ${this.hot === g.i ? "hot" : ""}" data-slot=${g.slot} d=${d}
-          style=${hatched ? `fill: url(#bk-hatch-${g.i})` : nothing}></path>
+          style=${styleMap({ fill: hatched ? `url(#bk-hatch-${g.i})` : undefined })}></path>
         ${fits ? svg`<text class="inside" x=${g.x + pad} y=${H / 2} dy="0.35em">${text}</text>` : nothing}
       </g>`;
     });

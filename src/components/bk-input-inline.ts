@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
@@ -452,7 +453,7 @@ export class BkInputInline extends LitElement {
         <input part="input" .value=${this.value} placeholder=${this.placeholder || nothing} aria-label=${this.label || this.i18n.t("edit")}
           aria-description=${shortcutHint(this.i18n.t("cancel"), "Escape", { locale: this.i18n.locale })}
           ?required=${this.required} ?disabled=${this.busy} aria-invalid=${error ? "true" : nothing} aria-describedby=${error ? "error" : nothing}
-          style="--_bk-inline-len: ${Math.max(this.value.length, this.placeholder.length, 4) + 1}">
+          style=${styleMap({ "--_bk-inline-len": String(Math.max(this.value.length, this.placeholder.length, 4) + 1) })}>
         ${error ? html`<span class="error" id="error" part="error">${error}</span>` : nothing}
       </span>
       ${this.renderSave()}

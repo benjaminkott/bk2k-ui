@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -640,13 +641,13 @@ export class BkSplitGrid extends LitElement {
     const single = !!zoom || stacked;
     const columns = single ? "minmax(0, 1fr)" : fr.map((w) => `minmax(0, ${w}fr)`).join(" ");
     const gap = "var(--_bk-split-grid-gap)";
-    const rows = single ? ""
-      : share ? `grid-template-rows: ${rfr.map((h) => `minmax(0, ${h}fr)`).join(" ")};`
-      : this.rows > 0 ? `grid-auto-rows: calc((100% - ${gap} * ${Math.min(this.rows, panes.length) - 1}) / ${Math.min(this.rows, panes.length)});` : "";
+    const rows = single ? {}
+      : share ? { gridTemplateRows: rfr.map((h) => `minmax(0, ${h}fr)`).join(" ") }
+      : this.rows > 0 ? { gridAutoRows: `calc((100% - ${gap} * ${Math.min(this.rows, panes.length) - 1}) / ${Math.min(this.rows, panes.length)})` } : {};
     // Large enough that the smallest track keeps its minimum.
     const minWidth = single || n < 2 ? "0" : `calc(${this.min / Math.min(...fr)}px + ${gap} * ${n - 1})`;
     const minHeight = share ? `calc(${this.minRow / Math.min(...rfr)}px + ${gap} * ${r - 1})` : "0";
-    const template = areas ? `grid-template-areas: ${areas.map((row) => `"${row}"`).join(" ")};` : "";
+    const template = areas ? { gridTemplateAreas: areas.map((row) => `"${row}"`).join(" ") } : {};
     const pct = (x: number) => String(Math.round(x * 100));
     const roomOf = (axis: Axis) => Math.max(1, (axis === "col" ? this.width : this.gridHeight) - this.gapPx * ((axis === "col" ? n : r) - 1));
     // A divider that runs the whole length keeps to the edges of the grid; the grid measures rows that scroll on.
@@ -654,18 +655,18 @@ export class BkSplitGrid extends LitElement {
     const endOf = (across: number[], k: number, count: number) =>
       (k === across.length - 1 && count === across.length ? "0" : `calc(100% - ${trackEnd(across, k, count)})`);
     return html`<div class="scroller" part="scroller" role=${this.scrolling ? "region" : nothing} tabindex=${this.scrolling ? "0" : nothing}
-        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><div class="grid ${stacked ? "stacked" : ""}" style="grid-template-columns: ${columns}; min-width: ${minWidth}; min-height: ${minHeight}; ${rows} ${template}">
-        ${repeat(panes, (t) => t, (t, i) => html`<div class="cell" part="cell" style=${areas ? `grid-area: ${letters[i]}` : ""} ?hidden=${!!zoom && zoom !== t}><slot></slot></div>`)}
+        aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><div class="grid ${stacked ? "stacked" : ""}" style=${styleMap({ gridTemplateColumns: columns, minWidth, minHeight, ...rows, ...template })}>
+        ${repeat(panes, (t) => t, (t, i) => html`<div class="cell" part="cell" style=${styleMap({ gridArea: areas ? letters[i] : undefined })} ?hidden=${!!zoom && zoom !== t}><slot></slot></div>`)}
         ${this.segments().map(({ axis, index: i, from, to }) => {
           const along = axis === "col" ? fr : rfr;
           const across = axis === "col" ? rfr : fr;
           const { lo, hi } = this.bounds(axis, i, roomOf(axis));
           const style = axis === "col"
-            ? `inset-inline-start: ${gapMiddle(along, i)}; inset-block-start: ${startOf(across, from, shares)}; inset-block-end: ${endOf(across, to, shares)}`
-            : `inset-block-start: ${gapMiddle(along, i)}; inset-inline-start: ${startOf(across, from, n)}; inset-inline-end: ${endOf(across, to, n)}`;
+            ? { insetInlineStart: gapMiddle(along, i), insetBlockStart: startOf(across, from, shares), insetBlockEnd: endOf(across, to, shares) }
+            : { insetBlockStart: gapMiddle(along, i), insetInlineStart: startOf(across, from, n), insetInlineEnd: endOf(across, to, n) };
           return html`<div class="divider ${axis}" part="divider" role="separator" tabindex="0" aria-orientation=${axis === "col" ? "vertical" : "horizontal"}
             aria-label=${this.dividerLabel(axis, i + 1)} aria-valuenow=${pct(along[i])} aria-valuemin=${pct(lo)} aria-valuemax=${pct(hi)}
-            data-axis=${axis} data-index=${i} style=${style}
+            data-axis=${axis} data-index=${i} style=${styleMap(style)}
             @pointerdown=${this.onDividerDown} @keydown=${this.onDividerKey} @dblclick=${this.onDividerReset}><span class="bk-grip" aria-hidden="true"></span></div>`;
         })}
       </div></div>`;

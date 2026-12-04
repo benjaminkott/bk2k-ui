@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { announce } from "../internal/announcer.js";
@@ -850,7 +850,7 @@ export class BkComposer extends FormControl {
   render() {
     const empty = !this.value.trim() && !this.attached && !this.optional;
     const disabled = this.isDisabled;
-    const rows = styleMap({ "--_bk-composer-rows": String(this.rows || 1), "--_bk-composer-max-rows": String(this.maxRows || 12) });
+    const rows = { "--_bk-composer-rows": String(this.rows || 1), "--_bk-composer-max-rows": String(this.maxRows || 12) };
     const name = this.forwardedName || this.label || this.i18n.t("composerLabel");
     const listId = `${this.key}-completions`;
     const activeId = this.suggesting && this.active >= 0 ? `${this.key}-opt-${this.active}` : undefined;
@@ -866,7 +866,7 @@ export class BkComposer extends FormControl {
       <div class="field">
       <div class="mirror" aria-hidden="true" ?hidden=${!this.tokenList.length}>${this.renderMirror()}</div>
       <textarea part="input" id="control" class=${this.tokenList.length ? "tokens" : ""} .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
-        rows=${this.rows || 1} style=${rows} placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?required=${this.required}
+        rows=${this.rows || 1} style=${styleMap(rows)} placeholder=${ifDefined(this.placeholder)} ?disabled=${disabled} ?required=${this.required}
         maxlength=${ifDefined(this.maxlength)}
         aria-label=${name} enterkeyhint=${this.enterKeyHint || "send"}
         aria-autocomplete=${this.triggers ? "list" : nothing} aria-controls=${this.triggers ? listId : nothing}

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -386,7 +387,7 @@ export class BkImageCompare extends LitElement {
       const src = side === "before" ? this.beforeSrc : this.afterSrc;
       const hidden = mode === "toggle" && side !== shown;
       return html`<div class="layer ${side} ${hidden ? "hidden" : ""}" aria-hidden=${ifDefined(hidden ? "true" : undefined)}>
-        <div class="frame ${this.pz.instant ? "instant" : ""}" style="transform: ${transform}">
+        <div class="frame ${this.pz.instant ? "instant" : ""}" style=${styleMap({ transform })}>
           ${src ? html`<img part="image" src=${src} alt=${this.labelOf(side)} decoding="async" draggable="false"
             @load=${(e: Event) => this.onLoad(side, e)}>` : nothing}
         </div>
@@ -418,7 +419,7 @@ export class BkImageCompare extends LitElement {
     </bk-zoom></span>` : nothing;
     return html`<div class="compare">
       <div class="view ${mode} ${this.zoomable ? "zoomable" : ""} ${zoomed ? "zoomed" : ""}" part="view"
-        style=${ifDefined(this.ratio ? `--_bk-image-compare-ratio: ${this.ratio}; --_bk-image-compare-pos: ${this.position}%` : `--_bk-image-compare-pos: ${this.position}%`)}
+        style=${styleMap({ "--_bk-image-compare-ratio": this.ratio || undefined, "--_bk-image-compare-pos": `${this.position}%` })}
         tabindex=${ifDefined(this.zoomable ? "0" : undefined)} role=${ifDefined(this.zoomable ? "group" : undefined)}
         aria-label=${ifDefined(this.zoomable ? this.label || this.i18n.t("imageCompare") : undefined)}
         aria-describedby=${ifDefined(this.zoomable ? "zoom-help" : undefined)}

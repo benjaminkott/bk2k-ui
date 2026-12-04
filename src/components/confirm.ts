@@ -1,4 +1,5 @@
 import { html, nothing, render } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { localeOf, translate } from "../i18n.js";
 import "./bk-button.js";
 import "./bk-icon-tile.js";
@@ -41,7 +42,7 @@ function icon(o: ConfirmOptions) {
 function message(text: string | undefined) {
   if (!text) return nothing;
   const paragraphs = text.trim().split(/\n\s*\n/);
-  return html`<bk-stack>${paragraphs.map((p) => html`<p style="margin:0">${p.split("\n").map((line, i) => (i ? html`<br>${line}` : line))}</p>`)}</bk-stack>`;
+  return html`<bk-stack>${paragraphs.map((p) => html`<p style=${styleMap({ margin: "0" })}>${p.split("\n").map((line, i) => (i ? html`<br>${line}` : line))}</p>`)}</bk-stack>`;
 }
 
 /**

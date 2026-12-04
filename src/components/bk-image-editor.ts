@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap, type StyleInfo } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
@@ -1270,11 +1271,11 @@ export class BkImageEditor extends LitElement {
    * The place of the comparison. With a divider it lies exactly on the crop, so it looks like the picture itself. Side by
    * side the two pictures share the stage, as large as it allows.
    */
-  private compareStyle() {
+  private compareStyle(): StyleInfo {
     const s = this.frame.sel, g = this.frame.geometry();
-    if (!s || !g) return "";
-    if (this.compareMode === "slider") return `left: ${g.ox + s.x * g.s}px; top: ${g.oy + s.y * g.s}px; inline-size: ${s.w * g.s}px`;
-    return `inline-size: ${Math.floor(Math.min(g.w, g.h * (s.w / s.h) * 2) * 0.9)}px`;
+    if (!s || !g) return {};
+    if (this.compareMode === "slider") return { left: `${g.ox + s.x * g.s}px`, top: `${g.oy + s.y * g.s}px`, inlineSize: `${s.w * g.s}px` };
+    return { inlineSize: `${Math.floor(Math.min(g.w, g.h * (s.w / s.h) * 2) * 0.9)}px` };
   }
 
   private formatLabel(f: string) {
@@ -1287,8 +1288,8 @@ export class BkImageEditor extends LitElement {
   /** The shape of a format: a box of its ratio. */
   private shape(f: string) {
     const k = f === "free" || f === "" ? 1 : this.lockFor("", { ...this.edits, ratio: f }) ?? 1;
-    const style = k >= 1 ? `inline-size: 100%; aspect-ratio: ${k}` : `block-size: 100%; aspect-ratio: ${k}`;
-    return html`<span class="shape ${f === "free" || f === "" ? "free" : f === "original" ? "original" : ""}" aria-hidden="true"><i style=${style}></i></span>`;
+    const style = k >= 1 ? { inlineSize: "100%", aspectRatio: String(k) } : { blockSize: "100%", aspectRatio: String(k) };
+    return html`<span class="shape ${f === "free" || f === "" ? "free" : f === "original" ? "original" : ""}" aria-hidden="true"><i style=${styleMap(style)}></i></span>`;
   }
 
   private panelHead(tool: Tool) {
@@ -1460,10 +1461,10 @@ export class BkImageEditor extends LitElement {
       placed.push({ ...tag });
       return [{ ...b, label: v.label, tag }];
     });
-    return html`<div class="backdrop" style="left:${g.ox}px;top:${g.oy}px;width:${n.width * g.s}px;height:${n.height * g.s}px"></div>
-    ${boxes.map((b) => html`<div class="outline" part="outline" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><span class="sr-only">${b.label}</span></div>`)}
-    ${boxes.map((b) => html`<span class="outline-name" aria-hidden="true" style="left:${b.tag.x}px;top:${b.tag.y}px">${b.label}</span>`)}
-    <span class="focus-point" part="focus" style="left:${Math.round(g.ox + f.x * this.base.width * g.s)}px;top:${Math.round(g.oy + f.y * this.base.height * g.s)}px"></span>`;
+    return html`<div class="backdrop" style=${styleMap({ left: `${g.ox}px`, top: `${g.oy}px`, width: `${n.width * g.s}px`, height: `${n.height * g.s}px` })}></div>
+    ${boxes.map((b) => html`<div class="outline" part="outline" style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` })}><span class="sr-only">${b.label}</span></div>`)}
+    ${boxes.map((b) => html`<span class="outline-name" aria-hidden="true" style=${styleMap({ left: `${b.tag.x}px`, top: `${b.tag.y}px` })}>${b.label}</span>`)}
+    <span class="focus-point" part="focus" style=${styleMap({ left: `${Math.round(g.ox + f.x * this.base.width * g.s)}px`, top: `${Math.round(g.oy + f.y * this.base.height * g.s)}px` })}></span>`;
   }
 
   /** The choice of the tool: icons and names in the top bar, the names alone in the bar at the bottom of a narrow surface. */
@@ -1535,15 +1536,15 @@ export class BkImageEditor extends LitElement {
             aria-label=${tool === "crop" ? t("cropFrame") : tool === "focus" ? t("editorFocus") : nothing} aria-describedby=${interactive ? "help" : nothing}
             @keydown=${this.onStageKey} @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp} @pointercancel=${this.onUp}
             @wheel=${this.onWheel} @dblclick=${this.onDoubleClick}>
-            <div class="turn ${this.spin ? "jump spinning" : ""} ${this.comparing && this.compareMode === "side" ? "covered" : ""}" style="rotate: ${this.spin}deg">
-              <canvas class="picture" part="image" role="img" aria-label=${t("imageEditor")} style=${this.frame.imageStyle()}></canvas>
+            <div class="turn ${this.spin ? "jump spinning" : ""} ${this.comparing && this.compareMode === "side" ? "covered" : ""}" style=${styleMap({ rotate: `${this.spin}deg` })}>
+              <canvas class="picture" part="image" role="img" aria-label=${t("imageEditor")} style=${styleMap(this.frame.imageStyle())}></canvas>
               ${tool === "focus" ? nothing : this.frame.template(tool === "crop", { fine: this.straightening })}
             </div>
             ${tool === "focus" ? this.renderFocusLayer() : nothing}
             ${this.comparing && this.compareUrls ? html`${this.compareMode === "side"
-              ? html`<div class="compare side"><bk-image-compare style=${this.compareStyle()} variant="side" before-src=${this.compareUrls.before}
+              ? html`<div class="compare side"><bk-image-compare style=${styleMap(this.compareStyle())} variant="side" before-src=${this.compareUrls.before}
                   after-src=${this.compareUrls.after} before-label=${t("editorBefore")} after-label=${t("editorAfter")}></bk-image-compare></div>`
-              : html`<bk-image-compare class="compare" style=${this.compareStyle()} before-src=${this.compareUrls.before}
+              : html`<bk-image-compare class="compare" style=${styleMap(this.compareStyle())} before-src=${this.compareUrls.before}
                   after-src=${this.compareUrls.after} before-label=${t("editorBefore")} after-label=${t("editorAfter")}></bk-image-compare>`}` : nothing}
             ${this.loader.visible ? html`<div class="status"><bk-spinner size="lg" label=${t("loading")}></bk-spinner></div>` : nothing}
             ${this.status === "error" ? html`<p class="status error" role="alert"><bk-icon name="error" size="md"></bk-icon>${t("imageError")}</p>` : nothing}

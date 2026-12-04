@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -766,7 +767,7 @@ export class BkImageViewer extends LitElement {
           <div class="frame">${keyed(`${this.index}|${full}`, html`
             <img class="image ${this.loading ? "" : "loaded"} ${this.failed ? "failed" : ""}" part="image" src=${full} alt=${item.alt} decoding="async"
               draggable="false" @load=${this.onImageLoad} @error=${this.onImageError}>
-            ${full !== item.src ? html`<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${this.ratio ? `--_bk-image-viewer-ratio: ${this.ratio}` : nothing}
+            ${full !== item.src ? html`<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${styleMap({ "--_bk-image-viewer-ratio": this.ratio || undefined })}
               src=${item.src} alt="" aria-hidden="true" decoding="async" draggable="false">` : nothing}`)}
           </div>
           ${this.loading ? html`<span class="spinner"><bk-spinner size="lg"></bk-spinner></span>` : nothing}

@@ -1,4 +1,5 @@
 import { css, html, type ReactiveController, type ReactiveControllerHost } from "lit";
+import { styleMap, type StyleInfo } from "./style-map.js";
 
 /** A crop in pixels of the picture. */
 export interface CropFrameRect { x: number; y: number; w: number; h: number }
@@ -265,15 +266,15 @@ export class CropFrame implements ReactiveController {
   }
 
   /** The style of the frame on the stage. */
-  private frameStyle() {
+  private frameStyle(): StyleInfo {
     const g = this.geometry(), b = this.sel;
-    return g && b ? `left:${g.ox + b.x * g.s}px;top:${g.oy + b.y * g.s}px;width:${b.w * g.s}px;height:${b.h * g.s}px` : "display:none";
+    return g && b ? { left: `${g.ox + b.x * g.s}px`, top: `${g.oy + b.y * g.s}px`, width: `${b.w * g.s}px`, height: `${b.h * g.s}px` } : { display: "none" };
   }
 
-  /** The style of the picture on the stage (origin top left). */
-  imageStyle() {
+  /** The style of the picture on the stage (origin top left), for `styleMap`. */
+  imageStyle(): StyleInfo {
     const g = this.geometry(), n = this.natural;
-    return g && n ? `width:${n.w}px;height:${n.h}px;transform:translate(${g.ox}px,${g.oy}px) scale(${g.s})` : "visibility:hidden";
+    return g && n ? { width: `${n.w}px`, height: `${n.h}px`, transform: `translate(${g.ox}px,${g.oy}px) scale(${g.s})` } : { visibility: "hidden" };
   }
 
   /** Ends a press without a change, for example when a second finger starts a pinch. */
@@ -291,10 +292,10 @@ export class CropFrame implements ReactiveController {
   template(grips = true, options: { fine?: boolean; size?: string } = {}) {
     const style = this.frameStyle();
     const grid = options.fine ? "fine" : this.dragging ? "dragging" : "";
-    return html`<div class="crop-frame ${grid}" part="frame" style=${style}>${this.dragging && options.size
+    return html`<div class="crop-frame ${grid}" part="frame" style=${styleMap(style)}>${this.dragging && options.size
       ? html`<span class="crop-size" part="size">${options.size}</span>` : ""}</div>
-      ${grips ? html`<div class="crop-grips" style=${style}>${GRIPS.map(([hx, hy]) => html`<span class="crop-grip" part="grip" data-hx=${hx} data-hy=${hy}
-        style="left:${(hx + 1) * 50}%;top:${(hy + 1) * 50}%;cursor:${cursor(hx, hy)}-resize"></span>`)}</div>` : ""}`;
+      ${grips ? html`<div class="crop-grips" style=${styleMap(style)}>${GRIPS.map(([hx, hy]) => html`<span class="crop-grip" part="grip" data-hx=${hx} data-hy=${hy}
+        style=${styleMap({ left: `${(hx + 1) * 50}%`, top: `${(hy + 1) * 50}%`, cursor: `${cursor(hx, hy)}-resize` })}></span>`)}</div>` : ""}`;
   }
 }
 

@@ -237,6 +237,8 @@ a role or a rule changes. Library-only rules:
   space themselves.
 - A container with arrow keys (an accordion, tabs, a list) checks that the focus is on its own element.
   The part name `trigger` is not enough: `bk-select` in a panel has this part too.
+- No `style` attributes in templates: a strict CSP blocks them; use `styleMap` or the CSSOM.
+  Import `styleMap` from `internal/style-map.ts`: Lit's own `styleMap` writes the attribute on the first render.
 - Do not use `:host(:has(...))`: it does not match in Chromium. Set a host attribute in
   `willUpdate` and select it (`bk-menu` sets `data-described`).
 - **Whole pixels.** A box on a fraction of a pixel paints blurred edges, and a part inside it can

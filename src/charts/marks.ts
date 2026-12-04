@@ -4,7 +4,7 @@
  * its marks and lists them in its summary. Pure geometry, no DOM reads.
  */
 import { css, svg, nothing, type TemplateResult } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { chartT } from "./i18n.js";
 import { fitText, measureText, num } from "./frame.js";
 
@@ -133,7 +133,7 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
     return { y: g.y0 + g.fs + row * (g.fs + 4), flip };
   };
   for (const m of marks) {
-    const style = styleMap({ "--_bk-chart-c": markColor(m.tone) });
+    const style = { "--_bk-chart-c": markColor(m.tone) };
     const cls = m.active ? "mark active" : "mark";
     const label = m.label || (m.axis === "value" && m.value !== undefined ? chartT(locale, "chartReference") : "");
     // Pixel extent along the axis the mark sits on
@@ -163,15 +163,15 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
           // Over the line at the start: the label breaks at its spaces into the room before the first mark of the chart.
           const full = m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label;
           const lines = wrapText(full, g.labelMax ?? g.x1 - g.x0 - g.inset, g.fs, g.font);
-          front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
+          front.push(svg`<g style=${styleMap(style)}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
             ${lines.map((t, k) => svg`<text class="mark-label" x=${g.x0 + g.inset} y=${at - g.inset - 2 - (lines.length - 1 - k) * Math.round(g.fs * 1.3)}>${t}</text>`)}</g>`);
           continue;
         }
-        front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
+        front.push(svg`<g style=${styleMap(style)}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
           ${text ? svg`<text class="mark-label" x=${g.x1 - g.inset} y=${at - g.inset - 2} text-anchor="end">${text}</text>` : nothing}</g>`);
       } else if (m.short) {
         const p = pill(m.short, at);
-        front.push(svg`<g class=${cls} style=${style}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
+        front.push(svg`<g class=${cls} style=${styleMap(style)}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
           <rect class="mark-pill" x=${p.x + 0.5} y=${p.y + 0.5} width=${p.w - 1} height=${p.h - 1} rx=${(p.h - 1) / 2}></rect>
           <text class="mark-short" x=${p.x + p.w / 2} y=${p.y + p.h / 2} dy="0.35em" text-anchor="middle">${m.short}</text></g>`);
         if (m.axis === "category") points.push({ spec: m, x: at, box: p });
@@ -179,7 +179,7 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
         const text = label ? fitText(label, g.x1 - g.x0, g.fs, g.font) : "";
         const flip = at + 8 + measureText(text, g.fs, g.font) > g.x1;
         const t = text ? topLabel(text, at, flip) : null;
-        front.push(svg`<g class=${cls} style=${style}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
+        front.push(svg`<g class=${cls} style=${styleMap(style)}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
           ${t ? svg`<text class="mark-label" x=${flip ? at - 4 : at + 4} y=${t.y} text-anchor=${flip ? "end" : "start"}>${text}</text>` : nothing}</g>`);
         if (m.axis === "category") {
           const w = t ? measureText(text, g.fs, g.font) : 0;
@@ -187,12 +187,12 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
         }
       }
     } else if (horizontal) {
-      back.push(svg`<g style=${style}><rect class="mark-band" x=${g.x0} y=${l} width=${g.x1 - g.x0} height=${Math.max(1, h - l)}></rect>
+      back.push(svg`<g style=${styleMap(style)}><rect class="mark-band" x=${g.x0} y=${l} width=${g.x1 - g.x0} height=${Math.max(1, h - l)}></rect>
         ${label ? svg`<text class="mark-label" x=${g.x1 - g.inset} y=${l + g.fs + g.inset} text-anchor="end">${fitText(label, g.x1 - g.x0 - 2 * g.inset, g.fs, g.font)}</text>` : nothing}</g>`);
     } else {
       const text = label ? fitText(label, Math.max(0, h - l - 8), g.fs, g.font) : "";
       const t = text ? topLabel(text, l, false) : null;
-      back.push(svg`<g style=${style}><rect class="mark-band" x=${l} y=${g.y0} width=${Math.max(1, h - l)} height=${g.y1 - g.y0}></rect>
+      back.push(svg`<g style=${styleMap(style)}><rect class="mark-band" x=${l} y=${g.y0} width=${Math.max(1, h - l)} height=${g.y1 - g.y0}></rect>
         ${t ? svg`<text class="mark-label" x=${l + 4} y=${t.y}>${text}</text>` : nothing}</g>`);
     }
   }

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
@@ -549,7 +550,7 @@ export class BkCode extends LitElement {
       ${this.copyable && !header ? this.renderCopy("float") : nothing}
       <pre part="pre" class=${lines ? "lines" : ""} translate="no" tabindex=${this.wrap && !this.live ? nothing : "0"}
         aria-describedby=${marks ? "marks" : nothing}><code class="${lines ? "lines" : ""} ${lines && this.lineNumbers ? "numbered" : ""}"
-        style=${lines ? `--_bk-code-first: ${first - 1}; --_bk-code-digits: ${String(Math.max(last, 1)).length}` : nothing}>${body}</code></pre>
+        style=${styleMap(lines ? { "--_bk-code-first": String(first - 1), "--_bk-code-digits": String(String(Math.max(last, 1)).length) } : {})}>${body}</code></pre>
       <slot hidden></slot>
       <span class="sr-only" id="marks">${marks}</span>
       <span class="sr-only" aria-live="polite">${this.clip.failed ? this.failedLabel || this.i18n.t("copyFailed") : this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : ""}</span>

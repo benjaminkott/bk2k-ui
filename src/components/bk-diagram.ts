@@ -1,4 +1,5 @@
 import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -346,12 +347,12 @@ export class BkDiagram extends LitElement {
   render() {
     if (this.failure) return html`<p class="error" part="error" role="alert">${this.i18n.t("diagramError", { message: this.failure })}</p>`;
     if (!this.drawn) return html`<div class="drawing" part="drawing"></div>`;
-    const style = `--_bk-diagram-width: ${this.drawn.width}px`;
+    const style = { "--_bk-diagram-width": `${this.drawn.width}px` };
     // A drawing that its column cuts scrolls: the keyboard reaches it (Tab, then the arrow keys).
-    if (!this.zoomable) return html`<div class="drawing" part="drawing" style=${style} tabindex="0">${unsafeHTML(this.drawn.svg)}</div>`;
+    if (!this.zoomable) return html`<div class="drawing" part="drawing" style=${styleMap(style)} tabindex="0">${unsafeHTML(this.drawn.svg)}</div>`;
     const title = parse(this.text).title;
     // The drawing opens on a press (a pointer); the button in its corner is the way for the keyboard and names the action.
-    return html`<div class="zoomable"><div class="drawing zoom" part="drawing" style=${style} @click=${() => this.openLarge()}>${unsafeHTML(this.drawn.svg)}</div>
+    return html`<div class="zoomable"><div class="drawing zoom" part="drawing" style=${styleMap(style)} @click=${() => this.openLarge()}>${unsafeHTML(this.drawn.svg)}</div>
         <bk-button class="open" part="open" variant="ghost" size="sm" icon="open-in-full" label=${this.i18n.t("diagramZoom", { title })}
           @click=${() => this.openLarge()}></bk-button></div>
       <bk-dialog size="full" heading=${title} @close=${() => (this.large = undefined)}>

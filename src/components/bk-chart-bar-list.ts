@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import "./bk-icon.js";
 import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";

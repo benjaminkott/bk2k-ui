@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { LocalizeController, translate, localeOf } from "../i18n.js";
 import { getIcon, registerIcons } from "../icons/registry.js";
 import { define } from "../internal/define.js";
@@ -242,7 +243,7 @@ export class BkInputRating extends FormControl {
     const stars = Array.from({ length: cap }, (_, k) => {
       const fill = Math.max(0, Math.min(1, Math.round((shown - k) / u) * u));
       const values = u === 0.5 ? [k + 0.5, k + 1] : [k + 1];
-      return html`<span class="star" part="star" style="--_bk-input-rating-fill: ${fill}">
+      return html`<span class="star" part="star" style=${styleMap({ "--_bk-input-rating-fill": String(fill) })}>
         <span class="layer empty"><bk-icon name=${shape}></bk-icon></span>
         <span class="layer filled"><bk-icon name=${shape}></bk-icon></span>
         ${this.readonly ? nothing : values.map((v, h) => html`<span class="zone ${u === 0.5 ? `half ${h ? "second" : ""}` : ""}" role="radio"

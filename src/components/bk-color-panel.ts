@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { live } from "lit/directives/live.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { parseColor, srgbToOklch, type Rgba } from "../internal/color/oklch.js";
@@ -516,7 +517,7 @@ export class BkColorPanel extends LitElement {
       const c = parseCssColor(swatchColor(sw));
       return !!c && formatColor(this.alpha ? c : [c[0], c[1], c[2], 1], "hex") === current;
     });
-    return html`<div class="area" part="area" style="--_bk-color-panel-h: ${h}; --_bk-color-panel-s: ${s}; --_bk-color-panel-v: ${v}; --_bk-color-panel-rgb: rgb(${r} ${g} ${b})"
+    return html`<div class="area" part="area" style=${styleMap({ "--_bk-color-panel-h": String(h), "--_bk-color-panel-s": String(s), "--_bk-color-panel-v": String(v), "--_bk-color-panel-rgb": `rgb(${r} ${g} ${b})` })}
         @pointerdown=${this.onAreaPointerdown}>
         <div class="thumb ${this.dragging ? "dragging" : ""}" part="area-thumb" role="slider" tabindex=${this.disabled ? "-1" : "0"}
           aria-roledescription=${t("colorArea2d")} aria-label=${t("colorArea")}
@@ -524,7 +525,7 @@ export class BkColorPanel extends LitElement {
           aria-valuetext=${t("colorAreaValue", { saturation: pct(s), brightness: pct(v) })}
           aria-disabled=${this.disabled ? "true" : "false"} @keydown=${this.onAreaKeydown}><span class="knob"></span></div>
       </div>
-      <div class="sliders" style="--_bk-color-panel-h: ${h}; --_bk-color-panel-rgb: rgb(${r} ${g} ${b}); --_bk-color-panel-rgba: rgb(${r} ${g} ${b} / ${a})">
+      <div class="sliders" style=${styleMap({ "--_bk-color-panel-h": String(h), "--_bk-color-panel-rgb": `rgb(${r} ${g} ${b})`, "--_bk-color-panel-rgba": `rgb(${r} ${g} ${b} / ${a})` })}>
         <span class="preview" part="preview"></span>
         <div class="tracks">
           <bk-input-slider class="hue" part="hue" size="sm" min="0" max="360" step="1" .value=${Math.round(h)} aria-label=${t("hue")}

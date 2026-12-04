@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
@@ -442,7 +443,7 @@ export class BkImageCrop extends FormControl {
         aria-label=${this.label || t("cropFrame")} aria-describedby="help" aria-disabled=${disabled ? "true" : nothing}
         @keydown=${this.onKeydown} @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove} @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
         ${this.src ? html`<img class="image" part="image" alt="" src=${this.src} crossorigin=${this.crossorigin ?? nothing} draggable="false"
-          style=${this.frame.imageStyle()} @load=${this.onLoad} @error=${this.onError} />` : nothing}
+          style=${styleMap(this.frame.imageStyle())} @load=${this.onLoad} @error=${this.onError} />` : nothing}
         ${this.frame.template()}
         <span class="sr-only" id="help">${t("cropHelpFree")}</span>
       </div>
@@ -462,10 +463,10 @@ export class BkImageCrop extends FormControl {
     return html`<div class="wrap">
       <div class="stage ${this.drag ? "dragging" : ""}" part="stage" tabindex=${disabled ? "-1" : "0"} role="group"
         aria-label=${this.label || t("cropFrame")} aria-describedby="help" aria-disabled=${disabled ? "true" : nothing}
-        style=${g ? `--_bk-image-crop-fw:${g.fw}px;--_bk-image-crop-fh:${g.fh}px` : ""}
+        style=${styleMap(g ? { "--_bk-image-crop-fw": `${g.fw}px`, "--_bk-image-crop-fh": `${g.fh}px` } : {})}
         @keydown=${this.onKeydown} @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove} @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
         ${this.src ? html`<img class="image" part="image" alt="" src=${this.src} crossorigin=${this.crossorigin ?? nothing} draggable="false"
-          style=${this.natural ? `width:${this.natural.w}px;height:${this.natural.h}px;transform:translate(${tx}px,${ty}px) scale(${g?.scale ?? 1})` : "visibility:hidden"}
+          style=${styleMap(this.natural ? { width: `${this.natural.w}px`, height: `${this.natural.h}px`, transform: `translate(${tx}px,${ty}px) scale(${g?.scale ?? 1})` } : { visibility: "hidden" })}
           @load=${this.onLoad} @error=${this.onError} />` : nothing}
         <div class="frame" part="frame"></div>
         <span class="sr-only" id="help">${t("cropHelp")}</span>

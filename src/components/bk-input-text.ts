@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { CounterState } from "../internal/counter.js";
 import { emit } from "../internal/events.js";
@@ -432,12 +432,12 @@ export class BkInputText extends TextField {
     const ariaLabel = this.label ? undefined : this.forwardedName;
     const password = this.type === "password" && !this.multiline;
     const type = password && this.revealed ? "text" : this.nativeType;
-    const rows = this.autogrow ? styleMap({ "--_bk-input-text-rows": String(this.rows ?? 2), "--_bk-input-text-max-rows": this.maxRows ? String(this.maxRows) : "none" }) : nothing;
+    const rows = this.autogrow ? { "--_bk-input-text-rows": String(this.rows ?? 2), "--_bk-input-text-max-rows": this.maxRows ? String(this.maxRows) : "none" } : {};
     const disabled = this.isDisabled;
     const invalid = this.showInvalid ? "true" : "false";
     const control = this.multiline
       ? html`<textarea part="input" id="control" .value=${live(this.value)} name=${ifDefined(this.name || undefined)}
-          placeholder=${ifDefined(this.placeholder)} rows=${ifDefined(this.rows)} style=${rows} ?disabled=${disabled}
+          placeholder=${ifDefined(this.placeholder)} rows=${ifDefined(this.rows)} style=${styleMap(rows)} ?disabled=${disabled}
           ?readonly=${this.readonly} ?required=${this.required} ?autofocus=${this.autofocus}
           minlength=${ifDefined(this.minlength)} maxlength=${ifDefined(this.maxlength)}
           autocomplete=${ifDefined(this.autocomplete)} aria-invalid=${invalid}

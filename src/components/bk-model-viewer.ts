@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
+import { styleMap } from "../internal/style-map.js";
 import type * as Three from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { define } from "../internal/define.js";

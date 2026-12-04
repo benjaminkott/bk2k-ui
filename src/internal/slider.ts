@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
+import { styleMap } from "./style-map.js";
 
 /**
  * Shared parts of bk-input-slider and bk-input-slider-range: the styles of row, track, rail, fill, thumb and
@@ -279,7 +280,7 @@ export function thumbTemplate(o: {
   onKeydown: (e: KeyboardEvent) => void;
 }) {
   return html`<div class="thumb ${o.dragging ? "dragging" : ""}" part=${o.part} id=${o.id} role="slider" tabindex=${o.disabled ? "-1" : "0"}
-    style="--_bk-slider-pos: ${o.pos}"
+    style=${styleMap({ "--_bk-slider-pos": String(o.pos) })}
     aria-valuemin=${o.min} aria-valuemax=${o.max} aria-valuenow=${o.value} aria-valuetext=${o.text}
     aria-orientation=${o.vertical ? "vertical" : "horizontal"} aria-disabled=${o.disabled ? "true" : "false"}
     aria-labelledby=${ifDefined(o.labelledby)} aria-label=${ifDefined(o.labelledby ? undefined : o.label || undefined)}
@@ -350,7 +351,7 @@ export function resolveMarks(marks: boolean | SliderMark[] | undefined, lo: numb
 /** The ticks of the marks, for the inside of the `.rail`. */
 export function ticksTemplate(marks: SliderMark[], lo: number, hi: number) {
   const span = hi - lo;
-  return marks.map((m) => html`<span class="tick" part="tick" style="--_bk-slider-at: ${span > 0 ? (m.value - lo) / span : 0}"></span>`);
+  return marks.map((m) => html`<span class="tick" part="tick" style=${styleMap({ "--_bk-slider-at": String(span > 0 ? (m.value - lo) / span : 0) })}></span>`);
 }
 
 /** The labels of the marks, for the `.track`. Decorative: the thumb announces the value. */
@@ -361,7 +362,7 @@ export function marksTemplate(marks: SliderMark[], lo: number, hi: number, chose
   const inside = (v: number) => !!chosen && v >= chosen[0] && v <= chosen[1];
   return labelled.length
     ? html`<div class="marks" part="marks" aria-hidden="true">${labelled.map((m) => html`<span class="mark-label ${inside(m.value) ? "in" : ""}" part="mark"
-        style="--_bk-slider-at: ${span > 0 ? (m.value - lo) / span : 0}">${m.label}</span>`)}</div>`
+        style=${styleMap({ "--_bk-slider-at": String(span > 0 ? (m.value - lo) / span : 0) })}>${m.label}</span>`)}</div>`
     : nothing;
 }
 

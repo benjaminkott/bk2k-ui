@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
+import { styleMap } from "../internal/style-map.js";
 import { define } from "../internal/define.js";
 import { announce } from "../internal/announcer.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
@@ -2541,7 +2542,7 @@ export class BkTable extends LitElement {
     const before = v.offset;
     const after = Math.max(0, v.total - v.offset - (v.end - v.start) * pitch);
     const cols = this.columnCount;
-    const spacer = (h: number) => html`<tr data-bk-spacer aria-hidden="true"><td colspan=${cols} style="block-size: ${h}px"></td></tr>`;
+    const spacer = (h: number) => html`<tr data-bk-spacer aria-hidden="true"><td colspan=${cols} style=${styleMap({ blockSize: `${h}px` })}></td></tr>`;
     render(html`${before > 0 ? spacer(before) : nothing}${items.slice(v.start, v.end).map((r, j) => this.renderRow!(r, v.start + j))}${after > 0 ? spacer(after) : nothing}`, body);
     const h = this.headRows.length;
     let i = v.start;
