@@ -5,7 +5,7 @@
 // nothing. Usage: node scripts/controls.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
 // Every page waits for a story that is still and compares it twice, so parallel pages do not
 // disturb each other.
-import { openStory, openStorybook, parseArgs, pool, storyUrl } from "./storybook.mjs";
+import { openStory, openStorybook, parseArgs, pool, storyCache, storyUrl } from "./storybook.mjs";
 
 const args = parseArgs();
 const storybook = await openStorybook(args);
@@ -53,6 +53,7 @@ let dead = 0, checked = 0;
 const results = await pool({
   jobs: stories,
   workers: args.workers,
+  cache: storyCache("controls", storybook, args),
   timeout: 300000,
   newPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 } }),
   run: async (page, s) => {

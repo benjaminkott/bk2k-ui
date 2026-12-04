@@ -5,7 +5,7 @@
 // Usage: node scripts/a11y.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { openStory, openStorybook, parseArgs, pool, storyUrl } from "./storybook.mjs";
+import { openStory, openStorybook, parseArgs, pool, storyCache, storyUrl } from "./storybook.mjs";
 
 const args = parseArgs();
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -22,6 +22,7 @@ const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimation
 const results = await pool({
   jobs: stories,
   workers: args.workers,
+  cache: storyCache("a11y", storybook, args),
   // the size screenshots are reviewed at; reduced motion, so axe never reads a colour mid-transition
   newPage: (browser) => browser.newPage({ colorScheme: "light", reducedMotion: "reduce", viewport: { width: 1440, height: 900 } }),
   run: async (page, s) => {
@@ -35,9 +36,10 @@ const results = await pool({
       }
     };
     await page.emulateMedia({ colorScheme: "light" });
-    await openStory(page, storyUrl(storybook.base, s.id, "light"));
+    await openStory(page, storyUrl(storybook.base, s.id, "light"), { reuse: true });
     await frames(page);
-    await page.addScriptTag({ content: axe });
+    // @ts-ignore axe is injected; a page that switched to the next story keeps it
+    if (!(await page.evaluate(() => typeof window.axe === "object"))) await page.addScriptTag({ content: axe });
     await check("light", ALL_RULES);
     // A story that fixes its theme (an app that is always dark) has no second theme.
     if (await page.evaluate(() => document.documentElement.dataset.theme === "dark")) return out;

@@ -284,21 +284,27 @@ Run checks only through these commands. Do not write your own chains of check co
 | Before a release | `node scripts/verify.mjs --changed=<last release tag>` | 1–5 min, by the size of the change |
 | To find a fault | `make verify`, `make verify-all` or one check | 1–5 min |
 
-- `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars`, `spacing` and `visual` on the
+- `make verify` runs `make check`, then `a11y`, `controls`, `states`, `bars` and `spacing` on the
   stories that the uncommitted change touches (`--changed`, see `scripts/affected.mjs`). It also runs `ssr` on
-  all components.
+  all components. It does not run `visual`: run `make visual` to look at the changes.
   `make check` and `make verify` run only the test files that the change touches
   (`node scripts/affected.mjs --tests` prints them). A test that reads the whole library
   (`import.meta.glob`) runs on every change in `src/`. `make test` and `make verify-all` run all
   tests. It prints
   one line for each check. The full output is in `.run/verify/<check>.log`.
 - A change to a shared file (`tokens.ts`, `base` in `internal/styles.ts`, `.storybook/`, the
-  dependencies) touches all stories. Then `make verify` is as long as `make verify-all`.
+  dependencies) touches all stories.
+- The browser checks keep the result of each story in `.run/cache/<check>.json`. The key is the fingerprint of
+  the story: a hash of the code that the Storybook build loads for it (`scripts/fingerprint.mjs`). A story with
+  the same code as in an earlier run gets the result of that run and does not open again. So a run checks only
+  the stories whose code changed, also when a shared file changed. A change of the script of a check empties
+  its cache. Add `--no-cache` (`ARGS=--no-cache`) to check every story again.
 - `make verify` without an uncommitted change in `src/` checks no stories. Before a release the
   changes are committed: check them with `node scripts/verify.mjs --changed=<last release tag>`
   (for example `--changed=v0.5.0`).
-- `make visual` compares the working tree with HEAD. It shoots each story at 1280 px in light and
-  dark, and the examples also at 1920 px (`wide`), where page widths and centring show.
+- `make visual` compares the working tree with HEAD (`ARGS=--base=<ref>` with another commit). It shoots each
+  story at 1280 px in light and dark, and the examples also at 1920 px (`wide`), where page widths and centring
+  show. It skips a story whose fingerprint is the same in both builds.
   You do not make a baseline. Changed
   screenshots do not fail the check. Look at each changed screenshot in `.run/visual/index.html`.
   Only stories that fail to render fail the check.
@@ -319,7 +325,7 @@ How often (the checks take most of the time of a task):
 - The owner looks at a change in Storybook. Measure a visual detail with one small test or one
   filtered check.
 - Run `make check` once for a group of edits, not for each edit.
-- A change of `tokens.ts` makes the verification as long as `make verify-all`.
+- A change of `tokens.ts` changes the fingerprint of every story: the next run checks all stories.
 
 How to run them:
 - Run `make verify` and every single check in the foreground, with a timeout of 600000 ms. Do not

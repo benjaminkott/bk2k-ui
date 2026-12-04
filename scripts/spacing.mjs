@@ -13,7 +13,7 @@
 // edge of a card) with `data-spacing-ok`: the check skips it and everything in it.
 //
 //   node scripts/spacing.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
-import { openStory, openStorybook, parseArgs, pool, storyUrl } from "./storybook.mjs";
+import { openStory, openStorybook, parseArgs, pool, storyCache, storyUrl } from "./storybook.mjs";
 
 const args = parseArgs();
 const storybook = await openStorybook(args);
@@ -186,22 +186,22 @@ const scan = (page) => page.evaluate(() => {
   return [...found];
 });
 
-const problems = new Map();
-let checked = 0;
-await pool({
+const results = await pool({
   jobs: storybook.stories,
   workers: args.workers,
+  cache: storyCache("spacing", storybook, args),
   // Reduced motion: the check measures where things come to rest, not a pane that still glides to its place.
   newPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" }),
   run: async (page, s) => {
-    if (!(await openStory(page, storyUrl(storybook.base, s.id)))) return;
+    if (!(await openStory(page, storyUrl(storybook.base, s.id), { reuse: true }))) return { checked: false, problems: [] };
     await page.waitForTimeout(100); // transitions of opened parts end
-    checked++;
-    for (const p of await scan(page)) problems.set(`${s.title} / ${s.name}: ${p}`, true);
+    return { checked: true, problems: (await scan(page)).map((p) => `${s.title} / ${s.name}: ${p}`) };
   },
-  onError: (s, e) => problems.set(`${s.title} / ${s.name}: could not run (${e.message.split("\n")[0]})`, true),
+  onError: (s, e) => ({ checked: false, problems: [`${s.title} / ${s.name}: could not run (${e.message.split("\n")[0]})`] }),
 });
 storybook.close();
+const problems = new Map(results.flatMap((r) => r?.problems ?? []).map((p) => [p, true]));
+const checked = results.filter((r) => r?.checked).length;
 for (const p of problems.keys()) console.log(`✗ ${p}`);
 console.log(`${problems.size ? "✗" : "✓"} ${problems.size} spacing problem(s) in ${checked} stories`);
 process.exit(problems.size ? 1 : 0);

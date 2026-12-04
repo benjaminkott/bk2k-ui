@@ -11,14 +11,23 @@
 //   --changed[=<git ref>]   only the stories a change touches (scripts/affected.mjs); default ref HEAD
 //   --filter=<prefix>       only the stories whose id starts with the prefix
 //   --workers=<n>           parallel pages
+//   --no-cache              check every story again, also the ones with a result in the cache
+//
+// Cache: a check that passes `cache` to `pool()` keeps the result of each story in .run/cache/<check>.json, under
+// the fingerprint of the story (scripts/fingerprint.mjs: the code that the build loads for it) and the version of
+// the check (its script, these helpers, Playwright). A story with the same fingerprint gives the same result, so the
+// check takes it from the cache and does not open the story. A result of `onError` is not kept.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { cpus, totalmem } from "node:os";
-import { basename, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { affectedStoryFiles, changedFiles } from "./affected.mjs";
+import { storyFingerprints } from "./fingerprint.mjs";
 import { lockChecks } from "./lock.mjs";
 
 // One check run at a time on the machine: a check of another session waits (scripts/lock.mjs).
@@ -31,11 +40,22 @@ const BUILDS = ".run/sb";
 const INPUTS = ["src", ".storybook", "package-lock.json", "custom-elements-manifest.config.mjs", "tsconfig.json"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
+/** The memory that the system can give without swapping (MemAvailable), in bytes. */
+function availableMemory() {
+  try {
+    return Number(readFileSync("/proc/meminfo", "utf8").match(/MemAvailable:\s+(\d+) kB/)[1]) * 1024;
+  } catch {
+    return totalmem() / 2;
+  }
+}
+
 /**
  * Parallel pages that the machine carries: the checks mostly wait (for a render, a transition),
- * so more pages than half the cores pay off. One page per core and per 2 GB of memory, 2 to 8.
+ * so more pages than half the cores pay off. One page per core, per 2 GB of memory and per 700 MB of
+ * memory that is available now (a page of Storybook takes about 500 MB): a machine that swaps is slower
+ * with more pages. 2 to 8.
  */
-export const DEFAULT_WORKERS = Math.max(2, Math.min(8, cpus().length, Math.floor(totalmem() / 2 ** 31)));
+export const DEFAULT_WORKERS = Math.max(2, Math.min(8, cpus().length, Math.floor(totalmem() / 2 ** 31), Math.floor(availableMemory() / (700 * 2 ** 20))));
 
 /** The options above, from the command line. */
 export function parseArgs(argv = process.argv.slice(2)) {
@@ -44,6 +64,7 @@ export function parseArgs(argv = process.argv.slice(2)) {
     filter: value("filter") ?? "",
     changed: argv.includes("--changed") ? "HEAD" : value("changed") ?? null,
     workers: Number(value("workers") ?? DEFAULT_WORKERS),
+    cache: !argv.includes("--no-cache"),
     flags: argv,
   };
 }
@@ -66,7 +87,8 @@ function sourceHash(root = ".") {
  * build; default: a hash of the working tree's sources.
  */
 export function buildStorybook(root = ".", key = sourceHash()) {
-  const out = resolve(BUILDS, key);
+  // `.2`: the builds of this version contain the manifest (scripts/fingerprint.mjs reads it).
+  const out = resolve(BUILDS, `${key}.2`);
   if (existsSync(join(out, "index.json"))) return out;
   mkdirSync(BUILDS, { recursive: true });
   // Old builds go after a day; a check that still runs keeps its files open, so this is safe.
@@ -79,6 +101,8 @@ export function buildStorybook(root = ".", key = sourceHash()) {
   console.error(`building Storybook → ${out}`);
   run(["cem", "analyze"]); // preview.ts reads custom-elements.json
   run(["storybook", "build", "--test", "--quiet", "-o", tmp]);
+  // The fingerprints of the stories read the manifest that the build contains (scripts/fingerprint.mjs).
+  copyFileSync(join(root, "custom-elements.json"), join(tmp, "custom-elements.json"));
   try {
     renameSync(tmp, out);
   } catch {
@@ -104,8 +128,9 @@ async function serve(dir) {
 }
 
 /**
- * Builds and serves the Storybook of the working tree: `{ base, stories, all, close }`. `stories`
+ * Builds and serves the Storybook of the working tree: `{ base, stories, all, fingerprint, close }`. `stories`
  * are the index entries of type story, narrowed by `--changed` and `--filter`; `all` is every one.
+ * `fingerprint(entry)` is the fingerprint of the story file of an entry (scripts/fingerprint.mjs).
  */
 export async function openStorybook({ filter = "", changed = null } = {}, dir = buildStorybook()) {
   const { base, close } = await serve(dir);
@@ -117,7 +142,8 @@ export async function openStorybook({ filter = "", changed = null } = {}, dir = 
     if (files) stories = stories.filter((e) => files.includes(e.importPath));
     console.error(files ? `--changed: ${stories.length} stories in ${files.length} touched story files` : "--changed: a shared file changed, all stories");
   }
-  return { base, stories, all, close };
+  const fingerprints = storyFingerprints(dir);
+  return { base, stories, all, fingerprint: (entry) => fingerprints.get(entry.importPath) ?? null, close };
 }
 
 /**
@@ -152,13 +178,65 @@ export const RTL_STORIES = [
 ];
 export const isRtlStory = (id) => RTL_STORIES.some((p) => id.startsWith(p));
 
+/** What a page shows now: the address without the story, the stories since the last load, and whether the last one rendered. */
+const shown = new WeakMap();
+/** Stories that a page shows one after the other before it loads the preview again (memory, leftovers). */
+const REUSE_LIMIT = 40;
+
 /**
  * Opens a story and waits until it stands: rendered, or failed, the fonts in and the simulated
  * interaction states applied (`__bkStatesApplied`, .storybook/preview.ts). Returns false if
  * it failed to render. Waiting for the real thing instead of `networkidle`, which always adds 500ms
  * of silence per page.
+ *
+ * With `reuse`, a page that shows a story with the same globals switches to the next story in the
+ * preview (the `setCurrentStory` event of Storybook) and does not load the page again: about 130 ms
+ * instead of 400 ms. Before the switch, it scrolls to the top, drops the focus and removes what the last story
+ * added to `<body>` (a toast group, a popup). Use it only for checks that do not move the pointer.
  */
-export async function openStory(page, url) {
+export async function openStory(page, url, { reuse = false } = {}) {
+  const id = new URL(url).searchParams.get("id");
+  const rest = url.replace(/([?&])id=[^&]*/, "$1");
+  const last = shown.get(page);
+  if (reuse && last?.rest === rest && last.ok && last.count < REUSE_LIMIT && !page.isClosed()) {
+    last.count++;
+    last.ok = false;
+    const switched = await page.evaluate((id) => new Promise((done) => {
+      const ch = window.__STORYBOOK_ADDONS_CHANNEL__;
+      if (!ch || !window.__bkBody) return done(false);
+      window.scrollTo(0, 0);
+      let focused = document.activeElement;
+      while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
+      focused?.blur?.();
+      for (const el of [...document.body.children]) if (!window.__bkBody.has(el)) el.remove();
+      const events = ["storyRendered", "storyErrored", "storyThrewException", "storyMissing", "playFunctionThrewException"];
+      const handlers = events.map((e) => [e, () => {
+        for (const [name, h] of handlers) ch.off(name, h);
+        done(e === "storyRendered");
+      }]);
+      for (const [name, h] of handlers) ch.on(name, h);
+      ch.emit("setCurrentStory", { storyId: id, viewMode: "story" });
+    }), id);
+    if (switched) {
+      await page.waitForFunction(() => document.querySelector("#storybook-root")?.childElementCount, null, { timeout: 15000 });
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => window.__bkStatesApplied);
+      const ok = !(await page.evaluate(() => document.body.classList.contains("sb-show-errordisplay")));
+      last.ok = ok;
+      return ok;
+    }
+    // A story that failed: load it the normal way, so the result is the same as without reuse.
+  }
+  const ok = await loadStory(page, url);
+  if (reuse) {
+    await page.evaluate(() => { window.__bkBody = new Set(document.body.children); });
+    shown.set(page, { rest, count: 0, ok });
+  }
+  return ok;
+}
+
+async function loadStory(page, url) {
+  shown.delete(page);
   for (let attempt = 1; ; attempt++) {
     await page.goto(url, { waitUntil: "load", timeout: 30000 });
     await page.waitForFunction(
@@ -189,58 +267,120 @@ export const NOW = new Date("2026-06-15T10:00:00Z");
  * worker gets a page from `newPage(browser, job)`, with the clock fixed at `NOW` (called again when the job needs another kind
  * of page, see `pageKey`). A job that throws or hangs gets a fresh page and one
  * more try (`timeout` in ms, default 90 s); a crashed browser is started again. A job that fails twice gives `onError(job, error)`.
+ *
+ * With `cache: { name, key }`, a job whose key (`key(job)`: the story id and its fingerprint) has a result
+ * in .run/cache/<name>.json does not run: `run` must return a result that JSON keeps.
  */
-export async function pool({ jobs, workers = DEFAULT_WORKERS, newPage, run, onError, pageKey = () => "", launch = {}, timeout = 90000 }) {
-  let browser = await chromium.launch(launch);
-  let relaunching = null;
-  const relaunch = async () => {
-    relaunching ??= (async () => {
-      await browser.close().catch(() => {});
-      browser = await chromium.launch(launch);
-      relaunching = null;
-    })();
-    await relaunching;
-  };
+export async function pool({ jobs, workers = DEFAULT_WORKERS, newPage, run, onError, pageKey = () => "", launch = {}, timeout = 90000, cache = null }) {
+  const store = cache ? openCache(cache.name, launch) : null;
   const results = [];
-  let next = 0;
-  let done = 0;
-  const progress = setInterval(() => console.error(`… ${done} of ${jobs.length}`), 30000);
-  await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, async () => {
-    let page = null;
-    let key = null;
-    while (next < jobs.length) {
-      const i = next++;
-      const job = jobs[i];
-      for (let attempt = 1; ; attempt++) {
-        try {
-          if (relaunching) await relaunching;
-          if (!page || page.isClosed() || key !== pageKey(job)) {
-            await page?.close().catch(() => {});
-            key = pageKey(job);
-            page = await newPage(browser, job);
-            await page.clock.setFixedTime(NOW);
-          }
-          let timer;
-          results[i] = await Promise.race([
-            run(page, job, i),
-            new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`no result after ${timeout / 1000} s`)), timeout); }),
-          ]).finally(() => clearTimeout(timer));
-          break;
-        } catch (error) {
-          await page?.close().catch(() => {});
-          page = null;
-          if (!browser.isConnected()) await relaunch();
-          if (attempt === 2) {
-            results[i] = onError?.(job, error);
+  const todo = [];
+  jobs.forEach((job, i) => {
+    const hit = store?.get(cache.key(job));
+    if (hit) results[i] = hit.result;
+    else todo.push(i);
+  });
+  if (store) console.error(`cache: ${jobs.length - todo.length} of ${jobs.length} unchanged since an earlier run, ${todo.length} to check`);
+  if (todo.length) await runJobs();
+  store?.save();
+  return results;
+
+  async function runJobs() {
+    let browser = await chromium.launch(launch);
+    let relaunching = null;
+    const relaunch = async () => {
+      relaunching ??= (async () => {
+        await browser.close().catch(() => {});
+        browser = await chromium.launch(launch);
+        relaunching = null;
+      })();
+      await relaunching;
+    };
+    let next = 0;
+    let done = 0;
+    // The progress, and the results so far: a check that is stopped keeps them.
+    const progress = setInterval(() => {
+      console.error(`… ${done} of ${todo.length}`);
+      store?.save();
+    }, 30000);
+    await Promise.all(Array.from({ length: Math.min(workers, todo.length) }, async () => {
+      let page = null;
+      let key = null;
+      while (next < todo.length) {
+        const i = todo[next++];
+        const job = jobs[i];
+        for (let attempt = 1; ; attempt++) {
+          try {
+            if (relaunching) await relaunching;
+            if (!page || page.isClosed() || key !== pageKey(job)) {
+              await page?.close().catch(() => {});
+              key = pageKey(job);
+              page = await newPage(browser, job);
+              await page.clock.setFixedTime(NOW);
+            }
+            let timer;
+            results[i] = await Promise.race([
+              run(page, job, i),
+              new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`no result after ${timeout / 1000} s`)), timeout); }),
+            ]).finally(() => clearTimeout(timer));
+            store?.set(cache.key(job), results[i]);
             break;
+          } catch (error) {
+            await page?.close().catch(() => {});
+            page = null;
+            if (!browser.isConnected()) await relaunch();
+            if (attempt === 2) {
+              results[i] = onError?.(job, error);
+              break;
+            }
           }
         }
+        done++;
       }
-      done++;
-    }
-    await page?.close().catch(() => {});
-  }));
-  clearInterval(progress);
-  await browser.close();
-  return results;
+      await page?.close().catch(() => {});
+    }));
+    clearInterval(progress);
+    await browser.close();
+  }
+}
+
+/** The `cache` option of `pool()` for a check of stories, or null with `--no-cache`. */
+export const storyCache = (name, storybook, args) => (args.cache ? { name, key: (s) => [s.id, storybook.fingerprint(s)] } : null);
+
+const CACHE = ".run/cache";
+/** Results per story that a cache keeps: the last few fingerprints (the working tree and a release tag alternate). */
+const CACHE_PER_STORY = 3;
+
+/**
+ * The cache of a check: `get([id, fingerprint])` → `{ result }` or undefined, `set([id, fingerprint], result)`,
+ * `save()`. Its version is a hash of the script of the check, of the helpers and of the Playwright version:
+ * a change of any of them starts an empty cache.
+ */
+function openCache(name, launch) {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const version = createHash("sha256")
+    .update(readFileSync(process.argv[1]))
+    .update(readFileSync(join(here, "storybook.mjs")))
+    .update(readFileSync(join(here, "fingerprint.mjs")))
+    .update(createRequire(import.meta.url)("playwright/package.json").version)
+    .update(JSON.stringify(launch))
+    .digest("hex");
+  const file = join(CACHE, `${name}.json`);
+  let data = { version, stories: {} };
+  try {
+    const old = JSON.parse(readFileSync(file, "utf8"));
+    if (old.version === version) data = old;
+  } catch {}
+  return {
+    get: ([id, fp]) => (fp ? data.stories[id]?.find((e) => e.fp === fp) : undefined),
+    set: ([id, fp], result) => {
+      if (!fp) return;
+      data.stories[id] = [{ fp, result }, ...(data.stories[id] ?? []).filter((e) => e.fp !== fp)].slice(0, CACHE_PER_STORY);
+    },
+    save: () => {
+      mkdirSync(CACHE, { recursive: true });
+      writeFileSync(`${file}.tmp-${process.pid}`, JSON.stringify(data));
+      renameSync(`${file}.tmp-${process.pid}`, file);
+    },
+  };
 }

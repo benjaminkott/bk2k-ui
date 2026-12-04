@@ -3,8 +3,16 @@
 //   node scripts/verify.mjs            typecheck, the touched tests, build, then the browser checks
 //                                      on the stories the uncommitted change touches (--changed)
 //   node scripts/verify.mjs --all      all tests, the browser checks on all stories
-//   node scripts/verify.mjs --changed=<ref>     the change since a commit (visual compares with it)
+//   node scripts/verify.mjs --changed=<ref>     the change since a commit
 //   node scripts/verify.mjs --only=a11y,states   some checks only
+//   node scripts/verify.mjs --no-cache           the browser checks open every story again
+//
+// The visual check is not part of the run: it fails only on a story that does not render, and a11y and
+// spacing render every story too. Run `make visual` to look at the changes.
+//
+// The browser checks keep the result of each story in a cache, under the fingerprint of its code
+// (scripts/storybook.mjs, scripts/fingerprint.mjs): a story that did not change since an earlier run is not
+// opened again. `--no-cache` checks every story again.
 //
 // The checks run one after the other: each one uses several browser pages already, and two at
 // once only fight for the memory. For the same reason a second run (another session) waits.
@@ -22,19 +30,20 @@ import { lockChecks, yieldChecks } from "./lock.mjs";
 const argv = process.argv.slice(2);
 const since = argv.find((a) => a.startsWith("--changed="));
 const scope = argv.includes("--all") ? [] : [since ?? "--changed"];
+/** The arguments of the browser checks: the scope, and `--no-cache` to check every story again. */
+const stories = [...scope, ...(argv.includes("--no-cache") ? ["--no-cache"] : [])];
 const only = argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 const CHECKS = [
   ["typecheck", "npm", ["run", "--silent", "typecheck"]],
   ["test", "node", ["scripts/test.mjs", ...scope]],
   ["build", "npm", ["run", "--silent", "build"]],
-  ["a11y", "node", ["scripts/a11y.mjs", ...scope]],
-  ["controls", "node", ["scripts/controls.mjs", ...scope]],
-  ["states", "node", ["scripts/states.mjs", ...scope]],
-  ["bars", "node", ["scripts/bars.mjs", ...scope]],
-  ["spacing", "node", ["scripts/spacing.mjs", ...scope]],
+  ["a11y", "node", ["scripts/a11y.mjs", ...stories]],
+  ["controls", "node", ["scripts/controls.mjs", ...stories]],
+  ["states", "node", ["scripts/states.mjs", ...stories]],
+  ["bars", "node", ["scripts/bars.mjs", ...stories]],
+  ["spacing", "node", ["scripts/spacing.mjs", ...stories]],
   // On all components: a change in a shared module reaches every component, and the run is short.
   ["ssr", "node", ["scripts/ssr.mjs"]],
-  ["visual", "node", ["scripts/visual.mjs", ...scope, ...(since ? [`--base=${since.slice(10)}`] : [])]],
 ].filter(([name]) => !only || only.includes(name));
 
 // One check run at a time on the machine (scripts/lock.mjs); the checks below inherit the lock.
@@ -87,7 +96,6 @@ for (const [i, [name, cmd, args]] of CHECKS.entries()) {
   if (code) failed++;
 }
 print(failed ? `\n✗ ${failed} check(s) failed: read .run/verify/<check>.log` : "\n✓ all checks passed");
-print("visual: look at every changed screenshot in .run/visual/index.html");
 // Only a state that stayed the same for the whole run has a result that another run can use.
 if (fingerprint() === state) {
   writeFileSync(RESULT, JSON.stringify({ state, code: failed ? 1 : 0, finished: new Date().toISOString(), output: output.join("\n") }));

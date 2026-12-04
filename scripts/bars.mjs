@@ -5,7 +5,7 @@
 //
 //   node scripts/bars.mjs [--changed[=<ref>]] [--filter=<story-id prefix>] [--workers=<n>]
 import { storyFilesUsing } from "./affected.mjs";
-import { openStory, openStorybook, parseArgs, pool, storyUrl } from "./storybook.mjs";
+import { openStory, openStorybook, parseArgs, pool, storyCache, storyUrl } from "./storybook.mjs";
 
 const args = parseArgs();
 const WIDTHS = [1400, 1280, 1100, 1000, 900, 768, 600, 390];
@@ -36,34 +36,39 @@ const scan = (page) => page.evaluate(() => {
   return found;
 });
 
-const problems = new Map();
-let checked = 0;
-const add = (s, p, w) => {
-  const key = `${s.title} / ${s.name}: ${p}`;
-  problems.set(key, [...(problems.get(key) ?? []), w]);
-};
 // Only story files that use the app shell (directly or in a frame module) can show one.
 const frames = new Set(storyFilesUsing("bk-shell-app"));
-await pool({
-  jobs: storybook.stories.filter((s) => frames.has(s.importPath)),
+const jobs = storybook.stories.filter((s) => frames.has(s.importPath));
+const results = await pool({
+  jobs,
   workers: args.workers,
+  cache: storyCache("bars", storybook, args),
   newPage: (browser) => browser.newPage({ viewport: { width: WIDTHS[0], height: 700 } }),
   run: async (page, s) => {
     await page.setViewportSize({ width: WIDTHS[0], height: 700 });
-    if (!(await openStory(page, storyUrl(storybook.base, s.id)))) return;
-    if ((await scan(page)) === null) return; // no app frame
+    if (!(await openStory(page, storyUrl(storybook.base, s.id)))) return { checked: false, found: [] };
+    if ((await scan(page)) === null) return { checked: false, found: [] }; // no app frame
     const found = [];
     for (const w of WIDTHS) {
       await page.setViewportSize({ width: w, height: 700 });
       await page.waitForTimeout(150); // the shell measures and switches to the menu in the next frame
       for (const p of (await scan(page)) ?? []) found.push([p, w]);
     }
-    checked++;
-    for (const [p, w] of found) add(s, p, w);
+    return { checked: true, found };
   },
-  onError: (s, e) => add(s, `could not run (${e.message.split("\n")[0]})`, "-"),
+  onError: (s, e) => ({ checked: false, found: [[`could not run (${e.message.split("\n")[0]})`, "-"]] }),
 });
 storybook.close();
+const problems = new Map();
+let checked = 0;
+results.forEach((r, i) => {
+  const s = jobs[i];
+  if (r?.checked) checked++;
+  for (const [p, w] of r?.found ?? []) {
+    const key = `${s.title} / ${s.name}: ${p}`;
+    problems.set(key, [...(problems.get(key) ?? []), w]);
+  }
+});
 for (const [p, widths] of problems) console.log(`✗ ${p} (at ${widths.join(", ")}px)`);
 console.log(`${problems.size ? "✗" : "✓"} ${problems.size} problem(s) in the bars of ${checked} app frames × ${WIDTHS.length} widths`);
 process.exit(problems.size ? 1 : 0);

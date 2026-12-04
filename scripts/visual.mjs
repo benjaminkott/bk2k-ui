@@ -7,7 +7,8 @@
 //   node scripts/visual.mjs [--changed] [--filter=<story-id prefix>] [--workers=<n>] [--base=<ref>]
 //
 // The ref's sources come from `git archive` into .run/base/<sha> (node_modules linked), its build
-// and screenshots are kept per commit, so a second run only shoots the working tree.
+// and screenshots are kept per commit, so a second run only shoots the working tree. A story whose
+// fingerprint (scripts/fingerprint.mjs) is the same in both builds has the same code: the check skips it.
 // Review: .run/visual/index.html, pairs in .run/visual/{base,current}/.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -115,23 +116,27 @@ async function shoot(storybook, stories, dir) {
   return broken;
 }
 
-// The working tree.
+// The base and the working tree. A story with the same fingerprint in both (scripts/fingerprint.mjs: the
+// same code) gives the same pictures: the check shoots only the others.
+const base = await openStorybook({}, buildStorybook(baseSources(), `base-${sha}`));
 const current = await openStorybook(args);
-const jobs = current.stories.flatMap((s) => [...["light", "dark"], ...(wide(s) ? ["wide"] : [])].map((theme) => ({ s, theme, name: `${s.id}--${theme}` })));
+const inBase = new Map(base.all.map((e) => [e.id, e]));
+const differs = (s) => !inBase.has(s.id) || !current.fingerprint(s) || base.fingerprint(inBase.get(s.id)) !== current.fingerprint(s);
+const stories = current.stories.filter(differs);
+console.error(`fingerprints: ${current.stories.length - stories.length} of ${current.stories.length} stories have the same code as ${ref}, ${stories.length} to shoot`);
+const jobs = stories.flatMap((s) => [...["light", "dark"], ...(wide(s) ? ["wide"] : [])].map((theme) => ({ s, theme, name: `${s.id}--${theme}` })));
 rmSync(`${root}/current`, { recursive: true, force: true });
-const broken = await shoot(current, current.stories, `${root}/current`);
+const broken = await shoot(current, stories, `${root}/current`);
 current.close();
 
 // The base: only what its cache lacks, and only stories it has.
 const baseDir = `${root}/base-${sha}`;
-const missing = current.stories.filter((s) => !existsSync(`${baseDir}/${s.id}--dark.png`) || (wide(s) && !existsSync(`${baseDir}/${s.id}--wide.png`)));
+const missing = stories.filter((s) => inBase.has(s.id) && (!existsSync(`${baseDir}/${s.id}--dark.png`) || (wide(s) && !existsSync(`${baseDir}/${s.id}--wide.png`))));
 if (missing.length) {
-  const base = await openStorybook({}, buildStorybook(baseSources(), `base-${sha}`));
-  const ids = new Set(base.all.map((e) => e.id));
-  const brokenBase = await shoot(base, missing.filter((s) => ids.has(s.id)), baseDir);
-  base.close();
+  const brokenBase = await shoot(base, missing, baseDir);
   for (const b of brokenBase) console.log(`! base ${ref}: ${b}`);
 }
+base.close();
 
 const changed = [];
 for (const { s, theme, name } of jobs) {

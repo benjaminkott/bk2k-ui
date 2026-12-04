@@ -10,13 +10,14 @@
 // Chromium gives every page its own focus.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { PNG } from "pngjs";
-import { isRtlStory, openStory, openStorybook, parseArgs, pool, storyUrl } from "./storybook.mjs";
+import { isRtlStory, openStory, openStorybook, parseArgs, pool, storyCache, storyUrl } from "./storybook.mjs";
 
 const args = parseArgs();
 const storybook = await openStorybook(args);
 const { base } = storybook;
+// The pictures of a story stay: a result from the cache shows the pictures of the run that made it.
 const out = ".run/states";
-rmSync(out, { recursive: true, force: true });
+if (!args.cache) rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const stories = storybook.stories.filter((e) => /states/.test(e.id));
 const THRESHOLD = 0.003; // share of noticeably different pixels that counts as a mismatch
@@ -37,6 +38,7 @@ function diff(a, b, tolerance = 24) {
 const results = await pool({
   jobs: stories,
   workers: args.workers,
+  cache: storyCache("states", storybook, args),
   timeout: 300000,
   // Grayscale text antialiasing: a focused contenteditable gets its own layer and drops LCD text,
   // which would differ from the simulated cell by antialiasing alone.
