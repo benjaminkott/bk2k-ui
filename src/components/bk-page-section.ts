@@ -3,7 +3,7 @@ import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, headingRule } from "../internal/styles.js";
 
-export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
+export type PageSectionWidth = "narrow" | "default" | "wide" | "prose" | "full";
 export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent-3";
 export type PageSectionSize = "sm" | "md" | "lg";
 
@@ -18,6 +18,10 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * <bk-page-section width="wide" layer="sunken">…hero…</bk-page-section>
  * <bk-page-section>…content in the page width…</bk-page-section>
  * ```
+ *
+ * `width="prose"` is a reading width: the column is `--bk-measure-prose` long, measured at the body font size, the same
+ * length as the lines of `<bk-prose>`. Use it for a legal page or an article. The head, a notice (`bk-alert`) and the text
+ * then share one column and its edges.
  *
  * The widths are global tokens, so sections of the same width line up with each other on every
  * page; a section that is wider or narrower says so with `width`. In the footer of
@@ -149,6 +153,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-padding-inline - Space beside the content, inside the width (default --bk-space-6).
  * @cssprop --bk-page-section-width-narrow - Content width of `narrow` (default --bk-width-narrow).
  * @cssprop --bk-page-section-width-default - Content width of `default` (default --bk-width-page).
+ * @cssprop --bk-page-section-width-prose - Content width of `prose` (default --bk-measure-prose, in ch of the body font size).
  * @cssprop --bk-page-section-width-wide - Content width of `wide` (default --bk-width-wide).
  *
  * @tag bk-page-section
@@ -244,6 +249,9 @@ export class BkPageSection extends LitElement {
     }
     :host([width="narrow"]) { --_bk-page-section-w: var(--bk-page-section-width-narrow, var(--bk-width-narrow)); }
     :host([width="wide"]) { --_bk-page-section-w: var(--bk-page-section-width-wide, var(--bk-width-wide)); }
+    :host([width="prose"]) { --_bk-page-section-w: var(--bk-page-section-width-prose, var(--bk-measure-prose)); }
+    /* ch is the width of a zero in the font of the element: the column is measured at the size of the body text, as <bk-prose> does. */
+    :host([width="prose"]) .inner { font-size: var(--bk-type-body); }
     :host([width="full"]) { --_bk-page-section-w: none; }
     :host([layer="base"]) { --_bk-page-section-bg: var(--bk-layer-base-bg); }
     :host([layer="sunken"]) { --_bk-page-section-bg: var(--bk-layer-sunken-bg); }

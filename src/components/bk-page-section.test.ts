@@ -3,6 +3,9 @@ import "./bk-page-hero.js";
 import "./bk-page-section.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
+import "./bk-alert.js";
+import "./bk-prose.js";
+import "./bk-stack.js";
 import "./bk-text.js";
 import type { BkPageSection } from "./bk-page-section.js";
 import { applyPalette } from "../palettes.js";
@@ -28,6 +31,22 @@ describe("bk-page-section", () => {
     expect(inner(s).width).toBe(840);
     expect(inner(s).left).toBe(380);
   });
+
+  for (const w of [1440, 480]) {
+    it(`width="prose": the alert ends where the prose lines end, at ${w}px`, async () => {
+      const host = await mount(`<bk-page-hero width="prose" heading="Terms">x</bk-page-hero><bk-page-section width="prose" heading="Terms"><bk-stack><bk-alert>A notice about the terms.</bk-alert><bk-prose><p>${"A long line of text that wraps over many lines in the reading column. ".repeat(12)}</p></bk-prose></bk-stack></bk-page-section>`);
+      host.style.width = `${w}px`;
+      const hero = host.querySelector("bk-page-hero")!;
+      const s = host.querySelector("bk-page-section")!;
+      const alert = host.querySelector("bk-alert")!, prose = host.querySelector("bk-prose")!;
+      await (hero as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+      const p = prose.shadowRoot!.querySelector("p")!;
+      const alertRect = alert.getBoundingClientRect();
+      expect(Math.abs(alertRect.right - p.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
+      expect(Math.abs(inner(hero).left - inner(s).left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(inner(hero).right - inner(s).right)).toBeLessThanOrEqual(1);
+    });
+  }
 
   it("sections of the same width line up; full runs edge to edge", async () => {
     const host = await mount(`<bk-page-section width="wide" layer="sunken">a</bk-page-section><bk-page-section width="wide">b</bk-page-section><bk-page-section width="full">c</bk-page-section>`);

@@ -37,7 +37,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @csspart media - Wrapper of the media.
  * @cssprop --bk-page-hero-bg - Background (default transparent). Put glow gradients or an image here.
  * @cssprop --bk-page-hero-fg - Text colour (default --bk-text).
- * @cssprop --bk-page-hero-width - Width of the content (default from `width`: --bk-width-page, --bk-width-narrow or --bk-width-wide).
+ * @cssprop --bk-page-hero-width - Width of the content (default from `width`: --bk-width-page, --bk-width-narrow, --bk-width-wide or --bk-measure-prose).
  * @cssprop --bk-page-hero-min-height - Minimum height of the band (default auto).
  * @cssprop --bk-page-hero-padding-block - Space above and below the content (default --bk-space-16).
  * @cssprop --bk-page-hero-padding-inline - Space beside the content, inside the width (default --bk-space-6).
@@ -72,8 +72,9 @@ export class BkPageHero extends LitElement {
   /** `center` (default): everything centred, media below. `start`: text at the start, media beside it. */
   declare align: "center" | "start";
   /** The width of the content, the same widths as `<bk-page-section>`, so the hero lines up with the bands under it:
-      `narrow`, `default` (the page width), `wide`, `full`. */
-  declare width: "narrow" | "default" | "wide" | "full";
+      `narrow`, `default` (the page width), `wide`, `prose` (a reading column of `--bk-measure-prose`, see
+      `<bk-page-section>`), `full`. */
+  declare width: "narrow" | "default" | "wide" | "prose" | "full";
 
   private slots = new SlotController(this);
 
@@ -97,6 +98,8 @@ export class BkPageHero extends LitElement {
     /* The widths of <bk-page-section>: a hero and the bands under it share their edges. */
     :host([width="narrow"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-narrow)); }
     :host([width="wide"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-wide)); }
+    :host([width="prose"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-measure-prose)); }
+    :host([width="prose"]) .inner { font-size: var(--bk-type-body); }
     :host([width="full"]) { --_bk-page-hero-w: none; }
     :host(:is([align="center"], :not([align]))) { text-align: center; }
     /* The width is the content's, the padding comes on top: the hero lines up with the sections. */

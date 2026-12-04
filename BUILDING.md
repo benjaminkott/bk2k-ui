@@ -556,6 +556,10 @@ Rules:
   workspace fills the viewport and scrolls inside.
 - A page of a site is a sequence of `bk-page-section` elements. Each section runs from edge to
   edge and holds its content in its width.
+- A reading page (a legal text, an article) is a `bk-page-section width="prose"` (and a `bk-page-hero
+  width="prose"` above it). The column is as long as a line of `bk-prose`. The head, a notice
+  (`bk-alert`) above the long text and the `bk-prose` stand in this one column and share its edges.
+  Do not put the notice in a wider width than the text.
 - The footer of a site is one `bk-page-footer` in the `footer` slot of the app shell. Do not build
   it from sections, grids and separator characters. The footer holds the brand, the link columns
   and the legal row, and it lines up with the sections of the same `width`:

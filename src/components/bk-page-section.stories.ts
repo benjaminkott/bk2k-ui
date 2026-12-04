@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
+import "./bk-alert.js";
 import "./bk-card.js";
 import "./bk-grid.js";
 import "./bk-link.js";
@@ -22,7 +23,7 @@ const meta = {
   component: "bk-page-section",
   args: { width: "default", size: "md", layer: "sunken", band: "", sticky: false, heading: "Everything between a push and production.", description: "One pipeline for the whole way.", level: 2 },
   argTypes: {
-    width: { control: "inline-radio", options: ["narrow", "default", "wide", "full"] },
+    width: { control: "inline-radio", options: ["narrow", "default", "wide", "prose", "full"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     // align acts in the Centred story.
     align: { control: false },
@@ -57,6 +58,25 @@ export const Widths: Story = {
   argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false }, size: { control: false } },
   render: () => html`${["narrow", "default", "wide", "full"].map((w, i) => html`<bk-page-section width=${w} layer=${i % 2 ? "sunken" : ""}>
     <div class="demo-box">${w}</div></bk-page-section>`)}`,
+};
+
+/**
+ * A reading width for a legal page or an article. The head, the notice and the text share one column, as long as a
+ * line of `bk-prose`.
+ */
+export const ReadingWidth: Story = {
+  name: "Reading width",
+  argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false }, size: { control: false } },
+  render: () => html`<bk-page-section width="prose" level="1" heading="Terms of use">
+    <bk-stack>
+      <bk-alert tone="info" heading="Last updated">These terms apply from 1 January 2026.</bk-alert>
+      <bk-prose>
+        <p>These terms describe how you use the service. Read them with care before you create an account. A change to the terms takes effect when the operator publishes the new version on this page.</p>
+        <p>The operator keeps the service available at all reasonable times. A short break for maintenance can happen. The operator announces a longer break in advance, as far as this is possible.</p>
+        <p>You keep the rights to the content that you add. The operator needs a licence to show this content to the users that you choose. The licence ends when you delete the content.</p>
+      </bk-prose>
+    </bk-stack>
+  </bk-page-section>`,
 };
 
 /**
