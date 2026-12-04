@@ -1,0 +1,681 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { deepActiveElement, setTriggerAria } from "../internal/anchor.js";
+import { commandOf, installCommandFallback } from "../internal/command.js";
+import { emitLifecycle } from "../internal/events.js";
+import { lockScroll, unlockScroll } from "../internal/scroll-lock.js";
+import { SlotController } from "../internal/slots.js";
+import { StateController } from "../internal/state.js";
+import { base, footerRegion, headingType } from "../internal/styles.js";
+import "./bk-button.js";
+import { resizeObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+import "../icons/set/description.js";
+import "../icons/set/drag-indicator.js";
+installCommandFallback();
+/**
+ * A modal dialog on the native `<dialog>` (top layer, focus trap, Esc, inert background).
+ *
+ * Open it with the `open` attribute or `show()`, close it with `close(value)`. Any element inside
+ * with a `data-close` attribute closes the dialog when clicked, passing its `value` attribute as
+ * the return value. That keeps footers declarative:
+ *
+ * ```html
+ * <bk-dialog heading="Delete project?" open>
+ *   <p>This cannot be undone.</p>
+ *   <bk-button slot="footer" data-close value="cancel">Cancel</bk-button>
+ *   <bk-button slot="footer" data-close value="delete" variant="solid" tone="danger">Delete</bk-button>
+ * </bk-dialog>
+ * ```
+ *
+ * A dialog that needs an answer (a destructive confirm, an error that blocks) takes `role="alert"`
+ * (or `alert`): the native dialog gets `role="alertdialog"` and the body is its description. First
+ * focus goes to the least destructive action: the `[autofocus]` element, else the button with
+ * `value="cancel"`, else the first `data-close` button. A click on the backdrop does not close it
+ * (Esc and the close button still do; add `dismissible="false"` to forbid them too). The attribute
+ * The dialog reads `role` once and removes it from the host, so the host itself does not announce as an alert.
+ *
+ * A `<form method="dialog">` in the content closes the dialog on submit, like in a native `<dialog>`. The `value`
+ * of the submit button is the return value.
+ *
+ * Esc closes the dialog. The dialog calls `preventDefault()` on that `keydown`, so the Esc handler of an app can
+ * check `defaultPrevented`.
+ *
+ * For a one-line yes/no question, use `confirmDialog()` from the same module.
+ *
+ * The dialog is behaviour plus a little chrome. Content components (a `<bk-command-menu>`, a
+ * `<bk-image-viewer>`, a form) render inline and know nothing about modality; put them in a dialog
+ * to make them modal. With `bare` the header, footer and padding go away and the slotted content
+ * fills the modal surface (palettes, viewers, custom frames); behaviour stays the same.
+ *
+ * Lifecycle events don't bubble, like the native `<dialog>`: listen on the element itself.
+ *
+ * **Without script.** The element handles invoker commands: `<button commandfor="d1" command="show-modal">`
+ * opens it, `command="close"` closes it (the button's `value` is the return value), `command="request-close"`
+ * asks it to close like Esc does (a cancelable `cancel` first), and `--show`, `--hide` and `--toggle` work too.
+ * The button gets `aria-haspopup` and `aria-expanded` (`setTriggerAria()`). Browsers without
+ * the Invoker Commands API get a small click fallback.
+ *
+ * **`floating`** makes a window that floats above the page and does not block it: non-modal (the page stays
+ * usable and in the focus order, no scrim, no scroll lock), shown with the overlay layer, at the bottom end of the viewport.
+ * The header moves it: drag it with a pointer, or use the move button in the header. The button moves the
+ * window with the arrow keys (Shift moves in larger steps) and, as the single-pointer alternative to dragging,
+ * a click on it followed by a click on the page puts the window there (Esc cancels). `resizable` adds a handle at the
+ * corner that works the same way: drag, arrow keys, or click and then click the new corner. The window
+ * stays inside the viewport. Esc closes it when focus is inside; focus goes back to where it was.
+ * With `persist-key` the dialog keeps position and size in the app state (entry `dialog:<persist-key>`).
+ *
+ * i18n keys: `moveWindow`, `resizeWindow` (names of the two handles); `move-label` and `resize-label` override them.
+ *
+ * @slot - Body content.
+ * @slot header - Custom header content instead of `heading`/`description`.
+ * @slot start - Leading content of the header, before the heading: a `<bk-icon-tile>` that shows what the dialog is about.
+ * @slot footer - Actions, at the end; block content (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the
+ *   row. Something at the start and actions at the end: `<bk-bar slot="footer">`.
+ * @csspart dialog - The native `<dialog>`.
+ * @csspart header - Header row.
+ * @csspart heading - The heading.
+ * @csspart description - The description under the heading.
+ * @csspart close - The close button.
+ * @csspart move - The move button of a `floating` dialog.
+ * @csspart resize - The resize handle of a floating dialog with `resizable`.
+ * @csspart body - The body wrapper.
+ * @csspart footer - The footer row.
+ * @cssprop --bk-dialog-width - Width (default from `size`: --bk-dialog-width-sm|md|lg).
+ * @cssprop --bk-dialog-height - Height (default fit-content; `bare` dialogs hosting viewers set it).
+ * @cssprop --bk-dialog-max-width - Upper bound of the width (default the viewport minus --bk-space-4 per side).
+ * @cssprop --bk-dialog-max-height - Max height (default the viewport minus --bk-space-8 per side).
+ * @cssprop --bk-dialog-margin - Placement in the viewport (default auto = centred).
+ * @cssprop --bk-dialog-backdrop-filter - Filter of the page behind (default none, for example var(--bk-blur-scrim)).
+ * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg).
+ * @cssprop --bk-dialog-fg - Text colour (default --bk-text).
+ * @cssprop --bk-dialog-radius - Corner radius (default --bk-radius-xl).
+ * @cssprop --bk-dialog-shadow - Shadow (default --bk-layer-modal-shadow).
+ * @cssprop --bk-dialog-border - Border (default 1px solid --bk-layer-modal-border).
+ * @cssprop --bk-dialog-padding - Inner padding (default --bk-space-6).
+ * @cssprop --bk-dialog-gap - Space between header, body and footer (default --bk-space-4).
+ * @cssprop --bk-dialog-backdrop - Backdrop colour (default --bk-scrim).
+ * @cssprop --bk-dialog-floating-shadow - Shadow of a `floating` dialog (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-dialog-floating-min-width - Smallest width of a floating dialog (default --bk-popup-width-sm).
+ * @cssprop --bk-dialog-floating-offset - Distance from the viewport edge at first (default --bk-space-4).
+ * @cssprop --bk-dialog-heading-size - Heading size (default --bk-type-h3).
+ * @fires {CustomEvent<DialogCloseDetail>} close - After the dialog closed; `event.detail.returnValue` says how. A CustomEvent that does not bubble.
+ * @fires {Event} cancel - Before closing by Esc, backdrop, close button or a `data-close` button with `value="cancel"`; cancelable to keep it open. Does not bubble.
+ * @fires {Event} open - After the dialog opened. Does not bubble.
+ *
+ * @keyboard Escape - Close the dialog (fires a cancelable `cancel`; not with `dismissible="false"`).
+ * @keyboard Tab, Shift + Tab - Move focus inside the dialog; it does not leave it (not with `floating`).
+ * @keyboard Arrow keys - On the move button or the resize handle of a floating dialog: move or resize it (Shift: larger steps).
+ * @a11y A native modal `<dialog>` in the top layer: the page behind is inert. It takes its name from `heading`. First focus goes to the `[autofocus]` element, else the first field; an alert dialog (`role="alert"`) is an `alertdialog` and focuses the least destructive action. On close, focus returns to the element that opened it.
+ * @tag bk-dialog
+ */
+export class BkDialog extends LitElement {
+    static properties = {
+        open: { type: Boolean, reflect: true },
+        heading: {},
+        level: { type: Number },
+        description: {},
+        bare: { type: Boolean, reflect: true },
+        size: { reflect: true, useDefault: true },
+        dismissible: { type: Boolean },
+        alert: { type: Boolean, reflect: true },
+        closeLabel: { attribute: "close-label" },
+        floating: { type: Boolean, reflect: true },
+        resizable: { type: Boolean, reflect: true },
+        persistKey: { attribute: "persist-key" },
+        moveLabel: { attribute: "move-label" },
+        resizeLabel: { attribute: "resize-label" },
+        placing: { state: true },
+    };
+    /** Return value of the last close. */
+    returnValue = "";
+    constructor() {
+        super();
+        this.open = false;
+        this.heading = "";
+        this.level = 2;
+        this.bare = false;
+        this.description = "";
+        this.size = "md";
+        this.dismissible = true;
+        this.alert = false;
+        this.closeLabel = "";
+        this.floating = false;
+        this.resizable = false;
+        this.placing = null;
+        this.addEventListener("command", (e) => this.onCommand(e));
+        this.addEventListener("submit", (e) => this.onSubmit(e));
+        this.addEventListener("click", (e) => {
+            const trigger = e.composedPath().find((n) => n instanceof Element && n.hasAttribute?.("data-close"));
+            if (!trigger || !this.contains(trigger))
+                return;
+            const value = trigger.getAttribute("value") ?? "";
+            // A cancel button asks like Esc does: a guard (`bk-form-guard`) can keep the dialog open.
+            if (value === "cancel" && !emitLifecycle(this, "cancel", true))
+                return;
+            this.close(value);
+        });
+    }
+    static get observedAttributes() {
+        return [...super.observedAttributes, "role"];
+    }
+    attributeChangedCallback(name, old, value) {
+        // role="alert" sets `alert` and leaves the host: a role on the host would announce the whole dialog as a live region.
+        if (name === "role") {
+            if (value === "alert" || value === "alertdialog") {
+                this.alert = true;
+                this.removeAttribute("role");
+            }
+            return;
+        }
+        // dismissible="false" in markup means false.
+        if (name === "dismissible") {
+            this.dismissible = value !== "false" && value !== null;
+            return;
+        }
+        super.attributeChangedCallback(name, old, value);
+    }
+    static styles = [base, footerRegion, css `
+    :host { display: contents; }
+    dialog {
+      --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-md));
+      --_bk-dialog-pad: var(--bk-dialog-padding, var(--bk-space-6));
+      width: min(var(--_bk-dialog-w), var(--bk-dialog-max-width, calc(100% - 2 * var(--bk-space-4))));
+      max-width: none; /* the width above is capped already; the UA cap of a modal dialog (100% - 2em - 6px) would cut it */
+      max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--bk-space-8)));
+      padding: 0; margin: var(--bk-dialog-margin, auto); display: none; flex-direction: column; overflow: hidden;
+      height: var(--bk-dialog-height, fit-content);
+      background: var(--bk-dialog-bg, var(--bk-layer-modal-bg)); color: var(--bk-dialog-fg, var(--bk-text));
+      --bk-ground: var(--bk-dialog-bg, var(--bk-layer-modal-bg)); --bk-ground-tint: transparent;
+      border: var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-modal-border)); border-radius: var(--bk-dialog-radius, var(--bk-radius-xl));
+      box-shadow: var(--bk-dialog-shadow, var(--bk-layer-modal-shadow)); font-family: var(--bk-font);
+      opacity: 0; translate: 0 var(--bk-space-2); scale: 0.98;
+      transition: opacity var(--bk-duration) var(--bk-ease), translate var(--bk-duration) var(--bk-ease), scale var(--bk-duration) var(--bk-ease),
+        overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
+    }
+    :host([size="sm"]) dialog { --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-sm)); }
+    :host([size="lg"]) dialog { --_bk-dialog-w: var(--bk-dialog-width, var(--bk-dialog-width-lg)); }
+    /* Full: a margin all round, never less than the safe area of the device. */
+    :host([size="full"]) dialog {
+      --_bk-dialog-full-x: max(var(--bk-space-6), var(--bk-safe-start), var(--bk-safe-end));
+      --_bk-dialog-full-y: max(var(--bk-space-6), var(--bk-safe-top), var(--bk-safe-bottom));
+      width: calc(100% - 2 * var(--_bk-dialog-full-x)); height: calc(100dvh - 2 * var(--_bk-dialog-full-y)); max-height: none;
+    }
+    dialog[open] { display: flex; opacity: 1; translate: 0 0; scale: 1; }
+    dialog:focus { outline: none; } /* it only takes focus as a fallback target; no UA ring around the whole dialog */
+    @starting-style { dialog[open] { opacity: 0; translate: 0 var(--bk-space-2); scale: 0.98; } }
+    dialog::backdrop {
+      background: var(--bk-dialog-backdrop, var(--bk-scrim)); backdrop-filter: var(--bk-dialog-backdrop-filter, none); opacity: 0;
+      transition: opacity var(--bk-duration), overlay var(--bk-duration) allow-discrete, display var(--bk-duration) allow-discrete;
+    }
+    dialog[open]::backdrop { opacity: 1; }
+    @starting-style { dialog[open]::backdrop { opacity: 0; } }
+
+    /* floating: a window above the page. Not modal: no backdrop; the overlay layer, not the modal one. */
+    :host([floating]) dialog {
+      --_bk-dialog-float: var(--bk-dialog-floating-offset, var(--bk-space-4));
+      position: fixed; inset: auto; margin: 0;
+      inset-block-end: max(var(--_bk-dialog-float), var(--bk-safe-bottom)); inset-inline-end: max(var(--_bk-dialog-float), var(--bk-safe-end));
+      min-width: min(var(--bk-dialog-floating-min-width, var(--bk-popup-width-sm)), 100%);
+      max-height: var(--bk-dialog-max-height, calc(100dvh - 2 * var(--_bk-dialog-float)));
+      background: var(--bk-dialog-bg, var(--bk-layer-overlay-bg));
+      border: var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-overlay-border));
+      box-shadow: var(--bk-dialog-floating-shadow, var(--bk-layer-overlay-shadow));
+    }
+    /* A window does not slide or scale: its box stays where the pointer and the keys put it. */
+    :host([floating]) dialog, :host([floating]) dialog[open] { translate: none; scale: none; z-index: var(--bk-z-dropdown); }
+    @starting-style { :host([floating]) dialog[open] { translate: none; scale: none; } }
+    :host([floating]) dialog[data-placed] { inset: auto; left: var(--_bk-dialog-fx); top: var(--_bk-dialog-fy); }
+    :host([floating]) dialog[data-sized] { width: var(--_bk-dialog-fw); height: var(--_bk-dialog-fh); max-height: none; }
+    :host([floating]) .header { cursor: grab; touch-action: none; user-select: none; }
+    :host([floating]) .header.dragging { cursor: grabbing; }
+    .move { margin-block-start: calc(-1 * var(--bk-space-1-5)); margin-inline-start: calc(-1 * var(--bk-space-2)); }
+    .move[aria-pressed="true"], .resize[data-pressed] { background: var(--bk-selected); }
+    .resize {
+      position: absolute; inset-block-end: 0; inset-inline-end: 0; z-index: 1; inline-size: var(--bk-target-min); block-size: var(--bk-target-min);
+      padding: 0; border: 0; background: none; color: var(--bk-text-faint); cursor: nwse-resize; touch-action: none;
+      border-end-end-radius: var(--bk-dialog-radius, var(--bk-radius-xl));
+    }
+    .resize::before { content: ""; position: absolute; inset: auto var(--bk-space-1) var(--bk-space-1) auto; inline-size: var(--bk-space-2); block-size: var(--bk-space-2); border-inline-end: calc(2 * var(--bk-border-width)) solid currentColor; border-block-end: calc(2 * var(--bk-border-width)) solid currentColor; }
+    .resize:focus { outline: none; }
+    .resize:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    @media (hover: hover) { .resize:hover { color: var(--bk-text-muted); } }
+    .header { display: flex; align-items: flex-start; gap: var(--bk-space-3); padding: var(--_bk-dialog-pad); padding-bottom: 0; }
+    .titles { flex: 1; min-width: 0; display: grid; gap: var(--bk-space-1); }
+    ::slotted([slot="start"]) { flex: none; }
+    /*
+     * A heading alone: the start visual, the heading's first line and the close button share one middle line; a heading
+     * that wraps runs on below it. The first row is as high as the taller of the start visual and that line. CSS can't
+     * read the start visual's height: the dialog measures it into --_bk-dialog-start. With a description the titles are the
+     * taller part: everything starts at the top.
+     */
+    .lead, .end { display: contents; }
+    .header.single {
+      --_bk-dialog-lh: round(up, calc(var(--bk-dialog-heading-size, var(--bk-type-h3)) * var(--bk-leading-heading)), 1px);
+      --_bk-dialog-row: max(var(--_bk-dialog-start, 0px), var(--_bk-dialog-lh));
+    }
+    .header.single .lead, .header.single .end { display: flex; align-items: center; flex: none; block-size: var(--_bk-dialog-row); }
+    .header.single .titles { padding-block-start: calc((var(--_bk-dialog-row) - var(--_bk-dialog-lh)) / 2); }
+    .header.single .close { margin-block-start: 0; }
+    .heading {
+      margin: 0; font-size: var(--bk-dialog-heading-size, var(--bk-type-h3)); font-weight: var(--bk-weight-heading, var(--bk-weight-semibold)); ${headingType}
+      line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); text-wrap-style: var(--bk-heading-wrap);
+    }
+    .desc { margin: 0; text-wrap-style: var(--bk-body-wrap); color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body); }
+    .close { margin: calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-2)) 0 0; }
+    .body {
+      position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad);
+      color: var(--bk-text-muted); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
+    }
+    .footer {
+      display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--bk-space-cluster);
+      padding: var(--bk-dialog-gap, var(--bk-space-4)) var(--_bk-dialog-pad) var(--_bk-dialog-pad);
+    }
+    /* The space above the footer belongs to the footer: a body that scrolls does not run up to the buttons. */
+    .body.has-footer { padding-block-end: 0; }
+    .header-empty { padding: 0; }
+    :host([bare]) .header, :host([bare]) .footer { display: none; }
+    :host([bare]) .body { padding: 0; display: flex; flex-direction: column; color: inherit; overflow: hidden; }
+    :host([bare]) ::slotted(:not([slot])) { flex: 1; min-height: 0; }
+  `];
+    i18n = new LocalizeController(this);
+    get dialog() {
+        return this.renderRoot?.querySelector("dialog") ?? null;
+    }
+    slots = new SlotController(this);
+    /** The start visual's height, for the header's first row (see the styles); it changes with the text size. */
+    startSize = resizeObserver(() => this.measureStart());
+    measureStart() {
+        const start = this.renderRoot.querySelector('slot[name="start"]')?.assignedElements()[0];
+        this.startSize.disconnect();
+        if (start)
+            this.startSize.observe(start);
+        this.renderRoot.querySelector(".header")?.style.setProperty("--_bk-dialog-start", `${start?.getBoundingClientRect().height ?? 0}px`);
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.startSize.disconnect();
+        unlockScroll(this);
+        this.stopPlacing();
+        window.removeEventListener("resize", this.onViewport);
+    }
+    /** Opens the dialog: modal, or non-modal with `floating`. */
+    show() {
+        this.open = true;
+    }
+    /** Whether it opens non-modal. A drawer is always modal. */
+    get nonModal() {
+        return this.floating;
+    }
+    /** The button of the last invoker command (`commandfor`), which gets the trigger ARIA. */
+    commandSource = null;
+    /** The element that had focus before a non-modal dialog opened. */
+    opener = null;
+    onCommand(e) {
+        const { command, source } = commandOf(e);
+        switch (command) {
+            case "show-modal":
+            case "--show":
+                this.commandSource = source;
+                this.show();
+                break;
+            case "--toggle":
+                this.commandSource = source;
+                if (this.open)
+                    this.close(source?.getAttribute("value") ?? "");
+                else
+                    this.show();
+                break;
+            case "close":
+            case "--hide":
+                this.close(source?.getAttribute("value") ?? "");
+                break;
+            case "request-close":
+                this.dismiss();
+                break;
+            default:
+                return;
+        }
+        this.syncCommandSource();
+    }
+    syncCommandSource() {
+        if (this.commandSource)
+            setTriggerAria(this.commandSource, { haspopup: "dialog", expanded: this.open });
+    }
+    /** Closes the dialog; `returnValue` lands in the `close` event. */
+    close(returnValue = "") {
+        this.returnValue = returnValue;
+        this.open = false;
+    }
+    updated(changed) {
+        const d = this.dialog;
+        if (!d || !changed.has("open"))
+            return;
+        if (this.open && !d.open) {
+            if (this.nonModal) {
+                this.opener = deepActiveElement();
+                d.show();
+                this.restoreFloating();
+                window.addEventListener("resize", this.onViewport, { passive: true });
+            }
+            else {
+                d.showModal();
+                lockScroll(this);
+            }
+            this.focusFirst();
+            this.syncCommandSource();
+            emitLifecycle(this, "open");
+        }
+        else if (!this.open && changed.get("open") === true) {
+            const hadFocus = this.nonModal && d.contains(deepActiveElement());
+            if (d.open)
+                d.close();
+            unlockScroll(this);
+            this.stopPlacing();
+            window.removeEventListener("resize", this.onViewport);
+            if (hadFocus && this.opener instanceof HTMLElement && this.opener.isConnected)
+                this.opener.focus({ preventScroll: true });
+            this.opener = null;
+            this.syncCommandSource();
+            // Like the native <dialog> close: stays on the element. A CustomEvent so the return value travels with it.
+            this.dispatchEvent(new CustomEvent("close", { detail: { returnValue: this.returnValue } }));
+        }
+    }
+    /**
+     * Focus the [autofocus] child, else (alert) the cancel button, else the first field in the body,
+     * else the dialog itself (not the close button).
+     */
+    focusFirst() {
+        const target = this.querySelector("[autofocus]")
+            ?? (this.alert ? this.querySelector('[data-close][value="cancel"]') ?? this.querySelector("[data-close]") : null)
+            ?? this.querySelector("bk-input-text, bk-select, input, select, textarea");
+        if (!target)
+            return this.dialog?.focus();
+        target.focus();
+        // A dialog built and opened in one task has no rendered buttons yet and a hidden footer: try again once they are there.
+        // (the dialog itself holds focus meanwhile)
+        if (document.activeElement !== target) {
+            void this.updateComplete.then(() => requestAnimationFrame(() => { if (this.open && document.activeElement === this)
+                target.focus(); }));
+        }
+    }
+    /** Esc, backdrop or close button. */
+    dismiss() {
+        if (!this.dismissible)
+            return;
+        if (!emitLifecycle(this, "cancel", true))
+            return;
+        this.close("");
+    }
+    /**
+     * Esc: the dialog consumes the key with `preventDefault()`, so the handler of an app can check `defaultPrevented`.
+     * Content that consumed the key first (an open list) keeps the dialog open. The native close request does not start.
+     */
+    onKeydown(e) {
+        if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !this.open)
+            return;
+        e.preventDefault();
+        if (this.placing)
+            this.stopPlacing();
+        else
+            this.dismiss();
+    }
+    /**
+     * A `<form method="dialog">` in the content closes the dialog on submit, like in a native `<dialog>`.
+     * The value of the submit button is the return value. The native dialog is in the shadow root, so the platform does not do it.
+     */
+    onSubmit(e) {
+        const form = e.target;
+        if (e.defaultPrevented || !(form instanceof HTMLFormElement) || !this.open)
+            return;
+        const submitter = e.submitter;
+        const method = submitter?.hasAttribute("formmethod") ? submitter.formMethod : form.method;
+        if (method !== "dialog")
+            return;
+        e.preventDefault();
+        this.close(submitter?.value ?? "");
+    }
+    onCancel(e) {
+        // Only the dialog's own cancel (Esc); `cancel` also bubbles up from slotted content such as file inputs.
+        if (e.target !== this.dialog)
+            return;
+        e.preventDefault(); // We decide, so a cancelled `cancel` keeps it open and state stays in sync.
+        this.dismiss();
+    }
+    /** The native dialog closed on its own (for example `requestClose()` without a cancelable cancel): sync the state. */
+    onNativeClose(e) {
+        if (e.target !== this.dialog)
+            return;
+        if (this.open)
+            this.close("");
+    }
+    onBackdrop(e) {
+        if (this.alert)
+            return; // an alert needs an answer: no light dismiss
+        if (e.target !== this.dialog)
+            return;
+        const r = this.dialog.getBoundingClientRect();
+        const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (!inside)
+            this.dismiss();
+    }
+    // ---- floating: move and resize --------------------------------------------------------------
+    floatState = new StateController(this, () => this.floating && this.persistKey && `dialog:${this.persistKey}`);
+    /** A pointer gesture ended in a move, so the click that follows must not start the click-to-place mode. */
+    dragged = false;
+    stopPlace;
+    /** Keeps the window in the viewport after a resize of the window. */
+    onViewport = () => {
+        const d = this.dialog;
+        if (d?.hasAttribute("data-placed"))
+            this.place(d.getBoundingClientRect().left, d.getBoundingClientRect().top);
+    };
+    /** Applies the stored position and size, before the dialog shows. */
+    restoreFloating() {
+        const s = this.floatState.value;
+        const d = this.dialog;
+        if (!s || !d)
+            return;
+        if (s.width && s.height)
+            this.applySize(s.width, s.height);
+        this.place(s.x, s.y);
+    }
+    /** Puts the window's top-left corner at x, y, inside the viewport. */
+    place(x, y) {
+        const d = this.dialog;
+        if (!d)
+            return;
+        const w = d.offsetWidth;
+        const h = d.offsetHeight;
+        const left = Math.round(Math.max(0, Math.min(x, document.documentElement.clientWidth - w)));
+        const top = Math.round(Math.max(0, Math.min(y, window.innerHeight - h)));
+        d.style.setProperty("--_bk-dialog-fx", `${left}px`);
+        d.style.setProperty("--_bk-dialog-fy", `${top}px`);
+        d.setAttribute("data-placed", "");
+    }
+    applySize(width, height) {
+        const d = this.dialog;
+        if (!d)
+            return;
+        d.style.setProperty("--_bk-dialog-fw", `${Math.round(width)}px`);
+        d.style.setProperty("--_bk-dialog-fh", `${Math.round(height)}px`);
+        d.setAttribute("data-sized", "");
+    }
+    saveFloating() {
+        const d = this.dialog;
+        if (!d || !this.persistKey)
+            return;
+        const r = d.getBoundingClientRect();
+        this.floatState.set({ x: Math.round(r.left), y: Math.round(r.top), ...(d.hasAttribute("data-sized") ? { width: Math.round(r.width), height: Math.round(r.height) } : {}) });
+    }
+    /** A pointer drag that starts on the header (not on a button, a link or a field) moves the window; the move button also drags. */
+    onHeaderDown = (e) => {
+        if (!this.nonModal || e.button !== 0)
+            return;
+        const origin = e.composedPath()[0];
+        const control = origin.closest?.("button, bk-button, a, input, select, textarea");
+        if (control && !control.matches(".move"))
+            return;
+        const d = this.dialog;
+        const header = e.currentTarget;
+        const r = d.getBoundingClientRect();
+        const start = { x: e.clientX, y: e.clientY };
+        this.dragged = false;
+        const move = (ev) => {
+            if (ev.pointerId !== e.pointerId)
+                return;
+            if (!this.dragged && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4)
+                return;
+            if (!this.dragged) {
+                this.dragged = true;
+                header.classList.add("dragging");
+            }
+            this.place(r.left + ev.clientX - start.x, r.top + ev.clientY - start.y);
+        };
+        const end = (ev) => {
+            if (ev.pointerId !== e.pointerId)
+                return;
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", end);
+            window.removeEventListener("pointercancel", end);
+            header.classList.remove("dragging");
+            if (this.dragged)
+                this.saveFloating();
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", end);
+        window.addEventListener("pointercancel", end);
+    };
+    onResizeDown = (e) => {
+        if (e.button !== 0)
+            return;
+        const d = this.dialog;
+        const r = d.getBoundingClientRect();
+        this.dragged = false;
+        const move = (ev) => {
+            if (ev.pointerId !== e.pointerId)
+                return;
+            this.dragged = true;
+            this.resizeTo(r.left, r.top, r.width + ev.clientX - e.clientX, r.height + ev.clientY - e.clientY);
+        };
+        const end = (ev) => {
+            if (ev.pointerId !== e.pointerId)
+                return;
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", end);
+            window.removeEventListener("pointercancel", end);
+            if (this.dragged)
+                this.saveFloating();
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", end);
+        window.addEventListener("pointercancel", end);
+    };
+    /** Sizes the window, keeping its corner at left, top and its far edges in the viewport. */
+    resizeTo(left, top, width, height) {
+        const w = Math.max(0, Math.min(width, document.documentElement.clientWidth - left));
+        const h = Math.max(0, Math.min(height, window.innerHeight - top));
+        this.place(left, top);
+        this.applySize(w, h);
+    }
+    onMoveKey = (e) => {
+        const step = e.shiftKey ? 10 : 1;
+        const unit = parseFloat(getComputedStyle(this).fontSize) || 16;
+        const dx = { ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0;
+        const dy = { ArrowUp: -1, ArrowDown: 1 }[e.key] ?? 0;
+        if (!dx && !dy)
+            return;
+        e.preventDefault();
+        const r = this.dialog.getBoundingClientRect();
+        this.place(r.left + dx * step * unit, r.top + dy * step * unit);
+        this.saveFloating();
+    };
+    onResizeKey = (e) => {
+        const step = e.shiftKey ? 10 : 1;
+        const unit = parseFloat(getComputedStyle(this).fontSize) || 16;
+        const dx = { ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0;
+        const dy = { ArrowUp: -1, ArrowDown: 1 }[e.key] ?? 0;
+        if (!dx && !dy)
+            return;
+        e.preventDefault();
+        const r = this.dialog.getBoundingClientRect();
+        this.resizeTo(r.left, r.top, r.width + dx * step * unit, r.height + dy * step * unit);
+        this.saveFloating();
+    };
+    onMoveClick = () => {
+        if (this.dragged)
+            return void (this.dragged = false);
+        this.startPlacing("move");
+    };
+    onResizeClick = () => {
+        if (this.dragged)
+            return void (this.dragged = false);
+        this.startPlacing("resize");
+    };
+    /** The single-pointer alternative to dragging: a click on the handle, then a click on the page. */
+    startPlacing(mode) {
+        if (this.placing === mode)
+            return this.stopPlacing();
+        this.stopPlacing();
+        this.placing = mode;
+        const handler = (e) => {
+            const onHandle = e.composedPath().some((n) => n instanceof Element && (n.matches?.(".move, .resize")) && this.renderRoot.contains(n));
+            if (onHandle)
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            const r = this.dialog.getBoundingClientRect();
+            const bar = this.renderRoot.querySelector(".header")?.offsetHeight ?? 0;
+            if (mode === "move")
+                this.place(e.clientX - r.width / 2, e.clientY - bar / 2);
+            else
+                this.resizeTo(r.left, r.top, e.clientX - r.left, e.clientY - r.top);
+            this.saveFloating();
+            this.stopPlacing();
+            // The click that follows the pointerdown must not reach the page either.
+            const swallow = (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+            };
+            document.addEventListener("click", swallow, { capture: true, once: true });
+            setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 100);
+        };
+        document.addEventListener("pointerdown", handler, { capture: true });
+        this.stopPlace = () => document.removeEventListener("pointerdown", handler, { capture: true });
+    }
+    stopPlacing() {
+        this.stopPlace?.();
+        this.stopPlace = undefined;
+        this.placing = null;
+    }
+    render() {
+        const hasHeader = this.heading || this.description || this.dismissible || this.slots.has("start");
+        // A bare dialog shows no heading; `heading` becomes its aria-label.
+        const bareName = this.bare ? this.heading || undefined : undefined;
+        return html `<dialog part="dialog" tabindex="-1" role=${this.alert ? "alertdialog" : nothing} aria-labelledby=${this.heading && !this.bare ? "heading" : nothing}
+        aria-label=${bareName ?? nothing}
+        aria-describedby=${this.description && !this.bare ? "desc" : this.alert && !this.bare ? "body" : nothing} @cancel=${this.onCancel} @close=${this.onNativeClose} @click=${this.onBackdrop} @keydown=${this.onKeydown}>
+      <div class="header ${hasHeader ? "" : "header-empty"} ${this.description || this.slots.has("header") ? "" : "single"}" part="header" @pointerdown=${this.onHeaderDown}>
+        ${this.nonModal && !this.bare ? html `<bk-button variant="ghost" class="move" part="move" icon="drag-indicator" size="sm" label=${this.moveLabel || this.i18n.t("moveWindow")}
+          aria-pressed=${this.placing === "move" ? "true" : "false"} @click=${this.onMoveClick} @keydown=${this.onMoveKey}></bk-button>` : nothing}
+        <span class="lead"><slot name="start" @slotchange=${this.measureStart}></slot></span>
+        <div class="titles">
+          <slot name="header">
+            ${this.heading ? html `<div class="heading" id="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>` : nothing}
+            ${this.description ? html `<p class="desc" id="desc" part="description">${this.description}</p>` : nothing}
+          </slot>
+        </div>
+        ${this.dismissible && !this.bare ? html `<span class="end"><bk-button variant="ghost" class="close" part="close" icon="close" size="sm" label=${this.closeLabel || this.i18n.t("close")} @click=${() => this.dismiss()}></bk-button></span>` : nothing}
+      </div>
+      <div class="body ${this.slots.has("footer") ? "has-footer" : ""}" part="body" id="body"><slot></slot></div>
+      <div class="footer" part="footer" ?hidden=${!this.slots.has("footer")}><slot name="footer"></slot></div>
+      ${this.nonModal && this.resizable ? html `<button class="resize" part="resize" type="button" aria-label=${this.resizeLabel || this.i18n.t("resizeWindow")}
+        aria-pressed=${this.placing === "resize" ? "true" : "false"} ?data-pressed=${this.placing === "resize"}
+        @pointerdown=${this.onResizeDown} @click=${this.onResizeClick} @keydown=${this.onResizeKey}></button>` : nothing}
+    </dialog>`;
+    }
+}
+define("bk-dialog", BkDialog);
+//# sourceMappingURL=bk-dialog.js.map

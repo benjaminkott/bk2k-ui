@@ -1,0 +1,33 @@
+import { brandIcons } from "./brands.js";
+/**
+ * Icon registry. Icons are SVG strings keyed by name; <bk-icon name="..."> looks them up here.
+ * Each icon of the core set is a module of its own (`@bk2k/ui/icons/<name>.js`) that registers it: a component
+ * imports the icons that it draws, an app the icons that its markup names, or `@bk2k/ui/icons/core.js` for all of
+ * them. The brand marks (src/icons/brands.ts: `windows`, `linux`) are always registered. Apps add their own icons, for
+ * example straight from Material Symbols:
+ *
+ *   import rocket from "@material-symbols/svg-400/rounded/rocket_launch.svg?raw";
+ *   registerIcons({ rocket });
+ *
+ * Any SVG works; draw it with `currentColor` or leave fill unset.
+ */
+const icons = new Map(Object.entries(brandIcons));
+const listeners = new Set();
+export function registerIcons(map) {
+    for (const [name, svg] of Object.entries(map))
+        icons.set(name, svg);
+    for (const fn of listeners)
+        fn();
+}
+export function getIcon(name) {
+    return icons.get(name);
+}
+export function iconNames() {
+    return [...icons.keys()].sort();
+}
+/** Called after registerIcons(), so icons rendered before their registration update. */
+export function onIconsChanged(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+}
+//# sourceMappingURL=registry.js.map

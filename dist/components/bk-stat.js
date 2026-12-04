@@ -1,0 +1,177 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { base, srOnly } from "../internal/styles.js";
+import { SlotController } from "../internal/slots.js";
+import { adoptChartTokens } from "../charts/chart-tokens.js";
+import { chartT } from "../charts/i18n.js";
+import { deltaDirection, deltaTone, formatDelta, formatFigure } from "../internal/delta.js";
+import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/trending-down.js";
+import "../icons/set/trending-up.js";
+// end of icons
+adoptChartTokens();
+/**
+ * A KPI: the stat-tile / hero-number form of the dataviz references, for a single current value
+ * where a chart would be a one-bar bar chart.
+ *
+ * Label (sentence case, no colon), value (proportional figures in full: 242,118;
+ * `notation="compact"` shortens to 242.1K), optional unit, a signed delta against a named period
+ * with a trend icon and text, a note, and a `chart` slot for a sparkline or meter.
+ *
+ * ```html
+ * <bk-stat label="Monthly active users" value="12940" delta="0.084" delta-format='{"style":"percent"}'
+ *   delta-label="vs September"><bk-chart-sparkline slot="chart" label="Monthly active users" .values=${trend}></bk-chart-sparkline></bk-stat>
+ * ```
+ *
+ * The delta's colour says whether the change is good: up is good by default, `inverted` for
+ * measures where down is good (costs, latency, error rate). Status colours carry that meaning only
+ * here, always with the icon and a word for screen readers, never colour alone. `variant="chip"`
+ * puts the change on a soft tone pill, for dense tiles where it has to stand out. `size="lg"` is
+ * the hero figure (≥ 48px); use exactly one per view.
+ *
+ * `order="value-first"` puts the figure above the label (a big number with its name under it);
+ * `order="delta-first"` puts the change on top, then the figure, then the label.
+ * `tone` colours the value (a figure that needs attention), always with words that say why.
+ * The `start` slot takes a visual before the figures, such as a `<bk-icon-tile>`.
+ *
+ * Content, no surface: put tiles in a `<bk-surface>` or `<bk-card>`, rows of them in
+ * `<bk-stat-group>` or `<bk-grid>`.
+ *
+ * @tag bk-stat
+ * @slot - Note under the value (instead of `note`).
+ * @slot start - A visual before the figures (an icon tile).
+ * @slot chart - A sparkline or meter under the figures.
+ * @csspart start - The box around the `start` slot.
+ * @csspart label - The label.
+ * @csspart value - The value.
+ * @csspart unit - The unit.
+ * @csspart delta - The delta row.
+ * @csspart change - The signed change inside the delta row.
+ * @csspart note - The note.
+ * @csspart chart - The box around the `chart` slot.
+ * @cssprop --bk-stat-gap - Space between the rows (default --bk-space-1).
+ * @cssprop --bk-stat-start-gap - Space between the `start` slot and the figures (default --bk-space-3).
+ * @cssprop --bk-stat-label-color - Label colour (default --bk-text-muted).
+ * @cssprop --bk-stat-label-size - Label size (default --bk-type-small).
+ * @cssprop --bk-stat-value-color - Value colour (default --bk-text; with `tone` --bk-{tone}-text).
+ * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size).
+ * @cssprop --bk-stat-value-weight - Value weight (default --bk-weight-semibold).
+ * @cssprop --bk-stat-good - Colour of a good change (default --bk-success-text).
+ * @cssprop --bk-stat-bad - Colour of a bad change (default --bk-danger-text).
+ * @cssprop --bk-stat-flat - Colour of no change (default --bk-text-muted).
+ * @cssprop --bk-stat-good-bg - Pill of a good change in `variant="chip"` (default --bk-success-soft).
+ * @cssprop --bk-stat-bad-bg - Pill of a bad change in `variant="chip"` (default --bk-danger-soft).
+ * @cssprop --bk-stat-flat-bg - Pill of no change in `variant="chip"` (default --bk-surface-3).
+ * @cssprop --bk-stat-chip-radius - Pill radius (default --bk-radius-full).
+ * @cssprop --bk-stat-chip-padding - Pill padding (default 0 --bk-space-1-5).
+ */
+export class BkStat extends LitElement {
+    static properties = {
+        label: {},
+        value: {},
+        unit: {},
+        valueFormat: { attribute: "value-format", type: Object },
+        notation: { reflect: true, useDefault: true },
+        variant: { reflect: true, useDefault: true },
+        delta: { type: Number },
+        deltaFormat: { attribute: "delta-format", type: Object },
+        deltaLabel: { attribute: "delta-label" },
+        inverted: { type: Boolean, reflect: true },
+        note: {},
+        size: { reflect: true, useDefault: true },
+        order: { reflect: true, useDefault: true },
+        tone: { reflect: true },
+    };
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    constructor() {
+        super();
+        this.label = "";
+        this.inverted = false;
+        this.size = "md";
+        this.notation = "standard";
+        this.variant = "default";
+        this.order = "label-first";
+    }
+    static styles = [base, srOnly, css `
+    :host { display: block; min-width: 0; --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h2)); }
+    :host([size="sm"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h3)); }
+    :host([size="lg"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-chart-hero-size)); }
+    /* The stat fills a host that a row makes taller than its content: the charts of one row stand on one line. */
+    .root { display: flex; align-items: center; gap: var(--bk-stat-start-gap, var(--bk-space-3)); min-width: 0; block-size: 100%; }
+    .start { display: flex; flex: none; }
+    .stat { flex: 1; align-self: stretch; display: flex; flex-direction: column; gap: var(--bk-stat-gap, var(--bk-space-1)); min-width: 0; }
+    .label { font-size: var(--bk-stat-label-size, var(--bk-type-small)); color: var(--bk-stat-label-color, var(--bk-text-muted)); line-height: var(--bk-line-height-tight); }
+    .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--bk-space-1); min-width: 0; }
+    .value {
+      font-size: var(--_bk-stat-size); font-weight: var(--bk-stat-value-weight, var(--bk-weight-semibold));
+      line-height: var(--bk-leading-solid); letter-spacing: var(--bk-tracking-heading); color: var(--bk-stat-value-color, var(--bk-text));
+      font-variant-numeric: proportional-nums;
+    }
+    :host([size="lg"]) .value { letter-spacing: var(--bk-tracking-display); }
+    :host([tone="accent"]) { --bk-stat-value-color: var(--bk-accent-text); }
+    :host([tone="info"]) { --bk-stat-value-color: var(--bk-info-text); }
+    :host([tone="success"]) { --bk-stat-value-color: var(--bk-success-text); }
+    :host([tone="warning"]) { --bk-stat-value-color: var(--bk-warning-text); }
+    :host([tone="danger"]) { --bk-stat-value-color: var(--bk-danger-text); }
+    :host([tone="attention"]) { --bk-stat-value-color: var(--bk-attention-text); }
+    /* The line of the unit is not taller than the value: a stat with a unit is as tall as one without. */
+    .unit { font-size: var(--bk-type-small); line-height: var(--bk-leading-solid); color: var(--bk-text-muted); }
+    :host([size="lg"]) .unit { font-size: var(--bk-type-lead); }
+    .delta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--bk-space-1); font-size: var(--bk-type-small); line-height: var(--bk-line-height-tight); }
+    .change { display: inline-flex; align-items: center; gap: var(--bk-space-0); font-weight: var(--bk-weight-medium); font-variant-numeric: tabular-nums; }
+    .good { color: var(--bk-stat-good, var(--bk-success-text)); }
+    .bad { color: var(--bk-stat-bad, var(--bk-danger-text)); }
+    .flat { color: var(--bk-stat-flat, var(--bk-text-muted)); }
+    :host([variant="chip"]) .change { padding: var(--bk-stat-chip-padding, 0 var(--bk-space-1-5)); border-radius: var(--bk-stat-chip-radius, var(--bk-radius-full)); font-size: var(--bk-text-xs); }
+    :host([variant="chip"]) .good { background: var(--bk-stat-good-bg, var(--bk-success-soft)); }
+    :host([variant="chip"]) .bad { background: var(--bk-stat-bad-bg, var(--bk-danger-soft)); }
+    :host([variant="chip"]) .flat { background: var(--bk-stat-flat-bg, var(--bk-surface-3)); }
+    .period { color: var(--bk-text-muted); }
+    .note { font-size: var(--bk-text-xs); color: var(--bk-text-muted); }
+    .chart { margin-block-start: auto; padding-block-start: var(--bk-space-1); min-width: 0; }
+  `];
+    formattedValue() {
+        const v = this.value;
+        if (v === undefined || v === null || v === "")
+            return "–";
+        const n = typeof v === "number" ? v : Number(v);
+        if (typeof v === "string" && (v.trim() === "" || !Number.isFinite(n)))
+            return v;
+        return formatFigure(this.i18n.locale, n, this.notation === "compact", this.valueFormat);
+    }
+    renderDelta() {
+        const d = this.delta;
+        if (d === undefined || d === null || !Number.isFinite(d))
+            return nothing;
+        const locale = this.i18n.locale;
+        const dir = deltaDirection(d);
+        const tone = deltaTone(dir, this.inverted);
+        const text = formatDelta(locale, d, this.deltaFormat);
+        const word = chartT(locale, dir === "up" ? "statUp" : dir === "down" ? "statDown" : "statFlat");
+        const icon = dir === "up" ? "trending-up" : "trending-down";
+        return html `<div class="delta" part="delta">
+      <span class="change ${tone}" part="change">${dir === "flat" ? nothing : html `<bk-icon name=${icon} size="sm"></bk-icon>`}<span class="sr-only">${word} </span>${text}</span>
+      ${this.deltaLabel ? html `<span class="period">${this.deltaLabel}</span>` : nothing}
+    </div>`;
+    }
+    render() {
+        const hasNote = !!this.note || this.slots.has("");
+        const label = html `<span class="label" part="label">${this.label}</span>`;
+        const figure = html `<span class="figure"><span class="value" part="value">${this.formattedValue()}</span>${this.unit ? html `<span class="unit" part="unit">${this.unit}</span>` : nothing}</span>`;
+        const delta = this.renderDelta();
+        const rows = this.order === "value-first" ? [figure, label, delta] : this.order === "delta-first" ? [delta, figure, label] : [label, figure, delta];
+        return html `<div class="root">
+      <div class="start" part="start" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></div>
+      <div class="stat">
+        ${rows}
+        <div class="note" part="note" ?hidden=${!hasNote}>${this.note ?? nothing}<slot></slot></div>
+        <div class="chart" part="chart" ?hidden=${!this.slots.has("chart")}><slot name="chart"></slot></div>
+      </div>
+    </div>`;
+    }
+}
+define("bk-stat", BkStat);
+//# sourceMappingURL=bk-stat.js.map

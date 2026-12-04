@@ -1,0 +1,607 @@
+import { a as e, l as t, n, t as r } from "./chunks/lit-CWIsG8Ds.js";
+import { t as i } from "./chunks/style-map-DYRK0EXY.js";
+import { t as a } from "./chunks/keyed-C0soZpyN.js";
+import { i as o, t as s } from "./chunks/define-CPJ_o_GO.js";
+import { t as c } from "./chunks/i18n-CEhOMRwM.js";
+import { n as l, t as u } from "./chunks/events-DQ4e9cPN.js";
+import { t as d, x as f } from "./chunks/styles-Bz8F79EW.js";
+import "./chunks/bk-icon-BCRvRVO-.js";
+import "./bk-button.js";
+import "./bk-spinner.js";
+import { t as p } from "./chunks/scroll-CB6-StUs.js";
+import { n as m, t as h } from "./chunks/pan-zoom-CbOGHBG7.js";
+import "./chunks/actual-size-CtcFlQsI.js";
+import "./chunks/chevron-down-CpVEjEyi.js";
+import "./chunks/chevron-left-BHF34JzQ.js";
+import "./chunks/chevron-right-CxqvZ6TS.js";
+import "./chunks/chevron-up-CZMIvxHi.js";
+import "./chunks/error-BWRRZUg8.js";
+import "./chunks/fit-screen-zMv7w7bk.js";
+import "./chunks/group-RW5fFMy-.js";
+import "./chunks/zoom-in-C934gQ2K.js";
+import "./chunks/zoom-out-wKpHan14.js";
+// dist/components/bk-image-viewer.js
+var g = 8, _ = 16, v = 3, y = 1.5, b = 2.5, x = 48, S = 8, C = 300, w = (e, t, n) => Math.min(n, Math.max(t, e)), T = class extends r {
+	static shadowRootOptions = {
+		...r.shadowRootOptions,
+		delegatesFocus: !0
+	};
+	static properties = {
+		items: { attribute: !1 },
+		index: { type: Number },
+		filmstrip: {
+			type: Boolean,
+			reflect: !0
+		},
+		label: {},
+		prevLabel: { attribute: "prev-label" },
+		nextLabel: { attribute: "next-label" },
+		zoomInLabel: { attribute: "zoom-in-label" },
+		zoomOutLabel: { attribute: "zoom-out-label" },
+		fitLabel: { attribute: "fit-label" },
+		actualSizeLabel: { attribute: "actual-size-label" },
+		errorLabel: { attribute: "error-label" },
+		panLabel: { attribute: "pan-label" },
+		loading: { state: !0 },
+		failed: { state: !0 },
+		zoomed: { state: !0 },
+		ratio: { state: !0 }
+	};
+	pz = new h(this, {
+		min: () => Math.min(1, this.actualScale),
+		max: () => Math.max(g, this.actualScale * _),
+		content: () => this.box.w && this.box.h ? {
+			w: this.fit.w / this.box.w,
+			h: this.fit.h / this.box.h
+		} : {
+			w: 1,
+			h: 1
+		},
+		onChange: () => void 0
+	});
+	swipeX = 0;
+	smooth = !1;
+	raf = 0;
+	box = {
+		x: 0,
+		y: 0,
+		w: 0,
+		h: 0
+	};
+	fit = {
+		w: 0,
+		h: 0
+	};
+	natural = {
+		w: 0,
+		h: 0
+	};
+	percent;
+	sizeWatch = 0;
+	pointers = /* @__PURE__ */ new Map();
+	drag = {
+		x: 0,
+		y: 0,
+		vx: .5,
+		vy: .5,
+		moved: !1
+	};
+	pinch = {
+		dist: 1,
+		zoom: 1,
+		x: 0,
+		y: 0
+	};
+	lastTap = {
+		t: 0,
+		x: 0,
+		y: 0
+	};
+	preloaded = /* @__PURE__ */ new Set();
+	observed = null;
+	resizer = o(() => {
+		this.measure(), this.clampPan(), this.apply(!1);
+	});
+	i18n = new c(this);
+	constructor() {
+		super(), this.items = [], this.index = 0, this.filmstrip = !1, this.label = "", this.prevLabel = "", this.nextLabel = "", this.zoomInLabel = "", this.zoomOutLabel = "", this.fitLabel = "", this.actualSizeLabel = "", this.errorLabel = "", this.panLabel = "", this.loading = !1, this.failed = !1, this.zoomed = !1, this.ratio = 0;
+	}
+	static styles = [
+		d,
+		f,
+		t`
+    :host { display: block; height: 100%; min-height: 0; }
+    .viewer {
+      color-scheme: var(--bk-image-viewer-color-scheme, dark);
+      --_bk-image-viewer-pad: var(--bk-image-viewer-padding, var(--bk-space-3));
+      --_bk-image-viewer-control: var(--bk-image-viewer-control-size, var(--bk-control-lg));
+      --_bk-image-viewer-fg: var(--bk-image-viewer-fg, var(--bk-on-media));
+      --_bk-image-viewer-control-bg: var(--bk-image-viewer-control-bg, var(--bk-media-control-bg));
+      --_bk-image-viewer-control-radius: var(--bk-image-viewer-control-radius, var(--bk-radius-control, var(--bk-radius-md)));
+      position: relative; height: 100%; min-height: 0; overflow: hidden; border-radius: inherit;
+      display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+      background: var(--bk-image-viewer-bg, var(--bk-media-backdrop));
+      color: var(--_bk-image-viewer-fg); font-family: var(--bk-font);
+    }
+    .viewer:focus { outline: none; }
+    .viewer:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .empty { height: 100%; background: var(--bk-image-viewer-bg, var(--bk-media-backdrop)); }
+
+    .control {
+      --bk-button-ghost-bg: var(--_bk-image-viewer-control-bg);
+      --bk-button-neutral-text: var(--bk-image-viewer-control-fg, var(--_bk-image-viewer-fg));
+      --bk-button-neutral-tint: var(--bk-image-viewer-control-hover, var(--bk-hover));
+      --bk-button-height-lg: var(--_bk-image-viewer-control);
+      --bk-button-radius: var(--_bk-image-viewer-control-radius);
+      --bk-button-icon-size: var(--bk-icon-lg);
+      backdrop-filter: var(--bk-glass); border-radius: var(--_bk-image-viewer-control-radius);
+    }
+    ::slotted([slot="actions"]) { border-radius: var(--_bk-image-viewer-control-radius); backdrop-filter: var(--bk-glass); }
+
+    /* Counter at the start, the zoom tools in the middle, the actions (a close button) at the end. */
+    .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--bk-space-2); padding: var(--_bk-image-viewer-pad); }
+    .counter { justify-self: start; }
+    .actions { display: flex; align-items: center; justify-self: end; gap: var(--bk-space-2); }
+    .counter {
+      padding-inline: var(--bk-space-2); font-size: var(--bk-type-body); font-variant-numeric: tabular-nums;
+      color: var(--bk-image-viewer-muted, var(--bk-on-media-muted));
+    }
+    /* The zoom tools are one bar: one glass background, the buttons in it have none of their own. The bar
+       is as tall as a button outside it (the close button), so the toolbar stays one line. */
+    .tools {
+      --_bk-image-viewer-tools-pad: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_bk-image-viewer-tools-pad);
+      border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
+    }
+    .tools .control {
+      --bk-button-ghost-bg: transparent; --bk-button-height-lg: calc(var(--_bk-image-viewer-control) - 2 * var(--_bk-image-viewer-tools-pad));
+      /* Concentric with the corner of the bar. */
+      --bk-button-radius: max(0px, calc(var(--_bk-image-viewer-control-radius) - var(--_bk-image-viewer-tools-pad))); backdrop-filter: none;
+    }
+    .level {
+      min-width: 5ch; text-align: center; font-size: var(--bk-type-small); font-variant-numeric: tabular-nums;
+      color: var(--bk-image-viewer-muted, var(--bk-on-media-muted));
+    }
+
+    .main { position: relative; min-height: 0; }
+    .stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .stage.zoomed { cursor: grab; }
+    .stage.zoomed:active { cursor: grabbing; }
+    .frame { position: absolute; inset: 0 calc(var(--_bk-image-viewer-control) + 2 * var(--_bk-image-viewer-pad)); transform-origin: 50% 50%; container-type: size; }
+    .frame.animate { transition: transform var(--bk-duration) var(--bk-ease); }
+    .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
+    .image { z-index: 1; opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease); }
+    .image.loaded { opacity: 1; }
+    /* A broken image shows no alt text or broken-image mark; the error message says it. */
+    .image.failed { visibility: hidden; }
+    .image.pixelated { image-rendering: pixelated; }
+    /* The placeholder shows only in the shape of the full image (cut to it), so nothing jumps when that arrives. */
+    .placeholder { visibility: hidden; }
+    .placeholder.shaped {
+      visibility: inherit; margin: auto; object-fit: cover;
+      width: min(100cqw, 100cqh * var(--_bk-image-viewer-ratio)); height: min(100cqh, 100cqw / var(--_bk-image-viewer-ratio));
+    }
+    .image.loaded ~ .placeholder { visibility: hidden; transition: visibility 0s var(--bk-duration); }
+    .spinner {
+      position: absolute; inset: 0; margin: auto; z-index: 2; width: fit-content; height: fit-content; display: flex;
+      padding: var(--bk-space-2); border-radius: var(--bk-radius-full); background: var(--_bk-image-viewer-control-bg); color: var(--_bk-image-viewer-fg);
+      /* Appears only if loading takes a moment, so cached images don't flash it. */
+      opacity: 0; animation: bk-image-viewer-appear var(--bk-duration) var(--bk-ease) 250ms forwards;
+    }
+    @keyframes bk-image-viewer-appear { to { opacity: 1; } }
+    .error {
+      position: absolute; inset: 0; margin: auto; z-index: 2; width: fit-content; height: fit-content;
+      display: flex; align-items: center; gap: var(--bk-space-2); font-size: var(--bk-type-body);
+    }
+    .pan {
+      position: absolute; z-index: 3; inset-block-end: var(--_bk-image-viewer-pad); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
+      --_bk-image-viewer-tools-pad: var(--bk-image-viewer-tools-padding, var(--bk-space-1));
+      display: flex; align-items: center; gap: var(--bk-image-viewer-tools-gap, var(--bk-space-0)); padding: var(--_bk-image-viewer-tools-pad);
+      border-radius: var(--_bk-image-viewer-control-radius); background: var(--_bk-image-viewer-control-bg); backdrop-filter: var(--bk-glass);
+    }
+    .pan[hidden] { display: none; }
+    .pan .control {
+      --bk-button-ghost-bg: transparent; --bk-button-icon-size: var(--bk-icon-md); backdrop-filter: none;
+      --bk-button-radius: max(0px, calc(var(--_bk-image-viewer-control-radius) - var(--_bk-image-viewer-tools-pad)));
+    }
+    .nav { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
+    .prev { left: var(--_bk-image-viewer-pad); }
+    .next { right: var(--_bk-image-viewer-pad); }
+
+    .foot { display: grid; justify-items: center; gap: var(--bk-space-3); padding: var(--_bk-image-viewer-pad); min-width: 0; }
+    .caption {
+      margin: 0; max-width: var(--bk-measure-prose); text-align: center; line-height: var(--bk-line-height-body);
+      font-size: var(--bk-image-viewer-caption-size, var(--bk-type-body));
+      color: var(--bk-image-viewer-caption-color, var(--_bk-image-viewer-fg));
+    }
+    .filmstrip {
+      display: flex; gap: var(--bk-space-2); max-width: 100%; overflow-x: auto;
+      padding: var(--bk-space-1); scrollbar-width: thin;
+    }
+    .thumb {
+      --_bk-image-viewer-size: var(--bk-image-viewer-filmstrip-size, 56px);
+      flex: none; width: var(--_bk-image-viewer-size); height: var(--_bk-image-viewer-size); padding: 0; overflow: hidden; cursor: pointer;
+      border: 2px solid transparent; border-radius: var(--bk-image-viewer-filmstrip-radius, var(--bk-radius-sm));
+      background: var(--bk-image-viewer-thumb-bg, var(--bk-surface-2)); opacity: 0.6;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity var(--bk-duration-fast) var(--bk-ease), border-color var(--bk-duration-fast) var(--bk-ease);
+    }
+    @media (hover: hover) { .thumb:hover { opacity: 0.9; } }
+    .thumb:active { opacity: 1; }
+    .thumb[aria-current="true"] { opacity: 1; border-color: var(--bk-image-viewer-filmstrip-active, var(--bk-accent-solid)); }
+    .thumb:focus { outline: none; }
+    /* The filmstrip scrolls, so the ring sits inside the thumbnail. */
+    .thumb:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); opacity: 1; }
+    .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    @media (max-width: 640px) {
+      .frame { inset: 0; }
+    }
+    @media (max-width: 480px) {
+      .level, .fit, .actual { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .frame.animate, .image { transition: none; } }
+    @media (forced-colors: active) {
+      .viewer { background: Canvas; color: CanvasText; }
+      .spinner { background: Canvas; }
+      .thumb { opacity: 1; border-color: CanvasText; }
+      .thumb[aria-current="true"] { border-color: Highlight; outline: 2px solid Highlight; }
+    }
+  `
+	];
+	get frame() {
+		return this.renderRoot?.querySelector(".frame") ?? null;
+	}
+	get image() {
+		return this.renderRoot?.querySelector(".image") ?? null;
+	}
+	focus(e) {
+		let t = this.renderRoot?.querySelector(".viewer");
+		t ? t.focus(e) : this.updateComplete.then(() => this.renderRoot.querySelector(".viewer")?.focus(e));
+	}
+	previous() {
+		this.go(this.index - 1);
+	}
+	next() {
+		this.go(this.index + 1);
+	}
+	resetZoom() {
+		this.pz.set({
+			zoom: 1,
+			x: .5,
+			y: .5
+		}), this.apply(!0);
+	}
+	actualSize() {
+		this.box.w || this.measure(), this.zoomTo(this.actualScale);
+	}
+	get current() {
+		return this.items[this.index];
+	}
+	get actualScale() {
+		return this.natural.w && this.fit.w ? this.natural.w / this.fit.w : 1;
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this.resizer.disconnect(), this.observed = null, this.pointers.clear(), cancelAnimationFrame(this.raf), this.raf = 0, cancelAnimationFrame(this.sizeWatch), this.sizeWatch = 0;
+	}
+	willUpdate(e) {
+		let t = this.items.length;
+		if (this.index = w(Math.trunc(this.index) || 0, 0, Math.max(0, t - 1)), e.has("index") || e.has("items")) {
+			this.loading = t > 0, this.failed = !1, this.swipeX = 0, this.pz.set({
+				zoom: 1,
+				x: .5,
+				y: .5
+			}), this.zoomed = !1, this.natural = {
+				w: 0,
+				h: 0
+			};
+			let e = this.items[this.index];
+			if (this.ratio = e?.width && e.height ? e.width / e.height : 0, e) {
+				let t = new Image();
+				t.src = e.full || e.src, t.complete && t.naturalWidth && t.naturalHeight && (this.loading = !1, this.ratio = t.naturalWidth / t.naturalHeight);
+			}
+		}
+	}
+	updated(e) {
+		let t = this.frame;
+		if (t !== this.observed && (this.resizer.disconnect(), t && this.resizer.observe(t), this.observed = t), e.has("index") || e.has("items")) {
+			let e = this.image;
+			e?.complete && e.naturalWidth && (this.loading || !this.ratio ? queueMicrotask(() => this.onImageLoad()) : this.placeImage()), this.apply(!1), this.ratio || this.watchSize(), this.preloadNeighbours(), p(this.renderRoot.querySelector(".thumb[aria-current=\"true\"]"), this);
+		}
+	}
+	watchSize() {
+		cancelAnimationFrame(this.sizeWatch);
+		let e = () => {
+			this.sizeWatch = 0;
+			let t = this.image;
+			!t || this.failed || this.ratio || (t.naturalWidth && t.naturalHeight ? (this.ratio = t.naturalWidth / t.naturalHeight, this.measure(), this.apply(!1)) : this.sizeWatch = requestAnimationFrame(e));
+		};
+		this.sizeWatch = requestAnimationFrame(e);
+	}
+	preloadNeighbours() {
+		let e = this.items.length;
+		if (!(e < 2)) for (let t of [this.index + 1, this.index - 1]) {
+			let n = this.items[(t + e) % e], r = n.full || n.src;
+			if (this.preloaded.has(r)) continue;
+			this.preloaded.add(r);
+			let i = new Image();
+			i.decoding = "async", i.src = r;
+		}
+	}
+	go(e) {
+		let t = this.items.length;
+		if (t < 2) return;
+		let n = (e % t + t) % t;
+		n !== this.index && (this.index = n, l(this, "change", { index: n }));
+	}
+	get panStep() {
+		return Math.max(40, this.box.w * .1);
+	}
+	onKey(e) {
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		let t = this.panStep, n = this.zoomed ? {
+			ArrowLeft: () => this.panBy(t, 0),
+			ArrowRight: () => this.panBy(-t, 0),
+			ArrowUp: () => this.panBy(0, t),
+			ArrowDown: () => this.panBy(0, -t)
+		} : {
+			ArrowLeft: () => this.go(this.index - 1),
+			ArrowRight: () => this.go(this.index + 1)
+		};
+		Object.assign(n, {
+			Home: () => this.go(0),
+			End: () => this.go(this.items.length - 1),
+			"+": () => this.zoomTo(this.pz.zoom * y),
+			"=": () => this.zoomTo(this.pz.zoom * y),
+			"-": () => this.zoomTo(this.pz.zoom / y),
+			0: () => this.resetZoom(),
+			1: () => this.actualSize()
+		});
+		let r = n[e.key];
+		r && (e.preventDefault(), r());
+	}
+	measure() {
+		let e = this.frame;
+		if (!e) return;
+		let t = e.getBoundingClientRect(), n = this.pz.zoom, r = t.width / n, i = t.height / n, { tx: a, ty: o } = this.offset(r, i);
+		this.box = {
+			x: t.left + t.width / 2 - a - this.swipeX,
+			y: t.top + t.height / 2 - o,
+			w: r,
+			h: i
+		};
+		let s = this.image;
+		if (s?.naturalWidth && s.naturalHeight) {
+			let e = Math.min(r / s.naturalWidth, i / s.naturalHeight);
+			this.fit = {
+				w: s.naturalWidth * e,
+				h: s.naturalHeight * e
+			}, this.natural = {
+				w: s.naturalWidth,
+				h: s.naturalHeight
+			};
+		} else this.ratio ? (this.fit = this.ratio > r / i ? {
+			w: r,
+			h: r / this.ratio
+		} : {
+			w: i * this.ratio,
+			h: i
+		}, this.natural = {
+			w: 0,
+			h: 0
+		}) : (this.fit = {
+			w: r,
+			h: i
+		}, this.natural = {
+			w: 0,
+			h: 0
+		});
+	}
+	offset(e = this.box.w, t = this.box.h) {
+		let { zoom: n, x: r, y: i } = this.pz.get();
+		return {
+			tx: (.5 - r) * e * n,
+			ty: (.5 - i) * t * n
+		};
+	}
+	apply(e) {
+		this.smooth = e;
+		let t = this.pz.zoom > 1.001;
+		t !== this.zoomed && (this.zoomed = t), this.raf ||= requestAnimationFrame(() => {
+			this.raf = 0;
+			let e = this.frame;
+			if (!e) return;
+			e.classList.toggle("animate", this.smooth);
+			let { tx: t, ty: n } = this.offset();
+			e.style.transform = `translate3d(${t + this.swipeX}px, ${n}px, 0) scale(${this.pz.zoom})`;
+			let r = this.natural.w ? this.pz.zoom / this.actualScale : 0;
+			this.image?.classList.toggle("pixelated", r >= v);
+			let i = this.renderRoot.querySelector(".level");
+			i && (i.textContent = r ? this.formatPercent(r) : "");
+		});
+	}
+	formatPercent(e) {
+		let t = this.i18n.locale;
+		return this.percent?.resolvedOptions().locale !== t && (this.percent = new Intl.NumberFormat(t, {
+			style: "percent",
+			maximumFractionDigits: 0
+		})), this.percent.format(e);
+	}
+	clampPan() {
+		this.pz.set({});
+	}
+	zoomTo(e, t = this.box.x, n = this.box.y, r = !0) {
+		this.box.w || this.measure(), this.pz.zoomAt(e, .5 + (t - this.box.x) / this.box.w, .5 + (n - this.box.y) / this.box.h), this.apply(r);
+	}
+	panBy(e, t) {
+		this.box.w || this.measure();
+		let { zoom: n, x: r, y: i } = this.pz.get();
+		this.pz.set({
+			x: r - e / (this.box.w * n),
+			y: i - t / (this.box.h * n)
+		}), this.apply(!0);
+	}
+	onWheel(e) {
+		e.preventDefault();
+		let t = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+		this.zoomTo(this.pz.zoom * Math.exp(-t * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY, !1);
+	}
+	onPointerDown(e) {
+		if (e.pointerType !== "mouse" || e.button === 0) {
+			if (m(e), this.pointers.set(e.pointerId, {
+				x: e.clientX,
+				y: e.clientY
+			}), this.pointers.size === 1) {
+				this.measure();
+				let { x: t, y: n } = this.pz.get();
+				this.drag = {
+					x: e.clientX,
+					y: e.clientY,
+					vx: t,
+					vy: n,
+					moved: !1
+				};
+			} else if (this.pointers.size === 2) {
+				let [e, t] = [...this.pointers.values()];
+				this.pinch = {
+					dist: Math.hypot(e.x - t.x, e.y - t.y) || 1,
+					zoom: this.pz.zoom,
+					x: (e.x + t.x) / 2,
+					y: (e.y + t.y) / 2
+				}, this.swipeX = 0, this.drag.moved = !0;
+			}
+		}
+	}
+	onPointerMove(e) {
+		let t = this.pointers.get(e.pointerId);
+		if (!t) return;
+		if (t.x = e.clientX, t.y = e.clientY, this.pointers.size === 2) {
+			let [e, t] = [...this.pointers.values()], n = (e.x + t.x) / 2, r = (e.y + t.y) / 2, { zoom: i, x: a, y: o } = this.pz.get();
+			this.pz.set({
+				x: a - (n - this.pinch.x) / (this.box.w * i),
+				y: o - (r - this.pinch.y) / (this.box.h * i)
+			}), this.pinch.x = n, this.pinch.y = r, this.zoomTo(this.pinch.zoom * (Math.hypot(e.x - t.x, e.y - t.y) / this.pinch.dist), n, r, !1);
+			return;
+		}
+		if (this.pointers.size !== 1) return;
+		let n = e.clientX - this.drag.x, r = e.clientY - this.drag.y;
+		if (!(!this.drag.moved && Math.hypot(n, r) < S)) {
+			if (this.drag.moved = !0, this.zoomed) {
+				let e = this.pz.zoom;
+				this.pz.set({
+					x: this.drag.vx - n / (this.box.w * e),
+					y: this.drag.vy - r / (this.box.h * e)
+				});
+			} else this.items.length > 1 && (this.swipeX = n);
+			this.apply(!1);
+		}
+	}
+	onPointerUp(e) {
+		if (!this.pointers.delete(e.pointerId)) return;
+		if (this.pointers.size === 1) {
+			let [e] = [...this.pointers.values()], { x: t, y: n } = this.pz.get();
+			this.drag = {
+				x: e.x,
+				y: e.y,
+				vx: t,
+				vy: n,
+				moved: !0
+			};
+			return;
+		}
+		if (this.pointers.size) return;
+		let t = this.swipeX;
+		t ? (this.swipeX = 0, e.type !== "pointercancel" && Math.abs(t) > x ? this.go(this.index + (t < 0 ? 1 : -1)) : this.apply(!0)) : !this.drag.moved && e.type === "pointerup" && this.onTap(e);
+	}
+	onTap(e) {
+		let t = e.timeStamp, n = this.lastTap;
+		if (t - n.t < C && Math.hypot(e.clientX - n.x, e.clientY - n.y) < 30) {
+			this.lastTap = {
+				t: 0,
+				x: 0,
+				y: 0
+			}, this.zoomed ? this.resetZoom() : this.zoomTo(b, e.clientX, e.clientY);
+			return;
+		}
+		this.lastTap = {
+			t,
+			x: e.clientX,
+			y: e.clientY
+		};
+		let r = Math.abs(e.clientX - this.box.x) > this.fit.w / 2 || Math.abs(e.clientY - this.box.y) > this.fit.h / 2;
+		!this.zoomed && r && u(this, "dismiss");
+	}
+	onImageLoad(e) {
+		if (e && e.target !== this.image) return;
+		this.loading = !1;
+		let t = this.image;
+		t?.naturalWidth && t.naturalHeight && (this.ratio = t.naturalWidth / t.naturalHeight), this.placeImage();
+	}
+	placeImage() {
+		this.preloaded.add(this.image?.getAttribute("src") ?? ""), this.measure(), this.apply(!1);
+	}
+	onImageError(e) {
+		e.target === this.image && (this.loading = !1, this.failed = !0);
+	}
+	render() {
+		let t = this.items[this.index];
+		return t ? this.renderViewer(t) : e`<div class="empty" part="base"></div>`;
+	}
+	renderViewer(t) {
+		let r = this.items.length, o = r > 1, s = t.full || t.src, c = this.filmstrip && o;
+		return e`<div class="viewer" part="base" role="region" tabindex="0"
+        aria-label=${this.label || this.i18n.t("imageViewer")} @keydown=${this.onKey}>
+      <div class="bar" part="toolbar">
+        <span class="counter" part="counter" aria-live="polite" aria-atomic="true">${o ? e`<span aria-hidden="true">${this.index + 1} / ${r}</span><span class="sr-only">${this.i18n.t("imageCounter", {
+			index: this.index + 1,
+			total: r
+		})}</span>` : ""}</span>
+        <span class="tools">
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomOutLabel || this.i18n.t("zoomOut")} icon="zoom-out" @click=${() => this.zoomTo(this.pz.zoom / y)}></bk-button>
+          <output class="level" part="zoom-level" aria-live="off" aria-label=${this.i18n.t("zoomLevel")}></output>
+          <bk-button variant="ghost" class="control" size="lg" label=${this.zoomInLabel || this.i18n.t("zoomIn")} icon="zoom-in" @click=${() => this.zoomTo(this.pz.zoom * y)}></bk-button>
+          <bk-button variant="ghost" class="control fit" size="lg" label=${this.fitLabel || this.i18n.t("zoomFit")} icon="fit-screen" @click=${() => this.resetZoom()}></bk-button>
+          <bk-button variant="ghost" class="control actual" size="lg" label=${this.actualSizeLabel || this.i18n.t("zoomActual")} icon="actual-size" @click=${() => this.actualSize()}></bk-button>
+        </span>
+        <span class="actions"><slot name="actions"></slot></span>
+      </div>
+      <div class="main">
+        <div class="stage ${this.zoomed ? "zoomed" : ""}" part="stage" @wheel=${this.onWheel}
+          @pointerdown=${this.onPointerDown} @pointermove=${this.onPointerMove}
+          @pointerup=${this.onPointerUp} @pointercancel=${this.onPointerUp}>
+          <div class="frame">${a(`${this.index}|${s}`, e`
+            <img class="image ${this.loading ? "" : "loaded"} ${this.failed ? "failed" : ""}" part="image" src=${s} alt=${t.alt} decoding="async"
+              draggable="false" @load=${this.onImageLoad} @error=${this.onImageError}>
+            ${s === t.src ? n : e`<img class="placeholder ${this.ratio ? "shaped" : ""}" style=${i({ "--_bk-image-viewer-ratio": this.ratio || void 0 })}
+              src=${t.src} alt="" aria-hidden="true" decoding="async" draggable="false">`}`)}
+          </div>
+          ${this.loading ? e`<span class="spinner"><bk-spinner size="lg"></bk-spinner></span>` : n}
+          ${this.failed ? e`<p class="error" role="alert"><bk-icon name="error" size="md"></bk-icon>${this.errorLabel || this.i18n.t("imageError")}</p>` : n}
+        </div>
+        <span class="pan" part="pan" role="group" aria-label=${this.panLabel || this.i18n.t("panGroup")} ?hidden=${!this.zoomed}>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-left" label=${this.i18n.t("panLeft")} @click=${() => this.panBy(this.panStep, 0)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-up" label=${this.i18n.t("panUp")} @click=${() => this.panBy(0, this.panStep)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-down" label=${this.i18n.t("panDown")} @click=${() => this.panBy(0, -this.panStep)}></bk-button>
+          <bk-button variant="ghost" class="control" size="sm" icon="chevron-right" label=${this.i18n.t("panRight")} @click=${() => this.panBy(-this.panStep, 0)}></bk-button>
+        </span>
+        ${o ? e`
+          <bk-button variant="ghost" class="control nav prev" part="nav" size="lg" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousImage")} @click=${() => this.go(this.index - 1)}></bk-button>
+          <bk-button variant="ghost" class="control nav next" part="nav" size="lg" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextImage")} @click=${() => this.go(this.index + 1)}></bk-button>` : n}
+      </div>
+      <div class="foot" ?hidden=${!t.caption && !c}>
+        ${t.caption ? e`<p class="caption" part="caption">${t.caption}</p>` : n}
+        ${c ? e`<div class="filmstrip" part="filmstrip">
+          ${this.items.map((t, n) => e`<button type="button" class="thumb" part="thumb" aria-label=${t.alt || this.i18n.t("imageCounter", {
+			index: n + 1,
+			total: r
+		})}
+            aria-current=${n === this.index ? "true" : "false"} @click=${() => this.go(n)}>
+            <img src=${t.src} alt="" loading="lazy" decoding="async" draggable="false">
+          </button>`)}
+        </div>` : n}
+      </div>
+    </div>`;
+	}
+};
+s("bk-image-viewer", T);
+export { T as BkImageViewer };

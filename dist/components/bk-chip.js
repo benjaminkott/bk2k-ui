@@ -1,0 +1,236 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
+import { LocalizeController } from "../i18n.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { CopyController } from "../internal/clipboard.js";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { base, focusRing, srOnly, hueStyles, hueSelector } from "../internal/styles.js";
+import "./bk-icon.js";
+import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/close.js";
+import "../icons/set/error.js";
+import "../icons/set/info.js";
+import "../icons/set/label.js";
+import "../icons/set/remove.js";
+import "../icons/set/warning.js";
+/**
+ * A small label for status, tags, counts and filters. Combine `tone` (meaning) with `variant`
+ * (weight). `removable` adds a remove button that fires `remove`.
+ *
+ * A chip in a `bk-chip-group` is one Tab stop of the group: its remove button leaves the tab order (Backspace or Delete removes it).
+ * `selected` marks a chosen chip (a filter): the accent tint, the accent border and a check mark.
+ *
+ * With `href` the chip is a link: the text is a real `<a>` whose hit area covers the whole chip, so middle click
+ * and "open in a new tab" work. `target`, `rel` and `download` go to the `<a>`. A `removable` chip with `href`
+ * has two Tab stops, the link and the remove button.
+ *
+ * ```html
+ * <bk-chip href="https://example.com/spec.pdf" icon="description">Spec.pdf</bk-chip>
+ * ```
+ *
+ * With `copy` the chip is a copy button: a click, Enter or Space copies `copy-text` (default: the text of the chip) to the
+ * clipboard, with the fallback of `bk-button-copy`. The icon turns into a check for two seconds and screen readers hear
+ * "Copied". A failed copy shows an error mark, says "Cannot copy." and fires `copyfailed`. `count` shows a number at the end.
+ * `variant="dashed"` marks a suggestion that nobody has adopted yet.
+ *
+ * ```html
+ * <bk-chip copy count="12" variant="dashed">Benchy</bk-chip>
+ * ```
+ *
+ * i18n keys: `copyItem` (name, "Copy {item}"), `copied`, `copyFailed`. `copy-label` overrides the name.
+ *
+ * @slot - Text.
+ * @slot start - Leading content, for example a `<bk-icon>` or `<bk-avatar>`.
+ * @csspart base - The chip box.
+ * @csspart link - The `<a>` with `href`.
+ * @csspart remove - The remove button.
+ * @cssprop --bk-chip-accent-fill - Background of a solid accent chip, any background value (default: flat, or a gradient to --bk-accent-2 with the gradient knob).
+ * @cssprop --bk-chip-gradient - The gradient knob for chips only (default --bk-gradient).
+ * @cssprop --bk-chip-radius - Corner radius (default --bk-radius-chip, else --bk-radius-sm).
+ * @cssprop --bk-chip-height - Height at every size (overrides the per-size tokens).
+ * @cssprop --bk-chip-height-{sm|md|lg} - Height per size, derived from the control scale (default 20px / 24px / --bk-control-sm at text scale 1).
+ * @cssprop --bk-chip-padding-{sm|md|lg} - Inline padding per size (default --bk-space-1-5 / --bk-space-2 / --bk-space-2-5).
+ * @cssprop --bk-chip-border - Border colour (default transparent; `outline`: the text colour at 40%).
+ * @cssprop --bk-chip-gap - Space between dot, icon, text and remove button (default --bk-space-1).
+ * @cssprop --bk-chip-font-size - Text size at every size (default --bk-text-2xs / --bk-text-xs / --bk-text-sm by size).
+ * @cssprop --bk-chip-font-weight - Text weight (default --bk-weight-medium).
+ * @cssprop --bk-chip-dot-size - Diameter of the `dot` (default --bk-space-1-5).
+ * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target is at least --bk-target-min (default --bk-icon-sm).
+ * @cssprop --bk-chip-remove-fg - Colour of the remove button (default: the chip text colour, at least 3:1).
+ * @cssprop --bk-chip-{tone}-bg - Background per tone for variant soft (neutral, accent, success, warning, danger, attention, info).
+ * @cssprop --bk-chip-{tone}-fg - Text colour per tone for variant soft/outline.
+ * @cssprop --bk-chip-{tone}-solid - Background per tone for variant solid.
+ * @cssprop --bk-chip-selected-bg - Background of a `selected` chip (default --bk-accent-soft).
+ * @cssprop --bk-chip-selected-fg - Text colour of a `selected` chip (default --bk-accent-text).
+ * @cssprop --bk-chip-selected-border - Border of a `selected` chip (default --bk-accent-solid).
+ * @cssprop --bk-chip-hover-bg - Hover tint of a chip with `href` (default --bk-hover).
+ * @cssprop --bk-chip-pressed-bg - Pressed tint of a chip with `href` (default --bk-pressed).
+ * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning; accent: --bk-chip-accent-on / --bk-on-accent).
+ * @cssprop --bk-chip-{accent|warning}-on - Text colour on a solid accent or warning chip (default --bk-on-accent, --bk-on-warning).
+ * @cssprop --bk-chip-count-fg - Colour of the `count` (default: the chip text colour).
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. Bubbles, composed. `detail.error` is the reason.
+ * @fires {Event} remove - When the remove button is clicked.
+ *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @tag bk-chip
+ * @a11y Static text. The remove button of `removable` is a native button whose name says the chip it removes. A `copy` chip is a native button named "Copy {text} {count}"; a live region says the result. A status dot is decoration: the label carries the meaning.
+ */
+export class BkChip extends LitElement {
+    static properties = {
+        tone: { reflect: true, useDefault: true },
+        hue: { reflect: true },
+        variant: { reflect: true, useDefault: true },
+        size: { reflect: true, useDefault: true },
+        icon: {},
+        dot: { type: Boolean, reflect: true },
+        removable: { type: Boolean, reflect: true },
+        overflow: { reflect: true },
+        selected: { type: Boolean, reflect: true },
+        copy: { type: Boolean, reflect: true },
+        copyText: { attribute: "copy-text" },
+        copyLabel: { attribute: "copy-label" },
+        count: {},
+        grouped: { state: true },
+        removeLabel: { attribute: "remove-label" },
+        href: {},
+        target: {},
+        rel: {},
+        download: {},
+    };
+    links = new LinkController(this);
+    clip = new CopyController(this, undefined, (error) => emitDetail(this, "copyfailed", { error }));
+    constructor() {
+        super();
+        this.tone = "neutral";
+        this.variant = "soft";
+        this.size = "md";
+        this.dot = false;
+        this.removable = false;
+        this.selected = false;
+        this.copy = false;
+        this.grouped = false;
+        this.removeLabel = "";
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        this.grouped = !!this.closest("bk-chip-group");
+    }
+    static styles = [base, focusRing, srOnly, hueStyles, css `
+    :host {
+      --_bk-chip-fill: initial;
+      display: inline-flex; vertical-align: middle; max-width: 100%;
+      --_bk-chip-bg: var(--bk-chip-neutral-bg, var(--bk-surface-3)); --_bk-chip-fg: var(--bk-chip-neutral-fg, var(--bk-text-muted));
+      --_bk-chip-solid: var(--bk-chip-neutral-solid, var(--bk-text-muted));
+      --_bk-chip-on: var(--bk-chip-on, var(--bk-on-solid));
+      --_bk-chip-h: var(--bk-chip-height-md, calc(var(--bk-control-md) - var(--bk-space-3)));
+      --_bk-chip-px: var(--bk-chip-padding-md, var(--bk-space-2));
+      --_bk-chip-fs: var(--bk-text-xs);
+    }
+    :host([size="sm"]) {
+      --_bk-chip-h: var(--bk-chip-height-sm, calc(var(--bk-control-sm) - var(--bk-space-2)));
+      --_bk-chip-px: var(--bk-chip-padding-sm, var(--bk-space-1-5));
+      --_bk-chip-fs: var(--bk-text-2xs);
+    }
+    :host([size="lg"]) {
+      --_bk-chip-h: var(--bk-chip-height-lg, var(--bk-control-sm));
+      --_bk-chip-px: var(--bk-chip-padding-lg, var(--bk-space-2-5));
+      --_bk-chip-fs: var(--bk-text-sm);
+    }
+    :host([tone="accent"]) { --_bk-chip-bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_bk-chip-fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_bk-chip-solid: var(--bk-chip-accent-solid, var(--bk-accent-solid)); --_bk-chip-on: var(--bk-chip-accent-on, var(--bk-on-accent));
+      --_bk-chip-fill: var(--bk-chip-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_bk-chip-solid), color-mix(in oklch, var(--_bk-chip-solid), var(--bk-accent-2-solid) calc(var(--bk-chip-gradient, var(--bk-gradient)) * 100%)))); }
+    :host([tone="success"]) { --_bk-chip-bg: var(--bk-chip-success-bg, var(--bk-success-soft)); --_bk-chip-fg: var(--bk-chip-success-fg, var(--bk-success-text)); --_bk-chip-solid: var(--bk-chip-success-solid, var(--bk-success-solid)); }
+    :host([tone="warning"]) { --_bk-chip-bg: var(--bk-chip-warning-bg, var(--bk-warning-soft)); --_bk-chip-fg: var(--bk-chip-warning-fg, var(--bk-warning-text)); --_bk-chip-solid: var(--bk-chip-warning-solid, var(--bk-warning-solid)); --_bk-chip-on: var(--bk-chip-warning-on, var(--bk-on-warning)); }
+    :host([tone="danger"]) { --_bk-chip-bg: var(--bk-chip-danger-bg, var(--bk-danger-soft)); --_bk-chip-fg: var(--bk-chip-danger-fg, var(--bk-danger-text)); --_bk-chip-solid: var(--bk-chip-danger-solid, var(--bk-danger-solid)); }
+    :host([tone="info"]) { --_bk-chip-bg: var(--bk-chip-info-bg, var(--bk-info-soft)); --_bk-chip-fg: var(--bk-chip-info-fg, var(--bk-info-text)); --_bk-chip-solid: var(--bk-chip-info-solid, var(--bk-info-solid)); }
+    :host([tone="attention"]) { --_bk-chip-bg: var(--bk-chip-attention-bg, var(--bk-attention-soft)); --_bk-chip-fg: var(--bk-chip-attention-fg, var(--bk-attention-text)); --_bk-chip-solid: var(--bk-chip-attention-solid, var(--bk-attention-solid)); }
+
+    ${hueSelector} { --_bk-chip-bg: var(--_bk-hue-soft); --_bk-chip-fg: var(--_bk-hue-text); --_bk-chip-solid: var(--_bk-hue-solid); --_bk-chip-on: var(--_bk-hue-on); --_bk-chip-fill: initial; }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: var(--bk-chip-gap, var(--bk-space-1)); min-width: 0;
+      height: var(--bk-chip-height, var(--_bk-chip-h)); padding: 0 var(--_bk-chip-px);
+      border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
+      background: var(--_bk-chip-bg); color: var(--_bk-chip-fg);
+      font-size: var(--bk-chip-font-size, var(--_bk-chip-fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      line-height: 1; white-space: nowrap;
+    }
+    :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }
+    :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 40%, transparent)); }
+    :host([variant="dashed"]) .chip { background: transparent; border-style: dashed; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 60%, transparent)); }
+    .count { color: var(--bk-chip-count-fg, inherit); font-variant-numeric: tabular-nums; }
+    button.link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+    :host([selected]) .chip {
+      background: var(--bk-chip-selected-bg, var(--bk-accent-soft)); color: var(--bk-chip-selected-fg, var(--bk-accent-text));
+      border-color: var(--bk-chip-selected-border, var(--bk-accent-solid));
+    }
+    :host([overflow="ellipsis"]) { min-width: 0; }
+    /* href: the link covers the chip; the remove button sits above it. */
+    .chip { position: relative; }
+    .link { display: inline-flex; align-items: center; gap: inherit; min-width: 0; color: inherit; text-decoration: none; outline: none; }
+    .link::after { content: ""; position: absolute; inset: calc(-1 * var(--bk-border-width)); border-radius: inherit; transition: background-color var(--bk-duration-fast); }
+    @media (hover: hover) { .link:hover::after { background: var(--bk-chip-hover-bg, var(--bk-hover)); } }
+    .link:active::after { background: var(--bk-chip-pressed-bg, var(--bk-pressed)); }
+    .chip:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .remove { z-index: 1; }
+    @media (forced-colors: active) { .chip:has(.link:focus-visible) { outline-color: Highlight; } }
+    /* The clip of the ellipsis reaches past the line box (line-height 1), so ascenders and descenders (g, y, É) stay whole. */
+    .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; }
+    .dot { width: var(--bk-chip-dot-size, var(--bk-space-1-5)); height: var(--bk-chip-dot-size, var(--bk-space-1-5)); border-radius: 50%; background: currentColor; flex: none; }
+    bk-icon, ::slotted(bk-icon) { --bk-icon-size: 1.15em; }
+    .remove {
+      position: relative; display: grid; place-items: center; width: var(--bk-chip-remove-size, var(--bk-icon-sm)); height: var(--bk-chip-remove-size, var(--bk-icon-sm)); margin: 0; margin-inline-end: calc(-1 * var(--bk-space-1)); padding: 0; border: 0;
+      border-radius: 50%; background: none; color: inherit; cursor: pointer; color: var(--bk-chip-remove-fg, inherit);
+    }
+    /* The visible button stays small. The hit area is at least --bk-target-min (WCAG 2.5.8). */
+    .remove::before { content: ""; position: absolute; inset: min(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2)); }
+    @media (forced-colors: active) { .chip { border-color: CanvasText; } :host([selected]) .chip { border-color: Highlight; } }
+    @media (hover: hover) { .remove:hover { background: color-mix(in oklab, currentColor 15%, transparent); } }
+    .remove:active { background: color-mix(in oklab, currentColor 25%, transparent); }
+    .remove:focus { outline: none; }
+    .remove:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  `];
+    i18n = new LocalizeController(this);
+    get removeName() {
+        const item = lightDom(this)?.textContent?.trim();
+        return this.removeLabel || (item ? this.i18n.t("removeItem", { item }) : this.i18n.t("remove"));
+    }
+    get itemText() {
+        return (lightDom(this)?.textContent ?? "").replace(/\s+/g, " ").trim();
+    }
+    /** Copies `copy-text`, or the text of the chip. Resolves `true` when it copied. */
+    async copyToClipboard(text = this.copyText ?? this.itemText) {
+        return this.clip.copy(text);
+    }
+    renderCopy() {
+        // The name holds the visible text, the chip text and the count, in order (WCAG 2.5.3).
+        const item = [this.itemText, this.count].filter(Boolean).join(" ");
+        const state = this.clip.failed ? this.i18n.t("copyFailed") : this.clip.copied ? this.i18n.t("copied") : "";
+        return html `<button class="link" part="copy" type="button" aria-label=${this.copyLabel || this.i18n.t("copyItem", { item })}
+      @click=${() => this.copyToClipboard()}><span class="label"><slot></slot></span></button>${this.count
+            // The count stands beside the button, not in it: the visible text of the button is the chip text, and its name
+            // ("Copy PLA 12") holds the count, so a screen reader does not read the count twice. A click on it copies too.
+            ? html `<span class="count" part="count" aria-hidden="true" @click=${() => this.copyToClipboard()}>${this.count}</span>` : nothing}<span class="sr-only" aria-live="polite">${state}</span>`;
+    }
+    renderCount() {
+        return this.count ? html `<span class="count" part="count">${this.count}</span>` : nothing;
+    }
+    renderLink() {
+        return html `<a class="link" part="link" href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
+      rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}><span class="label"><slot></slot></span>${this.target === "_blank" ? html `<span class="sr-only">${this.i18n.t("opensInNewTab")}</span>` : nothing}</a>`;
+    }
+    render() {
+        return html `<span class="chip" part="base">
+      ${this.dot ? html `<span class="dot"></span>` : nothing}
+      ${this.selected ? html `<bk-icon class="check" name="check"></bk-icon>` : nothing}
+      <slot name="start">${this.copy && this.clip.failed ? html `<bk-icon name="error"></bk-icon>` : this.copy && this.clip.copied ? html `<bk-icon name="check"></bk-icon>` : this.icon ? html `<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
+      ${this.copy ? this.renderCopy() : this.href ? html `${this.renderLink()}${this.renderCount()}` : html `<span class="label"><slot></slot></span>${this.renderCount()}`}
+      ${this.removable ? html `<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : nothing} aria-label=${this.removeName} title=${this.removeName}
+        @click=${() => emit(this, "remove")}><bk-icon name="close"></bk-icon></button>` : nothing}
+    </span>`;
+    }
+}
+define("bk-chip", BkChip);
+//# sourceMappingURL=bk-chip.js.map

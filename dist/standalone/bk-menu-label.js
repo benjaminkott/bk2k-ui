@@ -1,0 +1,44 @@
+import { a as e, l as t, t as n } from "./chunks/lit-CWIsG8Ds.js";
+import { t as r } from "./chunks/define-CPJ_o_GO.js";
+import { p as i, t as a } from "./chunks/styles-Bz8F79EW.js";
+// dist/components/bk-menu-label.js
+var o = class extends n {
+	constructor() {
+		super();
+		let e = this.attachInternals();
+		e.role = "presentation";
+	}
+	get text() {
+		return [...this.childNodes].filter((e) => !(e instanceof Element && e.slot)).map((e) => e.textContent ?? "").join("").replace(/\s+/g, " ").trim();
+	}
+	static styles = [
+		a,
+		i,
+		t`
+    /* In a grid of tiles a heading spans the whole row; in a list it is a row anyway. */
+    :host { display: block; grid-column: 1 / -1; }
+    .group-label {
+      display: flex; align-items: center; gap: var(--bk-menu-label-gap, var(--bk-menu-item-gap, var(--bk-row-gap)));
+      --_bk-group-label-padding: var(--bk-menu-label-padding);
+      --_bk-group-label-size: var(--bk-menu-label-size);
+      --_bk-group-label-weight: var(--bk-menu-label-weight);
+      --_bk-group-label-color: var(--bk-menu-label-color);
+    }
+    .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    ::slotted([slot="start"]) {
+      flex: none; display: inline-flex; align-items: center; justify-content: center;
+      inline-size: var(--bk-menu-label-start-size, var(--bk-icon-sm)); --bk-icon-size: var(--bk-icon-sm);
+    }
+    ::slotted([slot="end"]) {
+      flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-1);
+      color: var(--bk-menu-label-note-color, var(--bk-text-muted)); font-size: var(--bk-menu-label-note-size, var(--bk-text-xs));
+      font-weight: var(--bk-weight-regular); text-transform: none; letter-spacing: normal; --bk-icon-size: var(--bk-icon-sm);
+    }
+  `
+	];
+	render() {
+		return e`<div class="group-label"><slot name="start"></slot><span class="name"><slot></slot></span><slot name="end"></slot></div>`;
+	}
+};
+r("bk-menu-label", o);
+export { o as BkMenuLabel };

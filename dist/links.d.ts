@@ -1,0 +1,16 @@
+/**
+ * The links of the elements, for an app with a router or with the locale in the path.
+ *
+ * - `setLinkResolver(resolve)` sets the function that turns each `href` of an element into the `href` of
+ *   its `<a>`. Middle click, "open in a new tab" and crawlers get the resolved address.
+ * - Each element with `href` fires `navigate` (`detail.href`, the resolved address) on a plain click of its
+ *   link. The event bubbles, is composed and is cancelable: `preventDefault()` stops the browser, and the
+ *   router of the app takes over.
+ *
+ * ```ts
+ * setLinkResolver((href) => (href.startsWith("/") ? `/${locale}${href}` : href));
+ * document.addEventListener("navigate", (e) => { if ("href" in e.detail) { e.preventDefault(); router.go(e.detail.href); } });
+ * ```
+ */
+export { setLinkResolver, type LinkResolver, type NavigateDetail } from "./internal/link.js";
+//# sourceMappingURL=links.d.ts.map

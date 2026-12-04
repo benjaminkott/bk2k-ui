@@ -1,0 +1,608 @@
+import { LitElement, css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
+import { LoadingController } from "../internal/loading.js";
+import { SlotController } from "../internal/slots.js";
+import { LocalizeController } from "../i18n.js";
+import { base, controlIcon, countBadge } from "../internal/styles.js";
+import { controlsList } from "../internal/anchor.js";
+import { emit, emitLifecycle } from "../internal/events.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+import "./bk-tooltip.js";
+import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/label.js";
+/** Elements that are a picture, not text: a default slot with only these makes an icon-only button. */
+/** The click of the hidden file input stays inside: the host already had the click of the user. */
+const stopClick = (e) => e.stopPropagation();
+const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
+/**
+ * A button, or a link styled as one when `href` is set.
+ *
+ * Style and meaning are separate: `variant` is the visual weight (`solid`, `soft`, `outline` (default),
+ * `ghost`, `quiet`), `tone` the colour of meaning (`neutral` (default), `accent`, `info`, `success`,
+ * `warning`, `danger`); every combination works. The main action of a view is
+ * `variant="solid" tone="accent"`, a destructive one `tone="danger"` (solid to confirm, ghost in rows).
+ *
+ * Form-associated: `type="submit"` and `type="reset"` act on the surrounding `<form>` like a native
+ * button. Content goes in the default slot; icons go in the `start`/`end` slots or, as a shorthand,
+ * the `icon`/`icon-end` attributes.
+ *
+ * **Choose files**: `type="file"` opens the file dialog of the system, like a native
+ * `<input type="file">` without its unstyled box: an attach button in a toolbar or a composer.
+ * `accept` and `multiple` work as on the input. After a choice `files` holds the chosen files and
+ * the button fires `change`; a closed dialog fires `cancel`. The button does not submit the files
+ * with a form: the app sends them. The next choice of the same file fires `change` again.
+ *
+ * **Icon only**: a button with an icon and no text is a square, for example
+ * `<bk-button icon="x" label="Close" variant="ghost">`. `label` is then its accessible name and
+ * tooltip, and it is required. The usual look in toolbars and card actions is `ghost`; next to
+ * labelled buttons give it their variant, usually `outline`.
+ *
+ * **Avatar**: a `<bk-avatar>` alone in the default slot fills the button, and a round avatar makes
+ * the button round. This is the trigger of an account menu. The avatar names the button: leave
+ * `label` out and do not make the avatar `decorative`.
+ *
+ * **Count and dot**: an icon-only button can carry a `count` (a badge at its corner, capped at `99+`; 0 or unset
+ * shows none) or a `dot` (new activity, for example an unread bell). Both join the accessible description ("3 new").
+ *
+ * Placement options, so no parent has to restyle the inside:
+ * - `block` stretches the button to the width of its container. `block align="start"` is one of a
+ *   list of answers: the label starts at the start, and a long label wraps.
+ * - `floating` lifts the button over content as a pill on a level-2 surface (jump to latest, a
+ *   control over an image or map).
+ * - `collapse` shows only the icon when the nearest size container is narrow: give a toolbar or
+ *   header `container-type: inline-size` and the button collapses below 640px of it
+ *   (`collapse="sm"`: 480px, `collapse="lg"`: 960px). The label stays the accessible name and
+ *   becomes the tooltip. It needs an icon, and does nothing without a container ancestor.
+ *
+ * `aria-current` on the host (a page in a pager, the current step) goes to the inner control and
+ * gives the button the `pressed` look.
+ *
+ * `disabled-reason` turns the button off and says why ("A group holds at most 4 items"). Unlike
+ * `disabled`, the button stays focusable (`aria-disabled`), so keyboard and screen reader users
+ * find it and hear the reason: it shows as a tooltip on hover and keyboard focus and is the
+ * button's accessible description. A button with a `label` shows the label before the reason. The
+ * tooltip is built in: don't wrap such a button in another `<bk-tooltip>`. A menu or popover does
+ * not open from a trigger that is off.
+ *
+ * An icon-only button shows its name in a built-in tooltip (hover and keyboard focus, not touch; not
+ * on an open popup trigger, not inside a dialog, drawer or popover). `hide-tooltip` switches it off,
+ * and the native `title` with it, for a button that stands in an app's own tooltip. The name stays
+ * the `aria-label`.
+ *
+ * @slot - Label. Or only an icon or a `<bk-avatar>` (an icon-only button).
+ * @slot start - Leading content, usually a `<bk-icon>`.
+ * @slot end - Trailing content, for example an icon or a `<bk-chip>` count.
+ * @csspart control - The native `<button>` or `<a>`.
+ * @cssprop --bk-button-radius - Corner radius (default --bk-radius-control, else --bk-radius-md). Inside a `bk-button-group` the group sets the corners.
+ * @cssprop --bk-button-font-weight - Label weight (default --bk-weight-medium).
+ * @cssprop --bk-button-letter-spacing - Label letter spacing.
+ * @cssprop --bk-button-text-transform - Label text transform.
+ * @cssprop --bk-button-border-width - Border width (default 1px).
+ * @cssprop --bk-button-gap - Space between icon and label (default --bk-space-1-5; -sm: --bk-space-1, -lg: --bk-space-2).
+ * @cssprop --bk-button-gap-sm - Space between icon and label at size sm.
+ * @cssprop --bk-button-gap-lg - Space between icon and label at size lg.
+ * @cssprop --bk-button-active - Overlay while pressed (default --bk-pressed).
+ * @cssprop --bk-button-height-{sm|md|lg} - Height per size (default --bk-control-*).
+ * @cssprop --bk-button-padding-{sm|md|lg} - Inline padding per size.
+ * @cssprop --bk-button-font-size-{sm|md|lg} - Font size per size.
+ * @cssprop --bk-button-{tone}-solid - Fill of `solid` per tone (default --bk-{tone}-solid).
+ * @cssprop --bk-button-{tone}-on - Text colour on that fill (default --bk-on-{tone}).
+ * @cssprop --bk-button-{tone}-hover - Fill of `solid` on hover (default --bk-{tone}-hover).
+ * @cssprop --bk-button-{tone}-soft - Background of `soft` (default --bk-{tone}-soft).
+ * @cssprop --bk-button-{tone}-text - Text colour of `soft`, `outline`, `ghost` and `quiet` (default --bk-{tone}-text; neutral --bk-text).
+ * @cssprop --bk-button-{tone}-border - Frame of `outline` (default --bk-{tone}-solid; neutral --bk-line-strong, the border of a field, so that buttons and fields in one row match).
+ * @cssprop --bk-button-{tone}-tint - Hover overlay of `ghost` (default --bk-{tone}-soft; neutral --bk-hover).
+ * @cssprop --bk-button-ghost-bg - Background of `ghost` at rest (default transparent; controls over media give it a scrim).
+ * @cssprop --bk-button-outline-bg - Background of `outline` (default --bk-surface).
+ * @cssprop --bk-button-outline-shadow - Shadow of `outline` (default --bk-shadow-control).
+ * @cssprop --bk-button-accent-fill - Background of the solid accent button, any background value (default the accent fill: flat, or a gradient to --bk-accent-2 with the gradient knob).
+ * @cssprop --bk-button-accent-fill-hover - The same on hover.
+ * @cssprop --bk-button-gradient - The gradient knob for buttons only (default --bk-gradient).
+ * @cssprop --bk-button-solid-shadow - Shadow of `solid` (default a glow in the fill colour, scaled by --bk-glow-strength, 0 = none).
+ * @cssprop --bk-button-hover - Hover overlay of `outline`, `soft` and `quiet` (default --bk-hover).
+ * @cssprop --bk-button-quiet-fg - Text colour of neutral `quiet` at rest (default --bk-text-muted).
+ * @cssprop --bk-button-pressed-bg - Background while `pressed` (default --bk-accent-soft).
+ * @cssprop --bk-button-pressed-fg - Text colour while `pressed` (default --bk-accent-text).
+ * @cssprop --bk-button-pressed-border - Border colour while `pressed` (default transparent).
+ * @cssprop --bk-button-floating-bg - Background of `floating` (default --bk-layer-overlay-bg).
+ * @cssprop --bk-button-floating-fg - Text colour of `floating` (default: the tone's text colour).
+ * @cssprop --bk-button-floating-border - Border colour of `floating` (default --bk-layer-overlay-border).
+ * @cssprop --bk-button-floating-shadow - Shadow of `floating` (default --bk-layer-overlay-shadow).
+ * @cssprop --bk-button-focus-offset - Offset of the keyboard focus ring (default --bk-focus-offset; use --bk-focus-offset-inset inside clipping containers).
+ * @cssprop --bk-button-justify - Where the content of a `block` button sits (default from `align`: `center`, or `start`).
+ * @cssprop --bk-button-text-wrap - `nowrap` keeps the label of a `block` button on one line (default `wrap`: a long label wraps and the button grows with it, text spacing SC 1.4.12).
+ * @cssprop --bk-button-padding-block - Block padding of a `block` button whose label wraps (default --bk-space-1-5).
+ * @cssprop --bk-button-floating-radius - Corner radius of `floating` (default --bk-radius-full).
+ * @cssprop --bk-button-icon-size - Icon size of an icon-only button (default: the icon size of `size`).
+ * @cssprop --bk-button-avatar-inset - Space around an avatar in the button (default --bk-space-0).
+ * @cssprop --bk-button-count-bg - Background of the count badge (default --bk-count-bg).
+ * @cssprop --bk-button-count-fg - Text colour of the count badge (default --bk-count-fg).
+ * @cssprop --bk-button-count-ring - Ring that separates the badge and the dot from the button (default --bk-surface).
+ * @cssprop --bk-button-count-offset - How far the badge and the dot sit outside the corner of the button (default --bk-space-1).
+ * @cssprop --bk-button-dot-bg - Colour of the dot (default --bk-attention-solid).
+ * @cssprop --bk-button-dot-size - Size of the dot (default --bk-space-2).
+ * @csspart count - The count badge or the dot.
+ * @fires {MouseEvent} click - Native click; not fired while disabled or loading.
+ * @fires {Event} change - `type="file"`: the user chose files; read them from `files`.
+ * @fires {Event} cancel - `type="file"`: the user closed the file dialog without a choice (does not bubble).
+ *
+ * @keyboard Enter, Space - Activate the button (a link button: Enter follows the link).
+ * @keyboard Tab - Move focus to the button, also when it is disabled with a `disabled-reason`.
+ * @a11y A native `<button>` (or `<a>` with `href`) inside. An icon-only button takes its accessible name from `label`. A disabled button with `disabled-reason` stays focusable (`aria-disabled`) and has the reason as its description. `aria-*` on the host goes to the inner control.
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
+ * @tag bk-button
+ */
+export class BkButton extends LitElement {
+    static formAssociated = true;
+    static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+    static properties = {
+        variant: { reflect: true, useDefault: true },
+        tone: { reflect: true, useDefault: true },
+        size: { reflect: true, useDefault: true },
+        type: { reflect: true, useDefault: true },
+        accept: {},
+        multiple: { type: Boolean, reflect: true },
+        href: {},
+        target: {},
+        rel: {},
+        download: {},
+        name: {},
+        value: {},
+        command: {},
+        commandfor: {},
+        icon: {},
+        iconEnd: { attribute: "icon-end" },
+        label: {},
+        disabled: { type: Boolean, reflect: true },
+        disabledReason: { attribute: "disabled-reason", reflect: true },
+        loading: { type: Boolean, reflect: true },
+        hideTooltip: { attribute: "hide-tooltip", type: Boolean, reflect: true },
+        block: { type: Boolean, reflect: true },
+        align: { reflect: true },
+        pressed: { type: Boolean, reflect: true },
+        floating: { type: Boolean, reflect: true },
+        collapse: { reflect: true },
+        current: { attribute: "aria-current" },
+        count: { type: Number },
+        dot: { type: Boolean, reflect: true },
+    };
+    /** `type="file"`: the files of the last choice. */
+    files = [];
+    internals;
+    slots = new SlotController(this);
+    /** The spinner shows after `--bk-loading-delay` and stays `--bk-loading-min`; `loading` itself (busy, no click) is immediate. */
+    loader = new LoadingController(this);
+    i18n = new LocalizeController(this);
+    /** The default slot holds only icons or an avatar, no text. */
+    visualOnly = false;
+    links = new LinkController(this);
+    constructor() {
+        super();
+        this.internals = this.attachInternals();
+        this.variant = "outline";
+        this.tone = "neutral";
+        this.size = "md";
+        this.type = "button";
+        this.multiple = false;
+        this.disabled = false;
+        this.loading = false;
+        this.hideTooltip = false;
+        this.block = false;
+        this.floating = false;
+        this.dot = false;
+        this.command = undefined;
+        this.commandfor = undefined;
+        // Swallow clicks while inactive, including ones on the host box itself.
+        this.addEventListener("click", (e) => {
+            if (this.inactive) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
+            if (this.href)
+                return;
+            if (this.type === "file") {
+                this.showPicker();
+                return;
+            }
+            const form = this.internals.form;
+            if (!form)
+                return;
+            if (this.type === "submit") {
+                if (this.name || this.value) {
+                    // A native submitter carries name=value (and the return value of a `<form method="dialog">`); a stand-in button does the same.
+                    const proxy = Object.assign(document.createElement("button"), { type: "submit", name: this.name, value: this.value ?? "", hidden: true });
+                    form.append(proxy);
+                    form.requestSubmit(proxy);
+                    proxy.remove();
+                }
+                else {
+                    form.requestSubmit();
+                }
+            }
+            else if (this.type === "reset") {
+                form.reset();
+            }
+        });
+    }
+    get form() { return this.internals.form; }
+    /** `type="file"`: opens the file dialog, like `showPicker()` of a file input. Needs a user action. */
+    showPicker() {
+        if (this.type !== "file" || this.inactive)
+            return;
+        this.renderRoot.querySelector("input[type=file]")?.click();
+    }
+    onPicked = (e) => {
+        e.stopPropagation();
+        const input = e.target;
+        this.files = Array.from(input.files ?? []);
+        // Empty the input, so that the same file chosen again fires change again.
+        input.value = "";
+        emit(this, "change");
+    };
+    onPickCancel = (e) => {
+        e.stopPropagation();
+        emitLifecycle(this, "cancel");
+    };
+    /** Whether the button takes no action: `disabled`, `disabled-reason` or `loading`. */
+    get inactive() { return this.disabled || this.loading || !!this.disabledReason; }
+    /** Trigger ARIA set by popovers, menus and tooltips; rendered onto the inner control. */
+    forwarded = { haspopup: null, expanded: null, controls: null, description: null, hideTitle: false };
+    /** Used by `<bk-popover>`, `<bk-menu>` and `<bk-tooltip>` (see setTriggerAria). */
+    forwardAria(aria) {
+        const f = this.forwarded;
+        this.forwarded = {
+            haspopup: aria.haspopup === undefined ? f.haspopup : aria.haspopup,
+            expanded: aria.expanded === undefined ? f.expanded : aria.expanded,
+            controls: aria.controls === undefined ? f.controls : aria.controls,
+            description: aria.description === undefined ? f.description : aria.description,
+            hideTitle: aria.hideTitle ?? f.hideTitle,
+        };
+        this.requestUpdate();
+    }
+    // Every visual value reads a public --bk-button-* token that falls back to a global token.
+    // The private --_* variables only pick the token set for the current variant/size.
+    static styles = [base, controlIcon, countBadge, css `
+    :host {
+      --_bk-button-fill: initial; --_bk-button-fill-hover: initial;
+      display: inline-flex; vertical-align: middle;
+      --_bk-button-h: var(--bk-button-height-md, var(--bk-control-md));
+      --_bk-button-px: var(--bk-button-padding-md, var(--bk-space-4));
+      --_bk-button-fs: var(--bk-button-font-size-md, var(--bk-text-md));
+      --_bk-button-gap: var(--bk-button-gap, var(--bk-space-1-5));
+      /* tone set (neutral) */
+      --_bk-button-solid: var(--bk-button-neutral-solid, var(--bk-neutral-solid));
+      --_bk-button-on: var(--bk-button-neutral-on, var(--bk-on-neutral));
+      --_bk-button-solid-hover: var(--bk-button-neutral-hover, var(--bk-neutral-hover));
+      --_bk-button-soft: var(--bk-button-neutral-soft, var(--bk-neutral-soft));
+      --_bk-button-text: var(--bk-button-neutral-text, var(--bk-text));
+      --_bk-button-frame: var(--bk-button-neutral-border, var(--bk-line-strong));
+      --_bk-button-tint: var(--bk-button-neutral-tint, var(--bk-hover));
+      /* variant (outline) */
+      --_bk-button-bg: var(--bk-button-outline-bg, var(--bk-surface));
+      --_bk-button-fg: var(--_bk-button-text);
+      --_bk-button-bd: var(--_bk-button-frame);
+      --_bk-button-hover: var(--bk-button-hover, var(--bk-hover));
+      --_bk-button-shadow: var(--bk-button-outline-shadow, var(--bk-shadow-control));
+    }
+    :host([size="sm"]) {
+      --_bk-button-h: var(--bk-button-height-sm, var(--bk-control-sm));
+      --_bk-button-px: var(--bk-button-padding-sm, var(--bk-space-3));
+      --_bk-button-fs: var(--bk-button-font-size-sm, var(--bk-text-sm));
+      --_bk-button-gap: var(--bk-button-gap-sm, var(--bk-space-1));
+    }
+    :host([size="lg"]) {
+      --_bk-button-h: var(--bk-button-height-lg, var(--bk-control-lg));
+      --_bk-button-px: var(--bk-button-padding-lg, var(--bk-space-5));
+      --_bk-button-fs: var(--bk-button-font-size-lg, var(--bk-text-lg));
+      --_bk-button-gap: var(--bk-button-gap-lg, var(--bk-space-2));
+    }
+    :host([block]) { display: flex; }
+    :host([block][align="start"]) { --_bk-button-justify: start; --_bk-button-wrap: wrap; }
+    /* A block button is a row; with --bk-button-text-wrap: wrap a long label wraps, and the button grows with it. */
+    :host([block]) .control {
+      height: auto; min-height: var(--_bk-button-h); text-wrap-mode: var(--bk-button-text-wrap, var(--_bk-button-wrap, wrap)); text-align: var(--bk-button-justify, var(--_bk-button-justify, center)); line-height: var(--bk-line-height-tight);
+      justify-content: var(--bk-button-justify, var(--_bk-button-justify, center));
+      padding-block: var(--bk-button-padding-block, var(--bk-space-1-5));
+    }
+
+    :host([tone="accent"]) {
+      --_bk-button-solid: var(--bk-button-accent-solid, var(--bk-accent-solid));
+      --_bk-button-on: var(--bk-button-accent-on, var(--bk-on-accent));
+      --_bk-button-solid-hover: var(--bk-button-accent-hover, var(--bk-accent-hover));
+      --_bk-button-soft: var(--bk-button-accent-soft, var(--bk-accent-soft));
+      --_bk-button-text: var(--bk-button-accent-text, var(--bk-accent-text));
+      --_bk-button-frame: var(--bk-button-accent-border, var(--bk-accent-solid));
+      --_bk-button-tint: var(--bk-button-accent-tint, var(--bk-accent-soft));
+      --_bk-button-fill: var(--bk-button-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_bk-button-solid), color-mix(in oklch, var(--_bk-button-solid), var(--bk-button-accent-2-solid, var(--bk-accent-2-solid)) calc(var(--bk-button-gradient, var(--bk-gradient)) * 100%))));
+      --_bk-button-fill-hover: var(--bk-button-accent-fill-hover, linear-gradient(var(--bk-gradient-angle), var(--_bk-button-solid-hover), color-mix(in oklch, var(--_bk-button-solid-hover), var(--bk-button-accent-2-hover, var(--bk-accent-2-hover)) calc(var(--bk-button-gradient, var(--bk-gradient)) * 100%))));
+    }
+    :host([tone="info"]) {
+      --_bk-button-solid: var(--bk-button-info-solid, var(--bk-info-solid));
+      --_bk-button-on: var(--bk-button-info-on, var(--bk-on-info));
+      --_bk-button-solid-hover: var(--bk-button-info-hover, var(--bk-info-hover));
+      --_bk-button-soft: var(--bk-button-info-soft, var(--bk-info-soft));
+      --_bk-button-text: var(--bk-button-info-text, var(--bk-info-text));
+      --_bk-button-frame: var(--bk-button-info-border, var(--bk-info-solid));
+      --_bk-button-tint: var(--bk-button-info-tint, var(--bk-info-soft));
+    }
+    :host([tone="success"]) {
+      --_bk-button-solid: var(--bk-button-success-solid, var(--bk-success-solid));
+      --_bk-button-on: var(--bk-button-success-on, var(--bk-on-success));
+      --_bk-button-solid-hover: var(--bk-button-success-hover, var(--bk-success-hover));
+      --_bk-button-soft: var(--bk-button-success-soft, var(--bk-success-soft));
+      --_bk-button-text: var(--bk-button-success-text, var(--bk-success-text));
+      --_bk-button-frame: var(--bk-button-success-border, var(--bk-success-solid));
+      --_bk-button-tint: var(--bk-button-success-tint, var(--bk-success-soft));
+    }
+    :host([tone="warning"]) {
+      --_bk-button-solid: var(--bk-button-warning-solid, var(--bk-warning-solid));
+      --_bk-button-on: var(--bk-button-warning-on, var(--bk-on-warning));
+      --_bk-button-solid-hover: var(--bk-button-warning-hover, var(--bk-warning-hover));
+      --_bk-button-soft: var(--bk-button-warning-soft, var(--bk-warning-soft));
+      --_bk-button-text: var(--bk-button-warning-text, var(--bk-warning-text));
+      --_bk-button-frame: var(--bk-button-warning-border, var(--bk-warning-solid));
+      --_bk-button-tint: var(--bk-button-warning-tint, var(--bk-warning-soft));
+    }
+    :host([tone="danger"]) {
+      --_bk-button-solid: var(--bk-button-danger-solid, var(--bk-danger-solid));
+      --_bk-button-on: var(--bk-button-danger-on, var(--bk-on-danger));
+      --_bk-button-solid-hover: var(--bk-button-danger-hover, var(--bk-danger-hover));
+      --_bk-button-soft: var(--bk-button-danger-soft, var(--bk-danger-soft));
+      --_bk-button-text: var(--bk-button-danger-text, var(--bk-danger-text));
+      --_bk-button-frame: var(--bk-button-danger-border, var(--bk-danger-solid));
+      --_bk-button-tint: var(--bk-button-danger-tint, var(--bk-danger-soft));
+    }
+    :host([tone="attention"]) {
+      --_bk-button-solid: var(--bk-button-attention-solid, var(--bk-attention-solid));
+      --_bk-button-on: var(--bk-button-attention-on, var(--bk-on-attention));
+      --_bk-button-solid-hover: var(--bk-button-attention-hover, var(--bk-attention-hover));
+      --_bk-button-soft: var(--bk-button-attention-soft, var(--bk-attention-soft));
+      --_bk-button-text: var(--bk-button-attention-text, var(--bk-attention-text));
+      --_bk-button-frame: var(--bk-button-attention-border, var(--bk-attention-solid));
+      --_bk-button-tint: var(--bk-button-attention-tint, var(--bk-attention-soft));
+    }
+
+    :host([variant="solid"]) {
+      --_bk-button-bg: var(--_bk-button-fill, var(--_bk-button-solid)); --_bk-button-fg: var(--_bk-button-on); --_bk-button-bd: transparent; --_bk-button-hover: transparent;
+      --_bk-button-shadow: var(--bk-button-solid-shadow, 0 var(--bk-space-1) var(--bk-space-4) calc(-1 * var(--bk-space-1)) oklch(from var(--_bk-button-solid) l c h / calc(0.5 * var(--bk-glow-strength))));
+    }
+    @media (hover: hover) {
+      :host([variant="solid"]:not([disabled]):not([pressed])) .control:hover:not([aria-disabled="true"]) { background: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); }
+    }
+    :host([variant="soft"]) { --_bk-button-bg: var(--_bk-button-soft); --_bk-button-bd: transparent; --_bk-button-shadow: none; }
+    :host([variant="ghost"]) { --_bk-button-bg: var(--bk-button-ghost-bg, transparent); --_bk-button-bd: transparent; --_bk-button-hover: var(--_bk-button-tint); --_bk-button-shadow: none; }
+    :host([variant="quiet"]) { --_bk-button-bg: transparent; --_bk-button-bd: transparent; --_bk-button-shadow: none; }
+    :host([variant="quiet"]:is([tone="neutral"], :not([tone]))) { --_bk-button-fg: var(--bk-button-quiet-fg, var(--bk-text-muted)); }
+    @media (hover: hover) {
+      :host([variant="quiet"]:not([disabled])) .control:hover:not([aria-disabled="true"]) { color: var(--_bk-button-text); border-color: var(--_bk-button-frame); }
+    }
+    :host([floating]) { --_bk-button-shadow: var(--bk-button-floating-shadow, var(--bk-layer-overlay-shadow)); }
+    :host([floating]:not([variant="solid"])) {
+      --_bk-button-bg: var(--bk-button-floating-bg, var(--bk-layer-overlay-bg));
+      --_bk-button-fg: var(--bk-button-floating-fg, var(--_bk-button-text));
+      --_bk-button-bd: var(--bk-button-floating-border, var(--bk-layer-overlay-border));
+    }
+    :host([floating]) .control { border-radius: var(--bk-button-floating-radius, var(--bk-radius-full)); }
+    :host([pressed]), :host([aria-current]:not([aria-current="false"])) {
+      --_bk-button-bg: var(--bk-button-pressed-bg, var(--bk-accent-soft));
+      --_bk-button-fg: var(--bk-button-pressed-fg, var(--bk-accent-text));
+      --_bk-button-bd: var(--bk-button-pressed-border, transparent);
+      --_bk-button-shadow: none;
+    }
+
+    .control {
+      position: relative; flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--_bk-button-gap);
+      min-width: var(--_bk-button-h); height: var(--_bk-button-h); padding: 0 var(--_bk-button-px); margin: 0;
+      font: inherit; font-size: var(--_bk-button-fs); font-weight: var(--bk-button-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      letter-spacing: var(--bk-button-letter-spacing, normal); text-transform: var(--bk-button-text-transform, none);
+      line-height: 1; white-space: nowrap;
+      color: var(--_bk-button-fg); background: var(--_bk-button-bg); border: var(--bk-button-border-width, var(--bk-border-width)) solid var(--_bk-button-bd);
+      border-radius: var(--_bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md)))); box-shadow: var(--_bk-button-shadow);
+      text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+      transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast), color var(--bk-duration-fast);
+    }
+    .control::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transition: background-color var(--bk-duration-fast); }
+    @media (hover: hover) { .control:hover::after { background: var(--_bk-button-hover); } }
+    .control:active::after { background: var(--bk-button-active, var(--bk-pressed)); }
+    .control:focus { outline: none; }
+    .control:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-button-focus-offset, var(--bk-focus-offset)); }
+
+    :host([disabled]) .control, :host([disabled-reason]:not([disabled-reason=""])) .control { opacity: var(--bk-disabled-opacity); cursor: not-allowed; }
+    :host([disabled]) .control::after, :host([disabled-reason]:not([disabled-reason=""])) .control::after { display: none; }
+    /* The tooltip that says why the button is off wraps the control and fills the host like it. */
+    .reason { display: flex; flex: 1; min-width: 0; }
+    .reason::part(anchor) { flex: 1; min-width: 0; }
+    /* The tip of an icon-only button (a square of its own width): the wrapper takes that width, it does not shrink below it. */
+    .labelled { display: flex; flex: 1; }
+    .labelled::part(anchor) { flex: 1; max-width: none; }
+    :host([loading]) .control { cursor: progress; }
+    /* The content has no box of its own (display: contents), so each part hides. Not visibility: the label stays the accessible name. */
+    .spinning .label, .spinning .content bk-icon, .spinning .content ::slotted(*) { opacity: 0; }
+    .spinner { position: absolute; inset: 0; display: grid; place-items: center; }
+    @media (forced-colors: active) { .control { border-color: ButtonText; } :host([pressed]) .control, :host([aria-current]:not([aria-current="false"])) .control { outline: 2px solid Highlight; } }
+
+    .content { display: contents; }
+    /* An icon's glyph carries its own inner space: the padding on its side gives that back. */
+    .control.has-start { padding-inline-start: calc(var(--_bk-button-px) - var(--bk-space-0)); }
+    .control.has-end { padding-inline-end: calc(var(--_bk-button-px) - var(--bk-space-0)); }
+    .icon-only { padding: 0; width: var(--_bk-button-h); }
+    /* Only an icon or an avatar in the default slot: it stands in the middle of the square, like the icon of the icon attribute. */
+    .icon-only .label { display: contents; }
+    bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--_bk-control-icon); }
+    .icon-only bk-icon, .icon-only ::slotted(*) { --bk-icon-size: var(--bk-button-icon-size, var(--_bk-control-icon)); }
+    /* An avatar is the face of the button: it fills the button, whatever its own size says, and a round one makes the button round. */
+    /* Computed here: in the avatar, --_bk-button-h is a variable of the avatar's own. */
+    .icon-only { --_bk-button-avatar: calc(var(--_bk-button-h) - 2 * var(--bk-button-avatar-inset, var(--bk-space-0))); }
+    .icon-only ::slotted(bk-avatar) { --bk-avatar-size: var(--_bk-button-avatar); }
+    /* Count and dot sit at the top end corner of the square, outside it. */
+    .count, .dot {
+      position: absolute; inset-block-start: calc(-1 * var(--bk-button-count-offset, var(--bk-space-1))); inset-inline-end: calc(-1 * var(--bk-button-count-offset, var(--bk-space-1)));
+      box-shadow: 0 0 0 var(--bk-border-width) var(--bk-button-count-ring, var(--bk-surface)); pointer-events: none;
+    }
+    /* The number is generated content: the description says it, so it must not count as visible text of the name. */
+    .count::before { content: attr(data-count); }
+    .count { background: var(--bk-button-count-bg, var(--bk-count-bg)); color: var(--bk-button-count-fg, var(--bk-count-fg)); }
+    .dot {
+      inline-size: var(--bk-button-dot-size, var(--bk-space-2)); block-size: var(--bk-button-dot-size, var(--bk-space-2));
+      border-radius: var(--bk-radius-full); background: var(--bk-button-dot-bg, var(--bk-attention-solid));
+    }
+    @media (forced-colors: active) { .count, .dot { border: var(--bk-border-width) solid CanvasText; } .dot { background: Highlight; } }
+    :host(:state(round)) .control { border-radius: var(--bk-radius-full); }
+
+    /* collapse: icon only when the nearest size container is narrow (thresholds can't be tokens) */
+    @container (max-width: 480px) {
+      :host([collapse="sm"]) .control { padding: 0; width: var(--_bk-button-h); }
+      :host([collapse="sm"]) :is(.label, slot[name="end"]) { display: none; }
+    }
+    @container (max-width: 640px) {
+      :host([collapse=""]) .control, :host([collapse="md"]) .control { padding: 0; width: var(--_bk-button-h); }
+      :host([collapse=""]) :is(.label, slot[name="end"]), :host([collapse="md"]) :is(.label, slot[name="end"]) { display: none; }
+    }
+    @container (max-width: 960px) {
+      :host([collapse="lg"]) .control { padding: 0; width: var(--_bk-button-h); }
+      :host([collapse="lg"]) :is(.label, slot[name="end"]) { display: none; }
+    }
+  `];
+    /** Whether `collapse` is set (a container query can hide the text). */
+    get collapsible() {
+        return this.collapse !== null && this.collapse !== undefined;
+    }
+    /** The button sits in a dialog, drawer or popover (its own, or one it is slotted into). Read once, on connect. */
+    inOverlay = false;
+    connectedCallback() {
+        super.connectedCallback();
+        const root = this.getRootNode();
+        this.inOverlay = !!this.closest("dialog, bk-dialog, bk-drawer, [popover]") || (root instanceof ShadowRoot && !!root.host.matches("bk-dialog, bk-drawer"));
+        if (this.collapsible && !this.icon && !this.querySelector(":scope > [slot=start]")) {
+            console.warn("<bk-button collapse> needs an icon (icon attribute or start slot): it is all that stays visible.", this);
+        }
+    }
+    /**
+     * Whether the button shows nothing but an icon or an avatar (a square): an icon and no text, or a
+     * default slot with only icons or an avatar.
+     */
+    get iconOnly() {
+        if (this.iconEnd || this.slots.has("end"))
+            return false;
+        if (this.slots.has(""))
+            return this.visualOnly;
+        return !!this.icon || this.slots.has("start");
+    }
+    /** Checks what the default slot holds: text, or only icons and an avatar. A round avatar makes the button round. */
+    onDefaultSlot(e) {
+        const nodes = e.target.assignedNodes({ flatten: true });
+        const elements = nodes.filter((n) => n.nodeType === Node.ELEMENT_NODE);
+        const text = nodes.some((n) => n.nodeType === Node.TEXT_NODE && !!n.textContent?.trim());
+        const visual = !text && elements.length > 0 && elements.every((el) => VISUAL.has(el.localName));
+        const avatar = elements.find((el) => el.localName === "bk-avatar");
+        this.internals.states[visual && avatar && avatar.getAttribute("shape") !== "square" ? "add" : "delete"]("round");
+        if (visual !== this.visualOnly || this.collapsible) {
+            this.visualOnly = visual;
+            this.requestUpdate();
+        }
+    }
+    firstUpdated() {
+        // A button without text has no name but its label. An avatar with a name names the button.
+        // After the first slotchange: only then the button knows what its default slot holds.
+        requestAnimationFrame(() => {
+            if (this.iconOnly && !this.label && !this.querySelector(":scope > bk-avatar[name]:not([decorative])")) {
+                console.warn(`<${this.localName}> shows only an icon and needs a label: it is the accessible name and tooltip.`, this);
+            }
+        });
+    }
+    /** The count as the badge shows it: `99+` above 99. */
+    get countText() {
+        return this.count && this.count > 0 ? (this.count > 99 ? "99+" : String(this.count)) : "";
+    }
+    /** What count and dot say to assistive tech ("3 new"), for the description. */
+    get badgeDescription() {
+        if (!this.iconOnly)
+            return undefined;
+        if (this.count && this.count > 0)
+            return this.i18n.t("buttonCount", { count: new Intl.NumberFormat(this.i18n.locale).format(this.count) });
+        return this.dot ? this.i18n.t("buttonDot") : undefined;
+    }
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        if (changed.has("loading"))
+            this.loader.set(this.loading);
+    }
+    renderContent() {
+        return html `
+      <slot name="start">${this.icon ? html `<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
+      <span class="label"><slot @slotchange=${this.onDefaultSlot}></slot></span>
+      <slot name="end">${this.iconEnd ? html `<bk-icon name=${this.iconEnd}></bk-icon>` : nothing}</slot>`;
+    }
+    render() {
+        const inner = html `<span class="content">${this.renderContent()}</span>
+      ${this.loader.visible ? html `<span class="spinner"><bk-spinner></bk-spinner></span>` : nothing}
+      ${!this.iconOnly ? nothing : this.countText ? html `<span class="count" part="count" aria-hidden="true" data-count=${this.countText}></span>` : this.dot ? html `<span class="dot" part="count" aria-hidden="true"></span>` : nothing}`;
+        const start = !this.iconOnly && (!!this.icon || this.slots.has("start"));
+        const end = !this.iconOnly && (!!this.iconEnd || this.slots.has("end"));
+        const cls = `control${this.loader.visible ? " spinning" : ""}${this.iconOnly ? " icon-only" : ""}${start ? " has-start" : ""}${end ? " has-end" : ""}`;
+        const reason = this.disabledReason || undefined;
+        const inactive = this.inactive;
+        const off = !!reason || this.loading; // off, but focusable
+        const f = this.forwarded;
+        // A collapsible button keeps its text as name and tooltip, since the text can be hidden.
+        const name = this.label ?? (this.collapsible ? lightDom(this)?.textContent?.replace(/\s+/g, " ").trim() || undefined : undefined);
+        // With a reason the built-in tooltip shows the name and the reason instead of a native title.
+        // An icon-only button shows its name in a real tooltip (hover and keyboard focus, not touch): a native title never shows on focus.
+        // Not in an overlay (a close button that gets focus when it opens): the tip would swallow the first Esc, which closes it. The title stays there.
+        // The tooltip itself stays quiet while the button is the trigger of an open popup.
+        const labelTip = !reason && !f.hideTitle && !this.hideTooltip && !this.inOverlay && this.iconOnly && name ? name : undefined;
+        const title = f.hideTitle || this.hideTooltip || reason || labelTip ? undefined : name;
+        const popup = ifDefined(f.haspopup ?? undefined);
+        const expanded = ifDefined(f.expanded === null ? undefined : String(f.expanded));
+        const description = ifDefined(reason ? undefined : [f.description, this.badgeDescription].filter(Boolean).join(". ") || undefined);
+        const current = ifDefined(this.current ?? undefined);
+        const controls = controlsList(f.controls);
+        if (this.href) {
+            return this.withReason(reason, name, labelTip, html `<a part="control" class=${cls}
+        href=${ifDefined(inactive ? undefined : this.links.href(this.href))} @click=${this.links.click} target=${ifDefined(this.target)}
+        rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+        download=${ifDefined(this.download)} aria-label=${ifDefined(name)} title=${ifDefined(title)}
+        aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}
+        aria-disabled=${ifDefined(inactive ? "true" : undefined)} role=${ifDefined(inactive ? "link" : undefined)}
+        tabindex=${ifDefined(reason ? "0" : this.disabled ? "-1" : undefined)}>${inner}</a>`);
+        }
+        // While loading the button keeps focus (aria-disabled, not disabled), so keyboard users
+        // aren't thrown back to <body> mid-action.
+        return this.withReason(reason, name, labelTip, html `<button part="control" class=${cls} type="button"
+      command=${ifDefined(this.command)} @click=${this.onControlClick}
+      ?disabled=${this.disabled && !reason} aria-disabled=${ifDefined(off ? "true" : undefined)}
+      aria-busy=${ifDefined(this.loading ? "true" : undefined)}
+      aria-pressed=${ifDefined(this.pressed === undefined ? undefined : String(this.pressed))}
+      aria-label=${ifDefined(name)} title=${ifDefined(title)}
+      aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}>${inner}</button>${this.type === "file"
+            ? html `<input type="file" hidden tabindex="-1" aria-hidden="true" accept=${ifDefined(this.accept || undefined)} ?multiple=${this.multiple}
+          @click=${stopClick} @input=${stopClick} @change=${this.onPicked} @cancel=${this.onPickCancel}>` : nothing}`);
+    }
+    /**
+     * Invoker commands: `commandfor` is an id in the tree of the host, but the inner button sits in a shadow root.
+     * Before the native activation runs, the inner button gets the element as `commandForElement`.
+     * Browsers without invoker commands ignore this.
+     */
+    onControlClick = (e) => {
+        const button = e.currentTarget;
+        if (!this.commandfor || !("commandForElement" in HTMLButtonElement.prototype))
+            return;
+        const root = this.getRootNode();
+        button.commandForElement = root.getElementById?.(this.commandfor) ?? null;
+    };
+    /** Wraps the control in the tooltip that says why the button is off, or that shows the name of an icon-only button. */
+    withReason(reason, name, labelTip, control) {
+        if (labelTip)
+            return html `<bk-tooltip class="labelled" content=${labelTip}>${control}</bk-tooltip>`;
+        if (!reason)
+            return control;
+        return html `<bk-tooltip class="reason" content=${name ? `${name}. ${reason}` : reason}>${control}</bk-tooltip>`;
+    }
+}
+define("bk-button", BkButton);
+//# sourceMappingURL=bk-button.js.map
