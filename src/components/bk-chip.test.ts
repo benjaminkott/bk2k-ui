@@ -4,6 +4,7 @@ import { userEvent } from "vitest/browser";
 import "../icons/core.js";
 import "./bk-chip.js";
 import "./bk-cluster.js";
+import { contrast, over, parseColor, type Rgba } from "../internal/color/oklch.js";
 
 async function mount(markup: string) {
   const host = document.createElement("div");
@@ -130,7 +131,7 @@ describe("bk-chip copy", () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     const host = await mount(`<bk-chip copy count="12">Benchy</bk-chip>`);
     const el = host.querySelector("bk-chip") as Chip;
-    expect(button(el).getAttribute("aria-label")).toBe("Copy Benchy");
+    expect(button(el).getAttribute("aria-label")).toBe("Copy Benchy 12");
     expect(el.shadowRoot!.querySelector(".count")!.textContent).toBe("12");
     button(el).click();
     await new Promise((r) => setTimeout(r, 0));
@@ -190,5 +191,45 @@ describe("bk-chip copy", () => {
     await new Promise((r) => setTimeout(r, 0));
     await el.updateComplete;
     expect(live(el)).toBe("Kopiert");
+  });
+});
+
+describe("bk-chip copy a11y", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("data-theme");
+    document.body.style.background = "";
+    document.documentElement.lang = "en";
+  });
+
+  it("the name holds the visible text, in English and German", async () => {
+    for (const [lang, name] of [["en", "Copy PLA 12"], ["de", "PLA 12 kopieren"]]) {
+      document.documentElement.lang = lang;
+      const host = await mount(`<bk-chip copy count="12">PLA</bk-chip>`);
+      const el = host.firstElementChild!;
+      await (el as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+      const label = el.shadowRoot!.querySelector("[part=copy]")!.getAttribute("aria-label")!;
+      expect(label).toBe(name);
+      expect(label).toContain("PLA 12");
+      host.remove();
+    }
+  });
+
+  it.each(["light", "dark"])("the text and the count keep 4.5:1 in %s", async (theme) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.body.style.background = "var(--bk-surface)";
+    const host = await mount(`<bk-chip copy count="12">PLA</bk-chip><bk-chip copy variant="dashed" count="3" tone="accent">PLA</bk-chip>`);
+    for (const el of host.querySelectorAll("bk-chip")) {
+      const chip = el.shadowRoot!.querySelector<HTMLElement>("[part=base]")!;
+      for (const node of [el.shadowRoot!.querySelector<HTMLElement>(".label")!, el.shadowRoot!.querySelector<HTMLElement>(".count")!]) {
+        const cs = getComputedStyle(node);
+        let fg = parseColor(cs.color)!;
+        if (fg[3] < 1) fg = [...fg.slice(0, 3), fg[3] * Number(cs.opacity)] as Rgba;
+        else if (Number(cs.opacity) < 1) fg = [...fg.slice(0, 3), Number(cs.opacity)] as Rgba;
+        let bg = parseColor(getComputedStyle(chip).backgroundColor)!;
+        if (bg[3] < 1) bg = over(bg, parseColor(getComputedStyle(document.body).backgroundColor)!);
+        expect(contrast(over(fg, bg), bg)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

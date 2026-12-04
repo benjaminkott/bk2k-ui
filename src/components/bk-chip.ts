@@ -76,13 +76,13 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-pressed-bg - Pressed tint of a chip with `href` (default --bk-pressed).
  * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning; accent: --bk-chip-accent-on / --bk-on-accent).
  * @cssprop --bk-chip-{accent|warning}-on - Text colour on a solid accent or warning chip (default --bk-on-accent, --bk-on-warning).
- * @cssprop --bk-chip-count-fg - Colour of the `count` (default: the chip text colour at 70%).
+ * @cssprop --bk-chip-count-fg - Colour of the `count` (default: the chip text colour).
  * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy of a `copy` chip failed. Bubbles, composed. `detail.error` is the reason.
  * @fires {Event} remove - When the remove button is clicked.
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-chip
- * @a11y Static text. The remove button of `removable` is a native button whose name says the chip it removes. A `copy` chip is a native button named "Copy {text}"; a live region says the result. A status dot is decoration: the label carries the meaning.
+ * @a11y Static text. The remove button of `removable` is a native button whose name says the chip it removes. A `copy` chip is a native button named "Copy {text} {count}"; a live region says the result. A status dot is decoration: the label carries the meaning.
  */
 export class BkChip extends LitElement {
   static properties = {
@@ -129,7 +129,7 @@ export class BkChip extends LitElement {
   declare copy: boolean;
   /** The text that a `copy` chip copies (default: the text of the chip). */
   declare copyText: string | undefined;
-  /** Accessible name of a `copy` chip (default: i18n `copyItem`, "Copy {item}" with the chip text). */
+  /** Accessible name of a `copy` chip (default: i18n `copyItem`, "Copy {item}" with the chip text and the count). */
   declare copyLabel: string | undefined;
   /** A number or short text at the end of the chip, for example the uses of a tag. */
   declare count: string | undefined;
@@ -209,7 +209,7 @@ export class BkChip extends LitElement {
     :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }
     :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 40%, transparent)); }
     :host([variant="dashed"]) .chip { background: transparent; border-style: dashed; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 60%, transparent)); }
-    .count { opacity: 0.7; color: var(--bk-chip-count-fg, inherit); font-variant-numeric: tabular-nums; }
+    .count { color: var(--bk-chip-count-fg, inherit); font-variant-numeric: tabular-nums; }
     button.link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
     :host([selected]) .chip {
       background: var(--bk-chip-selected-bg, var(--bk-accent-soft)); color: var(--bk-chip-selected-fg, var(--bk-accent-text));
@@ -259,7 +259,8 @@ export class BkChip extends LitElement {
   }
 
   private renderCopy() {
-    const item = this.itemText;
+    // The name holds the visible text, the chip text and the count, in order (WCAG 2.5.3).
+    const item = [this.itemText, this.count].filter(Boolean).join(" ");
     const state = this.clip.failed ? this.i18n.t("copyFailed") : this.clip.copied ? this.i18n.t("copied") : "";
     return html`<button class="link" part="copy" type="button" aria-label=${this.copyLabel || this.i18n.t("copyItem", { item })}
       @click=${() => this.copyToClipboard()}><span class="label"><slot></slot></span>${this.renderCount()}</button><span class="sr-only" aria-live="polite">${state}</span>`;
