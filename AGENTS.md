@@ -478,7 +478,8 @@ half-done files of another, and a finished task goes to `main` at once.
 - The agent commits its task on `wt/<task>`, with one or more commits, and reports. It never pushes and never opens a
   pull request.
 - The lead session puts the task on `main` as one commit and removes the worktree:
-  `node scripts/worktree.mjs merge <task> "<commit message>"`. A rebase conflict goes back to the agent of the task.
+  `node scripts/worktree.mjs merge <task> "<commit message>"`. The script runs `make check` on the squash before it
+  commits. A rebase conflict goes back to the agent of the task.
 - Shared files: the agent edits only its own lines in `src/i18n.ts`, `src/i18n/de.ts`, `src/i18n/de-du.ts`,
   `src/index.ts`, `USAGE.md`, `BUILDING.md` and `package.json`. Only the lead session writes `CHANGELOG.md`.
 - Before a release, the lead session runs `node scripts/verify.mjs --changed=<last release tag>` on `main`, once.

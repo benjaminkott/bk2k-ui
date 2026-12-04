@@ -7,7 +7,8 @@
 //
 // A worktree lies beside the repository (../bk2k-ui-wt/<name>) and uses its node_modules through a link. Its branch
 // stays local: the script never pushes, and nobody opens a pull request. `merge` puts the task on main as one commit
-// (a squash), so the owner can judge each task by itself, and removes the worktree and the branch.
+// (a squash) after `make check` passed on it, so the owner can judge each task by itself, and removes the worktree
+// and the branch.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -48,6 +49,12 @@ if (command === "new") {
     git(["merge", "--squash", branch(name)]);
   } catch {
     fail("the squash does not apply to the main checkout (uncommitted changes in the same files?): commit or stash them first");
+  }
+  // The squash is uncommitted now, so `make check` tests exactly this task on top of main. A failure stops here.
+  try {
+    execFileSync("make", ["check"], { cwd: root, stdio: "inherit" });
+  } catch {
+    fail(`make check fails on main with ${branch(name)}: the change stays uncommitted in the main checkout. Fix it, or undo it with git reset --hard and send the task back`);
   }
   git(["commit", "--quiet", "-m", message]);
   console.log(`✓ ${branch(name)} is on main: ${git(["log", "--oneline", "-1"])}`);
