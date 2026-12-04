@@ -35,7 +35,7 @@ export interface MarkGeometry {
   inset: number;
   /** Formats a value for the label of a value-axis line. */
   fmt: (v: number) => string;
-  /** Where the label of a horizontal line stands: above it at the `end` of the plot (default), or under it at the `start`, where a rising chart has room. */
+  /** Where the label of a horizontal line stands: above it at the `end` of the plot (default), or above it at the `start`, in lines into the room before the first mark of a rising chart. */
   labelAt?: "start" | "end";
   /** The widest room for the label at the start (px): a longer label breaks into lines at its spaces. */
   labelMax?: number;
@@ -128,11 +128,11 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
         const text = fitText(m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label, g.x1 - g.x0 - g.inset, g.fs, g.font);
         const start = g.labelAt === "start";
         if (start) {
-          // Under the line at the start: the label breaks at its spaces into the room before the first mark of the chart.
+          // Over the line at the start: the label breaks at its spaces into the room before the first mark of the chart.
           const full = m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label;
           const lines = wrapText(full, g.labelMax ?? g.x1 - g.x0 - g.inset, g.fs, g.font);
           front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
-            ${lines.map((t, k) => svg`<text class="mark-label" x=${g.x0 + g.inset} y=${at + g.inset + g.fs + k * Math.round(g.fs * 1.3)}>${t}</text>`)}</g>`);
+            ${lines.map((t, k) => svg`<text class="mark-label" x=${g.x0 + g.inset} y=${at - g.inset - 2 - (lines.length - 1 - k) * Math.round(g.fs * 1.3)}>${t}</text>`)}</g>`);
           continue;
         }
         front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
