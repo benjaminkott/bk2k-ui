@@ -374,6 +374,7 @@ export class BkSortable extends LitElement {
   private showPlaceholder(d: Drag | null, to: number | null) {
     const el = this.placeholder;
     const rest = d ? this.rest(d) : this.items;
+    this.toggleAttribute("data-sortable-at-start", !!d && to === 0);
     if (!d || to === null) {
       if (el) el.hidden = true;
       for (const item of rest) item.style.removeProperty("order");

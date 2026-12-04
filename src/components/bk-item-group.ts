@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { announce } from "../internal/announcer.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
+import { adoptLightStyles } from "../internal/light-styles.js";
 import { groupLabel } from "../internal/styles.js";
 import { BkItem } from "./bk-item.js";
 import { BkSortable } from "./bk-sortable.js";
@@ -16,6 +17,20 @@ export interface ItemGroupSelectDetail {
 
 /** A control of its own in the `end` of a row: a native focusable element or a component that delegates focus. */
 const FOCUSABLE = "button, a[href], input, select, textarea, [tabindex]:not(slot), [contenteditable]:not([contenteditable=false])";
+/*
+ * During a move the lifted row is out of the flow, so the first row in the DOM is not always the first one on
+ * screen. The shadow styles see only \`:first-child\` (\`::slotted\` takes no combinator): these light rules fix the
+ * gap above the row that is first on screen. \`data-sortable-at-start\` marks a placeholder at the first place.
+ */
+const moveStyles = css`
+  @layer bk.components {
+    bk-item-group:not([data-sortable-at-start]) > [data-sortable-dragging]:first-child + * { margin-block-start: 0; border-block-start: none; }
+    :is(bk-item-group:not([divided]), bk-item-group:state(surfaced))[data-sortable-at-start] > :first-child:not([data-sortable-dragging]) {
+      margin-block-start: var(--bk-item-group-gap, var(--bk-space-1));
+    }
+  }
+`;
+
 const isControl = (el: Element): el is HTMLElement =>
   el instanceof HTMLElement && !el.hidden && (!!el.shadowRoot?.delegatesFocus || el.matches(FOCUSABLE))
   && !el.matches(":disabled") && (el as HTMLElement & { disabled?: boolean }).disabled !== true;
@@ -138,6 +153,7 @@ export class BkItemGroup extends BkSortable {
 
   connectedCallback() {
     super.connectedCallback();
+    adoptLightStyles(this, moveStyles);
     this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["unread", "href"] });
   }
 

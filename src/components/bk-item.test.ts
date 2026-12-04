@@ -308,6 +308,37 @@ describe("bk-item-group reordering", () => {
     expect(names(group)).toEqual(["Billing", "Inbox", "Reports"]);
   });
 
+  it("during a move the row first on screen has no gap above it, and the placeholder keeps the gap of the rows", async () => {
+    const host = await mount(rows);
+    const group = host.querySelector<Group>("bk-item-group")!;
+    await Promise.all(group.items.map((i) => i.updateComplete));
+    const [inbox, billing] = group.items;
+    const ph = group.shadowRoot!.querySelector<HTMLElement>("[part=placeholder]")!;
+    const top = inbox.getBoundingClientRect().top;
+    const gap = billing.getBoundingClientRect().top - inbox.getBoundingClientRect().bottom;
+    expect(gap).toBeGreaterThan(0);
+    // The first row moves down: Billing is first on screen.
+    const handle = inbox.querySelector<HTMLElement>("[slot=handle]")!;
+    handle.focus();
+    await key(handle, " ");
+    await key(handle, "ArrowDown");
+    expect(billing.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(ph.getBoundingClientRect().top - billing.getBoundingClientRect().bottom).toBeCloseTo(gap, 0);
+    // Focus that leaves the row cancels the move (a synthetic Escape goes to the tooltip of the handle first).
+    handle.blur();
+    await settle();
+    // The second row moves to the top: the placeholder is first, Inbox follows with the gap.
+    const second = billing.querySelector<HTMLElement>("[slot=handle]")!;
+    second.focus();
+    await key(second, " ");
+    await key(second, "Home");
+    expect(ph.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(inbox.getBoundingClientRect().top - ph.getBoundingClientRect().bottom).toBeCloseTo(gap, 0);
+    second.blur();
+    await settle();
+    expect(group.hasAttribute("data-sortable-at-start")).toBe(false);
+  });
+
   it("offers Move down in the handle menu (no drag) and rows without editing have no grip", async () => {
     const host = await mount(rows);
     const group = host.querySelector<Group>("bk-item-group")!;
