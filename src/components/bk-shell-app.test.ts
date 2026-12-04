@@ -49,6 +49,17 @@ afterEach(() => {
 });
 
 describe("bk-shell-app", () => {
+  it("gives its page the page base: no margin on the body, the background of the app on html; an embedding page keeps its own", async () => {
+    const page = () => [getComputedStyle(document.body).marginTop, getComputedStyle(document.documentElement).backgroundColor];
+    document.body.innerHTML = `<p>An embedding page</p>`;
+    // The test page has no body margin of its own; the background tells the two pages apart.
+    expect(page()[1]).toBe("rgba(0, 0, 0, 0)");
+    await mount("1200px");
+    const [margin, background] = page();
+    expect(margin).toBe("0px");
+    expect(background).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
   it("has banner and main landmarks and a skip link as first focusable that focuses main", async () => {
     const s = await mount("1200px");
     expect(s.narrow).toBe(false);

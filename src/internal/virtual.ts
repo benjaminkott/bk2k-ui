@@ -113,7 +113,7 @@ export class VirtualController implements ReactiveController {
       return;
     }
     this.attach();
-    if (!this.measured) this.measure(false);
+    if (!this.measured) this.measure(false, true);
   }
 
   private rowsInView() {
@@ -158,7 +158,7 @@ export class VirtualController implements ReactiveController {
    * Reads the row height (probe), the size of the scroller and where the track starts in it. Runs
    * after the first render and on resize, not while the list scrolls.
    */
-  private measure(fromResize: boolean) {
+  private measure(fromResize: boolean, inUpdate = false) {
     const scroller = this.attached;
     const track = this.options.track();
     if (!scroller || !track) return;
@@ -180,7 +180,10 @@ export class VirtualController implements ReactiveController {
     this.viewport = scroller.clientHeight;
     this.trackTop = track.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - scroller.clientTop;
     this.scrollTop = scroller.scrollTop;
-    if (this.frame(false) || before !== this.pitch || fromResize) this.host.requestUpdate();
+    if (!(this.frame(false) || before !== this.pitch || fromResize)) return;
+    // After the update of the host, not in it: an update that the host requests while it updates warns in development.
+    if (inUpdate) void Promise.resolve().then(() => this.host.requestUpdate());
+    else this.host.requestUpdate();
   }
 }
 

@@ -14,6 +14,37 @@ async function bar(attrs = "") {
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("bk-chart-stacked-bar", () => {
+  it("show-total prints the sum after the bar; a part too small for its number gives it to the legend", async () => {
+    const el = await mount<BkChartStackedBar>(`<bk-chart-stacked-bar heading="Salary" show="amount" show-total style="inline-size: 400px"></bk-chart-stacked-bar>`, "bk-chart-stacked-bar", (e) => {
+      e.data = [{ label: "Old", value: 4200 }, { label: "Raise", value: 30 }];
+    });
+    await until(() => el.shadowRoot!.querySelector("path.mark"));
+    const root = el.shadowRoot!;
+    expect(root.querySelector("[part=total]")!.textContent).toBe("4,230");
+    const legend = root.querySelector<HTMLElement & { items: { label: string; value?: string }[] }>("bk-chart-legend")!;
+    await until(() => legend.items.some((i) => i.value));
+    expect(legend.items.map((i) => i.value)).toEqual([undefined, "30"]);
+  });
+
+  it("rest-label names the rest up to max: legend, table, tooltip and keys reach it like a part", async () => {
+    const el = await mount<BkChartStackedBar>(`<bk-chart-stacked-bar heading="Salary" show="amount" rest-label="Missing"></bk-chart-stacked-bar>`, "bk-chart-stacked-bar", (e) => {
+      e.data = [{ label: "Old", value: 40 }, { label: "Raise", value: 20 }];
+      e.max = 100;
+    });
+    await until(() => el.shadowRoot!.querySelector("path.mark"));
+    const root = el.shadowRoot!;
+    const legend = root.querySelector<HTMLElement & { items: { label: string }[] }>("bk-chart-legend")!;
+    expect(legend.items.map((i) => i.label)).toEqual(["Old", "Raise", "Missing"]);
+    const hits = [...root.querySelectorAll(".hit")];
+    expect(hits.length).toBe(3);
+    expect(hits[2].getAttribute("aria-label")).toBe("Missing: 40 (40%)");
+    expect(root.querySelector("text.inside.rest")!.textContent).toBe("40");
+    (hits[0] as SVGElement).focus();
+    press(hits[0], "End");
+    await until(() => root.activeElement === root.querySelector('.hit[data-i="2"]'));
+    expect(root.querySelectorAll("table.sr-only tbody tr").length).toBe(3);
+  });
+
   it("leaves the rest of max empty on the track and gives shares of max", async () => {
     const el = await mount<BkChartStackedBar>(`<bk-chart-stacked-bar heading="Context" variant="thin"></bk-chart-stacked-bar>`, "bk-chart-stacked-bar", (e) => {
       e.data = [{ label: "Used", value: 25 }, { label: "Buffer", value: 25, pattern: "hatched" }];

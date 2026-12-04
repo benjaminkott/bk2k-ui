@@ -198,6 +198,9 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * Landmarks: header = banner, `<main>`, aside = complementary, footer = contentinfo; navigation
  * landmarks come from `<bk-nav>`. A "Skip to content" link is the first focusable element.
  *
+ * Print shows the page only: the banner, the header, the sidebar, the aside, the status bar and the bottom navigation
+ * stay on screen. The shell also gives its page the page base of the tokens (no body margin, the background of the app).
+ *
  * i18n keys: `collapseSidebar`, `expandSidebar`, `openNavigation`, `closeNavigation`,
  * `skipToContent`, `mainNavigation` (drawer name), `sidePanel` (aside name), `closePanel`,
  * `resizePanel` (the aside edge). `skip-label`, `aside-label` and `aside-resize-label` win.
@@ -731,6 +734,12 @@ export class BkShellApp extends LitElement {
     @media (forced-colors: active) {
       .header, .sidebar, .sidebar-footer, .aside, .statusbar, .footer-inner ::slotted(:not(bk-page-section)) { border-color: CanvasText; }
       .skip { border: var(--bk-border-width) solid CanvasText; }
+    }
+
+    /* Print: only the page itself. The frame (banner, header, sidebar, aside, status bar, bottom navigation) stays on screen. */
+    @media print {
+      :is([part="skip-link"], [part="banner"], [part="header"], [part="sidebar"], [part="aside"], [part="aside-resize"], [part="statusbar"], [part="bottom-nav"]) { display: none; }
+      .shell, .body, .content, main { display: block; block-size: auto; min-block-size: 0; max-block-size: none; overflow: visible; }
     }
   `];
 

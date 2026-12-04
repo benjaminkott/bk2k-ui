@@ -73,6 +73,17 @@ export const Rows: Story = {
   </div>`,
 };
 
+/**
+ * `rest-label` names the rest up to `max`: here what a new salary still lacks to keep its value. It reads like a part.
+ * `show-total` prints the sum after the bar; the raise is too small for its number, so the legend carries it.
+ */
+export const NamedRest: Story = {
+  name: "Named rest",
+  render: () => html`<bk-chart-stacked-bar heading="New salary" show="amount" show-total rest-label="Missing to keep the value" .max=${4800}
+    .valueFormat=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}
+    .data=${[{ label: "Old salary", value: 4200 }, { label: "Raise", value: 300 }]}></bk-chart-stacked-bar>`,
+};
+
 /** `max`: the parts don't fill the whole, so the rest stays empty. A `hatched` part is a reserve: here the buffer a context window keeps free. */
 export const PartOfAWhole: Story = {
   name: "Part of a whole",

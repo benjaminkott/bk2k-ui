@@ -106,6 +106,7 @@ export class BkSelect extends ChoiceField {
     sheet: { reflect: true },
     selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
     selectAllLabel: { attribute: "select-all-label" },
+    fit: { type: Boolean, reflect: true },
   };
 
   /** Fold to icon and chevron when the nearest size container is narrow: `""`/`md` (640px), `sm` (480px), `lg` (960px). */
@@ -116,6 +117,8 @@ export class BkSelect extends ChoiceField {
   declare selectAll: boolean;
   /** Text of the "Select all" row (default: i18n `selectAll`). */
   declare selectAllLabel: string;
+  /** The box is as wide as its longest option: no option is cut, also in a table cell or a row of controls. */
+  declare fit: boolean;
 
   private typeahead = new Typeahead();
   private rowCache?: { opts: ListboxOption[]; all: boolean; label: string; rows: ListboxOption[] };
@@ -125,6 +128,7 @@ export class BkSelect extends ChoiceField {
     this.selectAll = false;
     this.sheet = "auto";
     this.selectAllLabel = "";
+    this.fit = false;
   }
 
   /** Initial value, restored on form reset (with `multiple`: the first of `defaultValues`). */
@@ -177,6 +181,12 @@ export class BkSelect extends ChoiceField {
 
   static styles = [...choiceFieldStyles("select"), css`
     .box { position: relative; cursor: pointer; user-select: none; }
+    /* fit: the box takes the width of the longest option; the hidden labels share one grid cell with the shown one. */
+    :host([fit]) { inline-size: var(--bk-field-width, fit-content); }
+    :host([fit]) .value { flex: none; min-width: max-content; }
+    .fit { display: grid; }
+    .fit > * { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--bk-space-inline); white-space: nowrap; }
+    .sizer { visibility: hidden; }
     /* The trigger fills the box: its ::before covers the whole box, so a click anywhere opens the list. */
     .trigger {
       flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: inherit;
@@ -278,6 +288,14 @@ export class BkSelect extends ChoiceField {
   }
 
   private renderValue() {
+    if (!this.fit) return this.renderShown();
+    // Every label lies in the same cell of a grid, hidden: the cell takes the width of the longest one.
+    const option = (o: ListboxOption) => html`<span class="sizer" aria-hidden="true">${o.icon ? html`<bk-icon class="lead" name=${o.icon}></bk-icon>` : nothing}<span>${o.label}</span></span>`;
+    return html`<span class="fit"><span class="shown">${this.renderShown()}</span>${this.allOptions.map(option)}${this.placeholder
+      ? html`<span class="sizer" aria-hidden="true">${this.placeholder}</span>` : nothing}</span>`;
+  }
+
+  private renderShown() {
     if (this.multiple && this.selection.length) {
       const text = new Intl.ListFormat(this.i18n.locale, { type: "unit", style: "short" }).format(this.selection.map((v) => this.labelOf(v)));
       return html`<span class="value-text">${text}</span>`;

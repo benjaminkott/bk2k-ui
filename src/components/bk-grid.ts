@@ -20,11 +20,16 @@ import { resizeObserver } from "../internal/server.js";
  * reading and of the focus is the order of the markup. Give the rows a height with `--bk-grid-row`,
  * so that an item with `data-rows="2"` is as high as two rows.
  *
+ * `data-sticky` keeps an item in view while the page scrolls beside it: the inputs of a calculator next to a long
+ * column of results. It sticks below the header of `<bk-shell-app>`. In one column (the items stack) it scrolls with
+ * the others, so it never covers them.
+ *
  * @slot - The grid items.
  * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components). Spacing is global:
  *   there is no per-element gap; retheme the role token or this one in CSS.
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute sets it.
  * @cssprop --bk-grid-row - Height of a row (default auto: as high as its items). A bento grid sets a length.
+ * @cssprop --bk-grid-sticky-top - Space above an item with `data-sticky` while it sticks (default --bk-space-4).
  *
  * @tag bk-grid
  */
@@ -91,6 +96,11 @@ export class BkGrid extends LitElement {
     :host([ratio]) ::slotted(:nth-child(2)) { --_bk-grid-share: var(--_bk-grid-s2, 1); }
     :host([ratio]) ::slotted(:nth-child(3)) { --_bk-grid-share: var(--_bk-grid-s3, 1); }
     :host([ratio]) ::slotted(:nth-child(4)) { --_bk-grid-share: var(--_bk-grid-s4, 1); }
+    /* A sticky item stays in view beside a long neighbour; stacked in one column it scrolls with the others. */
+    :host(:not(:state(one-column))) ::slotted([data-sticky]) {
+      position: sticky; align-self: start;
+      inset-block-start: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-grid-sticky-top, var(--bk-space-4)));
+    }
   `;
 
   private internals = this.attachInternals();
@@ -124,6 +134,11 @@ export class BkGrid extends LitElement {
       if (n === k) this.internals.states.add(`cols-${k}`);
       else this.internals.states.delete(`cols-${k}`);
     }
+    // One column: every item starts at the same place in the row (a wrapped ratio row too).
+    const items = this.renderRoot.querySelector("slot")?.assignedElements() as HTMLElement[] | undefined ?? [];
+    const one = items.length < 2 || items.every((i) => Math.abs(i.offsetLeft - items[0].offsetLeft) < 1);
+    if (one) this.internals.states.add("one-column");
+    else this.internals.states.delete("one-column");
   }
 
   protected updated() {
@@ -140,7 +155,7 @@ export class BkGrid extends LitElement {
 
   render() {
     // The probe has the minimum width of a column: `countColumns` reads it as a length in px.
-    return html`<slot></slot><span class="probe" aria-hidden="true"></span>`;
+    return html`<slot @slotchange=${() => this.countColumns()}></slot><span class="probe" aria-hidden="true"></span>`;
   }
 }
 

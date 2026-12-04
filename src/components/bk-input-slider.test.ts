@@ -35,6 +35,15 @@ afterEach(() => {
 });
 
 describe("bk-input-slider", () => {
+  it("takes a number as text, as restored from saved state", async () => {
+    const el = await mount(`<bk-input-slider aria-label="n" min="0" max="100" step="10"></bk-input-slider>`);
+    for (const text of ["70", "0", "100"]) {
+      (el as unknown as { value: unknown }).value = text;
+      await el.updateComplete;
+      expect(el.value).toBe(Number(text));
+    }
+  });
+
   it("is an APG slider named by its label", async () => {
     const el = await mount(`<bk-input-slider label="Volume" value="30" min="10" max="50"></bk-input-slider>`);
     const t = thumb(el);

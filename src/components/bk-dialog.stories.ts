@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import type { BkDialog } from "./bk-dialog.js";
-import { chooseDialog, confirmDialog } from "./confirm.js";
+import { chooseDialog, confirmDialog, promptDialog } from "./confirm.js";
 import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-dialog.js";
@@ -50,6 +50,15 @@ export const Form: Story = {
         (e.target as HTMLElement).closest("bk-dialog")!.close("sent");
       }}>Send invite</bk-button>
     </bk-dialog>`,
+};
+
+/** `promptDialog()` asks for one line of text, for example a new name. Enter confirms; Cancel and Esc give `null`. */
+export const Prompt: Story = {
+  name: "promptDialog()",
+  render: () => html`<bk-button icon="edit" @click=${async () => {
+    const name = await promptDialog({ heading: "Rename the project", label: "Name", value: "Atlas", confirmLabel: "Rename" });
+    if (name !== null) toast(`Renamed to ${name}`);
+  }}>Rename project</bk-button>`,
 };
 
 /** A confirm dialog with a danger action. */

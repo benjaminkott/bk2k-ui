@@ -46,7 +46,9 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * read as one area: the second one has no space above, so the space between them is one section
  * space. A section after a `<bk-page-hero>` without a `--bk-page-hero-bg` joins the hero in the same
  * way. A joined section with a head keeps a clear space above the head
- * (`--bk-page-section-joined-space`), so two topics on one background stay apart. A `sticky`
+ * (`--bk-page-section-joined-space`), so two topics on one background stay apart. A section with the `hidden`
+ * attribute (a view that the app switched off) does not count: the section after it joins the one before it. Only the
+ * attribute counts; a section that CSS hides (`display: none`) still joins. A `sticky`
  * section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
  * `--bk-page-section-padding-block` (its own, or one that a container sets, like the footer of
  * `<bk-shell-app>`), stands apart: a flush picture keeps the full space on both sides.
@@ -280,8 +282,11 @@ export class BkPageSection extends LitElement {
     /* At the end: the aside follows the content in the row. A wrapped row puts the aside above the content all the same. */
     :host([aside-position="end"]) .body { flex-wrap: wrap-reverse; }
     :host([aside-position="end"]) .aside { order: 1; }
-    .main { flex: 999 1 var(--_bk-page-section-main-basis, var(--_bk-page-section-w)); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
-    :host([width="full"]) .main { --_bk-page-section-main-basis: var(--bk-width-narrow); }
+    /*
+     * The content starts from the narrow width and grows up to the width of the section: beside a sidebar of the app
+     * the aside still fits next to it (and sticks) instead of wrapping above it.
+     */
+    .main { flex: 999 1 var(--bk-width-narrow); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
     /* A rule under a heading that ends the titles: the actions end on the heading, not on the rule. */
     .head:has(> .titles > .description[hidden]) > .actions { margin-block-end: var(--_bk-heading-rule-pad); }
@@ -324,9 +329,27 @@ export class BkPageSection extends LitElement {
     return BkPageSection.key(hero.slot, "|", "");
   }
 
+  /** The next band that shows: a hidden one (a view that the app switched off) does not join. */
   private static sectionAfter(el: Element): BkPageSection | null {
-    const next = el.nextElementSibling;
+    let next = el.nextElementSibling;
+    while (next?.hasAttribute("hidden")) next = next.nextElementSibling;
     return next instanceof BkPageSection ? next : null;
+  }
+
+  static get observedAttributes() {
+    return [...super.observedAttributes, "hidden"];
+  }
+
+  attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    // A band that hides or shows changes which bands stand next to each other.
+    if (name === "hidden" && old !== value) {
+      this.requestUpdate();
+      this.nextSection?.requestUpdate();
+      let next = this.nextElementSibling;
+      while (next?.hasAttribute("hidden")) next = next.nextElementSibling;
+      if (next instanceof BkPageSection) next.requestUpdate();
+    }
   }
 
   connectedCallback() {
@@ -349,7 +372,9 @@ export class BkPageSection extends LitElement {
 
   /** The kind of the band before it when it has the same background (see `joined`), else null. */
   private joinsPrevious(): string | null {
-    const prev = this.previousElementSibling;
+    // A hidden band before it does not show, so it does not join it.
+    let prev = this.previousElementSibling;
+    while (prev?.hasAttribute("hidden")) prev = prev.previousElementSibling;
     const key = this.surfaceKey;
     if (key === null || !prev) return null;
     if (prev instanceof BkPageSection) return prev.surfaceKey === key ? prev.size ?? "md" : null;

@@ -194,6 +194,8 @@ export class BkInputSlider extends FormControl {
   private get hi() { return Math.max(this.min, this.max); }
 
   private sanitize(v: number) {
+    // A number as text ("70", restored from saved state) is that number, as in the attribute.
+    if (typeof v === "string" && (v as string).trim() !== "") v = Number(v);
     if (!Number.isFinite(v)) v = this.lo + (this.hi - this.lo) / 2;
     return snapToStep(v, this.min, this.max, this.step);
   }

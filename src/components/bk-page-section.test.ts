@@ -84,6 +84,32 @@ describe("bk-page-section", () => {
     expect(host.querySelector("nav")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(host.querySelector("p")!.getBoundingClientRect().top);
   });
 
+  it("a wide section with an aside keeps the aside beside the content where the room is less than the section width", async () => {
+    const host = await mount(`<bk-page-section style="--bk-width-narrow: 600px; --bk-page-section-aside-width: 200px; --bk-page-section-aside-gap: 40px">
+      <nav slot="aside">Inputs</nav><p style="height: 2000px">Results</p></bk-page-section>`);
+    host.style.width = "1000px";
+    const el = host.querySelector("bk-page-section")!;
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    const nav = host.querySelector("nav")!.getBoundingClientRect(), p = host.querySelector("p")!.getBoundingClientRect();
+    expect(nav.right).toBeLessThanOrEqual(p.left);
+    // One row: the aside does not stand above the content.
+    expect(nav.bottom).toBeGreaterThan(p.top);
+  });
+
+  it("does not join a hidden section before it: the first band of the view that shows keeps its space", async () => {
+    const host = await mount(`<bk-page-section id="a" hidden><p>View A</p></bk-page-section><bk-page-section id="b"><p>View B</p></bk-page-section>`);
+    const b = host.querySelector<BkPageSection>("#b")!;
+    await new Promise((r) => setTimeout(r, 0));
+    await b.updateComplete;
+    const band = () => b.shadowRoot!.querySelector(".band")!;
+    expect(band().classList.contains("joined")).toBe(false);
+    host.querySelector("#a")!.removeAttribute("hidden");
+    await new Promise((r) => setTimeout(r, 0));
+    await b.updateComplete;
+    expect(band().classList.contains("joined")).toBe(true);
+  });
+
   it("puts the trail at the same place, whatever the width and padding of the section", async () => {
     const host = await mount(`<bk-page-section style="--bk-page-section-padding-block: 80px"><nav slot="breadcrumbs">Trail</nav><p>Text</p></bk-page-section>
       <bk-page-section width="narrow"><nav slot="breadcrumbs">Trail</nav><p>Text</p></bk-page-section>`);

@@ -153,6 +153,18 @@ export const Collapse: Story = {
   </div></bk-stack>`,
 };
 
+/** `fit`: the box is as wide as its longest option, so no option is cut, also in a row of controls or a table cell. */
+export const Fit: Story = {
+  render: () => html`<bk-cluster>
+    <bk-select aria-label="Show" value="all" size="sm" fit>
+      <option value="all">All</option><option value="values">Only values after the cut</option>
+    </bk-select>
+    <bk-select aria-label="Period" value="year" size="sm" fit>
+      <option value="year">Year</option><option value="quarter">Quarter</option><option value="month">Month</option>
+    </bk-select>
+  </bk-cluster>`,
+};
+
 /** Every cell shows the state a real pointer or Tab gives. */
 export const States: Story = {
   name: "States",

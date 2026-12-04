@@ -12,6 +12,32 @@ const part = (el: BkCard, name: string) => el.shadowRoot!.querySelector(`[part="
 const img = `<img slot="media" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'/%3E">`;
 
 describe("bk-card", () => {
+  it("padding none frees the body only: the heading and the footer keep the padding of the card", async () => {
+    const el = await mount<BkCard>(`<bk-card padding="none" heading="All years"><div class="t">Table</div><span slot="footer">Sum</span></bk-card>`, "bk-card");
+    const card = el.getBoundingClientRect();
+    const heading = el.shadowRoot!.querySelector("[part=heading]")!.getBoundingClientRect();
+    const body = el.querySelector(".t")!.getBoundingClientRect();
+    const footer = el.querySelector("[slot=footer]")!.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(el.shadowRoot!.querySelector("[part=header]")!).paddingInlineStart);
+    expect(pad).toBeGreaterThan(8);
+    expect(heading.left - card.left).toBeGreaterThanOrEqual(pad);
+    expect(heading.top - card.top).toBeGreaterThanOrEqual(pad);
+    expect(footer.left - card.left).toBeGreaterThanOrEqual(pad);
+    expect(Math.round(body.left - card.left)).toBeLessThanOrEqual(1);
+    expect(Math.round(card.right - body.right)).toBeLessThanOrEqual(1);
+  });
+
+  it("padding none: the first and the last column of a table line up with the heading", async () => {
+    await import("./bk-table.js");
+    const el = await mount<BkCard>(`<bk-card padding="none" heading="All years"><bk-table><table><thead><tr><th>Year</th><th>Salary</th></tr></thead>
+      <tbody><tr><td>2024</td><td>4,200</td></tr></tbody></table></bk-table></bk-card>`, "bk-card");
+    const heading = el.shadowRoot!.querySelector("[part=heading]")!.getBoundingClientRect();
+    const first = el.querySelector("td")!;
+    const text = document.createRange();
+    text.selectNodeContents(first);
+    expect(Math.round(text.getBoundingClientRect().left)).toBe(Math.round(heading.left));
+  });
+
   it("gives a heading in the header slot the card's heading type", async () => {
     const el = await mount<BkCard>(`<bk-card heading="Plain">Body</bk-card>`, "bk-card");
     const own = await mount<BkCard>(`<bk-card><h2 slot="header">Rich <b>title</b></h2>Body</bk-card>`, "bk-card");

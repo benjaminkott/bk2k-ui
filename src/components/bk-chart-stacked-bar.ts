@@ -49,6 +49,11 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  *
  * `max` sets the whole the bar stands for when the parts don't fill it (a context window, a
  * quota): the rest of the bar stays empty on the track (`--bk-track`), and shares are of `max`.
+ * `rest-label` names the rest ("Missing to the goal"): it then shows in the legend, the tooltip, the keys and the table
+ * like a part, and prints its amount or share inside when it fits.
+ *
+ * `show-total` prints the sum of the parts after the bar: for a bar that is the main result of a card. A part whose
+ * number does not fit inside its block gives it to the legend, so every number stays on screen.
  * A part with `pattern: "hatched"` is striped in its colour (a reserve that is not used yet);
  * `<bk-swatch variant="hatched">` draws the same in a legend of its own.
  *
@@ -62,6 +67,7 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  * @csspart plot - The bar box.
  * @csspart table - The visible data table.
  * @csspart tooltip - The tooltip.
+ * @csspart total - The sum after the bar (`show-total`).
  * @csspart summary - The visible summary line (`show-summary`).
  * @cssprop --bk-chart-summary-color - Colour of the visible summary (default --bk-text-muted).
  * @cssprop --bk-chart-segment-tall - Height of the tall bar (default 28px).
@@ -97,6 +103,8 @@ export class BkChartStackedBar extends LitElement {
     bare: { type: Boolean, reflect: true },
     valueFormat: { attribute: "value-format", type: Object },
     max: { type: Number },
+    restLabel: { attribute: "rest-label" },
+    showTotal: { attribute: "show-total", type: Boolean, reflect: true },
     summary: {},
     showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
   };
@@ -122,6 +130,10 @@ export class BkChartStackedBar extends LitElement {
   /** The whole the bar stands for (default: the sum of the parts); the rest stays empty. */
   declare max: number | undefined;
 
+  /** Prints the sum of the parts after the bar. */
+  declare showTotal: boolean;
+  /** The name of the empty rest up to `max`: the rest then reads like a part. */
+  declare restLabel: string | undefined;
   /** Replaces the generated one-line summary (the description of the figure). */
   declare summary: string | undefined;
   /** Shows the summary under the chart. */
@@ -141,11 +153,17 @@ export class BkChartStackedBar extends LitElement {
     this.table = false;
     this.bare = false;
     this.showSummary = false;
+    this.showTotal = false;
   }
 
   static styles = [base, ...chartStyles, css`
     .plot { height: var(--bk-chart-segment-tall); }
     .track { fill: var(--bk-track); }
+    .inside.rest { fill: var(--bk-text-muted); }
+    /* The sum after the bar, on the middle of its line. */
+    .with-total { display: flex; align-items: center; gap: var(--bk-space-3); }
+    .with-total .plot { flex: 1; }
+    .total { flex: none; font-weight: var(--bk-weight-semibold); font-variant-numeric: tabular-nums; color: var(--bk-chart-value, var(--bk-text)); }
 
     :host([variant="thin"]) .plot { height: var(--bk-chart-segment-thin); }
     .inside {
@@ -198,6 +216,22 @@ export class BkChartStackedBar extends LitElement {
     });
   }
 
+  /** The named rest as one more segment after the parts (only with `rest-label`): hover, keys, tooltip. */
+  private restSeg(segs: Seg[]): Seg | undefined {
+    if (!this.restLabel || this.total <= this.sum) return undefined;
+    const last = segs.at(-1), W = this.chart.width;
+    const x = last ? last.x + last.w + this.chart.specs.gap : 0;
+    if (x >= W) return undefined;
+    const value = this.total - this.sum;
+    return { i: this.parts.length, x, w: W - x, share: value / this.total, part: { label: this.restLabel, value }, color: "var(--bk-track)", slot: -1 };
+  }
+
+  /** The parts and the named rest: what the keys and the pointer reach. */
+  private reachable() {
+    const segs = this.segments(), rest = this.restSeg(segs);
+    return rest ? [...segs, rest] : segs;
+  }
+
   private tooltip(seg: Seg) {
     return {
       title: seg.part.label,
@@ -208,7 +242,7 @@ export class BkChartStackedBar extends LitElement {
   }
 
   private async onKey(e: KeyboardEvent) {
-    const segs = this.segments();
+    const segs = this.reachable();
     if (!segs.length) return;
     let k = Math.max(0, segs.findIndex((s) => s.i === this.active));
     switch (e.key) {
@@ -232,10 +266,11 @@ export class BkChartStackedBar extends LitElement {
     const s = this.chart.specs;
     const tall = this.variant !== "thin";
     const segs = this.segments();
+    const reach = this.reachable();
     const fs = s.labelSize, font = s.font;
     const locale = this.i18n.locale;
     const pad = 8;
-    const focusable = segs.some((g) => g.i === this.active) ? this.active : segs[0]?.i;
+    const focusable = reach.some((g) => g.i === this.active) ? this.active : reach[0]?.i;
 
     const blocks = segs.map((g) => {
       const d = tall ? roundRectPath(g.x, 0, g.w, H, s.radius) : `M${g.x},0h${g.w}v${H}h${-g.w}Z`;
@@ -250,12 +285,12 @@ export class BkChartStackedBar extends LitElement {
         ${fits ? svg`<text class="inside" x=${g.x + pad} y=${H / 2} dy="0.35em">${text}</text>` : nothing}
       </g>`;
     });
-    const hits = segs.map((g) => svg`<rect class="hit" data-i=${g.i} role="img" aria-label=${this.partLabel(g.part)} tabindex=${g.i === focusable ? 0 : -1}
+    const hits = reach.map((g) => svg`<rect class="hit" data-i=${g.i} role="img" aria-label=${this.partLabel(g.part)} tabindex=${g.i === focusable ? 0 : -1}
       x=${g.x - s.gap / 2} y=${Math.min(0, (H - s.hitMin) / 2)} width=${g.w + s.gap} height=${Math.max(H, s.hitMin)}
       @pointerenter=${() => { this.hot = g.i; this.chart.showTooltip(this.tooltip(g)); }}
       @focus=${(e: FocusEvent) => { this.active = g.i; this.hot = g.i; this.ring = (e.target as Element).matches(":focus-visible"); this.chart.showTooltip(this.tooltip(g)); }}
       @blur=${() => { this.ring = false; this.hot = -1; this.chart.hideTooltip(); }}></rect>`);
-    const a = this.ring ? segs.find((g) => g.i === this.active) : undefined;
+    const a = this.ring ? reach.find((g) => g.i === this.active) : undefined;
     const ring = a ? svg`<rect class="ring" x=${a.x - 3} y=${-3} width=${a.w + 6} height=${H + 6} rx=${tall ? s.radius + 2 : H / 2 + 3}></rect>` : nothing;
 
     return html`<div class="plot" part="plot">
@@ -263,11 +298,20 @@ export class BkChartStackedBar extends LitElement {
         @keydown=${this.onKey} @pointerleave=${() => { if (!this.renderRoot.querySelector(".hit:focus")) { this.hot = -1; this.chart.hideTooltip(); } }}>
         ${textureDefs()}
         ${tall ? nothing : svg`<defs><clipPath id="round"><rect width=${W} height=${H} rx=${H / 2}></rect></clipPath></defs>`}
-        <g aria-hidden="true" clip-path=${tall ? nothing : "url(#round)"}>${this.total > this.sum ? this.renderRest(segs, W, H, tall) : nothing}${blocks}</g>
+        <g aria-hidden="true" clip-path=${tall ? nothing : "url(#round)"}>${this.total > this.sum ? this.renderRest(segs, W, H, tall) : nothing}${blocks}${this.restText(reach, H, tall)}</g>
         <g>${hits}</g>
         ${ring}
       </svg>
     </div>`;
+  }
+
+  /** The amount or the share of a named rest, inside it when it fits. */
+  private restText(reach: Seg[], H: number, tall: boolean) {
+    const r = reach.find((g) => g.i === this.parts.length);
+    if (!r || !tall) return nothing;
+    const text = this.show === "amount" ? this.fmt(r.part.value) : formatPercent(this.i18n.locale, r.share);
+    if (measureText(text, this.chart.specs.labelSize, this.chart.specs.font, 600) + 16 > r.w) return nothing;
+    return svg`<text class="inside rest" x=${r.x + 8} y=${H / 2} dy="0.35em">${text}</text>`;
   }
 
   /** The empty rest of the whole, after the last part, on the track colour. */
@@ -285,13 +329,35 @@ export class BkChartStackedBar extends LitElement {
     return {
       caption: this.heading || this.getAttribute("aria-label") || chartT(locale, "chartData"),
       columns: [chartT(locale, "chartCategory"), chartT(locale, "chartValue"), chartT(locale, "chartShare")],
-      rows: this.parts.map((p) => [p.label, this.fmt(p.value), formatPercent(locale, t ? Math.max(0, p.value) / t : 0, 1)]),
+      rows: this.namedParts().map((p) => [p.label, this.fmt(p.value), formatPercent(locale, t ? Math.max(0, p.value) / t : 0, 1)]),
     };
   }
 
-  /** The thin bar prints no numbers, so its legend does. */
-  private legendValue(p: { value: number }) {
-    if (this.variant !== "thin") return undefined;
+  /** The parts and, with `rest-label`, the rest: the rows of the table and the entries of the legend. */
+  private namedParts(): ChartStackedBarPart[] {
+    const rest = this.total - this.sum;
+    return this.restLabel && rest > 0 ? [...this.parts, { label: this.restLabel, value: rest }] : this.parts;
+  }
+
+  /** The number of a part as the bar prints it: its amount or its share. */
+  private blockText(value: number, share: number) {
+    return this.show === "amount" ? this.fmt(value) : formatPercent(this.i18n.locale, share);
+  }
+
+  /** The parts of a tall bar whose number does not fit inside their block (the named rest counts too). */
+  private cutParts(): Set<number> {
+    const cut = new Set<number>();
+    if (this.variant === "thin" || !this.chart.width) return cut;
+    const s = this.chart.specs;
+    for (const g of this.reachable()) {
+      if (measureText(this.blockText(g.part.value, g.share), s.labelSize, s.font, 600) + 16 > g.w) cut.add(g.i);
+    }
+    return cut;
+  }
+
+  /** The thin bar prints no numbers, so its legend does; a tall bar gives the legend the numbers that did not fit. */
+  private legendValue(p: { value: number }, i: number, cut: Set<number>) {
+    if (this.variant !== "thin" && !cut.has(i)) return undefined;
     const t = this.total;
     return this.show === "amount" ? this.fmt(p.value) : formatShare(this.i18n.locale, t ? Math.max(0, p.value) / t : 0);
   }
@@ -306,14 +372,18 @@ export class BkChartStackedBar extends LitElement {
 
   render() {
     const parts = this.parts;
+    const cut = this.cutParts();
     const legend = !this.bare && parts.length
-      ? html`<bk-chart-legend marker="rect" .items=${parts.map((p, i) => ({ label: p.label, color: seriesColor(p, i), value: this.legendValue(p), pattern: p.pattern }))}></bk-chart-legend>`
+      ? html`<bk-chart-legend marker="rect" .items=${this.namedParts().map((p, i) => ({ label: p.label, color: i < parts.length ? seriesColor(p, i) : "var(--bk-track)", value: this.legendValue(p, i, cut), pattern: p.pattern }))}></bk-chart-legend>`
       : nothing;
+    const plot = this.showTotal
+      ? html`<div class="with-total">${this.renderPlot()}<span class="total" part="total">${this.fmt(this.sum)}</span></div>`
+      : this.renderPlot();
     return renderFrame({
       locale: this.i18n.locale,
       heading: this.heading, level: this.level, description: this.description, bare: this.bare,
       table: this.table, onToggle: () => { this.table = !this.table; this.chart.hideTooltip(); },
-      legend: nothing, plot: html`${this.renderPlot()}${legend}`, model: this.tableModel(), tooltip: this.chart.renderTooltip(),
+      legend: nothing, plot: html`${plot}${legend}`, model: this.tableModel(), tooltip: this.chart.renderTooltip(),
       label: this.getAttribute("aria-label") ?? undefined,
       summary: this.summaryText(), showSummary: this.showSummary,
     });

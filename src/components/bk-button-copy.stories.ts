@@ -8,21 +8,22 @@ import "./bk-input-text.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { value: string; variant: string; size: string; disabled: boolean; label?: string; htmlFor?: string; copiedLabel?: string };
+type Args = { value: string; variant: string; tone: string; size: string; disabled: boolean; label?: string; htmlFor?: string; copiedLabel?: string };
 
 const meta = {
   title: "Actions/Button Copy",
   component: "bk-button-copy",
-  args: { value: "npm install @bk2k/ui", variant: "ghost", size: "md", disabled: false },
+  args: { value: "npm install @bk2k/ui", variant: "ghost", tone: "neutral", size: "md", disabled: false },
   argTypes: {
     variant: { control: "inline-radio", options: ["ghost", "outline", "soft", "solid", "quiet"] },
+    tone: { control: "inline-radio", options: ["neutral", "accent", "info", "success", "warning", "danger", "attention"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     // `label` is the name and tooltip; it does not show on screen.
     label: { control: false },
     htmlFor: { control: false },
     copiedLabel: { control: false },
   },
-  render: (a) => html`<bk-button-copy value=${a.value} variant=${a.variant} size=${a.size} ?disabled=${a.disabled}></bk-button-copy>`,
+  render: (a) => html`<bk-button-copy value=${a.value} variant=${a.variant} tone=${a.tone} size=${a.size} ?disabled=${a.disabled}></bk-button-copy>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -55,12 +56,16 @@ export const CopyField: Story = {
   </bk-stack>`,
 };
 
-/** With content in the default slot it is a labelled button; after a copy it says "Copied". */
+/**
+ * With content in the default slot it is a labelled button; after a copy it says "Copied". `variant="solid" tone="accent"`
+ * makes the copy the main action of a region.
+ */
 export const Labelled: Story = {
   render: () => html`<bk-cluster>
     <bk-button-copy value="https://example.com/atlas/concept/">Copy link</bk-button-copy>
     <bk-button-copy value="https://example.com/atlas/concept/" variant="ghost" size="sm">Copy</bk-button-copy>
     <bk-button-copy value="#3b82f6" variant="soft">Copy colour</bk-button-copy>
+    <bk-button-copy value="Your salary keeps its value." variant="solid" tone="accent">Copy text</bk-button-copy>
   </bk-cluster>`,
 };
 

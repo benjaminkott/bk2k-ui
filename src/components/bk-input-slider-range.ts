@@ -211,8 +211,10 @@ export class BkInputSliderRange extends FormControl {
     super.willUpdate(changed);
     if (!["startValue", "endValue", "min", "max", "step", "minGap"].some((k) => changed.has(k))) return;
     const g = this.gap;
-    let start = Number.isFinite(this.startValue) ? this.startValue : this.lo;
-    let end = Number.isFinite(this.endValue) ? this.endValue : this.hi;
+    // A number as text ("70", restored from saved state) is that number, as in the attribute.
+    const num = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? Number(v) : (v as number));
+    let start = Number.isFinite(num(this.startValue)) ? num(this.startValue) : this.lo;
+    let end = Number.isFinite(num(this.endValue)) ? num(this.endValue) : this.hi;
     // The value that the app set keeps its place; the other one gives way.
     if (changed.has("endValue") && !changed.has("startValue")) {
       end = this.fit(end, this.lo + g, this.hi);

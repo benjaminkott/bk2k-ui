@@ -28,6 +28,12 @@ afterEach(() => {
 });
 
 describe("bk-button-copy", () => {
+  it("passes tone to its button: a solid accent copy is the main action of a region", async () => {
+    const host = await mount(`<bk-button-copy value="x" variant="solid" tone="accent">Copy text</bk-button-copy>`);
+    const b = inner(host.querySelector("bk-button-copy")!);
+    expect([b.getAttribute("variant"), b.getAttribute("tone")]).toEqual(["solid", "accent"]);
+  });
+
   it("is an icon button named by i18n, copies `value`, shows a check and announces it", async () => {
     mockClipboard();
     const host = await mount(`<bk-button-copy value="npm i" lang="de"></bk-button-copy>`);

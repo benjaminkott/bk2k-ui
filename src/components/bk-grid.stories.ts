@@ -35,6 +35,18 @@ export const Ratio: StoryObj<Args> = {
   </bk-grid>`,
 };
 
+/**
+ * `data-sticky` keeps an item in view while the page scrolls beside it: here the inputs of a calculator beside a long
+ * column of results. Scroll the page. In one column the item scrolls with the others.
+ */
+export const Sticky: StoryObj<Args> = {
+  argTypes: { min: { control: false }, cols: { control: false }, align: { control: false } },
+  render: () => html`<bk-grid ratio="2:3" align="start" min="200px">
+    <bk-surface data-sticky layer="sunken" padding="6" radius="md" class="demo-center">Inputs</bk-surface>
+    <bk-stack>${[1, 2, 3, 4, 5, 6, 7, 8].map(box)}</bk-stack>
+  </bk-grid>`,
+};
+
 const tile = (t: number, span?: number, rows?: number) => html`<bk-surface layer="sunken" padding="6" radius="md" class="demo-center"
   data-span=${ifDefined(span)} data-rows=${ifDefined(rows)}>${t}</bk-surface>`;
 const bento = () => html`<bk-grid min="240px" style="--bk-grid-row: 7.5rem">

@@ -142,7 +142,7 @@ export class BkCard extends LitElement {
     busyLabel: { attribute: "busy-label" },
   };
 
-  /** Inner padding: `none`, `sm`, `md` (default). */
+  /** Inner padding: `none`, `sm`, `md` (default). `none` frees the body only: the header, the eyebrow and the footer keep the padding, and the first and last column of a `<bk-table>` line up with them. */
   declare padding: "none" | "sm" | "md";
   /** `outlined` (default), `elevated` (shadow, no border), `flat` (subtle fill, no border). */
   declare variant: "outlined" | "elevated" | "flat";
@@ -193,7 +193,19 @@ export class BkCard extends LitElement {
   static styles = [base, footerRegion, busyStyles, css`
     /* The host has the radius of the card too: a shadow or an outline on the host (a lifted item of bk-sortable) follows the corners. */
     :host { display: block; min-width: 0; border-radius: var(--bk-card-radius, var(--bk-radius-container, var(--bk-radius-lg))); --_bk-card-pad: var(--bk-card-padding, var(--bk-padding-container, var(--bk-space-5))); }
-    :host([padding="none"]) { --_bk-card-pad: 0px; }
+    /*
+     * padding="none" frees the body only (a table, a list, a picture runs to the edges). The heading, the eyebrow and the
+     * footer keep the padding of the card, so their text does not touch its edge.
+     */
+    :host([padding="none"]) { --_bk-card-region-pad: var(--_bk-card-pad); --_bk-card-region-gap: var(--bk-card-gap, var(--bk-space-3)); }
+    :host([padding="none"]) .inner { padding: 0; gap: 0; }
+    :host([padding="none"]) :is(.eyebrow, .header, .footer) { padding-inline: var(--_bk-card-region-pad); }
+    :host([padding="none"]) .eyebrow { padding-block-start: var(--_bk-card-region-pad); }
+    :host([padding="none"]) .header { padding-block: var(--_bk-card-region-pad) var(--_bk-card-region-gap); }
+    :host([padding="none"]) .eyebrow:not([hidden]) + .header { padding-block-start: var(--_bk-card-region-gap); }
+    :host([padding="none"]) .footer { padding-block: var(--_bk-card-region-gap) var(--_bk-card-region-pad); }
+    /* A table in the free body: its first and its last column line up with the heading and the footer. */
+    :host([padding="none"]) .body ::slotted(bk-table) { --bk-table-edge: var(--_bk-card-region-pad); }
     :host([padding="sm"]) { --_bk-card-pad: var(--bk-card-padding-sm, var(--bk-space-3)); }
     :host([tone="neutral"]) { --_bk-card-soft: var(--bk-neutral-soft); --_bk-card-solid: var(--bk-neutral-solid); }
     :host([tone="accent"]) { --_bk-card-soft: var(--bk-accent-soft); --_bk-card-solid: var(--bk-accent-solid); }

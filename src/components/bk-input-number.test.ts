@@ -208,6 +208,25 @@ describe("bk-input-number", () => {
     expect(el.value).toBe("0.35");
     expect(input(el).value).toBe("35%");
   });
+
+  it("groups the thousands of an amount (a currency, a unit) for the locale, not of a plain number; reads the grouped text back", async () => {
+    const el = await mount(`<bk-input-number lang="de" aria-label="n" value="4500"></bk-input-number>`);
+    expect(input(el).value).toBe("4500");
+    el.formatOptions = { style: "currency", currency: "EUR" };
+    await el.updateComplete;
+    expect(input(el).value.replace(/\s/g, " ")).toBe("4.500 €");
+    input(el).focus();
+    input(el).select();
+    await userEvent.keyboard("12.345{Enter}");
+    expect(el.value).toBe("12345");
+    expect(input(el).value.replace(/\s/g, " ")).toBe("12.345 €");
+    // A suffix marks an amount too.
+    const withSuffix = await mount(`<bk-input-number lang="de" aria-label="m" suffix="€" value="7700"></bk-input-number>`);
+    expect(input(withSuffix).value).toBe("7.700");
+    el.formatOptions = { style: "currency", currency: "EUR", useGrouping: false };
+    await el.updateComplete;
+    expect(input(el).value.replace(/\s/g, " ")).toBe("12345 €");
+  });
 });
 
 

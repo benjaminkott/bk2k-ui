@@ -123,13 +123,24 @@ import "@bk2k/ui";                 // everything
 import "@bk2k/ui/bk-button.js";
 import "@bk2k/ui/bk-dialog.js";
 import { toast } from "@bk2k/ui/bk-toast-group.js";
-import { chooseDialog, confirmDialog } from "@bk2k/ui/confirm.js";
+import { chooseDialog, confirmDialog, promptDialog } from "@bk2k/ui/confirm.js";
 import { registerIcons } from "@bk2k/ui/icons.js";
 import { registerTranslations } from "@bk2k/ui/i18n.js";
 import { openLightbox } from "@bk2k/ui/bk-lightbox.js";
 ```
 
 Importing any component also puts the design tokens into the page. Nothing else to set up.
+
+A bundled app loads its scripts after the HTML. Link `@bk2k/ui/tokens.css` in the `<head>` of the page, so the page
+does not show the elements as plain text until their scripts run: `tokens.css` hides each element of the library until
+it is defined. Do not import it from the JavaScript of the app: in development (Vite) that CSS comes only after the
+elements. Print hides the frame of `bk-shell-app` (header, sidebar, aside, status
+bar); `data-print="hide"` keeps any other element on screen only.
+
+A page with an app frame (`bk-shell-app`, `bk-shell-centered`, `bk-shell-sites`) gets the page base from the tokens:
+`body` has no margin and takes the text colour and the font of the library, and `html` takes the background
+`--bk-bg`, also where the page scrolls beyond the frame. A page that only embeds some elements keeps its own body.
+The base is in the layer `bk.tokens`, so the CSS of the app overrides it.
 
 An app's own Lit components start their styles with `base` from `@bk2k/ui/base.js`
 (`static styles = [base, css\`…\`]`). It gives their shadow roots the same box sizing, font,
@@ -146,7 +157,6 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 
 ```html
 <link rel="stylesheet" href="/assets/bk/tokens.css" data-bk-tokens>
-<style>:not(:defined) { visibility: hidden; }</style>
 <script type="module" src="/assets/bk/auto.js"></script>
 
 <bk-shell-centered>
@@ -162,8 +172,8 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 - `auto.js` loads the file of each `bk-*` element that stands in the page, and of those that come
   later. A page can also load single files itself (`bk-button.js`). `all.js` is the whole library
   with its functions: `import { toast } from "/assets/bk/all.js"`.
-- The link to `tokens.css` and the `:not(:defined)` rule keep the page from showing unstyled
-  content while the files load. Without the link the elements put the tokens into the page.
+- The link to `tokens.css` keeps the page from showing unstyled content while the files load: it hides each
+  element of the library until its file defines it. Without the link the elements put the tokens into the page.
 - The elements need JavaScript: a form of `bk-input-text` and `bk-button` does not send without it.
 - The page above loads 23 files, about 260 kB before the server compresses them.
 - An app with a bundler does not use this build: it imports from `@bk2k/ui`.
@@ -363,6 +373,7 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 | `bk-visually-hidden` | content for screen readers only; `focusable` shows it while the focus is inside, like a skip link (a pane's move button) |
 | `confirmDialog()` | `await confirmDialog({ heading, message, danger, confirmLabel })` → boolean; `danger` opens an alert dialog |
 | `chooseDialog()` | `await chooseDialog({ heading, message, confirmLabel, choices: [{ value, label, icon }] })` → the chosen `value`, `"confirm"` or `null` |
+| `promptDialog()` | `await promptDialog({ heading, label, value, hint, placeholder, required, confirmLabel })` → the text, or `null` for Cancel and Esc; Enter confirms, an empty required field stays open |
 
 ## State
 
@@ -634,7 +645,7 @@ Want the tokens before JS runs (no flash)? Link `@bk2k/ui/tokens.css` first in `
 
 Content components (place them in a `bk-surface` or `bk-card`): `bk-chart-bar` (vertical/horizontal,
 grouped/stacked/percent), `bk-chart-line` (+ `variant="area"`; reference lines are `bk-chart-mark` children), `bk-chart-sparkline`, `bk-chart-histogram`,
-`bk-chart-stacked-bar` (one whole split into parts; `max` leaves the rest empty, a part with `pattern: "hatched"` is striped), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row may bring an `icon`, its own `color` and an `href`), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`),
+`bk-chart-stacked-bar` (one whole split into parts; `max` leaves the rest empty, `rest-label` names it, `show-total` prints the sum after the bar, a part with `pattern: "hatched"` is striped), `bk-chart-bridge` (a bridge, in finance often called a waterfall: a start, steps up and down, `kind: "total"` subtotals, `end-label` the end; `min` starts the scale above zero), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row may bring an `icon`, its own `color` and an `href`), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`),
 `bk-stat-group` (a wrapping row of stats, `divided` by hairlines),
 `bk-chart-legend`.
 

@@ -105,7 +105,11 @@ export class BkInputNumber extends TextField {
   declare enterKeyHint: string;
   /** A drag on the label changes the value (see the class description). */
   declare scrub: boolean;
-  /** Intl.NumberFormat options for the printed number (grouping, unit, currency, percent); parsing ignores the extra text and reads a percent as a fraction ("80" → 0.8). */
+  /**
+   * Intl.NumberFormat options for the printed number (grouping, unit, currency, percent); parsing ignores the extra text
+   * and reads a percent as a fraction ("80" → 0.8). An amount groups its thousands ("4.500 €"): a currency or a unit, or a
+   * field with `prefix` or `suffix`. A plain number does not ("2026"); `useGrouping` changes that.
+   */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
   /** Accessible name of the − button (default i18n `decrease`). */
   declare decreaseLabel: string | undefined;
@@ -191,7 +195,11 @@ export class BkInputNumber extends TextField {
     const scale = (x: number) => (this.formatOptions?.style === "percent" ? Number((x * 100).toPrecision(12)) : x);
     const decimals = Math.max(stepDecimals(scale(this.stepSize)), stepDecimals(Math.abs(scale(n))));
     const precision = this.stepSize > 0 ? { minimumFractionDigits: stepDecimals(scale(this.stepSize)), maximumFractionDigits: decimals } : stepFormat(0, 10);
-    return new Intl.NumberFormat(this.i18n.locale, { useGrouping: false, ...precision, ...this.formatOptions }).format(n);
+    // An amount groups its thousands as in a table or a stat ("4.500 €"): a currency or a unit in `formatOptions`, or a
+    // `prefix` or `suffix` (a sign such as € or %). A plain number (a year, a count, a code) does not ("2026").
+    // `formatOptions.useGrouping` decides for both.
+    const amount = this.formatOptions?.style === "currency" || this.formatOptions?.style === "unit" || !!this.prefixText || !!this.suffixText;
+    return new Intl.NumberFormat(this.i18n.locale, { useGrouping: amount ? "auto" : false, ...precision, ...this.formatOptions }).format(n);
   }
 
   willUpdate(changed: PropertyValues) {

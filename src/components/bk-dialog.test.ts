@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
-import { confirmDialog } from "./confirm.js";
+import { confirmDialog, promptDialog } from "./confirm.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkDialog> {
@@ -72,6 +72,29 @@ describe("bk-dialog alert", () => {
     await new Promise((r) => requestAnimationFrame(r));
     await settle();
     expect(document.activeElement).toBe(el.querySelector('[value="cancel"]'));
+  });
+
+  it("promptDialog asks for one line: Enter confirms with the text, an empty required field does not, Cancel gives null", async () => {
+    const answer = promptDialog({ heading: "Rename the project", label: "Name", value: "Atlas", confirmLabel: "Rename" });
+    await settle();
+    const el = document.querySelector("bk-dialog")!;
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    await settle();
+    const field = el.querySelector<HTMLElement & { value: string }>("bk-input-text")!;
+    expect(field.value).toBe("Atlas");
+    expect(document.activeElement).toBe(field);
+    // An empty required field keeps the dialog open.
+    await userEvent.keyboard("{Control>}a{/Control}{Backspace}{Enter}");
+    expect(el.open).toBe(true);
+    await userEvent.keyboard("Atlas 2{Enter}");
+    expect(await answer).toBe("Atlas 2");
+    const cancelled = promptDialog({ heading: "Rename", label: "Name" });
+    await settle();
+    const next = [...document.querySelectorAll("bk-dialog")].at(-1)!;
+    await next.updateComplete;
+    next.querySelector<HTMLElement>('[value="cancel"]')!.click();
+    expect(await cancelled).toBeNull();
   });
 });
 

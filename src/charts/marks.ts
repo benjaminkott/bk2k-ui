@@ -35,6 +35,10 @@ export interface MarkGeometry {
   inset: number;
   /** Formats a value for the label of a value-axis line. */
   fmt: (v: number) => string;
+  /** Where the label of a horizontal line stands: above it at the `end` of the plot (default), or under it at the `start`, where a rising chart has room. */
+  labelAt?: "start" | "end";
+  /** The widest room for the label at the start (px): a longer label breaks into lines at its spaces. */
+  labelMax?: number;
 }
 
 /** The mark specs among the children of `host` (light DOM `bk-chart-mark` elements). */
@@ -122,6 +126,15 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
       const at = Math.round((lo + hi) / 2) + 0.5;
       if (horizontal) {
         const text = fitText(m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label, g.x1 - g.x0 - g.inset, g.fs, g.font);
+        const start = g.labelAt === "start";
+        if (start) {
+          // Under the line at the start: the label breaks at its spaces into the room before the first mark of the chart.
+          const full = m.axis === "value" ? `${label} ${g.fmt(num(m.value)!)}`.trim() : label;
+          const lines = wrapText(full, g.labelMax ?? g.x1 - g.x0 - g.inset, g.fs, g.font);
+          front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
+            ${lines.map((t, k) => svg`<text class="mark-label" x=${g.x0 + g.inset} y=${at + g.inset + g.fs + k * Math.round(g.fs * 1.3)}>${t}</text>`)}</g>`);
+          continue;
+        }
         front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
           ${text ? svg`<text class="mark-label" x=${g.x1 - g.inset} y=${at - g.inset - 2} text-anchor="end">${text}</text>` : nothing}</g>`);
       } else {
@@ -142,6 +155,19 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
     }
   }
   return { back, front };
+}
+
+/** A text in lines of at most `max` px, broken at spaces; a word that is longer keeps its own line and ends with an ellipsis. */
+function wrapText(text: string, max: number, fs: number, font: string): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && measureText(next, fs, font) > max) { lines.push(line); line = word; }
+    else line = next;
+  }
+  if (line) lines.push(line);
+  return lines.map((l) => fitText(l, max, fs, font));
 }
 
 /** Styles for the drawing of renderMarks(): shared by the charts that take marks. */

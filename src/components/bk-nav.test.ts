@@ -35,6 +35,18 @@ afterEach(() => {
 });
 
 describe("bk-nav", () => {
+  it("a label that does not fit shows its whole name in a tooltip; a label that fits has none", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a">Home</bk-nav-item><bk-nav-item href="#b">Keep the value or raise the salary above inflation</bk-nav-item></bk-nav>`);
+    const [short, long] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    await vi.waitFor(() => expect(long.shadowRoot!.querySelector("bk-tooltip")).not.toBeNull());
+    expect(long.shadowRoot!.querySelector("bk-tooltip")!.getAttribute("content")).toBe("Keep the value or raise the salary above inflation");
+    expect(link(long).getAttribute("aria-label")).toBe("Keep the value or raise the salary above inflation");
+    expect(short.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
+    // Wider: the name fits, the tooltip leaves.
+    nav.parentElement!.style.width = "900px";
+    await vi.waitFor(() => expect(long.shadowRoot!.querySelector("bk-tooltip")).toBeNull());
+  });
+
   it("a divider is decoration: hidden from the list, a line across or upright", async () => {
     const nav = await mount(`<bk-nav><bk-nav-item href="#a">A</bk-nav-item><bk-nav-divider></bk-nav-divider><bk-nav-item href="#b">B</bk-nav-item></bk-nav>`);
     const divider = nav.querySelector("bk-nav-divider")! as HTMLElement & { horizontal: boolean; updateComplete: Promise<unknown> };

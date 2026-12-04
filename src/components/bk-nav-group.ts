@@ -246,7 +246,8 @@ export class BkNavGroup extends LitElement {
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     @media (hover: hover) { .interactive:hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); } }
-    .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* The ellipsis cuts the end of the label only: an accent above a capital (Ü in UPPERCASE) is never cut off at the top. */
+    .text { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
     /* While renaming, the label is a field whose frame reaches out from the text: the text box does not clip it. */
     .heading.editing .text { overflow: visible; }
     .chevron { flex: none; --bk-icon-size: var(--bk-icon-sm); transition: rotate var(--bk-duration) var(--bk-ease); }

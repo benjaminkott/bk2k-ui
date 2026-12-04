@@ -47,6 +47,18 @@ describe("matchRanges", () => {
 });
 
 describe("bk-combobox", () => {
+  it("a long list of option children and a value right after render once, without a second update in the first", async () => {
+    const warn = vi.spyOn(console, "warn");
+    const el = await mount(`<bk-combobox aria-label="Code"></bk-combobox>`);
+    el.innerHTML = Array.from({ length: 145 }, (_, i) => `<option value="${i}" data-description="Code ${i}">Item ${i}</option>`).join("");
+    el.value = "114";
+    await el.updateComplete;
+    await frames(2);
+    await el.updateComplete;
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes("scheduled an update"))).toEqual([]);
+    expect(el.value).toBe("114");
+  });
+
   it("is an APG combobox: input with role combobox pointing at a listbox popup", async () => {
     const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
     const i = input(el);

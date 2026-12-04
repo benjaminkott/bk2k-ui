@@ -4,7 +4,7 @@ import { setTriggerAria, type AriaForwarding, type TriggerAria } from "../intern
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
 import { base, srOnly } from "../internal/styles.js";
-import type { ButtonSize, ButtonVariant } from "./bk-button.js";
+import type { ButtonSize, ButtonTone, ButtonVariant } from "./bk-button.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
@@ -27,7 +27,8 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  *
  * By default it is an icon button (`variant="ghost"`), named by `label`. With content in the
  * default slot it is a labelled button (`variant="outline"`): the content is the label, and it
- * shows the "copied" text while the check shows. `variant` and `size` work as on `<bk-button>`.
+ * shows the "copied" text while the check shows. `variant`, `tone` and `size` work as on `<bk-button>`: with
+ * `variant="solid" tone="accent"` the copy is the main action of a region.
  *
  * Copying uses the async Clipboard API, with a fallback for insecure contexts. Before it copies, a
  * native `copy` `ClipboardEvent` bubbles from the button, with an empty `clipboardData`. Like the
@@ -55,6 +56,7 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
     label: {},
     copiedLabel: { attribute: "copied-label" },
     variant: { reflect: true },
+    tone: { reflect: true },
     size: { reflect: true },
     disabled: { type: Boolean, reflect: true },
     labelText: { state: true },
@@ -70,6 +72,8 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
   declare copiedLabel: string | undefined;
   /** Visual weight as on `<bk-button>` (default `ghost` for the icon button, `outline` with a label). */
   declare variant: ButtonVariant | undefined;
+  /** Meaning as on `<bk-button>`: `variant="solid" tone="accent"` makes the copy the main action of a region (default `neutral`). */
+  declare tone: ButtonTone;
   /** Height: `sm`, `md` (default), `lg`. */
   declare size: ButtonSize;
   /** Disables the button: no focus, no copy. */
@@ -85,6 +89,7 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
   constructor() {
     super();
     this.size = "md";
+    this.tone = "neutral";
     this.disabled = false;
     this.labelText = "";
   }
@@ -177,13 +182,13 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
     const icon = copied ? "check" : "copy";
     const live = html`<span class="sr-only" aria-live="polite">${copied ? copiedText : ""}</span>`;
     if (this.labelText) {
-      return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "outline"} size=${this.size}
+      return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "outline"} tone=${this.tone} size=${this.size}
           ?disabled=${this.disabled} @click=${this.onClick}>
           <bk-icon slot="start" name=${icon}></bk-icon>
           ${copied ? copiedText : this.labelText}
         </bk-button>${live}`;
     }
-    return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "ghost"} size=${this.size}
+    return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "ghost"} tone=${this.tone} size=${this.size}
         icon=${icon} label=${copied ? copiedText : this.label || this.i18n.t("copy")} ?disabled=${this.disabled} @click=${this.onClick}></bk-button>${live}`;
   }
 }

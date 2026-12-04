@@ -2,6 +2,7 @@ import { html, nothing, render } from "lit";
 import { localeOf, translate } from "../i18n.js";
 import "./bk-button.js";
 import "./bk-icon-tile.js";
+import "./bk-input-text.js";
 import "./bk-stack.js";
 import type { BkDialog, DialogCloseDetail } from "./bk-dialog.js";
 import "./bk-dialog.js";
@@ -92,3 +93,59 @@ export function chooseDialog(o: ChooseOptions): Promise<string | null> {
   });
 }
 
+
+export interface PromptOptions extends Omit<ConfirmOptions, "danger"> {
+  /** The label of the field. */
+  label: string;
+  /** The text in the field when the dialog opens, for example the current name. */
+  value?: string;
+  /** A hint under the field. */
+  hint?: string;
+  /** Placeholder of the empty field. */
+  placeholder?: string;
+  /** The answer may not be empty (default true). */
+  required?: boolean;
+}
+
+let promptCount = 0;
+
+/**
+ * Asks for one line of text in a `<bk-dialog>`, for example a new name. Resolves to the text when the user confirms
+ * (the button or Enter), or `null` for Cancel and Esc. The field is a `<bk-input-text>`: it starts with `value`
+ * selected, and a `required` field (default) does not let an empty answer through.
+ *
+ *   const name = await promptDialog({ heading: "Rename the project", label: "Name", value: project.name, confirmLabel: "Rename" });
+ */
+export function promptDialog(o: PromptOptions): Promise<string | null> {
+  const host = document.createElement("div");
+  const locale = localeOf(document.body);
+  const id = `bk-prompt-${++promptCount}`;
+  document.body.append(host);
+  const submit = (e: Event) => {
+    e.preventDefault();
+    (host.firstElementChild as BkDialog).close("confirm");
+  };
+  render(html`<bk-dialog size="sm" heading=${o.heading}>
+      ${icon(o)}
+      <bk-stack>
+        ${message(o.message)}
+        <form id=${id} @submit=${submit}>
+          <bk-input-text name="value" label=${o.label} hint=${o.hint ?? nothing} placeholder=${o.placeholder ?? nothing}
+            .value=${o.value ?? ""} ?required=${o.required !== false} autofocus></bk-input-text>
+        </form>
+      </bk-stack>
+      <bk-button slot="footer" data-close value="cancel">${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
+      <bk-button slot="footer" type="submit" form=${id} variant="solid" tone="accent">${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
+    </bk-dialog>`, host);
+  const dialog = host.firstElementChild as BkDialog;
+  const field = host.querySelector<HTMLElement & { value: string; select?: () => void }>("bk-input-text")!;
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", (e) => {
+      resolve((e as CustomEvent<DialogCloseDetail>).detail.returnValue === "confirm" ? field.value : null);
+      setTimeout(() => host.remove(), 300); // let the close transition finish
+    }, { once: true });
+    dialog.show();
+    // The current text is selected, so typing replaces it.
+    requestAnimationFrame(() => field.select?.());
+  });
+}

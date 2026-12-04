@@ -24,6 +24,23 @@ afterEach(() => {
 });
 
 describe("bk-select (shared listbox rows)", () => {
+  it("fit: the box is as wide as its longest option, also in a narrow table cell; the name stays the chosen label", async () => {
+    const el = await mount(`<bk-select fit size="sm" aria-label="Show"><option value="a">All</option><option value="v">Only values after the cut</option></bk-select>`);
+    const cell = document.createElement("table");
+    cell.innerHTML = "<tr><td style='width: 1px'></td></tr>";
+    document.body.append(cell);
+    cell.querySelector("td")!.append(el);
+    await el.updateComplete;
+    const long = [...el.shadowRoot!.querySelectorAll<HTMLElement>(".sizer")].find((s) => s.textContent!.includes("Only values"))!;
+    const text = el.shadowRoot!.querySelector(".shown")!.getBoundingClientRect();
+    expect(text.width).toBeGreaterThanOrEqual(long.getBoundingClientRect().width - 1);
+    expect(long.getAttribute("aria-hidden")).toBe("true");
+    el.value = "v";
+    await el.updateComplete;
+    const shown = el.shadowRoot!.querySelector<HTMLElement>(".shown .value-text")!;
+    expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth);
+  });
+
   it("shows data-icon and data-hint in the list, only the label in the box", async () => {
     const el = await mount(`<bk-select label="Role" value="b">
       <option value="a" data-icon="visibility" data-description="Can open and read">Viewer</option>

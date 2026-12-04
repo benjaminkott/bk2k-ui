@@ -761,6 +761,17 @@ ${hues()}
     :root { --bk-contrast: 1; }
   }
 
+  /*
+   * The page of an app frame (bk-shell-app, bk-shell-centered, bk-shell-sites): no margin of the browser, so a sticky
+   * part does not move by it when the page scrolls, and the background of the app also beyond the frame (overscroll).
+   * A page that only embeds some elements keeps its own body.
+   */
+  html:has(:is(bk-shell-app, bk-shell-centered, bk-shell-sites)) { background: var(--bk-bg); }
+  html:has(:is(bk-shell-app, bk-shell-centered, bk-shell-sites)) body { margin: 0; color: var(--bk-text); font-family: var(--bk-font); }
+
+  /* Print: an element with data-print="hide" (a toolbar, the buttons of a form) stays on screen only. */
+  @media print { [data-print="hide"] { display: none; } }
+
   /* A modal is open (bk-dialog sets the attribute): the page does not scroll behind it and does not jump. */
   html[data-bk-scroll-locked] { overflow: hidden; scrollbar-gutter: stable; }
 

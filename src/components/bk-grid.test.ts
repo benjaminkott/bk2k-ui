@@ -45,3 +45,22 @@ describe("bk-grid spans", () => {
     expect(items[3].getBoundingClientRect().width).toBeCloseTo(600, 0);
   });
 });
+
+describe("bk-grid sticky item", () => {
+  it("keeps an item with data-sticky in view beside a long neighbour; stacked in one column it scrolls with the others", async () => {
+    document.body.innerHTML = `<div style="width:900px"><bk-grid ratio="2:3" align="start" min="200px">
+      <div data-sticky>Inputs</div><div style="height:3000px">Results</div></bk-grid></div>`;
+    await settled();
+    await frames(2);
+    const [inputs] = [...document.querySelector("bk-grid")!.children] as HTMLElement[];
+    expect(getComputedStyle(inputs).position).toBe("sticky");
+    window.scrollTo(0, 1000);
+    await frames(1);
+    expect(inputs.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    expect(inputs.getBoundingClientRect().top).toBeLessThan(100);
+    window.scrollTo(0, 0);
+    (document.body.firstElementChild as HTMLElement).style.width = "300px";
+    await frames(3);
+    expect(getComputedStyle(inputs).position).toBe("static");
+  });
+});

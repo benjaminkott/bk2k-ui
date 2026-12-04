@@ -201,6 +201,11 @@ describe("bk-chart-line marks, comparison, selection and summary", () => {
     expect(el.shadowRoot!.querySelectorAll(".band").length).toBe(10); // cancelled: no zoom
   });
 
+  it("describes the data in German without a verb that depends on the number of the series name", async () => {
+    const el = await chart(`lang="de"`, [{ date: "2000", w: 100 }, { date: "2026", w: 184.3 }], [{ key: "w", label: "Löhne nominal" }]);
+    expect(el.shadowRoot!.querySelector("p#summary")!.textContent).toContain("Löhne nominal: von 100 (2000) auf 184,3 (2026) gestiegen.");
+  });
+
   it("describes the data in one line: the figure's description, visible with show-summary, replaceable", async () => {
     const el = await chart();
     const p = el.shadowRoot!.querySelector("p#summary")!;

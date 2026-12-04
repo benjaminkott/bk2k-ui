@@ -5,7 +5,7 @@ import { define } from "../internal/define.js";
 import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
-import { lightDom } from "../internal/server.js";
+import { lightDom, resizeObserver } from "../internal/server.js";
 
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
 
@@ -60,7 +60,8 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * your route. In a horizontal nav the item is a tab-row link with an underline when current.
  * Inside a collapsed `<bk-shell-app>` the nav turns into an icon rail: the item shows its icon only,
  * the label becomes a tooltip and the count a dot. The accessible name stays the label (plus the
- * count), so nothing is lost for screen readers.
+ * count), so nothing is lost for screen readers. A label that the sidebar cuts with an ellipsis shows its whole name in a
+ * tooltip on hover and keyboard focus.
  *
  * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
  *
@@ -84,6 +85,7 @@ export class BkNavItem extends LitElement {
 
   static properties = {
     forwarded: { state: true },
+    truncated: { state: true },
     href: {},
     target: {},
     rel: {},
@@ -127,6 +129,10 @@ export class BkNavItem extends LitElement {
   private hasEnd = false;
   private hasActions = false;
   private hasDescription = false;
+  /** The label is cut with an ellipsis: a tooltip shows the whole name. */
+  private declare truncated: boolean;
+  private labelEl?: Element;
+  private labelSize = resizeObserver(() => this.measure());
 
   constructor() {
     super();
@@ -135,6 +141,29 @@ export class BkNavItem extends LitElement {
     this.collapsed = false;
     this.horizontal = false;
     this.forwarded = {};
+    this.truncated = false;
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.labelSize.disconnect();
+    this.labelEl = undefined;
+  }
+
+  /** Watches the size of the label of one line: a label that does not fit gets a tooltip with the whole name. */
+  protected updated(changed: PropertyValues) {
+    super.updated?.(changed);
+    const label = this.collapsed || this.horizontal ? undefined : this.renderRoot.querySelector(".link > .label") ?? undefined;
+    if (label === this.labelEl) return;
+    if (this.labelEl) this.labelSize.unobserve(this.labelEl);
+    this.labelEl = label;
+    if (label) this.labelSize.observe(label);
+    else this.truncated = false;
+  }
+
+  private measure() {
+    const l = this.labelEl;
+    this.truncated = !!l && l.scrollWidth > l.clientWidth + 1;
   }
 
   /** Called by `setTriggerAria()`: the component replaces the inner control when the rail look changes. */
@@ -193,7 +222,8 @@ export class BkNavItem extends LitElement {
     }
     :host([current]) .icon { color: var(--bk-nav-item-current-icon-color, var(--bk-accent-text)); }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); }
-    .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* The ellipsis cuts the end of the label only: an accent above a capital is never cut off at the top. */
+    .label { flex: 1; min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
     /*
      * The row's content is not hit by the pointer: a press on it lands on the link. Chromium starts no link drag from
      * text that is slotted into a link in a shadow root, so a row that an app drags (a session into a group) would only
@@ -305,12 +335,17 @@ export class BkNavItem extends LitElement {
     this.hasActions = !!lightDom(this)?.querySelector(':scope > [slot="actions"]');
   }
 
-  private onLabelSlot = () => this.requestUpdate();
+  private onLabelSlot = () => {
+    this.requestUpdate();
+    // A new text can be cut where the old one was not; the size of the box does not change.
+    requestAnimationFrame(() => this.measure());
+  };
 
   render() {
     const hasCount = this.hasCount;
     const collapsed = this.collapsed;
-    const name = collapsed && this.text ? (hasCount ? `${this.text} ${this.count}` : this.text) : undefined;
+    // In the rail the label is a tooltip; a cut label names the link in full, so its tooltip does not repeat it as a description.
+    const name = collapsed && this.text ? (hasCount ? `${this.text} ${this.count}` : this.text) : this.truncated && this.text ? this.text : undefined;
     const inner = html`
       <span class="icon" ?hidden=${!this.hasStart && !(collapsed && hasCount)}><slot name="start" @slotchange=${this.onLabelSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>${collapsed && hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</span>
       ${this.hasDescription && !collapsed
@@ -324,16 +359,17 @@ export class BkNavItem extends LitElement {
     const expanded = ifDefined(f.expanded === undefined || f.expanded === null ? undefined : String(f.expanded));
     // No href: an action, not a place to go.
     const link = this.href === undefined
-      ? html`<button type="button" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link" ?disabled=${this.disabled}
+      ? html`<button type="button" id="link" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link" ?disabled=${this.disabled}
           aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</button>`
-      : html`<a class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link"
+      : html`<a id="link" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link"
         href=${ifDefined(this.disabled ? undefined : this.href)} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         role=${ifDefined(this.disabled ? "link" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
         aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</a>`;
     if (!collapsed) {
       const actions = this.hasActions && !this.disabled;
-      return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>`;
+      const tip = this.truncated && this.text ? html`<bk-tooltip for="link" placement="end" delay="500" offset="8" content=${this.text}></bk-tooltip>` : nothing;
+      return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>${tip}`;
     }
     if (!this.text) return link;
     return html`<bk-tooltip placement="end" delay="250" offset="8">${link}<span slot="content">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span></bk-tooltip>`;

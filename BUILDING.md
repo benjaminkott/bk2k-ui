@@ -45,7 +45,7 @@ recipes run.
 | A band of a page, edge to edge | `bk-page-section` | a `bk-card` as wide as the page |
 | A group of fields or facts with a heading | `bk-card heading="…"` | a `div` with a border |
 | A pane in a workspace: heading, toolbar, a body that scrolls, a footer | `bk-panel` | a `bk-card` with your own scroll box |
-| A table | `bk-card padding="none"` around `bk-table` | a table on the bare page next to cards |
+| A table | `bk-card padding="none"` around `bk-table` (a `heading` keeps the padding of the card) | a table on the bare page next to cards |
 | A row of label and value pairs | `bk-facts` | a grid of `bk-text` |
 | Rows of records | `bk-table` (many columns) or `bk-item-group` (one title and one description) | a stack of cards |
 | A note that matters now | `bk-alert` | a block of help text |
