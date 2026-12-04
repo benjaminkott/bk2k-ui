@@ -1,4 +1,8 @@
 /**
+ * @deprecated Deprecated in this release, removed in the next. The tone of an app is the voice of the app. Import
+ * `@bk2k/ui/i18n/de.js` and override the texts of your tone with `registerTranslations("de", {...})`.
+ * USAGE.md lists the keys that address the user.
+ *
  * The German texts in the informal form ("du"), for an app that addresses its users with "du". Import this module
  * instead of `de.js`; it registers the same locale "de":
  *
@@ -61,4 +65,7 @@ export const deDu: Messages = {
   modelViewerHelp: "Zieh das Modell, oder dreh und kipp es mit den Pfeiltasten. Scroll oder drück Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück.",
 };
 
+console.warn(
+  "@bk2k/ui/i18n/de-du.js is deprecated and goes in the next release: import \"@bk2k/ui/i18n/de.js\" and override the texts of your tone with registerTranslations(\"de\", {...}). USAGE.md lists the keys that address the user.",
+);
 registerTranslations("de", deDu);

@@ -972,8 +972,8 @@ An overlay that closes on Esc (a dialog, drawer, popover, menu, the popup of a s
 The library translates every text that a component renders on its own (close and remove buttons,
 announcements, validation messages, calendar and lightbox controls). English is built in; German ships as a module
 of its own: an app in German imports it once (`import "@bk2k/ui/i18n/de.js"`).
-An app that addresses its users with "du" imports `@bk2k/ui/i18n/de-du.js` instead. It has the same keys and registers the
-same locale "de"; only the messages that address the user differ ("Wähle …" instead of "Wählen Sie …").
+The library has one German catalog, in the formal form ("Sie"). The tone of an app is the voice of the app: the app
+changes it (see "Change the tone or wording"). `@bk2k/ui/i18n/de-du.js` is deprecated and goes in the next release.
 
 - The language is the closest `lang` attribute (also through shadow roots), else `<html lang>`.
   Set `<html lang="de">` and everything is German; change it at runtime and components re-render.
@@ -993,6 +993,73 @@ same locale "de"; only the messages that address the user differ ("Wähle …" i
   registerTranslations("pl", { comboboxResults: { one: "{count} wynik", few: "{count} wyniki", many: "{count} wyników", other: "{count} wyniku" } });
   registerTranslations("fr", { filesSelected: { "=0": "Aucun fichier choisi", one: "{count} fichier choisi", other: "{count} fichiers choisis" } });
   ```
+- **Change the tone or wording.** `registerTranslations("de", …)` merges into the catalog that is there: every key
+  that you do not name keeps its text. Import `de.js`, then override the texts of your tone:
+
+  ```ts
+  import "@bk2k/ui/i18n/de.js";
+  import { registerTranslations } from "@bk2k/ui/i18n.js";
+  registerTranslations("de", {
+    selectRequired: "Wähle einen Eintrag aus der Liste.",
+    invalidValue: "Gib einen gültigen Wert ein.",
+    offline: "Du bist offline. Die App speichert deine Änderungen, sobald die Verbindung wieder da ist.",
+  });
+  ```
+
+  Legal texts and the voice of the app are app work: the library does not set them.
+  These keys address the user in `de.js`. Copy the ones that you need and change them to your tone:
+
+  | Key | Sie (`de.js`) | du |
+  |---|---|---|
+  | `offline` | `"Sie sind offline. Die App speichert Ihre Änderungen, sobald die Verbindung wieder da ist."` | `"Du bist offline. Die App speichert deine Änderungen, sobald die Verbindung wieder da ist."` |
+  | `selectRequired` | `"Wählen Sie einen Eintrag aus der Liste."` | `"Wähle einen Eintrag aus der Liste."` |
+  | `selectOption` | `"Wählen Sie eine dieser Optionen."` | `"Wähle eine dieser Optionen."` |
+  | `invalidValue` | `"Geben Sie einen gültigen Wert ein."` | `"Gib einen gültigen Wert ein."` |
+  | `checkRequired` | `"Wählen Sie diese Option, um fortzufahren."` | `"Wähle diese Option, um fortzufahren."` |
+  | `emailInvalid` | `"Geben Sie eine E-Mail-Adresse ein, zum Beispiel name@example.com."` | `"Gib eine E-Mail-Adresse ein, zum Beispiel name@example.com."` |
+  | `urlInvalid` | `"Geben Sie eine Webadresse ein, zum Beispiel https://example.com."` | `"Gib eine Webadresse ein, zum Beispiel https://example.com."` |
+  | `patternInvalid` | `"Geben Sie den Wert im verlangten Format ein."` | `"Gib den Wert im verlangten Format ein."` |
+  | `textTooShort` | `{ by: "min", one: "Geben Sie mindestens {min} Zeichen ein.", other: "Geben Sie mindestens {min} Zeichen ein." }` | `{ by: "min", one: "Gib mindestens {min} Zeichen ein.", other: "Gib mindestens {min} Zeichen ein." }` |
+  | `textTooLong` | `{ by: "max", one: "Geben Sie höchstens {max} Zeichen ein.", other: "Geben Sie höchstens {max} Zeichen ein." }` | `{ by: "max", one: "Gib höchstens {max} Zeichen ein.", other: "Gib höchstens {max} Zeichen ein." }` |
+  | `valueUnderflow` | `"Geben Sie {min} oder mehr ein."` | `"Gib {min} oder mehr ein."` |
+  | `valueOverflow` | `"Geben Sie {max} oder weniger ein."` | `"Gib {max} oder weniger ein."` |
+  | `stepInvalid` | `"Geben Sie einen gültigen Wert ein, zum Beispiel {low} oder {high}."` | `"Gib einen gültigen Wert ein, zum Beispiel {low} oder {high}."` |
+  | `checkAtLeastOne` | `"Wählen Sie mindestens eine Option."` | `"Wähle mindestens eine Option."` |
+  | `checkAtLeast` | `{ by: "min", one: "Wählen Sie mindestens {min} Option.", other: "Wählen Sie mindestens {min} Optionen." }` | `{ by: "min", one: "Wähle mindestens {min} Option.", other: "Wähle mindestens {min} Optionen." }` |
+  | `checkAtMost` | `{ by: "max", one: "Wählen Sie höchstens {max} Option.", other: "Wählen Sie höchstens {max} Optionen." }` | `{ by: "max", one: "Wähle höchstens {max} Option.", other: "Wähle höchstens {max} Optionen." }` |
+  | `editorFocusHint` | `"Setzen Sie den Punkt auf den Teil des Bildes, den jeder Ausschnitt behält."` | `"Setze den Punkt auf den Teil des Bildes, den jeder Ausschnitt behält."` |
+  | `dateUnderflow` | `"Wählen Sie den {date} oder später."` | `"Wähle den {date} oder später."` |
+  | `dateOverflow` | `"Wählen Sie den {date} oder früher."` | `"Wähle den {date} oder früher."` |
+  | `dateInvalid` | `"Geben Sie ein gültiges Datum ein."` | `"Gib ein gültiges Datum ein."` |
+  | `rangeStartChosen` | `"Startdatum {date}. Wählen Sie jetzt das Enddatum."` | `"Startdatum {date}. Wähle jetzt das Enddatum."` |
+  | `dateRangeInvalid` | `"Geben Sie ein Start- und ein Enddatum ein."` | `"Gib ein Start- und ein Enddatum ein."` |
+  | `dateRangeRelativeInvalid` | `"Geben Sie zwei Daten oder einen relativen Zeitraum wie now-15m bis now ein."` | `"Gib zwei Daten oder einen relativen Zeitraum wie now-15m bis now ein."` |
+  | `timeInvalid` | `"Geben Sie eine vollständige Uhrzeit ein."` | `"Gib eine vollständige Uhrzeit ein."` |
+  | `timeUnderflow` | `"Wählen Sie {time} oder später."` | `"Wähle {time} oder später."` |
+  | `timeOverflow` | `"Wählen Sie {time} oder früher."` | `"Wähle {time} oder früher."` |
+  | `timeStep` | `"Wählen Sie eine gültige Uhrzeit, zum Beispiel {time}."` | `"Wähle eine gültige Uhrzeit, zum Beispiel {time}."` |
+  | `colorRequired` | `"Wählen Sie eine Farbe."` | `"Wähle eine Farbe."` |
+  | `colorInvalid` | `"Geben Sie eine gültige Farbe ein."` | `"Gib eine gültige Farbe ein."` |
+  | `zoomInvalid` | `"Geben Sie eine gültige Zoomstufe in Prozent ein."` | `"Gib eine gültige Zoomstufe in Prozent ein."` |
+  | `alertAttention` | `"Erfordert Ihre Aufmerksamkeit"` | `"Erfordert deine Aufmerksamkeit"` |
+  | `maskIncomplete` | `"Geben Sie den vollständigen Wert ein."` | `"Gib den vollständigen Wert ein."` |
+  | `valueRequired` | `"Geben Sie einen Wert ein."` | `"Gib einen Wert ein."` |
+  | `chartSelectionRange` | `"Bereich {from} bis {to}. Drücken Sie Enter zum Übernehmen oder Escape zum Abbrechen."` | `"Bereich {from} bis {to}. Drücke Enter zum Übernehmen oder Escape zum Abbrechen."` |
+  | `chartLegendLast` | `"Blenden Sie eine andere Reihe ein, bevor Sie diese ausblenden."` | `"Blende eine andere Reihe ein, bevor du diese ausblendest."` |
+  | `taskWaiting` | `"wartet auf Sie"` | `"wartet auf dich"` |
+  | `fileRequired` | `"Wählen Sie eine Datei aus."` | `"Wähle eine Datei aus."` |
+  | `filesLeftOut` | `{ one: "{count} Datei lässt sich nicht hinzufügen. Entfernen Sie eine Datei, um Platz zu schaffen.", other: "{count} Dateien lassen sich nicht hinzufügen. Entfernen Sie Dateien, um Platz zu schaffen." }` | `{ one: "{count} Datei lässt sich nicht hinzufügen. Entferne eine Datei, um Platz zu schaffen.", other: "{count} Dateien lassen sich nicht hinzufügen. Entferne Dateien, um Platz zu schaffen." }` |
+  | `sortableInstructions` | `"Drücken Sie die Leertaste oder die Eingabetaste, um das Element aufzunehmen. Verschieben Sie es mit den Pfeiltasten. Drücken Sie die Leertaste oder die Eingabetaste zum Ablegen oder Escape zum Abbrechen."` | `"Drücke die Leertaste oder die Eingabetaste, um das Element aufzunehmen. Verschiebe es mit den Pfeiltasten. Drücke die Leertaste oder die Eingabetaste zum Ablegen oder Escape zum Abbrechen."` |
+  | `messageFromUser` | `"Sie"` | `"Du"` |
+  | `pinnedPrompt` | `"Ihre Nachricht"` | `"Deine Nachricht"` |
+  | `toolWaiting` | `"Wartet auf Sie"` | `"Wartet auf dich"` |
+  | `approvalApproved` | `"Sie haben erlaubt"` | `"Du hast erlaubt"` |
+  | `approvalDenied` | `"Sie haben abgelehnt"` | `"Du hast abgelehnt"` |
+  | `richTextLinkInvalid` | `"Geben Sie eine Webadresse, eine E-Mail-Adresse oder einen Pfad ein."` | `"Gib eine Webadresse, eine E-Mail-Adresse oder einen Pfad ein."` |
+  | `richTextRequired` | `"Geben Sie einen Text ein."` | `"Gib einen Text ein."` |
+  | `richTextTooLong` | `{ by: "max", one: "Geben Sie höchstens {max} Zeichen ein.", other: "Geben Sie höchstens {max} Zeichen ein." }` | `{ by: "max", one: "Gib höchstens {max} Zeichen ein.", other: "Gib höchstens {max} Zeichen ein." }` |
+  | `modelViewerHelp` | `"Ziehen Sie das Modell, oder drehen und kippen Sie es mit den Pfeiltasten. Scrollen Sie oder drücken Sie Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück."` | `"Zieh das Modell, oder dreh und kipp es mit den Pfeiltasten. Scroll oder drück Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück."` |
+
 - Per-instance attributes beat the catalog: `close-label`, `remove-label`, `label`, ….
 - Numbers and dates use `Intl` in the same locale; `bk-input-date` also takes a `locale` attribute.
 - Texts you pass in (labels, headings, slot content) are yours to translate.

@@ -112,4 +112,12 @@ describe("plural messages", () => {
     const i18n = new (await import("./i18n.js")).LocalizeController(chip);
     expect(i18n.t("newMessages", { count: 1 })).toBe("1 neue Nachricht");
   });
+
+  it("a partial override of a registered locale keeps every other key", () => {
+    const close = translate("de", "close");
+    registerTranslations("de", { notifications: "Mitteilungen" });
+    expect(translate("de", "notifications")).toBe("Mitteilungen");
+    expect(translate("de", "close")).toBe(close);
+    expect(translate("de", "removeItem", { item: "Tag" })).toBe("Tag entfernen");
+  });
 });
