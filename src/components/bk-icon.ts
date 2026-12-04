@@ -79,6 +79,8 @@ export class BkIcon extends LitElement {
   `];
 
   protected willUpdate(changed: PropertyValues) {
+    // An icon of the core set that nobody imported loads now; the registry draws it again when it is there.
+    if (changed.has("name") && this.name && !isServer && !getIcon(this.name)) loadIcon(this.name);
     // This code sets the host ARIA (once per change), never during render.
     if (!changed.has("label")) return;
     if (this.label) {
@@ -103,9 +105,7 @@ export class BkIcon extends LitElement {
   }
 
   render() {
-    const tpl = template(this.name);
-    if (!tpl && this.name && !isServer) loadIcon(this.name);
-    return tpl ?? nothing;
+    return template(this.name) ?? nothing;
   }
 }
 

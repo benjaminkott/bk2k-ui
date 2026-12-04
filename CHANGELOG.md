@@ -22,6 +22,11 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 - USAGE.md: the lines `title` and `description` of a diagram are required; how to install a tag when npm refuses it
   with `EALLOWGIT`.
 
+### Smaller
+
+- `make size` counts what loads at the start: an icon that `bk-icon` loads later does not count. The loaders of the
+  icons cost an app 3.8 kB gzip.
+
 ## 0.6.0
 
 ### Changes that need a line in the app
