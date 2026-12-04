@@ -21,7 +21,7 @@ const rows = (attrs = "", items = ["A", "B", "C", "D"]) =>
   `<bk-sortable ${attrs.includes("label=") ? "" : `label="List" `}${attrs}>${items.map((t) => `<div class="row" style="height:40px">${t}</div>`).join("")}</bk-sortable>`;
 const texts = (el: BkSortable) => el.items.map((i) => i.textContent!.trim());
 const live = (el: BkSortable) => el.shadowRoot!.querySelector("[aria-live]")!.textContent!.trim();
-const indicator = (el: BkSortable) => el.shadowRoot!.querySelector<HTMLElement>("[part=indicator]")!;
+const indicator = (el: BkSortable) => el.shadowRoot!.querySelector<HTMLElement>("[part=placeholder]")!;
 
 async function key(target: HTMLElement, k: string) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, composed: true, cancelable: true }));
@@ -276,6 +276,54 @@ describe("bk-sortable", () => {
     await key(one, " ");
     // 400px wide, 90px columns with gaps: 3 columns
     expect(texts(el)).toEqual(["2", "3", "4", "1", "5", "6", "7", "8"]);
+  });
+
+  it("grid: the placeholder takes the cell where the item lands, and the other items move aside", async () => {
+    const [el] = await mount(`<bk-sortable orientation="grid" uncontrolled style="--bk-sortable-min: 90px">${[1, 2, 3, 4, 5, 6].map((n) => `<div style="height:40px">${n}</div>`).join("")}</bk-sortable>`);
+    const [one, two, three] = el.items;
+    const cell1 = one.getBoundingClientRect();
+    const cell2 = two.getBoundingClientRect();
+    const cell3 = three.getBoundingClientRect();
+    const start = el.getBoundingClientRect();
+    await drag(one, cell3.right - 4, cell3.top + cell3.height / 2, { release: false });
+    // Positions relative to the list: the page can scroll while the pointer is near its edge.
+    const now = el.getBoundingClientRect();
+    const rel = (r: DOMRect, base: DOMRect) => [r.left - base.left, r.top - base.top, r.width, r.height].map(Math.round);
+    expect(indicator(el).hidden).toBe(false);
+    expect(rel(indicator(el).getBoundingClientRect(), now)).toEqual(rel(cell3, start));
+    // The items before the place move up into the free cells.
+    expect(rel(two.getBoundingClientRect(), now)).toEqual(rel(cell1, start));
+    expect(rel(three.getBoundingClientRect(), now)).toEqual(rel(cell2, start));
+    pointer(one, "pointerup", cell3.right - 4, cell3.top + cell3.height / 2);
+    await settle();
+    expect(texts(el)).toEqual(["2", "3", "1", "4", "5", "6"]);
+    expect(indicator(el).hidden).toBe(true);
+    expect(el.items.every((i) => !i.style.order)).toBe(true);
+  });
+
+  it("keyboard: the lifted item stands over the placeholder at its new place", async () => {
+    const [el] = await mount(rows());
+    const [a, b] = el.items;
+    const second = b.getBoundingClientRect();
+    a.focus();
+    await key(a, " ");
+    await key(a, "ArrowDown");
+    const ph = indicator(el).getBoundingClientRect();
+    expect(Math.round(ph.top)).toBe(Math.round(second.top));
+    expect(Math.round(a.getBoundingClientRect().top)).toBe(Math.round(ph.top));
+    await key(a, "Escape");
+  });
+
+  it("a pointer drop gives the focus back to the moved handle", async () => {
+    const [el] = await mount(`<bk-sortable uncontrolled>${["A", "B", "C"].map((t) => `<div style="height:40px"><button data-sortable-handle>Move</button>${t}</div>`).join("")}</bk-sortable>`);
+    const a = el.items[0];
+    const handle = a.querySelector("button")!;
+    handle.focus();
+    const r = el.items[2].getBoundingClientRect();
+    await drag(handle, r.left + 10, r.bottom - 2);
+    await frame();
+    expect(el.items[2]).toBe(a);
+    expect(document.activeElement).toBe(handle);
   });
 
   it("focus leaving the item cancels a keyboard drag", async () => {

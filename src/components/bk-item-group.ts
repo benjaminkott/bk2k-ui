@@ -76,7 +76,7 @@ const isControl = (el: Element): el is HTMLElement =>
  * ```
  *
  * @slot - The `<bk-item>`s.
- * @csspart indicator - The line that shows where a moved row lands.
+ * @csspart placeholder - The area that shows where a moved row lands, at the size of the row.
  * @csspart heading - The heading above the rows.
  * @csspart list - The list that holds the rows.
  * @cssprop --bk-item-group-divider - Hairline between rows with `divided` (default --bk-line). Only while no row has a
@@ -164,7 +164,8 @@ export class BkItemGroup extends BkSortable {
   }
 
   static styles = [...BkSortable.styles, groupLabel, css`
-    :host { display: block; }
+    /* A flex column: the placeholder of a move stands between the rows by its \`order\`. */
+    :host, [part="list"] { display: flex; flex-direction: column; }
     /* The heading lines up with the items' text: no inset of its own, unless the items have one. */
     .group-label { --_bk-group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, 0px) var(--bk-space-1); }
     /* Lines separate rows that have no surface of their own. Rows with a surface (links and selectable rows, which
@@ -172,6 +173,7 @@ export class BkItemGroup extends BkSortable {
        \`divided\` draws lines only while no row has a surface. */
     :host([divided]:not(:state(surfaced))) ::slotted(:not(:first-child)) { border-block-start: var(--bk-border-width) solid var(--bk-item-group-divider, var(--bk-line)); }
     :host(:not([divided])) ::slotted(:not(:first-child)), :host(:state(surfaced)) ::slotted(:not(:first-child)) { margin-block-start: var(--bk-item-group-gap, var(--bk-space-1)); }
+    :host(:not([divided])) .placeholder:not([data-first]), :host(:state(surfaced)) .placeholder:not([data-first]) { margin-block-start: var(--bk-item-group-gap, var(--bk-space-1)); }
     /* With an unread row in the group, every row keeps room for the dot, so all titles start on one line. */
     :host(:state(unread)) { --_bk-item-dot-reserve: calc(var(--bk-item-unread-dot-size, var(--bk-space-2)) + var(--bk-item-gap, var(--bk-space-3))); }
   `];
@@ -341,10 +343,10 @@ export class BkItemGroup extends BkSortable {
 
   render() {
     const slot = html`<slot @slotchange=${() => this.syncItems()}></slot>`;
-    if (!this.heading) return html`${slot}${this.renderSortable()}`;
+    if (!this.heading) return html`${slot}${this.renderPlaceholder()}${this.renderSortable()}`;
     return html`<div class="group-label" part="heading" id="heading" role="heading" aria-level=${this.level}>${this.heading}</div>
       <div part="list" role=${this.selection ? "grid" : "list"} aria-label=${this.label || nothing} aria-labelledby=${this.label ? nothing : "heading"}
-        aria-multiselectable=${this.selection ? String(this.selection === "multiple") : nothing}>${slot}</div>${this.renderSortable()}`;
+        aria-multiselectable=${this.selection ? String(this.selection === "multiple") : nothing}>${slot}${this.renderPlaceholder()}</div>${this.renderSortable()}`;
   }
 }
 

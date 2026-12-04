@@ -37,6 +37,10 @@ interface Drag {
   ty: number;
   raf: number;
   scrollers: Element[];
+  /** Size and corner radius of the item: the lifted item and the placeholder take them. */
+  w: number;
+  h: number;
+  r: string;
 }
 
 interface Pending {
@@ -74,8 +78,10 @@ const itemStyles = css`
     :is(bk-sortable, bk-item-group):not([disabled]) [data-sortable-grip] { cursor: var(--bk-sortable-cursor, grab); }
     :is(bk-sortable, bk-item-group):not([disabled]) [data-sortable-grip="handle"] { touch-action: none; }
     :is(bk-sortable, bk-item-group) [data-sortable-grip]:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    /* The lifted item leaves the flow at its own size: the placeholder holds its place in the list. */
     :is(bk-sortable, bk-item-group) > [data-sortable-dragging] {
-      position: relative; z-index: 2;
+      position: absolute; z-index: 2; margin: 0;
+      inline-size: var(--_bk-sortable-w); block-size: var(--_bk-sortable-h);
       translate: var(--_bk-sortable-x, 0px) var(--_bk-sortable-y, 0px);
       box-shadow: var(--bk-sortable-lifted-shadow, var(--bk-layer-overlay-shadow), var(--bk-ring-focus));
       opacity: var(--bk-sortable-lifted-opacity, 0.92);
@@ -110,7 +116,8 @@ const itemStyles = css`
  *
  * **Pointer.** Drag an item (or its handle) with the mouse, pen or finger. On touch, a long press
  * picks up an item; a handle picks it up at once (it gets `touch-action: none`). The item follows
- * the pointer, lifted (`--bk-sortable-lifted-*`). A line shows where it lands. Near the edge of a
+ * the pointer, lifted (`--bk-sortable-lifted-*`). A placeholder of its size shows where it lands, and the
+ * other items move aside for it. Near the edge of a
  * scroll container (or the page) the container scrolls. Escape cancels.
  *
  * **Handles.** Elements in an item with `data-sortable-handle` (or that match the `handle`
@@ -143,13 +150,13 @@ const itemStyles = css`
  * like `bk-stack`, `horizontal` a wrapping row like `bk-cluster`, `grid` columns like `bk-grid`.
  *
  * @slot - The items.
- * @csspart indicator - The line that shows where the item lands.
+ * @csspart placeholder - The area that shows where the item lands, at the size of the item.
  * @cssprop --bk-sortable-gap - Space between items (default by orientation: --bk-space-flow, --bk-space-cluster, --bk-space-components).
  * @cssprop --bk-sortable-min - Minimum column width of the `grid` orientation (default 160px).
  * @cssprop --bk-sortable-min-block-size - Minimum block size of the list, a drop area when it is empty (default auto).
- * @cssprop --bk-sortable-indicator-color - Colour of the drop line (default --bk-accent-solid).
- * @cssprop --bk-sortable-indicator-width - Thickness of the drop line (default 2px).
- * @cssprop --bk-sortable-indicator-radius - Corner radius of the drop line (default --bk-radius-full).
+ * @cssprop --bk-sortable-placeholder-bg - Background of the placeholder (default --bk-accent-soft).
+ * @cssprop --bk-sortable-placeholder-border - Colour of the dashed border of the placeholder (default --bk-accent-solid).
+ * @cssprop --bk-sortable-placeholder-radius - Corner radius of the placeholder (default the radius of the moved item).
  * @cssprop --bk-sortable-lifted-shadow - Shadow of the dragged item (default --bk-layer-overlay-shadow and the --bk-ring-focus halo).
  * @cssprop --bk-sortable-lifted-opacity - Opacity of the dragged item (default 0.92).
  * @cssprop --bk-sortable-cursor - Cursor over a handle, or an item without a handle (default grab).
@@ -227,14 +234,16 @@ export class BkSortable extends LitElement {
       grid-template-columns: repeat(auto-fill, minmax(min(var(--bk-sortable-min, 160px), 100%), 1fr));
       gap: var(--bk-sortable-gap, var(--bk-space-components));
     }
-    .indicator {
-      position: absolute; z-index: 3; pointer-events: none; /* above the lifted item: it often covers the gap */
-      background: var(--bk-sortable-indicator-color, var(--bk-accent-solid));
-      border-radius: var(--bk-sortable-indicator-radius, var(--bk-radius-full));
+    /* The placeholder is a sibling of the slot: with \`order\` it stands between the slotted items. */
+    .placeholder {
+      pointer-events: none; min-inline-size: 0; block-size: var(--_bk-sortable-h);
+      background: var(--bk-sortable-placeholder-bg, var(--bk-accent-soft));
+      border: var(--bk-border-width) dashed var(--bk-sortable-placeholder-border, var(--bk-accent-solid));
+      border-radius: var(--bk-sortable-placeholder-radius, var(--_bk-sortable-r));
     }
-    .indicator.across { block-size: var(--bk-sortable-indicator-width, 2px); translate: 0 -50%; }
-    .indicator.along { inline-size: var(--bk-sortable-indicator-width, 2px); translate: -50% 0; }
-    @media (forced-colors: active) { .indicator { background: Highlight; forced-color-adjust: none; } }
+    .placeholder[hidden] { display: none; }
+    :host([orientation="horizontal"]) .placeholder { inline-size: var(--_bk-sortable-w); }
+    @media (forced-colors: active) { .placeholder { border-color: Highlight; } }
   `];
 
   connectedCallback() {
@@ -263,8 +272,8 @@ export class BkSortable extends LitElement {
 
   /* ---------------------------------------------------------------- items */
 
-  private get indicator() {
-    return this.renderRoot.querySelector<HTMLElement>(".indicator")!;
+  private get placeholder() {
+    return this.renderRoot.querySelector<HTMLElement>(".placeholder");
   }
 
   protected handleOf(item: HTMLElement): HTMLElement | null {
@@ -358,52 +367,47 @@ export class BkSortable extends LitElement {
     return items.length;
   }
 
-  /** Draws the drop line at index `to` (null hides it). */
-  private showIndicator(d: Drag | null, to: number | null) {
-    const el = this.indicator;
-    if (!el) return;
+  /**
+   * Shows the placeholder at index `to` (null hides it). The items get an \`order\` around it, so the
+   * list moves them aside without a change of the DOM. The app (or Lit) keeps its nodes in place.
+   */
+  private showPlaceholder(d: Drag | null, to: number | null) {
+    const el = this.placeholder;
+    const rest = d ? this.rest(d) : this.items;
     if (!d || to === null) {
-      el.hidden = true;
+      if (el) el.hidden = true;
+      for (const item of rest) item.style.removeProperty("order");
+      for (const v of ["--_bk-sortable-w", "--_bk-sortable-h", "--_bk-sortable-r"]) if (this !== d?.origin) this.style.removeProperty(v);
       return;
     }
-    const items = this.rest(d).map((i) => i.getBoundingClientRect());
-    const host = this.getBoundingClientRect();
-    const cs = getComputedStyle(this);
-    const ox = host.left + this.clientLeft - this.scrollLeft;
-    const oy = host.top + this.clientTop - this.scrollTop;
-    const rowGap = parseFloat(cs.rowGap) || 0;
-    const colGap = parseFloat(cs.columnGap) || 0;
-    const rtl = cs.direction === "rtl";
-    const prev = items[to - 1];
-    const next = items[to];
-    let across: boolean;
-    let x: number, y: number, size: number;
-    if (!prev && !next) {
-      across = this.orientation !== "horizontal";
-      x = across ? host.left + this.clientLeft : rtl ? host.right - this.clientLeft : host.left + this.clientLeft;
-      y = host.top + this.clientTop;
-      size = across ? this.clientWidth : Math.max(this.clientHeight, 24);
-    } else if (this.orientation === "vertical") {
-      across = true;
-      const ref = (next ?? prev)!;
-      y = prev && next ? (prev.bottom + next.top) / 2 : next ? next.top - rowGap / 2 : prev!.bottom + rowGap / 2;
-      x = ref.left;
-      size = ref.width;
-    } else {
-      across = false;
-      const sameRow = prev && next && Math.abs(prev.top - next.top) < 1;
-      const startEdge = (r: DOMRect) => (rtl ? r.right + colGap / 2 : r.left - colGap / 2);
-      const endEdge = (r: DOMRect) => (rtl ? r.left - colGap / 2 : r.right + colGap / 2);
-      const ref = (next ?? prev)!;
-      x = sameRow ? (startEdge(next!) + endEdge(prev!)) / 2 : next ? startEdge(next) : endEdge(prev!);
-      y = ref.top;
-      size = ref.height;
-    }
-    el.className = `indicator ${across ? "across" : "along"}`;
-    el.style.cssText = across
-      ? `left:${x - ox}px;top:${y - oy}px;width:${size}px`
-      : `left:${x - ox}px;top:${y - oy}px;height:${size}px`;
+    this.style.setProperty("--_bk-sortable-w", `${d.w}px`);
+    this.style.setProperty("--_bk-sortable-h", `${d.h}px`);
+    this.style.setProperty("--_bk-sortable-r", d.r);
+    rest.forEach((item, i) => item.style.setProperty("order", String(2 * i + 2)));
+    if (!el) return;
+    el.style.order = String(2 * to + 1);
+    el.toggleAttribute("data-first", to === 0);
     el.hidden = false;
+  }
+
+  /** Whether the point lies on the placeholder of this list. */
+  private onPlaceholder(x: number, y: number) {
+    const el = this.placeholder;
+    if (!el || el.hidden) return false;
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+
+  /** Puts the lifted item over the placeholder (keyboard moves). */
+  private coverPlaceholder(d: Drag) {
+    const ph = (d.target ?? d.origin).placeholder;
+    if (!ph || ph.hidden) return;
+    const p = ph.getBoundingClientRect();
+    const r = d.item.getBoundingClientRect();
+    d.tx = p.left - (r.left - d.tx);
+    d.ty = p.top - (r.top - d.ty);
+    d.origin.style.setProperty("--_bk-sortable-x", `${d.tx}px`);
+    d.origin.style.setProperty("--_bk-sortable-y", `${d.ty}px`);
   }
 
   /* ---------------------------------------------------------------- drag lifecycle */
@@ -411,7 +415,9 @@ export class BkSortable extends LitElement {
   private begin(mode: Drag["mode"], item: HTMLElement, x = 0, y = 0, silent = false) {
     const from = this.items.indexOf(item);
     const r = item.getBoundingClientRect();
-    active = { mode, item, origin: this, from, target: this, to: from, x, y, offX: x - r.left, offY: y - r.top, tx: 0, ty: 0, raf: 0, scrollers: [] };
+    active = { mode, item, origin: this, from, target: this, to: from, x, y, offX: x - r.left, offY: y - r.top, tx: 0, ty: 0, raf: 0, scrollers: [],
+      w: r.width, h: r.height, r: getComputedStyle(item).borderRadius };
+    this.showPlaceholder(active, from);
     item.setAttribute("data-sortable-dragging", "");
     if (mode === "pointer") {
       active.scrollers = scrollParents(this);
@@ -424,9 +430,11 @@ export class BkSortable extends LitElement {
         this.frame(active);
         active.raf = requestAnimationFrame(loop);
       };
+      this.frame(active);
       active.raf = requestAnimationFrame(loop);
-    } else if (!silent) {
-      this.announce("sortablePickedUp", item, from, this.items.length);
+    } else {
+      this.coverPlaceholder(active);
+      if (!silent) this.announce("sortablePickedUp", item, from, this.items.length);
     }
   }
 
@@ -439,11 +447,14 @@ export class BkSortable extends LitElement {
     this.style.setProperty("--_bk-sortable-x", `${d.tx}px`);
     this.style.setProperty("--_bk-sortable-y", `${d.ty}px`);
     const list = this.listAt(d.x, d.y);
+    // On the placeholder the place stays: the items moved aside for it, and a new index would make them jump back.
+    if (list === d.target && list.onPlaceholder(d.x, d.y)) return;
     const to = list.nearestAllowed(d, list.indexAt(d, d.x, d.y));
-    if (d.target && d.target !== list) d.target.showIndicator(null, null);
+    if (list === d.target && to === d.to) return;
+    if (d.target && d.target !== list) d.target.showPlaceholder(null, null);
     d.target = to === null ? null : list;
     d.to = to ?? d.from;
-    list.showIndicator(d, to === null || (list === this && to === d.from) ? null : to);
+    list.showPlaceholder(d, to);
   }
 
   /** Lists that take items from this one, in document order. */
@@ -483,9 +494,11 @@ export class BkSortable extends LitElement {
     d.item.removeAttribute("data-sortable-dragging");
     d.origin.style.removeProperty("--_bk-sortable-x");
     d.origin.style.removeProperty("--_bk-sortable-y");
-    for (const l of lists) l.showIndicator(null, null);
+    for (const l of lists) l.showPlaceholder(null, null);
+    for (const v of ["--_bk-sortable-w", "--_bk-sortable-h", "--_bk-sortable-r"]) d.origin.style.removeProperty(v);
     const target = d.target;
     const keyboard = d.mode === "keyboard";
+    const hadFocus = d.item.contains(document.activeElement);
     if (!commit || !target || (target === d.origin && d.to === d.from)) {
       if (keyboard) this.announce(commit ? "sortableDropped" : "sortableCancelled", d.item, d.from, d.origin.items.length);
       return;
@@ -505,12 +518,13 @@ export class BkSortable extends LitElement {
       target.syncItems();
     }
     // The node may have moved (here or by the app's renderer), which drops its focus: focus the item now at `to`.
-    if (keyboard) {
+    // After a pointer drop the grip gets the focus back without a focus ring, as after a click.
+    if (keyboard || hadFocus) {
       cancelAnimationFrame(this.restoreFocus);
       this.restoreFocus = requestAnimationFrame(() => {
         const item = target.items[d.to];
         if (!item || item.contains(document.activeElement)) return;
-        target.gripOf(item).focus({ preventScroll: false });
+        target.gripOf(item).focus(keyboard ? { preventScroll: false } : { preventScroll: true, focusVisible: false } as FocusOptions);
       });
     }
   }
@@ -776,23 +790,24 @@ export class BkSortable extends LitElement {
       if (to === d.to) return;
     }
     if (to === null) return;
-    if (d.target && d.target !== target) d.target.showIndicator(null, null);
+    if (d.target && d.target !== target) d.target.showPlaceholder(null, null);
     d.target = target;
     d.to = to;
-    const home = target === this && to === d.from;
-    target.showIndicator(d, home ? null : to);
-    if (!home) target.indicator?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    target.showPlaceholder(d, to);
+    this.coverPlaceholder(d);
+    target.placeholder?.scrollIntoView({ block: "nearest", inline: "nearest" });
     const total = target === this ? target.items.length : target.items.length + 1;
     this.announce(target !== this && target.label ? "sortableMovedList" : "sortableMoved", d.item, to, total, target.label);
   }
 
-  /** Columns of the grid: items in the first row. */
+  /** Columns of the grid: the boxes in the first row (the lifted item is out of the flow, the placeholder holds a cell). */
   private columns() {
-    const items = this.items;
-    if (!items.length) return 1;
-    const top = items[0].getBoundingClientRect().top;
-    const n = items.filter((i) => Math.abs(i.getBoundingClientRect().top - top) < 1).length;
-    return Math.max(1, n);
+    const ph = this.placeholder;
+    const boxes = [...this.items.filter((i) => !i.hasAttribute("data-sortable-dragging")), ...(ph && !ph.hidden ? [ph] : [])]
+      .map((el) => el.getBoundingClientRect().top);
+    if (!boxes.length) return 1;
+    const top = Math.min(...boxes);
+    return Math.max(1, boxes.filter((t) => Math.abs(t - top) < 1).length);
   }
 
   private onFocusOut = (e: FocusEvent) => {
@@ -803,15 +818,19 @@ export class BkSortable extends LitElement {
     this.end(false);
   };
 
-  /** The drop line, the live region and the handle menu. A list that extends this class renders them next to its slot. */
+  /** The placeholder. A list that extends this class renders it right after its slot, in the same layout box. */
+  protected renderPlaceholder() {
+    return html`<div class="placeholder" part="placeholder" aria-hidden="true" hidden></div>`;
+  }
+
+  /** The live region and the handle menu. A list that extends this class renders them next to its slot. */
   protected renderSortable() {
-    return html`<div class="indicator" part="indicator" hidden></div>
-      <span class="sr-only" aria-live="polite" aria-atomic="true">${this.message}</span>
+    return html`<span class="sr-only" aria-live="polite" aria-atomic="true">${this.message}</span>
       ${this.moves.length ? handleMenu(this.menuName, this.moves) : nothing}`;
   }
 
   render() {
-    return html`<slot @slotchange=${() => this.syncItems()}></slot>${this.renderSortable()}`;
+    return html`<slot @slotchange=${() => this.syncItems()}></slot>${this.renderPlaceholder()}${this.renderSortable()}`;
   }
 }
 
