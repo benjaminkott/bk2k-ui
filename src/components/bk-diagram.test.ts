@@ -74,6 +74,11 @@ describe("bk-diagram", () => {
     expect(alert.textContent).toContain("Cannot draw the diagram");
   });
 
+  it("writes the legend of the signs in the language of the page", async () => {
+    const el = await mount(`<bk-diagram lang="de"></bk-diagram>`, `matrix\ntitle "t"\ndescription "d"\ncolumn "A"\nrow "R": yes`);
+    expect([...el.shadowRoot!.querySelectorAll("svg text")].map((t) => t.textContent)).toContain("ja, vorhanden");
+  });
+
   it("speaks German in its message", async () => {
     const el = await mount(`<bk-diagram lang="de"></bk-diagram>`, `funnel\ntitle "x"\ndescription "y"`);
     expect(el.shadowRoot!.querySelector("[role=alert]")!.textContent).toContain("Das Diagramm lässt sich nicht zeichnen");

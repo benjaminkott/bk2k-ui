@@ -242,7 +242,9 @@ export const circle = (cx: number, cy: number, r: number, fill: string, stroke?:
    shape say the same thing, so a sign still reads in greyscale. */
 export type Sign = 'yes' | 'partly' | 'no' | 'unknown' | 'dot' | 'ring' | 'page' | 'panel' | 'both' | 'form' | 'bar' | 'nav' | 'docheader' | 'any';
 
-export const SIGN_MEANING: Readonly<Record<Sign, string>> = {
+/* The words that the drawing writes itself: the meaning of each sign in a legend, and the marks of a new or a changed
+   box. English here; `setWords` puts the words of the page language in (`<bk-diagram>` takes them from its catalog). */
+export const SIGN_MEANING: Record<Sign, string> = {
   yes: 'yes, available',
   partly: 'in part',
   no: 'no, missing',
@@ -257,6 +259,15 @@ export const SIGN_MEANING: Readonly<Record<Sign, string>> = {
   nav: 'in the navigation beside the page',
   docheader: 'in the head of a module',
   any: 'in the editing interface, filled for each case',
+};
+const ENGLISH = { ...SIGN_MEANING };
+export const MARKS = { new: 'NEW', changed: 'CHANGED' };
+
+/** Sets the words of the next drawings (missing words stay English); `undefined` restores English. */
+export const setWords = (words?: { signs?: Partial<Record<Sign, string>>; new?: string; changed?: string }): void => {
+  Object.assign(SIGN_MEANING, ENGLISH, words?.signs ?? {});
+  MARKS.new = words?.new ?? 'NEW';
+  MARKS.changed = words?.changed ?? 'CHANGED';
 };
 
 /* A place in an interface: a screen with its page filled, its panel filled,

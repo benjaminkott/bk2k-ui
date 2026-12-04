@@ -7,6 +7,7 @@
 
 import type { Context, State } from './context.js';
 import { CANVAS, INK, MUTED, RAISED, SECONDARY, SIZE, SUBTLE, WARN, rect, shapeSign, text } from './paint.js';
+import { MARKS } from './paint.js';
 import { measure, narrowest as least, unbroken, wrap } from './text.js';
 
 /** One entry of a card's list: a name, a line under it, a figure at its right. */
@@ -150,7 +151,7 @@ export const drawCard = (m: Measured, x: number, y: number, height: number, ctx:
      below it. So the text rises by that much, and its ink centres in the box. */
   let ty = y + (height - m.height) / 2 + m.lines.pad - RISE;
   if (spec.mark) {
-    const label = spec.mark === 'new' ? 'NEW' : 'CHANGED';
+    const label = spec.mark === 'new' ? MARKS.new : MARKS.changed;
     out.push(text(x + PAD_X, ty + 12, label, { size: SIZE.label, face: 'mono', weight: 600, spacing: 1.2, fill: spec.mark === 'new' ? INK : WARN }));
     ty += MARK_LINE;
   }

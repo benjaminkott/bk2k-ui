@@ -7,7 +7,7 @@ import { lightDom } from "../internal/server.js";
 import { draw, type DiagramSpec } from "../diagram/draw.js";
 import { parse } from "../diagram/parse.js";
 import { sized } from "../diagram/sized.js";
-import { setRadiusScale } from "../diagram/paint.js";
+import { setRadiusScale, setWords, type Sign } from "../diagram/paint.js";
 import { setMeasurer } from "../diagram/text.js";
 
 /** A spec of a diagram: what `parse()` makes of the text. */
@@ -53,7 +53,7 @@ const dedent = (text: string): string => {
  * - **A text that the grammar refuses** shows the refusal in the place of the drawing, with the part that it names, and
  *   fires `error`.
  *
- * i18n keys: `diagramError`.
+ * i18n keys: `diagramError`, the meanings of the signs in a legend (`diagramSignYes`, `diagramSignPartly`, … `diagramSignAny`), the marks `diagramNew` and `diagramChanged`.
  *
  * @tag bk-diagram
  * @slot - The text of the diagram (read once, when the element connects).
@@ -210,6 +210,13 @@ export class BkDiagram extends LitElement {
     const name = this.name || named(source);
     try {
       this.takeStyles();
+      // The words that the drawing writes itself, in the language of the element.
+      const signs = ["yes", "partly", "no", "unknown", "dot", "ring", "page", "panel", "both", "form", "bar", "nav", "docheader", "any"] as const;
+      const t = this.i18n;
+      setWords({
+        signs: Object.fromEntries(signs.map((k) => [k, t.t(`diagramSign${k[0].toUpperCase()}${k.slice(1)}` as Parameters<typeof t.t>[0])])) as Partial<Record<Sign, string>>,
+        new: t.t("diagramNew"), changed: t.t("diagramChanged"),
+      });
       const spec = sized(parse(source), this.canvas, this.margin);
       const { svg, width } = draw(spec, { name });
       this.drawn = { svg, width };
@@ -220,6 +227,7 @@ export class BkDiagram extends LitElement {
     } finally {
       setMeasurer(undefined);
       setRadiusScale(1);
+      setWords(undefined);
     }
   }
 
