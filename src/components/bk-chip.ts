@@ -263,7 +263,10 @@ export class BkChip extends LitElement {
     const item = [this.itemText, this.count].filter(Boolean).join(" ");
     const state = this.clip.failed ? this.i18n.t("copyFailed") : this.clip.copied ? this.i18n.t("copied") : "";
     return html`<button class="link" part="copy" type="button" aria-label=${this.copyLabel || this.i18n.t("copyItem", { item })}
-      @click=${() => this.copyToClipboard()}><span class="label"><slot></slot></span>${this.renderCount()}</button><span class="sr-only" aria-live="polite">${state}</span>`;
+      @click=${() => this.copyToClipboard()}><span class="label"><slot></slot></span></button>${this.count
+      // The count stands beside the button, not in it: the visible text of the button is the chip text, and its name
+      // ("Copy PLA 12") holds the count, so a screen reader does not read the count twice. A click on it copies too.
+      ? html`<span class="count" part="count" aria-hidden="true" @click=${() => this.copyToClipboard()}>${this.count}</span>` : nothing}<span class="sr-only" aria-live="polite">${state}</span>`;
   }
 
   private renderCount() {
