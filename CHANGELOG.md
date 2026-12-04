@@ -28,6 +28,13 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 - **One scheme only**: an app with only light or only dark declares it with `<meta name="color-scheme" content="light">`
   and the matching `data-theme`. `initTheme()`, `initAppearance()` and `setTheme()` respect it, and `supportedThemes()`
   tells a theme switch to hide itself.
+- **Marketing pages from kit parts:** `bk-feature` (an icon, a real heading, a text, a link); `bk-page-section
+  layout="split"` (the head in a start column); the `proof` slot of `bk-page-hero`; `bk-stat size="xl"`;
+  `bk-icon-tile variant="outline"`; comparison tables in `bk-table` (`data-type="check"` cells, `th[data-highlight]`);
+  `bk-carousel-controls` for the arrows of a carousel in the head of a section; the example "Examples/Marketing" and the
+  recipes "Marketing page" and "Media and text rows" in BUILDING.md.
+- **Reading pages:** `dl`, `dt` and `dd` in `bk-prose`; `bk-nav-toc history="push|replace|none"` (scroll without
+  touching the URL).
 - **The pattern "Source and rendering"** (tabs over the rendering, the source and a view of the app) with its recipe.
 
 ### Fixes
@@ -37,6 +44,8 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   without `#`, and Escape restores the last valid colour.
 - The sort button of `bk-table` fills its header cell; no update after an update when the table hydrates.
 - `bk-facts`: a long label breaks (hyphens), and does not run into the value.
+- `bk-nav-toc` marks the heading in view: at the top the first entry, not the last.
+- `bk-table` in card mode puts a long text under its label; numbers and checks stay at the end.
 - `bk-swatch-palette` and `bk-grid` write no `style` attribute on their host (a strict CSP, hydration).
 
 ## 0.6.4
