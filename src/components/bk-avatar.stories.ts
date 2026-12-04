@@ -6,7 +6,7 @@ import "./bk-avatar-group.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
 
-type Args = { name: string; hue?: string; src?: string; size: string; shape: string; status?: string };
+type Args = { name: string; hue?: string; src?: string; size: string; shape: string; status?: string; decorative?: boolean };
 
 const photo = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f5a35c"/><stop offset="1" stop-color="#c3467a"/></linearGradient></defs><rect width="96" height="96" fill="url(#g)"/><circle cx="48" cy="38" r="16" fill="#fff8"/><ellipse cx="48" cy="86" rx="30" ry="22" fill="#fff8"/></svg>`);
 const hues = ["1", "2", "3", "4", "5", "6", "7", "8"];
@@ -23,6 +23,8 @@ const meta = {
     shape: { control: "inline-radio", options: ["circle", "square"] },
     status: { control: "inline-radio", options: [undefined, "online", "away", "busy", "offline"] },
     src: { control: "text" },
+    // `decorative` hides the avatar from assistive technology through ElementInternals: nothing on screen changes.
+    decorative: { control: false },
   },
   render: (a) => html`<bk-avatar name=${a.name} hue=${ifDefined(a.hue)} src=${ifDefined(a.src || undefined)} size=${a.size} shape=${a.shape} status=${ifDefined(a.status)}></bk-avatar>`,
 } satisfies Meta<Args>;
