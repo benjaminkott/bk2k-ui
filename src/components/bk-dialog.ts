@@ -53,6 +53,12 @@ export interface DialogCloseDetail {
  * (Esc and the close button still do; add `dismissible="false"` to forbid them too). The attribute
  * The dialog reads `role` once and removes it from the host, so the host itself does not announce as an alert.
  *
+ * A `<form method="dialog">` in the content closes the dialog on submit, like in a native `<dialog>`. The `value`
+ * of the submit button is the return value.
+ *
+ * Esc closes the dialog. The dialog calls `preventDefault()` on that `keydown`, so the Esc handler of an app can
+ * check `defaultPrevented`.
+ *
  * For a one-line yes/no question, use `confirmDialog()` from the same module.
  *
  * The dialog is behaviour plus a little chrome. Content components (a `<bk-command-menu>`, a
@@ -189,6 +195,7 @@ export class BkDialog extends LitElement {
     this.resizable = false;
     this.placing = null;
     this.addEventListener("command", (e) => this.onCommand(e));
+    this.addEventListener("submit", (e) => this.onSubmit(e as SubmitEvent));
     this.addEventListener("click", (e) => {
       const trigger = (e.composedPath() as Element[]).find((n) => n instanceof Element && n.hasAttribute?.("data-close"));
       if (!trigger || !this.contains(trigger)) return;
@@ -455,13 +462,29 @@ export class BkDialog extends LitElement {
     this.close("");
   }
 
-  /** Esc in a non-modal dialog: the native one does not close itself. */
+  /**
+   * Esc: the dialog consumes the key with `preventDefault()`, so the handler of an app can check `defaultPrevented`.
+   * Content that consumed the key first (an open list) keeps the dialog open. The native close request does not start.
+   */
   private onKeydown(e: KeyboardEvent) {
-    if (!this.nonModal || e.key !== "Escape" || e.defaultPrevented) return;
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !this.open) return;
     e.preventDefault();
-    e.stopPropagation();
     if (this.placing) this.stopPlacing();
     else this.dismiss();
+  }
+
+  /**
+   * A `<form method="dialog">` in the content closes the dialog on submit, like in a native `<dialog>`.
+   * The value of the submit button is the return value. The native dialog is in the shadow root, so the platform does not do it.
+   */
+  private onSubmit(e: SubmitEvent) {
+    const form = e.target as HTMLFormElement;
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement) || !this.open) return;
+    const submitter = e.submitter as HTMLButtonElement | HTMLInputElement | null;
+    const method = submitter?.hasAttribute("formmethod") ? submitter.formMethod : form.method;
+    if (method !== "dialog") return;
+    e.preventDefault();
+    this.close(submitter?.value ?? "");
   }
 
   private onCancel(e: Event) {

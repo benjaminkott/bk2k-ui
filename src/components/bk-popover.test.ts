@@ -75,6 +75,26 @@ describe("bk-popover", () => {
     expect(deepActiveElement()?.id).toBe("apply");
   });
 
+  it("Esc calls preventDefault and lets the key bubble: the handler of an app sees defaultPrevented", async () => {
+    const p = await mount(markup);
+    const seen: boolean[] = [];
+    const log = (e: KeyboardEvent) => { if (e.key === "Escape") seen.push(e.defaultPrevented); };
+    document.addEventListener("keydown", log);
+    try {
+      triggerButton(p).focus();
+      await userEvent.keyboard("{Enter}");
+      await frame(p);
+      await userEvent.keyboard("{Escape}");
+      await frame(p);
+      expect(p.open).toBe(false);
+      // Nothing open: the key is the app's.
+      await userEvent.keyboard("{Escape}");
+      expect(seen).toEqual([true, false]);
+    } finally {
+      document.removeEventListener("keydown", log);
+    }
+  });
+
   it("Esc closes and returns focus to the trigger", async () => {
     const p = await mount(markup);
     let closes = 0;

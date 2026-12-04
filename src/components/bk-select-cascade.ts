@@ -220,8 +220,8 @@ export class BkSelectCascade extends ChoiceField {
 
   private onPopupKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation(); // don't close a surrounding dialog
+      if (e.defaultPrevented) return;
+      e.preventDefault(); // a surrounding dialog sees `defaultPrevented` and stays open
       this.closeToTrigger();
     } else if (e.key === "Tab") {
       this.close();

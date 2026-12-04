@@ -292,8 +292,7 @@ export class BkTooltip extends LitElement {
 
   private onDocKeydown = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !this.open) return;
-    e.preventDefault();
-    e.stopPropagation(); // dismiss the tooltip only, not a surrounding dialog or menu
+    e.preventDefault(); // dismiss the tooltip only: a surrounding dialog or menu sees `defaultPrevented` and stays open
     this.hide();
   };
 

@@ -74,6 +74,7 @@ const en = {
   attachmentFailed: "Cannot attach the file",
   // toaster
   notifications: "Notifications",
+  toastsMore: { one: "{count} more notification", other: "{count} more notifications" },
   // avatar
   avatar: "Avatar",
   logo: "Logo",

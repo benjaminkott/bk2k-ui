@@ -545,9 +545,8 @@ export class BkCombobox extends ChoiceField {
         return;
       case "Escape":
         if (this.escape(e)) return;
-        if (this.text || (!this.multiple && this.selection.length)) {
+        if ((this.text || (!this.multiple && this.selection.length)) && !e.defaultPrevented) {
           e.preventDefault();
-          e.stopPropagation();
           this.query = "";
           this.text = "";
           if (!this.multiple) this.commit([]);

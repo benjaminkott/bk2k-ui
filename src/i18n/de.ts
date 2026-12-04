@@ -37,6 +37,7 @@ export const de: Messages = {
   attachmentUploading: "Wird hochgeladen…",
   attachmentFailed: "Die Datei lässt sich nicht anhängen",
   notifications: "Benachrichtigungen",
+  toastsMore: { one: "{count} weitere Benachrichtigung", other: "{count} weitere Benachrichtigungen" },
   avatar: "Avatar",
   logo: "Logo",
   moreCount: { one: "{count} weitere Person anzeigen", other: "{count} weitere Personen anzeigen" },

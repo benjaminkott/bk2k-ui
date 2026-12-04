@@ -170,3 +170,15 @@ describe("bk-drawer swipe (bottom sheet)", () => {
     expect(d.open).toBe(false);
   });
 });
+
+describe("bk-drawer form method=dialog", () => {
+  it("a submit closes the drawer with the value of the submit button", async () => {
+    const d = await mount(`<bk-drawer heading="Filter"><form method="dialog"><button value="apply">Apply</button></form></bk-drawer>`);
+    d.show();
+    await d.updateComplete;
+    d.querySelector("button")!.click();
+    await d.updateComplete;
+    expect(d.open).toBe(false);
+    expect(d.returnValue).toBe("apply");
+  });
+});

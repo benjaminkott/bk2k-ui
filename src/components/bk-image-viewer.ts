@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, isServer, nothing, type PropertyValues } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -439,6 +439,15 @@ export class BkImageViewer extends LitElement {
       this.natural = { w: 0, h: 0 };
       const item = this.items[this.index];
       this.ratio = item?.width && item.height ? item.width / item.height : 0;
+      // An image in the cache of the browser is complete at once: set the state now, not after the update.
+      if (item && !isServer) {
+        const probe = new Image();
+        probe.src = item.full || item.src;
+        if (probe.complete && probe.naturalWidth && probe.naturalHeight) {
+          this.loading = false;
+          this.ratio = probe.naturalWidth / probe.naturalHeight;
+        }
+      }
     }
   }
 
@@ -450,9 +459,13 @@ export class BkImageViewer extends LitElement {
       this.observed = frame;
     }
     if (changed.has("index") || changed.has("items")) {
-      // A cached image can be complete before its load listener runs.
+      // A cached image can be complete before its load listener runs. willUpdate set the state already;
+      // if it did not, the state changes after this update (a change in `updated()` schedules a second update).
       const img = this.image;
-      if (img?.complete && img.naturalWidth) this.onImageLoad();
+      if (img?.complete && img.naturalWidth) {
+        if (this.loading || !this.ratio) queueMicrotask(() => this.onImageLoad());
+        else this.placeImage();
+      }
       this.apply(false);
       if (!this.ratio) this.watchSize();
       this.preloadNeighbours();
@@ -707,7 +720,12 @@ export class BkImageViewer extends LitElement {
     this.loading = false;
     const img = this.image;
     if (img?.naturalWidth && img.naturalHeight) this.ratio = img.naturalWidth / img.naturalHeight;
-    this.preloaded.add(img?.getAttribute("src") ?? "");
+    this.placeImage();
+  }
+
+  /** Fits the loaded image into the frame. Changes no reactive state. */
+  private placeImage() {
+    this.preloaded.add(this.image?.getAttribute("src") ?? "");
     this.measure();
     this.apply(false);
   }

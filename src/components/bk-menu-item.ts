@@ -334,8 +334,8 @@ export class BkMenuItem extends LitElement {
         this.closeSubmenu();
       }
     } else if (this.expanded && (e.key === close || e.key === "Escape")) {
-      e.preventDefault();
-      e.stopPropagation(); // the submenu closes, not the menu around it
+      e.preventDefault(); // the submenu closes; the menu around it sees `defaultPrevented` and stays open
+      if (e.key !== "Escape") e.stopPropagation();
       this.closeSubmenu(true);
     }
   };

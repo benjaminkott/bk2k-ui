@@ -151,6 +151,19 @@ describe("bk-image-crop", () => {
     expect(el.rect).toEqual({ x: 0, y: 0, width: 400, height: 200 });
   });
 
+  it("free: a key that changes nothing fires no change", async () => {
+    const el = await mount(`variant="free"`);
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
+    // The frame covers the whole picture: Shift+ArrowRight cannot make it wider, ArrowRight cannot move it.
+    await key(el, "ArrowRight", true);
+    await key(el, "ArrowRight");
+    expect(el.rect).toEqual({ x: 0, y: 0, width: 400, height: 200 });
+    expect(changes).toEqual([]);
+    await key(el, "ArrowLeft", true);
+    expect(changes).toEqual([el.value]);
+  });
+
   it("free with ratio: the frame keeps the shape; Shift and an arrow change both sides", async () => {
     const el = await mount(`variant="free" ratio="1"`);
     expect(el.rect).toEqual({ x: 100, y: 0, width: 200, height: 200 });

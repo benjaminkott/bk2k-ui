@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -82,7 +82,12 @@ let nextId = 1;
  *
  * The group keeps off the screen edge, the notch and the on-screen keyboard (`--bk-safe-*`, `--bk-keyboard-inset`).
  *
- * i18n keys: `notifications` (region name), plus `dismiss` of `<bk-toast>`.
+ * `max` (default 5) limits the toasts that show at the same time. When a new toast goes over the limit, the group
+ * dismisses the oldest toasts that hide on a timer. A toast that waits for the user (an action, `loading`,
+ * `duration` 0) is not dismissed: the oldest of them wait behind a line "N more notifications", and each moves in
+ * when a toast before it closes.
+ *
+ * i18n keys: `notifications` (region name), `toastsMore` (the line of the toasts that wait), plus `dismiss` of `<bk-toast>`.
  *
  * @csspart toast - Each toast's surface (around its `<bk-toast>`).
  * @cssprop --bk-toast-bg - Background (default --bk-layer-overlay-bg).
@@ -97,18 +102,22 @@ let nextId = 1;
  * @cssprop --bk-toast-stack-offset - With `stacked`: how far each older toast peeks out behind the one in front (default --bk-space-2).
  * @cssprop --bk-toast-stack-scale - With `stacked`: how much smaller each older toast is than the one in front (a number, default 0.05).
  * @cssprop --bk-toast-swipe-distance - Distance of a swipe that dismisses a toast (default --bk-space-16).
+ * @cssprop --bk-toast-more-fg - Text colour of the line of the toasts that wait over `max` (default --bk-text-muted).
+ * @csspart more - The line of the toasts that wait over `max`.
  * @cssprop --bk-toast-* - Content tokens of each `<bk-toast>` (fg, icon colour, inner gap).
  *
  * @tag bk-toast-group
  * @a11y A polite live region (`status`) and an assertive one (`alert`) announce each toast once; a danger toast is assertive. The timers wait while the pointer or the focus is on the toasts, so each toast is reachable by keyboard.
  */
 export class BkToastGroup extends LitElement {
-  static properties = { position: { reflect: true, useDefault: true }, stacked: { type: Boolean, reflect: true }, items: { state: true } };
+  static properties = { position: { reflect: true, useDefault: true }, stacked: { type: Boolean, reflect: true }, max: { type: Number }, items: { state: true } };
 
   /** `bottom-end` (default), `bottom-start`, `bottom-center`, `top-end`, `top-start`, `top-center`. */
   declare position: string;
   /** Folds several toasts into a deck (newest in front); it opens on hover and focus. */
   declare stacked: boolean;
+  /** The most toasts that show at the same time (default 5). A new toast over it dismisses the oldest toasts with a timer; toasts without a timer wait. */
+  declare max: number;
   /** The toasts that show now (not public: use `toast()` or `show()` to add one). */
   private declare items: ToastItem[];
   /** Remaining time per toast; timers pause while the pointer or focus is on the toasts (WCAG 2.2.1). */
@@ -119,19 +128,30 @@ export class BkToastGroup extends LitElement {
   /** Where the toaster sits while it is in a modal dialog: the way back. */
   private home?: { parent: Node; next: Node | null };
   private i18n = new LocalizeController(this);
+  /** The region name that the group set (not the app): it follows the language. */
+  private ownLabel?: string;
 
   constructor() {
     super();
     this.position = "bottom-end";
     this.stacked = false;
+    this.max = 5;
     this.items = [];
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed);
+    // The name of the region follows the language, unless the app set its own `aria-label`.
+    const current = this.getAttribute("aria-label");
+    if (current !== null && current !== this.ownLabel) return;
+    this.ownLabel = this.i18n.t("notifications");
+    if (current !== this.ownLabel) this.setAttribute("aria-label", this.ownLabel);
   }
 
   connectedCallback() {
     super.connectedCallback();
     this.setAttribute("popover", "manual");
     this.setAttribute("role", "region");
-    if (!this.hasAttribute("aria-label")) this.setAttribute("aria-label", this.i18n.t("notifications"));
     this.addEventListener("pointerenter", this.onPointerEnter);
     this.addEventListener("pointerleave", this.onPointerLeave);
     this.addEventListener("focusin", this.onFocusIn);
@@ -228,6 +248,16 @@ export class BkToastGroup extends LitElement {
     }
     :host([stacked][position^="top"]:not([data-expanded])) .toast { align-self: start; transform-origin: top center; }
     :host([stacked]:not([data-expanded])) .toast[data-deep] { opacity: 0; pointer-events: none; }
+    /* The line of the toasts that wait over max, at the end of the oldest toasts. A closed deck hides it. */
+    .more {
+      pointer-events: auto; align-self: center; padding: var(--bk-space-1-5) var(--bk-space-3);
+      background: var(--bk-toast-bg, var(--bk-layer-overlay-bg)); color: var(--bk-toast-more-fg, var(--bk-text-muted));
+      border: var(--bk-border-width) solid var(--bk-toast-border, var(--bk-layer-overlay-border)); border-radius: var(--bk-radius-full);
+      box-shadow: var(--bk-toast-shadow, var(--bk-layer-overlay-shadow));
+      font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body);
+    }
+    @media (forced-colors: active) { .more { border-color: CanvasText; } }
+    :host([stacked]:not([data-expanded])) .more { display: none; }
 
     /* The overlay surface of one toast; the content is a <bk-toast>. */
     .toast {
@@ -254,6 +284,7 @@ export class BkToastGroup extends LitElement {
   show(message: string, options: ToastOptions = {}): ToastHandle {
     const item: ToastItem = { id: nextId++, message, ...options };
     this.items = [...this.items, item];
+    this.limit(item.id);
     this.relocate();
     if (!this.matches(":popover-open")) this.showPopover();
     const duration = this.defaultDuration(options);
@@ -265,6 +296,22 @@ export class BkToastGroup extends LitElement {
     handle.close = () => this.hide(id);
     handle.update = (m, o) => this.updateToast(id, m, o);
     return handle as ToastHandle;
+  }
+
+  private get cap() {
+    return this.max >= 1 ? Math.floor(this.max) : Infinity;
+  }
+
+  /** Over `max`: dismisses the oldest toasts that hide on a timer (not the new one). Toasts without a timer wait. */
+  private limit(newId: number) {
+    const live = this.items.filter((t) => !t.leaving);
+    let over = live.length - this.cap;
+    for (const t of live) {
+      if (over <= 0) break;
+      if (t.id === newId || this.defaultDuration(t) === 0) continue;
+      this.hide(t.id);
+      over--;
+    }
   }
 
   /** Changes a toast that shows: new message, merged options. Does nothing once it is hiding. */
@@ -315,8 +362,13 @@ export class BkToastGroup extends LitElement {
   }
 
   private renderToasts() {
-    const live = this.items.filter((t) => !t.leaving);
-    return repeat(this.items, (t) => t.id, (t) => {
+    const all = this.items.filter((t) => !t.leaving);
+    // Over `max` the oldest toasts wait (they have no timer); a line counts them.
+    const waiting = Math.max(0, all.length - this.cap);
+    const live = all.slice(waiting);
+    const shown = this.items.filter((t) => t.leaving || live.includes(t));
+    return html`${waiting ? html`<div class="more" part="more">${this.i18n.t("toastsMore", { count: waiting })}</div>` : nothing}
+      ${repeat(shown, (t) => t.id, (t) => {
       // Depth in the deck: the newest toast is 0; the ones from the third on fade out.
       const depth = t.leaving ? 0 : live.length - 1 - live.indexOf(t);
       return html`<div class="toast ${t.leaving ? "leaving" : ""}" part="toast" data-id=${t.id} style=${`--_bk-toast-group-depth:${depth}`} ?data-deep=${depth > 2}
@@ -331,7 +383,7 @@ export class BkToastGroup extends LitElement {
         ${t.action ? html`<bk-button slot="actions" size="sm" variant="ghost" @click=${() => { t.action!.onClick(); this.hide(t.id); }}>${t.action.label}</bk-button>` : nothing}
       </bk-toast>
     </div>`;
-    });
+    })}`;
   }
 
   /* ---- swipe to dismiss (touch and pen; the close button is the alternative for everyone) ------------------------- */

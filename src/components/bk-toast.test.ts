@@ -229,6 +229,47 @@ describe("bk-toast-group stacked, swipe and hidden tab", () => {
     await vi.waitFor(() => expect(surfaces(g)).toHaveLength(0));
   });
 
+  it("the name of the region follows the language; a name of the app stays", async () => {
+    const g = await group();
+    expect(g.getAttribute("aria-label")).toBe("Notifications");
+    document.documentElement.lang = "de";
+    try {
+      await vi.waitFor(() => expect(g.getAttribute("aria-label")).toBe("Benachrichtigungen"));
+      const own = document.createElement("bk-toast-group");
+      own.setAttribute("aria-label", "Messages");
+      document.body.append(own);
+      await own.updateComplete;
+      expect(own.getAttribute("aria-label")).toBe("Messages");
+    } finally {
+      document.documentElement.lang = "";
+    }
+    await vi.waitFor(() => expect(g.getAttribute("aria-label")).toBe("Notifications"));
+  });
+
+  it("max: a new toast dismisses the oldest toast with a timer; toasts without a timer wait behind a line", async () => {
+    const g = document.createElement("bk-toast-group");
+    g.max = 2;
+    document.body.append(g);
+    await g.updateComplete;
+    const live = () => surfaces(g).filter((t) => !t.classList.contains("leaving")).map((t) => t.querySelector("bk-toast")!.textContent!.trim());
+    const more = () => g.shadowRoot!.querySelector<HTMLElement>("[part=more]");
+    g.show("Saved 1");
+    g.show("Saved 2");
+    g.show("Saved 3");
+    await g.updateComplete;
+    expect(live()).toEqual(["Saved 2", "Saved 3"]);
+    expect(more()).toBeNull();
+    const sticky = [1, 2, 3].map((n) => g.show(`Sticky ${n}`, { duration: 0 }));
+    await g.updateComplete;
+    // The toasts with a timer go first; the oldest sticky toast waits.
+    expect(live()).toEqual(["Sticky 2", "Sticky 3"]);
+    expect(more()!.textContent!.trim()).toBe("1 more notification");
+    sticky[2].close();
+    await g.updateComplete;
+    expect(live()).toEqual(["Sticky 1", "Sticky 2"]);
+    expect(more()).toBeNull();
+  });
+
   it("timers wait while the tab is hidden", async () => {
     vi.useFakeTimers();
     try {

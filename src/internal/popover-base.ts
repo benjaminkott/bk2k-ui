@@ -156,7 +156,10 @@ export class PopoverBase extends LitElement {
 
   private onForPointerDown = () => this.onTriggerPointerDown();
   private onForClick = (e: MouseEvent) => this.onTriggerClick(e);
-  private onForKeydown = (e: KeyboardEvent) => this.onTriggerKeydown(e);
+  private onForKeydown = (e: KeyboardEvent) => {
+    this.onTriggerKeydown(e);
+    this.escape(e);
+  };
   private onForEnter = (e: PointerEvent) => this.onHoverPointer("trigger", true, e);
   private onForLeave = (e: PointerEvent) => this.onHoverPointer("trigger", false, e);
 
@@ -364,6 +367,16 @@ export class PopoverBase extends LitElement {
   /** Keyboard inside the panel. */
   protected onPanelKeydown(_e: KeyboardEvent) {}
 
+  /**
+   * Esc closes the panel and calls `preventDefault()`, so the Esc handler of an app can check `defaultPrevented`.
+   * Content that consumed the key first (a nested popup) keeps the panel open. The native light dismiss does not start.
+   */
+  private escape(e: KeyboardEvent) {
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !this.open || this.manual) return;
+    e.preventDefault();
+    this.hide();
+  }
+
   private onBeforeToggle(e: ToggleEvent) {
     if (e.newState !== "closed") return;
     this.restoreFocus = !this.skipFocusRestore && this.focusInPanel();
@@ -399,14 +412,14 @@ export class PopoverBase extends LitElement {
   protected renderAnchor() {
     return html`<span class="anchor" part="anchor" @pointerdown=${this.onTriggerPointerDown} @click=${this.onTriggerClick}
         @pointerenter=${(e: PointerEvent) => this.onHoverPointer("trigger", true, e)} @pointerleave=${(e: PointerEvent) => this.onHoverPointer("trigger", false, e)}
-        @keydown=${(e: KeyboardEvent) => this.onTriggerKeydown(e)}><slot name="trigger" @slotchange=${this.onTriggerSlot}></slot></span>`;
+        @keydown=${(e: KeyboardEvent) => { this.onTriggerKeydown(e); this.escape(e); }}><slot name="trigger" @slotchange=${this.onTriggerSlot}></slot></span>`;
   }
 
   render() {
     return html`${this.renderAnchor()}
       <div class="panel" part=${this.panelPart} popover=${this.manual ? "manual" : "auto"} role=${this.popupRole} tabindex="-1"
           aria-label=${ifDefined(this.label || (this.trigger ? undefined : this.i18n.t(this.fallbackNameKey)))} aria-orientation=${this.popupRole === "menu" ? "vertical" : nothing}
-          @beforetoggle=${this.onBeforeToggle} @toggle=${this.onToggle} @keydown=${(e: KeyboardEvent) => this.onPanelKeydown(e)}
+          @beforetoggle=${this.onBeforeToggle} @toggle=${this.onToggle} @keydown=${(e: KeyboardEvent) => { this.onPanelKeydown(e); this.escape(e); }}
           @pointerenter=${(e: PointerEvent) => this.onHoverPointer("panel", true, e)} @pointerleave=${(e: PointerEvent) => this.onHoverPointer("panel", false, e)}
           @mousedown=${(e: MouseEvent) => this.onPanelMouseDown(e)}>
         <div class="sheet-handle" aria-hidden="true" @pointerdown=${this.onSheetDown}></div>

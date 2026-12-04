@@ -654,9 +654,8 @@ export class BkNavGroup extends LitElement {
       this.firstFocusable()?.focus();
       return;
     }
-    if (e.key !== "Escape" || !this.flyout) return;
-    e.preventDefault();
-    e.stopPropagation();
+    if (e.key !== "Escape" || !this.flyout || e.defaultPrevented) return;
+    e.preventDefault(); // a surrounding handler sees `defaultPrevented`
     clearTimeout(this.timer);
     this.flyout = false;
     this.held = true;

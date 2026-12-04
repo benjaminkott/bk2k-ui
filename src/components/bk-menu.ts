@@ -337,8 +337,9 @@ export class BkMenu extends PopoverBase {
     }
     switch (e.key) {
       case "Escape":
+        // A surrounding dialog or popover sees `defaultPrevented` and stays open.
+        if (e.defaultPrevented || e.isComposing) break;
         e.preventDefault();
-        e.stopPropagation(); // don't also close a surrounding dialog
         this.close(true);
         break;
       case "Tab":

@@ -32,23 +32,18 @@ type Story = StoryObj<Args>;
 /** A button opens a modal dialog. */
 export const Playground: Story = {};
 
-/** A form in a dialog with Save and Cancel. */
+/** A `<form method="dialog">` in a dialog: a submit (the button or Enter in a field) checks the fields and closes the dialog. */
 export const Form: Story = {
   render: () => html`<bk-button variant="solid" tone="accent" @click=${open}>Invite people</bk-button>
     <bk-dialog heading="Invite people">
-      <form id="invite" method="dialog">
+      <form id="invite" method="dialog" @submit=${(e: Event) => toast(`Invited ${new FormData(e.target as HTMLFormElement).get("email")}`, { tone: "success" })}>
         <bk-stack>
           <bk-input-text label="Email" type="email" name="email" required placeholder="name@example.com"></bk-input-text>
           <bk-select label="Role" name="role" value="viewer"><option value="viewer">Viewer</option><option value="commenter">Commenter</option></bk-select>
         </bk-stack>
       </form>
       <bk-button slot="footer" data-close>Cancel</bk-button>
-      <bk-button slot="footer" variant="solid" tone="accent" @click=${(e: Event) => {
-        const form = document.getElementById("invite") as HTMLFormElement;
-        if (!form.reportValidity()) return;
-        toast(`Invited ${new FormData(form).get("email")}`, { tone: "success" });
-        (e.target as HTMLElement).closest("bk-dialog")!.close("sent");
-      }}>Send invite</bk-button>
+      <bk-button slot="footer" type="submit" form="invite" value="sent" variant="solid" tone="accent">Send invite</bk-button>
     </bk-dialog>`,
 };
 

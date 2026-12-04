@@ -119,13 +119,19 @@ describe("bk-combobox", () => {
     expect(active(el)).toBe("Option 5");
   });
 
-  it("Escape on an open list does not reach a surrounding dialog", async () => {
+  it("Escape on an open list is consumed: a surrounding handler sees defaultPrevented", async () => {
     const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
     const seen: string[] = [];
-    document.body.addEventListener("keydown", (e) => seen.push(e.key));
-    input(el).focus();
-    await type(el, "{ArrowDown}{Escape}");
-    expect(seen).toEqual(["ArrowDown"]);
+    const log = (e: KeyboardEvent) => { if (e.key === "Escape") seen.push(String(e.defaultPrevented)); };
+    document.body.addEventListener("keydown", log);
+    try {
+      input(el).focus();
+      await type(el, "{ArrowDown}{Escape}");
+      expect(seen).toEqual(["true"]);
+      expect(popupOpen(el)).toBe(false);
+    } finally {
+      document.body.removeEventListener("keydown", log);
+    }
   });
 
   it("renderOption gets the label with the match marked; the filter and the field keep the label text", async () => {

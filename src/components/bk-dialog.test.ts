@@ -270,3 +270,88 @@ describe("bk-dialog data-close cancel", () => {
   });
 });
 
+
+describe("bk-dialog form method=dialog", () => {
+  const formMarkup = `<bk-dialog heading="Rename"><form method="dialog">
+    <input name="title" value="Draft"><button value="save">Save</button><bk-button type="submit" value="keep">Keep</bk-button>
+  </form></bk-dialog>`;
+
+  it("a submit closes the dialog with the value of the submit button as the return value", async () => {
+    const el = await mount(formMarkup);
+    const closes: string[] = [];
+    el.addEventListener("close", (e) => closes.push((e as CustomEvent).detail.returnValue));
+    el.show();
+    await el.updateComplete;
+    el.querySelector<HTMLButtonElement>("button[value=save]")!.click();
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(el.returnValue).toBe("save");
+    el.show();
+    await el.updateComplete;
+    el.querySelector<HTMLElement>("bk-button")!.click();
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(el.returnValue).toBe("keep");
+    expect(closes).toEqual(["save", "keep"]);
+  });
+
+  it("Enter in a field submits and closes; a prevented submit and another method keep it open", async () => {
+    const el = await mount(formMarkup);
+    el.show();
+    await el.updateComplete;
+    const form = el.querySelector("form")!;
+    const stop = (e: Event) => e.preventDefault();
+    form.addEventListener("submit", stop);
+    el.querySelector("input")!.focus();
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    form.removeEventListener("submit", stop);
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    // Another method is the app's: the dialog leaves the submit alone (the listener on the document stops the navigation).
+    form.method = "post";
+    el.show();
+    await el.updateComplete;
+    let handled: boolean | undefined;
+    document.addEventListener("submit", (e) => { handled = e.defaultPrevented; e.preventDefault(); }, { once: true });
+    form.requestSubmit();
+    await el.updateComplete;
+    expect(handled).toBe(false);
+    expect(el.open).toBe(true);
+  });
+});
+
+describe("bk-dialog Escape", () => {
+  it("Esc closes the dialog and calls preventDefault, so the handler of an app can check defaultPrevented", async () => {
+    const el = await mount(`<bk-dialog heading="Hi"><input></bk-dialog>`);
+    const seen: boolean[] = [];
+    const log = (e: KeyboardEvent) => { if (e.key === "Escape") seen.push(e.defaultPrevented); };
+    document.addEventListener("keydown", log);
+    try {
+      el.show();
+      await el.updateComplete;
+      el.querySelector("input")!.focus();
+      await userEvent.keyboard("{Escape}");
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+      expect(el.returnValue).toBe("");
+      expect(seen).toEqual([true]);
+    } finally {
+      document.removeEventListener("keydown", log);
+    }
+  });
+
+  it("content that consumed Esc keeps the dialog open", async () => {
+    const el = await mount(`<bk-dialog heading="Hi"><input></bk-dialog>`);
+    el.show();
+    await el.updateComplete;
+    const input = el.querySelector("input")!;
+    input.addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); });
+    input.focus();
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+  });
+});

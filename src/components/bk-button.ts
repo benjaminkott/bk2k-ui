@@ -287,8 +287,8 @@ export class BkButton extends LitElement implements AriaForwarding {
       const form = this.internals.form;
       if (!form) return;
       if (this.type === "submit") {
-        if (this.name) {
-          // A native submitter carries name=value; a stand-in button does the same for us.
+        if (this.name || this.value) {
+          // A native submitter carries name=value (and the return value of a `<form method="dialog">`); a stand-in button does the same.
           const proxy = Object.assign(document.createElement("button"), { type: "submit", name: this.name, value: this.value ?? "", hidden: true });
           form.append(proxy);
           form.requestSubmit(proxy);

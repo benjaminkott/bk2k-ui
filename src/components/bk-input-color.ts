@@ -317,8 +317,7 @@ export class BkInputColor extends TextField {
 
   private onPopupKeydown(e: KeyboardEvent) {
     if (e.key !== "Escape" || e.defaultPrevented) return;
-    e.preventDefault();
-    e.stopPropagation(); // don't close a surrounding dialog
+    e.preventDefault(); // a surrounding dialog sees `defaultPrevented` and stays open
     this.close();
   }
 

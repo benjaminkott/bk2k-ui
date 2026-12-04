@@ -417,8 +417,7 @@ export abstract class ChoiceField extends TextField {
   /** Escape on an open list: closes it and keeps the key from a surrounding dialog. */
   protected escape(e: KeyboardEvent) {
     if (!this.expanded) return false;
-    e.preventDefault();
-    e.stopPropagation();
+    e.preventDefault(); // a surrounding dialog or popover sees `defaultPrevented` and stays open
     this.close();
     return true;
   }

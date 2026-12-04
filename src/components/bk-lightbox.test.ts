@@ -70,6 +70,31 @@ describe("bk-lightbox", () => {
     expect(img.getAttribute("decoding")).toBe("async");
   });
 
+  it("opens without a Lit warning about an update in updated() (change-in-update)", async () => {
+    // Lit warns once per message: forget the warnings of earlier tests.
+    const issued = (globalThis as { litIssuedWarnings?: Set<string> }).litIssuedWarnings;
+    for (const w of [...(issued ?? [])]) if (w.includes("change-in-update")) issued!.delete(w);
+    const warn = vi.spyOn(console, "warn");
+    try {
+      const lb = await mount(gallery);
+      await settle();
+      // The thumbnails are loaded: the full images (the same files) are in the cache when the viewer opens.
+      await Promise.all([...lb.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
+      const opened = nextEvent(lb, "open");
+      (lb.querySelectorAll("img")[1] as HTMLElement).click();
+      await opened;
+      await lb.viewer!.updateComplete;
+      await frame();
+      key(lb, "ArrowRight");
+      await lb.viewer!.updateComplete;
+      await frame();
+      await vi.waitFor(() => expect(vr(lb).querySelector(".image")!.classList.contains("loaded")).toBe(true));
+      expect(warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes("change-in-update"))).toEqual([]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("keeps the viewer's padding on the toolbar where no window controls overlay the page", async () => {
     const lb = await mount(gallery);
     lb.show(0);

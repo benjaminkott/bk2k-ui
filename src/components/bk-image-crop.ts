@@ -314,7 +314,11 @@ export class BkImageCrop extends FormControl {
     this.dispatchEvent(new Event("error"));
   }
 
+  /** The value before the key that the crop handles now: a key that changes nothing fires no `change`. */
+  private keyStart?: string;
+
   private commit(type: "input" | "change") {
+    if (type === "change" && this.keyStart !== undefined && this.value === this.keyStart) return;
     const rect = this.rect;
     if (rect) emitDetail(this, type, rect);
     if (type === "change") this.queueAnnounce();
@@ -362,6 +366,15 @@ export class BkImageCrop extends FormControl {
 
   private onKeydown(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey || this.isDisabled) return;
+    this.keyStart = this.value;
+    try {
+      this.onKey(e);
+    } finally {
+      this.keyStart = undefined;
+    }
+  }
+
+  private onKey(e: KeyboardEvent) {
     if (this.free) { this.frame.key(e); return; }
     const step = e.shiftKey ? 0.2 : 0.02;
     const keys: Record<string, () => void> = {
