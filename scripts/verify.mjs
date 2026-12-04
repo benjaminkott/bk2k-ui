@@ -75,9 +75,23 @@ const print = (line) => {
   console.log(line);
   output.push(line);
 };
+// The browser checks need the Storybook of the working tree. Its build (about a minute) runs while the
+// typecheck, the tests and the package build run; the first browser check waits for it.
+const BROWSER = ["a11y", "controls", "states", "bars", "spacing"];
+let storybook = null;
+if (CHECKS.some(([name]) => BROWSER.includes(name))) {
+  const out = createWriteStream(".run/verify/storybook.log");
+  const child = spawn("node", ["scripts/storybook.mjs", "--build"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NODE_NO_WARNINGS: "1" } });
+  child.stdout.pipe(out);
+  child.stderr.pipe(out);
+  // A failed build is no failed check: the first browser check builds again and reports the error.
+  storybook = new Promise((done) => child.on("close", () => out.end(done)));
+}
+
 let failed = 0;
 for (const [i, [name, cmd, args]] of CHECKS.entries()) {
   if (i > 0) await yieldChecks();
+  if (BROWSER.includes(name)) await storybook;
   const log = `.run/verify/${name}.log`;
   const start = Date.now();
   const code = await new Promise((done) => {

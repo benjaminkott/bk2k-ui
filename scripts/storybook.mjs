@@ -19,7 +19,7 @@
 // check takes it from the cache and does not open the story. A result of `onError` is not kept.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { cpus, totalmem } from "node:os";
@@ -100,15 +100,32 @@ export function buildStorybook(root = ".", key = sourceHash()) {
   const run = (args) => execFileSync("npx", args, { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
   console.error(`building Storybook → ${out}`);
   run(["cem", "analyze"]); // preview.ts reads custom-elements.json
+  // The fingerprints of the stories read the manifest that the build contains (scripts/fingerprint.mjs). Other runs
+  // (the tests, the package build) write the same file at the same time: keep a copy that is complete.
+  let manifest;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      manifest = readFileSync(join(root, "custom-elements.json"), "utf8");
+      JSON.parse(manifest);
+      break;
+    } catch (error) {
+      if (attempt === 5) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+    }
+  }
   run(["storybook", "build", "--test", "--quiet", "-o", tmp]);
-  // The fingerprints of the stories read the manifest that the build contains (scripts/fingerprint.mjs).
-  copyFileSync(join(root, "custom-elements.json"), join(tmp, "custom-elements.json"));
+  writeFileSync(join(tmp, "custom-elements.json"), manifest);
   try {
     renameSync(tmp, out);
   } catch {
     rmSync(tmp, { recursive: true, force: true }); // another check built the same sources first
   }
   return out;
+}
+
+// `node scripts/storybook.mjs --build`: only the build of the working tree (scripts/verify.mjs starts it early).
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--build")) {
+  console.log(`✓ ${buildStorybook()}`);
 }
 
 /** Serves a build directory on a free port. */
