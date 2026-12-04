@@ -10,7 +10,6 @@ type Args = { previousHref: string; previousLabel: string; nextHref: string; nex
 const meta = {
   title: "Navigation/Page Pager",
   component: "bk-page-pager",
-  parameters: { width: "lg" },
   args: { previousHref: "#install", previousLabel: "Install the library", nextHref: "#tokens", nextLabel: "Set the tokens" },
   render: (a) => html`<bk-page-pager previous-href=${ifDefined(a.previousHref || undefined)} previous-label=${ifDefined(a.previousLabel || undefined)}
     next-href=${ifDefined(a.nextHref || undefined)} next-label=${ifDefined(a.nextLabel || undefined)}></bk-page-pager>`,

@@ -43,4 +43,18 @@ describe("bk-page-pager", () => {
     await expect.element(page.getByRole("link", { name: "Zurück Kapitel 2" })).toBeInTheDocument();
     expect(el.shadowRoot!.querySelector<HTMLElement>(".title")!.hidden).toBe(false);
   });
+
+  it("fills its container: previous at the start edge, next at the end edge, labels and titles on shared baselines", async () => {
+    const el = await mount(`<bk-page-pager previous-href="/a" previous-label="Install the library" next-href="/b" next-label="Set the tokens"></bk-page-pager>`);
+    (el.parentElement as HTMLElement).style.inlineSize = "1100px";
+    await new Promise((r) => setTimeout(r, 50));
+    const root = el.shadowRoot!;
+    const box = el.getBoundingClientRect();
+    const [prev, next] = [...root.querySelectorAll("a")].map((a) => a.getBoundingClientRect());
+    expect(Math.abs(prev.left - box.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(next.right - box.right)).toBeLessThanOrEqual(1);
+    const tops = (sel: string) => [...root.querySelectorAll(sel)].map((n) => Math.round(n.getBoundingClientRect().top));
+    expect(new Set(tops(".direction")).size).toBe(1);
+    expect(new Set(tops(".title")).size).toBe(1);
+  });
 });
