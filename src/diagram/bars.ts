@@ -148,8 +148,8 @@ export const bars = (spec: BarsSpec, room: Room, ctx: Context): Drawn => {
     }
     y += h;
   });
-  /* The band edges, behind the rows. */
-  for (let i = 1; i < bands.length; i++) out.unshift(line(x0 + i * scale, top - 4, x0 + i * scale, y, SUBTLE));
+  /* The band edges, behind the rows: between the bands and at the end of the last, so a full bar ends at a line. */
+  for (let i = 1; i <= bands.length; i++) out.unshift(line(x0 + i * scale, top - 4, x0 + i * scale, y, SUBTLE));
 
   if (spec.ticks?.length) {
     y += 6;

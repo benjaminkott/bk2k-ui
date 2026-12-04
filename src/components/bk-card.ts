@@ -101,7 +101,7 @@ import "./bk-checkbox.js";
  * @cssprop --bk-card-overlay-inset - Distance of the media overlays from the media edges (default --bk-space-2).
  * @cssprop --bk-card-overlay-gap - Gap between items in a media overlay (default --bk-space-1).
  * @cssprop --bk-card-select-bg - Background behind the checkbox of a `selectable` card over the media (default --bk-layer-overlay-bg).
- * @cssprop --bk-card-tone-bg - Tint over the background with `tone` (default --bk-{tone}-soft).
+ * @cssprop --bk-card-tone-bg - Tint over the background with `tone` (default --bk-{tone}-soft). The card also sets it as `--bk-ground-tint`, so a diagram in the card takes it.
  * @cssprop --bk-card-tone-border - Border colour with `tone` (default 22 % of --bk-{tone}-solid mixed into --bk-line).
  * @cssprop --bk-card-selected-border - Border and ring colour of a `selected` card (default --bk-accent-solid).
  * @cssprop --bk-card-gap - Gap between header, body and footer (default --bk-space-3).
@@ -218,7 +218,7 @@ export class BkCard extends LitElement {
     .card {
       display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative;
       background: var(--bk-card-bg, var(--bk-layer-raised-bg)); color: var(--bk-card-fg, var(--bk-text));
-      --bk-ground: var(--bk-card-bg, var(--bk-layer-raised-bg));
+      --bk-ground: var(--bk-card-bg, var(--bk-layer-raised-bg)); --bk-ground-tint: transparent;
       border: var(--bk-card-border-width, var(--bk-border-width)) solid var(--bk-card-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-card-radius, var(--bk-radius-container, var(--bk-radius-lg))); box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow));
       text-decoration: none; transition: box-shadow var(--bk-duration), border-color var(--bk-duration);
@@ -229,6 +229,7 @@ export class BkCard extends LitElement {
     :host([tone]) .card {
       background: linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)), var(--bk-card-bg, var(--bk-layer-raised-bg));
       border-color: var(--bk-card-tone-border, color-mix(in oklab, var(--_bk-card-solid) 22%, var(--bk-line)));
+      --bk-ground-tint: var(--_bk-card-tint);
     }
     :host([tone][variant="flat"]) .card { background: linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)), var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
     :host([href]) .card { cursor: pointer; }

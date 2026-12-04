@@ -191,7 +191,7 @@ export class BkPageSection extends LitElement {
       /* The ground around the band: a band without a background keeps it. */
       --_bk-page-section-ground: var(--bk-ground);
     }
-    .band { --bk-ground: var(--bk-page-section-bg, var(--_bk-page-section-bg, var(--_bk-page-section-ground))); padding-block: var(--bk-page-section-padding-block, var(--_bk-page-section-pb, var(--bk-page-section-padding-block-md, var(--bk-space-section)))); }
+    .band { --bk-ground: var(--bk-page-section-bg, var(--_bk-page-section-bg, var(--_bk-page-section-ground))); --bk-ground-tint: transparent; padding-block: var(--bk-page-section-padding-block, var(--_bk-page-section-pb, var(--bk-page-section-padding-block-md, var(--bk-space-section)))); }
     :host([size="sm"]) { --_bk-page-section-pb: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
     :host([size="lg"]) { --_bk-page-section-pb: var(--bk-page-section-padding-block-lg, round(up, calc(1.5 * var(--bk-space-section)), 1px)); }
     /* With a trail, the trail sets the space above: it sits at the same place on every page. */

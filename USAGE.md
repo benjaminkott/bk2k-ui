@@ -500,6 +500,9 @@ at its end is a `<bk-bar>` (`slot="end"`).
 with a background that holds it. Each of those containers sets it. Charts (the rings of markers) and diagrams (the halo
 of a label) read it, so they fit the surface they stand on without a setting. A container of your own with its own
 background sets `--bk-ground` to that background.
+`--bk-ground-tint` is a translucent colour over the ground: a card with `tone` sets its tint there, and every other
+container sets `transparent`. A diagram lays it over its halos and its nodes, so they take the colour of a toned card.
+A container of your own with a translucent tint over its background sets both.
 
 Apps restyle the library only through CSS custom properties.
 

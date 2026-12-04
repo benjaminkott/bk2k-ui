@@ -231,7 +231,7 @@ export class BkDialog extends LitElement {
       padding: 0; margin: var(--bk-dialog-margin, auto); display: none; flex-direction: column; overflow: hidden;
       height: var(--bk-dialog-height, fit-content);
       background: var(--bk-dialog-bg, var(--bk-layer-modal-bg)); color: var(--bk-dialog-fg, var(--bk-text));
-      --bk-ground: var(--bk-dialog-bg, var(--bk-layer-modal-bg));
+      --bk-ground: var(--bk-dialog-bg, var(--bk-layer-modal-bg)); --bk-ground-tint: transparent;
       border: var(--bk-dialog-border, var(--bk-border-width) solid var(--bk-layer-modal-border)); border-radius: var(--bk-dialog-radius, var(--bk-radius-xl));
       box-shadow: var(--bk-dialog-shadow, var(--bk-layer-modal-shadow)); font-family: var(--bk-font);
       opacity: 0; translate: 0 var(--bk-space-2); scale: 0.98;

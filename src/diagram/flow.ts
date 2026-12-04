@@ -180,7 +180,15 @@ const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn 
      its widest card at its weight. */
   const column = new Map(spec.nodes.map((n) => [n.id, n.at[0]]));
   const crossed = (spec.edges ?? []).filter((e) => e.label && column.get(e.from) !== column.get(e.to));
-  const gapX = !grow ? stated : Math.max(stated, ...crossed.map((e) => measure(e.label ?? '', SIZE.label, 'mono') + 8 + (groups.length ? 2 * GROUP_PAD + 16 : 0)));
+  /* A straight connector (both ends in one row) holds its label in the whole gap. An elbow bends in the middle of the
+     gap, and its label stands on the half after the bend that is its own: so that gap holds the label twice. Each adds
+     the pad of a boundary and the clearance around its edge on each side. */
+  const rowOf = new Map(spec.nodes.map((n) => [n.id, n.at[1]]));
+  const needs = (e: FlowEdge): number => {
+    const w = measure(e.label ?? '', SIZE.label, 'mono') + 16;
+    return (rowOf.get(e.from) === rowOf.get(e.to) ? w + 8 : 2 * w) + (groups.length ? 2 * (GROUP_PAD + 8) : 0);
+  };
+  const gapX = !grow ? stated : Math.max(stated, ...crossed.map(needs));
   const total = spec.columns.reduce((a, b) => a + b, 0);
   const between = (spec.columns.length - 1) * gapX;
   const given = space.width - labelW - 2 * inset - between;
@@ -374,6 +382,8 @@ const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn 
   });
 
   const edgeLabels: string[] = [];
+  /* The labels placed so far: a label never stands on another. */
+  const labelBoxes: Rect[] = [];
   const groupKeys = new Set(groups.map((g) => g.id ?? `group:${g.label}`));
   const nodeBoxes = [...boxes.entries()].filter(([id]) => !groupKeys.has(id)).map(([, b]) => b);
   const groupBoxes = [...boxes.entries()].filter(([id]) => groupKeys.has(id)).map(([, b]) => b);
@@ -393,7 +403,7 @@ const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn 
     const across = spec.curve && spec.fan && (b.x >= a.x + a.w || b.x + b.w <= a.x);
     if (across) out.push(curved(a, b, colour, e.emphasis || e.fails ? 2 : 1.5, (e.state ?? 'present') !== 'present'));
     else out.push(connector(points, colour, e.emphasis || e.fails ? 2 : 1.5, (e.state ?? 'present') !== 'present', true, e.both));
-    if (e.label) edgeLabels.push(edgeLabel(e.label, points, colour, nodeBoxes, groupBoxes, ctx, what));
+    if (e.label) edgeLabels.push(edgeLabel(e.label, points, routed.filter((r) => r.e !== e).map((r) => r.points), colour, nodeBoxes, groupBoxes, labelBoxes, ctx, what));
   }
 
   for (const { n, x, r, m } of measured) out.push(drawCard(m, x, rowY[r] ?? 0, heightOf(n, r), ctx, `node ${n.id}`));
@@ -522,43 +532,66 @@ const route = (a: Box, b: Box, via: 'h' | 'v' | undefined, outX: number, outY: n
   return [[ax, y0], [ax, my], [bx, my], [bx, y1]];
 };
 
+/* A plain rectangle: the box of a label, a line. */
+type Rect = Pick<Box, 'x' | 'y' | 'w' | 'h'>;
+
+/* The parts of [a, b] that no interval of `taken` covers. */
+const free = (a: number, b: number, taken: readonly (readonly [number, number])[]): [number, number][] => {
+  let parts: [number, number][] = [[a, b]];
+  for (const [c, d] of taken) parts = parts.flatMap(([p, q]) => (d <= p || c >= q ? [[p, q] as [number, number]] : [...(c > p ? [[p, c] as [number, number]] : []), ...(d < q ? [[d, q] as [number, number]] : [])]));
+  return parts;
+};
+
 /* Above the first horizontal stretch with room for it, where a reader
-   follows the connector out of its source. A stretch ends at a boundary's
-   edge. Else under the first stretch where nothing stands, else beside the
-   longest vertical segment. A box in the way is an error. */
-const edgeLabel = (label: string, points: readonly Point[], colour: string, boxes: readonly Box[], groups: readonly Box[], ctx: Context, what: string): string => {
+   follows the connector out of its source. A stretch is a part that is the
+   connector's own: no other connector runs on it (two that leave one box
+   share a trunk up to their split), and it ends at a boundary's edge. Else
+   under the first such stretch where nothing stands, else beside the longest
+   vertical part of its own. A label that crosses a box, the edge of a
+   boundary, another connector or another label refuses the layout: the flow
+   then widens its gaps (`grow`). */
+const edgeLabel = (label: string, points: readonly Point[], others: readonly (readonly Point[])[], colour: string, boxes: readonly Box[], groups: readonly Box[], placed: Rect[], ctx: Context, what: string): string => {
   const w = measure(label, SIZE.label, 'mono');
   const segments = points.slice(1).map((q, i) => [points[i] as Point, q] as const);
+  const otherSegments = others.flatMap((o) => o.slice(1).map((q, i) => [o[i] as Point, q] as const));
+  /* The intervals of other connectors on the line y = at (level) or x = at (upright). */
+  const shared = (level: boolean, at: number): [number, number][] =>
+    otherSegments
+      .filter(([[px, py], [qx, qy]]) => (level ? Math.abs(py - qy) < 0.5 && Math.abs(py - at) < 0.5 : Math.abs(px - qx) < 0.5 && Math.abs(px - at) < 0.5))
+      .map(([[px, py], [qx, qy]]) => (level ? [Math.min(px, qx), Math.max(px, qx)] : [Math.min(py, qy), Math.max(py, qy)]));
   const stretches = segments
     .filter(([[, py], [, qy]]) => py === qy)
     .flatMap(([[px, py], [qx]]) => {
       const [a, b] = [Math.min(px, qx), Math.max(px, qx)];
       const cuts = groups.flatMap((g) => (py > g.y && py < g.y + g.h ? [g.x, g.x + g.w] : [])).filter((x) => x > a && x < b);
       const edges = [a, ...cuts.sort((m, n) => m - n), b];
-      return edges.slice(1).map((end, i) => ({ from: (edges[i] ?? a) + (i ? 8 : 0), to: end - (i < edges.length - 2 ? 8 : 0), y: py }));
+      const pieces = edges.slice(1).map((end, i) => ({ from: (edges[i] ?? a) + (i ? 8 : 0), to: end - (i < edges.length - 2 ? 8 : 0) }));
+      return pieces.flatMap((piece) => free(piece.from, piece.to, shared(true, py)).map(([from, to]) => ({ from, to, y: py })));
     });
-  const across = stretches.find((s) => s.to - s.from >= w + 8);
-  const clear = (x: number, y: number): boolean =>
-    !boxes.some((b) => x + w > b.x && x < b.x + b.w && y > b.y && y - 13 < b.y + b.h) &&
-    !groups.some((g) => (g.x > x && g.x < x + w) || (g.x + g.w > x && g.x + g.w < x + w));
-  const under = stretches[0] && clear(stretches[0].from + 8, stretches[0].y + 20) ? stretches[0] : undefined;
-  let lx: number;
-  let ly: number;
-  if (across) {
-    lx = (across.from + across.to) / 2 - w / 2;
-    ly = across.y - 8;
-  } else if (under) {
-    lx = under.from + 8;
-    ly = under.y + 20;
-  } else {
-    const down = segments.filter(([[px], [qx]]) => px === qx);
-    const longest = down.sort(([a, b], [c, d]) => Math.abs(d[1] - c[1]) - Math.abs(b[1] - a[1]))[0];
-    if (!longest) return ctx.fail(`${what}: the label "${label}" has no room on its connector — widen the gap or shorten the label`);
-    const [[px, py], [, qy]] = longest;
-    lx = px + 8;
-    ly = (py + qy) / 2 + 4;
-  }
-  const hit = boxes.find((b) => lx + w > b.x && lx < b.x + b.w && ly > b.y && ly - 13 < b.y + b.h);
-  if (hit) ctx.fail(`${what}: the label "${label}" runs into a node — widen the gap or shorten the label`);
+  /* The box of the label at (x, y), its baseline at y. */
+  const boxAt = (x: number, y: number): Rect => ({ x: x - 3, y: y - 13, w: w + 6, h: 18 });
+  const meets = (p: Rect, q: Rect): boolean => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
+  const crossesLine = (box: Rect): boolean =>
+    otherSegments.some(([[px, py], [qx, qy]]) => meets(box, { x: Math.min(px, qx) - 0.5, y: Math.min(py, qy) - 0.5, w: Math.abs(qx - px) + 1, h: Math.abs(qy - py) + 1 }));
+  const crossesEdge = (box: Rect): boolean =>
+    groups.some((g) => meets(box, g) && !(box.x >= g.x && box.x + box.w <= g.x + g.w && box.y >= g.y && box.y + box.h <= g.y + g.h));
+  const clear = (x: number, y: number): boolean => {
+    const box = boxAt(x, y);
+    return !boxes.some((b) => meets(box, b)) && !crossesEdge(box) && !crossesLine(box) && !placed.some((l) => meets(box, l));
+  };
+  const spots: [number, number][] = [
+    ...stretches.filter((s) => s.to - s.from >= w + 8).map((s): [number, number] => [(s.from + s.to) / 2 - w / 2, s.y - 8]),
+    ...stretches.filter((s) => s.to - s.from >= w * 0.5).map((s): [number, number] => [s.from + 8, s.y + 20]),
+    ...segments
+      .filter(([[px], [qx]]) => px === qx)
+      .flatMap(([[px, py], [, qy]]) => free(Math.min(py, qy), Math.max(py, qy), shared(false, px)).map(([a, b]) => ({ x: px, a, b })))
+      .filter((v) => v.b - v.a >= 22)
+      .sort((p, q) => q.b - q.a - (p.b - p.a))
+      .flatMap((v): [number, number][] => [[v.x + 8, (v.a + v.b) / 2 + 4], [v.x - 8 - w, (v.a + v.b) / 2 + 4]]),
+  ];
+  const spot = spots.find(([x, y]) => clear(x, y));
+  if (!spot) return ctx.fail(`${what}: the label "${label}" has no room of its own on its connector — widen the gap or shorten the label`);
+  const [lx, ly] = spot;
+  placed.push(boxAt(lx, ly));
   return rect(lx - 3, ly - 13, w + 6, 18, { fill: CANVAS }) + text(lx, ly, label, { size: SIZE.label, face: 'mono', fill: colour });
 };

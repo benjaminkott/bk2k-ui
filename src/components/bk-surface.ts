@@ -79,7 +79,7 @@ export class BkSurface extends LitElement {
       display: block; min-width: 0;
       --_bk-surface-bg: var(--bk-layer-raised-bg); --_bk-surface-bd: var(--bk-layer-raised-border); --_bk-surface-sh: var(--bk-layer-raised-shadow);
       background: var(--bk-surface-bg, var(--_bk-surface-bg)); color: var(--bk-text);
-      --bk-ground: var(--bk-surface-bg, var(--_bk-surface-bg));
+      --bk-ground: var(--bk-surface-bg, var(--_bk-surface-bg)); --bk-ground-tint: transparent;
       border: var(--bk-border-width) solid var(--bk-surface-border, var(--_bk-surface-bd));
       box-shadow: var(--bk-surface-shadow, var(--_bk-surface-sh));
       border-radius: var(--bk-surface-radius, var(--_bk-surface-radius, var(--bk-radius-container, var(--bk-radius-lg))));

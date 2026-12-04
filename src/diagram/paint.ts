@@ -12,6 +12,9 @@ export const SECONDARY = 'var(--bk-diagram-secondary, var(--bk-text-muted, #5252
 export const MUTED = 'var(--bk-diagram-muted, var(--bk-text-muted, #63636B))';
 export const CANVAS = 'var(--bk-diagram-bg, var(--bk-ground, var(--bk-bg, #FFFFFF)))';
 export const RAISED = 'var(--bk-diagram-raised, var(--bk-layer-raised-bg, #FFFFFF))';
+/** The tint over the ground: a toned card lays a translucent colour over its background. A shape in the colour of the
+    ground or of a layer takes it on top (`rect`, `circle`), so it stays one with the card around it. */
+export const TINT = 'var(--bk-diagram-tint, var(--bk-ground-tint, transparent))';
 export const SUNKEN = 'var(--bk-diagram-sunken, var(--bk-layer-sunken-bg, #F5F5F5))';
 export const INSET = 'var(--bk-diagram-inset, var(--bk-surface-2, #ECECEE))';
 export const SUBTLE = 'var(--bk-diagram-line, var(--bk-line, #E4E4E7))';
@@ -216,8 +219,15 @@ export const rect = (x: number, y: number, w: number, h: number, style: BoxStyle
     style.stroke ? `stroke="${style.stroke}" stroke-width="${style.width ?? 1}"` : '',
     style.dashed ? 'stroke-dasharray="5 4"' : '',
   ].filter(Boolean);
-  return `<rect ${attrs.join(' ')}></rect>`;
+  const shape = `<rect ${attrs.join(' ')}></rect>`;
+  if (!LAYERS.has(style.fill ?? '')) return shape;
+  // The tint of the ground over the fill, under the stroke.
+  const tint = `<rect ${attrs.filter((a) => !/^(fill|stroke|stroke-dasharray)=/.test(a)).join(' ')} fill="${TINT}"></rect>`;
+  return style.stroke ? `${shape.replace(/ stroke="[^"]*" stroke-width="[^"]*"| stroke-dasharray="[^"]*"/g, '')}${tint}${shape.replace(/ fill="[^"]*"/, ' fill="none"')}` : `${shape}${tint}`;
 };
+
+/* The fills of the ground and of its layers: the tint of the ground lies over them. */
+const LAYERS = new Set<string>([CANVAS, RAISED, SUNKEN, INSET]);
 
 export const line = (x1: number, y1: number, x2: number, y2: number, stroke = SUBTLE, width = 1, dashed = false): string =>
   `<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${stroke}" stroke-width="${width}"${dashed ? ' stroke-dasharray="5 4"' : ''}></line>`;
@@ -247,8 +257,13 @@ export const arrowhead = ([x, y]: Point, [fx, fy]: Point, fill = MUTED): string 
   return `<path d="M${fmt(bx + px)} ${fmt(by + py)} L${fmt(x)} ${fmt(y)} L${fmt(bx - px)} ${fmt(by - py)}Z" fill="${fill}"></path>`;
 };
 
-export const circle = (cx: number, cy: number, r: number, fill: string, stroke?: string): string =>
-  `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${r}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="1.5"` : ''}></circle>`;
+export const circle = (cx: number, cy: number, r: number, fill: string, stroke?: string): string => {
+  const at = `cx="${fmt(cx)}" cy="${fmt(cy)}" r="${r}"`;
+  const tint = LAYERS.has(fill) ? `<circle ${at} fill="${TINT}"></circle>` : '';
+  return tint
+    ? `<circle ${at} fill="${fill}"></circle>${tint}${stroke ? `<circle ${at} fill="none" stroke="${stroke}" stroke-width="1.5"></circle>` : ''}`
+    : `<circle ${at} fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="1.5"` : ''}></circle>`;
+};
 
 /* The signs. One meaning each, the same in every drawing, and colour and
    shape say the same thing, so a sign still reads in greyscale. */

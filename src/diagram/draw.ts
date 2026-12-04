@@ -85,8 +85,10 @@ export interface Diagram {
   fill?: number;
 }
 
-const WIDTH = 1200;
-const MARGIN = 60;
+/** The width of a drawing without a `canvas`, in units. */
+export const WIDTH = 1200;
+/** The margin of a drawing without a `canvas`, in units. */
+export const MARGIN = 60;
 /* A drawing for a column stands in a frame or beside text, and needs less air. */
 const COLUMN_MARGIN = 24;
 

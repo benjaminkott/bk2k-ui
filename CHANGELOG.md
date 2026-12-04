@@ -2,6 +2,22 @@
 
 An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>"`.
 
+## 0.6.2
+
+### Fixes
+
+- `bk-diagram` `flow`: two connectors that leave one node share a trunk up to their split. Each label now stands on a
+  part of its own connector. A label never stands on a line, on the edge of a boundary or on another label. Where it
+  has no room, the flow widens the gap: once for a straight connector, twice for an elbow.
+- `bk-diagram` on a card with `tone`: the halos of the labels and the plain nodes take the tint of the card
+  (`--bk-ground-tint`).
+- `bk-diagram` measures its text in the fonts and the semibold weight that draw it (`--bk-font`, `--bk-font-mono`,
+  `--bk-weight-semibold`). Before, it measured in the font of the page around it, and a label could run under a bar
+  or out of a box where the page had another font.
+- `bk-diagram` `bars`: a line marks the end of the last band, so a full bar ends at a line.
+- `bk-diagram` in a narrow column (a card on a phone, a side column) lays the drawing out narrower, so it fits without
+  a scroll. Before, the right part of a drawing was outside the column.
+
 ## 0.6.1
 
 ### New

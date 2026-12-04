@@ -3,8 +3,8 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
-import { lightDom } from "../internal/server.js";
-import { draw, type DiagramSpec } from "../diagram/draw.js";
+import { lightDom, resizeObserver } from "../internal/server.js";
+import { MARGIN, WIDTH, draw, type DiagramSpec } from "../diagram/draw.js";
 import { parse } from "../diagram/parse.js";
 import { sized } from "../diagram/sized.js";
 import { setRadiusScale, setSpaceScale, setWords, type Sign } from "../diagram/paint.js";
@@ -67,8 +67,9 @@ const dedent = (text: string): string => {
  *   A node takes a colour of the package with `slot=1`…`8` (the chart palette, so a node and a series of a chart of the
  *   same thing look the same) or `tone=success|warning|danger|info|attention|accent|neutral`. The text takes the fonts of the app (`--bk-font`, `--bk-font-mono`), and the layout measures
  *   it in those fonts. A new font or a new scale draws the diagram again.
- * - **The drawing scales** with its column, down to the width where its smallest type stands at 9px; a narrower column
- *   scrolls it.
+ * - **The drawing scales** with its column, down to the width where its smallest type stands at 9px. In a narrower
+ *   column a drawing without a `canvas` lays itself out narrower, so it fits at that scale. A layout that does not fit
+ *   that narrow (a wide flow) keeps its width, and the column scrolls it.
  * - **A text that the grammar refuses** shows the refusal in the place of the drawing, with the part that it names, and
  *   fires `error`.
  *
@@ -83,6 +84,7 @@ const dedent = (text: string): string => {
  * @cssprop --bk-diagram-muted - Colour of quiet text and of the arrows (default --bk-text-muted).
  * @cssprop --bk-diagram-secondary - Colour of the secondary text (default --bk-text-muted).
  * @cssprop --bk-diagram-bg - The ground under a text halo (default --bk-ground: the background of the card, panel, dialog or band that holds the drawing).
+ * @cssprop --bk-diagram-tint - The tint over the ground, the halos and the nodes (default --bk-ground-tint: the tint of a card with `tone`, else transparent).
  * @cssprop --bk-diagram-canvas - The ground of the whole drawing (default transparent; a file of the CLI: --bk-diagram-bg).
  * @cssprop --bk-diagram-raised - Background of a box (default --bk-layer-raised-bg).
  * @cssprop --bk-diagram-sunken - Background of a group (default --bk-layer-sunken-bg).
@@ -178,12 +180,30 @@ export class BkDiagram extends LitElement {
     const text = host ? [...host.childNodes].filter((n) => n.nodeType === 3 || n.nodeType === 1).map((n) => n.textContent ?? "").join("") : "";
     if (text.trim()) this.written = text;
     globalThis.document?.fonts?.addEventListener("loadingdone", this.redraw);
+    if (!isServer) this.sizes.observe(this);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     globalThis.document?.fonts?.removeEventListener("loadingdone", this.redraw);
+    this.sizes.disconnect();
   }
+
+  /** The width that a drawing lays itself out in, in units, where the element is narrower than the smallest scale of a
+      drawing of the full width; 0 for the full width. */
+  private narrow = 0;
+
+  /* A drawing scales down to 9/13 of its width, then it scrolls. An element narrower than that lays the drawing out
+     narrower: it then fits at that scale. The steps of 40 units keep a resize from laying it out at each pixel. */
+  private sizes = resizeObserver(([entry]) => {
+    const w = entry?.contentRect.width ?? 0;
+    const next = w > 0 && w < (WIDTH * 9) / 13 ? Math.max(480, Math.floor((w * 13) / 9 / 40) * 40) : 0;
+    if (next === this.narrow) return;
+    this.narrow = next;
+    this.drawn = undefined;
+    this.failure = undefined;
+    this.requestUpdate();
+  });
 
   /** A font arrived: the text was measured in the fallback; lay the drawing out again. */
   private redraw = () => {
@@ -229,21 +249,28 @@ export class BkDiagram extends LitElement {
     if (!isServer) this.dispatchEvent(new CustomEvent("error", { detail: { message } }));
   }
 
-  /** Reads the styles that change the geometry: the fonts (a canvas measures in them) and the radius scale. */
+  /** Reads the styles that change the geometry: the fonts and the semibold weight (a canvas measures in them, in the
+      same tokens that draw the text) and the radius and spacing scales. */
   private takeStyles(): void {
-    const probe = document.createElement("span");
-    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;inline-size:calc(var(--bk-radius-scale, 1) * 1000px);block-size:calc(var(--bk-space-scale, 1) * 1000px);font-family:var(--bk-font-mono)";
-    this.renderRoot.appendChild(probe);
-    const cs = getComputedStyle(probe);
-    setRadiusScale(parseFloat(cs.inlineSize) / 1000);
-    setSpaceScale(parseFloat(cs.blockSize) / 1000);
-    const mono = cs.fontFamily;
-    probe.remove();
-    const sans = getComputedStyle(this).fontFamily;
+    const probe = (css: string): CSSStyleDeclaration => {
+      const el = document.createElement("span");
+      el.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;${css}`;
+      this.renderRoot.appendChild(el);
+      const cs = getComputedStyle(el);
+      const copy = { inlineSize: cs.inlineSize, blockSize: cs.blockSize, fontFamily: cs.fontFamily, fontWeight: cs.fontWeight } as CSSStyleDeclaration;
+      el.remove();
+      return copy;
+    };
+    const scales = probe("inline-size:calc(var(--bk-radius-scale, 1) * 1000px);block-size:calc(var(--bk-space-scale, 1) * 1000px)");
+    setRadiusScale(parseFloat(scales.inlineSize) / 1000);
+    setSpaceScale(parseFloat(scales.blockSize) / 1000);
+    const mono = probe("font-family:var(--bk-font-mono)").fontFamily;
+    const sans = probe("font-family:var(--bk-font)").fontFamily;
+    const semibold = probe("font-weight:var(--bk-weight-semibold, 600)").fontWeight;
     this.canvasCtx ??= document.createElement("canvas").getContext("2d");
     const ctx = this.canvasCtx;
     setMeasurer(ctx ? (s, size, face, weight) => {
-      ctx.font = `${weight} ${size}px ${face === "mono" ? mono : sans}`;
+      ctx.font = `${weight === 600 ? semibold : weight} ${size}px ${face === "mono" ? mono : sans}`;
       return ctx.measureText(s).width;
     } : undefined);
   }
@@ -263,7 +290,18 @@ export class BkDiagram extends LitElement {
         new: t.t("diagramNew"), changed: t.t("diagramChanged"),
       });
       const spec = sized(parse(source), this.canvas, this.margin);
-      const { svg, width } = draw(spec, { name });
+      // In a narrow element a drawing without a width of its own lays out narrower. A layout that refuses that width
+      // takes the full width, and the drawing scrolls.
+      const narrow = this.narrow && !spec.canvas && !spec.slide ? { ...spec, canvas: { width: this.narrow }, margin: spec.margin ?? MARGIN } : undefined;
+      let drawn: { svg: string; width: number } | undefined;
+      if (narrow) {
+        try {
+          drawn = draw(narrow, { name });
+        } catch {
+          drawn = undefined;
+        }
+      }
+      const { svg, width } = drawn ?? draw(spec, { name });
       this.drawn = { svg, width };
       this.failure = undefined;
     } catch (e) {

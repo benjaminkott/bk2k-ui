@@ -18,9 +18,9 @@ agreed "Agreed" at=1,0
 wish -> agreed "talk"
 `;
 
-async function mount(markup: string, source?: string): Promise<BkDiagram> {
+async function mount(markup: string, source?: string, width = "800px"): Promise<BkDiagram> {
   const host = document.createElement("div");
-  host.style.width = "800px";
+  host.style.width = width;
   host.innerHTML = markup;
   document.body.append(host);
   const el = host.querySelector("bk-diagram")!;
@@ -68,7 +68,7 @@ describe("bk-diagram", () => {
     el.source = flow;
     await vi.waitFor(() => expect(el.shadowRoot!.querySelector("svg")).not.toBeNull());
     // Every part painted in the ground (a halo, a cut in a line) reads the background of the card.
-    const grounded = [...el.shadowRoot!.querySelectorAll<SVGElement>("svg *")].filter((n) => /bk-ground/.test(`${n.getAttribute("fill")} ${n.getAttribute("stroke")}`) && !/diagram-canvas/.test(n.getAttribute("fill") ?? ""));
+    const grounded = [...el.shadowRoot!.querySelectorAll<SVGElement>("svg *")].filter((n) => /var\(--bk-ground,/.test(`${n.getAttribute("fill")} ${n.getAttribute("stroke")}`) && !/diagram-canvas/.test(n.getAttribute("fill") ?? ""));
     expect(grounded.length).toBeGreaterThan(0);
     for (const n of grounded) {
       const cs = getComputedStyle(n);
@@ -76,9 +76,23 @@ describe("bk-diagram", () => {
     }
   });
 
+  it("on a toned card the halos and the nodes take the tint of the card over its ground", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-card tone="accent"><bk-diagram></bk-diagram></bk-card><bk-card><bk-diagram></bk-diagram></bk-card>`;
+    document.body.append(host);
+    const [toned, plain] = [...host.querySelectorAll("bk-diagram")];
+    for (const d of [toned, plain]) d.source = flow;
+    await vi.waitFor(() => expect(plain.shadowRoot!.querySelector("svg") && toned.shadowRoot!.querySelector("svg")).toBeTruthy());
+    const tints = (d: Element) => [...d.shadowRoot!.querySelectorAll<SVGElement>("svg [fill*='--bk-ground-tint']")].map((n) => getComputedStyle(n).fill);
+    expect(tints(toned).length).toBeGreaterThan(0);
+    for (const fill of tints(toned)) expect(fill).not.toBe("rgba(0, 0, 0, 0)");
+    for (const fill of tints(plain)) expect(fill).toBe("rgba(0, 0, 0, 0)");
+    host.remove();
+  });
+
   it("the server lays out as the browser: the tables of the fonts of the library match the measure of the page", async () => {
     await document.fonts.ready;
-    const el = await mount(`<bk-diagram name="same"></bk-diagram>`, flow);
+    const el = await mount(`<bk-diagram name="same"></bk-diagram>`, flow, "1000px");
     await document.fonts.ready;
     const widths = (svg: string) => [...svg.matchAll(/<rect [^>]*width="([\d.]+)"/g)].map((m) => Math.round(Number(m[1])));
     const browser = widths(el.shadowRoot!.querySelector("svg")!.outerHTML);
@@ -122,6 +136,96 @@ row "Werterhalt und Bonus"
     expect(axis.length).toBeGreaterThan(0);
     expect(axis.map((t) => t.textContent).join(" ")).toBe("Woraus das neue Gehalt besteht");
     for (const t of axis) expect(t.getBBox().x + t.getBBox().width).toBeLessThan(band.x - 8);
+  });
+
+  it("flow: two connectors that share a trunk each keep their label, on a part of their own, clear of a boundary", async () => {
+    const el = await mount(`<bk-diagram name="trunk"></bk-diagram>`, `flow
+  columns 1,1.2,1
+  gap 64,24
+title "Eine Gehaltsrunde in zwei Töpfen"
+description "Zwei Töpfe."
+team "Team" at=0,1
+  body "Gehalt und letzte Anpassung je Person"
+group pots "Budget der Runde"
+  we "Werterhalt für alle" at=1,0
+    body "Kaufkraft seit der letzten Anpassung, plus Prognose bis zur nächsten Runde"
+  bonus "Bonus nach Leistung" at=1,2
+    body "Leistung, neue Aufgaben, Marktposition"
+talk "Gespräch" at=2,1
+team -> we "zuerst"
+team -> bonus "darüber"
+we -> talk
+bonus -> talk
+`);
+    const svg = el.shadowRoot!.querySelector("svg")!;
+    const box = (t: string) => [...svg.querySelectorAll("text")].find((n) => n.textContent === t)?.getBBox();
+    const [first, second] = [box("zuerst"), box("darüber")];
+    expect(first && second).toBeTruthy();
+    const meets = (p: DOMRect, q: { x: number; y: number; width: number; height: number }) => p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height;
+    expect(meets(first!, second!)).toBe(false);
+    // The boundary: the rect whose head is "Budget der Runde". No label crosses its edge.
+    const group = [...svg.querySelectorAll("rect")].map((r) => r.getBBox()).find((b) => { const head = box("Budget der Runde")!; return head.x > b.x && head.x < b.x + 20 && head.y > b.y && head.y < b.y + 30; })!;
+    for (const label of [first!, second!]) {
+      const inside = label.x >= group.x && label.x + label.width <= group.x + group.width;
+      const outside = label.x + label.width <= group.x || label.x >= group.x + group.width;
+      expect(inside || outside).toBe(true);
+    }
+    // No connector runs through a label: the paths of the connectors stay out of the box of each label.
+    for (const label of [first!, second!]) {
+      for (const path of svg.querySelectorAll("path")) {
+        const d = path.getAttribute("d") ?? "";
+        const pts = [...d.matchAll(/[ML]\s*([\d.]+)[ ,]([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+        for (let i = 1; i < pts.length; i++) {
+          const [[ax, ay], [bx, by]] = [pts[i - 1]!, pts[i]!];
+          const seg = { x: Math.min(ax, bx) - 0.5, y: Math.min(ay, by) - 0.5, width: Math.abs(bx - ax) + 1, height: Math.abs(by - ay) + 1 };
+          expect(meets(new DOMRect(label.x + 1, label.y + 1, label.width - 2, label.height - 2), seg)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("bars: the labels measure in the fonts that draw them, also where the page has another font and weight", async () => {
+    const el = await mount(`<bk-diagram name="fonts" style="font-family: 'Times New Roman', serif; --bk-font: 'DejaVu Sans', Verdana, sans-serif; --bk-weight-semibold: 800"></bk-diagram>`, `bars
+  bands "Gehalt bisher,Werterhalt,Bonus"
+  axis "Woraus das neue Gehalt besteht"
+title "Werterhalt ist keine Erhöhung"
+description "Drei Fälle."
+row "Unter dem Werterhalt"
+  segments 1 absent=1
+row "Nur Werterhalt"
+  segments 2
+row "Werterhalt und Bonus"
+  segments 3
+`);
+    await document.fonts.ready;
+    const svg = el.shadowRoot!.querySelector("svg")!;
+    const bars = [...svg.querySelectorAll("rect")].map((r) => r.getBBox()).filter((b) => Math.abs(b.height - 16) < 0.5);
+    const start = Math.min(...bars.map((b) => b.x));
+    const labels = [...svg.querySelectorAll("text")].filter((t) => /Werterhalt und|Unter dem|Nur Werterhalt/.test(t.textContent!));
+    expect(labels.length).toBe(3);
+    for (const t of labels) expect(t.getBBox().x + t.getBBox().width).toBeLessThan(start);
+    // A full bar ends at the line at the end of the last band.
+    const end = Math.max(...bars.map((b) => b.x + b.width));
+    const lines = [...svg.querySelectorAll("line")].map((l) => Number(l.getAttribute("x1")));
+    expect(lines.some((x) => Math.abs(x - end) < 1)).toBe(true);
+  });
+
+  it("a narrow element lays the drawing out narrower, so it fits without a scroll; a wide one keeps the full width", async () => {
+    const text = `bars
+  bands "Gehalt bisher,Werterhalt,Bonus"
+title "Werterhalt"
+description "Drei Fälle."
+row "Nur Werterhalt"
+  segments 2
+row "Werterhalt und Bonus"
+  segments 3
+`;
+    const narrow = await mount(`<bk-diagram name="narrow"></bk-diagram>`, text, "520px");
+    await vi.waitFor(() => expect(narrow.shadowRoot!.querySelector("svg")!.getAttribute("viewBox")).not.toMatch(/^0 0 1200 /));
+    const drawing = narrow.shadowRoot!.querySelector<HTMLElement>(".drawing")!;
+    expect(drawing.scrollWidth).toBeLessThanOrEqual(drawing.clientWidth + 1);
+    const wide = await mount(`<bk-diagram name="wide"></bk-diagram>`, text, "1000px");
+    expect(wide.shadowRoot!.querySelector("svg")!.getAttribute("viewBox")).toMatch(/^0 0 1200 /);
   });
 
   it("follows source: a new text draws again", async () => {
