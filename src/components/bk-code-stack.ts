@@ -5,6 +5,11 @@ import { define } from "../internal/define.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-disclosure.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/copy.js";
+import "../icons/set/error.js";
+// end of icons
 
 /** One frame of a stack trace. */
 export interface StackFrame {

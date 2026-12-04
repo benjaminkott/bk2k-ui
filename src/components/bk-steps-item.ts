@@ -8,6 +8,16 @@ import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/block.js";
+import "../icons/set/check.js";
+import "../icons/set/chevron-down.js";
+import "../icons/set/close.js";
+import "../icons/set/description.js";
+import "../icons/set/error.js";
+import "../icons/set/link.js";
+import "../icons/set/remove.js";
+// end of icons
 
 export type StepsItemState = "done" | "current" | "pending" | "error" | "skipped" | "cancelled";
 

@@ -16,6 +16,16 @@ import "./bk-button.js";
 import "./bk-progress.js";
 import "./bk-sortable.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/add.js";
+import "../icons/set/close.js";
+import "../icons/set/description.js";
+import "../icons/set/error.js";
+import "../icons/set/image.js";
+import "../icons/set/refresh.js";
+import "../icons/set/remove.js";
+import "../icons/set/upload.js";
+// end of icons
 
 /** True if `file` matches an `accept` list like the native file input's (".pdf,image/*,text/plain"). */
 export function acceptsFile(file: File, accept: string) {

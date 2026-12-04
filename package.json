@@ -46,6 +46,14 @@
       "types": "./dist/icons/registry.d.ts",
       "default": "./dist/icons/registry.js"
     },
+    "./icons/core.js": {
+      "types": "./dist/icons/core.d.ts",
+      "default": "./dist/icons/core.js"
+    },
+    "./icons/*.js": {
+      "types": "./dist/icons/set/*.d.ts",
+      "default": "./dist/icons/set/*.js"
+    },
     "./*.js": {
       "types": "./dist/components/*.d.ts",
       "default": "./dist/components/*.js"
@@ -56,6 +64,10 @@
     "./i18n.js": {
       "types": "./dist/i18n.d.ts",
       "default": "./dist/i18n.js"
+    },
+    "./i18n/*.js": {
+      "types": "./dist/i18n/*.d.ts",
+      "default": "./dist/i18n/*.js"
     },
     "./state.js": {
       "types": "./dist/internal/state.d.ts",

@@ -9,6 +9,9 @@ import type { BkImageViewer, ImageViewerChangeDetail, ImageViewerItem } from "./
 import "./bk-dialog.js";
 import "./bk-button.js";
 import "./bk-image-viewer.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+// end of icons
 
 /** One image of the viewer. */
 export type LightboxItem = ImageViewerItem;

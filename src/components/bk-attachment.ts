@@ -8,6 +8,13 @@ import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-progress.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+import "../icons/set/description.js";
+import "../icons/set/error.js";
+import "../icons/set/refresh.js";
+import "../icons/set/remove.js";
+// end of icons
 
 /**
  * One attached file before the app sends it: an image as its thumbnail, any other file as an icon and

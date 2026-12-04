@@ -20,6 +20,26 @@ import "./bk-segmented.js";
 import "./bk-segmented-item.js";
 import "./bk-spinner.js";
 import "./bk-zoom.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/center-focus.js";
+import "../icons/set/compare.js";
+import "../icons/set/contrast.js";
+import "../icons/set/crop.js";
+import "../icons/set/crop-rotate.js";
+import "../icons/set/error.js";
+import "../icons/set/fit-screen.js";
+import "../icons/set/flip.js";
+import "../icons/set/group.js";
+import "../icons/set/help.js";
+import "../icons/set/photo-library.js";
+import "../icons/set/redo.js";
+import "../icons/set/restart-alt.js";
+import "../icons/set/rotate-left.js";
+import "../icons/set/rotate-right.js";
+import "../icons/set/straighten.js";
+import "../icons/set/tune.js";
+import "../icons/set/undo.js";
+// end of icons
 
 /** A point of the picture, in fractions of its width and height (0 to 1). */
 export interface ImageFocus { x: number; y: number }

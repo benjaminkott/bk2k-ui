@@ -4,6 +4,10 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+// end of icons
 
 /**
  * The versions of an answer: after "Regenerate" the old answer stays, and the user steps between

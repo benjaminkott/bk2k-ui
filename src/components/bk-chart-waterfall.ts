@@ -8,6 +8,12 @@ import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-right.js";
+import "../icons/set/description.js";
+import "../icons/set/info.js";
+import "../icons/set/warning.js";
+// end of icons
 
 adoptChartTokens();
 

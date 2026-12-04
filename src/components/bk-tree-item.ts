@@ -9,6 +9,12 @@ import { checkboxSize } from "../internal/toggle-control.js";
 import type { BkTree } from "./bk-tree.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/label.js";
+import "../icons/set/remove.js";
+// end of icons
 
 /**
  * One node of a `<bk-tree>`. Nest `<bk-tree-item>` elements in it to make it a branch that opens

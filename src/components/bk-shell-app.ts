@@ -13,6 +13,13 @@ import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+import "../icons/set/menu.js";
+import "../icons/set/search.js";
+import "../icons/set/sidebar-collapse.js";
+import "../icons/set/sidebar-expand.js";
+// end of icons
 
 /** An item of the `nav` as the bottom bar shows it. */
 interface BottomNavItem {

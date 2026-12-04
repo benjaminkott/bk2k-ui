@@ -8,6 +8,9 @@ import { edgeOption, matchesText, type ListboxOption } from "../internal/options
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/search.js";
+// end of icons
 
 /** A word the user can search by: `status:open`. */
 export interface SearchQualifier {

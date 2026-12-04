@@ -5,6 +5,9 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
 import { resizeObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/play-arrow-fill.js";
+// end of icons
 
 /**
  * A page shown small: an `<iframe>` that lays the page out at a fixed width (`viewport`) and is

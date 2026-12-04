@@ -7,6 +7,24 @@ CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in
 **Before you build a screen, read `node_modules/@bk2k/ui/BUILDING.md`.** It tells you which frame,
 container and recipe to use, and it holds the rules of the look of an app. This file is the reference.
 
+## Upgrading to 0.6: icons and German load where an app names them
+
+An app loads less: each element brings only the icons that it draws itself, and English is the only built-in
+language. Two lines keep the old behaviour:
+
+```ts
+import "@bk2k/ui/icons/core.js"; // every icon of the core set, for the icons that your markup names
+import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
+```
+
+- **Icons.** `<bk-button icon="home">` in your markup needs the icon `home`: import it
+  (`import "@bk2k/ui/icons/home.js"`, one module per icon), or the whole set (`@bk2k/ui/icons/core.js`). A missing
+  icon logs a warning with the line to add. The icons that an element draws itself (a chevron, a close button) come
+  with it. `import "@bk2k/ui"` (the whole library) still holds every icon.
+- **German.** A page in German without `@bk2k/ui/i18n/de.js` shows English texts and logs a warning with the line to
+  add. `import "@bk2k/ui"` still holds German.
+- **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
+
 ## Upgrading: the default accent is indigo; presets are looks without colour
 
 The default corners and depth are those of the old `soft` look: `--bk-radius-scale` is 1.4 (was 1),
@@ -122,6 +140,8 @@ import "@bk2k/ui";                 // everything
 // or only what a view needs:
 import "@bk2k/ui/bk-button.js";
 import "@bk2k/ui/bk-dialog.js";
+import "@bk2k/ui/icons/home.js";   // an icon that the markup names (or "@bk2k/ui/icons/core.js" for all)
+import "@bk2k/ui/i18n/de.js";      // the German texts, for an app in German
 import { toast } from "@bk2k/ui/bk-toast-group.js";
 import { chooseDialog, confirmDialog, promptDialog } from "@bk2k/ui/confirm.js";
 import { registerIcons } from "@bk2k/ui/icons.js";
@@ -697,7 +717,8 @@ Keys match the physical key (`KeyboardEvent.code`), so shortcuts work on every k
 ## Translations
 
 The library translates every text that a component renders on its own (close and remove buttons,
-announcements, validation messages, calendar and lightbox controls). English and German ship built in.
+announcements, validation messages, calendar and lightbox controls). English is built in; German ships as a module
+of its own: an app in German imports it once (`import "@bk2k/ui/i18n/de.js"`).
 
 - The language is the closest `lang` attribute (also through shadow roots), else `<html lang>`.
   Set `<html lang="de">` and everything is German; change it at runtime and components re-render.
@@ -739,13 +760,15 @@ await updated(element);                               // one element finished it
 
 ## Icons
 
-The core set: about 150 Material Symbols Rounded icons, always available, with no import. The names
+The core set: about 200 Material Symbols Rounded icons. Each icon is a module of its own that registers it: import
+the icons that your markup names (`import "@bk2k/ui/icons/home.js"`), or all of them (`import "@bk2k/ui/icons/core.js"`).
+An element imports the icons that it draws itself. The names
 are the Material Symbols names in kebab-case (`open_in_new` → `open-in-new`), apart from a few short
 names: `copy` (content_copy), `external` (open_in_new), `chevron-down`/`-up` (keyboard_arrow_down/up),
 `arrow-up`/`-down` (arrow_upward/downward), `calendar` (calendar_today), `filter` (filter_list),
 `actual-size` (crop_free), `eyedropper` (colorize), `sidebar-collapse`/`-expand` (left_panel_close/open).
 The story *Display/Icon › Core set* shows every one. An icon that more than one app needs goes into the
-core set (`scripts/icons.mjs`, then `node scripts/icons.mjs`).
+core set (`scripts/icons.mjs`, then `make icons`, which also writes the icon imports of the elements).
 
 More icons:
 

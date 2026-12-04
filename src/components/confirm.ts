@@ -6,6 +6,10 @@ import "./bk-input-text.js";
 import "./bk-stack.js";
 import type { BkDialog, DialogCloseDetail } from "./bk-dialog.js";
 import "./bk-dialog.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+import "../icons/set/warning.js";
+// end of icons
 
 export interface ConfirmOptions {
   heading: string;

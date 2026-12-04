@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { deepActiveElement } from "../internal/anchor.js";
+// The icons that the tests name as an app would: the whole set.
+import "../icons/core.js";
 import "./bk-button.js";
 import "./bk-menu.js";
 import "./bk-menu-context.js";

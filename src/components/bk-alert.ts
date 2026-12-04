@@ -8,6 +8,9 @@ import { StateController } from "../internal/state.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-button.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+// end of icons
 
 export type AlertTone = MessageTone;
 const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo", success: "alertSuccess", warning: "alertWarning", danger: "alertDanger", attention: "alertAttention" } as const;

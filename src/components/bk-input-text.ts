@@ -7,6 +7,11 @@ import { emit } from "../internal/events.js";
 import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
 import { TextField } from "../internal/text-field.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/search.js";
+import "../icons/set/visibility.js";
+import "../icons/set/visibility-off.js";
+// end of icons
 
 /** The types bk-input-text renders. Every other native type shows unstyled browser UI. */
 const TEXT_TYPES = new Set(["text", "email", "password", "search", "url", "tel"]);

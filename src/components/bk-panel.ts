@@ -10,6 +10,12 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
 import type { BkSplit } from "./bk-split.js";
 import "./bk-button.js";
 import { mutationObserver, resizeObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+import "../icons/set/chevron-up.js";
+import "../icons/set/sidebar-collapse.js";
+import "../icons/set/sidebar-expand.js";
+// end of icons
 
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 

@@ -8,6 +8,9 @@ import { StateController } from "../internal/state.js";
 import { base, grip } from "../internal/styles.js";
 import "./bk-button.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+// end of icons
 
 export type SplitOrientation = "horizontal" | "vertical" | "auto";
 

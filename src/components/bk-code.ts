@@ -6,6 +6,10 @@ import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
 import { mutationObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/copy.js";
+// end of icons
 
 /** Removes blank lines at the start and end and the indentation all lines share. */
 export function dedent(text: string) {

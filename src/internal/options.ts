@@ -6,6 +6,12 @@ import type { VirtualController } from "./virtual.js";
 import "../components/bk-avatar.js";
 import "../components/bk-icon.js";
 import "../components/bk-skeleton.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+import "../icons/set/remove.js";
+// end of icons
 
 /*
  * Shared option rows: the option model, keyboard steps, the text match, the row template and its styles.

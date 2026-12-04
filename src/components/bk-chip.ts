@@ -6,6 +6,14 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { base, focusRing, srOnly, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/close.js";
+import "../icons/set/info.js";
+import "../icons/set/label.js";
+import "../icons/set/remove.js";
+import "../icons/set/warning.js";
+// end of icons
 
 export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";
 

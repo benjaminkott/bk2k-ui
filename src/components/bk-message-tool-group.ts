@@ -10,6 +10,10 @@ import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-text.js";
 import { mutationObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/error.js";
+import "../icons/set/group.js";
+// end of icons
 
 /**
  * A run of steps of an agent as one group: a quiet line saying what the run did, which opens to

@@ -7,6 +7,10 @@ import { edgeOption, matchRanges, sameText, type ListboxOption } from "../intern
 import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/add.js";
+import "../icons/set/chevron-down.js";
+// end of icons
 
 export { matchRanges } from "../internal/options.js";
 

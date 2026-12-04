@@ -3,6 +3,10 @@ import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/format-quote.js";
+import "../icons/set/person.js";
+// end of icons
 
 /**
  * A quote of a person: a customer in a feature section, a review on a product page, a pull quote

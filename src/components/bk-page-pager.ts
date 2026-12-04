@@ -4,6 +4,10 @@ import { LocalizeController } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-back.js";
+import "../icons/set/arrow-forward.js";
+// end of icons
 
 /**
  * The way on from a page that is read in order: a link to the page before and a link to the page after.

@@ -10,6 +10,11 @@ import { StateController } from "../internal/state.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
 import "./bk-button.js";
 import { resizeObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+import "../icons/set/description.js";
+import "../icons/set/drag-indicator.js";
+// end of icons
 
 /** Position and size of a floating dialog, in px (what `persist-key` keeps). */
 export interface FloatingState {

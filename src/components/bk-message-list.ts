@@ -5,6 +5,10 @@ import { define } from "../internal/define.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-down.js";
+import "../icons/set/person.js";
+// end of icons
 
 /** How far (in px) the reader may be above the end and still count as "at the end". */
 const END_TOLERANCE = 48;

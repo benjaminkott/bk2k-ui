@@ -8,6 +8,10 @@ import "./bk-button.js";
 import "./bk-icon.js";
 import "./bk-menu-item.js";
 import "./bk-menu-list.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-right.js";
+import "../icons/set/folder.js";
+// end of icons
 
 /** A subfolder of the current folder. */
 export interface FolderBrowserFolder {

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+// The icons that the tests name as an app would: the whole set.
+import "../icons/core.js";
 import "./bk-toolbar.js";
 import "./bk-divider.js";
 import "./bk-button.js";

@@ -4,6 +4,9 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-popover.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/info.js";
+// end of icons
 
 /**
  * A small info button that opens a short explanation on click (a toggletip): next to a label, a

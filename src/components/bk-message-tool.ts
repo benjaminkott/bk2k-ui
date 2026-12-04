@@ -8,6 +8,14 @@ import { base } from "../internal/styles.js";
 import "./bk-disclosure.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/block.js";
+import "../icons/set/check-circle.js";
+import "../icons/set/error.js";
+import "../icons/set/front-hand.js";
+import "../icons/set/label.js";
+import "../icons/set/schedule.js";
+// end of icons
 
 export type MessageToolState = "pending" | "running" | "waiting" | "done" | "error" | "denied";
 

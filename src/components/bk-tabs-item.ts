@@ -5,6 +5,9 @@ import { LocalizeController } from "../i18n.js";
 import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
 import "./bk-icon.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+// end of icons
 
 export interface TabRemoveDetail {
   /** The `value` of the tab that asks to be removed. */

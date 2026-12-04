@@ -6,6 +6,14 @@ import { base, hueStyles, hueSelector } from "../internal/styles.js";
 import { hue as nameHue, hueColors } from "../internal/hue.js";
 import "./bk-icon.js";
 import "./bk-status-dot.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/image.js";
+import "../icons/set/person.js";
+import "../icons/set/remove.js";
+import "../icons/set/schedule.js";
+import "../icons/set/warning.js";
+// end of icons
 
 /** Presence → tone of the status dot. */
 const STATUS_TONE = { online: "success", away: "warning", busy: "danger", offline: "neutral" } as const;

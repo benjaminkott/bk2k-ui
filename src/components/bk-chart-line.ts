@@ -17,6 +17,9 @@ import {
 } from "../charts/frame.js";
 import "./bk-chart-legend.js";
 import type { ChartLegendItem } from "./bk-chart-legend.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/compare.js";
+// end of icons
 
 adoptChartTokens();
 

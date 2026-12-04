@@ -28,6 +28,22 @@ import type { BkMenuContext } from "./bk-menu-context.js";
 import type { BkPopover } from "./bk-popover.js";
 import type { FilterBarItem, FilterBarRemoveDetail } from "./bk-filter-bar.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/add.js";
+import "../icons/set/arrow-back.js";
+import "../icons/set/arrow-down.js";
+import "../icons/set/arrow-forward.js";
+import "../icons/set/arrow-up.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/drag-indicator.js";
+import "../icons/set/filter.js";
+import "../icons/set/keyboard.js";
+import "../icons/set/more-vert.js";
+import "../icons/set/refresh.js";
+import "../icons/set/remove.js";
+import "../icons/set/unfold-more.js";
+import "../icons/set/visibility-off.js";
+// end of icons
 
 export type TableSortDir = "asc" | "desc";
 /** Detail of the `select` event: the keys (`data-key` of the rows) that are selected after the change. */

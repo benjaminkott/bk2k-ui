@@ -8,6 +8,13 @@ import { ariaKeyShortcuts, isKeys } from "../shortcuts.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+import "../icons/set/menu.js";
+// end of icons
 
 /** Items whose submenu is open: a menu asks them whether the pointer is on its way to the submenu. */
 const openSubmenus = new Set<BkMenuItem>();

@@ -5,6 +5,9 @@ import { describedBy, fieldTemplate } from "./field.js";
 import { FormControl } from "./form-control.js";
 import { base, controlBox, controlIcon, fieldStyles, fieldWidth, interactive } from "./styles.js";
 import "../components/bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+// end of icons
 
 /**
  * Styles of the extras inside a text box (see TextField): the native text control, the leading

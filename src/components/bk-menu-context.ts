@@ -3,6 +3,9 @@ import { containsDeep, deepActiveElement } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { BkMenu } from "./bk-menu.js";
 import type { BkMenuItem } from "./bk-menu-item.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/keyboard.js";
+// end of icons
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 

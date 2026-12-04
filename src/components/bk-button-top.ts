@@ -3,6 +3,9 @@ import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-up.js";
+// end of icons
 
 /**
  * A button that takes the user back to the top of a long page or list. It floats at the end edge

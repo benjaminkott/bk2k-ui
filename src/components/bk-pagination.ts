@@ -8,6 +8,12 @@ import { LocalizeController } from "../i18n.js";
 import { base, controlIcon, interactive } from "../internal/styles.js";
 import "./bk-icon.js";
 import { resizeObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/add.js";
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/delete.js";
+// end of icons
 
 /** Detail of the `select` event: the page the user asks for (1-based). */
 export type PaginationSelectDetail = { page: number };

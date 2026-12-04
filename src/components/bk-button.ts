@@ -11,6 +11,11 @@ import "./bk-icon.js";
 import "./bk-spinner.js";
 import "./bk-tooltip.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/info.js";
+import "../icons/set/label.js";
+import "../icons/set/warning.js";
+// end of icons
 
 export type ButtonVariant = "solid" | "soft" | "outline" | "ghost" | "quiet";
 export type ButtonTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";

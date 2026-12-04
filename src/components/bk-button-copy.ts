@@ -8,6 +8,10 @@ import type { ButtonSize, ButtonTone, ButtonVariant } from "./bk-button.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/copy.js";
+// end of icons
 
 /**
  * A button that copies text to the clipboard. The icon turns into a check for two seconds and

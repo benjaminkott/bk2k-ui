@@ -1,3 +1,6 @@
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/contrast.js";
+// end of icons
 /** The adjustments of a picture, each from -100 to 100 (`vignette` from 0 to 100); 0 leaves the picture as it is. */
 export interface ImageAdjustments {
   /** Darker or brighter. */

@@ -2,6 +2,11 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/info.js";
+import "../icons/set/label.js";
+import "../icons/set/warning.js";
+// end of icons
 
 export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
 

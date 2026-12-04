@@ -6,6 +6,9 @@ import { edgeOption, type ListboxOption } from "../internal/options.js";
 import { Typeahead } from "../internal/typeahead.js";
 import { collapseRules, visuallyHidden } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+// end of icons
 
 /** One option: `value`, `label`, optional `disabled`, `icon`, `description` (second line) and `group`. */
 export type SelectOption = ListboxOption;

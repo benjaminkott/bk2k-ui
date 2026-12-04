@@ -4,6 +4,11 @@ import { LocalizeController } from "../i18n.js";
 import { OnlineController } from "../internal/online.js";
 import { base } from "../internal/styles.js";
 import "./bk-alert.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check-circle.js";
+import "../icons/set/cloud-off.js";
+import "../icons/set/warning.js";
+// end of icons
 
 /**
  * The band that says the connection is gone, and that it is back. Put it in the `banner` slot of the app shell, or at

@@ -2,6 +2,10 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/info.js";
+import "../icons/set/warning.js";
+// end of icons
 
 export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "danger" | "attention" | "info";
 

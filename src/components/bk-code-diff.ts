@@ -4,6 +4,11 @@ import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/add.js";
+import "../icons/set/chevron-down.js";
+import "../icons/set/delete.js";
+// end of icons
 
 /** One line of a diff: added, removed, unchanged context, or the gap between two hunks. */
 export interface CodeDiffLine {

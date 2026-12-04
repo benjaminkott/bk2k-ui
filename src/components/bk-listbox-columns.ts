@@ -12,6 +12,13 @@ import { Typeahead } from "../internal/typeahead.js";
 import "./bk-icon.js";
 import "./bk-listbox-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+// end of icons
 
 /** One entry of the data of `<bk-listbox-columns>`: a leaf, or a branch with `children`. */
 export interface ListboxColumnsItem {

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+// The icons that the tests name as an app would: the whole set.
+import "../icons/core.js";
 import "./bk-empty-state.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));

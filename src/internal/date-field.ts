@@ -10,6 +10,9 @@ import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
 import "../components/bk-calendar.js";
 import "../components/bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/calendar.js";
+// end of icons
 
 /**
  * Parses typed text leniently: ISO `yyyy-mm-dd`, or the locale's numeric order with any separators

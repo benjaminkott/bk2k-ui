@@ -2,6 +2,10 @@ import type { Preview } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { setCustomElementsManifest } from "@storybook/web-components";
 import customElements from "../custom-elements.json";
+// The German texts: the Localized stories and the language toolbar show them.
+import "../src/i18n/de.js";
+// The stories name icons as an app does: the whole set.
+import "../src/icons/core.js";
 import { adoptTokens, defaultBaseColors } from "../src/tokens.js";
 import { applyPalette, palettes, type PaletteName } from "../src/palettes.js";
 import { applyLook, looks, type LookName } from "../src/looks.js";

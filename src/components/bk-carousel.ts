@@ -8,6 +8,13 @@ import { base } from "../internal/styles.js";
 import type { BkCarouselItem } from "./bk-carousel-item.js";
 import "./bk-button.js";
 import "./bk-carousel-item.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/pause.js";
+import "../icons/set/pause-circle.js";
+import "../icons/set/play-circle.js";
+// end of icons
 
 /**
  * A row of slides that the user steps through: pictures, cards, tips. Content without a surface:

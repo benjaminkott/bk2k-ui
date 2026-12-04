@@ -9,6 +9,10 @@ import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/error.js";
+import "../icons/set/refresh.js";
+// end of icons
 
 export type MessageFrom = "user" | "assistant" | "system";
 export type MessageVariant = "auto" | "bubble" | "plain";

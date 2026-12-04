@@ -9,6 +9,13 @@ import "./bk-icon.js";
 import "./bk-segmented.js";
 import "./bk-button.js";
 import "./bk-zoom.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/compare.js";
+import "../icons/set/fit-screen.js";
+import "../icons/set/group.js";
+// end of icons
 
 /** How the component shows the two pictures. */
 export type ImageCompareVariant = "slider" | "side" | "toggle";

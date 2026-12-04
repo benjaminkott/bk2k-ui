@@ -14,6 +14,15 @@ import "./bk-divider.js";
 import "./bk-input-text.js";
 import "./bk-select.js";
 import "./bk-toolbar.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/code.js";
+import "../icons/set/format-bold.js";
+import "../icons/set/format-italic.js";
+import "../icons/set/format-list-bulleted.js";
+import "../icons/set/format-list-numbered.js";
+import "../icons/set/format-quote.js";
+import "../icons/set/link.js";
+// end of icons
 
 export { isSafeHref, normalizeHref, sanitizeRichText } from "../internal/rich-text.js";
 export { markdownToRichHtml, richHtmlToMarkdown } from "../internal/markdown.js";

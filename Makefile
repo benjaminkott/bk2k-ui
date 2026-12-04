@@ -43,6 +43,7 @@ verify-all: ## verify with the browser checks on all stories
 
 check: ## Typecheck, the tests the change touches, build (fast, while you work)
 	@$(MAKE) --no-print-directory typecheck
+	@node scripts/icon-imports.mjs --check
 	@node scripts/test.mjs --changed
 	@$(MAKE) --no-print-directory build
 
@@ -85,8 +86,9 @@ build-storybook: ## Build static Storybook into storybook-static/
 size: ## What each element costs an app: minified and gzip, with all it imports (after a build; ARGS="--filter=bk-chart")
 	@node scripts/size.mjs $(ARGS)
 
-icons: ## Regenerate the core icon set (src/icons/core.ts) from Material Symbols
+icons: ## Regenerate the icons (src/icons/set/, src/icons/core.ts) from Material Symbols and the icon imports of the modules
 	node scripts/icons.mjs
+	node scripts/icon-imports.mjs
 
 outdated: ## List outdated npm packages (the rule: always latest)
 	@npm outdated || true

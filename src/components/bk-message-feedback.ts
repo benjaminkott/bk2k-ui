@@ -6,6 +6,13 @@ import { SlotController } from "../internal/slots.js";
 import { base, interactive } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/group.js";
+import "../icons/set/thumb-down.js";
+import "../icons/set/thumb-down-fill.js";
+import "../icons/set/thumb-up.js";
+import "../icons/set/thumb-up-fill.js";
+// end of icons
 
 export type MessageFeedbackValue = "up" | "down" | "";
 
@@ -119,7 +126,8 @@ export class BkMessageFeedback extends LitElement {
     // One Tab stop: the chosen button, else the first.
     const tabbable = this.value ? checked : value === "up";
     const name = value === "up" ? this.goodLabel || this.i18n.t("feedbackGood") : this.badLabel || this.i18n.t("feedbackBad");
-    const icon = `thumb-${value}${checked ? "-fill" : ""}`;
+    // The names written out, so that the module imports these icons (scripts/icon-imports.mjs).
+    const icon = value === "up" ? (checked ? "thumb-up-fill" : "thumb-up") : checked ? "thumb-down-fill" : "thumb-down";
     return html`<bk-tooltip content=${name}><button class="interactive" part=${value === "up" ? "good" : "bad"} role="radio" type="button" data-value=${value}
       aria-checked=${String(checked)} aria-label=${name} tabindex=${tabbable ? "0" : "-1"} ?disabled=${this.disabled}
       @click=${() => this.choose(value, true)}><bk-icon name=${icon}></bk-icon></button></bk-tooltip>`;

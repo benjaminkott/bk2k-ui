@@ -6,6 +6,11 @@ import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import { LocalizeController, translate, type MessageKey } from "../i18n.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+// end of icons
 
 export type DatePart = "day" | "month" | "year";
 export type CalendarView = "days" | "months" | "years";

@@ -10,6 +10,10 @@ import type { ButtonSize, ButtonVariant } from "./bk-button.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/link.js";
+// end of icons
 
 if (!getIcon("share")) {
   registerIcons({

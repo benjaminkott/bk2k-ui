@@ -7,6 +7,10 @@ import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/error.js";
+import "../icons/set/refresh.js";
+// end of icons
 
 /**
  * A picture in a layout: a hero image, a product photo, a portrait, a picture in an article. It

@@ -12,6 +12,9 @@ import "./bk-input-slider.js";
 import "./bk-segmented.js";
 import "./bk-segmented-item.js";
 import { swatchRow, swatchRowStyles, type ColorSwatch } from "../internal/swatches.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/eyedropper.js";
+// end of icons
 
 /** Output format of a colour value. */
 export type ColorFormat = "hex" | "rgb" | "hsl" | "oklch";

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { anchorPopover, computePosition, deepActiveElement, parsePlacement, popupOffset } from "../internal/anchor.js";
+// The icons that the tests name as an app would: the whole set.
+import "../icons/core.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
 import "./bk-popover.js";

@@ -4,6 +4,10 @@ import { emitToggle } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-right.js";
+import "../icons/set/chevron-down.js";
+// end of icons
 
 /**
  * A line that shows and hides more below it (WAI-ARIA APG disclosure): a step of a job ("Ran

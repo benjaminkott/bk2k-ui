@@ -9,6 +9,13 @@ import "./bk-icon.js";
 import "./bk-kbd.js";
 import "./bk-spinner.js";
 import { revealInside } from "../internal/scroll.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-forward.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+import "../icons/set/search.js";
+// end of icons
 
 export interface CommandItem {
   /** Unique id (also what `recent-key` stores). */

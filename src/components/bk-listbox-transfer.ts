@@ -12,6 +12,14 @@ import "./bk-button.js";
 import "./bk-input-text.js";
 import "./bk-listbox.js";
 import { mutationObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-down.js";
+import "../icons/set/arrow-up.js";
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/keyboard-double-arrow-left.js";
+import "../icons/set/keyboard-double-arrow-right.js";
+// end of icons
 
 type Pane = "available" | "chosen";
 

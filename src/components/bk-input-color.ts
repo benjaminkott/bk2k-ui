@@ -9,6 +9,9 @@ import { allowedFormats, normalizeColor, type BkColorPanel, type ColorFormat, ty
 import "./bk-color-panel.js";
 import "./bk-icon.js";
 import "./bk-swatch.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+// end of icons
 
 let uid = 0;
 

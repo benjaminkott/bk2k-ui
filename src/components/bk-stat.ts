@@ -7,6 +7,10 @@ import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { numberFormat } from "../charts/format.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/trending-down.js";
+import "../icons/set/trending-up.js";
+// end of icons
 
 adoptChartTokens();
 

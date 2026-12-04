@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+// The icons that the tests name as an app would: the whole set.
+import "../icons/core.js";
 import "./bk-folder-browser.js";
 import { pathSteps, type BkFolderBrowser, type FolderBrowserNavigateDetail } from "./bk-folder-browser.js";
 import type { BkMenuList } from "./bk-menu-list.js";

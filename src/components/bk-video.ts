@@ -9,6 +9,18 @@ import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/closed-caption.js";
+import "../icons/set/closed-caption-fill.js";
+import "../icons/set/error.js";
+import "../icons/set/fullscreen.js";
+import "../icons/set/fullscreen-exit.js";
+import "../icons/set/pause.js";
+import "../icons/set/pause-fill.js";
+import "../icons/set/play-arrow-fill.js";
+import "../icons/set/volume-off.js";
+import "../icons/set/volume-up.js";
+// end of icons
 
 /** Seconds that an arrow key moves the position. */
 const STEP = 5;

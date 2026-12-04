@@ -10,6 +10,9 @@ import type { ToastTone } from "./bk-toast.js";
 import "./bk-button.js";
 import "./bk-spinner.js";
 import "./bk-toast.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/notifications.js";
+// end of icons
 
 export type { ToastTone } from "./bk-toast.js";
 

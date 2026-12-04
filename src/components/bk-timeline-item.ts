@@ -4,6 +4,9 @@ import { LocalizeController } from "../i18n.js";
 import { formatDateTime, toDate } from "../format.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/info.js";
+// end of icons
 
 export type TimelineTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
 

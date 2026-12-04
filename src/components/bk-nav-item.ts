@@ -6,6 +6,10 @@ import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+// end of icons
 
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
 

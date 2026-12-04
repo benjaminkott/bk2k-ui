@@ -16,6 +16,10 @@ const elements = readdirSync("dist/components").filter((f) => /^bk-[a-z0-9-]+\.j
 const entry = Object.fromEntries(elements.map((name) => [name, `dist/components/${name}.js`]));
 entry.auto = "dist/auto.js";
 entry.all = "dist/index.js";
+// The German texts, for a page in German that loads single elements (all.js holds them already).
+entry["i18n-de"] = "dist/i18n/de.js";
+// The whole icon set, for a page whose markup names icons (each element brings the icons that it draws itself).
+entry["icons"] = "dist/icons/core.js";
 
 const result = await build({
   configFile: false,
@@ -44,7 +48,7 @@ copyFileSync("dist/tokens.css", join(out, "tokens.css"));
 const files = [];
 const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
 walk(out);
-const missing = [...elements, "auto", "all"].filter((name) => !files.includes(join(out, `${name}.js`)));
+const missing = [...elements, "auto", "all", "i18n-de", "icons"].filter((name) => !files.includes(join(out, `${name}.js`)));
 if (missing.length) fail(`no file for ${missing.join(", ")}.`);
 const kb = (n) => `${Math.round(n / 1024)} kB`;
 const size = (f) => statSync(f).size;

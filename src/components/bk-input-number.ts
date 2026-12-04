@@ -6,6 +6,10 @@ import { emit } from "../internal/events.js";
 import { parseNumber, snapToStep, stepDecimals, stepFormat } from "../internal/number.js";
 import { TextField } from "../internal/text-field.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/add.js";
+import "../icons/set/remove.js";
+// end of icons
 
 /**
  * A number field: a text field for a number with − and + buttons inside the box.

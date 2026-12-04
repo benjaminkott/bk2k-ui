@@ -10,6 +10,18 @@ import "./bk-spinner.js";
 import { revealInside } from "../internal/scroll.js";
 import { resizeObserver } from "../internal/server.js";
 import { PanZoom, capture } from "../internal/pan-zoom.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/actual-size.js";
+import "../icons/set/chevron-down.js";
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/chevron-up.js";
+import "../icons/set/error.js";
+import "../icons/set/fit-screen.js";
+import "../icons/set/group.js";
+import "../icons/set/zoom-in.js";
+import "../icons/set/zoom-out.js";
+// end of icons
 
 /** One image of the viewer. */
 export interface ImageViewerItem {

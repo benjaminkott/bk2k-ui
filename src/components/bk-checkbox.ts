@@ -3,6 +3,10 @@ import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { ToggleControl, checkboxSize } from "../internal/toggle-control.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/remove.js";
+// end of icons
 
 /**
  * A checkbox with a label and an optional description, for a yes or no choice.

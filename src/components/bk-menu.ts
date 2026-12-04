@@ -13,6 +13,9 @@ import "./bk-icon.js";
 import { matchesText } from "../internal/options.js";
 import { revealInside } from "../internal/scroll.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/search.js";
+// end of icons
 
 export type { MenuSelectDetail } from "./bk-menu-list.js";
 

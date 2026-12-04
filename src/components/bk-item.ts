@@ -5,6 +5,10 @@ import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/description.js";
+// end of icons
 
 /**
  * A row of content: a leading visual, a title with an optional description, and trailing meta or

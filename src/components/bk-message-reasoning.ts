@@ -8,6 +8,10 @@ import { base } from "../internal/styles.js";
 import "./bk-disclosure.js";
 import "./bk-icon.js";
 import "./bk-text.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/label.js";
+import "../icons/set/neurology.js";
+// end of icons
 
 /**
  * The thoughts of a model before it answers: a quiet line that opens to the thought text.

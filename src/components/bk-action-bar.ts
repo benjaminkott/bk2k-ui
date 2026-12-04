@@ -4,6 +4,9 @@ import { emitLifecycle } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+// end of icons
 
 /**
  * The bar of actions for a selection: "3 selected", the actions that apply to them, and a button

@@ -4,6 +4,8 @@
  */
 export * from "./tokens.js";
 export * from "./i18n.js";
+// The whole library holds the German texts too; an app that imports single elements imports them itself.
+export { de } from "./i18n/de.js";
 export * from "./theme.js";
 export * from "./palettes.js";
 export * from "./appearance.js";

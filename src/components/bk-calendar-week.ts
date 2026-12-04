@@ -10,6 +10,10 @@ import type { BkCalendarEvent } from "./bk-calendar-event.js";
 import "./bk-button.js";
 import "./bk-calendar-event.js";
 import { mutationObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+// end of icons
 
 export interface CalendarWeekSelectDetail {
   /** Start of the chosen range, `yyyy-mm-ddThh:mm` (local time). */

@@ -1,5 +1,12 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { emitLifecycle } from "./events.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check-circle.js";
+import "../icons/set/error.js";
+import "../icons/set/info.js";
+import "../icons/set/notifications.js";
+import "../icons/set/warning.js";
+// end of icons
 
 /** Tone of a message (`<bk-alert>`, `<bk-toast>`): its icon and the icon colour. */
 export type MessageTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";

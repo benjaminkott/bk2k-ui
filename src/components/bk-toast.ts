@@ -6,6 +6,9 @@ import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-button.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+// end of icons
 
 export type ToastTone = MessageTone;
 

@@ -7,6 +7,11 @@ import { shortcutHint } from "../shortcuts.js";
 import type { BkButton } from "./bk-button.js";
 import "./bk-button.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/close.js";
+import "../icons/set/edit.js";
+// end of icons
 
 export interface InputInlineSaveDetail {
   /** The new, trimmed value. */

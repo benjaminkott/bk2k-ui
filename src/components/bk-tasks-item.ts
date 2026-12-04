@@ -6,6 +6,16 @@ import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/block.js";
+import "../icons/set/check-circle.js";
+import "../icons/set/chevron-down.js";
+import "../icons/set/description.js";
+import "../icons/set/do-not-disturb-on.js";
+import "../icons/set/error.js";
+import "../icons/set/front-hand.js";
+import "../icons/set/radio-button-unchecked.js";
+// end of icons
 
 export type TasksItemState = "pending" | "running" | "waiting" | "done" | "error" | "skipped" | "cancelled";
 

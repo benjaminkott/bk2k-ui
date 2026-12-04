@@ -11,6 +11,10 @@ import "./bk-icon.js";
 import "./bk-tree.js";
 import "./bk-tree-item.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+import "../icons/set/search.js";
+// end of icons
 
 /** One node of the tree data that `<bk-select-tree>` reads from its `<bk-tree-item>` children. */
 interface TreeNode {

@@ -4,6 +4,9 @@ import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import "./bk-icon.js";
 import { mutationObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-right.js";
+// end of icons
 
 /**
  * A breadcrumb trail: plain links, and a last item for the current page.

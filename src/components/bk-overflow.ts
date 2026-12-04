@@ -8,6 +8,9 @@ import "./bk-button.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 import { resizeObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/more-horiz.js";
+// end of icons
 
 /**
  * A row of items that gives way: the items that do not fit the width move into a "More" menu, in order.

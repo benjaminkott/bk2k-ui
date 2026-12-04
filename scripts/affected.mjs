@@ -30,6 +30,8 @@ const ALL = /^(\.storybook\/|package-lock\.json$|vite\.config|tsconfig|custom-el
 const ALL_TESTS = /^(package-lock\.json$|vite(st)?\.config|tsconfig|custom-elements-manifest)/;
 const NO_STORY = /^\.storybook\/(docs-page|manager)\.ts$/;
 const I18N = "src/i18n.ts";
+// The catalogs of the other languages: a change of their messages touches only the files that use the changed keys too.
+const I18N_LANGS = ["src/i18n/de.ts"];
 const DEPENDENCIES = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides"];
 
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 64 * 2 ** 20 });
@@ -67,13 +69,13 @@ function dependenciesChanged(ref) {
  * The message keys whose lines in src/i18n.ts differ from `ref`, or null if a line outside the
  * catalogs (code, types) differs. A message is one line `  key: …` in the catalog objects.
  */
-export function changedMessageKeys(ref = "HEAD") {
+export function changedMessageKeys(ref = "HEAD", file = I18N) {
   const keysOf = (t) => {
     const lines = t.split("\n");
     const out = new Map(); // line text → key, or null outside a catalog
     let inCatalog = false;
     for (const line of lines) {
-      if (/^const (en|de)\b.*= \{$/.test(line)) { inCatalog = true; out.set(line, null); continue; }
+      if (/^(export )?const (en|de)\b.*= \{$/.test(line)) { inCatalog = true; out.set(line, null); continue; }
       if (inCatalog && line === "};") { inCatalog = false; out.set(line, null); continue; }
       const key = inCatalog ? line.match(/^ {2}([A-Za-z_$][\w$]*):/)?.[1] : undefined;
       const comment = inCatalog && /^\s*(\/\/.*)?$/.test(line);
@@ -81,7 +83,7 @@ export function changedMessageKeys(ref = "HEAD") {
     }
     return out;
   };
-  const before = keysOf(atRef(ref, I18N)), after = keysOf(readFileSync(I18N, "utf8"));
+  const before = keysOf(atRef(ref, file)), after = keysOf(readFileSync(file, "utf8"));
   const keys = new Set();
   // Lines that are only in one version are the change.
   for (const [a, b] of [[before, after], [after, before]]) {
@@ -96,7 +98,7 @@ export function changedMessageKeys(ref = "HEAD") {
 
 /** Source files that use one of the message `keys`: as a string, or a template with a prefix (`presence_${s}`). */
 function filesUsingKeys(text, keys) {
-  return [...text].filter(([f, t]) => f !== I18N && [...keys].some((k) =>
+  return [...text].filter(([f, t]) => f !== I18N && !I18N_LANGS.includes(f) && [...keys].some((k) =>
     new RegExp(`["'\`]${k}["'\`]`).test(t) || [...t.matchAll(/`([A-Za-z_]+)\$\{/g)].some((m) => k.startsWith(m[1])))).map(([f]) => f);
 }
 
@@ -219,9 +221,10 @@ const code = (t) => t.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").replace(/(^|[\s;{}()
  */
 function touchedFiles(changed, ref) {
   const { text, imports, names } = sourceGraph();
-  if (changed.includes(I18N)) {
-    const keys = changedMessageKeys(ref);
-    if (keys) changed = [...changed.filter((f) => f !== I18N), ...filesUsingKeys(text, keys)];
+  for (const file of [I18N, ...I18N_LANGS]) {
+    if (!changed.includes(file)) continue;
+    const keys = changedMessageKeys(ref, file);
+    if (keys) changed = [...changed.filter((f) => f !== file), ...filesUsingKeys(text, keys)];
   }
   // tag → the file that defines it
   const tagOf = new Map();

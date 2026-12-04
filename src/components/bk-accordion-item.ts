@@ -5,6 +5,9 @@ import { SlotController } from "../internal/slots.js";
 import { StateController } from "../internal/state.js";
 import { base, interactive } from "../internal/styles.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+// end of icons
 
 /**
  * One section of a `<bk-accordion>`: a heading with a disclosure button, and the content it shows

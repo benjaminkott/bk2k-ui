@@ -1,18 +1,18 @@
 import { brandIcons } from "./brands.js";
-import { coreIcons } from "./core.js";
 
 /**
  * Icon registry. Icons are SVG strings keyed by name; <bk-icon name="..."> looks them up here.
- * The core set (src/icons/core.ts) and the brand marks (src/icons/brands.ts: `windows`, `linux`) are always
- * registered. Apps add their own, for example straight
- * from Material Symbols:
+ * Each icon of the core set is a module of its own (`@bk2k/ui/icons/<name>.js`) that registers it: a component
+ * imports the icons that it draws, an app the icons that its markup names, or `@bk2k/ui/icons/core.js` for all of
+ * them. The brand marks (src/icons/brands.ts: `windows`, `linux`) are always registered. Apps add their own icons, for
+ * example straight from Material Symbols:
  *
  *   import rocket from "@material-symbols/svg-400/rounded/rocket_launch.svg?raw";
  *   registerIcons({ rocket });
  *
  * Any SVG works; draw it with `currentColor` or leave fill unset.
  */
-const icons = new Map<string, string>(Object.entries({ ...coreIcons, ...brandIcons }));
+const icons = new Map<string, string>(Object.entries(brandIcons));
 const listeners = new Set<() => void>();
 
 export function registerIcons(map: Record<string, string>) {

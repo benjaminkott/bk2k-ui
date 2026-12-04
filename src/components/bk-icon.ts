@@ -2,6 +2,7 @@ import { LitElement, css, nothing, type PropertyValues, type TemplateResult } fr
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { getIcon, onIconsChanged } from "../icons/registry.js";
+// icon-imports: none (the element draws the icons that others name; its tones are no icons)
 
 export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
 
@@ -98,10 +99,17 @@ export class BkIcon extends LitElement {
 
   render() {
     const tpl = template(this.name);
-    if (!tpl && this.name) console.warn(`<bk-icon>: unknown icon "${this.name}". Register it with registerIcons().`);
+    if (!tpl && this.name && !warned.has(this.name)) {
+      // Once per name: a page with many unknown icons says each one once.
+      warned.add(this.name);
+      console.warn(`<bk-icon>: unknown icon "${this.name}". Import it (import "@bk2k/ui/icons/${this.name}.js"), import the whole set (import "@bk2k/ui/icons/core.js"), or register it with registerIcons().`);
+    }
     return tpl ?? nothing;
   }
 }
+
+/** The names that a `<bk-icon>` asked for and did not find. */
+const warned = new Set<string>();
 
 /**
  * One Lit template per icon SVG string, shared by every `<bk-icon>` showing it. Lit caches parsed

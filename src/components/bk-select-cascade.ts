@@ -8,6 +8,9 @@ import "./bk-icon.js";
 import "./bk-listbox-columns.js";
 import "./bk-listbox-item.js";
 import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+// end of icons
 
 const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flatMap((i) => (i.children?.length ? leaves(i.children) : [i]));
 

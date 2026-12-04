@@ -6,6 +6,13 @@ import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/block.js";
+import "../icons/set/check-circle.js";
+import "../icons/set/front-hand.js";
+import "../icons/set/info.js";
+import "../icons/set/warning.js";
+// end of icons
 
 export type ApprovalOutcome = "approved" | "denied";
 export type ApprovalTone = "neutral" | "info" | "warning" | "danger" | "attention";

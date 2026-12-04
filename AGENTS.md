@@ -48,7 +48,7 @@ file is for changing the library itself.
    text size). The app composes a generic control (`bk-segmented`, `bk-radio-group variant="card"`,
    a `bk-menu` of radio items) and applies the choice in `change`.
 10. **Every built-in text is translatable and overridable.** No hard-coded user-facing string:
-   add a key to `src/i18n.ts` (English + German), render it with
+   add a key to `src/i18n.ts` (English) and to `src/i18n/de.ts` (German), render it with
    `private i18n = new LocalizeController(this)` → `this.i18n.t("key")`, and offer a per-instance
    attribute (`close-label`, …) for strings a page may want to change locally. Format numbers and
    dates with `Intl` in `this.i18n.locale`. A text that depends on a number is a plural message
@@ -253,6 +253,10 @@ a role or a rule changes. Library-only rules:
   (`data-theme`, `data-bk-scope`, a look or a palette on an element), put a `bk-toast-group` or a `bk-dialog` in
   the scope.
 - New component → also export it from `src/index.ts` and list it in USAGE.md.
+- **Icons.** Each icon of the core set is a module (`src/icons/set/<name>.ts`). A module imports the icons that it draws:
+  `make icons` writes the block of imports (`scripts/icon-imports.mjs`), and `make check` fails when a block is not up to
+  date. Write an icon name out as a string, next to the word "icon"; a name built from parts is not found. A test that
+  names icons as an app does imports `../icons/core.js`; a test that draws a core icon without its import fails.
 
 ## Checks
 
@@ -340,7 +344,7 @@ it reads:
 - Render an element of the library in a template (`<bk-x`) or with `createElement("bk-x")`. Do not
   keep its tag in a variable or build it from parts.
 - In a test, import the component under test (`import "./bk-x.js"`) and render it with its tag.
-- Write a message in `i18n.ts` on one line: `  key: …,` at the top level of the catalog. Use a key
+- Write a message in `i18n.ts` and `i18n/de.ts` on one line: `  key: …,` at the top level of the catalog. Use a key
   as a whole string (`"key"`), or with a fixed prefix in a template (`` `presence_${status}` ``).
 - Give each export of a plain module its own top-level declaration. Put its doc comment directly
   above it.

@@ -14,6 +14,10 @@ import "./bk-icon.js";
 import "./bk-menu.js";
 import "./bk-menu-item.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/add.js";
+import "../icons/set/more-horiz.js";
+// end of icons
 
 export type TabsVariant = "underline" | "pills";
 export type TabsOrientation = "horizontal" | "vertical";

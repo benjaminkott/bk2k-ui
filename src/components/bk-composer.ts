@@ -14,6 +14,10 @@ import { StateController } from "../internal/state.js";
 import { base, controlBox, fieldStyles, popupSurface } from "../internal/styles.js";
 import "./bk-button.js";
 import { revealInside } from "../internal/scroll.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/send.js";
+import "../icons/set/stop.js";
+// end of icons
 
 export interface ComposerSendDetail {
   /** The text to send, trimmed. */

@@ -9,6 +9,11 @@ import { base, countBadge, interactive, popupMotion, popupSurface } from "../int
 import { navDrop, navLook } from "./bk-nav-item.js";
 import "./bk-icon.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+import "../icons/set/group.js";
+import "../icons/set/label.js";
+// end of icons
 
 let uid = 0;
 /** The horizontal group whose dropdown is open: opening another one closes it. */
