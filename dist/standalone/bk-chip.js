@@ -1,0 +1,146 @@
+import { a as e, l as t, n, t as r } from "./chunks/lit-CWIsG8Ds.js";
+import { n as i, t as a } from "./chunks/define-nYcWf8OA.js";
+import { t as o } from "./chunks/i18n-CHlNIJFG.js";
+import { t as s } from "./chunks/events-DQ4e9cPN.js";
+import { t as c } from "./chunks/if-defined-C45FBiZz.js";
+import { _ as l, g as u, l as d, t as f, x as p } from "./chunks/styles-QDmRJ8kG.js";
+import "./chunks/bk-icon-BpgCfANT.js";
+import "./chunks/check-BkWcIJJJ.js";
+import "./chunks/close-CcDDKPf9.js";
+import "./chunks/info-DxwIeCXS.js";
+import "./chunks/label-cokyRPHN.js";
+import "./chunks/remove-3A4Fpn3J.js";
+import "./chunks/warning-BxRrPipZ.js";
+// dist/components/bk-chip.js
+var m = class extends r {
+	static properties = {
+		tone: { reflect: !0 },
+		hue: { reflect: !0 },
+		variant: { reflect: !0 },
+		size: { reflect: !0 },
+		icon: {},
+		dot: {
+			type: Boolean,
+			reflect: !0
+		},
+		removable: {
+			type: Boolean,
+			reflect: !0
+		},
+		overflow: { reflect: !0 },
+		selected: {
+			type: Boolean,
+			reflect: !0
+		},
+		grouped: { state: !0 },
+		removeLabel: { attribute: "remove-label" },
+		href: {},
+		target: {},
+		rel: {},
+		download: {}
+	};
+	constructor() {
+		super(), this.tone = "neutral", this.variant = "soft", this.size = "md", this.dot = !1, this.removable = !1, this.selected = !1, this.grouped = !1, this.removeLabel = "";
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.grouped = !!this.closest("bk-chip-group");
+	}
+	static styles = [
+		f,
+		d,
+		p,
+		l,
+		t`
+    :host {
+      --_bk-chip-fill: initial;
+      display: inline-flex; vertical-align: middle; max-width: 100%;
+      --_bk-chip-bg: var(--bk-chip-neutral-bg, var(--bk-surface-3)); --_bk-chip-fg: var(--bk-chip-neutral-fg, var(--bk-text-muted));
+      --_bk-chip-solid: var(--bk-chip-neutral-solid, var(--bk-text-muted));
+      --_bk-chip-on: var(--bk-chip-on, var(--bk-on-solid));
+      --_bk-chip-h: var(--bk-chip-height-md, calc(var(--bk-control-md) - var(--bk-space-3)));
+      --_bk-chip-px: var(--bk-chip-padding-md, var(--bk-space-2));
+      --_bk-chip-fs: var(--bk-text-xs);
+    }
+    :host([size="sm"]) {
+      --_bk-chip-h: var(--bk-chip-height-sm, calc(var(--bk-control-sm) - var(--bk-space-2)));
+      --_bk-chip-px: var(--bk-chip-padding-sm, var(--bk-space-1-5));
+      --_bk-chip-fs: var(--bk-text-2xs);
+    }
+    :host([size="lg"]) {
+      --_bk-chip-h: var(--bk-chip-height-lg, var(--bk-control-sm));
+      --_bk-chip-px: var(--bk-chip-padding-lg, var(--bk-space-2-5));
+      --_bk-chip-fs: var(--bk-text-sm);
+    }
+    :host([tone="accent"]) { --_bk-chip-bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_bk-chip-fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_bk-chip-solid: var(--bk-chip-accent-solid, var(--bk-accent-solid)); --_bk-chip-on: var(--bk-chip-accent-on, var(--bk-on-accent));
+      --_bk-chip-fill: var(--bk-chip-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_bk-chip-solid), color-mix(in oklch, var(--_bk-chip-solid), var(--bk-accent-2-solid) calc(var(--bk-chip-gradient, var(--bk-gradient)) * 100%)))); }
+    :host([tone="success"]) { --_bk-chip-bg: var(--bk-chip-success-bg, var(--bk-success-soft)); --_bk-chip-fg: var(--bk-chip-success-fg, var(--bk-success-text)); --_bk-chip-solid: var(--bk-chip-success-solid, var(--bk-success-solid)); }
+    :host([tone="warning"]) { --_bk-chip-bg: var(--bk-chip-warning-bg, var(--bk-warning-soft)); --_bk-chip-fg: var(--bk-chip-warning-fg, var(--bk-warning-text)); --_bk-chip-solid: var(--bk-chip-warning-solid, var(--bk-warning-solid)); --_bk-chip-on: var(--bk-chip-warning-on, var(--bk-on-warning)); }
+    :host([tone="danger"]) { --_bk-chip-bg: var(--bk-chip-danger-bg, var(--bk-danger-soft)); --_bk-chip-fg: var(--bk-chip-danger-fg, var(--bk-danger-text)); --_bk-chip-solid: var(--bk-chip-danger-solid, var(--bk-danger-solid)); }
+    :host([tone="info"]) { --_bk-chip-bg: var(--bk-chip-info-bg, var(--bk-info-soft)); --_bk-chip-fg: var(--bk-chip-info-fg, var(--bk-info-text)); --_bk-chip-solid: var(--bk-chip-info-solid, var(--bk-info-solid)); }
+    :host([tone="attention"]) { --_bk-chip-bg: var(--bk-chip-attention-bg, var(--bk-attention-soft)); --_bk-chip-fg: var(--bk-chip-attention-fg, var(--bk-attention-text)); --_bk-chip-solid: var(--bk-chip-attention-solid, var(--bk-attention-solid)); }
+
+    ${u} { --_bk-chip-bg: var(--_bk-hue-soft); --_bk-chip-fg: var(--_bk-hue-text); --_bk-chip-solid: var(--_bk-hue-solid); --_bk-chip-on: var(--_bk-hue-on); --_bk-chip-fill: initial; }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: var(--bk-chip-gap, var(--bk-space-1)); min-width: 0;
+      height: var(--bk-chip-height, var(--_bk-chip-h)); padding: 0 var(--_bk-chip-px);
+      border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
+      background: var(--_bk-chip-bg); color: var(--_bk-chip-fg);
+      font-size: var(--bk-chip-font-size, var(--_bk-chip-fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      line-height: 1; white-space: nowrap;
+    }
+    :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }
+    :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 40%, transparent)); }
+    :host([selected]) .chip {
+      background: var(--bk-chip-selected-bg, var(--bk-accent-soft)); color: var(--bk-chip-selected-fg, var(--bk-accent-text));
+      border-color: var(--bk-chip-selected-border, var(--bk-accent-solid));
+    }
+    :host([overflow="ellipsis"]) { min-width: 0; }
+    /* href: the link covers the chip; the remove button sits above it. */
+    .chip { position: relative; }
+    .link { display: inline-flex; align-items: center; gap: inherit; min-width: 0; color: inherit; text-decoration: none; outline: none; }
+    .link::after { content: ""; position: absolute; inset: calc(-1 * var(--bk-border-width)); border-radius: inherit; transition: background-color var(--bk-duration-fast); }
+    @media (hover: hover) { .link:hover::after { background: var(--bk-chip-hover-bg, var(--bk-hover)); } }
+    .link:active::after { background: var(--bk-chip-pressed-bg, var(--bk-pressed)); }
+    .chip:has(.link:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .remove { z-index: 1; }
+    @media (forced-colors: active) { .chip:has(.link:focus-visible) { outline-color: Highlight; } }
+    /* The clip of the ellipsis reaches past the line box (line-height 1), so ascenders and descenders (g, y, É) stay whole. */
+    .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; }
+    .dot { width: var(--bk-chip-dot-size, var(--bk-space-1-5)); height: var(--bk-chip-dot-size, var(--bk-space-1-5)); border-radius: 50%; background: currentColor; flex: none; }
+    bk-icon, ::slotted(bk-icon) { --bk-icon-size: 1.15em; }
+    .remove {
+      position: relative; display: grid; place-items: center; width: var(--bk-chip-remove-size, var(--bk-icon-sm)); height: var(--bk-chip-remove-size, var(--bk-icon-sm)); margin: 0; margin-inline-end: calc(-1 * var(--bk-space-1)); padding: 0; border: 0;
+      border-radius: 50%; background: none; color: inherit; cursor: pointer; color: var(--bk-chip-remove-fg, inherit);
+    }
+    /* The visible button stays small. The hit area is at least --bk-target-min (WCAG 2.5.8). */
+    .remove::before { content: ""; position: absolute; inset: min(calc(-1 * var(--bk-space-1)), calc((100% - var(--bk-target-min)) / 2)); }
+    @media (forced-colors: active) { .chip { border-color: CanvasText; } :host([selected]) .chip { border-color: Highlight; } }
+    @media (hover: hover) { .remove:hover { background: color-mix(in oklab, currentColor 15%, transparent); } }
+    .remove:active { background: color-mix(in oklab, currentColor 25%, transparent); }
+    .remove:focus { outline: none; }
+    .remove:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+  `
+	];
+	i18n = new o(this);
+	get removeName() {
+		let e = i(this)?.textContent?.trim();
+		return this.removeLabel || (e ? this.i18n.t("removeItem", { item: e }) : this.i18n.t("remove"));
+	}
+	renderLink() {
+		return e`<a class="link" part="link" href=${this.href} target=${c(this.target)}
+      rel=${c(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : void 0))} download=${c(this.download)}><span class="label"><slot></slot></span>${this.target === "_blank" ? e`<span class="sr-only">${this.i18n.t("opensInNewTab")}</span>` : n}</a>`;
+	}
+	render() {
+		return e`<span class="chip" part="base">
+      ${this.dot ? e`<span class="dot"></span>` : n}
+      ${this.selected ? e`<bk-icon class="check" name="check"></bk-icon>` : n}
+      <slot name="start">${this.icon ? e`<bk-icon name=${this.icon}></bk-icon>` : n}</slot>
+      ${this.href ? this.renderLink() : e`<span class="label"><slot></slot></span>`}
+      ${this.removable ? e`<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : n} aria-label=${this.removeName} title=${this.removeName}
+        @click=${() => s(this, "remove")}><bk-icon name="close"></bk-icon></button>` : n}
+    </span>`;
+	}
+};
+a("bk-chip", m);
+export { m as BkChip };

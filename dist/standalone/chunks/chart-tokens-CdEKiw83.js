@@ -1,0 +1,122 @@
+import { i as e } from "./tokens-pI1WzC-y.js";
+// dist/charts/chart-tokens.js
+var t = [
+	{
+		slot: 1,
+		hue: "blue",
+		light: "#396ed6",
+		dark: "#4e83e7"
+	},
+	{
+		slot: 2,
+		hue: "orange",
+		light: "#eb6834",
+		dark: "#d95926"
+	},
+	{
+		slot: 3,
+		hue: "aqua",
+		light: "#00a470",
+		dark: "#199e70"
+	},
+	{
+		slot: 4,
+		hue: "ochre",
+		light: "#c08204",
+		dark: "#c98500"
+	},
+	{
+		slot: 5,
+		hue: "magenta",
+		light: "#d86d96",
+		dark: "#d55181"
+	},
+	{
+		slot: 6,
+		hue: "green",
+		light: "#008300",
+		dark: "#008300"
+	},
+	{
+		slot: 7,
+		hue: "violet",
+		light: "#6250d6",
+		dark: "#9085e9"
+	},
+	{
+		slot: 8,
+		hue: "red",
+		light: "#e34948",
+		dark: "#e66767"
+	}
+], n = t.length, r = (e) => e >= 0 && e < n ? `var(--bk-chart-${e + 1})` : "var(--bk-chart-other)", i = t.map((e) => `    --bk-chart-${e.slot}: light-dark(${e.light}, ${e.dark});`).join("\n"), a = [
+	[
+		.9,
+		.34,
+		.35
+	],
+	[
+		.78,
+		.46,
+		.6
+	],
+	[
+		.66,
+		.58,
+		.85
+	],
+	[
+		.54,
+		.7,
+		1
+	],
+	[
+		.42,
+		.82,
+		.9
+	]
+].map(([e, t, n], r) => `    --bk-chart-seq-${r + 1}: light-dark(oklch(from var(--bk-accent) ${e} min(calc(c * ${n}), 0.17) h), oklch(from var(--bk-accent) ${t} min(calc(c * ${n}), 0.15) h));`).join("\n"), o = String.raw`
+@layer bk.tokens {
+  :root {
+    --bk-chart-bar-max: 24px;
+    --bk-chart-bar-radius: 4px;
+    --bk-chart-line-width: 2px;
+    --bk-chart-marker-size: 8px;
+    --bk-chart-ring: 2px;
+    --bk-chart-surface-gap: 2px;
+    --bk-chart-area-opacity: 0.1;
+    --bk-chart-band-opacity: 0.12;
+    --bk-chart-compare-opacity: 0.6;
+    --bk-chart-area-fill-opacity: 0.3;
+    --bk-chart-bubble-max: 40px;
+    --bk-chart-hit-min: 24px;
+    --bk-chart-height: 240px;
+    --bk-chart-segment-tall: 28px;
+    --bk-chart-segment-thin: 8px;
+    --bk-chart-hero-size: calc(48px * var(--bk-text-scale));
+    --bk-chart-label-size: var(--bk-text-xs);
+  }
+  :root, [data-theme], [data-bk-scope] {
+    --bk-chart-single: var(--bk-accent-solid);
+${i}
+    --bk-chart-other: light-dark(oklch(from var(--bk-neutral) 0.72 calc(c * 0.6) h), oklch(from var(--bk-neutral) 0.5 calc(c * 0.6) h));
+${a}
+    --bk-chart-div-neg: var(--bk-chart-2);
+    --bk-chart-div-mid: light-dark(oklch(from var(--bk-neutral) 0.92 calc(c * 0.3) h), oklch(from var(--bk-neutral) 0.36 calc(c * 0.5) h));
+    --bk-chart-div-pos: var(--bk-chart-1);
+    --bk-chart-grid: var(--bk-line);
+    --bk-chart-axis: var(--bk-line-mid);
+    --bk-chart-reference: var(--bk-text-muted);
+    --bk-chart-label: var(--bk-text-muted);
+    --bk-chart-value: var(--bk-text);
+  }
+}
+`;
+function s(t = globalThis.document) {
+	if (!t?.head || t.querySelector("[data-bk-chart-tokens]") || e.includes("--bk-chart-1:")) return;
+	let n = t.createElement("style");
+	n.setAttribute("data-bk-chart-tokens", ""), n.textContent = o;
+	let r = t.querySelector("style[data-bk-tokens], link[data-bk-tokens]");
+	r ? r.after(n) : t.head.prepend(n);
+}
+export { r as a, o as i, n, s as r, t };

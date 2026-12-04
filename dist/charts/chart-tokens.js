@@ -1,0 +1,76 @@
+
+import { tokensCss } from "../tokens.js";
+export const CHART_PALETTE = [
+    { slot: 1, hue: "blue", light: "#396ed6", dark: "#4e83e7" },
+    { slot: 2, hue: "orange", light: "#eb6834", dark: "#d95926" },
+    { slot: 3, hue: "aqua", light: "#00a470", dark: "#199e70" },
+    { slot: 4, hue: "ochre", light: "#c08204", dark: "#c98500" },
+    { slot: 5, hue: "magenta", light: "#d86d96", dark: "#d55181" },
+    { slot: 6, hue: "green", light: "#008300", dark: "#008300" },
+    { slot: 7, hue: "violet", light: "#6250d6", dark: "#9085e9" },
+    { slot: 8, hue: "red", light: "#e34948", dark: "#e66767" },
+];
+export const CHART_PALETTE_VALIDATION = [
+    { mode: "light", surface: "--bk-surface", hex: "#ffffff", band: "PASS · all 8 inside L 0.43–0.77", chroma: "PASS · all 8 ≥ 0.1", cvd: "PASS · worst adjacent ochre↔aqua ΔE 9.0 (protan)", normal: "PASS · worst adjacent magenta↔ochre ΔE 17.5", contrast: "PASS · all 8 ≥ 3:1" },
+    { mode: "light", surface: "--bk-bg", hex: "#f9fafb", band: "PASS · all 8 inside L 0.43–0.77", chroma: "PASS · all 8 ≥ 0.1", cvd: "PASS · worst adjacent ochre↔aqua ΔE 9.0 (protan)", normal: "PASS · worst adjacent magenta↔ochre ΔE 17.5", contrast: "PASS · all 8 ≥ 3:1" },
+    { mode: "dark", surface: "--bk-surface", hex: "#18191d", band: "PASS · all 8 inside L 0.48–0.67", chroma: "PASS · all 8 ≥ 0.1", cvd: "PASS · worst adjacent ochre↔aqua ΔE 8.4 (protan)", normal: "PASS · worst adjacent magenta↔ochre ΔE 19.3", contrast: "PASS · all 8 ≥ 3:1" },
+    { mode: "dark", surface: "--bk-bg", hex: "#0e0f12", band: "PASS · all 8 inside L 0.48–0.67", chroma: "PASS · all 8 ≥ 0.1", cvd: "PASS · worst adjacent ochre↔aqua ΔE 8.4 (protan)", normal: "PASS · worst adjacent magenta↔ochre ΔE 19.3", contrast: "PASS · all 8 ≥ 3:1" },
+];
+export const CHART_SLOTS = CHART_PALETTE.length;
+export const slotColor = (index) => (index >= 0 && index < CHART_SLOTS ? `var(--bk-chart-${index + 1})` : "var(--bk-chart-other)");
+const categorical = CHART_PALETTE.map((p) => `    --bk-chart-${p.slot}: light-dark(${p.light}, ${p.dark});`).join("\n");
+const SEQ = [[0.9, 0.34, 0.35], [0.78, 0.46, 0.6], [0.66, 0.58, 0.85], [0.54, 0.7, 1], [0.42, 0.82, 0.9]];
+const sequential = SEQ.map(([l, d, k], i) => `    --bk-chart-seq-${i + 1}: light-dark(oklch(from var(--bk-accent) ${l} min(calc(c * ${k}), 0.17) h), oklch(from var(--bk-accent) ${d} min(calc(c * ${k}), 0.15) h));`).join("\n");
+export const chartTokensCss = String.raw `
+@layer bk.tokens {
+  :root {
+    --bk-chart-bar-max: 24px;
+    --bk-chart-bar-radius: 4px;
+    --bk-chart-line-width: 2px;
+    --bk-chart-marker-size: 8px;
+    --bk-chart-ring: 2px;
+    --bk-chart-surface-gap: 2px;
+    --bk-chart-area-opacity: 0.1;
+    --bk-chart-band-opacity: 0.12;
+    --bk-chart-compare-opacity: 0.6;
+    --bk-chart-area-fill-opacity: 0.3;
+    --bk-chart-bubble-max: 40px;
+    --bk-chart-hit-min: 24px;
+    --bk-chart-height: 240px;
+    --bk-chart-segment-tall: 28px;
+    --bk-chart-segment-thin: 8px;
+    --bk-chart-hero-size: calc(48px * var(--bk-text-scale));
+    --bk-chart-label-size: var(--bk-text-xs);
+  }
+  :root, [data-theme], [data-bk-scope] {
+    --bk-chart-single: var(--bk-accent-solid);
+${categorical}
+    --bk-chart-other: light-dark(oklch(from var(--bk-neutral) 0.72 calc(c * 0.6) h), oklch(from var(--bk-neutral) 0.5 calc(c * 0.6) h));
+${sequential}
+    --bk-chart-div-neg: var(--bk-chart-2);
+    --bk-chart-div-mid: light-dark(oklch(from var(--bk-neutral) 0.92 calc(c * 0.3) h), oklch(from var(--bk-neutral) 0.36 calc(c * 0.5) h));
+    --bk-chart-div-pos: var(--bk-chart-1);
+    --bk-chart-grid: var(--bk-line);
+    --bk-chart-axis: var(--bk-line-mid);
+    --bk-chart-reference: var(--bk-text-muted);
+    --bk-chart-label: var(--bk-text-muted);
+    --bk-chart-value: var(--bk-text);
+  }
+}
+`;
+export function adoptChartTokens(doc = globalThis.document) {
+    if (!doc?.head || doc.querySelector("[data-bk-chart-tokens]"))
+        return;
+    // Already merged into the global tokens (tokens.ts or dist/tokens.css)?
+    if (tokensCss.includes("--bk-chart-1:"))
+        return;
+    const style = doc.createElement("style");
+    style.setAttribute("data-bk-chart-tokens", "");
+    style.textContent = chartTokensCss;
+    const global = doc.querySelector("style[data-bk-tokens], link[data-bk-tokens]");
+    if (global)
+        global.after(style);
+    else
+        doc.head.prepend(style);
+}
+//# sourceMappingURL=chart-tokens.js.map

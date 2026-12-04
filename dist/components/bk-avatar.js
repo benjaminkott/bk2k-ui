@@ -1,0 +1,152 @@
+import { ifDefined } from "lit/directives/if-defined.js";
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { base, hueStyles, hueSelector } from "../internal/styles.js";
+import { hue as nameHue, hueColors } from "../internal/hue.js";
+import "./bk-icon.js";
+import "./bk-status-dot.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/check.js";
+import "../icons/set/image.js";
+import "../icons/set/person.js";
+import "../icons/set/remove.js";
+import "../icons/set/schedule.js";
+import "../icons/set/warning.js";
+// end of icons
+/** Presence → tone of the status dot. */
+const STATUS_TONE = { online: "success", away: "warning", busy: "danger", offline: "neutral" };
+/** Presence → symbol in the dot, so the states differ by shape and not only by colour. Offline is a hollow ring. */
+const STATUS_ICON = { online: "check", away: "schedule", busy: "remove", offline: undefined };
+/** Up to two initials: "Ada Lindholm" → "AL", "ada@example.com" → "A". */
+function initials(name) {
+    const clean = name.replace(/@.*/, "").trim();
+    const parts = clean.split(/[\s._-]+/).filter(Boolean);
+    if (!parts.length)
+        return "";
+    return (parts.length === 1 ? parts[0].slice(0, 1) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+/**
+ * A person or entity: picture if `src` loads, else initials on a colour derived from `name`,
+ * else a generic icon. Group several in `<bk-avatar-group>`.
+ *
+ * Named by `name` for assistive tech; set `decorative` when the name is already written next to it.
+ *
+ * `status` shows the presence in a dot at the edge: `online`, `away`, `busy` or `offline`. The states differ by
+ * shape too, not only by colour: from size `md` the dot holds a check, a clock or a minus, and offline is a hollow
+ * ring at every size. The name of the avatar says the status ("Alex Rivera, away").
+ *
+ * `active` draws a ring in the accent colour with a gap around the avatar: the person who speaks now in a call,
+ * the current person in a list. The name says it too ("Alex Rivera, active"). In a group an active avatar lies on top.
+ *
+ * @tag bk-avatar
+ * @slot - Custom content instead of initials (for example a `<bk-icon>`).
+ * @csspart image - The `<img>`.
+ * @csspart status - The status dot (a `<bk-status-dot>`: its tokens `--bk-status-dot-{tone}` set the colours).
+ * @cssprop --bk-avatar-size - Diameter (default from `size`: --bk-avatar-size-xs|sm|md|lg|xl, 20 / 24 / 32 / 40 / 56px).
+ * @cssprop --bk-avatar-radius - Corner radius (default 50%; shape="square": --bk-radius-md).
+ * @cssprop --bk-avatar-bg - Background behind initials (default derived from the name's hue).
+ * @cssprop --bk-avatar-fg - Initials colour (default derived from the name's hue).
+ * @cssprop --bk-avatar-ring - Ring colour separating avatars in a group and around the status dot (default: the --bk-ring-separator ring, --bk-layer-raised-bg).
+ * @cssprop --bk-avatar-active-color - Colour of the active ring (default --bk-accent-solid).
+ * @cssprop --bk-avatar-active-width - Width of the active ring (default --bk-space-0).
+ * @cssprop --bk-avatar-active-gap - Gap between the avatar and the active ring (default --bk-space-0).
+ * @cssprop --bk-avatar-status-offline - Colour of the offline ring (default --bk-text-muted).
+ * @cssprop --bk-avatar-status-size - Minimum diameter of the status dot (default --bk-space-2, from size md --bk-space-3 for the symbol; grows to 35% of larger avatars).
+ * @a11y An image with the name from `name`. Set `decorative` where the name stands next to it.
+ */
+export class BkAvatar extends LitElement {
+    static properties = {
+        name: {},
+        src: {},
+        size: { reflect: true },
+        hue: { reflect: true },
+        shape: { reflect: true },
+        status: { reflect: true },
+        active: { type: Boolean, reflect: true },
+        decorative: { type: Boolean },
+        failed: { state: true },
+    };
+    constructor() {
+        super();
+        this.name = "";
+        this.size = "md";
+        this.shape = "circle";
+        this.active = false;
+        this.decorative = false;
+        this.failed = false;
+    }
+    static styles = [base, hueColors, hueStyles, css `
+    :host {
+      --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-md));
+      position: relative; display: inline-grid; place-items: center; flex: none; vertical-align: middle;
+      width: var(--_bk-avatar-size); height: var(--_bk-avatar-size); border-radius: var(--bk-avatar-radius, 50%);
+      background: var(--bk-avatar-bg, var(--_bk-hue-bg));
+      color: var(--bk-avatar-fg, var(--_bk-hue-fg));
+      font-size: calc(var(--_bk-avatar-size) * 0.38); font-weight: var(--bk-weight-semibold); letter-spacing: 0.02em; line-height: 1;
+      user-select: none;
+    }
+    ${hueSelector} { --_bk-hue-bg: var(--_bk-hue-soft); --_bk-hue-fg: var(--_bk-hue-text); }
+    :host([size="xs"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-xs)); --_bk-avatar-status-min: var(--bk-space-2); }
+    :host([size="sm"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-sm)); --_bk-avatar-status-min: var(--bk-space-2); }
+    :host([size="lg"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-lg)); }
+    :host([size="xl"]) { --_bk-avatar-size: var(--bk-avatar-size, var(--bk-avatar-size-xl)); }
+    :host([shape="square"]) { border-radius: var(--bk-avatar-radius, var(--bk-radius-md)); }
+    img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    bk-icon { --bk-icon-size: 60%; }
+    .status {
+      --bk-status-dot-size: max(var(--bk-avatar-status-size, var(--_bk-avatar-status-min, var(--bk-space-3))), 35%);
+      --bk-status-dot-fill: var(--bk-avatar-ring, var(--bk-layer-raised-bg));
+      /* Offline is a ring: it needs the contrast of muted text to show (the faint neutral of a dot is too weak for a line). */
+      --bk-status-dot-neutral: var(--bk-avatar-status-offline, var(--bk-text-muted));
+      position: absolute; right: -1px; bottom: -1px; box-sizing: border-box;
+      border-radius: var(--bk-radius-full); border: var(--bk-space-0) solid var(--bk-avatar-ring, var(--bk-layer-raised-bg));
+    }
+    /* The active ring: a gap in the colour of the surface, then a line in the accent colour. A shadow of the avatar
+       itself draws it, so it keeps the shape and the pixel grid of the avatar and lies under the status dot.
+       A group reads --_bk-avatar-active-shadow for its own rings. */
+    :host([active]) {
+      --_bk-avatar-active-shadow: 0 0 0 var(--bk-avatar-active-gap, var(--bk-space-0)) var(--bk-avatar-ring, var(--bk-layer-raised-bg)),
+        0 0 0 calc(var(--bk-avatar-active-gap, var(--bk-space-0)) + var(--bk-avatar-active-width, var(--bk-space-0))) var(--bk-avatar-active-color, var(--bk-accent-solid));
+      box-shadow: var(--_bk-avatar-active-shadow);
+    }
+    :host { transition: box-shadow var(--bk-duration-fast); }
+    @media (prefers-reduced-motion: reduce) { :host { transition: none; } }
+    @media (forced-colors: active) { :host { border: var(--bk-border-width) solid CanvasText; } :host([active]) { outline: var(--bk-space-0) solid Highlight; outline-offset: var(--bk-space-0); } }
+  `];
+    i18n = new LocalizeController(this);
+    willUpdate(changed) {
+        if (changed.has("src"))
+            this.failed = false;
+        if (changed.has("name"))
+            this.style?.setProperty("--_bk-hue-h", String(nameHue(this.name)));
+        // Every update, not only on name/status changes: a locale change re-renders without changed properties.
+        if (this.decorative) {
+            this.setAttribute("aria-hidden", "true");
+            this.removeAttribute("role");
+            this.removeAttribute("aria-label");
+        }
+        else {
+            this.removeAttribute("aria-hidden");
+            this.setAttribute("role", "img");
+            const status = this.status ? this.i18n.t(`presence_${this.status}`) : "";
+            const active = this.active ? this.i18n.t("avatarActive") : "";
+            this.setAttribute("aria-label", [this.name || this.i18n.t("avatar"), status, active].filter(Boolean).join(", "));
+        }
+    }
+    /** At xs and sm the dot has no room for a symbol. */
+    get small() {
+        return this.size === "xs" || this.size === "sm";
+    }
+    render() {
+        const text = initials(this.name);
+        return html `<slot>${text || html `<bk-icon name="person"></bk-icon>`}</slot>
+      ${this.src && !this.failed
+            ? html `<img part="image" src=${this.src} alt="" loading="lazy" decoding="async" @error=${() => (this.failed = true)} />`
+            : nothing}
+      ${this.status ? html `<bk-status-dot class="status" part="status" tone=${STATUS_TONE[this.status]}
+        variant=${this.status === "offline" ? "ring" : "solid"} icon=${ifDefined(this.small ? undefined : STATUS_ICON[this.status])}></bk-status-dot>` : nothing}`;
+    }
+}
+define("bk-avatar", BkAvatar);
+//# sourceMappingURL=bk-avatar.js.map
