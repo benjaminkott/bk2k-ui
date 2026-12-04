@@ -219,6 +219,10 @@ a role or a rule changes. Library-only rules:
 - A rule that shows something on focus uses a positive `:focus-within`. Do not use
   `:not(:focus-within)` to hide it: the pseudo-states addon rewrites that selector too, and the
   content is then hidden under real focus.
+- A subclass of `BkSortable` inherits the host `gap` of its base. Set `gap` explicitly when the rows
+  space themselves.
+- A container with arrow keys (an accordion, tabs, a list) checks that the focus is on its own element.
+  The part name `trigger` is not enough: `bk-select` in a panel has this part too.
 - Do not use `:host(:has(...))`: it does not match in Chromium. Set a host attribute in
   `willUpdate` and select it (`bk-menu` sets `data-described`).
 - **Whole pixels.** A box on a fraction of a pixel paints blurred edges, and a part inside it can
