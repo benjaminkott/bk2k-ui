@@ -92,6 +92,17 @@ export const Links: Story = {
   </bk-cluster>`,
 };
 
+/** `copy` makes the chip a copy button for tags that the user pastes elsewhere. A click, Enter or Space copies `copy-text` (default: the chip text) and the icon shows a check for two seconds. `count` shows a number at the end. `variant="dashed"` marks a suggestion. */
+export const Copy: Story = {
+  argTypes: fixed,
+  render: () => html`<bk-cluster>
+    <bk-chip copy count="12">Benchy</bk-chip>
+    <bk-chip copy count="7" copy-text="#calibration">Calibration</bk-chip>
+    <bk-chip copy variant="dashed" count="3" tone="accent">Filament test</bk-chip>
+    <bk-chip copy variant="dashed">Spool holder</bk-chip>
+  </bk-cluster>`,
+};
+
 /** `removable` adds a remove button. The chip fires `remove`, and the app takes the chip away. In a `bk-chip-group` the tags are one Tab stop: ←/→ move, Backspace or Delete fires `remove`, and the next chip takes the focus. */
 export const Removable: Story = {
   argTypes: fixed,

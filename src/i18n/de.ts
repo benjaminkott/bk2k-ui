@@ -530,6 +530,7 @@ export const de: Messages = {
   copy: "Kopieren",
   copied: "Kopiert",
   copyFailed: "Kopieren nicht möglich.",
+  copyItem: "{item} kopieren",
   fileDropPrompt: "Datei hier ablegen oder",
   fileDropPromptMany: "Dateien hier ablegen oder",
   fileBrowse: "auswählen",

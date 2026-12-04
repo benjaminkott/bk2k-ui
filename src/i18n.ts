@@ -598,6 +598,7 @@ const en = {
   copy: "Copy",
   copied: "Copied",
   copyFailed: "Cannot copy.",
+  copyItem: "Copy {item}",
   // file drop
   fileDropPrompt: "Drop a file here or",
   fileDropPromptMany: "Drop files here or",

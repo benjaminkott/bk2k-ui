@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-chip.js";
@@ -113,5 +114,81 @@ describe("bk-chip hue", () => {
     expect(hued.backgroundColor).toBe(colour("background-color", "--bk-hue-3-soft"));
     expect(base(el("b")).backgroundColor).toBe(hued.backgroundColor);
     expect(base(el("c")).backgroundColor).not.toBe(hued.backgroundColor);
+  });
+});
+
+describe("bk-chip copy", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+  type Chip = HTMLElement & { updateComplete: Promise<boolean> };
+  const button = (el: Element) => el.shadowRoot!.querySelector<HTMLButtonElement>("[part=copy]")!;
+  const live = (el: Element) => el.shadowRoot!.querySelector("[aria-live]")!.textContent;
+
+  it("copies the text of the chip, is a button named Copy {label} and announces Copied", async () => {
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const host = await mount(`<bk-chip copy count="12">Benchy</bk-chip>`);
+    const el = host.querySelector("bk-chip") as Chip;
+    expect(button(el).getAttribute("aria-label")).toBe("Copy Benchy");
+    expect(el.shadowRoot!.querySelector(".count")!.textContent).toBe("12");
+    button(el).click();
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    expect(write).toHaveBeenCalledWith("Benchy");
+    expect(live(el)).toBe("Copied");
+    expect(el.shadowRoot!.querySelector("bk-icon")!.getAttribute("name")).toBe("check");
+  });
+
+  it("copies copy-text instead of the label", async () => {
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const host = await mount(`<bk-chip copy copy-text="#benchy">Benchy</bk-chip>`);
+    button(host.firstElementChild!).click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(write).toHaveBeenCalledWith("#benchy");
+  });
+
+  it("falls back to execCommand and reports a failure", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    const exec = vi.spyOn(document, "execCommand").mockReturnValue(true);
+    const host = await mount(`<bk-chip copy>Benchy</bk-chip>`);
+    const el = host.firstElementChild as Chip & { copyToClipboard(): Promise<boolean> };
+    expect(await el.copyToClipboard()).toBe(true);
+    expect(exec).toHaveBeenCalledWith("copy");
+    exec.mockReturnValue(false);
+    const seen: Error[] = [];
+    host.addEventListener("copyfailed", (e) => seen.push((e as CustomEvent<{ error: Error }>).detail.error));
+    expect(await el.copyToClipboard()).toBe(false);
+    await el.updateComplete;
+    expect(seen).toHaveLength(1);
+    expect(live(el)).toBe("Cannot copy.");
+  });
+
+  it("Enter and Space activate the button", async () => {
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const host = await mount(`<bk-chip copy>Benchy</bk-chip>`);
+    const b = button(host.firstElementChild!);
+    expect(b.localName).toBe("button");
+    b.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it("variant dashed draws a dashed border", async () => {
+    const host = await mount(`<bk-chip variant="dashed">Spool holder</bk-chip>`);
+    expect(base(host.firstElementChild!).borderTopStyle).toBe("dashed");
+  });
+
+  it("says the name and the confirmation in German", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const host = await mount(`<bk-chip copy lang="de">Benchy</bk-chip>`);
+    const el = host.firstElementChild as Chip;
+    expect(button(el).getAttribute("aria-label")).toBe("Benchy kopieren");
+    button(el).click();
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    expect(live(el)).toBe("Kopiert");
   });
 });
