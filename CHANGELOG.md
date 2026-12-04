@@ -44,6 +44,8 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   without `#`, and Escape restores the last valid colour.
 - The sort button of `bk-table` fills its header cell; no update after an update when the table hydrates.
 - `bk-facts`: a long label breaks (hyphens), and does not run into the value.
+- `bk-nav-item` with a description centres a visual in `start` or `end` (a logo, a badge) over both lines; an icon
+  stays on the first line.
 - `bk-nav-toc` marks the heading in view: at the top the first entry, not the last.
 - `bk-table` in card mode puts a long text under its label; numbers and checks stay at the end.
 - `bk-swatch-palette` and `bk-grid` write no `style` attribute on their host (a strict CSP, hydration).
