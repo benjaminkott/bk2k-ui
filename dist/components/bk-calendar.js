@@ -1,0 +1,938 @@
+import { LitElement, css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { define } from "../internal/define.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { base, srOnly } from "../internal/styles.js";
+import { LocalizeController, translate } from "../i18n.js";
+import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-down.js";
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+/* ---------- ISO date helpers (calendar dates, computed in UTC so DST never shifts a day) ---------- */
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const pad = (n, w = 2) => String(n).padStart(w, "0");
+export const toIso = (y, m, d) => `${pad(y, 4)}-${pad(m)}-${pad(d)}`;
+const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+export const daysIn = (y, m) => (m === 2 ? (isLeap(y) ? 29 : 28) : [31, 0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]);
+export function dateParts(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return { y, m, d };
+}
+/** A valid ISO date string (years 1–9999) or null. */
+export function validIso(s) {
+    const m = s ? ISO_RE.exec(s) : null;
+    if (!m)
+        return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    return y >= 1 && mo >= 1 && mo <= 12 && d >= 1 && d <= daysIn(y, mo) ? s : null;
+}
+/** The ISO date as a Date at UTC midnight. */
+export function utc(iso) {
+    const { y, m, d } = dateParts(iso);
+    const date = new Date(0);
+    date.setUTCFullYear(y, m - 1, d);
+    return date;
+}
+export function fromUtc(date) {
+    return toIso(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+export function addDays(iso, n) {
+    const date = utc(iso);
+    date.setUTCDate(date.getUTCDate() + n);
+    return fromUtc(date);
+}
+/** Adds months, keeping the day where possible (Jan 31 + 1 month = Feb 28/29). */
+export function addMonths(iso, n) {
+    const { y, m, d } = dateParts(iso);
+    const total = y * 12 + (m - 1) + n;
+    const ny = Math.floor(total / 12), nm = (total % 12) + 1;
+    if (ny < 1 || ny > 9999)
+        return iso;
+    return toIso(ny, nm, Math.min(d, daysIn(ny, nm)));
+}
+const weekday = (iso) => utc(iso).getUTCDay();
+/** The ISO 8601 week number (1–53) of a day: the week that holds its Thursday (weeks start on Monday). */
+export function isoWeek(iso) {
+    const d = utc(iso);
+    const thursday = new Date(d.getTime() + (4 - (d.getUTCDay() || 7)) * 86400000);
+    const jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+    return Math.ceil(((thursday.getTime() - jan1) / 86400000 + 1) / 7);
+}
+/** Today in the local time zone, ISO. */
+export function todayIso() {
+    const now = new Date();
+    return toIso(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+const localeCache = new Map();
+/** Formats, numeric field order and week start of a locale (cached). */
+export function dateLocaleData(tag) {
+    let data = localeCache.get(tag);
+    if (data)
+        return data;
+    let locale = tag;
+    try {
+        locale = Intl.DateTimeFormat.supportedLocalesOf(tag)[0] ?? new Intl.DateTimeFormat().resolvedOptions().locale;
+    }
+    catch {
+        locale = "en";
+    }
+    const opts = (o) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...o });
+    const numeric = opts({ year: "numeric", month: "2-digit", day: "2-digit" });
+    const sample = numeric.formatToParts(Date.UTC(2033, 10, 22));
+    const order = sample.filter((p) => p.type === "day" || p.type === "month" || p.type === "year").map((p) => p.type);
+    const separator = sample.find((p) => p.type === "literal")?.value ?? "/";
+    const loc = new Intl.Locale(locale);
+    const firstDay = (loc.getWeekInfo?.() ?? loc.weekInfo)?.firstDay ?? 1;
+    const weekdayShort = opts({ weekday: "short" });
+    // 7 to 13 January 2024 are Sunday to Saturday.
+    const longest = Math.max(...[7, 8, 9, 10, 11, 12, 13].map((d) => [...weekdayShort.format(Date.UTC(2024, 0, d)).replace(/\.$/, "")].length));
+    data = {
+        locale, numeric, order: order.length === 3 ? order : ["year", "month", "day"], separator,
+        monthYear: opts({ month: "long", year: "numeric" }),
+        monthLong: opts({ month: "long" }),
+        num: new Intl.NumberFormat(locale, { useGrouping: false }),
+        weekdayShort,
+        weekdayHead: longest > 4 ? opts({ weekday: "narrow" }) : weekdayShort,
+        weekdayLong: opts({ weekday: "long" }),
+        full: opts({ dateStyle: "full" }),
+        long: opts({ dateStyle: "long" }),
+        firstDay: firstDay % 7,
+    };
+    localeCache.set(tag, data);
+    return data;
+}
+/** Elements in the presets slot that take part in Tab order. */
+const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1']), bk-button";
+/**
+ * An inline month calendar to pick a date or a range.
+ *
+ * It has month and year grids (WAI-ARIA APG grid keyboard model). Content, not a container: no
+ * surface of its own, so it sits in a `<bk-surface>`, a card or a side panel; `<bk-input-date>` and
+ * `<bk-input-date-range>` show it in their popup.
+ *
+ * ```html
+ * <bk-calendar value="2026-11-12" min="2026-11-01"></bk-calendar>
+ * <bk-calendar range months="2" start-value="2026-11-12" end-value="2026-11-19"></bk-calendar>
+ * ```
+ *
+ * - **Keyboard** in the grid: ←/→ ±1 day, ↑/↓ ±1 week, Home/End start/end of the week,
+ *   PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick. One cell is the
+ *   Tab stop (roving tabindex). The heading button switches to a month grid and a 12-year grid
+ *   (the same keys move there; Enter goes back down a level).
+ * - **Dates** are ISO `yyyy-mm-dd`: `value`, `min`, `max` (days outside are disabled and the
+ *   keyboard stays inside). `isDateDisabled` disables single days (weekends, holidays); the
+ *   keyboard still reaches them, but they cannot be picked. Month and weekday names come from
+ *   `Intl` in `locale` (default: the nearest `lang`), the week starts by locale unless
+ *   `first-day` is set. The calendar marks today.
+ * - **Picking** a day fires a cancelable `select` (`detail.value`, also when it is the selected day
+ *   again); unless cancelled, `value` becomes that day and `change` fires if it changed.
+ * - **Range** (`range`): the first pick sets `startValue`, the second `endValue` (a day before the
+ *   start swaps them); the next pick starts a new range. While the end is open, the days between
+ *   the start and the hovered or focused day show a preview. All days of the range have
+ *   `aria-selected="true"`. The start and the end say so in their names, and a live region
+ *   announces each step. `select` carries `detail.start`/`detail.end`; `change` fires when a range
+ *   is complete. `value` is not used in range mode.
+ * - **Multiple days** (`selection="multiple"`): a pick toggles the day in `values` (an array of ISO dates; in
+ *   HTML a comma separated list). All picked days have `aria-selected="true"` and the grid is
+ *   `aria-multiselectable`. `select` carries `detail.values` (the days after the pick); `change` fires
+ *   when the set changed. `range` wins over `selection`; `value` is not used.
+ * - **Week numbers** (`week-numbers`): a first column with the ISO 8601 week number of each row
+ *   (the week that holds its Thursday). Each number is a row header named "Week 47". Not a click target.
+ * - **Months** (`months="2"`): shows that many months side by side; they wrap below each other
+ *   where there is no room. Then the headings are text (no month/year grids) and the previous/next
+ *   buttons move by one month.
+ * - **Day marks** (`dayInfo`): a function `(iso) => { tone, label } | undefined` for holidays, bookings
+ *   or load. A marked day shows a dot in the tone; the label is part of the name of the day ("Thursday,
+ *   24 December 2026, Holiday"), so colour is never the only signal. `legend` adds a list under the
+ *   months with one entry (dot and label) for each mark in view. The legend is not a Tab stop. Marks do not
+ *   disable a day: use `isDateDisabled` for that. Call `requestUpdate()` after the data behind `dayInfo` changes.
+ * - **Swipe**: a horizontal drag with a finger or a pen changes the page (a month, or a year in the
+ *   month grid): left shows the next one, right the previous one (reversed in right-to-left text). A
+ *   vertical scroll is not blocked. The new page slides in, but not with reduced motion.
+ * - **Presets** (slot `presets`): any buttons beside the months. A click on an element with
+ *   `data-start` and `data-end` (range mode) or `data-value` (single mode) picks that range or
+ *   day, with the same `select` and `change` events as a pick in the grid.
+ *
+ * i18n keys: `previousMonth`, `nextMonth`, `previousYear`, `nextYear`, `previousYears`,
+ * `nextYears`, `selectMonthYear`, `calendarLegend`, `week`, `weekNumber`, `weekNumberOf`, `rangeStartDate`, `rangeEndDate`, `rangeStartChosen`,
+ * `rangeChosen` (in `locale` when set, else the inherited language).
+ *
+ * @tag bk-calendar
+ * @slot presets - Preset buttons beside the months (`data-start`/`data-end` or `data-value`).
+ * @csspart header - The row with the heading and the previous/next buttons (one per month).
+ * @csspart heading - The month/year button in the header (the month name with `months` > 1).
+ * @csspart nav - The previous/next buttons.
+ * @csspart grid - The grid (days, months or years); one per month.
+ * @csspart week - A week number of `week-numbers`.
+ * @csspart day - Each day cell (also month and year cells in those views).
+ * @csspart presets - The column that holds the presets slot.
+ * @csspart mark - The dot of a day with `dayInfo`.
+ * @csspart legend - The legend list of `legend`.
+ * @cssprop --bk-calendar-fg - Text colour (default --bk-text).
+ * @cssprop --bk-calendar-heading-size - Month/year heading size (default --bk-text-md).
+ * @cssprop --bk-calendar-header-gap - Space between the header and the grid (default --bk-space-2).
+ * @cssprop --bk-calendar-month-gap - Space between the months and between presets and months (default --bk-space-components).
+ * @cssprop --bk-calendar-presets-gap - Space between the preset buttons (default --bk-space-1).
+ * @cssprop --bk-calendar-week-color - Colour of the week numbers and their header (default --bk-text-muted).
+ * @cssprop --bk-calendar-week-size - Text size of the week numbers (default --bk-text-xs).
+ * @cssprop --bk-calendar-week-width - Width of the week number column (default --bk-control-sm).
+ * @cssprop --bk-calendar-weekday-color - Weekday header colour (default --bk-text-muted).
+ * @cssprop --bk-calendar-day-size - Day cell size (default from `size`: --bk-control-sm, --bk-control-md, --bk-control-lg).
+ * @cssprop --bk-calendar-day-gap - Space between cells (default --bk-space-0; in range mode only between weeks, so the range is one band).
+ * @cssprop --bk-calendar-day-radius - Day cell radius (default --bk-radius-sm).
+ * @cssprop --bk-calendar-day-font-size - Day number size (default --bk-text-sm).
+ * @cssprop --bk-calendar-day-hover-bg - Hovered cell background (default --bk-hover).
+ * @cssprop --bk-calendar-day-pressed-bg - Pressed cell background (default --bk-pressed).
+ * @cssprop --bk-calendar-day-muted-fg - Days of the neighbouring months (default --bk-text-muted).
+ * @cssprop --bk-calendar-day-selected-bg - Selected day background, also the start and end of a range (default --bk-accent-solid).
+ * @cssprop --bk-calendar-day-selected-fg - Selected day text (default --bk-on-accent).
+ * @cssprop --bk-calendar-day-selected-hover-bg - Selected day background on hover (default --bk-accent-hover).
+ * @cssprop --bk-calendar-day-selected-pressed-bg - Selected day background while pressed (default --bk-accent-active).
+ * @cssprop --bk-calendar-range-bg - Background of the days between start and end (default --bk-accent-soft).
+ * @cssprop --bk-calendar-range-fg - Text of the days between start and end (default --bk-text).
+ * @cssprop --bk-calendar-range-preview-bg - Background of the previewed days while the end is open (default --bk-accent-soft, like the chosen range; the preview ring tells them apart).
+ * @cssprop --bk-calendar-range-preview-ring - Ring of the previewed end day (default --bk-accent-solid).
+ * @cssprop --bk-calendar-today-fg - Today's text colour (default --bk-accent-text).
+ * @cssprop --bk-calendar-today-ring - Today's ring colour (default --bk-accent-solid).
+ * @cssprop --bk-calendar-mark-size - Size of the dot of a marked day and of the legend dot (default --bk-space-1).
+ * @cssprop --bk-calendar-legend-gap - Space between the months and the legend, and between legend entries (default --bk-space-2).
+ * @cssprop --bk-calendar-legend-color - Legend text colour (default --bk-text-muted).
+ * @cssprop --bk-calendar-legend-font-size - Legend text size (default --bk-text-xs).
+ * @cssprop --bk-calendar-slide-duration - Length of the slide when the page changes (default --bk-duration).
+ * @cssprop --bk-calendar-disabled-opacity - Opacity of out-of-range cells (default --bk-disabled-opacity).
+ * @fires {CustomEvent<CalendarSelectDetail>} select - A day (or a preset) was picked; `detail.value` (ISO), in range mode also `detail.start`/`detail.end`. Bubbles; cancelable: `preventDefault()` keeps the selection.
+ * @fires {Event} change - The selection changed by a pick: `value`, or in range mode a complete range.
+ * @keyboard ←, → - The previous or next day; the arrows follow the writing direction.
+ * @keyboard ↑, ↓ - The same day a week before or after.
+ * @keyboard Home, End - The start or end of the week.
+ * @keyboard PageUp, PageDown - The previous or next month (with Shift: year).
+ * @keyboard Enter, Space - Pick the focused day.
+ * @a11y WAI-ARIA APG date grid: the days are a `grid` with one day in the tab order. The buttons for the previous and next month are native buttons, and a live region says the month that shows.
+ */
+export class BkCalendar extends LitElement {
+    static properties = {
+        value: { noAccessor: true },
+        startValue: { attribute: "start-value", noAccessor: true },
+        endValue: { attribute: "end-value", noAccessor: true },
+        range: { type: Boolean, reflect: true },
+        months: { type: Number },
+        min: {},
+        max: {},
+        isDateDisabled: { attribute: false },
+        dayInfo: { attribute: false },
+        legend: { type: Boolean, reflect: true },
+        locale: {},
+        firstDay: { type: Number, attribute: "first-day" },
+        weekNumbers: { type: Boolean, attribute: "week-numbers", reflect: true },
+        selection: { reflect: true },
+        values: { converter: { fromAttribute: (v) => (v ? v.split(/[\s,]+/).filter(Boolean) : []) } },
+        size: { reflect: true },
+        disabled: { type: Boolean, reflect: true },
+        view: { state: true },
+        focusDate: { state: true },
+        pageStart: { state: true },
+        previewDate: { state: true },
+        announcement: { state: true },
+        slide: { state: true },
+    };
+    _value = "";
+    _start = "";
+    _end = "";
+    /** The marks in the months of the last render, by legend key (tone and label). */
+    marks = new Map();
+    /** A finger or pen drag in progress: where it began. */
+    swipe;
+    focusPending = false;
+    focusForced = false;
+    focusOptions;
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    constructor() {
+        super();
+        this.range = false;
+        this.weekNumbers = false;
+        this.selection = "single";
+        this.values = [];
+        this.months = 1;
+        this.size = "md";
+        this.disabled = false;
+        this.view = "days";
+        this.focusDate = todayIso();
+        this.pageStart = "";
+        this.previewDate = "";
+        this.announcement = "";
+        this.slide = "";
+        this.legend = false;
+    }
+    /** The selected day as ISO `yyyy-mm-dd`, or "". The calendar ignores invalid dates, like a native date input. */
+    get value() {
+        return this._value;
+    }
+    set value(v) {
+        const old = this._value;
+        this._value = validIso(v) ?? "";
+        if (this._value && this._value !== old && !this.range)
+            this.focusDate = this.clamp(this._value);
+        this.requestUpdate("value", old);
+    }
+    /** Range mode: the first day of the range, ISO `yyyy-mm-dd`, or "". */
+    get startValue() {
+        return this._start;
+    }
+    set startValue(v) {
+        const old = this._start;
+        this._start = validIso(v) ?? "";
+        if (this._start && this._start !== old)
+            this.focusDate = this.clamp(this._start);
+        this.requestUpdate("startValue", old);
+    }
+    /** Range mode: the last day of the range, ISO `yyyy-mm-dd`, or "" while the end is open. */
+    get endValue() {
+        return this._end;
+    }
+    set endValue(v) {
+        const old = this._end;
+        this._end = validIso(v) ?? "";
+        this.requestUpdate("endValue", old);
+    }
+    static styles = [base, srOnly, css `
+    :host {
+      display: inline-block; vertical-align: top;
+      color: var(--bk-calendar-fg, var(--bk-text)); font-size: var(--bk-type-body);
+      --_bk-calendar-size-day: var(--bk-control-md);
+      --_bk-calendar-day: var(--bk-calendar-day-size, var(--_bk-calendar-size-day));
+      --_bk-calendar-gap: var(--bk-calendar-day-gap, var(--bk-space-0));
+      --_bk-calendar-radius: var(--bk-calendar-day-radius, var(--bk-radius-sm));
+    }
+    :host([size="sm"]) { --_bk-calendar-size-day: var(--bk-control-sm); }
+    :host([size="lg"]) { --_bk-calendar-size-day: var(--bk-control-lg); }
+    :host([disabled]) { opacity: var(--bk-disabled-opacity); }
+    :host([disabled]) .header, :host([disabled]) [role="grid"], :host([disabled]) .presets { pointer-events: none; }
+
+    button { font: inherit; color: inherit; margin: 0; -webkit-tap-highlight-color: transparent; }
+    button:focus, .cell:focus { outline: none; }
+    button:focus-visible, .cell:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+
+    /* Presets and months wrap below each other where there is no room. */
+    .layout, .pages { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--bk-calendar-month-gap, var(--bk-space-components)); }
+    .pages { touch-action: pan-y; }
+    .pages.slide-next { --_bk-calendar-slide-from: var(--bk-space-6); }
+    .pages.slide-prev { --_bk-calendar-slide-from: calc(-1 * var(--bk-space-6)); }
+    :host(:dir(rtl)) .pages.slide-next { --_bk-calendar-slide-from: calc(-1 * var(--bk-space-6)); }
+    :host(:dir(rtl)) .pages.slide-prev { --_bk-calendar-slide-from: var(--bk-space-6); }
+    .pages.slide-next, .pages.slide-prev { animation: bk-calendar-slide var(--bk-calendar-slide-duration, var(--bk-duration)) var(--bk-ease-enter, ease-out); }
+    @keyframes bk-calendar-slide { from { opacity: 0; translate: var(--_bk-calendar-slide-from) 0; } }
+    @media (prefers-reduced-motion: reduce) { .pages.slide-next, .pages.slide-prev { animation: none; } }
+    .presets { display: flex; flex-direction: column; align-items: stretch; gap: var(--bk-calendar-presets-gap, var(--bk-space-1)); }
+
+    .header { display: flex; align-items: center; gap: var(--bk-space-1); margin-block-end: var(--bk-calendar-header-gap, var(--bk-space-2)); }
+    .title { flex: 1; margin: 0; display: flex; justify-content: center; font: inherit; }
+    .heading, .nav {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--bk-space-1);
+      min-block-size: var(--bk-control-sm); padding: 0 var(--bk-space-2); border: 0; cursor: pointer;
+      border-radius: var(--bk-radius-sm); background: none;
+      transition: background-color var(--bk-duration-fast);
+    }
+    .heading {
+      font-size: var(--bk-calendar-heading-size, var(--bk-text-md)); font-weight: var(--bk-weight-semibold);
+      white-space: nowrap; --bk-icon-size: var(--bk-icon-sm);
+    }
+    .heading.text { cursor: default; }
+    .heading bk-icon { color: var(--bk-text-muted); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
+    .heading[aria-pressed="true"] bk-icon { rotate: 180deg; }
+    .nav, .nav-space { flex: none; inline-size: var(--bk-control-sm); padding: 0; color: var(--bk-text-muted); --bk-icon-size: var(--bk-icon-md); }
+    @media (hover: hover) {
+      button.heading:hover, .nav:hover { background: var(--bk-calendar-day-hover-bg, var(--bk-hover)); color: var(--bk-calendar-fg, var(--bk-text)); }
+    }
+    button.heading:active, .nav:active { background: var(--bk-calendar-day-pressed-bg, var(--bk-pressed)); }
+    :host(:dir(rtl)) .nav bk-icon { scale: -1 1; }
+
+    [role="grid"] { display: grid; gap: var(--_bk-calendar-gap); inline-size: calc(7 * var(--_bk-calendar-day) + 6 * var(--_bk-calendar-gap)); }
+    [role="row"] { display: grid; grid-template-columns: repeat(var(--_bk-calendar-cols, 7), 1fr); gap: var(--_bk-calendar-gap); }
+    /* A range is one band: no space between the days of a week. */
+    :host([range]) .days [role="row"] { column-gap: 0; }
+    /* Month and year grids fill the height of the day grid, so the calendar never jumps. */
+    .months, .years {
+      --_bk-calendar-cols: 3; align-content: center; row-gap: var(--bk-space-3);
+      block-size: calc(var(--bk-control-sm) + 6 * var(--_bk-calendar-day) + 6 * var(--_bk-calendar-gap));
+    }
+    [role="columnheader"] {
+      display: grid; place-items: center; block-size: var(--bk-control-sm); font-size: var(--bk-text-xs);
+      font-weight: var(--bk-weight-medium); color: var(--bk-calendar-weekday-color, var(--bk-text-muted));
+      text-transform: capitalize;
+    }
+    /* Week numbers: a first column of row headers (spans, so the day cells stay the first and last div of a row). */
+    .weeks { --_bk-calendar-wn: var(--bk-calendar-week-width, var(--bk-control-sm)); inline-size: calc(var(--_bk-calendar-wn) + var(--_bk-calendar-gap) + 7 * var(--_bk-calendar-day) + 6 * var(--_bk-calendar-gap)); }
+    .weeks [role="row"] { grid-template-columns: var(--_bk-calendar-wn) repeat(7, 1fr); }
+    .week-no { display: grid; place-items: center; block-size: var(--_bk-calendar-day); font-size: var(--bk-calendar-week-size, var(--bk-text-xs)); font-variant-numeric: tabular-nums; color: var(--bk-calendar-week-color, var(--bk-text-muted)); }
+    .week-head { color: var(--bk-calendar-week-color, var(--bk-text-muted)); }
+    .cell, .blank { block-size: var(--_bk-calendar-day); min-inline-size: var(--_bk-calendar-day); }
+    .cell {
+      position: relative; display: grid; place-items: center;
+      border-radius: var(--_bk-calendar-radius); cursor: pointer; user-select: none;
+      font-size: var(--bk-calendar-day-font-size, var(--bk-text-sm)); font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
+    }
+    /* The mark is a dot under the day number; on a selected day it takes the text colour of the day. */
+    .mark {
+      position: absolute; inset-block-end: var(--bk-space-0); inset-inline-start: 50%; translate: -50% 0;
+      inline-size: var(--bk-calendar-mark-size, var(--bk-space-1)); block-size: var(--bk-calendar-mark-size, var(--bk-space-1));
+      border-radius: 50%; background: var(--_bk-calendar-mark, var(--bk-neutral-solid)); pointer-events: none;
+    }
+    :host(:dir(rtl)) .mark { translate: 50% 0; }
+    .cell[aria-selected="true"] .mark { background: currentColor; }
+    .mark.neutral { --_bk-calendar-mark: var(--bk-neutral-solid); } .mark.accent { --_bk-calendar-mark: var(--bk-accent-solid); }
+    .mark.info { --_bk-calendar-mark: var(--bk-info-solid); } .mark.success { --_bk-calendar-mark: var(--bk-success-solid); }
+    .mark.warning { --_bk-calendar-mark: var(--bk-warning-solid); } .mark.danger { --_bk-calendar-mark: var(--bk-danger-solid); }
+    .mark.attention { --_bk-calendar-mark: var(--bk-attention-solid); }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: var(--bk-calendar-legend-gap, var(--bk-space-2)) var(--bk-space-3); margin: 0; padding: 0; list-style: none;
+      margin-block-start: var(--bk-calendar-legend-gap, var(--bk-space-2));
+      color: var(--bk-calendar-legend-color, var(--bk-text-muted)); font-size: var(--bk-calendar-legend-font-size, var(--bk-text-xs));
+    }
+    .legend li { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); }
+    .legend .mark { position: static; translate: none; flex: none; }
+    .months .cell, .years .cell { block-size: calc(var(--_bk-calendar-day) + var(--bk-space-1)); text-transform: capitalize; }
+    @media (hover: hover) { .cell:not([aria-disabled="true"]):hover { background: var(--bk-calendar-day-hover-bg, var(--bk-hover)); } }
+    .cell:not([aria-disabled="true"]):not([aria-selected="true"]):active { background: var(--bk-calendar-day-pressed-bg, var(--bk-pressed)); }
+    .cell.muted { color: var(--bk-calendar-day-muted-fg, var(--bk-text-muted)); }
+    .cell[aria-current] {
+      color: var(--bk-calendar-today-fg, var(--bk-accent-text)); font-weight: var(--bk-weight-semibold);
+      box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-calendar-today-ring, var(--bk-accent-solid));
+    }
+    .cell[aria-selected="true"] {
+      background: var(--bk-calendar-day-selected-bg, var(--bk-accent-solid)); color: var(--bk-calendar-day-selected-fg, var(--bk-on-accent));
+      font-weight: var(--bk-weight-semibold); box-shadow: none;
+    }
+    @media (hover: hover) { .cell[aria-selected="true"]:hover { background: var(--bk-calendar-day-selected-hover-bg, var(--bk-accent-hover)); } }
+    .cell[aria-selected="true"]:active { background: var(--bk-calendar-day-selected-pressed-bg, var(--bk-accent-active)); }
+
+    /* Range: solid ends, a soft band between them; square where the band continues. */
+    .cell.in-range {
+      --_bk-calendar-band: var(--bk-calendar-range-bg, var(--bk-accent-soft));
+      background: var(--_bk-calendar-band); color: var(--bk-calendar-range-fg, var(--bk-text)); font-weight: inherit; border-radius: 0;
+    }
+    .cell.in-range.preview { --_bk-calendar-band: var(--bk-calendar-range-preview-bg, var(--bk-accent-soft)); }
+    .cell.in-range[aria-current] {
+      color: var(--bk-calendar-today-fg, var(--bk-accent-text)); font-weight: var(--bk-weight-semibold);
+      box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-calendar-today-ring, var(--bk-accent-solid));
+    }
+    @media (hover: hover) {
+      .cell.in-range:hover { background: linear-gradient(var(--bk-calendar-day-hover-bg, var(--bk-hover)) 0 0) var(--_bk-calendar-band); }
+    }
+    .cell.in-range:active { background: linear-gradient(var(--bk-calendar-day-pressed-bg, var(--bk-pressed)) 0 0) var(--_bk-calendar-band); }
+    .cell.preview.range-end:not([aria-selected="true"]), .cell.preview.range-start:not([aria-selected="true"]) {
+      box-shadow: inset 0 0 0 var(--bk-border-width) var(--bk-calendar-range-preview-ring, var(--bk-accent-solid));
+    }
+    .cell.range-start:not(.range-end) { border-start-end-radius: 0; border-end-end-radius: 0; }
+    .cell.range-end:not(.range-start) { border-start-start-radius: 0; border-end-start-radius: 0; }
+    [role="row"] > .cell.in-range:first-of-type, [role="row"] > .cell.range-end:first-of-type, .cell.month-first:is(.in-range, .range-end) {
+      border-start-start-radius: var(--_bk-calendar-radius); border-end-start-radius: var(--_bk-calendar-radius);
+    }
+    [role="row"] > .cell.in-range:last-of-type, [role="row"] > .cell.range-start:last-of-type, .cell.month-last:is(.in-range, .range-start) {
+      border-start-end-radius: var(--_bk-calendar-radius); border-end-end-radius: var(--_bk-calendar-radius);
+    }
+
+    .cell[aria-disabled="true"] { opacity: var(--bk-calendar-disabled-opacity, var(--bk-disabled-opacity)); cursor: not-allowed; background: none; }
+    .cell.in-range[aria-disabled="true"] { background: var(--_bk-calendar-band); }
+
+    @media (forced-colors: active) {
+      .cell[aria-current] { box-shadow: none; outline: var(--bk-border-width) solid CanvasText; outline-offset: -1px; }
+      .cell[aria-selected="true"], .cell.in-range[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+      .cell.preview { outline: var(--bk-border-width) dashed CanvasText; outline-offset: -1px; }
+      .cell[aria-disabled="true"] { color: GrayText; opacity: 1; }
+      .cell:focus-visible, button:focus-visible { outline: 2px solid Highlight; }
+      .mark { background: CanvasText; forced-color-adjust: none; }
+      .cell[aria-selected="true"] .mark { background: HighlightText; }
+    }
+  `];
+    /* ---------- public ---------- */
+    /** Shows the month of the selection (else today) in the day view, as on opening a fresh calendar. */
+    reset() {
+        this.view = "days";
+        this.focusDate = this.clamp((this.range ? this._start : this.multiple ? this.values[0] : this._value) || todayIso());
+        this.pageStart = "";
+        this.previewDate = "";
+    }
+    /** Focuses the Tab-stop cell (the selected day, else today, kept within min/max). */
+    focus(options) {
+        this.focusPending = true;
+        this.focusForced = true;
+        this.focusOptions = options;
+        this.requestUpdate();
+    }
+    /** The focusable parts in Tab order (presets, header buttons, then the grid's Tab stop), for hosts that keep Tab inside. */
+    get tabStops() {
+        const slot = this.renderRoot?.querySelector('slot[name="presets"]');
+        const presets = (slot?.assignedElements({ flatten: true }) ?? [])
+            .flatMap((el) => [el, ...el.querySelectorAll(FOCUSABLE)])
+            .filter((el) => el instanceof HTMLElement && el.matches(FOCUSABLE) && !el.matches(":disabled, [disabled]"));
+        return [...presets, ...(this.renderRoot?.querySelectorAll('.header button, .cell[tabindex="0"]') ?? [])];
+    }
+    /* ---------- lifecycle ---------- */
+    get monthCount() {
+        return Math.max(1, Math.min(12, Math.floor(this.months) || 1));
+    }
+    /** Multiple days mode (`range` wins). */
+    get multiple() {
+        return this.selection === "multiple" && !this.range;
+    }
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        if (changed.has("values")) {
+            const clean = [...new Set((this.values ?? []).map((v) => validIso(v)).filter((v) => !!v))].sort();
+            if (clean.length !== this.values.length || clean.some((v, i) => v !== this.values[i]))
+                this.values = clean;
+            // Days that arrive in an empty calendar show their month.
+            if (clean.length && this.multiple && !changed.get("values")?.length)
+                this.focusDate = this.clamp(clean[0]);
+        }
+        // The visible months always contain the focused day; they move as little as possible.
+        const month = `${this.focusDate.slice(0, 7)}-01`;
+        const n = this.monthCount;
+        if (!this.pageStart || month < this.pageStart)
+            this.pageStart = month;
+        else if (month > addMonths(this.pageStart, n - 1))
+            this.pageStart = addMonths(month, 1 - n);
+        if (n > 1 && this.view !== "days")
+            this.view = "days";
+    }
+    updated(changed) {
+        super.updated(changed);
+        if (this.focusPending) {
+            // Keyboard and pointer moves keep focus on the new cell, but never pull it back once it left
+            // (a picker that closes on a pick has moved it to its text field already).
+            if (this.focusForced || this.matches(":focus-within"))
+                this.renderRoot.querySelector('.cell[tabindex="0"]')?.focus(this.focusOptions);
+            this.focusPending = false;
+            this.focusForced = false;
+            this.focusOptions = undefined;
+        }
+    }
+    /* ---------- locale ---------- */
+    get loc() {
+        return dateLocaleData(this.locale || this.i18n.locale);
+    }
+    /** Translates a catalog key in `locale` when set, else in the inherited language. */
+    tr(key, params) {
+        return this.locale ? translate(this.locale, key, params) : this.i18n.t(key, params);
+    }
+    get weekStart() {
+        const f = this.firstDay;
+        return typeof f === "number" && f >= 0 && f <= 7 ? f % 7 : this.loc.firstDay;
+    }
+    /* ---------- navigation ---------- */
+    inRange(iso) {
+        const min = validIso(this.min), max = validIso(this.max);
+        return (!min || iso >= min) && (!max || iso <= max);
+    }
+    /** In min/max and not refused by isDateDisabled. */
+    selectable(iso) {
+        return this.inRange(iso) && !this.isDateDisabled?.(iso);
+    }
+    clamp(iso) {
+        const min = validIso(this.min), max = validIso(this.max);
+        if (min && iso < min)
+            return min;
+        if (max && iso > max)
+            return max;
+        return iso;
+    }
+    moveFocus(iso) {
+        this.focusDate = this.clamp(iso);
+        this.focusPending = true;
+    }
+    /** True while a range has a start and waits for its end. */
+    get pending() {
+        return this.range && !!this._start && !this._end;
+    }
+    pick(iso) {
+        if (this.disabled || !this.selectable(iso))
+            return;
+        this.moveFocus(iso);
+        if (this.range) {
+            const s = this._start;
+            const [start, end] = !this.pending ? [iso, ""] : iso < s ? [iso, s] : [s, iso];
+            this.applyRange(iso, start, end);
+            return;
+        }
+        if (this.multiple) {
+            const next = this.values.includes(iso) ? this.values.filter((v) => v !== iso) : [...this.values, iso].sort();
+            if (!emitDetail(this, "select", { value: iso, values: next }, true))
+                return;
+            this.values = next;
+            emit(this, "change");
+            return;
+        }
+        if (!emitDetail(this, "select", { value: iso }, true))
+            return;
+        const changed = iso !== this._value;
+        this.value = iso;
+        if (changed)
+            emit(this, "change");
+    }
+    /** Range mode: fires select, then sets the range, announces it and fires change once it is complete. */
+    applyRange(value, start, end) {
+        if (!emitDetail(this, "select", { value, start, end }, true))
+            return;
+        const changed = start !== this._start || end !== this._end;
+        const old = [this._start, this._end];
+        this._start = start;
+        this._end = end;
+        this.requestUpdate("startValue", old[0]);
+        this.requestUpdate("endValue", old[1]);
+        this.previewDate = "";
+        const long = this.loc.long;
+        this.announcement = end ? this.tr("rangeChosen", { range: long.formatRange(utc(start), utc(end)) })
+            : this.tr("rangeStartChosen", { date: long.format(utc(start)) });
+        if (changed && end)
+            emit(this, "change");
+    }
+    onPresetClick(e) {
+        if (this.disabled)
+            return;
+        const preset = e.composedPath().find((n) => n instanceof HTMLElement && n.matches("[data-start], [data-value]"));
+        if (!preset || preset.matches(":disabled, [disabled]"))
+            return;
+        if (this.range) {
+            const a = validIso(preset.dataset.start), b = validIso(preset.dataset.end) ?? a;
+            if (!a || !b)
+                return;
+            const [start, end] = a <= b ? [a, b] : [b, a];
+            this.applyRange(start, start, end);
+            this.focusDate = this.clamp(start);
+            this.pageStart = "";
+        }
+        else {
+            const v = validIso(preset.dataset.value);
+            if (!v || !emitDetail(this, "select", { value: v }, true))
+                return;
+            const changed = v !== this._value;
+            this.value = v;
+            if (changed)
+                emit(this, "change");
+        }
+    }
+    /** Shifts the visible page: a month, a year or twelve years depending on the view. */
+    page(dir) {
+        this.slide = dir === 1 ? "next" : "prev";
+        if (this.view === "days") {
+            this.pageStart = addMonths(this.pageStart, dir);
+            this.focusDate = this.clamp(addMonths(this.focusDate, dir));
+            return;
+        }
+        const months = this.view === "months" ? 12 : 144;
+        this.focusDate = this.clamp(addMonths(this.focusDate, dir * months));
+    }
+    onHeadingClick() {
+        this.view = this.view === "days" ? "months" : this.view === "months" ? "years" : "days";
+        this.focusPending = true;
+        this.focusForced = true;
+    }
+    onCellActivate(key) {
+        if (this.view === "days")
+            return this.pick(key);
+        const { m, d } = dateParts(this.focusDate);
+        this.focusForced = true; // the focused cell goes away with its grid
+        if (this.view === "months") {
+            const [y, mo] = key.split("-").map(Number);
+            this.moveFocus(toIso(y, mo, Math.min(d, daysIn(y, mo))));
+            this.view = "days";
+        }
+        else {
+            const y = +key;
+            this.moveFocus(toIso(y, m, Math.min(d, daysIn(y, m))));
+            this.view = "months";
+        }
+    }
+    onGridClick(e) {
+        const cell = e.target.closest(".cell");
+        if (!cell || cell.getAttribute("aria-disabled") === "true" || this.disabled)
+            return;
+        this.onCellActivate(cell.dataset.key);
+    }
+    onPointerOver(e) {
+        if (!this.pending || this.disabled || this.view !== "days")
+            return;
+        const cell = e.target.closest(".cell");
+        if (cell && cell.getAttribute("aria-disabled") !== "true")
+            this.previewDate = cell.dataset.key;
+    }
+    onSwipeStart(e) {
+        if (this.disabled || e.pointerType === "mouse" || !e.isPrimary)
+            return;
+        this.swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    }
+    onSwipeEnd(e) {
+        const s = this.swipe;
+        this.swipe = undefined;
+        if (!s || s.id !== e.pointerId || e.type === "pointercancel")
+            return;
+        const dx = e.clientX - s.x, dy = e.clientY - s.y;
+        // A swipe is mostly horizontal and covers a fifth of the width at least; a tap or a scroll does not count.
+        const width = this.renderRoot.querySelector(".pages")?.getBoundingClientRect().width ?? 0;
+        if (Math.abs(dx) < width / 5 || Math.abs(dx) < 2 * Math.abs(dy))
+            return;
+        const rtl = this.matches(":dir(rtl)");
+        this.page((dx < 0) !== rtl ? 1 : -1);
+    }
+    onPointerLeave() {
+        if (this.previewDate)
+            this.previewDate = this.pending && this.matches(":focus-within") ? this.focusDate : "";
+    }
+    onGridKeydown(e) {
+        if (this.disabled)
+            return;
+        const f = this.focusDate;
+        const rtl = this.matches(":dir(rtl)") ? -1 : 1;
+        const view = this.view;
+        const { y, m } = dateParts(f);
+        let next;
+        switch (e.key) {
+            case "ArrowLeft":
+            case "ArrowRight": {
+                const dir = (e.key === "ArrowRight" ? 1 : -1) * rtl;
+                next = view === "days" ? addDays(f, dir) : addMonths(f, dir * (view === "months" ? 1 : 12));
+                break;
+            }
+            case "ArrowUp":
+            case "ArrowDown": {
+                const dir = e.key === "ArrowDown" ? 1 : -1;
+                next = view === "days" ? addDays(f, dir * 7) : addMonths(f, dir * (view === "months" ? 3 : 36));
+                break;
+            }
+            case "Home":
+            case "End": {
+                const end = e.key === "End";
+                if (view === "days") {
+                    const offset = (weekday(f) - this.weekStart + 7) % 7;
+                    next = addDays(f, end ? 6 - offset : -offset);
+                }
+                else if (view === "months") {
+                    const col = (m - 1) % 3;
+                    next = addMonths(f, end ? 2 - col : -col);
+                }
+                else {
+                    const col = (y - this.yearPageStart(y)) % 3;
+                    next = addMonths(f, (end ? 2 - col : -col) * 12);
+                }
+                break;
+            }
+            case "PageUp":
+            case "PageDown": {
+                const dir = e.key === "PageDown" ? 1 : -1;
+                const months = view === "days" ? (e.shiftKey ? 12 : 1) : view === "months" ? 12 : 144;
+                next = addMonths(f, dir * months);
+                break;
+            }
+            case "Enter":
+            case " ":
+                e.preventDefault();
+                if (this.inRange(f) || view !== "days")
+                    this.onCellActivate(this.cellKey(f));
+                return;
+            default:
+                return;
+        }
+        e.preventDefault();
+        this.moveFocus(next);
+        this.focusForced = true; // paging can replace the focused cell
+        if (this.pending && view === "days")
+            this.previewDate = this.focusDate;
+    }
+    cellKey(iso) {
+        return this.view === "days" ? iso : this.view === "months" ? iso.slice(0, 7) : String(dateParts(iso).y);
+    }
+    yearPageStart(y) {
+        return Math.max(1, Math.floor(y / 12) * 12);
+    }
+    /* ---------- rendering ---------- */
+    renderCell(key, text, label, o) {
+        const focused = !this.disabled && key === this.cellKey(this.focusDate);
+        return html `<div role="gridcell" part="day" class="cell ${o.cls ?? ""}" data-key=${key}
+        tabindex=${focused ? "0" : "-1"} aria-label=${ifDefined(label)} aria-selected=${o.selected ? "true" : "false"}
+        aria-current=${ifDefined(o.current ? "date" : undefined)} aria-disabled=${ifDefined(o.disabled ? "true" : undefined)}><span aria-hidden=${ifDefined(label ? "true" : undefined)}>${text}</span>${o.mark ? html `<span class="mark ${o.mark}" part="mark" aria-hidden="true"></span>` : nothing}</div>`;
+    }
+    /** The range to draw: [low, high, preview?], or [] without a start. */
+    band() {
+        const s = this._start, e = this._end;
+        if (!this.range || !s)
+            return [];
+        if (e)
+            return s <= e ? [s, e, false] : [e, s, false];
+        const p = this.previewDate;
+        if (p && p !== s)
+            return p < s ? [p, s, true] : [s, p, true];
+        return [s, s, false];
+    }
+    renderDays(first, multi) {
+        const loc = this.loc;
+        const { y, m } = dateParts(first);
+        const start = addDays(first, -((weekday(first) - this.weekStart + 7) % 7));
+        const today = todayIso();
+        const [lo, hi, preview] = this.band();
+        const committed = this.range && !!this._end;
+        const weeks = this.weekNumbers;
+        const header = weeks ? [html `<div role="columnheader" class="week-head"><span aria-hidden="true">${this.tr("weekNumber")}</span><span class="sr-only">${this.tr("week")}</span></div>`] : [];
+        for (let i = 0; i < 7; i++) {
+            const d = utc(addDays(start, i));
+            header.push(html `<div role="columnheader"><span aria-hidden="true">${loc.weekdayHead.format(d).replace(/\.$/, "")}</span><span class="sr-only">${loc.weekdayLong.format(d)}</span></div>`);
+        }
+        const last = daysIn(y, m);
+        const rows = [];
+        let day = start;
+        for (let w = 0; w < 6; w++) {
+            const cells = [];
+            // The week number is the ISO week of the Thursday of the row; a row without a day of this month (several months) has none.
+            if (weeks) {
+                const thursday = addDays(day, (4 - this.weekStart + 7) % 7);
+                const shown = !multi || [0, 1, 2, 3, 4, 5, 6].some((i) => dateParts(addDays(day, i)).m === m);
+                const n = isoWeek(thursday);
+                cells.push(shown ? html `<span role="rowheader" class="week-no" part="week"><span aria-hidden="true">${loc.num.format(n)}</span><span class="sr-only">${this.tr("weekNumberOf", { n: loc.num.format(n) })}</span></span>`
+                    : html `<span role="gridcell" class="week-no"></span>`);
+            }
+            for (let i = 0; i < 7; i++) {
+                const { m: dm, d } = dateParts(day);
+                if (multi && dm !== m) {
+                    // Several months: each day exists once, so the neighbours' days stay empty.
+                    cells.push(html `<div role="gridcell" class="blank"></div>`);
+                }
+                else {
+                    let label = loc.full.format(utc(day));
+                    let cls = dm !== m ? "muted" : "";
+                    let selected = this.multiple ? this.values.includes(day) : day === this._value && !this.range;
+                    if (lo && hi) {
+                        if (day === lo)
+                            cls += " range-start";
+                        if (day === hi)
+                            cls += " range-end";
+                        if (day > lo && day < hi)
+                            cls += " in-range";
+                        if (preview && day >= lo && day <= hi)
+                            cls += " preview";
+                        if (multi && d === 1)
+                            cls += " month-first";
+                        if (multi && d === last)
+                            cls += " month-last";
+                        selected = committed ? day >= lo && day <= hi : day === this._start;
+                        if (selected && day === lo)
+                            label += `, ${this.tr("rangeStartDate")}`;
+                        if (selected && day === hi && (committed || lo !== hi))
+                            label += `, ${this.tr("rangeEndDate")}`;
+                    }
+                    const info = this.dayInfo?.(day);
+                    if (info) {
+                        label += `, ${info.label}`;
+                        this.marks.set(`${info.tone}|${info.label}`, info);
+                    }
+                    cells.push(this.renderCell(day, loc.num.format(d), label, {
+                        selected, current: day === today, disabled: !this.selectable(day), cls, mark: info?.tone,
+                    }));
+                }
+                day = addDays(day, 1);
+            }
+            rows.push(html `<div role="row">${cells}</div>`);
+        }
+        return html `<div role="row">${header}</div>${rows}`;
+    }
+    monthInRange(y, m) {
+        const min = validIso(this.min), max = validIso(this.max);
+        return (!min || toIso(y, m, daysIn(y, m)) >= min) && (!max || toIso(y, m, 1) <= max);
+    }
+    renderMonths() {
+        const loc = this.loc;
+        const { y } = dateParts(this.focusDate);
+        const sel = this._value.slice(0, 7);
+        const now = todayIso().slice(0, 7);
+        const rows = [];
+        for (let r = 0; r < 4; r++) {
+            const cells = [];
+            for (let c = 1; c <= 3; c++) {
+                const mo = r * 3 + c;
+                const key = `${pad(y, 4)}-${pad(mo)}`;
+                cells.push(this.renderCell(key, loc.monthLong.format(utc(`${key}-01`)), undefined, {
+                    selected: key === sel, current: key === now, disabled: !this.monthInRange(y, mo),
+                }));
+            }
+            rows.push(html `<div role="row">${cells}</div>`);
+        }
+        return rows;
+    }
+    renderYears() {
+        const { y } = dateParts(this.focusDate);
+        const from = this.yearPageStart(y);
+        const min = validIso(this.min), max = validIso(this.max);
+        const sel = this._value ? dateParts(this._value).y : 0;
+        const now = dateParts(todayIso()).y;
+        const rows = [];
+        for (let r = 0; r < 4; r++) {
+            const cells = [];
+            for (let c = 0; c < 3; c++) {
+                const yr = from + r * 3 + c;
+                const disabled = yr > 9999 || (!!min && yr < dateParts(min).y) || (!!max && yr > dateParts(max).y);
+                cells.push(this.renderCell(String(yr), String(yr), undefined, { selected: yr === sel, current: yr === now, disabled }));
+            }
+            rows.push(html `<div role="row">${cells}</div>`);
+        }
+        return rows;
+    }
+    /** One month (or the month/year grid): its header and its grid. */
+    renderPage(first, index, count) {
+        const view = this.view;
+        const { y } = dateParts(this.focusDate);
+        const from = this.yearPageStart(y);
+        const heading = view === "days" ? this.loc.monthYear.format(utc(first))
+            : view === "months" ? String(y) : `${from} – ${from + 11}`;
+        const [prev, next] = view === "days" ? [this.tr("previousMonth"), this.tr("nextMonth")]
+            : view === "months" ? [this.tr("previousYear"), this.tr("nextYear")]
+                : [this.tr("previousYears"), this.tr("nextYears")];
+        const hint = view === "years" ? undefined : this.tr("selectMonthYear");
+        const off = this.disabled ? "-1" : undefined;
+        const id = index ? `heading-${index}` : "heading";
+        const space = html `<span class="nav-space" aria-hidden="true"></span>`;
+        return html `<div class="page">
+      <div class="header" part="header">
+        ${index === 0 ? html `<button type="button" class="nav" part="nav" tabindex=${ifDefined(off)} aria-label=${prev} @click=${() => this.page(-1)}><bk-icon name="chevron-left"></bk-icon></button>` : space}
+        <h2 class="title">${count === 1
+            ? html `<button type="button" class="heading" part="heading" id=${id} tabindex=${ifDefined(off)} aria-pressed=${view === "days" ? "false" : "true"}
+              aria-label=${hint ? `${heading}, ${hint}` : heading} @click=${this.onHeadingClick}>${heading}<bk-icon name="chevron-down"></bk-icon></button>`
+            : html `<span class="heading text" part="heading" id=${id}>${heading}</span>`}</h2>
+        ${index === count - 1 ? html `<button type="button" class="nav" part="nav" tabindex=${ifDefined(off)} aria-label=${next} @click=${() => this.page(1)}><bk-icon name="chevron-right"></bk-icon></button>` : space}
+      </div>
+      <div role="grid" part="grid" class=${view === "days" && this.weekNumbers ? "days weeks" : view} aria-labelledby=${id} aria-multiselectable=${ifDefined(this.multiple ? "true" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
+          @click=${this.onGridClick} @keydown=${this.onGridKeydown}>
+        ${view === "days" ? this.renderDays(first, count > 1) : view === "months" ? this.renderMonths() : this.renderYears()}
+      </div>
+    </div>`;
+    }
+    render() {
+        const n = this.view === "days" ? this.monthCount : 1;
+        const pages = Array.from({ length: n }, (_, i) => addMonths(this.pageStart, i));
+        const loc = this.loc;
+        const { y } = dateParts(this.focusDate);
+        const from = this.yearPageStart(y);
+        const live = this.view === "months" ? String(y) : this.view === "years" ? `${from} – ${from + 11}`
+            : n > 1 ? loc.monthYear.formatRange(utc(pages[0]), utc(pages[n - 1])) : loc.monthYear.format(utc(pages[0]));
+        this.marks = new Map();
+        const pageHtml = pages.map((first, i) => this.renderPage(first, i, n));
+        const slide = this.slide;
+        return html `<div class="layout">
+        <div class="presets" part="presets" ?hidden=${!this.slots.has("presets")} @click=${this.onPresetClick}><slot name="presets"></slot></div>
+        <div>
+          <div class="pages ${slide ? `slide-${slide}` : ""}" @pointerover=${this.onPointerOver} @pointerleave=${this.onPointerLeave}
+              @pointerdown=${this.onSwipeStart} @pointerup=${this.onSwipeEnd} @pointercancel=${this.onSwipeEnd}
+              @animationend=${(e) => e.target === e.currentTarget && (this.slide = "")}>
+            ${pageHtml}
+          </div>
+          ${this.legend && this.view === "days" && this.marks.size ? html `<ul class="legend" part="legend" aria-label=${this.tr("calendarLegend")}>${[...this.marks.values()].map((m) => html `<li><span class="mark ${m.tone}" part="mark" aria-hidden="true"></span>${m.label}</li>`)}</ul>` : nothing}
+        </div>
+      </div>
+      <div class="sr-only" aria-live="polite">${live}</div>
+      <div class="sr-only" aria-live="polite">${this.announcement}</div>`;
+    }
+}
+define("bk-calendar", BkCalendar);
+//# sourceMappingURL=bk-calendar.js.map

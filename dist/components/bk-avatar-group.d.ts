@@ -1,0 +1,71 @@
+import { LitElement, type PropertyValues } from "lit";
+import "./bk-avatar.js";
+import "./bk-item.js";
+import "./bk-item-group.js";
+import "./bk-popover.js";
+/**
+ * A row of avatars: the people of a team, the people in a document, the people on a call.
+ *
+ * ```html
+ * <bk-avatar-group label="Team" max="3">
+ *   <bk-avatar name="Alex Rivera" status="online"></bk-avatar>
+ *   <bk-avatar name="Mina Okafor"></bk-avatar>
+ *   …
+ * </bk-avatar-group>
+ * ```
+ *
+ * - The avatars overlap; earlier avatars lie on top. `variant="spread"` puts them side by side with a gap.
+ * - `max` shows that many avatars and a "+N" button for the rest. The button opens a list of the hidden
+ *   people (avatar, name and status), so the user can see who they are.
+ * - `label` names the group ("Team"); it is then a `group` for assistive technology.
+ *
+ * i18n keys: `moreCount` (the name of the "+N" button), `morePeople` (the name of the list).
+ *
+ * @slot - `<bk-avatar>` elements.
+ * @csspart more - The "+N" button.
+ * @csspart list - The list of the hidden people in the popover.
+ * @cssprop --bk-avatar-group-overlap - Negative start margin that makes avatars overlap (default 15% of the size of the avatars).
+ * @cssprop --bk-avatar-group-gap - Space between the avatars of `variant="spread"` (default --bk-space-1).
+ * @cssprop --bk-avatar-group-more-bg - Background of the "+N" button (default --bk-surface-3).
+ * @cssprop --bk-avatar-group-more-fg - Text colour of the "+N" button (default --bk-text-muted).
+ *
+ * @a11y With `label` the row is a `group` with that name; each avatar is an image named by its person and status. The "+N" button names the number ("Show 3 more people") and opens a non-modal dialog with a list of the hidden people.
+ * @tag bk-avatar-group
+ */
+export declare class BkAvatarGroup extends LitElement {
+    static properties: {
+        max: {
+            type: NumberConstructor;
+        };
+        label: {};
+        variant: {
+            reflect: boolean;
+        };
+        hiddenCount: {
+            state: boolean;
+        };
+    };
+    /** Show at most this many avatars, then "+N". */
+    max: number | undefined;
+    /** Name of the group ("Team"). With a name the row is a `group`. */
+    label: string | undefined;
+    /** `stack` (default): the avatars overlap. `spread`: side by side with a gap. */
+    variant: "stack" | "spread";
+    private hiddenCount;
+    private internals;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    private i18n;
+    private avatars;
+    protected willUpdate(changed: PropertyValues): void;
+    private onSlot;
+    /** Hides the avatars beyond `max` and stacks earlier ones on top. */
+    private layout;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-avatar-group": BkAvatarGroup;
+    }
+}
+//# sourceMappingURL=bk-avatar-group.d.ts.map

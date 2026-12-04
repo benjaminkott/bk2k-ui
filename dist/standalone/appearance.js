@@ -1,0 +1,1 @@
+export { t as APPEARANCE_CHANGE_EVENT, n as PALETTE_STORAGE_KEY, r as TEXT_SCALE_STORAGE_KEY, l as THEME_CHANGE_EVENT, u as THEME_STORAGE_KEY, d as applyWithTransition, i as getPalette, a as getTextScale, f as getTheme, o as initAppearance, p as initTheme, m as resolvedTheme, s as setPalette, c as setTextScale, h as setTheme } from "./chunks/appearance-EvhysVwL.js";

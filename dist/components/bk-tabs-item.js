@@ -1,0 +1,147 @@
+import { css, html } from "lit";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { LocalizeController } from "../i18n.js";
+import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
+import "./bk-icon.js";
+import { lightDom } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/close.js";
+/**
+ * One tab of a `<bk-tabs>`. Only meaningful as a direct child of `<bk-tabs>`, which wires up its
+ * role, `aria-selected`, `aria-controls`, roving `tabindex` and `selected` state.
+ *
+ * With `href` the tab renders a real link (router-driven tabs): no tab panel is needed, the
+ * selected link gets `aria-current="page"`.
+ *
+ * `removable` adds a close button. It fires a `remove` event that bubbles, is composed and cancelable; the
+ * Delete key on the focused tab fires it too. Unless an `remove` listener calls `preventDefault()`, the tabs
+ * remove the tab and its panel and select a neighbour. The button is a pointer target only (a tab cannot hold a control): the keyboard has Delete.
+ * The tab says so: `aria-keyshortcuts="Delete"` and the description "Press Delete to close".
+ *
+ * Styled by the `--bk-tabs-*` tokens documented on `<bk-tabs>`.
+ *
+ * i18n keys: `tabClose` (name of the close button; `close-label` overrides it), `tabCloseHint`
+ * (description of a removable tab).
+ *
+ * @slot - Label.
+ * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
+ * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
+ * @csspart base - The tab box (a `<span>`, or an `<a>` with `href`).
+ * @csspart count - The count badge.
+ * @csspart close - The close button of a `removable` tab.
+ * @cssprop --bk-tabs-close-size - Size of the close button (default --bk-space-6).
+ * @cssprop --bk-tabs-close-fg - Colour of the close icon (default --bk-text-muted).
+ * @cssprop --bk-tabs-close-hover-bg - Background of the close button on hover (default --bk-hover).
+ * @cssprop --bk-tabs-close-radius - Corner radius of the close button (default --bk-radius-sm).
+ * @fires {CustomEvent<TabRemoveDetail>} remove - When the user closes the tab (close button or Delete). Bubbles, composed, cancelable; `detail` is `{ value }`.
+ *
+ * @tag bk-tabs-item
+ */
+export class BkTabsItem extends ChoiceItem {
+    static properties = {
+        ...ChoiceItem.properties,
+        selected: { type: Boolean, reflect: true },
+        removable: { type: Boolean, reflect: true },
+        closeLabel: { attribute: "close-label" },
+    };
+    i18n = new LocalizeController(this);
+    /** The tab set the Delete hint on its host (and removes only its own). */
+    hinted = false;
+    constructor() {
+        super();
+        this.selected = false;
+        this.removable = false;
+    }
+    /** The text of the tab: its `label` or its content. */
+    get text() {
+        return this.label || lightDom(this)?.textContent?.replace(/\s+/g, " ").trim() || this.value;
+    }
+    /** Asks to remove the tab: fires `remove`. Returns false when a listener cancelled it. */
+    requestRemove() {
+        if (!this.removable || this.disabled)
+            return false;
+        return emitDetail(this, "remove", { value: this.value }, true);
+    }
+    updated(changed) {
+        super.updated(changed);
+        // The host is the tab (bk-tabs sets the role): the Delete key is on it, so is the hint. Every update: the locale can change.
+        const hint = this.removable && !this.href && !this.disabled;
+        if (hint) {
+            this.setAttribute("aria-keyshortcuts", "Delete");
+            const text = this.i18n.t("tabCloseHint");
+            if (this.getAttribute("aria-description") !== text)
+                this.setAttribute("aria-description", text);
+        }
+        else if (this.hinted) {
+            this.removeAttribute("aria-keyshortcuts");
+            this.removeAttribute("aria-description");
+        }
+        this.hinted = hint;
+    }
+    render() {
+        if (!this.removable || this.href)
+            return super.render();
+        const label = this.closeLabel || this.i18n.t("tabClose", { item: this.text });
+        return html `${super.render()}<span class="close" part="close" aria-hidden="true" title=${label}
+      @click=${(e) => { e.stopPropagation(); this.requestRemove(); }}><bk-icon name="close"></bk-icon></span>`;
+    }
+    get current() {
+        return this.selected;
+    }
+    // Size- and variant-dependent values come as private --_bk-tab-* variables from <bk-tabs>.
+    static styles = [...choiceItemStyles, css `
+    :host {
+      flex: none;
+      --_bk-ci-height: var(--_bk-tab-h, var(--bk-control-md));
+      --_bk-ci-min-width: var(--bk-space-6);
+      --_bk-ci-padding: var(--_bk-tab-px, var(--bk-space-3));
+      --_bk-ci-gap: var(--bk-tabs-tab-gap, var(--bk-space-2));
+      --_bk-ci-justify: var(--_bk-tab-justify, center);
+      --_bk-ci-radius: var(--_bk-tab-radius, var(--bk-tabs-tab-radius, var(--bk-radius-sm)));
+      --_bk-ci-font-size: var(--_bk-tab-fs, var(--bk-type-body));
+      --_bk-ci-font-weight: var(--bk-tabs-tab-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      --_bk-ci-icon-size: var(--_bk-tab-icon, var(--bk-control-icon-md));
+      --_bk-ci-icon-color: var(--bk-tabs-tab-icon-color, currentColor);
+      --_bk-ci-fg: var(--bk-tabs-tab-fg, var(--bk-text-muted));
+      --_bk-ci-hover-fg: var(--bk-tabs-tab-hover-fg, var(--bk-text));
+      --_bk-ci-hover-bg: var(--bk-tabs-tab-hover-bg, var(--bk-hover));
+      --_bk-ci-pressed-bg: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed));
+      --_bk-ci-selected-fg: var(--_bk-tab-fg-selected, var(--bk-tabs-tab-selected-fg, var(--bk-text)));
+      --_bk-ci-selected-bg: var(--_bk-tab-bg-selected, transparent);
+      --_bk-ci-count-bg: var(--bk-tabs-count-bg, var(--bk-count-bg));
+      --_bk-ci-count-fg: var(--bk-tabs-count-fg, var(--bk-count-fg));
+      --_bk-ci-count-selected-bg: var(--bk-tabs-count-selected-bg, var(--bk-count-selected-bg));
+      --_bk-ci-count-selected-fg: var(--bk-tabs-count-selected-fg, var(--bk-count-selected-fg));
+    }
+    .icon-only { inline-size: var(--_bk-ci-height); }
+    /* The close button sits at the end of the tab; the label leaves room for it. */
+    :host([removable]) .item { padding-inline-end: calc(var(--bk-tabs-close-size, var(--bk-space-6)) + var(--bk-space-2)); }
+    .close {
+      position: absolute; inset-block: 0; inset-inline-end: var(--bk-space-1); margin-block: auto; padding: 0;
+      display: inline-grid; place-items: center; inline-size: var(--bk-tabs-close-size, var(--bk-space-6)); block-size: var(--bk-tabs-close-size, var(--bk-space-6));
+      border-radius: var(--bk-tabs-close-radius, var(--bk-radius-sm)); background: transparent;
+      color: var(--bk-tabs-close-fg, var(--bk-text-muted)); cursor: pointer; --bk-icon-size: var(--bk-icon-xs);
+      transition: background-color var(--bk-duration-fast), color var(--bk-duration-fast);
+    }
+    @media (hover: hover) { .close:hover { background: var(--bk-tabs-close-hover-bg, var(--bk-hover)); color: var(--bk-text); } }
+    .close::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    .close:active { background: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed)); }
+    :host([disabled]) .close { display: none; }
+    /* Selection indicator (underline variant): a bar on the edge facing the panels */
+    .item::after {
+      content: ""; position: absolute; pointer-events: none; inset: var(--_bk-tab-indicator-inset, auto 0 0 0);
+      block-size: var(--_bk-tab-indicator-block, var(--bk-tabs-indicator-width, var(--bk-indicator-width))); inline-size: var(--_bk-tab-indicator-inline, auto);
+      border-radius: var(--bk-radius-full); background: var(--bk-tabs-indicator, var(--bk-accent-solid));
+      display: var(--_bk-tab-indicator-display, block); opacity: 0; scale: var(--_bk-tab-indicator-scale, 0.5 1);
+      transition: opacity var(--bk-duration) var(--bk-ease), scale var(--bk-duration) var(--bk-ease);
+    }
+    :host([selected]) .item::after { opacity: 1; scale: 1; }
+    @media (forced-colors: active) {
+      .item::after { background: Highlight; }
+      :host([selected]) .item { outline: var(--bk-border-width) solid Highlight; }
+    }
+  `];
+}
+define("bk-tabs-item", BkTabsItem);
+//# sourceMappingURL=bk-tabs-item.js.map
