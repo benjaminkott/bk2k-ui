@@ -38,6 +38,18 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * </bk-page-section>
  * ```
  *
+ * `layout="split"` puts the head (eyebrow, heading, description, actions) in a column at the start, about one third of
+ * the width, and the content in a column at the end. Use it for a feature list or questions beside a short introduction.
+ * Where the width of the section is less than `--bk-page-section-split-breakpoint`, the head goes above the content as
+ * in the default `layout="stack"`. The heading stays the heading of the section. An `aside` stands beside the content
+ * in the end column. With `align="center"` the head of a split section stays at the start, and only the content centres.
+ *
+ * ```html
+ * <bk-page-section layout="split" heading="Why teams switch" description="Three reasons from the people who use it.">
+ *   <bk-stack>…three features…</bk-stack>
+ * </bk-page-section>
+ * ```
+ *
  * `size` sets the space above and below the content. `md` (default) is the section space
  * (`--bk-space-section`, the knob `--bk-section-scale` scales it). `sm` is a short band: a legal row
  * of a footer, a row of logos, results under a filter bar. `lg` is a larger band.
@@ -135,6 +147,9 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
  * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
+ * @cssprop --bk-page-section-split-head-width - Width of the head column of `layout="split"` (default one third of the width, less the gap).
+ * @cssprop --bk-page-section-split-gap - Space between the head column and the content column of `layout="split"` (default --bk-page-section-gap).
+ * @cssprop --bk-page-section-split-breakpoint - Narrowest content width of `layout="split"` with two columns; below it the head goes above the content (default --bk-width-narrow).
  * @cssprop --bk-page-section-measure - Longest line of the head (default --bk-measure-prose).
  * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
  * @cssprop --bk-page-section-heading-weight - Heading weight (default --bk-weight-heading).
@@ -168,6 +183,7 @@ export class BkPageSection extends LitElement {
     sticky: { type: Boolean, reflect: true },
     size: { reflect: true, useDefault: true },
     align: { reflect: true, useDefault: true },
+    layout: { reflect: true, useDefault: true },
     asidePosition: { attribute: "aside-position", reflect: true, useDefault: true },
     heading: {},
     level: { type: Number, reflect: true, useDefault: true },
@@ -188,6 +204,8 @@ export class BkPageSection extends LitElement {
   declare size: PageSectionSize;
   /** Alignment of the head and the content: `start` (default) or `center`. */
   declare align: "start" | "center";
+  /** Place of the head: `stack` (default, above the content) or `split` (a column at the start, the content beside it). */
+  declare layout: "stack" | "split";
   /** Side of the aside: `start` (default) or `end`. Where both do not fit, the aside goes above the content. */
   declare asidePosition: "start" | "end";
   /** Plain-text heading of the head (the `heading` slot takes rich inline content instead). */
@@ -206,6 +224,7 @@ export class BkPageSection extends LitElement {
     this.sticky = false;
     this.size = "md";
     this.align = "start";
+    this.layout = "stack";
     this.asidePosition = "start";
     this.heading = "";
     this.level = 2;
@@ -327,6 +346,21 @@ export class BkPageSection extends LitElement {
      */
     .main { flex: 1000000 1 var(--bk-width-narrow); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
+    /*
+     * Split: the head and the body are two columns of a wrapping row. Below the breakpoint the basis of both columns
+     * becomes larger than the row (the switch), so each one takes a full row, and the head stands above the content.
+     */
+    :host([layout="split"]) .layout {
+      --_bk-page-section-split-gap: var(--bk-page-section-split-gap, var(--bk-page-section-gap, var(--bk-space-8)));
+      --_bk-page-section-switch: calc((var(--bk-page-section-split-breakpoint, var(--bk-width-narrow)) - 100%) * 999);
+      display: flex; flex-wrap: wrap; align-items: flex-start;
+      gap: var(--bk-page-section-gap, var(--bk-space-8)) var(--_bk-page-section-split-gap);
+    }
+    :host([layout="split"]) .head {
+      flex: 0 1 max(var(--bk-page-section-split-head-width, round(calc((100% - var(--_bk-page-section-split-gap)) / 3), 1px)), var(--_bk-page-section-switch));
+      min-inline-size: 0; margin-block-end: 0; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+    }
+    :host([layout="split"]) .body { flex: 1 1 max(0px, var(--_bk-page-section-switch)); min-inline-size: 0; }
     /* A rule under a heading that ends the titles: the actions end on the heading, not on the rule. */
     .head:has(> .titles > .description[hidden]) > .actions { margin-block-end: var(--_bk-heading-rule-pad); }
     /* Centred: the head and the content centre. The private variables reach the layout primitives in the content. */
@@ -334,6 +368,10 @@ export class BkPageSection extends LitElement {
     :host([align="center"]) .head { flex-direction: column; align-items: center; justify-content: center; }
     :host([align="center"]) .titles { justify-items: center; }
     :host([align="center"]) .actions { justify-content: center; }
+    /* Split: the head column starts at the start edge; align="center" centres only the content. */
+    :host([layout="split"]) .head { text-align: start; align-items: flex-start; justify-content: flex-start; }
+    :host([layout="split"]) .titles { justify-items: start; }
+    :host([layout="split"]) .actions { justify-content: flex-start; }
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];
 
@@ -447,6 +485,7 @@ export class BkPageSection extends LitElement {
     return html`<div class="band ${s.has("breadcrumbs") ? "trail-on" : ""} ${joined} ${titles || s.has("actions") ? "head-on" : ""}">
     <div class="trail" part="breadcrumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
     <div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
+      <div class="layout">
       <div class="head" part="head" ?hidden=${!titles && !s.has("actions")}>
         <div class="titles" ?hidden=${!titles}>
           <div ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
@@ -458,6 +497,7 @@ export class BkPageSection extends LitElement {
       <div class="body">
         <div class="aside" part="aside" ?hidden=${!s.has("aside")}><slot name="aside"></slot></div>
         <div class="main"><slot></slot></div>
+      </div>
       </div>
     </div>
     </div>`;

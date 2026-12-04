@@ -17,7 +17,11 @@ export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning"
  * ```html
  * <bk-icon-tile icon="inventory" tone="accent"></bk-icon-tile>
  * <bk-icon-tile icon="warning" tone="warning" variant="solid" size="lg"></bk-icon-tile>
+ * <bk-icon-tile icon="label" tone="accent" variant="outline"></bk-icon-tile>
  * ```
+ *
+ * `variant="outline"` draws a hairline (`--bk-line`) round a transparent tile. The icon keeps the colour of the tone.
+ * Use it on a tinted band or beside a feature text, where a filled tile is too heavy.
  *
  * With `label` the tile is an image with that accessible name. Without it the tile is decorative.
  *
@@ -27,7 +31,7 @@ export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning"
  * @cssprop --bk-icon-tile-radius - Corner radius (default --bk-radius-md).
  * @cssprop --bk-icon-tile-bg - Background, overriding `tone` and `variant`.
  * @cssprop --bk-icon-tile-fg - Icon colour, overriding `tone` and `variant`.
- * @cssprop --bk-icon-tile-border - Border colour (default transparent). The border lies inside the size.
+ * @cssprop --bk-icon-tile-border - Border colour (default transparent; `outline`: --bk-line). The border lies inside the size.
  *
  * @tag bk-icon-tile
  */
@@ -47,8 +51,8 @@ export class BkIconTile extends LitElement {
   declare tone: IconTileTone;
   /** Category colour `1` to `8` (identity), from `--bk-hue-N-*`. It wins over `tone`. */
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
-  /** `soft` (default): tinted background. `solid`: filled. */
-  declare variant: "soft" | "solid";
+  /** `soft` (default): tinted background. `solid`: filled. `outline`: a hairline, no fill. */
+  declare variant: "soft" | "solid" | "outline";
   /** `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
   /** Accessible name. Without it the tile is decorative. */
@@ -76,6 +80,7 @@ export class BkIconTile extends LitElement {
     :host([size="sm"]) { --_bk-icon-tile-s: var(--bk-icon-tile-size, var(--bk-control-sm)); --_bk-icon-tile-i: var(--bk-icon-tile-icon-size, var(--bk-icon-sm)); }
     :host([size="lg"]) { --_bk-icon-tile-s: var(--bk-icon-tile-size, var(--bk-control-lg)); --_bk-icon-tile-i: var(--bk-icon-tile-icon-size, var(--bk-icon-lg)); }
     :host([variant="solid"]) { background: var(--bk-icon-tile-bg, var(--_bk-icon-tile-fill, var(--_bk-icon-tile-solid))); color: var(--bk-icon-tile-fg, var(--_bk-icon-tile-on)); }
+    :host([variant="outline"]) { background: var(--bk-icon-tile-bg, transparent); border-color: var(--bk-icon-tile-border, var(--bk-line)); }
     :host(:is([tone="neutral"], :not([tone]))) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-surface-3); --_bk-icon-tile-text: var(--bk-text-muted); --_bk-icon-tile-solid: var(--bk-neutral-solid); --_bk-icon-tile-on: var(--bk-on-neutral); }
     :host([tone="info"]) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-info-soft); --_bk-icon-tile-text: var(--bk-info-text); --_bk-icon-tile-solid: var(--bk-info-solid); --_bk-icon-tile-on: var(--bk-on-info); }
     :host([tone="success"]) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-success-soft); --_bk-icon-tile-text: var(--bk-success-text); --_bk-icon-tile-solid: var(--bk-success-solid); --_bk-icon-tile-on: var(--bk-on-success); }

@@ -898,6 +898,55 @@ describe("bk-table cards", () => {
   });
 });
 
+describe("bk-table card values", () => {
+  const note = "The team moves the billing service to the new cluster in March. The old cluster stays online for two weeks, so that the team can roll back. After the move the team removes the old jobs and the old secrets.";
+  const mountCards = async () => {
+    const t = await mount(`<div style="width: 390px"><bk-table responsive="cards"><table><thead><tr><th scope="col">Name</th><th scope="col">Notes</th><th scope="col" data-type="number">Amount</th><th scope="col">Status</th><th scope="col" data-card="block">Owner</th></tr></thead>
+      <tbody><tr><th scope="row">Backoffice</th><td>${note}</td><td>1,250.00</td><td>Active</td><td>Alex Rivera</td></tr></tbody></table></bk-table></div>`);
+    await frame();
+    await t.updateComplete;
+    return t.querySelector<HTMLTableRowElement>("tbody tr")!;
+  };
+  /** The box of the text of a cell and the content box of the cell. */
+  const boxes = (c: HTMLElement) => {
+    const range = document.createRange();
+    range.selectNodeContents(c);
+    const text = range.getBoundingClientRect();
+    const r = c.getBoundingClientRect();
+    return { text, top: r.top + parseFloat(getComputedStyle(c).paddingTop), left: r.left, right: r.right };
+  };
+
+  it("a long text value starts under its label, at the start edge, over the full width", async () => {
+    const row = await mountCards();
+    const b = boxes(row.cells[1]);
+    expect(Math.abs(b.text.left - b.left)).toBeLessThanOrEqual(1);
+    expect(b.text.width).toBeGreaterThan(b.right - b.left - 40);
+    // the label takes the first line, the text starts below it
+    expect(b.text.top).toBeGreaterThan(b.top + 4);
+  });
+
+  it("a number and a short text stay at the end beside their label", async () => {
+    const row = await mountCards();
+    for (const cell of [row.cells[2], row.cells[3]]) {
+      const b = boxes(cell);
+      expect(Math.abs(b.text.right - b.right)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.text.top - b.top)).toBeLessThanOrEqual(2);
+    }
+    expect(row.cells[2].hasAttribute("data-bk-number")).toBe(true);
+    expect(row.cells[3].hasAttribute("data-bk-number")).toBe(false);
+  });
+
+  it('th[data-card="block"] puts a short value under its label, at the start edge', async () => {
+    const row = await mountCards();
+    const cell = row.cells[4];
+    expect(cell.getAttribute("data-bk-card")).toBe("block");
+    expect(cell.getAttribute("data-bk-label")).toBe("Owner");
+    const b = boxes(cell);
+    expect(Math.abs(b.text.left - b.left)).toBeLessThanOrEqual(1);
+    expect(b.text.top).toBeGreaterThan(b.top + 4);
+  });
+});
+
 describe("bk-table virtual rows", () => {
   const items = Array.from({ length: 10000 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` }));
   const mountVirtual = async (attrs = "") => {

@@ -3,6 +3,7 @@ import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-icon-tile.js";
 import "./bk-cluster.js";
+import "./bk-stack.js";
 
 type Args = { icon: string; tone: string; hue?: string; variant: string; size: string; label?: string };
 
@@ -13,13 +14,18 @@ const meta = {
   title: "Display/Icon Tile",
   component: "bk-icon-tile",
   args: { icon: "dashboard", tone: "neutral", variant: "soft", size: "md" },
-  argTypes: { label: { control: false }, tone: { control: "inline-radio", options: tones }, hue: { control: "inline-radio", options: [undefined, ...hues] }, variant: { control: "inline-radio", options: ["soft", "solid"] }, size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
+  argTypes: { label: { control: false }, tone: { control: "inline-radio", options: tones }, hue: { control: "inline-radio", options: [undefined, ...hues] }, variant: { control: "inline-radio", options: ["soft", "solid", "outline"] }, size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
   render: (a) => html`<bk-icon-tile icon=${a.icon} tone=${a.tone} hue=${ifDefined(a.hue)} variant=${a.variant} size=${a.size}></bk-icon-tile>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
+
+/** `soft` (default) tints the tile, `solid` fills it, and `outline` draws a hairline round it. The icon takes the colour of the tone. */
+export const Variants: Story = {
+  render: () => html`<bk-stack>${["soft", "solid", "outline"].map((v) => html`<bk-cluster>${tones.map((t) => html`<bk-icon-tile icon="folder" tone=${t} variant=${v} label="${t}, ${v}"></bk-icon-tile>`)}</bk-cluster>`)}</bk-stack>`,
+};
 
 /** Every tone, soft (default) and with `variant="solid"`. */
 export const Tones: Story = {

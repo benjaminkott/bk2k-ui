@@ -381,6 +381,18 @@ const tableStyles = css`
       content: attr(data-bk-label) / ""; text-align: start; color: var(--bk-table-head-fg, var(--bk-text-muted));
       font-weight: var(--bk-table-head-weight, var(--bk-weight-medium));
     }
+    /*
+     * A text value stands at the end beside its label while it fits on the line. A longer value wraps as a whole under
+     * the label: it starts at the start edge and takes the full width. A number stays at the end beside its label.
+     */
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-label]:not([data-bk-number], [data-bk-check]) {
+      flex-wrap: wrap; row-gap: var(--bk-table-card-block-gap, var(--bk-space-1)); text-align: start;
+    }
+    /* th[data-card="block"]: the value always stands under its label. */
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-card="block"] { display: block; text-align: start; }
+    bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-card="block"][data-bk-label]::before {
+      display: block; margin-block-end: var(--bk-table-card-block-gap, var(--bk-space-1));
+    }
     bk-table[data-bk-cards] > table > :is(tbody, tfoot) > tr > [data-bk-card="title"] {
       justify-content: start; text-align: start; font-size: var(--bk-table-card-title-size, var(--bk-type-body, 1em));
       font-weight: var(--bk-table-card-title-weight, var(--bk-weight-semibold, var(--bk-weight-medium)));
@@ -564,7 +576,10 @@ const tableStyles = css`
  * **Cards.** `responsive="cards"` shows every row as a card of label and value pairs when the element is
  * narrower than `--bk-table-cards-below` (default 1.5 × --bk-width-panel). The label of a value is the text of
  * its header cell. `th[data-card="title"]` marks the column that is the title of a card (default: the row headers,
- * `th` in the body), `th[data-card="hidden"]` leaves a column out. The header row stays as a row of its
+ * `th` in the body), `th[data-card="hidden"]` leaves a column out. A text value stands at the end beside its label
+ * while it fits. A longer text wraps under its label, starts at the start edge and takes the full width of the card. A
+ * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
+ * `th[data-card="block"]` puts the value of a column under its label in every card. The header row stays as a row of its
  * controls (sort buttons, select-all, filters). The table keeps its roles (set explicitly while it shows cards).
  *
  * **Virtual rows.** For long lists, `virtual` with the properties `rows` (the data) and `renderRow` (a function
@@ -678,6 +693,7 @@ const tableStyles = css`
  * @cssprop --bk-table-card-gap - Space between the cards (default --bk-space-2).
  * @cssprop --bk-table-card-row-pad - Block padding of a label and value pair (default --bk-space-1).
  * @cssprop --bk-table-card-label-gap - Space between a label and its value (default --bk-space-3).
+ * @cssprop --bk-table-card-block-gap - Space between a label and a value under it (default --bk-space-1).
  * @cssprop --bk-table-card-title-size - Font size of the title of a card (default --bk-type-body).
  * @cssprop --bk-table-card-title-weight - Font weight of the title of a card (default --bk-weight-semibold).
  * @cssprop --bk-busy-bg - Veil of a `busy` table (default --bk-layer-base-bg at 60 %).
@@ -2595,6 +2611,9 @@ export class BkTable extends LitElement {
         else c.removeAttribute("data-bk-label");
         if (card) { if (c.getAttribute("data-bk-card") !== card) c.setAttribute("data-bk-card", card); }
         else c.removeAttribute("data-bk-card");
+        // A number stays beside its label: the column or the cell has data-type="number".
+        const number = on && (c.dataset.type === "number" || th?.dataset.type === "number");
+        if (c.hasAttribute("data-bk-number") !== number) c.toggleAttribute("data-bk-number", number);
       }
     }
   }

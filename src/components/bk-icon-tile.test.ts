@@ -28,3 +28,22 @@ describe("bk-icon-tile hue", () => {
     expect(style("d").backgroundColor).not.toBe(style("a").backgroundColor);
   });
 });
+
+describe("bk-icon-tile outline", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("draws a hairline in --bk-line round a transparent tile, the icon in the colour of the tone", async () => {
+    const host = await mount(`<bk-icon-tile id="o" tone="accent" variant="outline" icon="folder"></bk-icon-tile><bk-icon-tile id="s" tone="accent" icon="folder"></bk-icon-tile><bk-icon-tile id="n" variant="outline" icon="folder"></bk-icon-tile>`);
+    const probe = document.createElement("i");
+    host.append(probe);
+    const colour = (css: string) => { probe.style.cssText = css; return getComputedStyle(probe).backgroundColor; };
+    const style = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!);
+    expect(style("o").backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style("o").borderTopColor).toBe(colour("background: var(--bk-line)"));
+    expect(style("o").borderTopWidth).not.toBe("0px");
+    expect(style("o").color).toBe(colour("background: var(--bk-accent-text)"));
+    expect(style("o").color).toBe(style("s").color);
+    expect(style("n").color).toBe(colour("background: var(--bk-text-muted)"));
+    expect(host.querySelector("#o")!.getBoundingClientRect().width).toBe(host.querySelector("#s")!.getBoundingClientRect().width);
+  });
+});

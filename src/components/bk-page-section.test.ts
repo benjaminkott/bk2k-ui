@@ -48,6 +48,39 @@ describe("bk-page-section", () => {
     });
   }
 
+  it('layout="split": the head is a column of about one third at the start, the content fills the end column', async () => {
+    const host = await mount(`<bk-page-section layout="split" heading="Why teams switch" description="Three reasons." style="--bk-page-section-width-default: 1200px; --bk-page-section-padding-inline: 24px; --bk-page-section-split-gap: 30px"><div id="c">content</div></bk-page-section>`);
+    const s = host.querySelector("bk-page-section")!;
+    const head = s.shadowRoot!.querySelector(".head")!.getBoundingClientRect();
+    const content = host.querySelector("#c")!.getBoundingClientRect();
+    const box = inner(s);
+    expect(head.left).toBe(box.left + 24);
+    expect(head.width).toBe(390);
+    expect(content.left).toBe(head.right + 30);
+    expect(content.right).toBe(box.right - 24);
+    expect(content.top).toBe(head.top);
+  });
+
+  it('layout="split": below the breakpoint the head stands above the content', async () => {
+    const host = await mount(`<bk-page-section layout="split" heading="Why teams switch" style="--bk-page-section-padding-inline: 16px"><div id="c">content</div></bk-page-section>`);
+    host.style.width = "390px";
+    const s = host.querySelector("bk-page-section")!;
+    const head = s.shadowRoot!.querySelector(".head")!.getBoundingClientRect();
+    const content = host.querySelector("#c")!.getBoundingClientRect();
+    expect(head.width).toBe(358);
+    expect(content.width).toBe(358);
+    expect(content.left).toBe(head.left);
+    expect(content.top).toBeGreaterThan(head.bottom);
+  });
+
+  it('layout="split" keeps the heading: a heading of the level with the text of the section', async () => {
+    const host = await mount(`<bk-page-section layout="split" level="3" heading="Questions">x</bk-page-section>`);
+    const h = host.querySelector("bk-page-section")!.shadowRoot!.querySelector("[part=heading]")!;
+    expect(h.getAttribute("role")).toBe("heading");
+    expect(h.getAttribute("aria-level")).toBe("3");
+    expect(h.textContent!.trim()).toBe("Questions");
+  });
+
   it("sections of the same width line up; full runs edge to edge", async () => {
     const host = await mount(`<bk-page-section width="wide" layer="sunken">a</bk-page-section><bk-page-section width="wide">b</bk-page-section><bk-page-section width="full">c</bk-page-section>`);
     const [a, b, c] = [...host.querySelectorAll("bk-page-section")];

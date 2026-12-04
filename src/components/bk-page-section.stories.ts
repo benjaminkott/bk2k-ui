@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
+import "./bk-accordion.js";
+import "./bk-accordion-item.js";
 import "./bk-alert.js";
 import "./bk-card.js";
 import "./bk-grid.js";
+import "./bk-lines.js";
 import "./bk-link.js";
 import "./bk-breadcrumbs.js";
 import "./bk-button.js";
@@ -16,7 +19,7 @@ import "./bk-tabs-item.js";
 import "./bk-tabs.js";
 import "./bk-text.js";
 
-type Args = { align?: string; width: string; size: string; layer: string; band: string; variant?: string; asidePosition?: string; sticky: boolean; heading: string; description: string; level: number };
+type Args = { align?: string; layout?: string; width: string; size: string; layer: string; band: string; variant?: string; asidePosition?: string; sticky: boolean; heading: string; description: string; level: number };
 
 const meta = {
   title: "Page/Section",
@@ -27,6 +30,8 @@ const meta = {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     // align acts in the Centred story.
     align: { control: false },
+    // layout acts in the Split story.
+    layout: { control: false },
     layer: { control: "inline-radio", options: ["", "base", "sunken", "raised"] },
     level: { control: "inline-radio", options: [1, 2] },
     band: { control: "inline-radio", options: ["", "ink", "canvas", "accent", "accent-2", "accent-3"] },
@@ -109,6 +114,31 @@ export const Centred: Story = {
         <bk-text>Every model has a preview, a list of parameters and a print profile.</bk-text>
         <bk-cluster>${["Home", "Garden", "Workshop", "Kitchen", "Office", "Toys", "Travel", "Electronics"].map((n) => html`<bk-button variant="outline">${n}</bk-button>`)}</bk-cluster>
       </bk-stack>
+    </bk-page-section>`,
+};
+
+/**
+ * `layout="split"`: the head stands in a column at the start, about one third of the width, and the content in the
+ * column at the end. Below `--bk-page-section-split-breakpoint` the head goes above the content. Make the canvas narrow to see it.
+ */
+export const Split: Story = {
+  parameters: { layout: "fullscreen", stage: "full" },
+  argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false }, size: { control: false } },
+  render: () => html`<bk-page-section layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their releases to one pipeline.">
+      <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Features</bk-text>
+      <bk-stack>${[
+        ["One pipeline", "Build, test and release run in one place. You see each step of a change, from the push to production."],
+        ["Safe rollbacks", "Each release keeps its build. You go back to the last good version with one click, without a new build."],
+        ["Previews for each change", "Each change gets a preview with its own address. Reviewers open it and comment on the result."],
+      ].map(([title, text]) => html`<bk-lines><bk-text strong>${title}</bk-text><bk-text muted>${text}</bk-text></bk-lines>`)}</bk-stack>
+    </bk-page-section>
+    <bk-page-section layout="split" layer="sunken" heading="Questions" description="Answers to the questions that teams ask first.">
+      <bk-link slot="actions" href="#">All questions</bk-link>
+      <bk-accordion>
+        <bk-accordion-item heading="Can I keep my tools?" open>Yes. The pipeline calls the tools that you have, and you add them one by one.</bk-accordion-item>
+        <bk-accordion-item heading="How long does a move take?">Most teams move their first service in one day.</bk-accordion-item>
+        <bk-accordion-item heading="Who sees the previews?">Only the people of your team, and the guests that you invite.</bk-accordion-item>
+      </bk-accordion>
     </bk-page-section>`,
 };
 
