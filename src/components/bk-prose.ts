@@ -63,6 +63,8 @@ function closeFence(block: string) {
  *   highlight.js class names keeps its colours): the copy button, its announcement
  *   and its label come from `bk-code`. The component keeps a `language-*` class on the `<code>` as
  *   `data-language` on the block; it shows no label.
+ * - A definition list (`dl`) stacks: the term (`dt`) in semibold, the definition (`dd`) under it in body text without an indent,
+ *   and the space of a paragraph between two entries.
  * - Prose keeps a readable line length (`--bk-prose-measure`); code blocks and tables take the
  *   full width and scroll sideways.
  * - Links and images stay as they are. `images` lists the images, for a viewer that opens on a
@@ -108,6 +110,7 @@ function closeFence(block: string) {
  * @cssprop --bk-prose-line-height - Line height (default --bk-line-height-body).
  * @cssprop --bk-prose-gap - Space after paragraphs, lists, code blocks and tables (default --bk-space-3).
  * @cssprop --bk-prose-measure - Widest a paragraph, list, quote or heading gets (default --bk-measure-prose).
+ * @cssprop --bk-prose-term-fg - Colour of the term of a definition list (`dt`; default --bk-prose-fg, else --bk-text).
  * @cssprop --bk-prose-muted - Colour of list markers and quotes (default --bk-text-muted).
  * @cssprop --bk-prose-link - Link colour (default --bk-accent-text).
  * @cssprop --bk-prose-code-bg - Background of inline code (default --bk-layer-sunken-bg).

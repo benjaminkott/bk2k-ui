@@ -34,6 +34,10 @@ export const proseStyles = css`
   p:has(+ ul, + ol) { margin-block-end: var(--bk-space-1); }
   ul, ol { padding-inline-start: var(--bk-space-5); }
   li + li { margin-block-start: var(--bk-space-1); }
+  /* A definition list: the term in the heading weight, the definition in body text without the browser indent. */
+  dt { margin: 0; font-weight: var(--bk-weight-semibold); color: var(--bk-prose-term-fg, var(--bk-prose-fg, var(--bk-text))); }
+  dd { margin: 0; }
+  dd + dt { margin-block-start: var(--_bk-prose-gap); }
   li::marker { color: var(--_bk-prose-muted); }
   li > p { margin: 0; }
   li > :is(ul, ol) { margin: var(--bk-space-1) 0 0; }

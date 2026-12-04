@@ -33,9 +33,9 @@ const levelOf = (el: HTMLElement) => {
  *   level sets the indent. The component builds the list again when the content changes (headings added, removed or renamed).
  *   The headings of a `bk-prose` count too (in its shadow root; `bk-prose` gives each heading an id), also when
  *   the container is the `bk-prose` itself.
- * - **Scrollspy.** An `IntersectionObserver` finds the heading in view; its entry gets `aria-current="location"`.
- *   There is no scroll listener. Between two headings the entry of the last heading above stays marked.
- * - **Click.** Scrolls to the heading (smooth only without reduced motion), updates the address hash and moves
+ * - **Scrollspy.** An `IntersectionObserver` tells when a heading crosses the line, and the position of the headings picks the entry; it gets `aria-current="location"`.
+ *   There is no scroll listener. The entry of the last heading above the line at a third of the viewport stays marked; at the top of the page, the first entry.
+ * - **Click.** Scrolls to the heading (smooth only without reduced motion), writes the address hash (`history`: `push` by default, `replace`, or `none` to leave the address alone, for an app with hash routing) and moves
  *   focus to the heading, so the keyboard and a screen reader continue there. A modified click (new tab) keeps the
  *   native link behaviour. Inside `<bk-shell-app>` the heading stops below the sticky header.
  *
@@ -67,6 +67,7 @@ export class BkNavToc extends LitElement {
     label: {},
     for: { attribute: "for" },
     selector: {},
+    history: {},
     entries: { state: true },
     current: { state: true },
   };
@@ -77,13 +78,14 @@ export class BkNavToc extends LitElement {
   declare for: string | undefined;
   /** CSS selector of the headings (default `h2, h3`). */
   declare selector: string;
+  /** What a click does to the address: `push` writes the hash as a new entry (default), `replace` writes it without a new entry, `none` leaves the address alone (for an app with hash routing). */
+  declare history: "push" | "replace" | "none";
   private declare entries: TocEntry[];
   /** Id of the entry in view. */
   private declare current: string;
 
   private i18n = new LocalizeController(this);
   private readonly key = `bk-nav-toc-${++uid}`;
-  private visible = new Set<HTMLElement>();
   private spy?: IntersectionObserver;
   private mutations?: MutationObserver;
   private frame = 0;
@@ -91,6 +93,7 @@ export class BkNavToc extends LitElement {
   constructor() {
     super();
     this.selector = "h2, h3";
+    this.history = "push";
     this.entries = [];
     this.current = "";
   }
@@ -133,7 +136,6 @@ export class BkNavToc extends LitElement {
     this.mutations?.disconnect();
     cancelAnimationFrame(this.frame);
     this.spy = this.mutations = undefined;
-    this.visible.clear();
   }
 
   /** The element whose headings are listed. */
@@ -199,33 +201,25 @@ export class BkNavToc extends LitElement {
     }
   }
 
-  /** The heading in view marks its entry; between two headings the last one above stays. */
+  /** The scroll position marks the entry; an observer tells when a heading crosses the line, so there is no scroll listener. */
   private observeHeadings(entries: TocEntry[]) {
     this.spy?.disconnect();
-    this.visible.clear();
     if (typeof IntersectionObserver === "undefined") return;
     // The upper part of the viewport counts: a heading marks its section from the moment it reaches the top third.
-    this.spy = new IntersectionObserver((records) => {
-      for (const r of records) {
-        if (r.isIntersecting) this.visible.add(r.target as HTMLElement);
-        else {
-          this.visible.delete(r.target as HTMLElement);
-          // Gone above the viewport: its section is still the current one until the next heading comes in.
-          if (r.boundingClientRect.top < (r.rootBounds?.top ?? 0) + 1) this.last = r.target as HTMLElement;
-        }
-      }
-      this.pick();
-    }, { rootMargin: "0px 0px -66% 0px" });
+    this.spy = new IntersectionObserver(() => this.pick(), { rootMargin: "0px 0px -66% 0px", threshold: [0, 1] });
     for (const e of entries) this.spy.observe(e.heading);
+    this.pick();
   }
 
-  /** The last heading that scrolled out above the viewport. */
-  private last: HTMLElement | null = null;
-
+  /** The last heading at or above the line at a third of the viewport; before the first heading, the first entry. */
   private pick() {
     const order = this.entries.map((e) => e.heading);
-    const first = order.find((h) => this.visible.has(h));
-    const heading = first ?? (this.last && order.includes(this.last) ? this.last : order[0]);
+    const line = window.innerHeight * 0.34;
+    let heading = order[0];
+    for (const h of order) {
+      if (h.getBoundingClientRect().top <= line) heading = h;
+      else break;
+    }
     const id = heading?.id ?? "";
     if (id !== this.current) this.current = id;
   }
@@ -235,11 +229,11 @@ export class BkNavToc extends LitElement {
     e.preventDefault();
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     entry.heading.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    history.pushState(null, "", `#${encodeURIComponent(entry.id)}`);
+    if (this.history === "push") history.pushState(null, "", `#${encodeURIComponent(entry.id)}`);
+    else if (this.history === "replace") history.replaceState(null, "", `#${encodeURIComponent(entry.id)}`);
     if (!entry.heading.hasAttribute("tabindex")) entry.heading.tabIndex = -1;
     entry.heading.focus({ preventScroll: true });
     this.current = entry.id;
-    this.last = entry.heading;
   }
 
   render() {

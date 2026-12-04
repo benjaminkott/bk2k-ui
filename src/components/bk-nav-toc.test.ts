@@ -42,6 +42,37 @@ describe("bk-nav-toc", () => {
     expect(current(el)).toEqual(["Three"]);
   });
 
+  it("marks the first entry at the top, the middle one in the middle, the last one at the end, and the first again after the way back", async () => {
+    const el = await mount();
+    const at = async (y: number | "end") => {
+      window.scrollTo(0, y === "end" ? document.documentElement.scrollHeight : y);
+      await frames(8);
+      await new Promise((r) => setTimeout(r, 100));
+    };
+    expect(current(el)).toEqual(["One"]);
+    await at(document.getElementById("two")!.getBoundingClientRect().top + window.scrollY - 10);
+    expect(current(el)).toEqual(["Two A"]);
+    await at("end");
+    expect(current(el)).toEqual(["Three"]);
+    await at(0);
+    expect(current(el)).toEqual(["One"]);
+  });
+
+  it("history=none scrolls without touching the address, replace writes the hash without a new entry", async () => {
+    const el = await mount();
+    const click = () => links(el)[3].dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, button: 0 }));
+    el.history = "none";
+    const length = history.length;
+    click();
+    await frames(4);
+    expect(location.hash).toBe("");
+    expect(document.activeElement).toBe(document.getElementById("three"));
+    el.history = "replace";
+    click();
+    expect(location.hash).toBe("#three");
+    expect(history.length).toBe(length);
+  });
+
   it("a click scrolls to the heading, updates the hash and moves focus to it", async () => {
     const el = await mount();
     links(el)[3].dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, button: 0 }));

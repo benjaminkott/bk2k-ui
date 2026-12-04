@@ -157,3 +157,17 @@ describe("bk-prose quotes", () => {
     host.remove();
   });
 });
+
+describe("bk-prose definition lists", () => {
+  it("shows the term in semibold, the definition without an indent and a paragraph gap between entries", async () => {
+    const el = await mount("<dl><dt>First</dt><dd>One.</dd><dt>Second</dt><dd>Two.</dd></dl><p>After</p>");
+    const dl = root(el).querySelector("dl")!;
+    const [dt1, dd1, dt2] = [...dl.children] as HTMLElement[];
+    expect(Number(getComputedStyle(dt1).fontWeight)).toBeGreaterThanOrEqual(600);
+    expect(getComputedStyle(dd1).marginInlineStart).toBe("0px");
+    expect(getComputedStyle(dd1).fontWeight).toBe(getComputedStyle(el).fontWeight);
+    const gap = parseFloat(getComputedStyle(root(el).querySelector("dl")!).marginBottom);
+    expect(gap).toBeGreaterThan(0);
+    expect(parseFloat(getComputedStyle(dt2).marginTop)).toBe(gap);
+  });
+});
