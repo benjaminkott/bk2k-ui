@@ -7,7 +7,7 @@ import { base, footerRegion } from "../internal/styles.js";
 import { resizeObserver } from "../internal/server.js";
 
 /** Children that fill the pane: with one of them the pane has no content width. */
-const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
+const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
 
 /**
  * Vertical layout that fills its container: a `header` and a `footer` region keep their height, the
@@ -36,7 +36,8 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * **Filling content.** The content area is a flex column with a height: a child with `flex: 1`
  * (and `min-height: 0`) or `block-size: 100%` fills it exactly instead of scrolling. Examples: another
  * `<bk-pane>`, `<bk-split>`, `<bk-columns>`, `<bk-tabs>` (whose selected panel then has the height
- * for a pane of its own), your own scroll area. Other content keeps its height and scrolls. Wrap
+ * for a pane of its own), your own scroll area. A `<bk-split-grid>` and a `<bk-message-list>` fill it
+ * without CSS of their own. Other content keeps its height and scrolls. Wrap
  * running text in one element, for example a `<bk-stack>`: flex items don't collapse margins. While it
  * overflows, the content area is focusable and named (a region, `label`), so the keyboard can
  * scroll it.
@@ -63,7 +64,7 @@ const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
  * @cssprop --bk-pane-footer-padding - Space inside the footer region, on top of the pane padding (default 0).
  * @cssprop --bk-pane-content-width - Widest the header, the content and the footer get; they stay in
  *   the middle (default none; --bk-width-page for the page pane of a workspace shell). Content that
- *   fills the pane (`<bk-split>`, `<bk-columns>`, `<bk-pane>`, or any child with `flex: 1`: a tool
+ *   fills the pane (`<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>`, `<bk-message-list>`, or any child with `flex: 1`: a tool
  *   view, a preview) runs edge to edge, and so do the header and footer beside it.
  * @cssprop --bk-pane-region-width - Widest the content of the header and the footer gets beside content that fills
  *   the pane, in the middle; their padding comes on top (default none: edge to edge). For a log that centres its own
@@ -147,6 +148,8 @@ export class BkPane extends LitElement {
     }
     /* Content keeps its height and scrolls; fillers bring their own size (block-size: 100%, or flex: 1 from the page's CSS, which wins). */
     .body ::slotted(*) { flex-shrink: 0; }
+    /* A split grid and a log scroll inside: they take the rest of the content area. */
+    .body ::slotted(:is(bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
     .body:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .footer {
       padding: var(--bk-pane-footer-padding, 0);

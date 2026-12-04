@@ -14,7 +14,7 @@ import "./bk-progress.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { variant: string; padding: string; href?: string; tone?: string; selected: boolean; mediaRatio?: string; mediaPosition?: string; label?: string };
+type Args = { variant: string; padding: string; description?: string; href?: string; tone?: string; selected: boolean; mediaRatio?: string; mediaPosition?: string; label?: string };
 
 const img = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#6d7cff"/><stop offset="1" stop-color="#c86dff"/></linearGradient></defs><rect width="640" height="320" fill="url(#g)"/></svg>`);
 
@@ -24,6 +24,7 @@ const meta = {
   args: { variant: "outlined", padding: "md", tone: "", selected: false, mediaRatio: "" },
   argTypes: {
     label: { control: false },
+    description: { control: false },
     variant: { control: "inline-radio", options: ["outlined", "elevated", "flat"] },
     padding: { control: "inline-radio", options: ["none", "sm", "md"] },
     tone: { control: "select", options: ["", "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
@@ -73,6 +74,22 @@ export const Heading: Story = {
     <bk-card><h3 slot="header">Usage <bk-chip size="sm" tone="info">Beta</bk-chip></h3>Rich markup in the header slot.<bk-button slot="footer" size="sm">Open</bk-button></bk-card>
     <bk-card heading="Display"><bk-icon slot="start" name="palette"></bk-icon>An icon sits on the line of the heading.</bk-card>
     <bk-card heading="Costs"><bk-icon-tile slot="start" icon="payments"></bk-icon-tile>The heading sits on the middle of a taller visual.</bk-card>
+  </bk-grid>`,
+};
+
+/**
+ * `description` puts a muted line directly under the heading, as a chart does under its heading. Cards with and
+ * without a description start their body on one line only when all have one: give the line to each card of a row.
+ */
+export const Description: Story = {
+  render: () => html`<bk-grid min="220px">
+    <bk-card heading="Open tickets" description="Last 30 days">142 tickets wait for an answer.</bk-card>
+    <bk-card heading="Response time" description="Median of the last 30 days">The first answer comes after 3 hours.</bk-card>
+    <bk-card heading="Storage" description="Shared by all projects">
+      <bk-icon slot="start" name="cloud"></bk-icon>
+      <bk-button slot="actions" size="sm" variant="ghost">Manage</bk-button>
+      18 GB of 50 GB are in use.
+    </bk-card>
   </bk-grid>`,
 };
 

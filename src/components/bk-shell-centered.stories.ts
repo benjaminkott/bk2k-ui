@@ -7,6 +7,7 @@ import "./bk-shell-centered.js";
 import "./bk-empty-state.js";
 import "./bk-input-text.js";
 import "./bk-stack.js";
+import "./bk-text.js";
 
 const brand = html`<bk-brand slot="header" href="#">Studio</bk-brand>`;
 const footer = html`<span slot="footer">© 2026 Studio · Imprint · Privacy</span>`;
@@ -30,11 +31,11 @@ type Story = StoryObj;
 /** One thing to do: brand on top, the content centred, small print at the bottom. The card is the content's, the shell has no surface. */
 export const Playground: Story = {};
 
-/** With a `media` slot the shell splits in two from 900px up. */
+/** With a `media` slot the shell splits in two from 900px up. A claim stands in the middle of the media area; a picture or a video fills it. */
 export const WithMedia: Story = {
   name: "With media",
   render: () => html`<bk-shell-centered>${brand}${signIn}${footer}
-    <div slot="media" class="demo-media-claim">Publish a page in a minute.</div>
+    <bk-text slot="media" variant="h1" level="2">Publish a page in a minute.</bk-text>
   </bk-shell-centered>`,
 };
 
@@ -54,6 +55,6 @@ export const ErrorPage: Story = {
 export const Mobile: Story = {
   parameters: { stage: "phone" },
   render: () => html`<bk-shell-centered>${brand}${signIn}${footer}
-    <div slot="media" class="demo-media-claim">Publish a page in a minute.</div>
+    <bk-text slot="media" variant="h1" level="2">Publish a page in a minute.</bk-text>
   </bk-shell-centered>`,
 };

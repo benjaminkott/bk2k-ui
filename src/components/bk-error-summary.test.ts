@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-checkbox-group.js";
 import "./bk-error-summary.js";
 import "./bk-input-text.js";
@@ -53,6 +54,21 @@ describe("bk-error-summary", () => {
     expect(document.activeElement).toBe(s);
     expect((s as unknown as { internals: ElementInternals }).internals.ariaLabel).toBe("There is a problem");
     expect(s.shadowRoot!.querySelector("bk-alert")!.getAttribute("tone")).toBe("danger");
+  });
+
+  it("shows the focus ring after Enter in a field, not after a click on the submit button", async () => {
+    const host = await mount(markup);
+    const s = host.querySelector("bk-error-summary")!;
+    const ring = () => getComputedStyle(s.shadowRoot!.querySelector("bk-alert")!.shadowRoot!.querySelector("[part~='base']")!).outlineStyle;
+    await userEvent.click(host.querySelector("button")!);
+    await flush(host);
+    expect(document.activeElement).toBe(s);
+    expect(ring()).toBe("none");
+    await userEvent.click(host.querySelector<HTMLInputElement>("#mail")!);
+    await userEvent.keyboard("{Enter}");
+    await flush(host);
+    expect(document.activeElement).toBe(s);
+    expect(ring()).not.toBe("none");
   });
 
   it("a link focuses its field", async () => {

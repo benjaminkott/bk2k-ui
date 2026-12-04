@@ -9,7 +9,7 @@ import { formatPercent } from "../charts/format.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { SlotController } from "../internal/slots.js";
-import { base, fieldStyles } from "../internal/styles.js";
+import { base, fieldStyles, fieldWidth } from "../internal/styles.js";
 import "./bk-bar.js";
 import "./bk-icon.js";
 import "./bk-button.js";
@@ -278,7 +278,7 @@ export class BkInputFile extends FormControl {
     this.addEventListener("paste", this.onPaste);
   }
 
-  static styles = [base, fieldStyles, css`
+  static styles = [base, fieldStyles, fieldWidth, css`
     :host {
       display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-input-file-list-gap, var(--bk-space-2));
       --_bk-input-file-pad-block: var(--bk-input-file-padding-block, var(--bk-space-5));

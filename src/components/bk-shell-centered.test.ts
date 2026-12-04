@@ -39,11 +39,26 @@ describe("bk-shell-centered", () => {
   it("the media area sits beside the column when wide and goes away when narrow", async () => {
     const media = `<div slot="media">Claim</div><p>Form</p>`;
     let s = await mount("1200px", media);
-    expect(getComputedStyle($(s, ".media")).display).toBe("block");
+    expect(getComputedStyle($(s, ".media")).display).toBe("grid");
     expect($(s, ".media").getBoundingClientRect().width).toBe(600);
     document.body.innerHTML = "";
     s = await mount("600px", media);
     expect(getComputedStyle($(s, ".media")).display).toBe("none");
     expect($(s, ".column").getBoundingClientRect().width).toBe(600);
+  });
+
+  it("the media area centres a claim in the measure of a lead text; a picture fills the area", async () => {
+    const s = await mount("1200px", `<div slot="media" id="claim">Claim</div><p>Form</p>`);
+    const area = $(s, ".media").getBoundingClientRect();
+    const claim = s.querySelector("#claim")!.getBoundingClientRect();
+    expect(claim.width).toBeGreaterThan(0);
+    expect(claim.width).toBeLessThan(area.width);
+    expect(Math.abs((claim.left - area.left) - (area.right - claim.right))).toBeLessThan(1);
+    expect(Math.abs((claim.top - area.top) - (area.bottom - claim.bottom))).toBeLessThan(1);
+    document.body.innerHTML = "";
+    const p = await mount("1200px", `<img slot="media" id="pic" alt=""><p>Form</p>`);
+    const picArea = $(p, ".media").getBoundingClientRect();
+    const pic = p.querySelector("#pic")!.getBoundingClientRect();
+    expect([pic.left, pic.top, pic.width, pic.height]).toEqual([picArea.left, picArea.top, picArea.width, picArea.height]);
   });
 });

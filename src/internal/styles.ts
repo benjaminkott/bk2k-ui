@@ -92,8 +92,13 @@ export const headingRule = css`
     --_bk-heading-rule-dash: var(--bk-heading-rule-dash, 100%);
     position: relative;
     padding-block-end: var(--_bk-heading-rule-pad);
-    /* The track: a hairline across the heading, on the bottom edge of the rule. */
-    background: linear-gradient(var(--bk-heading-rule-track, transparent) 0 0) 0 100% / 100% min(var(--_bk-heading-rule-w), var(--bk-border-width)) no-repeat;
+  }
+  /* The track: a hairline across the heading, on the bottom edge of the rule. It is a pseudo-element, not a
+     background of the heading: a heading with a background reads as a surface whose text touches its edge. */
+  .heading::before {
+    content: ""; position: absolute; inset-inline: 0; inset-block-end: 0;
+    block-size: min(var(--_bk-heading-rule-w), var(--bk-border-width));
+    background: var(--bk-heading-rule-track, transparent);
   }
   .heading::after {
     content: ""; position: absolute; inset-block-end: 0;
@@ -166,6 +171,19 @@ export const fieldStyles = css`
   .foot { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--bk-space-inline); }
   .foot > :not(.foot-end) { flex: 1; min-width: 0; }
   .foot-end { flex: none; font-size: var(--bk-text-xs); line-height: var(--bk-line-height-body); color: var(--bk-field-hint-color, var(--bk-text-muted)); }
+`;
+
+/**
+ * The inline size of a form field host: --bk-field-width, never wider than the container.
+ * Without the token the empty fallback makes the declarations invalid, so the host keeps its automatic width.
+ * The limit is a `max-inline-size`, not a `min()` in `inline-size`: a container that takes the width of its
+ * content (the actions of a page header, the end of a bar) then counts the field at the width of the token.
+ * The host resets the token for its shadow tree and its slotted content: a field inside a field
+ * (the time inputs of a date range, the number input of a slider) keeps its own width.
+ */
+export const fieldWidth = css`
+  :host { inline-size: var(--bk-field-width,); max-inline-size: min(var(--bk-field-width,), 100%); }
+  :host > * { --bk-field-width: initial; }
 `;
 
 /**

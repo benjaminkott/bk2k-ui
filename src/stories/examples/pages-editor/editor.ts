@@ -74,9 +74,9 @@ const openPage = (e: CustomEvent<{ item: BkTreeItem }>) => {
   for (const item of (e.currentTarget as HTMLElement).querySelectorAll("bk-tree-item")) item.current = item === e.detail.item;
 };
 
-const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} data-min="220">
+const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} data-min="220" data-max="340">
   <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="New page"></bk-button>
-  <bk-input-text slot="toolbar" class="demo-grow" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input-text>
+  <bk-input-text slot="toolbar" class="tree-filter" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input-text>
   <bk-tree aria-label="Pages" @select=${openPage}>${pageTree.map(treeItem)}</bk-tree>
 </bk-panel>`;
 
@@ -89,24 +89,22 @@ const stateChip = (b: Block) => b.state === "hidden"
 /** What the block shows: its text, with one image beside it or several images under it. */
 const blockPreview = (b: Block) => {
   const text = html`<bk-text variant="small" muted overflow="lines" lines="2">${b.preview}</bk-text>`;
-  const images = b.images?.map((hue) => html`<img class="demo-pg-thumb" src=${picture(hue, 160, 120)} alt="" />`);
+  const images = b.images?.map((hue) => html`<bk-picture class="thumb" src=${picture(hue, 160, 120)} alt="" ratio="4:3"></bk-picture>`);
   if (!images) return text;
-  return images.length === 1 ? html`<bk-cluster nowrap>${images}${text}</bk-cluster>` : html`<bk-stack>${text}<div class="demo-pg-thumbs">${images}</div></bk-stack>`;
+  return images.length === 1 ? html`<bk-cluster nowrap>${images}${text}</bk-cluster>` : html`<bk-stack>${text}<bk-cluster>${images}</bk-cluster></bk-stack>`;
 };
 
+/**
+ * A block: the type above the title, the preview under it. All of it starts at one edge. The handle
+ * and the menu stand at the end of the title row.
+ */
 const blockCard = (b: Block) => {
   const type = blockType(b.type);
   const selected = b === selectedBlock;
-  return html`<bk-card padding="sm" ?selected=${selected} aria-current=${selected ? "true" : nothing} data-sortable-label=${b.title}>
-    <bk-cluster slot="start" nowrap>
-      <bk-button data-sortable-handle size="sm" variant="ghost" icon="drag-indicator" label=${`Move ${b.title}`}></bk-button>
-      <bk-icon-tile icon=${type.icon} tone=${type.tone}></bk-icon-tile>
-    </bk-cluster>
-    <bk-lines slot="header">
-      <bk-text variant="eyebrow">${type.label}</bk-text>
-      <bk-text strong level="3">${b.title}</bk-text>
-    </bk-lines>
+  return html`<bk-card padding="sm" heading=${b.title} level="3" ?selected=${selected} aria-current=${selected ? "true" : nothing} data-sortable-label=${b.title}>
+    <bk-text slot="eyebrow" variant="eyebrow">${type.label}</bk-text>
     ${stateChip(b)}
+    <bk-button slot="actions" data-sortable-handle size="sm" variant="ghost" icon="drag-indicator" label=${`Move ${b.title}`}></bk-button>
     <bk-menu slot="actions" placement="bottom-end" @select=${(e: CustomEvent<MenuSelectDetail>) => blockAction(e, b)}>
       <bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for ${b.title}`}></bk-button>
       <bk-menu-item value="Edit" icon="edit">Edit</bk-menu-item>
@@ -141,7 +139,7 @@ const contentPanel = () => html`<bk-panel heading="Content" description=${`${blo
 const inspectorPanel = (collapsed: boolean) => {
   const type = blockType(selectedBlock.type);
   return html`<bk-panel heading=${type.label} description=${`Block ${blocks.indexOf(selectedBlock) + 1} of ${blocks.length} · ${selectedBlock.title}`}
-      collapsible ?collapsed=${collapsed} side="end" data-min="320">
+      collapsible ?collapsed=${collapsed} side="end" data-min="320" data-max="480">
     <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Edit on a page of its own"></bk-button>
     <form @submit=${(e: SubmitEvent) => { e.preventDefault(); toast("Block applied to the draft", { tone: "success" }); }}>
       <bk-tabs value="content" label="Settings of the block">

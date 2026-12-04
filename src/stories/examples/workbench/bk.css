@@ -27,3 +27,32 @@
 
 /* The project mark of a task has the size of an avatar. */
 .workbench .project-mark { --bk-logo-size: var(--bk-avatar-size-md); }
+
+/* A group of the overview is a section of the app, not of a document: its heading has the size of an h3, close to its cards. */
+.workbench .wb-group { --bk-page-section-heading-size: var(--bk-type-h3); --bk-page-section-gap: var(--bk-space-4); }
+
+/* Fields with a fixed width: the search in the toolbar of the overview. */
+.workbench .wb-search { --bk-field-width: 15rem; }
+
+/*
+ * The conversation: the head and the composer get room at their edges, the log centres its column,
+ * and the head and the composer stay in that column. Log, head and composer share one inline edge.
+ */
+.workbench .wb-chat {
+  --bk-pane-gap: 0;
+  --bk-pane-header-padding: var(--bk-space-2) var(--bk-space-4);
+  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-line);
+  --bk-pane-footer-padding: 0 var(--bk-space-4) var(--bk-space-4);
+  --bk-pane-region-width: var(--bk-width-narrow);
+  --bk-message-list-padding: var(--bk-space-4);
+  --bk-message-list-max-width: var(--bk-width-narrow);
+}
+
+/* A tile of "Side by side": a panel with the border and the corners of a raised card. */
+.workbench .wb-tile {
+  --bk-panel-border: var(--bk-border-width) solid var(--bk-layer-raised-border);
+  --bk-panel-radius: var(--bk-radius-lg);
+}
+/* The log of a tile starts on the edge of the head and of the composer of the panel. */
+.workbench .wb-tile-log { --bk-message-list-padding: var(--bk-panel-header-padding, var(--bk-space-4)); }
+

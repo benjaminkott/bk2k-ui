@@ -3,5 +3,11 @@
  * The Studio keeps the default look; only components it sizes differently are here.
  * An app sets the same properties on :root; the example sets them on its root (.studio).
  */
-/* The filmstrip of the gallery shows big thumbnails. */
-.studio .gallery-lightbox { --bk-lightbox-thumb-size: 200px; }
+/* The gallery shows big thumbnails, with the same gap as the cards of the other pages. */
+.studio .gallery-lightbox { --bk-lightbox-thumb-size: 200px; --bk-lightbox-gap: var(--bk-space-components); }
+/* The sign-in page: the heading of its card is the heading of the page. */
+.studio .studio-sign-in { --bk-card-heading-size: var(--bk-type-page); }
+/* Fields with a fixed width: the search and the filter of a list, the role of a member, the language, a date. */
+.studio .studio-search { --bk-field-width: 15rem; }
+.studio .studio-filter, .studio .studio-role { --bk-field-width: 8.75rem; }
+.studio .studio-language, .studio .studio-date { --bk-field-width: 15rem; }

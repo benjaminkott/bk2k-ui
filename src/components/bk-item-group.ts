@@ -95,7 +95,9 @@ const isControl = (el: Element): el is HTMLElement =>
  * @csspart heading - The heading above the rows.
  * @csspart list - The list that holds the rows.
  * @cssprop --bk-item-group-divider - Hairline between rows with `divided` (default --bk-line). Only while no row has a
- *   surface: links, selectable and unread rows are separated by the gap instead, so no line runs into a tint.
+ *   tint at rest: selectable and unread rows are separated by the gap instead, so no line runs into a tint. Link rows
+ *   tint only on hover: they keep the lines, their text lines up with the edge of the group, and the hover fills the
+ *   row between the lines.
  * @cssprop --bk-item-group-gap - Space between rows without `divided`, so tinted rows do not touch (default --bk-space-1).
  * @cssprop --bk-item-selected-bg - Selected rows, see `<bk-item>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
@@ -154,7 +156,7 @@ export class BkItemGroup extends BkSortable {
   connectedCallback() {
     super.connectedCallback();
     adoptLightStyles(this, moveStyles);
-    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["unread", "href"] });
+    this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["unread"] });
   }
 
   disconnectedCallback() {
@@ -180,14 +182,18 @@ export class BkItemGroup extends BkSortable {
   }
 
   static styles = [...BkSortable.styles, groupLabel, css`
-    /* A flex column: the placeholder of a move stands between the rows by its \`order\`. */
-    :host, [part="list"] { display: flex; flex-direction: column; }
+    /* A flex column: the placeholder of a move stands between the rows by its \`order\`. The rows set their own space
+       (a divider or --bk-item-group-gap), so the column has no gap of the sortable base. */
+    :host, [part="list"] { display: flex; flex-direction: column; gap: 0; }
     /* The heading lines up with the items' text: no inset of its own, unless the items have one. */
     .group-label { --_bk-group-label-padding: var(--bk-space-2) var(--bk-item-pad-inline, 0px) var(--bk-space-1); }
     /* Lines separate rows that have no surface of their own. Rows with a surface (links and selectable rows, which
        tint on hover; unread rows) are separated by a small gap instead: a line would run into their tint. So
        \`divided\` draws lines only while no row has a surface. */
     :host([divided]:not(:state(surfaced))) ::slotted(:not(:first-child)) { border-block-start: var(--bk-border-width) solid var(--bk-item-group-divider, var(--bk-line)); }
+    /* Link rows tint only on hover. Between lines they have no inline padding (their ends line up with the edge of the
+       group, like plain rows) and square corners: the hover fills the row between the lines. */
+    :host([divided]:not(:state(surfaced))) ::slotted([href]) { --_bk-item-link-pad: 0px; --_bk-item-link-radius: 0px; }
     :host(:not([divided])) ::slotted(:not(:first-child)), :host(:state(surfaced)) ::slotted(:not(:first-child)) { margin-block-start: var(--bk-item-group-gap, var(--bk-space-1)); }
     :host(:not([divided])) .placeholder:not([data-first]), :host(:state(surfaced)) .placeholder:not([data-first]) { margin-block-start: var(--bk-item-group-gap, var(--bk-space-1)); }
     /* With an unread row in the group, every row keeps room for the dot, so all titles start on one line. */
@@ -230,8 +236,8 @@ export class BkItemGroup extends BkSortable {
     // An unread row reserves the dot column for all rows (see :state(unread) in the styles).
     if (items.some((it) => it.unread)) this.internals.states.add("unread");
     else this.internals.states.delete("unread");
-    // Rows with a surface (links, selectable rows, unread rows) take a gap, not a divider line.
-    if (this.selection || items.some((it) => it.unread || it.hasAttribute("href"))) this.internals.states.add("surfaced");
+    // Rows with a tint at rest (selectable rows, unread rows) take a gap, not a divider line. Link rows tint only on hover.
+    if (this.selection || items.some((it) => it.unread)) this.internals.states.add("surfaced");
     else this.internals.states.delete("surfaced");
     for (const it of items) it.setEditing(this.editing);
     if (!this.selection) {

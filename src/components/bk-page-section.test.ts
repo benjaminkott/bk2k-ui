@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import "./bk-page-hero.js";
 import "./bk-page-section.js";
 import type { BkPageSection } from "./bk-page-section.js";
 import { applyPalette } from "../palettes.js";
@@ -180,5 +181,57 @@ describe("bk-page-section", () => {
     const host = await mount(`<bk-page-section>A</bk-page-section><bk-page-section id="b" sticky>B</bk-page-section>`);
     const b = host.querySelector<BkPageSection>("#b")!;
     expect(getComputedStyle(b.shadowRoot!.querySelector(".band")!).paddingBlockStart).not.toBe("0px");
+  });
+
+  it("sets the space above and below with size, and the padding token wins", async () => {
+    const host = await mount(`<div style="--bk-space-section: 48px; --bk-space-6: 24px">
+      <bk-page-section id="sm" size="sm" layer="sunken">A</bk-page-section>
+      <bk-page-section id="md">B</bk-page-section>
+      <bk-page-section id="lg" size="lg" layer="sunken">C</bk-page-section>
+      <bk-page-section id="own" size="sm" style="--bk-page-section-padding-block: 10px">D</bk-page-section></div>`);
+    const pad = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!.shadowRoot!.querySelector(".band")!).paddingBlockEnd;
+    expect(pad("sm")).toBe("24px");
+    expect(pad("md")).toBe("48px");
+    expect(pad("lg")).toBe("72px");
+    expect(pad("own")).toBe("10px");
+  });
+
+  it("scales the section space with --bk-section-scale", async () => {
+    const host = await mount(`<div data-bk-scope style="--bk-section-scale: 1.5; --bk-space-scale: 1"><bk-page-section>A</bk-page-section></div>`);
+    const band = host.querySelector("bk-page-section")!.shadowRoot!.querySelector(".band")!;
+    expect(getComputedStyle(band).paddingBlockEnd).toBe("72px");
+  });
+
+  it("joins a hero on the same background, and not a hero with a background of its own", async () => {
+    const host = await mount(`<bk-page-hero heading="Hero"></bk-page-hero><bk-page-section id="a">A</bk-page-section>
+      <bk-page-hero heading="Hero" style="--bk-page-hero-bg: red"></bk-page-hero><bk-page-section id="b">B</bk-page-section>`);
+    const pad = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!.shadowRoot!.querySelector(".band")!).paddingBlockStart;
+    expect(pad("a")).toBe("0px");
+    expect(pad("b")).not.toBe("0px");
+  });
+
+  it("keeps a clear space above the head of a joined section", async () => {
+    const host = await mount(`<div style="--bk-space-section: 48px; --bk-space-6: 24px; --bk-page-section-gap: 32px">
+      <bk-page-section size="sm">A</bk-page-section><bk-page-section id="b" heading="After a short band">B</bk-page-section>
+      <bk-page-section id="c" heading="After a section band">C</bk-page-section></div>`);
+    const pad = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!.shadowRoot!.querySelector(".band")!).paddingBlockStart;
+    // 1.5 × the gap (48px): 24px below the short band, 24px above the head.
+    expect(pad("b")).toBe("24px");
+    // 48px below the section before: nothing to add.
+    expect(pad("c")).toBe("0px");
+  });
+
+  it("puts the aside at the end with aside-position, and above the content where it does not fit", async () => {
+    const host = await mount(`<bk-page-section width="narrow" aside-position="end" style="--bk-width-narrow: 600px; --bk-page-section-aside-width: 200px; --bk-page-section-aside-gap: 40px">
+      <nav slot="aside">Parts</nav><p style="height: 2000px">Text</p></bk-page-section>`);
+    const el = host.querySelector("bk-page-section")!;
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    const nav = () => host.querySelector("nav")!.getBoundingClientRect();
+    const text = () => host.querySelector("p")!.getBoundingClientRect();
+    expect(Math.round(text().width)).toBe(600);
+    expect(nav().left).toBeGreaterThanOrEqual(text().right);
+    host.style.width = "500px";
+    expect(nav().bottom).toBeLessThanOrEqual(text().top);
   });
 });

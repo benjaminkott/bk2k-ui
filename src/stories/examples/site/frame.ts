@@ -36,7 +36,7 @@ const footerNav = html`<bk-page-section slot="footer">
 </bk-page-section>`;
 
 /** Footer band 2: the legal row. One more row is one more section. */
-const footerLegal = html`<bk-page-section slot="footer" class="legal">
+const footerLegal = html`<bk-page-section slot="footer" size="sm">
   <bk-bar>
     <span>© 2026 Acme, Inc. All rights reserved.</span>
     <bk-chip slot="end" size="sm" tone="success" dot>All systems normal</bk-chip>

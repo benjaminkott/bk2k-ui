@@ -891,6 +891,16 @@ describe("bk-shell-app header search, snap title, transitions and safe areas", (
     expect(getComputedStyle(s.querySelector("#field")!).display).not.toBe("none");
   });
 
+  it("a search field in the header takes the width of a panel", async () => {
+    const s = await withSearch("1200px");
+    const field = s.querySelector<HTMLElement>("#field")!;
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--bk-width-panel)";
+    s.append(probe);
+    expect(field.getBoundingClientRect().width).toBe(probe.getBoundingClientRect().width);
+    probe.remove();
+  });
+
   it("a narrow header swaps the field for an icon; the icon opens the field with focus and a Cancel button", async () => {
     const s = await withSearch("500px");
     expect(s.narrow).toBe(true);

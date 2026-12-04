@@ -4,7 +4,7 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
-import { base, controlBox, fieldStyles } from "../internal/styles.js";
+import { base, controlBox, fieldStyles, fieldWidth } from "../internal/styles.js";
 
 /**
  * A one-time code field: one box for each character, for the code of an e-mail, a text message or an
@@ -104,7 +104,7 @@ export class BkInputCode extends FormControl {
     if (this.defaultValue === undefined) this.defaultValue = this.getAttribute("value") ?? "";
   }
 
-  static styles = [base, fieldStyles, controlBox, css`
+  static styles = [base, fieldStyles, fieldWidth, controlBox, css`
     :host { display: block; --_bk-input-code-w: var(--bk-input-code-width, var(--bk-control-md)); }
     :host([size="sm"]) { --_bk-input-code-w: var(--bk-input-code-width, var(--bk-control-sm)); }
     :host([size="lg"]) { --_bk-input-code-w: var(--bk-input-code-width, var(--bk-control-lg)); }

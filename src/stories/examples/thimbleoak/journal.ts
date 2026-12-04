@@ -18,7 +18,7 @@ const articleCard = (a: Article, level = 2) => html`<bk-card href="#" heading=${
   <img slot="media" src=${picture(a.kind, a.hue, a.colour.hex, 960, 640)} alt="" />
   <bk-text slot="eyebrow" variant="small" muted>${kicker(a)}</bk-text>
   <bk-text muted>${a.excerpt}</bk-text>
-  <div slot="footer">${byline(a)}</div>
+  <bk-bar slot="footer">${byline(a)}</bk-bar>
 </bk-card>`;
 
 export const journalPage = () => {

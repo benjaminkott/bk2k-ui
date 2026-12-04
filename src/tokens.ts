@@ -193,6 +193,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     /*
      * Character knobs. Each one changes every component at once.
      *   --bk-space-scale    spacing: every space step (0.85 = compact, 1 = default, 1.2 = airy)
+     *   --bk-section-scale  space between the bands of a page, --bk-space-section (1 = default,
+     *                       1.5 = a site with more space between its topics)
      *   --bk-control-scale  height of controls and rows, apart from the text size
      *   --bk-line-strength  how strong lines and frames are (0.6 = quiet, 1 = default, 1.6 = strong)
      *   --bk-motion         length of transitions (0 = none, 1 = default, 1.5 = slower)
@@ -242,6 +244,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * Looks made of the knobs of form: looks.ts; palettes of the colours and their knobs: palettes.ts.
      */
     --bk-space-scale: 1;
+    --bk-section-scale: 1;
     --bk-control-scale: 1;
     --bk-line-strength: 1;
     --bk-motion: 1;
@@ -493,7 +496,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-space-lines: var(--bk-space-1);    /* lines of one block: a caption and its content */
     --bk-space-flow: var(--bk-space-4);     /* paragraphs, form fields */
     --bk-space-components: var(--bk-space-6); /* cards, tables, figures in a page */
-    --bk-space-section: var(--bk-space-12); /* page sections */
+    --bk-space-section: round(calc(var(--bk-space-12) * var(--bk-section-scale)), 1px); /* page sections */
     --bk-row-pad: var(--bk-space-2); /* block padding of a row */
     --bk-row-pad-inline: var(--bk-space-2);
     --bk-row-gap: var(--bk-space-inline); /* icon, label and trailing content */

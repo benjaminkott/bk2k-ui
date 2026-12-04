@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { categories, details, featured, gallery, picture, price, products, reviews, testimonial, values, type Product } from "./data.js";
-import { photo, submit } from "./frame.js";
+import { photo } from "./frame.js";
 import "../../../index.js";
 
 /*
@@ -32,12 +32,12 @@ export const homePage = () => html`
     ${photo(picture("lounge", 34, "#d9c8a9", 960, 800), "The Arlo lounge chair in oat wool on an oak frame", "6/5", "media")}
   </bk-page-hero>
 
-  <bk-page-section layer="raised" heading="New this season" description="Four pieces that left the workshop for the first time this autumn.">
-    <bk-button slot="actions" variant="ghost" href="#" icon-end="arrow-forward">All products</bk-button>
+  <bk-page-section heading="New this season" description="Four pieces that left the workshop for the first time this autumn.">
+    <bk-link slot="actions" href="#">All products</bk-link>
     <bk-grid min="150px" fit>${[products[0], products[5], products[8], products[9]].map((p) => productCard(p))}</bk-grid>
   </bk-page-section>
 
-  <bk-page-section>
+  <bk-page-section layer="raised">
     <bk-grid ratio="1:1" min="300px" align="center">
       ${photo(picture("workshop", 30, "#c79a63", 960, 720), "The bench in the workshop with tools and a chair frame", "4/3")}
       <bk-stack>
@@ -52,7 +52,7 @@ export const homePage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section heading="What we promise">
+  <bk-page-section layer="raised" heading="What we promise">
     <bk-grid min="200px" fit>
       ${values.map((v) => html`<bk-stack>
         <bk-icon-tile icon=${v.icon} size="lg"></bk-icon-tile>
@@ -66,18 +66,6 @@ export const homePage = () => html`
     <bk-testimonial size="lg" name=${testimonial.name} byline=${testimonial.role}>
       ${testimonial.quote}<bk-avatar slot="avatar" name=${testimonial.name} decorative></bk-avatar>
     </bk-testimonial>
-  </bk-page-section>
-
-  <bk-page-section>
-    <bk-page-cta heading="Letters from the workshop">
-      Once a month: new pieces before they reach the shop, a story from the bench and the dates of the next open day.
-      <form slot="actions" @submit=${submit("Thank you. The next letter comes on the first of the month.")}>
-        <bk-cluster align="start">
-          <bk-input-text name="email" type="email" aria-label="Email address" placeholder="you@example.com" required autocomplete="email" class="demo-fw-sm"></bk-input-text>
-          <bk-button type="submit" variant="solid" tone="accent">Subscribe</bk-button>
-        </bk-cluster>
-      </form>
-    </bk-page-cta>
   </bk-page-section>
 `;
 
@@ -98,7 +86,7 @@ export const productsPage = () => html`
       <bk-chip-group selection="single" label="Category" value="All">
         ${categories.map((name) => html`<bk-chip value=${name}>${name}</bk-chip>`)}
       </bk-chip-group>
-      <bk-select slot="end" size="sm" aria-label="Sort by" value="new" class="demo-fw-2xs">
+      <bk-select slot="end" size="sm" aria-label="Sort by" value="new" class="shop-sort">
         <option value="new">Newest first</option>
         <option value="low">Price: low to high</option>
         <option value="high">Price: high to low</option>
@@ -107,7 +95,7 @@ export const productsPage = () => html`
     </bk-bar>
   </bk-page-section>
 
-  <bk-page-section layer="raised" class="results">
+  <bk-page-section layer="raised" size="sm">
     <bk-stack>
       <bk-filter-bar .items=${activeFilters} @remove=${(e: CustomEvent<{ key: string }>) => toast(`Filter removed: ${e.detail.key}`)}
           @clear=${() => toast("All filters removed")}>
@@ -145,7 +133,7 @@ const buyForm = html`<form @submit=${addToCart}>
       <bk-radio value="wide" description="96 cm wide, + ${price(180)}">Wide</bk-radio>
     </bk-radio-group>
     <bk-cluster align="end">
-      <bk-input-number name="quantity" label="Quantity" value="1" min="1" max="8" class="demo-fw-3xs"></bk-input-number>
+      <bk-input-number name="quantity" label="Quantity" value="1" min="1" max="8" size="lg" class="shop-quantity"></bk-input-number>
       <bk-button type="submit" variant="solid" tone="accent" size="lg">Add to cart</bk-button>
     </bk-cluster>
     <bk-item-group label="Delivery and returns">
@@ -179,14 +167,14 @@ export const productPage = () => html`
     </bk-stack>
   </bk-page-section>
 
-  <bk-page-section layer="raised" width="narrow" heading="Details">
+  <bk-page-section layer="raised" heading="Details">
     <bk-accordion multiple>
       ${details.map(([heading, text], i) => html`<bk-accordion-item heading=${heading} level="3" ?open=${i === 0}>${text}</bk-accordion-item>`)}
     </bk-accordion>
   </bk-page-section>
 
   <bk-page-section layer="raised" heading="Pairs well with">
-    <bk-button slot="actions" variant="ghost" href="#" icon-end="arrow-forward">All seating</bk-button>
+    <bk-link slot="actions" href="#">All seating</bk-link>
     <bk-grid min="150px" fit>${[products[3], products[5], products[8], products[6]].map((p) => productCard(p))}</bk-grid>
   </bk-page-section>
 `;

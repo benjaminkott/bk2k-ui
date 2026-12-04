@@ -23,8 +23,8 @@ const END_TOLERANCE = 48;
  * - It is a live region (`role="log"`, `aria-live="polite"`): screen readers announce new
  *   messages. A message that is still streaming has `status="streaming"` (`aria-busy`), so screen readers read it
  *   once it is complete.
- * - It scrolls inside: give it a height (a flex child with `flex: 1; min-height: 0`, or a fixed
- *   block size). It opens at the newest message. While the reader is at the end, new messages and
+ * - It scrolls inside: give it a height. In a `<bk-pane>` or a `<bk-panel>` it takes the rest by itself.
+ *   Elsewhere make it a flex child with `flex: 1; min-height: 0`, or give it a fixed block size. It opens at the newest message. While the reader is at the end, new messages and
  *   a growing reply keep the end in view; after the reader scrolls up, nothing moves until they
  *   scroll back to the end. Scrolling up by wheel, keys or touch lets go of the end at once, by any
  *   amount, so a reply that streams in can't pull a slow trackpad scroll back down. The reader is

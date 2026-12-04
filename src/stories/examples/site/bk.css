@@ -17,14 +17,9 @@
   --bk-weight-heading: var(--bk-weight-bold);
   --bk-padding-container: var(--bk-space-6);
   --bk-app-header-width: var(--bk-width-page);
+  --bk-section-scale: 1.25;
 }
 
-/* The legal row of the footer: a short band. */
-.acme .legal { --bk-page-section-padding-block: var(--bk-space-4); }
-/* The row of customers under the hero and the head of a docs page: short bands. */
-.acme .short { --bk-page-section-padding-block: var(--bk-space-8); }
-/* The content of a docs page: a line between it and its head. */
-.acme .ruled { --bk-page-section-border: var(--bk-border-width) solid var(--bk-line); }
 /* The steps of the home page are all to come: their titles read as text, not as pending. */
 .acme .how-it-works { --bk-steps-item-title-pending-fg: var(--bk-text); }
 
@@ -32,3 +27,7 @@
 .acme .testimonials { --bk-carousel-item-size: max(16rem, calc((100% - 3 * var(--bk-space-4)) / 4)); --bk-carousel-item-align: stretch; }
 /* The changelog hero has the width of the entries below it. */
 .acme .changelog-hero { --bk-page-hero-width: var(--bk-width-narrow); }
+/* The features of a plan: a short list, the rows close together. */
+.acme .plan-features { --bk-item-pad-block: var(--bk-space-1); }
+/* A docs page: a slim table of contents close to the article, so both fit beside the sidebar on a laptop screen. */
+.acme .docs { --bk-page-section-aside-width: 12rem; --bk-page-section-aside-gap: var(--bk-space-8); }

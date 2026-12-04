@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-accordion.js";
+import "./bk-select.js";
 import type { BkAccordion } from "./bk-accordion.js";
 import type { BkAccordionItem } from "./bk-accordion-item.js";
 
@@ -113,6 +114,19 @@ describe("bk-accordion", () => {
     expect(document.activeElement).toBe(one);
     await userEvent.keyboard("{End}");
     expect(document.activeElement).toBe(four);
+  });
+
+  it("a select in a panel keeps its arrow keys: ArrowDown opens its list, the focus stays in it", async () => {
+    const acc = await mount<BkAccordion>(`<bk-accordion multiple>
+      <bk-accordion-item heading="One" open><bk-select label="Size" value="a"><option value="a">A</option><option value="b">B</option></bk-select></bk-accordion-item>
+      <bk-accordion-item heading="Two">Second</bk-accordion-item>
+    </bk-accordion>`);
+    const select = acc.querySelector("bk-select")!;
+    const control = select.shadowRoot!.querySelector<HTMLElement>("[part=trigger]")!;
+    control.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(select);
+    expect(control.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("an item on its own is a disclosure; persist-key keeps the open state", async () => {

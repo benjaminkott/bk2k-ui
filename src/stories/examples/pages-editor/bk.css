@@ -28,3 +28,10 @@
 }
 /* The page title in the editor header is a step smaller than a page heading. */
 .pages-editor .editor-header { --bk-page-header-heading-size: var(--bk-type-h3); }
+
+/* The filter of the page tree fills the row of its panel. */
+.pages-editor .tree-filter { --bk-field-width: 100%; }
+/* The sort and type fields in the toolbar of the media library. */
+.pages-editor .toolbar-field { --bk-field-width: 10rem; }
+/* The images of a block and the image of a file in a table row: thumbnails. */
+.pages-editor .thumb { --bk-picture-width: var(--bk-space-16); }

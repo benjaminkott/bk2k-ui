@@ -1,6 +1,6 @@
 import { html } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
-import { articleConfig, articleConnect, articleIntro, articleNext, chapters, daysAgo, onThisPage, snippets } from "./data.js";
+import { articleConfig, articleConnect, articleIntro, articleNext, chapters, daysAgo, snippets } from "./data.js";
 import "../../../index.js";
 
 /** The chapters of the documentation: the sidebar of the app shell. On narrow screens it is in the menu. */
@@ -9,8 +9,6 @@ export const docsSidebar = () => html`<bk-nav slot="sidebar" label="Documentatio
     ${chapter.items.map(([name, icon]) => html`<bk-nav-item href="#" icon=${icon} ?current=${name === "Quickstart"}>${name}</bk-nav-item>`)}
   </bk-nav-group>`)}
 </bk-nav>`;
-
-const anchor = (name: string) => `#${name.toLowerCase().replaceAll(" ", "-")}`;
 
 /** The article: prose from a CMS between parts of the library (tabs, code, a note, a field to copy). */
 const article = html`<bk-stack>
@@ -31,16 +29,7 @@ const article = html`<bk-stack>
   <bk-code language="json" heading="acme.config.json" copyable>${snippets.config}</bk-code>
   <bk-prose .html=${articleNext}></bk-prose>
   <bk-divider></bk-divider>
-  <bk-grid min="220px" fit>
-    <bk-card href="#" heading="Overview" level="2">
-      <bk-text slot="eyebrow" variant="small" muted>Previous</bk-text>
-      <bk-icon slot="start" name="arrow-back"></bk-icon>
-    </bk-card>
-    <bk-card href="#" heading="Your first deploy" level="2">
-      <bk-text slot="eyebrow" variant="small" muted>Next</bk-text>
-      <bk-icon slot="actions" name="arrow-forward"></bk-icon>
-    </bk-card>
-  </bk-grid>
+  <bk-page-pager previous-href="#" previous-label="Overview" next-href="#" next-label="Your first deploy"></bk-page-pager>
   <bk-bar>
     <bk-text variant="small" muted>Was this page helpful?</bk-text>
     <bk-cluster slot="end">
@@ -50,25 +39,23 @@ const article = html`<bk-stack>
   </bk-bar>
 </bk-stack>`;
 
-/** The parts of the page. It stays in view beside the article and gives way on narrow screens. */
-const pageNav = html`<bk-nav class="demo-site-toc" label="On this page">
-  <bk-nav-group label="On this page">
-    ${onThisPage.map((name, i) => html`<bk-nav-item href=${anchor(name)} ?current=${i === 0}>${name}</bk-nav-item>`)}
-  </bk-nav-group>
-</bk-nav>`;
-
+/**
+ * One section: the head of the page and the article, with the parts of the page beside them at the end. The
+ * table of contents reads the headings of the article and marks the part in view. Where it does not fit beside the
+ * article, it stands above it.
+ */
 export const docsPage = () => html`
-  <bk-page-section class="short">
-    <bk-page-header heading="Quickstart" description="From a repository to a public address in five minutes.">
-      <bk-breadcrumbs slot="breadcrumbs"><a href="#">Docs</a><a href="#">Get started</a><span>Quickstart</span></bk-breadcrumbs>
-      <bk-chip slot="badges" size="sm" icon="schedule">5 min</bk-chip>
-      <span slot="meta">Updated <bk-time-relative datetime=${daysAgo(6)}></bk-time-relative></span>
-      <span slot="meta">Acme CLI 4.2</span>
-      <bk-button slot="actions" size="sm" icon="edit" href="#">Edit this page</bk-button>
-    </bk-page-header>
-  </bk-page-section>
-
-  <bk-page-section class="ruled">
-    <div class="demo-site-docs">${article}${pageNav}</div>
+  <bk-page-section class="docs" width="narrow" aside-position="end">
+    <bk-nav-toc slot="aside" for="quickstart" label="On this page"></bk-nav-toc>
+    <bk-stack id="quickstart">
+      <bk-page-header heading="Quickstart" description="From a repository to a public address in five minutes.">
+        <bk-breadcrumbs slot="breadcrumbs"><a href="#">Docs</a><a href="#">Get started</a><span>Quickstart</span></bk-breadcrumbs>
+        <bk-chip slot="badges" size="sm" icon="schedule">5 min</bk-chip>
+        <span slot="meta">Updated <bk-time-relative datetime=${daysAgo(6)}></bk-time-relative></span>
+        <span slot="meta">Acme CLI 4.2</span>
+        <bk-button slot="actions" size="sm" icon="edit" href="#">Edit this page</bk-button>
+      </bk-page-header>
+      ${article}
+    </bk-stack>
   </bk-page-section>
 `;

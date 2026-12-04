@@ -5,7 +5,7 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
-import { base, fieldStyles } from "../internal/styles.js";
+import { base, fieldStyles, fieldWidth } from "../internal/styles.js";
 import "./bk-icon.js";
 
 // A solid star with round points; the registry star is an outline. Apps can register their own `star-filled`.
@@ -114,7 +114,7 @@ export class BkInputRating extends FormControl {
     if (this.defaultValue === undefined && this.hasAttribute("value")) this.defaultValue = Number(this.getAttribute("value"));
   }
 
-  static styles = [base, fieldStyles, css`
+  static styles = [base, fieldStyles, fieldWidth, css`
     :host { display: block; --_bk-input-rating-size: var(--bk-input-rating-size, calc(1.25 * var(--bk-icon-md))); }
     :host([size="sm"]) { --_bk-input-rating-size: var(--bk-input-rating-size, var(--bk-icon-md)); }
     :host([size="lg"]) { --_bk-input-rating-size: var(--bk-input-rating-size, calc(1.5 * var(--bk-icon-lg))); }

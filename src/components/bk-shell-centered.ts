@@ -29,7 +29,9 @@ import { base } from "../internal/styles.js";
  * @slot - The content, centred in the column.
  * @slot header - Above the content: the brand.
  * @slot footer - Below the content: small print, links.
- * @slot media - Beside the column from 900px up, filling half of the shell: an image, a claim. Hidden below; don't put anything there that the page needs.
+ * @slot media - Beside the column from 900px up, filling half of the shell: an image, a claim. An `img`, `picture`, `video` or
+ *   `bk-picture` fills the area. Other content stands in the middle, at most `--bk-measure-lead` wide, with `--bk-space-12` around it.
+ *   The area is hidden on narrow screens: do not put anything there that the page needs.
  * @csspart column - The column with header, main and footer.
  * @csspart header - The header.
  * @csspart main - The `<main>` element.
@@ -56,11 +58,13 @@ export class BkShellCentered extends LitElement {
     main { align-self: center; width: min(100%, var(--bk-app-centered-width)); min-width: 0; }
     .footer { font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted)); text-align: center; }
     .media { display: none; position: relative; overflow: hidden; background: var(--bk-app-centered-media-bg, var(--bk-layer-sunken-bg)); }
-    .media ::slotted(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    /* Content that is not a picture (a claim, a quote) stands in the middle, in the measure of a lead text. A picture or a video fills the area. */
+    .media { grid-template-columns: minmax(0, var(--bk-measure-lead)); place-content: center; padding: var(--bk-space-12); }
+    .media ::slotted(:is(img, picture, video, bk-picture)) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     @container (min-width: 900px) {
       .column { padding: var(--bk-app-page-padding-block-start) var(--bk-app-page-padding-inline) var(--bk-app-page-padding-block-end); }
       .layout.has-media { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .layout.has-media .media { display: block; }
+      .layout.has-media .media { display: grid; }
     }
   `];
 

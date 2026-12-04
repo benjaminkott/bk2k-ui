@@ -5,6 +5,7 @@ import { base, headingRule } from "../internal/styles.js";
 
 export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
 export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent-3";
+export type PageSectionSize = "sm" | "md" | "lg";
 
 /**
  * A band of a page: it runs edge to edge (background, a line above it) and holds its content in one
@@ -33,9 +34,20 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * </bk-page-section>
  * ```
  *
+ * `size` sets the space above and below the content. `md` (default) is the section space
+ * (`--bk-space-section`, the knob `--bk-section-scale` scales it). `sm` is a short band: a legal row
+ * of a footer, a row of logos, results under a filter bar. `lg` is a larger band.
+ *
+ * ```html
+ * <bk-page-section size="sm">…a row of logos…</bk-page-section>
+ * ```
+ *
  * Sections in a row on the same background (the same `layer`, or the same `band` and `variant`)
  * read as one area: the second one has no space above, so the space between them is one section
- * space. A `sticky` section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
+ * space. A section after a `<bk-page-hero>` without a `--bk-page-hero-bg` joins the hero in the same
+ * way. A joined section with a head keeps a clear space above the head
+ * (`--bk-page-section-joined-space`), so two topics on one background stay apart. A `sticky`
+ * section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
  * `--bk-page-section-padding-block` (its own, or one that a container sets, like the footer of
  * `<bk-shell-app>`), stands apart: a flush picture keeps the full space on both sides.
  *
@@ -63,7 +75,8 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  *
  * An `aside` stands beside the content and stays in view while the content scrolls past: the
  * parts of an article, filters of a long list. The content keeps the section's width; the aside
- * comes on top of it, at the start. Where both do not fit side by side, the aside goes above the
+ * comes on top of it, at the start (`aside-position="end"`: at the end, for example a table of
+ * contents beside a docs article). Where both do not fit side by side, the aside goes above the
  * content and does not stick.
  *
  * ```html
@@ -75,7 +88,7 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  *
  * @slot - The content, in the section's width.
  * @slot breadcrumbs - The trail of the page (`<bk-breadcrumbs>`), at the top, in the page width.
- * @slot aside - Content beside the content, at the start; it sticks while the page scrolls.
+ * @slot aside - Content beside the content, at the start or at the end (`aside-position`); it sticks while the page scrolls.
  * @slot eyebrow - Small content above the heading (a `<bk-text variant="eyebrow">`, a `<bk-chip>`).
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
  * @slot description - Rich lead text, instead of the `description` attribute.
@@ -89,7 +102,11 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * @csspart breadcrumbs - The box of the trail.
  * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: opaque, --bk-app-bg or the layer's).
  * @cssprop --bk-page-section-border - Line above the section, a border value (default none; in the app shell footer the footer line).
- * @cssprop --bk-page-section-padding-block - Space above and below the content (default --bk-space-section; `sticky`: --bk-space-2).
+ * @cssprop --bk-page-section-padding-block - Space above and below the content, for every size (default: the token of the size; `sticky`: --bk-space-2).
+ * @cssprop --bk-page-section-padding-block-sm - Space above and below the content of `size="sm"` (default --bk-space-6).
+ * @cssprop --bk-page-section-padding-block-md - Space above and below the content of `size="md"` (default --bk-space-section).
+ * @cssprop --bk-page-section-padding-block-lg - Space above and below the content of `size="lg"` (default 1.5 × --bk-space-section).
+ * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default 1.5 × --bk-page-section-gap).
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
  * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
@@ -122,6 +139,8 @@ export class BkPageSection extends LitElement {
     band: { reflect: true },
     variant: { reflect: true },
     sticky: { type: Boolean, reflect: true },
+    size: { reflect: true },
+    asidePosition: { attribute: "aside-position", reflect: true },
     heading: {},
     level: { type: Number, reflect: true },
     description: {},
@@ -137,6 +156,10 @@ export class BkPageSection extends LitElement {
   declare variant: "solid" | "soft";
   /** Stays at the top (below the app shell header) while the page scrolls. */
   declare sticky: boolean;
+  /** Space above and below the content: `sm` (a short band), `md` (default, the section space), `lg`. */
+  declare size: PageSectionSize;
+  /** Side of the aside: `start` (default) or `end`. Where both do not fit, the aside goes above the content. */
+  declare asidePosition: "start" | "end";
   /** Plain-text heading of the head (the `heading` slot takes rich inline content instead). */
   declare heading: string;
   /** Heading level (default 2). */
@@ -151,6 +174,8 @@ export class BkPageSection extends LitElement {
     this.width = "default";
     this.variant = "solid";
     this.sticky = false;
+    this.size = "md";
+    this.asidePosition = "start";
     this.heading = "";
     this.level = 2;
     this.description = "";
@@ -162,11 +187,21 @@ export class BkPageSection extends LitElement {
       background: var(--bk-page-section-bg, var(--_bk-page-section-bg, transparent));
       border-block-start: var(--bk-page-section-border, none);
     }
-    .band { padding-block: var(--bk-page-section-padding-block, var(--_bk-page-section-pb, var(--bk-space-section))); }
+    .band { padding-block: var(--bk-page-section-padding-block, var(--_bk-page-section-pb, var(--bk-page-section-padding-block-md, var(--bk-space-section)))); }
+    :host([size="sm"]) { --_bk-page-section-pb: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
+    :host([size="lg"]) { --_bk-page-section-pb: var(--bk-page-section-padding-block-lg, round(up, calc(1.5 * var(--bk-space-section)), 1px)); }
     /* With a trail, the trail sets the space above: it sits at the same place on every page. */
     .band.trail-on { padding-block-start: 0; }
     /* After a section on the same background, the space between them is one section space, not two. */
     .band.joined { padding-block-start: 0; }
+    /* A joined head keeps a clear space above it: the space below the band before it, plus what is missing. */
+    .band.joined.head-on:not(.trail-on) {
+      padding-block-start: max(0px, calc(var(--bk-page-section-joined-space, calc(1.5 * var(--bk-page-section-gap, var(--bk-space-8)))) - var(--_bk-page-section-prev-pb)));
+    }
+    .after-sm { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
+    .after-md { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-md, var(--bk-space-section)); }
+    .after-lg { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-lg, round(up, calc(1.5 * var(--bk-space-section)), 1px)); }
+    .after-hero { --_bk-page-section-prev-pb: var(--bk-page-hero-padding-block, var(--bk-space-16)); }
     .trail {
       --_bk-page-section-pi: var(--bk-page-section-padding-inline, var(--bk-space-6));
       max-width: calc(var(--bk-page-section-width-default, var(--bk-width-page)) + 2 * var(--_bk-page-section-pi)); margin-inline: auto;
@@ -242,6 +277,9 @@ export class BkPageSection extends LitElement {
       display: block; position: sticky;
       top: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-page-section-aside-top, var(--bk-space-6)));
     }
+    /* At the end: the aside follows the content in the row. A wrapped row puts the aside above the content all the same. */
+    :host([aside-position="end"]) .body { flex-wrap: wrap-reverse; }
+    :host([aside-position="end"]) .aside { order: 1; }
     .main { flex: 999 1 var(--_bk-page-section-main-basis, var(--_bk-page-section-w)); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
     :host([width="full"]) .main { --_bk-page-section-main-basis: var(--bk-width-narrow); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
@@ -252,8 +290,11 @@ export class BkPageSection extends LitElement {
 
   /** The section is a scope while it is a band, so the section derives the colours of the band in it. */
   private scoped = false;
-  /** The section before it has the same background: no space above (see `.joined`). */
-  private joined = false;
+  /**
+   * The band before it on the same background (`sm`, `md`, `lg` of a section, or `hero`), or null:
+   * no space above (see `.joined`).
+   */
+  private joined: string | null = null;
   /** The next section when this one connected: it compares its background with this one's again. */
   private nextSection: BkPageSection | null = null;
 
@@ -270,7 +311,17 @@ export class BkPageSection extends LitElement {
     const own = getComputedStyle(this);
     if (["bg", "border", "padding-block"].some((p) => own.getPropertyValue(`--bk-page-section-${p}`).trim())) return null;
     const layer = this.layer === "base" ? "" : this.layer ?? "";
-    return [this.slot, this.band ?? "", this.band ? this.variant : "", layer].join("|");
+    return BkPageSection.key(this.slot, this.band ? `${this.band}|${this.variant}` : "|", layer);
+  }
+
+  private static key(slot: string, band: string, layer: string) {
+    return [slot, band, layer].join("|");
+  }
+
+  /** The key of a `bk-page-hero`: the page background, or null with a background of its own. */
+  private static heroKey(hero: Element): string | null {
+    if (getComputedStyle(hero).getPropertyValue("--bk-page-hero-bg").trim()) return null;
+    return BkPageSection.key(hero.slot, "|", "");
   }
 
   private static sectionAfter(el: Element): BkPageSection | null {
@@ -296,10 +347,14 @@ export class BkPageSection extends LitElement {
     if (next && next.joined !== next.joinsPrevious()) next.requestUpdate();
   }
 
-  private joinsPrevious() {
+  /** The kind of the band before it when it has the same background (see `joined`), else null. */
+  private joinsPrevious(): string | null {
     const prev = this.previousElementSibling;
     const key = this.surfaceKey;
-    return key !== null && prev instanceof BkPageSection && prev.surfaceKey === key;
+    if (key === null || !prev) return null;
+    if (prev instanceof BkPageSection) return prev.surfaceKey === key ? prev.size ?? "md" : null;
+    if (prev.localName === "bk-page-hero") return BkPageSection.heroKey(prev) === key ? "hero" : null;
+    return null;
   }
 
   protected willUpdate(changed: PropertyValues<this>) {
@@ -319,7 +374,8 @@ export class BkPageSection extends LitElement {
     const heading = !!this.heading || s.has("heading");
     const description = !!this.description || s.has("description");
     const titles = heading || description || s.has("eyebrow");
-    return html`<div class="band ${s.has("breadcrumbs") ? "trail-on" : ""} ${this.joined ? "joined" : ""}">
+    const joined = this.joined ? `joined after-${this.joined}` : "";
+    return html`<div class="band ${s.has("breadcrumbs") ? "trail-on" : ""} ${joined} ${titles || s.has("actions") ? "head-on" : ""}">
     <div class="trail" part="breadcrumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
     <div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
       <div class="head" part="head" ?hidden=${!titles && !s.has("actions")}>

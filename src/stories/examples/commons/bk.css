@@ -19,10 +19,5 @@
   --bk-heading-rule-length: calc(2 * var(--bk-space-12));
 }
 
-/* The legal row of the footer: a short band. */
-.commons .legal { --bk-page-section-padding-block: var(--bk-space-4); }
-/* The announcement above the hero: a short band. The hero below it gives the space between them. */
-.commons .short { --bk-page-section-padding-block: var(--bk-space-8) 0px; }
-
 /* A plan: the text and the action in the centre. */
 .commons .plan { --bk-card-text-align: center; --bk-card-footer-justify: center; }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-input-text.js";
+import "./bk-input-slider.js";
 
 async function mount(markup: string) {
   const host = document.createElement("div");
@@ -426,5 +427,28 @@ describe("bk-input-text enterkeyhint", () => {
     const [a, b] = host.querySelectorAll("bk-input-text");
     expect(field(a!).getAttribute("enterkeyhint")).toBe("search");
     expect(field(b!).getAttribute("enterkeyhint")).toBe("send");
+  });
+});
+
+describe("--bk-field-width", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("sets the width of the field, at most the width of the container; without it the field fills the container", async () => {
+    const host = await mount(`<div style="inline-size: 400px"><bk-input-text id="a"></bk-input-text><bk-input-text id="b" style="--bk-field-width: 150px"></bk-input-text></div>
+      <div style="inline-size: 100px"><bk-input-text id="c" style="--bk-field-width: 150px"></bk-input-text></div>`);
+    const width = (id: string) => host.querySelector(`#${id}`)!.getBoundingClientRect().width;
+    expect(width("a")).toBe(400);
+    expect(width("b")).toBe(150);
+    expect(width("c")).toBe(100);
+  });
+
+  it("does not reach a field inside a field", async () => {
+    const host = await mount(`<bk-input-slider editable aria-label="Level" value="5" style="--bk-field-width: 400px"></bk-input-slider>`);
+    const slider = host.querySelector("bk-input-slider")!;
+    await (slider as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    const inner = slider.shadowRoot!.querySelector("bk-input-number")!;
+    expect(slider.getBoundingClientRect().width).toBe(400);
+    expect(getComputedStyle(inner).getPropertyValue("--bk-field-width")).toBe("");
+    expect(inner.getBoundingClientRect().width).toBeLessThan(400);
   });
 });

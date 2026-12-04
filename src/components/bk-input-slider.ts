@@ -7,7 +7,7 @@ import { FormControl } from "../internal/form-control.js";
 import { snapToStep, stepFormat } from "../internal/number.js";
 import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues, type SliderMark } from "../internal/slider.js";
 import { SlotController } from "../internal/slots.js";
-import { base, controlIcon, fieldStyles } from "../internal/styles.js";
+import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.js";
 import "./bk-input-number.js";
 
 /**
@@ -182,7 +182,7 @@ export class BkInputSlider extends FormControl {
     if (this.defaultValue === undefined && this.hasAttribute("value")) this.defaultValue = Number(this.getAttribute("value"));
   }
 
-  static styles = [base, fieldStyles, controlIcon, sliderStyles];
+  static styles = [base, fieldStyles, fieldWidth, controlIcon, sliderStyles];
 
   private get lo() { return Math.min(this.min, this.max); }
   private get hi() { return Math.max(this.min, this.max); }

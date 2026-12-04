@@ -24,7 +24,7 @@ accent, serif headings, near-square corners, flat surfaces and more space.`,
 export default meta;
 type Story = StoryObj;
 
-/** The home page: hero, new products, the story, the promises, a customer's words and the newsletter. */
+/** The home page: hero, new products, the story and the promises on one layer, and a customer's words. */
 export const Home: Story = { render: () => siteFrame("home", homePage()) };
 
 /** The catalogue: categories as filter chips, a sort, the active filters, the products and the pages. */
@@ -36,7 +36,7 @@ export const ProductDetail: Story = { name: "Product detail", render: () => site
 /** The story of the company, its promises, numbers and milestones. */
 export const About: Story = { render: () => siteFrame("about", aboutPage()) };
 
-/** The people, a section for each part of the company, and a call to join. */
+/** The people in one grid, each with the part of the company, and a call to join. */
 export const Team: Story = { render: () => siteFrame("team", teamPage()) };
 
 /** Why people stay, and the open positions with a filter by department. */

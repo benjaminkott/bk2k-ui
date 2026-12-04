@@ -49,6 +49,17 @@ export const Fit: Story = {
   </bk-grid>`,
 };
 
+/**
+ * `--bk-picture-width` gives a fixed width: thumbnails in a row, a picture in a table row. With `ratio` the image covers
+ * the small box and the browser crops the rest. An app sets the token in a class of its stylesheet.
+ */
+export const Thumbnails: Story = {
+  render: () => html`<bk-cluster>
+    ${[scene(1200, 800), scene(600, 900, "#e4d6c9", "#7a5f52"), scene(900, 900, "#d6e4c9", "#52627a"), scene(1600, 600)].map((src) =>
+      html`<bk-picture style="--bk-picture-width: 4rem; --bk-picture-radius: var(--bk-radius-md)" src=${src} alt="" ratio="4/3"></bk-picture>`)}
+  </bk-cluster>`,
+};
+
 /** A new `src` keeps the last image in view until the next one has loaded, and the next one fades in. Choose a picture with the buttons. */
 export const ChangeImage: Story = {
   name: "Change image",

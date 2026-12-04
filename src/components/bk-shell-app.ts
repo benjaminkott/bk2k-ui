@@ -157,7 +157,9 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * in the app state, entries `app-shell:<key>`, `app-shell:<key>.aside` and `app-shell:<key>.aside-width` (see `<bk-app-state>`; localStorage by
  * default). Changing those entries elsewhere (the app, another tab) applies right away.
  *
- * **Search in the header.** Mark the search field (or the element that holds it) in the `header` slot with
+ * **Search in the header.** A search field in the `header` slot (`<bk-input-search>`, `<bk-input-text type="search">` or
+ * an element with `data-header-search`) takes the width of a panel (`--bk-width-panel`). While the header has no room,
+ * it gets narrower down to `--bk-measure-min`. Mark the search field (or the element that holds it) in the `header` slot with
  * `data-header-search`. Below `breakpoint` (the `narrow` state) the field leaves the header and the shell shows an
  * icon button in its place. A click opens the field across the whole header row, with focus in it and a "Cancel"
  * button. Cancel clears the field (it fires `input`), closes it and returns focus to the icon button; Esc does the
@@ -533,6 +535,8 @@ export class BkShellApp extends LitElement {
       opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease);
     }
     .title.shown { opacity: 1; }
+    /* A search field in the header takes the width of a panel and gives way down to the minimum measure. */
+    .header-start ::slotted(:is(bk-input-search, bk-input-text[type="search"], [data-header-search])) { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
     /* Search in the header: a narrow header swaps the field for an icon; the open search takes the whole row. */
     :host([narrow]) .header-start ::slotted([data-header-search]) { display: none; }
     :host([narrow][search-open]) .header-start ::slotted([data-header-search]) { display: block; flex: 1 1 auto; min-inline-size: 0; }

@@ -5,6 +5,8 @@ import "./bk-button-copy.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-input-text.js";
+import "./bk-select.js";
+import "./bk-cluster.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
 
@@ -156,6 +158,17 @@ export const EnterKeyHint: Story = {
     <bk-input-text label="Email" type="email" enterkeyhint="next"></bk-input-text>
     <bk-input-text label="Message" multiline enterkeyhint="send"></bk-input-text>
   </bk-stack>`,
+};
+
+/** `--bk-field-width` gives every form field a fixed width, for example in a row of filters. The field never gets wider than its container. */
+export const FieldWidth: Story = {
+  name: "Field width",
+  render: () => html`<bk-cluster>
+    <bk-input-text style="--bk-field-width: 15rem" type="search" icon="search" placeholder="Search projects…" aria-label="Search projects"></bk-input-text>
+    <bk-select style="--bk-field-width: 8.75rem" aria-label="Status" value="all">
+      <option value="all">All</option><option value="active">Active</option><option value="archived">Archived</option>
+    </bk-select>
+  </bk-cluster>`,
 };
 
 /** Every field exposes `:state(touched)`, `:state(dirty)`, `:state(user-invalid)` and `:state(user-valid)`. Here the app shows the error colour only for `user-invalid`: type, then leave the field. */

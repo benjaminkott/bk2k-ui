@@ -11,8 +11,8 @@
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { adoptTokens, defaultBaseColors } from "./tokens.js";
-import { palettes, hueDistanceWarnings, applyPalette, paletteFromColors, lightValue, type BaseColors } from "./palettes.js";
-import { contrast, over, parseColor, type Rgba } from "./internal/color/oklch.js";
+import { palettes, hueDistanceWarnings, applyPalette, paletteFromColors, lightValue, darkValue, chartSeries, type BaseColors } from "./palettes.js";
+import { contrast, hueDistance, over, parseColor, srgbToOklch, type Rgba } from "./internal/color/oklch.js";
 
 adoptTokens();
 
@@ -73,7 +73,7 @@ function resolve(theme: (typeof THEMES)[number], bases: Partial<BaseColors>) {
   const root = document.createElement("div");
   root.dataset.theme = theme;
   root.style.color = SENTINEL; // an invalid token would inherit this
-  for (const [k, v] of Object.entries(bases)) root.style.setProperty(`--bk-${k}`, v);
+  for (const [k, v] of Object.entries(bases)) if (typeof v === "string") root.style.setProperty(`--bk-${k}`, v);
   const probes = TOKENS.map((t) => {
     const s = document.createElement("span");
     s.style.color = `var(${t})`;
@@ -177,6 +177,27 @@ for (const theme of THEMES)
     });
 
 describe("palettes", () => {
+  it("chartSeries gives eight series, the first in the hue of the accent, each at 3:1 on the page", () => {
+    for (const accent of ["oklch(0.55 0.2 278)", "oklch(0.5 0.1 172)", "oklch(0.56 0.2 355)", "oklch(0.7 0.15 95)"]) {
+      const list = chartSeries(accent);
+      expect(list).toHaveLength(8);
+      expect(new Set(list).size).toBe(8);
+      const hue = srgbToOklch(parseColor(accent)!).h;
+      expect(hueDistance(srgbToOklch(parseColor(lightValue(list[0]))!).h, hue)).toBeLessThan(5);
+      for (const color of list) {
+        for (const ground of ["#ffffff", "#f9fafb"]) expect(contrast(parseColor(lightValue(color))!, parseColor(ground)!)).toBeGreaterThanOrEqual(3);
+        for (const ground of ["#18191d", "#0e0f12"]) expect(contrast(parseColor(darkValue(color))!, parseColor(ground)!)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("a palette with a chart list sets the chart series", () => {
+    const el = document.createElement("div");
+    applyPalette("forest", el);
+    expect(el.style.getPropertyValue("--bk-chart-1")).toBe(palettes.forest.colors.chart[0]);
+    expect(el.style.getPropertyValue("--bk-chart-8")).toBe(palettes.forest.colors.chart[7]);
+  });
+
   for (const [name, p] of Object.entries(palettes))
     for (const theme of THEMES)
       it(`${name} (${theme}) keeps every contrast guarantee`, () => {

@@ -3,7 +3,7 @@ import { LocalizeController } from "../i18n.js";
 import { emit } from "./events.js";
 import { describedBy, fieldTemplate } from "./field.js";
 import { FormControl } from "./form-control.js";
-import { base, controlBox, controlIcon, fieldStyles, interactive } from "./styles.js";
+import { base, controlBox, controlIcon, fieldStyles, fieldWidth, interactive } from "./styles.js";
 import "../components/bk-icon.js";
 
 /**
@@ -65,7 +65,7 @@ export const textFieldStyles = css`
  * A subclass renders its box with the helpers (`renderStart`, `renderPrefix`, `renderSuffix`,
  * `renderClear`, `renderEnd`) inside `renderField()`, points the control's aria-describedby at
  * `descriptionIds()` and implements `filled` and `emptyValue()` for the clear button.
- * Styles: `TextField.styles` (base, fieldStyles, controlBox, controlIcon, interactive,
+ * Styles: `TextField.styles` (base, fieldStyles, fieldWidth, controlBox, controlIcon, interactive,
  * textFieldStyles).
  */
 export abstract class TextField extends FormControl {
@@ -83,7 +83,7 @@ export abstract class TextField extends FormControl {
     clearLabel: { attribute: "clear-label" },
   };
 
-  static styles: CSSResultGroup = [base, fieldStyles, controlBox, controlIcon, interactive, textFieldStyles];
+  static styles: CSSResultGroup = [base, fieldStyles, fieldWidth, controlBox, controlIcon, interactive, textFieldStyles];
 
   /** Visible label of the field. Also its accessible name. */
   declare label: string;

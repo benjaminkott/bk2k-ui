@@ -14,7 +14,7 @@ import { mutationObserver, resizeObserver } from "../internal/server.js";
 const SKIP = new Set(["TEMPLATE", "SCRIPT", "STYLE"]);
 
 /** Content that fills the body instead of scrolling in it. */
-const FILLING = new Set(["bk-split", "bk-columns", "bk-pane"]);
+const FILLING = new Set(["bk-split", "bk-columns", "bk-pane", "bk-split-grid", "bk-message-list"]);
 /** The minimums `<bk-split>` reads; a collapsed panel replaces them with its strip size. */
 const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
 
@@ -50,7 +50,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  *   next panel gives way to it. A panel the user collapses stays collapsed. The panel does not keep this state
  *   with `persist-key`. A split with `float-below` or a stacked one gives way in its own manner:
  *   there the panels stay as they are.
- * - **Filling content**: a `<bk-split>`, `<bk-columns>` or `<bk-pane>` in the body, or a child with
+ * - **Filling content**: a `<bk-split>`, `<bk-columns>`, `<bk-pane>`, `<bk-split-grid>` or `<bk-message-list>` in the body, or a child with
  *   `flex: 1`, fills the body edge to edge instead of scrolling: no body padding, no scrollbar gutter.
  *   It scrolls inside (a conversation log, an editor next to a preview).
  * - **Tone**: `tone` tints the header (and the collapsed strip) with the soft colour of the tone,
@@ -241,7 +241,7 @@ export class BkPanel extends LitElement {
     /* A filler runs edge to edge and scrolls inside: the body is a flex column with the content as its rest. */
     :host([data-fills]) .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
     :host([data-fills]) .content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
-    :host([data-fills]) .content ::slotted(:is(bk-split, bk-columns, bk-pane)) { flex: 1; min-height: 0; min-width: 0; }
+    :host([data-fills]) .content ::slotted(:is(bk-split, bk-columns, bk-pane, bk-split-grid, bk-message-list)) { flex: 1; min-height: 0; min-width: 0; }
     :host([tone="neutral"]) { --_bk-panel-tone: var(--bk-neutral-soft); }
     :host([tone="accent"]) { --_bk-panel-tone: var(--bk-accent-soft); }
     :host([tone="info"]) { --_bk-panel-tone: var(--bk-info-soft); }

@@ -19,7 +19,8 @@
  * with hueDistanceWarnings().
  */
 import { defaultBaseColors } from "./tokens.js";
-import { hueDistance, parseColor, srgbToOklch } from "./internal/color/oklch.js";
+import { CHART_PALETTE } from "./charts/chart-tokens.js";
+import { contrast, hueDistance, oklchToSrgb, parseColor, srgbToOklch } from "./internal/color/oklch.js";
 
 /**
  * The base colours. Optional ones: `accent-2` (a second accent), `accent-3` (a third accent),
@@ -33,11 +34,13 @@ export type BaseColorName = keyof typeof defaultBaseColors | "accent-2" | "accen
  * text in the light theme, "0": dark fills with white text), `bg-light` (the lightness of the
  * canvas), `bg-dark` (the lightness of the ink, as the dark page), `ink-lightness`, `tint` (the
  * style of the soft tints), `current-tint` (an accent tint on the current item), `gradient` and
- * `glow-strength`.
+ * `glow-strength`. `chart` lists the series colours of charts (`--bk-chart-1` … `--bk-chart-8`), see
+ * chartSeries().
  */
 export type BaseColors = Record<BaseColorName, string> & {
   "accent-light"?: "0" | "1"; "bg-light"?: string; "bg-dark"?: string; "ink-lightness"?: string;
   tint?: string; "current-tint"?: string; gradient?: string; "glow-strength"?: string;
+  chart?: readonly string[];
 };
 
 /** The knobs a palette can carry; the page keeps its own value where a palette has none. */
@@ -49,7 +52,7 @@ const PALETTE_HUES: BaseColorName[] = ["accent", "accent-2", "accent-3", "ink"];
 /**
  * The custom properties of a palette: the base colours, its knobs, and the first category colours
  * and chart series from its accents and ink (`--bk-hue-1` … and `--bk-chart-1` …), so labels,
- * avatars and charts show the colours of the palette too.
+ * avatars and charts show the colours of the palette too. A `chart` list sets the chart series instead.
  */
 export function paletteTokens(colors: Partial<BaseColors>): Record<`--bk-${string}`, string> {
   const out: Record<`--bk-${string}`, string> = {};
@@ -59,10 +62,52 @@ export function paletteTokens(colors: Partial<BaseColors>): Record<`--bk-${strin
   if (colors.ink || colors["accent-2"]) {
     PALETTE_HUES.filter((n) => colors[n]).forEach((n, i) => {
       out[`--bk-hue-${i + 1}`] = colors[n]!;
-      out[`--bk-chart-${i + 1}`] = `var(--bk-hue-${i + 1}-solid)`;
+      if (!colors.chart) out[`--bk-chart-${i + 1}`] = `var(--bk-hue-${i + 1}-solid)`;
     });
   }
+  colors.chart?.slice(0, 8).forEach((color, i) => { out[`--bk-chart-${i + 1}`] = color; });
   return out;
+}
+
+const hex = (rgb: readonly number[]) => `#${rgb.slice(0, 3).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("")}`;
+const inGamut = (rgb: readonly number[]) => rgb.slice(0, 3).every((v) => v >= -1e-4 && v <= 1 + 1e-4);
+/** The page and surface colours of the default theme that a chart series must keep 3:1 against. */
+const CHART_GROUNDS = { light: ["#ffffff", "#f9fafb"], dark: ["#18191d", "#0e0f12"] } as const;
+
+/**
+ * The colour of a chart series in hue `h`, with the lightness and chroma of a validated slot: the
+ * chroma stays in sRGB, and the lightness moves until the colour keeps 3:1 against the page.
+ */
+function seriesInHue(h: number, slot: string, mode: "light" | "dark") {
+  const ref = srgbToOklch(parseColor(slot)!);
+  let l = ref.l;
+  for (let step = 0; step < 40; step++) {
+    let c = ref.c;
+    while (c > 0 && !inGamut(oklchToSrgb({ l, c, h, alpha: 1 }))) c -= 0.002;
+    const rgb = oklchToSrgb({ l, c: Math.max(c, 0), h, alpha: 1 });
+    if (CHART_GROUNDS[mode].every((g) => contrast(rgb, parseColor(g)!) >= 3)) return hex(rgb);
+    l += mode === "light" ? -0.01 : 0.01;
+  }
+  return slot;
+}
+
+/**
+ * The eight chart series of a palette with one accent: the first in the hue of the accent, then the
+ * validated slots of the library (CHART_PALETTE) without the one nearest to the accent. Give the
+ * result to a palette as `chart`, or set it as `--bk-chart-1` … `--bk-chart-8` in the bridge file of an app.
+ *
+ *   chartSeries("oklch(0.5 0.1 172)")  // ["light-dark(#…, #…)", …]
+ */
+export function chartSeries(accent: string): string[] {
+  const rgb = parseColor(lightValue(accent));
+  if (!rgb) return CHART_PALETTE.map((p) => `light-dark(${p.light}, ${p.dark})`);
+  const { h } = srgbToOklch(rgb);
+  const [first, ...others] = CHART_PALETTE;
+  const rest = [...others, first];
+  const hueOf = (p: (typeof rest)[number]) => srgbToOklch(parseColor(p.light)!).h;
+  const nearest = rest.reduce((a, b) => (hueDistance(hueOf(b), h) < hueDistance(hueOf(a), h) ? b : a));
+  const own = `light-dark(${seriesInHue(h, first.light, "light")}, ${seriesInHue(h, first.dark, "dark")})`;
+  return [own, ...rest.filter((p) => p !== nearest).map((p) => `light-dark(${p.light}, ${p.dark})`)];
 }
 
 export interface Palette {
@@ -145,7 +190,7 @@ export const palettes = {
   forest: {
     label: "Forest",
     description: "Pine green on mossy greys; success shifts towards lime to stay apart.",
-    colors: { accent: "oklch(0.5 0.1 172)", neutral: "oklch(0.55 0.015 160)", success: "oklch(0.6 0.16 135)" },
+    colors: { accent: "oklch(0.5 0.1 172)", neutral: "oklch(0.55 0.015 160)", success: "oklch(0.6 0.16 135)", chart: chartSeries("oklch(0.5 0.1 172)") },
   },
   sunset: {
     label: "Sunset",
@@ -160,7 +205,7 @@ export const palettes = {
   rose: {
     label: "Rose",
     description: "Raspberry pink on dusky mauve.",
-    colors: { accent: "oklch(0.56 0.2 355)", neutral: "oklch(0.55 0.018 350)" },
+    colors: { accent: "oklch(0.56 0.2 355)", neutral: "oklch(0.55 0.018 350)", chart: chartSeries("oklch(0.56 0.2 355)") },
   },
   graphite: {
     label: "Graphite",

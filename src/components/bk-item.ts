@@ -63,7 +63,7 @@ import "./bk-icon.js";
  * @csspart check - The check of a selected row in a selectable group.
  * @cssprop --bk-item-pad-block - Block padding (default --bk-row-pad).
  * @cssprop --bk-item-pad-inline - Inline padding (default 0, so the text lines up with the content around it;
- *   --bk-space-3 with `href`, room for the hover background).
+ *   --bk-space-3 with `href`, room for the hover background; 0 in a `divided` group, where the hover fills the row between the lines).
  * @cssprop --bk-item-gap - Space between start, text and end (default --bk-space-3).
  * @cssprop --bk-item-text-min - Narrowest the text gets before `end` wraps below it (default --bk-measure-min).
  * @cssprop --bk-item-text-gap - Space between title and description (default --bk-space-0).
@@ -257,7 +257,7 @@ export class BkItem extends LitElement {
       --_bk-item-pad-inline: 0px;
       position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-item-gap, var(--bk-space-3));
       padding: var(--bk-item-pad-block, var(--bk-row-pad)) var(--bk-item-pad-inline, var(--_bk-item-pad-inline));
-      border-radius: var(--bk-item-radius, var(--bk-radius-md));
+      border-radius: var(--bk-item-radius, var(--_bk-item-link-radius, var(--bk-radius-md)));
       transition: background-color var(--bk-duration-fast);
     }
     .start { flex: none; display: inline-flex; color: var(--bk-item-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-md); }
@@ -295,7 +295,8 @@ export class BkItem extends LitElement {
     /* A press on the title text lands on the link, so the row drags like a link (Chromium starts no drag from text slotted into a link). */
     .link slot { pointer-events: none; }
     .end { position: relative; z-index: 1; }
-    :host([href]) .row, :host([unread]) .row { --_bk-item-pad-inline: var(--bk-space-3); }
+    :host([href]) .row { --_bk-item-pad-inline: var(--_bk-item-link-pad, var(--bk-space-3)); }
+    :host([unread]) .row { --_bk-item-pad-inline: var(--bk-space-3); }
     :host([unread]) .row { background: var(--bk-item-unread-bg, var(--bk-accent-soft)); }
     /* In a group with unread rows, a read row keeps the dot's room, so its title starts where the others start. */
     :host(:not([unread])) .row { padding-inline-start: calc(var(--bk-item-pad-inline, var(--_bk-item-pad-inline)) + var(--_bk-item-dot-reserve, 0px)); }

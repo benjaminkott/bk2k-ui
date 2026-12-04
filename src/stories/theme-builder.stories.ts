@@ -130,7 +130,8 @@ const OPTIONAL_COLOURS: [string, string, string][] = [
   ["--bk-ink", "Ink (text, dark page)", "From the neutral"],
 ];
 /** The properties a palette sets: the builder clears them before it applies a palette. */
-const PALETTE_PROPS = ["accent", "accent-2", "accent-3", "neutral", "success", "warning", "danger", "info", "attention", "canvas", "ink", "accent-light", "bg-light", "bg-dark"].map((n) => `--bk-${n}`);
+const PALETTE_PROPS = ["accent", "accent-2", "accent-3", "neutral", "success", "warning", "danger", "info", "attention", "canvas", "ink", "accent-light", "bg-light", "bg-dark"].map((n) => `--bk-${n}`)
+  .concat(Array.from({ length: 8 }, (_, i) => `--bk-chart-${i + 1}`));
 const COLOUR_DEFAULTS: Values = Object.fromEntries(Object.entries(defaultBaseColors).map(([k, v]) => [`--bk-${k}`, v]));
 
 /* ------------------------------------------------------------------------------------ preview */
@@ -149,11 +150,19 @@ const stats = [
   { label: "Revenue", value: 12840, money: true, delta: 0.08, format: { style: "percent" }, values: [8, 9, 9.5, 10, 11.2, 12, 12.8] },
 ];
 
+/** The chart data: two series of a week, and four stacked series per week (the chart colours of the palette). */
+const visitors = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, i) => ({
+  day, now: [1240, 1410, 1380, 1620, 1710, 980, 1050][i], before: [1100, 1200, 1310, 1290, 1450, 900, 870][i],
+}));
+const signups = ["W 41", "W 42", "W 43", "W 44", "W 45"].map((week, i) => ({
+  week, free: [120, 160, 150, 190, 210][i], team: [40, 55, 60, 70, 82][i], business: [12, 18, 20, 26, 30][i], enterprise: [3, 5, 4, 7, 9][i],
+}));
+
 const chips = (["neutral", "accent", "info", "success", "warning", "danger", "attention"] as const);
 
 let dialog: (HTMLElement & { show(): void; close(): void }) | undefined;
 
-const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail) => void) => html`<bk-shell-app>
+const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail) => void) => html`<bk-shell-app sidebar-collapsed>
   <bk-brand slot="header" href="#"><bk-icon-tile slot="start" icon="bolt" tone="accent" variant="solid" size="sm"></bk-icon-tile>Acme</bk-brand>
   <bk-nav slot="nav" orientation="horizontal" label="Sections">
     <bk-nav-item href="#" current>Workspace</bk-nav-item>
@@ -186,18 +195,11 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
 
   <bk-stack>
     <bk-page-header eyebrow="Workspace" description="Everything your team ships, in one place.">
-      <bk-breadcrumbs slot="breadcrumbs"><a href="#">Acme</a><span>Overview</span></bk-breadcrumbs>
       <bk-text slot="heading" variant="page" level="1">Good morning, <bk-text variant="inherit" gradient>Alex</bk-text></bk-text>
       <bk-chip slot="badges" tone="accent" size="sm">Pro</bk-chip>
       <bk-button slot="actions" variant="outline" icon="download">Export</bk-button>
       <bk-button slot="actions" variant="solid" tone="accent" icon="add">New project</bk-button>
     </bk-page-header>
-    <bk-tabs value="overview" label="Views">
-      <bk-tabs-item value="overview" icon="dashboard">Overview</bk-tabs-item>
-      <bk-tabs-item value="activity" icon="schedule" count="8">Activity</bk-tabs-item>
-      <bk-tabs-item value="people" icon="group">People</bk-tabs-item>
-      <bk-tabs-item value="settings" icon="settings">Settings</bk-tabs-item>
-    </bk-tabs>
 
     <bk-card>
       <bk-stat-group divided>
@@ -208,6 +210,77 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
         </bk-stat>`)}
       </bk-stat-group>
     </bk-card>
+
+    <bk-grid min="18rem" class="demo-tb-dashboard">
+      <bk-card>
+        <bk-chart-line heading="Visitors" description="Per day" level="2" x="day"
+          .data=${visitors} .series=${[{ key: "now", label: "This week" }, { key: "before", label: "Last week" }]}></bk-chart-line>
+      </bk-card>
+      <bk-card>
+        <bk-chart-bar heading="Sign-ups by plan" description="Per week" level="2" x="week" mode="stacked" series-labels="none"
+          .data=${signups} .series=${[{ key: "free", label: "Free" }, { key: "team", label: "Team" }, { key: "business", label: "Business" }, { key: "enterprise", label: "Enterprise" }]}></bk-chart-bar>
+      </bk-card>
+      <bk-stack>
+        <bk-alert tone="info" heading="New: shared components">All apps now use the same buttons and forms.</bk-alert>
+        <bk-alert tone="success" heading="Published">Design review is live for 4 people.</bk-alert>
+        <bk-alert tone="warning" heading="Trial ends in 3 days">Add a payment method to keep your projects.</bk-alert>
+        <bk-alert tone="danger" heading="Build failed" dismissible>The export of Q3 report stopped at step 2.</bk-alert>
+      </bk-stack>
+
+      <bk-card heading="Actions and labels" level="2">
+        <bk-stack>
+          <bk-cluster>
+            <bk-button variant="solid" tone="accent">Solid</bk-button>
+            <bk-button variant="soft" tone="accent">Soft</bk-button>
+            <bk-button variant="outline">Outline</bk-button>
+            <bk-button variant="ghost">Ghost</bk-button>
+            <bk-button variant="solid" tone="danger" icon="delete" label="Delete"></bk-button>
+          </bk-cluster>
+          <bk-segmented label="Range" value="week">
+            <bk-segmented-item value="day">Day</bk-segmented-item><bk-segmented-item value="week">Week</bk-segmented-item><bk-segmented-item value="month">Month</bk-segmented-item>
+          </bk-segmented>
+          ${(["soft", "solid"] as const).map((v) => html`<bk-cluster>
+            ${chips.map((t) => html`<bk-chip tone=${t} variant=${v} size="sm">${t}</bk-chip>`)}</bk-cluster>`)}
+          <bk-cluster>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => html`<bk-chip hue=${n} size="sm">Label ${n}</bk-chip>`)}</bk-cluster>
+          <bk-avatar-group max="5">${people.map((n) => html`<bk-avatar name=${n} size="sm"></bk-avatar>`)}</bk-avatar-group>
+        </bk-stack>
+      </bk-card>
+      <bk-card heading="Project" level="2">
+        <bk-stack>
+          <bk-input-text label="Name" value="Design review" required></bk-input-text>
+          <bk-select label="Visibility" value="team">
+            <option value="private">Private</option><option value="team">Team</option><option value="public">Public</option>
+          </bk-select>
+          <bk-input-slider label="Monthly budget" value="400" min="0" max="1000" step="50" show-value
+            .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider>
+          <bk-grid min="8rem">
+            <bk-stack>
+              <bk-checkbox checked>Email on comments</bk-checkbox>
+              <bk-checkbox indeterminate>All notifications</bk-checkbox>
+            </bk-stack>
+            <bk-stack>
+              <bk-switch checked>Allow comments</bk-switch>
+              <bk-switch disabled>Archive</bk-switch>
+            </bk-stack>
+          </bk-grid>
+        </bk-stack>
+        <bk-button slot="footer" variant="ghost">Cancel</bk-button>
+        <bk-button slot="footer" variant="solid" tone="accent">Save</bk-button>
+      </bk-card>
+      <bk-card heading="Usage" level="2">
+        <bk-stack>
+          <bk-progress label="Upload of moodboard.png" value="64" show-value tone="accent"></bk-progress>
+          <bk-meter label="Storage" value="62" max="100" show-value value-text="6.2 of 10 GB"></bk-meter>
+          <bk-meter label="Seats" value="11" max="12" high="10" show-value value-text="11 of 12"></bk-meter>
+          <bk-divider></bk-divider>
+          <bk-steps label="Onboarding">
+            <bk-steps-item state="done" heading="Create workspace"></bk-steps-item>
+            <bk-steps-item state="current" heading="Connect a domain"></bk-steps-item>
+            <bk-steps-item state="pending" heading="Publish"></bk-steps-item>
+          </bk-steps>
+        </bk-stack>
+      </bk-card>
+    </bk-grid>
 
     <bk-card heading="Projects" level="2">
       <bk-segmented slot="actions" size="sm" value="all" aria-label="Filter projects">
@@ -233,69 +306,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
       <bk-pagination slot="footer" total="64" page-size="6" page="2" show-summary></bk-pagination>
     </bk-card>
 
-    <div class="demo-ex-halves">
-      <form @submit=${(e: SubmitEvent) => e.preventDefault()}>
-        <bk-card heading="Project settings" level="2">
-          <bk-stack>
-            <bk-grid min="12rem">
-              <bk-input-text label="Name" value="Design review" required></bk-input-text>
-              <bk-input-text label="Slug" value="design-review" hint="Part of the link."></bk-input-text>
-              <bk-select label="Visibility" value="team">
-                <option value="private">Private</option><option value="team">Team</option><option value="public">Public</option>
-              </bk-select>
-              <bk-input-number label="Seats" value="12" min="1" max="100"></bk-input-number>
-            </bk-grid>
-            <bk-input-slider label="Monthly budget" value="400" min="0" max="1000" step="50" show-value
-              .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider>
-            <bk-radio-group label="Plan" value="team" variant="card" orientation="horizontal">
-              <bk-radio value="free" description="3 projects">Free</bk-radio>
-              <bk-radio value="team" description="Unlimited">Team</bk-radio>
-              <bk-radio value="enterprise" description="SSO, audit log">Enterprise</bk-radio>
-            </bk-radio-group>
-            <bk-grid min="12rem">
-              <bk-stack>
-                <bk-checkbox checked>Email on comments</bk-checkbox>
-                <bk-checkbox>Weekly digest</bk-checkbox>
-                <bk-checkbox indeterminate>All notifications</bk-checkbox>
-              </bk-stack>
-              <bk-stack>
-                <bk-switch checked>Allow comments</bk-switch>
-                <bk-switch>Public link</bk-switch>
-                <bk-switch disabled>Archive (owner only)</bk-switch>
-              </bk-stack>
-            </bk-grid>
-            <bk-input-file label="Cover image" hint="PNG or JPG, up to 5 MB." accept="image/*"></bk-input-file>
-          </bk-stack>
-          <bk-button slot="footer" type="reset" variant="ghost">Cancel</bk-button>
-          <bk-button slot="footer" type="submit" variant="solid" tone="accent">Save</bk-button>
-        </bk-card>
-      </form>
-
-      <bk-stack>
-        <bk-alert tone="info" heading="New: shared components">All apps now use the same buttons, dialogs and forms.</bk-alert>
-        <bk-alert tone="success" heading="Published">Design review is live for 4 people.</bk-alert>
-        <bk-alert tone="warning" heading="Trial ends in 3 days">Add a payment method to keep your projects.
-          <bk-button slot="actions" size="sm">Add payment</bk-button></bk-alert>
-        <bk-alert tone="danger" heading="Build failed" dismissible>The export of Q3 report stopped at step 2.</bk-alert>
-        <bk-card heading="Usage" level="2">
-          <bk-stack>
-            <bk-progress label="Upload of moodboard.png" value="64" show-value tone="accent"></bk-progress>
-            <bk-meter label="Storage" value="62" max="100" show-value value-text="6.2 of 10 GB"></bk-meter>
-            <bk-meter label="Seats" value="11" max="12" high="10" show-value value-text="11 of 12"></bk-meter>
-          </bk-stack>
-        </bk-card>
-        <bk-card heading="Onboarding" level="2">
-          <bk-steps label="Onboarding">
-            <bk-steps-item state="done" heading="Create workspace" description="Done yesterday"></bk-steps-item>
-            <bk-steps-item state="done" heading="Invite the team" description="4 of 6 joined"></bk-steps-item>
-            <bk-steps-item state="current" heading="Connect a domain"></bk-steps-item>
-            <bk-steps-item state="pending" heading="Publish"></bk-steps-item>
-          </bk-steps>
-        </bk-card>
-      </bk-stack>
-    </div>
-
-    <div class="demo-ex-halves">
+    <bk-grid min="18rem">
       <bk-card heading="Activity" level="2">
         <bk-timeline label="Recent activity">
           ${activity.map((a, i) => html`<bk-timeline-item ?current=${i === 0}>
@@ -306,29 +317,8 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
         </bk-timeline>
         <bk-button slot="footer" variant="ghost" size="sm" icon-end="arrow-forward">All activity</bk-button>
       </bk-card>
-      <bk-card heading="Labels" level="2">
-        <bk-stack>
-          ${(["soft", "solid", "outline"] as const).map((v) => html`<bk-cluster>
-            ${chips.map((t) => html`<bk-chip tone=${t} variant=${v} size="sm">${t}</bk-chip>`)}</bk-cluster>`)}
-          <bk-segmented label="Range" value="week">
-            <bk-segmented-item value="day">Day</bk-segmented-item><bk-segmented-item value="week">Week</bk-segmented-item><bk-segmented-item value="month">Month</bk-segmented-item><bk-segmented-item value="year">Year</bk-segmented-item>
-          </bk-segmented>
-          <bk-cluster>
-            <bk-button variant="solid" tone="accent">Solid</bk-button>
-            <bk-button variant="soft" tone="accent">Soft</bk-button>
-            <bk-button variant="outline">Outline</bk-button>
-            <bk-button variant="ghost">Ghost</bk-button>
-            <bk-button variant="solid" tone="danger" icon="delete">Delete</bk-button>
-          </bk-cluster>
-          <bk-avatar-group max="5">${people.map((n) => html`<bk-avatar name=${n} size="sm"></bk-avatar>`)}</bk-avatar-group>
-          <bk-cluster>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => html`<bk-chip hue=${n} size="sm">Label ${n}</bk-chip>`)}</bk-cluster>
-        </bk-stack>
-      </bk-card>
-    </div>
-
-    <div class="demo-ex-halves">
       <bk-card heading="Invoices" level="2">
-        <bk-empty-state icon="inbox" heading="No invoices yet" level="3" variant="dashed">Invoices show here after the first payment.
+        <bk-empty-state size="sm" icon="inbox" heading="No invoices yet" level="3" variant="dashed">Invoices show here after the first payment.
           <bk-button slot="actions" icon="add">Add payment method</bk-button>
         </bk-empty-state>
       </bk-card>
@@ -345,7 +335,7 @@ const preview = (sort: { key: string; dir: string }, onSort: (d: TableSortDetail
           </bk-cluster>
         </bk-stack>
       </bk-card>
-    </div>
+    </bk-grid>
 
     ${(["ink", "accent", "accent-2"] as const).map((band) => html`<bk-page-section band=${band} heading=${band === "ink" ? "Ship the next release together" : "A band in a colour of the palette"}
       description="Text, cards and buttons in a band take colours that read on it, in both themes." width="full">
@@ -440,7 +430,10 @@ function builder() {
   /** A palette (named, or a list of colours) replaces the colours and the knobs of a palette. */
   const setPalette = (colors: Partial<BaseColors>) => {
     for (const p of PALETTE_PROPS) delete values[p];
-    for (const [k, v] of Object.entries(colors)) if (v) values[`--bk-${k}`] = v;
+    for (const [k, v] of Object.entries(colors)) {
+      if (typeof v === "string" && v) values[`--bk-${k}`] = v;
+      else if (Array.isArray(v)) v.forEach((c: string, i: number) => { values[`--bk-chart-${i + 1}`] = c; });
+    }
     update();
   };
   let pasted = "";

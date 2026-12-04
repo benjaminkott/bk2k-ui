@@ -87,7 +87,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-center { text-align: center; }
 .demo-link { color: var(--bk-accent-text); }
 .demo-flush { margin: 0; }
-.demo-truncate { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .demo-min-2xs { min-inline-size: 12.5rem; }
 .demo-list-tight { display: grid; gap: var(--bk-space-2); }
 /* A themed stage (data-theme on it): the base layer of that theme. */
@@ -153,10 +152,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-palette-key { font: var(--bk-text-xs) var(--bk-font-mono); color: var(--bk-text-faint); }
 .demo-palette-note { margin: var(--bk-space-0) 0 0; font: var(--bk-text-sm) / 1.4 var(--bk-font); color: var(--bk-text-muted); }
 
-/* Examples: shared pages (pages.ts). */
-.demo-ex-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23.75rem), 1fr)); gap: var(--bk-space-4); }
-.demo-ex-cover { aspect-ratio: 16 / 7; object-fit: cover; }
-.demo-ex-inline { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); }
 
 /* ---- Component stories bk-a… to bk-l… (fork D) ---- */
 .demo-heading { margin: 0; font-size: var(--bk-type-h3); }
@@ -215,6 +210,8 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
   .demo-tb { grid-template-columns: minmax(0, 1fr); }
   .demo-tb-panel { position: static; block-size: auto; max-block-size: 70dvh; border-inline-end: 0; border-block-end: var(--bk-border-width) solid var(--bk-line); }
 }
+/* The dashboard of the preview: lower charts, so the first screen shows charts, actions, fields and alerts. */
+.demo-tb-dashboard { --bk-chart-height: 14rem; }
 /* The search gives way when the shell is narrow, so nothing in the header overlaps. */
 .demo-tb-preview bk-shell-app[narrow] .demo-tb-search { display: none; }
 
@@ -249,47 +246,6 @@ body { margin: 0; background: var(--bk-bg); color: var(--bk-text); font-family: 
 .demo-pane > bk-text { flex: 1; }
 .demo-pane-head { flex: none; padding: var(--bk-space-2) var(--bk-space-4); border-block-end: var(--bk-border-width) solid var(--bk-line); }
 
-/* Examples: the search in the header of an app. It shrinks before anything gives way. */
-.demo-header-search { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
-
-/* Examples: Workbench (src/stories/examples/workbench/). Layout only. */
-/* The conversation: head and composer get their room, the log centres its column and the head and the composer stay in it. */
-.demo-wb-chat {
-  --bk-pane-gap: 0;
-  --bk-pane-header-padding: var(--bk-space-2) var(--bk-space-4);
-  --bk-pane-header-divider: var(--bk-border-width) solid var(--bk-line);
-  --bk-pane-footer-padding: 0 var(--bk-space-4) var(--bk-space-4);
-  --bk-pane-region-width: var(--bk-width-narrow);
-  --bk-message-list-padding: var(--bk-space-4);
-  --bk-message-list-max-width: var(--bk-width-narrow);
-}
-/* A tile: a column that its panel fills. The corners of the tile cut the panel. */
-.demo-wb-pane { display: flex; flex-direction: column; overflow: clip; }
-/* The log of a tile: room at its edges. */
-.demo-wb-log { --bk-message-list-padding: var(--bk-space-3); }
-
-/* Examples: Metrics (src/stories/examples/metrics/). Layout only. */
-/* A part of a row that takes the room that is left. */
-.demo-mx-grow { flex: 1; min-inline-size: 0; }
-/* The main chart of a page is taller than the others. On a narrow screen it has the height of the others. */
-.demo-mx-chart-lg { --bk-chart-height: 21rem; }
-@container (width < 40rem) { .demo-mx-chart-lg { --bk-chart-height: 15rem; } }
-
-/* Examples: Pages (src/stories/examples/pages-editor/). Layout only. */
-/* Small images in a row: the images of a block, the image of a file in a table row. */
-.demo-pg-thumbs { display: flex; flex-wrap: wrap; gap: var(--bk-space-2); }
-.demo-pg-thumb { flex: none; inline-size: var(--bk-space-16); aspect-ratio: 4 / 3; object-fit: cover; }
-
-/* Examples: Acme (src/stories/examples/site/). Layout only. */
-/* Docs: the article, and beside it the parts of the page when the screen has room for them. */
-.demo-site-docs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-space-10); align-items: start; }
-.demo-site-toc { display: none; }
-@container (min-width: 75rem) {
-  .demo-site-docs { grid-template-columns: minmax(0, 1fr) 13rem; }
-  .demo-site-toc { display: block; position: sticky; inset-block-start: calc(var(--bk-shell-app-sticky-top, 0px) + var(--bk-space-6)); }
-}
-/* Sign up: the content of the media area, in its middle. */
-.demo-site-media { display: grid; grid-template-columns: minmax(0, 28rem); place-content: center; block-size: 100%; padding: var(--bk-space-12); }
 
 /* Docs page (docs-page.ts): the closed API section at the end. It has the look of the Controls table above it.
    The docs page of Storybook is always light: the section sets its colours and does not inherit the text colour of the tokens. */

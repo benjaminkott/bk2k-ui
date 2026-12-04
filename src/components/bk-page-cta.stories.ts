@@ -2,14 +2,15 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "./bk-button.js";
 import "./bk-page-cta.js";
+import "./bk-stack.js";
 
-type Args = { heading: string; text: string; level?: number };
+type Args = { heading: string; text: string; level?: number; variant?: string };
 
 const meta = {
   title: "Page/CTA",
   component: "bk-page-cta",
   args: { heading: "Find one. Make it fit.", text: "Every model in the catalog is a starting point: open it, change what does not fit, print the result." },
-  argTypes: { level: { control: false } },
+  argTypes: { level: { control: false }, variant: { control: "inline-radio", options: ["card", "plain"] } },
   render: (a) => html`<bk-page-cta heading=${a.heading}>
     ${a.text}
     <bk-button slot="actions" variant="solid" tone="accent" href="#">Browse models</bk-button>
@@ -19,6 +20,23 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
+
+/**
+ * `card` (the default) is a surface on the raised layer. `plain` has no background, border or shadow: the CTA stands on
+ * the canvas or in a tinted `bk-page-section` band and takes its colours.
+ */
+export const Variants: Story = {
+  render: (a) => html`<bk-stack>
+    <bk-page-cta heading=${a.heading}>
+      ${a.text}
+      <bk-button slot="actions" variant="solid" tone="accent" href="#">Browse models</bk-button>
+    </bk-page-cta>
+    <bk-page-cta variant="plain" heading=${a.heading}>
+      ${a.text}
+      <bk-button slot="actions" variant="solid" tone="accent" href="#">Browse models</bk-button>
+    </bk-page-cta>
+  </bk-stack>`,
+};
 
 /** Two actions: they wrap and stay centred. */
 export const TwoActions: Story = {

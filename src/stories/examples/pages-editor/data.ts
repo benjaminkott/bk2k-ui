@@ -43,28 +43,27 @@ export interface BlockType {
   id: string;
   label: string;
   icon: string;
-  tone: "neutral" | "accent" | "info" | "success" | "warning";
   group: string;
   description: string;
 }
 
 /** The content elements that an editor can add to a page, in the groups of the picker: three in each group, one row. */
 export const blockTypes: BlockType[] = [
-  { id: "text", label: "Text", icon: "subject", tone: "neutral", group: "Text", description: "A heading and a text." },
-  { id: "text-image", label: "Text and image", icon: "view-sidebar", tone: "neutral", group: "Text", description: "A text with an image beside it." },
-  { id: "quote", label: "Quote", icon: "chat-bubble", tone: "neutral", group: "Text", description: "A sentence that stands out, with its source." },
-  { id: "hero", label: "Hero", icon: "star", tone: "accent", group: "Media", description: "A large image with a heading and a button." },
-  { id: "gallery", label: "Image gallery", icon: "photo-library", tone: "accent", group: "Media", description: "Several images in a grid, with a viewer." },
-  { id: "download", label: "Downloads", icon: "download", tone: "accent", group: "Media", description: "A list of files to download." },
-  { id: "event", label: "Event details", icon: "calendar", tone: "info", group: "Lists and data", description: "Date, time and place of one event." },
-  { id: "faq", label: "Questions and answers", icon: "help", tone: "info", group: "Lists and data", description: "Questions that open their answers." },
-  { id: "news-list", label: "News list", icon: "view-agenda", tone: "info", group: "Lists and data", description: "The latest news of a category." },
-  { id: "form", label: "Form", icon: "assignment-turned-in", tone: "success", group: "Forms", description: "A form that sends an email or stores the entries." },
-  { id: "newsletter", label: "Newsletter sign-up", icon: "mail", tone: "success", group: "Forms", description: "One field for an email address." },
-  { id: "search", label: "Search", icon: "search", tone: "success", group: "Forms", description: "A field that searches the website." },
-  { id: "cta", label: "Call to action", icon: "bolt", tone: "warning", group: "Special", description: "A short text with one button." },
-  { id: "html", label: "Plain HTML", icon: "code", tone: "warning", group: "Special", description: "Markup that goes to the page as it is." },
-  { id: "divider", label: "Divider", icon: "remove", tone: "warning", group: "Special", description: "A line or a space between two blocks." },
+  { id: "text", label: "Text", icon: "subject", group: "Text", description: "A heading and a text." },
+  { id: "text-image", label: "Text and image", icon: "view-sidebar", group: "Text", description: "A text with an image beside it." },
+  { id: "quote", label: "Quote", icon: "chat-bubble", group: "Text", description: "A sentence that stands out, with its source." },
+  { id: "hero", label: "Hero", icon: "star", group: "Media", description: "A large image with a heading and a button." },
+  { id: "gallery", label: "Image gallery", icon: "photo-library", group: "Media", description: "Several images in a grid, with a viewer." },
+  { id: "download", label: "Downloads", icon: "download", group: "Media", description: "A list of files to download." },
+  { id: "event", label: "Event details", icon: "calendar", group: "Lists and data", description: "Date, time and place of one event." },
+  { id: "faq", label: "Questions and answers", icon: "help", group: "Lists and data", description: "Questions that open their answers." },
+  { id: "news-list", label: "News list", icon: "view-agenda", group: "Lists and data", description: "The latest news of a category." },
+  { id: "form", label: "Form", icon: "assignment-turned-in", group: "Forms", description: "A form that sends an email or stores the entries." },
+  { id: "newsletter", label: "Newsletter sign-up", icon: "mail", group: "Forms", description: "One field for an email address." },
+  { id: "search", label: "Search", icon: "search", group: "Forms", description: "A field that searches the website." },
+  { id: "cta", label: "Call to action", icon: "bolt", group: "Special", description: "A short text with one button." },
+  { id: "html", label: "Plain HTML", icon: "code", group: "Special", description: "Markup that goes to the page as it is." },
+  { id: "divider", label: "Divider", icon: "remove", group: "Special", description: "A line or a space between two blocks." },
 ];
 
 export const blockType = (id: string) => blockTypes.find((t) => t.id === id)!;

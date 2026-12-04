@@ -86,7 +86,8 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * - Below `stack-below` px of width the panes stack in one column, each at least
  *   `--bk-split-grid-stack-min` high, and scroll.
  *
- * Give the element a height (`flex: 1` in a column, or a block size). It scrolls when the panes
+ * Give the element a height (`flex: 1` in a column, or a block size). In a `<bk-pane>` or a `<bk-panel>` it fills
+ * the rest by itself. It scrolls when the panes
  * need more room than it has; while it does, its scroll area is focusable and named (a region,
  * `label`), so the keyboard can scroll it.
  *

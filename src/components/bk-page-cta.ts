@@ -16,7 +16,9 @@ import { base, headingType } from "../internal/styles.js";
  * </bk-page-section>
  * ```
  *
- * The box is a surface on the raised layer. For rich markup in the heading (a gradient word) put
+ * With `variant="card"` (the default) the box is a surface on the raised layer. `variant="plain"` has
+ * no background, border or shadow: the CTA stands on the canvas or in a tinted `bk-page-section`
+ * band and takes its colours. For rich markup in the heading (a gradient word) put
  * inline content in the `heading` slot: the box keeps the heading role.
  *
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
@@ -27,10 +29,10 @@ import { base, headingType } from "../internal/styles.js";
  * @csspart body - Wrapper of the text.
  * @csspart actions - Wrapper of the actions.
  * @cssprop --bk-page-cta-width - Maximum width of the box (default --bk-width-narrow).
- * @cssprop --bk-page-cta-bg - Background (default --bk-layer-raised-bg). Put glow gradients here.
- * @cssprop --bk-page-cta-fg - Text colour (default --bk-text).
- * @cssprop --bk-page-cta-border - Border colour (default --bk-layer-raised-border).
- * @cssprop --bk-page-cta-shadow - Shadow (default --bk-layer-raised-shadow).
+ * @cssprop --bk-page-cta-bg - Background (default --bk-layer-raised-bg; `plain`: transparent). Put glow gradients here.
+ * @cssprop --bk-page-cta-fg - Text colour (default --bk-text; `plain`: the colour of the band).
+ * @cssprop --bk-page-cta-border - Border colour (default --bk-layer-raised-border; `plain`: transparent).
+ * @cssprop --bk-page-cta-shadow - Shadow (default --bk-layer-raised-shadow; `plain`: none).
  * @cssprop --bk-page-cta-radius - Corner radius (default --bk-radius-xl).
  * @cssprop --bk-page-cta-padding-block - Space above and below the content (default --bk-space-10).
  * @cssprop --bk-page-cta-padding-inline - Space beside the content (default --bk-space-8).
@@ -47,12 +49,15 @@ export class BkPageCta extends LitElement {
   static properties = {
     heading: {},
     level: { type: Number },
+    variant: { reflect: true },
   };
 
   /** Plain-text heading (the `heading` slot takes rich inline content instead). */
   declare heading: string;
   /** Heading level (default 2). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
+  /** `card` (default): a surface on the raised layer. `plain`: no background, border or shadow. */
+  declare variant: "card" | "plain";
 
   private slots = new SlotController(this);
 
@@ -60,6 +65,7 @@ export class BkPageCta extends LitElement {
     super();
     this.heading = "";
     this.level = 2;
+    this.variant = "card";
   }
 
   static styles = [base, css`
@@ -70,6 +76,11 @@ export class BkPageCta extends LitElement {
       background: var(--bk-page-cta-bg, var(--bk-layer-raised-bg)); color: var(--bk-page-cta-fg, var(--bk-text));
       border: var(--bk-border-width) solid var(--bk-page-cta-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-page-cta-radius, var(--bk-radius-xl)); box-shadow: var(--bk-page-cta-shadow, var(--bk-layer-raised-shadow));
+    }
+    /* The border stays transparent, so the content keeps its place when the variant changes. */
+    :host([variant="plain"]) .box {
+      background: var(--bk-page-cta-bg, transparent); color: var(--bk-page-cta-fg, inherit);
+      border-color: var(--bk-page-cta-border, transparent); box-shadow: var(--bk-page-cta-shadow, none);
     }
     .heading {
       margin: 0; max-inline-size: 100%; overflow-wrap: break-word; text-wrap: balance;
@@ -82,7 +93,7 @@ export class BkPageCta extends LitElement {
       color: var(--bk-page-cta-body-fg, var(--bk-text-muted)); font-size: var(--bk-type-body); line-height: var(--bk-line-height-body);
     }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--bk-space-cluster); margin-block-start: var(--bk-space-2); }
-    @media (forced-colors: active) { .box { border-color: CanvasText; } }
+    @media (forced-colors: active) { :host(:not([variant="plain"])) .box { border-color: CanvasText; } }
   `];
 
   render() {

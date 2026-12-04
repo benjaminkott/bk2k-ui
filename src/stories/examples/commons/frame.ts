@@ -66,15 +66,15 @@ const languageMenu = html`<bk-menu @select=${(e: CustomEvent<MenuSelectDetail>) 
   // The name says what the button is for and contains the visible text (WCAG 2.5.3).
   button.label = `Language: ${name}`;
 }}>
-  <bk-button slot="trigger" size="sm" variant="solid" tone="accent" icon="language" icon-end="chevron-down" label="Language: English">English</bk-button>
+  <bk-button slot="trigger" size="sm" variant="ghost" icon="language" icon-end="chevron-down" label="Language: English">English</bk-button>
   ${languages.map(([code, name]) => html`<bk-menu-item type="radio" name="language" value=${code} ?checked=${code === "en"} lang=${code}>${name}</bk-menu-item>`)}
 </bk-menu>`;
 
 /** Footer band 2, dark: the legal links and the language. */
-const footerLegal = html`<bk-page-section slot="footer" band="ink" class="legal">
+const footerLegal = html`<bk-page-section slot="footer" band="ink" size="sm">
   <bk-bar>
     <bk-cluster>
-      <span>© 2026 Commons Foundation</span>
+      <bk-text>© 2026 Commons Foundation</bk-text>
       <bk-link variant="quiet" href="#">Privacy</bk-link>
       <bk-link variant="quiet" href="#">Legal notice</bk-link>
       <bk-link variant="quiet" href="#">Terms</bk-link>

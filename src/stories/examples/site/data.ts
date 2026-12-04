@@ -99,7 +99,6 @@ export const chapters = [
   { group: "Reference", items: [["Configuration", "tune"], ["Secrets", "key"], ["Webhooks", "webhook"], ["API", "code"]] },
 ] as const;
 
-export const onThisPage = ["Before you start", "Install the CLI", "Connect a project", "Deploy", "Configuration", "Next steps"];
 
 /** The article is HTML, as a CMS or a Markdown parser gives it. */
 export const articleIntro = `<h2 id="before-you-start">Before you start</h2>

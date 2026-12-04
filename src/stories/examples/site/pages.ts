@@ -17,8 +17,13 @@ const submit = (message: string) => (e: SubmitEvent) => {
   toast(message, { tone: "success" });
 };
 
-const callToAction = (heading: unknown, text: string, primary: string, secondary: string) => html`<bk-page-section>
-  <bk-page-cta>
+/**
+ * The call to action at the end of a page: plain text and buttons, no box. With `band` it stands in the one colour
+ * band of the site (the home page).
+ */
+const callToAction = (heading: unknown, text: string, primary: string, secondary: string, band = false) => html`<bk-page-section
+    band=${band ? "accent" : nothing} variant=${band ? "soft" : nothing}>
+  <bk-page-cta variant="plain">
     <span slot="heading">${heading}</span>
     ${text}
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">${primary}</bk-button>
@@ -65,11 +70,13 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     ${product}
   </bk-page-hero>
 
-  <bk-page-section class="short">
+  <bk-page-section size="sm">
     <bk-stack>
       <bk-text variant="small" muted>More than 12,000 teams ship with Acme, from the first product to the public company.</bk-text>
-      <bk-grid min="150px" fit>
-        ${customers.map((name) => html`<bk-text strong muted overflow="nowrap">${name}</bk-text>`)}
+      <bk-grid min="160px" fit>
+        ${customers.map((name) => html`<bk-cluster nowrap>
+          <bk-logo name=${name} decorative></bk-logo><bk-text strong muted overflow="nowrap">${name}</bk-text>
+        </bk-cluster>`)}
       </bk-grid>
     </bk-stack>
   </bk-page-section>
@@ -84,9 +91,9 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" heading="Built for the day it matters.">
+  <bk-page-section heading="Built for the day it matters.">
     <bk-stat-group divided min="200px">
-      ${stats.map((s) => html`<bk-stat order="value-first" label=${s.label} .value=${s.value} unit=${"unit" in s ? s.unit : nothing}
+      ${stats.map((s) => html`<bk-stat size="lg" order="value-first" label=${s.label} .value=${s.value} unit=${"unit" in s ? s.unit : nothing}
         .valueFormat=${s.format as Intl.NumberFormatOptions}></bk-stat>`)}
     </bk-stat-group>
   </bk-page-section>
@@ -98,7 +105,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
     </bk-steps>
   </bk-page-section>
 
-  <bk-page-section heading="Teams that stopped thinking about deploys.">
+  <bk-page-section layer="sunken" heading="Teams that stopped thinking about deploys.">
     <bk-carousel label="Testimonials" class="testimonials">
       ${testimonials.map((t) => html`<bk-carousel-item><bk-card>
         <bk-testimonial size="sm" name=${t.name} byline=${t.role}>
@@ -109,7 +116,7 @@ export const homePage = (opts: { steps?: "horizontal" | "vertical" } = {}) => ht
   </bk-page-section>
 
   ${callToAction("Ready to ship?",
-    "Connect a repository and see the first preview in a few minutes. Starter is free for ever.", "Get started for free", "Talk to sales")}
+    "Connect a repository and see the first preview in a few minutes. Starter is free for ever.", "Get started for free", "Talk to sales", true)}
 `;
 
 /* ---------------------------------------------------------------- pricing */
@@ -128,10 +135,10 @@ const planCard = (p: (typeof plans)[number]) => {
     ${popular ? html`<bk-chip slot="actions" size="sm" tone="accent" variant="solid">Popular</bk-chip>` : nothing}
     <bk-stack>
       <bk-text muted>${p.text}</bk-text>
-      <bk-stat order="value-first" label=${p.unit} .value=${p.yearly} .valueFormat=${usd} data-monthly=${p.monthly} data-yearly=${p.yearly}></bk-stat>
+      <bk-stat size="lg" order="value-first" label=${p.unit} .value=${p.yearly} .valueFormat=${usd} data-monthly=${p.monthly} data-yearly=${p.yearly}></bk-stat>
       <bk-button block variant=${popular ? "solid" : "outline"} tone=${popular ? "accent" : "neutral"} href="#">${p.action}</bk-button>
       <bk-divider></bk-divider>
-      <bk-item-group label="Included in ${p.name}">
+      <bk-item-group label="Included in ${p.name}" class="plan-features">
         ${p.includes.map((line) => html`<bk-item><bk-icon slot="start" name="check" tone="success"></bk-icon>${line}</bk-item>`)}
       </bk-item-group>
     </bk-stack>
@@ -170,7 +177,7 @@ export const pricingPage = () => html`
     </bk-card>
   </bk-page-section>
 
-  <bk-page-section width="narrow" heading="Asked before every sign-up.">
+  <bk-page-section heading="Asked before every sign-up.">
     <bk-accordion>
       ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
     </bk-accordion>
@@ -212,9 +219,22 @@ export const changelogPage = () => html`
 
 /* ---------------------------------------------------------------- contact */
 
+/** The facts of the company: the media of the contact hero. */
+const reachUs = html`<bk-card slot="media" variant="elevated" heading="Reach us directly" level="2">
+  <bk-facts min="180px">
+    <bk-facts-item label="Sales"><bk-link href="mailto:sales@example.com">sales@example.com</bk-link></bk-facts-item>
+    <bk-facts-item label="Support"><bk-link href="mailto:support@example.com">support@example.com</bk-link></bk-facts-item>
+    <bk-facts-item label="Phone">+1 555 0100</bk-facts-item>
+    <bk-facts-item label="Hours">Mon to Fri, 9:00 to 18:00</bk-facts-item>
+    <bk-facts-item label="Office" wide>Acme, Inc. · 100 Example Street · Example City</bk-facts-item>
+    <bk-facts-item label="Answer time" wide>One working day. One hour on the Scale plan.</bk-facts-item>
+  </bk-facts>
+</bk-card>`;
+
 export const contactPage = () => html`
   <bk-page-hero align="start" heading="Talk to the people who build Acme.">
     A question about a plan, a problem with a deploy or an idea for the product: write to us. A person answers within one working day.
+    ${reachUs}
   </bk-page-hero>
 
   <bk-page-section>
@@ -222,25 +242,20 @@ export const contactPage = () => html`
       <form @submit=${submit("Message sent. We answer within one working day.")}>
         <bk-card heading="Send us a message" level="2">
           <bk-stack>
-            <bk-fieldset legend="About you">
-              <bk-grid min="220px">
-                <bk-input-text name="name" label="Name" required autocomplete="name"></bk-input-text>
-                <bk-input-text name="email" type="email" label="Work email" required autocomplete="email" hint="We answer to this address."></bk-input-text>
-              </bk-grid>
-              <bk-input-text name="company" label="Company" autocomplete="organization" hint="Optional"></bk-input-text>
-            </bk-fieldset>
-            <bk-divider></bk-divider>
-            <bk-fieldset legend="Your message">
-              <bk-select name="topic" label="Topic" value="sales">
-                <option value="sales" data-icon="payments">Plans and prices</option>
-                <option value="support" data-icon="build">A problem with a project</option>
-                <option value="security" data-icon="shield">Security</option>
-                <option value="other" data-icon="chat">Something else</option>
-              </bk-select>
-              <bk-input-text name="message" label="Message" multiline rows="5" maxlength="600" counter required
-                placeholder="What do you want to do, and what happens now?"></bk-input-text>
-              <bk-input-file name="files" label="Attachments" hint="Screenshots or logs, up to 10 MB each." accept="image/*,.pdf,.txt,.log" multiple></bk-input-file>
-            </bk-fieldset>
+            <bk-grid min="220px">
+              <bk-input-text name="name" label="Name" required autocomplete="name"></bk-input-text>
+              <bk-input-text name="email" type="email" label="Work email" required autocomplete="email" hint="We answer to this address."></bk-input-text>
+            </bk-grid>
+            <bk-input-text name="company" label="Company" autocomplete="organization" hint="Optional"></bk-input-text>
+            <bk-select name="topic" label="Topic" value="sales">
+              <option value="sales" data-icon="payments">Plans and prices</option>
+              <option value="support" data-icon="build">A problem with a project</option>
+              <option value="security" data-icon="shield">Security</option>
+              <option value="other" data-icon="chat">Something else</option>
+            </bk-select>
+            <bk-input-text name="message" label="Message" multiline rows="5" maxlength="600" counter required
+              placeholder="What do you want to do, and what happens now?"></bk-input-text>
+            <bk-input-file name="files" label="Attachments" hint="Screenshots or logs, up to 10 MB each." accept="image/*,.pdf,.txt,.log" multiple></bk-input-file>
             <bk-switch name="copy" checked description="You get the message and our answer in one thread.">Send a copy to my address</bk-switch>
           </bk-stack>
           <bk-cluster slot="footer">
@@ -249,26 +264,14 @@ export const contactPage = () => html`
           </bk-cluster>
         </bk-card>
       </form>
-      <bk-stack>
-        <bk-card heading="Reach us directly" level="2">
-          <bk-facts min="180px">
-            <bk-facts-item label="Sales"><bk-link href="mailto:sales@example.com">sales@example.com</bk-link></bk-facts-item>
-            <bk-facts-item label="Support"><bk-link href="mailto:support@example.com">support@example.com</bk-link></bk-facts-item>
-            <bk-facts-item label="Phone">+1 555 0100</bk-facts-item>
-            <bk-facts-item label="Hours">Mon to Fri, 9:00 to 18:00</bk-facts-item>
-            <bk-facts-item label="Office" wide>Acme, Inc. · 100 Example Street · Example City</bk-facts-item>
-            <bk-facts-item label="Answer time" wide>One working day. One hour on the Scale plan.</bk-facts-item>
-          </bk-facts>
-        </bk-card>
-        <bk-card heading="Other ways to get help" level="2">
-          <bk-item-group label="Other ways to get help" divided>
-            <bk-item href="#" icon="book-2" description="Guides and the reference for every setting">Documentation</bk-item>
-            <bk-item href="#" icon="forum" description="Ask the people who use Acme every day">Community forum</bk-item>
-            <bk-item href="#" icon="monitor-heart" description="Uptime and incidents of the last 90 days">System status
-              <bk-chip slot="end" size="sm" tone="success" dot>Normal</bk-chip></bk-item>
-          </bk-item-group>
-        </bk-card>
-      </bk-stack>
+      <bk-card heading="Other ways to get help" level="2">
+        <bk-item-group label="Other ways to get help" divided>
+          <bk-item href="#" icon="book-2" description="Guides and the reference for every setting">Documentation</bk-item>
+          <bk-item href="#" icon="forum" description="Ask the people who use Acme every day">Community forum</bk-item>
+          <bk-item href="#" icon="monitor-heart" description="Uptime and incidents of the last 90 days">System status
+            <bk-chip slot="end" size="sm" tone="success" dot>Normal</bk-chip></bk-item>
+        </bk-item-group>
+      </bk-card>
     </bk-grid>
   </bk-page-section>
 `;

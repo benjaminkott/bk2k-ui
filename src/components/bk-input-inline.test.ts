@@ -192,6 +192,21 @@ describe("bk-input-inline: the line", () => {
     expect(Math.abs(host.querySelector("#after")!.getBoundingClientRect().left - before)).toBeLessThan(1);
   });
 
+  it("with a mouse the hidden pencil takes no room in the row and catches no pointer; it stands after the text", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-input-inline value="A title" label="Title"></bk-input-inline><span id="after">after</span>`;
+    document.body.append(host);
+    const el = host.querySelector<BkInputInline>("bk-input-inline")!;
+    await el.updateComplete;
+    if (!matchMedia("(hover: hover)").matches) return;
+    const text = $(el, ".text").getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    expect(Math.round(box.right)).toBe(Math.round(text.right));
+    const pencil = $(el, "bk-button.pencil-button").getBoundingClientRect();
+    expect(pencil.left).toBeGreaterThanOrEqual(text.right);
+    expect(getComputedStyle($(el, ".pencil")).pointerEvents).toBe("none");
+  });
+
   it("a click outside cancels", async () => {
     const el = await mount(`<bk-input-inline value="a" label="Name"></bk-input-inline>`);
     let cancelled = 0;

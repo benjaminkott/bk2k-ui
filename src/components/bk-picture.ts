@@ -18,7 +18,9 @@ import "./bk-icon.js";
  * ```
  *
  * - `ratio` fixes the aspect ratio (`16/9`, `1`, `3/2`); the image covers the box (`fit="contain"`
- *   shows all of it). Without `ratio` the image keeps its own ratio.
+ *   shows all of it). Without `ratio` the image keeps its own ratio. `4:3` is the same as `4/3`.
+ * - `--bk-picture-width` gives the picture a fixed width instead of the width of its column: a
+ *   thumbnail in a row of pictures or in a table row. Set it in a class of the app.
  * - The image loads lazily; `loading="eager"` for the first picture of a page.
  * - `srcset` and `sizes` pass to the image. For a video or an image with its own attributes, put an
  *   `<img>` or a `<video>` in the default slot instead of `src`.
@@ -38,6 +40,7 @@ import "./bk-icon.js";
  * @csspart image - The `<img>` made from `src`.
  * @csspart caption - The caption.
  * @csspart error - The message and the retry button of an image that cannot load.
+ * @cssprop --bk-picture-width - Width of the picture (default auto: the width of its column).
  * @cssprop --bk-picture-radius - Corner radius (default --bk-radius-container, else --bk-radius-lg).
  * @cssprop --bk-picture-bg - Placeholder background while the image loads (default --bk-layer-sunken-bg).
  * @cssprop --bk-picture-ratio - Aspect ratio when `ratio` is not set (default auto: the image's own).
@@ -76,7 +79,7 @@ export class BkPicture extends LitElement {
   declare srcset: string | undefined;
   /** Layout widths for `srcset`. */
   declare sizes: string | undefined;
-  /** Aspect ratio of the box, as in CSS (`16/9`, `1`). Unset: the image's own ratio. */
+  /** Aspect ratio of the box, as in CSS (`16/9`, `1`; `4:3` also works). Unset: the image's own ratio. */
   declare ratio: string | undefined;
   /** How the image fills a box with `ratio`: `cover` (default, crops) or `contain` (shows all). */
   declare fit: "cover" | "contain";
@@ -111,7 +114,7 @@ export class BkPicture extends LitElement {
   }
 
   static styles = [base, css`
-    :host { display: block; min-inline-size: 0; }
+    :host { display: block; min-inline-size: 0; inline-size: var(--bk-picture-width, auto); }
     figure { margin: 0; display: grid; gap: var(--bk-picture-caption-gap, var(--bk-space-lines)); }
     .frame {
       position: relative; overflow: hidden; aspect-ratio: var(--_bk-picture-ratio, var(--bk-picture-ratio, auto));
@@ -177,7 +180,7 @@ export class BkPicture extends LitElement {
 
   private frame() {
     const swap = !!this.previous && !this.loaded;
-    return html`<div class="frame ${this.loaded || !this.src ? "loaded" : ""} ${swap ? "swap" : ""}" part="frame" style=${styleMap({ "--_bk-picture-ratio": this.ratio || undefined })}>
+    return html`<div class="frame ${this.loaded || !this.src ? "loaded" : ""} ${swap ? "swap" : ""}" part="frame" style=${styleMap({ "--_bk-picture-ratio": this.ratio?.replace(":", "/") || undefined })}>
       ${swap ? html`<img class="previous" src=${this.previous} alt="" aria-hidden="true" decoding="async" />` : nothing}
       ${this.src
         ? keyed(`${this.src}|${this.attempt}`, html`<img class="image ${this.loaded ? "in" : ""} ${this.failed ? "failed" : ""}" part="image"

@@ -81,10 +81,11 @@ export class BkAccordion extends LitElement {
   }
 
   private onKeydown(e: KeyboardEvent) {
+    // Only the trigger of an item of this accordion: a control in a panel (a select, a slider) keeps its arrow keys.
     const origin = e.composedPath()[0];
     if (!(origin instanceof HTMLElement) || origin.getAttribute("part") !== "trigger") return;
     const buttons = this.items.filter((i) => !i.disabled);
-    const current = buttons.findIndex((i) => i.contains(e.target as Node) || i === e.target);
+    const current = buttons.findIndex((i) => i.shadowRoot === origin.getRootNode());
     if (current < 0) return;
     const last = buttons.length - 1;
     const next = { ArrowDown: current === last ? 0 : current + 1, ArrowUp: current === 0 ? last : current - 1, Home: 0, End: last }[e.key];

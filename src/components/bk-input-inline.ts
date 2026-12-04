@@ -28,6 +28,8 @@ export interface InputInlineSaveDetail {
  *
  * A pencil button next to the text (shown on hover and focus, always on touch screens) makes the
  * text editable in place; a click on the text does the same. The field takes the focus when it opens.
+ * With a mouse the pencil overlays the row after the text: it takes no room, so content after the
+ * element sits at the normal gap and does not move when the pencil shows. On a touch screen it stands in the row.
  * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text takes a tint in
  * the place of the frame of the open field. The check button takes the pencil's place. Enter or the check saves.
  * Esc or a click outside cancels. Tab out keeps the field open. Esc never reaches a surrounding dialog.
@@ -219,6 +221,22 @@ export class BkInputInline extends LitElement {
       background: var(--bk-input-inline-error-bg, var(--bk-layer-overlay-bg)); box-shadow: var(--bk-input-inline-error-shadow, var(--bk-layer-overlay-shadow));
       color: var(--bk-input-inline-error-color, var(--bk-danger-text)); font-size: var(--bk-type-small); font-weight: var(--bk-weight-regular); line-height: var(--bk-line-height-tight);
       white-space: nowrap; text-transform: none; letter-spacing: normal;
+    }
+    /* Where the pencil shows only on hover and focus, it overlays the row past the end of the text. Negative margins
+       give its room back, so a chip after a title sits at the normal gap, and nothing moves when the pencil shows.
+       Its box starts at the end of the text, so the pointer keeps the hover on the way to it. Hidden, it catches no
+       pointer. The check of the open field stands in the same place. With a slotted editor the check and the cancel
+       button stay in the row. */
+    @media (hover: hover) and (forced-colors: none) {
+      :is(.text, .display, .edit:not(.slotted)) + .pencil {
+        --_bk-input-inline-pencil-gap: max(var(--bk-input-inline-gap, var(--bk-space-1)), calc(var(--_bk-inline-px) + var(--_bk-inline-bw)));
+        position: relative; z-index: 1; flex: none;
+        inline-size: calc(var(--_bk-input-inline-pencil-gap) + var(--_bk-input-inline-ctl));
+        margin-inline: calc(-1 * var(--bk-input-inline-gap, var(--bk-space-1))) calc(-1 * (var(--_bk-input-inline-pencil-gap) + var(--_bk-input-inline-ctl)));
+        padding-inline-start: var(--_bk-input-inline-pencil-gap);
+        pointer-events: none;
+      }
+      :host(:hover) .pencil, :host(:focus-within) .pencil, :host([editing]) .pencil { pointer-events: auto; }
     }
     @media (forced-colors: active) { .pencil { opacity: 1; } input { border-color: Highlight; } }
   `];

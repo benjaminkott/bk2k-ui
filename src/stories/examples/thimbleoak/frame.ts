@@ -42,7 +42,7 @@ const shopPanel = html`<bk-grid slot="panel" ratio="1:2" min="12rem">
 
 /**
  * Footer band 1: the brand with the newsletter, and the link columns. Each column is a navigation
- * with its own name. The `div` keeps the `min` of the inner grid away from the outer one.
+ * with its own name.
  */
 const footerNav = html`<bk-page-section slot="footer">
   <bk-grid ratio="2:3" min="240px">
@@ -57,19 +57,17 @@ const footerNav = html`<bk-page-section slot="footer">
         </bk-stack>
       </form>
     </bk-stack>
-    <div>
-      <bk-grid min="130px" fit>
-        ${footerLinks.map((column) => html`<bk-lines role="navigation" aria-label=${column.label} align="start">
-          <bk-text variant="eyebrow">${column.label}</bk-text>
-          ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
-        </bk-lines>`)}
-      </bk-grid>
-    </div>
+    <bk-grid min="130px" fit>
+      ${footerLinks.map((column) => html`<bk-lines role="navigation" aria-label=${column.label} align="start">
+        <bk-text variant="eyebrow">${column.label}</bk-text>
+        ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
+      </bk-lines>`)}
+    </bk-grid>
   </bk-grid>
 </bk-page-section>`;
 
 /** Footer band 2: the legal row. One more row is one more section. */
-const footerLegal = html`<bk-page-section slot="footer" class="legal">
+const footerLegal = html`<bk-page-section slot="footer" size="sm">
   <bk-bar>
     <bk-text variant="small" muted>© 2026 Thimbleoak Workshop. Made in Example Valley.</bk-text>
     <bk-cluster slot="end" role="navigation" aria-label="Legal">

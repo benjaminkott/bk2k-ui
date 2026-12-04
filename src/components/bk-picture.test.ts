@@ -29,6 +29,16 @@ describe("bk-picture", () => {
     expect(getComputedStyle(img).objectFit).toBe("cover");
   });
 
+  it("takes the width of --bk-picture-width and crops the image to the ratio", async () => {
+    const el = await mount(`<bk-picture src="${svg}" alt="" ratio="4:3" loading="eager" style="--bk-picture-width: 64px"></bk-picture>`);
+    await new Promise((r) => part(el, "image").addEventListener("load", r, { once: true }));
+    const box = part(el, "frame").getBoundingClientRect(), img = part(el, "image");
+    expect(Math.round(box.width)).toBe(64);
+    expect(Math.round(box.height)).toBe(48);
+    expect(Math.round(img.getBoundingClientRect().height)).toBe(48);
+    expect(getComputedStyle(img).objectFit).toBe("cover");
+  });
+
   it("keeps the image's own ratio without ratio, and contains it with fit", async () => {
     const el = await mount(`<bk-picture src="${svg}" alt="" loading="eager"></bk-picture>`);
     await new Promise((r) => part(el, "image").addEventListener("load", r, { once: true }));

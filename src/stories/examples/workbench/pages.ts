@@ -2,7 +2,7 @@ import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import type { BkSplitGrid } from "../../../components/bk-split-grid.js";
 import { messages, paneComposer } from "./conversation.js";
-import { costByProject, minutesAgo, statusIcon, statusText, statusTone, suggestions, tasks, today, usageByDay, usageRows, type Task, type TaskStatus } from "./data.js";
+import { costByProject, minutesAgo, statusText, statusTone, suggestions, tasks, today, usageByDay, usageRows, type Task, type TaskStatus } from "./data.js";
 import "../../../index.js";
 
 export { conversation } from "./conversation.js";
@@ -28,7 +28,7 @@ function setLayout(e: Event) {
 }
 
 function toggleZoom(e: Event) {
-  const pane = (e.currentTarget as HTMLElement).closest("bk-surface")!;
+  const pane = (e.currentTarget as HTMLElement).closest("bk-panel")!;
   const on = !pane.hasAttribute("data-zoomed");
   pane.parentElement!.querySelectorAll("[data-zoomed]").forEach((t) => t.removeAttribute("data-zoomed"));
   pane.toggleAttribute("data-zoomed", on);
@@ -53,16 +53,13 @@ tests/config.ts</bk-code></bk-disclosure>
     </bk-message>`,
 };
 
-/** One pane: a layered surface with a small head (a compact panel), the log and a composer. */
-const pane = (t: Task, selected = false) => html`<bk-surface layered padding="0" class="demo-wb-pane" ?selected=${selected}
-    aria-current=${selected ? "true" : nothing}>
-  <bk-panel class="demo-grow" heading=${t.title} description="${t.project} · ${statusText[t.status]}" level="2"
-      tone=${t.status === "attention" ? "attention" : nothing}>
-    <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Fill the view with ${t.title}" @click=${toggleZoom}></bk-button>
-    <bk-message-list class="demo-grow demo-wb-log" label="Conversation: ${t.title}">${logs[t.id]()}</bk-message-list>
-    ${paneComposer(t)}
-  </bk-panel>
-</bk-surface>`;
+/** One tile: a panel with a border (workbench/bk.css), its head, the log and a composer. */
+const pane = (t: Task) => html`<bk-panel class="wb-tile" heading=${t.title} description="${t.project} · ${statusText[t.status]}" level="2"
+    tone=${t.status === "attention" ? "attention" : nothing}>
+  <bk-button variant="ghost" slot="actions" size="sm" icon="open-in-full" label="Fill the view with ${t.title}" @click=${toggleZoom}></bk-button>
+  <bk-message-list class="wb-tile-log" label="Conversation: ${t.title}">${logs[t.id]()}</bk-message-list>
+  ${paneComposer(t)}
+</bk-panel>`;
 
 /** Three conversations side by side: the one that waits for the user is the wide column, the other two share the rest. */
 export const sideBySidePage = () => html`<bk-pane label="Side by side">
@@ -74,23 +71,21 @@ export const sideBySidePage = () => html`<bk-pane label="Side by side">
     </bk-segmented>
     <bk-button slot="actions" size="sm" icon="add">Add a conversation</bk-button>
   </bk-page-header>
-  <bk-split-grid class="demo-grow" min="280" areas="a b, a c" default-sizes="3 2" stack-below="640" label="Conversations" persist-key="workbench-side-by-side">
-    ${pane(byId("rounding"), true)}${pane(byId("search-index"))}${pane(byId("sign-in-test"))}
+  <bk-split-grid min="280" areas="a b, a c" default-sizes="3 2" stack-below="640" label="Conversations" persist-key="workbench-side-by-side">
+    ${pane(byId("rounding"))}${pane(byId("search-index"))}${pane(byId("sign-in-test"))}
   </bk-split-grid>
 </bk-pane>`;
 
 /* ---------------------------------------------------------------- overview */
 
-/** A task as a card: where it belongs and its status on top, the last reply cut to two lines, the plan as a meter. */
+/**
+ * A task as a card: where it belongs on top, the last reply cut to two lines, the plan as a meter.
+ * The group names the status, so the card shows no status of its own; only a task that waits for
+ * the user takes the tint of the tone attention.
+ */
 const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t.status === "attention" ? "attention" : nothing}>
-  <bk-bar slot="eyebrow">
-    <bk-text variant="small" mono muted overflow="ellipsis">${t.project} · ${t.branch}</bk-text>
-    <bk-chip slot="end" size="sm" tone=${statusTone[t.status]} dot>${statusText[t.status]}</bk-chip>
-  </bk-bar>
-  <bk-badge slot="start">
-    <bk-logo name=${t.project} class="project-mark" decorative></bk-logo>
-    <bk-icon slot="badge" name=${statusIcon[t.status]} size="sm" tone=${statusTone[t.status]}></bk-icon>
-  </bk-badge>
+  <bk-text slot="eyebrow" variant="small" mono muted overflow="ellipsis">${t.project} · ${t.branch}</bk-text>
+  <bk-logo slot="start" name=${t.project} class="project-mark" decorative></bk-logo>
   <bk-stack>
     <bk-lines>
       <bk-text variant="eyebrow" faint>Last reply · <bk-time-relative datetime=${minutesAgo(t.ago)}></bk-time-relative></bk-text>
@@ -104,15 +99,12 @@ const taskCard = (t: Task) => html`<bk-card href="#" heading=${t.title} tone=${t
   </bk-bar>
 </bk-card>`;
 
+/** A group of tasks with one status: a section with its heading, the cards in a grid. */
 const group = (status: TaskStatus) => {
   const list = tasks.filter((t) => t.status === status);
-  return html`<bk-stack>
-    <bk-bar>
-      <bk-text variant="h3" level="2">${statusText[status]}</bk-text>
-      <bk-text slot="end" variant="small" muted>${list.length} ${list.length === 1 ? "task" : "tasks"}</bk-text>
-    </bk-bar>
+  return html`<bk-page-section class="wb-group" size="sm" heading=${statusText[status]} description="${list.length} ${list.length === 1 ? "task" : "tasks"}" level="2">
     <bk-grid min="300px">${list.map(taskCard)}</bk-grid>
-  </bk-stack>`;
+  </bk-page-section>`;
 };
 
 const count = (status: TaskStatus) => tasks.filter((t) => t.status === status).length;
@@ -125,17 +117,16 @@ const firstRun = () => html`<bk-page-section>
       <bk-button slot="actions" variant="solid" tone="accent" icon="add" @click=${newTask}>New task</bk-button>
       <bk-button slot="actions" icon="extension">Connect a project</bk-button>
     </bk-empty-state>
-    <bk-stack>
-      <bk-text variant="h3" level="2">Or start with one of these</bk-text>
-      <bk-grid min="240px">
-        ${suggestions.map((s) => html`<bk-card href="#" heading=${s.heading}>
-          <bk-icon-tile slot="start" icon=${s.icon}></bk-icon-tile>
-          <bk-icon slot="actions" name="arrow-forward" data-reveal></bk-icon>
-          <bk-text variant="small" muted>${s.text}</bk-text>
-        </bk-card>`)}
-      </bk-grid>
-    </bk-stack>
   </bk-stack>
+</bk-page-section>
+<bk-page-section class="wb-group" heading="Or start with one of these" description="Each one opens a new task with the request filled in." level="2">
+  <bk-grid min="240px">
+    ${suggestions.map((s) => html`<bk-card href="#" heading=${s.heading}>
+      <bk-icon-tile slot="start" icon=${s.icon}></bk-icon-tile>
+      <bk-icon slot="actions" name="arrow-forward" data-reveal></bk-icon>
+      <bk-text variant="small" muted>${s.text}</bk-text>
+    </bk-card>`)}
+  </bk-grid>
 </bk-page-section>`;
 
 /** The open tasks as cards, grouped by status. `empty`: the first run, before the first task. */
@@ -143,17 +134,18 @@ export const overviewPage = (empty = false) => (empty ? firstRun() : html`
   <bk-page-section>
     <bk-page-header heading="Tasks" description="${tasks.length} tasks in 3 projects. ${count("attention")} wait for you.">
       <bk-button slot="actions" icon="tune">Projects</bk-button>
-      <bk-button slot="actions" variant="solid" tone="accent" icon="add" @click=${newTask}>New task</bk-button>
     </bk-page-header>
   </bk-page-section>
   <bk-page-section sticky>
     <bk-bar>
-      <bk-segmented size="sm" value="all" aria-label="Status">
-        <bk-segmented-item value="all" count=${tasks.length}>All</bk-segmented-item>
-        ${(["attention", "running", "done"] as const).map((s) => html`<bk-segmented-item value=${s} count=${count(s)} collapse>
-          <bk-status-dot slot="start" tone=${statusTone[s]}></bk-status-dot>${statusText[s]}</bk-segmented-item>`)}
-      </bk-segmented>
-      <bk-input-text slot="end" class="demo-fw-xs" type="search" size="sm" clearable placeholder="Search tasks" aria-label="Search tasks"></bk-input-text>
+      <bk-cluster>
+        <bk-segmented size="sm" value="all" aria-label="Status">
+          <bk-segmented-item value="all" count=${tasks.length}>All</bk-segmented-item>
+          ${(["attention", "running", "done"] as const).map((s) => html`<bk-segmented-item value=${s} count=${count(s)} collapse>
+            <bk-status-dot slot="start" tone=${statusTone[s]}></bk-status-dot>${statusText[s]}</bk-segmented-item>`)}
+        </bk-segmented>
+        <bk-input-text class="wb-search" type="search" size="sm" clearable placeholder="Search tasks" aria-label="Search tasks"></bk-input-text>
+      </bk-cluster>
       <bk-select slot="end" size="sm" icon="sort" value="recent" aria-label="Sort by" collapse>
         <option value="recent">Last reply</option>
         <option value="project">Project</option>
@@ -161,9 +153,7 @@ export const overviewPage = (empty = false) => (empty ? firstRun() : html`
       </bk-select>
     </bk-bar>
   </bk-page-section>
-  <bk-page-section>
-    <bk-stack>${(["attention", "running", "done"] as const).map(group)}</bk-stack>
-  </bk-page-section>`);
+  ${(["attention", "running", "done"] as const).map(group)}`);
 
 /* ---------------------------------------------------------------- usage */
 

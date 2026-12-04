@@ -5,7 +5,7 @@ import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
-import { base, fieldStyles } from "../internal/styles.js";
+import { base, fieldStyles, fieldWidth } from "../internal/styles.js";
 
 /** Builds the value of the group from the values of its controls (in tree order) and the controls. */
 export type InputGroupCompose = (values: string[], controls: HTMLElement[]) => string;
@@ -95,7 +95,7 @@ export class BkInputGroup extends FormControl {
     this.addEventListener("click", this.onLabelClick);
   }
 
-  static styles = [base, fieldStyles, css`
+  static styles = [base, fieldStyles, fieldWidth, css`
     :host { display: block; }
     .group { display: flex; align-items: flex-start; gap: var(--bk-input-group-gap, var(--bk-space-2)); min-width: 0; }
     .group ::slotted(*) { flex: var(--bk-input-group-item-flex, 1 1 0); min-width: 0; }

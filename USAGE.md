@@ -219,9 +219,9 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 | `bk-text` | text in a type register: `variant` (body, small, caption, lead, eyebrow, h3 … display), `muted`, `tone`, `mono`, `tabular`, `overflow` (`ellipsis` one line with an ellipsis, `ellipsis="start"` keeps the end of a path; `lines` with `lines="3"`; `nowrap`; `pre` keeps typed line breaks), `expandable` (a "Show more" button for text cut at `lines`; `expanded`, `toggle`), `highlight` (marks matches in `<mark>`, case and accent insensitive); with `level` a heading; an icon, spinner or status dot in `start` leads the text |
 | `bk-icon-tile` | icon on a small filled square (page header, card header, stat, row): `icon`, `tone`, `variant` soft/solid, `size` |
 | `bk-facts` + `bk-facts-item` | list of label and value pairs in columns (`min`), `wide` for a full row; `layout="rows"` puts label, value and the `actions` slot of each item on one line (summary list, name each action with its row) |
-| `bk-page-section` | a band of a page, edge to edge with background and line, content in a shared width (`narrow`/`default`/`wide`/`full`); a head over the content with `heading` + `level`, `description` (lead), the `eyebrow` slot and `actions` at the end of the row; `sticky` keeps a band (tabs, toolbar) below the header; the app shell footer is sections |
+| `bk-page-section` | a band of a page, edge to edge with background and line, content in a shared width (`narrow`/`default`/`wide`/`full`); a head over the content with `heading` + `level`, `description` (lead), the `eyebrow` slot and `actions` at the end of the row; `size="sm|md|lg"` sets the space above and below (`sm`: a short band, for example a legal row, a row of logos, results under a filter bar; `lg`: a larger band); a section after a section or a `bk-page-hero` on the same background joins it (no space above; with a head it keeps `--bk-page-section-joined-space` above the head); an `aside` slot beside the content, `aside-position="start|end"` (`end`: a table of contents beside an article); `sticky` keeps a band (tabs, toolbar) below the header; the app shell footer is sections |
 | `bk-page-hero` | the opening band of a page: slots `eyebrow`, `heading` (or `heading` + `level`, default 1), lead text, `actions`, `media`; `align="center\|start"`; glow via `--bk-page-hero-bg` |
-| `bk-page-cta` | narrow centred call-to-action box: `heading`, text, `actions` slot; surface from the raised layer (`--bk-page-cta-bg`) |
+| `bk-page-cta` | narrow centred call-to-action box: `heading`, text, `actions` slot; `variant="card"` (default, a surface from the raised layer, `--bk-page-cta-bg`) or `variant="plain"` (no background, border or shadow: on the canvas or in a tinted `bk-page-section` band) |
 | `bk-brand` | app name with its mark (`start` slot), a link with `href`; in the rail of a collapsed `bk-shell-app` only the mark shows |
 | `bk-panel` | pane frame for workspaces: heading, actions, toolbar, body that scrolls on its own, footer, collapsible strip; in a `bk-split` a collapsible panel gives way by itself (collapses) while the `data-min` of the open panes do not fit, and comes back when they fit; `busy` veils and blocks the panel while it reloads |
 | `bk-columns` | page of independently scrolling columns (`start` / default / `end` slots), stacks on narrow screens |
@@ -282,8 +282,8 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 | `bk-chip-group` | chips as one Tab stop (arrow keys); Backspace/Delete fires a removable chip's `remove` and moves the focus on; `selection="multiple"` (toggle buttons, `aria-pressed`) or `"single"` (listbox) for filter chips, then form-associated (`name`, `value`/`values`, `required`); a chip's value is its `value` attribute, else its text |
 | `bk-filter-bar` | the active filters as removable chips (a `bk-chip-group`) and Clear all; the app sets `items` (`{ key, label }`) and handles `remove` (`{ key }`) and `clear`; `start`/`end` slots (add filter, save view); announces the count; `bk-table` shows its filters in one |
 | `bk-attachment` | an attached file before it is sent: image thumbnail (fires `select`) or icon and name, `state` uploading/failed, `progress` (0..1) shows an upload bar and percent, `retryable` adds a retry button (fires `retry`), remove button fires `remove`; in `bk-composer`'s `header` slot |
-| `bk-card` | surface with `media`/`header`/default/`footer` slots; `href` makes it a link that covers the card (header `actions`, `footer`, overlays and `data-card-control` children stay clickable; `label` names the link); `media-start`/`media-end` and `media-bottom-start`/`media-bottom-end` overlays, a `media-bottom` strip (`data-reveal` shows an item on hover or focus only), `media-ratio`, `tone`, `selected`; `busy` (+ `busy-label`) covers a reloading card with a veil and a spinner, the content is inert (shared by `bk-panel` and `bk-pane`); `selectable` adds a checkbox for `selected` (fires `change`) |
-| `bk-item` + `bk-item-group` | content row: `start` visual (or `icon`), title, `description`, `end` meta/actions; `href` makes the row a link; the group adds list semantics, `divided` and a visible `heading` (+ `level`); `selection="single\|multiple"` makes it a grid of rows to select (APG grid: one Tab stop, ↑/↓, Space/Enter, → into the `end` controls), cancelable `select` with `{ values }` (the items' `value`); `unread` on an item (dot, tint, hidden "Unread"); `swipe-end`/`swipe-start` slots on an item (touch swipe, `openSwipe()`; offer the same actions in a menu); `editing` on a group (checkboxes with `selection="multiple"`, `handle` slot, announced, focus in and back) |
+| `bk-card` | surface with `media`/`header`/default/`footer` slots; `heading` (+ `level`) and `description` (a muted line under the heading, as in a chart card); `href` makes it a link that covers the card (header `actions`, `footer`, overlays and `data-card-control` children stay clickable; `label` names the link); `media-start`/`media-end` and `media-bottom-start`/`media-bottom-end` overlays, a `media-bottom` strip (`data-reveal` shows an item on hover or focus only), `media-ratio`, `tone`, `selected`; `busy` (+ `busy-label`) covers a reloading card with a veil and a spinner, the content is inert (shared by `bk-panel` and `bk-pane`); `selectable` adds a checkbox for `selected` (fires `change`) |
+| `bk-item` + `bk-item-group` | content row: `start` visual (or `icon`), title, `description`, `end` meta/actions; `href` makes the row a link; the group adds list semantics, `divided` (lines also between link rows: their ends line up with the edge of the group, the hover fills the row; selectable and unread rows take a gap) and a visible `heading` (+ `level`); `selection="single\|multiple"` makes it a grid of rows to select (APG grid: one Tab stop, ↑/↓, Space/Enter, → into the `end` controls), cancelable `select` with `{ values }` (the items' `value`); `unread` on an item (dot, tint, hidden "Unread"); `swipe-end`/`swipe-start` slots on an item (touch swipe, `openSwipe()`; offer the same actions in a menu); `editing` on a group (checkboxes with `selection="multiple"`, `handle` slot, announced, focus in and back) |
 | `bk-table` | wraps a native `<table>`: `variant` line/striped/grid, `sticky-header`, `hover-rows`, `data-type="number"` cells, `data-selected` rows; `sortable` + `th[data-sort]` give sort buttons (`sort-key`/`sort-dir`, cancelable `sort` event; the app sorts the rows); scrolls sideways as a focusable region; `selection="single|multiple"` + `tr[data-key]` add checkboxes (cancelable `select` `{ keys }`, `selectedKeys`, Shift+click range; the table stays a native table, the checkbox is the row's state); `th[data-resizable]` (drag, arrow keys, or a click on the handle for a Wider/Narrower/Reset menu; `persist-key`), `th[data-pin="start"]`, `tr[data-expandable]` + `tr[data-detail]`; announces sort and selection; `th[data-filter]` + `slot="filter-<key>"` (popover, cancelable `filter` `{ filters }`, chips in a `bk-filter-bar`); `column-menu` (sort, pin, move, hide, `columns` `{ hidden, pinned }`, `hiddenColumns`); `busy` (skeleton rows, veil), `slot="empty"`, `slot="error"`; `sticky-footer`, `th[data-pin="end"]`; `responsive="cards"`; `navigation="cell"` (APG grid) + `td[data-editable]` (`edit` `{ key, column, value, oldValue }`); `reorderable` rows and `th[data-reorderable]` columns (`reorder`, keyboard, drag, menu); `toCSV()` and Ctrl+C; `virtual` + `rows`/`renderRow`/`rowKey` (`loadmore`); `tr[data-level]`/`tr[data-group]` (treegrid) |
 | `bk-pagination` | page navigation: `page`, `pages` or `total` + `page-size`, `siblings`, ellipsis; `href="?page={page}"` for links, else buttons; cancelable `select`, then `change`; `show-summary` ("21–40 of 312"); in a narrow place it shows a compact form by itself; announces "Page 3 of 12" |
 | `bk-page-pager` | the way on from a page read in order: `previous-href`/`next-href`, optional page titles `previous-label`/`next-label` (or slots); real links with `rel="prev"`/`rel="next"`, no boxes; for docs and guides |
@@ -293,7 +293,7 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 | `bk-logo` | the mark of a project, organisation or service: the image whole (never cropped), else up to two initials on a colour from `name`; `size` sm/md/lg |
 | `bk-badge` | a visual with a small badge on its corner (the owner on a project's logo) |
 | `bk-lightbox` | image gallery + viewer (zoom, swipe, keyboard); children are `<img>`/`<a>`; `variant="strip"` (a row at one height, for chat messages); with `items`, a `data-index` child (a "+5" tile) opens that image; or `openLightbox(items, index, { actions })`; `actions` slot for toolbar buttons, `current` is the shown image |
-| `bk-empty-state` | `icon`, `heading`, text, `actions` slot |
+| `bk-empty-state` | `icon`, `heading`, `size` (`lg` for a page that is only this state), text, `actions` slot |
 | `bk-spinner` | loading indicator (1em); `variant="pulse"`: a pulse line with a running beat, for something alive that works |
 | `bk-skeleton` | loading placeholder: `variant` text (`lines`, last one shorter)/block/circle, `size`; shimmer (static with reduced motion); decorative: the region sets `aria-busy` and one status text |
 | `bk-progress` | progress bar or `variant="ring"` (circle); no `value` = indeterminate; `hide-label` keeps the label as name only; `unit` (an `Intl` unit) shows the amount, "42 of 120 MB" |
@@ -349,7 +349,7 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 | `bk-message-branches` | "‹ 2 of 3 ›" between the versions of an answer: `index`, `count`, fires `change`; the position is a polite status |
 | `bk-composer` | chat input: autogrowing field + toolbar (`start`/`end`/`header` slots; `above`: a strip with its own surface at the top of the box) + send button; Enter sends (`send-on="mod-enter"` for Ctrl/⌘+Enter), cancelable `send` with `{ value }` empties the field; `busy` adds a stop button (`stop`); `sending` shows a spinner in the send button and sends nothing a second time (the app saves the message); `maxlength` limits the text; `triggers="/@"` + a `completions({ trigger, query, start })` function show option rows above the box (Enter/Tab choose, cancelable `complete`), with `inline` in the box under the field (where a popup has no room); an option with `token: true` stays one unit (Backspace removes it whole; `tokens`, `send` detail `tokens`); `history` (+ `history-key`) recalls sent messages with ↑/↓; pasted or dropped files fire `attach` with `{ files }` (chips go in `header`); `optional` sends without text; form-associated |
 | `bk-command-menu` | inline command search + grouped results (content of the palette, usable anywhere) |
-| `bk-picture` | a picture in a layout: fills its column, `ratio` and `fit`, container corners, lazy loading with a placeholder, optional caption (a figure) |
+| `bk-picture` | a picture in a layout: fills its column (`--bk-picture-width` gives a fixed width for a thumbnail), `ratio` (`4/3` or `4:3`) and `fit`, container corners, lazy loading with a placeholder, optional caption (a figure) |
 | `bk-testimonial` | a quote of a person (`<figure>`, `<blockquote>`, `<figcaption>`): `name`, `byline`, `avatar` and `logo` slots, `size` sm (dense grid), md (card), lg (pull quote) |
 | `bk-video` | a video with its own controls (play, position, time, mute, captions written above the controls, full screen); a `<video>` with sources and tracks in the slot, or `src`; `ambient` for a background video with only a pause button |
 | `bk-image-compare` | two pictures of the same subject (before/after): `before-src`, `after-src`, `before-label`, `after-label`; `variant="slider"` (a divider, `position` in percent, arrow keys), `side` (next to each other, captions) or `toggle` (one at a time, a segmented control, `show`); without `before-src` the after picture alone; `zoomable`: Ctrl + wheel, pinch, double click, drag, keys and a `bk-zoom`, both pictures show the same part (`view`, `resetZoom()`); `input`/`change` |
@@ -417,6 +417,15 @@ The text-box fields (`bk-input-text`, `bk-input-number`, `bk-input-time`, `bk-in
 `size`, the `start`/`end` slots with the `icon` shorthand, `prefix`/`suffix` text (not part of the
 value, read in the description) and `clearable` (`clear-label`; not in the tab order, fires
 `input` and `change`). The shared tokens are `--bk-field-*`.
+
+A field fills the width that its container gives it. `--bk-field-width` gives a field a fixed width,
+for example in a row of filters. The field never gets wider than its container. Every `bk-input-*` field,
+`bk-select`, `bk-select-tree`, `bk-select-cascade` and `bk-combobox` reads it. Set it with a class in the
+bridge file of the app. A field inside a field keeps its own width.
+
+```css
+.filter-status { --bk-field-width: 12.5rem; }
+```
 
 ```html
 <form>
@@ -505,6 +514,11 @@ formulas make a deep page and light text of it. `twoTone(light, dark)` builds su
 for a tint); everything in a band keeps its contrast. Category colours `--bk-hue-1` … `--bk-hue-8`
 colour labels, people and projects: `hue="1"` … `"8"` on `bk-chip`, `bk-avatar`, `bk-icon-tile`.
 `hueDistanceWarnings(accent)` warns when a brand colour sits too close to a status colour.
+The palette also sets the chart series `--bk-chart-1` … `--bk-chart-8`. A palette with a second accent
+or an ink fills the first series from its accents. A palette with one accent sets `chart`, a list of
+eight colours (`forest`, `rose`). `chartSeries(accent)` gives such a list: the first series in the hue of
+the accent at a contrast of 3:1, then the validated library colours without the one nearest to it.
+An app with its own accent sets this list as `--bk-chart-1` … `--bk-chart-8` in its bridge file.
 A pale accent (mint, lemon) also sets `"accent-light": "1"` in its colours: light accent fills
 with dark text in the light theme. A palette without it gives a scope `0`.
 
@@ -536,6 +550,7 @@ Each knob changes one quality across all components:
 | `--bk-radius-scale` | `1` | all radius steps |
 | `--bk-text-scale` | `1` | all type steps and control heights |
 | `--bk-space-scale` | `1` | all space steps |
+| `--bk-section-scale` | `1` | the space between the bands of a page, `--bk-space-section` (`1.5` = more space between the topics of a site) |
 | `--bk-control-scale` | `1` | height of controls and rows |
 | `--bk-line-strength` | `1` | contrast of lines and field borders |
 | `--bk-motion` | `1` | duration of all transitions (`0` = none) |
@@ -645,8 +660,8 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
   their legend.
 - Colours: categorical `--bk-chart-1…8` (two or more series) in fixed order (validated for colour-vision deficiency and
   contrast in both themes; status colours stay reserved), sequential `--bk-chart-seq-1…5` from the
-  accent, diverging `--bk-chart-div-neg|mid|pos`. A rebrand that changes slot 1 needs a new validation
-  (see Foundations/Chart colours).
+  accent, diverging `--bk-chart-div-neg|mid|pos`. The palette sets the series colours (see "Palettes").
+  Check your own list in Foundations/Chart colours.
 - Never two y-axes; more than 8 series → group into "Other" or small multiples.
 
 ## Shortcuts

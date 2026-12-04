@@ -49,7 +49,7 @@ type Parts = { header?: boolean; banner?: boolean | "offline"; footer?: boolean;
 
 // Story-only app styles: brand, search and content are the app's job, not the shell's.
 const brand = (slot: string) => html`<bk-brand slot=${slot} href="#"><bk-logo slot="start" name="Studio" size="sm" decorative></bk-logo>Studio</bk-brand>`;
-const search = html`<bk-input-text slot="header" class="demo-header-search" data-header-priority size="sm" type="search" aria-label="Search" placeholder="Search projects, artifacts…"><bk-icon slot="start" name="search"></bk-icon></bk-input-text>`;
+const search = html`<bk-input-text slot="header" data-header-priority size="sm" type="search" aria-label="Search" placeholder="Search projects, artifacts…"><bk-icon slot="start" name="search"></bk-icon></bk-input-text>`;
 const actions = (aside = false) => html`<bk-cluster slot="header-end">
   ${aside ? html`<bk-button variant="ghost" icon="info" label="Details" data-aside-toggle></bk-button>` : nothing}
   <bk-button variant="ghost" icon="add" label="New artifact"></bk-button>

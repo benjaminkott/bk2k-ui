@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import { toast } from "../../../components/bk-toast-group.js";
 import { lineDiff } from "../../../components/bk-code-diff.js";
 import { formatDateTime } from "../../../format.js";
+import type { MenuSelectDetail } from "../../../components/bk-menu.js";
 import { picture } from "../data.js";
 import { blockTypes, compare, currentPage, media, selectedBlock, selectedMedia, site, versions, type BlockType } from "./data.js";
 import { accessFields, appearanceFields, failedSave, imageFields, textFields } from "./form.js";
@@ -37,10 +38,10 @@ const filterPicker = (e: Event) => {
 };
 
 /** A card is a link that covers it. In a dialog `data-close` also closes the dialog. */
-const choice = (t: BlockType, level: number) => html`<bk-card href="#" padding="sm" heading=${t.label} level=${level} data-close value=${t.id}
+const choice = (t: BlockType, level: number) => html`<bk-card href="#" heading=${t.label} level=${level} data-close value=${t.id}
     data-search=${`${t.label} ${t.description} ${t.group}`.toLowerCase()}
     @click=${(e: Event) => { e.preventDefault(); toast(`“${t.label}” added after “${selectedBlock.title}”`, { tone: "success" }); }}>
-  <bk-icon-tile slot="start" icon=${t.icon} tone=${t.tone}></bk-icon-tile>
+  <bk-icon-tile slot="start" icon=${t.icon}></bk-icon-tile>
   <bk-text variant="small" muted>${t.description}</bk-text>
 </bk-card>`;
 
@@ -160,7 +161,7 @@ const fileCard = (f: MediaFile) => html`<bk-card padding="sm" media-ratio="4/3" 
 
 const fileRow = (f: MediaFile) => html`<tr data-file=${f.name} data-selected=${selectedMedia.has(f.name) ? "" : nothing}>
   <td><bk-checkbox data-file=${f.name} aria-label=${`Select ${f.name}`} ?checked=${selectedMedia.has(f.name)}></bk-checkbox></td>
-  <th scope="row"><bk-cluster nowrap><img class="demo-pg-thumb" src=${picture(f.hue, 160, 120)} alt="" />${f.name}</bk-cluster></th>
+  <th scope="row"><bk-cluster nowrap><bk-picture class="thumb" src=${picture(f.hue, 160, 120)} alt="" ratio="4:3"></bk-picture>${f.name}</bk-cluster></th>
   <td>${kind(f)}</td>
   <td>${f.pixels}</td>
   <td data-type="number">${f.size}</td>
@@ -170,7 +171,7 @@ const fileRow = (f: MediaFile) => html`<tr data-file=${f.name} data-selected=${s
   <td>${fileMenu(f)}</td>
 </tr>`;
 
-/** Files that the user drops on the grid or the list go to the upload, like the files of the field below. */
+/** Files that the user drops on the grid or the list go to the upload. */
 const uploaded = (count: number) => toast(`${count} ${count === 1 ? "file" : "files"} added to the upload`, { tone: "success" });
 
 export const mediaPage = (view: View = "grid") => html`<bk-stack @change=${selectFile}>
@@ -186,10 +187,10 @@ export const mediaPage = (view: View = "grid") => html`<bk-stack @change=${selec
         <bk-segmented-item value="grid" icon="apps" label="Grid"></bk-segmented-item>
         <bk-segmented-item value="list" icon="view-agenda" label="List"></bk-segmented-item>
       </bk-segmented>
-      <bk-select aria-label="Sort" value="changed" class="demo-fw-2xs">
+      <bk-select aria-label="Sort" value="changed" class="toolbar-field">
         <option value="changed">Newest first</option><option value="name">Name</option><option value="size">Largest first</option><option value="used">Most used</option>
       </bk-select>
-      <bk-select aria-label="Type" value="all" class="demo-fw-3xs">
+      <bk-select aria-label="Type" value="all" class="toolbar-field">
         <option value="all">All types</option><option value="image">Images</option><option value="document">Documents</option>
       </bk-select>
       <bk-divider></bk-divider>
@@ -216,20 +217,29 @@ export const mediaPage = (view: View = "grid") => html`<bk-stack @change=${selec
     </bk-card>
   </bk-drop-target>
   <bk-pagination page="1" total="96" page-size="12" show-summary></bk-pagination>
-  <bk-input-file name="upload" label="Upload" multiple accept="image/*,.pdf" hint="Images and PDF files, at most 5 MB each. You can also drop files on the files above."
-    @change=${(e: Event) => { e.stopPropagation(); uploaded((e.currentTarget as HTMLElement & { files: File[] }).files.length); }}></bk-input-file>
 </bk-stack>`;
 
 /* ---------------------------------------------------------------- history and workflow */
 
-const versionItem = (v: (typeof versions)[number]) => html`<bk-timeline-item time=${v.time} tone=${v.tone} ?current=${"current" in v}>
+const stamp = (iso: string) => formatDateTime(iso, { locale: "en-GB", dateStyle: "medium", timeStyle: "short" });
+
+/** A version: who saved it and what changed. Its actions are in a menu at the end of its row. */
+const versionItem = (v: (typeof versions)[number]) => html`<bk-timeline-item tone=${v.tone} ?current=${"current" in v}>
   <bk-avatar slot="marker" name=${v.by} size="xs" decorative></bk-avatar>
   <bk-cluster slot="heading" nowrap>Version ${v.n}<bk-chip size="sm" tone=${v.tone}>${v.state}</bk-chip></bk-cluster>
   <span slot="description">${v.by} · ${v.what}</span>
-  ${"current" in v ? nothing : html`<bk-cluster>
-    <bk-button size="sm" variant="ghost" icon="swap-horiz">Compare</bk-button>
-    <bk-button size="sm" variant="ghost" icon="history" @click=${() => toast(`Version ${v.n} is the new draft`, { tone: "success" })}>Restore</bk-button>
-  </bk-cluster>`}
+  <bk-cluster slot="end" nowrap>
+    <time datetime=${v.time}>${stamp(v.time)}</time>
+    <bk-menu placement="bottom-end"
+        @select=${(e: CustomEvent<MenuSelectDetail>) => e.detail.value === "restore" && toast(`Version ${v.n} is the new draft`, { tone: "success" })}>
+      <bk-button slot="trigger" size="sm" variant="ghost" icon="more-vert" label=${`Actions for version ${v.n}`}></bk-button>
+      ${"current" in v
+        ? html`<bk-menu-item value="compare" icon="swap-horiz">Compare with version ${v.n - 1}</bk-menu-item>
+          <bk-menu-item value="edit" icon="edit">Open in the editor</bk-menu-item>`
+        : html`<bk-menu-item value="compare" icon="swap-horiz">Compare with version 7</bk-menu-item>
+          <bk-menu-item value="restore" icon="history">Restore</bk-menu-item>`}
+    </bk-menu>
+  </bk-cluster>
 </bk-timeline-item>`;
 
 const versionOptions = () => versions.map((v) => html`<option value=${v.n} data-description=${v.state}>Version ${v.n}</option>`);

@@ -124,6 +124,7 @@ export const posts = [
 export const stories = [
   { category: "Case study", date: "2026-08-12", title: "A city moves 60 sites to one installation", text: "The team moved one site each week. The editors kept their workflow, and the costs went down by a third.", scene: "building" as Scene, shift: -2 },
   { category: "Case study", date: "2026-07-30", title: "A university relaunches its site in twelve weeks", text: "A new design on the same content: the editors changed nothing, and the pages load twice as fast.", scene: "desk" as Scene, shift: 4 },
+  { category: "Case study", date: "2026-06-18", title: "A company runs its shop and its docs on one platform", text: "One team keeps both sites. A change to the design reaches the shop and the docs in the same release.", scene: "box" as Scene, shift: -6 },
 ];
 
 export const plans = [

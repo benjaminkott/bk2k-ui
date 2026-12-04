@@ -370,14 +370,29 @@ describe("bk-item overflow", () => {
 });
 
 describe("bk-item-group: lines and surfaces", () => {
-  it("divided draws lines between plain rows, but a gap between rows with a surface", async () => {
+  it("divided draws lines between plain rows and link rows, but a gap between rows with a tint at rest", async () => {
     const host = await mount(`<bk-item-group id="plain" divided><bk-item>One</bk-item><bk-item>Two</bk-item></bk-item-group>
-      <bk-item-group id="links" divided><bk-item href="#">One</bk-item><bk-item href="#">Two</bk-item></bk-item-group>`);
+      <bk-item-group id="links" divided><bk-item href="#">One</bk-item><bk-item href="#">Two</bk-item></bk-item-group>
+      <bk-item-group id="unread" divided><bk-item href="#" unread>One</bk-item><bk-item href="#">Two</bk-item></bk-item-group>`);
     await settle();
     const second = (id: string) => getComputedStyle(host.querySelector(`#${id} bk-item:nth-child(2)`)!);
     expect(second("plain").borderTopWidth).not.toBe("0px");
     expect(second("plain").marginTop).toBe("0px");
-    expect(second("links").borderTopWidth).toBe("0px");
-    expect(parseFloat(second("links").marginTop)).toBeGreaterThan(0);
+    expect(second("links").borderTopWidth).not.toBe("0px");
+    expect(second("links").marginTop).toBe("0px");
+    expect(second("unread").borderTopWidth).toBe("0px");
+    expect(parseFloat(second("unread").marginTop)).toBeGreaterThan(0);
+  });
+
+  it("link rows between lines line up with the edge of the group, like plain rows", async () => {
+    const host = await mount(`<bk-item-group divided><bk-item>Plain</bk-item><bk-item href="#">Link</bk-item></bk-item-group>
+      <bk-item-group><bk-item href="#">Link</bk-item></bk-item-group>`);
+    await settle();
+    const [plain, link, apart] = [...host.querySelectorAll("bk-item")].map((it) => getComputedStyle(part(it, "base")));
+    expect(link.paddingInlineStart).toBe(plain.paddingInlineStart);
+    expect(link.paddingInlineEnd).toBe(plain.paddingInlineEnd);
+    expect(link.borderTopLeftRadius).toBe("0px");
+    // Without lines a link row keeps the room for its hover tint.
+    expect(parseFloat(apart.paddingInlineStart)).toBeGreaterThan(0);
   });
 });

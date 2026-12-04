@@ -17,7 +17,7 @@ const presets = [["Last 7 days", "2026-11-15"], ["Last 30 days", period.start], 
 
 /** Period, interval and export: the actions of the page header. */
 const overviewActions = (interval: Interval, onInterval?: (value: Interval) => void) => html`
-  <bk-input-date-range slot="actions" class="demo-fw-xs" aria-label="Period" start-value=${period.start} end-value=${period.end} max=${period.end} ?disabled=${!onInterval}>
+  <bk-input-date-range slot="actions" class="mx-period" aria-label="Period" start-value=${period.start} end-value=${period.end} max=${period.end} ?disabled=${!onInterval}>
     ${presets.map(([label, start]) => html`<bk-button slot="presets" variant="ghost" size="sm" data-start=${start} data-end=${period.end}>${label}</bk-button>`)}
   </bk-input-date-range>
   <bk-segmented slot="actions" aria-label="Interval" value=${interval} ?disabled=${!onInterval}
@@ -42,7 +42,7 @@ const kpiStrip = () => html`<bk-card>
 const intervalText: Record<Interval, string> = { day: "Per day", week: "Average of a day, per week", month: "Average of a day, per month" };
 
 const visitorsCard = (interval: Interval) => html`<bk-card>
-  <bk-chart-line class="demo-mx-chart-lg" heading="Visitors" description=${intervalText[interval]} level="2" x="date" x-label=${interval === "day" ? "Date" : interval === "week" ? "Week of" : "Month"}
+  <bk-chart-line class="chart-lg" heading="Visitors" description=${intervalText[interval]} level="2" x="date" x-label=${interval === "day" ? "Date" : interval === "week" ? "Week of" : "Month"}
     .data=${trafficBy(interval)} .series=${trafficSeries}><bk-chart-mark value=${visitorGoal} label="Goal"></bk-chart-mark></bk-chart-line>
 </bk-card>`;
 
@@ -70,7 +70,7 @@ const signupsCard = () => html`<bk-card>
 
 const loadTimeCard = () => html`<bk-card>
   <bk-chart-histogram heading="Load time" description="Page loads by seconds until the page is ready" level="2" count-label="Page loads" range-label="Seconds"
-    .bins=${loadTimes}></bk-chart-histogram>
+    show-summary summary="Most page loads are ready in 1 to 2 seconds. 18 % take longer than 2.5 seconds." .bins=${loadTimes}></bk-chart-histogram>
 </bk-card>`;
 
 const topPagesCard = () => html`<bk-card heading="Top pages" level="2">
@@ -108,14 +108,14 @@ const chartSkeleton = (tall = false) => html`<bk-card>
   <bk-stack>
     <bk-lines>${line(30)}${line(45, "sm")}</bk-lines>
     ${tall ? line(25, "sm") : nothing}
-    <bk-skeleton variant="block" class="h-chart ${tall ? "demo-mx-chart-lg" : ""}"></bk-skeleton>
+    <bk-skeleton variant="block" class="h-chart ${tall ? "chart-lg" : ""}"></bk-skeleton>
   </bk-stack>
 </bk-card>`;
 const shareSkeleton = () => html`<bk-stack>${line(50, "sm")}<bk-skeleton variant="block" class="h-segment"></bk-skeleton>${line(80, "sm")}</bk-stack>`;
 const listSkeleton = () => html`<bk-card>
   <bk-stack>
     ${line(25)}
-    ${[62, 48, 55, 40, 44, 36].map((w) => html`<bk-bar><bk-lines class="demo-mx-grow">${line(w)}${line(w - 18, "sm")}</bk-lines><bk-skeleton slot="end" class="w-figure"></bk-skeleton></bk-bar>`)}
+    ${[62, 48, 55, 40, 44, 36].map((w) => html`<bk-bar><bk-lines>${line(w)}${line(w - 18, "sm")}</bk-lines><bk-skeleton slot="end" class="w-figure"></bk-skeleton></bk-bar>`)}
   </bk-stack>
 </bk-card>`;
 
@@ -167,24 +167,21 @@ const barsCard = (b: Bars) => html`<bk-card>
 interface Gauge { label: string; value: number; note: string; low?: number; high?: number }
 
 /** A value in a range for each row. `low` and `high` pick the tone: at or above `high` is good. */
-const metersCard = (heading: string, description: string, rows: Gauge[]) => html`<bk-card heading=${heading} level="2">
+const metersCard = (heading: string, description: string, rows: Gauge[]) => html`<bk-card heading=${heading} description=${description} level="2">
   <bk-stack>
-    <bk-text variant="small" muted>${description}</bk-text>
     ${rows.map((r) => html`<bk-meter label=${r.label} value=${r.value} max="100" low=${r.low ?? 25} high=${r.high ?? 45} optimum="100" show-value>${r.note}</bk-meter>`)}
   </bk-stack>
 </bk-card>`;
 
-const progressCard = (heading: string, description: string, rows: { label: string; value: number; max?: number; note?: string }[]) => html`<bk-card heading=${heading} level="2">
+const progressCard = (heading: string, description: string, rows: { label: string; value: number; max?: number; note?: string }[]) => html`<bk-card heading=${heading} description=${description} level="2">
   <bk-stack>
-    <bk-text variant="small" muted>${description}</bk-text>
     ${rows.map((r) => html`<bk-progress label=${r.label} value=${r.value} max=${r.max ?? 100} show-value>${r.note ?? nothing}</bk-progress>`)}
   </bk-stack>
 </bk-card>`;
 
 /** Rows of thin bars that share one legend. */
-const mixCard = (heading: string, description: string, names: string[], rows: { label: string; parts: number[] }[], colors?: string[]) => html`<bk-card heading=${heading} level="2">
+const mixCard = (heading: string, description: string, names: string[], rows: { label: string; parts: number[] }[], colors?: string[]) => html`<bk-card heading=${heading} description=${description} level="2">
   <bk-stack>
-    <bk-text variant="small" muted>${description}</bk-text>
     <bk-chart-legend .items=${names.map((label, i) => ({ label, color: colors?.[i] }))}></bk-chart-legend>
     ${rows.map((r) => html`<bk-lines>
       <bk-bar><bk-text variant="small">${r.label}</bk-text><bk-text slot="end" variant="small" muted tabular>${number.format(sum(r.parts))}</bk-text></bk-bar>
@@ -223,7 +220,7 @@ const retentionView = () => html`<bk-grid min="400px">
 
 export const funnelsPage = (view: FunnelView = "funnel") => html`<bk-stack>
   <bk-page-header heading="Funnels and segments" description="How people move from the first visit to an active account, and who stays.">
-    <bk-select slot="actions" class="demo-fw-2xs" aria-label="Funnel" value="signup">
+    <bk-select slot="actions" class="mx-filter-wide" aria-label="Funnel" value="signup">
       <option value="signup">Sign-up funnel</option><option value="upgrade">Upgrade funnel</option><option value="invite">Invite funnel</option>
     </bk-select>
     <bk-button slot="actions" variant="solid" tone="accent" icon="add">New funnel</bk-button>
@@ -243,10 +240,10 @@ export const funnelsPage = (view: FunnelView = "funnel") => html`<bk-stack>
 const thresholdControl = (t: Threshold) => {
   const name = `${t.label}: limit`;
   const format = { style: "unit", unit: "percent" } as const;
-  if (t.control === "slider") return html`<bk-input-slider slot="end" class="demo-fw-2xs" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} show-value .formatOptions=${format}></bk-input-slider>`;
-  if (t.control === "range") return html`<bk-input-slider-range slot="end" class="demo-fw-2xs" aria-label=${name} start-value=${t.value} end-value=${t.end ?? t.max} min=${t.min} max=${t.max} step=${t.step}
+  if (t.control === "slider") return html`<bk-input-slider slot="end" class="mx-limit" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} show-value .formatOptions=${format}></bk-input-slider>`;
+  if (t.control === "range") return html`<bk-input-slider-range slot="end" class="mx-limit" aria-label=${name} start-value=${t.value} end-value=${t.end ?? t.max} min=${t.min} max=${t.max} step=${t.step}
     show-value .formatOptions=${format}></bk-input-slider-range>`;
-  return html`<bk-input-number slot="end" class="demo-fw-3xs" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} suffix=${t.suffix || nothing}
+  return html`<bk-input-number slot="end" class="mx-limit-number" aria-label=${name} value=${t.value} min=${t.min} max=${t.max} step=${t.step} suffix=${t.suffix || nothing}
     .formatOptions=${{ useGrouping: true }}></bk-input-number>`;
 };
 

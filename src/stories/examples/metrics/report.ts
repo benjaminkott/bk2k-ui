@@ -41,35 +41,38 @@ const sorted = (rows: PageRow[], key: SortKey, dir: "asc" | "desc") =>
 type Change = (patch: Partial<Report>) => void;
 
 const filters = (s: Report, change: Change) => html`<bk-bar>
-  <bk-input-text class="demo-fw-xs" type="search" clearable icon="search" placeholder="Search pages…" aria-label="Search pages" .value=${s.query}
+  <bk-input-text class="mx-search" type="search" clearable icon="search" placeholder="Search pages…" aria-label="Search pages" .value=${s.query}
     @input=${(e: Event) => change({ query: (e.target as HTMLInputElement).value })}></bk-input-text>
-  <bk-select class="demo-fw-2xs" multiple placeholder="All sections" aria-label="Section" .values=${s.sections}
+  <bk-select class="mx-filter-wide" multiple placeholder="All sections" aria-label="Section" .values=${s.sections}
       @change=${(e: Event) => change({ sections: (e.target as HTMLElement & { values: Section[] }).values })}>
     ${sections.map(([value, label]) => html`<option value=${value}>${label}</option>`)}
   </bk-select>
-  <bk-select class="demo-fw-3xs" aria-label="Status" .value=${s.status} @change=${(e: Event) => change({ status: (e.target as HTMLSelectElement).value as Report["status"] })}>
+  <bk-select class="mx-filter" aria-label="Status" .value=${s.status} @change=${(e: Event) => change({ status: (e.target as HTMLSelectElement).value as Report["status"] })}>
     <option value="all">Any status</option>
     ${Object.entries(statuses).map(([value, [label]]) => html`<option value=${value}>${label}</option>`)}
   </bk-select>
-  <bk-combobox class="demo-fw-2xs" clearable placeholder="Any owner" aria-label="Owner" .value=${s.owner}
+  <bk-combobox class="mx-filter-wide" clearable placeholder="Any owner" aria-label="Owner" .value=${s.owner}
       @change=${(e: Event) => change({ owner: (e.target as HTMLInputElement).value })}>
     ${owners.map((o) => html`<option value=${o}>${o}</option>`)}
   </bk-combobox>
 </bk-bar>`;
 
-/** The filters in use, each as a chip that removes it. */
+/** The filters in use: a filter bar with a chip for each, and Clear all. The key of a chip names its filter. */
 const chips = (s: Report, change: Change) => {
-  const list = [
-    ...s.sections.map((v) => ({ text: `Section: ${sectionName[v]}`, remove: () => change({ sections: s.sections.filter((x) => x !== v) }) })),
-    ...(s.status !== "all" ? [{ text: `Status: ${statuses[s.status][0]}`, remove: () => change({ status: "all" }) }] : []),
-    ...(s.owner ? [{ text: `Owner: ${s.owner}`, remove: () => change({ owner: "" }) }] : []),
-    ...(s.query.trim() ? [{ text: `Search: ${s.query.trim()}`, remove: () => change({ query: "" }) }] : []),
+  const items = [
+    ...s.sections.map((v) => ({ key: `section:${v}`, label: `Section: ${sectionName[v]}` })),
+    ...(s.status !== "all" ? [{ key: "status", label: `Status: ${statuses[s.status][0]}` }] : []),
+    ...(s.owner ? [{ key: "owner", label: `Owner: ${s.owner}` }] : []),
+    ...(s.query.trim() ? [{ key: "query", label: `Search: ${s.query.trim()}` }] : []),
   ];
-  if (!list.length) return nothing;
-  return html`<bk-cluster>
-    ${list.map((c) => html`<bk-chip removable @remove=${c.remove}>${c.text}</bk-chip>`)}
-    <bk-button size="sm" variant="ghost" @click=${() => change(noFilters)}>Clear all</bk-button>
-  </bk-cluster>`;
+  const remove = (e: CustomEvent<{ key: string }>) => {
+    const [key, value] = e.detail.key.split(":");
+    if (key === "section") change({ sections: s.sections.filter((x) => x !== value) });
+    else if (key === "status") change({ status: "all" });
+    else if (key === "owner") change({ owner: "" });
+    else change({ query: "" });
+  };
+  return html`<bk-filter-bar label="Filters in use" .items=${items} ?hidden=${!items.length} @remove=${remove} @clear=${() => change(noFilters)}></bk-filter-bar>`;
 };
 
 const noFilters: Partial<Report> = { query: "", sections: [], status: "all", owner: "" };

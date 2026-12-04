@@ -68,7 +68,7 @@ export interface ChartBarListRow {
  * @cssprop --bk-chart-bar-list-bar-width - Width of the bar column, a grid track (default minmax(4rem, 10rem)).
  * @cssprop --bk-chart-bar-list-divider - Line between rows, a border value (default hairline --bk-line).
  * @cssprop --bk-chart-bar-list-gap - Space between the columns (default --bk-space-3).
- * @cssprop --bk-chart-bar-list-padding-inline - Space at the start and end of a row (default --bk-row-pad-inline).
+ * @cssprop --bk-chart-bar-list-padding-inline - Space at the start and end of a row (default 0: the first and the last column line up with the content edge of the container, for example the heading of a card).
  * @cssprop --bk-chart-bar-list-label-color - Colour of the names (default --bk-text).
  * @cssprop --bk-chart-bar-list-label-weight - Weight of the names (default --bk-weight-medium).
  * @cssprop --bk-chart-bar-list-description-color - Colour of the second lines (default --bk-text-muted).
@@ -143,7 +143,7 @@ export class BkChartBarList extends LitElement {
     :host([share]) .table { grid-template-columns: minmax(0, 1fr) var(--bk-chart-bar-list-bar-width, minmax(4rem, 10rem)) auto auto; }
     .row {
       display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center;
-      padding: var(--_bk-chart-bar-list-pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline));
+      padding: var(--_bk-chart-bar-list-pad) var(--bk-chart-bar-list-padding-inline, 0);
     }
     .row.sr-only { position: absolute; }
     .bar-cell { display: block; }
@@ -168,7 +168,7 @@ export class BkChartBarList extends LitElement {
     .value { font-weight: var(--bk-chart-bar-list-value-weight, var(--bk-weight-semibold)); }
     .head .share, .head .value { font-size: inherit; font-weight: inherit; color: inherit; }
     .summary { margin: var(--bk-chart-bar-list-summary-gap, var(--bk-space-2)) 0 0; font-size: var(--bk-type-small); color: var(--bk-chart-summary-color, var(--bk-text-muted)); line-height: var(--bk-line-height-body); }
-    .empty { grid-column: 1 / -1; padding: var(--_bk-chart-bar-list-pad) var(--bk-chart-bar-list-padding-inline, var(--bk-row-pad-inline)); color: var(--bk-text-muted); }
+    .empty { grid-column: 1 / -1; padding: var(--_bk-chart-bar-list-pad) var(--bk-chart-bar-list-padding-inline, 0); color: var(--bk-text-muted); }
     /* Narrow: name and value stay, bar and share give way (thresholds can't be tokens). */
     @container (max-width: 28rem) {
       .table, :host([share]) .table { grid-template-columns: minmax(0, 1fr) auto; }

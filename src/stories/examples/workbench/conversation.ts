@@ -207,9 +207,9 @@ export const conversation = (opts: { details?: boolean } = {}) => {
   const t = tasks[0];
   const open = !!opts.details;
   return html`<bk-split sizes=${open ? "7 3" : "1 0"} float-below="860" @resize=${syncDetails} @change=${syncDetails}>
-    <bk-pane class="demo-wb-chat" label="Conversation" data-min="320">
+    <bk-pane class="wb-chat" label="Conversation" data-min="320">
       ${head(t, open)}
-      <bk-message-list class="demo-grow" pin-prompt label="Conversation: ${t.title}">${messages()}</bk-message-list>
+      <bk-message-list pin-prompt label="Conversation: ${t.title}">${messages()}</bk-message-list>
       ${composer(t)}
     </bk-pane>
     ${details(t)}

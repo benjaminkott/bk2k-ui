@@ -16,12 +16,29 @@
   --bk-control-scale: 1.08;
   --bk-motion: 1.3;
   --bk-current-tint: 1;
+  /* The chart series of the indigo accent: chartSeries("oklch(0.55 0.2 278)") from palettes.ts. */
+  --bk-chart-1: light-dark(#6064d5, #7279e6);
+  --bk-chart-2: light-dark(#eb6834, #d95926);
+  --bk-chart-3: light-dark(#00a470, #199e70);
+  --bk-chart-4: light-dark(#c08204, #c98500);
+  --bk-chart-5: light-dark(#d86d96, #d55181);
+  --bk-chart-6: light-dark(#008300, #008300);
+  --bk-chart-7: light-dark(#e34948, #e66767);
+  --bk-chart-8: light-dark(#396ed6, #4e83e7);
 }
 
 /* The trend of a row in a table: a short sparkline. */
 .metrics .row-trend { --bk-chart-sparkline-width: 6rem; }
 /* A small chart beside the report. */
 .metrics .chart-sm { --bk-chart-height: 9rem; }
+/* The main chart of a page is taller than the others. On a narrow screen it has the height of the others. */
+.metrics .chart-lg { --bk-chart-height: 21rem; }
+@container (width < 40rem) { .metrics .chart-lg { --bk-chart-height: 15rem; } }
+
+/* Fields with a fixed width: the period, the filters of the report, the limits of the alerts. */
+.metrics .mx-period, .metrics .mx-search { --bk-field-width: 15rem; }
+.metrics .mx-filter-wide, .metrics .mx-limit { --bk-field-width: 12.5rem; }
+.metrics .mx-filter, .metrics .mx-limit-number { --bk-field-width: 8.75rem; }
 
 /* Skeletons in the shapes of the real content while the data loads. */
 .metrics bk-skeleton.w-18 { --bk-skeleton-width: 18%; }

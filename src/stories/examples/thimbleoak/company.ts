@@ -34,7 +34,7 @@ export const aboutPage = () => html`
     </bk-video>
   </bk-page-hero>
 
-  <bk-page-section width="narrow" heading="The story">
+  <bk-page-section heading="The story">
     <bk-prose .html=${story}></bk-prose>
   </bk-page-section>
 
@@ -53,7 +53,7 @@ export const aboutPage = () => html`
     </bk-stat-group>
   </bk-page-section>
 
-  <bk-page-section width="narrow" heading="From a garage to a workshop">
+  <bk-page-section heading="From a garage to a workshop">
     <bk-timeline label="Milestones">
       ${milestones.map((m, i) => html`<bk-timeline-item heading=${m.heading} level="3" ?current=${i === milestones.length - 1}
           tone=${i === milestones.length - 1 ? "accent" : "neutral"}>
@@ -68,7 +68,8 @@ export const aboutPage = () => html`
 
 /* ---------------------------------------------------------------- team */
 
-const person = (p: { name: string; role: string; bio: string }) => html`<bk-card>
+const person = (p: { name: string; role: string; bio: string }, group: string) => html`<bk-card>
+  <bk-text slot="eyebrow" variant="eyebrow">${group}</bk-text>
   <bk-stack>
     <bk-avatar name=${p.name} size="xl" decorative></bk-avatar>
     <bk-lines>
@@ -85,11 +86,12 @@ const person = (p: { name: string; role: string; bio: string }) => html`<bk-card
 export const teamPage = () => html`
   <bk-page-hero align="start" heading="The people who make your furniture.">
     Eleven of the twenty-two people at Thimbleoak. Every piece has the name of the person who made it on a small label under the seat.
+    <bk-picture slot="media" src=${picture("stool", 28, "#a8794a", 960, 640)} alt="A stool with the name of its maker on a label under the seat" ratio="3/2"></bk-picture>
   </bk-page-hero>
 
-  ${team.map((group) => html`<bk-page-section layer="raised" heading=${group.group}>
-    <bk-grid min="240px">${group.people.map(person)}</bk-grid>
-  </bk-page-section>`)}
+  <bk-page-section layer="raised" heading="Four teams under one roof">
+    <bk-grid min="240px">${team.flatMap((group) => group.people.map((p) => person(p, group.group)))}</bk-grid>
+  </bk-page-section>
 
   ${callToAction("Join us at the bench.", "We look for a cabinet maker, an upholsterer and an apprentice. No prior job in furniture? Tell us what you made.", "See open positions", "Read about the work")}
 `;
@@ -214,21 +216,21 @@ export const contactPage = () => html`
         </bk-card>
       </form>
       <bk-stack>
-      <bk-card heading="Reach us directly" level="2">
-        <bk-facts>
-          <bk-facts-item label="Email" wide><bk-link href="mailto:hello@example.com">hello@example.com</bk-link></bk-facts-item>
-          <bk-facts-item label="Phone">+1 555 0142</bk-facts-item>
-          <bk-facts-item label="Hours">Mon to Fri, 9:00 to 17:00</bk-facts-item>
-          <bk-facts-item label="Repairs" wide><bk-link href="mailto:repairs@example.com">repairs@example.com</bk-link></bk-facts-item>
-        </bk-facts>
-      </bk-card>
-      <bk-card heading="Find the answer yourself" level="2">
-        <bk-item-group label="Help pages" divided>
-          <bk-item href="#" icon="schedule" description="Where your order is, and when it comes">Delivery</bk-item>
-          <bk-item href="#" icon="replay" description="Thirty days, collected for free">Returns</bk-item>
-          <bk-item href="#" icon="build" description="Oil, covers, loose joints">Care and repair guides</bk-item>
-        </bk-item-group>
-      </bk-card>
+        <bk-card heading="Reach us directly" level="2">
+          <bk-facts>
+            <bk-facts-item label="Email" wide><bk-link href="mailto:hello@example.com">hello@example.com</bk-link></bk-facts-item>
+            <bk-facts-item label="Phone">+1 555 0142</bk-facts-item>
+            <bk-facts-item label="Hours">Mon to Fri, 9:00 to 17:00</bk-facts-item>
+            <bk-facts-item label="Repairs" wide><bk-link href="mailto:repairs@example.com">repairs@example.com</bk-link></bk-facts-item>
+          </bk-facts>
+        </bk-card>
+        <bk-card heading="Find the answer yourself" level="2">
+          <bk-item-group label="Help pages" divided>
+            <bk-item href="#" icon="schedule" description="Where your order is, and when it comes">Delivery</bk-item>
+            <bk-item href="#" icon="replay" description="Thirty days, collected for free">Returns</bk-item>
+            <bk-item href="#" icon="build" description="Oil, covers, loose joints">Care and repair guides</bk-item>
+          </bk-item-group>
+        </bk-card>
       </bk-stack>
     </bk-grid>
   </bk-page-section>
@@ -249,7 +251,7 @@ export const contactPage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section width="narrow" layer="raised" heading="Questions we hear often">
+  <bk-page-section layer="raised" heading="Questions we hear often">
     <bk-accordion>
       ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
     </bk-accordion>

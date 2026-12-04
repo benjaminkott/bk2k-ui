@@ -19,6 +19,19 @@ describe("bk-card", () => {
     for (const p of ["fontSize", "fontWeight", "lineHeight", "marginTop"] as const) expect(h2[p]).toBe(built[p]);
   });
 
+  it("puts the description directly under the heading and describes the link with it", async () => {
+    const el = await mount<BkCard>(`<bk-card href="#" heading="Storage" description="Shared by all projects">Body</bk-card>`, "bk-card");
+    const desc = part(el, "description");
+    expect(desc.textContent).toBe("Shared by all projects");
+    const heading = part(el, "heading").getBoundingClientRect(), line = desc.getBoundingClientRect();
+    expect(line.top - heading.bottom).toBeGreaterThanOrEqual(0);
+    expect(line.top - heading.bottom).toBeLessThanOrEqual(4);
+    expect(line.bottom).toBeLessThanOrEqual(part(el, "body").getBoundingClientRect().top);
+    expect(part(el, "link").getAttribute("aria-describedby")).toBe(desc.id);
+    const rich = await mount<BkCard>(`<bk-card description="Hidden"><h3 slot="header">Rich</h3>Body</bk-card>`, "bk-card");
+    expect(part(rich, "description")).toBeNull();
+  });
+
   it("puts a start visual before the heading, on its line, and hides the region without one", async () => {
     const el = await mount<BkCard>(`<bk-card heading="Display"><bk-icon slot="start" name="palette"></bk-icon>Body</bk-card>`, "bk-card");
     const start = part(el, "start");

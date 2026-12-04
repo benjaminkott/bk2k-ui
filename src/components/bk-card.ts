@@ -17,6 +17,8 @@ import "./bk-checkbox.js";
  * header `actions`, the `footer`, the media overlays and body elements with `data-card-control` (a
  * scrolling list, a form) lie above the link and work on their own. Tab reaches the link first. For
  * a plain title set `heading` (and `level`); the `header` slot takes rich markup instead.
+ * `description` adds a muted line directly under the heading, like the description of a chart or a
+ * `bk-panel`. The `header` slot replaces the heading and the description.
  *
  * Media: `media-ratio` fixes the aspect ratio of the media region (the media covers it).
  * `media-position="start"` or `"end"` puts the media beside the content: a teaser in a list of
@@ -57,7 +59,7 @@ import "./bk-checkbox.js";
  * @slot start - Leading visual of the header, before the heading: a `<bk-icon>` or `<bk-icon-tile>` that shows what the card is about.
  * @slot eyebrow - A row above the heading: what the card belongs to (a project and its path, a category), a status at its
  *   end with a `<bk-bar>`. Not interactive: with `href` a click there opens the card.
- * @slot header - Rich title content (a heading with a chip, a link). Replaces `heading`. A heading
+ * @slot header - Rich title content (a heading with a chip, a link). Replaces `heading` and `description`. A heading
  *   element (`h1`–`h6`, `role="heading"`) in it gets the card's heading type.
  * @slot actions - Buttons or chips at the end of the header row.
  * @slot - Body.
@@ -78,6 +80,7 @@ import "./bk-checkbox.js";
  * @csspart start - Wrapper of the `start` visual in the header row.
  * @csspart actions - Actions wrapper in the header row.
  * @csspart heading - The heading rendered from `heading`.
+ * @csspart description - The line rendered from `description`, under the heading.
  * @csspart body - Body wrapper.
  * @csspart footer - Footer wrapper.
  * @cssprop --bk-card-bg - Background (default --bk-layer-raised-bg; `flat`: --bk-layer-sunken-bg).
@@ -111,6 +114,8 @@ import "./bk-checkbox.js";
  * @cssprop --bk-card-footer-padding-start - Space between that line and the footer content (default 0).
  * @cssprop --bk-card-heading-size - Heading size (default --bk-type-lead).
  * @cssprop --bk-card-heading-weight - Heading weight (default --bk-weight-semibold).
+ * @cssprop --bk-card-description-color - Colour of the description (default --bk-text-muted).
+ * @cssprop --bk-card-description-size - Size of the description (default --bk-type-small).
  * @cssprop --bk-card-icon-color - Colour of an icon in the `start` slot (default --bk-text-muted).
  * @cssprop --bk-busy-bg - Veil of a `busy` card (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
@@ -125,6 +130,7 @@ export class BkCard extends LitElement {
     href: {},
     label: {},
     heading: {},
+    description: {},
     level: { type: Number },
     tone: { reflect: true },
     selected: { type: Boolean, reflect: true },
@@ -146,6 +152,8 @@ export class BkCard extends LitElement {
   declare label: string | undefined;
   /** Plain-text heading shown in the header region (the `header` slot overrides it). */
   declare heading: string;
+  /** Plain-text line under the heading, in the muted colour (the `header` slot overrides it). */
+  declare description: string;
   /** Heading level of `heading` (default 3). */
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Tints the card: soft background and tone border. Unset (default): no tint. */
@@ -174,6 +182,7 @@ export class BkCard extends LitElement {
     this.padding = "md";
     this.variant = "outlined";
     this.heading = "";
+    this.description = "";
     this.level = 3;
     this.selected = false;
     this.selectable = false;
@@ -279,6 +288,11 @@ export class BkCard extends LitElement {
       margin: 0; font-size: var(--bk-card-heading-size, var(--bk-type-lead)); font-weight: var(--bk-card-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold))); ${headingType}
       line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading); overflow-wrap: anywhere;
     }
+    /* The description sits directly under the heading, with the spacing of the titles of a chart. */
+    .description {
+      margin: 0; margin-block-start: var(--bk-space-0); font-size: var(--bk-card-description-size, var(--bk-type-small)); line-height: var(--bk-line-height-body);
+      color: var(--bk-card-description-color, var(--bk-text-muted)); overflow-wrap: anywhere;
+    }
     .eyebrow { min-width: 0; display: flex; flex-direction: column; }
     .eyebrow[hidden] { display: none; }
     /* An action with data-reveal (an arrow that says "this card opens") shows only on hover or focus; it keeps its room,
@@ -334,8 +348,9 @@ export class BkCard extends LitElement {
     const select = html`<bk-checkbox class="select" part="select" .checked=${this.selected}
       aria-label=${this.selectLabel || this.i18n.t("selectItem", { item: name })} @input=${(e: Event) => e.stopPropagation()} @change=${this.onSelect}></bk-checkbox>`;
     const selectInHeader = this.selectable && !media;
-    const header = s.has("header") || s.has("actions") || s.has("start") || !!this.heading || selectInHeader;
-    const single = !s.has("header") || !!this.querySelector(':scope > bk-skeleton[slot="header"]');
+    const header = s.has("header") || s.has("actions") || s.has("start") || !!this.heading || !!this.description || selectInHeader;
+    const described = !s.has("header") && !!this.description;
+    const single = (!s.has("header") && !described) || !!this.querySelector(':scope > bk-skeleton[slot="header"]');
     const content = html`
       <div class="media" part="media" ?inert=${this.busyState.inert} ?hidden=${!s.has("media")} style=${styleMap({ "--_bk-card-ratio": this.mediaRatio || undefined })}>
         <slot name="media" class="pic"></slot>
@@ -352,6 +367,8 @@ export class BkCard extends LitElement {
           <div class="visual" part="start" ?hidden=${!s.has("start")}><slot name="start"></slot></div>
           <div class="titles"><slot name="header">${this.heading
             ? html`<div class="heading" part="heading" role="heading" aria-level=${this.level}>${this.heading}</div>`
+            : nothing}${described
+            ? html`<p class="description" id="description" part="description">${this.description}</p>`
             : nothing}</slot></div>
           <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
         </div>
@@ -359,7 +376,8 @@ export class BkCard extends LitElement {
         <div class="footer" part="footer" ?hidden=${!s.has("footer")}><slot name="footer"></slot></div>
       </div>`;
     return html`<div class="card" part="base">${this.href
-      ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.href} aria-label=${name}></a>` : nothing}${content}${this.busyState.veil()}</div>`;
+      ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.href} aria-label=${name}
+        aria-describedby=${described ? "description" : nothing}></a>` : nothing}${content}${this.busyState.veil()}</div>`;
   }
 }
 
