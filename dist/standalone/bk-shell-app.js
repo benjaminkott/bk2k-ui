@@ -1,0 +1,1055 @@
+import { g as e, l as t, n, p as r, r as i, t as a, u as o } from "./chunks/define-ck1XlDEh.js";
+import { t as s } from "./chunks/if-defined-C6fyPKcp.js";
+import { t as c } from "./chunks/style-map-dkkcAZAy.js";
+import { c as l } from "./chunks/anchor-BEnwEu7r.js";
+import { t as u } from "./chunks/i18n-CW5us3ys.js";
+import { n as d, r as f } from "./chunks/events-DQ4e9cPN.js";
+import { n as p, r as m, t as h } from "./chunks/handle-menu-CibLTOTq.js";
+import { t as g } from "./chunks/state-XYmTmnOw.js";
+import { a as _, d as v, t as y, v as b } from "./chunks/styles-BeN4emrq.js";
+import "./bk-drawer.js";
+import "./chunks/bk-icon-BY8i2KiX.js";
+import "./bk-button.js";
+import "./bk-nav-item.js";
+// dist/components/bk-shell-app.js
+var x = ToggleEvent, S = class extends x {
+	region;
+	constructor(e, t) {
+		super("toggle", {
+			oldState: t ? "closed" : "open",
+			newState: t ? "open" : "closed"
+		}), this.region = e;
+	}
+	get detail() {
+		return { region: this.region };
+	}
+}, C = [
+	"sidebar-header",
+	"nav",
+	"sidebar",
+	"sidebar-footer",
+	"drawer"
+], w = [
+	"sidebar-header",
+	"sidebar",
+	"sidebar-footer"
+], T = /* @__PURE__ */ new Set([
+	"bk-pane",
+	"bk-split",
+	"bk-columns"
+]), E = /* @__PURE__ */ new Set(["bk-page-section", "bk-page-hero"]), D = /* @__PURE__ */ new Set([
+	"style",
+	"script",
+	"template",
+	"link",
+	"meta"
+]), O = class extends t {
+	static properties = {
+		sidebarCollapsed: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "sidebar-collapsed"
+		},
+		persistKey: { attribute: "persist-key" },
+		breakpoint: { type: Number },
+		asideBreakpoint: {
+			type: Number,
+			attribute: "aside-breakpoint"
+		},
+		asideOpen: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "aside-open"
+		},
+		asideResizable: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "aside-resizable"
+		},
+		asideWidth: {
+			type: Number,
+			attribute: "aside-width"
+		},
+		navigationOpen: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "navigation-open"
+		},
+		narrow: {
+			type: Boolean,
+			reflect: !0
+		},
+		workspace: {
+			type: Boolean,
+			reflect: !0
+		},
+		sections: {
+			type: Boolean,
+			reflect: !0
+		},
+		asideOverlay: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "aside-overlay"
+		},
+		skipLabel: { attribute: "skip-label" },
+		asideLabel: { attribute: "aside-label" },
+		asideResizeLabel: { attribute: "aside-resize-label" },
+		navPlacement: {
+			attribute: "nav-placement",
+			reflect: !0
+		},
+		transitions: {
+			type: Boolean,
+			reflect: !0
+		},
+		searchOpen: {
+			type: Boolean,
+			reflect: !0,
+			attribute: "search-open"
+		},
+		snapTitle: { state: !0 },
+		snapCollapsed: { state: !0 },
+		asideDrawerOpen: { state: !0 },
+		statusbarHeight: { state: !0 },
+		asideMoves: { state: !0 },
+		bottomNavHeight: { state: !0 }
+	};
+	internals = this.attachInternals();
+	pressAt = {
+		x: 0,
+		y: 0
+	};
+	savedPadding = null;
+	i18n = new u(this);
+	used = /* @__PURE__ */ new Set();
+	authored;
+	fromState = /* @__PURE__ */ new Set();
+	persisted = {
+		sidebarCollapsed: this.persistedFlag("sidebarCollapsed", ""),
+		asideOpen: this.persistedFlag("asideOpen", ".aside")
+	};
+	authoredWidth;
+	storedWidth = new g(this, () => this.persistKey && `app-shell:${this.persistKey}.aside-width`, { onChange: (e) => {
+		this.authoredWidth ??= this.asideWidth ?? null, this.asideWidth = typeof e == "number" ? e : this.authoredWidth ?? void 0;
+	} });
+	draggingAside = !1;
+	resizeObserver;
+	children$ = i(() => this.requestUpdate());
+	asideTriggers = [];
+	sidebarTriggers = [];
+	persistedFlag(e, t) {
+		return new g(this, () => this.persistKey && `app-shell:${this.persistKey}${t}`, { onChange: (t) => {
+			this.authored ??= {
+				sidebarCollapsed: this.sidebarCollapsed,
+				asideOpen: this.asideOpen
+			};
+			let n = typeof t == "boolean" ? t : this.authored[e];
+			n !== this[e] && this.fromState.add(e), this[e] = n;
+		} });
+	}
+	constructor() {
+		super(), this.sidebarCollapsed = !1, this.breakpoint = 900, this.asideBreakpoint = 1200, this.asideOpen = !1, this.asideResizable = !1, this.navigationOpen = !1, this.narrow = !1, this.asideOverlay = !1, this.workspace = !1, this.sections = !1, this.asideDrawerOpen = !1, this.transitions = !1, this.searchOpen = !1, this.snapTitle = "", this.snapCollapsed = !1, this.statusbarHeight = 0, this.bottomNavHeight = 0, this.asideMoves = [], this.navPlacement = "top", this.addEventListener("click", this.onHostClick), this.addEventListener("toggle", this.onPageToggle, !0);
+	}
+	onPageToggle = (e) => {
+		let t = e.target;
+		t?.localName === "bk-page-header" && t.hasAttribute("snap") && (this.snapCollapsed = e.newState === "closed");
+	};
+	connectedCallback() {
+		super.connectedCallback(), this.children$.observe(this, {
+			childList: !0,
+			attributes: !0,
+			attributeFilter: ["slot"]
+		}), typeof ResizeObserver < "u" && (this.resizeObserver ??= new ResizeObserver(this.onResize), this.resizeObserver.observe(this), this.hasUpdated && this.observeStatusbar()), this.hasUpdated && this.syncScrollPadding();
+	}
+	disconnectedCallback() {
+		if (super.disconnectedCallback(), this.children$.disconnect(), this.navContent.disconnect(), this.bottomItems.disconnect(), this.resizeObserver?.disconnect(), cancelAnimationFrame(this.fitFrame), this.savedPadding) {
+			let e = document.documentElement.style;
+			e.scrollPaddingTop = this.savedPadding.top, e.scrollPaddingBottom = this.savedPadding.bottom, this.savedPadding = null;
+		}
+	}
+	headerHeight() {
+		return this.narrow ? "var(--bk-height-header-narrow, var(--bk-height-header))" : "var(--bk-height-header)";
+	}
+	syncScrollPadding() {
+		if (!this.isConnected) return;
+		let e = document.documentElement.style;
+		this.savedPadding ??= {
+			top: e.scrollPaddingTop,
+			bottom: e.scrollPaddingBottom
+		}, e.scrollPaddingTop = this.showHeader ? `calc(${this.headerHeight()} + var(--bk-safe-top))` : this.savedPadding.top;
+		let t = this.statusbarHeight + this.bottomNavHeight;
+		e.scrollPaddingBottom = t ? `${t}px` : this.savedPadding.bottom;
+	}
+	static styles = [
+		y,
+		_,
+		v,
+		b,
+		p,
+		e`
+    :host {
+      font-weight: var(--bk-weight-body, var(--bk-weight-regular)); font-feature-settings: var(--bk-features, normal);
+      --_bk-shell-app-vh: var(--bk-app-viewport-height); /* the screen the shell fills: the viewport, or a frame that sets the token */
+      --_bk-shell-app-hh: var(--bk-height-header);
+      --_bk-shell-app-pad: var(--bk-app-region-padding);
+      --_bk-shell-app-main-start: var(--bk-app-page-padding-block-start);
+      --_bk-shell-app-main-end: var(--bk-app-page-padding-block-end);
+      --_bk-shell-app-main-inline: var(--bk-app-page-padding-inline);
+      /* Beside a sidebar with a line, the page padding starts at the line, as on the other side at the window edge. */
+      --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
+      /* Block padding of the brand rows: a control-high first row sits centred in the header band, however many rows follow. */
+      --_bk-shell-app-band-pad: max(0px, calc((var(--_bk-shell-app-hh) - var(--bk-control-md)) / 2));
+      /* Rail icons sit exactly where they sit in the expanded nav, under the toggle button */
+      --_bk-shell-app-sw-rail: var(--bk-app-rail-width,
+        calc(2 * (var(--_bk-shell-app-pad) + var(--bk-nav-item-padding, var(--bk-row-pad-inline))) + var(--bk-nav-item-icon-size, var(--bk-icon-sm))));
+      /* The box in the rail that icons and marks are centred in. It is fixed, so they don't move while the sidebar changes width. */
+      --_bk-shell-app-rail-box: calc(var(--_bk-shell-app-sw-rail) - 2 * var(--_bk-shell-app-pad));
+      --_bk-shell-app-sw: calc(var(--bk-width-sidebar) + var(--bk-safe-start));
+      display: block; min-height: var(--_bk-shell-app-vh);
+      background: var(--bk-app-bg); color: var(--bk-text);
+    }
+    :host([sidebar-collapsed]:not([narrow])) { --_bk-shell-app-sw: calc(var(--_bk-shell-app-sw-rail) + var(--bk-safe-start)); }
+    :host([narrow]) {
+      --_bk-shell-app-main-start: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-end: var(--bk-app-page-padding-narrow); --_bk-shell-app-main-inline: var(--bk-app-page-padding-narrow);
+      --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline);
+      --_bk-shell-app-pad: var(--bk-app-region-padding-narrow, var(--bk-app-region-padding));
+      --_bk-shell-app-hh: var(--bk-height-header-narrow, var(--bk-height-header));
+    }
+    .shell { display: contents; }
+
+    .skip {
+      position: absolute; z-index: calc(var(--bk-z-sticky) + 1); inset-inline-start: var(--bk-space-2); top: var(--bk-space-2);
+      padding: var(--bk-space-2) var(--bk-space-3); border-radius: var(--bk-radius-md);
+      background: var(--bk-accent-solid); color: var(--bk-on-accent); box-shadow: var(--bk-layer-overlay-shadow);
+      font-size: var(--bk-text-sm); font-weight: var(--bk-weight-medium); text-decoration: none;
+      opacity: 0; pointer-events: none; translate: 0 calc(-100% - var(--bk-space-4));
+      transition: translate var(--bk-duration-fast) var(--bk-ease), opacity var(--bk-duration-fast);
+    }
+    .skip:focus { opacity: 1; pointer-events: auto; translate: 0 0; outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+
+    /* The banner element brings its own look (bk-alert banner); the shell only places it. */
+    .banner { display: block; }
+
+    /* Regions: all on the app background, a line between neighbours. */
+    .header {
+      position: sticky; top: 0; z-index: var(--bk-z-sticky); height: calc(var(--_bk-shell-app-hh) + var(--bk-safe-top));
+      /* The header draws its background under the notch and pads its content clear of it. */
+      padding-block-start: var(--bk-safe-top);
+      background: var(--bk-app-header-bg, var(--bk-app-bg));
+      backdrop-filter: var(--bk-app-header-backdrop, none); -webkit-backdrop-filter: var(--bk-app-header-backdrop, none);
+      border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
+      box-shadow: var(--bk-app-header-shadow, none);
+    }
+    .header-inner {
+      display: flex; align-items: center; gap: var(--bk-app-header-gap); height: 100%;
+      max-width: var(--bk-app-frame-width); margin-inline: auto;
+      --_bk-shell-header-pad: var(--_bk-shell-app-pad);
+    }
+    /* --bk-app-header-width: the content keeps that width in the middle, in line with the page sections.
+       Not with a sidebar: there the header lines up with the sidebar at the start. */
+    .header-inner.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
+    /* In an installed app whose window controls sit over the page (window controls overlay: a PWA,
+       Electron's titleBarOverlay) the header is the title bar: it drags the window, is as tall as the
+       title bar area at least, and keeps clear of the controls. Elsewhere the env() values are unset,
+       so nothing changes. What sits in the header stays clickable. */
+    .header { -webkit-app-region: drag; app-region: drag; height: calc(max(var(--_bk-shell-app-hh), env(titlebar-area-height, 0px)) + var(--bk-safe-top)); }
+    .header-inner {
+      padding-inline-start: max(var(--_bk-shell-header-pad), env(titlebar-area-x, 0px), var(--bk-safe-start));
+      padding-inline-end: max(var(--_bk-shell-header-pad), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), var(--bk-safe-end));
+    }
+    /* The heading of a collapsed page header (snap): the shell keeps its room, so nothing moves when it fades in. It gives way first. */
+    .title {
+      flex: 0 100 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; user-select: none;
+      font-size: var(--bk-type-body); font-weight: var(--bk-weight-semibold); color: var(--bk-text);
+      opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease);
+    }
+    .title.shown { opacity: 1; }
+    /* A search field in the header takes the width of a panel and gives way down to the minimum measure. */
+    .header-start ::slotted(:is(bk-input-search, bk-input-text[type="search"], [data-header-search])) { flex: 0 1 var(--bk-width-panel); min-inline-size: var(--bk-measure-min); }
+    /* Search in the header: a narrow header swaps the field for an icon; the open search takes the whole row. */
+    :host([narrow]) .header-start ::slotted([data-header-search]) { display: none; }
+    :host([narrow][search-open]) .header-start ::slotted([data-header-search]) { display: block; flex: 1 1 auto; min-inline-size: 0; }
+    :host([narrow][search-open]) .header-start ::slotted(:not([data-header-search])), :host([search-open]) .title,
+    :host([search-open]) .toggle, :host([search-open]) .nav, :host([search-open]) .header-end { display: none; }
+    .search-toggle, .search-cancel { flex: none; }
+    .search-scopes {
+      position: absolute; inset-inline: 0; inset-block-start: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster);
+      padding: var(--bk-space-2) max(var(--_bk-shell-app-pad), var(--bk-safe-start)) var(--bk-space-2) max(var(--_bk-shell-app-pad), var(--bk-safe-end));
+      background: var(--bk-app-header-bg, var(--bk-app-bg)); border-block-end: var(--bk-border-width) solid var(--bk-app-header-border);
+    }
+    .header-inner ::slotted(*), .header-inner button { -webkit-app-region: no-drag; app-region: no-drag; }
+    .header-start { display: flex; align-items: center; gap: var(--bk-app-header-gap); min-width: 0; flex: 1; }
+    .header.has-nav .header-start { flex: none; }
+    .nav { display: flex; align-items: center; flex: 1; min-width: 0; margin-inline-start: var(--bk-app-nav-offset); }
+    .header-end { display: flex; align-items: center; gap: var(--bk-app-header-end-gap); flex: none; }
+    .toggle { flex: none; }
+
+    .body {
+      display: grid; grid-template-columns: var(--_bk-shell-app-sw) minmax(0, 1fr) auto; align-items: start;
+      max-width: var(--bk-app-frame-width); width: 100%; margin-inline: auto;
+      /* The screen without header and status bar: what sidebar and aside fill, and the least the content takes. */
+      --_bk-shell-app-area: calc(var(--_bk-shell-app-vh) - var(--_bk-shell-app-top) - var(--_bk-shell-app-bottom));
+      transition: grid-template-columns var(--bk-duration) var(--bk-ease);
+    }
+    /* Without a sidebar the body runs edge to edge: sections and the page width hold the content. */
+    .body.no-sidebar { grid-template-columns: minmax(0, 1fr) auto; max-width: none; --_bk-shell-app-main-inline-start: var(--_bk-shell-app-main-inline); }
+
+    .sidebar, .aside, .aside-resize {
+      position: sticky; top: var(--_bk-shell-app-top); height: var(--_bk-shell-app-area);
+      overflow-x: hidden; overscroll-behavior: contain;
+    }
+    /* A brand lines up with the nav below it: the mark sits over the icons. */
+    .sidebar, bk-drawer.start {
+      --bk-nav-rail-size: var(--_bk-shell-app-rail-box);
+      --bk-brand-mark-box: var(--_bk-shell-app-rail-box);
+    }
+    .sidebar {
+      display: flex; flex-direction: column; background: var(--bk-app-sidebar-bg); padding-inline-start: var(--bk-safe-start);
+      border-inline-end: var(--bk-border-width) solid var(--bk-app-sidebar-border);
+    }
+    .sidebar-header { flex: none; display: flex; align-items: center; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
+    .sidebar-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--_bk-shell-app-pad); display: flex; flex-direction: column; }
+    /* Expanded, the scroll bar's room is always kept and taken from the end padding: the items don't move when the list
+       starts to scroll, and stand as far from the sidebar's end as from its start. (--_bk-shell-app-sbw is measured.) */
+    :host(:not([sidebar-collapsed])) .sidebar-scroll, :host([narrow]) .sidebar-scroll {
+      scrollbar-gutter: stable; padding-inline-end: max(0px, calc(var(--_bk-shell-app-pad) - var(--_bk-shell-app-sbw, 0px)));
+    }
+    /* It stands in the gutter beside the page, so it shows while the pointer or the focus is in the sidebar. */
+    @media (hover: hover) {
+      :host(:not([sidebar-collapsed])) .sidebar-scroll:not(:hover):not(:focus-within) { scrollbar-color: transparent transparent; }
+    }
+    .sidebar-header:not([hidden]) + .sidebar-scroll { padding-top: 0; }
+    .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
+    .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); }
+    .sidebar-footer:not([hidden]) + .sidebar-toggle { padding-top: 0; }
+    .sidebar-footer ::slotted(bk-button[data-sidebar-toggle]) { margin-block-start: var(--bk-app-bar-padding-block); }
+    .sidebar-toggle-button { flex: 1; min-width: 0; }
+    :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_bk-shell-app-rail-box); }
+
+    .aside {
+      width: calc(var(--_bk-shell-app-aw) + var(--bk-safe-end)); overflow-y: auto; padding: var(--bk-app-aside-padding); padding-inline-end: calc(var(--bk-app-aside-padding) + var(--bk-safe-end));
+      background: var(--bk-app-aside-bg, var(--bk-app-bg));
+      border-inline-start: var(--bk-border-width) solid var(--bk-app-aside-border, var(--bk-line));
+    }
+    :host([aside-resizable]) .aside { min-width: var(--bk-app-aside-min); max-width: var(--bk-app-aside-max); }
+    /* The aside and its drag edge share the last column; the edge sits on the line, over the aside. */
+    .aside, .aside-resize { grid-row: 1; grid-column: -2 / -1; }
+    .aside-resize {
+      z-index: 1; justify-self: start; width: var(--bk-space-2); translate: -50% 0;
+      overflow: visible; cursor: col-resize; touch-action: none; outline: none;
+    }
+    .aside-resize:dir(rtl) { translate: 50% 0; }
+    /* The line lights up over the aside's border: after a short delay on hover, at once while dragging or focused. */
+    .aside-resize::after {
+      content: ""; position: absolute; inset-block: 0; left: 50%; width: var(--bk-border-width); translate: -50% 0;
+      transition: background-color var(--bk-duration-fast) var(--bk-ease), width var(--bk-duration-fast) var(--bk-ease);
+    }
+    @media (hover: hover) {
+      .aside-resize:hover::after { transition-delay: 150ms; background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
+    }
+    .aside-resize:focus-visible::after, :host([resizing]) .aside-resize::after { background: var(--bk-accent-solid); width: calc(3 * var(--bk-border-width)); }
+    :host([resizing]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+    :host([resizing]) ::slotted(*) { pointer-events: none; }
+
+    /* Flat by default; an app that sets its work area apart (the backend of a CMS) gives it a background and a corner. */
+    .content {
+      min-width: 0; min-height: var(--_bk-shell-app-area); display: flex; flex-direction: column;
+      background: var(--bk-app-content-bg, transparent); border-start-start-radius: var(--bk-app-content-radius, 0px);
+    }
+    main { flex: 1; padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end); padding-inline-start: var(--_bk-shell-app-main-inline-start); scroll-margin-top: var(--bk-shell-app-sticky-top); outline: none; min-width: 0; }
+    .main-inner { max-width: var(--bk-width-page); margin-inline: auto; }
+    /* Where the page touches a screen edge it keeps clear of the notch (landscape) and the home bar. */
+    .body:not(.has-aside) main { padding-inline-end: max(var(--_bk-shell-app-main-inline), var(--bk-safe-end)); }
+    .body.no-header { padding-block-start: var(--bk-safe-top); }
+    .body.no-sidebar main { padding-inline-start: max(var(--_bk-shell-app-main-inline-start), var(--bk-safe-start)); }
+    .content.edge { padding-block-end: var(--bk-safe-bottom); }
+    :host([transitions]) main { view-transition-name: bk-content; }
+    /* The page's own stack separates page parts (header, toolbar, cards) as components; stacks inside it keep the flow. */
+    :host(:not([workspace])) .main-inner ::slotted(bk-stack) { gap: var(--bk-app-page-gap); }
+    /* A page of sections: each section runs edge to edge and holds its content in its width, with the
+       page padding beside it (like the footer). <main> adds no padding and no page width. */
+    :host([sections]) main { padding: 0; }
+    :host([sections]) .main-inner { max-width: none; }
+    :host([sections]) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
+    :host([sections]) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
+    /* The footer is sections (bk-page-section), each a band of its own with the footer's line and spacing.
+       Other content gets the same as one band in the page padding. */
+    .footer-inner {
+      display: flex; flex-direction: column;
+      --bk-page-section-border: var(--bk-border-width) solid var(--bk-app-footer-border, var(--bk-line));
+      --bk-page-section-padding-inline: max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-start), var(--bk-safe-end));
+    }
+    .footer-inner ::slotted(:not(bk-page-section)) {
+      padding: var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-end)) var(--bk-app-footer-padding-block) max(var(--bk-app-footer-padding-inline, var(--_bk-shell-app-main-inline)), var(--bk-safe-start));
+      border-block-start: var(--bk-page-section-border);
+    }
+    :host([workspace]) .footer { flex: none; }
+    .footer.edge { padding-block-end: var(--bk-safe-bottom); }
+    .footer {
+      background: var(--bk-app-footer-bg, transparent);
+      font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
+    }
+    .statusbar {
+      position: sticky; bottom: calc(var(--_bk-shell-app-bottom-nav, 0px) + var(--bk-keyboard-inset)); z-index: var(--bk-z-sticky); display: flex; align-items: center; gap: var(--bk-app-statusbar-gap);
+      padding: var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-end)) var(--bk-app-bar-padding-block) max(var(--bk-app-statusbar-padding-inline), var(--bk-safe-start));
+      background: var(--bk-app-statusbar-bg, var(--bk-app-bg)); border-block-start: var(--bk-border-width) solid var(--bk-app-statusbar-border);
+      font-size: var(--bk-app-bar-font-size); color: var(--bk-app-bar-fg, var(--bk-text-muted));
+      /* A bk-bar in the status bar keeps its facts as far apart as the bar keeps its items. */
+      --bk-bar-gap: var(--bk-app-statusbar-gap);
+    }
+
+    /* Bottom navigation: the items of the nav as a bar at the foot of the screen, icon over label, as wide as each other. It sits below
+       the status bar, which stands above it while both stick to the viewport. It keeps clear of the home bar of a phone. */
+    .bottom-nav {
+      position: sticky; bottom: var(--bk-keyboard-inset); z-index: var(--bk-z-sticky);
+      padding-block-end: var(--bk-safe-bottom); padding-inline: var(--bk-safe-start) var(--bk-safe-end);
+      background: var(--bk-app-bottom-nav-bg, var(--bk-app-statusbar-bg, var(--bk-app-bg)));
+      border-block-start: var(--bk-border-width) solid var(--bk-app-bottom-nav-border, var(--bk-app-statusbar-border));
+    }
+    .statusbar.edge { padding-block-end: calc(var(--bk-app-bar-padding-block) + var(--bk-safe-bottom)); }
+    .bottom-list { display: flex; margin: 0; padding: 0; list-style: none; }
+    .bottom-list li { flex: 1 1 0; min-width: 0; display: flex; }
+    .bn-item {
+      --_bk-interactive-hover: var(--bk-app-bottom-nav-hover, var(--bk-hover)); --_bk-interactive-pressed: var(--bk-app-bottom-nav-pressed, var(--bk-pressed)); --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
+      flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bk-app-bottom-nav-gap, var(--bk-space-0));
+      min-block-size: var(--bk-app-bottom-nav-height, calc(var(--bk-icon-lg) + 1.4 * var(--bk-text-xs) + 2 * var(--bk-space-2)));
+      padding: var(--bk-space-1) var(--bk-space-1); border: 0; border-radius: 0; background: transparent; font: inherit; text-decoration: none;
+      color: var(--bk-app-bottom-nav-fg, var(--bk-nav-item-fg, var(--bk-text-muted)));
+    }
+    .bn-icon { position: relative; display: inline-flex; --bk-icon-size: var(--bk-app-bottom-nav-icon-size, var(--bk-icon-md)); }
+    .bn-label {
+      max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4;
+      font-size: var(--bk-app-bottom-nav-font-size, var(--bk-text-xs)); font-weight: var(--bk-weight-medium);
+    }
+    .bn-count { position: absolute; inset-block-start: calc(-1 * var(--bk-space-1)); inset-inline-start: 60%; }
+    .bn-item[aria-current="page"] { color: var(--bk-app-bottom-nav-current-fg, var(--bk-nav-item-current-icon-color, var(--bk-accent-text))); }
+    .bn-item[aria-current="page"] .bn-label { font-weight: var(--bk-weight-semibold); }
+    .bn-item:disabled, .bn-item[aria-disabled="true"] { opacity: var(--bk-disabled-opacity); }
+    @media (forced-colors: active) { .bottom-nav { border-color: CanvasText; } .bn-item[aria-current="page"] { color: Highlight; } }
+
+    /* Workspace: the shell is the viewport, content scrolls inside */
+    :host([workspace]) { display: flex; flex-direction: column; height: var(--_bk-shell-app-vh); min-height: 0; overflow: hidden; }
+    :host([workspace]) .banner, :host([workspace]) .header, :host([workspace]) .statusbar, :host([workspace]) .bottom-nav { flex: none; position: relative; }
+    :host([workspace]) .body { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+    :host([workspace]) .sidebar, :host([workspace]) .aside, :host([workspace]) .aside-resize { position: relative; top: 0; height: auto; min-height: 0; }
+    :host([workspace]) .content { min-height: 0; overflow: hidden; }
+    /* Scroll containers are also containing blocks: absolute content (sr-only text) must not escape them and scroll the page. */
+    :host([workspace]) main { position: relative; padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+    :host([workspace]) .main-inner { max-width: none; margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    /* A bk-pane directly in the main content is the page: it fills <main> with the page padding and gap, its content scrolls inside. */
+    /* Through the pane's tokens, so a pane may still set its own (a tool view edge to edge: --bk-pane-padding: 0). */
+    :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end) var(--_bk-shell-app-main-inline-start); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
+    /* Split and columns fill <main> edge to edge. */
+    :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) { flex: 1; min-height: 0; }
+
+    /* Drawers: bk-drawer gives surface, motion and modality; here they have square corners and a line only towards the page. */
+    bk-drawer { --bk-drawer-radius: 0px; --bk-drawer-size: min(var(--bk-app-drawer-width), calc(100vw - var(--bk-space-12))); }
+    bk-drawer.end { --bk-drawer-size: min(var(--_bk-shell-app-aw), calc(100vw - var(--bk-space-12))); }
+    bk-drawer::part(dialog) { border-width: 0; }
+    bk-drawer.start::part(dialog) { border-inline-end-width: var(--bk-border-width); }
+    bk-drawer.end::part(dialog) { border-inline-start-width: var(--bk-border-width); }
+    .drawer-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .drawer-head { display: flex; align-items: center; gap: var(--bk-space-2); flex: none; min-height: var(--_bk-shell-app-hh); padding: var(--_bk-shell-app-band-pad) var(--_bk-shell-app-pad); }
+    .drawer-head .grow { flex: 1; min-width: 0; display: flex; align-items: center; }
+    .drawer-body { position: relative; flex: 1; overflow-y: auto; padding: 0 var(--_bk-shell-app-pad) var(--_bk-shell-app-pad); display: flex; flex-direction: column; gap: var(--bk-app-drawer-gap); }
+    bk-drawer.end .drawer-head { padding-inline: var(--bk-app-aside-padding); }
+    bk-drawer.end .drawer-body { padding: 0 var(--bk-app-aside-padding) var(--bk-app-aside-padding); }
+    .drawer-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-layer-modal-border); }
+    /* The rail and drawers clip: keyboard rings of their own buttons go inside */
+    .sidebar bk-button, bk-drawer bk-button { --bk-button-focus-offset: var(--bk-focus-offset-inset); }
+    @media (forced-colors: active) {
+      .header, .sidebar, .sidebar-footer, .aside, .statusbar, .footer-inner ::slotted(:not(bk-page-section)) { border-color: CanvasText; }
+      .skip { border: var(--bk-border-width) solid CanvasText; }
+    }
+  `
+	];
+	t(e) {
+		return this.i18n.t(e);
+	}
+	has(e) {
+		return this.used.has(e);
+	}
+	get hasSidebar() {
+		return w.some((e) => this.has(e));
+	}
+	get hasDrawer() {
+		return [
+			"nav",
+			"sidebar",
+			"sidebar-footer",
+			"drawer"
+		].some((e) => this.has(e) && !(e === "nav" && this.navMoved));
+	}
+	get bottomNav() {
+		return this.navPlacement === "bottom" && this.narrow && (this.has("nav") || this.has("sidebar"));
+	}
+	get bottomSource() {
+		return this.has("nav") ? "nav" : "sidebar";
+	}
+	get navMoved() {
+		return this.bottomNav && this.has("nav");
+	}
+	get hasHeaderContent() {
+		return [
+			"header",
+			"nav",
+			"header-end"
+		].some((e) => this.has(e) && !(e === "nav" && this.navMoved));
+	}
+	get showHeader() {
+		return this.hasHeaderContent || this.narrow && this.hasDrawer;
+	}
+	slotOf(e) {
+		return [...this.children].find((t) => t.contains(e))?.getAttribute("slot") ?? "";
+	}
+	get placedToggles() {
+		let e = [...n(this)?.querySelectorAll("[data-sidebar-toggle]") ?? []];
+		return {
+			all: e,
+			inHeader: e.some((e) => [
+				"header",
+				"nav",
+				"header-end"
+			].includes(this.slotOf(e)))
+		};
+	}
+	get searchElement() {
+		return [...n(this)?.querySelectorAll("[data-header-search]") ?? []].find((e) => this.slotOf(e) === "header") ?? null;
+	}
+	get hasSearch() {
+		return !!this.searchElement;
+	}
+	get searchField() {
+		let e = this.searchElement;
+		return e ? e.matches("bk-input-text, input") ? e : e.querySelector("bk-input-text, input") : null;
+	}
+	openSearch() {
+		this.searchOpen = !0, this.updateComplete.then(() => this.searchField?.focus());
+	}
+	closeSearch(e) {
+		let t = this.searchField;
+		e && t && t.value && (t.value = "", t.dispatchEvent(new Event("input", {
+			bubbles: !0,
+			composed: !0
+		}))), this.searchOpen = !1, this.updateComplete.then(() => this.renderRoot.querySelector(".search-toggle")?.focus());
+	}
+	onHeaderKeydown = (e) => {
+		e.key === "Escape" && !e.defaultPrevented && this.searchOpen && (e.preventDefault(), this.closeSearch(!0));
+	};
+	get asideVisible() {
+		return this.asideOverlay ? this.asideDrawerOpen : this.asideOpen;
+	}
+	onResize = (e) => {
+		for (let t of e) {
+			if (t.target === this) {
+				let e = t.contentBoxSize?.[0]?.inlineSize ?? t.contentRect.width;
+				if (e <= 0) continue;
+				this.width = e, this.applyWidth();
+				continue;
+			}
+			if (t.target.classList.contains("bottom-nav")) {
+				let e = Math.round(t.borderBoxSize?.[0]?.blockSize ?? t.contentRect.height);
+				cancelAnimationFrame(this.barFrame), this.barFrame = requestAnimationFrame(() => this.bottomNavHeight = e);
+				continue;
+			}
+			if (!t.target.classList.contains("statusbar")) {
+				cancelAnimationFrame(this.fitFrame), this.fitFrame = requestAnimationFrame(() => this.applyWidth());
+				continue;
+			}
+			let e = Math.round(t.borderBoxSize?.[0]?.blockSize ?? t.contentRect.height);
+			cancelAnimationFrame(this.sizeFrame), this.sizeFrame = requestAnimationFrame(() => this.statusbarHeight = e);
+		}
+	};
+	sizeFrame = 0;
+	barFrame = 0;
+	fitFrame = 0;
+	width = 0;
+	navFitsFrom = 0;
+	gaveWay = /* @__PURE__ */ new Set();
+	get headerSlots() {
+		return this.brandInHeader ? [
+			"sidebar-header",
+			"nav",
+			"header-end"
+		] : [
+			"header",
+			"nav",
+			"header-end"
+		];
+	}
+	get optionalItems() {
+		let e = this.headerSlots;
+		return [...n(this)?.querySelectorAll("[data-header-priority]") ?? []].filter((t) => e.includes(this.slotOf(t))).map((e, t) => ({
+			el: e,
+			i: t,
+			p: Number(e.dataset.headerPriority) || 1
+		})).sort((e, t) => e.p - t.p || t.i - e.i).map((e) => e.el);
+	}
+	headerOverflow() {
+		let e = this.renderRoot.querySelector(".header-inner");
+		if (!e) return 0;
+		let t = e.querySelector(".header-start"), n = 0;
+		if (t) {
+			let e = [...t.querySelectorAll("slot")].flatMap((e) => e.assignedElements()), r = e.map((e) => e.getBoundingClientRect().width).filter((e) => e > 0), i = parseFloat(getComputedStyle(t).columnGap) || 0;
+			n = r.reduce((e, t) => e + t, 0) + i * Math.max(0, r.length - 1) - t.clientWidth, e.some((e) => e.truncated === !0) && (n = Math.max(n, 2));
+		}
+		let r = e.querySelector(".nav"), i = r ? r.scrollWidth - r.clientWidth : 0, a = [...e.children].filter((e) => !e.hidden).at(-1), o = e.getBoundingClientRect().right - (parseFloat(getComputedStyle(e).paddingInlineEnd) || 0), s = a ? a.getBoundingClientRect().right - o : 0;
+		return Math.max(s, Math.max(0, n) + Math.max(0, i));
+	}
+	fitHeader() {
+		for (let e of this.gaveWay) e.hidden = !1;
+		this.gaveWay.clear();
+		let e = this.optionalItems.filter((e) => !e.hidden);
+		for (let t of e) {
+			if (this.headerOverflow() <= 1) break;
+			t.hidden = !0, this.gaveWay.add(t);
+		}
+	}
+	applyWidth() {
+		if (!this.width) return;
+		this.fitHeader();
+		let e = this.renderRoot.querySelector(".nav"), t = e ? e.scrollWidth - e.clientWidth : 0;
+		if (e && t > 1) {
+			let n = e.parentElement.getBoundingClientRect().width;
+			this.navFitsFrom = n < this.width - 1 ? 1e400 : Math.ceil(this.width + t);
+		}
+		let n = this.width < Math.max(this.breakpoint, this.navFitsFrom), r = this.width < this.asideBreakpoint;
+		n !== this.narrow && (this.narrow = n), r !== this.asideOverlay && (this.asideOverlay = r);
+	}
+	toggleSidebar(e) {
+		let t = e ?? !this.sidebarCollapsed;
+		t !== this.sidebarCollapsed && (this.sidebarCollapsed = t, this.fireToggle("sidebar"));
+	}
+	toggleAside(e) {
+		if (this.asideOverlay) {
+			let t = e ?? !this.asideDrawerOpen;
+			if (t === this.asideDrawerOpen) return;
+			this.asideDrawerOpen = t;
+		} else {
+			let t = e ?? !this.asideOpen;
+			if (t === this.asideOpen) return;
+			this.asideOpen = t;
+		}
+		this.fireToggle("aside");
+	}
+	showNavigation() {
+		this.narrow && (this.navigationOpen = !0);
+	}
+	hideNavigation() {
+		this.navigationOpen = !1;
+	}
+	fireToggle(e) {
+		let t = e === "sidebar" ? !this.sidebarCollapsed : this.asideVisible;
+		this.dispatchEvent(new S(e, t));
+	}
+	willUpdate(e) {
+		super.willUpdate(e);
+		let t = /* @__PURE__ */ new Set(), r = !1, i = 0, a = !1;
+		for (let e of n(this)?.childNodes ?? []) if (e instanceof Element) {
+			let n = e.getAttribute("slot") || "default";
+			if (t.add(n), n !== "default" || D.has(e.localName)) continue;
+			T.has(e.localName) && (r = !0), E.has(e.localName) ? i++ : a = !0;
+		} else e.nodeType === Node.TEXT_NODE && e.textContent?.trim() && (t.add("default"), a = !0);
+		this.used = t, r !== this.workspace && (this.workspace = r);
+		let o = !r && !a && i > 0;
+		o !== this.sections && (this.sections = o), (e.has("breakpoint") || e.has("asideBreakpoint")) && this.applyWidth(), !this.narrow && this.navigationOpen && (this.navigationOpen = !1), this.narrow && this.hasSearch || !this.searchOpen || (this.searchOpen = !1);
+		let s = n(this)?.querySelector("bk-page-header[snap]"), c = s?.headingText ?? "";
+		c !== this.snapTitle && (this.snapTitle = c);
+		let l = !!s?.collapsed;
+		l !== this.snapCollapsed && (this.snapCollapsed = l), !this.asideOverlay && this.asideDrawerOpen && (this.asideDrawerOpen = !1);
+	}
+	checkFlatSidebar() {
+		let e = this.renderRoot.querySelector(".sidebar");
+		if (!e) return;
+		let t = getComputedStyle(e), n = parseFloat(t.borderInlineEndWidth) || 0, r = t.borderInlineEndColor;
+		n === 0 || r === "transparent" || /\/\s*0\)$|,\s*0\)$/.test(r) ? this.internals.states.add("flat-sidebar") : this.internals.states.delete("flat-sidebar");
+	}
+	updated(e) {
+		this.checkFlatSidebar(), super.updated(e), this.measureScrollbar();
+		for (let t of ["sidebarCollapsed", "asideOpen"]) e.has(t) && e.get(t) !== void 0 && !this.fromState.has(t) && this.persisted[t].set(this[t]);
+		this.fromState.clear(), this.syncNavs(), e.has("narrow") && e.get("narrow") !== void 0 && (this.fitHeader(), requestAnimationFrame(() => this.applyWidth())), this.observeNav(), this.watchBottomItems(), this.observeStatusbar();
+		let t = this.renderRoot.querySelector(".header .toggle");
+		t && l(t, this.narrow ? {
+			haspopup: "dialog",
+			expanded: this.navigationOpen
+		} : {
+			haspopup: null,
+			expanded: null
+		}), this.asideTriggers = this.syncTriggers("data-aside-toggle", this.asideTriggers, this.has("aside") ? {
+			expanded: this.asideVisible,
+			haspopup: this.asideOverlay ? "dialog" : null
+		} : void 0), this.sidebarTriggers = this.syncTriggers("data-sidebar-toggle", this.sidebarTriggers, this.narrow ? {
+			expanded: this.navigationOpen,
+			haspopup: "dialog"
+		} : {
+			expanded: !this.sidebarCollapsed,
+			haspopup: null
+		}), this.syncToggleLook(), this.syncScrollPadding(), this.asideResizable && this.syncAsideResize();
+	}
+	syncToggleLook() {
+		let { icon: e, label: t } = this.toggleLook;
+		for (let n of this.sidebarTriggers) n.localName === "bk-button" && Object.assign(n, {
+			icon: e,
+			label: t
+		}), n.localName === "bk-nav-item" && (n.icon = e, n.textContent !== t && (n.textContent = t)), n.hidden = this.narrow && this.slotOf(n) === "sidebar-footer";
+	}
+	async getUpdateComplete() {
+		let e = await super.getUpdateComplete();
+		return await Promise.all([...this.renderRoot.querySelectorAll("bk-drawer")].map((e) => e.updateComplete)), e;
+	}
+	measureScrollbar() {
+		let e = this.renderRoot.querySelector(".sidebar-scroll");
+		if (!e || this.sidebarCollapsed && !this.narrow) return;
+		let t = e.offsetWidth - e.clientWidth;
+		t >= 0 && `${t}px` !== e.style.getPropertyValue("--_bk-shell-app-sbw") && e.style.setProperty("--_bk-shell-app-sbw", `${t}px`);
+	}
+	firstUpdated() {
+		this.observeStatusbar();
+	}
+	observeNav() {
+		let e = this.renderRoot.querySelector(".nav");
+		e && this.resizeObserver?.observe(e), this.navContent.disconnect();
+		let t = this.headerSlots;
+		for (let e of this.children) t.includes(e.getAttribute("slot") ?? "") ? this.resizeObserver?.observe(e) : e.getAttribute("slot") !== "nav" && this.resizeObserver?.unobserve(e);
+		for (let t of this.children) t.getAttribute("slot") === "nav" && (e ? this.resizeObserver?.observe(t) : this.resizeObserver?.unobserve(t), !e && this.navFitsFrom && this.navContent.observe(t, {
+			childList: !0,
+			subtree: !0,
+			characterData: !0
+		}));
+	}
+	navContent = i(() => {
+		this.navFitsFrom = 0, this.applyWidth();
+	});
+	observeStatusbar() {
+		let e = this.renderRoot.querySelector(".statusbar");
+		e && this.resizeObserver?.observe(e);
+		let t = this.renderRoot.querySelector(".bottom-nav");
+		t ? this.resizeObserver?.observe(t) : this.bottomNavHeight &&= 0;
+	}
+	bottomItems = i(() => this.requestUpdate());
+	watchBottomItems() {
+		if (this.bottomItems.disconnect(), this.bottomNav) for (let e of this.children) e.getAttribute("slot") === this.bottomSource && this.bottomItems.observe(e, {
+			subtree: !0,
+			attributes: !0,
+			childList: !0,
+			characterData: !0
+		});
+	}
+	bottomNavItems() {
+		let e = [];
+		for (let t of this.children) {
+			if (t.getAttribute("slot") !== this.bottomSource) continue;
+			let n = t.matches("bk-nav-item") ? [t] : [...t.querySelectorAll("bk-nav-item:not(bk-nav-group bk-nav-item)")];
+			for (let t of n) {
+				let n = [...t.childNodes].filter((e) => !(e instanceof Element && e.hasAttribute("slot"))).map((e) => e.textContent).join("").replace(/\s+/g, " ").trim();
+				n && e.push({
+					el: t,
+					label: n,
+					icon: t.icon,
+					href: t.href,
+					target: t.target,
+					rel: t.rel,
+					count: t.count,
+					current: t.current,
+					disabled: t.disabled
+				});
+			}
+		}
+		return e.slice(0, 5);
+	}
+	onBottomItem(e, t) {
+		t.href !== void 0 && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || t.target === "_blank") || (e.preventDefault(), t.el.shadowRoot?.querySelector("[part=link]")?.click());
+	}
+	renderBottomNav() {
+		let e = this.bottomNavItems();
+		return r`<nav class="bottom-nav" part="bottom-nav" aria-label=${this.t("mainNavigation")}>
+      <ul class="bottom-list">${e.map((e) => {
+			let t = r`<span class="bn-icon">${e.icon ? r`<bk-icon name=${e.icon}></bk-icon>` : o}${e.count !== void 0 && e.count !== "" && e.count !== 0 ? r`<span class="count bn-count" part="bottom-nav-count">${e.count}</span>` : o}</span><span class="bn-label">${e.label}</span>`, n = e.current ? "page" : void 0;
+			return r`<li>${e.href === void 0 ? r`<button type="button" class="bn-item interactive" part="bottom-nav-item" ?disabled=${e.disabled} aria-current=${s(n)} @click=${(t) => this.onBottomItem(t, e)}>${t}</button>` : r`<a class="bn-item interactive" part="bottom-nav-item" href=${s(e.disabled ? void 0 : e.href)} target=${s(e.target)}
+              rel=${s(e.rel ?? (e.target === "_blank" ? "noopener noreferrer" : void 0))} aria-disabled=${s(e.disabled ? "true" : void 0)}
+              aria-current=${s(n)} @click=${(t) => this.onBottomItem(t, e)}>${t}</a>`}</li>`;
+		})}</ul>
+    </nav>`;
+	}
+	syncNavs() {
+		let e = this.sidebarCollapsed && !this.narrow, t = this.renderRoot.querySelector(".sidebar-toggle-button");
+		t && (t.collapsed = e, l(t, { expanded: !this.sidebarCollapsed }));
+		for (let t of this.children) {
+			let n = t.getAttribute("slot") ?? "";
+			if (!C.includes(n)) continue;
+			let r = [...t.matches("bk-nav, bk-brand") ? [t] : [], ...t.querySelectorAll("bk-nav, bk-brand")];
+			for (let t of r) t.localName === "bk-nav" && (t.drawer = this.narrow), t.collapsed = e && w.includes(n);
+		}
+	}
+	syncTriggers(e, t, r) {
+		let i = [...n(this)?.querySelectorAll(`[${e}]`) ?? []];
+		for (let e of t) i.includes(e) || l(e, {
+			expanded: null,
+			haspopup: null
+		});
+		if (r) for (let e of i) l(e, r);
+		return i;
+	}
+	onNavDrawerOpen(e) {
+		this.focusDrawer(e.currentTarget, () => {
+			for (let e of this.children) {
+				if (!C.includes(e.getAttribute("slot") ?? "")) continue;
+				let t = e.matches("[current]") ? e : e.querySelector("[current]");
+				if (t instanceof HTMLElement) return t;
+			}
+			return null;
+		}), f(this, "open");
+	}
+	focusDrawer(e, t = () => null) {
+		(t() ?? e.querySelector(".drawer-head bk-button"))?.focus();
+	}
+	onHostClick = (e) => {
+		let t = e.composedPath(), n = t.find((e) => e instanceof Element && e.hasAttribute?.("data-aside-toggle"));
+		n && this.contains(n) && this.toggleAside();
+		let r = t.find((e) => e instanceof Element && e.hasAttribute?.("data-sidebar-toggle"));
+		r && this.contains(r) && (this.narrow ? this.navigationOpen ? this.hideNavigation() : this.showNavigation() : this.toggleSidebar());
+	};
+	onSkip(e) {
+		e.preventDefault(), this.renderRoot.querySelector("main")?.focus();
+	}
+	onHeaderToggle() {
+		this.narrow ? this.showNavigation() : this.toggleSidebar();
+	}
+	onNavDrawerClick(e) {
+		e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || e.composedPath().some((e) => e instanceof HTMLAnchorElement && e.hasAttribute("href")) && this.hideNavigation();
+	}
+	onNavDrawerClose() {
+		this.navigationOpen &&= !1, f(this, "close");
+	}
+	onAsideDrawerClose() {
+		this.asideDrawerOpen && (this.asideDrawerOpen = !1, this.fireToggle("aside"));
+	}
+	get toggleLook() {
+		return this.narrow ? {
+			icon: "menu",
+			label: this.t("openNavigation")
+		} : this.sidebarCollapsed ? {
+			icon: "sidebar-expand",
+			label: this.t("expandSidebar")
+		} : {
+			icon: "sidebar-collapse",
+			label: this.t("collapseSidebar")
+		};
+	}
+	get brandInHeader() {
+		return this.narrow && !this.has("header") && this.has("sidebar-header");
+	}
+	renderHeader() {
+		let e = this.placedToggles, t = this.narrow ? this.hasDrawer && !e.inHeader : this.hasSidebar && !e.all.length, { icon: n, label: i } = this.toggleLook, a = !this.narrow && this.has("nav"), s = this.narrow && this.hasSearch;
+		return r`<header class="header ${a ? "has-nav" : ""}" part="header" role="banner" @keydown=${this.onHeaderKeydown}>
+      <div class="header-inner ${this.hasSidebar ? "" : "page-width"}">
+        ${t ? r`<bk-button variant="ghost" class="toggle" part="toggle" icon=${n} label=${i} @click=${this.onHeaderToggle}></bk-button>` : o}
+        <div class="header-start">${this.brandInHeader ? r`<slot name="sidebar-header"></slot>` : r`<slot name="header"></slot>`}${this.snapTitle ? r`<span class="title ${this.snapCollapsed ? "shown" : ""}" part="title" aria-hidden="true">${this.snapTitle}</span>` : o}</div>
+        ${s && !this.searchOpen ? r`<bk-button variant="ghost" class="search-toggle" part="search-toggle" icon="search" label=${this.t("openSearch")}
+          aria-expanded="false" @click=${this.openSearch}></bk-button>` : o}
+        ${s && this.searchOpen ? r`<bk-button variant="ghost" class="search-cancel" part="search-cancel" @click=${() => this.closeSearch(!0)}>${this.t("cancel")}</bk-button>` : o}
+        ${a ? r`<div class="nav"><slot name="nav"></slot></div>` : o}
+        <div class="header-end" ?hidden=${!this.has("header-end")}><slot name="header-end"></slot></div>
+      </div>
+      <div class="search-scopes" part="search-scopes" ?hidden=${!(s && this.searchOpen && this.has("search-scopes"))}><slot name="search-scopes"></slot></div>
+    </header>`;
+	}
+	renderSidebar() {
+		let e = !this.hasHeaderContent && !this.placedToggles.all.length, { icon: t, label: n } = this.toggleLook;
+		return r`<div class="sidebar" part="sidebar">
+      <div class="sidebar-header" ?hidden=${!this.has("sidebar-header")}><slot name="sidebar-header"></slot></div>
+      <div class="sidebar-scroll"><slot name="sidebar"></slot></div>
+      <div class="sidebar-footer" ?hidden=${!this.has("sidebar-footer")}><slot name="sidebar-footer"></slot></div>
+      ${e ? r`<div class="sidebar-toggle"><bk-nav-item class="sidebar-toggle-button" part="sidebar-toggle" role="none" icon=${t} @click=${() => this.toggleSidebar()}>${n}</bk-nav-item></div>` : o}
+    </div>`;
+	}
+	renderNavDrawer() {
+		let e = this.narrow;
+		return r`<bk-drawer class="start" placement="start" bare exportparts="dialog:drawer" heading=${this.t("mainNavigation")} .open=${this.navigationOpen}
+        @click=${this.onNavDrawerClick} @open=${this.onNavDrawerOpen} @close=${this.onNavDrawerClose}>
+      <div class="drawer-content">
+        <div class="drawer-head">
+          <div class="grow">${e && !this.brandInHeader ? r`<slot name="sidebar-header"></slot>` : o}</div>
+          <bk-button variant="ghost" icon="close" label=${this.t("closeNavigation")} @click=${() => this.hideNavigation()}></bk-button>
+        </div>
+        <div class="drawer-body">${e ? r`${this.navMoved ? o : r`<slot name="nav"></slot>`}<slot name="sidebar"></slot><slot name="drawer"></slot>` : o}</div>
+        <div class="drawer-footer" ?hidden=${!this.has("sidebar-footer")}>${e ? r`<slot name="sidebar-footer"></slot>` : o}</div>
+      </div>
+    </bk-drawer>`;
+	}
+	renderAsideDrawer(e) {
+		return r`<bk-drawer class="end" placement="end" bare exportparts="dialog:aside-drawer" heading=${e} .open=${this.asideDrawerOpen}
+        @open=${(e) => this.focusDrawer(e.currentTarget)} @close=${this.onAsideDrawerClose}>
+      <div class="drawer-content">
+        <div class="drawer-head"><div class="grow"></div>
+          <bk-button variant="ghost" icon="close" label=${this.t("closePanel")} @click=${() => this.toggleAside(!1)}></bk-button>
+        </div>
+        <div class="drawer-body">${this.asideOverlay ? r`<slot name="aside"></slot>` : o}</div>
+      </div>
+    </bk-drawer>`;
+	}
+	renderAsideResize() {
+		return r`<div class="aside-resize" part="aside-resize" role="separator" tabindex="0" aria-orientation="vertical"
+        aria-controls="aside" aria-label=${this.asideResizeLabel || this.t("resizePanel")}
+        @pointerdown=${this.onResizeStart} @keydown=${this.onResizeKey} @click=${this.onResizeClick} @dblclick=${this.resetAsideWidth}><span class="bk-grip" aria-hidden="true"></span></div>`;
+	}
+	asideLimits() {
+		let e = this.renderRoot.querySelector(".aside");
+		if (!e) return null;
+		let t = getComputedStyle(e), n = parseFloat(t.minWidth) || 0;
+		return {
+			min: n,
+			max: Math.max(n, parseFloat(t.maxWidth) || 1e400),
+			now: e.getBoundingClientRect().width
+		};
+	}
+	emitAsideResize(e) {
+		let t = this.renderRoot.querySelector(".sidebar")?.getBoundingClientRect().width ?? 0, n = Math.max(this.getBoundingClientRect().width - t, e, 1), r = Math.min(Math.max(e / n, 0), 1);
+		d(this, "resize", { sizes: [1 - r, r] });
+	}
+	setAsideWidth(e, t) {
+		let n = Math.round(Math.min(t.max, Math.max(t.min, e)));
+		return n !== this.asideWidth && (this.asideWidth = n, this.emitAsideResize(n), !0);
+	}
+	onResizeStart(e) {
+		if (e.button !== 0 || this.draggingAside) return;
+		let t = this.asideLimits();
+		if (!t) return;
+		e.preventDefault(), this.pressAt = {
+			x: e.clientX,
+			y: e.clientY
+		};
+		let n = e.currentTarget, r = this.matches(":dir(rtl)") ? 1 : -1, i = this.asideWidth, a = t.now, o = !0;
+		try {
+			n.setPointerCapture(e.pointerId);
+		} catch {
+			o = !1;
+		}
+		let s = o ? n : window;
+		this.draggingAside = !0, this.toggleAttribute("resizing", !0);
+		let c = null, l = 0, u = !1, d = () => {
+			l = 0, c === null || u || (this.setAsideWidth(a + r * (c - e.clientX), t), c = null);
+		}, f = (t) => {
+			let n = t;
+			n.pointerId === e.pointerId && (c = n.clientX, l ||= requestAnimationFrame(d));
+		}, p = () => {
+			this.draggingAside && (s.removeEventListener("pointermove", f), s.removeEventListener("pointerup", p), s.removeEventListener("pointercancel", p), n.removeEventListener("lostpointercapture", p), window.removeEventListener("keydown", m, !0), l && cancelAnimationFrame(l), u || d(), this.draggingAside = !1, this.toggleAttribute("resizing", !1), !u && this.asideWidth !== i && this.storedWidth.set(this.asideWidth));
+		}, m = (t) => {
+			t.key === "Escape" && (t.preventDefault(), t.stopPropagation(), u = !0, this.asideWidth = i, this.emitAsideResize(i ?? a), p(), o && n.hasPointerCapture(e.pointerId) && n.releasePointerCapture(e.pointerId));
+		};
+		s.addEventListener("pointermove", f, { passive: !0 }), s.addEventListener("pointerup", p, { passive: !0 }), s.addEventListener("pointercancel", p, { passive: !0 }), o && n.addEventListener("lostpointercapture", p, { once: !0 }), window.addEventListener("keydown", m, !0);
+	}
+	asideStepsOf() {
+		let e = this.asideLimits(), t = (e) => () => {
+			let t = this.asideLimits();
+			t && this.setAsideWidth(t.now + e * 64, t) && this.storedWidth.set(this.asideWidth);
+		};
+		return [
+			{
+				key: "wider",
+				label: this.t("sizeWider"),
+				disabled: !e || e.now >= e.max - .5,
+				run: t(1)
+			},
+			{
+				key: "narrower",
+				label: this.t("sizeNarrower"),
+				disabled: !e || e.now <= e.min + .5,
+				run: t(-1)
+			},
+			{
+				key: "reset",
+				label: this.t("sizeReset"),
+				divider: !0,
+				disabled: this.asideWidth === void 0,
+				run: () => this.resetAsideWidth()
+			}
+		];
+	}
+	openAsideMenu(e, t) {
+		this.draggingAside || (this.asideMoves = this.asideStepsOf(), m(this, e, t));
+	}
+	onResizeClick(e) {
+		e.detail !== 1 || e.button !== 0 || this.draggingAside || Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 4 || this.openAsideMenu(e.currentTarget, {
+			x: e.clientX,
+			y: e.clientY
+		});
+	}
+	onResizeKey(e) {
+		if (this.draggingAside) return;
+		if (e.key === "ContextMenu" || e.key === "F10" && e.shiftKey) {
+			e.preventDefault(), this.openAsideMenu(e.currentTarget);
+			return;
+		}
+		if (e.key === "Enter") {
+			e.preventDefault(), this.resetAsideWidth();
+			return;
+		}
+		let t = this.asideLimits();
+		if (!t) return;
+		let n = this.matches(":dir(rtl)"), r = e.shiftKey ? 64 : 16, i = n ? "ArrowRight" : "ArrowLeft", a = n ? "ArrowLeft" : "ArrowRight", o;
+		switch (e.key) {
+			case i:
+				o = t.now + r;
+				break;
+			case a:
+				o = t.now - r;
+				break;
+			case "Home":
+				o = t.min;
+				break;
+			case "End":
+				o = t.max;
+				break;
+			default: return;
+		}
+		e.preventDefault(), this.setAsideWidth(o, t) && this.storedWidth.set(this.asideWidth);
+	}
+	resetAsideWidth = () => {
+		this.asideWidth !== void 0 && (this.asideWidth = void 0, this.storedWidth.set(void 0), this.updateComplete.then(() => {
+			let e = this.asideLimits()?.now;
+			e && this.emitAsideResize(Math.round(e));
+		}));
+	};
+	syncAsideResize() {
+		let e = this.renderRoot.querySelector(".aside-resize");
+		if (!e) return;
+		if (this.draggingAside && this.asideWidth) {
+			e.setAttribute("aria-valuenow", String(this.asideWidth));
+			return;
+		}
+		let t = this.asideLimits();
+		t && (e.setAttribute("aria-valuenow", String(Math.round(t.now))), e.setAttribute("aria-valuemin", String(Math.round(t.min))), e.setAttribute("aria-valuemax", String(Math.round(Math.min(t.max, 1e6)))));
+	}
+	render() {
+		let e = !this.narrow && this.hasSidebar, t = this.showHeader, n = this.asideLabel || this.t("sidePanel"), i = this.has("aside") && !this.asideOverlay && this.asideOpen, a = t ? "calc(var(--_bk-shell-app-hh) + var(--bk-safe-top))" : "var(--bk-safe-top)", s = this.bottomNav ? "" : this.has("statusbar") ? "statusbar" : this.has("footer") ? "footer" : "content", l = r`<footer class="footer ${s === "footer" ? "edge" : ""}" part="footer" role="contentinfo" ?hidden=${!this.has("footer")}><div class="footer-inner"><slot name="footer"></slot></div></footer>`, u = {
+			"--_bk-shell-app-top": a,
+			"--_bk-shell-app-bottom": `${this.statusbarHeight + this.bottomNavHeight}px`,
+			"--_bk-shell-app-bottom-nav": `${this.bottomNavHeight}px`,
+			"--bk-shell-app-sticky-top": a,
+			"--_bk-shell-app-aw": this.asideWidth ? `${this.asideWidth}px` : "var(--bk-width-panel)"
+		};
+		return r`<div class="shell" style=${c(u)}>
+      <a class="skip" part="skip-link" href="#main" @click=${this.onSkip}>${this.skipLabel || this.t("skipToContent")}</a>
+      <div class="banner" part="banner" ?hidden=${!this.has("banner")}><slot name="banner"></slot></div>
+      ${t ? this.renderHeader() : o}
+      <div class="body ${e ? "" : "no-sidebar"} ${i ? "has-aside" : ""} ${t || this.has("banner") ? "" : "no-header"}">
+        ${e ? this.renderSidebar() : o}
+        <div class="content ${s === "content" ? "edge" : ""}" part="content">
+          <main id="main" part="main" tabindex="-1"><div class="main-inner"><slot></slot></div></main>
+          ${l}
+        </div>
+        ${i ? r`<aside class="aside" part="aside" id="aside" aria-label=${n}><slot name="aside"></slot></aside>` : o}
+        ${i && this.asideResizable ? this.renderAsideResize() : o}
+      </div>
+      <div class="statusbar ${s === "statusbar" ? "edge" : ""}" part="statusbar" ?hidden=${!this.has("statusbar")}><slot name="statusbar"></slot></div>
+      ${this.bottomNav ? this.renderBottomNav() : o}
+      ${this.renderNavDrawer()}
+      ${this.has("aside") ? this.renderAsideDrawer(n) : o}
+      ${this.asideMoves.length ? h(this.asideResizeLabel || this.t("resizePanel"), this.asideMoves) : o}
+    </div>`;
+	}
+};
+a("bk-shell-app", O);
+export { O as BkShellApp, S as ShellAppToggleEvent };

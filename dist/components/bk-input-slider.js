@@ -1,0 +1,310 @@
+import { html, nothing } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emit } from "../internal/events.js";
+import { describedBy, fieldTemplate } from "../internal/field.js";
+import { FormControl } from "../internal/form-control.js";
+import { snapToStep, stepFormat } from "../internal/number.js";
+import { followPointer, inputTemplate, keyValue, marksConverter, marksTemplate, resolveMarks, sliderStyles, thumbTemplate, ticksTemplate, trackScale, valueTemplate, widestValues } from "../internal/slider.js";
+import { SlotController } from "../internal/slots.js";
+import { base, controlIcon, fieldStyles, fieldWidth } from "../internal/styles.js";
+import "./bk-input-number.js";
+/**
+ * A slider: picks a number in a range by dragging or with the keyboard. For two values use
+ * `<bk-input-slider-range>`.
+ *
+ * Follows the WAI-ARIA slider pattern: the thumb is `role="slider"` with
+ * `aria-valuenow`/`min`/`max`/`valuetext`.
+ *
+ * - **Keyboard**: arrows move by `step` (Left/Right follow the writing direction), PageUp/PageDown
+ *   by 10% of the range, Home/End to `min`/`max`.
+ * - **Pointer**: press anywhere on the track to jump there, then drag; Escape during a drag
+ *   restores the value from before it.
+ * - **Value**: a number, clamped to `min`/`max` and snapped to `step` like a native range input.
+ *   Without a value it starts in the middle of the range.
+ *
+ * Form-associated: submits `name=value`, resets to the `value` attribute and follows a disabled
+ * `<fieldset>`. Fires `input` while the value changes and `change` when it is committed (on
+ * release, or on each key press).
+ *
+ * `show-value` prints the value next to the track, formatted with `Intl.NumberFormat` in the
+ * component's locale (`formatOptions` for units, percent or currency). The same text is the
+ * `aria-valuetext`.
+ *
+ * `editable` puts a `bk-input-number` next to the track for exact entry (after it, or before it
+ * with `input-position="start"`). Track and field stay in sync: dragging and keys update the field,
+ * a valid number typed in the field moves the thumb, and the field clamps and snaps the number on
+ * commit (blur or Enter). The field takes `min`, `max`, `step`, `size` and `formatOptions` from the
+ * slider, the label as its name and the hint as its description. The slider stays one form value and fires `input` and `change`
+ * for both ways of editing; the field's own events stay inside.
+ *
+ * `orientation="vertical"` turns the slider upright: `min` is at the bottom, `max` at the top, the `start` slot
+ * under the track and the `end` slot above it. The writing direction does not change a vertical track.
+ *
+ * `origin` starts the fill at a value: for a value around a centre (a correction from -100 to 100), the fill runs
+ * from `origin` to the value, to either side.
+ *
+ * `marks` puts ticks on the track and labels under it. `marks` alone (or `marks="true"`) marks every `step`
+ * and labels the values (about ten labels at most); set the property to an array
+ * `[{ value: 0, label: "Low" }, { value: 100, label: "High" }]` for your own marks (a mark without a
+ * label is a tick only). In HTML, pass the array as JSON in the attribute. Labels are decorative:
+ * the thumb announces the value.
+ *
+ * @slot start - Content before the track, for example a `<bk-icon>` for the low end.
+ * @slot end - Content after the track, for example a `<bk-icon>` for the high end.
+ * @csspart field - Wrapper of label, control row and hint.
+ * @csspart label - The label.
+ * @csspart control - The row with slots, track and value.
+ * @csspart track - The track.
+ * @csspart fill - The filled part of the track, from `min` to the value.
+ * @csspart thumb - The thumb (`role="slider"`), takes focus.
+ * @csspart bubble - The value at the knob while the user moves it (without `show-value` and `editable`).
+ * @csspart value - The printed value (`show-value`).
+ * @csspart tick - A tick of `marks`, on the track.
+ * @csspart marks - The row of mark labels under the track.
+ * @csspart mark - One mark label.
+ * @csspart input - The `bk-input-number` of `editable`.
+ * @csspart hint - Hint text.
+ * @cssprop --bk-input-slider-height - Height of the control row (default from `size`: --bk-control-sm|md|lg).
+ * @cssprop --bk-input-slider-track - Colour of the rail (default --bk-accent-soft with 20 % of --bk-accent-solid: a tint of the accent).
+ * @cssprop --bk-input-slider-track-height - Thickness of the rail (default from `size`: --bk-space-1, --bk-space-1-5, --bk-space-2).
+ * @cssprop --bk-input-slider-track-radius - Track corners (default: half the thickness × --bk-radius-scale, at most round).
+ * @cssprop --bk-input-slider-fill - Colour of the filled part (default --bk-accent-fill: the accent, a gradient with the --bk-gradient knob).
+ * @cssprop --bk-input-slider-thumb-size - Visible thumb size (default from `size`: --bk-icon-sm|md|lg).
+ * @cssprop --bk-input-slider-thumb-bg - Thumb colour (default --bk-thumb).
+ * @cssprop --bk-input-slider-thumb-border - Border colour of the knob (default --bk-line).
+ * @cssprop --bk-input-slider-thumb-dot - Colour of the dot in the centre of the knob (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-dot-size - Size of that dot (default 45 % of the knob).
+ * @cssprop --bk-input-slider-thumb-hover - Halo around the knob while the pointer is on the track (default --bk-accent-soft).
+ * @cssprop --bk-input-slider-thumb-border-width - Thumb border width (default --bk-border-width).
+ * @cssprop --bk-input-slider-thumb-radius - Thumb corners (default: half the thumb × --bk-radius-scale, at most round).
+ * @cssprop --bk-input-slider-thumb-shadow - Thumb shadow (default --bk-shadow-control).
+ * @cssprop --bk-input-slider-thumb-pressed - Halo around the knob while the user holds it (default --bk-accent-soft with 25 % of --bk-accent-solid).
+ * @cssprop --bk-input-slider-thumb-grab-scale - Scale of the knob while the user holds it (default 1.15).
+ * @cssprop --bk-input-slider-halo - Width of that halo (default --bk-space-1-5).
+ * @cssprop --bk-input-slider-mark - Colour of the dots of `marks` (default --bk-accent-solid with 25 % of --bk-text: visible on the rail and on the fill).
+ * @cssprop --bk-input-slider-mark-size - Size of a dot (default half the thickness of the groove).
+ * @cssprop --bk-input-slider-bubble-bg - Background of the value bubble and its point (default --bk-accent-solid).
+ * @cssprop --bk-input-slider-bubble-fg - Text colour of the value bubble (default --bk-on-accent).
+ * @cssprop --bk-input-slider-bubble-gap - Space between the knob and the value bubble (default --bk-space-2).
+ * @cssprop --bk-input-slider-mark-color - Colour of the mark labels (default --bk-text-muted).
+ * @cssprop --bk-input-slider-mark-active-color - Colour of the mark labels in the chosen part (default --bk-accent-text).
+ * @cssprop --bk-input-slider-mark-font-size - Size of the mark labels (default --bk-text-xs).
+ * @cssprop --bk-input-slider-mark-gap - Space between the thumb and the mark labels (default --bk-space-1).
+ * @cssprop --bk-input-slider-length - Length of the control column with `orientation="vertical"` (default 4 × the control height).
+ * @cssprop --bk-input-slider-gap - Space between slots, track and value (default --bk-space-inline).
+ * @cssprop --bk-input-slider-value-color - Colour of the printed value (default --bk-text).
+ * @cssprop --bk-input-slider-value-size - Size of the printed value (default --bk-type-small).
+ * @cssprop --bk-input-slider-value-min-width - Minimum width of the printed value, so the track does not jump (default 4ch).
+ * @cssprop --bk-input-slider-input-width - Width of the number field of `editable` (default: two control heights plus 5ch).
+ * @fires input - While the value changes (drag, keys, typing or stepping in the field of `editable`).
+ * @fires change - When a change is committed: on release of a drag, on each key press, on a commit in the field.
+ *
+ * @keyboard ←, → - Decrease or increase by `step`; the arrows follow the writing direction (not on a vertical track).
+ * @keyboard ↓, ↑ - Decrease or increase by `step`.
+ * @keyboard PageDown, PageUp - Decrease or increase by 10% of the range.
+ * @keyboard Home, End - Go to `min` or `max`.
+ * @keyboard Escape - During a drag: return to the value before the drag.
+ * @a11y WAI-ARIA APG slider: the thumb is `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext` (the formatted value). The hit area is at least `--bk-target-min`.
+ * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
+ * @tag bk-input-slider
+ */
+export class BkInputSlider extends FormControl {
+    static properties = {
+        ...FormControl.properties,
+        value: { type: Number },
+        min: { type: Number },
+        max: { type: Number },
+        step: { type: Number },
+        label: {},
+        hint: {},
+        size: { reflect: true },
+        showValue: { type: Boolean, attribute: "show-value", reflect: true },
+        editable: { type: Boolean, reflect: true },
+        inputPosition: { attribute: "input-position", reflect: true },
+        orientation: { reflect: true },
+        formatOptions: { attribute: false },
+        marks: { converter: marksConverter },
+        origin: { type: Number },
+        dragging: { state: true },
+    };
+    /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+    defaultValue;
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    constructor() {
+        super();
+        this.value = Number.NaN;
+        this.min = 0;
+        this.max = 100;
+        this.step = 1;
+        this.label = "";
+        this.hint = "";
+        this.size = "md";
+        this.showValue = false;
+        this.editable = false;
+        this.inputPosition = "end";
+        this.orientation = "horizontal";
+        this.dragging = false;
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        if (this.defaultValue === undefined && this.hasAttribute("value"))
+            this.defaultValue = Number(this.getAttribute("value"));
+    }
+    static styles = [base, fieldStyles, fieldWidth, controlIcon, sliderStyles];
+    get lo() { return Math.min(this.min, this.max); }
+    get hi() { return Math.max(this.min, this.max); }
+    sanitize(v) {
+        if (!Number.isFinite(v))
+            v = this.lo + (this.hi - this.lo) / 2;
+        return snapToStep(v, this.min, this.max, this.step);
+    }
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        if (changed.has("value") || changed.has("min") || changed.has("max") || changed.has("step")) {
+            const v = this.sanitize(this.value);
+            if (!Object.is(v, this.value))
+                this.value = v;
+        }
+    }
+    get control() {
+        return this.renderRoot?.querySelector(".thumb") ?? null;
+    }
+    computeValidity() {
+        return { flags: {}, message: "" };
+    }
+    formValue() {
+        return String(this.value);
+    }
+    resetValue() {
+        this.value = this.defaultValue ?? Number.NaN;
+    }
+    restoreValue(state) {
+        this.value = Number(state);
+    }
+    /** The value as a number (same as `value`, like the native range input). */
+    get valueAsNumber() { return this.value; }
+    set valueAsNumber(v) { this.value = v; }
+    /** Moves the value up by `n` steps, like the native stepUp(); fires no events. */
+    stepUp(n = 1) { this.value = this.sanitize(this.value + n * (this.step || 1)); }
+    /** Moves the value down by `n` steps, like the native stepDown(); fires no events. */
+    stepDown(n = 1) { this.value = this.sanitize(this.value - n * (this.step || 1)); }
+    focus(options) {
+        this.control?.focus(options);
+    }
+    blur() {
+        this.control?.blur();
+    }
+    /** The value formatted for the locale: the printed value and `aria-valuetext`. */
+    get valueText() {
+        return new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(this.value);
+    }
+    /** The longest text that the printed value can show: it keeps the width of the value. */
+    widestText() {
+        const f = new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step));
+        return f.format(widestValues(this.lo, this.hi, this.step, (v) => f.format(v))[0]);
+    }
+    /** Sets a new value from user input; fires `input` when it changed. */
+    setFromUser(v) {
+        const next = this.sanitize(v);
+        if (next === this.value)
+            return false;
+        this.value = next;
+        emit(this, "input");
+        return true;
+    }
+    onKeydown(e) {
+        if (this.isDisabled || this.dragging)
+            return;
+        const next = keyValue(e.key, this.value, { min: this.lo, max: this.hi, lo: this.lo, hi: this.hi, step: this.step, rtl: this.orientation !== "vertical" && this.matches(":dir(rtl)") });
+        if (next === undefined)
+            return;
+        e.preventDefault();
+        if (this.setFromUser(next))
+            emit(this, "change");
+    }
+    onPointerdown(e) {
+        if (e.button !== 0 || this.isDisabled || this.dragging)
+            return;
+        const track = e.currentTarget;
+        e.preventDefault(); // no text selection
+        this.control?.focus({ preventScroll: true });
+        const valueAt = trackScale(track, this.lo, this.hi, this.matches(":dir(rtl)"), this.orientation === "vertical");
+        const before = this.value;
+        this.dragging = true;
+        this.setFromUser(valueAt(e.clientX, e.clientY));
+        followPointer(e, track, (x, y) => this.setFromUser(valueAt(x, y)), (cancelled) => {
+            this.dragging = false;
+            if (cancelled) {
+                if (this.value !== before) {
+                    this.value = before;
+                    emit(this, "input");
+                }
+            }
+            else if (this.value !== before)
+                emit(this, "change");
+        });
+    }
+    /** A valid number typed or stepped in the field of `editable`. */
+    onFieldInput(n) {
+        if (!this.isDisabled)
+            this.setFromUser(n);
+    }
+    /** A commit in the field of `editable` (blur, Enter, a step). */
+    onFieldChange() {
+        if (!this.isDisabled)
+            emit(this, "change");
+    }
+    updated(changed) {
+        super.updated(changed);
+        // The field reads its name and description from its aria-label and aria-description attributes when it renders.
+        if (changed.has("label") || changed.has("externalLabel") || changed.has("hint") || changed.has("validationText"))
+            this.renderRoot.querySelector(".input")?.requestUpdate();
+    }
+    /** The filled part of the track: from the start, or between `origin` and the value. */
+    fillStyle(pos, span) {
+        if (this.origin === undefined || !(span > 0))
+            return `--_bk-slider-from: 0; --_bk-slider-from-at: 0px; --_bk-slider-to: ${pos}`;
+        const o = Math.min(1, Math.max(0, (this.origin - this.lo) / span));
+        return `--_bk-slider-from: ${Math.min(o, pos)}; --_bk-slider-to: ${Math.max(o, pos)}`;
+    }
+    render() {
+        const span = this.hi - this.lo;
+        const pos = span > 0 ? (this.value - this.lo) / span : 0;
+        const text = this.valueText;
+        const disabled = this.isDisabled;
+        const field = this.editable
+            ? inputTemplate({
+                part: "input", value: this.value, min: this.lo, max: this.hi, step: this.step, size: this.size, disabled,
+                label: this.label || this.forwardedName, formatOptions: this.formatOptions, form: this.form,
+                description: [this.hint, this.validationText].filter(Boolean).join(" "),
+                onInput: (n) => this.onFieldInput(n), onChange: () => this.onFieldChange(),
+            })
+            : nothing;
+        const before = this.inputPosition === "start";
+        const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(v));
+        return fieldTemplate({
+            label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
+            control: html `<div class="row ${marks.length ? "marked" : ""}" part="control" style=${this.fillStyle(pos, span)}>
+        ${before ? field : nothing}
+        <slot name="start" ?hidden=${!this.slots.has("start")}></slot>
+        <div class="track" part="track" @pointerdown=${this.onPointerdown}>
+          <div class="rail"><div class="fill" part="fill"></div>${ticksTemplate(marks, this.lo, this.hi)}</div>
+          ${thumbTemplate({
+                id: "thumb", part: "thumb", pos, value: this.value, min: this.lo, max: this.hi, text, disabled, dragging: this.dragging,
+                labelledby: this.label ? "label" : undefined, label: this.forwardedName,
+                describedby: describedBy(this.hint, this.validationText), vertical: this.orientation === "vertical",
+                bubble: !this.showValue && !this.editable, onKeydown: (e) => this.onKeydown(e),
+            })}
+          ${marksTemplate(marks, this.lo, this.hi, [this.lo, this.value])}
+        </div>
+        <slot name="end" ?hidden=${!this.slots.has("end")}></slot>
+        ${before ? nothing : field}
+        ${this.showValue && !this.editable ? valueTemplate(text, this.widestText(), disabled) : nothing}
+      </div>`,
+        });
+    }
+}
+define("bk-input-slider", BkInputSlider);
+//# sourceMappingURL=bk-input-slider.js.map

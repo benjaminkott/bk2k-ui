@@ -1,0 +1,23 @@
+import { g as e, l as t, t as n } from "./chunks/define-ck1XlDEh.js";
+// dist/components/bk-listbox-item.js
+var r = class extends t {
+	static properties = {
+		value: {},
+		label: {},
+		icon: {},
+		description: {},
+		disabled: {
+			type: Boolean,
+			reflect: !0
+		}
+	};
+	constructor() {
+		super(), this.label = "", this.disabled = !1;
+	}
+	static styles = e`:host { display: none; }`;
+	render() {
+		return "";
+	}
+};
+n("bk-listbox-item", r);
+export { r as BkListboxItem };

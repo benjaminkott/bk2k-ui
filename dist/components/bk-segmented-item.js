@@ -1,0 +1,86 @@
+import { css } from "lit";
+import { define } from "../internal/define.js";
+import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
+import { collapseRules, visuallyHidden } from "../internal/styles.js";
+import "./bk-icon.js";
+/**
+ * One option of a `<bk-segmented>`. Only meaningful as a direct child of `<bk-segmented>`, which sets
+ * its role="radio", `aria-checked`, roving `tabindex` and `checked` state.
+ *
+ * For an icon-only segment set `icon` and `label` (the accessible name and tooltip) and leave the
+ * content empty. `count` adds a small number badge after the label.
+ *
+ * `collapse` folds the segment to its icon (or `start` content, such as a status dot) and count when
+ * the nearest size container is narrow, like `<bk-button collapse>` (below 640px; `"sm"`: 480px,
+ * `"lg"`: 960px): a status filter in a toolbar that runs out of room. The label stays the accessible
+ * name and becomes the tooltip.
+ *
+ * With `href` the segment is a real link (router-driven views, like link tabs): the group becomes
+ * a navigation landmark of links, the selected one gets `aria-current="page"`. Set the group's
+ * `value` from your route.
+ *
+ * Styled by the `--bk-segmented-*` tokens documented on `<bk-segmented>`.
+ *
+ * @slot - Label.
+ * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
+ * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
+ * @csspart base - The segment box (a `<span>`, or an `<a>` with `href`).
+ * @csspart count - The count badge.
+ *
+ * @tag bk-segmented-item
+ */
+export class BkSegmentedItem extends ChoiceItem {
+    static properties = {
+        ...ChoiceItem.properties,
+        checked: { type: Boolean, reflect: true },
+        collapse: { reflect: true },
+    };
+    constructor() {
+        super();
+        this.checked = false;
+    }
+    get current() {
+        return this.checked;
+    }
+    get tip() {
+        if (this.label || this.collapse == null)
+            return this.label;
+        // The label: the content outside the start and end slots.
+        const text = [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join("").trim();
+        return text || undefined;
+    }
+    // Size-dependent values come as private --_bk-seg-* variables from <bk-segmented>.
+    static styles = [...choiceItemStyles, css `
+    :host {
+      flex: 1 1 auto; z-index: 1; min-width: 0;
+      --_bk-ci-height: var(--_bk-seg-h, var(--bk-control-md));
+      --_bk-ci-min-width: var(--_bk-ci-height);
+      --_bk-ci-padding: var(--_bk-seg-px, var(--bk-space-3));
+      --_bk-ci-gap: var(--bk-segmented-gap, var(--bk-space-2));
+      --_bk-ci-radius: var(--_bk-seg-radius, var(--bk-radius-sm));
+      --_bk-ci-font-size: var(--_bk-seg-fs, var(--bk-type-body));
+      --_bk-ci-font-weight: var(--bk-segmented-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      --_bk-ci-icon-size: var(--_bk-seg-icon, var(--bk-control-icon-md));
+      --_bk-ci-icon-color: var(--bk-segmented-icon-color, currentColor);
+      --_bk-ci-fg: var(--bk-segmented-fg, var(--bk-text-muted));
+      --_bk-ci-hover-fg: var(--bk-segmented-hover-fg, var(--bk-text));
+      --_bk-ci-hover-bg: var(--bk-segmented-hover-bg, var(--bk-hover));
+      --_bk-ci-pressed-bg: var(--bk-segmented-pressed-bg, var(--bk-pressed));
+      --_bk-ci-selected-fg: var(--bk-segmented-selected-fg, var(--bk-current-fg));
+      --_bk-ci-count-bg: var(--bk-segmented-count-bg, var(--bk-count-bg));
+      --_bk-ci-count-fg: var(--bk-segmented-count-fg, var(--bk-count-fg));
+      --_bk-ci-count-selected-bg: var(--bk-segmented-count-selected-bg, var(--bk-count-selected-bg));
+      --_bk-ci-count-selected-fg: var(--bk-segmented-count-selected-fg, var(--bk-count-selected-fg));
+    }
+    /* The thumb behind the chosen segment is its surface: no hover or pressed fill on top. */
+    :host([checked]) { --_bk-ci-hover-fg: var(--_bk-ci-selected-fg); --_bk-ci-hover-bg: transparent; --_bk-ci-pressed-bg: transparent; }
+    .item { block-size: var(--_bk-ci-height); }
+    /* Keep the hit area at least 24px tall in the small size (WCAG 2.5.8) */
+    .item::before { content: ""; position: absolute; inset: calc(-1 * var(--_bk-seg-pad, var(--bk-space-0))) 0; }
+    @media (forced-colors: active) {
+      :host([checked]) .item { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    }
+  `, collapseRules((host) => `${host} .label { ${visuallyHidden} }`)];
+}
+define("bk-segmented-item", BkSegmentedItem);
+//# sourceMappingURL=bk-segmented-item.js.map

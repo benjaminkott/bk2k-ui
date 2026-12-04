@@ -1,0 +1,74 @@
+import { g as e, l as t, p as n, t as r, u as i } from "./chunks/define-ck1XlDEh.js";
+import { t as a } from "./chunks/if-defined-C6fyPKcp.js";
+import { t as o } from "./chunks/i18n-CW5us3ys.js";
+import { t as s } from "./chunks/styles-BeN4emrq.js";
+import "./bk-avatar.js";
+import "./bk-item.js";
+import "./bk-item-group.js";
+import "./bk-popover.js";
+// dist/components/bk-avatar-group.js
+var c = class extends t {
+	static properties = {
+		max: { type: Number },
+		label: {},
+		variant: { reflect: !0 },
+		hiddenCount: { state: !0 }
+	};
+	internals = this.attachInternals();
+	constructor() {
+		super(), this.variant = "stack", this.hiddenCount = 0;
+	}
+	static styles = [s, e`
+    /* Earlier avatars sit on top (z-index from layout()), so their initials stay readable. */
+    :host { display: inline-flex; align-items: center; isolation: isolate; --_bk-avatar-group-overlap: var(--bk-avatar-group-overlap, calc(-0.15 * var(--_bk-avatar-group-size, var(--bk-avatar-size-md)))); }
+    :host([variant="spread"]) { --_bk-avatar-group-overlap: 0px; gap: var(--bk-avatar-group-gap, var(--bk-space-1)); }
+    ::slotted(bk-avatar) { box-shadow: var(--_bk-avatar-active-shadow, 0 0 0 var(--bk-space-0) var(--bk-avatar-ring, transparent)), var(--bk-ring-separator); }
+    /* An active avatar lies on top, so its ring shows in full. */
+    ::slotted(bk-avatar[active]) { z-index: 100 !important; }
+    :host(:not([variant="spread"])) ::slotted(bk-avatar:not(:first-child)) { margin-inline-start: var(--_bk-avatar-group-overlap); }
+    bk-popover { display: contents; }
+    .more {
+      all: unset; box-sizing: border-box; cursor: pointer;
+      display: inline-grid; place-items: center; min-width: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); height: var(--_bk-avatar-group-size, var(--bk-avatar-size-md)); padding: 0 var(--bk-space-1-5); margin-inline-start: var(--_bk-avatar-group-overlap);
+      border-radius: var(--bk-radius-full); background: var(--bk-avatar-group-more-bg, var(--bk-surface-3)); color: var(--bk-avatar-group-more-fg, var(--bk-text-muted));
+      font-size: var(--bk-text-xs); font-weight: var(--bk-weight-semibold); box-shadow: 0 0 0 var(--bk-space-0) var(--bk-avatar-ring, transparent), var(--bk-ring-separator);
+      position: relative;
+    }
+    /* The hit area reaches --bk-target-min, also for a small "+N". */
+    .more::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
+    /* Hover and press lie over the surface of the button, as an overlay. */
+    @media (hover: hover) { .more:hover { color: var(--bk-text); background-image: linear-gradient(var(--bk-hover), var(--bk-hover)); } }
+    .more:active { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
+    .more:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
+    .list { display: block; min-inline-size: var(--bk-popup-min-width, 12rem); }
+    @media (forced-colors: active) { .more { border: var(--bk-border-width) solid ButtonText; } }
+  `];
+	i18n = new o(this);
+	avatars = [];
+	willUpdate(e) {
+		e.has("max") && this.layout(), e.has("label") && (this.internals.role = this.label ? "group" : null, this.internals.ariaLabel = this.label || null);
+	}
+	onSlot(e) {
+		this.avatars = e.target.assignedElements().filter((e) => e.localName === "bk-avatar"), this.layout();
+	}
+	layout() {
+		let { avatars: e } = this, t = this.max ?? 1e400;
+		e.forEach((n, r) => {
+			n.hidden = r >= t, n.style.zIndex = String(e.length - r);
+		}), this.hiddenCount = Math.max(0, e.length - t), this.style.setProperty("--_bk-avatar-group-size", `var(--bk-avatar-size-${e[0]?.getAttribute("size") || "md"})`), this.requestUpdate();
+	}
+	render() {
+		let e = this.avatars.filter((e) => e.hidden);
+		return n`<slot @slotchange=${this.onSlot}></slot>${this.hiddenCount ? n`<bk-popover label=${this.i18n.t("morePeople")}>
+          <button slot="trigger" class="more" part="more" type="button"
+            aria-label=${this.i18n.t("moreCount", { count: this.hiddenCount })}>+${this.hiddenCount}</button>
+          <bk-item-group class="list" part="list" label=${this.i18n.t("morePeople")}>
+            ${e.map((e) => n`<bk-item description=${a(e.status ? this.i18n.t(`presence_${e.status}`) : void 0)}>
+              <bk-avatar slot="start" size="sm" decorative name=${e.name} src=${a(e.src)} hue=${a(e.hue)} shape=${e.shape}
+                status=${a(e.status)}></bk-avatar>${e.name}</bk-item>`)}
+          </bk-item-group>
+        </bk-popover>` : i}`;
+	}
+};
+r("bk-avatar-group", c);
+export { c as BkAvatarGroup };
