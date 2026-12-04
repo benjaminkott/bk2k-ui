@@ -650,7 +650,9 @@ ${elevation()}
     --bk-shadow-edge: light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.2 * var(--bk-shadow-strength))), oklch(0 0 0 / calc(0.45 * var(--bk-shadow-strength))));
     /* The small shadow of controls (fields, outline buttons, checkboxes): they sit a little above the surface */
     --bk-shadow-control: 0 1px 2px light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.06 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))), oklch(0 0 0 / calc(0.3 * var(--bk-shadow-strength) * var(--bk-control-shadow-strength))));
-    --bk-ring-separator: 0 0 0 2px var(--bk-layer-raised-bg);
+    /* The ring that separates a mark from what it lies on (a badge, a dot): its width, and the ring on a raised layer. */
+    --bk-ring-separator-width: 2px;
+    --bk-ring-separator: 0 0 0 var(--bk-ring-separator-width) var(--bk-layer-raised-bg);
 
     /*
      * Each base colour X gives:

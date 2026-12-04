@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-badge.js";
 import type { BkBadge } from "./bk-badge.js";
+import "./bk-nav.js";
+import "./bk-nav-item.js";
+import "./bk-avatar.js";
+import "./bk-status-dot.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string) {
@@ -36,5 +40,19 @@ describe("bk-badge", () => {
     await settle();
     await b.updateComplete;
     expect(plate.hidden).toBe(false);
+  });
+  it("in a nav row the plate and its ring take the colour under the row: the tint of current over the ground", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-nav><bk-nav-item href="#a" current><bk-badge slot="start"><bk-avatar name="A" size="xs"></bk-avatar><bk-status-dot slot="badge" tone="success" label="Online"></bk-status-dot></bk-badge>Current</bk-nav-item>
+      <bk-nav-item href="#b"><bk-badge slot="start"><bk-avatar name="B" size="xs"></bk-avatar><bk-status-dot slot="badge" tone="success" label="Online"></bk-status-dot></bk-badge>Other</bk-nav-item></bk-nav>`;
+    document.body.append(host);
+    const [current, other] = [...host.querySelectorAll("bk-badge")] as BkBadge[];
+    await Promise.all([current, other].map((b) => b.updateComplete));
+    const plate = (b: BkBadge) => getComputedStyle(b.shadowRoot!.querySelector(".badge")!);
+    // The tint of the current row lies over the plate and over the ring; a row at rest has a transparent tint.
+    expect(plate(current).backgroundImage).toMatch(/linear-gradient/);
+    expect(plate(current).boxShadow.split("rgba(0, 0, 0, 0)").length).toBe(1);
+    expect(plate(other).boxShadow).toContain("rgba(0, 0, 0, 0)");
+    host.remove();
   });
 });

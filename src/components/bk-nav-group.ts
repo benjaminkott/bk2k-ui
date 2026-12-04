@@ -341,20 +341,19 @@ export class BkNavGroup extends LitElement {
     :host([nested][collapsible]:not([icon])) .tree::before { content: none; }
     :host([nested][collapsible]:not([icon])) .tree ::slotted(bk-nav-group) { --_bk-nav-indent: var(--_bk-nav-sub-indent); }
 
-    /* A group of a tree (nested, collapsible) is a card: its name in full text and semibold over its items in regular
-       weight, the items' marks under its name; a resting surface with padding around its rows, the rows' radius, and
-       space below it. The card starts at its parent's indent, beside the parent's guide line, not over it. Its padding
-       and that inset come off its rows' indent, so its rows' text stays on the lines of the rows around it.
-       A group inside such a card is a plain row of it; in the rail's flyout, which floats, the card is a tint. */
+    /* A group of a tree (nested, collapsible) is a menu group: its name in full text and semibold over its items in
+       regular weight, the items' marks under its name. By default it has no surface. An app can give it one with the
+       tokens --bk-nav-group-bg, -shadow, -padding, -inset and -spacing; its padding and inset come off its rows' indent,
+       so its rows' text stays on the lines of the rows around it. A group inside such a group is a plain row of it. */
     :host([nested][collapsible]) .heading { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
     :host([nested][collapsible]) .tree { --_bk-nav-tree-item-weight: var(--bk-weight-regular); }
     :host([nested][collapsible]:not([collapsed])) {
       /* A list of tinted rows: the inset of the card equals the gap between its rows. */
-      --_bk-nav-group-card-pad: var(--_bk-nav-card-pad, var(--bk-row-spacing));
-      --_bk-nav-group-card-inset: var(--_bk-nav-card-inset, var(--_bk-nav-indent, 0px));
+      --_bk-nav-group-card-pad: var(--_bk-nav-card-pad, var(--bk-nav-group-padding, 0px));
+      --_bk-nav-group-card-inset: var(--_bk-nav-card-inset, var(--bk-nav-group-inset, 0px));
       --_bk-nav-group-base-indent: calc(var(--_bk-nav-indent, 0px) - var(--_bk-nav-group-card-inset) - var(--_bk-nav-group-card-pad));
-      margin-inline-start: var(--_bk-nav-group-card-inset); margin-block-end: var(--_bk-nav-card-gap, var(--bk-space-2)); padding: var(--_bk-nav-group-card-pad);
-      background: var(--_bk-nav-card-bg, var(--bk-surface)); box-shadow: var(--_bk-nav-card-shadow, var(--bk-layer-raised-shadow));
+      margin-inline-start: var(--_bk-nav-group-card-inset); margin-block-end: var(--_bk-nav-card-gap, var(--bk-nav-group-spacing, 0px)); padding: var(--_bk-nav-group-card-pad);
+      background: var(--_bk-nav-card-bg, var(--bk-nav-group-bg, transparent)); box-shadow: var(--_bk-nav-card-shadow, var(--bk-nav-group-shadow, none));
       border-radius: var(--bk-nav-item-radius, var(--bk-row-radius));
     }
     :host([nested][collapsible]) .tree { --_bk-nav-card-pad: 0px; --_bk-nav-card-inset: 0px; --_bk-nav-card-gap: 0px; --_bk-nav-card-bg: transparent; --_bk-nav-card-shadow: none; }
@@ -419,7 +418,7 @@ export class BkNavGroup extends LitElement {
     }
     .popup .drop-button .chevron { rotate: 0deg; }
     .popup .drop-button[aria-expanded="true"] .chevron { rotate: 180deg; }
-    .flyout .items { --_bk-nav-indent: 0px; --_bk-nav-card-bg: var(--bk-neutral-soft); --_bk-nav-card-shadow: none; }
+    .flyout .items { --_bk-nav-indent: 0px; --_bk-nav-card-shadow: none; }
     .flyout-title {
       display: flex; align-items: center; min-height: var(--bk-control-sm); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
       font-size: var(--bk-nav-group-label-font-size, var(--bk-group-label-size, var(--bk-text-xs))); font-weight: var(--bk-weight-semibold);

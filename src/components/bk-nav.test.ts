@@ -498,8 +498,29 @@ describe("bk-nav nested groups", () => {
     expect(Math.abs(box(sub, ".heading .chevron").left - box(one, ".icon").left)).toBeLessThan(1);
   });
 
-  it("a group of a tree is a card out of the box; a group inside it is a plain row", async () => {
+  it("a group of a tree is a plain menu group: no surface, its items under the first letter of its name", async () => {
     const nav = await mount(`<bk-nav><bk-nav-group label="Sessions" icon="monitor-heart">
+      <bk-nav-group label="Work" collapsible open>
+        <bk-nav-item href="#s1">One</bk-nav-item>
+      </bk-nav-group>
+    </bk-nav-group></bk-nav>`);
+    const work = nav.querySelector<BkNavGroup>('bk-nav-group[label="Work"]')!;
+    await work.updateComplete;
+    const group = getComputedStyle(work);
+    expect(group.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(group.boxShadow).toBe("none");
+    expect(group.paddingInlineStart).toBe("0px");
+    expect(group.marginInlineStart).toBe("0px");
+    const row = nav.querySelector('bk-nav-item[href="#s1"]')!;
+    // Its name is stronger than its items, and the text of an item starts under the first letter of the name.
+    expect(Number(getComputedStyle(heading(work)).fontWeight)).toBeGreaterThan(Number(getComputedStyle(row.shadowRoot!.querySelector(".link")!).fontWeight));
+    const nameStart = work.shadowRoot!.querySelector(".heading .text")!.getBoundingClientRect().left;
+    const itemStart = row.shadowRoot!.querySelector(".label")!.getBoundingClientRect().left;
+    expect(Math.abs(itemStart - nameStart)).toBeLessThan(1);
+  });
+
+  it("the tokens give a group of a tree the card back; a group inside it stays a plain row", async () => {
+    const nav = await mount(`<bk-nav style="--bk-nav-group-bg: var(--bk-surface); --bk-nav-group-shadow: var(--bk-layer-raised-shadow); --bk-nav-group-padding: var(--bk-row-spacing); --bk-nav-group-spacing: var(--bk-space-2)"><bk-nav-group label="Sessions" icon="monitor-heart">
       <bk-nav-group label="Work" collapsible open>
         <bk-nav-item href="#s1">One</bk-nav-item>
         <bk-nav-group label="Sub" collapsible open><bk-nav-item href="#s2">Two</bk-nav-item></bk-nav-group>
@@ -512,11 +533,10 @@ describe("bk-nav nested groups", () => {
     expect(card.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
     expect(parseFloat(card.paddingInlineStart)).toBeGreaterThan(0);
     expect(parseFloat(card.marginBlockEnd)).toBeGreaterThan(0);
-    // One radius for the card and its rows.
-    const row = nav.querySelector('bk-nav-item[href="#s1"]')!.shadowRoot!.querySelector(".link")!;
-    expect(card.borderTopLeftRadius).toBe(getComputedStyle(row).borderTopLeftRadius);
-    // Its name is stronger than its items.
-    expect(Number(getComputedStyle(heading(work)).fontWeight)).toBeGreaterThan(Number(getComputedStyle(row).fontWeight));
+    // The padding comes off the indent: the text of an item still starts under the first letter of the name.
+    const nameStart = work.shadowRoot!.querySelector(".heading .text")!.getBoundingClientRect().left;
+    const itemStart = nav.querySelector('bk-nav-item[href="#s1"]')!.shadowRoot!.querySelector(".label")!.getBoundingClientRect().left;
+    expect(Math.abs(itemStart - nameStart)).toBeLessThan(1);
     const plain = getComputedStyle(sub);
     expect(plain.backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(plain.paddingInlineStart).toBe("0px");

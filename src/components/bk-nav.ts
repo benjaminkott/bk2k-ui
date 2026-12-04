@@ -80,6 +80,11 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-group-label-letter-spacing - Group heading letter spacing (default normal).
  * @cssprop --bk-nav-group-indent - Indent of items under a group with an icon (default icon size + gap).
  * @cssprop --bk-nav-group-guide - Tree guide line and rail divider colour (default --bk-line).
+ * @cssprop --bk-nav-group-bg - Surface of a nested collapsible group (default transparent: a plain menu group).
+ * @cssprop --bk-nav-group-shadow - Shadow of a nested collapsible group (default none).
+ * @cssprop --bk-nav-group-padding - Padding around the rows of a nested collapsible group (default 0px). It comes off the indent of its rows.
+ * @cssprop --bk-nav-group-inset - Inset of a nested collapsible group from the start of the nav (default 0px). It comes off the indent of its rows.
+ * @cssprop --bk-nav-group-spacing - Space below an open nested collapsible group (default 0px).
  * @cssprop --bk-nav-count-bg - Count badge background (default --bk-count-bg).
  * @cssprop --bk-nav-count-fg - Count badge text colour (default --bk-count-fg).
  * @cssprop --bk-nav-count-current-bg - Count badge background on the current item (default --bk-surface).

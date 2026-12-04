@@ -224,10 +224,14 @@ export class BkNavItem extends LitElement {
       --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
     }
     button.link { box-sizing: border-box; inline-size: 100%; border: 0; background: transparent; text-align: start; cursor: pointer; }
+    /* The row tells its content the colour under it (a badge cuts its ring in it): the tint of hover or current over the
+       ground of the nav. */
+    .link { --bk-ground-tint: transparent; }
     @media (hover: hover) {
-      :host(:not([disabled])) .link:hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
+      :host(:not([disabled])) .link:hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); --bk-ground-tint: var(--_bk-interactive-hover); }
     }
     :host([current]) .link {
+      --bk-ground-tint: var(--bk-nav-item-current-bg, var(--bk-current-bg));
       background: var(--bk-nav-item-current-bg, var(--bk-current-bg));
       box-shadow: var(--bk-nav-item-current-shadow, none);
       color: var(--bk-nav-item-current-fg, var(--bk-current-fg));

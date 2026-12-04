@@ -2,6 +2,32 @@
 
 An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>"`.
 
+## 0.6.3
+
+### Changes that need a line in the app
+
+- **A nested group of `bk-nav` is a plain menu group.** A nested collapsible `bk-nav-group` has no surface, no shadow,
+  no padding and no inset: its semibold name with the chevron in front, its items under the first letter of the name.
+  Hover, current, drop and editing stay. The tokens `--bk-nav-group-bg`, `--bk-nav-group-shadow`,
+  `--bk-nav-group-padding`, `--bk-nav-group-inset` and `--bk-nav-group-spacing` give it a surface. These lines in the
+  bridge file of an app bring the card look of 0.6.2 back:
+
+  ```css
+  --bk-nav-group-bg: var(--bk-surface);
+  --bk-nav-group-shadow: var(--bk-layer-raised-shadow);
+  --bk-nav-group-padding: var(--bk-row-spacing);
+  --bk-nav-group-inset: var(--bk-nav-item-icon-size, var(--bk-icon-sm));
+  --bk-nav-group-spacing: var(--bk-space-2);
+  ```
+
+### New
+
+- **The colour under a nav row**: `bk-nav-item` sets `--bk-ground-tint` to the colour of hover or current. `bk-badge`
+  draws its plate and its ring in the colour under it (`--bk-ground-tint` over `--bk-ground`), so a status dot over a
+  logo cuts cleanly into it in each state of the row, on a card and on a toned card. An app needs no `--bk-badge-bg`
+  or `--bk-badge-ring` for this.
+- `--bk-ring-separator-width`: the width of the separating ring (2px).
+
 ## 0.6.2
 
 ### Changes that need a line in the app

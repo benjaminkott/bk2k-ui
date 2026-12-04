@@ -5,8 +5,9 @@ import { base } from "../internal/styles.js";
 
 /**
  * A visual with a small badge on its bottom end corner: the owner on a project's logo, the app on
- * a file icon, a flag on an avatar. Layout only: the badge sits on a small plate in the colour of
- * the layer, so it stays apart from the visual.
+ * a file icon, a flag on an avatar. Layout only: the badge sits on a small plate in the colour under it, so it stays
+ * apart from the visual. The plate and its ring take the ground (`--bk-ground`) with its tint (`--bk-ground-tint`) on
+ * top: on a card, a toned card, and in a nav row under hover or current, the badge cuts cleanly into the visual.
  *
  * ```html
  * <bk-badge>
@@ -25,8 +26,8 @@ import { base } from "../internal/styles.js";
  * @csspart badge - The plate of the badge.
  * @cssprop --bk-badge-offset-inline - How far the badge reaches past the end edge of the visual (default --bk-space-1-5).
  * @cssprop --bk-badge-offset-block - How far the badge reaches past the bottom edge of the visual (default --bk-space-1).
- * @cssprop --bk-badge-bg - Plate behind the badge, any background value (default --bk-layer-raised-bg).
- * @cssprop --bk-badge-ring - Ring around the plate, any box-shadow (default --bk-ring-separator).
+ * @cssprop --bk-badge-bg - Plate behind the badge, any background value (default the tint of the ground over the ground: --bk-ground-tint over --bk-ground).
+ * @cssprop --bk-badge-ring - Ring around the plate, any box-shadow (default a ring of the width of --bk-ring-separator in the colour of the plate).
  * @cssprop --bk-badge-radius - Corner radius of the plate (default --bk-radius-sm).
  *
  * @tag bk-badge
@@ -42,8 +43,11 @@ export class BkBadge extends LitElement {
     .badge {
       position: absolute; inset-inline-end: 0; bottom: calc(-1 * var(--bk-badge-offset-block, var(--bk-space-1)));
       display: inline-flex; border-radius: var(--bk-badge-radius, var(--bk-radius-sm));
-      background: var(--bk-badge-bg, var(--bk-layer-raised-bg));
-      box-shadow: var(--bk-badge-ring, var(--bk-ring-separator));
+      /* The colour under the badge: the tint over the ground, as a gradient over a colour and as two stacked rings. */
+      --_bk-badge-ground: var(--bk-ground, var(--bk-layer-raised-bg));
+      --_bk-badge-tint: var(--bk-ground-tint, transparent);
+      background: var(--bk-badge-bg, linear-gradient(var(--_bk-badge-tint), var(--_bk-badge-tint)) var(--_bk-badge-ground));
+      box-shadow: var(--bk-badge-ring, 0 0 0 var(--bk-ring-separator-width) var(--_bk-badge-tint), 0 0 0 var(--bk-ring-separator-width) var(--_bk-badge-ground));
     }
     .badge[hidden] { display: none; }
     @media (forced-colors: active) { .badge { box-shadow: none; outline: var(--bk-border-width) solid Canvas; } }

@@ -152,6 +152,28 @@ export const Nested: Story = {
 };
 
 /**
+ * A nested group is a plain menu group out of the box. The tokens `--bk-nav-group-bg`, `-shadow`, `-padding`, `-inset`
+ * and `-spacing` give it a surface; its padding and inset come off the indent, so the items stay under its name. These
+ * values bring the card look of 0.6.2 back.
+ */
+export const NestedWithASurface: Story = {
+  name: "Nested groups with a surface",
+  render: (a) => frame(html`<bk-nav label="Projects" ?collapsed=${a.collapsed} style="--bk-nav-group-bg: var(--bk-surface); --bk-nav-group-shadow: var(--bk-layer-raised-shadow); --bk-nav-group-padding: var(--bk-row-spacing); --bk-nav-group-inset: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); --bk-nav-group-spacing: var(--bk-space-2)">
+    <bk-nav-item href="#" icon="home">Home</bk-nav-item>
+    <bk-nav-group label="Projects" icon="folder" href="#" count="2">
+      <bk-nav-group label="Website" href="#" collapsible open current>
+        <bk-nav-item href="#"><bk-status-dot slot="start" tone="attention" label="Needs review"></bk-status-dot>Landing page</bk-nav-item>
+        <bk-nav-item href="#"><bk-status-dot slot="start" tone="success" label="Done"></bk-status-dot>Pricing</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-group label="Mobile app" href="#" collapsible>
+        <bk-nav-item href="#"><bk-status-dot slot="start" tone="attention" label="Needs review"></bk-status-dot>Sign-in</bk-nav-item>
+      </bk-nav-group>
+    </bk-nav-group>
+    <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
+  </bk-nav>`, a.collapsed),
+};
+
+/**
  * Rename in place: `editing` makes the heading plain content, so a `<bk-input-inline editing>` in the
  * `label` slot is a field there; the chevron and the items stay. Enter saves, Esc cancels.
  */
