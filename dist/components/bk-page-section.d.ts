@@ -1,0 +1,221 @@
+import { LitElement, type PropertyValues } from "lit";
+export type PageSectionWidth = "narrow" | "default" | "wide" | "full";
+export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent-3";
+export type PageSectionSize = "sm" | "md" | "lg";
+/**
+ * A band of a page: it runs edge to edge (background, a line above it) and holds its content in one
+ * of the shared widths.
+ *
+ * Pages are sections one after another: a hero, a feature row, a page head on its own background;
+ * the footer of `<bk-shell-app>` is sections too (links, legal row).
+ *
+ * ```html
+ * <bk-page-section width="wide" layer="sunken">…hero…</bk-page-section>
+ * <bk-page-section>…content in the page width…</bk-page-section>
+ * ```
+ *
+ * The widths are global tokens, so sections of the same width line up with each other on every
+ * page; a section that is wider or narrower says so with `width`. In the footer of
+ * `<bk-shell-app>` every section gets the footer's line and spacing.
+ *
+ * A section can have a head over its content: an eyebrow, a heading and a lead text, with actions
+ * at the end of the row. The head keeps a readable line length and stands off from the content.
+ *
+ * ```html
+ * <bk-page-section heading="Everything between a push and production." description="One pipeline for the whole way.">
+ *   <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Features</bk-text>
+ *   <bk-link slot="actions" href="/features">All features</bk-link>
+ *   <bk-grid>…</bk-grid>
+ * </bk-page-section>
+ * ```
+ *
+ * `size` sets the space above and below the content. `md` (default) is the section space
+ * (`--bk-space-section`, the knob `--bk-section-scale` scales it). `sm` is a short band: a legal row
+ * of a footer, a row of logos, results under a filter bar. `lg` is a larger band.
+ *
+ * ```html
+ * <bk-page-section size="sm">…a row of logos…</bk-page-section>
+ * ```
+ *
+ * Sections in a row on the same background (the same `layer`, or the same `band` and `variant`)
+ * read as one area: the second one has no space above, so the space between them is one section
+ * space. A section after a `<bk-page-hero>` without a `--bk-page-hero-bg` joins the hero in the same
+ * way. A joined section with a head keeps a clear space above the head
+ * (`--bk-page-section-joined-space`), so two topics on one background stay apart. A section with the `hidden`
+ * attribute (a view that the app switched off) does not count: the section after it joins the one before it. Only the
+ * attribute counts; a section that CSS hides (`display: none`) still joins. A `sticky`
+ * section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
+ * `--bk-page-section-padding-block` (its own, or one that a container sets, like the footer of
+ * `<bk-shell-app>`), stands apart: a flush picture keeps the full space on both sides.
+ *
+ * `band` makes the section a band in a colour of the palette (see applyPalette): the section
+ * becomes a scope, and everything in it (text, cards, buttons, fields) takes colours that read on
+ * the band, in both themes.
+ *
+ * - `ink`: a dark band in the ink colour (the dark page). `canvas`: a light band (the light page).
+ * - `accent`, `accent-2`, `accent-3`: a deep band in that colour (`variant="solid"`, the default),
+ *   or a tint of it that follows the theme (`variant="soft"`: pale in light, dark in dark). `ink`
+ *   takes `variant="soft"` too: a tint of the ink.
+ *
+ * ```html
+ * <bk-page-section band="ink">…a dark band…</bk-page-section>
+ * <bk-page-section band="accent-2" variant="soft">…a pale band…</bk-page-section>
+ * ```
+ *
+ * The `breadcrumbs` slot puts the trail of the page at the top of the section. The trail always
+ * sits in the page width with the same space above it, whatever the width and the padding of the
+ * section, so it has the same place on every page. Give it to the first section of a page.
+ *
+ * `sticky` keeps the section at the top while the page scrolls under it, right below the header
+ * of `<bk-shell-app>`: a band of tabs or a toolbar for the page. It gets an opaque background in the
+ * colour of the page (`--bk-app-bg`; with `layer`, the layer's), a line below and less space above and below.
+ *
+ * An `aside` stands beside the content and stays in view while the content scrolls past: the
+ * parts of an article, filters of a long list. The content keeps the section's width; the aside
+ * comes on top of it, at the start (`aside-position="end"`: at the end, for example a table of
+ * contents beside a docs article). Where both do not fit side by side, the aside goes above the
+ * content and does not stick.
+ *
+ * ```html
+ * <bk-page-section width="narrow">
+ *   <bk-nav-toc slot="aside" for="text"></bk-nav-toc>
+ *   <bk-prose id="text">…</bk-prose>
+ * </bk-page-section>
+ * ```
+ *
+ * @slot - The content, in the section's width.
+ * @slot breadcrumbs - The trail of the page (`<bk-breadcrumbs>`), at the top, in the page width.
+ * @slot aside - Content beside the content, at the start or at the end (`aside-position`); it sticks while the page scrolls.
+ * @slot eyebrow - Small content above the heading (a `<bk-text variant="eyebrow">`, a `<bk-chip>`).
+ * @slot heading - Inline content of the heading, instead of the `heading` attribute.
+ * @slot description - Rich lead text, instead of the `description` attribute.
+ * @slot actions - Links or buttons at the end of the head row.
+ * @csspart inner - The box in the section's width.
+ * @csspart head - The head: titles and actions.
+ * @csspart heading - The heading.
+ * @csspart description - The lead text.
+ * @csspart actions - Wrapper of the actions.
+ * @csspart aside - The column of the aside.
+ * @csspart breadcrumbs - The box of the trail.
+ * @cssprop --bk-page-section-bg - Background (default transparent; `layer` sets the layer's; `sticky`: opaque, --bk-app-bg or the layer's).
+ * @cssprop --bk-page-section-border - Line above the section, a border value (default none; in the app shell footer the footer line).
+ * @cssprop --bk-page-section-padding-block - Space above and below the content, for every size (default: the token of the size; `sticky`: --bk-space-2).
+ * @cssprop --bk-page-section-padding-block-sm - Space above and below the content of `size="sm"` (default --bk-space-6).
+ * @cssprop --bk-page-section-padding-block-md - Space above and below the content of `size="md"` (default --bk-space-section).
+ * @cssprop --bk-page-section-padding-block-lg - Space above and below the content of `size="lg"` (default 1.5 × --bk-space-section).
+ * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default 1.5 × --bk-page-section-gap).
+ * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
+ * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
+ * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
+ * @cssprop --bk-page-section-measure - Longest line of the head (default --bk-measure-prose).
+ * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
+ * @cssprop --bk-page-section-heading-weight - Heading weight (default --bk-weight-heading).
+ * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). With `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash` and `-track`. See "Look of an app" in BUILDING.md.
+ * @cssprop --bk-page-section-description-fg - Colour of the lead text (default --bk-text-muted).
+ * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
+ * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).
+ * @cssprop --bk-page-section-aside-top - Space above the aside while it sticks (default --bk-space-6, below the app shell header).
+ * @cssprop --bk-page-section-breadcrumbs-top - Space above the trail (default --bk-space-6).
+ * @cssprop --bk-page-section-breadcrumbs-gap - Space between the trail and the content (default --bk-space-8).
+ * @cssprop --bk-page-section-band-lightness - Lightness (OKLCH L) of a solid accent band (default 0.4; the text in it keeps its contrast up to 0.45).
+ * @cssprop --bk-page-section-band-soft-lightness - Lightness of a soft band in the light theme (default 0.95).
+ * @cssprop --bk-page-section-band-soft-dark-lightness - Lightness of a soft band in the dark theme (default 0.22).
+ * @cssprop --bk-page-section-band-soft-chroma - Share of the colour's chroma in a soft band, in both themes (default 0.2).
+ * @cssprop --bk-page-section-padding-inline - Space beside the content, inside the width (default --bk-space-6).
+ * @cssprop --bk-page-section-width-narrow - Content width of `narrow` (default --bk-width-narrow).
+ * @cssprop --bk-page-section-width-default - Content width of `default` (default --bk-width-page).
+ * @cssprop --bk-page-section-width-wide - Content width of `wide` (default --bk-width-wide).
+ *
+ * @tag bk-page-section
+ * @a11y The heading is a `heading` of `level` (default 2), also with rich markup in the `heading` slot.
+ */
+export declare class BkPageSection extends LitElement {
+    static properties: {
+        width: {
+            reflect: boolean;
+        };
+        layer: {
+            reflect: boolean;
+        };
+        band: {
+            reflect: boolean;
+        };
+        variant: {
+            reflect: boolean;
+        };
+        sticky: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        size: {
+            reflect: boolean;
+        };
+        asidePosition: {
+            attribute: string;
+            reflect: boolean;
+        };
+        heading: {};
+        level: {
+            type: NumberConstructor;
+            reflect: boolean;
+        };
+        description: {};
+    };
+    /** Width of the content: `narrow` (reading), `default` (the page), `wide`, `full` (edge to edge). */
+    width: PageSectionWidth;
+    /** Background from an elevation layer; unset: transparent, the page shows through. */
+    layer: "base" | "sunken" | "raised" | undefined;
+    /** A band in a colour of the palette; the section becomes a scope (see the description). */
+    band: PageSectionBand | undefined;
+    /** With `band`: `solid` (default, deep) or `soft` (a pale tint). */
+    variant: "solid" | "soft";
+    /** Stays at the top (below the app shell header) while the page scrolls. */
+    sticky: boolean;
+    /** Space above and below the content: `sm` (a short band), `md` (default, the section space), `lg`. */
+    size: PageSectionSize;
+    /** Side of the aside: `start` (default) or `end`. Where both do not fit, the aside goes above the content. */
+    asidePosition: "start" | "end";
+    /** Plain-text heading of the head (the `heading` slot takes rich inline content instead). */
+    heading: string;
+    /** Heading level (default 2). */
+    level: 1 | 2 | 3 | 4 | 5 | 6;
+    /** Lead text under the heading. */
+    description: string;
+    private slots;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    /** The section is a scope while it is a band, so the section derives the colours of the band in it. */
+    private scoped;
+    /**
+     * The band before it on the same background (`sm`, `md`, `lg` of a section, or `hero`), or null:
+     * no space above (see `.joined`).
+     */
+    private joined;
+    /** The next section when this one connected: it compares its background with this one's again. */
+    private nextSection;
+    /**
+     * What the background of the section depends on, or null when it stands apart (sticky, an own
+     * background or line). Sections with the same key in a row read as one area.
+     */
+    private get surfaceKey();
+    private static key;
+    /** The key of a `bk-page-hero`: the page background, or null with a background of its own. */
+    private static heroKey;
+    /** The next band that shows: a hidden one (a view that the app switched off) does not join. */
+    private static sectionAfter;
+    static get observedAttributes(): string[];
+    attributeChangedCallback(name: string, old: string | null, value: string | null): void;
+    connectedCallback(): void;
+    disconnectedCallback(): void;
+    protected updated(): void;
+    /** The kind of the band before it when it has the same background (see `joined`), else null. */
+    private joinsPrevious;
+    protected willUpdate(changed: PropertyValues<this>): void;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-page-section": BkPageSection;
+    }
+}
+//# sourceMappingURL=bk-page-section.d.ts.map

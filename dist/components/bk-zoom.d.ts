@@ -1,0 +1,154 @@
+import { LitElement, type PropertyValues } from "lit";
+import "./bk-button.js";
+import "./bk-input-slider.js";
+import "../icons/set/zoom-in.js";
+import "../icons/set/zoom-out.js";
+/**
+ * A zoom control: a button to zoom out, a slider, a button to zoom in and the zoom level in percent.
+ * It controls the zoom of a view that the app draws: a map, a canvas, a document, a picture.
+ *
+ * ```html
+ * <bk-zoom value="1" min="0.25" max="4"></bk-zoom>
+ * <bk-zoom orientation="vertical"></bk-zoom>
+ * ```
+ *
+ * **The value** is a factor: `1` is 100 %. The slider moves in `step`, counted from `min`. The buttons go to the next multiple of
+ * `increment` (from 1.1 the zoom-in button goes to 1.25, not to 1.35). The component clamps the value to
+ * `min` and `max`. At a limit, the button for that direction is off but stays focusable and says why.
+ *
+ * **Orientation.** `horizontal` (default) puts the controls in a row: zoom out, slider, zoom in, level.
+ * `vertical` puts them in a column, as on a map: zoom in at the top, the slider (low at the bottom), zoom out
+ * and the level at the bottom.
+ *
+ * **Compact.** `variant="compact"` leaves the slider out: zoom out, the level and zoom in, for a small floating bar over a
+ * picture. The level then is a polite live region. The `end` slot takes more controls after them, for example a button
+ * that fits the picture.
+ *
+ * The control has no surface. Over a map or a canvas, put it in a `<bk-toolbar variant="floating">` or in a
+ * container. The app applies the zoom in `input` (live, while the user drags) or in `change`.
+ *
+ * i18n keys: `zoom` (the name of the group), `zoomIn`, `zoomOut`, `zoomLevel` (the name of the slider),
+ * `zoomAtMax`, `zoomAtMin`.
+ *
+ * @csspart base - The row or column of the controls.
+ * @csspart zoom-in - The button that zooms in.
+ * @csspart zoom-out - The button that zooms out.
+ * @csspart slider - The `bk-input-slider`.
+ * @csspart value - The zoom level in percent.
+ * @slot end - More controls after the zoom controls, for example a "Fit" button.
+ * @cssprop --bk-zoom-gap - Space between the controls (default --bk-space-1).
+ * @cssprop --bk-zoom-length - Length of the slider (default 4 × the control height of `size`).
+ * @cssprop --bk-zoom-value-color - Colour of the zoom level (default --bk-text-muted).
+ * @cssprop --bk-zoom-value-size - Font size of the zoom level (default --bk-type-small).
+ * @cssprop --bk-zoom-value-min-width - Smallest width of the zoom level, so that the row does not jump (default 5ch).
+ * @fires input - While the value changes: on a drag of the slider, on a key, on a button.
+ * @fires change - When a change is committed: on release of a drag, on a key, on a button.
+ *
+ * @keyboard Tab - Move between the zoom-out button, the slider and the zoom-in button.
+ * @keyboard ↓, ↑ - On the slider: zoom out or in by `step`.
+ * @keyboard ←, → - On the slider: zoom out or in by `step`; the arrows follow the writing direction in a row.
+ * @keyboard PageDown, PageUp - On the slider: zoom out or in by 10% of the range.
+ * @keyboard Home, End - On the slider: go to `min` or `max`.
+ * @keyboard Enter, Space - On a button: zoom out or in by `increment`.
+ * @a11y The host is a `group` named by `label` (default i18n `zoom`). The slider is an APG slider named by i18n `zoomLevel`; its value text is the level in percent. The buttons have the names `zoomOut` and `zoomIn`. The printed level is hidden from assistive technology: the slider announces it. With `variant="compact"` (no slider) the level is a polite live region.
+ * @tag bk-zoom
+ */
+export declare class BkZoom extends LitElement {
+    static shadowRootOptions: {
+        clonable?: boolean;
+        customElementRegistry?: CustomElementRegistry | null;
+        mode: ShadowRootMode;
+        serializable?: boolean;
+        slotAssignment?: SlotAssignmentMode;
+        delegatesFocus: boolean;
+    };
+    static properties: {
+        value: {
+            type: NumberConstructor;
+        };
+        min: {
+            type: NumberConstructor;
+        };
+        max: {
+            type: NumberConstructor;
+        };
+        step: {
+            type: NumberConstructor;
+        };
+        increment: {
+            type: NumberConstructor;
+        };
+        orientation: {
+            reflect: boolean;
+        };
+        variant: {
+            reflect: boolean;
+        };
+        size: {
+            reflect: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        label: {};
+        zoomInLabel: {
+            attribute: string;
+        };
+        zoomOutLabel: {
+            attribute: string;
+        };
+    };
+    /** The zoom as a factor: `1` (default) is 100 %. Clamped to `min` and `max`. */
+    value: number;
+    /** The smallest zoom (default 0.25). */
+    min: number;
+    /** The largest zoom (default 4). */
+    max: number;
+    /** Granularity of the slider and its keys (default 0.05). */
+    step: number;
+    /** The buttons go to the next multiple of this value (default 0.25). */
+    increment: number;
+    /** `horizontal` (default): a row. `vertical`: a column with zoom in at the top. */
+    orientation: "horizontal" | "vertical";
+    /** `default`: buttons, slider and level. `compact`: zoom out, the level and zoom in, without a slider. */
+    variant: "default" | "compact";
+    /** Size of the buttons and the slider: `sm`, `md` (default), `lg`. */
+    size: "sm" | "md" | "lg";
+    /** Turns all controls off. */
+    disabled: boolean;
+    /** Accessible name of the group (default from i18n `zoom`). */
+    label: string | undefined;
+    /** Accessible name of the zoom-in button (default from i18n `zoomIn`). */
+    zoomInLabel: string | undefined;
+    /** Accessible name of the zoom-out button (default from i18n `zoomOut`). */
+    zoomOutLabel: string | undefined;
+    private i18n;
+    private internals;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    private get lo();
+    private get hi();
+    private clamp;
+    willUpdate(changed: PropertyValues): void;
+    /** The zoom level as text, in percent, formatted for the locale. */
+    get valueText(): string;
+    /** Zooms in to the next multiple of `increment`, like a press on the zoom-in button; fires no events. */
+    zoomIn(): void;
+    /** Zooms out to the next multiple of `increment`, like a press on the zoom-out button; fires no events. */
+    zoomOut(): void;
+    /** Sets the zoom to `1` (100 %); fires no events. */
+    reset(): void;
+    /** The next multiple of `increment` in the direction `dir`. */
+    private next;
+    private press;
+    /** The slider's own events stop here; the zoom sends its own. */
+    private onSlider;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-zoom": BkZoom;
+    }
+}
+//# sourceMappingURL=bk-zoom.d.ts.map

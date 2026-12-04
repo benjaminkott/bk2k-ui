@@ -1,0 +1,147 @@
+import { LitElement, css, html, nothing } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
+import { SlotController } from "../internal/slots.js";
+import { base } from "../internal/styles.js";
+import "./bk-button.js";
+import "./bk-icon.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/block.js";
+import "../icons/set/check-circle.js";
+import "../icons/set/front-hand.js";
+import "../icons/set/info.js";
+import "../icons/set/warning.js";
+/**
+ * A request of an agent in the thread: it wants to run something and waits for the user to allow
+ * or deny it. The request stays in the conversation, so the user can read what came before, and
+ * the decision stays there too ("You approved").
+ *
+ * ```html
+ * <bk-message author="Assistant">
+ *   <bk-message-approval heading="Run a command">
+ *     <bk-code>rm -rf dist/</bk-code>
+ *   </bk-message-approval>
+ * </bk-message>
+ * ```
+ *
+ * - The built-in buttons "Allow" and "Deny" (i18n `approvalAllow`, `approvalDeny`; `allow-label`,
+ *   `deny-label`) call `decide()`. The `actions` slot replaces them: a slotted button with
+ *   `data-decision="allow"` or `data-decision="deny"` decides on click, other buttons do what the
+ *   app wants (call `decide()` yourself).
+ * - `decide(approved)` fires a cancelable `decide` with `{ approved }`. Not cancelled, `outcome`
+ *   becomes `approved` or `denied`: the actions go, and a line "You approved" or "You denied"
+ *   stays (i18n `approvalApproved`, `approvalDenied`; `outcome-text` replaces it). Set
+ *   `outcome` to show a decision that was made earlier or elsewhere.
+ * - `tone`: `attention` (default: something waits for the user), `warning` or `danger` for a
+ *   risky action, `info`, `neutral`. The whole border and the tint show the tone.
+ * - It is a `group` named by the heading. It does not take focus: the message list announces it as
+ *   a new message, and the user goes to it with Tab. There is no timeout.
+ *
+ * A small container: a tinted box with a border in a message.
+ *
+ * @slot - The detail of the request: what runs, with which input.
+ * @slot actions - Buttons instead of the built-in Allow and Deny.
+ * @csspart base - The box.
+ * @csspart heading - The heading.
+ * @csspart actions - The row of buttons.
+ * @csspart outcome - The line of the decision.
+ * @cssprop --bk-message-approval-bg - Background (default the soft colour of the tone).
+ * @cssprop --bk-message-approval-border - Border colour (default the solid colour of the tone).
+ * @cssprop --bk-message-approval-radius - Corner radius (default --bk-radius-container, else --bk-radius-md).
+ * @cssprop --bk-message-approval-padding - Padding (default --bk-space-3).
+ * @cssprop --bk-message-approval-gap - Space between heading, detail and actions (default --bk-space-2).
+ * @cssprop --bk-message-approval-outcome-fg - Colour of the line of the decision (default --bk-text-muted).
+ * @fires decide - The user allowed or denied; `detail.approved`. Cancelable: cancelled, nothing is decided. Bubbles.
+ *
+ * @tag bk-message-approval
+ * @a11y The approval is a `group` that its `heading` names. With `level` the heading is a `heading` of that level, else a paragraph.
+ */
+export class BkMessageApproval extends LitElement {
+    static properties = {
+        heading: {},
+        level: { type: Number },
+        tone: { reflect: true },
+        outcome: { reflect: true },
+        outcomeText: { attribute: "outcome-text" },
+        allowLabel: { attribute: "allow-label" },
+        denyLabel: { attribute: "deny-label" },
+    };
+    i18n = new LocalizeController(this);
+    slots = new SlotController(this);
+    internals = this.attachInternals();
+    constructor() {
+        super();
+        this.heading = "";
+        this.tone = "attention";
+        this.internals.role = "group";
+    }
+    /** Allows (`true`) or denies (`false`) as the user would: fires `decide`, then sets `outcome`. Returns false if cancelled. */
+    decide(approved) {
+        if (this.outcome)
+            return false;
+        if (!emitDetail(this, "decide", { approved }, true))
+            return false;
+        this.outcome = approved ? "approved" : "denied";
+        return true;
+    }
+    static styles = [base, css `
+    :host {
+      display: block; min-width: 0;
+      --_bk-appr-soft: var(--bk-attention-soft); --_bk-appr-solid: var(--bk-attention-solid); --_bk-appr-text: var(--bk-attention-text);
+    }
+    :host([tone="warning"]) { --_bk-appr-soft: var(--bk-warning-soft); --_bk-appr-solid: var(--bk-warning-solid); --_bk-appr-text: var(--bk-warning-text); }
+    :host([tone="danger"]) { --_bk-appr-soft: var(--bk-danger-soft); --_bk-appr-solid: var(--bk-danger-solid); --_bk-appr-text: var(--bk-danger-text); }
+    :host([tone="info"]) { --_bk-appr-soft: var(--bk-info-soft); --_bk-appr-solid: var(--bk-info-solid); --_bk-appr-text: var(--bk-info-text); }
+    :host([tone="neutral"]) { --_bk-appr-soft: var(--bk-layer-sunken-bg); --_bk-appr-solid: var(--bk-line-strong); --_bk-appr-text: var(--bk-text-muted); }
+    /* Decided: the request steps back, the tone stays in the border only. */
+    :host([outcome]) { --_bk-appr-soft: transparent; --_bk-appr-solid: var(--bk-line); }
+    .base {
+      display: grid; gap: var(--bk-message-approval-gap, var(--bk-space-2)); grid-template-columns: minmax(0, 1fr);
+      padding: var(--bk-message-approval-padding, var(--bk-space-3));
+      background: var(--bk-message-approval-bg, var(--_bk-appr-soft));
+      border: var(--bk-border-width) solid var(--bk-message-approval-border, var(--_bk-appr-solid));
+      border-radius: var(--bk-message-approval-radius, var(--bk-radius-container, var(--bk-radius-md)));
+    }
+    .heading { display: flex; align-items: center; gap: var(--bk-space-1-5); margin: 0; font-size: inherit; font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-heading); }
+    .heading bk-icon { flex: none; --bk-icon-size: var(--bk-icon-md); color: var(--_bk-appr-text); }
+    .detail { min-width: 0; }
+    .detail[hidden] { display: none; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
+    .outcome { margin: 0; display: flex; align-items: center; gap: var(--bk-space-1); font-size: var(--bk-type-small); color: var(--bk-message-approval-outcome-fg, var(--bk-text-muted)); }
+    .outcome bk-icon { --bk-icon-size: var(--bk-icon-sm); }
+    @media (forced-colors: active) { .base { border-color: CanvasText; } }
+  `];
+    willUpdate(changed) {
+        if (changed.has("heading"))
+            this.internals.ariaLabel = this.heading || null;
+    }
+    onActionsClick(e) {
+        const el = e.target.closest?.("[data-decision]");
+        if (!el || el.disabled)
+            return;
+        const d = el.getAttribute("data-decision");
+        if (d === "allow" || d === "deny")
+            this.decide(d === "allow");
+    }
+    render() {
+        const heading = this.heading
+            ? this.level
+                ? html `<div class="heading" part="heading" role="heading" aria-level=${this.level}><bk-icon name="front-hand"></bk-icon>${this.heading}</div>`
+                : html `<p class="heading" part="heading"><bk-icon name="front-hand"></bk-icon>${this.heading}</p>`
+            : nothing;
+        const approved = this.outcome === "approved";
+        return html `<div class="base" part="base">
+      ${heading}
+      <div class="detail" ?hidden=${!this.slots.has("")}><slot></slot></div>
+      ${this.outcome
+            ? html `<p class="outcome" part="outcome"><bk-icon name=${approved ? "check-circle" : "block"}></bk-icon>${this.outcomeText || this.i18n.t(approved ? "approvalApproved" : "approvalDenied")}</p>`
+            : html `<div class="actions" part="actions" @click=${this.onActionsClick}><slot name="actions">
+            <bk-button variant="solid" tone="accent" size="sm" data-decision="allow">${this.allowLabel || this.i18n.t("approvalAllow")}</bk-button>
+            <bk-button size="sm" data-decision="deny">${this.denyLabel || this.i18n.t("approvalDeny")}</bk-button>
+          </slot></div>`}
+    </div>`;
+    }
+}
+define("bk-message-approval", BkMessageApproval);
+//# sourceMappingURL=bk-message-approval.js.map

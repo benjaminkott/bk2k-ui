@@ -1,0 +1,112 @@
+import { LitElement, css, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+import { getIcon, onIconsChanged } from "../icons/registry.js";
+/**
+ * An SVG icon from the icon registry. It is 1em by default, so it follows the surrounding font
+ * size, and it draws in `currentColor`.
+ *
+ * `tone` gives it the text colour of a meaning (a check in `success`, an error in `danger`);
+ * `muted` makes it quiet like secondary text. Without them it takes the colour of the text around it.
+ *
+ * Decorative by default (hidden from assistive tech); give it a `label` when it carries meaning on
+ * its own.
+ *
+ * @cssprop --bk-icon-size - Width and height (default 1em).
+ * @cssprop --bk-icon-color - Colour (default from `tone` and `muted`, else the colour of the text around it).
+ * @csspart svg - The rendered svg element.
+ *
+ * @tag bk-icon
+ * @a11y Decoration by default: hidden from assistive technology. With `label` the icon is an image with that name.
+ */
+export class BkIcon extends LitElement {
+    static properties = {
+        name: { reflect: true },
+        label: {},
+        size: { reflect: true },
+        tone: { reflect: true },
+        muted: { type: Boolean, reflect: true },
+    };
+    off;
+    constructor() {
+        super();
+        this.name = "";
+        this.label = "";
+        this.muted = false;
+    }
+    static styles = [base, css `
+    :host {
+      display: inline-flex; flex: none; vertical-align: middle;
+      width: var(--bk-icon-size, 1em); height: var(--bk-icon-size, 1em);
+      /* currentColor on color is the colour of the text around it. */
+      --_bk-icon-c: currentColor; color: var(--bk-icon-color, var(--_bk-icon-c));
+    }
+    :host([muted]) { --_bk-icon-c: var(--bk-text-muted); }
+    :host([tone="neutral"]) { --_bk-icon-c: var(--bk-text); }
+    :host([tone="accent"]) { --_bk-icon-c: var(--bk-accent-text); }
+    :host([tone="info"]) { --_bk-icon-c: var(--bk-info-text); }
+    :host([tone="success"]) { --_bk-icon-c: var(--bk-success-text); }
+    :host([tone="warning"]) { --_bk-icon-c: var(--bk-warning-text); }
+    :host([tone="danger"]) { --_bk-icon-c: var(--bk-danger-text); }
+    :host([tone="attention"]) { --_bk-icon-c: var(--bk-attention-text); }
+    :host([size="sm"]) { --bk-icon-size: var(--bk-icon-sm); }
+    :host([size="md"]) { --bk-icon-size: var(--bk-icon-md); }
+    :host([size="lg"]) { --bk-icon-size: var(--bk-icon-lg); }
+    svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+  `];
+    willUpdate(changed) {
+        // This code sets the host ARIA (once per change), never during render.
+        if (!changed.has("label"))
+            return;
+        if (this.label) {
+            this.setAttribute("role", "img");
+            this.setAttribute("aria-label", this.label);
+            this.removeAttribute("aria-hidden");
+        }
+        else {
+            this.removeAttribute("role");
+            this.removeAttribute("aria-label");
+            this.setAttribute("aria-hidden", "true");
+        }
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        this.off = onIconsChanged(() => this.requestUpdate());
+    }
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this.off?.();
+    }
+    render() {
+        const tpl = template(this.name);
+        if (!tpl && this.name && !warned.has(this.name)) {
+            // Once per name: a page with many unknown icons says each one once.
+            warned.add(this.name);
+            console.warn(`<bk-icon>: unknown icon "${this.name}". Import it (import "@bk2k/ui/icons/${this.name}.js"), import the whole set (import "@bk2k/ui/icons/core.js"), or register it with registerIcons().`);
+        }
+        return tpl ?? nothing;
+    }
+}
+/** The names that a `<bk-icon>` asked for and did not find. */
+const warned = new Set();
+/**
+ * One Lit template per icon SVG string, shared by every `<bk-icon>` showing it. Lit caches parsed
+ * templates by their strings array, so Lit parses the SVG once per page instead of once per icon
+ * (unsafeSVG would build a fresh template for each instance).
+ */
+const templates = new Map();
+function template(name) {
+    const svg = getIcon(name);
+    if (!svg)
+        return undefined;
+    let tpl = templates.get(svg);
+    if (!tpl) {
+        const markup = svg.replace("<svg", '<svg part="svg" aria-hidden="true" focusable="false"');
+        const strings = Object.assign([markup], { raw: [markup] });
+        tpl = { ["_$litType$"]: 1, strings, values: [] };
+        templates.set(svg, tpl);
+    }
+    return tpl;
+}
+define("bk-icon", BkIcon);
+//# sourceMappingURL=bk-icon.js.map
