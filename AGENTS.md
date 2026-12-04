@@ -366,6 +366,8 @@ it reads:
   tests and build, and it checks that each file that `package.json` exports is in the release.
 - A change that an app needs is done when it is released and the app holds the new tag.
 - Do not update an app, and do not propose it. The owner moves the apps to a new tag.
+- Each release has a section in CHANGELOG.md: the changes that need a line in an app first, then the new things,
+  the fixes and the smaller things. Write it before the release; the package ships it.
 - Do not move or delete a tag that is released. Make a new version.
 - A release raises the patch version (`0.5.0` → `0.5.1`). Raise the minor version only for an
   essential change, for example a new concept or a change of the structure of the library. New

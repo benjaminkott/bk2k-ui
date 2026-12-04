@@ -1,0 +1,51 @@
+# Changes of @bk2k/ui
+
+An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>"`.
+
+## 0.6.0
+
+### Changes that need a line in the app
+
+- **Icons load where an app names them.** Each element brings the icons that it draws itself. An icon that your
+  markup names (`<bk-button icon="home">`) needs its import: `import "@bk2k/ui/icons/home.js"`, or the whole set with
+  `import "@bk2k/ui/icons/core.js"`. A missing icon logs a warning with the line to add.
+- **German loads where an app needs it.** English is built in. An app in German adds
+  `import "@bk2k/ui/i18n/de.js"`. A page in German without it logs a warning with the line to add.
+- `import "@bk2k/ui"` (the whole library) still holds every icon and German. Pages without a bundler load
+  `icons.js` and `i18n-de.js` from `dist/standalone/`.
+
+### New
+
+- **`bk-diagram`**: a diagram from the text that describes it, with the engine of the Soul design system: flow,
+  sequence, matrix, tiles, columns, bars, units, cells, chips, sketch, compose with notes. It draws in the styles of the
+  package (token colours, the fonts of the app, corners after `--bk-radius-scale`, pads after `--bk-space-scale`),
+  node colours with `slot` and `tone`, `zoomable`, drawn on the server too. `npx bk-diagram` writes SVG files.
+- **`bk-chart-bridge`**: a start, steps up and down, subtotals and an end (in finance often called a waterfall). A
+  colour per step, neutral totals, names at the columns, `min` with level lines and a break mark, `bk-chart-mark`
+  reference lines, `variant="change"`.
+- **`bk-chart-stacked-bar`**: `rest-label` names the rest up to `max`; `show-total` prints the sum; a part too small
+  for its number gives it to the legend.
+- **`bk-grid`**: `data-sticky` keeps an item in view beside a long neighbour.
+- **`promptDialog()`** asks for one line of text.
+- **`bk-select fit`**, **`bk-button-copy tone`**, a tooltip for a cut `bk-nav-item` label.
+- **Print**: `bk-shell-app` prints the page only; `data-print="hide"` keeps any element on screen only.
+- **Page base**: a page with a `bk-shell-*` frame gets no body margin and the background of the app.
+- **`tokens.css`** hides the elements of the library until they are defined: link it in the `<head>`.
+- **`make size`** prints what each element costs an app.
+
+### Fixes
+
+- A chart with a `value-format` that has `minimumFractionDigits` no longer throws.
+- `bk-input-slider` and `bk-input-slider-range` take a number as text.
+- `bk-input-number` groups the thousands of an amount (a currency, a unit, a `prefix` or `suffix`).
+- `bk-page-section` does not join a hidden section before it; its aside fits beside the content at every width.
+- `bk-card padding="none"` keeps the padding of its heading and footer; a `bk-table` in it lines up with them.
+- `bk-panel`: a `bk-message-list` keeps the padding of the body.
+- Labels in the navigation are cut at the end only: an accent over a capital stays whole.
+- The German summaries of charts read without a verb that depends on the number of the series name.
+- A long list of `bk-combobox`, `bk-select` and `bk-listbox` renders once, without a second update in the first.
+
+### Smaller
+
+- The token modules carry no comments: `tokens.js` is 30 kB instead of 51 kB minified.
+- `bk-table` with all it imports: 92 kB instead of 131 kB gzip.

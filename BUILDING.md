@@ -57,6 +57,25 @@ recipes run.
 - Many equal things (files, variants, plates) are rows of one table or tiles of one `bk-grid`. They
   are not one tall card each.
 
+## Choose the figure
+
+| You show | Use | Not |
+|---|---|---|
+| One number that matters, with its change | `bk-stat` (a row of them in `bk-stat-group`) | a big `bk-text` |
+| A part of a limit (a quota, a budget) | `bk-meter` | a progress bar |
+| Parts of one whole | `bk-chart-stacked-bar` (`max` and `rest-label` for what is missing, `show-total` for the sum) | a pie chart |
+| A start, steps up and down, an end (old salary → raises → new salary, gross → deductions → net) | `bk-chart-bridge` (`end-label`; a colour per step with `slot`; `min` when the steps are small against the start) | a stacked bar, a table of differences |
+| Values over time | `bk-chart-line` | a column per day |
+| Values of categories | `bk-chart-bar` or `bk-chart-bar-list` | a table with bars drawn by hand |
+| An explanation: a flow, the parts of a system, a sequence of messages, a comparison of products, the places of an interface | `bk-diagram` (the text between the tags, or `source` from your numbers) | a hand-drawn SVG, an image of a slide |
+
+- A chart shows data that changes and that the user reads exactly (tooltips, a table for screen readers). A diagram
+  explains: a fixed picture with words. When the numbers of a diagram are the point, use the chart.
+- Give a step of a bridge and a node of a diagram the slot (`slot=1` … `8`) of the series that means the same thing in
+  your other charts. The same thing has the same colour on every screen.
+- A diagram in a card: set `--bk-diagram-bg: var(--bk-layer-raised-bg)` on it, so its labels stand on the ground of the
+  card. A dense diagram in a narrow column gets `zoomable`.
+
 ## Composition model
 
 The interface is composed, never configured into big components. Every component has exactly one
