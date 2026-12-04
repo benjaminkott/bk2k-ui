@@ -57,6 +57,10 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * the keys skip disabled tabs. With `activation="automatic"` (default) moving selects; with
  * `"manual"` Enter or Space selects.
  *
+ * **Events of a switch.** When the user selects another tab (a click, the keys, the More menu), the tabs fire `select`
+ * first. It is cancelable: `preventDefault()` keeps the current tab, for example while a form has unsaved changes.
+ * Then the tabs switch and fire `change`, which is not cancelable. Setting `value` from code fires neither event.
+ *
  * With `persist-key` the tabs keep the tab that the user chose in the app state (entry `tabs:<key>`, see
  * `<bk-app-state>`; persisted in localStorage by default) and selected again on load (not for link tabs, whose route decides).
  *
@@ -114,7 +118,7 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @cssprop --bk-tabs-count-selected-fg - Count badge text colour on the selected tab (default --bk-count-selected-fg).
  * @cssprop --bk-tabs-panel-padding - Panel padding (default --bk-space-4 on the side facing the tabs).
  * @fires {CustomEvent<TabSelectDetail>} select - Before the user selects another tab (click or keys); `detail` is `{ value, previous }`. Bubbles, composed, cancelable: `preventDefault()` keeps the current tab, for example to confirm unsaved changes first.
- * @fires {Event} change - After the user selected another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`.
+ * @fires {Event} change - After the user selected another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`. Not cancelable: cancel `select` to keep the tab.
  * @fires {Event} add - The user pressed the add button of `addable` tabs. Bubbles, composed.
  * @fires {CustomEvent<TabRemoveDetail>} remove - From a `removable` tab, see `<bk-tabs-item>`. Bubbles, composed, cancelable.
  *

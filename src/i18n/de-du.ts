@@ -40,6 +40,7 @@ export const deDu: Messages = {
   timeStep: "Wähle eine gültige Uhrzeit, zum Beispiel {time}.",
   colorRequired: "Wähle eine Farbe.",
   colorInvalid: "Gib eine gültige Farbe ein.",
+  zoomInvalid: "Gib eine gültige Zoomstufe in Prozent ein.",
   alertAttention: "Erfordert deine Aufmerksamkeit",
   maskIncomplete: "Gib den vollständigen Wert ein.",
   valueRequired: "Gib einen Wert ein.",

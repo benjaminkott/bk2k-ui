@@ -3,8 +3,8 @@
  * bk-chart-line, bk-chart-sparkline, bk-chart-histogram, bk-chart-stacked-bar, bk-stat, bk-chart-legend).
  *
  * It stays in its own module until the maintainers merge it into tokens.ts; every chart module calls
- * adoptChartTokens(), which injects the block right after the global tokens (same @layer, so app
- * CSS still wins). The function skips a page that already carries `[data-bk-chart-tokens]`.
+ * adoptChartTokens(), which adopts the block as a constructed sheet after the global tokens (same @layer,
+ * so the CSS of the app still wins). The function skips a page that links tokens.css.
  *
  * Method (dataviz references): colour does one job per chart.
  *   single       --bk-chart-single              the one series of a single-series chart: the app's
@@ -22,7 +22,7 @@
  * CHART_PALETTE_VALIDATION and the "Foundations/Chart colours" story. Re-run the validator when
  * overriding these with brand colours.
  */
-import { tokensCss } from "../tokens.js";
+import { adoptTokens, tokensCss } from "../tokens.js";
 
 /** The categorical palette, light and dark steps per slot (validated hex values). */
 export const CHART_PALETTE = [
@@ -112,18 +112,27 @@ ${sequential}
 }
 `;
 
+/** The constructed sheet of the chart tokens, one for all documents (created on the first call, never on a server). */
+let chartSheet: CSSStyleSheet | undefined;
+
 /**
- * Puts the chart tokens into the document once, right after the global tokens (adopting those
- * first if needed). Safe to call again.
+ * Puts the chart tokens into the document once, as a constructed sheet in `adoptedStyleSheets`. A strict
+ * Content Security Policy (`style-src 'self'`) blocks a `<style>` element, but not a constructed sheet.
+ * The function adopts the global tokens first, so the layer `bk.tokens` stays the first layer of the page.
+ * It adds nothing when the page links `tokens.css` (which holds the chart tokens) or already has them.
+ * You can call it again. On a server (no document) it does nothing.
  */
 export function adoptChartTokens(doc: Document | undefined = globalThis.document) {
-  if (!doc?.head || doc.querySelector("[data-bk-chart-tokens]")) return;
-  // Already merged into the global tokens (tokens.ts or dist/tokens.css)?
-  if (tokensCss.includes("--bk-chart-1:")) return;
-  const style = doc.createElement("style");
-  style.setAttribute("data-bk-chart-tokens", "");
-  style.textContent = chartTokensCss;
-  const global = doc.querySelector("style[data-bk-tokens], link[data-bk-tokens]");
-  if (global) global.after(style);
-  else doc.head.prepend(style);
+  if (!doc?.head || typeof CSSStyleSheet === "undefined") return;
+  // Already merged into the global tokens (tokens.ts), or a page that links dist/tokens.css or its own copy.
+  if (tokensCss.includes("--bk-chart-1:") || doc.querySelector("link[data-bk-tokens], [data-bk-chart-tokens]")) return;
+  if (chartSheet && doc.adoptedStyleSheets.includes(chartSheet)) return;
+  adoptTokens(doc);
+  // A bundler can put tokens.css into its own stylesheet without the attribute: the first chart colour shows it.
+  if (!chartSheet && doc.defaultView?.getComputedStyle(doc.documentElement).getPropertyValue("--bk-chart-1").trim()) return;
+  if (!chartSheet) {
+    chartSheet = new CSSStyleSheet();
+    chartSheet.replaceSync(chartTokensCss);
+  }
+  doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, chartSheet];
 }

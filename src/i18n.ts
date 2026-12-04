@@ -198,6 +198,7 @@ const en = {
   zoom: "Zoom",
   zoomAtMax: "The zoom is at its largest level.",
   zoomAtMin: "The zoom is at its smallest level.",
+  zoomInvalid: "Enter a valid zoom level in percent.",
   imageError: "Cannot load the image.",
   pictureRetry: "Try again",
   imageCounter: "{index} of {total}",

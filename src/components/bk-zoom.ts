@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
-import { parseNumber } from "../internal/number.js";
+import { parseNumber, snapToStep } from "../internal/number.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-input-slider.js";
@@ -36,6 +36,9 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  *
  * **Editable.** `editable` turns the printed level into a small field. The user types a level ("150" or "150 %") and
  * presses Enter or leaves the field; Escape restores the level. The component clamps the level to `min` and `max`.
+ * Text that is not a number stays in the field, and the field shows "Enter a valid zoom level in percent." and is
+ * invalid until the user types again or presses Escape. The value does not change, and the zoom fires no event.
+ * Empty text restores the level.
  *
  * **A value that is not a factor.** When the app keeps another number (a camera distance as a position from 0 to 1),
  * `toLevel` turns the value into the zoom factor and `fromLevel` turns a factor back into the value. The level, the
@@ -55,7 +58,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * container. The app applies the zoom in `input` (live, while the user drags) or in `change`.
  *
  * i18n keys: `zoom` (the name of the group), `zoomIn`, `zoomOut`, `zoomLevel` (the name of the slider),
- * `zoomAtMax`, `zoomAtMin`.
+ * `zoomAtMax`, `zoomAtMin`, `zoomInvalid` (the error of the field).
  *
  * @csspart base - The row or column of the controls.
  * @csspart zoom-in - The button that zooms in.
@@ -79,7 +82,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * @keyboard Home, End - On the slider: go to `min` or `max`.
  * @keyboard Enter, Space - On a button: zoom out or in by `increment`.
  * @keyboard Enter - In the field of `editable`: set the typed level.
- * @keyboard Escape - In the field of `editable`: restore the level.
+ * @keyboard Escape - In the field of `editable`: restore the level and remove the error.
  * @a11y The host is a `group` named by `label` (default i18n `zoom`). The slider is an APG slider named by i18n `zoomLevel`; its value text is the level in percent. The buttons have the names `zoomOut` and `zoomIn`. The printed level is hidden from assistive technology: the slider announces it. With `variant="compact"` (no slider) the level is a polite live region. With `editable` the level is a text field named by i18n `zoomLevel`.
  * @tag bk-zoom
  */
@@ -210,6 +213,14 @@ export class BkZoom extends LitElement {
   private format = (v: number) =>
     new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: 0 }).format(this.level(v));
 
+  /**
+   * The text of the slider. The slider snaps the value to `step`; at the position of the value it shows the level of
+   * the value itself, so the slider and the field show the same level (150 %, not 149 %).
+   */
+  private sliderText(v: number) {
+    return this.format(v === snapToStep(this.value, this.lo, this.hi, this.step) ? this.value : v);
+  }
+
   /** Zooms in to the next multiple of `increment`, like a press on the zoom-in button; fires no events. */
   zoomIn() { this.value = this.clamp(this.next(1)); }
   /** Zooms out to the next multiple of `increment`, like a press on the zoom-out button; fires no events. */
@@ -246,11 +257,19 @@ export class BkZoom extends LitElement {
     return this.renderRoot.querySelector<BkInputText>(".input");
   }
 
-  /** Sets the level typed in the field. Text without a number restores the level. */
+  /** Sets the level typed in the field. Text without a number stays and shows the error; empty text restores the level. */
   private commitField() {
     const field = this.field;
     if (!field || this.disabled) return;
-    const n = parseNumber(field.value, this.i18n.locale);
+    const text = field.value.trim();
+    const n = parseNumber(text, this.i18n.locale);
+    if (text && !Number.isFinite(n)) {
+      // The text stays, so the user can correct it; the field shows the error at once.
+      field.setCustomValidity(this.i18n.t("zoomInvalid"));
+      field.invalid = true;
+      return;
+    }
+    this.clearError(field);
     const before = this.value;
     if (Number.isFinite(n)) this.value = this.clamp(this.fromFactor(n / 100));
     // The text shows the clamped level, also when the value did not change ("90 %" at the limit).
@@ -260,17 +279,30 @@ export class BkZoom extends LitElement {
     emit(this, "change");
   }
 
+  private clearError(field: BkInputText) {
+    field.setCustomValidity("");
+    field.invalid = false;
+  }
+
+  /** Typing removes the error of the last commit, as in `bk-input-color`. */
+  private onFieldInput(e: Event) {
+    e.stopPropagation();
+    const field = e.currentTarget as BkInputText;
+    if (field.invalid) this.clearError(field);
+  }
+
   private onFieldKeydown(e: KeyboardEvent) {
     if (e.isComposing) return;
     const field = e.currentTarget as BkInputText;
     if (e.key === "Enter") {
       e.preventDefault();
       this.commitField();
-    } else if (e.key === "Escape" && field.value !== this.valueText) {
+    } else if (e.key === "Escape" && (field.value !== this.valueText || field.invalid)) {
       // Only a field with typed text takes the key; else it goes on (a dialog around the zoom closes).
       e.preventDefault();
       e.stopPropagation();
       field.value = this.valueText;
+      this.clearError(field);
     }
   }
 
@@ -284,7 +316,7 @@ export class BkZoom extends LitElement {
     const vertical = this.orientation === "vertical";
     const slider = html`<bk-input-slider class="slider" part="slider" aria-label=${t.t("zoomLevel")} size=${this.size}
       orientation=${vertical ? "vertical" : "horizontal"} .min=${this.lo} .max=${this.hi} .step=${this.step} .value=${this.value}
-      .valueFormatter=${(v: number) => this.format(v)} ?disabled=${this.disabled}
+      .valueFormatter=${(v: number) => this.sliderText(v)} ?disabled=${this.disabled}
       @input=${(e: Event) => this.onSlider(e, "input")} @change=${(e: Event) => this.onSlider(e, "change")}></bk-input-slider>`;
     const end = html`<slot name="end"></slot>`;
     const compact = this.variant === "compact";
@@ -292,7 +324,7 @@ export class BkZoom extends LitElement {
     const field = this.editable
       ? html`<bk-input-text class="input" part="value" size=${this.size} inputmode="decimal" enterkeyhint="done" autocomplete="off"
           aria-label=${t.t("zoomLevel")} .value=${this.valueText} ?disabled=${this.disabled}
-          @input=${(e: Event) => e.stopPropagation()} @change=${(e: Event) => { e.stopPropagation(); this.commitField(); }}
+          @input=${this.onFieldInput} @change=${(e: Event) => { e.stopPropagation(); this.commitField(); }}
           @keydown=${this.onFieldKeydown}></bk-input-text>${compact ? html`<span class="sr-only" role="status">${this.valueText}</span>` : nothing}`
       : nothing;
     if (compact) {

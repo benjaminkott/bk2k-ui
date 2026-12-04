@@ -425,6 +425,38 @@ describe("bk-input-color editable", () => {
     expect(log).toEqual(["input", "change"]);
   });
 
+  it("takes a hex colour without #, as the hex field of the panel does", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#000000" editable></bk-input-color>`);
+    await enter(el, "abc");
+    expect(el.value).toBe("#aabbcc");
+    await enter(el, "336699");
+    expect(el.value).toBe("#336699");
+    expect(el.checkValidity()).toBe(true);
+    await enter(el, "12345");
+    expect(el.value).toBe("#336699");
+    expect(el.validity.badInput).toBe(true);
+  });
+
+  it("Escape restores the last valid colour and removes the error; blur keeps the text and the error", async () => {
+    const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699" editable></bk-input-color>`);
+    const input = await enter(el, "zzz");
+    input.dispatchEvent(new FocusEvent("focusout", { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(input.value).toBe("zzz");
+    expect(el.hasAttribute("invalid")).toBe(true);
+    expect($(el, "[part=error]").textContent!.trim()).toBe("Enter a valid colour.");
+    let outside = 0;
+    document.addEventListener("keydown", () => outside++, { once: true });
+    await key(input, el, "Escape");
+    await el.updateComplete;
+    expect(outside).toBe(0); // the field took the key: a dialog around it stays open
+    expect(input.value).toBe("#336699");
+    expect(el.value).toBe("#336699");
+    expect(el.checkValidity()).toBe(true);
+    expect(el.hasAttribute("invalid")).toBe(false);
+    expect($(el, "[part=error]")).toBeNull();
+  });
+
   it("empty text sets no colour; a new value and a form reset replace the typed text", async () => {
     const form = await mount<HTMLFormElement>(`<form><bk-input-color name="c" label="Colour" value="#336699" editable></bk-input-color></form>`);
     const el = form.querySelector("bk-input-color")!;

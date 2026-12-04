@@ -466,11 +466,15 @@ describe("bk-tabs select event", () => {
       expect((e as CustomEvent).cancelable && e.bubbles && e.composed).toBe(true);
       log.push(`select:${el.value}`);
     });
-    el.addEventListener("change", () => log.push(`change:${el.value}`));
+    el.addEventListener("change", (e) => log.push(`change:${el.value}:${e.cancelable}`));
     tabs[1].click();
     await el.updateComplete;
     expect(detail).toEqual({ value: "b", previous: "a" });
-    expect(log).toEqual(["select:a", "change:b"]);
+    expect(log).toEqual(["select:a", "change:b:false"]);
+    // A value from code fires neither event.
+    el.value = "a";
+    await el.updateComplete;
+    expect(log).toHaveLength(2);
   });
 
   it("keeps the current tab when select is cancelled (click and keys), and fires no change", async () => {

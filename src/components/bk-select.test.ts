@@ -133,6 +133,52 @@ describe("bk-select (shared choice field)", () => {
     expect(box.querySelector(".face")).toBeNull();
   });
 
+  it("renderValue draws the chosen option in the closed box; without it the box shows the label text", async () => {
+    const el = await mount(`<bk-select label="Font" value="serif"><option value="serif">Serif</option><option value="mono">Mono</option></bk-select>`);
+    el.renderValue = (o) => html`<i class="face" data-value=${o.value}>${o.label}</i>`;
+    await el.updateComplete;
+    const box = $(el, "[role=combobox]");
+    expect(box.querySelector(".face")?.getAttribute("data-value")).toBe("serif");
+    el.value = "mono";
+    await el.updateComplete;
+    expect(box.querySelector(".face")?.textContent).toBe("Mono");
+    // The text of the template is the value in the name of the box.
+    expect($(el, "#value").textContent!.trim()).toBe("Mono");
+    el.renderValue = undefined;
+    await el.updateComplete;
+    expect(box.querySelector(".face")).toBeNull();
+    expect(box.textContent).toContain("Mono");
+  });
+
+  it("open shows the state of the list; the app opens and closes it; toggle fires after each change", async () => {
+    const el = await mount(`<bk-select label="Fruit"><option>Apple</option><option>Banana</option></bk-select>`);
+    const states: string[] = [];
+    let bubbled = 0;
+    el.addEventListener("toggle", (e) => states.push(`${(e as ToggleEvent).oldState}>${(e as ToggleEvent).newState}`));
+    document.body.addEventListener("toggle", () => bubbled++);
+    expect(el.open).toBe(false);
+    el.open = true;
+    await el.updateComplete;
+    await settle();
+    expect($(el, "[role=listbox]").matches(":popover-open")).toBe(true);
+    expect(el.hasAttribute("open")).toBe(true);
+    expect(states).toEqual(["closed>open"]);
+    el.open = false;
+    await el.updateComplete;
+    await settle();
+    expect($(el, "[role=listbox]").matches(":popover-open")).toBe(false);
+    expect(states).toEqual(["closed>open", "open>closed"]);
+    // The user opens it: `open` follows.
+    $(el, "[role=combobox]").click();
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(el.hasAttribute("open")).toBe(false);
+    expect(bubbled).toBe(0);
+  });
+
   it("closes the list when focus moves elsewhere", async () => {
     const el = await mount(`<bk-select label="Fruit"><option>Apple</option><option>Banana</option></bk-select><button>after</button>`);
     el.focus();

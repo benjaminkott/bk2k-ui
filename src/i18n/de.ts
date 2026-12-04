@@ -154,6 +154,7 @@ export const de: Messages = {
   zoom: "Zoom",
   zoomAtMax: "Die größte Zoomstufe ist erreicht.",
   zoomAtMin: "Die kleinste Zoomstufe ist erreicht.",
+  zoomInvalid: "Geben Sie eine gültige Zoomstufe in Prozent ein.",
   imageError: "Das Bild lässt sich nicht laden.",
   pictureRetry: "Erneut versuchen",
   imageCounter: "{index} von {total}",

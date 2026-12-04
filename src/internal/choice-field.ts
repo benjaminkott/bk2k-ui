@@ -380,10 +380,14 @@ export abstract class ChoiceField extends TextField {
 
   /** `toggle` of the popup: a light dismiss (outside click) closes a `popover="auto"` without us. */
   protected onPopupToggle = (e: ToggleEvent) => {
+    this.popupToggled(e.newState === "open");
     if (e.newState !== "closed") return;
     this.stopAnchoring();
     if (this.expanded && (e.target as HTMLElement).popover === "auto") this.close();
   };
+
+  /** After the popup opened or closed. A field with a public `open` fires `toggle` here (bk-select, bk-combobox). */
+  protected popupToggled(_open: boolean) {}
 
   /** `focusout` of the field: true when focus left the field (not to the popup or a slotted child). */
   protected focusLeft(e: FocusEvent) {

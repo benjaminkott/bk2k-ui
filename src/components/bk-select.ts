@@ -1,7 +1,8 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
 import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
 import { edgeOption, type ListboxOption } from "../internal/options.js";
 import { Typeahead } from "../internal/typeahead.js";
 import { collapseRules, visuallyHidden } from "../internal/styles.js";
@@ -15,6 +16,9 @@ export type { LoadMoreDetail } from "../internal/virtual.js";
 /** One option: `value`, `label`, optional `disabled`, `icon`, `description` (second line) and `group`. */
 export type SelectOption = ListboxOption;
 export type { OptionTemplate } from "../internal/options.js";
+
+/** Draws the chosen option in the closed box of `bk-select`: `(option) => html\`…\``. */
+export type SelectValueTemplate = (option: SelectOption) => unknown;
 
 /**
  * A select with a fully styled dropdown, in every browser.
@@ -45,6 +49,12 @@ export type { OptionTemplate } from "../internal/options.js";
  *
  * Custom rows: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, as in `<bk-listbox>`.
  * The row keeps its role, id, marks and keys; typing matches the `label` text. The box shows the label text.
+ * `renderValue` draws the chosen option in the closed box, `(option) => html\`…\``: for example the chosen font in its
+ * own face. It is a separate template because a row can have more than one line, and the box has one. Its text is part
+ * of the name of the box, so keep the label in it. With `multiple`, the box keeps the list of labels.
+ *
+ * `open` shows whether the list is open. Set it to open or close the list from code, as on `<details>`. The select
+ * fires `toggle` (a `ToggleEvent`, no bubbling) after the list opened or closed.
  *
  * Long lists: above 100 options the list renders only the rows in view; the keyboard reaches every
  * option. When the end of the list comes into view, the select fires a cancelable `loadmore`
@@ -111,6 +121,7 @@ export type { OptionTemplate } from "../internal/options.js";
  * @fires {Event} input - When the user picks a different option, and when the field is cleared.
  * @fires {Event} change - When the user picks a different option, and when the field is cleared.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the list opened or closed. Does not bubble.
  */
 export class BkSelect extends ChoiceField {
   static properties = {
@@ -120,6 +131,8 @@ export class BkSelect extends ChoiceField {
     selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
     selectAllLabel: { attribute: "select-all-label" },
     fit: { type: Boolean, reflect: true },
+    open: { type: Boolean, reflect: true },
+    renderValue: { attribute: false },
   };
 
   /** Fold to icon and chevron when the nearest size container is narrow: `""`/`md` (640px), `sm` (480px), `lg` (960px). */
@@ -132,6 +145,10 @@ export class BkSelect extends ChoiceField {
   declare selectAllLabel: string;
   /** The box is as wide as its longest option: no option is cut, also in a table cell or a row of controls. */
   declare fit: boolean;
+  /** Whether the list is open. Set it to open or close the list, as on `<details>`. */
+  declare open: boolean;
+  /** Draws the chosen option in the closed box, for example a font in its own face. Unset: the label text. Not used with `multiple`. */
+  declare renderValue: SelectValueTemplate | undefined;
 
   private typeahead = new Typeahead();
   private known?: { opts: ListboxOption[]; values: Set<string> };
@@ -143,6 +160,21 @@ export class BkSelect extends ChoiceField {
     this.sheet = "auto";
     this.selectAllLabel = "";
     this.fit = false;
+    this.open = false;
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    // The app sets `open`: the list follows. Else `open` follows the list.
+    if (changed.has("open") && this.open !== this.expanded) {
+      if (this.open) this.showPicker();
+      else this.close();
+    }
+    super.willUpdate(changed);
+    this.open = this.expanded;
+  }
+
+  protected popupToggled(open: boolean) {
+    emitToggle(this, open);
   }
 
   /**
@@ -313,10 +345,11 @@ export class BkSelect extends ChoiceField {
     this.expanded ? this.close() : this.showPicker();
   }
 
-  private renderValue() {
+  private renderBoxValue() {
     if (!this.fit) return this.renderShown();
     // Every label lies in the same cell of a grid, hidden: the cell takes the width of the longest one.
-    const option = (o: ListboxOption) => html`<span class="sizer" aria-hidden="true">${o.icon ? html`<bk-icon class="lead" name=${o.icon}></bk-icon>` : nothing}<span>${o.label}</span></span>`;
+    const own = this.multiple ? undefined : this.renderValue;
+    const option = (o: ListboxOption) => html`<span class="sizer" aria-hidden="true">${o.icon ? html`<bk-icon class="lead" name=${o.icon}></bk-icon>` : nothing}<span>${own ? own(o) : o.label}</span></span>`;
     return html`<span class="fit"><span class="shown">${this.renderShown()}</span>${this.allOptions.map(option)}${this.placeholder
       ? html`<span class="sizer" aria-hidden="true">${this.placeholder}</span>` : nothing}</span>`;
   }
@@ -328,7 +361,7 @@ export class BkSelect extends ChoiceField {
     }
     const sel = this.multiple ? undefined : this.selectedOption;
     return sel
-      ? html`${sel.icon ? html`<bk-icon class="lead" name=${sel.icon}></bk-icon>` : nothing}<span class="value-text">${sel.label}</span>`
+      ? html`${sel.icon ? html`<bk-icon class="lead" name=${sel.icon}></bk-icon>` : nothing}<span class="value-text">${this.renderValue ? this.renderValue(sel) : sel.label}</span>`
       : html`<span class="placeholder">${this.placeholder ?? " "}</span>`;
   }
 
@@ -350,7 +383,7 @@ export class BkSelect extends ChoiceField {
               @click=${this.onBoxClick} @keydown=${this.onKeydown}>
             ${this.renderStart()}
             ${this.renderPrefix()}
-            <span class="value" part="value" id="value">${this.renderValue()}</span>
+            <span class="value" part="value" id="value">${this.renderBoxValue()}</span>
             ${this.renderSuffix()}
           </div>
           ${this.renderClear()}

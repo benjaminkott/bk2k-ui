@@ -39,9 +39,12 @@ let uid = 0;
  * committed. The field normalises values that an app sets to `format`; text that is not a colour gives "".
  *
  * `editable` puts a text field into the box: the user types a colour there (hex or any other CSS colour).
+ * A hex colour can come without "#" (`abc`, `ff00aa`), as in the hex field of the panel.
  * Enter or leaving the field commits the text in `format`. Empty text sets no colour. Text that is not
- * a colour stays in the field, and the field shows "Enter a valid colour." and is invalid (`badInput`)
- * until the user corrects it. The swatch is then the button that opens the panel; the chevron opens it too.
+ * a colour stays in the field, and the field shows "Enter a valid colour." and is invalid (`badInput`,
+ * the `invalid` attribute) until the user corrects it. Leaving the field keeps the text and the error,
+ * as a native field keeps a bad entry. Escape restores the last valid colour and removes the error.
+ * The swatch is then the button that opens the panel; the chevron opens it too.
  *
  * Extras in the box (the shared text field extras of `bk-input-text`): `clearable` shows a clear
  * button while there is a colour; it sets the value to "" (no colour) and fires `input` and
@@ -86,6 +89,7 @@ let uid = 0;
  * @keyboard ↓, ↑ - On the box: open the colour panel.
  * @keyboard ↓ - In the text field of `editable`: open the colour panel.
  * @keyboard Enter - In the text field of `editable`: commit the typed colour.
+ * @keyboard Escape - In the text field of `editable`: restore the last valid colour and remove the error.
  * @keyboard Enter, Space - On the box: open or close the colour panel.
  * @keyboard Escape - Close the panel and return to the box. A dialog around the field stays open.
  * @keyboard Tab - Move through the parts of the panel. The panel closes when the focus leaves it.
@@ -396,7 +400,9 @@ export class BkInputColor extends TextField {
     e.stopPropagation();
     if (this.draft === undefined) return;
     const text = this.draft.trim();
-    const next = text ? normalizeColor(text, this.format, this.alpha) : "";
+    // A bare hex colour ("abc", "ff00aa") is a hex colour, as in the hex field of the panel.
+    const css = /^(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(text) ? `#${text}` : text;
+    const next = text ? normalizeColor(css, this.format, this.alpha) : "";
     if (text && !next) {
       // The text stays, so the user can correct it; the field shows the error at once.
       this.badText = true;
@@ -412,6 +418,14 @@ export class BkInputColor extends TextField {
   }
 
   private onTextKeydown(e: KeyboardEvent) {
+    if (e.key === "Escape" && !e.isComposing && (this.draft !== undefined || this.badText)) {
+      // Only a field with typed text takes the key; else it goes on (a dialog around the field closes).
+      e.preventDefault();
+      e.stopPropagation();
+      this.draft = undefined;
+      this.badText = false;
+      return;
+    }
     if (e.key !== "ArrowDown" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
     this.showPicker();

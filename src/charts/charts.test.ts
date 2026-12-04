@@ -98,10 +98,13 @@ describe("chart texts and tokens", () => {
     expect(chartT("fr", "chartTotal")).toBe("Somme");
   });
 
-  it("injects the chart tokens once, light and dark resolve to the palette", () => {
+  it("adopts the chart tokens once as a constructed sheet, light and dark resolve to the palette", () => {
     adoptChartTokens();
     adoptChartTokens();
-    expect(document.querySelectorAll("[data-bk-chart-tokens]").length).toBe(1);
+    // No <style> element: a strict Content Security Policy blocks it.
+    expect(document.querySelectorAll("style[data-bk-chart-tokens]").length).toBe(0);
+    const sheets = document.adoptedStyleSheets.filter((s) => [...s.cssRules].some((r) => r.cssText.includes("--bk-chart-1:")));
+    expect(sheets.length).toBe(1);
     const probe = (theme: string) => {
       const el = document.createElement("div");
       el.setAttribute("data-theme", theme);

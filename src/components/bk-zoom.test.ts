@@ -143,7 +143,7 @@ describe("bk-zoom", () => {
     expect(log).toEqual(["input:1.5", "change:1.5", "input:4", "change:4"]);
   });
 
-  it("editable: Escape restores the level, text without a number too; the field's own events stay inside", async () => {
+  it("editable: Escape restores the level; the field's own events stay inside", async () => {
     const el = await mount(`<bk-zoom editable value="1.25"></bk-zoom>`);
     const log = record(el);
     const field = part<BkInputText>(el, "value");
@@ -156,12 +156,61 @@ describe("bk-zoom", () => {
     await userEvent.keyboard("300{Escape}");
     expect(field.value).toBe("125%");
     expect(escapes).toBe(0); // the field took the key: a dialog around it stays open
+    expect(log).toEqual([]);
+  });
+
+  it("editable: text without a number stays with an error until the user types again or presses Escape", async () => {
+    const el = await mount(`<bk-zoom editable value="1.25"></bk-zoom>`);
+    const log = record(el);
+    const field = part<BkInputText>(el, "value");
+    await field.updateComplete;
+    const native = field.shadowRoot!.querySelector("input")!;
+    native.focus();
     native.select();
     await userEvent.keyboard("abc{Enter}");
-    await el.updateComplete;
-    expect(field.value).toBe("125%");
+    await field.updateComplete;
+    expect(field.value).toBe("abc");
     expect(el.value).toBe(1.25);
+    expect(field.invalid).toBe(true);
+    expect(native.getAttribute("aria-invalid")).toBe("true");
+    expect(field.shadowRoot!.querySelector("[part=error]")!.textContent!.trim()).toBe("Enter a valid zoom level in percent.");
     expect(log).toEqual([]);
+    // Typing removes the error.
+    await userEvent.keyboard("d");
+    await field.updateComplete;
+    expect(field.invalid).toBe(false);
+    await userEvent.keyboard("{Enter}");
+    await field.updateComplete;
+    expect(field.invalid).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await field.updateComplete;
+    expect(field.value).toBe("125%");
+    expect(field.invalid).toBe(false);
+    expect(field.shadowRoot!.querySelector("[part=error]")).toBeNull();
+    // Empty text restores the level without an error.
+    native.select();
+    await userEvent.keyboard("{Backspace}{Enter}");
+    await field.updateComplete;
+    expect(field.value).toBe("125%");
+    expect(field.invalid).toBe(false);
+    expect(log).toEqual([]);
+  });
+
+  it("toLevel: the slider and the field show the same level after a typed level", async () => {
+    const el = await mount(`<bk-zoom editable min="0" max="1" step="0.01" value="0"></bk-zoom>`);
+    el.toLevel = (t) => 0.4 * 10 ** t;
+    el.fromLevel = (level) => Math.log10(level / 0.4);
+    await el.updateComplete;
+    const field = part<BkInputText>(el, "value");
+    const slider = part<BkInputSlider>(el, "slider");
+    const native = field.shadowRoot!.querySelector("input")!;
+    native.focus();
+    native.select();
+    await userEvent.keyboard("150%{Enter}");
+    await el.updateComplete;
+    await slider.updateComplete;
+    expect(field.value).toBe("150%");
+    expect(thumb(el).getAttribute("aria-valuetext")).toBe("150%");
   });
 
   it("toLevel and fromLevel: the value stays in the units of the app, the texts show the factor", async () => {

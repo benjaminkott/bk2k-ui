@@ -577,3 +577,36 @@ describe("bk-combobox: locale and long lists", () => {
     expect(el.shadowRoot!.querySelector(".status")).toBeNull();
   });
 });
+
+describe("bk-combobox open", () => {
+  it("open shows the state of the list; the app opens and closes it; toggle fires after each change", async () => {
+    const el = await mount(`<bk-combobox label="City"><option value="ber">Berlin</option><option value="zrh">Zürich</option></bk-combobox>`);
+    const states: string[] = [];
+    el.addEventListener("toggle", (e) => states.push((e as ToggleEvent).newState));
+    expect(el.open).toBe(false);
+    el.open = true;
+    await el.updateComplete;
+    await settle();
+    expect($(el, "[popover]").matches(":popover-open")).toBe(true);
+    expect(el.hasAttribute("open")).toBe(true);
+    el.open = false;
+    await el.updateComplete;
+    await settle();
+    expect($(el, "[popover]").matches(":popover-open")).toBe(false);
+    expect(el.hasAttribute("open")).toBe(false);
+    expect(states).toEqual(["open", "closed"]);
+    // The user opens it with the keys: `open` follows.
+    input(el).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+  });
+
+  it("stays closed when the list has nothing to show", async () => {
+    const el = await mount(`<bk-combobox label="City"></bk-combobox>`);
+    el.open = true;
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(el.hasAttribute("open")).toBe(false);
+  });
+});

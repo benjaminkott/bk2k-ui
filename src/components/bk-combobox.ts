@@ -3,6 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
 import { define } from "../internal/define.js";
+import { emitToggle } from "../internal/events.js";
 import { edgeOption, matchRanges, sameText, type ListboxOption } from "../internal/options.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
@@ -52,6 +53,8 @@ type Row = ComboboxOption & { custom?: boolean };
  * - **Custom rows**: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, as in
  *   `<bk-listbox>`. `label` is the label with the matched text marked. The row keeps its role, id, marks and keys,
  *   the filter matches the `label` text, and the field shows the label text. The "Add" row of `allow-custom` keeps its text.
+ * - **Open state**: `open` shows whether the list shows. Set it to open or close the list from code, as on `<details>`.
+ *   The combobox fires `toggle` (a `ToggleEvent`, no bubbling) after the list opened or closed.
  * - **Long lists and load more**: above 100 rows only the rows in view render. When the end of the
  *   list comes into view the combobox fires a cancelable `loadmore` (`{ count }`); set `loading`
  *   while you append options: with options in the list, `loading` shows a skeleton row at the end.
@@ -133,6 +136,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @fires {Event} input - When the value changes by the user (pick, tag added or removed, cleared).
  * @fires {Event} change - When the value changes by the user.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the list opened or closed. Does not bubble.
  */
 export class BkCombobox extends ChoiceField {
   static properties = {
@@ -147,6 +151,7 @@ export class BkCombobox extends ChoiceField {
     debounce: { type: Number },
     emptyText: { attribute: "empty-text" },
     addLabel: { attribute: "add-label" },
+    open: { type: Boolean, reflect: true },
     query: { state: true },
     results: { state: true },
     text: { state: true },
@@ -154,6 +159,11 @@ export class BkCombobox extends ChoiceField {
 
   /** Shows the value, but the user cannot change it. */
   declare readonly: boolean;
+  /**
+   * Whether the list shows. Set it to open or close the list, as on `<details>`. The list shows only when it has
+   * something to show (options, the loading row or the empty row), so `open` can stay false after you set it.
+   */
+  declare open: boolean;
   /** Typed text that matches no option becomes the value (with `multiple`: a tag). */
   declare allowCustom: boolean;
   /** With `multiple`: the most values the user can choose. */
@@ -190,6 +200,7 @@ export class BkCombobox extends ChoiceField {
   constructor() {
     super();
     this.readonly = false;
+    this.open = false;
     this.allowCustom = false;
     this.enterKeyHint = "";
     this.loading = false;
@@ -279,11 +290,11 @@ export class BkCombobox extends ChoiceField {
 
   /** Opens the list. */
   showPicker() {
-    this.open(0);
+    this.openList(0);
   }
 
   /** Opens the list; `move` 1 highlights the chosen or first option, -1 the last, 0 the chosen one only. */
-  private open(move: -1 | 0 | 1) {
+  private openList(move: -1 | 0 | 1) {
     if (this.isDisabled || this.readonly) return;
     if (!this.expanded) {
       this.expanded = true;
@@ -341,6 +352,11 @@ export class BkCombobox extends ChoiceField {
   }
 
   protected willUpdate(changed: PropertyValues) {
+    // The app sets `open`: the list follows. Else `open` follows the list (at the end of this method).
+    if (changed.has("open") && this.open !== this.popupShown) {
+      if (this.open) this.showPicker();
+      else this.close();
+    }
     super.willUpdate(changed);
     const optionsChanged = changed.has("options") || changed.has("childOptions") || changed.has("results");
     if (optionsChanged) for (const o of this.allOptions) if (this.selection.includes(o.value)) this.remember(o);
@@ -349,6 +365,11 @@ export class BkCombobox extends ChoiceField {
     this.visible = this.computeVisible();
     if (this.activeIndex >= this.visible.length) this.activeIndex = -1;
     this.frameRows(changed.has("activeIndex") || changed.has("expanded") || changed.has("query"));
+    this.open = this.popupShown;
+  }
+
+  protected popupToggled(open: boolean) {
+    emitToggle(this, open);
   }
 
   private scheduleSearch() {
@@ -478,7 +499,7 @@ export class BkCombobox extends ChoiceField {
     e.stopPropagation();
     this.text = (e.target as HTMLInputElement).value;
     this.query = this.text;
-    if (!this.expanded) this.open(0);
+    if (!this.expanded) this.openList(0);
     this.visible = this.computeVisible();
     this.activeIndex = this.query.trim() && !this.allowCustom ? edgeOption(this.visible, 1) : -1;
     if (this.search) this.scheduleSearch();
@@ -492,8 +513,8 @@ export class BkCombobox extends ChoiceField {
       case "ArrowUp":
         if (e.altKey || !this.expanded) {
           e.preventDefault();
-          if (!e.altKey) this.open(k === "ArrowDown" ? 1 : -1);
-          else if (k === "ArrowDown") this.open(0);
+          if (!e.altKey) this.openList(k === "ArrowDown" ? 1 : -1);
+          else if (k === "ArrowDown") this.openList(0);
           else this.close();
           return;
         }
@@ -574,7 +595,7 @@ export class BkCombobox extends ChoiceField {
     const onChevron = path.some((n) => n instanceof Element && n.classList.contains("chevron"));
     this.control?.focus();
     if (onChevron && this.expanded) this.close();
-    else if (!this.expanded) this.open(0);
+    else if (!this.expanded) this.openList(0);
   }
 
   private onTagRemove(e: Event, v: string) {
