@@ -10,7 +10,7 @@ import { measureSet } from './text.js';
 export const INK = 'var(--bk-diagram-ink, var(--bk-text, #18181B))';
 export const SECONDARY = 'var(--bk-diagram-secondary, var(--bk-text-muted, #52525B))';
 export const MUTED = 'var(--bk-diagram-muted, var(--bk-text-muted, #63636B))';
-export const CANVAS = 'var(--bk-diagram-bg, var(--bk-bg, #FFFFFF))';
+export const CANVAS = 'var(--bk-diagram-bg, var(--bk-ground, var(--bk-bg, #FFFFFF)))';
 export const RAISED = 'var(--bk-diagram-raised, var(--bk-layer-raised-bg, #FFFFFF))';
 export const SUNKEN = 'var(--bk-diagram-sunken, var(--bk-layer-sunken-bg, #F5F5F5))';
 export const INSET = 'var(--bk-diagram-inset, var(--bk-surface-2, #ECECEE))';

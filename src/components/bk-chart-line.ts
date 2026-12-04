@@ -87,7 +87,7 @@ function toTime(v: unknown): number {
  * @cssprop --bk-chart-line-width - Line width (default 2px).
  * @cssprop --bk-chart-marker-size - Hover marker diameter (default 8px).
  * @cssprop --bk-chart-ring - Surface ring around markers (default 2px).
- * @cssprop --bk-chart-surface - Colour of the marker ring: the surface the chart sits on (default --bk-layer-raised-bg).
+ * @cssprop --bk-chart-surface - Colour of the marker ring: the surface the chart sits on (default --bk-ground, the background of its card or panel).
  * @cssprop --bk-chart-area-opacity - Area wash opacity (default 0.1).
  * @cssprop --bk-chart-band-opacity - Opacity of a shaded `bk-chart-mark` band and of the selection (default 0.12).
  * @cssprop --bk-chart-compare-opacity - Opacity of the dashed comparison line (default 0.6).
@@ -248,14 +248,14 @@ export class BkChartLine extends LitElement {
     .plot { height: var(--bk-chart-height); }
     .line { fill: none; stroke: var(--_bk-chart-c); stroke-width: var(--bk-chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
     .area { fill: var(--_bk-chart-c); opacity: var(--bk-chart-area-opacity); stroke: none; }
-    .dot { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface); stroke-width: var(--bk-chart-ring); }
+    .dot { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-ring); }
     .crosshair { stroke: var(--bk-chart-axis); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
     .compare { stroke-dasharray: 6 4; opacity: var(--bk-chart-compare-opacity); }
-    .layer { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface); stroke-width: var(--bk-chart-surface-gap); stroke-linejoin: round; }
+    .layer { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-surface-gap); stroke-linejoin: round; }
     .selection { fill: var(--bk-accent-solid); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--bk-accent-solid); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
     :host([selectable]) svg { touch-action: pan-y; }
     .reference { stroke: var(--bk-chart-reference); stroke-width: 1; stroke-dasharray: 4 3; shape-rendering: crispEdges; }
-    .reference-label { fill: var(--bk-chart-reference); paint-order: stroke; stroke: var(--bk-chart-surface); stroke-width: 3px; stroke-linejoin: round; }
+    .reference-label { fill: var(--bk-chart-reference); paint-order: stroke; stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: 3px; stroke-linejoin: round; }
     .band { fill: transparent; outline: none; }
     .band:focus-visible { stroke: none; }
     .focus { stroke: var(--bk-accent-solid); stroke-width: var(--bk-focus-width); shape-rendering: crispEdges; }

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-diagram.js";
+import "./bk-card.js";
+import "./bk-dialog.js";
 import type { BkDiagram } from "./bk-diagram.js";
+import { draw } from "../diagram/draw.js";
+import { parse } from "../diagram/parse.js";
+import { diagrams } from "../stories/diagrams.js";
 
 const flow = `flow
   columns 1,1
@@ -54,6 +59,33 @@ describe("bk-diagram", () => {
     expect(getComputedStyle(text).fontFamily).toBe(getComputedStyle(round).fontFamily);
   });
 
+  it("the halo of a label takes the ground of the card that holds the drawing", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-card style="--bk-card-bg: rgb(250, 240, 200)"><bk-diagram></bk-diagram></bk-card>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-diagram")!;
+    el.source = flow;
+    await vi.waitFor(() => expect(el.shadowRoot!.querySelector("svg")).not.toBeNull());
+    // Every part painted in the ground (a halo, a cut in a line) reads the background of the card.
+    const grounded = [...el.shadowRoot!.querySelectorAll<SVGElement>("svg *")].filter((n) => /bk-ground/.test(`${n.getAttribute("fill")} ${n.getAttribute("stroke")}`) && !/diagram-canvas/.test(n.getAttribute("fill") ?? ""));
+    expect(grounded.length).toBeGreaterThan(0);
+    for (const n of grounded) {
+      const cs = getComputedStyle(n);
+      expect([cs.fill, cs.stroke]).toContain("rgb(250, 240, 200)");
+    }
+  });
+
+  it("the server lays out as the browser: the tables of the fonts of the library match the measure of the page", async () => {
+    await document.fonts.ready;
+    const el = await mount(`<bk-diagram name="same"></bk-diagram>`, flow);
+    await document.fonts.ready;
+    const widths = (svg: string) => [...svg.matchAll(/<rect [^>]*width="([\d.]+)"/g)].map((m) => Math.round(Number(m[1])));
+    const browser = widths(el.shadowRoot!.querySelector("svg")!.outerHTML);
+    const server = widths(draw(parse(flow), { name: "same" }).svg);
+    expect(server.length).toBe(browser.length);
+    server.forEach((w, i) => expect(Math.abs(w - browser[i])).toBeLessThanOrEqual(2));
+  });
+
   it("follows source: a new text draws again", async () => {
     const el = await mount(`<bk-diagram></bk-diagram>`, flow);
     el.source = flow.replace("Agreed", "Paid");
@@ -99,4 +131,33 @@ describe("bk-diagram", () => {
     const el = await mount(`<bk-diagram lang="de"></bk-diagram>`, `funnel\ntitle "x"\ndescription "y"`);
     expect(el.shadowRoot!.querySelector("[role=alert]")!.textContent).toContain("Das Diagramm lässt sich nicht zeichnen");
   });
+
+  /* Every layout: no text runs over the edge of the drawing or of the box that holds it. The box of a text is the
+     smallest rect around the start of its line. A text of a box that its own box cuts is a fault of the layout. */
+  for (const [name, source] of Object.entries(diagrams)) {
+    it(`${name}: every text stays inside the drawing and inside its box`, async () => {
+      await document.fonts.ready;
+      const el = await mount(`<bk-diagram name="t-${name}"></bk-diagram>`, source);
+      const svg = el.shadowRoot!.querySelector("svg")!;
+      const [, , vw, vh] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+      const rects = [...svg.querySelectorAll("rect")].map((r) => r.getBBox()).filter((b) => b.width > 0 && b.height > 0 && !(b.width >= vw - 1 && b.height >= vh - 1));
+      const circles = [...svg.querySelectorAll("circle")].map((c) => c.getBBox());
+      const faults: string[] = [];
+      for (const t of svg.querySelectorAll("text")) {
+        if (!t.textContent!.trim()) continue;
+        const b = t.getBBox();
+        if (b.x < -1 || b.y < -1 || b.x + b.width > vw + 1 || b.y + b.height > vh + 1) faults.push(`"${t.textContent}" leaves the drawing`);
+        const x = Number(t.getAttribute("x")), y = Number(t.getAttribute("y"));
+        const anchor = t.getAttribute("text-anchor") ?? "start";
+        const at = anchor === "middle" ? b.x + b.width / 2 : anchor === "end" ? b.x + b.width - 1 : x + 1;
+        const box = rects.filter((r) => at >= r.x && at <= r.x + r.width && y - 2 >= r.y && y - 2 <= r.y + r.height)
+          .sort((p, q) => p.width * p.height - q.width * q.height)[0];
+        // A number in a circle (a marker) sits on the edge of its field on purpose: its box is the circle.
+        const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        const inCircle = circles.some((c) => cx >= c.x && cx <= c.x + c.width && cy >= c.y && cy <= c.y + c.height);
+        if (box && !inCircle && (b.x < box.x - 1 || b.x + b.width > box.x + box.width + 1)) faults.push(`"${t.textContent}" runs over its box`);
+      }
+      expect(faults).toEqual([]);
+    });
+  }
 });

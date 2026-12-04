@@ -218,12 +218,13 @@ export class BkCard extends LitElement {
     .card {
       display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative;
       background: var(--bk-card-bg, var(--bk-layer-raised-bg)); color: var(--bk-card-fg, var(--bk-text));
+      --bk-ground: var(--bk-card-bg, var(--bk-layer-raised-bg));
       border: var(--bk-card-border-width, var(--bk-border-width)) solid var(--bk-card-border, var(--bk-layer-raised-border));
       border-radius: var(--bk-card-radius, var(--bk-radius-container, var(--bk-radius-lg))); box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow));
       text-decoration: none; transition: box-shadow var(--bk-duration), border-color var(--bk-duration);
     }
     :host([variant="elevated"]) .card { border-color: transparent; box-shadow: var(--bk-card-shadow, var(--bk-layer-overlay-shadow)); }
-    :host([variant="flat"]) .card { border-color: transparent; box-shadow: none; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
+    :host([variant="flat"]) .card { border-color: transparent; box-shadow: none; background: var(--bk-card-bg, var(--bk-layer-sunken-bg)); --bk-ground: var(--bk-card-bg, var(--bk-layer-sunken-bg)); }
     /* Tone: the tint lies over the layer background, so --bk-card-bg stays the base. */
     :host([tone]) .card {
       background: linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)), var(--bk-card-bg, var(--bk-layer-raised-bg));

@@ -213,6 +213,7 @@ export class BkPanel extends LitElement {
     .panel {
       position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow: hidden;
       background: var(--bk-panel-bg, var(--bk-layer-raised-bg)); color: var(--bk-panel-fg, var(--bk-text));
+      --bk-ground: var(--bk-panel-bg, var(--bk-layer-raised-bg));
       border: var(--bk-panel-border, none); border-radius: var(--bk-panel-radius, 0); box-shadow: var(--bk-panel-shadow, none);
     }
 

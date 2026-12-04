@@ -74,7 +74,7 @@ const dedent = (text: string): string => {
  * @cssprop --bk-diagram-ink - Colour of the text and of the strong lines (default --bk-text).
  * @cssprop --bk-diagram-muted - Colour of quiet text and of the arrows (default --bk-text-muted).
  * @cssprop --bk-diagram-secondary - Colour of the secondary text (default --bk-text-muted).
- * @cssprop --bk-diagram-bg - The ground under a text halo (default --bk-bg). Set it to the ground of a card or a band that holds the drawing (`--bk-layer-raised-bg`).
+ * @cssprop --bk-diagram-bg - The ground under a text halo (default --bk-ground: the background of the card, panel, dialog or band that holds the drawing).
  * @cssprop --bk-diagram-canvas - The ground of the whole drawing (default transparent; a file of the CLI: --bk-diagram-bg).
  * @cssprop --bk-diagram-raised - Background of a box (default --bk-layer-raised-bg).
  * @cssprop --bk-diagram-sunken - Background of a group (default --bk-layer-sunken-bg).
@@ -150,8 +150,7 @@ export class BkDiagram extends LitElement {
     .drawing:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* The button that opens the drawing large, in its top end corner. */
     .open { position: absolute; inset-block-start: var(--bk-space-1); inset-inline-end: var(--bk-space-1); }
-    /* In the dialog the halo of a label takes the ground of the dialog. */
-    .large { overflow: visible; --bk-diagram-bg: var(--bk-dialog-bg, var(--bk-layer-modal-bg)); }
+    .large { overflow: visible; }
     /* The fonts of the app over those that the file names for a page without it. */
     svg text { font-family: var(--bk-font); }
     svg text[data-face="mono"] { font-family: var(--bk-font-mono); }

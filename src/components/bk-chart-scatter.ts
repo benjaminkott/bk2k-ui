@@ -47,7 +47,7 @@ interface Point { i: number; x: number; y: number; size: number | null; group: s
  * @cssprop --bk-chart-marker-size - Diameter of a dot without `size` (default 8px).
  * @cssprop --bk-chart-bubble-max - Diameter of the largest bubble (default 40px).
  * @cssprop --bk-chart-ring - Surface ring around dots (default 2px).
- * @cssprop --bk-chart-surface - Colour of the ring: the surface the chart sits on (default --bk-layer-raised-bg).
+ * @cssprop --bk-chart-surface - Colour of the ring: the surface the chart sits on (default --bk-ground, the background of its card or panel).
  * @cssprop --bk-chart-single - Colour without `group` (default --bk-accent-solid).
  * @cssprop --bk-chart-1 - Categorical colours --bk-chart-1 … --bk-chart-8, by group.
  * @cssprop --bk-chart-grid - Gridlines (default --bk-line).
@@ -140,7 +140,7 @@ export class BkChartScatter extends LitElement {
 
   static styles = [base, ...chartStyles, css`
     .plot { height: var(--bk-chart-height); }
-    .mark { fill-opacity: 0.75; stroke: var(--bk-chart-surface); stroke-width: var(--bk-chart-ring); outline: none; }
+    .mark { fill-opacity: 0.75; stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-ring); outline: none; }
     .axis-title { fill: var(--bk-chart-label); }
     @media (forced-colors: active) { .mark { stroke: Canvas; } }
   `];

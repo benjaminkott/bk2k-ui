@@ -19,7 +19,9 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 - **`bk-diagram`**: a diagram from the text that describes it, with the engine of the Soul design system: flow,
   sequence, matrix, tiles, columns, bars, units, cells, chips, sketch, compose with notes. It draws in the styles of the
   package (token colours, the fonts of the app, corners after `--bk-radius-scale`, pads after `--bk-space-scale`),
-  node colours with `slot` and `tone`, `zoomable`, drawn on the server too. `npx bk-diagram` writes SVG files.
+  node colours with `slot` and `tone`, `zoomable`, drawn on the server too (with the measures of Inter and JetBrains
+  Mono, so the browser keeps the layout). `npx bk-diagram` writes SVG files, with `--theme light|dark|auto` for a file
+  that draws alone in a theme.
 - **`bk-chart-bridge`**: a start, steps up and down, subtotals and an end (in finance often called a waterfall). A
   colour per step, neutral totals, names at the columns, `min` with level lines and a break mark, `bk-chart-mark`
   reference lines, `variant="change"`.
@@ -31,6 +33,8 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 - **Print**: `bk-shell-app` prints the page only; `data-print="hide"` keeps any element on screen only.
 - **Page base**: a page with a `bk-shell-*` frame gets no body margin and the background of the app.
 - **`tokens.css`** hides the elements of the library until they are defined: link it in the `<head>`.
+- **`--bk-ground`**: the background under the content. Cards, panels, surfaces, dialogs and bands set it; charts and
+  diagrams read it, so their rings and halos fit the surface they stand on.
 - **`make size`** prints what each element costs an app.
 
 ### Fixes

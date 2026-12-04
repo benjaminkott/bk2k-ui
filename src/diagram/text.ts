@@ -43,10 +43,10 @@ export const setMeasurer = (m: Measurer | undefined): void => {
 
 export const measure = (s: string, size: number, face: Face = 'sans', weight = 400, spacing = 0): number => {
   if (measurer) return measurer(s, size, face, weight) + spacing * [...s].length;
-  const key = keyOf(face, weight);
-  const shipped = table(key);
-  const fallback = table(`fallback-${key}`);
-  return Math.max(sum(s, size, shipped, spacing, false), sum(s, size, shipped, spacing, true), sum(s, size, fallback, spacing, false));
+  // The fonts of the library (Inter, JetBrains Mono), as the browser sets them: a drawing from the server has the layout
+  // that the browser draws again in the same fonts. A page with fonts of its own measures with a canvas instead.
+  const shipped = table(keyOf(face, weight));
+  return Math.max(sum(s, size, shipped, spacing, false), sum(s, size, shipped, spacing, true));
 };
 
 /** The width the carried face sets a line at. It places what follows the

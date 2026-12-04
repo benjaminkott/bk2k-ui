@@ -107,8 +107,7 @@ ${sequential}
     --bk-chart-reference: var(--bk-text-muted);
     --bk-chart-label: var(--bk-text-muted);
     --bk-chart-value: var(--bk-text);
-    /* The surface a chart sits on: colour of marker rings (gaps are empty space, so they need none) */
-    --bk-chart-surface: var(--bk-layer-raised-bg);
+    /* --bk-chart-surface (the surface a chart sits on) is not set here: a chart reads --bk-ground, the background of its card or panel. */
   }
 }
 `;
