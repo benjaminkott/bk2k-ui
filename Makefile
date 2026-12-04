@@ -9,7 +9,7 @@ RUN := scripts/run.sh
 # Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
 ARGS ?=
 
-.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons outdated clean
+.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons size outdated clean
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -81,6 +81,9 @@ release: ## Release a tag that carries the build (VERSION=x.y.z for a new versio
 
 build-storybook: ## Build static Storybook into storybook-static/
 	npm run build-storybook
+
+size: ## What each element costs an app: minified and gzip, with all it imports (after a build; ARGS="--filter=bk-chart")
+	@node scripts/size.mjs $(ARGS)
 
 icons: ## Regenerate the core icon set (src/icons/core.ts) from Material Symbols
 	node scripts/icons.mjs
