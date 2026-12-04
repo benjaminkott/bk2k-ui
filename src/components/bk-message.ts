@@ -101,7 +101,7 @@ export type MessageStatus = "sending" | "streaming" | "error";
  * @cssprop --bk-message-typing-color - Colour of the typing dots (default --bk-text-muted).
  * @cssprop --bk-message-typing-size - Size of a typing dot (default --bk-space-1-5).
  * @cssprop --bk-message-actions-gap - Gap between the actions (default --bk-space-0).
- * @fires retry - The retry button of `status="error"` was pressed. Bubbles; no detail.
+ * @fires {Event} retry - The retry button of `status="error"` was pressed. Bubbles; no detail.
  *
  * @tag bk-message
  */

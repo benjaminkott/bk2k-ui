@@ -49,8 +49,8 @@ const SOLID_STAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
  * @cssprop --bk-input-rating-fill - Colour of the filled part (default --bk-warning-solid).
  * @cssprop --bk-input-rating-hover - Colour of the preview under the pointer (default --bk-input-rating-fill).
  * @cssprop --bk-input-rating-readonly-fill - Colour of the filled part with `readonly` (default --bk-input-rating-fill).
- * @fires input - The user changed the value.
- * @fires change - The user changed the value.
+ * @fires {Event} input - The user changed the value.
+ * @fires {Event} change - The user changed the value.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-rating

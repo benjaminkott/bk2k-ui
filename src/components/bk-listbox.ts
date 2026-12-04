@@ -107,9 +107,9 @@ let uid = 0;
  * @cssprop --bk-listbox-group-color - Group heading colour (default --bk-group-label-color, else --bk-text-muted).
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
  * @cssprop --bk-field-* - Shared field tokens (label, hint, error), see `<bk-input-text>`.
- * @fires input - When the user changes the selection.
- * @fires change - When the user changes the selection.
- * @fires loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {Event} input - When the user changes the selection.
+ * @fires {Event} change - When the user changes the selection.
+ * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
  */
 export class BkListbox extends FormControl {
   static properties = {

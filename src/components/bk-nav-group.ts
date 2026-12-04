@@ -106,7 +106,7 @@ const CLOSE_DELAY = 150;
  * @csspart count - The count badge.
  * @csspart flyout - The flyout panel in the collapsed rail, or the dropdown panel in a horizontal nav.
  * @csspart panel - The wrapper of the `panel` slot.
- * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes a collapsible group. Does not bubble, like the native `toggle` of `<details>`.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes a collapsible group. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-nav-group
  * @keyboard Escape - Close the flyout of a collapsed group and return to its button.

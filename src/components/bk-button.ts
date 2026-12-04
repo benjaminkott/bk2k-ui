@@ -135,9 +135,9 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @cssprop --bk-button-dot-bg - Colour of the dot (default --bk-attention-solid).
  * @cssprop --bk-button-dot-size - Size of the dot (default --bk-space-2).
  * @csspart count - The count badge or the dot.
- * @fires click - Native click; not fired while disabled or loading.
- * @fires change - `type="file"`: the user chose files; read them from `files`.
- * @fires cancel - `type="file"`: the user closed the file dialog without a choice (does not bubble).
+ * @fires {MouseEvent} click - Native click; not fired while disabled or loading.
+ * @fires {Event} change - `type="file"`: the user chose files; read them from `files`.
+ * @fires {Event} cancel - `type="file"`: the user closed the file dialog without a choice (does not bubble).
  *
  * @keyboard Enter, Space - Activate the button (a link button: Enter follows the link).
  * @keyboard Tab - Move focus to the button, also when it is disabled with a `disabled-reason`.

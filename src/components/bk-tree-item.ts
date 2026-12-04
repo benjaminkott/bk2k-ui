@@ -53,7 +53,7 @@ import "../icons/set/remove.js";
  * @csspart loading - The loading row under an item with `loading`.
  * @csspart label - The label.
  * @csspart group - The children.
- * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes the item. Does not bubble, like the native `toggle` of `<details>`.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes the item. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-tree-item
  */

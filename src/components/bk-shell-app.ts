@@ -261,10 +261,10 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  * It has no tokens of its own: the frame exists once per app. The bottom bar reads these `--bk-app-bottom-nav-*`
  * names with a fallback to the status bar and nav tokens: `-bg`, `-border`, `-fg`, `-current-fg`, `-hover`, `-pressed`, `-height`,
  * `-icon-size`, `-font-size`, `-gap`.
- * @fires toggle - An `ShellAppToggleEvent` (a `ToggleEvent`, `oldState`/`newState`) after the sidebar was collapsed/expanded or the aside opened/closed; `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
- * @fires resize - An `ShellAppResizeDetail` while the user drags the aside edge (once per frame) or moves it by keyboard;  `detail.sizes` is `[main, aside]` as fractions of the room the two share (adding up to 1), like `<bk-split>`. Bubbles, composed.
- * @fires open - After the navigation drawer opened. Does not bubble.
- * @fires close - After the navigation drawer closed. Does not bubble.
+ * @fires {ShellAppToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the user collapsed or expanded the sidebar, or opened or closed the aside. `event.region` is `sidebar` or `aside`. Does not bubble, like the native `toggle`.
+ * @fires {CustomEvent<ShellAppResizeDetail>} resize - While the user drags the edge of the aside (once per frame) or moves it by keyboard. `detail.sizes` is `[main, aside]` as fractions of the room the two share (adding up to 1), like `<bk-split>`. Bubbles, composed.
+ * @fires {Event} open - After the navigation drawer opened. Does not bubble.
+ * @fires {Event} close - After the navigation drawer closed. Does not bubble.
  *
  * @tag bk-shell-app
  * @keyboard ←, → - On the divider of the aside: change its width (with Shift: larger steps); the arrows follow the writing direction.

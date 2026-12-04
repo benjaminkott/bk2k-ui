@@ -52,8 +52,8 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  * @cssprop --bk-zoom-value-color - Colour of the zoom level (default --bk-text-muted).
  * @cssprop --bk-zoom-value-size - Font size of the zoom level (default --bk-type-small).
  * @cssprop --bk-zoom-value-min-width - Smallest width of the zoom level, so that the row does not jump (default 5ch).
- * @fires input - While the value changes: on a drag of the slider, on a key, on a button.
- * @fires change - When a change is committed: on release of a drag, on a key, on a button.
+ * @fires {Event} input - While the value changes: on a drag of the slider, on a key, on a button.
+ * @fires {Event} change - When a change is committed: on release of a drag, on a key, on a button.
  *
  * @keyboard Tab - Move between the zoom-out button, the slider and the zoom-in button.
  * @keyboard ↓, ↑ - On the slider: zoom out or in by `step`.

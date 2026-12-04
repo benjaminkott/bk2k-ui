@@ -164,7 +164,7 @@ const itemStyles = css`
  * @cssprop --bk-sortable-lifted-opacity - Opacity of the dragged item (default 0.92).
  * @cssprop --bk-sortable-cursor - Cursor over a handle, or an item without a handle (default grab).
  * @cssprop --bk-sortable-dragging-cursor - Cursor while an item is dragged (default grabbing).
- * @fires reorder - Cancelable, bubbles. On a drop that changes the order, on the list the item comes from. `detail`: `{ item, from, to, fromList, toList }`.
+ * @fires {CustomEvent<SortableReorderDetail>} reorder - Cancelable, bubbles. On a drop that changes the order, on the list the item comes from. `detail`: `{ item, from, to, fromList, toList }`.
  *
  * @tag bk-sortable
  * @keyboard Space, Enter - On the handle (or the item): pick the item up; then drop it.

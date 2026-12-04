@@ -101,9 +101,9 @@ export type LightboxChangeDetail = ImageViewerChangeDetail;
  * @cssprop --bk-lightbox-gap - Gap between gallery thumbnails (default --bk-space-2).
  * @cssprop --bk-lightbox-blur - Backdrop filter of the page behind the viewer (default --bk-glass).
  * @cssprop --bk-image-viewer-* - The viewer tokens apply to the full-screen viewer (colours, padding, controls, caption, filmstrip), see `<bk-image-viewer>`.
- * @fires open - After the viewer opened. Does not bubble.
- * @fires close - After the viewer closed (Esc, close button, tap beside the image, `close()`). Does not bubble.
- * @fires change - The user moved to another image; `event.detail.index` is the new index. Bubbles (from the viewer).
+ * @fires {Event} open - After the viewer opened. Does not bubble.
+ * @fires {Event} close - After the viewer closed (Esc, close button, tap beside the image, `close()`). Does not bubble.
+ * @fires {CustomEvent<LightboxChangeDetail>} change - The user moved to another image; `event.detail.index` is the new index. Bubbles (from the viewer).
  *
  * @tag bk-lightbox
  * @keyboard Enter, Space - On an image of the gallery: open it in the lightbox.

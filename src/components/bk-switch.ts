@@ -41,8 +41,8 @@ import { ToggleControl } from "../internal/toggle-control.js";
  * @cssprop --bk-switch-state-weight - Weight of the state text (default --bk-weight-semibold).
  * @cssprop --bk-switch-inset - Space between track edge and knob (default --bk-space-0).
  * @cssprop --bk-switch-radius - Corner radius of the track; the thumb follows it (default: half the height × --bk-radius-scale, at most round).
- * @fires input - When toggled.
- * @fires change - When toggled.
+ * @fires {Event} input - When toggled.
+ * @fires {Event} change - When toggled.
  *
  * @tag bk-switch
  * @keyboard Space - Switch on or off.

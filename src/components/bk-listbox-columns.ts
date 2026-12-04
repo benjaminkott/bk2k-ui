@@ -115,8 +115,8 @@ let uid = 0;
  * @cssprop --bk-listbox-columns-chevron-color - Colour of the arrow of a branch (default --bk-text-faint).
  * @cssprop --bk-listbox-option-* - The entries are listbox rows: the `<bk-listbox>` option tokens apply (height, padding, radius, font size, hover and pressed colours, selected text colour).
  * @cssprop --bk-field-* - Shared field tokens (label, hint, error), see `<bk-input-text>`.
- * @fires input - When the user chooses another leaf.
- * @fires change - When the user chooses another leaf.
+ * @fires {Event} input - When the user chooses another leaf.
+ * @fires {Event} change - When the user chooses another leaf.
  */
 export class BkListboxColumns extends FormControl {
   static properties = {

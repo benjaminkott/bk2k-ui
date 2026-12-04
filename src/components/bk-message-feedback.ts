@@ -45,7 +45,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  * @cssprop --bk-message-feedback-radius - Corner radius of the buttons (default --bk-radius-control, else --bk-radius-sm).
  * @cssprop --bk-message-feedback-selected-bg - Background of the chosen button (default --bk-selected).
  * @cssprop --bk-message-feedback-selected-fg - Icon colour of the chosen button (default --bk-text).
- * @fires change - The user rated the answer or took the rating back; read `value`. Bubbles.
+ * @fires {Event} change - The user rated the answer or took the rating back; read `value`. Bubbles.
  *
  * @tag bk-message-feedback
  * @keyboard ←, →, ↑, ↓ - Move to the other rating and choose it.

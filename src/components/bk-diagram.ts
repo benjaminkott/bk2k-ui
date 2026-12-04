@@ -30,6 +30,9 @@ export const registerDiagramFonts = (metrics: Record<string, readonly number[]> 
 /** A spec of a diagram: what `parse()` makes of the text. */
 export type { DiagramSpec };
 
+/** The detail of the `error` event: the reason why the text cannot be drawn. */
+export interface DiagramErrorDetail { message: string }
+
 /* A name from the text itself, so two drawings of the same text share their ids and two of different texts do not. */
 const named = (source: string): string => {
   let hash = 5381;
@@ -99,7 +102,7 @@ const dedent = (text: string): string => {
  * @cssprop --bk-diagram-success-soft - Wash under an ok band (default --bk-success-soft); also `-warning-soft`, `-danger-soft`.
  * @cssprop --bk-diagram-error-color - Colour of the message of a refused text (default --bk-danger-text).
  * @keyboard Escape - Close the dialog of a `zoomable` drawing.
- * @fires error - The text cannot be drawn (`detail.message`). Does not bubble.
+ * @fires {CustomEvent<DiagramErrorDetail>} error - The text cannot be drawn (`detail.message`). Does not bubble.
  * @a11y The drawing is an `img` named by its `title` and described by its `description`. A refused text is an `alert`.
  */
 export class BkDiagram extends LitElement {
@@ -247,7 +250,7 @@ export class BkDiagram extends LitElement {
 
   private fail(message: string) {
     this.failure = message;
-    if (!isServer) this.dispatchEvent(new CustomEvent("error", { detail: { message } }));
+    if (!isServer) this.dispatchEvent(new CustomEvent<DiagramErrorDetail>("error", { detail: { message } }));
   }
 
   /** Reads the styles that change the geometry: the fonts and the semibold weight (a canvas measures in them, in the

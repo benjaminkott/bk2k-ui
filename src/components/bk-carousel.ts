@@ -71,7 +71,7 @@ import "../icons/set/play-circle.js";
  * @cssprop --bk-carousel-bleed - Room around the slides inside the track, so that their shadows show; a negative margin keeps the layout (default --bk-space-3).
  * @cssprop --bk-carousel-radius - Corner radius of the track and its focus ring (default --bk-radius-md).
  * @cssprop --bk-carousel-duration - Duration of the slide animation of the dots (default --bk-duration).
- * @fires change - The visible slide changed (swipe, buttons, dots, keys, autoplay). Bubbles, composed.
+ * @fires {Event} change - The visible slide changed (swipe, buttons, dots, keys, autoplay). Bubbles, composed.
  *
  * @tag bk-carousel
  * @keyboard ←, → - On the track: the previous or next slide; the arrows follow the writing direction.

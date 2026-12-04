@@ -84,8 +84,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-compare-control-bg - Background of the tags and the zoom control (default --bk-media-control-bg).
  * @cssprop --bk-image-compare-control-fg - Text and icon colour of the tags and the zoom control (default --bk-on-media).
  * @cssprop --bk-image-compare-caption-color - Colour of the captions (default --bk-text-muted).
- * @fires input - While the user moves the divider.
- * @fires change - The user moved the divider (on release, on a key) or chose the other picture (`toggle`).
+ * @fires {Event} input - While the user moves the divider.
+ * @fires {Event} change - The user moved the divider (on release, on a key) or chose the other picture (`toggle`).
  *
  * @tag bk-image-compare
  * @keyboard ←, → - On the divider: move it. The arrows follow the writing direction. Shift: larger steps.

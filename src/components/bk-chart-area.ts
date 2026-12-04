@@ -20,7 +20,7 @@ export type { ChartSelectDetail } from "./bk-chart-line.js";
  *
  * @tag bk-chart-area
  * @slot - `bk-chart-mark` elements.
- * @fires select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable.
+ * @fires {CustomEvent<ChartSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable.
  * @cssprop --bk-chart-surface-gap - Separation between layers (default 2px).
  */
 export class BkChartArea extends BkChartLine {

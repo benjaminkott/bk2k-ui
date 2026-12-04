@@ -9,6 +9,8 @@ import { BkTreeItem } from "./bk-tree-item.js";
 import "./bk-skeleton.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
 
+export type { LoadMoreDetail } from "../internal/virtual.js";
+
 export interface TreeSelectDetail {
   /** The item the user selected (with `selection="multiple"`: checked or unchecked). */
   item: BkTreeItem;
@@ -87,8 +89,8 @@ export interface TreeSelectDetail {
  * @cssprop --bk-tree-item-loading-color - Text colour of the loading row of an item with `loading` (default --bk-text-muted).
  * @cssprop --bk-tree-loading-width - Width of the skeleton in the loading row at the end (default 60%).
  * @cssprop --bk-tree-loadmore-distance - How near the end the tree fires `loadmore` (default --bk-space-16).
- * @fires select - `CustomEvent<{ item, items }>` when the user selects a node (click, Enter, Space). Cancelable: cancel it to keep the selection (a link still opens unless you cancel it too, which cancels the navigation).
- * @fires loadmore - `CustomEvent<{ count }>` when the end of the tree comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {CustomEvent<TreeSelectDetail>} select - `CustomEvent<{ item, items }>` when the user selects a node (click, Enter, Space). Cancelable: cancel it to keep the selection (a link still opens unless you cancel it too, which cancels the navigation).
+ * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the tree comes into view. Cancelable: cancel it when there is nothing more to load.
  *
  * @keyboard ↑, ↓ - Move between the visible nodes.
  * @keyboard → - Open a closed branch, then move to its first child.

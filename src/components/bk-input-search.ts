@@ -124,9 +124,9 @@ const VALUE = "v:";
  * @cssprop --bk-input-search-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The suggestions are listbox rows: the `<bk-listbox>` option tokens apply.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - On every edit of the text, and when a token is removed or the field is cleared.
- * @fires change - When the user commits: Enter, leaving the field, a token added or removed, cleared.
- * @fires search - `CustomEvent<SearchDetail>`. Cancelable: cancel it to keep a form from submitting.
+ * @fires {Event} input - On every edit of the text, and when a token is removed or the field is cleared.
+ * @fires {Event} change - When the user commits: Enter, leaving the field, a token added or removed, cleared.
+ * @fires {CustomEvent<SearchDetail>} search - `CustomEvent<SearchDetail>`. Cancelable: cancel it to keep a form from submitting.
  * @tag bk-input-search
  */
 export class BkInputSearch extends ChoiceField {

@@ -73,7 +73,7 @@ interface Bar {
  *
  * @tag bk-chart-bar
  * @slot - `bk-chart-mark` elements (reference lines, bands). They draw nothing in the light DOM.
- * @fires select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable. After a reset: `from` and `to` are null.
+ * @fires {CustomEvent<ChartBarSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable. After a reset: `from` and `to` are null.
  * @csspart summary - The visible summary line (`show-summary`).
  * @csspart reset - The "Reset zoom" button of a zoomed `selectable` chart.
  * @csspart figure - The figure around heading, legend and plot.

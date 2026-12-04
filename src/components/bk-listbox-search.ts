@@ -56,8 +56,8 @@ import "./bk-listbox.js";
  * @cssprop --bk-listbox-search-count-fg - Colour of the count (default --bk-text-muted).
  * @cssprop --bk-listbox-* - List tokens, see `<bk-listbox>`.
  * @cssprop --bk-field-* - Shared field tokens (label, hint, error), see `<bk-input-text>`.
- * @fires input - On each change of the selection. `values` has the new values.
- * @fires change - On Apply and on Reset.
+ * @fires {Event} input - On each change of the selection. `values` has the new values.
+ * @fires {Event} change - On Apply and on Reset.
  *
  * @tag bk-listbox-search
  */

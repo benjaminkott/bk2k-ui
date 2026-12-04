@@ -60,7 +60,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-pressed-bg - Pressed tint of a chip with `href` (default --bk-pressed).
  * @cssprop --bk-chip-on - Text colour on solid chips (default --bk-on-solid; warning: --bk-chip-warning-on / --bk-on-warning; accent: --bk-chip-accent-on / --bk-on-accent).
  * @cssprop --bk-chip-{accent|warning}-on - Text colour on a solid accent or warning chip (default --bk-on-accent, --bk-on-warning).
- * @fires remove - When the remove button is clicked.
+ * @fires {Event} remove - When the remove button is clicked.
  *
  * @tag bk-chip
  * @a11y Static text. The remove button of `removable` is a native button whose name says the chip it removes. A status dot is decoration: the label carries the meaning.

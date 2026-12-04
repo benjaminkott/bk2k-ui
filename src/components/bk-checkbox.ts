@@ -47,8 +47,8 @@ import "../icons/set/remove.js";
  * @cssprop --bk-checkbox-checked-hover-bg - Box background on hover when checked (default --bk-accent-hover).
  * @cssprop --bk-checkbox-checked-pressed-bg - Box background while pressed when checked (default --bk-accent-active).
  * @cssprop --bk-checkbox-checked-fg - Check mark colour (default --bk-on-accent).
- * @fires input - When toggled.
- * @fires change - When toggled.
+ * @fires {Event} input - When toggled.
+ * @fires {Event} change - When toggled.
  *
  * @tag bk-checkbox
  * @keyboard Space - Check or uncheck the box.

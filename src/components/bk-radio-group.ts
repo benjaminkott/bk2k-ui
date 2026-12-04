@@ -45,8 +45,8 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @cssprop --bk-radio-group-gap-inline - Space between radios side by side (default --bk-space-4; cards: --bk-space-2).
  * @cssprop --bk-radio-* - Look of each radio, see `<bk-radio>`.
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
- * @fires input - When the user chooses another radio.
- * @fires change - When the user chooses another radio.
+ * @fires {Event} input - When the user chooses another radio.
+ * @fires {Event} change - When the user chooses another radio.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-radio-group

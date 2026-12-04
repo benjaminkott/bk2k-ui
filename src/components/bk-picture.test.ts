@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import "./bk-picture.js";
+import "./bk-item.js";
 import type { BkPicture } from "./bk-picture.js";
 
 const svg = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100"><rect width="400" height="100" fill="#888"/></svg>`);
@@ -162,5 +164,60 @@ describe("bk-picture", () => {
     el.style.setProperty("--bk-picture-error-min-width", "32px");
     for (let i = 0; i < 50 && el.shadowRoot!.querySelector("[part=error].compact"); i++) await new Promise((r) => setTimeout(r, 10));
     expect(part(el, "error").querySelector("bk-button")).not.toBeNull();
+  });
+
+  it("href makes the picture a link named by alt, over the whole frame, with target, rel and download", async () => {
+    const el = await mount(`<bk-picture href="/gallery" target="_blank" download="hills.jpg" src="${svg}" alt="Open the gallery" ratio="2/1"></bk-picture>`);
+    const link = part(el, "link") as HTMLAnchorElement;
+    expect(link.tagName).toBe("A");
+    expect(link.getAttribute("href")).toBe("/gallery");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.getAttribute("download")).toBe("hills.jpg");
+    expect(link.getAttribute("aria-label")).toBe("Open the gallery");
+    // The link names the picture; the image is decoration, so a screen reader does not read the text twice.
+    expect((part(el, "image") as HTMLImageElement).alt).toBe("");
+    const frame = part(el, "frame").getBoundingClientRect(), box = link.getBoundingClientRect();
+    expect([box.width, box.height]).toEqual([frame.width, frame.height]);
+    el.rel = "nofollow";
+    await el.updateComplete;
+    expect(link.getAttribute("rel")).toBe("nofollow");
+    el.removeAttribute("href");
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector("[part=link]")).toBeNull();
+    expect((part(el, "image") as HTMLImageElement).alt).toBe("Open the gallery");
+  });
+
+  it("a linked picture shows the hover tint and a focus ring from the keyboard", async () => {
+    const el = await mount(`<bk-picture href="/gallery" src="${svg}" alt="Open the gallery" ratio="2/1"></bk-picture>`);
+    const link = part(el, "link");
+    expect(getComputedStyle(link).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await userEvent.hover(link);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(getComputedStyle(link).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    await userEvent.unhover(link);
+    await userEvent.tab();
+    expect(el.shadowRoot!.activeElement).toBe(link);
+    expect(getComputedStyle(link).outlineStyle).not.toBe("none");
+  });
+
+  it("covers its box with the ratio of --bk-picture-ratio, also in the start of a bk-item", async () => {
+    const tall = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="400"><rect width="100" height="400" fill="#888"/></svg>`);
+    const el = await mount(`<bk-picture src="${tall}" alt="" loading="eager" style="--bk-picture-ratio: 2/1"></bk-picture>`);
+    await new Promise((r) => part(el, "image").addEventListener("load", r, { once: true }));
+    const frame = part(el, "frame").getBoundingClientRect(), img = part(el, "image").getBoundingClientRect();
+    expect(Math.round(frame.height)).toBe(300);
+    expect([Math.round(img.width), Math.round(img.height)]).toEqual([600, 300]);
+    expect(getComputedStyle(part(el, "image")).objectFit).toBe("cover");
+
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-item style="--bk-item-media-size: 40px; --bk-item-media-ratio: 4 / 3">Plate<bk-picture slot="start" src="${tall}" alt="" loading="eager"></bk-picture></bk-item>`;
+    document.body.append(host);
+    const pic = host.querySelector("bk-picture") as BkPicture;
+    await pic.updateComplete;
+    await new Promise((r) => part(pic, "image").addEventListener("load", r, { once: true }));
+    const box = part(pic, "frame").getBoundingClientRect(), image = part(pic, "image").getBoundingClientRect();
+    expect([Math.round(box.width), Math.round(box.height)]).toEqual([53, 40]);
+    expect([Math.round(image.width), Math.round(image.height)]).toEqual([Math.round(box.width), Math.round(box.height)]);
   });
 });

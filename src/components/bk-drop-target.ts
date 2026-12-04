@@ -30,7 +30,7 @@ export type DropEffect = "move" | "copy" | "link";
  * @cssprop --bk-drop-target-width - Thickness of the outline (default 2px).
  * @cssprop --bk-drop-target-offset - Distance of the outline from the content (default --bk-focus-offset).
  * @cssprop --bk-drop-target-radius - Corner radius of the outline (default --bk-radius-container, else --bk-radius-lg).
- * @fires drop - The native event, when an accepted drag is dropped on it.
+ * @fires {DragEvent} drop - The native event, when an accepted drag is dropped on it.
  *
  * @tag bk-drop-target
  */

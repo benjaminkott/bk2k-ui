@@ -57,10 +57,10 @@ const claimed = new WeakSet<Event>();
  * @cssprop --bk-menu-context-offset - Gap between the pointer and the menu (default 0). From the keyboard the gap is --bk-menu-offset.
  * @cssprop --bk-menu-* - Menu tokens (surface, padding, widths, row padding), see `<bk-menu>`.
  * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
- * @fires select - When an item is chosen; `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
- * @fires open - After the menu opened. Does not bubble.
- * @fires close - After the menu closed. Does not bubble.
- * @fires toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
+ * @fires {CustomEvent<MenuSelectDetail>} select - When an item is chosen; `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
+ * @fires {Event} open - After the menu opened. Does not bubble.
+ * @fires {Event} close - After the menu closed. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
  *
  * @tag bk-menu-context
  * @keyboard ContextMenu, Shift + F10 - Open the menu for the focused element.

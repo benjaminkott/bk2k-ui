@@ -19,6 +19,9 @@ import "../icons/set/link.js";
 import "../icons/set/remove.js";
 // end of icons
 
+/** The detail of the `select` event: the position of the step, from 1. */
+export interface StepsItemSelectDetail { position: number }
+
 export type StepsItemState = "done" | "current" | "pending" | "error" | "skipped" | "cancelled";
 
 const STATE_TEXT: Record<StepsItemState, MessageKey> = {
@@ -72,8 +75,8 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * stay aligned); transparent --bk-steps-item-current-bg and --bk-steps-item-current-border show the bare
  * spinner; --bk-steps-item-done-title-fg quiets the titles of the finished steps.
  *
- * @fires toggle - The user opens or closes the output. A `ToggleEvent` (`oldState`, `newState`); does not bubble.
- * @fires select - The user activates a step with `href` or `selectable`. Bubbles, composed, cancelable. `detail: { position }` (from 1).
+ * @fires {ToggleEvent} toggle - The user opens or closes the output. A `ToggleEvent` (`oldState`, `newState`); does not bubble.
+ * @fires {CustomEvent<StepsItemSelectDetail>} select - The user activates a step with `href` or `selectable`. Bubbles, composed, cancelable. `detail: { position }` (from 1).
  * @slot - The title, instead of `heading` (rich markup).
  * @slot description - Rich secondary line instead of `description`.
  * @slot end - Trailing meta: a time, a duration, a chip.
@@ -379,7 +382,7 @@ export class BkStepsItem extends LitElement {
 
   private onSelect(event: Event) {
     if (this.disabled) { event.preventDefault(); return; }
-    if (!emitDetail(this, "select", { position: this.position }, true)) event.preventDefault();
+    if (!emitDetail<StepsItemSelectDetail>(this, "select", { position: this.position }, true)) event.preventDefault();
   }
 
   private toggleState(name: string, on: boolean) {

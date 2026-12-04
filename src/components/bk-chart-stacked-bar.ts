@@ -12,15 +12,32 @@ import "./bk-chart-legend.js";
 
 adoptChartTokens();
 
+export type ChartStackedBarTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
+
 export interface ChartStackedBarPart {
   label: string;
   value: number;
-  /** Any CSS colour instead of the categorical slot (status colours only when the part means a state). */
+  /** A second, quieter line under the label in the legend ("12 tasks", "due in May"). */
+  caption?: string;
+  /** Any CSS colour instead of the categorical slot. It wins over `slot` and `tone`. */
   color?: string;
-  /** Categorical slot 1–8 (default: position). */
+  /** Categorical slot 1–8 (default: position). It wins over `tone`. */
   slot?: number;
+  /** The colour by meaning (a part that is done: `success`): the solid colour of the tone. */
+  tone?: ChartStackedBarTone;
   /** `hatched` stripes the part in its colour instead of filling it (a reserve, a buffer). */
   pattern?: "hatched";
+}
+
+/** The colour of a part: `color`, then `slot`, then `tone`, then the slot of its position. */
+function partColor(p: ChartStackedBarPart, i: number): string {
+  if (p.color || p.slot !== undefined || !p.tone) return seriesColor(p, i);
+  return `var(--bk-${p.tone}-solid)`;
+}
+
+/** The slot of a part for the textures in forced colours: a part with a tone has none. */
+function partSlot(p: ChartStackedBarPart, i: number): number {
+  return !p.color && p.slot === undefined && p.tone ? 0 : seriesSlot(p, i);
 }
 
 interface Seg { i: number; x: number; w: number; share: number; part: ChartStackedBarPart; color: string; slot: number }
@@ -56,6 +73,10 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
  * number does not fit inside its block gives it to the legend, so every number stays on screen.
  * A part with `pattern: "hatched"` is striped in its colour (a reserve that is not used yet);
  * `<bk-swatch variant="hatched">` draws the same in a legend of its own.
+ *
+ * Each part can have a `tone` and a `caption`: then the bar is a segmented progress bar (done, in progress,
+ * blocked). The colour of a part comes from `color` first, then `slot`, then `tone`, then its position.
+ * The legend shows the `caption` as a second, quieter line under the label of the part.
  *
  * Content, no surface: put it in a `<bk-surface>`, `<bk-card>` or a list row.
  *
@@ -192,7 +213,8 @@ export class BkChartStackedBar extends LitElement {
 
   private partLabel(p: ChartStackedBarPart) {
     const t = this.total;
-    return `${p.label}: ${this.fmt(p.value)} (${formatPercent(this.i18n.locale, t ? Math.max(0, p.value) / t : 0, 1)})`;
+    const text = `${p.label}: ${this.fmt(p.value)} (${formatPercent(this.i18n.locale, t ? Math.max(0, p.value) / t : 0, 1)})`;
+    return p.caption ? `${text}, ${p.caption}` : text;
   }
 
   protected willUpdate(changed: PropertyValues) {
@@ -210,7 +232,7 @@ export class BkChartStackedBar extends LitElement {
     return shown.map(({ p, i }) => {
       const share = total ? p.value / total : 0;
       const w = Math.max(1, share * avail);
-      const seg = { i, x, w, share, part: p, color: seriesColor(p, i), slot: seriesSlot(p, i) };
+      const seg = { i, x, w, share, part: p, color: partColor(p, i), slot: partSlot(p, i) };
       x += w + gap;
       return seg;
     });
@@ -236,7 +258,8 @@ export class BkChartStackedBar extends LitElement {
     return {
       title: seg.part.label,
       rows: [{ label: chartT(this.i18n.locale, "chartShare"), value: formatPercent(this.i18n.locale, seg.share, 1), color: seg.color, marker: "rect" as const },
-        { label: chartT(this.i18n.locale, "chartValue"), value: this.fmt(seg.part.value) }],
+        { label: chartT(this.i18n.locale, "chartValue"), value: this.fmt(seg.part.value) },
+        ...(seg.part.caption ? [{ label: chartT(this.i18n.locale, "chartDetail"), value: seg.part.caption }] : [])],
       x: seg.x + seg.w / 2, y: 0,
     };
   }
@@ -326,10 +349,16 @@ export class BkChartStackedBar extends LitElement {
   private tableModel(): TableModel {
     const locale = this.i18n.locale;
     const t = this.total;
+    const named = this.namedParts();
+    const detail = named.some((p) => p.caption);
+    const columns = [chartT(locale, "chartCategory"), chartT(locale, "chartValue"), chartT(locale, "chartShare")];
     return {
       caption: this.heading || this.getAttribute("aria-label") || chartT(locale, "chartData"),
-      columns: [chartT(locale, "chartCategory"), chartT(locale, "chartValue"), chartT(locale, "chartShare")],
-      rows: this.namedParts().map((p) => [p.label, this.fmt(p.value), formatPercent(locale, t ? Math.max(0, p.value) / t : 0, 1)]),
+      columns: detail ? [...columns, chartT(locale, "chartDetail")] : columns,
+      rows: named.map((p) => {
+        const row = [p.label, this.fmt(p.value), formatPercent(locale, t ? Math.max(0, p.value) / t : 0, 1)];
+        return detail ? [...row, p.caption ?? ""] : row;
+      }),
     };
   }
 
@@ -374,7 +403,7 @@ export class BkChartStackedBar extends LitElement {
     const parts = this.parts;
     const cut = this.cutParts();
     const legend = !this.bare && parts.length
-      ? html`<bk-chart-legend marker="rect" .items=${this.namedParts().map((p, i) => ({ label: p.label, color: i < parts.length ? seriesColor(p, i) : "var(--bk-track)", value: this.legendValue(p, i, cut), pattern: p.pattern }))}></bk-chart-legend>`
+      ? html`<bk-chart-legend marker="rect" .items=${this.namedParts().map((p, i) => ({ label: p.label, caption: p.caption, color: i < parts.length ? partColor(p, i) : "var(--bk-track)", value: this.legendValue(p, i, cut), pattern: p.pattern }))}></bk-chart-legend>`
       : nothing;
     const plot = this.showTotal
       ? html`<div class="with-total">${this.renderPlot()}<span class="total" part="total">${this.fmt(this.sum)}</span></div>`

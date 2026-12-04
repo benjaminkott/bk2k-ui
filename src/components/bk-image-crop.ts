@@ -63,9 +63,9 @@ const CLICK_SLOP = 4;
  * @cssprop --bk-image-crop-grip-bg - Colour of the grips (default --bk-on-media).
  * @cssprop --bk-image-crop-grip-hover - Colour of a grip under the pointer (default --bk-accent-solid).
  * @cssprop --bk-image-crop-grip-pressed - Colour of a grip while the user drags it (default --bk-accent-solid).
- * @fires input - While the picture is dragged. `detail` is the rectangle. Bubbles.
- * @fires change - After the picture moved or zoomed by the user. `detail` is the rectangle. Bubbles.
- * @fires error - The picture could not be loaded. Does not bubble.
+ * @fires {CustomEvent<ImageCropRect>} input - While the picture is dragged. `detail` is the rectangle. Bubbles.
+ * @fires {CustomEvent<ImageCropRect>} change - After the picture moved or zoomed by the user. `detail` is the rectangle. Bubbles.
+ * @fires {Event} error - The picture could not be loaded. Does not bubble.
  *
  * @tag bk-image-crop
  * @keyboard ←, →, ↑, ↓ - Move the image under the frame (with Shift: larger steps). With `variant="free"`: move the frame.

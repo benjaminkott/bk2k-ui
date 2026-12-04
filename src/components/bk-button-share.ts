@@ -53,7 +53,7 @@ export interface ShareDetail {
  * @csspart button - The inner `<bk-button>`.
  * @cssprop --bk-button-share-copied-color - Colour of the check after a copy (default --bk-success-text).
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
- * @fires share - After the link was shared or copied; `detail` is `{ method, url }`. Bubbles, composed.
+ * @fires {CustomEvent<ShareDetail>} share - After the link was shared or copied; `detail` is `{ method, url }`. Bubbles, composed.
  *
  * @tag bk-button-share
  * @a11y A `<bk-button>` with its keyboard. An icon button takes its name from `label`. Where the button copies the link, a polite live region says the new state ("Link copied").

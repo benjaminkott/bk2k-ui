@@ -81,7 +81,7 @@ const KEYS = {
  * @cssprop --bk-message-tool-error-fg - Icon and state colour of `error` (default --bk-danger-text).
  * @cssprop --bk-message-tool-waiting-fg - Icon colour of `waiting` (default --bk-attention-text).
  * @cssprop --bk-message-tool-muted-fg - Icon colour of `pending` and `denied` (default --bk-text-muted).
- * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
  *
  * @tag bk-message-tool
  * @a11y A `<bk-disclosure>` that the tool name names: the line is a button with `aria-expanded`. A screen reader announces each later change of `state`, an error at once (assertive). The first state is part of the message. An error opens the details.

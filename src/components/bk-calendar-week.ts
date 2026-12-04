@@ -175,8 +175,8 @@ const hourLabel = (locale: string, hour: number) => new Intl.DateTimeFormat(loca
  * @cssprop --bk-calendar-event-bg - Event background (default the soft colour of its tone).
  * @cssprop --bk-calendar-event-fg - Event text colour (default the text colour of its tone).
  * @cssprop --bk-calendar-event-border - Event border colour (default the solid colour of its tone).
- * @fires select - `CustomEvent<{ start, end, event? }>`: the user chose a slot or range, or an event. Bubbles; cancelable: `preventDefault()` keeps the range from being marked.
- * @fires change - The user moved to another week (`value` changed).
+ * @fires {CustomEvent<CalendarWeekSelectDetail>} select - `CustomEvent<{ start, end, event? }>`: the user chose a slot or range, or an event. Bubbles; cancelable: `preventDefault()` keeps the range from being marked.
+ * @fires {Event} change - The user moved to another week (`value` changed).
  */
 export class BkCalendarWeek extends LitElement {
   static properties = {

@@ -73,7 +73,7 @@ function toTime(v: unknown): number {
  *
  * @tag bk-chart-line
  * @slot - `bk-chart-mark` elements (reference lines, bands, events). They draw nothing in the light DOM.
- * @fires select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable (cancel to keep the zoom and use the range yourself). After a reset: `from` and `to` are null.
+ * @fires {CustomEvent<ChartSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable (cancel to keep the zoom and use the range yourself). After a reset: `from` and `to` are null.
  * @csspart summary - The visible summary line (`show-summary`).
  * @csspart figure - The figure around heading, legend and plot.
  * @csspart heading - The heading.

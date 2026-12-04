@@ -119,7 +119,7 @@ import "./bk-checkbox.js";
  * @cssprop --bk-card-icon-color - Colour of an icon in the `start` slot (default --bk-text-muted).
  * @cssprop --bk-busy-bg - Veil of a `busy` card (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
- * @fires change - The user checked or cleared the checkbox of a `selectable` card; read `selected`.
+ * @fires {Event} change - The user checked or cleared the checkbox of a `selectable` card; read `selected`.
  *
  * @tag bk-card
  */

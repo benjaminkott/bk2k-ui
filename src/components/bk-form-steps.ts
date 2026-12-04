@@ -70,7 +70,7 @@ function matches(when: string, data: FormData) {
  * @csspart nav - The row with the Back and Next buttons.
  * @csspart back - The Back button.
  * @csspart next - The Next (Submit) button.
- * @fires step - `CustomEvent<FormStepDetail>`. Before the step changes; cancelable. Bubbles.
+ * @fires {CustomEvent<FormStepDetail>} step - `CustomEvent<FormStepDetail>`. Before the step changes; cancelable. Bubbles.
  * @tag bk-form-steps
  * @keyboard Enter - In a field: the same as the Next button (validate the step and move on, or submit on the last step).
  * @keyboard 1–9 - With `shortcuts`: pick that choice of the step, when the focus is not in a text field.

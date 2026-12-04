@@ -121,8 +121,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-viewer-filmstrip-radius - Corner radius of filmstrip thumbnails (default --bk-radius-sm).
  * @cssprop --bk-image-viewer-filmstrip-active - Border of the current filmstrip thumbnail (default --bk-accent-solid).
  * @cssprop --bk-image-viewer-thumb-bg - Background behind loading thumbnails (default --bk-surface-2).
- * @fires change - The user moved to another image; `event.detail.index` is the new index. Bubbles, composed.
- * @fires dismiss - A single tap or click beside the (unzoomed) image; `<bk-lightbox>` closes on it. Bubbles, composed.
+ * @fires {CustomEvent<ImageViewerChangeDetail>} change - The user moved to another image; `event.detail.index` is the new index. Bubbles, composed.
+ * @fires {Event} dismiss - A single tap or click beside the (unzoomed) image; `<bk-lightbox>` closes on it. Bubbles, composed.
  *
  * @tag bk-image-viewer
  * @keyboard ←, → - The previous or next image. In a zoomed image: pan.

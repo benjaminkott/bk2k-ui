@@ -76,7 +76,7 @@ export const ToolbarAndFooter: Story = {
   render: () => html`<bk-surface class="demo-fill-frame demo-w-md" layer="base" bordered padding="0">
     <bk-panel heading="Element library" description="Drag an element onto the page">
       <bk-button variant="ghost" slot="actions" size="sm" icon="filter" label="Filter"></bk-button>
-      <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search elements" label="" aria-label="Search elements" class="demo-grow"></bk-input-text>
+      <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search elements" label="" aria-label="Search elements"></bk-input-text>
       ${tiles("Section · 2 variants")}
       <bk-bar slot="footer">
         <bk-button variant="ghost" size="sm">Reset</bk-button>
@@ -106,7 +106,7 @@ export const Workspace: Story = {
         ${preview(true)}
       </bk-panel>
       <bk-panel heading="Library" description="Drag onto the page" collapsible side="end" data-min="240">
-        <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search" aria-label="Search the library" class="demo-grow"></bk-input-text>
+        <bk-input-text slot="toolbar" size="sm" icon="search" placeholder="Search" aria-label="Search the library"></bk-input-text>
         ${tiles()}
       </bk-panel>
     </bk-split>

@@ -1,11 +1,12 @@
 import { LitElement, css, html, nothing } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
 import { resizeObserver } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
-import { base } from "../internal/styles.js";
+import { base, interactive } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
@@ -25,6 +26,7 @@ import "../icons/set/refresh.js";
  *
  * - `ratio` fixes the aspect ratio (`16/9`, `1`, `3/2`); the image covers the box (`fit="contain"`
  *   shows all of it). Without `ratio` the image keeps its own ratio. `4:3` is the same as `4/3`.
+ *   `--bk-picture-ratio` does the same from a stylesheet: the image covers the box too.
  * - `--bk-picture-width` gives the picture a fixed width instead of the width of its column: a
  *   thumbnail in a row of pictures or in a table row. Set it in a class of the app.
  * - The image loads lazily; `loading="eager"` for the first picture of a page.
@@ -44,6 +46,10 @@ import "../icons/set/refresh.js";
  * - A loaded image has no ground behind it. `--bk-picture-loaded-bg` keeps a ground behind a
  *   transparent image (a PNG thumbnail).
  *
+ * - `href` makes the picture a link: a link covers the frame, so a click anywhere opens it. `alt`
+ *   names the link, so give it a text. `target`, `rel` and `download` pass to the link. The frame
+ *   shows the hover and pressed tint of the library and the focus ring of the keyboard.
+ *
  * Content, not a container: no border, shadow or padding.
  *
  * @slot - Your own `<img>`, `<video>` or inline `<svg>` (an illustration in the colours of the palette), instead of `src`. An `<svg>` covers a fixed `ratio` with `preserveAspectRatio="xMidYMid slice"`.
@@ -52,6 +58,7 @@ import "../icons/set/refresh.js";
  * @csspart frame - The box of the picture.
  * @csspart image - The `<img>` made from `src`.
  * @csspart caption - The caption.
+ * @csspart link - The link that covers the frame of a picture with `href`.
  * @csspart error - The message and the retry button of an image that cannot load (only the icon in a small picture).
  * @csspart placeholder - The content of an empty frame: the image icon or the `empty` slot.
  * @cssprop --bk-picture-width - Width of the picture (default auto: the width of its column).
@@ -65,9 +72,12 @@ import "../icons/set/refresh.js";
  * @cssprop --bk-picture-caption-gap - Space between the picture and its caption (default --bk-space-lines).
  * @cssprop --bk-picture-caption-fg - Colour of the caption (default --bk-text-muted).
  * @cssprop --bk-picture-caption-size - Size of the caption (default --bk-text-sm).
+ * @cssprop --bk-picture-hover-bg - Tint over a picture with `href` on hover (default --bk-hover).
+ * @cssprop --bk-picture-pressed-bg - Tint over a picture with `href` while it is pressed (default --bk-pressed).
  * @cssprop --bk-picture-error-fg - Colour of the message of an image that cannot load (default --bk-text-muted).
  *
- * @a11y The image takes `alt`; `alt=""` hides it from assistive technology. With a caption the
+ * @a11y The image takes `alt`; `alt=""` hides it from assistive technology. With `href` the picture is a
+ *   native link named by `alt`, and the image itself is decoration. With a caption the
  *   element renders a `<figure>` with a `<figcaption>`. The message of an image that cannot load is
  *   visible text; the retry button is a native button. In a small picture the error icon is an image
  *   with the message as its name and tooltip. The icon of an empty frame is decoration.
@@ -82,6 +92,10 @@ export class BkPicture extends LitElement {
     ratio: { reflect: true },
     fit: { reflect: true },
     loading: {},
+    href: {},
+    target: {},
+    rel: {},
+    download: {},
     errorLabel: { attribute: "error-label" },
     retryLabel: { attribute: "retry-label" },
     loaded: { state: true },
@@ -105,6 +119,14 @@ export class BkPicture extends LitElement {
   declare fit: "cover" | "contain";
   /** `lazy` (default) or `eager`. */
   declare loading: "lazy" | "eager";
+  /** Makes the picture a link. */
+  declare href: string | undefined;
+  /** Link target. The picture passes it to the link when `href` is set. */
+  declare target: string | undefined;
+  /** Link relation. Default `noopener noreferrer` with `target="_blank"`. */
+  declare rel: string | undefined;
+  /** File name for a download. The picture passes it to the link when `href` is set. */
+  declare download: string | undefined;
   /** The message of an image that cannot load (default: i18n `imageError`). */
   declare errorLabel: string;
   /** The text of the retry button (default: i18n `pictureRetry`). */
@@ -138,7 +160,7 @@ export class BkPicture extends LitElement {
     this.retryLabel = "";
   }
 
-  static styles = [base, css`
+  static styles = [base, interactive, css`
     :host { display: block; min-inline-size: 0; inline-size: var(--bk-picture-width, auto); }
     figure { margin: 0; display: grid; gap: var(--bk-picture-caption-gap, var(--bk-space-lines)); }
     .frame {
@@ -160,8 +182,18 @@ export class BkPicture extends LitElement {
     img, ::slotted(:is(img, video, svg)) {
       display: block; inline-size: 100%; block-size: auto; max-inline-size: 100%;
     }
-    :host([ratio]) :is(img, ::slotted(:is(img, video, svg))) { block-size: 100%; object-fit: cover; }
-    :host([ratio][fit="contain"]) :is(img, ::slotted(:is(img, video))) { object-fit: contain; }
+    /* The image covers the box when a ratio (the attribute or the token) fixes its height. Without one the
+       height of the frame is auto, the 100% is auto too, and the image keeps its own ratio. */
+    img, ::slotted(:is(img, video, svg)) { block-size: 100%; object-fit: cover; }
+    :host([fit="contain"]) :is(img, ::slotted(:is(img, video))) { object-fit: contain; }
+    /* The link of a picture with href covers the frame; the retry button lies above it. */
+    .link {
+      position: absolute; inset: 0; z-index: 1; border-radius: inherit;
+      --_bk-interactive-hover: var(--bk-picture-hover-bg, var(--bk-hover));
+      --_bk-interactive-pressed: var(--bk-picture-pressed-bg, var(--bk-pressed));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
+    }
+    .error bk-button { position: relative; z-index: 2; }
     /* The image fades in once it has loaded. */
     .image { opacity: 0; transition: opacity var(--bk-duration) var(--bk-ease); }
     .image.in { opacity: 1; }
@@ -232,6 +264,14 @@ export class BkPicture extends LitElement {
     this.attempt++;
   }
 
+  /** The link that covers the frame of a picture with `href`. */
+  private cover() {
+    if (!this.href) return nothing;
+    return html`<a class="link interactive" part="link" href=${this.href} target=${ifDefined(this.target)}
+      rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
+      download=${ifDefined(this.download)} aria-label=${this.alt || nothing}></a>`;
+  }
+
   private frame() {
     const swap = !!this.previous && !this.loaded;
     const own = !this.src && this.slots.has("");
@@ -242,7 +282,7 @@ export class BkPicture extends LitElement {
       ${swap ? html`<img class="previous" src=${this.previous} alt="" aria-hidden="true" decoding="async" />` : nothing}
       ${this.src
         ? keyed(`${this.src}|${this.attempt}`, html`<img class="image ${this.loaded ? "in" : ""} ${this.failed ? "failed" : ""}" part="image"
-            src=${this.src} alt=${this.alt} srcset=${this.srcset || nothing} sizes=${this.sizes || nothing}
+            src=${this.src} alt=${this.href ? "" : this.alt} srcset=${this.srcset || nothing} sizes=${this.sizes || nothing}
             loading=${this.loading} decoding="async" @load=${this.onLoad} @error=${this.onError} />`)
         : html`<slot></slot>`}
       ${empty ? html`<div class="placeholder" part="placeholder"><slot name="empty"><bk-icon name="image"></bk-icon></slot></div>` : nothing}
@@ -253,6 +293,7 @@ export class BkPicture extends LitElement {
         <span>${message}</span>
         <bk-button size="sm" variant="outline" icon="refresh" @click=${this.retry}>${this.retryLabel || this.i18n.t("pictureRetry")}</bk-button>
       </div>`}
+      ${this.cover()}
       ${this.failed ? html`<span class="error-probe" aria-hidden="true"></span>` : nothing}
     </div>`;
   }

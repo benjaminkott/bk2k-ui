@@ -37,7 +37,7 @@ import "../icons/set/chevron-right.js";
  * @csspart position - The position text.
  * @cssprop --bk-message-branches-fg - Colour of the position (default --bk-text-muted).
  * @cssprop --bk-message-branches-font-size - Size of the position (default --bk-text-xs).
- * @fires change - The user stepped to another version; read `index`. Bubbles.
+ * @fires {Event} change - The user stepped to another version; read `index`. Bubbles.
  *
  * @tag bk-message-branches
  * @a11y The control is a `group` (`label`, i18n `branchesLabel`). The position ("2 of 3") is a `status`, so a screen reader announces a change. At the first or the last version the button stays focusable and gives the reason (`disabled-reason`).

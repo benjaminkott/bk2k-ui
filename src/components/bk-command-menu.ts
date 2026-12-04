@@ -107,7 +107,7 @@ interface Group { label: string; rows: Row[] }
  * @cssprop --bk-command-menu-match-color - Colour of the matched part of a label (default --bk-accent-text).
  * @cssprop --bk-command-menu-footer-bg - Hint row background (default --bk-layer-sunken-bg).
  * @cssprop --bk-command-menu-footer-border - Border above the hint row (default none: the tint sets it off; a transparent hint row needs a line).
- * @fires select - An item was chosen; `detail.item`. Bubbles, composed, cancelable: `preventDefault()` skips `href` and recents.
+ * @fires {CustomEvent<CommandSelectDetail>} select - An item was chosen; `detail.item`. Bubbles, composed, cancelable: `preventDefault()` skips `href` and recents.
  *
  * @tag bk-command-menu
  * @keyboard ↓, ↑ - Move to the next or previous option (wrapping).

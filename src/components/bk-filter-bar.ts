@@ -49,8 +49,8 @@ export type FilterBarRemoveDetail = { key: string };
  * @csspart chips - The `bk-chip-group` with the chips.
  * @csspart clear - The Clear all button.
  * @cssprop --bk-filter-bar-gap - Space between the slots, the chips and the button (default --bk-space-cluster).
- * @fires remove - The user removed a chip; `detail` is `{ key }`. Bubbles, composed, cancelable.
- * @fires clear - The user chose Clear all. Bubbles, composed.
+ * @fires {CustomEvent<FilterBarRemoveDetail>} remove - The user removed a chip; `detail` is `{ key }`. Bubbles, composed, cancelable.
+ * @fires {Event} clear - The user chose Clear all. Bubbles, composed.
  *
  * @tag bk-filter-bar
  * @a11y The filters are a `<bk-chip-group>` with the keyboard of that element. A live region says the number of active filters after a change.

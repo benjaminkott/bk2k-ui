@@ -39,8 +39,8 @@ import { base, controlBox, fieldStyles, fieldWidth } from "../internal/styles.js
  * @cssprop --bk-input-code-font-size - Text size in the boxes (default --bk-type-lead).
  * @cssprop --bk-input-code-font-weight - Text weight in the boxes (default --bk-weight-medium).
  * @cssprop --bk-field-* - Shared field tokens: bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, height-{sm|md|lg}, label-*, hint-color, error-color.
- * @fires input - On every edit.
- * @fires change - The code is complete, and a complete code changed.
+ * @fires {Event} input - On every edit.
+ * @fires {Event} change - The code is complete, and a complete code changed.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-code

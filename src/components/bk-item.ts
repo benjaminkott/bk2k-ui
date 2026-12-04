@@ -37,7 +37,7 @@ import "../icons/set/description.js";
  * --bk-item-media-ratio gives (default square). The image covers the box and keeps its own aspect ratio; the
  * box crops what does not fit. So every row has the same thumbnail, whatever the size of the image. Set the
  * ratio of the pictures of a list on the group: `bk-item-group { --bk-item-media-ratio: 4 / 3; }`. A
- * `<bk-picture>` covers the box only with a `ratio`: give it the ratio of the box (`ratio="4/3"`).
+ * `<bk-picture>` takes the ratio of the box and covers it; it needs no `ratio` of its own.
  *
  * ```html
  * <bk-item description="Release 2"><img slot="start" src="/plate.jpg" alt="">Plate A</bk-item>
@@ -105,7 +105,7 @@ import "../icons/set/description.js";
  * @cssprop --bk-item-edit-box-border - Border of the checkbox (default --bk-line-strong).
  * @cssprop --bk-item-edit-box-checked-bg - Background of the checked checkbox (default --bk-accent-solid).
  * @cssprop --bk-item-edit-box-checked-fg - Check colour of the checked checkbox (default --bk-on-accent).
- * @fires toggle - A `ToggleEvent` (`newState` `open` or `closed`) after a swipe opened or closed the actions. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`newState` `open` or `closed`) after a swipe opened or closed the actions. Does not bubble.
  *
  * @tag bk-item
  * @keyboard Escape - Close the open swipe actions.

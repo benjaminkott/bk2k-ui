@@ -62,7 +62,7 @@ export interface ApprovalDecideDetail {
  * @cssprop --bk-message-approval-padding - Padding (default --bk-space-3).
  * @cssprop --bk-message-approval-gap - Space between heading, detail and actions (default --bk-space-2).
  * @cssprop --bk-message-approval-outcome-fg - Colour of the line of the decision (default --bk-text-muted).
- * @fires decide - The user allowed or denied; `detail.approved`. Cancelable: cancelled, nothing is decided. Bubbles.
+ * @fires {CustomEvent<ApprovalDecideDetail>} decide - The user allowed or denied; `detail.approved`. Cancelable: cancelled, nothing is decided. Bubbles.
  *
  * @tag bk-message-approval
  * @a11y The approval is a `group` that its `heading` names. With `level` the heading is a `heading` of that level, else a paragraph.

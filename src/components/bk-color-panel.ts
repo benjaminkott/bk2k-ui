@@ -169,8 +169,8 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @cssprop --bk-color-panel-swatch-gap - Space between swatches (default --bk-space-1).
  * @cssprop --bk-color-panel-swatch-radius - Corner radius of the swatch buttons (default --bk-radius-sm).
  * @cssprop --bk-input-slider-* - The hue and opacity sliders read the `<bk-input-slider>` tokens for thumb and halo.
- * @fires input - While the colour changes (drag, keys, a typed value, a swatch, the eyedropper), and when the user selects a format.
- * @fires change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch, the eyedropper or a format.
+ * @fires {Event} input - While the colour changes (drag, keys, a typed value, a swatch, the eyedropper), and when the user selects a format.
+ * @fires {Event} change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch, the eyedropper or a format.
  *
  * @tag bk-color-panel
  * @keyboard ←, → - On the area: change the saturation by 1% (with Shift: 10%); the arrows follow the writing direction.

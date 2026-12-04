@@ -71,7 +71,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @slot - The body (scrolls).
  * @slot header - Custom header content instead of `heading` / `description` (actions stay).
  * @slot actions - Buttons at the end of the header.
- * @slot toolbar - A row under the header (filters, tabs, a search field).
+ * @slot toolbar - A row under the header (filters, tabs, a search field). A field (`bk-input-*`, `bk-select`, `bk-combobox`) fills the free width of the row; buttons keep their size.
  * @slot footer - A row under the body that stays in view: actions sit at the end; block content
  *   (`div`, `p`, `bk-stack`, `bk-bar`, `bk-composer`) fills the row. Something at the start and actions at the
  *   end: `<bk-bar slot="footer">`.
@@ -102,7 +102,7 @@ const MIN_ATTRS = ["data-min", "data-min-inline", "data-min-block"];
  * @cssprop --bk-panel-padding - Body padding (default --bk-space-4; --bk-space-3 compact; --bk-space-5 comfortable).
  * @cssprop --bk-panel-footer-bg - Footer background (default --bk-panel-bg).
  * @cssprop --bk-panel-strip-width - Width of the collapsed strip (default --bk-control-lg, 44px).
- * @fires toggle - A `ToggleEvent` after the user collapsed (`newState: "closed"`) or expanded (`newState: "open"`) the panel. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` after the user collapsed (`newState: "closed"`) or expanded (`newState: "open"`) the panel. Does not bubble.
  *
  * @cssprop --bk-busy-bg - Veil of a `busy` panel (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
@@ -238,6 +238,12 @@ export class BkPanel extends LitElement {
     .toolbar {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2); flex: none;
       padding: var(--_bk-panel-py) var(--_bk-panel-px); border-bottom: var(--_bk-panel-divider);
+    }
+    /* A field in the toolbar fills the free width of the row; buttons and chips keep their size. A field narrower
+       than --bk-measure-min goes to a line of its own. */
+    .toolbar ::slotted(:is(bk-input-text, bk-input-search, bk-input-number, bk-input-date, bk-input-date-range, bk-input-time,
+      bk-input-time-zone, bk-input-group, bk-select, bk-select-tree, bk-select-cascade, bk-combobox)) {
+      flex: 1 1 var(--bk-measure-min); min-inline-size: 0;
     }
     /* A scroll container is also the containing block: absolute content (sr-only text) must not escape it and scroll the page.
        No reserved gutter: a body that does not scroll keeps its padding even on both sides. */

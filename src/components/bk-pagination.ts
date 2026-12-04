@@ -90,8 +90,8 @@ const numberFormat = (locale: string) => {
  * @cssprop --bk-pagination-summary-fg - Colour of the summary (default --bk-text-muted).
  * @cssprop --bk-pagination-summary-size - Font size of the summary (default --bk-text-sm).
  * @cssprop --bk-pagination-summary-gap - Space between the summary and the buttons (default --bk-space-3).
- * @fires select - A page was chosen; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` keeps `page` and stops the link.
- * @fires change - `page` changed by a choice.
+ * @fires {CustomEvent<PaginationSelectDetail>} select - A page was chosen; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` keeps `page` and stops the link.
+ * @fires {Event} change - `page` changed by a choice.
  * @a11y A `<nav>` landmark with a name (`label`, else "Pagination"). The current page has `aria-current="page"`. Previous and next stay focusable with `aria-disabled` on the first and the last page. A live region says the new page after a choice.
  */
 export class BkPagination extends LitElement {

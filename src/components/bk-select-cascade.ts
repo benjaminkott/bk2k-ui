@@ -75,8 +75,8 @@ const leaves = (items: ListboxColumnsItem[]): ListboxColumnsItem[] => items.flat
  * @cssprop --bk-select-cascade-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
  * @cssprop --bk-listbox-columns-* - The column tokens apply to the popup, see `<bk-listbox-columns>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - When the user chooses a leaf or clears the field.
- * @fires change - When the user chooses a leaf or clears the field.
+ * @fires {Event} input - When the user chooses a leaf or clears the field.
+ * @fires {Event} change - When the user chooses a leaf or clears the field.
  */
 export class BkSelectCascade extends ChoiceField {
   static properties = {

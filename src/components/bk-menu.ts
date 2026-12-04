@@ -94,10 +94,10 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  *   opens to; it opens on the side with more room).
  * @cssprop --bk-menu-footer-border - Line above the footer (default --bk-line).
  * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
- * @fires select - When an item is chosen (from the inner list); `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
- * @fires open - After the menu opened. Does not bubble.
- * @fires close - After the menu closed. Does not bubble.
- * @fires toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
+ * @fires {CustomEvent<MenuSelectDetail>} select - When an item is chosen (from the inner list); `detail` is `{ value, item }`. Bubbles; cancelable: `preventDefault()` keeps the menu open.
+ * @fires {Event} open - After the menu opened. Does not bubble.
+ * @fires {Event} close - After the menu closed. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` after it opened or closed. Does not bubble.
  *
  * @keyboard Enter, Space, ↓ - On the trigger: open the menu and focus the first item (or the checked radio item).
  * @keyboard ↑ - On the trigger: open the menu and focus the last item.

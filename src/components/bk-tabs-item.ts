@@ -41,7 +41,7 @@ export interface TabRemoveDetail {
  * @cssprop --bk-tabs-close-fg - Colour of the close icon (default --bk-text-muted).
  * @cssprop --bk-tabs-close-hover-bg - Background of the close button on hover (default --bk-hover).
  * @cssprop --bk-tabs-close-radius - Corner radius of the close button (default --bk-radius-sm).
- * @fires remove - When the user closes the tab (close button or Delete). Bubbles, composed, cancelable; `detail` is `{ value }`.
+ * @fires {CustomEvent<TabRemoveDetail>} remove - When the user closes the tab (close button or Delete). Bubbles, composed, cancelable; `detail` is `{ value }`.
  *
  * @tag bk-tabs-item
  */

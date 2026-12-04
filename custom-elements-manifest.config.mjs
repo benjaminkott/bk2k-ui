@@ -20,6 +20,9 @@ const publicApiOnly = () => ({
   packageLinkPhase({ customElementsManifest }) {
     for (const mod of customElementsManifest.modules ?? []) {
       for (const decl of mod.declarations ?? []) {
+        // The events of an element are the ones of `@fires`. The analyzer also reads events from the code, and there it
+        // can take an argument of a constructor for the name (`new ShellAppToggleEvent(region, open)` gives `region`).
+        if (decl.events) decl.events = decl.events.filter((e) => e.description);
         if (!decl.members) continue;
         const hidden = new Set(decl.members
           .filter((m) => m.privacy === "private" || m.privacy === "protected" || m.static || m.name.startsWith("#") || m.name.startsWith("_") || PLATFORM.has(m.name) || OMIT[decl.tagName]?.includes(m.name))

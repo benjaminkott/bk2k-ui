@@ -178,10 +178,10 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @cssprop --bk-input-file-file-meta - Colour of the size and the percentage in a row (default --bk-text-muted).
  * @cssprop --bk-input-file-thumb-size - Size of the thumbnail or icon box in a row (default --bk-control-md).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
- * @fires input - When the user adds or removes files.
- * @fires change - When the user adds or removes files.
- * @fires retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
- * @fires select - The user activated the thumbnail of an image; `event.detail.file` is the file.
+ * @fires {Event} input - When the user adds or removes files.
+ * @fires {Event} change - When the user adds or removes files.
+ * @fires {CustomEvent<FileRetryDetail>} retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
+ * @fires {CustomEvent<FileSelectDetail>} select - The user activated the thumbnail of an image; `event.detail.file` is the file.
  * @cssprop --bk-input-file-tile-size - Width and height of a tile (default 2 × --bk-control-lg).
  * @cssprop --bk-input-file-tile-gap - Space between the tiles (default --bk-space-2).
  * @cssprop --bk-input-file-count-fg - Colour of the number of files in the footer (default --bk-text-muted).

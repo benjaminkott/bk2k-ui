@@ -39,8 +39,8 @@ export type ButtonGroupSelection = "none" | "single" | "multiple";
  * @csspart group - The element with `role="group"`.
  * @cssprop --bk-button-group-radius - Outer corner radius (default --bk-button-radius, else --bk-radius-control, else --bk-radius-md).
  * @cssprop --bk-button-group-overlap - How far neighbours overlap, so two borders become one (default --bk-border-width).
- * @fires input - When the user presses or releases a button of a toggle group.
- * @fires change - When the user presses or releases a button of a toggle group.
+ * @fires {Event} input - When the user presses or releases a button of a toggle group.
+ * @fires {Event} change - When the user presses or releases a button of a toggle group.
  *
  * @tag bk-button-group
  * @keyboard Tab - In a toggle group: enter the group at one button, and leave it.

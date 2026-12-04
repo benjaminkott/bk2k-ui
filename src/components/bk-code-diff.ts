@@ -114,7 +114,7 @@ export function lineDiff(before: string, after: string, context = CONTEXT): Code
  * @cssprop --bk-code-diff-add-fg - Sign and count colour of additions (default --bk-success-text).
  * @cssprop --bk-code-diff-del-bg - Background of a removed line (default --bk-danger-soft).
  * @cssprop --bk-code-diff-del-fg - Sign and count colour of removals (default --bk-danger-text).
- * @fires toggle - A `ToggleEvent` when the user opens or closes a file (read which with `isOpen(index)`). Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes a file (read which with `isOpen(index)`). Does not bubble.
  * @a11y The heading of each file is a native button with `aria-expanded` that controls its lines. A screen reader hears "added" or "removed" before each changed line; the plus and minus signs and the counts are hidden from it.
  */
 export class BkCodeDiff extends LitElement {

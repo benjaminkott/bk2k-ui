@@ -612,4 +612,27 @@ describe("bk-split show (one pane at a time)", () => {
     expect(el.querySelector("#list")!.hasAttribute("data-unshown")).toBe(false);
     expect(el.querySelector("#detail")!.hasAttribute("data-unshown")).toBe(false);
   });
+
+  it("in a split with a fixed height, the shown pane fills the rest under the back button and scrolls inside", async () => {
+    const tall = `<bk-split stack-below="600" show="detail" style="height:300px">
+      <div id="list"><div style="height:900px">List</div></div><div id="detail"><div style="height:900px">Detail</div></div></bk-split>`;
+    const el = await mount(tall, 400);
+    const detail = el.querySelector<HTMLElement>("#detail")!;
+    const row = el.shadowRoot!.querySelector<HTMLElement>(".back")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    expect(Math.round(detail.getBoundingClientRect().bottom)).toBe(Math.round(box.bottom));
+    expect(detail.getBoundingClientRect().top).toBeGreaterThan(row.bottom - 1);
+    expect(detail.scrollHeight).toBeGreaterThan(detail.clientHeight);
+    el.show = "list";
+    await el.updateComplete;
+    const list = el.querySelector<HTMLElement>("#list")!.getBoundingClientRect();
+    expect(Math.round(list.top)).toBe(Math.round(box.top));
+    expect(Math.round(list.bottom)).toBe(Math.round(box.bottom));
+  });
+
+  it("in a split without a fixed height, the shown pane takes the height of its content", async () => {
+    const el = await mount(`<bk-split stack-below="600" show="list"><div id="list"><div style="height:120px">List</div></div><div id="detail">Detail</div></bk-split>`, 400);
+    expect(Math.round(el.querySelector("#list")!.getBoundingClientRect().height)).toBe(120);
+    expect(Math.round(el.getBoundingClientRect().height)).toBe(120);
+  });
 });

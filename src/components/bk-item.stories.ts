@@ -107,7 +107,8 @@ const pictures: [string, string, string][] = [
 
 /**
  * An `<img>` or a `<bk-picture>` in `start` is a thumbnail of a fixed box: --bk-item-media-size sets the height,
- * --bk-item-media-ratio the width. The image covers the box, whatever its own size (here wide, tall and very wide).
+ * --bk-item-media-ratio the width. The image covers the box, whatever its own size (here wide, tall and very wide). A
+ * `<bk-picture>` takes the ratio of the box: it needs no `ratio` of its own.
  */
 export const Thumbnails: Story = {
   render: () => html`<bk-stack>
@@ -116,7 +117,7 @@ export const Thumbnails: Story = {
     </bk-item-group>
     <bk-item-group label="Plates in 4:3" selection="single" .values=${["Plate A"]} style="--bk-item-media-ratio: 4 / 3; --bk-item-media-size: var(--bk-control-lg)">
       ${pictures.map(([name, description, src]) => html`<bk-item value=${name} description=${description}>
-        <bk-picture slot="start" src=${src} alt="" ratio="4/3"></bk-picture>${name}<bk-chip slot="end" size="sm" tone="success">Released</bk-chip>
+        <bk-picture slot="start" src=${src} alt=""></bk-picture>${name}<bk-chip slot="end" size="sm" tone="success">Released</bk-chip>
       </bk-item>`)}
     </bk-item-group>
   </bk-stack>`,

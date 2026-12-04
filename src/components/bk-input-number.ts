@@ -65,8 +65,8 @@ import "../icons/set/remove.js";
  * @cssprop --bk-input-number-button-hover - Button background on hover (default --bk-hover).
  * @cssprop --bk-input-number-button-pressed - Button background while pressed (default --bk-pressed).
  * @cssprop --bk-field-* - Shared field tokens (see `bk-input-text`): bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, height-{sm|md|lg}, placeholder, disabled-bg, label-*, hint-color, error-color, affix-color, button-* (the clear button).
- * @fires input - On every edit and every step, and when the field is cleared.
- * @fires change - When a value is committed: blur or Enter after typing, every step, clearing.
+ * @fires {Event} input - On every edit and every step, and when the field is cleared.
+ * @fires {Event} change - When a value is committed: blur or Enter after typing, every step, clearing.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-number

@@ -103,7 +103,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-submenu-max-height - Maximum height before the submenu scrolls (default --bk-popup-height-md).
  * @cssprop --bk-menu-item-chevron-color - Colour of the submenu chevron (default --bk-text-muted).
  * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-danger-soft).
- * @fires click - Native click; not fired while disabled.
+ * @fires {MouseEvent} click - Native click; not fired while disabled.
  *
  * @tag bk-menu-item
  * @keyboard → - Open the submenu and move to its first item; the arrow follows the writing direction.

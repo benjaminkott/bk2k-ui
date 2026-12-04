@@ -2,6 +2,8 @@ import { LitElement, css, html } from "lit";
 import { define } from "../internal/define.js";
 import { storeOf, type StateAdapter, type StateHandle, type StateScope } from "../internal/state.js";
 
+export type { StateChangeDetail } from "../internal/state.js";
+
 /**
  * The root of an app: holds its state. Invisible (`display: contents`); put it around everything,
  * usually around the `<bk-shell-app>`.
@@ -38,7 +40,7 @@ import { storeOf, type StateAdapter, type StateHandle, type StateScope } from ".
  * Nested `<bk-app-state>`s each have their own store; an element uses the closest one.
  *
  * @slot - The app.
- * @fires change - After an entry changed, whoever changed it (an element, the app, another tab, a load); `detail` is `{ key, value, scope }`. Bubbles.
+ * @fires {CustomEvent<StateChangeDetail>} change - After an entry changed, whoever changed it (an element, the app, another tab, a load); `detail` is `{ key, value, scope }`. Bubbles.
  *
  * @tag bk-app-state
  */

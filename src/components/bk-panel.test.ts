@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-panel.js";
 import "./bk-split.js";
+import "./bk-input-text.js";
+import "./bk-button.js";
 import type { BkPanel } from "./bk-panel.js";
 import type { BkSplit } from "./bk-split.js";
 
@@ -68,6 +70,22 @@ describe("bk-panel", () => {
     expect(part(el, "toolbar").hidden).toBe(false);
     expect(part(el, "footer").hidden).toBe(false);
     expect(part(el, "actions").hidden).toBe(false);
+  });
+
+  it("a field in the toolbar fills the free width of the row; a button keeps its size", async () => {
+    const el = await mount<BkPanel>(`<bk-panel heading="A"><bk-input-text slot="toolbar" type="search" aria-label="Search"></bk-input-text>
+      <bk-button slot="toolbar">Filter</bk-button>b</bk-panel>`, "bk-panel");
+    await el.updateComplete;
+    const row = part(el, "toolbar");
+    const field = el.querySelector("bk-input-text")!.getBoundingClientRect();
+    const button = el.querySelector("bk-button")!.getBoundingClientRect();
+    const inner = row.getBoundingClientRect();
+    const style = getComputedStyle(row);
+    const gap = parseFloat(style.columnGap);
+    const room = inner.width - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+    expect(Math.round(field.width + gap + button.width)).toBe(Math.round(room));
+    expect(button.top).toBeLessThan(field.bottom); // one row
+    expect(button.width).toBeLessThan(100);
   });
 
   it("makes a scrolling body a focusable named region", async () => {

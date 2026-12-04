@@ -46,8 +46,8 @@ const CONTROL = "bk-input-text, bk-input-number, bk-input-date, bk-input-time, b
  * @cssprop --bk-input-group-gap - Space between the children (default --bk-space-2).
  * @cssprop --bk-input-group-item-flex - Share of the width of each child (default `1 1 0`; set `flex` on a child for another).
  * @cssprop --bk-field-* - Shared field tokens (see `bk-input-text`): label-*, hint-color, error-color, required-color.
- * @fires input - After a child fires `input`.
- * @fires change - After a child fires `change`.
+ * @fires {Event} input - After a child fires `input`.
+ * @fires {Event} change - After a child fires `change`.
  *
  * @tag bk-input-group
  * @a11y The row is a `group` named by its label; hint and error describe it. Each child is a field with its own name (`aria-label`) and its own keyboard. A click on the label focuses the first child.

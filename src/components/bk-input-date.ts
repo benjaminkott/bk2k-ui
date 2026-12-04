@@ -65,8 +65,8 @@ let probe: HTMLInputElement | undefined;
  * @cssprop --bk-input-date-popup-offset - Gap between box and popup, read on open (default --bk-space-1).
  * @cssprop --bk-calendar-* - The calendar tokens apply to the calendar in the popup, see `<bk-calendar>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - On every edit of the text, when a date is picked and when the field is cleared.
- * @fires change - When an edit is committed (blur, Enter), a date is picked or the field is cleared.
+ * @fires {Event} input - On every edit of the text, when a date is picked and when the field is cleared.
+ * @fires {Event} change - When an edit is committed (blur, Enter), a date is picked or the field is cleared.
  *
  * @keyboard Alt + ↓ - In the text: open the calendar.
  * @keyboard ←, → - In the calendar: the previous or next day.

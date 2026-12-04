@@ -46,7 +46,7 @@ import "../icons/set/copy.js";
  * @csspart button - The inner `<bk-button variant="ghost">` or `<bk-button>`.
  * @cssprop --bk-button-copy-copied-color - Colour of the check after a copy (default --bk-success-text).
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
- * @fires copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
+ * @fires {ClipboardEvent} copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
  *
  * @tag bk-button-copy
  * @a11y A `<bk-button>` with its keyboard. An icon button takes its name from `label`. After a copy a polite live region says the new state ("Copied").

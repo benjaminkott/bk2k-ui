@@ -58,8 +58,8 @@ import { mutationObserver, resizeObserver, lightDom } from "../internal/server.j
  * @cssprop --bk-segmented-count-selected-bg - Count badge background on the selected segment (default --bk-count-selected-bg).
  * @cssprop --bk-segmented-count-selected-fg - Count badge text colour on the selected segment (default --bk-count-selected-fg).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
- * @fires input - When the user picks another segment.
- * @fires change - When the user picks another segment.
+ * @fires {Event} input - When the user picks another segment.
+ * @fires {Event} change - When the user picks another segment.
  *
  * @keyboard Tab - Enter the group at the selected segment, and leave it.
  * @keyboard ←, →, ↑, ↓ - Move to the previous or next segment and select it (wrapping, skipping disabled ones).

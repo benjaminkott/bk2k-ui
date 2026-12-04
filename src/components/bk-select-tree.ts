@@ -125,8 +125,8 @@ const leavesOf = (n: TreeNode): TreeNode[] => (n.children.length ? n.children.fl
  * @cssprop --bk-select-tree-empty-color - Colour of the empty text (default --bk-text-muted).
  * @cssprop --bk-tree-* - The tree tokens apply to the rows of the popup, see `<bk-tree>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - When the user picks a node, checks or unchecks one, or clears the field.
- * @fires change - When the user picks a node, checks or unchecks one, or clears the field.
+ * @fires {Event} input - When the user picks a node, checks or unchecks one, or clears the field.
+ * @fires {Event} change - When the user picks a node, checks or unchecks one, or clears the field.
  */
 export class BkSelectTree extends ChoiceField {
   static properties = {

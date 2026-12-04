@@ -134,8 +134,8 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  * @cssprop --bk-input-rich-divider - The line under the toolbar and the link row (default --bk-line).
  * @cssprop --bk-prose-* - The look of the text (see `bk-prose`).
  * @cssprop --bk-field-* - Shared field tokens: bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, placeholder, disabled-bg, label-*, hint-color, error-color.
- * @fires input - On every edit.
- * @fires change - When the focus leaves the field after a change.
+ * @fires {InputEvent} input - On every edit.
+ * @fires {Event} change - When the focus leaves the field after a change.
  *
  * @keyboard Ctrl+B - Bold (⌘+B on Apple devices).
  * @keyboard Ctrl+I - Italic (⌘+I on Apple devices).

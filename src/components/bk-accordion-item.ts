@@ -61,7 +61,7 @@ import "../icons/set/chevron-down.js";
  * @cssprop --bk-accordion-description-fg - Colour of the second line (default --bk-text-muted).
  * @cssprop --bk-accordion-description-font-size - Font size of the second line (default --bk-type-small).
  * @cssprop --bk-accordion-actions-gap - Space between the actions and around them (default --bk-space-1).
- * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it (also when a single-open accordion closes it). Does not bubble, like the native `toggle` of `<details>`.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it (also when a single-open accordion closes it). Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-accordion-item
  */

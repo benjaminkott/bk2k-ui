@@ -86,7 +86,10 @@ export class BkTimeRelative extends LitElement {
   /** IANA time zone of the absolute date and time (`Europe/Berlin`, `UTC`). Default: the zone of the browser. */
   declare timeZone: string | undefined;
 
-  /** When this instance needs its next update (ms epoch); read by the shared timer. */
+  /**
+   * The time of the next update of this instance (ms since the epoch). The shared timer of the module reads it.
+   * @internal
+   */
   nextUpdate = Infinity;
 
   private i18n = new LocalizeController(this);

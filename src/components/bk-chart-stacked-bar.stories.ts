@@ -39,6 +39,14 @@ type Story = StoryObj<Args>;
 /** Tall: shares printed inside where they fit, a legend of names only. Narrow parts print nothing; hover, focus and the table give their values. */
 export const Playground: Story = {};
 
+const tones = ["neutral", "accent", "info", "success", "warning", "danger", "attention"] as const;
+
+/** `tone` colours a part by its meaning. `color` and `slot` win over `tone` when a part has them. */
+export const Tones: Story = {
+  render: () => html`<bk-chart-stacked-bar heading="Tones" show="amount"
+    .data=${tones.map((tone) => ({ label: tone[0].toUpperCase() + tone.slice(1), value: 10, tone }))}></bk-chart-stacked-bar>`,
+};
+
 /** Amounts instead of shares. */
 export const Amounts: Story = {
   render: () => html`<div>
@@ -90,4 +98,19 @@ export const PartOfAWhole: Story = {
   render: () => html`<bk-chart-stacked-bar heading="Context window" variant="thin" .max=${200000} .data=${[
     { label: "Messages", value: 61000 }, { label: "System prompt", value: 18000 }, { label: "Tools", value: 12000 },
     { label: "Auto-compact buffer", value: 33000, pattern: "hatched", color: "var(--bk-line-hover)" }]}></bk-chart-stacked-bar>`,
+};
+
+/**
+ * A segmented progress bar: each part has a `tone` and a `caption`, and the parts fill up to `max`. The legend shows the
+ * caption as a second, quieter line under the label.
+ */
+export const SegmentedProgress: Story = {
+  name: "Segmented progress",
+  render: () => html`<bk-chart-stacked-bar heading="Tasks of the release" show="amount" .max=${40} rest-label="Not started"
+    .data=${[
+      { label: "Done", value: 22, tone: "success", caption: "Closed this week: 5" },
+      { label: "In review", value: 7, tone: "info", caption: "Two reviewers" },
+      { label: "Waiting for approval", value: 3, tone: "attention", caption: "Since Monday" },
+      { label: "Blocked", value: 2, tone: "danger", caption: "Waits for the API" },
+    ]}></bk-chart-stacked-bar>`,
 };

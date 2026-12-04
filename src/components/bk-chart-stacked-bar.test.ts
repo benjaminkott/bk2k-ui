@@ -125,6 +125,57 @@ describe("bk-chart-stacked-bar", () => {
   });
 });
 
+describe("bk-chart-stacked-bar tones and captions", () => {
+  it("colours a part by its tone; color and slot win over tone", async () => {
+    const el = await mount<BkChartStackedBar>(`<bk-chart-stacked-bar heading="Tasks"></bk-chart-stacked-bar>`, "bk-chart-stacked-bar", (e) => {
+      e.data = [
+        { label: "Done", value: 5, tone: "success" },
+        { label: "Blocked", value: 2, tone: "danger", slot: 3 },
+        { label: "Waiting", value: 2, tone: "attention", color: "rgb(1, 2, 3)" },
+        { label: "Open", value: 1 },
+      ];
+    });
+    await until(() => el.shadowRoot!.querySelector("path.mark"));
+    const colours = [...el.shadowRoot!.querySelectorAll<SVGGElement>("path.mark")].map((m) => (m.parentElement as unknown as SVGGElement).style.getPropertyValue("--_bk-chart-c"));
+    expect(colours[0]).toBe("var(--bk-success-solid)");
+    expect(colours[1]).toBe("var(--bk-chart-3)");
+    expect(colours[2]).toBe("rgb(1, 2, 3)");
+    expect(colours[3]).toBe("var(--bk-chart-4)");
+    const fill = getComputedStyle(el.shadowRoot!.querySelector("path.mark")!).fill;
+    const probe = document.createElement("div");
+    probe.style.color = "var(--bk-success-solid)";
+    document.body.append(probe);
+    expect(fill).toBe(getComputedStyle(probe).color);
+    const legend = el.shadowRoot!.querySelector<HTMLElement & { items: { color?: string }[] }>("bk-chart-legend")!;
+    expect(legend.items[0].color).toBe("var(--bk-success-solid)");
+  });
+
+  it("shows the caption under the label in the legend, in the name of the part, the tooltip and the table", async () => {
+    const el = await mount<BkChartStackedBar>(`<bk-chart-stacked-bar heading="Tasks" show="amount"></bk-chart-stacked-bar>`, "bk-chart-stacked-bar", (e) => {
+      e.data = [{ label: "Done", value: 6, tone: "success", caption: "This week: 2" }, { label: "Open", value: 4 }];
+    });
+    await until(() => el.shadowRoot!.querySelector("path.mark"));
+    const root = el.shadowRoot!;
+    const legend = root.querySelector("bk-chart-legend")!;
+    await (legend as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    const caption = legend.shadowRoot!.querySelector<HTMLElement>("[part=caption]")!;
+    expect(caption.textContent).toBe("This week: 2");
+    const label = caption.previousElementSibling!.getBoundingClientRect(), line = caption.getBoundingClientRect();
+    expect(line.top).toBeGreaterThanOrEqual(label.bottom - 0.5);
+    expect(Math.round(line.left)).toBe(Math.round(label.left));
+    expect(legend.shadowRoot!.querySelectorAll("[part=caption]").length).toBe(1);
+    const hits = [...root.querySelectorAll(".hit")];
+    expect(hits[0].getAttribute("aria-label")).toBe("Done: 6 (60%), This week: 2");
+    expect(hits[1].getAttribute("aria-label")).toBe("Open: 4 (40%)");
+    (hits[0] as SVGElement).focus();
+    await until(() => !!root.querySelector(".tip")?.textContent?.includes("This week: 2"));
+    const head = [...root.querySelectorAll("table.sr-only thead th")].map((t) => t.textContent);
+    expect(head).toContain("Detail");
+    const cells = [...root.querySelectorAll("table.sr-only tbody tr:first-child :is(th, td)")].map((t) => t.textContent);
+    expect(cells.at(-1)).toBe("This week: 2");
+  });
+});
+
 describe("bk-chart-stacked-bar summary", () => {
   it("describes the parts; show-summary shows it and summary replaces it", async () => {
     const el = await bar();

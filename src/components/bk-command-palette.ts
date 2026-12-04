@@ -59,9 +59,9 @@ let uid = 0;
  * @cssprop --bk-command-palette-shadow - Shadow (default --bk-layer-modal-shadow).
  * @cssprop --bk-command-palette-backdrop - Backdrop colour (default --bk-scrim).
  * @cssprop --bk-command-menu-* - The command menu tokens apply to the menu inside (list height, search field, options, matches, hint row), see `<bk-command-menu>`.
- * @fires select - An item was chosen (from the inner menu); `detail.item`. Bubbles; cancelable: `preventDefault()` keeps the palette open and skips `href`.
- * @fires open - After the palette opened. Does not bubble.
- * @fires close - After the palette closed. Does not bubble.
+ * @fires {CustomEvent<CommandSelectDetail>} select - An item was chosen (from the inner menu); `detail.item`. Bubbles; cancelable: `preventDefault()` keeps the palette open and skips `href`.
+ * @fires {Event} open - After the palette opened. Does not bubble.
+ * @fires {Event} close - After the palette closed. Does not bubble.
  *
  * @tag bk-command-palette
  * @keyboard Mod + K - Open or close the palette (`shortcut` changes the keys; Mod is ⌘ on a Mac and Ctrl elsewhere).

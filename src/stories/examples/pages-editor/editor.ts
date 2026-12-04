@@ -76,7 +76,7 @@ const openPage = (e: CustomEvent<{ item: BkTreeItem }>) => {
 
 const treePanel = (collapsed: boolean) => html`<bk-panel heading="Pages" description=${site.domain} collapsible ?collapsed=${collapsed} data-min="220" data-max="340">
   <bk-button variant="ghost" slot="actions" size="sm" icon="add" label="New page"></bk-button>
-  <bk-input-text slot="toolbar" class="tree-filter" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input-text>
+  <bk-input-text slot="toolbar" size="sm" type="search" icon="search" clearable placeholder="Filter pages" aria-label="Filter pages"></bk-input-text>
   <bk-tree aria-label="Pages" @select=${openPage}>${pageTree.map(treeItem)}</bk-tree>
 </bk-panel>`;
 

@@ -20,7 +20,7 @@ import { base, headingType } from "../internal/styles.js";
  * ```
  *
  * @tag bk-page-header
- * @fires toggle - With `snap`: the header left the view (`newState` "closed") or came back ("open"). A `ToggleEvent`; does not bubble.
+ * @fires {ToggleEvent} toggle - With `snap`: the header left the view (`newState` "closed") or came back ("open"). A `ToggleEvent`; does not bubble.
  * @slot breadcrumbs - Navigation above the heading; put a `<bk-breadcrumbs>` here (it brings its own nav landmark).
  * @slot start - Leading visual beside heading and description: an icon tile, an avatar.
  * @slot heading - Rich heading instead of the `heading` attribute.

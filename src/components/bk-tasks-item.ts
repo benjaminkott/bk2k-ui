@@ -78,7 +78,7 @@ const KEYS: Record<TasksItemState, MessageKey> = {
  * @cssprop --bk-tasks-item-waiting-fg - Symbol colour of `waiting` (default --bk-attention-text).
  * @cssprop --bk-tasks-item-error-fg - Symbol colour of `error` (default --bk-danger-text).
  * @cssprop --bk-tasks-item-muted-fg - Symbol colour of `pending`, `skipped` and `cancelled` (default --bk-text-muted).
- * @fires toggle - A `ToggleEvent` when the user opens or closes the task. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes the task. Does not bubble.
  *
  * @tag bk-tasks-item
  */

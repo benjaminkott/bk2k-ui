@@ -71,8 +71,8 @@ let uid = 0;
  * @cssprop --bk-input-color-popup-width - Width of the popup (default --bk-popup-width-sm).
  * @cssprop --bk-color-panel-* - The panel tokens apply to the panel in the popup, see `<bk-color-panel>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - While the colour changes in the panel, when the user selects a format, and when the field is cleared.
- * @fires change - When a change in the panel is committed, when the user selects a format, and when the field is cleared.
+ * @fires {Event} input - While the colour changes in the panel, when the user selects a format, and when the field is cleared.
+ * @fires {Event} change - When a change in the panel is committed, when the user selects a format, and when the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-color

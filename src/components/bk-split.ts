@@ -102,6 +102,8 @@ export function parseSizes(value: string | null): number[] {
  *   detail goes to the list: it sets `show="list"`, fires `change` (`detail.show`) and moves focus to the list.
  *   The app sets `show="detail"` when the user opens an entry (and focus moves to the detail). Wide, both panes
  *   show and `show` changes nothing. With `persist-key`, the split keeps `show` too.
+ *   The shown pane fills the height of the split and scrolls inside, like the panes side by side: in a workspace
+ *   of `<bk-shell-app>` it fills the screen. A split without a fixed height takes the height of the pane.
  *
  *   ```html
  *   <bk-split stack-below="640" show="detail">
@@ -146,9 +148,9 @@ export function parseSizes(value: string | null): number[] {
  * @cssprop --bk-split-float-bg - Background of a floating pane (default --bk-layer-overlay-bg).
  * @cssprop --bk-split-float-border - Border colour of a floating pane on its open side (default --bk-layer-overlay-border).
  * @cssprop --bk-split-float-shadow - Shadow of a floating pane (default --bk-layer-overlay-shadow).
- * @fires resize - While the user drags a divider (once per frame) or moves it by keyboard, and when the split
+ * @fires {CustomEvent<SplitEventDetail>} resize - While the user drags a divider (once per frame) or moves it by keyboard, and when the split
  *   starts or stops floating (a pane can close or open by itself then); `detail.sizes`.
- * @fires change - When the user finished resizing, collapsing, restoring or resetting (`detail.sizes`), and when the back button shows the list (`detail.show`).
+ * @fires {CustomEvent<SplitEventDetail>} change - When the user finished resizing, collapsing, restoring or resetting (`detail.sizes`), and when the back button shows the list (`detail.show`).
  *
  * @tag bk-split
  * @keyboard ←, → - On a divider: move it by 1% (with Shift: 10%); ↑ and ↓ in a vertical split. The arrows follow the writing direction.
@@ -399,6 +401,10 @@ export class BkSplit extends LitElement {
       gap: var(--bk-split-stack-gap, var(--bk-space-4));
     }
     :host([stacked]) .divider { display: none; }
+    /* One pane at a time: the shown pane fills the block size of the split, like the panes side by side, and scrolls
+       inside. In a split without a fixed height the 1fr row takes the height of its content. */
+    :host([stacked]:is([show="list"], [show="detail"])) .grid { block-size: 100%; grid-template-rows: minmax(0, 1fr); }
+    :host([stacked][show="detail"]) .grid { grid-template-rows: auto minmax(0, 1fr); }
 
     @media (prefers-reduced-motion: reduce) {
       .divider::after, ::slotted([data-collapsed]) { transition: none; }

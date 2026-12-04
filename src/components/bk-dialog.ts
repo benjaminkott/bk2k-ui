@@ -111,9 +111,9 @@ export interface DialogCloseDetail {
  * @cssprop --bk-dialog-floating-min-width - Smallest width of a floating dialog (default --bk-popup-width-sm).
  * @cssprop --bk-dialog-floating-offset - Distance from the viewport edge at first (default --bk-space-4).
  * @cssprop --bk-dialog-heading-size - Heading size (default --bk-type-h3).
- * @fires close - After the dialog closed; `event.detail.returnValue` says how. A CustomEvent that does not bubble.
- * @fires cancel - Before closing by Esc, backdrop, close button or a `data-close` button with `value="cancel"`; cancelable to keep it open. Does not bubble.
- * @fires open - After the dialog opened. Does not bubble.
+ * @fires {CustomEvent<DialogCloseDetail>} close - After the dialog closed; `event.detail.returnValue` says how. A CustomEvent that does not bubble.
+ * @fires {Event} cancel - Before closing by Esc, backdrop, close button or a `data-close` button with `value="cancel"`; cancelable to keep it open. Does not bubble.
+ * @fires {Event} open - After the dialog opened. Does not bubble.
  *
  * @keyboard Escape - Close the dialog (fires a cancelable `cancel`; not with `dismissible="false"`).
  * @keyboard Tab, Shift + Tab - Move focus inside the dialog; it does not leave it (not with `floating`).

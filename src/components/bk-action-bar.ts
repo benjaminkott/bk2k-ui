@@ -47,7 +47,7 @@ import "../icons/set/close.js";
  * @cssprop --bk-action-bar-font-size - Font size of the count (default --bk-type-small).
  * @cssprop --bk-action-bar-backdrop - Backdrop filter, for example var(--bk-glass) with a translucent --bk-action-bar-bg (default none).
  * @cssprop --bk-action-bar-offset - Distance the bar travels while it enters and exits (default --bk-space-2).
- * @fires close - The user pressed the clear button. Does not bubble. Clear your selection and set `count` to 0.
+ * @fires {Event} close - The user pressed the clear button. Does not bubble. Clear your selection and set `count` to 0.
  *
  * @tag bk-action-bar
  * @a11y A `group` with a name (`label`, else the text of the library). It shows the number of selected items as text. The clear button is an icon button with a name.

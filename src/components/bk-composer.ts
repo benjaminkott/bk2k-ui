@@ -170,12 +170,12 @@ let uid = 0;
  * @cssprop --bk-composer-token-fg - Text colour of a token (default --bk-prose-mention-fg, else --bk-accent-text).
  * @csspart token - A token in the text.
  * @csspart completions - The completions (role=listbox): a popup, or a list in the box with `inline`.
- * @fires complete - The user chose a completion; `detail` is `{ option, trigger, query, start }`. Cancelable: cancelled, the text stays as typed. Bubbles.
- * @fires attach - Files were pasted into the field or dropped on the box; `detail.files`. Bubbles.
- * @fires send - The user sends the text (Enter or the send button). Cancelable; `detail.value` is the trimmed text, `detail.tokens` the tokens in it. Not cancelled: the field empties.
- * @fires stop - The stop button of `busy` was pressed.
- * @fires input - On every edit.
- * @fires change - When an edit is committed (blur).
+ * @fires {CustomEvent<ComposerCompleteDetail>} complete - The user chose a completion; `detail` is `{ option, trigger, query, start }`. Cancelable: cancelled, the text stays as typed. Bubbles.
+ * @fires {CustomEvent<ComposerAttachDetail>} attach - Files were pasted into the field or dropped on the box; `detail.files`. Bubbles.
+ * @fires {CustomEvent<ComposerSendDetail>} send - The user sends the text (Enter or the send button). Cancelable; `detail.value` is the trimmed text, `detail.tokens` the tokens in it. Not cancelled: the field empties.
+ * @fires {Event} stop - The stop button of `busy` was pressed.
+ * @fires {Event} input - On every edit.
+ * @fires {Event} change - When an edit is committed (blur).
  *
  * @tag bk-composer
  * @keyboard Enter - Send the message. With `send-on="mod-enter"`: a new line.

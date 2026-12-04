@@ -58,7 +58,7 @@ import "../icons/set/chevron-down.js";
  * @cssprop --bk-disclosure-divider - Hairline above a `row` that follows another one (default --bk-line).
  * @cssprop --bk-disclosure-hover-bg - Background of the line on hover (default --bk-hover; `transparent` where a frame around it shows the hover).
  * @cssprop --bk-disclosure-focus-ring - Focus ring of the line (default --bk-focus-ring; `none` where a frame around it shows the focus).
- * @fires toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it. Does not bubble, like the native `toggle` of `<details>`.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes it. Does not bubble, like the native `toggle` of `<details>`.
  *
  * @tag bk-disclosure
  * @a11y WAI-ARIA APG disclosure: the line is a native button with `aria-expanded` that controls the content. Enter and Space toggle it.

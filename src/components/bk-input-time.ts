@@ -119,8 +119,8 @@ let probe: HTMLInputElement | undefined;
  * @cssprop --bk-input-time-placeholder - Colour of empty segments (default --bk-field-placeholder, else --bk-text-faint).
  * @cssprop --bk-input-time-literal-color - Colour of the separators (default --bk-text-muted).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - On every edit of a segment, and when the field is cleared.
- * @fires change - When the value changes (a complete time, or cleared), and when the field is cleared.
+ * @fires {Event} input - On every edit of a segment, and when the field is cleared.
+ * @fires {Event} change - When the value changes (a complete time, or cleared), and when the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-time

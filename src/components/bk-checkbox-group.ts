@@ -55,8 +55,8 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @cssprop --bk-checkbox-group-indent - Indent of the boxes below "Select all" in a vertical group (default --bk-space-6).
  * @cssprop --bk-checkbox-* - Look of each checkbox, see `<bk-checkbox>`.
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
- * @fires input - When the user checks or unchecks a box.
- * @fires change - When the user checks or unchecks a box.
+ * @fires {Event} input - When the user checks or unchecks a box.
+ * @fires {Event} change - When the user checks or unchecks a box.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-checkbox-group

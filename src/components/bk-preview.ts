@@ -53,7 +53,7 @@ import "../icons/set/play-arrow-fill.js";
  * @cssprop --bk-preview-bg - Background behind the page and while it loads (default --bk-layer-sunken-bg).
  * @cssprop --bk-preview-poster-radius - Corner radius of the box and its poster (default 0: a card clips it).
  * @cssprop --bk-preview-play-size - Size of the play mark of a `facade` (default --bk-control-lg).
- * @fires load - The page in the frame is there. Does not bubble, like the `load` of an `<iframe>`.
+ * @fires {Event} load - The page in the frame is there. Does not bubble, like the `load` of an `<iframe>`.
  *
  * @tag bk-preview
  * @a11y A still preview with `label` is an image with that name; without `label` it is decoration. A page that loads on demand shows a native button first and takes the focus after the user activates it.

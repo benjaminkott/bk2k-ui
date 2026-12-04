@@ -10,6 +10,8 @@ import "./bk-icon.js";
 import "../icons/set/chevron-down.js";
 // end of icons
 
+export type { LoadMoreDetail } from "../internal/virtual.js";
+
 /** One option: `value`, `label`, optional `disabled`, `icon`, `description` (second line) and `group`. */
 export type SelectOption = ListboxOption;
 
@@ -98,9 +100,9 @@ export type SelectOption = ListboxOption;
  * @cssprop --bk-select-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (height, padding, radius, font size, hover, pressed and selected colours, icon and hint colour; the selected background defaults to transparent here).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - When the user picks a different option, and when the field is cleared.
- * @fires change - When the user picks a different option, and when the field is cleared.
- * @fires loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {Event} input - When the user picks a different option, and when the field is cleared.
+ * @fires {Event} change - When the user picks a different option, and when the field is cleared.
+ * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
  */
 export class BkSelect extends ChoiceField {
   static properties = {

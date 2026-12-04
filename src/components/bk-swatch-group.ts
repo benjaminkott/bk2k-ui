@@ -41,8 +41,8 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @cssprop --bk-swatch-group-gap - Space between the swatches (default --bk-space-1).
  * @cssprop --bk-swatch-group-radius - Corner radius of a swatch button (default --bk-radius-sm; a circle with `shape="circle"`).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
- * @fires input - When the user chooses a colour.
- * @fires change - When the user chooses a colour.
+ * @fires {Event} input - When the user chooses a colour.
+ * @fires {Event} change - When the user chooses a colour.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-swatch-group

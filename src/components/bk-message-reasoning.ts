@@ -49,7 +49,7 @@ import "../icons/set/neurology.js";
  * @cssprop --bk-message-reasoning-fg - Colour of the line (default --bk-text-faint; the text of the thoughts: --bk-text-muted).
  * @cssprop --bk-message-reasoning-text-fg - Colour of the thought text (default --bk-text-muted).
  * @cssprop --bk-message-reasoning-font-size - Size of the thought text (default --bk-type-small).
- * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
  *
  * @tag bk-message-reasoning
  * @a11y A `<bk-disclosure>`: the summary is a button with `aria-expanded`. When `busy` starts or ends, a screen reader announces the label ("Thinking…", "Thought for 5 s").

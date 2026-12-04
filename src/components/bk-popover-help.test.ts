@@ -27,6 +27,18 @@ describe("bk-popover-help", () => {
     expect(button(el).getAttribute("label")).toBe("About tokens");
   });
 
+  it("fires `open` and `close` on the element, without bubbling", async () => {
+    const el = await mount(`<bk-popover-help>Text</bk-popover-help>`);
+    const seen: string[] = [];
+    for (const type of ["open", "close"]) el.addEventListener(type, (e) => seen.push(`${e.type}:${e.bubbles}`));
+    el.parentElement!.addEventListener("open", () => seen.push("parent"));
+    el.show();
+    await settled(el.parentElement!);
+    el.hide();
+    await settled(el.parentElement!);
+    expect(seen).toEqual(["open:false", "close:false"]);
+  });
+
   it("opens on click, shows the heading, closes with Esc and keeps focus on the button", async () => {
     const el = await mount(`<bk-popover-help heading="Retention">Kept for 30 days.</bk-popover-help>`);
     expect(panel(el).matches(":popover-open")).toBe(false);

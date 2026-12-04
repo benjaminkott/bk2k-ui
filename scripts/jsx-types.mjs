@@ -13,17 +13,20 @@
 // - `on<event>` (the exact name of the event, for example `onchange`, `onsort`, `onloadmore`) adds a listener for
 //   that event on the element. The handler gets the native event, also for an event that does not bubble.
 //   React gives no warning.
-// - `onChange` and `onInput` get a synthetic event for a `change` or `input` that bubbles.
+// - `onChange` and `onInput` get a synthetic event for a `change` or `input` that bubbles. `onClick`, `onCopy` and
+//   `onDrop` get the synthetic event of the native event (React listens for them at the root).
 // - `onSelect`, `onToggle`, `onClose`, `onCancel`, `onLoad` and `onError` get nothing. `onSort` listens for `Sort`.
-// So each event of an element becomes a handler `on<event>`. React's own camel-case handler for an event of the
-// element goes away, except `onChange` and `onInput`.
+// So each event of an element becomes a handler `on<event>`, with the type of `@fires {Type}` in the manifest
+// (`CustomEvent<TableSortDetail>`, `ToggleEvent`). React's own camel-case handler for an event of the element goes
+// away, except the ones above.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const manifest = JSON.parse(readFileSync("custom-elements.json", "utf8"));
 
 // The camel-case handlers of React that work on a custom element (see above).
-const reactHandlers = new Set(["onChange", "onInput"]);
+const reactHandlers = new Set(["onChange", "onInput", "onClick", "onCopy", "onDrop"]);
 // Props that React handles itself: an element of the library does not get its own type for them.
 const reactProps = new Set(["children", "key", "ref", "style", "className", "class", "dangerouslySetInnerHTML"]);
 // Names that TypeScript knows without an import, in the type of an event.
@@ -39,9 +42,39 @@ const use = (path, name) => {
   imports.get(from).add(name);
 };
 
+// The names that a module exports: the exports in the manifest, and the types and interfaces in the source
+// (the manifest does not list `export type X = …` and `export interface X`).
+const exportsOf = new Map();
+const exportedBy = (path) => {
+  if (exportsOf.has(path)) return exportsOf.get(path);
+  const mod = manifest.modules.find((m) => m.path === path);
+  const names = new Set((mod?.exports ?? []).filter((e) => e.kind === "js").map((e) => e.name));
+  for (const m of readFileSync(path, "utf8").matchAll(/^export (?:declare )?(?:type|interface) ([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
+  exportsOf.set(path, names);
+  return names;
+};
+
+// The module that declares a type: a re-export (`export type { X } from "./y.js"`) leads to the module it names.
+// So each type comes in once, from one module, also when several modules re-export it.
+const originOf = (path, name) => {
+  for (const m of readFileSync(path, "utf8").matchAll(/^export (?:type )?\{([^}]*)\} from "([^"]+)"/gm)) {
+    const names = m[1].split(",").map((n) => n.trim().replace(/^type\s+/, ""));
+    if (names.includes(name)) return originOf(join(dirname(path), m[2]).replace(/\.js$/, ".ts"), name);
+  }
+  return path;
+};
+const typeFrom = new Map(); // type name -> module path
+const useType = (path, name) => {
+  if (!exportedBy(path).has(name)) return false;
+  const origin = originOf(path, name);
+  if (typeFrom.has(name) && typeFrom.get(name) !== origin) throw new Error(`two types have the name ${name}: in ${typeFrom.get(name)} and in ${origin}`);
+  if (!typeFrom.has(name)) { typeFrom.set(name, origin); use(origin, name); }
+  return true;
+};
+
 const elements = [];
 for (const mod of manifest.modules) {
-  const exported = new Set((mod.exports ?? []).filter((e) => e.kind === "js").map((e) => e.name));
+  const exported = exportedBy(mod.path);
   for (const decl of mod.declarations ?? []) {
     if (!decl.tagName?.startsWith("bk-") || !decl.customElement) continue;
     const cls = decl.name;
@@ -75,13 +108,14 @@ for (const mod of manifest.modules) {
     // Events.
     const dropped = [];
     for (const event of decl.events ?? []) {
-      // An event without a description is not from `@fires`: the analyzer reads it from code (a false name).
-      if (!event.name || !event.description) continue;
-      let type = event.type?.text?.trim() || "Event";
+      if (!event.name) continue;
+      const type = event.type?.text?.trim() || "Event";
+      // The type of an inherited event comes from the module of the class that declares it.
+      const base = event.inheritedFrom?.module;
+      const from = !base ? mod.path : base.startsWith(".") ? join(dirname(mod.path), base).replace(/\.js$/, ".ts") : base.replace(/^\//, "");
       for (const id of type.match(/[A-Za-z_$][\w$]*/g) ?? []) {
         if (globals.has(id)) continue;
-        if (!exported.has(id)) throw new Error(`${mod.path}: the type of the event "${event.name}" names ${id}, which the module does not export`);
-        use(mod.path, id);
+        if (!useType(from, id)) throw new Error(`${from}: the type of the event "${event.name}" names ${id}, which the module does not export`);
       }
       add(`on${event.name}`, `(event: ${type}) => void`, event.description);
       const reactName = `on${capital(event.name)}`;

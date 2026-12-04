@@ -19,6 +19,8 @@ import "../icons/set/add.js";
 import "../icons/set/more-horiz.js";
 // end of icons
 
+export type { TabRemoveDetail } from "./bk-tabs-item.js";
+
 export type TabsVariant = "underline" | "pills";
 export type TabsOrientation = "horizontal" | "vertical";
 
@@ -102,9 +104,9 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @cssprop --bk-tabs-count-selected-bg - Count badge background on the selected tab (default --bk-count-selected-bg).
  * @cssprop --bk-tabs-count-selected-fg - Count badge text colour on the selected tab (default --bk-count-selected-fg).
  * @cssprop --bk-tabs-panel-padding - Panel padding (default --bk-space-4 on the side facing the tabs).
- * @fires change - When the user selects another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`.
- * @fires add - The user pressed the add button of `addable` tabs. Bubbles, composed.
- * @fires remove - From a `removable` tab, see `<bk-tabs-item>`. Bubbles, composed, cancelable.
+ * @fires {Event} change - When the user selects another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`.
+ * @fires {Event} add - The user pressed the add button of `addable` tabs. Bubbles, composed.
+ * @fires {CustomEvent<TabRemoveDetail>} remove - From a `removable` tab, see `<bk-tabs-item>`. Bubbles, composed, cancelable.
  *
  * @keyboard ←, → - Move to the previous or next tab (↑, ↓ when vertical); wraps.
  * @keyboard Home, End - Move to the first or last tab.

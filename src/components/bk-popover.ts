@@ -87,9 +87,9 @@ export type { SheetMode, OpenFocus } from "../internal/popover-base.js";
  * @cssprop --bk-popover-sheet-max-height - Max height of the sheet (default 90% of the viewport, less the top safe area).
  * @cssprop --bk-popover-sheet-backdrop - Colour of the scrim behind the sheet (default --bk-scrim).
  * @cssprop --bk-popover-sheet-handle-color - Colour of the handle bar of the sheet (default --bk-line-strong).
- * @fires open - After the popover opened. Does not bubble, like the native `toggle`.
- * @fires close - After the popover closed (trigger, Esc, outside click or `hide()`). Does not bubble.
- * @fires toggle - A `ToggleEvent` (`oldState`/`newState`) after it opened or closed. Does not bubble.
+ * @fires {Event} open - After the popover opened. Does not bubble, like the native `toggle`.
+ * @fires {Event} close - After the popover closed (trigger, Esc, outside click or `hide()`). Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after it opened or closed. Does not bubble.
  *
  * @tag bk-popover
  * @keyboard Escape - Close the popover.

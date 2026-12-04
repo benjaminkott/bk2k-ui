@@ -75,7 +75,7 @@ const lastStep = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ??
  * @cssprop --bk-folder-browser-divider - Line between the header and the list (default --bk-line).
  * @cssprop --bk-folder-browser-header-padding - Space under the header, above its line (default --bk-space-2).
  * @cssprop --bk-folder-browser-muted - Colour of the "Go to" label and the empty text (default --bk-text-muted).
- * @fires navigate - The user opens a folder (a step of the trail, a place, a subfolder); `detail` `{ path }`. Cancelable, bubbles.
+ * @fires {CustomEvent<FolderBrowserNavigateDetail>} navigate - The user opens a folder (a step of the trail, a place, a subfolder); `detail` `{ path }`. Cancelable, bubbles.
  *
  * @tag bk-folder-browser
  * @a11y The path is a `<bk-breadcrumbs>` of buttons with a name. The folders are a `<bk-menu-list>` with the keyboard of that element; its name says the folder that shows.

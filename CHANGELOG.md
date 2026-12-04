@@ -15,8 +15,8 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 - **JSX types for React 19**: `@bk2k/ui/jsx.d.ts`, generated from the manifest in the build. Bind them with
   `/// <reference types="@bk2k/ui/jsx.d.ts" />` in a global `.d.ts`. They type the attributes, the properties without
   an attribute (`rows`, `data`), `ref`, and the events as lowercase handlers (`onsort`, `onselect`, `onchange`): React
-  19 passes those to the element as they are. USAGE.md, "React / JSX", says more.
-
+  19 passes those to the element as they are. Every event has its exact type: `CustomEvent<Detail>` with the detail
+  type of the element, `ToggleEvent` or `Event`. USAGE.md, "React / JSX", says more.
 - **`bk-nav-item` in a rail without an icon** shows the first letter of its label (in the locale of the item), with
   the full label as its tooltip. Before, it was an empty button. `bk-nav` warns once in the console when a nav that
   can collapse has items without an icon.
@@ -27,6 +27,15 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
   one) and an image icon; the slot `empty` replaces the icon. `--bk-picture-loaded-bg` keeps a ground behind a
   transparent image after it loads. A small picture that fails to load shows only the error icon, with the message as
   its name and tooltip, below `--bk-picture-error-min-width`.
+
+- **`bk-chart-stacked-bar`** as a segmented progress bar: a part takes `tone` and `caption`. The caption shows in the
+  legend, the tooltip and the table. `bk-chart-legend` shows a caption under an entry.
+- **`bk-picture` as a link**: `href`, `target`, `rel`, `download`. The link covers the frame; `alt` names it.
+- **Pages without a bundler** load `toast.js`, `confirm.js` and `appearance.js` from `dist/standalone/` instead of the
+  whole library.
+- **Frameworks with their own server rendering**: `tokens.css` hides an element until its script defines it, now for
+  `--bk-cloak-timeout` at most (default 3s), so a page never stays blank. `data-bk-cloak="off"` on `<html>` switches
+  the cloak off. USAGE.md has a section for such frameworks (React and others).
 
 ### Fixes
 
@@ -51,8 +60,17 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 - `bk-shell-app` workspace: one flat surface. `main` has no page padding, also without a sidebar or an aside. The panels
   of its split lie on the content ground (`--bk-app-content-bg`, unset the app background), divided by the lines of the
   split, not on `--bk-layer-raised-bg`.
+- `bk-split` on a compact width with `show`: the shown pane fills the height of the split and scrolls inside, so on a
+  phone the list fills the screen.
+- `bk-panel`: a field in the toolbar (a search) fills the free width of the row; buttons keep their size.
+- `bk-picture` covers its box also when its ratio comes from `--bk-picture-ratio` (for example in a `bk-item`).
+- `bk-popover-help` fires `open` and `close` on itself, as its documentation says.
 - `bk-stat-group`: a stat is never narrower than its value. A large value (`size="lg"`) moves to the next row
   instead of running over the line into the next stat.
+
+### Smaller
+
+- Storybook 11.0.2, Material Symbols 0.50.0.
 
 ## 0.6.1
 

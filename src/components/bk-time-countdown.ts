@@ -34,7 +34,7 @@ const URGENT = 60;
  * @cssprop --bk-time-countdown-fg - Text colour (default the text around it).
  * @cssprop --bk-time-countdown-font-size - Size (default the text around it).
  * @cssprop --bk-time-countdown-urgent-fg - Colour in the last minute (default --bk-warning-text).
- * @fires end - The countdown reached zero (once). Bubbles.
+ * @fires {Event} end - The countdown reached zero (once). Bubbles.
  *
  * @tag bk-time-countdown
  */

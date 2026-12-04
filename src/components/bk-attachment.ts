@@ -63,9 +63,9 @@ import "../icons/set/remove.js";
  * @cssprop --bk-attachment-busy-bg - Veil over a tile while it uploads (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-attachment-progress-height - Height of the upload bar (default --bk-space-1).
  * @cssprop --bk-attachment-progress-pct-color - Colour of the percentage (default --bk-text-muted).
- * @fires retry - The user activated the retry button of a failed file (`retryable`).
- * @fires select - The user activated the thumbnail to view the image.
- * @fires remove - The user activated the remove button.
+ * @fires {Event} retry - The user activated the retry button of a failed file (`retryable`).
+ * @fires {Event} select - The user activated the thumbnail to view the image.
+ * @fires {Event} remove - The user activated the remove button.
  *
  * @tag bk-attachment
  * @a11y The tile is a `group` that `name` names. An image is a button (i18n `viewItem`) that fires `select`. The remove and retry buttons name the file (i18n `removeItem`, `fileRetryItem`). During an upload a named spinner or progress bar shows the state. An error is text for screen readers.

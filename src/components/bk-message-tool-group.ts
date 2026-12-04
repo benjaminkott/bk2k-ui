@@ -45,7 +45,7 @@ import "../icons/set/group.js";
  * @csspart disclosure - The `bk-disclosure`.
  * @csspart steps - The surface of the open steps.
  * @csspart failed - The count of failed steps.
- * @fires toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` when the user opens or closes it. Does not bubble.
  *
  * @tag bk-message-tool-group
  * @a11y A `<bk-disclosure>`: the summary is a button with `aria-expanded`. The steps are a `group` that `label` names. The spinner of a running step and the number of failed steps have names for screen readers.

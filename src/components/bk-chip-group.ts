@@ -42,8 +42,8 @@ import { mutationObserver } from "../internal/server.js";
  * @cssprop --bk-chip-group-border - Border of a filter chip at rest (default --bk-line).
  * @cssprop --bk-chip-group-hover-border - Border of a filter chip under the pointer (default --bk-line-hover).
  * @cssprop --bk-chip-group-pressed-bg - Background of a filter chip while pressed (default --bk-pressed).
- * @fires input - With `selection`: when the user changes the choice.
- * @fires change - With `selection`: when the user changes the choice.
+ * @fires {Event} input - With `selection`: when the user changes the choice.
+ * @fires {Event} change - With `selection`: when the user changes the choice.
  *
  * @tag bk-chip-group
  * @keyboard Tab - Enter the group at the chosen chip (else the chip used last, else the first), and leave it.

@@ -244,9 +244,9 @@ function edited(e: ImageEdits, tool: Tool) {
  * @cssprop --bk-image-editor-accent - Colour of the chosen filter, format and crop, and of the dots of changed tools (default --bk-accent-solid).
  * @cssprop --bk-image-editor-tile-bg - Background of a format and of a crop in the panel (default --bk-on-media at 8 %).
  * @cssprop --bk-image-editor-filter-size - Size of the preview of a filter in the row of a narrow surface (default 1.5 × --bk-control-lg).
- * @fires change - The user changed an edit (a crop, a turn, a filter, a slider on release, the focus, undo, redo, reset). `detail` is `edits`. Bubbles.
- * @fires load - The picture loaded: `cropOf()`, `focusOf()` and `toBlob()` work from now on. Does not bubble.
- * @fires error - The picture cannot load. The stage shows a message. Does not bubble.
+ * @fires {CustomEvent<ImageEdits>} change - The user changed an edit (a crop, a turn, a filter, a slider on release, the focus, undo, redo, reset). `detail` is `edits`. Bubbles.
+ * @fires {Event} load - The picture loaded: `cropOf()`, `focusOf()` and `toBlob()` work from now on. Does not bubble.
+ * @fires {Event} error - The picture cannot load. The stage shows a message. Does not bubble.
  *
  * @tag bk-image-editor
  * @keyboard ←, →, ↑, ↓ - In the picture: move the crop frame (crop) or the focus (focus).

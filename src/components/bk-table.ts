@@ -45,6 +45,8 @@ import "../icons/set/unfold-more.js";
 import "../icons/set/visibility-off.js";
 // end of icons
 
+export type { LoadMoreDetail } from "../internal/virtual.js";
+
 export type TableSortDir = "asc" | "desc";
 /** Detail of the `select` event: the keys (`data-key` of the rows) that are selected after the change. */
 export type TableSelectDetail = { keys: string[] };
@@ -591,13 +593,13 @@ const tableStyles = css`
  * @cssprop --bk-table-card-title-weight - Font weight of the title of a card (default --bk-weight-semibold).
  * @cssprop --bk-busy-bg - Veil of a `busy` table (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
- * @fires select - The user changed the selection; `detail` is `{ keys }`. Bubbles, composed, cancelable: `preventDefault()` keeps `selectedKeys`.
- * @fires sort - A sortable header was activated; `detail` is `{ key, dir }`. Bubbles, composed, cancelable: `preventDefault()` keeps `sort-key` and `sort-dir`.
- * @fires filter - The user applied or removed a filter; `detail` is `{ filters }`. Bubbles, composed, cancelable: `preventDefault()` keeps `filters`.
- * @fires columns - The user hid, showed, pinned or unpinned a column, or resized one (a resize is final, so not cancelable); `detail` is `{ hidden, pinned, widths }`, `widths` in px by column key. Bubbles, composed.
- * @fires reorder - The user moved a row or a column; `detail` is `{ type, key, from, to, order }`. Bubbles, composed, cancelable.
- * @fires edit - The user saved a cell; `detail` is `{ key, column, value, oldValue }`. Bubbles, composed, cancelable.
- * @fires loadmore - With `virtual`: the end of the rows came into view; `detail` is `{ count }`. Bubbles, composed, cancelable.
+ * @fires {CustomEvent<TableSelectDetail>} select - The user changed the selection; `detail` is `{ keys }`. Bubbles, composed, cancelable: `preventDefault()` keeps `selectedKeys`.
+ * @fires {CustomEvent<TableSortDetail>} sort - A sortable header was activated; `detail` is `{ key, dir }`. Bubbles, composed, cancelable: `preventDefault()` keeps `sort-key` and `sort-dir`.
+ * @fires {CustomEvent<TableFilterDetail>} filter - The user applied or removed a filter; `detail` is `{ filters }`. Bubbles, composed, cancelable: `preventDefault()` keeps `filters`.
+ * @fires {CustomEvent<TableColumnsDetail>} columns - The user hid, showed, pinned or unpinned a column, or resized one (a resize is final, so not cancelable); `detail` is `{ hidden, pinned, widths }`, `widths` in px by column key. Bubbles, composed.
+ * @fires {CustomEvent<TableReorderDetail>} reorder - The user moved a row or a column; `detail` is `{ type, key, from, to, order }`. Bubbles, composed, cancelable.
+ * @fires {CustomEvent<TableEditDetail>} edit - The user saved a cell; `detail` is `{ key, column, value, oldValue }`. Bubbles, composed, cancelable.
+ * @fires {CustomEvent<LoadMoreDetail>} loadmore - With `virtual`: the end of the rows came into view; `detail` is `{ count }`. Bubbles, composed, cancelable.
  *
  * @tag bk-table
  * @keyboard Space - On a row checkbox: select the row (with Shift: a range from the last choice).

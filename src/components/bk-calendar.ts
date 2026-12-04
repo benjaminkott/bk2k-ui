@@ -257,8 +257,8 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @cssprop --bk-calendar-legend-font-size - Legend text size (default --bk-text-xs).
  * @cssprop --bk-calendar-slide-duration - Length of the slide when the page changes (default --bk-duration).
  * @cssprop --bk-calendar-disabled-opacity - Opacity of out-of-range cells (default --bk-disabled-opacity).
- * @fires select - A day (or a preset) was picked; `detail.value` (ISO), in range mode also `detail.start`/`detail.end`. Bubbles; cancelable: `preventDefault()` keeps the selection.
- * @fires change - The selection changed by a pick: `value`, or in range mode a complete range.
+ * @fires {CustomEvent<CalendarSelectDetail>} select - A day (or a preset) was picked; `detail.value` (ISO), in range mode also `detail.start`/`detail.end`. Bubbles; cancelable: `preventDefault()` keeps the selection.
+ * @fires {Event} change - The selection changed by a pick: `value`, or in range mode a complete range.
  * @keyboard ←, → - The previous or next day; the arrows follow the writing direction.
  * @keyboard ↑, ↓ - The same day a week before or after.
  * @keyboard Home, End - The start or end of the week.

@@ -89,8 +89,8 @@ type Thumb = "start" | "end";
  * @cssprop --bk-input-slider-value-size - Size of the printed range (default --bk-type-small).
  * @cssprop --bk-input-slider-value-min-width - Minimum width of the printed range, so the track does not jump (default 4ch).
  * @cssprop --bk-input-slider-input-width - Width of each number field of `editable` (default: two control heights plus 5ch).
- * @fires input - While a value changes (drag, keys, typing or stepping in a field).
- * @fires change - When a change is committed: on release of a drag, on each key press, on a commit in a field.
+ * @fires {Event} input - While a value changes (drag, keys, typing or stepping in a field).
+ * @fires {Event} change - When a change is committed: on release of a drag, on each key press, on a commit in a field.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-slider-range

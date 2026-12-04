@@ -63,7 +63,7 @@ function collectItems(el: Element, out: BkMenuItem[]) {
  * @cssprop --bk-menu-list-gap - Space between items (default --bk-row-spacing).
  * @cssprop --bk-menu-tile-columns - Tiles per row with `variant="tiles"` (default 4).
  * @cssprop --bk-menu-item-* - Item tokens, see `<bk-menu-item>`.
- * @fires select - When an item is chosen; `detail` is `{ value, item }`. Bubbles, composed, cancelable (a hosting menu then stays open).
+ * @fires {CustomEvent<MenuSelectDetail>} select - When an item is chosen; `detail` is `{ value, item }`. Bubbles, composed, cancelable (a hosting menu then stays open).
  * @keyboard ↓, ↑ - Move to the next or previous item (wrapping). In `variant="tiles"` the four arrows move in the grid.
  * @keyboard Home, PageUp - Move to the first item.
  * @keyboard End, PageDown - Move to the last item.

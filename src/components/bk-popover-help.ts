@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { emitLifecycle } from "../internal/events.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-popover.js";
@@ -30,8 +31,8 @@ import "../icons/set/info.js";
  * @cssprop --bk-popover-help-gap - Space between heading and text (default --bk-space-1).
  * @cssprop --bk-popover-help-max-width - Panel width limit (default --bk-popup-width-sm).
  * @cssprop --bk-popover-* - Panel tokens, see `<bk-popover>`.
- * @fires open - After the panel opened. Does not bubble.
- * @fires close - After the panel closed. Does not bubble.
+ * @fires {Event} open - After the panel opened. Does not bubble.
+ * @fires {Event} close - After the panel closed. Does not bubble.
  *
  * @tag bk-popover-help
  * @keyboard Enter, Space - On the button: open or close the help text.
@@ -87,7 +88,8 @@ export class BkPopoverHelp extends LitElement {
 
   render() {
     const name = this.label || this.i18n.t("moreInformation");
-    return html`<bk-popover part="popover" placement=${this.placement} label=${this.heading || name}>
+    return html`<bk-popover part="popover" placement=${this.placement} label=${this.heading || name}
+      @open=${() => emitLifecycle(this, "open")} @close=${() => emitLifecycle(this, "close")}>
       <bk-button slot="trigger" part="button" variant="quiet" size=${this.size} icon="info" label=${name}></bk-button>
       <div class="content">${this.heading ? html`<p class="heading" part="heading">${this.heading}</p>` : nothing}<slot></slot></div>
     </bk-popover>`;

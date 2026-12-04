@@ -15,6 +15,8 @@ export interface ChartLegendItem {
   color?: string;
   /** Categorical slot 1–8. */
   slot?: number;
+  /** A second, quieter line under the name ("12 tasks"). */
+  caption?: string;
   /** A formatted figure after the name ("1,104", "92 %"), when the chart prints none itself. */
   value?: string;
   /** `hatched` stripes the swatch, as the chart draws a reserve; `dashed` breaks a line swatch and `outlined` hollows a rect swatch, as a chart draws a comparison. */
@@ -39,11 +41,13 @@ export interface ChartLegendItem {
  * @csspart item - One entry.
  * @csspart swatch - The swatch of an entry.
  * @csspart value - The figure after an entry's name.
+ * @csspart caption - The second line of an entry.
  * @cssprop --bk-chart-legend-gap - Space between entries (default --bk-space-1 --bk-space-4).
  * @cssprop --bk-chart-legend-color - Text colour (default --bk-text-muted).
  * @cssprop --bk-chart-legend-size - Text size (default --bk-text-xs).
  * @cssprop --bk-chart-legend-swatch - Swatch length (default --bk-space-3).
  * @cssprop --bk-chart-legend-value-color - Colour of an entry's figure (default --bk-text).
+ * @cssprop --bk-chart-legend-caption-color - Colour of the second line of an entry (default --bk-text-faint).
  */
 export class BkChartLegend extends LitElement {
   static properties = {
@@ -70,7 +74,7 @@ export class BkChartLegend extends LitElement {
   static styles = [base, css`
     :host { display: block; min-width: 0; }
     ul {
-      display: flex; flex-wrap: wrap; gap: var(--bk-chart-legend-gap, var(--bk-space-1) var(--bk-space-4));
+      display: flex; flex-wrap: wrap; align-items: start; gap: var(--bk-chart-legend-gap, var(--bk-space-1) var(--bk-space-4));
       margin: 0; padding: 0; list-style: none;
       font-size: var(--bk-chart-legend-size, var(--bk-text-xs)); color: var(--bk-chart-legend-color, var(--bk-text-muted));
       line-height: var(--bk-line-height-tight);
@@ -78,6 +82,12 @@ export class BkChartLegend extends LitElement {
     li { display: inline-flex; align-items: center; gap: var(--bk-space-1-5); min-width: 0; }
     .sw { flex: none; display: inline-block; background: var(--_bk-chart-c); width: var(--bk-chart-legend-swatch, var(--bk-space-3)); height: var(--bk-space-2-5); border-radius: var(--bk-space-0); }
     .value { color: var(--bk-chart-legend-value-color, var(--bk-text)); font-variant-numeric: tabular-nums; font-weight: var(--bk-weight-medium); }
+    /* An entry with a caption: two lines, the swatch on the middle of the first line. */
+    li.captioned { align-items: start; }
+    li.captioned .sw { margin-block-start: round(calc((var(--bk-line-height-tight) - var(--bk-space-2-5)) / 2), 1px); }
+    .text { display: flex; flex-direction: column; min-width: 0; }
+    .name { display: flex; gap: var(--bk-space-1-5); }
+    .caption { color: var(--bk-chart-legend-caption-color, var(--bk-text-faint)); }
     .sw.hatched { background: repeating-linear-gradient(135deg, var(--_bk-chart-c) 0 2px, transparent 2px 4px); }
     .sw.outlined { background: transparent; box-shadow: inset 0 0 0 1px var(--_bk-chart-c); }
     .sw.dashed { background: repeating-linear-gradient(90deg, var(--_bk-chart-c) 0 3px, transparent 3px 5px); }
@@ -88,7 +98,12 @@ export class BkChartLegend extends LitElement {
 
   render() {
     return html`<ul part="list" aria-label=${this.label || chartT(this.i18n.locale, "chartLegend")}>
-      ${this.items.map((it, i) => html`<li part="item"><span class="sw ${it.pattern ?? ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_bk-chart-c": seriesColor(it, i) })}></span>${it.value ? html`<span class="value" part="value">${it.value}</span>` : nothing}${it.label}</li>`)}
+      ${this.items.map((it, i) => {
+        const name = html`${it.value ? html`<span class="value" part="value">${it.value}</span>` : nothing}${it.label}`;
+        return html`<li part="item" class=${it.caption ? "captioned" : ""}><span class="sw ${it.pattern ?? ""}" part="swatch" aria-hidden="true" style=${styleMap({ "--_bk-chart-c": seriesColor(it, i) })}></span>${it.caption
+          ? html`<span class="text"><span class="name">${name}</span><span class="caption" part="caption">${it.caption}</span></span>`
+          : name}</li>`;
+      })}
     </ul>`;
   }
 }

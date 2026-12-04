@@ -87,8 +87,8 @@ export interface InputInlineSaveDetail {
  * @cssprop --bk-input-inline-error-color - Error text colour (default --bk-danger-text).
  * @cssprop --bk-input-inline-error-bg - Background of the error under the field (default --bk-layer-overlay-bg).
  * @cssprop --bk-input-inline-error-shadow - Shadow of the error under the field (default --bk-layer-overlay-shadow).
- * @fires save - The user confirmed a changed value; `event.detail` is `{ value, done }`.
- * @fires cancel - The field closed without saving: Esc or a click outside (does not bubble, so dialogs around it stay open).
+ * @fires {CustomEvent<InputInlineSaveDetail>} save - The user confirmed a changed value; `event.detail` is `{ value, done }`.
+ * @fires {Event} cancel - The field closed without saving: Esc or a click outside (does not bubble, so dialogs around it stay open).
  *
  * @tag bk-input-inline
  * @keyboard Enter, Space - On the edit button: open the field.

@@ -9,7 +9,7 @@ import "./bk-icon.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
-type Args = { src: string; alt: string; ratio?: string; fit: string; loading: string };
+type Args = { src: string; alt: string; ratio?: string; fit: string; loading: string; href?: string; target?: string; rel?: string; download?: string };
 
 /** A calm landscape in two tones: a sky, a hill and a sun. */
 const scene = (w: number, h: number, sky = "#c9d8e4", hill = "#5f7a52") => "data:image/svg+xml," + encodeURIComponent(
@@ -27,6 +27,8 @@ const meta = {
     fit: { control: "inline-radio", options: ["cover", "contain"] },
     loading: { control: "inline-radio", options: ["lazy", "eager"] },
     src: { control: "text" },
+    // The link attributes act only with href: see the Link story.
+    href: { control: false }, target: { control: false }, rel: { control: false }, download: { control: false },
   },
   render: (a) => html`<bk-picture src=${a.src} alt=${a.alt} ratio=${ifDefined(a.ratio)} fit=${a.fit} loading=${a.loading}></bk-picture>`,
 } satisfies Meta<Args>;
@@ -134,4 +136,23 @@ export const Caption: Story = {
   render: () => html`<bk-picture src=${scene(1200, 800, "#e8d9c4", "#8a6a4a")} alt="Low hills in the evening" ratio="3/2">
     <span slot="caption">The hills behind the workshop, an hour before sunset.</span>
   </bk-picture>`,
+};
+
+/**
+ * `href` makes the picture a link: a click anywhere on the frame opens it. `alt` names the link. The frame shows the hover
+ * tint and the focus ring of the keyboard.
+ */
+export const Link: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-picture href="https://example.com/hills" src=${scene(1200, 800)} alt="Open the gallery of the hills" ratio="3/2">
+    <span slot="caption">The hills behind the workshop.</span>
+  </bk-picture>`,
+};
+
+/** The states of a picture with `href`: at rest, under the pointer, pressed and with the focus of the keyboard. */
+export const States: Story = {
+  render: () => html`<bk-grid min="160px">${[["Rest", undefined], ["Hover", "hover"], ["Pressed", "active"], ["Focus", "focus"]].map(([name, state]) => html`<bk-stack>
+    <bk-picture href="#gallery" src=${scene(900, 600)} alt="Open the gallery: ${name}" ratio="3/2"
+      data-state=${ifDefined(state)}></bk-picture>
+    <bk-text variant="small" muted>${name}</bk-text></bk-stack>`)}</bk-grid>`,
 };

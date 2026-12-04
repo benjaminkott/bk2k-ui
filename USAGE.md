@@ -204,9 +204,25 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 
 - `auto.js` loads the file of each `bk-*` element that stands in the page, and of those that come
   later. A page can also load single files itself (`bk-button.js`). `all.js` is the whole library
-  with its functions: `import { toast } from "/assets/bk/all.js"`.
+  with its functions.
+- Three small files hold the functions of the library, each with the elements that it renders. Load one of them
+  instead of `all.js` (about 2.4 MB):
+
+  | File | Exports | With its imports, before compression |
+  |---|---|---|
+  | `toast.js` | `toast()` | about 190 kB |
+  | `confirm.js` | `confirmDialog()`, `chooseDialog()`, `promptDialog()` | about 240 kB |
+  | `appearance.js` | `initAppearance()`, `setTheme()`, `setPalette()`, `setTextScale()`, the getters | about 50 kB |
+
+  ```html
+  <script type="module">
+    import { confirmDialog } from "/assets/bk/confirm.js";
+    import { toast } from "/assets/bk/toast.js";
+  </script>
+  ```
 - The link to `tokens.css` keeps the page from showing unstyled content while the files load: it hides each
-  element of the library until its file defines it. Without the link the elements put the tokens into the page.
+  element of the library until its file defines it (the cloak). After `--bk-cloak-timeout` (default `3s`) the
+  elements show again, also when a file does not load. Without the link the elements put the tokens into the page.
 - The elements need JavaScript: a form of `bk-input-text` and `bk-button` does not send without it.
 - The page above loads 23 files, about 260 kB before the server compresses them.
 - An app with a bundler does not use this build: it imports from `@bk2k/ui`.
@@ -249,6 +265,30 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 - The server writes the texts of the elements in the language of their own `lang` attribute, else in
   English. In the browser they use the language of the page.
 - `make ssr` checks every element: it renders on the server and renders again over that HTML in Chromium.
+
+## Frameworks with their own server rendering
+
+React (`renderToString`) and other frameworks without Declarative Shadow DOM send each element as its tag with
+its light DOM: `<bk-card heading="Sign in"><form>…</form></bk-card>`. The page has no shadow root until the
+script of the element runs.
+
+- Before the scripts load, the cloak of `tokens.css` hides each element of the library. The page is blank
+  where the elements stand.
+- After `--bk-cloak-timeout` (default `3s`) the elements show again, as unstyled light DOM. A page whose
+  scripts fail does not stay blank.
+- `<html data-bk-cloak="off">` switches the cloak off. The page then shows the light DOM at once, and the
+  elements take their look when their scripts run. Set it on any element to switch the cloak off in it.
+  `--bk-cloak-timeout: 0s` has the same effect.
+- `@lit-labs/ssr` gives the shadow roots instead (see [Server rendering](#server-rendering)): the page shows the
+  elements as they look before a script runs. The library supports it: `make ssr` checks every element.
+
+The route for React 19:
+
+1. Link `tokens.css` as the first stylesheet of the `<head>`, then `fonts.css`.
+2. Load the scripts of the elements early in the `<head>` as a module: `<script type="module" src="…">`. A
+   module does not block the parser, and the elements upgrade as soon as it runs.
+3. Choose the first paint: keep the cloak for a short blank page, or set `data-bk-cloak="off"` for the light DOM.
+4. Load the JSX types (see [React / JSX](#react--jsx)).
 
 ## React / JSX
 
@@ -412,7 +452,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-message-branches` | "‹ 2 of 3 ›" between the versions of an answer: `index`, `count`, fires `change`; the position is a polite status |
 | `bk-composer` | chat input: autogrowing field + toolbar (`start`/`end`/`header` slots; `above`: a strip with its own surface at the top of the box) + send button; Enter sends (`send-on="mod-enter"` for Ctrl/⌘+Enter), cancelable `send` with `{ value }` empties the field; `busy` adds a stop button (`stop`); `sending` shows a spinner in the send button and sends nothing a second time (the app saves the message); `maxlength` limits the text; `triggers="/@"` + a `completions({ trigger, query, start })` function show option rows above the box (Enter/Tab choose, cancelable `complete`), with `inline` in the box under the field (where a popup has no room); an option with `token: true` stays one unit (Backspace removes it whole; `tokens`, `send` detail `tokens`); `history` (+ `history-key`) recalls sent messages with ↑/↓; pasted or dropped files fire `attach` with `{ files }` (chips go in `header`); `optional` sends without text; form-associated |
 | `bk-command-menu` | inline command search + grouped results (content of the palette, usable anywhere) |
-| `bk-picture` | a picture in a layout: fills its column (`--bk-picture-width` gives a fixed width for a thumbnail), `ratio` (`4/3` or `4:3`) and `fit`, container corners, lazy loading with a placeholder, an empty frame without `src` (`empty` slot), a quiet error icon in a small picture, `--bk-picture-loaded-bg` for transparent images, optional caption (a figure) |
+| `bk-picture` | a picture in a layout: fills its column (`--bk-picture-width` gives a fixed width for a thumbnail), `ratio` (`4/3` or `4:3`; `--bk-picture-ratio` from a stylesheet) and `fit`, container corners, lazy loading with a placeholder, an empty frame without `src` (`empty` slot), a quiet error icon in a small picture, `--bk-picture-loaded-bg` for transparent images, optional caption (a figure), `href` (+ `target`, `rel`, `download`) makes it a link named by `alt` |
 | `bk-testimonial` | a quote of a person (`<figure>`, `<blockquote>`, `<figcaption>`): `name`, `byline`, `avatar` and `logo` slots, `size` sm (dense grid), md (card), lg (pull quote) |
 | `bk-video` | a video with its own controls (play, position, time, mute, captions written above the controls, full screen); a `<video>` with sources and tracks in the slot, or `src`; `ambient` for a background video with only a pause button |
 | `bk-image-compare` | two pictures of the same subject (before/after): `before-src`, `after-src`, `before-label`, `after-label`; `variant="slider"` (a divider, `position` in percent, arrow keys), `side` (next to each other, captions) or `toggle` (one at a time, a segmented control, `show`); without `before-src` the after picture alone; `zoomable`: Ctrl + wheel, pinch, double click, drag, keys and a `bk-zoom`, both pictures show the same part (`view`, `resetZoom()`); `input`/`change` |
@@ -721,7 +761,7 @@ Want the tokens before JS runs (no flash)? Link `@bk2k/ui/tokens.css` first in `
 
 Content components (place them in a `bk-surface` or `bk-card`): `bk-chart-bar` (vertical/horizontal,
 grouped/stacked/percent), `bk-chart-line` (+ `variant="area"`; reference lines are `bk-chart-mark` children), `bk-chart-sparkline`, `bk-chart-histogram`,
-`bk-chart-stacked-bar` (one whole split into parts; `max` leaves the rest empty, `rest-label` names it, `show-total` prints the sum after the bar, a part with `pattern: "hatched"` is striped), `bk-chart-bridge` (a bridge, in finance often called a waterfall: a start, steps up and down, `kind: "total"` subtotals, `end-label` the end; `min` starts the scale above zero), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row may bring an `icon`, its own `color` and an `href`), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`),
+`bk-chart-stacked-bar` (one whole split into parts; `max` leaves the rest empty, `rest-label` names it, `show-total` prints the sum after the bar, a part with `pattern: "hatched"` is striped, a part with `tone` takes the colour of its meaning and a `caption` a second line in the legend: a segmented progress bar), `bk-chart-bridge` (a bridge, in finance often called a waterfall: a start, steps up and down, `kind: "total"` subtotals, `end-label` the end; `min` starts the scale above zero), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row may bring an `icon`, its own `color` and an `href`), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`),
 `bk-stat-group` (a wrapping row of stats, `divided` by hairlines),
 `bk-chart-legend`.
 

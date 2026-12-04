@@ -88,7 +88,7 @@ interface Row {
  * @cssprop --bk-chart-waterfall-divider - Line between rows, a border value (default hairline --bk-line).
  * @cssprop --bk-chart-waterfall-label-color - Colour of the tick labels and the durations (default --bk-chart-label).
  * @cssprop --bk-chart-waterfall-selected-bg - Background of the selected row (default --bk-selected).
- * @fires select - A row was selected (Enter or click); `detail.span`. Bubbles.
+ * @fires {CustomEvent<WaterfallSelectDetail>} select - A row was selected (Enter or click); `detail.span`. Bubbles.
  *
  * @tag bk-chart-waterfall
  * @keyboard ↑, ↓ - Move to the previous or next row.

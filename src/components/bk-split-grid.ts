@@ -105,8 +105,8 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * @cssprop --bk-split-grid-divider-active - Line of a divider while it is dragged or has keyboard focus (default --bk-accent-solid).
  * @cssprop --bk-split-grid-divider-width - Thickness of the line (default 3px).
  * @cssprop --bk-split-grid-divider-inset - Distance of the line from the ends of its divider (default --bk-space-5).
- * @fires resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes, rowSizes }` (fractions of the available space).
- * @fires change - When the user finished resizing or reset the columns or the rows; `detail` `{ sizes, rowSizes }` (fractions of the available space).
+ * @fires {CustomEvent<SplitGridResizeDetail>} resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes, rowSizes }` (fractions of the available space).
+ * @fires {CustomEvent<SplitGridResizeDetail>} change - When the user finished resizing or reset the columns or the rows; `detail` `{ sizes, rowSizes }` (fractions of the available space).
  *
  * @keyboard ←, → - On a divider between columns: move it by 1 % (with Shift: 10 %), in the writing direction.
  * @keyboard ↑, ↓ - On a divider between rows: move it by 1 % (with Shift: 10 %).

@@ -80,8 +80,8 @@ type Pane = "available" | "chosen";
  * @cssprop --bk-listbox-transfer-pane-padding - Space inside a list box (default --bk-space-1-5).
  * @cssprop --bk-listbox-* - The list and row tokens apply, see `<bk-listbox>`.
  * @cssprop --bk-field-* - Shared field tokens (label, hint, error, border, radius), see `<bk-input-text>`.
- * @fires input - When the chosen set or its order changes by the user.
- * @fires change - When the chosen set or its order changes by the user.
+ * @fires {Event} input - When the chosen set or its order changes by the user.
+ * @fires {Event} change - When the chosen set or its order changes by the user.
  */
 export class BkListboxTransfer extends FormControl {
   static properties = {

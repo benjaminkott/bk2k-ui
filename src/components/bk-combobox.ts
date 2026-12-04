@@ -12,6 +12,8 @@ import "../icons/set/add.js";
 import "../icons/set/chevron-down.js";
 // end of icons
 
+export type { LoadMoreDetail } from "../internal/virtual.js";
+
 export { matchRanges } from "../internal/options.js";
 
 /** One option: the same shape as a `<bk-select>` option (`value`, `label`, `disabled`, `icon`, `description`, `group`). */
@@ -124,9 +126,9 @@ type Row = ComboboxOption & { custom?: boolean };
  * @cssprop --bk-combobox-popup-max-height - Popup max height (default --bk-popup-height-sm, at most half the viewport).
  * @cssprop --bk-listbox-option-* - The options are listbox rows: the `<bk-listbox>` option tokens apply (the selected background defaults to transparent here).
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`. The clear button reads `--bk-field-button-*` (they replace `--bk-combobox-clear-color` and `--bk-combobox-clear-hover-bg`).
- * @fires input - When the value changes by the user (pick, tag added or removed, cleared).
- * @fires change - When the value changes by the user.
- * @fires loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
+ * @fires {Event} input - When the value changes by the user (pick, tag added or removed, cleared).
+ * @fires {Event} change - When the value changes by the user.
+ * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
  */
 export class BkCombobox extends ChoiceField {
   static properties = {

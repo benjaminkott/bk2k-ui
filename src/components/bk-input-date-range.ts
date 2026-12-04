@@ -100,8 +100,8 @@ let probe: HTMLInputElement | undefined;
  * @cssprop --bk-input-date-range-times-gap - Space between the time fields and above them (default --bk-space-3).
  * @cssprop --bk-calendar-* - The calendar tokens apply to the calendar in the popup, see `<bk-calendar>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
- * @fires input - On every edit of the text, when a range is picked and when the field is cleared.
- * @fires change - When an edit is committed (blur, Enter), a range is picked or the field is cleared.
+ * @fires {Event} input - On every edit of the text, when a range is picked and when the field is cleared.
+ * @fires {Event} change - When an edit is committed (blur, Enter), a range is picked or the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-date-range

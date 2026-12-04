@@ -98,8 +98,8 @@ import "./bk-input-number.js";
  * @cssprop --bk-input-slider-value-size - Size of the printed value (default --bk-type-small).
  * @cssprop --bk-input-slider-value-min-width - Minimum width of the printed value, so the track does not jump (default 4ch).
  * @cssprop --bk-input-slider-input-width - Width of the number field of `editable` (default: two control heights plus 5ch).
- * @fires input - While the value changes (drag, keys, typing or stepping in the field of `editable`).
- * @fires change - When a change is committed: on release of a drag, on each key press, on a commit in the field.
+ * @fires {Event} input - While the value changes (drag, keys, typing or stepping in the field of `editable`).
+ * @fires {Event} change - When a change is committed: on release of a drag, on each key press, on a commit in the field.
  *
  * @keyboard ←, → - Decrease or increase by `step`; the arrows follow the writing direction (not on a vertical track).
  * @keyboard ↓, ↑ - Decrease or increase by `step`.

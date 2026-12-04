@@ -4,6 +4,8 @@ import { define } from "../internal/define.js";
 import { emitLifecycle } from "../internal/events.js";
 import { BkDialog } from "./bk-dialog.js";
 
+export type { DialogCloseDetail } from "./bk-dialog.js";
+
 /** A press that moves less than this many px is a tap. */
 const TAP_SLOP = 8;
 
@@ -60,9 +62,9 @@ export type DrawerPlacement = "start" | "end" | "top" | "bottom";
  * @cssprop --bk-drawer-handle-height - Height of the handle bar (default --bk-space-1).
  * @cssprop --bk-drawer-radius - Radius of the two inner corners (default --bk-radius-xl).
  * @cssprop --bk-dialog-bg - Background (default --bk-layer-modal-bg); the other --bk-dialog-* tokens apply too.
- * @fires close - After the drawer closed; `event.detail.returnValue` says how. Does not bubble.
- * @fires cancel - Before closing by Esc, backdrop or close button; cancelable to keep it open. Does not bubble.
- * @fires open - After the drawer opened. Does not bubble.
+ * @fires {CustomEvent<DialogCloseDetail>} close - After the drawer closed; `event.detail.returnValue` says how. Does not bubble.
+ * @fires {Event} cancel - Before closing by Esc, backdrop or close button; cancelable to keep it open. Does not bubble.
+ * @fires {Event} open - After the drawer opened. Does not bubble.
  *
  * @tag bk-drawer
  * @keyboard ↑, ↓ - On the handle of a sheet: the next larger or smaller height.

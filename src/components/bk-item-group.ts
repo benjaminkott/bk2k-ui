@@ -8,6 +8,8 @@ import { BkItem } from "./bk-item.js";
 import { BkSortable } from "./bk-sortable.js";
 import { mutationObserver } from "../internal/server.js";
 
+export type { SortableReorderDetail } from "./bk-sortable.js";
+
 export interface ItemGroupSelectDetail {
   /** The values of the selected rows after the change, in row order. */
   values: string[];
@@ -103,8 +105,8 @@ const isControl = (el: Element): el is HTMLElement =>
  * @cssprop --bk-item-group-gap - Space between rows without `divided`, so tinted rows do not touch (default --bk-space-1).
  * @cssprop --bk-item-selected-bg - Selected rows, see `<bk-item>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
- * @fires reorder - Cancelable, bubbles. A row of an `editing` group was dropped at another place. `detail`: `{ item, from, to, fromList, toList }` as on `bk-sortable`. Cancel it to keep the order.
- * @fires select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`), and in a `single` group also when the user activates the selected row (the values stay the same). Cancelable: cancel it to keep the selection.
+ * @fires {CustomEvent<SortableReorderDetail>} reorder - Cancelable, bubbles. A row of an `editing` group was dropped at another place. `detail`: `{ item, from, to, fromList, toList }` as on `bk-sortable`. Cancel it to keep the order.
+ * @fires {CustomEvent<ItemGroupSelectDetail>} select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`), and in a `single` group also when the user activates the selected row (the values stay the same). Cancelable: cancel it to keep the selection.
  *
  * @tag bk-item-group
  * @keyboard ↓, ↑ - With `selection`: move to the next or previous row.

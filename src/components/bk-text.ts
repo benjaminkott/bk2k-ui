@@ -41,7 +41,7 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * @csspart text - The clamped text of an `expandable` text.
  * @csspart toggle - The "Show more" button of an `expandable` text.
  * @csspart mark - A highlighted match.
- * @fires toggle - After `expandable` text opened or closed (`ToggleEvent`). Does not bubble.
+ * @fires {ToggleEvent} toggle - After `expandable` text opened or closed (`ToggleEvent`). Does not bubble.
  * @cssprop --bk-text-shimmer-duration - One pass of the `shimmer` band (default 2.4s, scaled by --bk-motion).
  *
  * @tag bk-text

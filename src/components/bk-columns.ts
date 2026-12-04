@@ -63,7 +63,7 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  * @cssprop --bk-columns-divider - Line between split columns (default 1px solid --bk-line).
  * @cssprop --bk-columns-side-bg - Background of the start and end columns (default transparent).
  * @cssprop --bk-columns-content-max-width - Max width of the content, centred (default none).
- * @fires scroll - A column scrolled; fired again on the element (it does not bubble) so window capture listeners such as popover anchoring see it.
+ * @fires {Event} scroll - A column scrolled; fired again on the element (it does not bubble) so window capture listeners such as popover anchoring see it.
  *
  * @tag bk-columns
  * @a11y Each column is a `section`, so a `header` inside it is not the page banner. While a column overflows, it is a focusable region with a name (i18n `options`, `content`, `details`; `start-label`, `main-label` and `end-label` win).
