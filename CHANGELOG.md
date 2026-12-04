@@ -13,9 +13,32 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   `bk-page-header` no `level="1"`: an element has only the attributes that it was given, so the hydration of React (and
   of other frameworks with their own server rendering) finds no extra attributes. A set value is still reflected. CSS of
   an app that selects a default through its attribute (`bk-stat[size="md"]`) selects the element without it instead.
+- **Escape**: an overlay that closes on Escape marks the key with `preventDefault()` and no longer stops it. An app with
+  its own Escape handler checks `event.defaultPrevented`.
+- **`bk-input-number`** fires its own `input` only when the value changes, and groups the thousands of a long number.
+- **`bk-select`** with a value that no option has reads `""`, like a native select. The option is chosen when it
+  arrives later.
 
 ### New
 
+- **Elements:** `bk-page-footer` with `bk-page-footer-column` (the footer of a site: brand, link columns, a legal row);
+  `bk-delta` (a change inline in text and cells, also a rank); `bk-chart-bullet` (a value against a reference);
+  `bk-model-viewer` (an STL, 3MF or OBJ model; `three` is an optional peer that the element loads only when it is used).
+- **Routers and localised links**: `setLinkResolver()` (`@bk2k/ui/links.js`) resolves the `href` of every element, and
+  each element with `href` fires a cancelable `navigate` on a plain click.
+- **The German catalog in the "du" form**: `import "@bk2k/ui/i18n/de-du.js"` instead of `de.js`.
+- **Charts:** `bk-chart-line` `y-direction="down"` (ranks), `toggleable` series in the legend with `persist-key`, and
+  linked marks (`short`, `active`, the `mark` event); `bk-chart-bar` clickable categories (`href` template or
+  `clickable` with `select`) and `current`.
+- **Tables and lists:** `<a data-row-link>` makes a whole `bk-table` row a link; `renderOption` draws the rows of
+  `bk-listbox`, `bk-select` and `bk-combobox`; `bk-chip-group` `max` with "+N more".
+- **Fields:** `bk-input-color` `editable` (type a hex in the field); `bk-input-rich` `maxlength` and `counter`; the
+  counter of a text field warns from 90 %; `bk-zoom` `editable`, `toLevel`/`fromLevel`; `bk-input-slider`
+  `valueFormatter`; `promptDialog()` trims and takes `validate`.
+- **Small:** `bk-tabs` fires a cancelable `select` before a switch; `bk-tabs-item` `dot`; `bk-alert variant="inline"`;
+  `bk-chip` `copy`, `count` and `variant="dashed"`; `bk-icon` `spin`, sizes `xs` and `xl`, and six icons (layers,
+  orbit, printer, save, sparkle, grid); `bk-toast-group` `max` (default 5); `copyText()` (`@bk2k/ui/clipboard.js`) and
+  a `copyfailed` event with a visible failed state; `cloak` from `@bk2k/ui/base.js` for shadow roots.
 - **`bind()`** (`@bk2k/ui/bind.js`, also in `dist/standalone/`): sets properties and adds event listeners through a
   ref, with cleanup. React 19 sets neither properties nor `on<event>` handlers on a custom element when it hydrates a
   page from the server; USAGE.md, "Frameworks with their own server rendering", shows the way.
@@ -29,6 +52,17 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 
 ### Fixes
 
+- **A strict CSP** (`style-src 'self'` without `unsafe-inline`) blocks no value any more: the elements set their styles
+  through the CSSOM, also on the first render (the slider, the toasts, the charts, the image tools).
+- Field validation texts come from the catalog in the language of the element, also after a change of the language.
+- `<form method="dialog">` in a `bk-dialog` closes it with the value of the submit button.
+- `bk-input-number`: a drag on the label fires `change` at the end. `bk-switch`, `bk-checkbox`: `checked` is right in
+  `input`. `bk-image-crop`: no `change` without a change. `bk-image-viewer`: no warning when it opens.
+- `bk-icon` keeps `fill="none"` and the stroke of an icon of the app. `adoptTokens()` adds no second copy of the tokens
+  when a bundle holds them. `bk-pagination` `change` has `detail.page`.
+- A nav group with `href` in a horizontal nav is a link with a chevron of its own; a click after a hover-open keeps the
+  panel open.
+- The line under a heading (`--bk-heading-rule`) has the same room below as above.
 - A horizontal `bk-nav` has its own spacing: items and group buttons are `--bk-nav-horizontal-item-height` high
   (default `--bk-control-md`) with `--bk-nav-horizontal-item-padding` (default `--bk-space-3`), and
   `--bk-nav-horizontal-gap` is `--bk-space-2`. The tokens of the vertical nav (in the drawer) no longer change it.
