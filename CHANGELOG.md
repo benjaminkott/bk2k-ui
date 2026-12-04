@@ -17,6 +17,17 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
   an attribute (`rows`, `data`), `ref`, and the events as lowercase handlers (`onsort`, `onselect`, `onchange`): React
   19 passes those to the element as they are. USAGE.md, "React / JSX", says more.
 
+- **`bk-nav-item` in a rail without an icon** shows the first letter of its label (in the locale of the item), with
+  the full label as its tooltip. Before, it was an empty button. `bk-nav` warns once in the console when a nav that
+  can collapse has items without an icon.
+- **`bk-item` with an image** (`<img>` or `<bk-picture ratio>`) in `start`: the image takes a box of
+  `--bk-item-media-size` (default `--bk-control-md`), with `--bk-item-media-ratio`, `--bk-item-media-radius` and
+  `--bk-item-media-bg`, and covers it.
+- **`bk-picture` without `src`** shows its frame as a quiet placeholder: the ground, the corners, the ratio (4/3 without
+  one) and an image icon; the slot `empty` replaces the icon. `--bk-picture-loaded-bg` keeps a ground behind a
+  transparent image after it loads. A small picture that fails to load shows only the error icon, with the message as
+  its name and tooltip, below `--bk-picture-error-min-width`.
+
 ### Fixes
 
 - `bk-diagram` `flow`: two connectors that leave one node share a trunk up to their split. Each label now stands on a
@@ -30,8 +41,15 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 - `bk-diagram` `bars`: a line marks the end of the last band, so a full bar ends at a line.
 - `bk-nav`: a `bk-menu` among the items (an appearance menu in the footer row of `bk-shell-app`) fills the row. Its
   `bk-nav-item` trigger has the width, the hover area and the alignment of the other items.
-- `bk-diagram` in a narrow column (a card on a phone, a side column) lays the drawing out narrower, so it fits without
-  a scroll. Before, the right part of a drawing was outside the column.
+- `bk-diagram` fits its column: a drawing lays itself out at the width of its element (up to 1200 units), so its type
+  keeps its size. Before, a column of 760px drew a flow at 9px. A layout that needs more room lays out wider and
+  scales down to the column; one that needs more still scrolls.
+- `bk-diagram` `flow`: each gap between two columns grows only for the labels in it, not every gap for the longest.
+- `bk-item-group selection="single"`: activating the selected row fires `select` again (the selection stays), so an app
+  can show the detail again, for example after Back on a phone. A click on a row also makes it the Tab stop.
+- The pattern "List and detail" follows its recipe in BUILDING.md.
+- `bk-stat-group`: a stat is never narrower than its value. A large value (`size="lg"`) moves to the next row
+  instead of running over the line into the next stat.
 
 ## 0.6.1
 

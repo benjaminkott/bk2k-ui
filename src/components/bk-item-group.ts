@@ -60,7 +60,9 @@ const isControl = (el: Element): el is HTMLElement =>
  * `multiple` they add or remove the row. → moves into the controls in the `end` of a row, ← and
  * → move between them, ← from the first one goes back to the row. Every change fires a cancelable
  * `select` with the new `values` (the `value` of each selected item); unless cancelled, the group
- * takes them.
+ * takes them. In a `single` group the selected row fires `select` again when the user activates it.
+ * The selection stays. The app can show the detail of the row again, for example in a stacked
+ * `<bk-split>` after Back.
  *
  * ```html
  * <bk-item-group label="Files" selection="multiple" .values=${["a"]}>
@@ -102,7 +104,7 @@ const isControl = (el: Element): el is HTMLElement =>
  * @cssprop --bk-item-selected-bg - Selected rows, see `<bk-item>`.
  * @cssprop --bk-group-label-* - Global group heading knobs (transform, tracking, weight, size, colour), see `tokens.ts`.
  * @fires reorder - Cancelable, bubbles. A row of an `editing` group was dropped at another place. `detail`: `{ item, from, to, fromList, toList }` as on `bk-sortable`. Cancel it to keep the order.
- * @fires select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`). Cancelable: cancel it to keep the selection.
+ * @fires select - `CustomEvent<{ values, item }>` when the user selects or unselects a row (`selection`), and in a `single` group also when the user activates the selected row (the values stay the same). Cancelable: cancel it to keep the selection.
  *
  * @tag bk-item-group
  * @keyboard ↓, ↑ - With `selection`: move to the next or previous row.
@@ -251,7 +253,8 @@ export class BkItemGroup extends BkSortable {
     for (const it of items) {
       it.setSelectState({ selected: chosen.has(it.itemValue) });
       const t = it === entry ? 0 : -1;
-      if (it.tabIndex !== t) it.tabIndex = t;
+      // The attribute, not the property: a custom element without the attribute reports -1 but takes no focus.
+      if (it.getAttribute("tabindex") !== String(t)) it.tabIndex = t;
       // The user reaches the controls of a row with →, not with Tab.
       for (const c of this.controlsOf(it)) if (c.tabIndex !== -1) c.tabIndex = -1;
     }
@@ -281,9 +284,9 @@ export class BkItemGroup extends BkSortable {
     const next = this.selection === "multiple"
       ? (this.values.includes(v) ? this.values.filter((x) => x !== v) : this.items.map((it) => it.itemValue).filter((x) => x === v || this.values.includes(x)))
       : [v];
-    if (next.join("\u0000") === this.values.join("\u0000")) return;
+    // A selected row of a `single` group fires again: the app opens its detail again (a stacked split after Back).
     if (!emitDetail<ItemGroupSelectDetail>(this, "select", { values: next, item }, true)) return;
-    this.values = next;
+    if (next.join("\u0000") !== this.values.join("\u0000")) this.values = next;
   }
 
   private onFocusIn = (e: FocusEvent) => {
@@ -308,6 +311,8 @@ export class BkItemGroup extends BkSortable {
     const path = e.composedPath();
     if (path.some((n) => n instanceof Element && (n.classList.contains("end") || (n.parentElement === item && n.slot === "end")))) return;
     this.pick(item);
+    // The clicked row becomes the Tab stop of the grid.
+    this.moveTo(item);
     item.focus();
   };
 

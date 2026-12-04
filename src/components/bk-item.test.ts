@@ -195,12 +195,76 @@ describe("bk-item-group: selection", () => {
     expect(group.values).toEqual(["a", "b"]);
   });
 
+  it("single: the selected row fires select again and keeps the selection; a cancelled select changes nothing", async () => {
+    const host = await mount(markup("single"));
+    const group = host.querySelector("bk-item-group")!;
+    const [, b] = [...host.querySelectorAll<BkItem>("bk-item")];
+    await group.updateComplete;
+    const seen: { values: string[]; item: BkItem }[] = [];
+    group.addEventListener("select", (e) => seen.push((e as CustomEvent<{ values: string[]; item: BkItem }>).detail));
+    const row = b.shadowRoot!.querySelector<HTMLElement>(".row")!;
+    row.click();
+    await settle();
+    // The clicked row takes the focus and is the Tab stop.
+    expect(document.activeElement).toBe(b);
+    expect(b.tabIndex).toBe(0);
+    row.click();
+    await settle();
+    expect(seen.map((d) => d.values)).toEqual([["b"], ["b"]]);
+    expect(seen[1].item).toBe(b);
+    expect(group.values).toEqual(["b"]);
+    expect(internalsOf(b).ariaSelected).toBe("true");
+    // Enter on the selected row fires again too.
+    b.focus();
+    expect(document.activeElement).toBe(b);
+    await key("Enter");
+    expect(seen).toHaveLength(3);
+    group.addEventListener("select", (e) => e.preventDefault(), { once: true });
+    row.click();
+    await settle();
+    expect(seen).toHaveLength(4);
+    expect(group.values).toEqual(["b"]);
+  });
+
   it("without selection the rows stay a list", async () => {
     const host = await mount(`<bk-item-group label="L"><bk-item>One</bk-item></bk-item-group>`);
     const it1 = host.querySelector<BkItem>("bk-item")!;
     expect(internalsOf(host.querySelector("bk-item-group")!).role).toBe("list");
     expect(internalsOf(it1).role).toBe("listitem");
     expect(it1.hasAttribute("tabindex")).toBe(false);
+  });
+});
+
+describe("bk-item media in start", () => {
+  const pic = (w: number, h: number) => "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#888"/></svg>`);
+
+  it("an image of any size takes the box of the token: square by default, the ratio of --bk-item-media-ratio, covered", async () => {
+    const host = await mount(`<bk-item-group label="L">
+      <bk-item description="Wide"><img slot="start" src="${pic(1200, 300)}" alt="">A</bk-item>
+      <bk-item description="Tall"><img slot="start" src="${pic(200, 900)}" alt="">B</bk-item>
+    </bk-item-group>
+    <bk-item-group label="M" style="--bk-item-media-ratio: 4 / 3; --bk-item-media-size: 48px">
+      <bk-item><img slot="start" src="${pic(1200, 300)}" alt="">C</bk-item>
+    </bk-item-group>`);
+    await Promise.all([...host.querySelectorAll("img")].map((img) => img.decode()));
+    const [wide, tall, ratio] = [...host.querySelectorAll("img")];
+    const probe = document.createElement("div");
+    probe.style.blockSize = "var(--bk-control-md)";
+    host.append(probe);
+    const size = probe.getBoundingClientRect().height;
+    for (const img of [wide, tall]) {
+      const r = img.getBoundingClientRect();
+      expect([r.width, r.height]).toEqual([size, size]);
+      expect(getComputedStyle(img).objectFit).toBe("cover");
+      expect(parseFloat(getComputedStyle(img).borderTopLeftRadius)).toBeGreaterThan(0);
+    }
+    const r = ratio.getBoundingClientRect();
+    expect([r.width, r.height]).toEqual([64, 48]);
+    // The image sits in the middle of the row, like other start content.
+    const row = part(wide.closest("bk-item")!, "base").getBoundingClientRect();
+    const box = wide.getBoundingClientRect();
+    expect(Math.abs(box.top - row.top - (row.bottom - box.bottom))).toBeLessThanOrEqual(1);
   });
 });
 

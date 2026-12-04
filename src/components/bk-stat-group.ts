@@ -54,7 +54,8 @@ export class BkStatGroup extends LitElement {
       --_bk-stat-group-line: var(--bk-border-width);
     }
     .row { display: flex; flex-wrap: wrap; gap: var(--bk-stat-group-gap, var(--bk-space-components)); }
-    ::slotted(*) { flex: 1 1 var(--_bk-stat-group-min, var(--bk-stat-group-min, 150px)); min-width: 0; }
+    /* A stat is never narrower than its value: a large value moves to the next row instead of running over the line. */
+    ::slotted(*) { flex: 1 1 var(--_bk-stat-group-min, var(--bk-stat-group-min, 150px)); min-width: min-content; }
     /*
      * Divided: every stat draws a line on its start and top edge. The row reaches out by the
      * padding and the line on the start and top sides, and the host clips it, so the lines of the

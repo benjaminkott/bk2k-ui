@@ -5,6 +5,7 @@ import "./bk-picture.js";
 import "./bk-button.js";
 import "./bk-cluster.js";
 import "./bk-grid.js";
+import "./bk-icon.js";
 import "./bk-stack.js";
 import "./bk-text.js";
 
@@ -79,6 +80,52 @@ export const LoadError: Story = {
   name: "Load error",
   parameters: { width: "md" },
   render: () => html`<bk-picture src="/missing-picture.jpg" alt="Low hills" ratio="3/2"></bk-picture>`,
+};
+
+/**
+ * A picture in a small frame (`--bk-picture-width` below `--bk-picture-error-min-width`) that cannot load shows only the
+ * error icon. The message is the name and the tooltip of the icon. The row keeps its tile.
+ */
+export const SmallLoadError: Story = {
+  name: "Small load error",
+  render: () => html`<bk-cluster>
+    ${[scene(1200, 800), "/missing-thumbnail.png", scene(900, 900, "#d6e4c9", "#52627a")].map((src) =>
+      html`<bk-picture style="--bk-picture-width: 4rem; --bk-picture-radius: var(--bk-radius-md)" src=${src} alt="" ratio="4/3"></bk-picture>`)}
+  </bk-cluster>`,
+};
+
+/**
+ * A picture without `src` shows an empty frame: the placeholder ground, the corners, the ratio and a quiet icon. A list
+ * row keeps its tile when an item has no picture. The `empty` slot replaces the icon.
+ */
+export const Empty: Story = {
+  render: () => html`<bk-stack>
+    <bk-picture alt="" ratio="16/9"></bk-picture>
+    <bk-cluster>
+      <bk-picture style="--bk-picture-width: 4rem; --bk-picture-radius: var(--bk-radius-md)" alt="" ratio="4/3"></bk-picture>
+      <bk-picture style="--bk-picture-width: 4rem; --bk-picture-radius: var(--bk-radius-md)" alt="" ratio="1">
+        <bk-icon slot="empty" name="person"></bk-icon>
+      </bk-picture>
+    </bk-cluster>
+  </bk-stack>`,
+};
+
+/** A mark on a transparent ground, as a PNG thumbnail can be. */
+const mark = "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">` +
+  `<circle cx="160" cy="150" r="80" fill="#5f7a52"/><rect x="190" y="90" width="120" height="120" rx="16" fill="#c98a52"/></svg>`);
+
+/**
+ * A loaded image has no ground behind it: a transparent image shows the page. `--bk-picture-loaded-bg` keeps a ground
+ * behind it (right), so a transparent thumbnail keeps its tile.
+ */
+export const TransparentImage: Story = {
+  name: "Transparent image",
+  parameters: { width: "md" },
+  render: () => html`<bk-grid min="160px">
+    <bk-picture src=${mark} alt="A circle and a square" ratio="4/3"></bk-picture>
+    <bk-picture style="--bk-picture-loaded-bg: var(--bk-layer-sunken-bg)" src=${mark} alt="A circle and a square" ratio="4/3"></bk-picture>
+  </bk-grid>`,
 };
 
 /** A caption makes the picture a figure. */

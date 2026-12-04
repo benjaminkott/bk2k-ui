@@ -320,6 +320,69 @@ describe("bk-nav", () => {
   });
 });
 
+describe("bk-nav items without an icon", () => {
+  const bare = `<bk-nav label="Bare">
+    <bk-nav-item href="#home" icon="home">Home</bk-nav-item>
+    <bk-nav-item href="#design" count="3">design system</bk-nav-item>
+    <bk-nav-item href="#istanbul" lang="tr">istanbul</bk-nav-item>
+    <bk-nav-group label="Projects" icon="folder"><bk-nav-item href="#alpha">Alpha</bk-nav-item></bk-nav-group>
+  </bk-nav>`;
+
+  it("the rail shows the first letter of the label; the expanded nav does not; the name stays the whole label", async () => {
+    const nav = await mount(bare);
+    const [home, design, istanbul] = nav.querySelectorAll<BkNavItem>("bk-nav-item");
+    const initial = (item: BkNavItem) => item.shadowRoot!.querySelector<HTMLElement>(".initial");
+    expect(initial(design)).toBeNull();
+    nav.collapsed = true;
+    await nav.updateComplete;
+    await settled(nav);
+    expect(initial(home)).toBeNull();
+    expect(initial(design)!.textContent).toBe("D");
+    expect(initial(design)!.getAttribute("aria-hidden")).toBe("true");
+    // Upper case in the locale of the element: a Turkish "i" has a dot as a capital.
+    expect(initial(istanbul)!.textContent).toBe("İ");
+    // The letter takes the box and the colour of an icon, on whole pixels.
+    const box = initial(design)!.getBoundingClientRect();
+    expect(box.width).toBe(16);
+    expect(box.height).toBe(16);
+    expect(Number.isInteger(box.left) && Number.isInteger(box.top)).toBe(true);
+    const icon = design.shadowRoot!.querySelector(".icon")!;
+    expect(getComputedStyle(initial(design)!).color).toBe(getComputedStyle(icon).color);
+    // The rail button keeps its size, the tooltip and the accessible name keep the whole label.
+    expect(link(design).getBoundingClientRect().width).toBe(link(home).getBoundingClientRect().width);
+    expect(design.shadowRoot!.querySelector("bk-tooltip")!.text).toBe("design system 3");
+    expect(link(design).getAttribute("aria-label")).toBe("design system 3");
+    expect(design.shadowRoot!.querySelector(".dot")).not.toBeNull();
+    // An item in the flyout of a group with an icon keeps its label.
+    expect(initial(nav.querySelector<BkNavItem>('bk-nav-item[href="#alpha"]')!)).toBeNull();
+    nav.collapsed = false;
+    await nav.updateComplete;
+    await settled(nav);
+    expect(initial(design)).toBeNull();
+    expect(link(design).hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("a nav that can collapse warns once about items without an icon; a nav that cannot collapse does not", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const nav = await mount(bare);
+      await new Promise((r) => setTimeout(r, 150));
+      expect(warn).not.toHaveBeenCalled();
+      nav.collapsed = true;
+      await new Promise((r) => setTimeout(r, 150));
+      nav.collapsed = false;
+      await new Promise((r) => setTimeout(r, 50));
+      nav.collapsed = true;
+      nav.append(document.createElement("bk-nav-item"));
+      await new Promise((r) => setTimeout(r, 150));
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toBe("<bk-nav>: 2 items have no icon; in the rail they show the first letter of their label. Give each item an icon.");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
 describe("bk-nav landmark names", () => {
   it("warns when two navs have the same name, not when the names differ", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

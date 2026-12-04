@@ -92,7 +92,7 @@ describe("bk-diagram", () => {
 
   it("the server lays out as the browser: the tables of the fonts of the library match the measure of the page", async () => {
     await document.fonts.ready;
-    const el = await mount(`<bk-diagram name="same"></bk-diagram>`, flow, "1000px");
+    const el = await mount(`<bk-diagram name="same"></bk-diagram>`, flow, "1240px");
     await document.fonts.ready;
     const widths = (svg: string) => [...svg.matchAll(/<rect [^>]*width="([\d.]+)"/g)].map((m) => Math.round(Number(m[1])));
     const browser = widths(el.shadowRoot!.querySelector("svg")!.outerHTML);
@@ -210,7 +210,7 @@ row "Werterhalt und Bonus"
     expect(lines.some((x) => Math.abs(x - end) < 1)).toBe(true);
   });
 
-  it("a narrow element lays the drawing out narrower, so it fits without a scroll; a wide one keeps the full width", async () => {
+  it("an element narrower than the full width lays the drawing out at its own width, so the type keeps its size; a wide one keeps the full width", async () => {
     const text = `bars
   bands "Gehalt bisher,Werterhalt,Bonus"
 title "Werterhalt"
@@ -224,7 +224,10 @@ row "Werterhalt und Bonus"
     await vi.waitFor(() => expect(narrow.shadowRoot!.querySelector("svg")!.getAttribute("viewBox")).not.toMatch(/^0 0 1200 /));
     const drawing = narrow.shadowRoot!.querySelector<HTMLElement>(".drawing")!;
     expect(drawing.scrollWidth).toBeLessThanOrEqual(drawing.clientWidth + 1);
-    const wide = await mount(`<bk-diagram name="wide"></bk-diagram>`, text, "1000px");
+    // At the width of the element the type keeps its size: 13 units of label are 13px.
+    const svg = narrow.shadowRoot!.querySelector("svg")!;
+    expect(svg.getBoundingClientRect().width / svg.viewBox.baseVal.width).toBeGreaterThan(0.95);
+    const wide = await mount(`<bk-diagram name="wide"></bk-diagram>`, text, "1240px");
     expect(wide.shadowRoot!.querySelector("svg")!.getAttribute("viewBox")).toMatch(/^0 0 1200 /);
   });
 

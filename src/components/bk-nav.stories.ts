@@ -75,6 +75,32 @@ export const Variants: Story = {
 /** Icons only; labels become tooltips, section headings dividers, counts dots. The "Projects" group (it has an icon) opens its items in a flyout on hover, focus or click. */
 export const Rail: Story = { args: { collapsed: true } };
 
+/**
+ * An item without an icon shows the first letter of its label in the rail, in the size and colour of an
+ * icon. The tooltip and the accessible name keep the whole label. The nav warns in the console: give each
+ * item an icon, because two labels can start with the same letter.
+ */
+export const RailWithoutIcons: Story = {
+  name: "Rail without icons",
+  argTypes: { collapsed: { control: false } },
+  render: (a) => html`<bk-cluster align="start">
+    ${frame(html`<bk-nav label=${a.label || "Projects"}>
+      <bk-nav-item href="#" icon="home">Home</bk-nav-item>
+      <bk-nav-item href="#" current>Design system</bk-nav-item>
+      <bk-nav-item href="#" count="3">Quarterly report</bk-nav-item>
+      <bk-nav-item href="#">Onboarding</bk-nav-item>
+      <bk-nav-item href="#">évaluation</bk-nav-item>
+    </bk-nav>`)}
+    ${frame(html`<bk-nav label="Projects, rail" collapsed>
+      <bk-nav-item href="#" icon="home">Home</bk-nav-item>
+      <bk-nav-item href="#" current>Design system</bk-nav-item>
+      <bk-nav-item href="#" count="3">Quarterly report</bk-nav-item>
+      <bk-nav-item href="#">Onboarding</bk-nav-item>
+      <bk-nav-item href="#">évaluation</bk-nav-item>
+    </bk-nav>`, true)}
+  </bk-cluster>`,
+};
+
 /** Groups that open and close. */
 export const Groups: Story = {
   name: "Collapsible groups",

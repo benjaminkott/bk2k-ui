@@ -205,8 +205,9 @@ the names in the list stay whole.
 
 Rules:
 - The main content is a `bk-split`, so the shell is a workspace: each panel scrolls on its own.
-- On a compact width the split shows one pane. The app sets `show="detail"` when the user opens a
-  record. The Back button fires `change` with `detail.show`.
+- On a compact width the split shows one pane. The app sets `show="detail"` in the `select` of the
+  list. The Back button fires `change` with `detail.show`.
+- A tap on the selected record fires `select` again, so the record opens again after Back.
 - The detail panel holds one primary action in `actions`. Other actions go into a menu.
 - In the detail, many equal things are a table or a `bk-grid` of small tiles, not one tall card
   each.

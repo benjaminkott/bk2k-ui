@@ -188,9 +188,25 @@ const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn 
     const w = measure(e.label ?? '', SIZE.label, 'mono') + 16;
     return (rowOf.get(e.from) === rowOf.get(e.to) ? w + 8 : 2 * w) + (groups.length ? 2 * (GROUP_PAD + 8) : 0);
   };
-  const gapX = !grow ? stated : Math.max(stated, ...crossed.map(needs));
+  /* One gap between each pair of columns. A connector bends in the gap next to its source, and its label stands there:
+     when the flow grows, only that gap grows for it. */
+  const gaps = spec.columns.slice(1).map(() => stated);
+  if (grow) {
+    for (const e of crossed) {
+      const [a, b] = [column.get(e.from) ?? 0, column.get(e.to) ?? 0];
+      const at = b > a ? a : a - 1;
+      gaps[at] = Math.max(gaps[at] ?? stated, needs(e));
+    }
+  }
+  /* The gaps between column `first` and column `last`. */
+  const gapsIn = (first: number, last: number): number => gaps.slice(first, last).reduce((sum, g) => sum + g, 0);
+  /* The gap that a connector bends in: next to its source, towards its target. */
+  const gapOf = (e: FlowEdge): number => {
+    const [a, b] = [column.get(e.from) ?? 0, column.get(e.to) ?? 0];
+    return gaps[b > a ? a : Math.max(0, a - 1)] ?? stated;
+  };
   const total = spec.columns.reduce((a, b) => a + b, 0);
-  const between = (spec.columns.length - 1) * gapX;
+  const between = gapsIn(0, spec.columns.length - 1);
   const given = space.width - labelW - 2 * inset - between;
   /* A column too narrow for its widest card takes what it lacks from the
      others, at their weights. Where they have nothing left to give, the
@@ -228,14 +244,14 @@ const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn 
       const cs = g.nodes.flatMap((id) => spec.nodes.filter((n) => n.id === id).map((n) => n.at[0]));
       const [first, last] = [Math.min(...cs), Math.max(...cs)];
       const weight = spec.columns.slice(first, last + 1).reduce((a, b) => a + b, 0);
-      const head = measure(g.label, SIZE.label, 'mono') - (last - first) * gapX;
+      const head = measure(g.label, SIZE.label, 'mono') - gapsIn(first, last);
       for (let c = first; c <= last; c++) need[c] = Math.max(need[c] ?? 0, (head * (spec.columns[c] ?? 0)) / weight);
     }
     widths = share(need);
     const across = (first: number, last: number, need: number): void => {
-      const has = widths.slice(first, last + 1).reduce((a, w) => a + w, 0) + (last - first) * gapX;
+      const has = widths.slice(first, last + 1).reduce((a, w) => a + w, 0) + gapsIn(first, last);
       if (has >= need) return;
-      for (let c = first; c <= last; c++) widths[c] = (widths[c] ?? 0) * (1 + (need - has) / (has - (last - first) * gapX));
+      for (let c = first; c <= last; c++) widths[c] = (widths[c] ?? 0) * (1 + (need - has) / (has - gapsIn(first, last)));
     };
     for (const n of spec.nodes) {
       if ((n.span ?? 1) > 1) across(n.at[0], n.at[0] + (n.span ?? 1) - 1, leastCard(n));
@@ -252,11 +268,11 @@ const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn 
   const colX: number[] = [];
   const colW: number[] = [];
   let cx = room.x;
-  for (const width of widths) {
+  widths.forEach((width, c) => {
     colX.push(cx);
     colW.push(width);
-    cx += width + gapX;
-  }
+    cx += width + (gaps[c] ?? 0);
+  });
   const columnEdge = (c: number): number => {
     const x = colX[c];
     const w = colW[c];
@@ -394,9 +410,9 @@ const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn 
     const what = `edge ${e.from} → ${e.to}`;
     const a = clear(e.from, boxes.get(e.from) ?? ctx.fail(`${what} starts at nothing`));
     const b = clear(e.to, boxes.get(e.to) ?? ctx.fail(`${what} ends at nothing`));
-    return { e, what, a, b, points: route(a, b, e.via, (e.bend ?? 0.5) * gapX, (e.bend ?? 0.5) * gapY) };
+    return { e, what, a, b, points: route(a, b, e.via, (e.bend ?? 0.5) * gapOf(e), (e.bend ?? 0.5) * gapY) };
   });
-  if (spec.fan) fan(routed, gapX);
+  if (spec.fan) fan(routed, stated);
   apart(routed);
   for (const { e, what, a, b, points } of routed) {
     const colour = e.emphasis ? ctx.emphasis('connector', what) : e.fails ? ERROR : e.state === 'degraded' ? WARN : MUTED;

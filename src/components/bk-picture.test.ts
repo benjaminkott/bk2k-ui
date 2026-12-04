@@ -105,4 +105,62 @@ describe("bk-picture", () => {
     for (let i = 0; i < 100 && !de.shadowRoot!.querySelector("[part=error]"); i++) await new Promise((r) => setTimeout(r, 10));
     expect(part(de, "error").textContent).toContain("Das Bild lässt sich nicht laden.");
   });
+
+  it("a picture without src shows an empty frame with the ground, the ratio and an image icon", async () => {
+    const el = await mount(`<bk-picture alt="" ratio="2/1"></bk-picture>`);
+    const frame = part(el, "frame");
+    expect(frame.classList.contains("empty")).toBe(true);
+    expect(getComputedStyle(frame).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    const box = frame.getBoundingClientRect();
+    expect(Math.round(box.width)).toBe(600);
+    expect(Math.round(box.height)).toBe(300);
+    expect(getComputedStyle(frame).borderTopLeftRadius).not.toBe("0px");
+    const icon = part(el, "placeholder").querySelector("bk-icon")!;
+    expect(icon.getAttribute("name")).toBe("image");
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    const r = icon.getBoundingClientRect();
+    expect(Math.abs(r.left + r.width / 2 - (box.left + box.width / 2))).toBeLessThan(1);
+    expect(Math.abs(r.top + r.height / 2 - (box.top + box.height / 2))).toBeLessThan(1);
+    // Without a ratio the empty frame takes 4/3.
+    el.removeAttribute("ratio");
+    await el.updateComplete;
+    expect(Math.round(part(el, "frame").getBoundingClientRect().height)).toBe(450);
+  });
+
+  it("the empty slot replaces the icon; content in the default slot shows no placeholder", async () => {
+    const el = await mount(`<bk-picture alt="" ratio="1"><span slot="empty">No photo</span></bk-picture>`);
+    const slot = part(el, "placeholder").querySelector<HTMLSlotElement>("slot[name=empty]")!;
+    expect(slot.assignedElements()[0].textContent).toBe("No photo");
+    const own = await mount(`<bk-picture alt="" ratio="1"><img src="${svg}" alt="Grey" /></bk-picture>`);
+    await new Promise((r) => setTimeout(r, 0));
+    await own.updateComplete;
+    expect(own.shadowRoot!.querySelector("[part=placeholder]")).toBeNull();
+    expect(part(own, "frame").classList.contains("loaded")).toBe(true);
+  });
+
+  it("--bk-picture-loaded-bg keeps a ground behind a loaded image; the default is none", async () => {
+    const el = await mount(`<bk-picture src="${svg}" alt="" loading="eager"></bk-picture>`);
+    for (let i = 0; i < 50 && !part(el, "frame").classList.contains("loaded"); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(getComputedStyle(part(el, "frame")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    el.style.setProperty("--bk-picture-loaded-bg", "rgb(10, 20, 30)");
+    expect(getComputedStyle(part(el, "frame")).backgroundColor).toBe("rgb(10, 20, 30)");
+  });
+
+  it("a small picture that cannot load shows only the error icon, named by the message", async () => {
+    const el = await mount(`<bk-picture src="/does-not-exist.png" alt="Missing" ratio="4/3" loading="eager" style="--bk-picture-width: 64px"></bk-picture>`);
+    for (let i = 0; i < 100 && !el.shadowRoot!.querySelector("[part=error].compact"); i++) await new Promise((r) => setTimeout(r, 10));
+    const error = part(el, "error");
+    expect(error.classList.contains("compact")).toBe(true);
+    expect(error.querySelector("bk-button")).toBeNull();
+    const icon = error.querySelector("bk-icon")!;
+    expect(icon.getAttribute("role")).toBe("img");
+    expect(icon.getAttribute("aria-label")).toBe("Cannot load the image.");
+    expect(icon.getAttribute("title")).toBe("Cannot load the image.");
+    const box = part(el, "frame").getBoundingClientRect();
+    expect(Math.round(box.height)).toBe(48);
+    // The token sets the width below which the picture is small: a lower width brings back the message and the button.
+    el.style.setProperty("--bk-picture-error-min-width", "32px");
+    for (let i = 0; i < 50 && el.shadowRoot!.querySelector("[part=error].compact"); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(part(el, "error").querySelector("bk-button")).not.toBeNull();
+  });
 });

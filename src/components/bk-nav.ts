@@ -34,7 +34,9 @@ import "./bk-nav-divider.js";
  * - `text`: the accent colour on the text, no bar and no fill.
  *
  * Inside a collapsed `<bk-shell-app>` the shell sets `collapsed`: items show only their icons,
- * labels turn into tooltips, group headings into dividers and counts into dots.
+ * labels turn into tooltips, group headings into dividers and counts into dots. An item without an icon
+ * shows the first letter of its label. A nav that can collapse (it is collapsed, or it is in the sidebar of
+ * a `<bk-shell-app>`) warns once in the console when items have no icon.
  *
  * i18n keys: `mainNavigation` (landmark name when `label` is not set).
  *
@@ -60,6 +62,7 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-item-hover-fg - Item text colour on hover (default --bk-text).
  * @cssprop --bk-nav-item-icon-size - Icon size (default --bk-icon-sm).
  * @cssprop --bk-nav-item-icon-color - Icon colour (default --bk-text-muted).
+ * @cssprop --bk-nav-item-initial-font-size - Size of the first letter that an item without an icon shows in the rail (default --bk-text-md).
  * @cssprop --bk-nav-item-hover-bg - Item hover background (default --bk-hover).
  * @cssprop --bk-nav-item-pressed-bg - Item background while pressed (default --bk-pressed).
  * @cssprop --bk-nav-item-current-bg - Current item background (default --bk-current-bg: --bk-surface-3, tinted by --bk-current-tint).
@@ -143,6 +146,9 @@ export class BkNav extends LitElement {
 
   private i18n = new LocalizeController(this);
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
+  private iconTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The nav reported its items without an icon: one warning per nav. */
+  private iconsWarned = false;
 
   /** The accessible name of the landmark. */
   private get landmarkName() {
@@ -184,11 +190,31 @@ export class BkNav extends LitElement {
     super.updated(changed);
     if (changed.has("collapsed") || changed.has("orientation") || changed.has("drawer")) this.syncLook();
     if (changed.has("label")) this.checkName();
+    if (changed.has("collapsed")) this.checkIcons();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     clearTimeout(this.checkTimer);
+    clearTimeout(this.iconTimer);
+  }
+
+  /** Warns once when a nav that can collapse to a rail has items without an icon (after the page settled). */
+  private checkIcons() {
+    if (this.iconsWarned) return;
+    clearTimeout(this.iconTimer);
+    this.iconTimer = setTimeout(() => {
+      if (!this.isConnected || this.iconsWarned || this.horizontal) return;
+      const slot = this.closest("bk-shell-app > [slot]")?.getAttribute("slot") ?? "";
+      if (!this.collapsed && !["sidebar-header", "sidebar", "sidebar-footer"].includes(slot)) return;
+      // An item in a group with an icon stands in the flyout of the group, with its label: it needs no icon.
+      const bare = [...this.querySelectorAll<HTMLElement & { icon?: string }>("bk-nav-item")].filter((el) =>
+        !el.icon && !el.querySelector(':scope > [slot="start"]') && !el.parentElement?.closest("bk-nav-group[icon]"));
+      if (!bare.length) return;
+      this.iconsWarned = true;
+      const [has, show, its] = bare.length === 1 ? ["item has", "it shows", "its"] : ["items have", "they show", "their"];
+      console.warn(`<bk-nav>: ${bare.length} ${has} no icon; in the rail ${show} the first letter of ${its} label. Give each item an icon.`, bare);
+    }, 100);
   }
 
   /** Warns once per name when another nav of the document has the same name (after the page settled). */
@@ -212,9 +238,14 @@ export class BkNav extends LitElement {
     }
   }
 
+  private onSlot = () => {
+    this.syncLook();
+    this.checkIcons();
+  };
+
   render() {
     return html`<nav part="nav" aria-label=${this.label || this.i18n.t("mainNavigation")}>
-      <div class="list" part="list" role="list"><slot @slotchange=${this.syncLook}></slot></div>
+      <div class="list" part="list" role="list"><slot @slotchange=${this.onSlot}></slot></div>
     </nav>`;
   }
 }

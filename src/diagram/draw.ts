@@ -90,7 +90,8 @@ export const WIDTH = 1200;
 /** The margin of a drawing without a `canvas`, in units. */
 export const MARGIN = 60;
 /* A drawing for a column stands in a frame or beside text, and needs less air. */
-const COLUMN_MARGIN = 24;
+/** The margin of a drawing with a `canvas` of its own, in units. */
+export const COLUMN_MARGIN = 24;
 
 const layout = (spec: Layout, room: Room, ctx: Context): Drawn => {
   switch (spec.kind) {

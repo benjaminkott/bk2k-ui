@@ -33,6 +33,16 @@ import "../icons/set/description.js";
  * selects (`aria-selected`): it takes the hover, pressed and selected looks and a check at the
  * end when selected. `value` is the value the group reports.
  *
+ * An `<img>` or a `<bk-picture>` in `start` takes a fixed box: as high as --bk-item-media-size, as wide as
+ * --bk-item-media-ratio gives (default square). The image covers the box and keeps its own aspect ratio; the
+ * box crops what does not fit. So every row has the same thumbnail, whatever the size of the image. Set the
+ * ratio of the pictures of a list on the group: `bk-item-group { --bk-item-media-ratio: 4 / 3; }`. A
+ * `<bk-picture>` covers the box only with a `ratio`: give it the ratio of the box (`ratio="4/3"`).
+ *
+ * ```html
+ * <bk-item description="Release 2"><img slot="start" src="/plate.jpg" alt="">Plate A</bk-item>
+ * ```
+ *
  * `unread` marks a new item (a notification): a dot before the title, a tint, and the hidden text "Unread"
  * in the name of the row.
  *
@@ -49,7 +59,7 @@ import "../icons/set/description.js";
  * ```
  *
  * @slot - The title.
- * @slot start - Leading visual: `<bk-avatar>`, `<bk-logo>`, `<bk-icon>`, an image (instead of `icon`).
+ * @slot start - Leading visual: `<bk-avatar>`, `<bk-logo>`, `<bk-icon>`, `<bk-icon-tile>`, an `<img>` or a `<bk-picture>` (a thumbnail of a fixed size; instead of `icon`).
  * @slot description - Rich secondary line instead of the `description` attribute.
  * @slot end - Trailing content: meta text, a `<bk-chip>`, buttons, a switch.
  * @slot swipe-end - Actions that a swipe towards the start reveals at the inline end of the row (touch only). Buttons with a `label`.
@@ -77,6 +87,10 @@ import "../icons/set/description.js";
  * @cssprop --bk-item-font-size - Title size (default --bk-type-body).
  * @cssprop --bk-item-description-fg - Description colour (default --bk-text-muted).
  * @cssprop --bk-item-description-font-size - Description size (default --bk-type-small).
+ * @cssprop --bk-item-media-size - Height of an `<img>` or `<bk-picture>` in `start` (default --bk-control-md, the size of a `<bk-icon-tile>`).
+ * @cssprop --bk-item-media-ratio - Aspect ratio of the box of the image, width / height (default 1). The image covers the box.
+ * @cssprop --bk-item-media-radius - Corner radius of the image (default --bk-radius-md).
+ * @cssprop --bk-item-media-bg - Background of the box while the image loads (default --bk-layer-sunken-bg).
  * @cssprop --bk-item-icon-color - Colour of the `icon` (default --bk-text-muted).
  * @cssprop --bk-item-hover-bg - Hover background of a linked or selectable row (default --bk-hover).
  * @cssprop --bk-item-pressed-bg - Pressed background of a linked or selectable row (default --bk-pressed).
@@ -265,6 +279,18 @@ export class BkItem extends LitElement {
       transition: background-color var(--bk-duration-fast);
     }
     .start { flex: none; display: inline-flex; color: var(--bk-item-icon-color, var(--bk-text-muted)); --bk-icon-size: var(--bk-icon-md); }
+    /* An image in start is a thumbnail of a fixed box: the token sets its height, the ratio its width; the image covers the box. */
+    ::slotted(img[slot="start"]) {
+      display: block; block-size: var(--bk-item-media-size, var(--bk-control-md)); inline-size: auto;
+      aspect-ratio: var(--bk-item-media-ratio, 1); object-fit: cover;
+      border-radius: var(--bk-item-media-radius, var(--bk-radius-md)); background: var(--bk-item-media-bg, var(--bk-layer-sunken-bg));
+    }
+    ::slotted(bk-picture[slot="start"]) {
+      --bk-picture-width: calc(var(--bk-item-media-size, var(--bk-control-md)) * var(--bk-item-media-ratio, 1));
+      --bk-picture-ratio: var(--bk-item-media-ratio, 1);
+      --bk-picture-radius: var(--bk-item-media-radius, var(--bk-radius-md));
+      --bk-picture-bg: var(--bk-item-media-bg, var(--bk-layer-sunken-bg));
+    }
     /* Start and text stay on one line. With too little room, only the end moves to a line of its own. */
     .lead {
       flex: 1 1 var(--bk-item-text-min, var(--bk-measure-min)); min-inline-size: 0;

@@ -6,12 +6,25 @@ import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
+import { localeOf } from "../i18n.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/description.js";
 import "../icons/set/label.js";
 // end of icons
 
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
+
+/** The first letter (grapheme) of a label in upper case: the mark of an item without an icon in the rail. */
+function initialOf(text: string, locale: string): string {
+  const first = typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(locale, { granularity: "grapheme" }).segment(text)[Symbol.iterator]().next().value?.segment ?? ""
+    : [...text][0] ?? "";
+  try {
+    return first.toLocaleUpperCase(locale);
+  } catch {
+    return first.toUpperCase();
+  }
+}
 
 /**
  * How an item or group inside a `<bk-nav>` looks. `collapsed` (rail look) applies inside a collapsed nav,
@@ -64,7 +77,9 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * your route. In a horizontal nav the item is a tab-row link with an underline when current.
  * Inside a collapsed `<bk-shell-app>` the nav turns into an icon rail: the item shows its icon only,
  * the label becomes a tooltip and the count a dot. The accessible name stays the label (plus the
- * count), so nothing is lost for screen readers. A label that the sidebar cuts with an ellipsis shows its whole name in a
+ * count), so nothing is lost for screen readers. An item without an icon shows the first letter of
+ * its label in the rail, in the size and colour of an icon. Give each item an icon: two labels can
+ * start with the same letter. A label that the sidebar cuts with an ellipsis shows its whole name in a
  * tooltip on hover and keyboard focus.
  *
  * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
@@ -76,11 +91,14 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * @slot description - Second line under the label instead of `description`.
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
  * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
+ *   The collapsed rail does not show this slot: only a screen reader reads it there. Only `count` shows in the
+ *   rail, as a dot.
  * @slot actions - Small buttons for the item (rename, remove), beside the link: they show while the
  *   pointer is on the row or focus is in it (always on touch screens) and take the place of `end`.
  *   Hidden in the collapsed rail.
  * @csspart link - The `<a>`.
  * @csspart count - The count badge.
+ * @csspart initial - The first letter of the label that an item without an icon shows in the rail.
  *
  * @tag bk-nav-item
  */
@@ -111,7 +129,10 @@ export class BkNavItem extends LitElement {
   declare target: string | undefined;
   /** Link relation; defaults to `noopener noreferrer` with `target="_blank"`. */
   declare rel: string | undefined;
-  /** Leading icon name. Give every item an icon if the nav can collapse to a rail. */
+  /**
+   * Leading icon name. Give every item an icon if the nav can collapse to a rail. Without an icon, the rail
+   * shows the first letter of the label, and `<bk-nav>` warns in the console.
+   */
   declare icon: string | undefined;
   /** Small count badge after the label, for example unread items. A dot in the collapsed rail. */
   declare count: string | number | undefined;
@@ -130,6 +151,8 @@ export class BkNavItem extends LitElement {
   private declare forwarded: TriggerAria;
   private text = "";
   private hasStart = false;
+  /** The first letter of the label: the mark of an item without an icon in the rail. */
+  private initial = "";
   private hasEnd = false;
   private hasActions = false;
   private hasDescription = false;
@@ -247,6 +270,13 @@ export class BkNavItem extends LitElement {
     /* Its box is as tall as the first line and centres what it holds: an icon, a small dot or a pulse all sit on the line. */
     .link.two .icon { margin-block-start: var(--bk-space-1); block-size: 1lh; align-items: center; }
     .end { display: inline-flex; align-items: center; flex: none; }
+    /* The first letter of an item without an icon (rail): a box of one icon, the glyph centred on whole pixels, in the icon colour. */
+    .initial {
+      display: grid; place-items: center;
+      inline-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm)); block-size: var(--bk-nav-item-icon-size, var(--bk-icon-sm));
+      font-size: var(--bk-nav-item-initial-font-size, var(--bk-text-md));
+      line-height: var(--bk-nav-item-icon-size, var(--bk-icon-sm));
+    }
     /* The end marks and the actions that take their place stand at the first line too. */
     .link.two .end { margin-block-start: var(--bk-space-1); block-size: 1lh; }
 
@@ -335,6 +365,7 @@ export class BkNavItem extends LitElement {
     this.hasDescription = !!this.description || !!lightDom(this)?.querySelector(':scope > [slot="description"]');
     // Empty icon / end boxes would still take a flex gap.
     this.hasStart = !!this.icon || !!lightDom(this)?.querySelector(':scope > [slot="start"]');
+    this.initial = this.collapsed && !this.hasStart && this.text ? initialOf(this.text, localeOf(this)) : "";
     this.hasEnd = this.hasCount || !!lightDom(this)?.querySelector(':scope > [slot="end"]');
     this.hasActions = !!lightDom(this)?.querySelector(':scope > [slot="actions"]');
   }
@@ -351,7 +382,7 @@ export class BkNavItem extends LitElement {
     // In the rail the label is a tooltip; a cut label names the link in full, so its tooltip does not repeat it as a description.
     const name = collapsed && this.text ? (hasCount ? `${this.text} ${this.count}` : this.text) : this.truncated && this.text ? this.text : undefined;
     const inner = html`
-      <span class="icon" ?hidden=${!this.hasStart && !(collapsed && hasCount)}><slot name="start" @slotchange=${this.onLabelSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>${collapsed && hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</span>
+      <span class="icon" ?hidden=${!this.hasStart && !(collapsed && (hasCount || this.initial))}><slot name="start" @slotchange=${this.onLabelSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>${this.initial ? html`<span class="initial" part="initial" aria-hidden="true">${this.initial}</span>` : nothing}${collapsed && hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</span>
       ${this.hasDescription && !collapsed
         ? html`<span class="text"><span class="label"><slot @slotchange=${this.onLabelSlot}></slot></span><span class="description"><slot name="description" @slotchange=${this.onLabelSlot}>${this.description}</slot></span></span>`
         : html`<span class="label ${collapsed ? "sr-only" : ""}"><slot @slotchange=${this.onLabelSlot}></slot></span><slot name="description" hidden @slotchange=${this.onLabelSlot}></slot>`}

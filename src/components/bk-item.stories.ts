@@ -12,6 +12,7 @@ import "./bk-item.js";
 import "./bk-menu.js";
 import "./bk-menu-context.js";
 import "./bk-menu-item.js";
+import "./bk-picture.js";
 import { toast } from "./bk-toast-group.js";
 import type { BkItemGroup } from "./bk-item-group.js";
 import "./bk-item-group.js";
@@ -93,9 +94,38 @@ export const People: Story = {
   </bk-item-group>`,
 };
 
+/** A demo picture of any size: a sky, a hill and a sun. */
+const scene = (w: number, h: number, sky: string, hill: string) => "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${sky}"/>` +
+  `<circle cx="${w * 0.7}" cy="${h * 0.3}" r="${Math.min(w, h) * 0.14}" fill="#f4e2b8"/>` +
+  `<path d="M0 ${h * 0.7} Q ${w * 0.3} ${h * 0.45} ${w * 0.6} ${h * 0.68} T ${w} ${h * 0.62} V ${h} H 0 Z" fill="${hill}"/></svg>`);
+const pictures: [string, string, string][] = [
+  ["Plate A", "Release 3 · 9 files", scene(1200, 900, "#c9d8e4", "#5f7a52")],
+  ["Plate B", "Release 1 · 4 files", scene(400, 1000, "#e4d9c9", "#7a5f52")],
+  ["Plate C", "Draft · 2 files", scene(1600, 500, "#d4c9e4", "#525f7a")],
+];
+
+/**
+ * An `<img>` or a `<bk-picture>` in `start` is a thumbnail of a fixed box: --bk-item-media-size sets the height,
+ * --bk-item-media-ratio the width. The image covers the box, whatever its own size (here wide, tall and very wide).
+ */
+export const Thumbnails: Story = {
+  render: () => html`<bk-stack>
+    <bk-item-group label="Plates" divided>
+      ${pictures.map(([name, description, src]) => html`<bk-item description=${description}><img slot="start" src=${src} alt="">${name}</bk-item>`)}
+    </bk-item-group>
+    <bk-item-group label="Plates in 4:3" selection="single" .values=${["Plate A"]} style="--bk-item-media-ratio: 4 / 3; --bk-item-media-size: var(--bk-control-lg)">
+      ${pictures.map(([name, description, src]) => html`<bk-item value=${name} description=${description}>
+        <bk-picture slot="start" src=${src} alt="" ratio="4/3"></bk-picture>${name}<bk-chip slot="end" size="sm" tone="success">Released</bk-chip>
+      </bk-item>`)}
+    </bk-item-group>
+  </bk-stack>`,
+};
+
 /**
  * `selection="single"` or `"multiple"` on the group: a grid of rows to select (one Tab stop, ↑/↓, Space or Enter).
- * → reaches the controls in `end`. The group fires a cancelable `select` with the new `values`.
+ * → reaches the controls in `end`. The group fires a cancelable `select` with the new `values`. In a `single` group the
+ * selected row fires `select` again, so the app can open its detail again.
  */
 export const Selection: Story = {
   render: () => html`<bk-stack>

@@ -3,12 +3,14 @@ import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { resizeObserver } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/error.js";
+import "../icons/set/image.js";
 import "../icons/set/refresh.js";
 // end of icons
 
@@ -34,19 +36,31 @@ import "../icons/set/refresh.js";
  * - A new `src` keeps the old image in view until the new one has loaded: a gallery or a preview
  *   that changes its picture does not flash the placeholder.
  * - An image that cannot load shows a message and a button that loads it again (`error-label`,
- *   `retry-label` change their texts).
+ *   `retry-label` change their texts). A picture narrower than `--bk-picture-error-min-width` (a
+ *   thumbnail in a list row) shows only the error icon, with the message as its name and tooltip.
+ * - A picture without `src` and without content in the default slot shows an empty frame: the
+ *   placeholder ground, the corners, the ratio and a quiet image icon. The `empty` slot replaces
+ *   the icon. Without `ratio`, an empty frame takes the ratio 4/3.
+ * - A loaded image has no ground behind it. `--bk-picture-loaded-bg` keeps a ground behind a
+ *   transparent image (a PNG thumbnail).
  *
  * Content, not a container: no border, shadow or padding.
  *
  * @slot - Your own `<img>`, `<video>` or inline `<svg>` (an illustration in the colours of the palette), instead of `src`. An `<svg>` covers a fixed `ratio` with `preserveAspectRatio="xMidYMid slice"`.
  * @slot caption - The caption under the picture (the picture becomes a `<figure>`).
+ * @slot empty - The content of an empty frame (no `src`, no default slot content), instead of the image icon.
  * @csspart frame - The box of the picture.
  * @csspart image - The `<img>` made from `src`.
  * @csspart caption - The caption.
- * @csspart error - The message and the retry button of an image that cannot load.
+ * @csspart error - The message and the retry button of an image that cannot load (only the icon in a small picture).
+ * @csspart placeholder - The content of an empty frame: the image icon or the `empty` slot.
  * @cssprop --bk-picture-width - Width of the picture (default auto: the width of its column).
  * @cssprop --bk-picture-radius - Corner radius (default --bk-radius-container, else --bk-radius-lg).
- * @cssprop --bk-picture-bg - Placeholder background while the image loads (default --bk-layer-sunken-bg).
+ * @cssprop --bk-picture-bg - Placeholder background while the image loads, of an empty frame and of a failed image (default --bk-layer-sunken-bg).
+ * @cssprop --bk-picture-loaded-bg - Background behind a loaded image, seen through a transparent image (default none).
+ * @cssprop --bk-picture-placeholder-color - Colour of the icon of an empty frame and of the error icon in a small picture (default --bk-text-faint).
+ * @cssprop --bk-picture-placeholder-icon-size - Size of the icon of an empty frame and of the error icon in a small picture (default --bk-icon-lg).
+ * @cssprop --bk-picture-error-min-width - Below this width, an image that cannot load shows only the error icon (default 5 × --bk-control-md).
  * @cssprop --bk-picture-ratio - Aspect ratio when `ratio` is not set (default auto: the image's own).
  * @cssprop --bk-picture-caption-gap - Space between the picture and its caption (default --bk-space-lines).
  * @cssprop --bk-picture-caption-fg - Colour of the caption (default --bk-text-muted).
@@ -55,7 +69,8 @@ import "../icons/set/refresh.js";
  *
  * @a11y The image takes `alt`; `alt=""` hides it from assistive technology. With a caption the
  *   element renders a `<figure>` with a `<figcaption>`. The message of an image that cannot load is
- *   visible text; the retry button is a native button.
+ *   visible text; the retry button is a native button. In a small picture the error icon is an image
+ *   with the message as its name and tooltip. The icon of an empty frame is decoration.
  * @tag bk-picture
  */
 export class BkPicture extends LitElement {
@@ -73,6 +88,7 @@ export class BkPicture extends LitElement {
     failed: { state: true },
     previous: { state: true },
     attempt: { state: true },
+    compact: { state: true },
   };
 
   /** Address of the image. */
@@ -99,9 +115,13 @@ export class BkPicture extends LitElement {
   private declare previous: string;
   /** Counts the retries: a new count makes a new `<img>`, which loads the image again. */
   private declare attempt: number;
+  /** The picture is narrower than `--bk-picture-error-min-width`: a failed image shows only the icon. */
+  private declare compact: boolean;
 
   private slots = new SlotController(this);
   private i18n = new LocalizeController(this);
+  /** Watches the frame and the probe while the image has failed, to compare their widths. */
+  private sizer = resizeObserver(() => this.measure());
 
   constructor() {
     super();
@@ -113,6 +133,7 @@ export class BkPicture extends LitElement {
     this.failed = false;
     this.previous = "";
     this.attempt = 0;
+    this.compact = false;
     this.errorLabel = "";
     this.retryLabel = "";
   }
@@ -125,7 +146,17 @@ export class BkPicture extends LitElement {
       border-radius: var(--bk-picture-radius, var(--bk-radius-container, var(--bk-radius-lg)));
       background: var(--bk-picture-bg, var(--bk-layer-sunken-bg));
     }
-    .frame.loaded { background: none; }
+    .frame.loaded { background: var(--bk-picture-loaded-bg, none); }
+    /* An empty frame and a small failed picture have no image to give the ratio. */
+    .frame:is(.empty, .compact) { aspect-ratio: var(--_bk-picture-ratio, var(--bk-picture-ratio, 4/3)); }
+    .frame.compact .image { display: none; }
+    .placeholder, .error.compact {
+      position: absolute; inset: 0; display: grid; place-items: center; min-block-size: 0; padding: 0;
+      color: var(--bk-picture-placeholder-color, var(--bk-text-faint));
+      /* The size inherits into an icon in the empty slot too. */
+      --bk-icon-size: var(--bk-picture-placeholder-icon-size, var(--bk-icon-lg));
+    }
+    .error-probe { position: absolute; inline-size: var(--bk-picture-error-min-width, calc(5 * var(--bk-control-md))); block-size: 0; visibility: hidden; pointer-events: none; }
     img, ::slotted(:is(img, video, svg)) {
       display: block; inline-size: 100%; block-size: auto; max-inline-size: 100%;
     }
@@ -144,7 +175,7 @@ export class BkPicture extends LitElement {
       color: var(--bk-picture-error-fg, var(--bk-text-muted)); font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body);
     }
     :host([ratio]) .error { position: absolute; inset: 0; min-block-size: 0; }
-    .error bk-icon { --bk-icon-size: var(--bk-icon-lg); }
+    .error:not(.compact) bk-icon { --bk-icon-size: var(--bk-icon-lg); }
     @media (prefers-reduced-motion: reduce) { .image { transition: none; } }
     .caption { color: var(--bk-picture-caption-fg, var(--bk-text-muted)); font-size: var(--bk-picture-caption-size, var(--bk-text-sm)); line-height: var(--bk-line-height-body); }
     @media (forced-colors: active) { .frame { border: var(--bk-border-width) solid CanvasText; } }
@@ -159,12 +190,31 @@ export class BkPicture extends LitElement {
       this.loaded = false;
       this.failed = false;
     }
+    if (!this.failed) this.compact = false;
   }
 
-  protected updated() {
+  protected updated(changed: Map<PropertyKey, unknown>) {
+    if (changed.has("failed")) {
+      const frame = this.renderRoot.querySelector(".frame"), probe = this.renderRoot.querySelector(".error-probe");
+      this.sizer.disconnect();
+      // The frame changes with the layout; the probe changes with the token.
+      if (this.failed && frame && probe) { this.sizer.observe(frame); this.sizer.observe(probe); }
+    }
     // An image from the cache can be complete before its load event: it shows at once.
     const img = this.renderRoot.querySelector<HTMLImageElement>("img.image");
     if (img && !this.loaded && !this.failed && img.complete && img.naturalWidth) this.onLoad();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.sizer.disconnect();
+  }
+
+  private measure() {
+    const frame = this.renderRoot.querySelector(".frame"), probe = this.renderRoot.querySelector(".error-probe");
+    if (!frame || !probe) return;
+    const compact = frame.getBoundingClientRect().width < probe.getBoundingClientRect().width;
+    if (compact !== this.compact) this.compact = compact;
   }
 
   private onLoad() {
@@ -184,18 +234,26 @@ export class BkPicture extends LitElement {
 
   private frame() {
     const swap = !!this.previous && !this.loaded;
-    return html`<div class="frame ${this.loaded || !this.src ? "loaded" : ""} ${swap ? "swap" : ""}" part="frame" style=${styleMap({ "--_bk-picture-ratio": this.ratio?.replace(":", "/") || undefined })}>
+    const own = !this.src && this.slots.has("");
+    const empty = !this.src && !own;
+    const compact = this.failed && this.compact;
+    const message = this.errorLabel || this.i18n.t("imageError");
+    return html`<div class="frame ${this.loaded || own ? "loaded" : ""} ${empty ? "empty" : ""} ${compact ? "compact" : ""} ${swap ? "swap" : ""}" part="frame" style=${styleMap({ "--_bk-picture-ratio": this.ratio?.replace(":", "/") || undefined })}>
       ${swap ? html`<img class="previous" src=${this.previous} alt="" aria-hidden="true" decoding="async" />` : nothing}
       ${this.src
         ? keyed(`${this.src}|${this.attempt}`, html`<img class="image ${this.loaded ? "in" : ""} ${this.failed ? "failed" : ""}" part="image"
             src=${this.src} alt=${this.alt} srcset=${this.srcset || nothing} sizes=${this.sizes || nothing}
             loading=${this.loading} decoding="async" @load=${this.onLoad} @error=${this.onError} />`)
         : html`<slot></slot>`}
-      ${this.failed ? html`<div class="error" part="error">
+      ${empty ? html`<div class="placeholder" part="placeholder"><slot name="empty"><bk-icon name="image"></bk-icon></slot></div>` : nothing}
+      ${!this.failed ? nothing : compact ? html`<div class="error compact" part="error">
+        <bk-icon name="error" label=${message} title=${message}></bk-icon>
+      </div>` : html`<div class="error" part="error">
         <bk-icon name="error"></bk-icon>
-        <span>${this.errorLabel || this.i18n.t("imageError")}</span>
+        <span>${message}</span>
         <bk-button size="sm" variant="outline" icon="refresh" @click=${this.retry}>${this.retryLabel || this.i18n.t("pictureRetry")}</bk-button>
-      </div>` : nothing}
+      </div>`}
+      ${this.failed ? html`<span class="error-probe" aria-hidden="true"></span>` : nothing}
     </div>`;
   }
 

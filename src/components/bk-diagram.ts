@@ -4,7 +4,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
-import { MARGIN, WIDTH, draw, type DiagramSpec } from "../diagram/draw.js";
+import { COLUMN_MARGIN, WIDTH, draw, type DiagramSpec } from "../diagram/draw.js";
 import { parse } from "../diagram/parse.js";
 import { sized } from "../diagram/sized.js";
 import { setRadiusScale, setSpaceScale, setWords, type Sign } from "../diagram/paint.js";
@@ -67,9 +67,10 @@ const dedent = (text: string): string => {
  *   A node takes a colour of the package with `slot=1`…`8` (the chart palette, so a node and a series of a chart of the
  *   same thing look the same) or `tone=success|warning|danger|info|attention|accent|neutral`. The text takes the fonts of the app (`--bk-font`, `--bk-font-mono`), and the layout measures
  *   it in those fonts. A new font or a new scale draws the diagram again.
- * - **The drawing scales** with its column, down to the width where its smallest type stands at 9px. In a narrower
- *   column a drawing without a `canvas` lays itself out narrower, so it fits at that scale. A layout that does not fit
- *   that narrow (a wide flow) keeps its width, and the column scrolls it.
+ * - **The drawing fits its column.** A drawing without a `canvas` lays itself out at the width of its element, so
+ *   its type keeps its size (up to 1200 units; a wider element scales it up). A layout that needs more room lays out
+ *   at 13/9 of that width and scales down to it (the smallest type then stands at 9px). A layout that needs more still
+ *   takes 1200 units, and the column scrolls it.
  * - **A text that the grammar refuses** shows the refusal in the place of the drawing, with the part that it names, and
  *   fires `error`.
  *
@@ -189,15 +190,15 @@ export class BkDiagram extends LitElement {
     this.sizes.disconnect();
   }
 
-  /** The width that a drawing lays itself out in, in units, where the element is narrower than the smallest scale of a
-      drawing of the full width; 0 for the full width. */
+  /** The width of the element in px, in steps of 40, where it is narrower than a drawing of the full width; 0 else. */
   private narrow = 0;
 
-  /* A drawing scales down to 9/13 of its width, then it scrolls. An element narrower than that lays the drawing out
-     narrower: it then fits at that scale. The steps of 40 units keep a resize from laying it out at each pixel. */
+  /* A drawing of the full width (1200 units) scales down with its element, and its type gets small. An element
+     narrower than that lays the drawing out at its own width, so the type keeps its size. The steps of 40 px keep a
+     resize from laying it out at each pixel. */
   private sizes = resizeObserver(([entry]) => {
     const w = entry?.contentRect.width ?? 0;
-    const next = w > 0 && w < (WIDTH * 9) / 13 ? Math.max(480, Math.floor((w * 13) / 9 / 40) * 40) : 0;
+    const next = w > 0 && w < WIDTH ? Math.max(480, Math.floor(w / 40) * 40) : 0;
     if (next === this.narrow) return;
     this.narrow = next;
     this.drawn = undefined;
@@ -292,13 +293,21 @@ export class BkDiagram extends LitElement {
       const spec = sized(parse(source), this.canvas, this.margin);
       // In a narrow element a drawing without a width of its own lays out narrower. A layout that refuses that width
       // takes the full width, and the drawing scrolls.
-      const narrow = this.narrow && !spec.canvas && !spec.slide ? { ...spec, canvas: { width: this.narrow }, margin: spec.margin ?? MARGIN } : undefined;
+      // In an element narrower than the full width, a drawing without a width of its own lays out at the width of the
+      // element (its type at its size), else at 13/9 of it (the smallest scale, 9px type). A layout that needs more
+      // room at both takes the full width, and the element scrolls it.
       let drawn: { svg: string; width: number } | undefined;
-      if (narrow) {
-        try {
-          drawn = draw(narrow, { name });
-        } catch {
-          drawn = undefined;
+      if (this.narrow && !spec.canvas && !spec.slide) {
+        for (const width of [this.narrow, Math.floor((this.narrow * 13) / 9 / 40) * 40].filter((w) => w < WIDTH)) {
+          try {
+            const tried = draw({ ...spec, canvas: { width }, margin: spec.margin ?? COLUMN_MARGIN }, { name });
+            if (tried.width <= (this.narrow * 13) / 9) {
+              drawn = tried;
+              break;
+            }
+          } catch {
+            // The layout refuses this width: the next one.
+          }
         }
       }
       const { svg, width } = drawn ?? draw(spec, { name });
