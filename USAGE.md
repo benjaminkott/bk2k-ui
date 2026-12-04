@@ -26,6 +26,8 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) drops the icons of the elements and the German
   texts.
+- **Vite after a new tag.** The dev server keeps its pre-bundle of the old version, and the page then runs the old
+  code. Delete `node_modules/.vite`, or start the dev server once with `vite --force`.
 - **npm with `allow-git=root`.** npm can refuse the new tag over an installed one (`EALLOWGIT`). Remove the package and
   install the tag again: `npm uninstall @bk2k/ui`, then `npm install github:benjaminkott/bk2k-ui#v<version>`.
 
