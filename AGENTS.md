@@ -257,6 +257,8 @@ a role or a rule changes. Library-only rules:
   `make icons` writes the block of imports (`scripts/icon-imports.mjs`), and `make check` fails when a block is not up to
   date. Write an icon name out as a string, next to the word "icon"; a name built from parts is not found. A test that
   names icons as an app does imports `../icons/core.js`; a test that draws a core icon without its import fails.
+  An app needs no import: `bk-icon` loads a core icon late (`src/icons/load.ts`, written by `make icons`). An element
+  of the library never relies on that: its icons are there in the first paint and on the server.
 
 ## Checks
 

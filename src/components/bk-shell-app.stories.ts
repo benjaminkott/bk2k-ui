@@ -21,6 +21,7 @@ import "./bk-grid.js";
 import "./bk-icon.js";
 import "./bk-input-text.js";
 import "./bk-nav.js";
+import "./bk-menu.js";
 import "./bk-page-header.js";
 import "./bk-progress.js";
 import "./bk-split.js";
@@ -192,6 +193,24 @@ export const PlacedToggle: Story = {
   render: (a) => stage(html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed}>
     <bk-bar slot="sidebar-header">${brand("")}<bk-button slot="end" variant="ghost" data-sidebar-toggle></bk-button></bk-bar>
     ${mainNav}${footerNav}${content}
+  </bk-shell-app>`, a.screen),
+};
+
+/** The footer row of the sidebar: a `<bk-nav>` in `sidebar-footer` with Settings and a menu for the appearance (a `<bk-nav-item>` as the trigger of a `<bk-menu>` of radio items). The shell puts its collapse toggle in the same row: icon and label in a line with the items, only the icon with a tooltip in the rail. */
+export const FooterRow: Story = {
+  name: "Footer row",
+  render: (a) => stage(html`<bk-shell-app ?sidebar-collapsed=${a.sidebarCollapsed}>
+    ${brand("sidebar-header")}${mainNav}
+    <bk-nav slot="sidebar-footer" label="Account">
+      <bk-nav-item href="#" icon="settings">Settings</bk-nav-item>
+      <bk-menu label="Appearance">
+        <bk-nav-item slot="trigger" icon="contrast">Appearance</bk-nav-item>
+        <bk-menu-item type="radio" value="system" checked>System</bk-menu-item>
+        <bk-menu-item type="radio" value="light">Light</bk-menu-item>
+        <bk-menu-item type="radio" value="dark">Dark</bk-menu-item>
+      </bk-menu>
+    </bk-nav>
+    ${content}
   </bk-shell-app>`, a.screen),
 };
 

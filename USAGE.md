@@ -9,21 +9,25 @@ container and recipe to use, and it holds the rules of the look of an app. This 
 
 ## Upgrading to 0.6: icons and German load where an app names them
 
-An app loads less: each element brings only the icons that it draws itself, and English is the only built-in
-language. Two lines keep the old behaviour:
+An app loads less: each element brings only the icons that it draws itself, an icon that the markup names loads when
+the page shows it, and English is the only built-in language. An app in German adds one line:
 
 ```ts
-import "@bk2k/ui/icons/core.js"; // every icon of the core set, for the icons that your markup names
 import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
 ```
 
-- **Icons.** `<bk-button icon="home">` in your markup needs the icon `home`: import it
-  (`import "@bk2k/ui/icons/home.js"`, one module per icon), or the whole set (`@bk2k/ui/icons/core.js`). A missing
-  icon logs a warning with the line to add. The icons that an element draws itself (a chevron, a close button) come
-  with it. `import "@bk2k/ui"` (the whole library) still holds every icon.
+- **Icons.** `<bk-button icon="home">` in your markup needs no import: `bk-icon` loads `home` when the page first
+  shows it, and a bundler puts each icon in a chunk of its own. To draw an icon in the first paint (and on the
+  server), import it (`import "@bk2k/ui/icons/home.js"`) or the whole set (`@bk2k/ui/icons/core.js`). The icons that
+  an element draws itself (a chevron, a close button) come with it. A name outside the core set logs a warning.
+  `import "@bk2k/ui"` (the whole library) still holds every icon.
 - **German.** A page in German without `@bk2k/ui/i18n/de.js` shows English texts and logs a warning with the line to
   add. `import "@bk2k/ui"` still holds German.
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
+- **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) drops the icons of the elements and the German
+  texts.
+- **npm with `allow-git=root`.** npm can refuse the new tag over an installed one (`EALLOWGIT`). Remove the package and
+  install the tag again: `npm uninstall @bk2k/ui`, then `npm install github:benjaminkott/bk2k-ui#v<version>`.
 
 ## Upgrading: the default accent is indigo; presets are looks without colour
 
@@ -140,7 +144,7 @@ import "@bk2k/ui";                 // everything
 // or only what a view needs:
 import "@bk2k/ui/bk-button.js";
 import "@bk2k/ui/bk-dialog.js";
-import "@bk2k/ui/icons/home.js";   // an icon that the markup names (or "@bk2k/ui/icons/core.js" for all)
+import "@bk2k/ui/icons/home.js";   // optional: an icon in the first paint (an icon without import loads when shown)
 import "@bk2k/ui/i18n/de.js";      // the German texts, for an app in German
 import { toast } from "@bk2k/ui/bk-toast-group.js";
 import { chooseDialog, confirmDialog, promptDialog } from "@bk2k/ui/confirm.js";
@@ -334,7 +338,7 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 | `bk-disclosure` | a line that shows and hides more below it (APG disclosure): `label` or `summary` slot, `end` slot for a status after the triangle; `variant="inline"` (quiet, as wide as its text) or `row` (full width, a line between rows, in a `bk-surface`); closed content is found by find-in-page (`hidden="until-found"`) and opens |
 | `bk-preview` | a page shown small: an `<iframe>` laid out at `viewport` px (default 1280) and scaled to its box; `src` or `srcdoc`, `label`, `poster` (a picture until the page is there, or alone); a picture of the page by default (no pointer, no focus, lazy), `interactive` makes it a stage that the user can use; height from `--bk-preview-ratio` (16 / 10) or the element's own; `facade` shows the `poster` and a real play button ("Play: label") and loads the page (a video player) only when it is activated, then focuses it |
 | `bk-qr-code` | QR code from `value` with an own encoder (no dependency): `error-correction` L/M/Q/H, `label`, `size`; always dark on light with a quiet zone; the value is text for screen readers; `toSVG()` |
-| `bk-diagram` | a diagram from the text that describes it (the engine of the Soul design system): `flow`, `sequence`, `matrix`, `tiles`, `columns`, `bars`, `sketch`, `units`, `chips`, `cells`, `notes`, `compose`; the text between the tags, in `source` (an app can write it from its own numbers) or in a file (`src`); `title` and `description` name and describe it (`role="img"`); it draws in the styles of the package: token colours (`--bk-diagram-*` over the global tokens), the fonts of the app, corners after `--bk-radius-scale`; a refused text shows its message and fires `error`; node colours with `slot=1`…`8` (the chart palette) or `tone=`; pads and gaps after `--bk-space-scale`; `zoomable` opens it large; drawn on the server too; `npx bk-diagram <file\|folder> [-o out] [--stdout] [--theme light\|dark\|auto]` writes the same SVG files for places without the library (`--theme` puts the tokens in, so the file draws alone in that theme; the file carries Inter and JetBrains Mono, `--no-fonts` leaves them out); fonts of your own: in the browser it measures the fonts of the page; the CLI takes `--font <file>` and `--mono-font <file>` (it measures them with playwright and carries them in the file), and `--metrics fonts.json` writes their measures for `registerDiagramFonts()` on a server or for `--font-metrics` next time |
+| `bk-diagram` | a diagram from the text that describes it (the engine of the Soul design system): `flow`, `sequence`, `matrix`, `tiles`, `columns`, `bars`, `sketch`, `units`, `chips`, `cells`, `notes`, `compose`; the text between the tags, in `source` (an app can write it from its own numbers) or in a file (`src`); the lines `title "…"` and `description "…"` of the text name and describe it (`role="img"`; a text without `title` is refused); it draws in the styles of the package: token colours (`--bk-diagram-*` over the global tokens), the fonts of the app, corners after `--bk-radius-scale`; a refused text shows its message and fires `error`; node colours with `slot=1`…`8` (the chart palette) or `tone=`; pads and gaps after `--bk-space-scale`; `zoomable` opens it large; drawn on the server too; `npx bk-diagram <file\|folder> [-o out] [--stdout] [--theme light\|dark\|auto]` writes the same SVG files for places without the library (`--theme` puts the tokens in, so the file draws alone in that theme; the file carries Inter and JetBrains Mono, `--no-fonts` leaves them out); fonts of your own: in the browser it measures the fonts of the page; the CLI takes `--font <file>` and `--mono-font <file>` (it measures them with playwright and carries them in the file), and `--metrics fonts.json` writes their measures for `registerDiagramFonts()` on a server or for `--font-metrics` next time |
 | `bk-image-editor` | one surface for a picture, with the tools `crop`, `filters`, `adjust` and `focus` (`tools` limits them): crop with a free frame (`bk-image-crop variant="free"`), `formats` (`"free original 1 4/3 16/9"`, width and height swap), turn a quarter, mirror, straighten (±45°, snaps to 0, cuts the empty corners); filters with a strength; brightness, contrast, highlights, shadows, saturation, warmth and vignette; compare before and after (divider, side by side, press and hold); `viewports` (`"sm:4/5 md:4/3 lg:16/9"`) gives each viewport its own crop, which follows the focus until the user crops it; `cropOf(viewport)` and `focusOf(viewport)` for `object-position`; undo and redo (buttons, Ctrl + Z, Ctrl + Shift + Z), reset of all or of one tool, `modified`; `edits` (an object for a server), `toBlob({ viewport, width, type, quality })` at full size; slot `actions` for the buttons of the app; `change` with the edits. The panel stands beside the picture, or under it with the tools at the bottom on a narrow surface |
 | `bk-image-crop` | choose the part of a picture (avatar, cover): `src`, `ratio`, `shape="circle"`; drag, arrow keys, `+`/`-`, or move and zoom buttons and a slider; form value `x,y,width,height` in source pixels, `toBlob()` crops in the browser; `input`/`change` with the rectangle |
 | `bk-presence-cursor` | the pointer of another person: arrow and name chip in a colour from the name (like `bk-avatar`); the app places it |
@@ -574,6 +578,22 @@ setting of an app. The app composes the control and applies the choice in `chang
 | Palette | `bk-radio-group variant="card"`, each `bk-radio` with a `bk-swatch-palette` in `start` | `setPalette(value)` |
 | Text size | `bk-segmented` with the factors of the app | `setTextScale(value)` |
 
+**In the sidebar.** Put the theme in the footer row of `bk-shell-app`: a `bk-nav` in `sidebar-footer` holds a
+`bk-menu` whose trigger is a `bk-nav-item`. The item lines up with Settings and with the collapse toggle of the shell.
+In the rail it shows only its icon, with its label as a tooltip.
+
+```html
+<bk-nav slot="sidebar-footer" label="Account">
+  <bk-nav-item href="/settings" icon="settings">Settings</bk-nav-item>
+  <bk-menu label="Appearance" @select=${(e) => setTheme(e.detail.value)}>
+    <bk-nav-item slot="trigger" icon="contrast">Appearance</bk-nav-item>
+    <bk-menu-item type="radio" value="system" checked>System</bk-menu-item>
+    <bk-menu-item type="radio" value="light">Light</bk-menu-item>
+    <bk-menu-item type="radio" value="dark">Dark</bk-menu-item>
+  </bk-menu>
+</bk-nav>
+```
+
 The
 test `src/tokens.test.ts` checks the contrast of every derived token across a sweep of brand colours.
 
@@ -765,9 +785,10 @@ await updated(element);                               // one element finished it
 
 ## Icons
 
-The core set: about 200 Material Symbols Rounded icons. Each icon is a module of its own that registers it: import
-the icons that your markup names (`import "@bk2k/ui/icons/home.js"`), or all of them (`import "@bk2k/ui/icons/core.js"`).
-An element imports the icons that it draws itself. The names
+The core set: about 200 Material Symbols Rounded icons. Each icon is a module of its own that registers it. An icon
+that your markup names loads when the page first shows it; import it (`import "@bk2k/ui/icons/home.js"`), or all of
+them (`import "@bk2k/ui/icons/core.js"`), to draw it in the first paint and on the server. An element imports the
+icons that it draws itself. The names
 are the Material Symbols names in kebab-case (`open_in_new` → `open-in-new`), apart from a few short
 names: `copy` (content_copy), `external` (open_in_new), `chevron-down`/`-up` (keyboard_arrow_down/up),
 `arrow-up`/`-down` (arrow_upward/downward), `calendar` (calendar_today), `filter` (filter_list),

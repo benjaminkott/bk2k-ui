@@ -7,6 +7,7 @@ import "./bk-shell-app.js";
 import "./bk-page-section.js";
 import "./bk-brand.js";
 import "./bk-nav.js";
+import "./bk-menu.js";
 import "./bk-split.js";
 import "./bk-pane.js";
 import "./bk-page-header.js";
@@ -375,6 +376,20 @@ describe("bk-shell-app modes", () => {
     expect(own.collapsed).toBe(true);
     expect(own.shadowRoot!.querySelector(".label")!.classList.contains("sr-only")).toBe(true);
     expect(own.shadowRoot!.querySelector("button")!.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("the own toggle is one more row of the footer nav: the gap of the items, a menu trigger in a line with them", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><span slot="sidebar-header">Brand</span><bk-nav slot="sidebar"><bk-nav-item href="#a" icon="home">A</bk-nav-item></bk-nav>
+      <bk-nav slot="sidebar-footer" label="Account"><bk-nav-item href="#s" icon="settings">Settings</bk-nav-item>
+        <bk-menu label="Appearance"><bk-nav-item slot="trigger" icon="contrast">Appearance</bk-nav-item><bk-menu-item type="radio" value="dark">Dark</bk-menu-item></bk-menu></bk-nav><p>x</p></bk-shell-app>`);
+    await settled(s);
+    const link = (el: Element) => el.shadowRoot!.querySelector(".link")!.getBoundingClientRect();
+    const [settings, appearance] = [...s.querySelectorAll("[slot=sidebar-footer] bk-nav-item")].map(link);
+    const own = link($(s, ".sidebar-toggle-button"));
+    expect(appearance.left).toBe(settings.left);
+    expect(own.left).toBe(settings.left);
+    expect(own.width).toBe(settings.width);
+    expect(own.top - appearance.bottom).toBe(appearance.top - settings.bottom);
   });
 
   it("below the breakpoint the sidebar brand goes to the header, unless the header has its own start", async () => {

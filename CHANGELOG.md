@@ -2,6 +2,26 @@
 
 An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>"`.
 
+## 0.6.1
+
+### New
+
+- **Icons load when a page shows them.** `<bk-button icon="home">` needs no import: `bk-icon` loads an icon of the
+  core set when the page first names it, and a bundler puts each icon in a chunk of its own. Import an icon (or
+  `icons/core.js`) only to draw it in the first paint and on the server.
+- **The footer row of `bk-shell-app`**: the collapse toggle of the shell is one more row of the `sidebar-footer` nav,
+  with the gap of the items. A `bk-nav-item` opens a `bk-menu` (an appearance menu: system, light, dark) in a line
+  with the other items; in the rail it shows its icon and a tooltip. USAGE.md has the recipe.
+
+### Fixes
+
+- A bundler (Vite, Rollup, webpack) no longer drops the icons that the elements draw, `@bk2k/ui/icons/*.js`,
+  `@bk2k/ui/icons/core.js` and `@bk2k/ui/i18n/de.js`: `sideEffects` in `package.json` lists them. In 0.6.0 an app
+  without `import "@bk2k/ui"` showed no chevrons, no close buttons and English texts.
+- `bk-diagram` `bars`: a long `axis` text wraps in the column of the labels and no longer runs into the first band.
+- USAGE.md: the lines `title` and `description` of a diagram are required; how to install a tag when npm refuses it
+  with `EALLOWGIT`.
+
 ## 0.6.0
 
 ### Changes that need a line in the app

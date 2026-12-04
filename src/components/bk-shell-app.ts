@@ -115,6 +115,9 @@ const NOT_CONTENT = new Set(["style", "script", "template", "link", "meta"]);
  *   header, or an entry like the nav items at the bottom of the sidebar when there is no header. To
  *   have it there with a header, place a `<bk-nav-item data-sidebar-toggle>` in the `sidebar-footer` nav
  *   (not shown in the drawer, which has its own close button).
+ * - **The footer row.** A `<bk-nav>` in `sidebar-footer` holds the items at the bottom (Settings, an account). The own
+ *   toggle of the shell is one more row of it, with the gap of the items. A `<bk-nav-item slot="trigger">` opens a
+ *   `<bk-menu>` in the same row (an appearance menu); in the rail it shows its icon and its label as a tooltip.
  * - Below `breakpoint` (the shell's own width, default 900px), or when the `nav` doesn't fit beside the rest of the header, a menu button in the header opens a
  *   modal drawer holding `sidebar-header`, `nav`, `sidebar`, `sidebar-footer` and `drawer` (content
  *   only shown there). Navs in the drawer get `drawer` (vertical, full labels). Focus moves to the
@@ -602,7 +605,9 @@ export class BkShellApp extends LitElement {
     .sidebar-header:not([hidden]) + .sidebar-scroll { padding-top: 0; }
     .sidebar-footer { flex: none; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); border-block-start: var(--bk-border-width) solid var(--bk-app-sidebar-border); }
     .sidebar-toggle { flex: none; display: flex; padding: var(--bk-app-bar-padding-block) var(--_bk-shell-app-pad); }
-    .sidebar-footer:not([hidden]) + .sidebar-toggle { padding-top: 0; }
+    /* The own toggle is one more row of the footer: the gap of the nav items above it, no pad between them. */
+    .sidebar-footer.joined { padding-block-end: 0; }
+    .sidebar-footer:not([hidden]) + .sidebar-toggle { padding-block-start: var(--bk-nav-gap, var(--bk-row-spacing)); }
     .sidebar-footer ::slotted(bk-button[data-sidebar-toggle]) { margin-block-start: var(--bk-app-bar-padding-block); }
     .sidebar-toggle-button { flex: 1; min-width: 0; }
     :host([sidebar-collapsed]) .sidebar-toggle-button { flex: none; inline-size: var(--_bk-shell-app-rail-box); }
@@ -1314,7 +1319,7 @@ export class BkShellApp extends LitElement {
     return html`<div class="sidebar" part="sidebar">
       <div class="sidebar-header" ?hidden=${!this.has("sidebar-header")}><slot name="sidebar-header"></slot></div>
       <div class="sidebar-scroll"><slot name="sidebar"></slot></div>
-      <div class="sidebar-footer" ?hidden=${!this.has("sidebar-footer")}><slot name="sidebar-footer"></slot></div>
+      <div class="sidebar-footer ${own ? "joined" : ""}" ?hidden=${!this.has("sidebar-footer")}><slot name="sidebar-footer"></slot></div>
       ${own ? html`<div class="sidebar-toggle"><bk-nav-item class="sidebar-toggle-button" part="sidebar-toggle" role="none" icon=${icon} @click=${() => this.toggleSidebar()}>${label}</bk-nav-item></div>` : nothing}
     </div>`;
   }

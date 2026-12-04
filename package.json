@@ -114,6 +114,11 @@
   "sideEffects": [
     "./dist/components/*.js",
     "./dist/index.js",
+    "./dist/auto.js",
+    "./dist/i18n/*.js",
+    "./dist/icons/**/*.js",
+    "./dist/internal/*.js",
+    "./dist/standalone/*.js",
     "./src/**/*.ts",
     "*.css"
   ],

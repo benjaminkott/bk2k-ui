@@ -7,7 +7,7 @@
 
 import type { Context, Drawn, Room } from './context.js';
 import { MUTED, SECONDARY, SIZE, STRONG, SUBTLE, TONE, type Tone, fmt, line, rect, text } from './paint.js';
-import { fit, measure, wrap } from './text.js';
+import { fit, measure, narrowest, wrap } from './text.js';
 
 export interface Segment {
   value: number;
@@ -53,6 +53,9 @@ export interface BarsSpec {
 const ROW = 34;
 const BAR = 16;
 const VALUE = 96;
+/* The setting of the axis text, over the labels. */
+const AXIS = { size: SIZE.label, weight: 600 } as const;
+const HEAD = 17;
 
 export const bars = (spec: BarsSpec, room: Room, ctx: Context): Drawn => {
   const bands = spec.bands ?? [];
@@ -61,7 +64,8 @@ export const bars = (spec: BarsSpec, room: Room, ctx: Context): Drawn => {
   const widest = Math.max(
     ...spec.rows.map((r) => measure(r.label, SIZE.body, r.code ? 'mono' : 'sans', 600)),
     ...spec.rows.map((r) => (r.sub ? measure(r.sub, SIZE.label, r.code ? 'sans' : 'mono') : 0)),
-    spec.axis ? measure(spec.axis, SIZE.label, 'sans', 600) : 0,
+    // The axis wraps in the column of the labels: only its longest word widens the column.
+    spec.axis ? narrowest(spec.axis, AXIS) : 0,
   );
   const labelW = Math.min(widest + 32, room.width * 0.35);
   const x0 = room.x + labelW;
@@ -69,13 +73,16 @@ export const bars = (spec: BarsSpec, room: Room, ctx: Context): Drawn => {
   const out: string[] = [];
   let y = room.y;
   if (bands.length) {
-    if (spec.axis) out.push(text(room.x, y + 14, fit(spec.axis, labelW - 16, { size: SIZE.label, weight: 600 }, `${ctx.name}: the axis`), { size: SIZE.label, weight: 600, fill: SECONDARY }));
+    /* The axis wraps in the column of the labels, and the names of the bands stand on the line of its last line: a
+       long axis text never runs into the first band. */
+    const axis = spec.axis ? wrap(spec.axis, labelW - 16, AXIS, `${ctx.name}: the axis`) : [];
     const heads = bands.map((b) => wrap(b, scale - 16, { size: SIZE.label, face: 'mono' }, `${ctx.name}: band ${b}`));
-    const lines = Math.max(...heads.map((h) => h.length));
+    const lines = Math.max(axis.length, ...heads.map((h) => h.length));
+    axis.forEach((l, j) => out.push(text(room.x, y + 14 + (lines - axis.length + j) * HEAD, l, { ...AXIS, fill: SECONDARY })));
     heads.forEach((h, i) => {
-      h.forEach((l, j) => out.push(text(x0 + i * scale + 8, y + 14 + (lines - h.length + j) * 17, l, { size: SIZE.label, face: 'mono', fill: MUTED })));
+      h.forEach((l, j) => out.push(text(x0 + i * scale + 8, y + 14 + (lines - h.length + j) * HEAD, l, { size: SIZE.label, face: 'mono', fill: MUTED })));
     });
-    y += 32 + (lines - 1) * 17;
+    y += 32 + (lines - 1) * HEAD;
   }
   const top = y;
   let group: string | undefined;

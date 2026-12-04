@@ -102,6 +102,28 @@ describe("bk-diagram", () => {
     expect(draw(parse(text), { name: "own" }).svg).toBe(before);
   });
 
+  it("bars: a long axis text wraps in the column of the labels and does not run into the first band", async () => {
+    const el = await mount(`<bk-diagram name="axis"></bk-diagram>`, `bars
+  bands "Gehalt bisher,Werterhalt,Bonus"
+  axis "Woraus das neue Gehalt besteht"
+title "Werterhalt ist keine Erhöhung"
+description "Drei Fälle."
+row "Unter dem Werterhalt"
+  sub "real eine Kürzung"
+  segments 1 absent=1
+row "Nur Werterhalt"
+  segments 2
+row "Werterhalt und Bonus"
+  segments 3
+`);
+    const texts = [...el.shadowRoot!.querySelectorAll("text")];
+    const band = texts.find((t) => t.textContent === "Gehalt bisher")!.getBBox();
+    const axis = texts.filter((t) => "Woraus das neue Gehalt besteht".includes(t.textContent!.trim()) && t.textContent!.trim().length > 3);
+    expect(axis.length).toBeGreaterThan(0);
+    expect(axis.map((t) => t.textContent).join(" ")).toBe("Woraus das neue Gehalt besteht");
+    for (const t of axis) expect(t.getBBox().x + t.getBBox().width).toBeLessThan(band.x - 8);
+  });
+
   it("follows source: a new text draws again", async () => {
     const el = await mount(`<bk-diagram></bk-diagram>`, flow);
     el.source = flow.replace("Agreed", "Paid");

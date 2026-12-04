@@ -1,7 +1,8 @@
-import { LitElement, css, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, css, isServer, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { define } from "../internal/define.js";
 import { base } from "../internal/styles.js";
 import { getIcon, onIconsChanged } from "../icons/registry.js";
+import { iconLoaders } from "../icons/load.js";
 // icon-imports: none (the element draws the icons that others name; its tones are no icons)
 
 export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
@@ -12,6 +13,10 @@ export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  *
  * `tone` gives it the text colour of a meaning (a check in `success`, an error in `danger`);
  * `muted` makes it quiet like secondary text. Without them it takes the colour of the text around it.
+ *
+ * An icon of the core set loads when a page first names it: the app needs no import for it. A bundler puts each
+ * icon in a chunk of its own, so a page loads only the icons that it shows. To draw an icon in the first paint (and
+ * on the server), import it (`import "@bk2k/ui/icons/home.js"`) or the whole set (`@bk2k/ui/icons/core.js`).
  *
  * Decorative by default (hidden from assistive tech); give it a `label` when it carries meaning on
  * its own.
@@ -99,17 +104,28 @@ export class BkIcon extends LitElement {
 
   render() {
     const tpl = template(this.name);
-    if (!tpl && this.name && !warned.has(this.name)) {
-      // Once per name: a page with many unknown icons says each one once.
-      warned.add(this.name);
-      console.warn(`<bk-icon>: unknown icon "${this.name}". Import it (import "@bk2k/ui/icons/${this.name}.js"), import the whole set (import "@bk2k/ui/icons/core.js"), or register it with registerIcons().`);
-    }
+    if (!tpl && this.name && !isServer) loadIcon(this.name);
     return tpl ?? nothing;
   }
 }
 
-/** The names that a `<bk-icon>` asked for and did not find. */
-const warned = new Set<string>();
+/** The names that a `<bk-icon>` asked for and did not find: loading, loaded or unknown. */
+const asked = new Set<string>();
+/** The icons of the core set that a page loaded late, when an element named them (the tests read it). */
+export const lateIcons = new Set<string>();
+
+/** Loads an icon of the core set that nobody imported, once. A name outside the set warns, once. */
+function loadIcon(name: string): void {
+  if (asked.has(name)) return;
+  asked.add(name);
+  const load = iconLoaders[name];
+  if (load) {
+    lateIcons.add(name);
+    load().catch(() => console.warn(`<bk-icon>: cannot load the icon "${name}".`));
+    return;
+  }
+  console.warn(`<bk-icon>: unknown icon "${name}". Register it with registerIcons(): it is not in the core set of @bk2k/ui.`);
+}
 
 /**
  * One Lit template per icon SVG string, shared by every `<bk-icon>` showing it. Lit caches parsed

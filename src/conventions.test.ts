@@ -246,3 +246,19 @@ describe("story conventions", () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe("package.json sideEffects", () => {
+  // A bundler drops a module that `sideEffects` does not list when an app imports it only for its effect
+  // (`import "@bk2k/ui/icons/home.js"`). Every module that does something at load must match an entry.
+  it("lists every module that registers, defines or imports for an effect at load", async () => {
+    const pkg = (await import("../package.json")).default as { sideEffects: string[] };
+    const globs = pkg.sideEffects.map((g) => new RegExp(`^${g.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "(.*/)?").replace(/\*/g, "[^/]*")}$`));
+    const all = import.meta.glob(["./**/*.ts", "!./**/*.test.ts", "!./**/*.stories.ts", "!./stories/**", "!./**/*.d.ts", "!./test-setup.ts", "!./testing.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const effect = /^(import ["'][^"']+["'];|[A-Za-z_$][\w$.]*\(.*\);)$/m;
+    const missing = Object.entries(all)
+      .filter(([, src]) => effect.test(src.replace(/\/\*[\s\S]*?\*\//g, "")))
+      .map(([f]) => `./dist/${f.slice(2).replace(/\.ts$/, ".js")}`)
+      .filter((f) => !globs.some((g) => g.test(f)));
+    expect(missing).toEqual([]);
+  });
+});
