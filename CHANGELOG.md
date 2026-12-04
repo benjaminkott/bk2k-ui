@@ -21,7 +21,9 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
   package (token colours, the fonts of the app, corners after `--bk-radius-scale`, pads after `--bk-space-scale`),
   node colours with `slot` and `tone`, `zoomable`, drawn on the server too (with the measures of Inter and JetBrains
   Mono, so the browser keeps the layout). `npx bk-diagram` writes SVG files, with `--theme light|dark|auto` for a file
-  that draws alone in a theme.
+  that draws alone in a theme. The files carry the fonts (`--no-fonts` leaves them out). Fonts of your own:
+  the browser measures the fonts of the page; the CLI takes `--font` and `--mono-font`, and `--metrics` writes their
+  measures for `registerDiagramFonts()` on a server.
 - **`bk-chart-bridge`**: a start, steps up and down, subtotals and an end (in finance often called a waterfall). A
   colour per step, neutral totals, names at the columns, `min` with level lines and a break mark, `bk-chart-mark`
   reference lines, `variant="change"`.

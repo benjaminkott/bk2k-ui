@@ -5,12 +5,25 @@
    build time, not a label that runs over its border where nobody looks. */
 
 import { CHARS, WIDTHS } from './metrics.generated.js';
+
+export { CHARS };
 import type { Face } from './paint.js';
 
 const INDEX = new Map([...CHARS].map((c, i) => [c, i]));
 
+/** Tables of fonts of an app (`setTables`): they measure in place of those of Inter and JetBrains Mono. */
+let tables: Readonly<Record<string, readonly number[]>> | undefined;
+/**
+ * Sets the measures of the fonts of an app for the drawings without a browser (the server, the CLI): the advance of
+ * each character of `CHARS` in thousandths of the size, keyed `sans-400`, `sans-600`, `mono-400`, `mono-600`. The CLI
+ * writes them (`bk-diagram --font … --metrics fonts.json`). `undefined` restores the fonts of the library.
+ */
+export const setTables = (t: Readonly<Record<string, readonly number[]>> | undefined): void => {
+  tables = t;
+};
+
 const table = (key: string): readonly number[] => {
-  const widths = WIDTHS[key];
+  const widths = tables?.[key] ?? WIDTHS[key];
   if (!widths) throw new Error(`no measurement for ${key} — run \`make fonts\``);
   return widths;
 };

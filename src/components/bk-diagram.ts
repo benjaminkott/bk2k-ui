@@ -8,7 +8,7 @@ import { draw, type DiagramSpec } from "../diagram/draw.js";
 import { parse } from "../diagram/parse.js";
 import { sized } from "../diagram/sized.js";
 import { setRadiusScale, setSpaceScale, setWords, type Sign } from "../diagram/paint.js";
-import { setMeasurer } from "../diagram/text.js";
+import { setMeasurer, setTables } from "../diagram/text.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import "./bk-button.js";
 import "./bk-dialog.js";
@@ -18,6 +18,14 @@ import "../icons/set/open-in-full.js";
 
 // The colours of the chart palette (`slot=` on a node): the same tokens as the charts.
 adoptChartTokens();
+
+/**
+ * The measures of the fonts of an app, for the drawings on the server (the browser measures the fonts of the page
+ * itself). Write them with `npx bk-diagram --font <sans.woff2> --mono-font <mono.woff2> --metrics fonts.json` and pass
+ * the JSON here once, before the server renders. Without them (or with `undefined`) the server measures Inter and
+ * JetBrains Mono.
+ */
+export const registerDiagramFonts = (metrics: Record<string, readonly number[]> | undefined): void => setTables(metrics);
 
 /** A spec of a diagram: what `parse()` makes of the text. */
 export type { DiagramSpec };

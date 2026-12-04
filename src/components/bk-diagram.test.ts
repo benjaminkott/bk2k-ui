@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-diagram.js";
 import "./bk-card.js";
 import "./bk-dialog.js";
-import type { BkDiagram } from "./bk-diagram.js";
+import { registerDiagramFonts, type BkDiagram } from "./bk-diagram.js";
+import { CHARS } from "../diagram/text.js";
 import { draw } from "../diagram/draw.js";
 import { parse } from "../diagram/parse.js";
 import { diagrams } from "../stories/diagrams.js";
@@ -84,6 +85,21 @@ describe("bk-diagram", () => {
     const server = widths(draw(parse(flow), { name: "same" }).svg);
     expect(server.length).toBe(browser.length);
     server.forEach((w, i) => expect(Math.abs(w - browser[i])).toBeLessThanOrEqual(2));
+  });
+
+  it("registerDiagramFonts: the server lays out with the measures of the fonts of an app", () => {
+    // A wide font wraps the long title of a box into more lines: the drawing grows.
+    const text = `flow\n  columns 1,1\ntitle "Own fonts"\ndescription "Two boxes."\na "A long name of a part that wraps" at=0,0\nb "Store" at=1,0\na -> b\n`;
+    const height = (svg: string) => Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(svg)![1]);
+    const before = draw(parse(text), { name: "own" }).svg;
+    const wide = Array.from(CHARS, () => 2000);
+    registerDiagramFonts({ "sans-400": wide, "sans-600": wide });
+    try {
+      expect(height(draw(parse(text), { name: "own" }).svg)).toBeGreaterThan(height(before));
+    } finally {
+      registerDiagramFonts(undefined);
+    }
+    expect(draw(parse(text), { name: "own" }).svg).toBe(before);
   });
 
   it("follows source: a new text draws again", async () => {
