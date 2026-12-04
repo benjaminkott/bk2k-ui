@@ -5,6 +5,7 @@ import { deepActiveElement } from "../internal/anchor.js";
 import "../icons/core.js";
 import "./bk-nav.js";
 import "./bk-status-dot.js";
+import "./bk-logo.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavGroup } from "./bk-nav-group.js";
 import type { BkNavItem } from "./bk-nav-item.js";
@@ -633,6 +634,25 @@ describe("bk-nav-item lead on two lines", () => {
     const line = (it: BkNavItem) => mid(it.shadowRoot!.querySelector(".label")!.getBoundingClientRect());
     expect(Math.abs(mid(a.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect()) - line(a))).toBeLessThan(1.5);
     expect(Math.abs(mid(document.getElementById("dot")!.getBoundingClientRect()) - line(b))).toBeLessThan(1.5);
+  });
+});
+
+describe("bk-nav-item: a visual in start on two lines", () => {
+  it("centres a logo over the text block; an icon stays on the first line", async () => {
+    const nav = await mount(`<bk-nav>
+      <bk-nav-item href="#a" description="Working on the release"><bk-logo slot="start" size="md" id="logo">Alpha</bk-logo>Alpha project</bk-nav-item>
+      <bk-nav-item href="#b" icon="home" description="Working on the release">Beta project</bk-nav-item>
+    </bk-nav>`);
+    const [a, b] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    await a.updateComplete;
+    expect(internals(a).states.has("media-start")).toBe(true);
+    expect(internals(b).states.has("media-start")).toBe(false);
+    const mid = (r: DOMRect) => r.top + r.height / 2;
+    const text = a.shadowRoot!.querySelector(".text")!.getBoundingClientRect();
+    expect(Math.abs(mid(document.getElementById("logo")!.getBoundingClientRect()) - mid(text))).toBeLessThanOrEqual(1);
+    const icon = b.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+    const label = b.shadowRoot!.querySelector(".label")!.getBoundingClientRect();
+    expect(Math.abs(mid(icon) - mid(label))).toBeLessThan(1.5);
   });
 });
 

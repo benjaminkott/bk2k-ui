@@ -15,6 +15,9 @@ import "../icons/set/label.js";
 
 export type { NavigateDetail } from "../internal/link.js";
 
+/** The visuals that stand centred beside two lines of text. */
+const MEDIA = "bk-avatar, bk-logo, bk-badge, bk-icon-tile, bk-picture, img";
+
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
 
 /** The first letter (grapheme) of a label in upper case: the mark of an item without an icon in the rail. */
@@ -92,8 +95,9 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  *
  * @slot - Label.
  * @slot description - Second line under the label instead of `description`.
- * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
- * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
+ * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here. In a two-line item, an
+ *   icon stands on the first line. A `<bk-avatar>`, `<bk-logo>`, `<bk-badge>`, `<bk-icon-tile>`, `<bk-picture>` or `<img>` is centred over both lines.
+ * @slot end - Trailing content (a visual is centred over two lines too); the `count` attribute is a shorthand for a count badge here.
  *   The collapsed rail does not show this slot: only a screen reader reads it there. Only `count` shows in the
  *   rail, as a dot.
  * @slot actions - Small buttons for the item (rename, remove), beside the link: they show while the
@@ -291,6 +295,8 @@ export class BkNavItem extends LitElement {
     }
     /* The end marks and the actions that take their place stand at the first line too. */
     .link.two .end { margin-block-start: var(--bk-space-1); block-size: 1lh; }
+    /* A visual (avatar, logo, badge, picture) is as tall as the text: it is centred over both lines, not pushed up. */
+    :host(:state(media-start)) .link.two .icon, :host(:state(media-end)) .link.two .end { align-self: center; margin-block-start: 0; block-size: auto; }
 
     /* With actions: the link and the actions share one row, which takes hover and current as a whole. */
     .row { display: flex; align-items: center; border-radius: var(--bk-nav-item-radius, var(--bk-row-radius)); }
@@ -390,6 +396,12 @@ export class BkNavItem extends LitElement {
     this.initial = this.collapsed && !this.hasStart && this.text ? initialOf(this.text, localeOf(this)) : "";
     this.hasEnd = this.hasCount || !!lightDom(this)?.querySelector(':scope > [slot="end"]');
     this.hasActions = !!lightDom(this)?.querySelector(':scope > [slot="actions"]');
+    // A visual in start or end is centred over the two lines; an icon stays on the first line.
+    for (const [slot, state] of [["start", "media-start"], ["end", "media-end"]] as const) {
+      const media = !!lightDom(this)?.querySelector(`:scope > [slot="${slot}"]:is(${MEDIA})`);
+      if (media) this.internals.states.add(state);
+      else this.internals.states.delete(state);
+    }
   }
 
   private onLabelSlot = () => {

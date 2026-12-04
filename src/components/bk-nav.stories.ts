@@ -7,6 +7,7 @@ import "./bk-nav.js";
 import "./bk-button.js";
 import "./bk-input-inline.js";
 import "./bk-status-dot.js";
+import "./bk-logo.js";
 import "./bk-card.js";
 import "./bk-grid.js";
 import "./bk-item.js";
@@ -215,6 +216,15 @@ export const CustomSlots: Story = {
   render: () => frame(html`<bk-nav label="Teams">
     <bk-nav-item href="#"><span slot="start" class="demo-monogram">DS</span>Design system<bk-chip slot="end" size="sm" tone="success">New</bk-chip></bk-nav-item>
     <bk-nav-item href="#" icon="external" target="_blank">Status page</bk-nav-item>
+  </bk-nav>`),
+};
+
+/** A two-line item: a visual (here a logo) is centred over both lines, a small icon stays on the first line. */
+export const TwoLines: Story = {
+  name: "Two lines",
+  render: () => frame(html`<bk-nav label="Sessions">
+    <bk-nav-item href="#" description="Working on the release"><bk-logo slot="start" size="md">Alpha</bk-logo>Alpha project</bk-nav-item>
+    <bk-nav-item href="#" icon="home" description="Waiting for review">Beta project</bk-nav-item>
   </bk-nav>`),
 };
 
