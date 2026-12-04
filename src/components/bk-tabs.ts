@@ -276,6 +276,8 @@ export class BkTabs extends LitElement {
       --_bk-tab-justify: flex-start;
     }
     :host([orientation="vertical"]:dir(rtl)) { --_bk-tabs-panel-padding: 0 var(--bk-space-5) 0 0; --_bk-tab-indicator-inset: 0 auto 0 0; }
+    :host(:not([variant="pills"])) { --_bk-tab-radius-es: 0; --_bk-tab-radius-ee: 0; }
+    :host(:not([variant="pills"])[orientation="vertical"]) { --_bk-tab-radius-es: initial; --_bk-tab-radius-se: 0; }
     :host([orientation="vertical"]) .tabs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
     :host([orientation="vertical"]) .bar {
       flex-direction: column; align-items: stretch; box-shadow: none;

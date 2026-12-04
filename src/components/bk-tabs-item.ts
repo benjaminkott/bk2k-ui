@@ -154,6 +154,12 @@ export class BkTabsItem extends ChoiceItem {
       --_bk-ci-count-selected-bg: var(--bk-tabs-count-selected-bg, var(--bk-count-selected-bg));
       --_bk-ci-count-selected-fg: var(--bk-tabs-count-selected-fg, var(--bk-count-selected-fg));
     }
+    /* Tabs stand on the line of the row: the corners on the side of the line are square. */
+    .item {
+      border-end-start-radius: var(--_bk-tab-radius-es, var(--_bk-ci-radius));
+      border-end-end-radius: var(--_bk-tab-radius-ee, var(--_bk-ci-radius));
+      border-start-end-radius: var(--_bk-tab-radius-se, var(--_bk-ci-radius));
+    }
     .icon-only { inline-size: var(--_bk-ci-height); }
     /* The close button sits at the end of the tab; the label leaves room for it. */
     :host([removable]) .item { padding-inline-end: calc(var(--bk-tabs-close-size, var(--bk-space-6)) + var(--bk-space-2)); }

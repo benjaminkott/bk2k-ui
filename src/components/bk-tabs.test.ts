@@ -37,6 +37,33 @@ afterEach(() => {
 });
 
 describe("bk-tabs", () => {
+  it("square corners on the side of the line, in the underline variant only", async () => {
+    const radii = (t: Element) => {
+      const c = getComputedStyle(t.shadowRoot!.querySelector(".item")!);
+      return [c.borderStartStartRadius, c.borderStartEndRadius, c.borderEndEndRadius, c.borderEndStartRadius];
+    };
+    const el = await mount(basic());
+    const [a, b] = all(el).tabs;
+    const [ss, se, ee, es] = radii(b);
+    expect(parseFloat(ss)).toBeGreaterThan(0);
+    expect(se).toBe(ss);
+    expect(ee).toBe("0px");
+    expect(es).toBe("0px");
+    const bar = el.shadowRoot!.querySelector(".bar")!.getBoundingClientRect();
+    const item = b.shadowRoot!.querySelector(".item")!.getBoundingClientRect();
+    expect(Math.abs(item.bottom - bar.bottom)).toBeLessThanOrEqual(1);
+    void a;
+    const v = await mount(basic('orientation="vertical"'));
+    const [vs, vse, vee, ves] = radii(all(v).tabs[1]);
+    expect(parseFloat(vs)).toBeGreaterThan(0);
+    expect(parseFloat(ves)).toBeGreaterThan(0);
+    expect(vse).toBe("0px");
+    expect(vee).toBe("0px");
+    const pills = await mount(basic('variant="pills"'));
+    const [, , pee] = radii(all(pills).tabs[1]);
+    expect(parseFloat(pee)).toBeGreaterThan(0);
+  });
+
   it("wires roles, ids, aria-controls and aria-labelledby across tabs and panels", async () => {
     const el = await mount(basic(`value="b"`));
     const { tabs, panels } = all(el);
