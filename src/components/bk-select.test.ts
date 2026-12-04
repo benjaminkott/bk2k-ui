@@ -424,3 +424,33 @@ describe("bk-select as a bottom sheet", () => {
   });
 });
 
+
+describe("bk-select unknown value", () => {
+  it("a value that no option has reads as empty, like a native select: value, form value and box", async () => {
+    const host = document.createElement("form");
+    host.innerHTML = `<bk-select name="fruit" placeholder="Pick"><option value="a">Apple</option><option value="b">Banana</option></bk-select>`;
+    document.body.append(host);
+    const el = host.querySelector("bk-select")!;
+    await el.updateComplete;
+    el.value = "b";
+    await el.updateComplete;
+    expect(new FormData(host).get("fruit")).toBe("b");
+    el.value = "zzz";
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect(el.selectedIndex).toBe(-1);
+    expect(new FormData(host).get("fruit")).toBeNull();
+    expect($(el, "[part=value]").textContent!.trim()).toBe("Pick");
+  });
+
+  it("a value set before its options load is chosen when the option comes", async () => {
+    const el = await mount(`<bk-select name="fruit" placeholder="Pick"></bk-select>`);
+    el.value = "b";
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    el.options = [{ value: "a", label: "Apple" }, { value: "b", label: "Banana" }];
+    await el.updateComplete;
+    expect(el.value).toBe("b");
+    expect($(el, "[part=value]").textContent!.trim()).toBe("Banana");
+  });
+});

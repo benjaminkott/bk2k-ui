@@ -26,7 +26,7 @@ import "../icons/set/remove.js";
  *   number, NaN when empty). The form gets the plain number ("1234.5"), not the formatted text.
  *
  * Form-associated: `name`, `required`, reset, a disabled `<fieldset>` and `<label for>` work as on
- * a native input. Fires `input` on every edit and step, `change` when a value is committed.
+ * a native input. Fires `input` when an edit or a step changes the value, `change` when a value is committed.
  *
  * Units and currency: `prefix` and `suffix` show short fixed text next to the number (`€`,
  * `mm`, `kg`). The text is not part of the value; screen readers get it in the field
@@ -65,7 +65,7 @@ import "../icons/set/remove.js";
  * @cssprop --bk-input-number-button-hover - Button background on hover (default --bk-hover).
  * @cssprop --bk-input-number-button-pressed - Button background while pressed (default --bk-pressed).
  * @cssprop --bk-field-* - Shared field tokens (see `bk-input-text`): bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, height-{sm|md|lg}, placeholder, disabled-bg, label-*, hint-color, error-color, affix-color, button-* (the clear button).
- * @fires {Event} input - On every edit and every step, and when the field is cleared.
+ * @fires {Event} input - When an edit or a step changes the value, and when the field is cleared. Typed text that gives the same value (above `max` while the value is `max`) fires none.
  * @fires {Event} change - When a value is committed: blur or Enter after typing, every step, clearing.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
@@ -112,7 +112,7 @@ export class BkInputNumber extends TextField {
   /**
    * Intl.NumberFormat options for the printed number (grouping, unit, currency, percent); parsing ignores the extra text
    * and reads a percent as a fraction ("80" → 0.8). An amount groups its thousands ("4.500 €"): a currency or a unit, or a
-   * field with `prefix` or `suffix`. A plain number does not ("2026"); `useGrouping` changes that.
+   * field with `prefix` or `suffix`. A plain number groups from five digits on ("12.345"), not below ("2026"); `useGrouping` changes that.
    */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
   /** Accessible name of the − button (default i18n `decrease`). */
@@ -200,10 +200,10 @@ export class BkInputNumber extends TextField {
     const decimals = Math.max(stepDecimals(scale(this.stepSize)), stepDecimals(Math.abs(scale(n))));
     const precision = this.stepSize > 0 ? { minimumFractionDigits: stepDecimals(scale(this.stepSize)), maximumFractionDigits: decimals } : stepFormat(0, 10);
     // An amount groups its thousands as in a table or a stat ("4.500 €"): a currency or a unit in `formatOptions`, or a
-    // `prefix` or `suffix` (a sign such as € or %). A plain number (a year, a count, a code) does not ("2026").
-    // `formatOptions.useGrouping` decides for both.
+    // `prefix` or `suffix` (a sign such as € or %). A plain number groups from five digits on ("1.234.567,891"), so a
+    // year or a code stays as it is ("2026"). `formatOptions.useGrouping` decides for both. The field reads the groups back.
     const amount = this.formatOptions?.style === "currency" || this.formatOptions?.style === "unit" || !!this.prefixText || !!this.suffixText;
-    return new Intl.NumberFormat(this.i18n.locale, { useGrouping: amount ? "auto" : false, ...precision, ...this.formatOptions }).format(n);
+    return new Intl.NumberFormat(this.i18n.locale, { useGrouping: amount ? "auto" : "min2", ...precision, ...this.formatOptions }).format(n);
   }
 
   willUpdate(changed: PropertyValues) {
@@ -299,7 +299,8 @@ export class BkInputNumber extends TextField {
     let moved = 0;
     let carry = 0;
     let dragging = false;
-    const before = this.value;
+    // The value at the start of the drag: the last committed one (typed text that is not committed yet counts as a change).
+    const start = this.committed;
     try { label.setPointerCapture(e.pointerId); } catch { /* a pointer that is gone */ }
     const move = (m: PointerEvent) => {
       moved += Math.abs(m.movementX);
@@ -326,10 +327,9 @@ export class BkInputNumber extends TextField {
       if (!dragging) return;
       // The click that ends a drag does not focus the field.
       label.addEventListener("click", (c) => c.preventDefault(), { once: true, capture: true });
-      if (this.value !== before && this.value !== this.committed) {
-        this.committed = this.value;
-        emit(this, "change");
-      }
+      // stepBy() leaves the editing mode, so willUpdate already moved `committed` to the value: compare with the start.
+      this.committed = this.value;
+      if (this.value !== start) emit(this, "change");
     };
     label.addEventListener("pointermove", move);
     label.addEventListener("pointerup", end);
@@ -355,13 +355,17 @@ export class BkInputNumber extends TextField {
   }
 
   private onInput(e: Event) {
-    // The native input event is composed and reaches outside listeners itself; this runs first,
-    // so they read the new value from the host.
+    // The host fires its own `input`, only when the value changes: text that gives the same value (a number
+    // above `max` while the value is `max`, a trailing zero) fires none. The value follows the text, clamped to
+    // `min` and `max`; the commit snaps it to `step`.
+    e.stopPropagation();
     this.editing = true;
     this.text = (e.target as HTMLInputElement).value;
+    const before = this.value;
     const n = this.parse(this.text);
     if (!this.text.trim()) this.value = "";
-    else if (!Number.isNaN(n)) this.value = String(n);
+    else if (!Number.isNaN(n)) this.value = String(Math.min(this.hi, Math.max(this.lo, n)));
+    if (this.value !== before) emit(this, "input");
   }
 
   private onChange(e: Event) {

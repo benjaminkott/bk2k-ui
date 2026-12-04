@@ -147,6 +147,11 @@ export abstract class ToggleControl extends FormControl {
     emit(this, "change");
   }
 
+  /** The native `input` leaves the shadow root: the host takes the new state first, so a listener reads it. */
+  protected onInput(e: Event) {
+    this.checked = (e.target as HTMLInputElement).checked;
+  }
+
   protected onChange(e: Event) {
     this.checked = (e.target as HTMLInputElement).checked;
     emit(this, "change");
@@ -165,7 +170,7 @@ export abstract class ToggleControl extends FormControl {
         role=${this.inputAttrs().role ?? nothing} aria-describedby=${describedBy ?? nothing}
         aria-invalid=${this.invalid ? "true" : nothing} aria-label=${this.label ? nothing : (this.forwardedName ?? nothing)}
         aria-readonly=${this.group?.readonly ? "true" : nothing}
-        @click=${(e: Event) => { if (this.group?.readonly) e.preventDefault(); }} @change=${this.onChange} />
+        @click=${(e: Event) => { if (this.group?.readonly) e.preventDefault(); }} @input=${this.onInput} @change=${this.onChange} />
       ${this.renderIndicator()}
       <slot name="start"></slot>
       <span class="text"><span part="label"><slot>${this.label}</slot>${this.required ? requiredMarker(this.requiredText) : nothing}</span>${error

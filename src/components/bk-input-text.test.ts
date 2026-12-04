@@ -483,3 +483,51 @@ describe("--bk-field-width", () => {
     expect(inner.getBoundingClientRect().width).toBeLessThan(400);
   });
 });
+
+describe("bk-input-text validation messages", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("lang");
+  });
+
+  it("takes each message from the catalog in the language of the element and keeps the native flags", async () => {
+    const host = await mount(`<form novalidate lang="de">
+      <bk-input-text id="req" required></bk-input-text>
+      <bk-input-text id="email" type="email" value="nope"></bk-input-text>
+      <bk-input-text id="url" type="url" value="foo"></bk-input-text>
+      <bk-input-text id="pat" pattern="[A-Z]+" value="abc"></bk-input-text>
+    </form>`);
+    const el = (id: string) => host.querySelector<HTMLElement & { validity: ValidityState; validationMessage: string }>(`#${id}`)!;
+    expect(el("req").validity.valueMissing).toBe(true);
+    expect(el("req").validationMessage).toBe("Geben Sie einen Wert ein.");
+    expect(el("email").validity.typeMismatch).toBe(true);
+    expect(el("email").validationMessage).toBe("Geben Sie eine E-Mail-Adresse ein, zum Beispiel name@example.com.");
+    expect(el("url").validationMessage).toBe("Geben Sie eine Webadresse ein, zum Beispiel https://example.com.");
+    expect(el("pat").validity.patternMismatch).toBe(true);
+    expect(el("pat").validationMessage).toBe("Geben Sie den Wert im verlangten Format ein.");
+  });
+
+  it("shows the message under the field after reportValidity(), also in English, and follows a change of <html lang>", async () => {
+    const host = await mount(`<bk-input-text required label="Name"></bk-input-text>`);
+    const el = host.querySelector("bk-input-text")!;
+    el.reportValidity();
+    await el.updateComplete;
+    const error = () => el.shadowRoot!.querySelector("[part=error]")?.textContent?.trim();
+    expect(error()).toBe("Enter a value.");
+    document.documentElement.lang = "de";
+    await new Promise((r) => setTimeout(r, 0));
+    await el.updateComplete;
+    expect(el.validationMessage).toBe("Geben Sie einen Wert ein.");
+    expect(error()).toBe("Geben Sie einen Wert ein.");
+  });
+
+  it("names the length of a text that is too short", async () => {
+    const host = await mount(`<div lang="de"><bk-input-text id="short" minlength="5"></bk-input-text></div>`);
+    const el = host.querySelector("bk-input-text")!;
+    field(el).focus();
+    await userEvent.keyboard("abc");
+    await el.updateComplete;
+    expect(el.validity.tooShort).toBe(true);
+    expect(el.validationMessage).toBe("Geben Sie mindestens 5 Zeichen ein.");
+  });
+});

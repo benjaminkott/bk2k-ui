@@ -1,5 +1,6 @@
 import { LitElement, type PropertyValues } from "lit";
-import { localeOf, translate } from "../i18n.js";
+import { LocalizeController, localeOf, translate } from "../i18n.js";
+import { stepDecimals } from "./number.js";
 
 /** Forms (or lone controls) whose first invalid control already took focus in this task. */
 const focusClaimed = new WeakSet<object>();
@@ -65,7 +66,7 @@ export abstract class FormControl extends LitElement {
   declare required: boolean;
   /** Set when the control failed validation (after a submit attempt or reportValidity()); cleared once valid. */
   declare invalid: boolean;
-  /** Browser validation message shown under the field while `invalid`. */
+  /** Validation message shown under the field while `invalid`: a text of the catalog in the language of the element. */
   protected declare validationText: string;
   /** Text of `<label for=id>` elements outside, forwarded as the inner control's accessible name. */
   protected declare externalLabel: string;
@@ -80,6 +81,8 @@ export abstract class FormControl extends LitElement {
   private lastText: string | undefined;
   /** A user `input` or `change` event is on its way; the next update compares the value with the baseline. */
   private userEdit = false;
+  /** A change of the language updates the element, so the validation message follows the language. */
+  private bkLocale = new LocalizeController(this);
 
   constructor() {
     super();
@@ -160,7 +163,10 @@ export abstract class FormControl extends LitElement {
     return typeof value === "string" ? value : undefined;
   }
 
-  /** Validity flags of the current value. Default: read them from the native control. */
+  /**
+   * Validity flags of the current value. Default: read the flags from the native control. The message comes from the
+   * catalog in the language of the element, not from the browser (`validityText()`).
+   */
   protected computeValidity(): { flags: ValidityStateFlags; message: string } {
     const c = this.control as HTMLInputElement | null;
     if (!c?.validity) return { flags: {}, message: "" };
@@ -168,7 +174,32 @@ export abstract class FormControl extends LitElement {
     for (const key of ["valueMissing", "typeMismatch", "patternMismatch", "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "stepMismatch", "badInput"] as const) {
       if (c.validity[key]) flags[key] = true;
     }
-    return { flags, message: c.validationMessage };
+    return { flags, message: Object.keys(flags).length ? this.validityText(flags, c) : "" };
+  }
+
+  /** The catalog text for the validity flags of the native control `c`, in the language of the element. */
+  protected validityText(flags: ValidityStateFlags, c: HTMLInputElement): string {
+    const locale = this.bkLocale.locale;
+    const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) => translate(locale, key, params);
+    const numeric = c.type === "number" || c.type === "range";
+    const print = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 10 }).format(n);
+    const bound = (v: string) => (numeric && v !== "" && Number.isFinite(Number(v)) ? print(Number(v)) : v);
+    if (flags.valueMissing) return t(c.type === "checkbox" ? "checkRequired" : c.type === "radio" ? "selectOption" : c.type === "file" ? "fileRequired" : "valueRequired");
+    if (flags.typeMismatch) return t(c.type === "email" ? "emailInvalid" : c.type === "url" ? "urlInvalid" : "invalidValue");
+    if (flags.tooShort) return t("textTooShort", { min: c.minLength });
+    if (flags.tooLong) return t("textTooLong", { max: c.maxLength });
+    if (flags.patternMismatch) return t("patternInvalid");
+    if (flags.rangeUnderflow) return t("valueUnderflow", { min: bound(c.min) });
+    if (flags.rangeOverflow) return t("valueOverflow", { max: bound(c.max) });
+    if (flags.stepMismatch && numeric) {
+      // The two valid values next to the value, as the browser names them.
+      const step = Number(c.step) || 1;
+      const base = c.min !== "" && Number.isFinite(Number(c.min)) ? Number(c.min) : 0;
+      const places = Math.max(stepDecimals(step), stepDecimals(Math.abs(base)));
+      const low = Number((base + Math.floor((Number(c.value) - base) / step) * step).toFixed(places));
+      return t("stepInvalid", { low: print(low), high: print(Number((low + step).toFixed(places))) });
+    }
+    return t("invalidValue");
   }
 
   /** The `<form>` this control belongs to, if any. */

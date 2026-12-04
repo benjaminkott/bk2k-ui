@@ -2,6 +2,7 @@ import { html, nothing, render } from "lit";
 import { localeOf, translate } from "../i18n.js";
 import "./bk-button.js";
 import "./bk-icon-tile.js";
+import type { BkInputText } from "./bk-input-text.js";
 import "./bk-input-text.js";
 import "./bk-stack.js";
 import type { BkDialog, DialogCloseDetail } from "./bk-dialog.js";
@@ -107,8 +108,12 @@ export interface PromptOptions extends Omit<ConfirmOptions, "danger"> {
   hint?: string;
   /** Placeholder of the empty field. */
   placeholder?: string;
-  /** The answer may not be empty (default true). */
+  /** The answer may not be empty (default true). An answer of only spaces counts as empty. */
   required?: boolean;
+  /** Removes the spaces at the start and the end of the answer (default true). */
+  trim?: boolean;
+  /** Checks the answer (after `trim`) when the user confirms: a message keeps the dialog open and shows in the field; null accepts. */
+  validate?: (value: string) => string | null | undefined;
 }
 
 let promptCount = 0;
@@ -116,17 +121,28 @@ let promptCount = 0;
 /**
  * Asks for one line of text in a `<bk-dialog>`, for example a new name. Resolves to the text when the user confirms
  * (the button or Enter), or `null` for Cancel and Esc. The field is a `<bk-input-text>`: it starts with `value`
- * selected, and a `required` field (default) does not let an empty answer through.
+ * selected, and a `required` field (default) does not let an empty answer through. The answer has no spaces at its ends
+ * (`trim`, default true). `validate` checks the answer: its message shows in the field, and the dialog stays open.
  *
- *   const name = await promptDialog({ heading: "Rename the project", label: "Name", value: project.name, confirmLabel: "Rename" });
+ *   const name = await promptDialog({ heading: "Rename the project", label: "Name", value: project.name, confirmLabel: "Rename",
+ *     validate: (v) => (names.includes(v) ? "A project with this name exists." : null) });
  */
 export function promptDialog(o: PromptOptions): Promise<string | null> {
   const host = document.createElement("div");
   const locale = localeOf(document.body);
   const id = `bk-prompt-${++promptCount}`;
+  let field!: BkInputText;
   document.body.append(host);
+  const answer = () => (o.trim === false ? field.value : field.value.trim());
   const submit = (e: Event) => {
     e.preventDefault();
+    const text = answer();
+    const message = o.required !== false && !text.trim() ? translate(localeOf(field), "valueRequired") : o.validate?.(text) || "";
+    if (message) {
+      field.setCustomValidity(message);
+      field.reportValidity();
+      return;
+    }
     (host.firstElementChild as BkDialog).close("confirm");
   };
   render(html`<bk-dialog size="sm" heading=${o.heading}>
@@ -135,21 +151,21 @@ export function promptDialog(o: PromptOptions): Promise<string | null> {
         ${message(o.message)}
         <form id=${id} @submit=${submit}>
           <bk-input-text name="value" label=${o.label} hint=${o.hint ?? nothing} placeholder=${o.placeholder ?? nothing}
-            .value=${o.value ?? ""} ?required=${o.required !== false} autofocus></bk-input-text>
+            .value=${o.value ?? ""} ?required=${o.required !== false} autofocus @input=${() => field.setCustomValidity("")}></bk-input-text>
         </form>
       </bk-stack>
       <bk-button slot="footer" data-close value="cancel">${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
       <bk-button slot="footer" type="submit" form=${id} variant="solid" tone="accent">${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
     </bk-dialog>`, host);
   const dialog = host.firstElementChild as BkDialog;
-  const field = host.querySelector<HTMLElement & { value: string; select?: () => void }>("bk-input-text")!;
+  field = host.querySelector<BkInputText>("bk-input-text")!;
   return new Promise((resolve) => {
     dialog.addEventListener("close", (e) => {
-      resolve((e as CustomEvent<DialogCloseDetail>).detail.returnValue === "confirm" ? field.value : null);
+      resolve((e as CustomEvent<DialogCloseDetail>).detail.returnValue === "confirm" ? answer() : null);
       setTimeout(() => host.remove(), 300); // let the close transition finish
     }, { once: true });
     dialog.show();
     // The current text is selected, so typing replaces it.
-    requestAnimationFrame(() => field.select?.());
+    requestAnimationFrame(() => field.select());
   });
 }

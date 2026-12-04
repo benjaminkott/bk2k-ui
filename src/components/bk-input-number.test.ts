@@ -322,3 +322,48 @@ describe("bk-input-number scrub", () => {
     expect(el.value).toBe("10");
   });
 });
+
+describe("bk-input-number fixes", () => {
+  it("a scrub fires change once at the end, also when the field updates between the moves", async () => {
+    const el = await mount(`<bk-input-number label="Width" scrub value="10" step="2"></bk-input-number>`);
+    const label = el.shadowRoot!.querySelector<HTMLElement>("label.label")!;
+    const log = record(el);
+    const opts = { bubbles: true, composed: true, pointerId: 1, button: 0 };
+    label.dispatchEvent(new PointerEvent("pointerdown", opts));
+    for (const m of [4, 4, 4]) {
+      label.dispatchEvent(new PointerEvent("pointermove", { ...opts, movementX: m }));
+      await el.updateComplete;
+    }
+    label.dispatchEvent(new PointerEvent("pointerup", opts));
+    expect(log).toEqual(["input:12", "input:14", "input:16", "change:16"]);
+    // A drag back to the start value fires no change.
+    log.length = 0;
+    label.dispatchEvent(new PointerEvent("pointerdown", opts));
+    for (const m of [4, -4]) {
+      label.dispatchEvent(new PointerEvent("pointermove", { ...opts, movementX: m }));
+      await el.updateComplete;
+    }
+    label.dispatchEvent(new PointerEvent("pointerup", opts));
+    expect(log).toEqual(["input:18", "input:16"]);
+  });
+
+  it("groups the thousands of a large number in the language of the field and reads them back", async () => {
+    const el = await mount(`<div lang="de"><bk-input-number value="1234567.891" step="any"></bk-input-number><bk-input-number id="year" value="2026"></bk-input-number></div>`);
+    expect(input(el).value).toBe("1.234.567,891");
+    expect(input(document.querySelector<BkInputNumber>("#year")!).value).toBe("2026");
+    input(el).focus();
+    await userEvent.keyboard("{End}2{Enter}");
+    expect(el.value).toBe("1234567.8912");
+    expect(input(el).value).toBe("1.234.567,8912");
+  });
+
+  it("typed text above max fires no input while the value stays at max", async () => {
+    const el = await mount(`<bk-input-number value="10" min="0" max="10"></bk-input-number>`);
+    const log = record(el);
+    input(el).focus();
+    await userEvent.keyboard("{End}0{Enter}");
+    expect(el.value).toBe("10");
+    expect(input(el).value).toBe("10");
+    expect(log).toEqual([]);
+  });
+});

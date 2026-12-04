@@ -31,6 +31,10 @@ export type { OptionTemplate } from "../internal/options.js";
  * `data-description` a second line of muted text (`description` in the data). The list opens in the top layer, so it is never
  * clipped by dialogs or cards.
  *
+ * A value that no option has does not count, as on a native select: `value` is `""`, the form gets nothing and the
+ * box shows the placeholder. The field keeps the value it was given, so it is chosen when an option with that value
+ * comes later (options that load after the value).
+ *
  * `multiple` keeps several values, like `<select multiple>` in a dropdown: the list is
  * multi-selectable, Enter, Space and a click toggle an option and the list stays open; Tab and Esc
  * close it. The box shows the chosen labels as one list ("Viewer, Editor"; `Intl.ListFormat`),
@@ -130,6 +134,7 @@ export class BkSelect extends ChoiceField {
   declare fit: boolean;
 
   private typeahead = new Typeahead();
+  private known?: { opts: ListboxOption[]; values: Set<string> };
   private rowCache?: { opts: ListboxOption[]; all: boolean; label: string; rows: ListboxOption[] };
 
   constructor() {
@@ -138,6 +143,18 @@ export class BkSelect extends ChoiceField {
     this.sheet = "auto";
     this.selectAllLabel = "";
     this.fit = false;
+  }
+
+  /**
+   * Like a native select, a value that no option has does not count: `value`, the form value and the box are empty.
+   * The field keeps the value it was given: when an option with that value comes (options that load later), it is chosen.
+   */
+  protected knownValues(list: string[]) {
+    if (!list.length) return list;
+    const opts = this.allOptions;
+    if (this.known?.opts !== opts) this.known = { opts, values: new Set(opts.map((o) => o.value)) };
+    const values = this.known.values;
+    return list.every((v) => values.has(v)) ? list : list.filter((v) => values.has(v));
   }
 
   /** Initial value, restored on form reset (with `multiple`: the first of `defaultValues`). */

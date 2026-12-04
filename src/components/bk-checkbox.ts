@@ -134,6 +134,11 @@ export class BkCheckbox extends ToggleControl {
     if (input) input.indeterminate = this.indeterminate;
   }
 
+  protected onInput(e: Event) {
+    this.indeterminate = false;
+    super.onInput(e);
+  }
+
   protected onChange(e: Event) {
     this.indeterminate = false;
     super.onChange(e);

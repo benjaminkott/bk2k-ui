@@ -116,7 +116,8 @@ export abstract class ChoiceField extends TextField {
     return own ? (o) => own(o, o.label) : undefined;
   }
 
-  protected selection: string[] = [];
+  /** The values that the app or the user set, also a value that no option has (yet). */
+  private requested: string[] = [];
   /** Id prefix of the rows: `${key}-opt-${i}`; the list is `${key}-list`. */
   protected readonly key = `${this.localName}-${++uid}`;
   private observer = mutationObserver(() => (this.childOptions = readOptions(this)));
@@ -143,6 +144,20 @@ export abstract class ChoiceField extends TextField {
     this.expanded = false;
     this.activeIndex = -1;
     this.childOptions = [];
+  }
+
+  /** The chosen values: the requested values that count (`knownValues()`). */
+  protected get selection(): string[] {
+    return this.knownValues(this.requested);
+  }
+
+  protected set selection(v: string[]) {
+    this.requested = v;
+  }
+
+  /** The values of `list` that count as chosen. Default: all of them (a combobox takes free text). bk-select keeps the values of its options. */
+  protected knownValues(list: string[]): string[] {
+    return list;
   }
 
   /** The value (with `multiple`: the first value), or "". */
@@ -199,7 +214,7 @@ export abstract class ChoiceField extends TextField {
   connectedCallback() {
     super.connectedCallback();
     this.childOptions = readOptions(this);
-    if (!this.selection.length) this.selection = this.initialSelection();
+    if (!this.requested.length) this.selection = this.initialSelection();
     if (!this.defaultValues.length) this.defaultValues = [...this.selection];
     this.observer.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
   }

@@ -96,6 +96,36 @@ describe("bk-dialog alert", () => {
     next.querySelector<HTMLElement>('[value="cancel"]')!.click();
     expect(await cancelled).toBeNull();
   });
+
+  it("promptDialog trims the answer, refuses only spaces and shows the message of validate in the field", async () => {
+    document.documentElement.lang = "de";
+    try {
+      const answer = promptDialog({ heading: "Umbenennen", label: "Name", validate: (v) => (v === "Atlas" ? "Der Name ist vergeben." : null) });
+      await settle();
+      const el = document.querySelector("bk-dialog")!;
+      await el.updateComplete;
+      await new Promise((r) => requestAnimationFrame(r));
+      await settle();
+      const field = el.querySelector<HTMLElement & { value: string; updateComplete: Promise<boolean> }>("bk-input-text")!;
+      const error = async () => {
+        await field.updateComplete;
+        return field.shadowRoot!.querySelector("[part=error]")?.textContent?.trim();
+      };
+      await userEvent.keyboard("{Enter}");
+      expect(el.open).toBe(true);
+      expect(await error()).toBe("Geben Sie einen Wert ein.");
+      await userEvent.keyboard("   {Enter}");
+      expect(el.open).toBe(true);
+      expect(await error()).toBe("Geben Sie einen Wert ein.");
+      await userEvent.keyboard("Atlas  {Enter}");
+      expect(el.open).toBe(true);
+      expect(await error()).toBe("Der Name ist vergeben.");
+      await userEvent.keyboard(" 2{Enter}");
+      expect(await answer).toBe("Atlas   2");
+    } finally {
+      document.documentElement.removeAttribute("lang");
+    }
+  });
 });
 
 describe("bk-dialog scroll", () => {

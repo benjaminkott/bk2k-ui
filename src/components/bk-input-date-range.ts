@@ -25,7 +25,6 @@ function formatTime(locale: string, hm: string) {
 }
 
 /** Borrowed native date input for the browser's own `valueMissing` message. */
-let probe: HTMLInputElement | undefined;
 
 /**
  * Field for a date range (a start and an end date) with a two-month range calendar in its popup.
@@ -294,8 +293,7 @@ export class BkInputDateRange extends DateField {
       if (r && r.start > r.end) return { flags: { badInput: true }, message: this.tr("dateRangeOrder") };
     }
     if (this.required && !(s && e)) {
-      probe ??= Object.assign(document.createElement("input"), { type: "date", required: true });
-      return { flags: { valueMissing: true }, message: probe.validationMessage };
+      return { flags: { valueMissing: true }, message: this.tr("valueRequired") };
     }
     const min = validIso(this.min), max = validIso(this.max);
     if (s && min && !isRelative(s) && s.slice(0, 10) < min) return { flags: { rangeUnderflow: true }, message: this.tr("dateUnderflow", { date: this.longDate(min) }) };

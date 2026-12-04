@@ -67,7 +67,6 @@ const NAMES: Record<Segment, MessageKey> = { hour: "timeHours", minute: "timeMin
 const SEPARATORS = new Set([":", ".", ",", " ", "/", "-", "h"]);
 
 /** Borrowed native time input for the browser's own `valueMissing` message. */
-let probe: HTMLInputElement | undefined;
 
 /**
  * A time-of-day field like `<input type="time">`, styled the same in every browser.
@@ -304,8 +303,7 @@ export class BkInputTime extends TextField {
     if (t === null && filled) return { flags: { badInput: true }, message: this.tr("timeInvalid") };
     if (t === null) {
       if (!this.required) return { flags: {}, message: "" };
-      probe ??= Object.assign(document.createElement("input"), { type: "time", required: true });
-      return { flags: { valueMissing: true }, message: probe.validationMessage };
+      return { flags: { valueMissing: true }, message: this.tr("valueRequired") };
     }
     const min = parseTime(this.min), max = parseTime(this.max);
     const under = min !== null && t < min, over = max !== null && t > max;

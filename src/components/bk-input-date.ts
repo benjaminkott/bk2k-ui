@@ -167,7 +167,7 @@ export class BkInputDate extends DateField {
     const flags: ValidityStateFlags = {};
     for (const key of ["valueMissing", "rangeUnderflow", "rangeOverflow"] as const) if (probe.validity[key]) flags[key] = true;
     const message = flags.rangeUnderflow ? this.tr("dateUnderflow", { date: this.longDate(probe.min) })
-      : flags.rangeOverflow ? this.tr("dateOverflow", { date: this.longDate(probe.max) }) : probe.validationMessage;
+      : flags.rangeOverflow ? this.tr("dateOverflow", { date: this.longDate(probe.max) }) : flags.valueMissing ? this.tr("valueRequired") : "";
     return { flags, message };
   }
 

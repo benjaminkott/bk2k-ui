@@ -89,3 +89,26 @@ describe("bk-switch track boundary", () => {
     }
   });
 });
+
+describe("input event", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("the host has the new state in input, as in change (switch and checkbox)", async () => {
+    const host = await mount(`<bk-switch>Option</bk-switch><bk-checkbox indeterminate>Option</bk-checkbox>`);
+    for (const el of [host.querySelector("bk-switch")!, host.querySelector("bk-checkbox")!]) {
+      const log: string[] = [];
+      el.addEventListener("input", () => log.push(`input:${el.checked}`));
+      el.addEventListener("change", () => log.push(`change:${el.checked}`));
+      el.shadowRoot!.querySelector("input")!.click();
+      el.shadowRoot!.querySelector("input")!.click();
+      expect(log).toEqual(["input:true", "change:true", "input:false", "change:false"]);
+    }
+  });
+
+  it("a required checkbox says in the language of the element what is missing", async () => {
+    const host = await mount(`<div lang="de"><bk-checkbox required>Terms</bk-checkbox></div>`);
+    const el = host.querySelector("bk-checkbox")!;
+    expect(el.validity.valueMissing).toBe(true);
+    expect(el.validationMessage).toBe("Wählen Sie diese Option, um fortzufahren.");
+  });
+});
