@@ -36,7 +36,9 @@ export class BkCluster extends LitElement {
 
   static styles = css`
     /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. inherit = as if it weren't there. */
-    :host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-cluster-gap, var(--bk-space-cluster)); min-width: 0; text-align: inherit !important; }
+    :host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-cluster-gap, var(--bk-space-cluster)); min-width: 0;
+      /* A centred band (bk-page-section align="center") sets it for the rows in it. */
+      justify-content: var(--_bk-page-section-justify, normal); text-align: inherit !important; }
     :host([hidden]) { display: none; }
     :host([nowrap]) { flex-wrap: nowrap; }
     /* One line, and one part gives way: the text that can be cut (truncate) takes the whole loss, the rest keeps its

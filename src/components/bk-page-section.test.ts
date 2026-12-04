@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-page-hero.js";
 import "./bk-page-section.js";
+import "./bk-button.js";
+import "./bk-cluster.js";
+import "./bk-text.js";
 import type { BkPageSection } from "./bk-page-section.js";
 import { applyPalette } from "../palettes.js";
 import { contrast, parseColor, type Rgba } from "../internal/color/oklch.js";
@@ -284,5 +287,53 @@ describe("bk-page-section", () => {
     expect(nav().left).toBeGreaterThanOrEqual(text().right);
     host.style.width = "500px";
     expect(nav().bottom).toBeLessThanOrEqual(text().top);
+  });
+  describe("align", () => {
+    const buttons = Array.from({ length: 9 }, (_, i) => `<bk-button>Category ${i}</bk-button>`).join("");
+    const markup = (attrs = "", dir = "") => `<div ${dir ? `dir="${dir}"` : ""}><bk-page-section ${attrs} width="narrow" heading="Title" description="Intro"><bk-text>Short text</bk-text><bk-cluster>${buttons}</bk-cluster></bk-page-section></div>`;
+    const rows = (host: Element) => {
+      const kids = [...host.querySelectorAll("bk-cluster > bk-button")].map((b) => b.getBoundingClientRect());
+      const map = new Map<number, DOMRect[]>();
+      for (const r of kids) map.set(Math.round(r.top), [...(map.get(Math.round(r.top)) ?? []), r]);
+      return [...map.values()];
+    };
+
+    it("defaults to start: the rows start at the edge", async () => {
+      const host = await mount(markup());
+      const s = host.querySelector("bk-page-section")!;
+      expect(s.align).toBe("start");
+      expect(getComputedStyle(host.querySelector("bk-cluster")!).justifyContent).toBe("normal");
+      const rs = rows(host);
+      expect(rs.length).toBeGreaterThan(1);
+      const edge = host.querySelector("bk-cluster")!.getBoundingClientRect().left;
+      expect(Math.abs(rs[0][0].left - edge)).toBeLessThanOrEqual(1);
+    });
+
+    it("centres the text and every wrapped row of a cluster within 1px", async () => {
+      const host = await mount(markup(`align="center"`));
+      const cluster = host.querySelector("bk-cluster")!.getBoundingClientRect();
+      const mid = cluster.left + cluster.width / 2;
+      const rs = rows(host);
+      expect(rs.length).toBeGreaterThan(1);
+      for (const row of rs) {
+        const left = Math.min(...row.map((r) => r.left)), right = Math.max(...row.map((r) => r.right));
+        expect(Math.abs((left + right) / 2 - mid)).toBeLessThanOrEqual(1);
+      }
+      const s = host.querySelector("bk-page-section")!;
+      expect(getComputedStyle(s).textAlign).toBe("center");
+      expect(getComputedStyle(host.querySelector("bk-text")!).textAlign).toBe("center");
+      const heading = s.shadowRoot!.querySelector(".heading")!.getBoundingClientRect();
+      expect(Math.abs(heading.left + heading.width / 2 - 800)).toBeLessThanOrEqual(1);
+    });
+
+    it("centres right to left too", async () => {
+      const host = await mount(markup(`align="center"`, "rtl"));
+      const cluster = host.querySelector("bk-cluster")!.getBoundingClientRect();
+      const mid = cluster.left + cluster.width / 2;
+      for (const row of rows(host)) {
+        const left = Math.min(...row.map((r) => r.left)), right = Math.max(...row.map((r) => r.right));
+        expect(Math.abs((left + right) / 2 - mid)).toBeLessThanOrEqual(1);
+      }
+    });
   });
 });

@@ -5,6 +5,7 @@ import "./bk-grid.js";
 import "./bk-link.js";
 import "./bk-breadcrumbs.js";
 import "./bk-button.js";
+import "./bk-cluster.js";
 import "./bk-nav-toc.js";
 import "./bk-prose.js";
 import "./bk-page-hero.js";
@@ -14,7 +15,7 @@ import "./bk-tabs-item.js";
 import "./bk-tabs.js";
 import "./bk-text.js";
 
-type Args = { width: string; size: string; layer: string; band: string; variant?: string; asidePosition?: string; sticky: boolean; heading: string; description: string; level: number };
+type Args = { align?: string; width: string; size: string; layer: string; band: string; variant?: string; asidePosition?: string; sticky: boolean; heading: string; description: string; level: number };
 
 const meta = {
   title: "Page/Section",
@@ -23,6 +24,8 @@ const meta = {
   argTypes: {
     width: { control: "inline-radio", options: ["narrow", "default", "wide", "full"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    // align acts in the Centred story.
+    align: { control: false },
     layer: { control: "inline-radio", options: ["", "base", "sunken", "raised"] },
     level: { control: "inline-radio", options: [1, 2] },
     band: { control: "inline-radio", options: ["", "ink", "canvas", "accent", "accent-2", "accent-3"] },
@@ -71,6 +74,21 @@ export const Head: Story = {
     <bk-page-section layer="sunken" heading="Built for the day it matters.">
       <bk-text slot="eyebrow" variant="eyebrow" tone="accent">Q3 2026</bk-text>
       <div class="demo-box">Content</div>
+    </bk-page-section>`,
+};
+
+/**
+ * `align="center"` centres the band: the head, the text, and every wrapped row of a `bk-cluster`. Use it for a row of
+ * category links or buttons below a hero, or an introduction under a centred heading.
+ */
+export const Centred: Story = {
+  name: "Centred",
+  argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false }, size: { control: false } },
+  render: () => html`<bk-page-section align="center" width="narrow" heading="Find the model you need" description="Browse the categories or start from a template.">
+      <bk-stack>
+        <bk-text>Every model has a preview, a list of parameters and a print profile.</bk-text>
+        <bk-cluster>${["Home", "Garden", "Workshop", "Kitchen", "Office", "Toys", "Travel", "Electronics"].map((n) => html`<bk-button variant="outline">${n}</bk-button>`)}</bk-cluster>
+      </bk-stack>
     </bk-page-section>`,
 };
 

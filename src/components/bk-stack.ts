@@ -21,7 +21,7 @@ export class BkStack extends LitElement {
 
   static styles = css`
     /* The align attribute is also a legacy HTML presentational hint that aligns text; only !important beats it. inherit = as if it weren't there. */
-    :host { display: flex; flex-direction: column; gap: var(--bk-stack-gap, var(--bk-space-flow)); min-width: 0; text-align: inherit !important; }
+    :host { display: flex; flex-direction: column; gap: var(--bk-stack-gap, var(--bk-space-flow)); min-width: 0; text-align: inherit !important; align-items: var(--_bk-page-section-items, normal); }
     :host([hidden]) { display: none; }
     :host([align="start"]) { align-items: flex-start; }
     :host([align="center"]) { align-items: center; }

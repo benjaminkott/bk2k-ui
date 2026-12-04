@@ -96,6 +96,17 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * .tool { --bk-page-section-aside-outset: 0px; }
  * ```
  *
+ * `align="center"` centres the band: the head (eyebrow, heading, description, actions) and the content. Text is
+ * centred, every wrapped row of a `bk-cluster` is centred, and the items of a `bk-stack` are centred. A block that
+ * is not in a stack (a table, a grid of cards) keeps the full width. Use it for a row of category links or buttons
+ * below a hero, or an introduction under a centred heading. The default is `start`.
+ *
+ * ```html
+ * <bk-page-section align="center" heading="Find your model">
+ *   <bk-cluster><bk-button>Home</bk-button><bk-button>Garden</bk-button></bk-cluster>
+ * </bk-page-section>
+ * ```
+ *
  * @slot - The content, in the section's width.
  * @slot breadcrumbs - The trail of the page (`<bk-breadcrumbs>`), at the top, in the page width.
  * @slot aside - Content beside the content, at the start or at the end (`aside-position`); it sticks while the page scrolls.
@@ -151,6 +162,7 @@ export class BkPageSection extends LitElement {
     variant: { reflect: true, useDefault: true },
     sticky: { type: Boolean, reflect: true },
     size: { reflect: true, useDefault: true },
+    align: { reflect: true, useDefault: true },
     asidePosition: { attribute: "aside-position", reflect: true, useDefault: true },
     heading: {},
     level: { type: Number, reflect: true, useDefault: true },
@@ -169,6 +181,8 @@ export class BkPageSection extends LitElement {
   declare sticky: boolean;
   /** Space above and below the content: `sm` (a short band), `md` (default, the section space), `lg`. */
   declare size: PageSectionSize;
+  /** Alignment of the head and the content: `start` (default) or `center`. */
+  declare align: "start" | "center";
   /** Side of the aside: `start` (default) or `end`. Where both do not fit, the aside goes above the content. */
   declare asidePosition: "start" | "end";
   /** Plain-text heading of the head (the `heading` slot takes rich inline content instead). */
@@ -186,6 +200,7 @@ export class BkPageSection extends LitElement {
     this.variant = "solid";
     this.sticky = false;
     this.size = "md";
+    this.align = "start";
     this.asidePosition = "start";
     this.heading = "";
     this.level = 2;
@@ -306,6 +321,11 @@ export class BkPageSection extends LitElement {
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
     /* A rule under a heading that ends the titles: the actions end on the heading, not on the rule. */
     .head:has(> .titles > .description[hidden]) > .actions { margin-block-end: var(--_bk-heading-rule-pad); }
+    /* Centred: the head and the content centre. The private variables reach the layout primitives in the content. */
+    :host([align="center"]) { text-align: center; --_bk-page-section-justify: center; --_bk-page-section-items: center; }
+    :host([align="center"]) .head { flex-direction: column; align-items: center; justify-content: center; }
+    :host([align="center"]) .titles { justify-items: center; }
+    :host([align="center"]) .actions { justify-content: center; }
     @media (forced-colors: active) { :host { border-color: CanvasText; } }
   `];
 
