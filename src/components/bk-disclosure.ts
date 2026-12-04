@@ -69,8 +69,8 @@ export class BkDisclosure extends LitElement {
   static properties = {
     label: {},
     open: { type: Boolean, reflect: true },
-    variant: { reflect: true },
-    size: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
     faint: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
   };

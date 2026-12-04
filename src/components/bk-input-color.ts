@@ -86,7 +86,7 @@ export class BkInputColor extends TextField {
   static properties = {
     ...TextField.properties,
     value: {},
-    format: { reflect: true },
+    format: { reflect: true, useDefault: true },
     formats: {},
     alpha: { type: Boolean, reflect: true },
     swatches: { attribute: false },

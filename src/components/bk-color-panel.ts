@@ -184,7 +184,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
 export class BkColorPanel extends LitElement {
   static properties = {
     value: {},
-    format: { reflect: true },
+    format: { reflect: true, useDefault: true },
     formats: {},
     alpha: { type: Boolean, reflect: true },
     swatches: { attribute: false },

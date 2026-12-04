@@ -1,0 +1,70 @@
+import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { DEMO_BRACKET, DEMO_KNOB, DEMO_MODELS, DEMO_NUT } from "../stories/models.js";
+import "./bk-model-viewer.js";
+import "./model-viewer-three.js";
+import "./bk-button.js";
+import "./bk-grid.js";
+import "./bk-stack.js";
+import "./bk-text.js";
+
+type Args = { label: string; color?: string; src?: string; type?: string; index?: number };
+
+const meta = {
+  title: "Display/Model Viewer",
+  component: "bk-model-viewer",
+  parameters: { width: "lg" },
+  args: { label: "Angle bracket" },
+  argTypes: {
+    color: { control: "color" },
+    // The demo models are data URLs without an extension: the viewer reads them as STL.
+    src: { control: false }, type: { control: false }, index: { control: false },
+  },
+  render: (a) => html`<bk-model-viewer src=${DEMO_BRACKET} label=${a.label} color=${ifDefined(a.color || undefined)}></bk-model-viewer>`,
+} satisfies Meta<Args>;
+export default meta;
+type Story = StoryObj<Args>;
+
+/** One model on the bed. Drag to turn it, scroll to zoom, or focus the view and use the arrow keys, Plus, Minus and Home. */
+export const Playground: Story = {};
+
+/** `color` gives the part its own colour, for example the colour of a filament. Without it the part takes `--bk-model-viewer-part-color`. */
+export const Colours: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid min="240px">
+    <bk-model-viewer src=${DEMO_KNOB} label="Knob"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_KNOB} label="Knob in orange" color="oklch(0.7 0.15 55)"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_NUT} label="Hex nut in blue" color="oklch(0.6 0.12 250)"></bk-model-viewer>
+  </bk-grid>`,
+};
+
+/**
+ * `items` holds several models. The buttons, and Page Up and Page Down in the view, step through them. The
+ * status line shows the position and the name. The viewer fires `change`: the app keeps its address in sync.
+ */
+export const Items: Story = {
+  render: () => html`<bk-model-viewer .items=${DEMO_MODELS}></bk-model-viewer>`,
+};
+
+/**
+ * The `details` slot stands beside the view: the parameters or the description of the model. In a viewer
+ * narrower than `--bk-model-viewer-stack-below` it stands under the view.
+ */
+export const Details: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-model-viewer .items=${DEMO_MODELS}>
+    <bk-stack slot="details">
+      <bk-text variant="h3" level="2">Angle bracket</bk-text>
+      <bk-text>A bracket for a shelf. It holds a board of up to 24 mm and takes two screws of 4 mm.</bk-text>
+      <bk-text variant="small" muted>40 × 24 × 32 mm · PLA · 18 g</bk-text>
+      <bk-button variant="solid" tone="accent" icon="download">Download STL</bk-button>
+    </bk-stack>
+  </bk-model-viewer>`,
+};
+
+/** A model that cannot load shows a message and a button that loads it again. */
+export const LoadError: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-model-viewer src="/missing-model.stl" label="Missing model"></bk-model-viewer>`,
+};

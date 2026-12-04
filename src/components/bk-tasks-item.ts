@@ -86,7 +86,7 @@ export class BkTasksItem extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
-    state: { reflect: true },
+    state: { reflect: true, useDefault: true },
     heading: {},
     description: {},
     level: { type: Number },

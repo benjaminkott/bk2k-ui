@@ -92,7 +92,7 @@ export class BkListboxTransfer extends FormControl {
     label: {},
     hint: {},
     error: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     reorder: { type: Boolean, reflect: true },
     filter: { type: Boolean, reflect: true },
     availableLabel: { attribute: "available-label" },

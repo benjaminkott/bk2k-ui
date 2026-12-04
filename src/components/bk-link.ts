@@ -2,7 +2,10 @@ import { LitElement, css, html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { controlsList, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { base } from "../internal/styles.js";
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /**
  * A text link: a real `<a>` in the text's size, for a link at the end of a row ("Open in the editor")
@@ -42,6 +45,7 @@ import { base } from "../internal/styles.js";
  * @cssprop --bk-link-underline-offset - Space between the text and its underline (default 0.15em).
  * @cssprop --bk-link-radius - Corner radius of the focus ring (default --bk-radius-sm).
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-link
  * @a11y A native `<a>`: it keeps the keyboard and the context menu of a link. A link that opens a popup takes `aria-haspopup`, `aria-expanded` and `aria-controls` through `setTriggerAria()`.
  */
@@ -50,7 +54,7 @@ export class BkLink extends LitElement implements AriaForwarding {
 
   static properties = {
     href: {},
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     target: {},
     rel: {},
     download: {},
@@ -72,6 +76,8 @@ export class BkLink extends LitElement implements AriaForwarding {
 
   private forwarded: { haspopup: string | null; expanded: boolean | null; controls?: Element | readonly Element[] | null; description: string | null } =
     { haspopup: null, expanded: null, description: null };
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -123,7 +129,7 @@ export class BkLink extends LitElement implements AriaForwarding {
 
   render() {
     const f = this.forwarded;
-    return html`<a part="link" href=${ifDefined(this.href)} target=${ifDefined(this.target)}
+    return html`<a part="link" href=${ifDefined(this.links.href(this.href))} @click=${this.links.click} target=${ifDefined(this.target)}
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
       download=${ifDefined(this.download)} aria-haspopup=${ifDefined(f.haspopup ?? undefined)}
       aria-expanded=${ifDefined(f.expanded === null ? undefined : String(f.expanded))}

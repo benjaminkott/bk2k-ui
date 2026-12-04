@@ -79,7 +79,7 @@ export abstract class TextField extends FormControl {
     hint: {},
     error: {},
     icon: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     prefixText: { attribute: "prefix" },
     suffixText: { attribute: "suffix" },
     clearable: { type: Boolean, reflect: true },

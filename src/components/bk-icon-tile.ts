@@ -34,10 +34,10 @@ export type IconTileTone = "neutral" | "accent" | "info" | "success" | "warning"
 export class BkIconTile extends LitElement {
   static properties = {
     icon: {},
-    tone: { reflect: true },
+    tone: { reflect: true, useDefault: true },
     hue: { reflect: true },
-    variant: { reflect: true },
-    size: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
     label: {},
   };
 
@@ -76,7 +76,7 @@ export class BkIconTile extends LitElement {
     :host([size="sm"]) { --_bk-icon-tile-s: var(--bk-icon-tile-size, var(--bk-control-sm)); --_bk-icon-tile-i: var(--bk-icon-tile-icon-size, var(--bk-icon-sm)); }
     :host([size="lg"]) { --_bk-icon-tile-s: var(--bk-icon-tile-size, var(--bk-control-lg)); --_bk-icon-tile-i: var(--bk-icon-tile-icon-size, var(--bk-icon-lg)); }
     :host([variant="solid"]) { background: var(--bk-icon-tile-bg, var(--_bk-icon-tile-fill, var(--_bk-icon-tile-solid))); color: var(--bk-icon-tile-fg, var(--_bk-icon-tile-on)); }
-    :host([tone="neutral"]) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-surface-3); --_bk-icon-tile-text: var(--bk-text-muted); --_bk-icon-tile-solid: var(--bk-neutral-solid); --_bk-icon-tile-on: var(--bk-on-neutral); }
+    :host(:is([tone="neutral"], :not([tone]))) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-surface-3); --_bk-icon-tile-text: var(--bk-text-muted); --_bk-icon-tile-solid: var(--bk-neutral-solid); --_bk-icon-tile-on: var(--bk-on-neutral); }
     :host([tone="info"]) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-info-soft); --_bk-icon-tile-text: var(--bk-info-text); --_bk-icon-tile-solid: var(--bk-info-solid); --_bk-icon-tile-on: var(--bk-on-info); }
     :host([tone="success"]) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-success-soft); --_bk-icon-tile-text: var(--bk-success-text); --_bk-icon-tile-solid: var(--bk-success-solid); --_bk-icon-tile-on: var(--bk-on-success); }
     :host([tone="warning"]) { --_bk-icon-tile-fill: initial; --_bk-icon-tile-soft: var(--bk-warning-soft); --_bk-icon-tile-text: var(--bk-warning-text); --_bk-icon-tile-solid: var(--bk-warning-solid); --_bk-icon-tile-on: var(--bk-on-warning); }

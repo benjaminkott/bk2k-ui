@@ -54,7 +54,7 @@ import "../icons/set/close.js";
  */
 export class BkActionBar extends LitElement {
   static properties = {
-    count: { type: Number, reflect: true },
+    count: { type: Number, reflect: true, useDefault: true },
     clearLabel: { attribute: "clear-label" },
     label: {},
   };

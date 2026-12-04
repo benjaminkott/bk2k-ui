@@ -18,7 +18,7 @@ export class BkCalendarEvent extends LitElement {
   static properties = {
     start: {},
     end: {},
-    tone: { reflect: true },
+    tone: { reflect: true, useDefault: true },
     disabled: { type: Boolean, reflect: true },
   };
 

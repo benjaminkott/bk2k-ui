@@ -34,9 +34,9 @@ const QUIET = 4;
 export class BkQrCode extends LitElement {
   static properties = {
     value: {},
-    errorCorrection: { attribute: "error-correction", reflect: true },
+    errorCorrection: { attribute: "error-correction", reflect: true, useDefault: true },
     label: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     invalid: { type: Boolean, reflect: true },
   };
 

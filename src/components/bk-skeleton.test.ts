@@ -29,7 +29,7 @@ describe("bk-skeleton", () => {
   it("one line is full width", async () => {
     const el = await mount(`<bk-skeleton></bk-skeleton>`);
     expect(lines(el)).toHaveLength(1);
-    expect(el.getAttribute("variant")).toBe("text");
+    expect([(el as HTMLElement & { variant: string }).variant, el.hasAttribute("variant")]).toEqual(["text", false]);
   });
 
   it("is hidden from assistive tech", async () => {

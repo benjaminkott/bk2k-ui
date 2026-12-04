@@ -97,6 +97,31 @@ describe("bk-page-section", () => {
     expect(nav.bottom).toBeGreaterThan(p.top);
   });
 
+  it("with an aside outset of 0px, the aside and the content share the width and line up with a band of the same width", async () => {
+    const vars = "--bk-width-wide: 1000px; --bk-width-narrow: 400px; --bk-page-section-aside-width: 200px; --bk-page-section-aside-gap: 40px";
+    const host = await mount(`<div style="${vars}"><bk-page-section width="wide" heading="Plain"><p id="plain">Plain</p></bk-page-section>
+      <bk-page-section width="wide" heading="Tool" style="--bk-page-section-aside-outset: 0px"><nav slot="aside">Inputs</nav><p id="tool" style="height: 2000px">Results</p></bk-page-section>
+      <bk-page-section width="wide" heading="Default"><nav slot="aside">Inputs</nav><p id="def">Results</p></bk-page-section></div>`);
+    const [plain, tool, def] = [...host.querySelectorAll<BkPageSection>("bk-page-section")];
+    await new Promise((r) => setTimeout(r, 0));
+    for (const el of [plain, tool, def]) await el.updateComplete;
+    const box = (sel: string) => host.querySelector(sel)!.getBoundingClientRect();
+    const heading = (el: Element) => el.shadowRoot!.querySelector("[part='heading']")!.getBoundingClientRect();
+    const p = box("#plain"), toolText = box("#tool"), aside = tool.querySelector("nav")!.getBoundingClientRect();
+    expect(Math.abs(heading(tool).left - heading(plain).left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(aside.left - p.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(toolText.right - p.right)).toBeLessThanOrEqual(1);
+    expect(Math.round(aside.width)).toBe(200);
+    expect(Math.round(toolText.width)).toBe(1000 - 200 - 40);
+    expect(getComputedStyle(tool.shadowRoot!.querySelector("slot[name='aside']")!).position).toBe("sticky");
+    // Default: the content keeps the width, and the box grows by the aside and the gap.
+    expect(Math.round(box("#def").width)).toBe(1000);
+    expect(Math.round(inner(def).width - inner(plain).width)).toBe(240);
+    // Where both do not fit, the aside goes above the content.
+    host.style.width = "600px";
+    expect(tool.querySelector("nav")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(box("#tool").top);
+  });
+
   it("does not join a hidden section before it: the first band of the view that shows keeps its space", async () => {
     const host = await mount(`<bk-page-section id="a" hidden><p>View A</p></bk-page-section><bk-page-section id="b"><p>View B</p></bk-page-section>`);
     const b = host.querySelector<BkPageSection>("#b")!;

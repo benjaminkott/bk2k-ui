@@ -25,8 +25,8 @@ export abstract class ToggleControl extends FormControl {
     value: {},
     label: {},
     description: {},
-    size: { reflect: true },
-    labelPosition: { attribute: "label-position", reflect: true },
+    size: { reflect: true, useDefault: true },
+    labelPosition: { attribute: "label-position", reflect: true, useDefault: true },
     variant: { reflect: true },
   };
 

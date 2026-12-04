@@ -67,7 +67,7 @@ export class BkListboxSearch extends FormControl {
     label: {},
     options: { attribute: false },
     values: { attribute: false },
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     pinSelected: { type: Boolean, reflect: true, attribute: "pin-selected" },
     placeholder: {},
     resetLabel: { attribute: "reset-label" },

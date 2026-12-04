@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+import { html } from "lit";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-listbox.js";
@@ -309,5 +310,41 @@ describe("bk-listbox activeValue", () => {
     el.blur();
     await el.updateComplete;
     expect(el.activeValue).toBeUndefined();
+  });
+
+  it("renderOption draws the label part; the row keeps its role, id, selection and typeahead on the label text", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Font" value="serif">
+      <option value="serif" data-description="Classic">Serif</option><option value="sans">Sans</option><option value="mono">Mono</option>
+    </bk-listbox>`);
+    el.renderOption = (o, label) => html`<span class="face" data-font=${o.value}>${label}</span>`;
+    await el.updateComplete;
+    const rows = options(el);
+    expect(rows.map((r) => r.querySelector(".label .face")?.getAttribute("data-font"))).toEqual(["serif", "sans", "mono"]);
+    expect(rows[0].querySelector(".label")!.textContent!.trim()).toBe("Serif");
+    expect(rows[0].getAttribute("role")).toBe("option");
+    expect(rows[0].getAttribute("aria-selected")).toBe("true");
+    expect(rows[0].querySelector(".description")!.textContent).toBe("Classic");
+    expect(rows[0].querySelector(".check")).not.toBeNull();
+    el.focus();
+    await el.updateComplete;
+    await press(el, "m");
+    expect(active(el)).toBe("Mono");
+    expect(list(el).getAttribute("aria-activedescendant")).toBe(options(el)[2].id);
+    await press(el, "{Enter}");
+    expect(el.value).toBe("mono");
+    expect(options(el)[2].getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("renderOption draws the rows of a long list too, and not the select-all row", async () => {
+    const el = await mount<BkListbox>(`<bk-listbox label="Many" multiple select-all></bk-listbox>`);
+    el.options = Array.from({ length: 500 }, (_, i) => ({ value: `f${i}`, label: `Font ${i}` }));
+    el.renderOption = (_option, label) => html`<b class="face">${label}</b>`;
+    await el.updateComplete;
+    await frames(2);
+    const rows = options(el);
+    expect(rows.length).toBeLessThan(100);
+    expect(rows[0].querySelector(".face")).toBeNull(); // "Select all"
+    expect(rows[1].querySelector(".face")!.textContent).toBe("Font 0");
+    expect(rows[1].getAttribute("aria-posinset")).toBe("1");
   });
 });

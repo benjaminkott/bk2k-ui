@@ -72,7 +72,7 @@ function onVisibility() {
 export class BkTimeRelative extends LitElement {
   static properties = {
     datetime: {},
-    format: { reflect: true },
+    format: { reflect: true, useDefault: true },
     numeric: {},
     timeZone: { attribute: "time-zone" },
   };

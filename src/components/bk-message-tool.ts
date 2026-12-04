@@ -91,9 +91,9 @@ export class BkMessageTool extends LitElement {
 
   static properties = {
     name: {},
-    state: { reflect: true },
+    state: { reflect: true, useDefault: true },
     open: { type: Boolean, reflect: true },
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     stateText: { attribute: "state-text" },
     inputLabel: { attribute: "input-label" },
     outputLabel: { attribute: "output-label" },
@@ -147,7 +147,7 @@ export class BkMessageTool extends LitElement {
       margin-inline: calc(-1 * var(--bk-message-tool-padding-inline, var(--bk-space-1)));
     }
     :host([state="running"]) { --_bk-tool-icon: var(--bk-accent-text); }
-    :host([state="done"]) { --_bk-tool-icon: var(--bk-message-tool-done-fg, var(--bk-success-text)); }
+    :host(:is([state="done"], :not([state]))) { --_bk-tool-icon: var(--bk-message-tool-done-fg, var(--bk-success-text)); }
     :host([state="error"]) { --_bk-tool-icon: var(--bk-message-tool-error-fg, var(--bk-danger-text)); }
     :host([state="waiting"]) { --_bk-tool-icon: var(--bk-message-tool-waiting-fg, var(--bk-attention-text)); }
     :host([state="pending"]), :host([state="denied"]) { --_bk-tool-icon: var(--bk-message-tool-muted-fg, var(--bk-text-muted)); }
@@ -204,11 +204,8 @@ export class BkMessageTool extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("state") && this.state === "error") this.open = true;
-  }
-
-  protected updated(changed: PropertyValues<this>) {
     // The first state is part of the message; later changes are news.
-    if (changed.has("state") && changed.get("state") !== undefined) {
+    if (changed.has("state") && this.hasUpdated) {
       announce(`${this.name}: ${this.statusText}`, { assertive: this.state === "error" });
     }
   }

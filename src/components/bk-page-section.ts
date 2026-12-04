@@ -76,16 +76,24 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * colour of the page (`--bk-app-bg`; with `layer`, the layer's), a line below and less space above and below.
  *
  * An `aside` stands beside the content and stays in view while the content scrolls past: the
- * parts of an article, filters of a long list. The content keeps the section's width; the aside
- * comes on top of it, at the start (`aside-position="end"`: at the end, for example a table of
- * contents beside a docs article). Where both do not fit side by side, the aside goes above the
- * content and does not stick.
+ * parts of an article, filters of a long list. The aside stands at the start (`aside-position="end"`:
+ * at the end, for example a table of contents beside a docs article). Where both do not fit side by
+ * side, the aside goes above the content and does not stick.
  *
  * ```html
  * <bk-page-section width="narrow">
  *   <bk-nav-toc slot="aside" for="text"></bk-nav-toc>
  *   <bk-prose id="text">…</bk-prose>
  * </bk-page-section>
+ * ```
+ *
+ * By default the content keeps the section's width, and the aside reaches past it. A tool page in a
+ * row of bands keeps the edges of the other bands: `--bk-page-section-aside-outset: 0px` puts the
+ * aside inside the width. The content gets the rest, and the head starts at the same edge as the
+ * other bands.
+ *
+ * ```css
+ * .tool { --bk-page-section-aside-outset: 0px; }
  * ```
  *
  * @slot - The content, in the section's width.
@@ -119,6 +127,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-description-fg - Colour of the lead text (default --bk-text-muted).
  * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
  * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).
+ * @cssprop --bk-page-section-aside-outset - How far the aside reaches past the width of the section (default the width of the aside plus the gap: the content keeps the width; 0px: the aside and the content share the width).
  * @cssprop --bk-page-section-aside-top - Space above the aside while it sticks (default --bk-space-6, below the app shell header).
  * @cssprop --bk-page-section-breadcrumbs-top - Space above the trail (default --bk-space-6).
  * @cssprop --bk-page-section-breadcrumbs-gap - Space between the trail and the content (default --bk-space-8).
@@ -136,15 +145,15 @@ export type PageSectionSize = "sm" | "md" | "lg";
  */
 export class BkPageSection extends LitElement {
   static properties = {
-    width: { reflect: true },
+    width: { reflect: true, useDefault: true },
     layer: { reflect: true },
     band: { reflect: true },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     sticky: { type: Boolean, reflect: true },
-    size: { reflect: true },
-    asidePosition: { attribute: "aside-position", reflect: true },
+    size: { reflect: true, useDefault: true },
+    asidePosition: { attribute: "aside-position", reflect: true, useDefault: true },
     heading: {},
-    level: { type: Number, reflect: true },
+    level: { type: Number, reflect: true, useDefault: true },
     description: {},
   };
 
@@ -268,11 +277,15 @@ export class BkPageSection extends LitElement {
       margin: 0; text-wrap: pretty; color: var(--bk-page-section-description-fg, var(--bk-text-muted));
       font-size: var(--bk-type-lead); line-height: var(--bk-line-height-body);
     }
-    /* With an aside, the box grows by the aside: the content keeps the width of the section. */
+    /*
+     * With an aside, the box grows by the outset. The default outset is the aside and its gap: the content keeps the
+     * width of the section. With an outset of 0 the aside and the content share the width of the section, and the box
+     * lines up with the other bands of the same width.
+     */
     .inner.aside-on {
       --_bk-page-section-aside-w: var(--bk-page-section-aside-width, var(--bk-width-sidebar));
       --_bk-page-section-aside-gap: var(--bk-page-section-aside-gap, var(--bk-space-section));
-      max-width: calc(var(--_bk-page-section-w) + var(--_bk-page-section-aside-w) + var(--_bk-page-section-aside-gap) + 2 * var(--_bk-page-section-pi));
+      max-width: calc(var(--_bk-page-section-w) + var(--bk-page-section-aside-outset, calc(var(--_bk-page-section-aside-w) + var(--_bk-page-section-aside-gap))) + 2 * var(--_bk-page-section-pi));
     }
     .body { display: flex; flex-wrap: wrap; gap: var(--_bk-page-section-aside-gap); }
     /* The column stretches to the height of the content, so the aside in it can stick. A wrapped column is as high as the aside: it does not stick. */
@@ -286,9 +299,10 @@ export class BkPageSection extends LitElement {
     :host([aside-position="end"]) .aside { order: 1; }
     /*
      * The content starts from the narrow width and grows up to the width of the section: beside a sidebar of the app
-     * the aside still fits next to it (and sticks) instead of wrapping above it.
+     * the aside still fits next to it (and sticks) instead of wrapping above it. The content takes all the free room
+     * (a share of 1 in 10^6 for the aside is less than a layout unit), so the aside keeps its width in whole pixels.
      */
-    .main { flex: 999 1 var(--bk-width-narrow); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
+    .main { flex: 1000000 1 var(--bk-width-narrow); min-inline-size: 0; max-inline-size: var(--_bk-page-section-w); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-cluster); }
     /* A rule under a heading that ends the titles: the actions end on the heading, not on the rule. */
     .head:has(> .titles > .description[hidden]) > .actions { margin-block-end: var(--_bk-heading-rule-pad); }

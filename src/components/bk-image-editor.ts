@@ -268,7 +268,7 @@ export class BkImageEditor extends LitElement {
     tools: {},
     label: {},
     edits: { attribute: false },
-    tool: { reflect: true },
+    tool: { reflect: true, useDefault: true },
     target: { state: true },
     holding: { state: true },
     comparing: { state: true },

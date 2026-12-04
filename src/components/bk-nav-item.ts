@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { controlsList, type TriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
@@ -11,6 +12,8 @@ import { localeOf } from "../i18n.js";
 import "../icons/set/description.js";
 import "../icons/set/label.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 type NavHost = HTMLElement & { rail?: boolean; horizontal?: boolean; icon?: string };
 
@@ -100,6 +103,7 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * @csspart count - The count badge.
  * @csspart initial - The first letter of the label that an item without an icon shows in the rail.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-nav-item
  */
 export class BkNavItem extends LitElement {
@@ -160,6 +164,8 @@ export class BkNavItem extends LitElement {
   private declare truncated: boolean;
   private labelEl?: Element;
   private labelSize = resizeObserver(() => this.measure());
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -334,9 +340,15 @@ export class BkNavItem extends LitElement {
       background: var(--bk-nav-tooltip-count-bg, var(--bk-surface)); color: var(--bk-nav-tooltip-count-fg, var(--bk-text));
     }
     /* Horizontal (tab row): the variant of the nav sets the mark of the current item (an underline by default) */
-    :host([horizontal]) .link { white-space: nowrap; border-radius: var(--_bk-nav-mark-radius, var(--bk-nav-item-radius, var(--bk-row-radius))); }
+    /* A horizontal nav has its own height and padding: an item in a header row is taller and roomier than a row of a
+       vertical nav, and the tokens of the vertical nav (in the drawer) do not change it. */
+    :host([horizontal]) { --_bk-nav-item-h: var(--bk-nav-horizontal-item-height, var(--bk-control-md)); }
+    :host([horizontal]) .link {
+      white-space: nowrap; border-radius: var(--_bk-nav-mark-radius, var(--bk-nav-item-radius, var(--bk-row-radius)));
+      padding: 0 var(--bk-nav-horizontal-item-padding, var(--bk-space-3));
+    }
     :host([horizontal]) .link::before {
-      inset: auto var(--bk-nav-item-padding, var(--bk-row-pad-inline)) calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
+      inset: auto var(--bk-nav-horizontal-item-padding, var(--bk-space-3)) calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
       width: auto; height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); top: auto;
       background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid)); display: var(--_bk-nav-mark-bar, block);
     }
@@ -401,7 +413,7 @@ export class BkNavItem extends LitElement {
       ? html`<button type="button" id="link" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link" ?disabled=${this.disabled}
           aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</button>`
       : html`<a id="link" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link"
-        href=${ifDefined(this.disabled ? undefined : this.href)} target=${ifDefined(this.target)}
+        href=${ifDefined(this.disabled ? undefined : this.links.href(this.href))} @click=${this.links.click} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         role=${ifDefined(this.disabled ? "link" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
         aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</a>`;

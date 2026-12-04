@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { announce } from "../internal/announcer.js";
 import { emit, emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
@@ -14,6 +15,8 @@ import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
 import "../icons/set/delete.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /** Detail of the `select` event: the page the user asks for (1-based). */
 export type PaginationSelectDetail = { page: number };
@@ -91,18 +94,19 @@ const numberFormat = (locale: string) => {
  * @cssprop --bk-pagination-summary-size - Font size of the summary (default --bk-text-sm).
  * @cssprop --bk-pagination-summary-gap - Space between the summary and the buttons (default --bk-space-3).
  * @fires {CustomEvent<PaginationSelectDetail>} select - A page was chosen; `detail.page`. Bubbles, composed, cancelable: `preventDefault()` keeps `page` and stops the link.
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @fires {Event} change - `page` changed by a choice.
  * @a11y A `<nav>` landmark with a name (`label`, else "Pagination"). The current page has `aria-current="page"`. Previous and next stay focusable with `aria-disabled` on the first and the last page. A live region says the new page after a choice.
  */
 export class BkPagination extends LitElement {
   static properties = {
-    page: { type: Number, reflect: true },
+    page: { type: Number, reflect: true, useDefault: true },
     total: { type: Number },
     pageSize: { type: Number, attribute: "page-size" },
     pages: { type: Number },
     siblings: { type: Number },
     href: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     label: {},
     previousLabel: { attribute: "previous-label" },
     nextLabel: { attribute: "next-label" },
@@ -140,6 +144,8 @@ export class BkPagination extends LitElement {
   /** Watches the room of the row and the width that the full form needs. */
   private fit = resizeObserver(() => this.measure());
   private watched: Element[] = [];
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -261,12 +267,13 @@ export class BkPagination extends LitElement {
 
   private control(page: number, cls: string, content: TemplateResult | string, name?: string, current = false) {
     const disabled = page < 1 || page > this.pageCount;
-    const click = (e: MouseEvent) => this.choose(e, page);
+    // The link fires `navigate` after `select`: a cancelled `select` stops the link, and then `navigate` does not fire.
+    const click = (e: MouseEvent) => { this.choose(e, page); if (this.href) this.links.click(e); };
     const ariaCurrent = current ? "page" : undefined;
     if (this.href) {
       return disabled
         ? html`<a part="item" class="item interactive ${cls}" role="link" aria-disabled="true" aria-label=${ifDefined(name)}>${content}</a>`
-        : html`<a part="item" class="item interactive ${cls}" href=${this.url(page)!} aria-current=${ifDefined(ariaCurrent)}
+        : html`<a part="item" class="item interactive ${cls}" href=${this.links.href(this.url(page)!)} aria-current=${ifDefined(ariaCurrent)}
             aria-label=${ifDefined(name)} @click=${click}>${content}</a>`;
     }
     return html`<button part="item" type="button" class="item interactive ${cls}" aria-disabled=${ifDefined(disabled ? "true" : undefined)}

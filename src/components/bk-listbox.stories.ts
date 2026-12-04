@@ -6,6 +6,8 @@ import "./bk-cluster.js";
 import "./bk-listbox.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
+import "./bk-swatch.js";
+import type { ListboxOption } from "./bk-listbox.js";
 
 type Args = { label: string; hint: string; error: string; value: string; multiple: boolean; size: string; required: boolean; disabled: boolean; selectAll?: boolean };
 
@@ -140,6 +142,22 @@ export const LoadMore: Story = {
   name: "Load more",
   render: () => html`<bk-listbox label="Report" style="--bk-listbox-max-height: 240px" @loadmore=${loadMore}
     .options=${Array.from({ length: 30 }, (_, i) => ({ value: `r${i + 1}`, label: `Report ${i + 1}` }))}></bk-listbox>`,
+  parameters: { width: "sm" },
+};
+
+/** 36 colours, one for each 10 degrees of hue. */
+const hues: ListboxOption[] = Array.from({ length: 36 }, (_, i) => ({ value: `oklch(0.65 0.15 ${i * 10})`, label: `Hue ${i * 10}°` }));
+/** The app draws the label part of a row: here a swatch of the colour before the label text. */
+const swatchRow = (o: ListboxOption, label: unknown) => html`<bk-cluster><bk-swatch size="xs" shape="circle" color=${o.value}></bk-swatch><span>${label}</span></bk-cluster>`;
+
+/**
+ * `renderOption` draws the label part of each row, for example each font of a font picker in its own face, or a swatch
+ * before the name of a colour. The row keeps its role, selection mark and keys; typing still matches the label text
+ * (type "Hue 2"). Above 100 options the rows keep a fixed height: the content must fit in it.
+ */
+export const CustomRows: Story = {
+  name: "Custom rows",
+  render: () => html`<bk-listbox label="Colour" value="oklch(0.65 0.15 30)" style="--bk-listbox-max-height: 240px" .options=${hues} .renderOption=${swatchRow}></bk-listbox>`,
   parameters: { width: "sm" },
 };
 

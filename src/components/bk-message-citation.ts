@@ -2,9 +2,12 @@ import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { base } from "../internal/styles.js";
 import { sourceHost } from "./bk-message-source.js";
 import "./bk-tooltip.js";
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /**
  * A citation marker in the text of an answer: a small number that links to its source and shows
@@ -33,6 +36,7 @@ import "./bk-tooltip.js";
  * @cssprop --bk-message-citation-font-size - Text size of the number (default --bk-text-2xs).
  * @cssprop --bk-message-citation-radius - Corner radius of the marker (default --bk-radius-full).
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-message-citation
  * @a11y With `href` the marker is a link, else an `img`. Both have the name "Source {index}: {name}" (i18n `sourceN`). The tooltip of a link shows the heading and the host.
  */
@@ -62,6 +66,8 @@ export class BkMessageCitation extends LitElement {
   declare rel: string | undefined;
 
   private i18n = new LocalizeController(this);
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -95,7 +101,7 @@ export class BkMessageCitation extends LitElement {
     const label = name ? this.i18n.t("sourceN", { index: this.index, name }) : this.i18n.t("sourceIndex", { index: this.index });
     const preview = [this.heading, host].filter(Boolean).join(" · ");
     const marker = this.href
-      ? html`<a class="marker" part="marker" href=${this.href} target=${ifDefined(this.target)} rel=${ifDefined(this.rel)} aria-label=${label}>${this.index}</a>`
+      ? html`<a class="marker" part="marker" href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)} rel=${ifDefined(this.rel)} aria-label=${label}>${this.index}</a>`
       : html`<span class="marker" part="marker" role="img" aria-label=${label}>${this.index}</span>`;
     return this.href && preview ? html`<bk-tooltip content=${preview} placement="top">${marker}</bk-tooltip>` : marker ?? nothing;
   }

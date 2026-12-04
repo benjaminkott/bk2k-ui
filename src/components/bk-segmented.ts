@@ -2,6 +2,7 @@ import { css, html, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { localeOf, translate } from "../i18n.js";
 import { emit } from "../internal/events.js";
+import { navigateClick } from "../internal/link.js";
 import { fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
 import { base, fieldStyles } from "../internal/styles.js";
@@ -75,7 +76,7 @@ export class BkSegmented extends FormControl {
     value: {},
     label: {},
     hint: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     block: { type: Boolean, reflect: true },
     wrap: { type: Boolean, reflect: true },
   };
@@ -326,6 +327,7 @@ export class BkSegmented extends FormControl {
       // Let the browser (or a router) follow the link; a modified click opens elsewhere.
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       this.pick(seg);
+      navigateClick(seg, e);
       return;
     }
     seg.focus();

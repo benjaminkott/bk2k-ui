@@ -7,6 +7,9 @@ import { groupLabel } from "../internal/styles.js";
 import { BkItem } from "./bk-item.js";
 import { BkSortable } from "./bk-sortable.js";
 import { mutationObserver } from "../internal/server.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/grid.js";
+// end of icons
 
 export type { SortableReorderDetail } from "./bk-sortable.js";
 
@@ -145,13 +148,14 @@ export class BkItemGroup extends BkSortable {
   private active: BkItem | null = null;
   private observer = mutationObserver(() => this.syncRows());
 
+  protected override get defaultHandle(): string { return "[slot=handle]"; }
+
   constructor() {
     super();
     this.divided = false;
     this.editing = false;
     this.level = 4;
     this.values = [];
-    this.handle = "[slot=handle]";
     this.addEventListener("keydown", this.onKeydown);
     this.addEventListener("click", this.onRowClick);
     this.addEventListener("focusin", this.onFocusIn);

@@ -427,3 +427,52 @@ describe("bk-tabs find in page", () => {
   });
 });
 
+
+describe("bk-tabs select event", () => {
+  it("fires a cancelable select with value and previous before a click switch, then change", async () => {
+    const el = await mount(basic(`value="a"`));
+    const { tabs } = all(el);
+    const log: string[] = [];
+    let detail: unknown;
+    el.addEventListener("select", (e) => {
+      detail = (e as CustomEvent).detail;
+      expect((e as CustomEvent).cancelable && e.bubbles && e.composed).toBe(true);
+      log.push(`select:${el.value}`);
+    });
+    el.addEventListener("change", () => log.push(`change:${el.value}`));
+    tabs[1].click();
+    await el.updateComplete;
+    expect(detail).toEqual({ value: "b", previous: "a" });
+    expect(log).toEqual(["select:a", "change:b"]);
+  });
+
+  it("keeps the current tab when select is cancelled (click and keys), and fires no change", async () => {
+    const el = await mount(basic(`value="a"`));
+    const { tabs } = all(el);
+    let changes = 0;
+    el.addEventListener("select", (e) => e.preventDefault());
+    el.addEventListener("change", () => changes++);
+    tabs[1].click();
+    await key(el, tabs[0], "ArrowRight");
+    await el.updateComplete;
+    expect(el.value).toBe("a");
+    expect(changes).toBe(0);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+  });
+});
+
+describe("bk-tabs-item dot", () => {
+  it("shows a dot and says it to screen readers, in German too", async () => {
+    const el = await mount(`<bk-tabs label="T"><bk-tabs-item value="a" dot>Inbox</bk-tabs-item><bk-tabs-item value="b">Sent</bk-tabs-item></bk-tabs>`);
+    const [a, b] = all(el).tabs;
+    expect(a.shadowRoot!.querySelector(".dot")).not.toBeNull();
+    expect(a.shadowRoot!.querySelector(".sr-only")!.textContent).toBe("New activity");
+    expect(b.shadowRoot!.querySelector(".dot")).toBeNull();
+    a.dotLabel = "Unread";
+    await a.updateComplete;
+    expect(a.shadowRoot!.querySelector(".sr-only")!.textContent).toBe("Unread");
+    a.dot = false;
+    await a.updateComplete;
+    expect(a.shadowRoot!.querySelector(".dot")).toBeNull();
+  });
+});

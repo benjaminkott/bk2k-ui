@@ -35,7 +35,7 @@ presets and five complete example apps.
 A release is a tag of this repository that carries the build:
 
 ```bash
-npm install lit github:benjaminkott/bk2k-ui#v0.3.0
+npm install lit git+https://github.com/benjaminkott/bk2k-ui.git#v0.6.4
 ```
 
 npm 12 and later refuse git packages by default. Allow them for the dependencies of the app in

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
 import { SlotController } from "../internal/slots.js";
 import { base } from "../internal/styles.js";
@@ -8,6 +9,8 @@ import "./bk-icon.js";
 import "../icons/set/arrow-back.js";
 import "../icons/set/arrow-forward.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /**
  * The way on from a page that is read in order: a link to the page before and a link to the page after.
@@ -42,6 +45,7 @@ import "../icons/set/arrow-forward.js";
  * @cssprop --bk-page-pager-radius - Corner radius of the focus ring (default --bk-radius-sm).
  *
  * @a11y A `navigation` landmark named "More pages" (`label`). Each link is named by its direction and the title of its page; the arrow is hidden.
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-page-pager
  */
 export class BkPagePager extends LitElement {
@@ -72,6 +76,7 @@ export class BkPagePager extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
+  private links = new LinkController(this);
 
   static styles = [base, css`
     :host { display: block; }
@@ -116,7 +121,7 @@ export class BkPagePager extends LitElement {
     const word = (kind === "previous" ? this.previousText : this.nextText) || this.i18n.t(kind === "previous" ? "previousPage" : "nextPage");
     const titled = !!label || this.slots.has(kind);
     const arrow = html`<bk-icon class="arrow" name=${kind === "previous" ? "arrow-back" : "arrow-forward"} aria-hidden="true"></bk-icon>`;
-    return html`<a class="${kind} ${titled ? "titled" : ""}" part=${kind} href=${href} rel=${kind === "previous" ? "prev" : "next"}>
+    return html`<a class="${kind} ${titled ? "titled" : ""}" part=${kind} href=${this.links.href(href)} @click=${this.links.click} rel=${kind === "previous" ? "prev" : "next"}>
       <span class="direction" part="direction">${kind === "previous" ? html`${arrow}${word}` : html`${word}${arrow}`}</span>
       <span class="title" part="title" ?hidden=${!titled}><slot name=${kind}>${label}</slot></span>
     </a>`;

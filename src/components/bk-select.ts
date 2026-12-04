@@ -14,6 +14,7 @@ export type { LoadMoreDetail } from "../internal/virtual.js";
 
 /** One option: `value`, `label`, optional `disabled`, `icon`, `description` (second line) and `group`. */
 export type SelectOption = ListboxOption;
+export type { OptionTemplate } from "../internal/options.js";
 
 /**
  * A select with a fully styled dropdown, in every browser.
@@ -37,6 +38,9 @@ export type SelectOption = ListboxOption;
  * `<bk-combobox multiple>`. `select-all` adds a "Select all" row on top of the list: its check
  * shows all, some (a dash, `aria-checked="mixed"`) or none of the enabled options chosen, and it
  * chooses all or none.
+ *
+ * Custom rows: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, as in `<bk-listbox>`.
+ * The row keeps its role, id, marks and keys; typing matches the `label` text. The box shows the label text.
  *
  * Long lists: above 100 options the list renders only the rows in view; the keyboard reaches every
  * option. When the end of the list comes into view, the select fires a cancelable `loadmore`
@@ -108,7 +112,7 @@ export class BkSelect extends ChoiceField {
   static properties = {
     ...ChoiceField.properties,
     collapse: { reflect: true },
-    sheet: { reflect: true },
+    sheet: { reflect: true, useDefault: true },
     selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
     selectAllLabel: { attribute: "select-all-label" },
     fit: { type: Boolean, reflect: true },

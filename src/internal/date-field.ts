@@ -248,7 +248,7 @@ export abstract class DateField extends TextField {
     min: {},
     max: {},
     placeholder: {},
-    sheet: { reflect: true },
+    sheet: { reflect: true, useDefault: true },
     enterKeyHint: { attribute: "enterkeyhint" },
     readonly: { type: Boolean, reflect: true },
     locale: {},

@@ -194,8 +194,10 @@ export const States: Story = {
       <bk-tabs-item value="d" data-state="focus">Focus</bk-tabs-item>
       <bk-tabs-item value="e" disabled>Disabled</bk-tabs-item>
       <bk-tabs-item value="f" removable>Removable</bk-tabs-item>
+      <bk-tabs-item value="g" dot>Dot</bk-tabs-item>
       <bk-tabs-panel value="a">Panel A</bk-tabs-panel><bk-tabs-panel value="b">B</bk-tabs-panel><bk-tabs-panel value="c">C</bk-tabs-panel>
       <bk-tabs-panel value="d">D</bk-tabs-panel><bk-tabs-panel value="e">E</bk-tabs-panel><bk-tabs-panel value="f">F</bk-tabs-panel>
+      <bk-tabs-panel value="g">G</bk-tabs-panel>
     </bk-tabs>
     <bk-tabs value="a" variant="pills" label="Pill states">
       <bk-tabs-item value="a">Selected</bk-tabs-item>

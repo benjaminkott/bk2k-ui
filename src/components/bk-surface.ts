@@ -40,9 +40,9 @@ import { space } from "../internal/space.js";
  */
 export class BkSurface extends LitElement {
   static properties = {
-    layer: { reflect: true },
-    padding: { reflect: true },
-    radius: { reflect: true },
+    layer: { reflect: true, useDefault: true },
+    padding: { reflect: true, useDefault: true },
+    radius: { reflect: true, useDefault: true },
     bordered: { type: Boolean, reflect: true },
     tone: { reflect: true },
     layered: { type: Boolean, reflect: true },
@@ -83,7 +83,9 @@ export class BkSurface extends LitElement {
       border: var(--bk-border-width) solid var(--bk-surface-border, var(--_bk-surface-bd));
       box-shadow: var(--bk-surface-shadow, var(--_bk-surface-sh));
       border-radius: var(--bk-surface-radius, var(--_bk-surface-radius, var(--bk-radius-container, var(--bk-radius-lg))));
-      padding: var(--bk-surface-padding, var(--_bk-surface-pad, var(--bk-space-4)));
+      /* The default padding comes from here, not from the parent: a private variable inherits into a nested surface. */
+      --_bk-surface-pad: var(--bk-space-4);
+      padding: var(--bk-surface-padding, var(--_bk-surface-pad));
     }
     :host([layer="base"]) { --_bk-surface-bg: var(--bk-layer-base-bg); --_bk-surface-bd: transparent; --_bk-surface-sh: none; }
     :host([layer="sunken"]) { --_bk-surface-bg: var(--bk-layer-sunken-bg); --_bk-surface-bd: transparent; --_bk-surface-sh: none; }

@@ -7,15 +7,15 @@ import "./bk-grid.js";
 import "./bk-cluster.js";
 import "./bk-surface.js";
 
-type Args = { name: string; size?: string; label: string; tone?: string; muted: boolean };
+type Args = { name: string; size?: string; label: string; tone?: string; muted: boolean; spin: boolean };
 
 const meta = {
   title: "Display/Icon",
   component: "bk-icon",
-  args: { name: "favorite", label: "", muted: false },
+  args: { name: "favorite", label: "", muted: false, spin: false },
   argTypes: {
     name: { control: "select", options: iconNames() },
-    size: { control: "inline-radio", options: [undefined, "sm", "md", "lg"] },
+    size: { control: "inline-radio", options: [undefined, "xs", "sm", "md", "lg", "xl"] },
     tone: { control: "inline-radio", options: [undefined, "neutral", "accent", "info", "success", "warning", "danger", "attention"] },
   },
   parameters: {
@@ -25,7 +25,7 @@ const meta = {
       },
     },
   },
-  render: (a) => html`<bk-icon name=${a.name} size=${ifDefined(a.size || undefined)} label=${a.label} tone=${ifDefined(a.tone || undefined)} ?muted=${a.muted} class="demo-icon-xl"></bk-icon>`,
+  render: (a) => html`<bk-icon name=${a.name} size=${ifDefined(a.size || undefined)} label=${a.label} tone=${ifDefined(a.tone || undefined)} ?muted=${a.muted} ?spin=${a.spin} class="demo-icon-xl"></bk-icon>`,
 } satisfies Meta<Args>;
 export default meta;
 
@@ -37,6 +37,21 @@ export const Tones: StoryObj<Args> = {
     <bk-icon name="favorite" size="lg" label="No tone"></bk-icon>
     <bk-icon name="favorite" size="lg" muted label="Muted"></bk-icon>
     ${(["neutral", "accent", "info", "success", "warning", "danger", "attention"] as const).map((t) => html`<bk-icon name="favorite" size="lg" tone=${t} label=${t}></bk-icon>`)}
+  </bk-cluster>`,
+};
+
+/** The size presets: `xs`, `sm`, `md`, `lg` and `xl`. Without `size` the icon follows the font size. */
+export const Sizes: StoryObj<Args> = {
+  render: () => html`<bk-cluster>
+    ${(["xs", "sm", "md", "lg", "xl"] as const).map((s) => html`<bk-icon name="favorite" size=${s} label=${s}></bk-icon>`)}
+  </bk-cluster>`,
+};
+
+/** `spin` rotates the icon for a busy state. With reduced motion it stands still. */
+export const Spinning: StoryObj<Args> = {
+  render: () => html`<bk-cluster>
+    <bk-icon name="progress-activity" size="lg" spin label="Loading"></bk-icon>
+    <bk-icon name="sync" size="lg" spin tone="accent" label="Syncing"></bk-icon>
   </bk-cluster>`,
 };
 

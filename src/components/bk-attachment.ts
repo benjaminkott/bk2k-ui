@@ -74,7 +74,7 @@ export class BkAttachment extends LitElement {
   static properties = {
     name: {},
     src: {},
-    state: { reflect: true },
+    state: { reflect: true, useDefault: true },
     error: {},
     progress: { type: Number },
     retryable: { type: Boolean, reflect: true },

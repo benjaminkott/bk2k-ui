@@ -12,6 +12,8 @@ import "./bk-split.js";
 import "./bk-panel.js";
 import "./bk-pane.js";
 import "./bk-page-header.js";
+import "./bk-nav-group.js";
+import "./bk-nav-divider.js";
 import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavItem } from "./bk-nav-item.js";
@@ -1018,5 +1020,120 @@ describe("bk-shell-app header search, snap title, transitions and safe areas", (
     expect(parseFloat(getComputedStyle($(s, ".header")).paddingTop)).toBe(20);
     const bar = $(s, ".statusbar");
     expect(parseFloat(getComputedStyle(bar).paddingBottom)).toBeGreaterThanOrEqual(30);
+  });
+});
+
+describe("bk-shell-app header fit, centred nav and nav below the header", () => {
+  const entries = (n: number, label = "Entry") => Array.from({ length: n }, (_, i) => `<bk-nav-item href="#${i}">${label} ${i}</bk-nav-item>`).join("");
+  const group = (label: string) => `<bk-nav-group label="${label}"><bk-nav-item href="#">One</bk-nav-item><div slot="panel">A panel</div></bk-nav-group>`;
+  /** The header of an app with a brand, a search, a nav of six items, two groups and three dividers, and the actions at the end. */
+  const app = (end = 169) => `<bk-shell-app>
+    <span slot="header" id="brand" style="display:block;width:172px">Brand</span>
+    <input slot="header" data-header-search type="search" aria-label="Search" id="field" />
+    <bk-nav slot="nav" orientation="horizontal">${entries(2, "Models")}<bk-nav-divider></bk-nav-divider>${group("Collections")}${entries(2, "Makers")}
+      <bk-nav-divider></bk-nav-divider>${group("Contests")}<bk-nav-divider></bk-nav-divider>${entries(2, "Shop")}</bk-nav>
+    <div slot="header-end" id="end" style="width:${end}px">Actions</div>
+    <p>Content</p>
+  </bk-shell-app>`;
+  const panelWidth = (s: BkShellApp) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--bk-width-panel)";
+    s.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  };
+
+  it("the search gets narrower before the nav moves to the drawer", async () => {
+    const s = await mountMarkup("1366px", app());
+    await settled();
+    const field = s.querySelector<HTMLElement>("#field")!;
+    expect(s.narrow).toBe(false);
+    expect(field.getBoundingClientRect().width).toBeLessThan(panelWidth(s));
+    const inner = $(s, ".header-inner");
+    expect(inner.scrollWidth).toBeLessThanOrEqual(inner.clientWidth + 1);
+  });
+
+  it("measures again when the content of the header changes: hidden header-end content gives the nav its room back", async () => {
+    const s = await mountMarkup("1366px", app(600));
+    await vi.waitFor(() => expect(s.narrow).toBe(true));
+    s.querySelector<HTMLElement>("#end")!.hidden = true;
+    await vi.waitFor(() => expect(s.narrow).toBe(false));
+    s.querySelector<HTMLElement>("#end")!.hidden = false;
+    await vi.waitFor(() => expect(s.narrow).toBe(true));
+  });
+
+  it("measures again when a header item gets smaller", async () => {
+    const s = await mountMarkup("1366px", app(600));
+    await vi.waitFor(() => expect(s.narrow).toBe(true));
+    s.querySelector<HTMLElement>("#end")!.style.width = "100px";
+    await vi.waitFor(() => expect(s.narrow).toBe(false));
+  });
+
+  const centred = `<bk-shell-app breakpoint="0" style="--bk-app-nav-align: center">
+    <span slot="header" id="brand" style="display:block;width:240px">Brand</span>
+    <bk-nav slot="nav" orientation="horizontal">${entries(3)}</bk-nav>
+    <div slot="header-end" style="width:80px">End</div>
+    <p>Content</p>
+  </bk-shell-app>`;
+  const middle = (el: Element) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+
+  it("--bk-app-nav-align: center puts the nav in the middle of the shell; without room it goes back to the row", async () => {
+    const s = await mountMarkup("1400px", centred);
+    await settled();
+    const nav = s.querySelector("bk-nav")!;
+    expect(s.hasAttribute("data-nav-center")).toBe(true);
+    expect(Math.abs(middle(nav) - middle(s))).toBeLessThanOrEqual(1);
+    // Room for brand, nav and end in a row, but not for a column of the brand's width on each side.
+    const host = s.parentElement!;
+    host.style.width = `${Math.ceil(nav.getBoundingClientRect().width + 240 + 80 + 140)}px`;
+    await vi.waitFor(() => expect(s.hasAttribute("data-nav-center")).toBe(false));
+    expect(s.narrow).toBe(false);
+    const brand = s.querySelector("#brand")!.getBoundingClientRect();
+    expect(nav.getBoundingClientRect().left - brand.right).toBeLessThan(40);
+    host.style.width = "1400px";
+    await vi.waitFor(() => expect(s.hasAttribute("data-nav-center")).toBe(true));
+    expect(Math.abs(middle(nav) - middle(s))).toBeLessThanOrEqual(1);
+  });
+
+  it("without the knob the nav follows the brand", async () => {
+    const s = await mountMarkup("1400px", centred.replace(` style="--bk-app-nav-align: center"`, ""));
+    await settled();
+    expect(s.hasAttribute("data-nav-center")).toBe(false);
+    expect(middle(s.querySelector("bk-nav")!)).toBeLessThan(middle(s) - 100);
+  });
+
+  it("nav-placement=below puts the nav in a second row under the header row; the sticky offset includes it", async () => {
+    const s = await mountMarkup("1366px", app().replace("<bk-shell-app>", `<bk-shell-app nav-placement="below">`));
+    await settled();
+    expect(s.narrow).toBe(false);
+    const inner = $(s, ".header-inner").getBoundingClientRect();
+    const row = $(s, ".nav-row").getBoundingClientRect();
+    const header = $(s, "header").getBoundingClientRect();
+    const nav = s.querySelector("bk-nav")!.getBoundingClientRect();
+    expect(nav.top).toBeGreaterThanOrEqual(inner.bottom - 0.5);
+    // Each row is as high as the header band; the line of the header is under the nav row.
+    expect(inner.height).toBeCloseTo(header.height / 2, 0);
+    expect(row.height + 1).toBeCloseTo(inner.height, 0);
+    expect(row.width).toBeCloseTo(inner.width, 0);
+    // The search keeps the width of a panel: the nav is not in its row.
+    expect(s.querySelector("#field")!.getBoundingClientRect().width).toBe(panelWidth(s));
+    expect(header.bottom).toBeGreaterThanOrEqual(row.bottom);
+    const probe = document.createElement("div");
+    probe.style.marginTop = "var(--bk-shell-app-sticky-top)";
+    s.append(probe);
+    expect(parseFloat(getComputedStyle(probe).marginTop)).toBeCloseTo(header.height, 0);
+    probe.remove();
+    expect(document.documentElement.style.scrollPaddingTop).toContain("2 * var(--bk-height-header)");
+  });
+
+  it("nav-placement=below: a nav that does not fit its row moves into the drawer", async () => {
+    const s = await mountMarkup("1100px", `<bk-shell-app nav-placement="below" breakpoint="0"><span slot="header">Brand</span>
+      <bk-nav slot="nav" orientation="horizontal">${entries(14, "Navigation entry")}</bk-nav><p>x</p></bk-shell-app>`);
+    await vi.waitFor(() => expect(s.narrow).toBe(true));
+    expect($(s, ".nav-row")).toBeNull();
+    s.parentElement!.style.width = "4000px";
+    await vi.waitFor(() => expect(s.narrow).toBe(false));
+    expect($(s, ".nav-row .nav slot[name=nav]")).not.toBeNull();
   });
 });

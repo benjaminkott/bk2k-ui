@@ -3,8 +3,9 @@
 // own name of a package; an app can use both forms.)
 import type {} from "@bk2k/ui/jsx.d.ts";
 import { useRef } from "react";
-import type { BkTable } from "@bk2k/ui/bk-table.js";
+import type { BkTable, TableSortDetail } from "@bk2k/ui/bk-table.js";
 import type { BkChartLine } from "@bk2k/ui/bk-chart-line.js";
+import { bind } from "@bk2k/ui/bind.js";
 
 export function Sample() {
   const table = useRef<BkTable>(null);
@@ -57,6 +58,10 @@ export function Sample() {
       <bk-input-text onchange={(event) => event.detail} />
       {/* @ts-expect-error: React's `onSelect` does not reach a custom element */}
       <bk-table onSelect={() => {}} />
+      {/* bind(): properties and listeners through a callback ref, also after hydration. */}
+      <bk-table ref={bind<BkTable>({ rows: [{ id: 1 }] }, { sort: (event: CustomEvent<TableSortDetail>) => event.detail.key })} />
+      {/* @ts-expect-error: bind() of a BkChartLine is not a ref of bk-table */}
+      <bk-table ref={bind<BkChartLine>({})} />
       {/* @ts-expect-error: the ref of bk-table takes a BkTable */}
       <bk-button ref={table} />
       {/* @ts-expect-error: an element that the library does not have */}

@@ -2,8 +2,11 @@ import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /** The host name of a link without `www.`, or "". */
 export function sourceHost(href: string | undefined) {
@@ -57,6 +60,7 @@ export function sourceHost(href: string | undefined) {
  * @cssprop --bk-message-source-heading-fg - Colour of the heading of a row (default --bk-accent-text).
  * @cssprop --bk-message-source-excerpt-fg - Colour of the excerpt of a row (default --bk-text-muted).
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-message-source
  * @a11y The source is a link with the name "Source {index}: {name}" (i18n `sourceN`), or the name alone without `index`. Screen readers do not read the visible number and host. In a parent with `role="list"` the source is a `listitem`.
  */
@@ -68,7 +72,7 @@ export class BkMessageSource extends LitElement {
     heading: {},
     host: {},
     index: { type: Number },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     target: {},
     rel: {},
     download: {},
@@ -94,6 +98,8 @@ export class BkMessageSource extends LitElement {
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private internals = this.attachInternals();
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -157,7 +163,7 @@ export class BkMessageSource extends LitElement {
     const row = this.variant === "row";
     const index = this.index ? html`<span class="index" part="index" aria-hidden="true">${this.index}</span>` : nothing;
     const start = html`<span class="start" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span>`;
-    return html`<a class="interactive" part="link" href=${ifDefined(this.href || undefined)} target=${ifDefined(this.target)} rel=${ifDefined(this.rel)}
+    return html`<a class="interactive" part="link" href=${ifDefined(this.links.href(this.href || undefined))} @click=${this.links.click} target=${ifDefined(this.target)} rel=${ifDefined(this.rel)}
       download=${ifDefined(this.download)} title=${row ? nothing : name}>
       ${row
         ? html`${index}<span class="main"><span class="title">${start}<span class="heading" part="heading"><span class="sr-only">${label}</span><span aria-hidden="true">${name}</span></span></span>

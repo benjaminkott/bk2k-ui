@@ -92,6 +92,9 @@ export const headingRule = css`
     --_bk-heading-rule-dash: var(--bk-heading-rule-dash, 100%);
     position: relative;
     padding-block-end: var(--_bk-heading-rule-pad);
+    /* Below the rule the same room as above it: the text under the heading follows at the gap of the lines, so the
+       heading adds the rest. A transparent border, because the rule stands on the edge of the padding and stays. */
+    border-block-end: min(var(--bk-heading-rule, 0px) * 1000, max(0px, var(--bk-heading-rule-gap, var(--bk-space-3)) - var(--bk-space-lines))) solid transparent;
   }
   /* The track: a hairline across the heading, on the bottom edge of the rule. It is a pseudo-element, not a
      background of the heading: a heading with a background reads as a surface whose text touches its edge. */
@@ -111,8 +114,9 @@ export const headingRule = css`
     background: linear-gradient(to left in oklab, var(--_bk-heading-rule-c), var(--_bk-heading-rule-m), var(--_bk-heading-rule-e));
     mask: repeating-linear-gradient(to left, #000 0 var(--_bk-heading-rule-dash), transparent 0 calc(2 * var(--_bk-heading-rule-dash)));
   }
-  /* Centred: the rule fades from the centre to both ends, and the dashes start at the centre. */
-  :host([align="center"]) .heading::after {
+  /* Centred: the rule fades from the centre to both ends, and the dashes start at the centre.
+     A page hero is centred by default: without an align attribute it is centred too. */
+  :host(:is([align="center"], bk-page-hero:not([align]))) .heading::after {
     inset-inline-start: round(calc((100% - var(--_bk-heading-rule-l)) / 2), 1px);
     background: linear-gradient(to right, var(--_bk-heading-rule-e), var(--_bk-heading-rule-c), var(--_bk-heading-rule-e));
     mask: repeating-linear-gradient(to right, #000 0 var(--_bk-heading-rule-dash), transparent 0 calc(2 * var(--_bk-heading-rule-dash)));

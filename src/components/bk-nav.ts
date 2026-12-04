@@ -95,7 +95,9 @@ import "./bk-nav-divider.js";
  * @cssprop --bk-nav-tooltip-count-bg - Count badge background inside a rail tooltip (default --bk-surface).
  * @cssprop --bk-nav-tooltip-count-fg - Count badge text colour inside a rail tooltip (default --bk-text).
  * @cssprop --bk-nav-rail-size - Width of the box the items are centred in while collapsed (default 100%; `<bk-shell-app>` sets it so they don't move during the transition).
- * @cssprop --bk-nav-horizontal-gap - Space between items in a horizontal nav (default --bk-space-1).
+ * @cssprop --bk-nav-horizontal-gap - Space between items in a horizontal nav (default --bk-space-2).
+ * @cssprop --bk-nav-horizontal-item-height - Height of an item and a group button in a horizontal nav (default --bk-control-md).
+ * @cssprop --bk-nav-horizontal-item-padding - Inline padding of an item and a group button in a horizontal nav (default --bk-space-3).
  * @cssprop --bk-nav-horizontal-indicator - Underline colour of the current item in a horizontal nav (default --bk-accent-solid).
  * @cssprop --bk-nav-horizontal-indicator-width - Underline thickness (default --bk-indicator-width).
  * @cssprop --bk-nav-horizontal-indicator-offset - Distance of the underline below the item (default --bk-space-3, the header's bottom edge).
@@ -122,8 +124,8 @@ import "./bk-nav-divider.js";
 export class BkNav extends LitElement {
   static properties = {
     label: {},
-    orientation: { reflect: true },
-    variant: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     collapsed: { type: Boolean, reflect: true },
     drawer: { type: Boolean, reflect: true },
   };
@@ -177,7 +179,7 @@ export class BkNav extends LitElement {
     /* A fixed box (from bk-shell-app): the nav centres the items in it from the first frame, so they stay put while the rail animates. */
     :host([collapsed]:not([orientation="horizontal"]):not([drawer])) .list { align-items: center; inline-size: var(--bk-nav-rail-size, 100%); }
     :host([orientation="horizontal"]:not([drawer])) .list {
-      flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-1));
+      flex-direction: row; align-items: center; gap: var(--bk-nav-horizontal-gap, var(--bk-space-2));
     }
     /* The variants hand the mark of the current item to the items and groups of the row (they read it only when horizontal). */
     :host([variant="pills"]), :host([variant="solid"]), :host([variant="text"]) { --_bk-nav-mark-bar: none; }

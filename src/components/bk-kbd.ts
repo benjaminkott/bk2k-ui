@@ -35,7 +35,7 @@ export class BkKbd extends LitElement {
   static properties = {
     keys: {},
     shortcut: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
   };
 
   /** Key combination, for example `Mod+K`, `Shift+Enter`. */

@@ -5,7 +5,7 @@ import { LocalizeController } from "../i18n.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
-import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow } from "../internal/options.js";
+import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow, type OptionTemplate } from "../internal/options.js";
 import { base, fieldStyles } from "../internal/styles.js";
 import { Typeahead } from "../internal/typeahead.js";
 import { LoadMoreController, VirtualController } from "../internal/virtual.js";
@@ -14,7 +14,7 @@ import { revealInside } from "../internal/scroll.js";
 import { mutationObserver } from "../internal/server.js";
 
 // The shared option rows live in internal/options.ts (no element registration); re-exported for the public API.
-export { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption, type OptionRenderContext } from "../internal/options.js";
+export { edgeOption, optionStyles, readOptions, renderOptions, stepOption, type ListboxOption, type OptionRenderContext, type OptionTemplate } from "../internal/options.js";
 export type { LoadMoreDetail } from "../internal/virtual.js";
 
 let uid = 0;
@@ -46,6 +46,10 @@ let uid = 0;
  *   `--bk-listbox-virtual-row-height`) and scrolls inside `--bk-listbox-max-height` (default
  *   --bk-popup-height-md). The headings of groups are then rows of their own; each option keeps
  *   its place in the list (`aria-posinset`/`aria-setsize`), and the keyboard reaches every option.
+ * - **Custom rows**: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, for example each
+ *   font of a font picker in its own face. `label` is the default content. The row keeps its role, id, icon,
+ *   description, selection mark and keyboard model; typing still matches the `label` text. Keep the label text in the
+ *   result: the option takes its accessible name from it. A long list keeps its fixed row height: the content must fit.
  * - **Load more**: when the end of the list comes into view, the list fires a cancelable `loadmore`
  *   (`{ count }`). Set `loading` while you fetch the next options and append them; `loading` shows
  *   a skeleton row at the end, sets `aria-busy` and announces "Loading more…". Cancel the event
@@ -122,10 +126,11 @@ export class BkListbox extends FormControl {
     label: {},
     hint: {},
     error: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     selectAll: { type: Boolean, reflect: true, attribute: "select-all" },
     selectAllLabel: { attribute: "select-all-label" },
     loading: { type: Boolean, reflect: true },
+    renderOption: { attribute: false },
     childOptions: { state: true },
     activeIndex: { state: true },
     hasFocus: { state: true },
@@ -151,6 +156,8 @@ export class BkListbox extends FormControl {
   declare selectAllLabel: string;
   /** More options are on the way: a skeleton row at the end, `aria-busy`, announced. */
   declare loading: boolean;
+  /** Draws the label part of each option row, for example each font in its own face: `(option, label) => html\`…\``. See "Custom rows". */
+  declare renderOption: OptionTemplate | undefined;
   private declare childOptions: ListboxOption[];
   /** Index in `rows` of the highlighted option, -1 for none. */
   private declare activeIndex: number;
@@ -378,6 +385,12 @@ export class BkListbox extends FormControl {
 
   private isSelected = (o: ListboxOption) => this.chosen.has(o.value);
 
+  /** The content of a label: the app's `renderOption`, or none (the label text). */
+  private get optionLabel(): ((o: ListboxOption) => unknown) | undefined {
+    const own = this.renderOption;
+    return own ? (o) => own(o, o.label) : undefined;
+  }
+
   private commit(next: string[]) {
     const before = this.values.join("\u0000");
     this.selection = next;
@@ -527,7 +540,7 @@ export class BkListbox extends FormControl {
             aria-busy=${this.loading ? "true" : nothing}
             @keydown=${this.onKeydown} @focus=${this.onFocus} @blur=${() => (this.hasFocus = false)}>
           ${renderOptions(rows, {
-            prefix: this.key, active, selected: this.isSelected, pick: this.pick, allState: rows[0]?.all ? this.allState : undefined,
+            prefix: this.key, active, selected: this.isSelected, pick: this.pick, allState: rows[0]?.all ? this.allState : undefined, label: this.optionLabel,
             virtual: virtual ? this.virtual : undefined, rows: this.layout,
           })}
           ${renderListEnd(this.loading)}

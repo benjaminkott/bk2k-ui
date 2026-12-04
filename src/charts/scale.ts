@@ -47,9 +47,10 @@ export interface Ticks {
 
 /**
  * Round tick values covering [min, max] with about `count` intervals. With `zero` (default) the
- * domain always includes 0, so bars grow from a real baseline.
+ * domain always includes 0, so bars grow from a real baseline. With `whole` the step is a whole number
+ * (for counts and ranks: no tick at 1.5).
  */
-export function niceTicks(min: number, max: number, count = 5, zero = true): Ticks {
+export function niceTicks(min: number, max: number, count = 5, zero = true, whole = false): Ticks {
   if (!Number.isFinite(min) || !Number.isFinite(max)) { min = 0; max = 1; }
   if (min > max) [min, max] = [max, min];
   if (zero) { min = Math.min(0, min); max = Math.max(0, max); }
@@ -59,18 +60,37 @@ export function niceTicks(min: number, max: number, count = 5, zero = true): Tic
     else { min = min * 2; max = 0; }
   }
   count = Math.max(1, Math.round(count));
-  let step = niceStep(max - min, count);
+  // A whole step: 1 instead of a fraction, 2 instead of 2.5.
+  const fix = (s: number) => (whole ? Math.max(1, Math.floor(s)) : s);
+  let step = fix(niceStep(max - min, count));
   let lo = Math.floor(min / step) * step;
   let hi = Math.ceil(max / step) * step;
   // A coarser step when rounding out added too many intervals.
   if ((hi - lo) / step > count + 1) {
-    step = niceStep(hi - lo, count - 0.5);
+    step = fix(niceStep(hi - lo, count - 0.5));
     lo = Math.floor(min / step) * step;
     hi = Math.ceil(max / step) * step;
   }
   const ticks: number[] = [];
   for (let v = lo, i = 0; v <= hi + step / 2 && i < 100; v += step, i++) ticks.push(clean(v, step));
   return { min: clean(lo, step), max: clean(hi, step), step, ticks };
+}
+
+/**
+ * The ticks of `t`, started at `start` (a value in the domain of `t`). For rank 1: 1, 10, 20, 30 for
+ * a step of 10; 1, 3, 5 for a step of 2. The domain starts at `start`.
+ */
+export function ticksFrom(t: Ticks, start: number): Ticks {
+  if (!Number.isFinite(start) || start === t.min) return t;
+  const { step } = t;
+  if (step <= 2) {
+    const n = Math.max(1, Math.ceil((t.max - start) / step - 1e-9));
+    const ticks = Array.from({ length: n + 1 }, (_, i) => clean(start + i * step, step));
+    return { min: start, max: ticks[n], step, ticks };
+  }
+  const rest = t.ticks.filter((v) => v - start >= step / 2);
+  const ticks = [start, ...rest];
+  return { min: start, max: Math.max(t.max, start), step, ticks };
 }
 
 /** A band scale: `n` equal bands across [r0, r1]; returns the start and width of band `i`. */

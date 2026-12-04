@@ -37,6 +37,8 @@ const meta = {
     seriesLabels: { control: false },
     // Without a compared period, a range selection or a replacement text these do nothing in the Playground: the Compare, Selectable and Summary stories show them.
     compareLabel: { control: false }, selectable: { control: false }, summary: { control: false },
+    // Links and buttons of the categories change behaviour, not the look: the Clickable days story shows them.
+    href: { control: false }, target: { control: false }, rel: { control: false }, clickable: { control: false }, current: { control: false },
   },
   render: (a) => html`<bk-chart-bar heading=${ifDefined(a.heading || undefined)} description=${ifDefined(a.description || undefined)} x="q" x-label="Quarter"
     orientation=${a.orientation} mode=${a.mode} variant=${a.variant} ?labels=${a.labels} ?bare=${a.bare} ?table=${a.table} ?show-summary=${a.showSummary}
@@ -121,6 +123,25 @@ export const Compare: Story = {
 export const Selectable: Story = {
   render: () => html`<bk-chart-bar heading="Views per day" description="Drag over the bars to zoom into a range" x="day" x-label="Day" selectable
     .data=${Array.from({ length: 21 }, (_, i) => ({ day: `Day ${i + 1}`, views: 900 + ((i * 7919) % 700) }))} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>`,
+};
+
+/**
+ * A week strip. With `href` each day is a real link (`?day={date}` takes the field `date` of the row), in the tab order.
+ * With `clickable` each day is a button that fires `select`; the chosen day becomes `current`. `current` keeps the
+ * colour of the chosen day, and the other days rest.
+ */
+export const ClickableDays: Story = {
+  name: "Clickable days",
+  render: () => {
+    const days = week.map((d, i) => ({ ...d, date: `2026-11-${String(23 + i).padStart(2, "0")}` }));
+    return html`<bk-stack>
+      <bk-chart-bar heading="Views per day" description="Each day is a link" x="day" x-label="Day" variant="minimal" labels
+        href="?day={date}" current="Thu" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
+      <bk-chart-bar heading="Views per day" description="Each day is a button" x="day" x-label="Day" variant="minimal" labels
+        clickable current="Tue" .data=${days} .series=${[{ key: "views", label: "Views" }]}></bk-chart-bar>
+    </bk-stack>`;
+  },
+  parameters: { width: "lg" },
 };
 
 /** Every chart describes its data in one line for screen readers; `show-summary` shows it and `summary` replaces it. */

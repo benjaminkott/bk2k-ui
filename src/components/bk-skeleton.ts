@@ -51,8 +51,8 @@ import { base } from "../internal/styles.js";
  */
 export class BkSkeleton extends LitElement {
   static properties = {
-    variant: { reflect: true },
-    lines: { type: Number, reflect: true },
+    variant: { reflect: true, useDefault: true },
+    lines: { type: Number, reflect: true, useDefault: true },
     size: { reflect: true },
   };
 
@@ -86,9 +86,9 @@ export class BkSkeleton extends LitElement {
       --_bk-skeleton-radius: var(--bk-skeleton-radius, var(--bk-radius-xs));
       --_bk-skeleton-line: var(--bk-skeleton-line-height, var(--bk-line-height-body));
     }
-    :host([variant="text"][size="sm"]) { font-size: var(--bk-text-sm); }
-    :host([variant="text"][size="md"]) { font-size: var(--bk-text-md); }
-    :host([variant="text"][size="lg"]) { font-size: var(--bk-text-lg); }
+    :host(:is([variant="text"], :not([variant]))[size="sm"]) { font-size: var(--bk-text-sm); }
+    :host(:is([variant="text"], :not([variant]))[size="md"]) { font-size: var(--bk-text-md); }
+    :host(:is([variant="text"], :not([variant]))[size="lg"]) { font-size: var(--bk-text-lg); }
     .lines { display: grid; }
     /* Before the delay it keeps its room and shows nothing. */
     .pending { visibility: hidden; }

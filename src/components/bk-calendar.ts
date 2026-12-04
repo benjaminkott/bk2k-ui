@@ -10,6 +10,7 @@ import "./bk-icon.js";
 import "../icons/set/chevron-down.js";
 import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
+import "../icons/set/grid.js";
 // end of icons
 
 export type DatePart = "day" | "month" | "year";
@@ -281,9 +282,9 @@ export class BkCalendar extends LitElement {
     locale: {},
     firstDay: { type: Number, attribute: "first-day" },
     weekNumbers: { type: Boolean, attribute: "week-numbers", reflect: true },
-    selection: { reflect: true },
+    selection: { reflect: true, useDefault: true },
     values: { converter: { fromAttribute: (v: string | null) => (v ? v.split(/[\s,]+/).filter(Boolean) : []) } },
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     disabled: { type: Boolean, reflect: true },
     view: { state: true },
     focusDate: { state: true },

@@ -71,7 +71,7 @@ export class BkAccordionItem extends LitElement {
   static properties = {
     heading: {},
     description: {},
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     level: { type: Number },
     open: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },

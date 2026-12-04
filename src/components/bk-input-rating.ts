@@ -69,7 +69,7 @@ export class BkInputRating extends FormControl {
     label: {},
     hint: {},
     icon: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     readonly: { type: Boolean, reflect: true },
     preview: { state: true },
   };

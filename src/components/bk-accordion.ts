@@ -40,7 +40,7 @@ import { BkAccordionItem } from "./bk-accordion-item.js";
 export class BkAccordion extends LitElement {
   static properties = {
     multiple: { type: Boolean, reflect: true },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** Items open independently instead of one at a time. */

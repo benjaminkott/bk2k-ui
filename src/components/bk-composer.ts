@@ -199,7 +199,7 @@ export class BkComposer extends FormControl {
     sending: { type: Boolean, reflect: true },
     attached: { type: Boolean, reflect: true },
     optional: { type: Boolean, reflect: true },
-    sendOn: { attribute: "send-on", reflect: true },
+    sendOn: { attribute: "send-on", reflect: true, useDefault: true },
     rows: { type: Number },
     maxRows: { type: Number, attribute: "max-rows" },
     maxlength: { type: Number },

@@ -49,7 +49,7 @@ export abstract class FormControl extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
-    name: { reflect: true },
+    name: { reflect: true, useDefault: true },
     disabled: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
     invalid: { type: Boolean, reflect: true },

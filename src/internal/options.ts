@@ -203,6 +203,14 @@ export function rowOfOption(rows: OptionRow[], i: number) {
   return -1;
 }
 
+/**
+ * The content of an option row that an app draws (`renderOption` of `<bk-listbox>`, `<bk-select>` and
+ * `<bk-combobox>`). It gets the option and the default content of the label (the label text, in a combobox with
+ * the matched text marked) and returns what the label part shows. The row keeps its role, id, icon, description,
+ * selection mark and keyboard model. Keep the label text in the result: the option takes its accessible name from it.
+ */
+export type OptionTemplate = (option: ListboxOption, label: unknown) => unknown;
+
 /** What the option template needs from its host. */
 export interface OptionRenderContext {
   /** Id prefix: options get `${prefix}-opt-${i}`, group headings `${prefix}-group-${n}`. */

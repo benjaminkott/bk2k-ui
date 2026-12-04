@@ -23,7 +23,7 @@
  * segmented tracks) >= 3:1 against the surface.
  *
  * Beyond colours:
- *   --bk-icon-sm|md|lg         icon sizes, scale with --bk-text-scale like text and controls
+ *   --bk-icon-xs|sm|md|lg|xl   icon sizes, scale with --bk-text-scale like text and controls
  *   --bk-border-width          every hairline; --bk-indicator-width  bars on current tabs and nav items
  *   --bk-row-height            minimum height of selectable rows (menu items, listbox and select options)
  *   --bk-target-floor          24px, the least size of a control at any --bk-control-scale
@@ -467,6 +467,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-icon-sm: round(calc(16px * var(--bk-text-scale)), 2px);
     --bk-icon-md: round(calc(20px * var(--bk-text-scale)), 2px);
     --bk-icon-lg: round(calc(24px * var(--bk-text-scale)), 2px);
+    --bk-icon-xl: round(calc(32px * var(--bk-text-scale)), 2px);
     /* Icons inside controls, per control size: every control of one size shows the same icon size */
     --bk-control-icon-sm: var(--bk-icon-sm);
     --bk-control-icon-md: var(--bk-icon-sm);

@@ -107,8 +107,8 @@ export type MessageStatus = "sending" | "streaming" | "error";
  */
 export class BkMessage extends LitElement {
   static properties = {
-    from: { reflect: true },
-    variant: { reflect: true },
+    from: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     author: {},
     time: {},
     status: { reflect: true },
@@ -178,7 +178,7 @@ export class BkMessage extends LitElement {
     }
 
     /* Bubble: user messages in auto, every message in bubble. */
-    :host([variant="bubble"]) .content, :host([from="user"][variant="auto"]) .content {
+    :host([variant="bubble"]) .content, :host([from="user"]:is([variant="auto"], :not([variant]))) .content {
       max-inline-size: var(--bk-message-bubble-max-width, min(var(--bk-measure-prose), 85%));
       padding: var(--bk-message-bubble-padding-block, var(--bk-space-2)) var(--bk-message-bubble-padding-inline, var(--bk-space-4));
       background: var(--_bk-message-bubble-bg); color: var(--bk-message-bubble-fg, var(--bk-message-fg, var(--bk-text)));
@@ -190,11 +190,12 @@ export class BkMessage extends LitElement {
     :host([from="user"]:not([variant="plain"])) .message { flex-direction: row-reverse; }
     :host([from="user"]:not([variant="plain"])) .main { justify-items: end; }
     :host([from="user"]:not([variant="plain"])) .header { justify-content: flex-end; }
-    :host([variant="bubble"][from="user"]) .content, :host([from="user"][variant="auto"]) .content {
+    :host([variant="bubble"][from="user"]) .content, :host([from="user"]:is([variant="auto"], :not([variant]))) .content {
       border-start-start-radius: var(--bk-message-bubble-radius, var(--bk-radius-xl));
       border-start-end-radius: var(--bk-message-bubble-corner-radius, var(--bk-radius-xs));
     }
-    :host([status="error"][variant]) .content { border-color: var(--bk-message-error-border, var(--bk-danger-solid)); }
+    /* The :is() matches every variant and keeps the weight of the bubble rules above. */
+    :host([status="error"]:is([variant], :not([variant]))) .content { border-color: var(--bk-message-error-border, var(--bk-danger-solid)); }
 
     /* System: a centred note of the app. */
     :host([from="system"]) .message { justify-content: center; }
@@ -233,7 +234,7 @@ export class BkMessage extends LitElement {
       :host(:hover) .actions ::slotted(*), :host(:focus-within) .actions ::slotted(*) { opacity: 1; }
     }
     @media (forced-colors: active) {
-      :host([variant="bubble"]) .content, :host([from="user"][variant="auto"]) .content { border-color: CanvasText; }
+      :host([variant="bubble"]) .content, :host([from="user"]:is([variant="auto"], :not([variant]))) .content { border-color: CanvasText; }
       .typing i { background: CanvasText; }
     }
   `];

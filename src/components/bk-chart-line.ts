@@ -7,18 +7,20 @@ import { emitDetail } from "../internal/events.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { axisFormatter, formatPercent, formatTime, formatValue, timeTickFormatter } from "../charts/format.js";
-import { linearScale, nearestIndex, niceTicks, timeTicks } from "../charts/scale.js";
+import { linearScale, nearestIndex, niceTicks, ticksFrom, timeTicks } from "../charts/scale.js";
 import { Brush } from "../charts/brush.js";
-import { markExtent, markStyles, marksSummary, readMarks, renderMarks } from "../charts/marks.js";
-import { changeText, trendSummary } from "../charts/summary.js";
+import { markColor, markExtent, markStyles, marksSummary, readMarks, renderMarks, type MarkPoint } from "../charts/marks.js";
+import { changeText, rankChangeText, trendSummary } from "../charts/summary.js";
 import {
   ChartController, chartStyles, inferSeries, measureText, num, renderEmptyPlot, renderFrame, seriesColor, seriesSlot, textureDefs,
   type ChartRow, type ChartSeries, type TableModel,
 } from "../charts/frame.js";
 import "./bk-chart-legend.js";
-import type { ChartLegendItem } from "./bk-chart-legend.js";
+import type { ChartLegendChangeDetail, ChartLegendItem } from "./bk-chart-legend.js";
+import { StateController } from "../internal/state.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/compare.js";
+import "../icons/set/grid.js";
 // end of icons
 
 adoptChartTokens();
@@ -32,6 +34,25 @@ export interface ChartSelectDetail {
   /** Positions of the two points in `data`. */
   fromIndex: number;
   toIndex: number;
+}
+
+/** The detail of the `change` event of a `toggleable` chart: the keys of the visible series, in series order. */
+export interface ChartSeriesChangeDetail {
+  visible: string[];
+}
+
+/** The detail of the `mark` event: the user pointed at, focused, left or selected an event mark. */
+export interface ChartMarkDetail {
+  /** `enter`: the pointer or the focus came to the mark. `leave`: it went away. `select`: a click, Enter or Space. */
+  kind: "enter" | "leave" | "select";
+  /** The `bk-chart-mark` element. */
+  mark: Element;
+  /** The `id` of the mark element ("" without one). */
+  id: string;
+  /** The `value` of the mark: its position on the x axis. */
+  value: unknown;
+  /** The full `label` of the mark (its `short` text without a label). */
+  label: string;
 }
 
 /** Epoch ms from a Date, a number or a date string; NaN otherwise. */
@@ -69,10 +90,26 @@ function toTime(v: unknown): number {
  * Every chart describes its data in one line (start, end, trend, peak, marks, comparison): the
  * description of the figure for screen readers; `show-summary` shows it, `summary` replaces it.
  *
+ * `y-direction="down"` turns the value axis over for a rank: position 1 at the top, larger numbers lower.
+ * Whole numbers get whole ticks, and the axis starts at the best value (or at `min`, for example `min="1"`).
+ * The summary and the tooltip read a smaller value as better ("2 better").
+ *
+ * With `toggleable` the legend entries are toggle buttons: the user shows and hides the series, and the
+ * value axis fits the visible series. A series with `hidden: true` starts hidden. At least one series stays
+ * visible. The chart fires `change` with the visible keys and keeps them with `persist-key`. The data table
+ * always lists every series.
+ *
+ * An event mark (`<bk-chart-mark axis="category" value="…">`) is a button with the label and the position as
+ * its name. The marks have one tab stop of their own; the arrow keys move between them. The chart fires `mark`
+ * when the pointer or the focus comes to a mark or leaves it, and when the user selects it. The app uses it,
+ * for example, to highlight the row of the mark in its own table, and sets `active` on the mark in return.
+ *
  * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-line
  * @slot - `bk-chart-mark` elements (reference lines, bands, events). They draw nothing in the light DOM.
+ * @fires {CustomEvent<ChartSeriesChangeDetail>} change - The user showed or hid a series of a `toggleable` chart. Detail `{ visible }`: the keys of the visible series.
+ * @fires {CustomEvent<ChartMarkDetail>} mark - The pointer or the focus came to an event mark or left it, or the user selected it (click, Enter, Space). Detail `{ kind, mark, id, value, label }`; `kind` is `enter`, `leave` or `select`. Cancelable when `kind` is `select`.
  * @fires {CustomEvent<ChartSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable (cancel to keep the zoom and use the range yourself). After a reset: `from` and `to` are null.
  * @csspart summary - The visible summary line (`show-summary`).
  * @csspart figure - The figure around heading, legend and plot.
@@ -116,6 +153,11 @@ function toTime(v: unknown): number {
  * @keyboard Shift + ←, Shift + → - With `selectable`: extend the range.
  * @keyboard Enter - With `selectable`: select the range.
  * @keyboard Escape - Cancel the range and hide the tooltip.
+ * @keyboard Tab - With `toggleable`: move to the next legend entry. With event marks: move from the points to the marks.
+ * @keyboard →, ←, Home, End - On an event mark: move to the next, previous, first or last mark.
+ * @keyboard Enter, Space - On an event mark: select it (the `mark` event).
+ * @keyboard Enter, Space - With `toggleable`: on a legend entry, show or hide its series.
+ * @a11y A figure named by the heading, described by the summary. One tab stop in the plot; each point is an image with the values of the visible series. With `toggleable` each legend entry is a button with `aria-pressed`. Each event mark is a button named by its label and its position, with one tab stop for all marks.
  */
 export class BkChartLine extends LitElement {
   static properties = {
@@ -125,10 +167,10 @@ export class BkChartLine extends LitElement {
     xType: { attribute: "x-type" },
     xLabel: { attribute: "x-label" },
     xFormat: { attribute: "x-format", type: Object },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     zero: { type: Boolean, reflect: true },
     labels: { type: Boolean, reflect: true },
-    seriesLabels: { attribute: "series-labels", reflect: true },
+    seriesLabels: { attribute: "series-labels", reflect: true, useDefault: true },
     compare: { attribute: false },
     compareLabel: { attribute: "compare-label" },
     selectable: { type: Boolean, reflect: true },
@@ -141,6 +183,10 @@ export class BkChartLine extends LitElement {
     table: { type: Boolean, reflect: true },
     bare: { type: Boolean, reflect: true },
     valueFormat: { attribute: "value-format", type: Object },
+    yDirection: { attribute: "y-direction", reflect: true, useDefault: true },
+    min: { type: Number },
+    toggleable: { type: Boolean, reflect: true },
+    persistKey: { attribute: "persist-key" },
   };
 
   /** Rows, one per x position. */
@@ -187,6 +233,14 @@ export class BkChartLine extends LitElement {
   declare bare: boolean;
   /** Intl.NumberFormat options for values. */
   declare valueFormat: Intl.NumberFormatOptions | undefined;
+  /** `up` (default): larger values are higher. `down`: the value axis runs down, the smallest value is at the top and is the best (a rank). Lines only. */
+  declare yDirection: "up" | "down";
+  /** The start of the value axis, for example `1` for ranks. Default: a round value below the data (zero with `zero`); with `y-direction="down"` and whole numbers, the smallest value. */
+  declare min: number | undefined;
+  /** Makes the legend entries toggle buttons: the user shows and hides the series. At least one series stays visible. */
+  declare toggleable: boolean;
+  /** With `toggleable`: remembers the visible series in the app state (entry `chart-series:<persist-key>`, see `<bk-app-state>`). */
+  declare persistKey: string | undefined;
 
   private i18n = new LocalizeController(this);
   private chart = new ChartController(this);
@@ -200,15 +254,24 @@ export class BkChartLine extends LitElement {
   private cmpOrder: number[] = [];
   private sub = false;
   private brush = new Brush((a, b) => this.applyRange(a, b));
+  /** The event marks of the last render, in x order. */
+  private markPoints: MarkPoint[] = [];
+  /** The mark element under the pointer or in focus. */
+  private hotMark: Element | null = null;
+  /** The position of the mark with the tab stop. */
+  private markFocus = 0;
   /** The layout of the last render, for pointer and focus handlers. */
   private layoutCache: ReturnType<BkChartLine["layout"]> | null = null;
+
+  /** The default of `variant`. A subclass overrides it: Lit keeps the first value as the default and does not reflect it. */
+  protected get defaultVariant(): BkChartLine["variant"] { return "line"; }
 
   constructor() {
     super();
     this.data = [];
     this.series = [];
     this.x = "date";
-    this.variant = "line";
+    this.variant = this.defaultVariant;
     this.zero = false;
     this.labels = false;
     this.seriesLabels = "auto";
@@ -217,6 +280,43 @@ export class BkChartLine extends LitElement {
     this.selectable = false;
     this.showSummary = false;
     this.range = null;
+    this.yDirection = "up";
+    this.toggleable = false;
+  }
+
+  /** The keys that the user chose to show; null: the series without `hidden`. */
+  private shown: string[] | null = null;
+  private stored = new StateController<string[]>(this, () => this.toggleable && this.persistKey && `chart-series:${this.persistKey}`, {
+    onChange: (v) => { this.shown = Array.isArray(v) ? v : null; },
+  });
+
+  /** True when the value axis runs down (lines only, not stacked). */
+  protected get down(): boolean { return this.yDirection === "down" && this.stackMode === "none"; }
+
+  /** The keys of the visible series, in series order. Without `toggleable`: every series. */
+  get visibleKeys(): string[] {
+    const all = this.effectiveSeries;
+    if (!this.toggleable) return all.map((s) => s.key);
+    const want = this.shown ? all.filter((s) => this.shown!.includes(s.key)) : all.filter((s) => !s.hidden);
+    return (want.length ? want : all.slice(0, 1)).map((s) => s.key);
+  }
+
+  private onLegend(e: CustomEvent<ChartLegendChangeDetail>) {
+    // The legend's own event stays inside: the chart fires its own `change`.
+    e.stopPropagation();
+    const series = this.effectiveSeries;
+    const se = series[e.detail.index];
+    if (!se) return;
+    const on = new Set(this.visibleKeys);
+    if (e.detail.pressed) on.add(se.key); else on.delete(se.key);
+    if (!on.size) return;
+    const visible = series.filter((s) => on.has(s.key)).map((s) => s.key);
+    this.shown = visible;
+    this.stored.set(visible);
+    this.hot = -1;
+    this.chart.hideTooltip();
+    this.requestUpdate();
+    emitDetail<ChartSeriesChangeDetail>(this, "change", { visible });
   }
 
   /** How the chart stacks its series: lines do not. */
@@ -258,6 +358,8 @@ export class BkChartLine extends LitElement {
     .reference-label { fill: var(--bk-chart-reference); paint-order: stroke; stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: 3px; stroke-linejoin: round; }
     .band { fill: transparent; outline: none; }
     .band:focus-visible { stroke: none; }
+    .mark-hit { fill: transparent; outline: none; cursor: pointer; }
+    .mark-hit:focus-visible { stroke: var(--bk-accent-solid); stroke-width: var(--bk-focus-width); }
     .focus { stroke: var(--bk-accent-solid); stroke-width: var(--bk-focus-width); shape-rendering: crispEdges; }
     @media (forced-colors: active) {
       .layer { fill: CanvasText; stroke: Canvas; }
@@ -269,7 +371,7 @@ export class BkChartLine extends LitElement {
       .line { stroke: CanvasText; } .area { fill: CanvasText; } .dot { fill: CanvasText; stroke: Canvas; }
       .line[data-slot="2"] { stroke-dasharray: 6 3; } .line[data-slot="3"] { stroke-dasharray: 2 3; }
       .line[data-slot="4"] { stroke-dasharray: 8 3 2 3; } .line[data-slot="5"] { stroke-dasharray: 12 4; }
-      .crosshair, .reference { stroke: GrayText; } .focus { stroke: Highlight; }
+      .crosshair, .reference { stroke: GrayText; } .focus, .mark-hit:focus-visible { stroke: Highlight; }
     }
   `, markStyles];
 
@@ -358,8 +460,11 @@ export class BkChartLine extends LitElement {
     const order = this.view;
     const stack = this.stackMode;
     const xs = order.map((i) => this.xValue(rows[i], i, type));
-    const raw = series.map((se) => order.map((i) => num(rows[i][se.key])));
-    const cmp = this.compare?.length ? series.map((_, j) => order.map((_, p) => this.compareAt(j, p))) : null;
+    // A hidden series keeps its place (and its colour) but has no values: no line, no room on the axis.
+    const visible = new Set(this.visibleKeys);
+    const on = series.map((se) => visible.has(se.key));
+    const raw = series.map((se, j) => order.map((i) => (on[j] ? num(rows[i][se.key]) : null)));
+    const cmp = this.compare?.length ? series.map((_, j) => order.map((_, p) => (on[j] ? this.compareAt(j, p) : null))) : null;
 
     // Stacked: every layer's top is the running total (a missing value counts as 0); percent: the share of the total
     const totals = order.map((_, p) => raw.reduce((a, vs) => a + Math.max(0, vs[p] ?? 0), 0));
@@ -378,20 +483,27 @@ export class BkChartLine extends LitElement {
     if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
     const y0 = fs / 2 + 2, y1 = H - (fs + 10 + s.clear);
     const count = Math.max(2, Math.round((y1 - y0) / 48));
-    const ticks = stack === "percent" ? niceTicks(0, 1, Math.min(count, 5)) : niceTicks(lo, hi, count, this.zero || this.filled || stack !== "none");
+    // Whole numbers (counts, ranks) get whole steps. `min` (or, for a rank axis, the best value) starts the axis.
+    const whole = stack !== "percent" && [...raw, ...(cmp ?? [])].every((vs) => vs.every((v) => v === null || Number.isInteger(v)));
+    const down = this.down;
+    const floor = Number.isFinite(this.min) ? Math.min(lo, this.min!) : down && whole ? lo : NaN;
+    if (Number.isFinite(floor)) lo = floor;
+    const nice = stack === "percent" ? niceTicks(0, 1, Math.min(count, 5))
+      : niceTicks(lo, hi, count, this.zero || (this.filled && !down) || stack !== "none", whole);
+    const ticks = stack === "none" && Number.isFinite(floor) && floor >= nice.min && !this.zero ? ticksFrom(nice, floor) : nice;
     const fmtTick = axisFormatter(locale, ticks.ticks, stack === "percent" ? { style: "percent" } : this.valueFormat);
     const x0 = Math.ceil(Math.max(...ticks.ticks.map((t) => measureText(fmtTick(t), fs, font))) + 8);
 
     // Right margin: end labels (series names for 2–4 series, last values with `labels`)
-    const k = series.length;
-    const lastIdx = vals.map((vs) => { for (let i = vs.length - 1; i >= 0; i--) if (vs[i] !== null) return i; return -1; });
+    const k = on.filter(Boolean).length;
+    const lastIdx = vals.map((vs, j) => { if (!on[j]) return -1; for (let i = vs.length - 1; i >= 0; i--) if (vs[i] !== null) return i; return -1; });
     const endText = series.map((se, j) => {
       const parts: string[] = [];
       if (k >= 2 && k <= 4 && this.seriesLabels !== "none") parts.push(se.label);
       if (this.labels && lastIdx[j] >= 0) parts.push(this.fmt(raw[j][lastIdx[j]]));
       return parts.join(" ");
     });
-    const yScale = linearScale([ticks.min, ticks.max], [y1, y0]);
+    const yScale = linearScale([ticks.min, ticks.max], down ? [y0, y1] : [y1, y0]);
     // A stacked layer is labelled in its middle at the last point
     const endY = (j: number) => {
       const i = lastIdx[j];
@@ -436,7 +548,7 @@ export class BkChartLine extends LitElement {
 
     const endsAt = ends.map((e) => ({ ...e, x: xScale(xs[e.i]) }));
 
-    return { W, H, x0, x1, y0, y1, xs, vals, raw, cmp, totals, marks, stack, ticks, fmtTick, yScale, xScale, xTicks, ends: endsAt, series, type };
+    return { W, H, x0, x1, y0, y1, xs, vals, raw, cmp, totals, marks, stack, ticks, fmtTick, yScale, xScale, xTicks, ends: endsAt, series, type, on, down };
   }
 
   /* ---------------------------------------------------------------- summary */
@@ -444,7 +556,8 @@ export class BkChartLine extends LitElement {
   private summaryText(): string {
     if (this.summary !== undefined) return this.summary;
     const locale = this.i18n.locale;
-    const series = this.effectiveSeries;
+    const shown = new Set(this.visibleKeys);
+    const series = this.effectiveSeries.filter((se) => shown.has(se.key));
     const order = this.view;
     if (!order.length || !series.length) return "";
     const rows = this.data;
@@ -452,7 +565,7 @@ export class BkChartLine extends LitElement {
     const fmt = (v: number | null) => this.fmt(v);
     const parts: string[] = [];
     if (this.stackMode === "none") {
-      series.slice(0, 4).forEach((se) => parts.push(trendSummary(locale, se.label, order.map((i, p) => ({ at: at[p], value: num(rows[i][se.key]) })), fmt)));
+      series.slice(0, 4).forEach((se) => parts.push(trendSummary(locale, se.label, order.map((i, p) => ({ at: at[p], value: num(rows[i][se.key]) })), fmt, this.down ? "down" : "up")));
     } else {
       const totals = order.map((i) => series.reduce((a, se) => a + Math.max(0, num(rows[i][se.key]) ?? 0), 0));
       const sums = series.map((se) => order.reduce((a, i) => a + Math.max(0, num(rows[i][se.key]) ?? 0), 0));
@@ -465,9 +578,12 @@ export class BkChartLine extends LitElement {
       }));
     }
     if (this.compare?.length && this.stackMode === "none") {
+      const j = this.effectiveSeries.indexOf(series[0]);
       const now = order.reduce((a, i) => a + (num(rows[i][series[0].key]) ?? 0), 0);
-      const before = order.reduce((a, _, p) => a + (this.compareAt(0, p) ?? 0), 0);
-      parts.push(chartT(locale, "chartSummaryCompare", { previous: this.compareLabel || chartT(locale, "chartPrevious"), change: changeText(locale, now, before, fmt) }));
+      const before = order.reduce((a, _, p) => a + (this.compareAt(j, p) ?? 0), 0);
+      // A rank: the change of the mean rank, in words ("2 better")
+      const change = this.down ? rankChangeText(locale, now / order.length, before / order.length, fmt) : changeText(locale, now, before, fmt);
+      parts.push(chartT(locale, "chartSummaryCompare", { previous: this.compareLabel || chartT(locale, "chartPrevious"), change }));
     }
     const sub = this.sub;
     parts.push(marksSummary(locale, readMarks(this), (v) => this.fmt(v),
@@ -479,7 +595,8 @@ export class BkChartLine extends LitElement {
 
   private pointLabel(idx: number): string {
     const row = this.data[this.view[idx]];
-    const parts = this.effectiveSeries.map((se) => `${se.label} ${this.fmt(num(row[se.key]))}`);
+    const shown = new Set(this.visibleKeys);
+    const parts = this.effectiveSeries.filter((se) => shown.has(se.key)).map((se) => `${se.label} ${this.fmt(num(row[se.key]))}`);
     return `${this.xText(row)}: ${parts.join(", ")}`;
   }
 
@@ -488,14 +605,19 @@ export class BkChartLine extends LitElement {
     const row = this.data[this.view[idx]];
     const series = this.effectiveSeries;
     const rows: { label: string; value: string; color?: string; marker?: "line" | "rect" }[] = [];
+    const delta = (now: number, before: number) => (L.down ? rankChangeText : changeText)(locale, now, before, (n) => this.fmt(n));
     series.forEach((se, j) => {
+      if (!L.on[j]) return;
       const color = seriesColor(se, j, series.length);
       const v = num(row[se.key]);
       const share = L.stack === "percent" && v !== null && L.totals[idx] ? ` · ${formatPercent(locale, Math.max(0, v) / L.totals[idx], 1)}` : "";
-      rows.push({ label: se.label, value: this.fmt(v) + share, color, marker: L.stack === "none" ? "line" : "rect" });
+      // A rank: the change from the point before, in words ("2 better")
+      const prev = L.down && !L.cmp && idx > 0 ? L.raw[j][idx - 1] : null;
+      const step = v !== null && prev !== null ? ` (${delta(v, prev)})` : "";
+      rows.push({ label: se.label, value: this.fmt(v) + share + step, color, marker: L.stack === "none" ? "line" : "rect" });
       const before = L.cmp?.[j][idx];
       if (L.cmp && before !== undefined) {
-        const change = v !== null && before !== null ? ` (${changeText(locale, v, before, (n) => this.fmt(n))})` : "";
+        const change = v !== null && before !== null ? ` (${delta(v, before)})` : "";
         rows.push({ label: `${series.length > 1 ? `${se.label} · ` : ""}${this.compareLabel || chartT(locale, "chartPrevious")}`, value: this.fmt(before) + change, color, marker: "line" });
       }
     });
@@ -512,6 +634,8 @@ export class BkChartLine extends LitElement {
   }
 
   private onMove(e: PointerEvent) {
+    // On an event mark the mark has the tooltip.
+    if ((e.target as Element).classList?.contains("mark-hit")) return;
     const L = this.layoutCache;
     const idx = this.indexAt(e);
     if (idx < 0 || !L) return;
@@ -554,6 +678,7 @@ export class BkChartLine extends LitElement {
   }
 
   private async onKey(e: KeyboardEvent) {
+    if ((e.target as Element).classList?.contains("mark-hit")) return this.onMarkKey(e);
     const n = this.view.length;
     if (!n) return;
     let i = this.active;
@@ -582,6 +707,87 @@ export class BkChartLine extends LitElement {
     this.renderRoot.querySelector<SVGElement>(`.band[data-i="${i}"]`)?.focus();
   }
 
+  /* ---------------------------------------------------------------- event marks */
+
+  private markAt(p: MarkPoint): string {
+    const raw = p.spec.value;
+    return this.effectiveXType === "time" ? formatTime(this.i18n.locale, toTime(raw), this.xFormat, this.sub) : String(raw);
+  }
+
+  private fireMark(kind: ChartMarkDetail["kind"], p: MarkPoint): boolean {
+    const el = p.spec.el as HTMLElement;
+    return emitDetail<ChartMarkDetail>(this, "mark", { kind, mark: el, id: el.id, value: p.spec.value, label: p.spec.label || p.spec.short }, kind === "select");
+  }
+
+  private markEnter(i: number, focus = false) {
+    const p = this.markPoints[i];
+    if (!p?.spec.el) return;
+    if (focus) this.markFocus = i;
+    if (this.hotMark === p.spec.el) return;
+    if (this.hotMark) { const old = this.markPoints.find((q) => q.spec.el === this.hotMark); if (old) this.fireMark("leave", old); }
+    this.hotMark = p.spec.el;
+    this.hot = -1;
+    this.chart.showTooltip({
+      title: this.markAt(p), x: p.x, y: p.box.y, placement: "beside",
+      rows: [{ label: p.spec.label, value: p.spec.short, color: markColor(p.spec.tone) }],
+    });
+    this.fireMark("enter", p);
+  }
+
+  /** The pointer or the focus left mark `i`. The mark stays hot while it still has the other one. */
+  private markLeave(e: Event, i: number) {
+    const p = this.markPoints[i];
+    const target = e.currentTarget as Element;
+    if (!p || this.hotMark !== p.spec.el) return;
+    if (e.type === "pointerleave" ? target.matches(":focus") : target.matches(":hover")) return;
+    this.hotMark = null;
+    this.chart.hideTooltip();
+    this.fireMark("leave", p);
+  }
+
+  private async onMarkKey(e: KeyboardEvent) {
+    const n = this.markPoints.length;
+    if (!n) return;
+    let i = Math.min(this.markFocus, n - 1);
+    switch (e.key) {
+      case "ArrowRight": case "ArrowUp": i = Math.min(n - 1, i + 1); break;
+      case "ArrowLeft": case "ArrowDown": i = Math.max(0, i - 1); break;
+      case "Home": i = 0; break;
+      case "End": i = n - 1; break;
+      case "Enter": case " ":
+        e.preventDefault();
+        this.fireMark("select", this.markPoints[i]);
+        return;
+      case "Escape":
+        this.chart.hideTooltip();
+        return;
+      default: return;
+    }
+    e.preventDefault();
+    this.markFocus = i;
+    this.requestUpdate();
+    await this.updateComplete;
+    this.renderRoot.querySelector<SVGElement>(`.mark-hit[data-m="${i}"]`)?.focus();
+  }
+
+  /** The hit areas of the event marks: at least `--bk-chart-hit-min` around the label, one tab stop for all. */
+  private renderMarkHits(points: MarkPoint[]) {
+    this.markPoints = points;
+    const min = this.chart.specs.hitMin;
+    const locale = this.i18n.locale;
+    const focus = Math.min(this.markFocus, points.length - 1);
+    return points.map((p, i) => {
+      const w = Math.max(p.box.w, min), h = Math.max(p.box.h, min);
+      const x = Math.round(p.box.x + p.box.w / 2 - w / 2), y = Math.round(p.box.y + p.box.h / 2 - h / 2);
+      return svg`<rect class="mark-hit" data-m=${i} role="button" tabindex=${i === focus ? 0 : -1}
+        aria-label=${chartT(locale, "chartMarkAt", { label: p.spec.label || p.spec.short, value: this.markAt(p) })}
+        x=${x} y=${y} width=${w} height=${h}
+        @pointerenter=${() => this.markEnter(i)} @pointerleave=${(e: PointerEvent) => this.markLeave(e, i)}
+        @pointerdown=${(e: PointerEvent) => e.stopPropagation()} @click=${() => this.fireMark("select", p)}
+        @focus=${() => this.markEnter(i, true)} @blur=${(e: FocusEvent) => this.markLeave(e, i)}></rect>`;
+    });
+  }
+
   /* ---------------------------------------------------------------- render */
 
   private tableModel(): TableModel {
@@ -603,7 +809,7 @@ export class BkChartLine extends LitElement {
         cells.push(this.fmt(v));
         if (withCmp) {
           const before = this.compareAt(j, p - this.viewStart);
-          cells.push(this.fmt(before), v !== null && before !== null ? changeText(locale, v, before, (n) => this.fmt(n)) : "–");
+          cells.push(this.fmt(before), v !== null && before !== null ? (this.down ? rankChangeText : changeText)(locale, v, before, (n) => this.fmt(n)) : "–");
         }
       });
       if (stacked) cells.push(this.fmt(series.reduce((a, se) => a + Math.max(0, num(this.data[i][se.key]) ?? 0), 0)));
@@ -624,12 +830,13 @@ export class BkChartLine extends LitElement {
     const L = this.layout();
     this.layoutCache = L;
     const { xScale: X, yScale: Y } = L;
-    const base0 = Y(Math.max(L.ticks.min, Math.min(0, L.ticks.max)));
+    // The base of an area: zero, or the bottom of the plot when the axis runs down
+    const base0 = L.down ? L.y1 : Y(Math.max(L.ticks.min, Math.min(0, L.ticks.max)));
 
-    const grid = L.ticks.ticks.map((t) => svg`<line class=${t === 0 ? "axis" : "grid"} x1=${L.x0} x2=${L.x1} y1=${Math.round(Y(t)) + 0.5} y2=${Math.round(Y(t)) + 0.5}></line>
+    const grid = L.ticks.ticks.map((t) => svg`<line class=${t === 0 && !L.down ? "axis" : "grid"} x1=${L.x0} x2=${L.x1} y1=${Math.round(Y(t)) + 0.5} y2=${Math.round(Y(t)) + 0.5}></line>
       <text class="tick" x=${L.x0 - 8} y=${Y(t)} dy="0.32em" text-anchor="end">${L.fmtTick(t)}</text>`);
     const xLabels = L.xTicks.map((t) => svg`<text class="tick" x=${t.x} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${t.text}</text>`);
-    const baseline = L.ticks.min !== 0 ? svg`<line class="axis" x1=${L.x0} x2=${L.x1} y1=${Math.round(L.y1) + 0.5} y2=${Math.round(L.y1) + 0.5}></line>` : nothing;
+    const baseline = L.ticks.min !== 0 || L.down ? svg`<line class="axis" x1=${L.x0} x2=${L.x1} y1=${Math.round(L.y1) + 0.5} y2=${Math.round(L.y1) + 0.5}></line>` : nothing;
 
     // Lines (broken at missing values), areas, isolated points; stacked: one closed layer per series
     const pathD = (pts: [number, number][]) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join("L");
@@ -644,6 +851,7 @@ export class BkChartLine extends LitElement {
       return segs;
     };
     const paths = L.series.map((se, j) => {
+      if (!L.on[j]) return nothing;
       const style = styleMap({ "--_bk-chart-c": seriesColor(se, j, L.series.length) });
       const slot = seriesSlot(se, j);
       if (L.stack !== "none") {
@@ -663,7 +871,9 @@ export class BkChartLine extends LitElement {
     // Marks: a category-axis position is a time, a number or the label of a point
     const type = L.type;
     const labels = type === "category" ? this.view.map((i) => this.xText(this.data[i])) : [];
-    const marks = renderMarks(L.marks, {
+    // The mark under the pointer or in focus is highlighted like an `active` one
+    const specs = this.hotMark ? L.marks.map((m) => (m.el === this.hotMark ? { ...m, active: true } : m)) : L.marks;
+    const marks = renderMarks(specs, {
       vertical: true, inset: s.clear, x0: L.x0, x1: L.x1, y0: L.y0, y1: L.y1, fs, font,
       value: Y, fmt: (v) => this.fmt(v),
       span: (raw) => {
@@ -685,7 +895,7 @@ export class BkChartLine extends LitElement {
     // Crosshair + markers at the hot index
     const h = this.hot;
     const cross = h >= 0 && h < L.xs.length ? svg`<line class=${this.ring ? "focus" : "crosshair"} x1=${Math.round(X(L.xs[h])) + 0.5} x2=${Math.round(X(L.xs[h])) + 0.5} y1=${L.y0} y2=${L.y1}></line>
-      ${L.series.map((se, j) => L.vals[j][h] === null ? nothing : svg`<circle class="dot" style=${styleMap({ "--_bk-chart-c": seriesColor(se, j, L.series.length) })}
+      ${L.series.map((se, j) => !L.on[j] || L.vals[j][h] === null ? nothing : svg`<circle class="dot" style=${styleMap({ "--_bk-chart-c": seriesColor(se, j, L.series.length) })}
         cx=${X(L.xs[h])} cy=${Y(L.vals[j][h]!)} r=${s.marker / 2 + s.ring / 2}></circle>`)}` : nothing;
 
     // Keyboard targets: one band per x, roving tabindex
@@ -704,6 +914,7 @@ export class BkChartLine extends LitElement {
         <g aria-hidden="true">${grid}${baseline}${xLabels}</g>
         <g aria-hidden="true">${marks.back}${selection}${paths}${marks.front}${ends}${cross}</g>
         <g>${bands}</g>
+        <g>${this.renderMarkHits(marks.points)}</g>
       </svg>
     </div>`;
   }
@@ -722,10 +933,11 @@ export class BkChartLine extends LitElement {
     const locale = this.i18n.locale;
     const series = this.effectiveSeries;
     const compare = !!this.compare?.length && this.stackMode === "none";
-    const items: ChartLegendItem[] = series.map((s, i) => ({ label: s.label, color: seriesColor(s, i, series.length) }));
+    const shown = this.toggleable ? new Set(this.visibleKeys) : null;
+    const items: ChartLegendItem[] = series.map((s, i) => ({ label: s.label, color: seriesColor(s, i, series.length), pressed: shown ? shown.has(s.key) : undefined }));
     if (compare) items.push({ label: this.compareLabel || chartT(locale, "chartPrevious"), color: items[0]?.color, pattern: "dashed" });
     const legend = items.length >= 2
-      ? html`<bk-chart-legend marker=${this.stackMode === "none" ? "line" : "rect"} .items=${items}></bk-chart-legend>`
+      ? html`<bk-chart-legend marker=${this.stackMode === "none" ? "line" : "rect"} .items=${items} @change=${this.onLegend}></bk-chart-legend>`
       : nothing;
     const tools = this.range ? html`<div class="tools"><button type="button" class="toggle interactive" part="reset" @click=${() => this.reset()}>${chartT(locale, "chartResetZoom")}</button></div>` : nothing;
     return renderFrame({

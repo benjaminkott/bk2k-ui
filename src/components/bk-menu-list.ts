@@ -74,7 +74,7 @@ function collectItems(el: Element, out: BkMenuItem[]) {
 export class BkMenuList extends LitElement {
   static properties = {
     label: {},
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** Accessible name of the list (default: i18n `menu`). */

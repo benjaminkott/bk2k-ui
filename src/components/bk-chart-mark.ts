@@ -20,16 +20,26 @@ import type { MarkTone } from "../charts/marks.js";
  *
  * Works in `bk-chart-line`, `bk-chart-area` and `bk-chart-bar`.
  *
+ * `short` is a short visible label, for example a number: the chart draws it in a pill at the top of an event
+ * line. The pills of marks that are close together go into rows below each other. `label` stays the full name
+ * in the tooltip, the summary and the accessible name. `active` highlights the mark: a solid line and a filled
+ * pill. An app sets it, for example, when the user points at the row of the mark in its own table.
+ *
+ * In `bk-chart-line` and `bk-chart-area` an event (`axis="category"` with `value`) is a button. The user
+ * points at it or focuses it, and the chart fires `mark` (see `bk-chart-line`).
+ *
  * @tag bk-chart-mark
  */
 export class BkChartMark extends LitElement {
   static properties = {
-    axis: { reflect: true },
+    axis: { reflect: true, useDefault: true },
     value: {},
     from: {},
     to: {},
     label: {},
-    tone: { reflect: true },
+    short: {},
+    active: { type: Boolean, reflect: true },
+    tone: { reflect: true, useDefault: true },
   };
 
   /** `value` (default): the position is on the value axis. `category`: on the x or category axis. */
@@ -42,6 +52,10 @@ export class BkChartMark extends LitElement {
   declare to: string | number | Date | undefined;
   /** Text next to the mark; a value line adds its value ("SLO 250"). */
   declare label: string | undefined;
+  /** Short visible text at an event line, for example `1`. The chart draws it instead of `label`. */
+  declare short: string | undefined;
+  /** Highlights the mark: a solid, wider line and a filled pill. */
+  declare active: boolean;
   /** Colour by meaning: `neutral` (default), `accent`, `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: MarkTone;
 
@@ -49,6 +63,7 @@ export class BkChartMark extends LitElement {
     super();
     this.axis = "value";
     this.tone = "neutral";
+    this.active = false;
   }
 
   static styles = css`:host { display: none; }`;

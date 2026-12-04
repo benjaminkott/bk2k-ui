@@ -60,7 +60,7 @@ import { checkboxSize } from "../internal/toggle-control.js";
  */
 export class BkRadio extends LitElement {
   static properties = {
-    value: { reflect: true },
+    value: { reflect: true, useDefault: true },
     description: {},
     disabled: { type: Boolean, reflect: true },
     checked: { type: Boolean, reflect: true },

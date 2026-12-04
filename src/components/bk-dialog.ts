@@ -128,7 +128,7 @@ export class BkDialog extends LitElement {
     level: { type: Number },
     description: {},
     bare: { type: Boolean, reflect: true },
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     dismissible: { type: Boolean },
     alert: { type: Boolean, reflect: true },
     closeLabel: { attribute: "close-label" },

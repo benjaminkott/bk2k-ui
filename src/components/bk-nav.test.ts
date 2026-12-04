@@ -275,16 +275,7 @@ describe("bk-nav", () => {
     expect(button.textContent!.trim()).toBe("Insights");
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(panel.getAttribute("aria-labelledby")).toBe(button.id);
-    // hover alone does not open it
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      await userEvent.hover(button);
-      await vi.advanceTimersByTimeAsync(1000);
-      await group.updateComplete;
-      expect(panel.matches(":popover-open")).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(button.getAttribute("aria-controls")).toBe(panel.id);
     button.focus();
     await userEvent.keyboard("{Enter}");
     await group.updateComplete;
@@ -734,5 +725,112 @@ describe("bk-nav-item content and the pointer", () => {
     const r = item.querySelector(".t")!.getBoundingClientRect();
     const hit = item.shadowRoot!.elementFromPoint(r.left + 4, r.top + r.height / 2);
     expect(hit?.closest("a")).not.toBeNull();
+  });
+});
+
+describe("bk-nav-group dropdown in a horizontal nav: hover, click, link", () => {
+  const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+  const nav = (group: string) => mount(`<bk-nav orientation="horizontal" label="Site">${group}<bk-nav-item href="#pricing">Pricing</bk-nav-item></bk-nav>`);
+  const plain = `<bk-nav-group label="Resources"><bk-nav-item href="#docs">Docs</bk-nav-item><bk-nav-item href="#guides">Guides</bk-nav-item></bk-nav-group>`;
+  const mega = `<bk-nav-group label="Products"><div slot="panel"><a id="p1" href="#p1">Forms</a></div></bk-nav-group>`;
+  const linked = `<bk-nav-group label="Employers" href="/employers"><div slot="panel"><a id="e1" href="#e1">Hiring</a></div></bk-nav-group>`;
+  const parts = (g: BkNavGroup) => ({
+    button: g.shadowRoot!.querySelector<HTMLButtonElement>(".popup-button")!,
+    panel: g.shadowRoot!.querySelector<HTMLElement>(".flyout")!,
+    link: g.shadowRoot!.querySelector<HTMLAnchorElement>("a.drop-link"),
+  });
+  const hoverOpen = async (g: BkNavGroup) => {
+    await userEvent.hover(parts(g).button);
+    await wait(350);
+    await g.updateComplete;
+  };
+
+  for (const [name, markup] of [["a plain dropdown", plain], ["a mega menu", mega]] as const) {
+    it(`${name} without href: a click right after hover keeps it open, a second click closes it`, async () => {
+      const g = (await nav(markup)).querySelector<BkNavGroup>("bk-nav-group")!;
+      const { button, panel } = parts(g);
+      await hoverOpen(g);
+      expect(panel.matches(":popover-open")).toBe(true);
+      await userEvent.click(button);
+      await g.updateComplete;
+      expect(panel.matches(":popover-open")).toBe(true);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      await userEvent.click(button);
+      await g.updateComplete;
+      expect(panel.matches(":popover-open")).toBe(false);
+      await userEvent.click(button);
+      await g.updateComplete;
+      expect(panel.matches(":popover-open")).toBe(true);
+    });
+  }
+
+  it("keyboard: Enter toggles, ArrowDown opens and focuses the first link, Escape returns focus to the button", async () => {
+    const g = (await nav(plain)).querySelector<BkNavGroup>("bk-nav-group")!;
+    const { button, panel } = parts(g);
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await g.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Enter}");
+    await g.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(false);
+    await userEvent.keyboard("{ArrowDown}");
+    await wait();
+    expect(panel.matches(":popover-open")).toBe(true);
+    expect(deepActiveElement()).toBe(link(g.querySelector("bk-nav-item")!));
+    await userEvent.keyboard("{Escape}");
+    await g.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(false);
+    expect(deepActiveElement()).toBe(button);
+  });
+
+  it("with href: the name is a link that fires navigate, a separate chevron opens the panel", async () => {
+    const n = await nav(linked);
+    const g = n.querySelector<BkNavGroup>("bk-nav-group")!;
+    const { button, panel, link: a } = parts(g);
+    expect(a).not.toBeNull();
+    expect(a!.getAttribute("href")).toBe("/employers");
+    expect(a!.hasAttribute("aria-expanded")).toBe(false);
+    expect(button.classList.contains("drop-toggle")).toBe(true);
+    expect(button.getAttribute("aria-controls")).toBe(panel.id);
+    expect(button.getAttribute("aria-label")).toBe("Employers items");
+    expect(panel.getAttribute("aria-labelledby")).toBe(a!.id);
+    // the chevron toggles
+    await userEvent.click(button);
+    await g.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(button);
+    await g.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(false);
+    // the link is a tab stop before the chevron; the chevron takes Enter
+    a!.focus();
+    await userEvent.tab();
+    expect(deepActiveElement()).toBe(button);
+    await userEvent.keyboard("{Enter}");
+    await g.updateComplete;
+    expect(panel.matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await g.updateComplete;
+    expect(deepActiveElement()).toBe(button);
+    // a click on the name follows the link (navigate), also after hover opened the panel
+    const seen: string[] = [];
+    n.addEventListener("navigate", (e) => { e.preventDefault(); seen.push((e as CustomEvent<{ href: string }>).detail.href); });
+    await userEvent.hover(link(n.querySelector("bk-nav-item")!));
+    await wait(250);
+    await userEvent.hover(a!);
+    await wait(350);
+    expect(panel.matches(":popover-open")).toBe(true);
+    await userEvent.click(a!);
+    await g.updateComplete;
+    expect(seen).toEqual(["/employers"]);
+    expect(panel.matches(":popover-open")).toBe(false);
+  });
+
+  it("with href: the row shows the current mark when one of its items is current", async () => {
+    const g = (await nav(`<bk-nav-group label="Insights" href="/insights"><bk-nav-item href="#a" current>Activity</bk-nav-item></bk-nav-group>`)).querySelector<BkNavGroup>("bk-nav-group")!;
+    const row = g.shadowRoot!.querySelector<HTMLElement>(".drop-row")!;
+    expect(row.classList.contains("current")).toBe(true);
+    expect(getComputedStyle(row, "::after").display).toBe("block");
   });
 });

@@ -1,8 +1,11 @@
 import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /**
  * The name of an app with its mark. With `href` it is a real `<a>`, otherwise plain text.
@@ -38,6 +41,7 @@ import { base, interactive, srOnly } from "../internal/styles.js";
  * @cssprop --bk-brand-hover-bg - Background of a hovered link (default --bk-hover).
  * @cssprop --bk-brand-active-bg - Background of a pressed link (default --bk-pressed).
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-brand
  * @a11y With `href` a native `<a>`, else plain text. The name is not translated (`translate="no"`). A collapsed brand hides the name on screen and keeps it for assistive technology.
  */
@@ -64,6 +68,8 @@ export class BkBrand extends LitElement {
   declare collapsed: boolean;
 
   private slots = new SlotController(this);
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -108,7 +114,7 @@ export class BkBrand extends LitElement {
   render() {
     const inner = html`<span class="mark" ?hidden=${!this.slots.has("start")}><slot name="start"></slot></span><span class="name ${this.collapsed ? "sr-only" : ""}" ?hidden=${!this.slots.has()}><slot></slot></span>`;
     if (this.href === undefined) return html`<span class="brand" part="brand" translate="no">${inner}</span>`;
-    return html`<a class="brand interactive" part="brand" translate="no" href=${this.href} target=${ifDefined(this.target)}
+    return html`<a class="brand interactive" part="brand" translate="no" href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
       download=${this.download ?? nothing}>${inner}</a>`;
   }

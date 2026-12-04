@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import "./bk-page-hero.js";
 import "./bk-page-cta.js";
 import "./bk-button.js";
+import "./bk-page-section.js";
 
 async function mount(markup: string, width = 1200) {
   const host = document.createElement("div");
@@ -76,5 +77,21 @@ describe("bk-page-cta", () => {
   it("hides the heading without heading content", async () => {
     const host = await mount(`<bk-page-cta>Text only</bk-page-cta>`);
     expect(part(host.querySelector("bk-page-cta")!, "heading").hidden).toBe(true);
+  });
+  it("width: a hero and a section of the same width share their edges", async () => {
+    for (const width of ["default", "wide", "narrow"]) {
+      for (const px of [900, 1440, 1695]) {
+        const host = document.createElement("div");
+        host.style.width = `${px}px`;
+        host.innerHTML = `<bk-page-hero heading="Hero" align="start" width="${width}"></bk-page-hero><bk-page-section heading="Band" width="${width}"><p>Text</p></bk-page-section>`;
+        document.body.append(host);
+        const [hero, section] = [host.querySelector("bk-page-hero")!, host.querySelector("bk-page-section")!] as (HTMLElement & { updateComplete: Promise<unknown> })[];
+        await Promise.all([hero.updateComplete, section.updateComplete]);
+        const edge = (el: HTMLElement) => el.shadowRoot!.querySelector<HTMLElement>("[part=inner], .inner")!.getBoundingClientRect();
+        expect(Math.abs(edge(hero).left - edge(section).left), `${width} at ${px}px`).toBeLessThan(1);
+        expect(Math.abs(edge(hero).right - edge(section).right), `${width} at ${px}px`).toBeLessThan(1);
+        host.remove();
+      }
+    }
   });
 });

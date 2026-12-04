@@ -3,8 +3,8 @@
 // The modules in dist/ import "lit" by its bare name, so a browser can not load them from a plain
 // folder. Here every element is a file that holds all it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
-// each bk-* element of the page (src/auto.ts), all.js is the whole library. toast.js, confirm.js and appearance.js
-// hold the functions of the library, for a page that needs a function but not all of all.js. tokens.css and fonts.css
+// each bk-* element of the page (src/auto.ts), all.js is the whole library. toast.js, confirm.js, appearance.js,
+// bind.js and links.js hold the functions of the library, for a page that needs a function but not all of all.js. tokens.css and fonts.css
 // (with fonts/) lie beside them, so the folder is all a server has to serve.
 //
 // Run after tsc: it bundles what tsc wrote to dist/.
@@ -19,12 +19,17 @@ entry.auto = "dist/auto.js";
 entry.all = "dist/index.js";
 // The German texts, for a page in German that loads single elements (all.js holds them already).
 entry["i18n-de"] = "dist/i18n/de.js";
+entry["i18n-de-du"] = "dist/i18n/de-du.js";
 // The whole icon set, for a page whose markup names icons (each element brings the icons that it draws itself).
 entry["icons"] = "dist/icons/core.js";
 // The functions, each with the elements that it renders: toast() (bk-toast-group), confirmDialog(), chooseDialog()
 // and promptDialog() (bk-dialog), and the appearance (setTheme, initAppearance, setPalette, setTextScale, …).
 entry["toast"] = "dist/components/bk-toast-group.js";
 entry["confirm"] = "dist/components/confirm.js";
+// bind(): properties and listeners through a callback ref, for a page that a framework hydrates.
+entry["bind"] = "dist/bind.js";
+// setLinkResolver(): the resolver of the links of all elements. The elements share its state through a chunk.
+entry["links"] = "dist/links.js";
 // theme.ts and appearance.ts are two modules: one entry holds both, from a module that the plugin makes up. Vite
 // turns the name of an entry into a path, so the plugin compares the end of the path.
 entry["appearance"] = "virtual:bk-appearance";
@@ -66,7 +71,7 @@ cpSync("dist/fonts", join(out, "fonts"), { recursive: true });
 const files = [];
 const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
 walk(out);
-const missing = [...elements, "auto", "all", "i18n-de", "icons", "toast", "confirm", "appearance"].filter((name) => !files.includes(join(out, `${name}.js`)));
+const missing = [...elements, "auto", "all", "i18n-de", "i18n-de-du", "icons", "toast", "confirm", "appearance", "bind", "links"].filter((name) => !files.includes(join(out, `${name}.js`)));
 if (missing.length) fail(`no file for ${missing.join(", ")}.`);
 const kb = (n) => `${Math.round(n / 1024)} kB`;
 const size = (f) => statSync(f).size;

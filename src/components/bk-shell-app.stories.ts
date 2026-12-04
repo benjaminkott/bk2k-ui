@@ -253,6 +253,58 @@ export const TopNav: Story = {
   </bk-shell-app>`),
 };
 
+/** `--bk-app-nav-align: center` (a global knob; here on the shell to show it): the nav stands in the middle of the header, the brand at the start, the actions at the end. Make the window narrower: when the brand or the actions would touch the nav, the nav follows the brand again, and then it moves into the drawer. */
+export const CentredNav: Story = {
+  name: "Centred nav",
+  render: (a) => stage(html`<bk-shell-app style="--bk-app-nav-align: center">
+    ${brand("header")}
+    <bk-nav slot="nav" orientation="horizontal">
+      <bk-nav-item href="#" current>Overview</bk-nav-item>
+      <bk-nav-item href="#">Pricing</bk-nav-item>
+      <bk-nav-group label="Resources">
+        <bk-nav-item href="#" icon="description">Docs</bk-nav-item>
+        <bk-nav-item href="#" icon="schedule">Changelog</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-item href="#">Contact</bk-nav-item>
+    </bk-nav>
+    ${actions()}
+    ${content}
+  </bk-shell-app>`, a.screen),
+};
+
+/** `nav-placement="below"`: the nav of an app with many entries is a second row of the header, under the brand, the search and the actions. The sticky header holds both rows. When the nav does not fit its row, it moves into the drawer. */
+export const NavBelow: Story = {
+  name: "Nav below the header",
+  render: (a) => stage(html`<bk-shell-app nav-placement="below">
+    ${brand("header")}
+    <bk-input-text slot="header" data-header-search size="sm" type="search" aria-label="Search" placeholder="Search projects, artifacts…"><bk-icon slot="start" name="search"></bk-icon></bk-input-text>
+    <bk-nav slot="nav" orientation="horizontal">
+      <bk-nav-item href="#" current>Overview</bk-nav-item>
+      <bk-nav-item href="#" count="12">Inbox</bk-nav-item>
+      <bk-nav-item href="#">Artifacts</bk-nav-item>
+      <bk-nav-divider></bk-nav-divider>
+      <bk-nav-group label="Projects">
+        <bk-nav-item href="#" icon="folder">Design system</bk-nav-item>
+        <bk-nav-item href="#" icon="folder" count="3">Q3 report</bk-nav-item>
+        <bk-nav-item href="#" icon="folder">Onboarding</bk-nav-item>
+      </bk-nav-group>
+      <bk-nav-group label="Explore">
+        <bk-grid slot="panel" min="200px">
+          <bk-item href="#" icon="star" description="What the team likes">Favourites</bk-item>
+          <bk-item href="#" icon="schedule" description="Opened in the last days">Recent</bk-item>
+          <bk-item href="#" icon="person" description="People in the workspace">Members</bk-item>
+        </bk-grid>
+      </bk-nav-group>
+      <bk-nav-divider></bk-nav-divider>
+      <bk-nav-item href="#">Reports</bk-nav-item>
+      <bk-nav-item href="#">Members</bk-nav-item>
+      <bk-nav-item href="#">Settings</bk-nav-item>
+    </bk-nav>
+    ${actions()}
+    ${content}
+  </bk-shell-app>`, a.screen),
+};
+
 /** The frame of a public site: a top nav and no sidebar; the nav moves into the drawer on a phone. */
 export const Site: Story = {
   render: (a) => stage(html`<bk-shell-app>

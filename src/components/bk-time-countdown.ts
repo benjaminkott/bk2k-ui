@@ -42,7 +42,7 @@ export class BkTimeCountdown extends LitElement {
   static properties = {
     to: {},
     from: {},
-    format: { reflect: true },
+    format: { reflect: true, useDefault: true },
     silent: { type: Boolean, reflect: true },
     urgent: { type: Boolean, reflect: true },
   };

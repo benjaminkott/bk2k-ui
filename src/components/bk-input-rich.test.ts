@@ -341,3 +341,42 @@ describe("bk-input-rich", () => {
     expect(button(el, "bold").hasAttribute("disabled")).toBe(true);
   });
 });
+
+describe("bk-input-rich maxlength and counter", () => {
+  const counter = (el: BkInputRich) => el.shadowRoot!.querySelector<HTMLElement>("[part=counter]")!;
+  const live = (el: BkInputRich) => el.shadowRoot!.querySelector("[aria-live]")!.textContent;
+
+  it("counts the characters without the markup and describes the field", async () => {
+    const el = await mount(`<bk-input-rich label="Notes" counter maxlength="20" value="<p>Hello <strong>bold</strong></p>"></bk-input-rich>`);
+    expect(counter(el).textContent).toBe("10 / 20");
+    expect(el.shadowRoot!.querySelector("#counter")!.textContent).toBe("10 of 20 characters");
+    expect(editor(el).getAttribute("aria-describedby")).toBe("counter");
+    expect(live(el)).toBe("");
+  });
+
+  it("is invalid with tooLong over the limit and valid again under it", async () => {
+    const el = await mount(`<bk-input-rich counter maxlength="5" value="<p>abcdef</p>"></bk-input-rich>`);
+    expect(internals(el).validity.tooLong).toBe(true);
+    expect(el.checkValidity()).toBe(false);
+    el.value = "<p>abcde</p>";
+    await el.updateComplete;
+    expect(internals(el).validity.tooLong).toBe(false);
+    expect(el.checkValidity()).toBe(true);
+  });
+
+  it("warns from 90 %, shows danger at the limit and announces once for each step", async () => {
+    const el = await mount(`<bk-input-rich counter maxlength="10" value="<p>12345678</p>"></bk-input-rich>`);
+    expect(counter(el).className).toBe("");
+    el.value = "<p>123456789</p>";
+    await el.updateComplete;
+    expect(counter(el).className).toBe("warn");
+    expect(live(el)).toBe("1 character left");
+    el.value = "<p>12345678</p>";
+    await el.updateComplete;
+    expect(live(el)).toBe("");
+    el.value = "<p>1234567890</p>";
+    await el.updateComplete;
+    expect(counter(el).className).toBe("limit");
+    expect(live(el)).toBe("0 characters left");
+  });
+});

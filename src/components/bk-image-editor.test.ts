@@ -237,7 +237,8 @@ describe("bk-image-editor", () => {
     const compare = root(el).querySelector<HTMLElement>("bk-image-compare")!;
     expect(compare.getAttribute("before-label")).toBe("Before");
     expect(compare.getAttribute("before-src")).toMatch(/^blob:/);
-    expect(compare.getAttribute("variant")).toBe("slider");
+    // The default variant: the property, without an attribute.
+    expect([(compare as HTMLElement & { variant: string }).variant, compare.hasAttribute("variant")]).toEqual(["slider", false]);
     // It lies exactly on the crop: the same box as the frame, without a frame of its own.
     const f = root(el).querySelector("[part=frame]")!.getBoundingClientRect(), c = compare.getBoundingClientRect();
     expect(c.left).toBeCloseTo(f.left, 0);

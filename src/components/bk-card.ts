@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
 import { BusyController, busyStyles } from "../internal/busy.js";
 import { SlotController } from "../internal/slots.js";
@@ -8,6 +9,8 @@ import { base, footerRegion, headingType } from "../internal/styles.js";
 import { lightDom } from "../internal/server.js";
 import { emit } from "../internal/events.js";
 import "./bk-checkbox.js";
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /**
  * A surface that groups related content. Fill the slots you need; empty ones take no space.
@@ -121,12 +124,13 @@ import "./bk-checkbox.js";
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  * @fires {Event} change - The user checked or cleared the checkbox of a `selectable` card; read `selected`.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-card
  */
 export class BkCard extends LitElement {
   static properties = {
-    padding: { reflect: true },
-    variant: { reflect: true },
+    padding: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     href: {},
     label: {},
     heading: {},
@@ -137,7 +141,7 @@ export class BkCard extends LitElement {
     selectable: { type: Boolean, reflect: true },
     selectLabel: { attribute: "select-label" },
     mediaRatio: { attribute: "media-ratio", reflect: true },
-    mediaPosition: { attribute: "media-position", reflect: true },
+    mediaPosition: { attribute: "media-position", reflect: true, useDefault: true },
     busy: { type: Boolean, reflect: true },
     busyLabel: { attribute: "busy-label" },
   };
@@ -176,6 +180,8 @@ export class BkCard extends LitElement {
   private slots = new SlotController(this);
   private i18n = new LocalizeController(this);
   private busyState = new BusyController(this, this.i18n);
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -390,7 +396,7 @@ export class BkCard extends LitElement {
         <div class="footer" part="footer" ?hidden=${!s.has("footer")}><slot name="footer"></slot></div>
       </div>`;
     return html`<div class="card" part="base">${this.href
-      ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.href} aria-label=${name}
+      ? html`<a class="cover" part="link" ?inert=${this.busyState.inert} href=${this.links.href(this.href)} @click=${this.links.click} aria-label=${name}
         aria-describedby=${described ? "description" : nothing}></a>` : nothing}${content}${this.busyState.veil()}</div>`;
   }
 }

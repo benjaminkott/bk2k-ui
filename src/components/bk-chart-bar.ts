@@ -1,9 +1,11 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { emitDetail } from "../internal/events.js";
+import { LinkController } from "../internal/link.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
 import { axisFormatter, formatPercent, formatTime, formatValue } from "../charts/format.js";
@@ -18,17 +20,28 @@ import {
 } from "../charts/frame.js";
 import "./bk-chart-legend.js";
 import type { ChartLegendItem } from "./bk-chart-legend.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/grid.js";
+// end of icons
 
 adoptChartTokens();
 
 export type { ChartRow, ChartSeries } from "../charts/frame.js";
+export type { NavigateDetail } from "../internal/link.js";
 
-/** The detail of the `select` event of a `selectable` chart: the first and last category of the range (null after a reset). */
+/**
+ * The detail of the `select` event. A `selectable` chart gives the first and last category of the range (null after a
+ * reset). A `clickable` chart gives the chosen category in `category` and `index`, and the same category in `from` and `to`.
+ */
 export interface ChartBarSelectDetail {
   from: unknown;
   to: unknown;
   fromIndex: number;
   toIndex: number;
+  /** With `clickable`: the category that the user chooses (the value of the `x` field). */
+  category?: unknown;
+  /** With `clickable`: the index of the chosen category in `data`. */
+  index?: number;
 }
 
 interface Bar {
@@ -69,11 +82,21 @@ interface Bar {
  * of categories: the chart zooms to it unless the app cancels the cancelable `select` event. Every
  * chart describes its data in one line for screen readers (`show-summary` shows it, `summary` replaces it).
  *
+ * **Clickable categories.** With `href` (a template such as `?day={x}`) each category is a real `<a>` over its band
+ * and its label. With `clickable` each category is a button that fires a cancelable `select` with `{ category, index }`;
+ * when no listener cancels it, the category becomes `current`. `current` marks the chosen category: its bars keep
+ * their colour, the bars of the other categories take `--bk-chart-bar-rest`.
+ *
+ * ```html
+ * <bk-chart-bar aria-label="Views per day" x="day" href="?day={date}" current="2026-12-02" .data=${days}></bk-chart-bar>
+ * ```
+ *
  * Content, no surface: put it in a `<bk-surface>` or `<bk-card>`.
  *
  * @tag bk-chart-bar
  * @slot - `bk-chart-mark` elements (reference lines, bands). They draw nothing in the light DOM.
- * @fires {CustomEvent<ChartBarSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable. After a reset: `from` and `to` are null.
+ * @fires {CustomEvent<ChartBarSelectDetail>} select - The range of a `selectable` chart. Detail `{ from, to, fromIndex, toIndex }`; cancelable. After a reset: `from` and `to` are null. With `clickable`: the chosen category, `{ category, index }` (also in `from` and `to`); cancelable.
+ * @fires {CustomEvent<NavigateDetail>} navigate - With `href`: a plain click on the link of a category. Detail `{ href }`; bubbles, composed, cancelable (the router of the app takes over).
  * @csspart summary - The visible summary line (`show-summary`).
  * @csspart reset - The "Reset zoom" button of a zoomed `selectable` chart.
  * @csspart figure - The figure around heading, legend and plot.
@@ -83,6 +106,7 @@ interface Bar {
  * @csspart plot - The plot box.
  * @csspart table - The visible data table.
  * @csspart tooltip - The tooltip.
+ * @csspart category - The link (`href`) or the button (`clickable`) of a category.
  * @cssprop --bk-chart-height - Plot height of columns, axis labels included (default 240px). Horizontal bars size to their rows.
  * @cssprop --bk-chart-bar-max - Bar thickness cap (default 24px).
  * @cssprop --bk-chart-bar-radius - Radius of the data end (default 4px).
@@ -106,12 +130,20 @@ interface Bar {
  * @cssprop --bk-chart-tooltip-border - Tooltip border colour (default --bk-layer-overlay-border).
  * @cssprop --bk-chart-tooltip-shadow - Tooltip shadow (default --bk-layer-overlay-shadow).
  * @cssprop --bk-chart-tooltip-max-width - Tooltip width cap (default --bk-popup-width-md).
+ * @cssprop --bk-chart-bar-rest - Colour of the bars of the categories that are not `current` (default --bk-chart-other).
+ * @cssprop --bk-chart-bar-current-label - Colour of the label of the `current` category (default --bk-text).
+ * @cssprop --bk-chart-category-hover - Background of the link or button of a category under the pointer (default --bk-hover).
+ * @cssprop --bk-chart-category-radius - Radius of the link or button of a category (default --bk-radius-sm).
  * @keyboard ←, → - Move to the previous or next category (↑ and ↓ in a horizontal chart).
  * @keyboard ↑, ↓ - Move between the series of a category (← and → in a horizontal chart).
  * @keyboard Home, End - Move to the first or last category.
  * @keyboard Shift + ←, Shift + → - With `selectable`: extend the range.
  * @keyboard Enter - With `selectable`: select the range.
  * @keyboard Escape - Cancel the range and hide the tooltip.
+ * @keyboard Tab - With `href`: move to the link of the next category.
+ * @keyboard Enter - With `href`: follow the link. With `clickable`: choose the category.
+ * @keyboard Space - With `clickable`: choose the category.
+ * @a11y A `figure` named by its heading. The bars are one tab stop of `img` marks. With `href` the categories are links in the tab order, named by the category and its values; `aria-current="page"` marks `current`. With `clickable` they are buttons in a `toolbar` (one tab stop, arrow keys) with `aria-current="true"`.
  */
 export class BkChartBar extends LitElement {
   static properties = {
@@ -119,14 +151,19 @@ export class BkChartBar extends LitElement {
     series: { attribute: false },
     x: {},
     xLabel: { attribute: "x-label" },
-    orientation: { reflect: true },
-    mode: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
+    mode: { reflect: true, useDefault: true },
     labels: { type: Boolean, reflect: true },
-    seriesLabels: { attribute: "series-labels", reflect: true },
+    seriesLabels: { attribute: "series-labels", reflect: true, useDefault: true },
     contiguous: { type: Boolean, reflect: true },
     compare: { attribute: false },
     compareLabel: { attribute: "compare-label" },
     selectable: { type: Boolean, reflect: true },
+    href: {},
+    target: {},
+    rel: {},
+    clickable: { type: Boolean, reflect: true },
+    current: { reflect: true },
     summary: {},
     showSummary: { attribute: "show-summary", type: Boolean, reflect: true },
     range: { state: true },
@@ -135,7 +172,7 @@ export class BkChartBar extends LitElement {
     description: {},
     table: { type: Boolean, reflect: true },
     bare: { type: Boolean, reflect: true },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     valueFormat: { attribute: "value-format", type: Object },
   };
 
@@ -166,6 +203,19 @@ export class BkChartBar extends LitElement {
   declare compareLabel: string | undefined;
   /** Lets the user select a range of categories (drag, two clicks, Shift + arrows) and zooms to it. */
   declare selectable: boolean;
+  /**
+   * Makes each category a link. The template takes `{x}` (the category) and `{<field>}` (a field of the row),
+   * for example `?day={x}`. The values are URL-encoded. Not with `selectable`.
+   */
+  declare href: string | undefined;
+  /** The `target` of the category links. */
+  declare target: string | undefined;
+  /** The `rel` of the category links. */
+  declare rel: string | undefined;
+  /** Makes each category a button that fires `select` (without `href`). Not with `selectable`. */
+  declare clickable: boolean;
+  /** The category that is chosen (the value of the `x` field). Its bars keep their colour; the others take --bk-chart-bar-rest. */
+  declare current: string | undefined;
   /** Replaces the generated one-line summary (the description of the figure). */
   declare summary: string | undefined;
   /** Shows the summary under the chart. */
@@ -199,6 +249,7 @@ export class BkChartBar extends LitElement {
   private viewRows: ChartRow[] = [];
   private layoutCache: ReturnType<BkChartBar["layout"]> | null = null;
   private brush = new Brush((a, b) => this.applyRange(a, b));
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -214,6 +265,7 @@ export class BkChartBar extends LitElement {
     this.bare = false;
     this.variant = "default";
     this.selectable = false;
+    this.clickable = false;
     this.showSummary = false;
     this.range = null;
   }
@@ -237,13 +289,68 @@ export class BkChartBar extends LitElement {
     this.requestUpdate();
   }
 
+  /** How a category reacts to a click: a link (`href`), a button (`clickable`), or nothing. */
+  private get pickMode(): "link" | "button" | null {
+    if (this.selectable) return null;
+    return this.href !== undefined ? "link" : this.clickable ? "button" : null;
+  }
+
+  /** The value of a category in `current`, `select` and the `href` template (a date as its ISO string). */
+  private rawKey(v: unknown): string {
+    return v instanceof Date ? v.toISOString() : v === undefined || v === null ? "" : String(v);
+  }
+
+  private isCurrent(row: ChartRow): boolean {
+    const c = this.current;
+    if (c === undefined || c === null || c === "") return false;
+    const v = row?.[this.x];
+    return this.rawKey(v) === c || (v instanceof Date && this.rawKey(v).startsWith(c)) || this.category(row) === c;
+  }
+
+  /** The `href` of the link of a category: the template with the values of its row. */
+  private categoryHref(row: ChartRow): string {
+    return (this.href ?? "").replace(/\{([\w-]+)\}/g, (m, key: string) => {
+      if (key in row) return encodeURIComponent(this.rawKey(row[key]));
+      if (key === "x") return encodeURIComponent(this.rawKey(row[this.x]));
+      return m;
+    });
+  }
+
+  /** Fires `select` for the category `i` of the view; when no listener cancels it, the category becomes `current`. */
+  private choose(i: number) {
+    const index = this.viewStart + i;
+    const category = this.data[index]?.[this.x];
+    const detail: ChartBarSelectDetail = { category, index, from: category, to: category, fromIndex: index, toIndex: index };
+    if (emitDetail(this, "select", detail, true)) this.current = this.rawKey(category);
+  }
+
+  /** The name of the link or button of a category: the category and its values. */
+  private categoryLabel(i: number): string {
+    const bars = this.layoutCache?.bars.filter((b) => b.i === i) ?? [];
+    return bars.map((b) => this.markLabel(b)).join("; ");
+  }
+
   static styles = [base, ...chartStyles, css`
     .plot { height: var(--bk-chart-height); }
     :host([orientation="horizontal"]) .plot { height: auto; }
     .ghost { fill: var(--_bk-chart-c); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--_bk-chart-c); stroke-width: 1; }
     .selection { fill: var(--bk-accent-solid); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--bk-accent-solid); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
     :host([selectable]) svg { touch-action: pan-y; }
-    @media (forced-colors: active) { .ghost { fill: none; stroke: CanvasText; } .selection { fill: Highlight; stroke: Highlight; } }
+    /* Categories as links or buttons: one box over the band of each category, its label included. */
+    .cats { position: absolute; inset: 0; }
+    .cat {
+      position: absolute; display: block; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit;
+      border-radius: var(--bk-chart-category-radius, var(--bk-radius-sm));
+      --_bk-interactive-hover: var(--bk-chart-category-hover, var(--bk-hover));
+      --_bk-interactive-focus-offset: var(--bk-focus-offset-inset);
+    }
+    .mark.rest { fill: var(--bk-chart-bar-rest, var(--bk-chart-other)); }
+    text.current { fill: var(--bk-chart-bar-current-label, var(--bk-text)); font-weight: var(--bk-weight-medium); }
+    @media (forced-colors: active) {
+      .ghost { fill: none; stroke: CanvasText; } .selection { fill: Highlight; stroke: Highlight; }
+      .mark.rest { fill: GrayText; }
+      .cat:hover { outline: var(--bk-border-width) solid Highlight; outline-offset: var(--bk-focus-offset-inset); }
+    }
   `, markStyles];
 
   /** The series in effect (given, or inferred from the first row). */
@@ -480,7 +587,7 @@ export class BkChartBar extends LitElement {
   }
 
   private onLeave() {
-    if (this.renderRoot.querySelector(".hit:focus")) return;
+    if (this.renderRoot.querySelector(".hit:focus, .cat:focus")) return;
     this.hot = null;
     this.chart.hideTooltip();
   }
@@ -545,6 +652,28 @@ export class BkChartBar extends LitElement {
     this.renderRoot.querySelector<SVGElement>(`.hit[data-i="${i}"][data-j="${j}"]`)?.focus();
   }
 
+  /** Keys on the links or buttons of the categories: arrow keys, Home and End move the focus; Escape hides the tooltip. */
+  private onCategoryKey = async (e: KeyboardEvent) => {
+    const n = this.viewRows.length;
+    const from = (e.target as HTMLElement).closest<HTMLElement>(".cat");
+    if (!n || !from) return;
+    const h = this.orientation === "horizontal";
+    let i = Number(from.dataset.i);
+    switch (e.key) {
+      case h ? "ArrowDown" : "ArrowRight": i = Math.min(n - 1, i + 1); break;
+      case h ? "ArrowUp" : "ArrowLeft": i = Math.max(0, i - 1); break;
+      case "Home": i = 0; break;
+      case "End": i = n - 1; break;
+      case "Escape": this.chart.hideTooltip(); return;
+      default: return;
+    }
+    e.preventDefault();
+    this.active = { i, j: this.active.j };
+    this.requestUpdate();
+    await this.updateComplete;
+    this.renderRoot.querySelector<HTMLElement>(`.cat[data-i="${i}"]`)?.focus();
+  };
+
   private toggleTable() {
     this.table = !this.table;
     this.chart.hideTooltip();
@@ -602,6 +731,10 @@ export class BkChartBar extends LitElement {
           <text class="tick" x=${L.x0 - 8} y=${p} dy="0.32em" text-anchor="end">${L.fmtTick(t)}</text>`;
     });
 
+    // The chosen category (`current`): its bars keep their colour, the others rest.
+    const cur = this.viewRows.map((r) => this.isCurrent(r));
+    const anyCur = cur.some(Boolean);
+
     // Category axis: thinned out when labels don't fit their band
     let catLabels: TemplateResult[];
     if (!h) {
@@ -622,9 +755,9 @@ export class BkChartBar extends LitElement {
       let every = Math.max(1, Math.ceil((maxW + 8) / Math.max(1, L.bands.width)));
       let shown = pick(every);
       while (every < L.cats.length && !clear(shown)) shown = pick(++every);
-      catLabels = shown.map((p) => p ? svg`<text x=${p.x} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${p.text}</text>` : svg``);
+      catLabels = shown.map((p, i) => p ? svg`<text class=${cur[i] ? "current" : ""} x=${p.x} y=${L.y1 + fs + 4 + s.clear} text-anchor="middle">${p.text}</text>` : svg``);
     } else {
-      catLabels = L.cats.map((c, i) => svg`<text x=${L.x0 - 8} y=${L.bands.center(i)} dy="0.32em" text-anchor="end">${fitText(c, L.x0 - 8, fs, font)}</text>`);
+      catLabels = L.cats.map((c, i) => svg`<text class=${cur[i] ? "current" : ""} x=${L.x0 - 8} y=${L.bands.center(i)} dy="0.32em" text-anchor="end">${fitText(c, L.x0 - 8, fs, font)}</text>`);
     }
 
     const series = L.series;
@@ -644,7 +777,7 @@ export class BkChartBar extends LitElement {
     const selection = sel && this.selectable
       ? (h ? svg`<rect class="selection" x=${L.x0} y=${L.bands.start(sel[0])} width=${L.x1 - L.x0} height=${(sel[1] - sel[0] + 1) * L.bands.width}></rect>`
         : svg`<rect class="selection" x=${L.bands.start(sel[0])} y=${L.y0} width=${(sel[1] - sel[0] + 1) * L.bands.width} height=${L.y1 - L.y0}></rect>`) : nothing;
-    const marks = L.bars.map((b) => b.path ? svg`<path class="mark ${hot && hot.i === b.i && hot.j === b.j ? "hot" : ""}" data-slot=${seriesSlot(series[b.j], b.j)}
+    const marks = L.bars.map((b) => b.path ? svg`<path class="mark ${hot && hot.i === b.i && hot.j === b.j ? "hot" : ""} ${anyCur && !cur[b.i] ? "rest" : ""}" data-slot=${seriesSlot(series[b.j], b.j)}
       style=${styleMap({ "--_bk-chart-c": seriesColor(series[b.j], b.j, series.length) })} d=${b.path}></path>` : svg``);
 
     // Value labels at bar ends (stack totals when stacked); skipped when they don't fit
@@ -676,6 +809,38 @@ export class BkChartBar extends LitElement {
     const seriesLabels = L.seriesLabels.map((l) => svg`<text x=${L.x1 + 8} y=${l.y} dy="0.32em">${l.text}</text>`);
 
     const a = this.active;
+    const mode = this.pickMode;
+    if (mode) {
+      // One link or button per category over its band, its label included: real elements in the tab order.
+      const box = (i: number) => {
+        const p0 = Math.round(L.bands.start(i)), p1 = Math.round(L.bands.start(i) + L.bands.width);
+        return h ? { left: "0px", top: `${p0}px`, width: `${Math.round(W)}px`, height: `${p1 - p0}px` }
+          : { left: `${p0}px`, top: "0px", width: `${p1 - p0}px`, height: `${Math.round(L.H)}px` };
+      };
+      const first = (i: number) => L.bars.find((b) => b.i === i && b.j === Math.min(a.j, L.k - 1)) ?? L.bars.find((b) => b.i === i)!;
+      const on = {
+        enter: (i: number) => this.enter(first(i)),
+        focus: (i: number) => { this.active = { i, j: a.j }; this.enter(first(i)); },
+      };
+      const cats = L.cats.map((_, i) => mode === "link"
+        ? html`<a class="cat interactive" part="category" data-i=${i} href=${this.links.href(this.categoryHref(this.viewRows[i]))}
+            target=${ifDefined(this.target)} rel=${ifDefined(this.rel)} aria-current=${cur[i] ? "page" : nothing} aria-label=${this.categoryLabel(i)}
+            style=${styleMap(box(i))} @click=${this.links.click} @pointerenter=${() => on.enter(i)} @focus=${() => on.focus(i)} @blur=${this.onBlur}></a>`
+        : html`<button type="button" class="cat interactive" part="category" data-i=${i} tabindex=${i === a.i ? 0 : -1}
+            aria-current=${cur[i] ? "true" : nothing} aria-label=${this.categoryLabel(i)}
+            style=${styleMap(box(i))} @click=${() => this.choose(i)} @pointerenter=${() => on.enter(i)} @focus=${() => on.focus(i)} @blur=${this.onBlur}></button>`);
+      return html`<div class="plot" part="plot" style=${styleMap(h ? { height: `${L.H}px` } : {})}>
+        <svg width=${W} height=${L.H} aria-hidden="true">
+          ${textureDefs()}
+          <g>${grid}${catLabels}</g>
+          <g>${markGeo.back}${ghosts}${marks}${markGeo.front}</g>
+          <g>${valueLabels}${seriesLabels}</g>
+        </svg>
+        <div class="cats" role=${mode === "button" ? "toolbar" : "group"} aria-orientation=${ifDefined(mode === "button" ? (h ? "vertical" : "horizontal") : undefined)}
+          aria-label=${this.heading || this.getAttribute("aria-label") || chartT(locale, "chartData")}
+          @keydown=${this.onCategoryKey} @pointerleave=${this.onLeave}>${cats}</div>
+      </div>`;
+    }
     const hits = L.bars.map((b) => svg`<rect class="hit" data-i=${b.i} data-j=${b.j} role="img" aria-label=${this.markLabel(b)}
       tabindex=${b.i === a.i && b.j === a.j ? 0 : -1} x=${b.hx} y=${b.hy} width=${Math.max(1, b.hw)} height=${Math.max(1, b.hh)}
       @pointerenter=${() => this.enter(b)} @focus=${(e: FocusEvent) => this.onFocus(e, b)} @blur=${this.onBlur}></rect>`);

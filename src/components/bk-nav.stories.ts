@@ -218,12 +218,20 @@ export const CustomSlots: Story = {
   </bk-nav>`),
 };
 
-/** A tab row: the current item is underlined, a group becomes a dropdown of links (APG disclosure navigation). */
+/**
+ * A tab row: the current item is underlined, a group becomes a dropdown of links (APG disclosure navigation).
+ * "Insights" has `href`: its name is a link to its own page, and the chevron after it opens the dropdown.
+ * "Help" has no `href`: the whole button opens the dropdown.
+ */
 export const Horizontal: Story = {
   render: () => html`<bk-nav orientation="horizontal" label="Project">
     <bk-nav-item href="#" current>Overview</bk-nav-item>
     <bk-nav-item href="#" count="4">Issues</bk-nav-item>
-    <bk-nav-group label="Insights">
+    <bk-nav-group label="Help">
+      <bk-nav-item href="#">Documentation</bk-nav-item>
+      <bk-nav-item href="#">Contact</bk-nav-item>
+    </bk-nav-group>
+    <bk-nav-group label="Insights" href="#insights">
       <bk-nav-item href="#" icon="schedule">Activity</bk-nav-item>
       <bk-nav-item href="#" icon="person">Contributors</bk-nav-item>
     </bk-nav-group>
@@ -256,12 +264,15 @@ export const Dividers: Story = {
   </bk-cluster>`,
 };
 
-/** A group with a `panel` slot in a horizontal nav is a mega menu: a wide panel with columns of links and a featured card. It opens on hover, click or Enter; Esc closes it. */
+/**
+ * A group with a `panel` slot in a horizontal nav is a mega menu: a wide panel with columns of links and a featured card.
+ * It opens on hover, click or Enter; Esc closes it. "Products" has `href`: its name is a link, and the chevron opens the panel.
+ */
 export const MegaMenu: Story = {
   name: "Mega menu",
   parameters: { width: "2xl" },
   render: () => html`<bk-nav orientation="horizontal" label="Site">
-    <bk-nav-group label="Products">
+    <bk-nav-group label="Products" href="#products">
       <bk-grid slot="panel" min="12rem">
         <bk-stack>
           <strong>Build</strong>

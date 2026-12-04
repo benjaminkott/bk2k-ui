@@ -116,7 +116,7 @@ export class BkPanel extends LitElement {
     level: { type: Number },
     collapsible: { type: Boolean, reflect: true },
     collapsed: { type: Boolean, reflect: true },
-    side: { reflect: true },
+    side: { reflect: true, useDefault: true },
     tone: { reflect: true },
     collapseLabel: { attribute: "collapse-label" },
     expandLabel: { attribute: "expand-label" },

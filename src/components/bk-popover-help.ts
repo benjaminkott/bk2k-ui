@@ -45,8 +45,8 @@ export class BkPopoverHelp extends LitElement {
   static properties = {
     heading: {},
     label: {},
-    placement: { reflect: true },
-    size: { reflect: true },
+    placement: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
   };
 
   /** Short heading in the panel; it also names the panel. */

@@ -9,7 +9,16 @@ RUN := scripts/run.sh
 # Browser checks take ARGS, e.g. `make a11y ARGS=--changed` or `ARGS=--filter=forms-select`.
 ARGS ?=
 
-.PHONY: release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons size outdated clean
+.PHONY: wt-new wt-merge wt-remove release verify verify-all help install start stop restart status logs dev check typecheck test build build-storybook a11y controls states bars spacing ssr visual icons size outdated clean
+
+wt-new: ## A temporary worktree for parallel work (NAME=<task>)
+	@node scripts/worktree.mjs new $(NAME)
+
+wt-merge: ## Put a worktree task on main as one commit and remove it (NAME=<task> MSG="<message>")
+	@node scripts/worktree.mjs merge $(NAME) "$(MSG)"
+
+wt-remove: ## Remove a worktree without a merge (NAME=<task>)
+	@node scripts/worktree.mjs remove $(NAME)
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) \

@@ -81,12 +81,13 @@ export class BkMenuContext extends BkMenu {
   private press?: { id: number; x: number; y: number; target: Element; timer: ReturnType<typeof setTimeout>; long: boolean };
   private suppressClickUntil = 0;
 
+  /** It opens at the pointer: no sheet. */
+  protected override get defaultSheet(): BkMenu["sheet"] { return "never"; }
+
   constructor() {
     super();
     this.disabled = false;
     this.fallbackNameKey = "contextMenu";
-    // It opens at the pointer: no sheet.
-    this.sheet = "never";
     // A tap that ended a long press must not also activate what is under the finger.
     this.addEventListener("click", (e) => {
       if (performance.now() > this.suppressClickUntil) return;

@@ -42,7 +42,7 @@ export class BkAvatarGroup extends LitElement {
   static properties = {
     max: { type: Number },
     label: {},
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     hiddenCount: { state: true },
   };
 

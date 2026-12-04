@@ -30,7 +30,7 @@ import "./bk-steps-item.js";
  */
 export class BkSteps extends LitElement {
   static properties = {
-    orientation: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
     label: {},
   };
 

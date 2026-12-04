@@ -176,7 +176,7 @@ describe("bk-input-text prefix and suffix", () => {
 describe("bk-input-text counter", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
-  it("shows count / max, describes it and announces only near the limit", async () => {
+  it("shows count / max, describes it and announces once at 90 % and once at the limit", async () => {
     const el = await input(`<bk-input-text label="Title" counter maxlength="80" value="Hello"></bk-input-text>`);
     const live = () => root(el).querySelector("[aria-live]")!.textContent;
     expect(root(el).querySelector("[part=counter]")!.textContent).toBe("5 / 80");
@@ -186,9 +186,38 @@ describe("bk-input-text counter", () => {
     el.value = "x".repeat(75);
     await el.updateComplete;
     expect(live()).toBe("5 characters left");
-    el.value = "x".repeat(79);
+    // Once at 90 %: the next edits stay silent, the limit speaks again.
+    el.value = "x".repeat(72);
     await el.updateComplete;
-    expect(live()).toBe("1 character left");
+    expect(live()).toBe("5 characters left");
+    el.value = "x".repeat(80);
+    await el.updateComplete;
+    expect(live()).toBe("0 characters left");
+    el.value = "x".repeat(10);
+    await el.updateComplete;
+    expect(live()).toBe("");
+  });
+
+  it("turns to the warning colour from 90 % and to the danger colour at the limit", async () => {
+    const el = await input(`<bk-input-text counter maxlength="100" value="${"x".repeat(89)}"></bk-input-text>`);
+    const counter = () => root(el).querySelector<HTMLElement>("[part=counter]")!;
+    const colour = () => getComputedStyle(counter()).color;
+    const rest = colour();
+    expect(counter().className).toBe("");
+    el.value = "x".repeat(90);
+    await el.updateComplete;
+    expect(counter().className).toBe("warn");
+    const warn = colour();
+    el.value = "x".repeat(100);
+    await el.updateComplete;
+    expect(counter().className).toBe("limit");
+    expect(new Set([rest, warn, colour()]).size).toBe(3);
+  });
+
+  it("does not announce a value that is near the limit on load", async () => {
+    const el = await input(`<bk-input-text counter maxlength="10" value="123456789"></bk-input-text>`);
+    expect(root(el).querySelector("[aria-live]")!.textContent).toBe("");
+    expect(root(el).querySelector("[part=counter]")!.className).toBe("warn");
   });
 
   it("formats numbers in the locale, works for multiline and without maxlength", async () => {

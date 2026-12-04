@@ -41,46 +41,32 @@ const shopPanel = html`<bk-grid slot="panel" ratio="1:2" min="12rem">
 </bk-grid>`;
 
 /**
- * Footer band 1: the brand with the newsletter, and the link columns. Each column is a navigation
- * with its own name.
+ * The footer of the site: the brand with the newsletter, the link columns and the legal row. Each
+ * column is a navigation with the name of its heading.
  */
-const footerNav = html`<bk-page-section slot="footer">
-  <bk-grid ratio="2:3" min="240px">
+const footer = html`<bk-page-footer slot="footer">
+  ${brand("brand")}
+  <bk-text slot="brand" variant="small" muted>Furniture and home goods, made by hand in one workshop and repaired for as long as they are in use.</bk-text>
+  <form slot="brand" @submit=${submit("Thank you. The next letter comes on the first of the month.")}>
     <bk-stack>
-      ${brand()}
-      <bk-text variant="small" muted>Furniture and home goods, made by hand in one workshop and repaired for as long as they are in use.</bk-text>
-      <form @submit=${submit("Thank you. The next letter comes on the first of the month.")}>
-        <bk-stack>
-          <bk-input-text name="email" type="email" label="Letters from the workshop" hint="One mail a month. Leave at any time." required
-            autocomplete="email" placeholder="you@example.com"></bk-input-text>
-          <bk-cluster><bk-button type="submit" variant="outline">Subscribe</bk-button></bk-cluster>
-        </bk-stack>
-      </form>
+      <bk-input-text name="email" type="email" label="Letters from the workshop" hint="One mail a month. Leave at any time." required
+        autocomplete="email" placeholder="you@example.com"></bk-input-text>
+      <bk-cluster><bk-button type="submit" variant="outline">Subscribe</bk-button></bk-cluster>
     </bk-stack>
-    <bk-grid min="130px" fit>
-      ${footerLinks.map((column) => html`<bk-lines role="navigation" aria-label=${column.label} align="start">
-        <bk-text variant="eyebrow">${column.label}</bk-text>
-        ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
-      </bk-lines>`)}
-    </bk-grid>
-  </bk-grid>
-</bk-page-section>`;
-
-/** Footer band 2: the legal row. One more row is one more section. */
-const footerLegal = html`<bk-page-section slot="footer" size="sm">
-  <bk-bar>
-    <bk-text variant="small" muted>© 2026 Thimbleoak Workshop. Made in Example Valley.</bk-text>
-    <bk-cluster slot="end" role="navigation" aria-label="Legal">
-      <bk-link variant="quiet" href="#">Privacy</bk-link>
-      <bk-link variant="quiet" href="#">Terms</bk-link>
-      <bk-link variant="quiet" href="#">Imprint</bk-link>
-    </bk-cluster>
-  </bk-bar>
-</bk-page-section>`;
+  </form>
+  ${footerLinks.map((column) => html`<bk-page-footer-column heading=${column.label}>
+    ${column.links.map((name) => html`<bk-link variant="quiet" href="#">${name}</bk-link>`)}
+  </bk-page-footer-column>`)}
+  <span slot="legal">© 2026 Thimbleoak Workshop.</span>
+  <span slot="notes">Made in Example Valley.</span>
+  <bk-link slot="legal-end" variant="quiet" href="#">Privacy</bk-link>
+  <bk-link slot="legal-end" variant="quiet" href="#">Terms</bk-link>
+  <bk-link slot="legal-end" variant="quiet" href="#">Imprint</bk-link>
+</bk-page-footer>`;
 
 /**
  * The frame of every page: a flat app shell with the brand, the site navigation and the cart in the
- * header. "Shop" is a mega menu. The document scrolls, and the footer is two sections.
+ * header. "Shop" is a mega menu. The document scrolls, and the footer is a `bk-page-footer`.
  * Below the breakpoint, or when the navigation does not fit, the shell moves it to the menu.
  * The search gives way first (`data-header-priority`) and shows in the menu too (the `drawer` slot).
  */
@@ -103,6 +89,6 @@ export function siteFrame(current: Page, content: unknown) {
     </bk-cluster>
     <bk-nav slot="drawer" label="Search"><bk-nav-item href="#" icon="search">Search the shop</bk-nav-item></bk-nav>
     ${content}
-    ${footerNav}${footerLegal}
+    ${footer}
   </bk-shell-app>`;
 }

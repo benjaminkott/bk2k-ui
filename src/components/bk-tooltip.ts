@@ -59,7 +59,7 @@ export class BkTooltip extends LitElement {
     content: {},
     shortcut: {},
     for: { reflect: true },
-    placement: { reflect: true },
+    placement: { reflect: true, useDefault: true },
     delay: { type: Number },
     offset: { type: Number },
     open: { type: Boolean, reflect: true },

@@ -18,6 +18,7 @@ export { matchRanges } from "../internal/options.js";
 
 /** One option: the same shape as a `<bk-select>` option (`value`, `label`, `disabled`, `icon`, `description`, `group`). */
 export type ComboboxOption = ListboxOption;
+export type { OptionTemplate } from "../internal/options.js";
 
 /** Async option provider: called with the query (debounced) and a signal that aborts outdated calls. */
 export type ComboboxSearch = (query: string, signal: AbortSignal) => Promise<ComboboxOption[]>;
@@ -48,6 +49,9 @@ type Row = ComboboxOption & { custom?: boolean };
  *   ms) when the query changes and when the list opens; its result replaces the options, the combobox aborts outdated
  *   calls, and a spinner row shows while it runs. Apps that load options themselves
  *   set `loading` and `options`.
+ * - **Custom rows**: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, as in
+ *   `<bk-listbox>`. `label` is the label with the matched text marked. The row keeps its role, id, marks and keys,
+ *   the filter matches the `label` text, and the field shows the label text. The "Add" row of `allow-custom` keeps its text.
  * - **Long lists and load more**: above 100 rows only the rows in view render. When the end of the
  *   list comes into view the combobox fires a cancelable `loadmore` (`{ count }`); set `loading`
  *   while you append options: with options in the list, `loading` shows a skeleton row at the end.
@@ -593,8 +597,13 @@ export class BkCombobox extends ChoiceField {
 
   /* ---------- render ---------- */
 
-  private markLabel = (o: ListboxOption) => {
+  /** The label with the matched text marked, in the app's `renderOption` when it has one. The "Add" row keeps its text. */
+  private rowLabel = (o: ListboxOption) => {
     if ((o as Row).custom) return o.label;
+    return this.renderOption ? this.renderOption(o, this.markLabel(o)) : this.markLabel(o);
+  };
+
+  private markLabel = (o: ListboxOption) => {
     const ranges = matchRanges(o.label, this.query, this.i18n.locale);
     if (!ranges?.length) return o.label;
     const out: unknown[] = [];
@@ -661,7 +670,7 @@ export class BkCombobox extends ChoiceField {
         ${this.loading && !more ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
         <div role="listbox" part="listbox" id=${listId} aria-label=${this.label || name || this.i18n.t("options")}
             aria-multiselectable=${this.multiple ? "true" : nothing} aria-busy=${this.loading ? "true" : nothing}>
-          ${this.renderRows(this.markLabel, more)}
+          ${this.renderRows(this.rowLabel, more)}
         </div>
         ${empty ? html`<div class="status" part="status">${this.emptyText || this.i18n.t("comboboxNoResults")}</div>` : nothing}
       </div>

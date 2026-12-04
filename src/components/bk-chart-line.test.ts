@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-chart-line.js";
 import "./bk-chart-mark.js";
-import type { BkChartLine } from "./bk-chart-line.js";
+import type { BkChartLine, ChartMarkDetail } from "./bk-chart-line.js";
+import type { BkChartMark } from "./bk-chart-mark.js";
 import { mount, press, until } from "../charts/test-utils.js";
 
 const data = Array.from({ length: 10 }, (_, i) => ({ date: new Date(2026, 9, 1 + i), a: 100 + i * 10, b: i === 4 ? null : 300 - i * 5 }));
@@ -218,5 +219,205 @@ describe("bk-chart-line marks, comparison, selection and summary", () => {
     el.summary = "Custom text";
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector("p#summary")!.textContent).toBe("Custom text");
+  });
+});
+
+describe("bk-chart-line ranks", () => {
+  const ranks = Array.from({ length: 8 }, (_, i) => ({ date: new Date(2026, 9, 1 + i), rank: [12, 9, 9, 7, 5, 4, 3, 2][i] }));
+  const rankSeries = [{ key: "rank", label: "Rank" }];
+  const ticks = (el: BkChartLine) => [...el.shadowRoot!.querySelectorAll("text.tick")]
+    .filter((t) => t.getAttribute("text-anchor") === "end")
+    .map((t) => ({ text: t.textContent!.trim(), y: Number(t.getAttribute("y")) }));
+
+  it("y-direction=down puts the smallest value at the top, with whole ticks from min", async () => {
+    const el = await chart(`y-direction="down" min="1"`, ranks, rankSeries);
+    const t = ticks(el);
+    expect(t[0].text).toBe("1");
+    expect(t.every((x) => /^\d+$/.test(x.text))).toBe(true);
+    // The values grow downwards
+    for (let i = 1; i < t.length; i++) expect(t[i].y).toBeGreaterThan(t[i - 1].y);
+    const d = el.shadowRoot!.querySelector("path.line")!.getAttribute("d")!;
+    const ys = d.slice(1).split("L").map((p) => Number(p.split(",")[1]));
+    expect(ys[ys.length - 1]).toBeLessThan(ys[0]); // rank 2 sits above rank 12
+  });
+
+  it("starts the axis at the best value without min, and never draws a fractional tick", async () => {
+    const el = await chart(`y-direction="down"`, ranks.map((r) => ({ ...r, rank: r.rank > 4 ? 4 : r.rank })), rankSeries);
+    const t = ticks(el);
+    expect(t[0].text).toBe("2");
+    expect(t.every((x) => /^\d+$/.test(x.text))).toBe(true);
+  });
+
+  it("reads a falling value as better in the summary and the tooltip", async () => {
+    const el = await chart(`y-direction="down" min="1"`, ranks, rankSeries);
+    const summary = el.shadowRoot!.querySelector("p#summary")!.textContent!;
+    expect(summary).toContain("improved from 12 to 2");
+    expect(summary).toContain("Best: 2");
+    const band = el.shadowRoot!.querySelector<SVGElement>('.band[data-i="0"]')!;
+    band.focus();
+    press(band, "ArrowRight");
+    const tip = el.shadowRoot!.querySelector(".tip")!;
+    await until(() => tip.textContent!.includes("Oct 2"));
+    expect(tip.textContent).toContain("3 better"); // 12 → 9
+  });
+
+  it("draws a value mark at its rank", async () => {
+    const el = await mount<BkChartLine>(`<bk-chart-line heading="Rank" x="date" y-direction="down" min="1"><bk-chart-mark value="10" label="First page"></bk-chart-mark></bk-chart-line>`, "bk-chart-line", (e) => {
+      e.data = ranks;
+      e.series = rankSeries;
+    });
+    await until(() => el.shadowRoot!.querySelector("path.line"));
+    const markY = Number(el.shadowRoot!.querySelector(".mark-line")!.getAttribute("y1"));
+    const t = ticks(el);
+    const one = t.find((x) => x.text === "1")!, ten = t.find((x) => x.text === "10")!;
+    expect(Math.abs(markY - ten.y)).toBeLessThan(1);
+    expect(markY).toBeGreaterThan(one.y);
+  });
+});
+
+describe("bk-chart-line toggleable series", () => {
+  const three = [...series, { key: "c", label: "Gamma", hidden: true }];
+  const rows = data.map((r, i) => ({ ...r, c: 1000 + i }));
+  const entries = (el: BkChartLine) => [...el.shadowRoot!.querySelector("bk-chart-legend")!.shadowRoot!.querySelectorAll<HTMLButtonElement>("button.entry")];
+  const settledLegend = async (el: BkChartLine) => { await el.updateComplete; await el.shadowRoot!.querySelector("bk-chart-legend")!.updateComplete; };
+
+  it("shows legend entries as toggle buttons, a series can start hidden, the table lists all", async () => {
+    const el = await chart("toggleable", rows, three);
+    await settledLegend(el);
+    const b = entries(el);
+    expect(b.map((x) => x.getAttribute("aria-pressed"))).toEqual(["true", "true", "false"]);
+    expect(el.visibleKeys).toEqual(["a", "b"]);
+    expect(el.shadowRoot!.querySelectorAll("path.line").length).toBe(2);
+    expect([...el.shadowRoot!.querySelectorAll("table th[scope=col]")].map((t) => t.textContent!.trim())).toContain("Gamma");
+  });
+
+  it("fires change with the visible keys and rescales the value axis", async () => {
+    const el = await chart("toggleable", rows, three);
+    await settledLegend(el);
+    const top = () => Math.max(...[...el.shadowRoot!.querySelectorAll("text.tick")].filter((t) => t.getAttribute("text-anchor") === "end").map((t) => Number(t.textContent!.replace(/\D/g, ""))));
+    const before = top();
+    const events: CustomEvent[] = [];
+    el.addEventListener("change", (e) => events.push(e as CustomEvent));
+    entries(el)[2].click();
+    await settledLegend(el);
+    expect(events).toHaveLength(1);
+    expect(events[0].detail).toEqual({ visible: ["a", "b", "c"] });
+    expect(events[0].bubbles && events[0].composed).toBe(true);
+    expect(top()).toBeGreaterThan(before);
+    expect(el.shadowRoot!.querySelectorAll("path.line").length).toBe(3);
+  });
+
+  it("keeps the last visible series on and says why", async () => {
+    const el = await chart("toggleable", rows, three);
+    await settledLegend(el);
+    entries(el)[0].click();
+    await settledLegend(el);
+    const last = entries(el)[1];
+    expect(last.getAttribute("aria-disabled")).toBe("true");
+    const id = last.getAttribute("aria-describedby")!;
+    expect(last.getRootNode() instanceof ShadowRoot && (last.getRootNode() as ShadowRoot).getElementById(id)!.textContent).toContain("Show another series");
+    last.click();
+    await settledLegend(el);
+    expect(el.visibleKeys).toEqual(["b"]);
+  });
+
+  it("persist-key keeps the visible series", async () => {
+    localStorage.removeItem("bk:chart-series:t1");
+    const el = await chart(`toggleable persist-key="t1"`, rows, three);
+    await settledLegend(el);
+    entries(el)[1].click();
+    await settledLegend(el);
+    expect(JSON.parse(localStorage.getItem("bk:chart-series:t1")!)).toEqual(["a"]);
+    document.body.innerHTML = "";
+    const again = await chart(`toggleable persist-key="t1"`, rows, three);
+    expect(again.visibleKeys).toEqual(["a"]);
+    localStorage.removeItem("bk:chart-series:t1");
+  });
+});
+
+describe("bk-chart-line event marks", () => {
+  const days = Array.from({ length: 30 }, (_, i) => ({ date: new Date(2026, 9, 1 + i), v: 10 + (i % 5) }));
+  const marked = async () => {
+    const el = await mount<BkChartLine>(`<bk-chart-line heading="History" x="date">
+      <bk-chart-mark id="c1" axis="category" value="2026-10-05" short="1" label="New cover image"></bk-chart-mark>
+      <bk-chart-mark id="c2" axis="category" value="2026-10-06" short="2" label="Shorter title"></bk-chart-mark>
+      <bk-chart-mark id="c3" axis="category" value="2026-10-20" short="3" label="Lower price" tone="success"></bk-chart-mark>
+    </bk-chart-line>`, "bk-chart-line", (e) => { e.data = days; e.series = [{ key: "v", label: "Downloads" }]; });
+    await until(() => el.shadowRoot!.querySelectorAll(".mark-hit").length === 3);
+    return el;
+  };
+  const events = (el: HTMLElement) => {
+    const got: ChartMarkDetail[] = [];
+    el.addEventListener("mark", (e) => got.push((e as CustomEvent<ChartMarkDetail>).detail));
+    return got;
+  };
+
+  it("draws the short label in a pill, puts close pills in rows, and keeps the full label for the name and the summary", async () => {
+    const el = await marked();
+    const texts = [...el.shadowRoot!.querySelectorAll(".mark-short")].map((t) => t.textContent);
+    expect(texts).toEqual(["1", "2", "3"]);
+    const pills = [...el.shadowRoot!.querySelectorAll(".mark-pill")].map((r) => r.getBoundingClientRect());
+    // 1 and 2 are one day apart: 2 goes into the next row; 3 has room in the first row
+    expect(pills[1].top).toBeGreaterThan(pills[0].bottom);
+    expect(pills[2].top).toBe(pills[0].top);
+    const hits = [...el.shadowRoot!.querySelectorAll(".mark-hit")];
+    expect(hits.map((h) => h.getAttribute("role"))).toEqual(["button", "button", "button"]);
+    expect(hits[0].getAttribute("aria-label")).toContain("New cover image");
+    expect(hits.map((h) => h.getAttribute("tabindex"))).toEqual(["0", "-1", "-1"]);
+    for (const h of hits) expect(h.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+    expect(el.shadowRoot!.querySelector("figure")!.textContent).toContain("Lower price");
+  });
+
+  it("highlights an active mark", async () => {
+    const el = await marked();
+    expect(el.shadowRoot!.querySelector(".mark.active")).toBeNull();
+    el.querySelector<BkChartMark>("#c3")!.active = true;
+    await until(() => el.shadowRoot!.querySelector(".mark.active .mark-short")?.textContent === "3");
+    const line = el.shadowRoot!.querySelector(".mark.active .mark-line")!;
+    expect(getComputedStyle(line).strokeDasharray).toBe("none");
+  });
+
+  it("fires mark on enter, leave and select, with the id and the value of the mark", async () => {
+    const el = await marked();
+    const got = events(el);
+    const hit = el.shadowRoot!.querySelectorAll(".mark-hit")[2];
+    hit.dispatchEvent(new PointerEvent("pointerenter"));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".mark.active .mark-short")?.textContent).toBe("3");
+    expect((el.shadowRoot!.querySelector(".tip") as HTMLElement).textContent).toContain("Lower price");
+    hit.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    hit.dispatchEvent(new PointerEvent("pointerleave"));
+    await el.updateComplete;
+    expect(got.map((d) => [d.kind, d.id, d.value, d.label])).toEqual([
+      ["enter", "c3", "2026-10-20", "Lower price"], ["select", "c3", "2026-10-20", "Lower price"], ["leave", "c3", "2026-10-20", "Lower price"],
+    ]);
+    expect(el.shadowRoot!.querySelector(".mark.active")).toBeNull();
+  });
+
+  it("moves between the marks with the arrow keys and selects with Enter; the event bubbles out of the shadow root", async () => {
+    const el = await marked();
+    const got: ChartMarkDetail[] = [];
+    document.body.addEventListener("mark", (e) => got.push((e as CustomEvent<ChartMarkDetail>).detail));
+    const first = el.shadowRoot!.querySelector<SVGElement>(".mark-hit")!;
+    first.focus();
+    press(first, "ArrowRight");
+    await until(() => (el.shadowRoot!.activeElement as Element | null)?.getAttribute("data-m") === "1");
+    press(el.shadowRoot!.activeElement!, "Enter");
+    expect(got.map((d) => `${d.kind}:${d.id}`)).toEqual(["enter:c1", "leave:c1", "enter:c2", "select:c2"]);
+    expect(el.shadowRoot!.querySelector(".mark-hit[data-m='1']")!.getAttribute("tabindex")).toBe("0");
+  });
+});
+
+describe("bk-chart-line gaps", () => {
+  it("breaks the line and the area at null and never draws a missing value at zero", async () => {
+    const d = Array.from({ length: 8 }, (_, i) => ({ date: new Date(2026, 9, 1 + i), v: i === 3 || i === 4 ? null : 50 }));
+    const el = await chart(`variant="area"`, d, [{ key: "v", label: "Value" }]);
+    const line = el.shadowRoot!.querySelector("path.line")!.getAttribute("d")!;
+    const area = el.shadowRoot!.querySelector("path.area")!.getAttribute("d")!;
+    expect(line.match(/M/g)!.length).toBe(2);
+    expect(area.match(/M/g)!.length).toBe(2);
+    // Every point of the line lies at the same height (50): no point drops to zero in the gap
+    const ys = new Set(line.split(/[ML]/).filter(Boolean).map((p) => p.split(",")[1]));
+    expect(ys.size).toBe(1);
   });
 });

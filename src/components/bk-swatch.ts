@@ -33,10 +33,10 @@ export class BkSwatch extends LitElement {
   static properties = {
     color: {},
     color2: {},
-    size: { reflect: true },
-    shape: { reflect: true },
+    size: { reflect: true, useDefault: true },
+    shape: { reflect: true, useDefault: true },
     label: {},
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** The colour: any CSS colour value. */

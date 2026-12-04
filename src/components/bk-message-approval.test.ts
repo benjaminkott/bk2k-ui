@@ -47,6 +47,6 @@ describe("bk-message-approval", () => {
     const internals = (el as unknown as { internals: ElementInternals }).internals;
     expect(internals.role).toBe("group");
     expect(internals.ariaLabel).toBe("Run a command");
-    expect(el.getAttribute("tone")).toBe("attention");
+    expect([el.tone, el.hasAttribute("tone")]).toEqual(["attention", false]);
   });
 });

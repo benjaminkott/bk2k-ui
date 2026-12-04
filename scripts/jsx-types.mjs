@@ -16,6 +16,10 @@
 // - `onChange` and `onInput` get a synthetic event for a `change` or `input` that bubbles. `onClick`, `onCopy` and
 //   `onDrop` get the synthetic event of the native event (React listens for them at the root).
 // - `onSelect`, `onToggle`, `onClose`, `onCancel`, `onLoad` and `onError` get nothing. `onSort` listens for `Sort`.
+// - Hydration (hydrateRoot over the HTML of renderToString, react-dom 19.3.1) sets neither the properties nor the
+//   `on<event>` listeners. Only the attributes of the server HTML and the handlers that React listens for at the root
+//   (`onChange`, `onInput`, …) work. A later render sets only the props whose value changed. So an app that hydrates
+//   gives properties and listeners through a ref: `bind()` in src/bind.ts.
 // So each event of an element becomes a handler `on<event>`, with the type of `@fires {Type}` in the manifest
 // (`CustomEvent<TableSortDetail>`, `ToggleEvent`). React's own camel-case handler for an event of the element goes
 // away, except the ones above.

@@ -5,7 +5,7 @@ import { base, srOnly } from "../internal/styles.js";
 import { SlotController } from "../internal/slots.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
 import { chartT } from "../charts/i18n.js";
-import { numberFormat } from "../charts/format.js";
+import { deltaDirection, deltaTone, formatDelta, formatFigure } from "../internal/delta.js";
 import "./bk-icon.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/trending-down.js";
@@ -75,15 +75,15 @@ export class BkStat extends LitElement {
     value: {},
     unit: {},
     valueFormat: { attribute: "value-format", type: Object },
-    notation: { reflect: true },
-    variant: { reflect: true },
+    notation: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     delta: { type: Number },
     deltaFormat: { attribute: "delta-format", type: Object },
     deltaLabel: { attribute: "delta-label" },
     inverted: { type: Boolean, reflect: true },
     note: {},
-    size: { reflect: true },
-    order: { reflect: true },
+    size: { reflect: true, useDefault: true },
+    order: { reflect: true, useDefault: true },
     tone: { reflect: true },
   };
 
@@ -173,20 +173,16 @@ export class BkStat extends LitElement {
     if (v === undefined || v === null || v === "") return "–";
     const n = typeof v === "number" ? v : Number(v);
     if (typeof v === "string" && (v.trim() === "" || !Number.isFinite(n))) return v;
-    const locale = this.i18n.locale;
-    const compact = this.notation === "compact" && Math.abs(n) >= 10_000;
-    const opts: Intl.NumberFormatOptions = this.valueFormat ?? (compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 2 });
-    try { return numberFormat(locale, opts).format(n); } catch { return String(n); }
+    return formatFigure(this.i18n.locale, n, this.notation === "compact", this.valueFormat);
   }
 
   private renderDelta() {
     const d = this.delta;
     if (d === undefined || d === null || !Number.isFinite(d)) return nothing;
     const locale = this.i18n.locale;
-    const dir = d > 0 ? "up" : d < 0 ? "down" : "flat";
-    const tone = dir === "flat" ? "flat" : (dir === "up") !== this.inverted ? "good" : "bad";
-    let text: string;
-    try { text = numberFormat(locale, { maximumFractionDigits: 1, ...this.deltaFormat, signDisplay: "exceptZero" }).format(d); } catch { text = String(d); }
+    const dir = deltaDirection(d);
+    const tone = deltaTone(dir, this.inverted);
+    const text = formatDelta(locale, d, this.deltaFormat);
     const word = chartT(locale, dir === "up" ? "statUp" : dir === "down" ? "statDown" : "statFlat");
     const icon = dir === "up" ? "trending-up" : "trending-down";
     return html`<div class="delta" part="delta">

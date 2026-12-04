@@ -3,6 +3,7 @@ import { LocalizeController } from "../i18n.js";
 import { setTriggerAria, type AriaForwarding, type TriggerAria } from "../internal/anchor.js";
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
 import { base, srOnly } from "../internal/styles.js";
 import type { ButtonSize, ButtonTone, ButtonVariant } from "./bk-button.js";
 import "./bk-button.js";
@@ -11,7 +12,13 @@ import { mutationObserver, lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
 import "../icons/set/copy.js";
+import "../icons/set/error.js";
 // end of icons
+
+/** The detail of `copyfailed`: the reason that the browser gave. */
+export interface CopyFailedDetail {
+  error: Error;
+}
 
 /**
  * A button that copies text to the clipboard. The icon turns into a check for two seconds and
@@ -39,13 +46,17 @@ import "../icons/set/copy.js";
  * platform's own `copy` event: `preventDefault()` cancels the copy, and a listener that calls
  * `preventDefault()` and `clipboardData.setData("text/plain", …)` copies its own text instead.
  *
- * i18n keys: `copy` (name of the icon button), `copied` (text and announcement after a copy).
- * `label` and `copied-label` override them.
+ * When the copy fails (the browser refuses it), the icon turns into an error mark in the danger tone for two seconds and a
+ * polite live region says "Cannot copy." The element fires `copyfailed` with `detail.error`.
+ *
+ * i18n keys: `copy` (name of the icon button), `copied` (text and announcement after a copy), `copyFailed` (after a failed copy).
+ * `label`, `copied-label` and `failed-label` override them.
  *
  * @slot - Optional label text; makes it a labelled button (shown as text).
  * @csspart button - The inner `<bk-button variant="ghost">` or `<bk-button>`.
  * @cssprop --bk-button-copy-copied-color - Colour of the check after a copy (default --bk-success-text).
  * @cssprop --bk-button-* - Button tokens, see `<bk-button>`.
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. Bubbles, composed. `detail.error` is the reason.
  * @fires {ClipboardEvent} copy - A native `ClipboardEvent` before the copy. Bubbles, composed, cancelable: `preventDefault()` cancels it or, with `clipboardData.setData()`, replaces the text.
  *
  * @tag bk-button-copy
@@ -59,9 +70,10 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
     htmlFor: { attribute: "for" },
     label: {},
     copiedLabel: { attribute: "copied-label" },
+    failedLabel: { attribute: "failed-label" },
     variant: { reflect: true },
-    tone: { reflect: true },
-    size: { reflect: true },
+    tone: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
     disabled: { type: Boolean, reflect: true },
     labelText: { state: true },
   };
@@ -74,6 +86,8 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
   declare label: string | undefined;
   /** Name, label and announcement after a copy (default: i18n `copied`). */
   declare copiedLabel: string | undefined;
+  /** Name, label and announcement after a failed copy (default: i18n `copyFailed`). */
+  declare failedLabel: string | undefined;
   /** Visual weight as on `<bk-button>` (default `ghost` for the icon button, `outline` with a label). */
   declare variant: ButtonVariant | undefined;
   /** Meaning as on `<bk-button>`: `variant="solid" tone="accent"` makes the copy the main action of a region (default `neutral`). */
@@ -87,7 +101,7 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
   /** The text content: the label of a labelled button (rendered as text, not re-slotted). */
   private declare labelText: string;
   private observer = mutationObserver(() => this.readLabel());
-  private readonly clip = new CopyController(this);
+  private readonly clip = new CopyController(this, undefined, (error) => emitDetail(this, "copyfailed", { error }));
   private forwarded: TriggerAria = {};
 
   constructor() {
@@ -125,6 +139,11 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
   /** Whether the check shows (a copy succeeded in the last two seconds). */
   get copied() {
     return this.clip.copied;
+  }
+
+  /** Whether the error mark shows (a copy failed in the last two seconds). */
+  get failed() {
+    return this.clip.failed;
   }
 
   /** The text a click copies now. */
@@ -182,18 +201,22 @@ export class BkButtonCopy extends LitElement implements AriaForwarding {
 
   render() {
     const copied = this.clip.copied;
+    const failed = this.clip.failed;
     const copiedText = this.copiedLabel || this.i18n.t("copied");
-    const icon = copied ? "check" : "copy";
-    const live = html`<span class="sr-only" aria-live="polite">${copied ? copiedText : ""}</span>`;
+    const failedText = this.failedLabel || this.i18n.t("copyFailed");
+    const icon = failed ? "error" : copied ? "check" : "copy";
+    const tone = failed ? "danger" : this.tone;
+    const cls = failed ? "failed" : copied ? "copied" : "";
+    const live = html`<span class="sr-only" aria-live="polite">${failed ? failedText : copied ? copiedText : ""}</span>`;
     if (this.labelText) {
-      return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "outline"} tone=${this.tone} size=${this.size}
+      return html`<bk-button part="button" class=${cls} variant=${this.variant ?? "outline"} tone=${tone} size=${this.size}
           ?disabled=${this.disabled} @click=${this.onClick}>
           <bk-icon slot="start" name=${icon}></bk-icon>
-          ${copied ? copiedText : this.labelText}
+          ${failed ? failedText : copied ? copiedText : this.labelText}
         </bk-button>${live}`;
     }
-    return html`<bk-button part="button" class=${copied ? "copied" : ""} variant=${this.variant ?? "ghost"} tone=${this.tone} size=${this.size}
-        icon=${icon} label=${copied ? copiedText : this.label || this.i18n.t("copy")} ?disabled=${this.disabled} @click=${this.onClick}></bk-button>${live}`;
+    return html`<bk-button part="button" class=${cls} variant=${this.variant ?? "ghost"} tone=${tone} size=${this.size}
+        icon=${icon} label=${failed ? failedText : copied ? copiedText : this.label || this.i18n.t("copy")} ?disabled=${this.disabled} @click=${this.onClick}></bk-button>${live}`;
   }
 }
 

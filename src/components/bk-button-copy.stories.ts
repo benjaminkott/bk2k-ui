@@ -96,6 +96,34 @@ export const CopyEvent: Story = {
   </bk-cluster>`,
 };
 
+
+/** A click that meets a refused clipboard: the browser rejects the copy for the next two seconds. */
+const blockClipboard = {
+  capture: true,
+  handleEvent() {
+    const write = navigator.clipboard.writeText;
+    const exec = document.execCommand;
+    navigator.clipboard.writeText = () => Promise.reject(new Error("The clipboard is blocked."));
+    document.execCommand = () => false;
+    setTimeout(() => {
+      navigator.clipboard.writeText = write;
+      document.execCommand = exec;
+    }, 500);
+  },
+};
+
+/**
+ * When the browser refuses the copy, the button shows an error mark in the danger tone for two seconds, a live region says
+ * "Cannot copy.", and the element fires `copyfailed` with the error. Click the buttons: the story blocks the clipboard.
+ */
+export const CopyFailed: Story = {
+  name: "Copy failed",
+  render: () => html`<bk-cluster @copyfailed=${() => toast("The copy failed", { tone: "danger" })}>
+    <bk-button-copy value="npm install @bk2k/ui" @click=${blockClipboard}></bk-button-copy>
+    <bk-button-copy value="npm install @bk2k/ui" variant="outline" @click=${blockClipboard}>Copy command</bk-button-copy>
+  </bk-cluster>`,
+};
+
 /** Every state: hover, keyboard focus, pressed, disabled. */
 export const States: Story = {
   render: () => html`<bk-cluster>

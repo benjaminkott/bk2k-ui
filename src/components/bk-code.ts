@@ -2,13 +2,17 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { CopyController } from "../internal/clipboard.js";
 import { define } from "../internal/define.js";
+import { emitDetail } from "../internal/events.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
+import type { CopyFailedDetail } from "./bk-button-copy.js";
+export type { CopyFailedDetail } from "./bk-button-copy.js";
 import "./bk-button.js";
 import { mutationObserver } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
 import "../icons/set/copy.js";
+import "../icons/set/error.js";
 // end of icons
 
 /** Removes blank lines at the start and end and the indentation all lines share. */
@@ -223,17 +227,18 @@ function ranges(set: Set<number>): [number, number][] {
  * @cssprop --bk-code-line-number-gap - Space between the line numbers and the code (default --bk-space-3).
  * @cssprop --bk-code-highlight-bg - Background of a marked line (default --bk-selected; `terminal`: --bk-on-media at 15 %).
  *
+ * @fires {CustomEvent<CopyFailedDetail>} copyfailed - The copy failed. Bubbles, composed. `detail.error` is the reason.
  * @tag bk-code
- * @a11y A code block that can scroll is reachable with Tab, so the keyboard can scroll it. The copy button has a name; after a copy a polite live region says "Copied". `heading` is a heading of `level`.
+ * @a11y A code block that can scroll is reachable with Tab, so the keyboard can scroll it. The copy button has a name; after a copy a polite live region says "Copied", after a failed copy "Cannot copy." (the button shows an error mark). `heading` is a heading of `level`.
  */
 export class BkCode extends LitElement {
   static properties = {
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     wrap: { type: Boolean, reflect: true },
     language: {},
     heading: {},
     level: { type: Number },
-    tone: { reflect: true },
+    tone: { reflect: true, useDefault: true },
     copyable: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
     verbatim: { type: Boolean, reflect: true },
@@ -243,6 +248,7 @@ export class BkCode extends LitElement {
     ansi: { type: Boolean, reflect: true },
     copyLabel: { attribute: "copy-label" },
     copiedLabel: { attribute: "copied-label" },
+    failedLabel: { attribute: "failed-label" },
     html: { attribute: false },
     text: { state: true },
   };
@@ -277,6 +283,8 @@ export class BkCode extends LitElement {
   declare copyLabel: string | undefined;
   /** Text of the button and the announcement after a copy (default: i18n `copied`). */
   declare copiedLabel: string | undefined;
+  /** Text of the button and the announcement after a failed copy (default: i18n `copyFailed`). */
+  declare failedLabel: string | undefined;
   /**
    * Highlighted code: the markup of a highlighter with the class names of highlight.js. It takes the place of the text
    * content; the component keeps only `<span class>` and text.
@@ -290,7 +298,7 @@ export class BkCode extends LitElement {
   private marks = new Set<number>();
 
   private i18n = new LocalizeController(this);
-  private clip = new CopyController(this);
+  private clip = new CopyController(this, undefined, (error) => emitDetail<CopyFailedDetail>(this, "copyfailed", { error }));
   private slots = new SlotController(this);
   private observer = mutationObserver(() => this.readText());
 
@@ -367,7 +375,7 @@ export class BkCode extends LitElement {
     if (pre) pre.scrollTop = pre.scrollHeight;
   }
 
-  /** Copies the code to the clipboard and announces it. */
+  /** Copies the code to the clipboard and announces it. A failed copy shows the error mark and fires `copyfailed`. */
   async copy() {
     await this.clip.copy(this.text);
   }
@@ -495,8 +503,9 @@ export class BkCode extends LitElement {
   `];
 
   private renderCopy(cls: string) {
-    const label = this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : this.copyLabel || this.i18n.t("copy");
-    return html`<bk-button variant="ghost" class=${cls} part="copy" size="sm" icon=${this.clip.copied ? "check" : "copy"} label=${label}
+    const failed = this.clip.failed;
+    const label = failed ? this.failedLabel || this.i18n.t("copyFailed") : this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : this.copyLabel || this.i18n.t("copy");
+    return html`<bk-button variant="ghost" tone=${failed ? "danger" : "neutral"} class=${cls} part="copy" size="sm" icon=${failed ? "error" : this.clip.copied ? "check" : "copy"} label=${label}
       @click=${() => this.copy()}></bk-button>`;
   }
 
@@ -543,7 +552,7 @@ export class BkCode extends LitElement {
         style=${lines ? `--_bk-code-first: ${first - 1}; --_bk-code-digits: ${String(Math.max(last, 1)).length}` : nothing}>${body}</code></pre>
       <slot hidden></slot>
       <span class="sr-only" id="marks">${marks}</span>
-      <span class="sr-only" aria-live="polite">${this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : ""}</span>
+      <span class="sr-only" aria-live="polite">${this.clip.failed ? this.failedLabel || this.i18n.t("copyFailed") : this.clip.copied ? this.copiedLabel || this.i18n.t("copied") : ""}</span>
     </div>`;
   }
 }

@@ -38,7 +38,7 @@ import { base } from "../internal/styles.js";
  * @tag bk-facts
  */
 export class BkFacts extends LitElement {
-  static properties = { min: { reflect: true }, layout: { reflect: true } };
+  static properties = { min: { reflect: true }, layout: { reflect: true, useDefault: true } };
 
   /** Minimum column width, any CSS length. Default `160px`. */
   declare min: string | undefined;

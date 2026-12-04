@@ -32,7 +32,7 @@ import { resizeObserver } from "../internal/server.js";
  */
 export class BkScroll extends LitElement {
   static properties = {
-    axis: { reflect: true },
+    axis: { reflect: true, useDefault: true },
     label: {},
     scrolling: { state: true },
   };
@@ -61,13 +61,13 @@ export class BkScroll extends LitElement {
       block-size: inherit; max-block-size: inherit; min-block-size: 0; overscroll-behavior: contain;
       scroll-timeline: --bk-scroll-block block, --bk-scroll-inline inline;
     }
-    :host([axis="block"]) .viewport { overflow-block: auto; overflow-inline: hidden; }
+    :host(:is([axis="block"], :not([axis]))) .viewport { overflow-block: auto; overflow-inline: hidden; }
     :host([axis="inline"]) .viewport { overflow-inline: auto; overflow-block: hidden; }
     :host([axis="both"]) .viewport { overflow: auto; }
     .viewport:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     /* The shadows: lie over the edges, never catch the pointer; shown by the scroll position (scroll-driven animation). */
     .edge { position: absolute; pointer-events: none; opacity: 0; z-index: 1; display: none; }
-    :host(:is([axis="block"], [axis="both"])) .edge.b { display: block; inset-inline: 0; block-size: var(--_bk-scroll-size); }
+    :host(:is([axis="block"], [axis="both"], :not([axis]))) .edge.b { display: block; inset-inline: 0; block-size: var(--_bk-scroll-size); }
     :host(:is([axis="inline"], [axis="both"])) .edge.i { display: block; inset-block: 0; inline-size: var(--_bk-scroll-size); }
     .edge.b.start { inset-block-start: 0; background: linear-gradient(to bottom, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }
     .edge.b.end { inset-block-end: 0; background: linear-gradient(to top, var(--bk-scroll-shadow-color, var(--bk-shadow-edge)), transparent); }

@@ -78,7 +78,7 @@ export class BkColumns extends LitElement {
     startLabel: { attribute: "start-label" },
     mainLabel: { attribute: "main-label" },
     endLabel: { attribute: "end-label" },
-    mode: { reflect: true },
+    mode: { reflect: true, useDefault: true },
     scrolling: { state: true },
     collapsedSides: { state: true },
     panelSides: { state: true },
@@ -135,7 +135,7 @@ export class BkColumns extends LitElement {
       --_bk-columns-gap: var(--bk-columns-gap, var(--bk-space-6));
       --_bk-columns-divider: var(--bk-columns-divider, var(--bk-border-width) solid var(--bk-line));
     }
-    :host([mode="flow"]) { --_bk-columns-pad: var(--bk-columns-padding, var(--bk-space-4)); }
+    :host(:is([mode="flow"], :not([mode]))) { --_bk-columns-pad: var(--bk-columns-padding, var(--bk-space-4)); }
     .probe { block-size: 0; }
 
     /* flow: one column in the document; the page scrolls. */

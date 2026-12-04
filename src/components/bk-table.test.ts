@@ -912,3 +912,106 @@ describe("bk-table focus looks", () => {
     expect(getComputedStyle(row).outlineStyle).toBe("solid");
   });
 });
+
+describe("bk-table row links", () => {
+  /** Rows with a row link, a copy button and a checkbox; the clicks on the links never navigate. */
+  const linked = (n = 3) => Array.from({ length: n }, (_, i) => `<tr data-key="m${i}"><td><a data-row-link href="#model-${i}">Model ${i}</a></td>
+    <td data-type="number">${i * 10}</td><td><button type="button" class="act">Copy</button></td></tr>`).join("");
+  const mountLinked = async (attrs = "hover-rows") => {
+    const t = await mount(`<button id="before">before</button><bk-table ${attrs}><table><thead><tr><th scope="col">Name</th><th scope="col" data-type="number">Prints</th><th scope="col">Actions</th></tr></thead>
+      <tbody>${linked()}</tbody></table></bk-table><button id="after">after</button>`);
+    const clicks: MouseEvent[] = [];
+    const record = (e: Event) => {
+      if ((e.target as Element).closest?.("a[data-row-link]")) { clicks.push(e as MouseEvent); e.preventDefault(); }
+    };
+    document.addEventListener("click", record, true);
+    document.addEventListener("auxclick", record, true);
+    return { t, clicks, off: () => { document.removeEventListener("click", record, true); document.removeEventListener("auxclick", record, true); } };
+  };
+
+  it("a click anywhere in the row reaches the real link, with the same modifier keys and button", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const { t, clicks, off } = await mountLinked();
+    const cell = t.querySelectorAll("tbody tr")[1].querySelector<HTMLElement>("td[data-type=number]")!;
+    await userEvent.click(cell, { force: true });
+    await userEvent.click(cell, { force: true, modifiers: ["ControlOrMeta"] });
+    await userEvent.click(cell, { force: true, button: "middle" });
+    off();
+    expect(clicks.map((e) => (e.target as HTMLAnchorElement).getAttribute("href"))).toEqual(["#model-1", "#model-1", "#model-1"]);
+    expect(clicks.every((e) => e.isTrusted)).toBe(true);
+    expect(clicks[1].ctrlKey || clicks[1].metaKey).toBe(true);
+    expect(clicks[2].type).toBe("auxclick");
+    expect(clicks[2].button).toBe(1);
+  });
+
+  it("a button in the row keeps its own click and does not follow the link", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const { t, clicks, off } = await mountLinked();
+    const button = t.querySelector<HTMLButtonElement>("tbody tr .act")!;
+    let pressed = 0;
+    button.addEventListener("click", () => pressed++);
+    await userEvent.click(button);
+    off();
+    expect(pressed).toBe(1);
+    expect(clicks).toHaveLength(0);
+  });
+
+  it("gives a click that misses the hit area of the link to the link (a pinned cell paints over it)", async () => {
+    const { t, clicks, off } = await mountLinked();
+    t.querySelectorAll("tbody tr")[2].querySelector<HTMLElement>("td[data-type=number]")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, shiftKey: true }));
+    t.querySelector<HTMLButtonElement>("tbody tr .act")!.click();
+    off();
+    expect(clicks).toHaveLength(1);
+    expect((clicks[0].target as Element).getAttribute("href")).toBe("#model-2");
+    expect(clicks[0].shiftKey).toBe(true);
+  });
+
+  it("the keyboard reaches each row through its link: one tab stop per row, Enter follows it", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const { t, clicks, off } = await mountLinked();
+    t.querySelectorAll<HTMLButtonElement>("tbody .act").forEach((b) => (b.tabIndex = -1));
+    document.getElementById("before")!.focus();
+    await userEvent.tab();
+    const link = t.querySelector<HTMLAnchorElement>("a[data-row-link]")!;
+    expect(document.activeElement).toBe(link);
+    // The focus ring goes around the row: on the hit area of the link.
+    expect(getComputedStyle(link, "::after").outlineStyle).toBe("solid");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    off();
+    expect(document.activeElement!.id).toBe("after");
+    expect(clicks).toHaveLength(1);
+  });
+
+  it("shows the row as interactive: the hit area covers the row, the controls stay on top", async () => {
+    const { t, off } = await mountLinked();
+    off();
+    const row = t.querySelector<HTMLElement>("tbody tr")!;
+    expect(getComputedStyle(row).cursor).toBe("pointer");
+    const r = row.getBoundingClientRect();
+    const link = row.querySelector("a")!;
+    const hit = document.elementFromPoint(r.left + r.width / 2 - 20, r.top + r.height / 2);
+    expect(hit === link || link.contains(hit)).toBe(true);
+    const b = row.querySelector(".act")!.getBoundingClientRect();
+    expect(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)).toBe(row.querySelector(".act"));
+  });
+
+  it("works with the rows of virtual", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const t = await mount(`<bk-table virtual hover-rows style="max-block-size: 300px"><table><thead><tr><th scope="col">Name</th><th scope="col">Status</th></tr></thead><tbody></tbody></table></bk-table>`);
+    const { html } = await import("lit");
+    t.renderRow = (r: { id: string }) => html`<tr data-key=${r.id}><td><a data-row-link href=${`#${r.id}`}>${r.id}</a></td><td>Draft</td></tr>`;
+    t.rows = Array.from({ length: 200 }, (_, i) => ({ id: `r${i}` }));
+    await t.updateComplete;
+    await frame();
+    const seen: string[] = [];
+    const record = (e: Event) => { const a = (e.target as Element).closest?.("a"); if (a) { seen.push(a.getAttribute("href")!); e.preventDefault(); } };
+    document.addEventListener("click", record, true);
+    await userEvent.click(t.querySelectorAll("tbody tr:not([data-bk-spacer])")[3].querySelectorAll("td")[1], { force: true });
+    document.removeEventListener("click", record, true);
+    expect(seen).toEqual(["#r3"]);
+  });
+});

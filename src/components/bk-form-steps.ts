@@ -78,7 +78,7 @@ function matches(when: string, data: FormData) {
  */
 export class BkFormSteps extends LitElement {
   static properties = {
-    current: { type: Number, reflect: true },
+    current: { type: Number, reflect: true, useDefault: true },
     persistKey: { attribute: "persist-key" },
     shortcuts: { type: Boolean, reflect: true },
     backLabel: { attribute: "back-label" },

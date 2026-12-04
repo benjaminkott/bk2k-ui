@@ -148,6 +148,28 @@ export const Ansi: Story = {
   render: () => html`<bk-code variant="terminal" ansi verbatim copyable>${"$ make check\n\x1b[32m✓\x1b[0m typecheck\n\x1b[32m✓\x1b[0m 412 tests \x1b[2m(3.9 s)\x1b[0m\n\x1b[33m!\x1b[0m 2 warnings\n\x1b[1;31m✗\x1b[0m build: \x1b[31mcannot find module ./bk-chart.js\x1b[0m\n\x1b[36minfo\x1b[0m see \x1b[4m.run/build.log\x1b[0m"}</bk-code>`,
 };
 
+
+/** A click that meets a refused clipboard: the browser rejects the copy for the next two seconds. */
+const blockClipboard = {
+  capture: true,
+  handleEvent() {
+    const write = navigator.clipboard.writeText;
+    const exec = document.execCommand;
+    navigator.clipboard.writeText = () => Promise.reject(new Error("The clipboard is blocked."));
+    document.execCommand = () => false;
+    setTimeout(() => {
+      navigator.clipboard.writeText = write;
+      document.execCommand = exec;
+    }, 500);
+  },
+};
+
+/** When the browser refuses the copy, the button shows an error mark in the danger tone and the block fires `copyfailed`. Click the button: the story blocks the clipboard. */
+export const CopyFailed: Story = {
+  name: "Copy failed",
+  render: () => html`<bk-code copyable @click=${blockClipboard}>npm install @bk2k/ui</bk-code>`,
+};
+
 /** The copy button under the pointer, pressed and with keyboard focus; then the code block with keyboard focus, where the keyboard scrolls it. */
 export const States: Story = {
   render: () => html`<bk-stack>

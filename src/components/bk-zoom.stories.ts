@@ -10,12 +10,12 @@ import "./bk-button.js";
 import "./bk-zoom.js";
 import type { BkZoom } from "./bk-zoom.js";
 
-type Args = { value: number; min: number; max: number; step: number; increment: number; orientation: string; variant: string; size: string; disabled: boolean; label?: string; zoomInLabel?: string; zoomOutLabel?: string };
+type Args = { value: number; min: number; max: number; step: number; increment: number; orientation: string; variant: string; size: string; disabled: boolean; editable: boolean; label?: string; zoomInLabel?: string; zoomOutLabel?: string; toLevel?: unknown; fromLevel?: unknown };
 
 const meta = {
   title: "Actions/Zoom",
   component: "bk-zoom",
-  args: { value: 1, min: 0.25, max: 4, step: 0.05, increment: 0.25, orientation: "horizontal", variant: "default", size: "md", disabled: false },
+  args: { value: 1, min: 0.25, max: 4, step: 0.05, increment: 0.25, orientation: "horizontal", variant: "default", size: "md", disabled: false, editable: false },
   argTypes: {
     orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
@@ -23,9 +23,12 @@ const meta = {
     label: { control: false },
     zoomInLabel: { control: false },
     zoomOutLabel: { control: false },
+    // Functions: the Level mapping story shows them.
+    toLevel: { control: false },
+    fromLevel: { control: false },
   },
   render: (a) => html`<bk-zoom variant=${a.variant} .value=${a.value} min=${a.min} max=${a.max} step=${a.step} increment=${a.increment}
-    orientation=${a.orientation} size=${a.size} ?disabled=${a.disabled}></bk-zoom>`,
+    orientation=${a.orientation} size=${a.size} ?disabled=${a.disabled} ?editable=${a.editable}></bk-zoom>`,
 } satisfies Meta<Args>;
 export default meta;
 type Story = StoryObj<Args>;
@@ -67,6 +70,28 @@ export const Compact: Story = {
  */
 export const Steps: Story = {
   args: { min: 0.1, max: 8, step: 0.01, increment: 0.5, value: 1 },
+};
+
+/** `editable`: the level is a field. Type "150" or "150 %" and press Enter; Escape restores the level. */
+export const Editable: Story = {
+  render: () => html`<bk-stack>
+    <bk-zoom editable value="1.5"></bk-zoom>
+    <bk-zoom editable variant="compact" value="0.75"></bk-zoom>
+  </bk-stack>`,
+};
+
+/**
+ * `toLevel` and `fromLevel` map a value that is not a factor. Here the value is a camera position from 0 (far) to 1
+ * (near), and the level runs from 40 % to 400 %. The slider moves in equal ratios of the zoom.
+ */
+export const LevelMapping: Story = {
+  name: "Level mapping",
+  render: () => html`<bk-stack>
+    <bk-zoom editable min="0" max="1" step="0.01" increment="0.1" value="0.4"
+      .toLevel=${(t: number) => 0.4 * 10 ** t} .fromLevel=${(level: number) => Math.log10(level / 0.4)}
+      @input=${(e: Event) => { (e.currentTarget as HTMLElement).nextElementSibling!.textContent = `value: ${(e.currentTarget as BkZoom).value.toFixed(2)}`; }}></bk-zoom>
+    <bk-text variant="small" muted>value: 0.40</bk-text>
+  </bk-stack>`,
 };
 
 /** The app applies the zoom: `input` while the user drags, `change` on a commit. */

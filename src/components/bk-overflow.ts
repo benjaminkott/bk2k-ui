@@ -45,7 +45,7 @@ import "../icons/set/more-horiz.js";
 export class BkOverflow extends LitElement {
   static properties = {
     moreLabel: { attribute: "more-label" },
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     overflowed: { state: true },
   };
 

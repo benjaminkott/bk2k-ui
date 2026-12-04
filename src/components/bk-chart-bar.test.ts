@@ -251,3 +251,79 @@ describe("bk-chart-bar marks, comparison, selection and summary", () => {
     expect(el.shadowRoot!.querySelector("#summary")!.textContent).toBe("Web: 3 categories. Highest: Q3 (5,120). Lowest: Q1 (4,200).");
   });
 });
+
+describe("bk-chart-bar clickable categories", () => {
+  const days = [
+    { day: "Mon", date: "2026-11-30", prints: 4 }, { day: "Tue", date: "2026-12-01", prints: 7 },
+    { day: "Wed", date: "2026-12-02", prints: 2 },
+  ];
+  const strip = async (attrs: string) => {
+    const el = await mount<BkChartBar>(`<bk-chart-bar aria-label="Prints per day" x="day" ${attrs}></bk-chart-bar>`, "bk-chart-bar", (e) => {
+      e.data = days;
+      e.series = [{ key: "prints", label: "Prints" }];
+    });
+    await until(() => el.shadowRoot!.querySelector(".cat"));
+    return el;
+  };
+
+  it("href renders a real link per category from the template, named by the category and its value", async () => {
+    const el = await strip(`href="?day={date}&name={x}" current="Tue"`);
+    const links = $$(el, "a.cat") as HTMLAnchorElement[];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["?day=2026-11-30&name=Mon", "?day=2026-12-01&name=Tue", "?day=2026-12-02&name=Wed"]);
+    expect(links[0].getAttribute("aria-label")).toContain("Mon");
+    expect(links[0].getAttribute("aria-label")).toContain("4");
+    expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, "page", null]);
+    // The links are in the tab order; the bars of the other days rest.
+    expect(links.every((a) => a.tabIndex === 0)).toBe(true);
+    expect($$(el, "path.mark.rest")).toHaveLength(2);
+    // The link covers the band of its day, the label included.
+    const plot = el.shadowRoot!.querySelector("svg")!.getBoundingClientRect();
+    expect(Math.round(links[1].getBoundingClientRect().height)).toBe(Math.round(plot.height));
+  });
+
+  it("a click on a link fires a cancelable navigate", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const el = await strip(`href="?day={date}"`);
+    const seen: string[] = [];
+    el.addEventListener("navigate", (e) => { seen.push((e as CustomEvent<{ href: string }>).detail.href); e.preventDefault(); });
+    await userEvent.click(($$(el, "a.cat") as HTMLElement[])[2]);
+    expect(seen).toEqual(["?day=2026-12-02"]);
+  });
+
+  it("clickable: a click, Enter and Space fire select with the category; it becomes current unless the app cancels", async () => {
+    const { userEvent } = await import("vitest/browser");
+    const el = await strip("clickable");
+    const got: unknown[] = [];
+    el.addEventListener("select", (e) => got.push((e as CustomEvent).detail.category));
+    const buttons = () => $$(el, "button.cat") as HTMLButtonElement[];
+    expect(el.shadowRoot!.querySelector(".cats")!.getAttribute("role")).toBe("toolbar");
+    expect(buttons().map((b) => b.tabIndex)).toEqual([0, -1, -1]);
+    await userEvent.click(buttons()[1]);
+    await el.updateComplete;
+    expect(got).toEqual(["Tue"]);
+    expect(el.current).toBe("Tue");
+    expect(buttons()[1].getAttribute("aria-current")).toBe("true");
+    // Arrow keys move the focus (roving tabindex); Enter and Space choose.
+    buttons()[1].focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(buttons()[2]);
+    expect(buttons().map((b) => b.tabIndex)).toEqual([-1, -1, 0]);
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Home}");
+    await el.updateComplete;
+    el.addEventListener("select", (e) => e.preventDefault(), { once: true });
+    await userEvent.keyboard(" ");
+    await el.updateComplete;
+    expect(got).toEqual(["Tue", "Wed", "Mon"]);
+    expect(el.current).toBe("Wed");
+  });
+
+  it("without href and clickable the bars stay one tab stop of marks", async () => {
+    const el = await chart(`current="Q2"`);
+    expect(el.shadowRoot!.querySelector(".cat")).toBeNull();
+    expect($$(el, ".hit[tabindex='0']")).toHaveLength(1);
+    // current still draws the chosen category.
+    expect($$(el, "path.mark.rest")).toHaveLength(4);
+  });
+});

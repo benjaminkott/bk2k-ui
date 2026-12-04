@@ -119,16 +119,16 @@ export class BkSplitGrid extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
 
   static properties = {
-    min: { type: Number, reflect: true },
-    cols: { type: Number, reflect: true },
-    rows: { type: Number, reflect: true },
+    min: { type: Number, reflect: true, useDefault: true },
+    cols: { type: Number, reflect: true, useDefault: true },
+    rows: { type: Number, reflect: true, useDefault: true },
     areas: { reflect: true },
     sizes: { converter: { fromAttribute: parseSizes, toAttribute: (v: number[] | undefined) => v?.join(" ") } },
     defaultSizes: { attribute: "default-sizes", converter: { fromAttribute: parseSizes } },
     rowSizes: { attribute: "row-sizes", converter: { fromAttribute: parseSizes, toAttribute: (v: number[] | undefined) => v?.join(" ") } },
     defaultRowSizes: { attribute: "default-row-sizes", converter: { fromAttribute: parseSizes } },
-    minRow: { type: Number, attribute: "min-row", reflect: true },
-    stackBelow: { type: Number, attribute: "stack-below", reflect: true },
+    minRow: { type: Number, attribute: "min-row", reflect: true, useDefault: true },
+    stackBelow: { type: Number, attribute: "stack-below", reflect: true, useDefault: true },
     persistKey: { attribute: "persist-key" },
     resizeLabel: { attribute: "resize-label" },
     resizeRowLabel: { attribute: "resize-row-label" },

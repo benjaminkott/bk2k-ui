@@ -15,7 +15,20 @@ describe("bk-chart-mark", () => {
     await el.updateComplete;
     expect(el.axis).toBe("value");
     expect(el.tone).toBe("neutral");
+    expect(el.active).toBe(false);
     expect(getComputedStyle(el).display).toBe("none");
+  });
+
+  it("passes short, active and its element to the chart, and reflects active", async () => {
+    const chart = await mount<BkChartLine>(`<bk-chart-line x="m"><bk-chart-mark axis="category" value="Feb" short="1" label="Launch"></bk-chart-mark></bk-chart-line>`, "bk-chart-line", (e) => {
+      e.data = [{ m: "Jan", v: 1 }, { m: "Feb", v: 8 }];
+    });
+    const mark = chart.querySelector("bk-chart-mark")!;
+    mark.active = true;
+    await mark.updateComplete;
+    expect(mark.hasAttribute("active")).toBe(true);
+    const [spec] = readMarks(chart);
+    expect([spec.short, spec.label, spec.active, spec.el]).toEqual(["1", "Launch", true, mark]);
   });
 
   it("is read by its chart: a mark without a position is ignored; a change of an attribute redraws the chart", async () => {

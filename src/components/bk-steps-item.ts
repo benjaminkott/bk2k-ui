@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
@@ -18,6 +19,8 @@ import "../icons/set/error.js";
 import "../icons/set/link.js";
 import "../icons/set/remove.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /** The detail of the `select` event: the position of the step, from 1. */
 export interface StepsItemSelectDetail { position: number }
@@ -127,11 +130,12 @@ const STATE_TEXT: Record<StepsItemState, MessageKey> = {
  * @cssprop --bk-steps-item-output-gap - Space between the text and the output (default --bk-space-2).
  * @cssprop --bk-steps-item-ended-fg - Symbol colour of a skipped or cancelled step (default --bk-text-muted).
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-steps-item
  */
 export class BkStepsItem extends LitElement {
   static properties = {
-    state: { reflect: true },
+    state: { reflect: true, useDefault: true },
     heading: {},
     description: {},
     level: { type: Number },
@@ -176,6 +180,8 @@ export class BkStepsItem extends LitElement {
   private internals = this.attachInternals();
   /** Position in the parent list, from 1. */
   private position = 1;
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -269,7 +275,7 @@ export class BkStepsItem extends LitElement {
       color: var(--bk-steps-item-title-fg, var(--bk-text)); font-size: var(--bk-steps-item-title-size, var(--_bk-steps-title, var(--bk-type-body)));
       font-weight: var(--bk-steps-item-title-weight, var(--bk-weight-medium)); line-height: var(--bk-line-height-heading);
     }
-    :host(:is([state="pending"], [state="skipped"], [state="cancelled"])) .title { color: var(--bk-steps-item-title-pending-fg, var(--bk-text-muted)); }
+    :host(:is([state="pending"], [state="skipped"], [state="cancelled"], :not([state]))) .title { color: var(--bk-steps-item-title-pending-fg, var(--bk-text-muted)); }
     :host([state="done"]) .title { color: var(--bk-steps-item-done-title-fg, var(--bk-steps-item-title-fg, var(--bk-text))); }
     .end { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--bk-space-cluster); color: var(--bk-text-muted); font-size: var(--bk-type-small); }
     .chevron { flex: none; color: var(--bk-text-muted); transition: rotate var(--bk-duration-fast) var(--bk-ease); }
@@ -380,6 +386,12 @@ export class BkStepsItem extends LitElement {
     emitToggle(this, this.open);
   }
 
+  /** The link fires `navigate` after `select`: a cancelled `select` stops the link, and then `navigate` does not fire. */
+  private onLinkClick(event: MouseEvent) {
+    this.onSelect(event);
+    this.links.click(event);
+  }
+
   private onSelect(event: Event) {
     if (this.disabled) { event.preventDefault(); return; }
     if (!emitDetail<StepsItemSelectDetail>(this, "select", { position: this.position }, true)) event.preventDefault();
@@ -421,9 +433,9 @@ export class BkStepsItem extends LitElement {
     const title = this.expandable && !this.href && !this.selectable
       ? html`<button class="link" part="link" type="button" aria-expanded=${open ? "true" : "false"} aria-controls="output" @click=${this.onToggle}>${text}</button>`
       : this.href
-      ? html`<a class="link" part="link" href=${ifDefined(this.disabled ? undefined : this.href)} role=${ifDefined(this.disabled ? "link" : undefined)}
+      ? html`<a class="link" part="link" href=${ifDefined(this.disabled ? undefined : this.links.href(this.href))} role=${ifDefined(this.disabled ? "link" : undefined)}
           aria-disabled=${ifDefined(this.disabled ? "true" : undefined)} target=${ifDefined(this.target)} rel=${ifDefined(this.rel)}
-          download=${ifDefined(this.download)} @click=${this.onSelect}>${text}</a>`
+          download=${ifDefined(this.download)} @click=${this.onLinkClick}>${text}</a>`
       : this.selectable
         ? html`<button class="link" part="link" type="button" ?disabled=${this.disabled} @click=${this.onSelect}>${text}</button>`
         : text;

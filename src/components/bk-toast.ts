@@ -58,7 +58,7 @@ export type ToastTone = MessageTone;
  */
 export class BkToast extends LitElement {
   static properties = {
-    tone: { reflect: true },
+    tone: { reflect: true, useDefault: true },
     heading: {},
     level: { type: Number },
     icon: {},
@@ -98,6 +98,8 @@ export class BkToast extends LitElement {
       --_bk-msg-content-gap: var(--bk-toast-content-gap, var(--bk-space-0));
       --_bk-msg-icon-color: var(--bk-toast-icon-color, var(--_bk-message-tone-text));
     }
+    /* A toast is neutral by default (the shared message styles start with info). */
+    :host(:not([tone])) { --_bk-message-tone-soft: var(--bk-surface-2); --_bk-message-tone-text: var(--bk-text-muted); }
     /* The text starts a little lower to line up with the actions; the icon follows it. */
     .content { padding-block-start: var(--bk-space-0); }
     .icon, ::slotted([slot="icon"]) { margin-block-start: calc(var(--bk-space-0) + (1lh - var(--bk-icon-md)) / 2); }

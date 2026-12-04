@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import "./bk-icon.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
 import { base, srOnly } from "../internal/styles.js";
 import { adoptChartTokens } from "../charts/chart-tokens.js";
@@ -11,6 +12,8 @@ import { categorySummary } from "../charts/summary.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/description.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 adoptChartTokens();
 
@@ -55,6 +58,7 @@ export interface ChartBarListRow {
  * row) describes the table; `show-summary` shows it, `summary` replaces it. Content, no
  * surface: put it in a `<bk-card>` or `<bk-surface>`.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-chart-bar-list
  * @csspart table - The table.
  * @csspart summary - The visible summary line (`show-summary`).
@@ -124,6 +128,8 @@ export class BkChartBarList extends LitElement {
   declare showSummary: boolean;
 
   private i18n = new LocalizeController(this);
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -218,7 +224,7 @@ export class BkChartBarList extends LitElement {
       ${rows.length ? rows.map((r) => {
         const width = top > 0 ? Math.min(100, (Math.max(0, r.value) / top) * 100) : 0;
         const label = r.href
-          ? html`<a class="label" part="label" href=${r.href} title=${r.label}>${r.label}</a>`
+          ? html`<a class="label" part="label" href=${this.links.href(r.href)} @click=${this.links.click} title=${r.label}>${r.label}</a>`
           : html`<span class="label" part="label" title=${r.label}>${r.label}</span>`;
         return html`<div class="row" part="row" role="row" style=${styleMap({ "--_bk-chart-bar-list-color": r.color })}>
           <span class="name" role="cell">${r.icon ? html`<bk-icon name=${r.icon}></bk-icon>` : nothing}<span class="text">${label}

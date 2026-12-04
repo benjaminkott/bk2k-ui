@@ -53,9 +53,9 @@ export class BkProgress extends LitElement {
     label: {},
     showValue: { type: Boolean, attribute: "show-value" },
     hideLabel: { type: Boolean, attribute: "hide-label", reflect: true },
-    tone: { reflect: true },
-    size: { reflect: true },
-    variant: { reflect: true },
+    tone: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     unit: {},
     eta: { type: Boolean },
   };

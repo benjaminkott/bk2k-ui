@@ -8,6 +8,7 @@ import "./bk-cluster.js";
 import "./bk-combobox.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
+import "./bk-swatch.js";
 
 type Args = {
   label: string; hint: string; error: string; placeholder?: string; value: string; size: string;
@@ -165,6 +166,17 @@ export const LongList: Story = {
   name: "Long list",
   render: () => html`<bk-combobox label="Member" placeholder="Search 10 000 members…"
     .options=${Array.from({ length: 10_000 }, (_, i) => ({ value: `u${i + 1}`, label: `Member ${String(i + 1).padStart(5, "0")}`, description: `member${i + 1}@example.com` }))}></bk-combobox>`,
+};
+
+/**
+ * `renderOption` draws the label part of each row: here a swatch before the name of the colour. `label` is the label
+ * with the matched text marked, so the marks stay. The filter matches the label text, and the field shows it.
+ */
+export const CustomRows: Story = {
+  name: "Custom rows",
+  render: () => html`<bk-combobox label="Colour" placeholder="Search 360 colours…"
+    .options=${Array.from({ length: 360 }, (_, h) => ({ value: `oklch(0.65 0.15 ${h})`, label: `Hue ${h}°` }))}
+    .renderOption=${(o: ComboboxOption, label: unknown) => html`<bk-cluster><bk-swatch size="xs" shape="circle" color=${o.value}></bk-swatch><span>${label}</span></bk-cluster>`}></bk-combobox>`,
 };
 
 /** Hover, keyboard focus (focus-within ring on the box), value, tags, invalid, disabled, read-only and required side by side. */

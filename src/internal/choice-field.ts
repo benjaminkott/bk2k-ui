@@ -1,7 +1,7 @@
 import { css, html, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { anchorPopover, popupOffset } from "./anchor.js";
 import { emit } from "./events.js";
-import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow } from "./options.js";
+import { edgeOption, optionRows, optionStyles, readOptions, renderListEnd, renderOptions, rowOfOption, stepOption, type ListboxOption, type OptionRow, type OptionTemplate } from "./options.js";
 import { popupAsSheet, sheetStyles } from "./sheet.js";
 import { popupMotion, popupSurface } from "./styles.js";
 import { TextField } from "./text-field.js";
@@ -86,6 +86,7 @@ export abstract class ChoiceField extends TextField {
     placeholder: {},
     multiple: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
+    renderOption: { attribute: false },
     expanded: { state: true },
     activeIndex: { state: true },
     childOptions: { state: true },
@@ -99,6 +100,8 @@ export abstract class ChoiceField extends TextField {
   declare multiple: boolean;
   /** Options are on the way: a loading row in the list, `aria-busy`. */
   declare loading: boolean;
+  /** Draws the label part of each option row, for example each font in its own face: `(option, label) => html\`…\``. See `OptionTemplate`. */
+  declare renderOption: OptionTemplate | undefined;
   protected declare expanded: boolean;
   /** Index in `rows` of the highlighted option (the active descendant), -1 for none. */
   protected declare activeIndex: number;
@@ -106,6 +109,12 @@ export abstract class ChoiceField extends TextField {
 
   /** Initial values, restored on form reset. */
   defaultValues: string[] = [];
+
+  /** The content of a label: the app's `renderOption`, or none (the label text). */
+  protected get optionLabel(): ((o: ListboxOption) => unknown) | undefined {
+    const own = this.renderOption;
+    return own ? (o) => own(o, o.label) : undefined;
+  }
 
   protected selection: string[] = [];
   /** Id prefix of the rows: `${key}-opt-${i}`; the list is `${key}-list`. */
@@ -443,8 +452,11 @@ export abstract class ChoiceField extends TextField {
     } else this.commit([...new Set([...this.selection, ...enabled])]);
   }
 
-  /** The option rows of `rows`, grouped; a click picks, the pointer moves the highlight. Ends with the loading row and the load-more sentinel. */
-  protected renderRows(label?: (o: ListboxOption) => unknown, loadingRow = this.loading): TemplateResult {
+  /**
+   * The option rows of `rows`, grouped; a click picks, the pointer moves the highlight. Ends with the loading row and the
+   * load-more sentinel. `label` gives the content of a label; without it the rows show `renderOption`, else the label text.
+   */
+  protected renderRows(label = this.optionLabel, loadingRow = this.loading): TemplateResult {
     const rows = this.rows;
     const chosen = new Set(this.selection);
     const none = !this.multiple && !this.selection.length;

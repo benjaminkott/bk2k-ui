@@ -59,7 +59,7 @@ export class BkInputCode extends FormControl {
     label: {},
     hint: {},
     error: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     inputmode: {},
     autofocus: { type: Boolean },
   };

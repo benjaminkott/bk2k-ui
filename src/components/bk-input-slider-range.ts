@@ -113,7 +113,7 @@ export class BkInputSliderRange extends FormControl {
     minGap: { type: Number, attribute: "min-gap" },
     label: {},
     hint: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     showValue: { type: Boolean, attribute: "show-value", reflect: true },
     editable: { type: Boolean, reflect: true },
     formatOptions: { attribute: false },

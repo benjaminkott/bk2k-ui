@@ -67,6 +67,7 @@ recipes run.
 | A start, steps up and down, an end (old salary → raises → new salary, gross → deductions → net) | `bk-chart-bridge` (`end-label`; a colour per step with `slot`; `min` when the steps are small against the start) | a stacked bar, a table of differences |
 | Values over time | `bk-chart-line` | a column per day |
 | Values of categories | `bk-chart-bar` or `bk-chart-bar-list` | a table with bars drawn by hand |
+| A value against a reference (a market median, a target), one row for each measure | `bk-chart-bullet` (`better`, `neutral`; the same `max` for rows of one unit) | a bar chart of the value and the reference, a gauge |
 | An explanation: a flow, the parts of a system, a sequence of messages, a comparison of products, the places of an interface | `bk-diagram` (the text between the tags, or `source` from your numbers) | a hand-drawn SVG, an image of a slide |
 
 - A chart shows data that changes and that the user reads exactly (tooltips, a table for screen readers). A diagram
@@ -501,7 +502,8 @@ Rules:
   `--bk-gradient-angle`, `--bk-contrast`, and the optional knobs `--bk-radius-control|chip|container`,
   `--bk-label-transform|tracking|weight|size|color`, `--bk-group-label-transform|tracking|weight|size|color`,
   `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`, `--bk-font-heading`,
-  `--bk-weight-heading`, `--bk-focus-color`, `--bk-heading-rule` (with `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track`). "Theming: tokens only" in USAGE.md says what each does.
+  `--bk-weight-heading`, `--bk-focus-color`, `--bk-heading-rule` (with `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track`),
+  `--bk-app-nav-align` (`center`: the top nav of `bk-shell-app` in the middle of the header). "Theming: tokens only" in USAGE.md says what each does.
 - The looks in `looks.js` are made only of knobs of form, the palettes in `palettes.js` only of
   colours and their knobs. An app can start from one of them.
 - The palette sets the colours of the chart series (`--bk-chart-1` … `--bk-chart-8`). A chart with
@@ -518,8 +520,28 @@ Rules:
 - The app shell is flat. The document scrolls. The shell draws no frame around the page. A
   workspace fills the viewport and scrolls inside.
 - A page of a site is a sequence of `bk-page-section` elements. Each section runs from edge to
-  edge and holds its content in its width. The footer of the app shell is a sequence of sections
-  too. For one more footer row, add one more section.
+  edge and holds its content in its width.
+- The footer of a site is one `bk-page-footer` in the `footer` slot of the app shell. Do not build
+  it from sections, grids and separator characters. The footer holds the brand, the link columns
+  and the legal row, and it lines up with the sections of the same `width`:
+
+  ```html
+  <bk-page-footer slot="footer">
+    <bk-brand slot="brand" href="/">Example</bk-brand>
+    <bk-text slot="brand" variant="small" muted>A short text about the site.</bk-text>
+    <bk-page-footer-column heading="Product">
+      <bk-link variant="quiet" href="/features">Features</bk-link>
+      <bk-link variant="quiet" href="/pricing">Pricing</bk-link>
+    </bk-page-footer-column>
+    <span slot="legal">© 2026 Example Ltd.</span>
+    <span slot="notes">Prices include VAT.</span>
+    <bk-link slot="legal-end" variant="quiet" href="/privacy">Privacy</bk-link>
+    <bk-link slot="legal-end" variant="quiet" href="/terms">Terms</bk-link>
+  </bk-page-footer>
+  ```
+
+  The footer of an app that is not a site can be a sequence of sections. For one more footer row,
+  add one more section.
 - Nothing in a header, a nav or a status bar overlaps at any width. Content that does not fit
   must give way: collapse a label (`collapse`), hide an extra (`data-header-priority`), or move the
   nav to the menu.

@@ -2,9 +2,11 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { SlotController } from "../internal/slots.js";
 import { base, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
+export type { NavigateDetail } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
 import "../icons/set/description.js";
@@ -107,6 +109,7 @@ import "../icons/set/description.js";
  * @cssprop --bk-item-edit-box-checked-fg - Check colour of the checked checkbox (default --bk-on-accent).
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`newState` `open` or `closed`) after a swipe opened or closed the actions. Does not bubble.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-item
  * @keyboard Escape - Close the open swipe actions.
  * @a11y In a `<bk-item-group>` the row is a `listitem`. A selectable row is a `row` with `aria-selected`. With `href` the title is a native link whose target covers the row; the controls in the row stay separate stops.
@@ -161,6 +164,8 @@ export class BkItem extends LitElement {
   private slots = new SlotController(this);
   private i18n = new LocalizeController(this);
   private internals = this.attachInternals();
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -370,7 +375,7 @@ export class BkItem extends LitElement {
     const swipeStart = this.slots.has("swipe-start");
     const swipeEnd = this.slots.has("swipe-end");
     const title = this.href
-      ? html`<a class="title link" part="title" href=${this.href} target=${ifDefined(this.target)}
+      ? html`<a class="title link" part="title" href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
           rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
           download=${ifDefined(this.download)}>${unread}<slot></slot></a>`
       : html`<span class="title" part="title">${unread}<slot></slot></span>`;

@@ -14,6 +14,16 @@ function resolved(token: string) {
   return c;
 }
 
+/** The computed width of a probe that takes a token as its width. */
+function resolvedLength(token: string) {
+  const probe = document.createElement("span");
+  probe.style.cssText = `position: absolute; width: var(${token})`;
+  document.body.append(probe);
+  const w = getComputedStyle(probe).width;
+  probe.remove();
+  return w;
+}
+
 async function mount(markup: string) {
   const host = document.createElement("div");
   host.style.color = "rgb(1, 2, 3)";
@@ -51,5 +61,27 @@ describe("bk-icon", () => {
   it("lets --bk-icon-color override the tone", async () => {
     const icon = await mount(`<bk-icon name="check" tone="success" style="--bk-icon-color: rgb(4, 5, 6)"></bk-icon>`);
     expect(getComputedStyle(icon).color).toBe("rgb(4, 5, 6)");
+  });
+
+  it("sizes come from the icon tokens in whole pixels", async () => {
+    for (const size of ["xs", "sm", "md", "lg", "xl"]) {
+      const icon = await mount(`<bk-icon name="check" size="${size}"></bk-icon>`);
+      const w = icon.getBoundingClientRect().width;
+      expect(Number.isInteger(w), size).toBe(true);
+      expect(w, size).toBe(parseFloat(resolvedLength(`--bk-icon-${size}`)));
+      document.body.innerHTML = "";
+    }
+    const xs = await mount(`<bk-icon name="check" size="xs"></bk-icon>`);
+    expect(xs.getBoundingClientRect().width).toBe(12);
+  });
+
+  it("spin rotates the svg", async () => {
+    const icon = await mount(`<bk-icon name="sync" spin></bk-icon>`);
+    const svg = icon.shadowRoot!.querySelector("svg")!;
+    expect(getComputedStyle(svg).animationName).toBe("bk-icon-spin");
+    expect(parseFloat(getComputedStyle(svg).animationDuration)).toBeGreaterThan(0);
+    document.body.innerHTML = "";
+    const still = await mount(`<bk-icon name="sync"></bk-icon>`);
+    expect(getComputedStyle(still.shadowRoot!.querySelector("svg")!).animationName).toBe("none");
   });
 });

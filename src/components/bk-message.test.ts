@@ -38,9 +38,9 @@ describe("bk-message", () => {
     expect(article(el).getAttribute("aria-label")).toBe("Sie");
   });
 
-  it("reflects from and variant; default variant is auto", async () => {
+  it("reflects from; the default variant is auto, without an attribute", async () => {
     const el = await mount<BkMessage>(`<bk-message from="user">x</bk-message>`, "bk-message");
-    expect(el.getAttribute("variant")).toBe("auto");
+    expect([el.variant, el.hasAttribute("variant")]).toEqual(["auto", false]);
     expect(el.getAttribute("from")).toBe("user");
     // A user bubble sits at the end of the row.
     expect(getComputedStyle(article(el)).flexDirection).toBe("row-reverse");

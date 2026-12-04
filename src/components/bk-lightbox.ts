@@ -11,6 +11,7 @@ import "./bk-button.js";
 import "./bk-image-viewer.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
+import "../icons/set/grid.js";
 // end of icons
 
 /** One image of the viewer. */
@@ -115,7 +116,7 @@ export class BkLightbox extends LitElement {
     index: { type: Number },
     items: { attribute: false },
     filmstrip: { type: Boolean, reflect: true },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     label: {},
     closeLabel: { attribute: "close-label" },
     prevLabel: { attribute: "prev-label" },

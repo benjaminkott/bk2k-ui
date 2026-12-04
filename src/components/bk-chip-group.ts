@@ -1,11 +1,13 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emit } from "../internal/events.js";
 import { FormControl } from "../internal/form-control.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
 import { BkChip } from "./bk-chip.js";
-import { mutationObserver } from "../internal/server.js";
+import { setTriggerAria } from "../internal/anchor.js";
+import { lightDom, mutationObserver } from "../internal/server.js";
+import "./bk-button.js";
 
 /**
  * A set of `<bk-chip>`s that is one Tab stop: tags to remove, or filter chips to choose.
@@ -34,10 +36,17 @@ import { mutationObserver } from "../internal/server.js";
  * Name the group with `label` (or an outer `<label for>`, or `aria-label`). A layout without a
  * surface: the chips wrap like a `<bk-cluster>`.
  *
- * i18n keys: `selectRequired` (the message of a missing choice).
+ * **Max**: with `max`, a group of more than `max` chips shows the first `max` chips and a button "+N more". The button
+ * expands the group to all chips and becomes "Show less". The group never hides a single chip: with `max` + 1 chips it
+ * shows all of them, because the button would take the place of exactly one chip. The button is a stop in the tab order
+ * after the chips; the focus stays on it when it expands or collapses. Hidden chips are not reachable by keyboard.
+ *
+ * i18n keys: `selectRequired` (the message of a missing choice), `chipGroupMore` (plural message with `{count}`;
+ * `more-label` overrides it), `chipGroupLess` (`less-label` overrides it).
  *
  * @slot - `<bk-chip>` elements.
  * @csspart base - The row that lays out the chips.
+ * @csspart more - The button that expands and collapses a group with `max`.
  * @cssprop --bk-chip-group-gap - Space between the chips (default --bk-space-cluster).
  * @cssprop --bk-chip-group-border - Border of a filter chip at rest (default --bk-line).
  * @cssprop --bk-chip-group-hover-border - Border of a filter chip under the pointer (default --bk-line-hover).
@@ -62,12 +71,26 @@ export class BkChipGroup extends FormControl {
     label: {},
     value: { noAccessor: true },
     values: { attribute: false, noAccessor: true },
+    max: { type: Number },
+    moreLabel: { attribute: "more-label" },
+    lessLabel: { attribute: "less-label" },
+    expanded: { state: true },
   };
 
   /** Chips the user chooses: `single` (one, a listbox) or `multiple` (any, toggle buttons). Unset: tags. */
   declare selection: "single" | "multiple" | undefined;
   /** Accessible name of the group. */
   declare label: string;
+  /** Number of chips to show before a "+N more" button. 0 (default) shows all chips. */
+  declare max: number;
+  /** Text of the "+N more" button; replaces the i18n message `chipGroupMore`. */
+  declare moreLabel: string | undefined;
+  /** Text of the "Show less" button; replaces the i18n message `chipGroupLess`. */
+  declare lessLabel: string | undefined;
+  private declare expanded: boolean;
+  /** How many chips the button hides now (0: none hidden), and whether the button shows at all. */
+  private hiddenCount = 0;
+  private toggleable = false;
 
   /** Initial values, restored on form reset. */
   defaultValues: string[] = [];
@@ -84,6 +107,8 @@ export class BkChipGroup extends FormControl {
   constructor() {
     super();
     this.label = "";
+    this.max = 0;
+    this.expanded = false;
     this.addEventListener("keydown", this.onKeydown);
     this.addEventListener("click", this.onClick);
     this.addEventListener("focusin", this.onFocusIn);
@@ -113,6 +138,11 @@ export class BkChipGroup extends FormControl {
     this.requestUpdate("values", old);
   }
 
+  /** The chips that show: all of them, or the first `max` of a collapsed group. */
+  private get shown(): BkChip[] {
+    return this.chips.filter((c) => !c.hasAttribute("data-bk-collapsed"));
+  }
+
   /** The chips of the group, in order. */
   get chips(): BkChip[] {
     return [...this.children].filter((el): el is BkChip => el instanceof BkChip && !el.hidden);
@@ -135,6 +165,7 @@ export class BkChipGroup extends FormControl {
   static styles = [base, css`
     :host { display: block; }
     .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-chip-group-gap, var(--bk-space-cluster)); }
+    ::slotted(bk-chip[data-bk-collapsed]) { display: none; }
     ::slotted(bk-chip) { outline: none; border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); }
     ::slotted(bk-chip:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     /* Filter chips: a border at rest, a stronger one under the pointer, the accent tint when chosen. */
@@ -208,16 +239,31 @@ export class BkChipGroup extends FormControl {
     i.ariaDisabled = this.isDisabled ? "true" : null;
     i.ariaRequired = this.selection && this.required ? "true" : null;
     i.ariaInvalid = this.selection && this.invalid ? "true" : null;
+    this.applyMax();
+  }
+
+  /** Hides the chips behind `max`. A group of `max` + 1 chips shows all: the button would replace one chip. */
+  private applyMax() {
+    const host = lightDom(this);
+    if (!host) return;
+    const chips = this.chips;
+    const max = Math.max(0, Math.floor(Number(this.max) || 0));
+    this.toggleable = max > 0 && chips.length > max + 1;
+    if (!this.toggleable) this.expanded = false;
+    this.hiddenCount = this.toggleable && !this.expanded ? chips.length - max : 0;
+    chips.forEach((c, n) => c.toggleAttribute("data-bk-collapsed", this.hiddenCount > 0 && n >= max));
   }
 
   protected updated(changed: PropertyValues) {
     this.syncChips();
+    const more = this.renderRoot.querySelector<HTMLElement>("bk-button.more");
+    if (more) setTriggerAria(more, { expanded: this.expanded });
     super.updated(changed);
   }
 
   /** Gives each chip its role and state, and keeps one Tab stop. */
   private syncChips() {
-    const chips = this.chips;
+    const chips = this.shown;
     const chosen = new Set(this.selected);
     const focusable = this.focusable && !this.isDisabled;
     if (this.active && !chips.includes(this.active)) this.active = null;
@@ -238,7 +284,8 @@ export class BkChipGroup extends FormControl {
   }
 
   private onChildren() {
-    const chips = this.chips;
+    this.requestUpdate();
+    const chips = this.shown;
     // The focused chip went away (removed by the app after `remove`): the chip in its place takes the focus.
     if (this.removedAt >= 0) {
       const at = Math.min(this.removedAt, chips.length - 1);
@@ -252,7 +299,7 @@ export class BkChipGroup extends FormControl {
   }
 
   private chipOf(e: Event) {
-    const chips = this.chips;
+    const chips = this.shown;
     return (e.composedPath().find((n) => chips.includes(n as BkChip)) as BkChip | undefined) ?? null;
   }
 
@@ -290,7 +337,7 @@ export class BkChipGroup extends FormControl {
     if (!chip || !this.focusable) return;
     // Keys on the remove button inside a chip belong to the button.
     if (e.composedPath()[0] !== chip) return;
-    const chips = this.chips;
+    const chips = this.shown;
     const at = chips.indexOf(chip);
     const rtl = this.matches(":dir(rtl)");
     const next = rtl ? "ArrowLeft" : "ArrowRight";
@@ -339,7 +386,13 @@ export class BkChipGroup extends FormControl {
   };
 
   render() {
-    return html`<div class="chips" part="base"><slot @slotchange=${() => this.syncChips()}></slot></div>`;
+    const less = this.expanded;
+    return html`<div class="chips" part="base"><slot @slotchange=${() => { this.requestUpdate(); this.syncChips(); }}></slot>
+      ${this.toggleable
+        ? html`<bk-button class="more" part="more" variant="ghost" size="sm" @click=${() => { this.expanded = !this.expanded; }}>${less
+            ? this.lessLabel || this.i18n.t("chipGroupLess")
+            : this.moreLabel || this.i18n.t("chipGroupMore", { count: this.hiddenCount })}</bk-button>`
+        : nothing}</div>`;
   }
 }
 

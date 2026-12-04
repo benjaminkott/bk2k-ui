@@ -23,10 +23,10 @@ export type OpenFocus = "content" | "first" | "last" | "panel";
 export class PopoverBase extends LitElement {
   static properties = {
     open: { type: Boolean, reflect: true },
-    placement: { reflect: true },
+    placement: { reflect: true, useDefault: true },
     label: {},
     htmlFor: { attribute: "for" },
-    sheet: { reflect: true },
+    sheet: { reflect: true, useDefault: true },
   };
 
   /** Whether the panel is showing. Set it, or use `show()`, `hide()` and `toggle()`. */
@@ -57,11 +57,14 @@ export class PopoverBase extends LitElement {
   /** Set right before a close that must not move focus back (for example Tab out of a menu). */
   protected skipFocusRestore = false;
 
+  /** The default of `sheet`. A subclass overrides it: Lit keeps the first value as the default and does not reflect it. */
+  protected get defaultSheet(): SheetMode { return "auto"; }
+
   constructor() {
     super();
     this.open = false;
     this.placement = "bottom-start";
-    this.sheet = "auto";
+    this.sheet = this.defaultSheet;
     this.addEventListener("command", (e) => this.onCommand(e));
   }
 

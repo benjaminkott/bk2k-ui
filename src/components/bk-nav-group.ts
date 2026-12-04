@@ -3,6 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { emitToggle } from "../internal/events.js";
 import { StateController } from "../internal/state.js";
 import { base, countBadge, interactive, popupMotion, popupSurface } from "../internal/styles.js";
@@ -14,6 +15,8 @@ import "../icons/set/chevron-down.js";
 import "../icons/set/group.js";
 import "../icons/set/label.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 let uid = 0;
 /** The horizontal group whose dropdown is open: opening another one closes it. */
@@ -50,10 +53,13 @@ const CLOSE_DELAY = 150;
  *
  * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
  *
- * In a horizontal nav the group is a dropdown: a button (label, chevron, `aria-expanded`) opening a
- * panel with its items below it, the APG disclosure-navigation pattern. Click or Enter/Space toggles
- * it; Esc (focus returns to the button), a press outside, Tab out of it or following a link closes
- * it. The button shows the current-item underline when one of its items is current.
+ * In a horizontal nav the group is a dropdown: a button (label, chevron, `aria-expanded`) opens a
+ * panel with its items below it, the APG disclosure-navigation pattern. The panel opens when the pointer
+ * rests on the button. A click, Enter or Space toggles it. A click right after the hover opened it keeps it
+ * open. ArrowDown opens it and moves focus to its first link. Esc (focus returns to the button), a press
+ * outside, Tab out of it or following a link closes it. The button shows the mark of the current item when
+ * one of its items is current. With `href` the name is a link to the group's page, a normal tab stop, and a
+ * separate chevron button after it opens the panel.
  *
  * With `href` the heading is a link to the group's own page (`current` marks it, like an item).
  * A collapsible group then gets a separate chevron button for its items. A click on the name goes
@@ -102,14 +108,17 @@ const CLOSE_DELAY = 150;
  * @slot actions - Small buttons for the group (rename, delete), shown on hover and focus of the heading.
  * @csspart heading - The heading (a `<button>` when collapsible or in the rail).
  * @csspart items - The list of items.
- * @csspart toggle - The chevron button of a collapsible group with `href`.
+ * @csspart toggle - The chevron button of a group with `href` (collapsible, or in a horizontal nav).
  * @csspart count - The count badge.
  * @csspart flyout - The flyout panel in the collapsed rail, or the dropdown panel in a horizontal nav.
  * @csspart panel - The wrapper of the `panel` slot.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes a collapsible group. Does not bubble, like the native `toggle` of `<details>`.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-nav-group
- * @keyboard Escape - Close the flyout of a collapsed group and return to its button.
+ * @keyboard Enter, Space - Open or close the dropdown of a group in a horizontal nav (on the button or the chevron).
+ * @keyboard ArrowDown - Open the dropdown of a group in a horizontal nav and move focus to its first link.
+ * @keyboard Escape - Close the flyout or the dropdown and return focus to its button.
  */
 export class BkNavGroup extends LitElement {
   static properties = {
@@ -181,6 +190,8 @@ export class BkNavGroup extends LitElement {
   private hasActions = false;
   private hasPanel = false;
   private hasItems = true;
+  /** The pointer opened the panel (hover intent): the click that follows in the same pointer visit keeps it open. */
+  private hoverOpened = false;
   private i18n = new LocalizeController(this);
   private stopAnchor?: () => void;
   /** Re-renders when an item becomes current, so the rail button can show it. */
@@ -193,6 +204,8 @@ export class BkNavGroup extends LitElement {
       this.open = typeof v === "boolean" ? v : this.authored;
     },
   });
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -392,11 +405,12 @@ export class BkNavGroup extends LitElement {
     .flyout.has-panel { --_bk-popup-max-width: var(--bk-nav-panel-width, var(--bk-width-narrow)); min-width: min(var(--bk-nav-panel-width, var(--bk-width-narrow)), 100vw); }
     :host([horizontal]) .flyout { --_bk-popup-offset: var(--bk-nav-flyout-offset, var(--bk-space-1-5)); }
     /* Horizontal: a tab-row button opening a dropdown */
-    :host([horizontal]) { margin: 0; display: flex; }
+    /* The button of a group in a horizontal nav: the height and padding of a horizontal item. */
+    :host([horizontal]) { margin: 0; display: flex; --_bk-nav-item-h: var(--bk-nav-horizontal-item-height, var(--bk-control-md)); --_bk-nav-group-h-pad: var(--bk-nav-horizontal-item-padding, var(--bk-space-3)); }
     :host([horizontal]) .popup { display: flex; }
     .drop-button {
       position: relative; display: inline-flex; align-items: center; gap: var(--bk-space-1); height: var(--_bk-nav-item-h); margin: 0;
-      padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline)); border: 0; background: none; white-space: nowrap;
+      padding: 0 var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline))); border: 0; background: none; white-space: nowrap;
       border-radius: var(--_bk-nav-mark-radius, var(--bk-nav-item-radius, var(--bk-row-radius))); font: inherit;
       font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-nav-item-font-weight, var(--bk-weight-medium));
       color: var(--bk-nav-item-fg, var(--bk-text-muted));
@@ -411,13 +425,52 @@ export class BkNavGroup extends LitElement {
     }
     .drop-button.current::after {
       display: var(--_bk-nav-mark-bar, block);
-      content: ""; position: absolute; left: var(--bk-nav-item-padding, var(--bk-row-pad-inline)); right: var(--bk-nav-item-padding, var(--bk-row-pad-inline));
+      content: ""; position: absolute; left: var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline))); right: var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
       bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
       height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); border-radius: var(--bk-radius-full);
       background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid));
     }
-    .popup .drop-button .chevron { rotate: 0deg; }
-    .popup .drop-button[aria-expanded="true"] .chevron { rotate: 180deg; }
+    .popup .drop-button .chevron, .popup .drop-toggle .chevron { rotate: 0deg; }
+    .popup .drop-button[aria-expanded="true"] .chevron, .popup .drop-toggle[aria-expanded="true"] .chevron { rotate: 180deg; }
+    /* A group with href: the name is a link, the chevron a separate button. The row takes hover, the expanded
+       state and the current mark as a whole; each part shows its own focus ring. The chevron button is a
+       target of --bk-target-min, and the end padding of the row keeps its ink where the chevron of a plain group ends. */
+    .drop-row {
+      position: relative; display: inline-flex; align-items: stretch; height: var(--_bk-nav-item-h); white-space: nowrap;
+      padding-inline-end: max(0px, calc(var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline))) - (var(--bk-target-min) - var(--bk-icon-sm)) / 2));
+      border-radius: var(--_bk-nav-mark-radius, var(--bk-nav-item-radius, var(--bk-row-radius)));
+      font-size: var(--bk-nav-item-font-size, var(--bk-text-sm)); font-weight: var(--bk-nav-item-font-weight, var(--bk-weight-medium));
+      color: var(--bk-nav-item-fg, var(--bk-text-muted));
+      --_bk-nav-group-row-hover: var(--bk-nav-item-hover-bg, var(--bk-hover));
+    }
+    .drop-row > .interactive { --_bk-interactive-hover: transparent; --_bk-interactive-pressed: transparent; }
+    .drop-link {
+      display: inline-flex; align-items: center; gap: var(--bk-space-1); margin: 0; color: inherit; text-decoration: none; cursor: pointer;
+      padding-inline: var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline))) var(--bk-space-1);
+      border-radius: inherit;
+    }
+    .drop-toggle {
+      display: grid; place-items: center; min-inline-size: var(--bk-target-min); padding: 0; margin: 0; border: 0; background: none;
+      font: inherit; color: inherit; border-radius: inherit; cursor: pointer;
+    }
+    .drop-toggle .chevron { --bk-icon-size: var(--bk-icon-sm); }
+    @media (hover: hover) {
+      .drop-row:hover { background: var(--_bk-nav-group-row-hover); }
+      .drop-row:not(.current):hover { color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
+    }
+    .drop-row.expanded { background: var(--bk-nav-item-hover-bg, var(--bk-hover)); color: var(--bk-nav-item-hover-fg, var(--bk-text)); }
+    .drop-row.current:not(.expanded) { background: var(--_bk-nav-mark-bg, none); }
+    .drop-row.current {
+      color: var(--_bk-nav-mark-fg, var(--bk-nav-item-current-fg, var(--bk-text)));
+      --_bk-nav-group-row-hover: var(--_bk-nav-mark-bg, var(--bk-nav-item-hover-bg, var(--bk-hover)));
+    }
+    .drop-row.current::after {
+      display: var(--_bk-nav-mark-bar, block);
+      content: ""; position: absolute; inset-inline: var(--_bk-nav-group-h-pad, var(--bk-nav-item-padding, var(--bk-row-pad-inline)));
+      bottom: calc(-1 * var(--bk-nav-horizontal-indicator-offset, var(--bk-space-3)));
+      height: var(--bk-nav-horizontal-indicator-width, var(--bk-indicator-width)); border-radius: var(--bk-radius-full);
+      background: var(--bk-nav-horizontal-indicator, var(--bk-accent-solid));
+    }
     .flyout .items { --_bk-nav-indent: 0px; --_bk-nav-card-shadow: none; }
     .flyout-title {
       display: flex; align-items: center; min-height: var(--bk-control-sm); padding: 0 var(--bk-nav-item-padding, var(--bk-row-pad-inline));
@@ -474,10 +527,11 @@ export class BkNavGroup extends LitElement {
         openDropdown = this;
       }
       this.stopAnchor?.();
-      this.stopAnchor = anchorPopover(panel, button, { placement: this.horizontal ? "bottom-start" : "end-start", offset: popupOffset(panel) });
+      this.stopAnchor = anchorPopover(panel, this.renderRoot.querySelector(".popup-anchor") ?? button, { placement: this.horizontal ? "bottom-start" : "end-start", offset: popupOffset(panel) });
       document.addEventListener("pointerdown", this.onDocPointerDown, true);
     } else if (!this.flyout) {
       if (openDropdown === this) openDropdown = undefined;
+      this.hoverOpened = false;
       if (panel?.matches(":popover-open")) panel.hidePopover();
       this.stopAnchor?.();
       this.stopAnchor = undefined;
@@ -499,7 +553,10 @@ export class BkNavGroup extends LitElement {
 
   private later(open: boolean, ms: number) {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => (this.flyout = open), ms);
+    this.timer = setTimeout(() => {
+      if (open && !this.flyout) this.hoverOpened = true;
+      this.flyout = open;
+    }, ms);
   }
 
   /** A press outside the button and the panel closes it (light dismiss). */
@@ -507,10 +564,10 @@ export class BkNavGroup extends LitElement {
     if (!e.composedPath().includes(this)) this.flyout = false;
   };
 
-  // Hover intent and focus opening are for the rail; the horizontal dropdown opens on click / Enter.
-  // A mega menu (horizontal with a panel) opens on hover too; next to an open one it opens at once.
+  // Hover intent opens the rail flyout and the horizontal dropdown; next to an open dropdown another one
+  // opens at once. Focus opens only the rail flyout; the horizontal dropdown opens on click, Enter or ArrowDown.
   private get hovers() {
-    return this.rail || (this.horizontal && this.hasPanel);
+    return this.rail || this.horizontal;
   }
 
   private onEnter = (e: PointerEvent) => {
@@ -558,13 +615,45 @@ export class BkNavGroup extends LitElement {
     }
   };
 
-  private onButtonClick = () => {
+  private onButtonClick = (e: MouseEvent) => {
     clearTimeout(this.timer);
     this.held = false;
-    this.flyout = !this.flyout;
+    // Hover opened the panel a moment before the click: the click confirms it and does not close it.
+    // A click from the keyboard (detail 0) always toggles.
+    const keep = this.hoverOpened && this.flyout && e.detail > 0;
+    this.hoverOpened = false;
+    if (!keep) this.flyout = !this.flyout;
   };
 
-  private onKeydown = (e: KeyboardEvent) => {
+  /** The first element in the dropdown that can take focus, also inside open shadow roots. */
+  private firstFocusable(): HTMLElement | undefined {
+    const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const walk = (el: Element): HTMLElement | undefined => {
+      if (el instanceof HTMLElement && el.matches(selector) && !el.closest("[hidden]")) return el;
+      const root = el.shadowRoot;
+      if (root) for (const child of root.children) { const hit = walk(child); if (hit) return hit; }
+      for (const child of el.children) { const hit = walk(child); if (hit) return hit; }
+      return undefined;
+    };
+    for (const name of ["", "panel"]) {
+      const slot = this.renderRoot.querySelector<HTMLSlotElement>(name ? `slot[name="${name}"]` : "slot:not([name])");
+      if (slot?.closest("[hidden]")) continue;
+      for (const el of slot?.assignedElements() ?? []) { const hit = walk(el); if (hit) return hit; }
+    }
+    return undefined;
+  }
+
+  private onKeydown = async (e: KeyboardEvent) => {
+    if (e.key === "ArrowDown" && this.horizontal && (e.composedPath()[0] as Element).classList?.contains("popup-button")) {
+      e.preventDefault();
+      clearTimeout(this.timer);
+      this.held = false;
+      this.hoverOpened = false;
+      this.flyout = true;
+      await this.updateComplete;
+      this.firstFocusable()?.focus();
+      return;
+    }
     if (e.key !== "Escape" || !this.flyout) return;
     e.preventDefault();
     e.stopPropagation();
@@ -577,18 +666,30 @@ export class BkNavGroup extends LitElement {
   private renderPopup() {
     const titleId = `${this.key}-title`;
     const buttonId = `${this.key}-button`;
-    const button = this.horizontal
-      ? html`<button class="popup-button drop-button interactive ${this.hasCurrent ? "current" : ""}" id=${buttonId} part="heading" type="button"
-          aria-expanded=${String(this.flyout)} @click=${this.onButtonClick}>${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}<span class="text">${this.labelText}</span><bk-icon class="chevron" name="chevron-down"></bk-icon></button>`
+    const flyoutId = `${this.key}-flyout`;
+    const linked = this.horizontal && this.href !== undefined;
+    const name = html`${this.icon ? html`<bk-icon class="icon" name=${this.icon}></bk-icon>` : nothing}<span class="text">${this.labelText}</span>`;
+    const chevron = html`<bk-icon class="chevron" name="chevron-down"></bk-icon>`;
+    // With href the name is a link to the group's page and a separate chevron button opens the dropdown.
+    const button = linked
+      ? html`<div class="popup-anchor drop-row ${this.hasCurrent ? "current" : ""} ${this.flyout ? "expanded" : ""}">
+          <a class="drop-link interactive" id=${buttonId} part="heading" href=${this.links.href(this.href!)} @click=${this.links.click}
+            target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)} aria-current=${ifDefined(this.current ? "page" : undefined)}>${name}</a><button
+            class="popup-button drop-toggle interactive" part="toggle" type="button" aria-expanded=${String(this.flyout)} aria-controls=${flyoutId}
+            aria-label=${this.toggleLabel || this.i18n.t("navGroupToggle", { label: this.labelText })} @click=${this.onButtonClick}>${chevron}</button>
+        </div>`
+      : this.horizontal
+      ? html`<button class="popup-anchor popup-button drop-button interactive ${this.hasCurrent ? "current" : ""}" id=${buttonId} part="heading" type="button"
+          aria-expanded=${String(this.flyout)} aria-controls=${flyoutId} @click=${this.onButtonClick}>${name}${chevron}</button>`
       : html`<button class="popup-button rail-button interactive ${this.hasCurrent ? "current" : ""}" part="heading" type="button"
           aria-label=${this.hasCount ? `${this.labelText} ${this.count}` : this.labelText}
           aria-expanded=${String(this.flyout)} @click=${this.onButtonClick}><bk-icon class="icon" name=${this.icon!}></bk-icon>${this.hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</button>`;
     return html`<div class="popup" @pointerenter=${this.onEnter} @pointerleave=${this.onLeave} @focusin=${this.onFocusIn}
         @focusout=${this.onFocusOut} @click=${this.onRailClick} @keydown=${this.onKeydown}>
       ${button}
-      <div class="flyout ${this.hasPanel ? "has-panel" : ""}" part="flyout" popover="manual" role="group" aria-labelledby=${this.horizontal ? buttonId : titleId}>
+      <div class="flyout ${this.hasPanel ? "has-panel" : ""}" id=${flyoutId} part="flyout" popover="manual" role="group" aria-labelledby=${this.horizontal ? buttonId : titleId}>
         ${this.horizontal ? nothing : html`<div class="flyout-title" id=${titleId}>${this.href !== undefined
-          ? html`<a href=${this.href} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)} aria-current=${ifDefined(this.current ? "page" : undefined)}><slot name="label">${this.label}</slot></a>`
+          ? html`<a href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)} aria-current=${ifDefined(this.current ? "page" : undefined)}><slot name="label">${this.label}</slot></a>`
           : html`<slot name="label">${this.label}</slot>`}</div>`}
         <div class="items" part="items" role="list" ?hidden=${!this.hasItems}><slot></slot></div>
         <div class="panel" part="panel" ?hidden=${!this.hasPanel}><slot name="panel"></slot></div>
@@ -615,7 +716,7 @@ export class BkNavGroup extends LitElement {
     const heading = this.editing
       ? html`<div class="heading editing" part="heading">${inner}</div>`
       : linked
-      ? html`<a class="heading interactive" part="heading" href=${this.href!} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)}
+      ? html`<a class="heading interactive" part="heading" href=${this.links.href(this.href!)} @click=${this.links.click} target=${ifDefined(this.target)} rel=${ifDefined(this.relValue)}
           aria-current=${ifDefined(this.current ? "page" : undefined)}>${inner}</a>`
       : this.collapsible
         ? html`<button class="heading interactive" part="heading" type="button" aria-expanded=${String(this.open)} @click=${this.onToggle}>${inner}</button>`

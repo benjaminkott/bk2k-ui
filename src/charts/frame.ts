@@ -26,6 +26,8 @@ export interface ChartSeries {
   color?: string;
   /** Categorical slot 1–8 to pin the colour to an entity (default: position in `series`). */
   slot?: number;
+  /** In a `toggleable` `bk-chart-line`: the series starts hidden, and the user shows it through the legend. */
+  hidden?: boolean;
 }
 
 export type ChartRow = Record<string, unknown>;

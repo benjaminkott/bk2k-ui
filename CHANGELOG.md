@@ -1,6 +1,40 @@
 # Changes of @bk2k/ui
 
-An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>"`.
+An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`.
+
+## 0.6.4
+
+### Changes that need a line in the app
+
+- **Install with `git+https`.** The repository is public. Write
+  `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`: the lockfile then resolves over HTTPS,
+  and a CI or Docker build installs without a key. The `github:` shorthand writes `git+ssh` into the lockfile.
+- **An element no longer writes its defaults as attributes.** A fresh `bk-stat` has no `size="md"`, a
+  `bk-page-header` no `level="1"`: an element has only the attributes that it was given, so the hydration of React (and
+  of other frameworks with their own server rendering) finds no extra attributes. A set value is still reflected. CSS of
+  an app that selects a default through its attribute (`bk-stat[size="md"]`) selects the element without it instead.
+
+### New
+
+- **`bind()`** (`@bk2k/ui/bind.js`, also in `dist/standalone/`): sets properties and adds event listeners through a
+  ref, with cleanup. React 19 sets neither properties nor `on<event>` handlers on a custom element when it hydrates a
+  page from the server; USAGE.md, "Frameworks with their own server rendering", shows the way.
+- **`--bk-app-nav-align: center`**: `bk-shell-app` centres a top nav on the page, between the brand and the end of the
+  header. When it does not fit centred, the nav follows the brand; when it does not fit there, it goes to the drawer.
+- **`nav-placement="below"`**: the nav of `bk-shell-app` as a second row of the header, across its full width.
+- **`bk-page-hero` `width`**: `narrow`, `default`, `wide`, `full`, the widths of `bk-page-section`, so a hero and the
+  bands under it share their edges.
+- **`--bk-page-section-aside-outset`**: how far the aside of `bk-page-section` reaches past the width of the section.
+  With `0px` the aside and the content share the width and stay centred like every other band.
+
+### Fixes
+
+- A horizontal `bk-nav` has its own spacing: items and group buttons are `--bk-nav-horizontal-item-height` high
+  (default `--bk-control-md`) with `--bk-nav-horizontal-item-padding` (default `--bk-space-3`), and
+  `--bk-nav-horizontal-gap` is `--bk-space-2`. The tokens of the vertical nav (in the drawer) no longer change it.
+- `bk-shell-app`: before the nav moves to the drawer, the `data-header-search` field gives way down to
+  `--bk-measure-min` and `data-header-priority` items give way. The fit is computed again when the content of the
+  header, the nav or the header end changes, or an item is hidden.
 
 ## 0.6.3
 

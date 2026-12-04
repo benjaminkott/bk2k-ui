@@ -6,7 +6,7 @@
 //
 // dist/ and custom-elements.json are not in git on main. The release commit has them: it is a
 // commit of its own on top of main's HEAD, and only the tag v<version> points to it. main stays
-// free of build output. An app installs "@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>".
+// free of build output. An app installs "@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>".
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,4 +78,4 @@ if (dry) {
 // 6. Tag it and publish the tag.
 git("tag", "--annotate", tag, commit, "-m", `Release ${tag}`);
 git("push", "--quiet", "origin", tag);
-console.log(`✓ ${tag} is released. Install it with:\n  "@bk2k/ui": "github:benjaminkott/bk2k-ui#${tag}"`);
+console.log(`✓ ${tag} is released. Install it with:\n  "@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#${tag}"`);

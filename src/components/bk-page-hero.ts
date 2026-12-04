@@ -37,7 +37,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @csspart media - Wrapper of the media.
  * @cssprop --bk-page-hero-bg - Background (default transparent). Put glow gradients or an image here.
  * @cssprop --bk-page-hero-fg - Text colour (default --bk-text).
- * @cssprop --bk-page-hero-width - Width of the content (default --bk-width-page).
+ * @cssprop --bk-page-hero-width - Width of the content (default from `width`: --bk-width-page, --bk-width-narrow or --bk-width-wide).
  * @cssprop --bk-page-hero-min-height - Minimum height of the band (default auto).
  * @cssprop --bk-page-hero-padding-block - Space above and below the content (default --bk-space-16).
  * @cssprop --bk-page-hero-padding-inline - Space beside the content, inside the width (default --bk-space-6).
@@ -61,7 +61,8 @@ export class BkPageHero extends LitElement {
   static properties = {
     heading: {},
     level: { type: Number },
-    align: { reflect: true },
+    align: { reflect: true, useDefault: true },
+    width: { reflect: true, useDefault: true },
   };
 
   /** Plain-text heading (the `heading` slot takes rich inline content instead). */
@@ -70,6 +71,9 @@ export class BkPageHero extends LitElement {
   declare level: 1 | 2 | 3 | 4 | 5 | 6;
   /** `center` (default): everything centred, media below. `start`: text at the start, media beside it. */
   declare align: "center" | "start";
+  /** The width of the content, the same widths as `<bk-page-section>`, so the hero lines up with the bands under it:
+      `narrow`, `default` (the page width), `wide`, `full`. */
+  declare width: "narrow" | "default" | "wide" | "full";
 
   private slots = new SlotController(this);
 
@@ -78,6 +82,7 @@ export class BkPageHero extends LitElement {
     this.heading = "";
     this.level = 1;
     this.align = "center";
+    this.width = "default";
   }
 
   static styles = [base, headingRule, css`
@@ -87,15 +92,20 @@ export class BkPageHero extends LitElement {
       background: var(--bk-page-hero-bg, transparent); color: var(--bk-page-hero-fg, var(--bk-text));
       padding-block: var(--bk-page-hero-padding-block, var(--bk-space-16));
       --_bk-page-hero-pi: var(--bk-page-hero-padding-inline, var(--bk-space-6));
+      --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-page));
     }
-    :host([align="center"]) { text-align: center; }
+    /* The widths of <bk-page-section>: a hero and the bands under it share their edges. */
+    :host([width="narrow"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-narrow)); }
+    :host([width="wide"]) { --_bk-page-hero-w: var(--bk-page-hero-width, var(--bk-width-wide)); }
+    :host([width="full"]) { --_bk-page-hero-w: none; }
+    :host(:is([align="center"], :not([align]))) { text-align: center; }
     /* The width is the content's, the padding comes on top: the hero lines up with the sections. */
     .inner {
       display: grid; gap: var(--bk-page-hero-media-gap, var(--bk-space-10)); align-items: center;
-      max-width: calc(var(--bk-page-hero-width, var(--bk-width-page)) + 2 * var(--_bk-page-hero-pi)); margin-inline: auto; padding-inline: var(--_bk-page-hero-pi);
+      max-width: calc(var(--_bk-page-hero-w) + 2 * var(--_bk-page-hero-pi)); margin-inline: auto; padding-inline: var(--_bk-page-hero-pi);
     }
     .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-page-hero-gap, var(--bk-space-5)); min-width: 0; }
-    :host([align="center"]) .copy, :host([align="center"]) .media { align-items: center; justify-items: center; }
+    :host(:is([align="center"], :not([align]))) .copy, :host(:is([align="center"], :not([align]))) .media { align-items: center; justify-items: center; }
     .heading {
       margin: 0; max-inline-size: var(--bk-page-hero-heading-measure, var(--bk-measure-display)); overflow-wrap: break-word;
       ${displayType} font-size: var(--bk-page-hero-heading-font-size, var(--bk-type-display));
@@ -107,7 +117,7 @@ export class BkPageHero extends LitElement {
       color: var(--bk-page-hero-lead-fg, var(--bk-text-muted)); font-size: var(--bk-page-hero-lead-font-size, var(--bk-type-lead)); line-height: var(--bk-line-height-body);
     }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-page-hero-actions-gap, var(--bk-space-cluster)); margin-block-start: var(--bk-page-hero-actions-spacing, 0); }
-    :host([align="center"]) .actions { justify-content: center; }
+    :host(:is([align="center"], :not([align]))) .actions { justify-content: center; }
     .media { display: grid; min-width: 0; }
     .media ::slotted(img) { display: block; max-width: 100%; height: auto; }
     /* Start-aligned with media: two columns when the hero is wide enough. */

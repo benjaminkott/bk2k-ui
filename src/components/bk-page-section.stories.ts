@@ -163,3 +163,20 @@ export const AsideAtTheEnd: Story = {
       <p>A second paragraph gives the part some length, so that the page can scroll and the marked entry moves on.</p>`)}</bk-prose>
   </bk-page-section>`,
 };
+
+/**
+ * `--bk-page-section-aside-outset: 0px`: the aside stands inside the width of the section, and the content gets the rest.
+ * The head and the aside start at the same edge as the band above, and the content ends at its end. The aside still sticks.
+ */
+export const AsideWithinTheWidth: Story = {
+  name: "Aside within the width",
+  parameters: { layout: "fullscreen", stage: "full" },
+  argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false }, size: { control: false } },
+  render: () => html`<bk-page-section width="wide" layer="sunken" heading="A band in the wide width">
+      <div class="demo-box">Content in the wide width, without an aside</div>
+    </bk-page-section>
+    <bk-page-section width="wide" level="1" heading="Savings plan" description="The aside and the content share the wide width." style="--bk-page-section-aside-outset: 0px">
+      <bk-card slot="aside" heading="Inputs" level="2"><bk-text muted>The inputs of the plan stay in view while the results scroll.</bk-text></bk-card>
+      <bk-stack>${["Year 1", "Year 2", "Year 3", "Year 4"].map((y) => html`<bk-card heading=${y} level="2"><bk-text muted>The result of the plan for this year.</bk-text></bk-card>`)}</bk-stack>
+    </bk-page-section>`,
+};

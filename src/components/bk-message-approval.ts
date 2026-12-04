@@ -71,7 +71,7 @@ export class BkMessageApproval extends LitElement {
   static properties = {
     heading: {},
     level: { type: Number },
-    tone: { reflect: true },
+    tone: { reflect: true, useDefault: true },
     outcome: { reflect: true },
     outcomeText: { attribute: "outcome-text" },
     allowLabel: { attribute: "allow-label" },

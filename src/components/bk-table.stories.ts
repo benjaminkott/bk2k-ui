@@ -10,6 +10,7 @@ import "./bk-listbox.js";
 import "./bk-chip.js";
 import "./bk-checkbox.js";
 import "./bk-button.js";
+import "./bk-button-copy.js";
 import "./bk-cluster.js";
 import "./bk-stack.js";
 import "./bk-grid.js";
@@ -173,6 +174,24 @@ export const HoverRows: Story = {
   name: "Hover rows",
   render: () => html`<bk-table hover-rows>
     <table><caption>Endpoints</caption>${head}<tbody>${rows()}</tbody></table>
+  </bk-table>`,
+};
+
+/**
+ * A link with `data-row-link` makes its whole row a link: a click anywhere in the row follows it, and a middle click
+ * or Ctrl + click opens it in a new tab. The copy button keeps its own click. The keyboard reaches each row through its link.
+ */
+export const RowLinks: Story = {
+  name: "Row links",
+  render: () => html`<bk-table hover-rows>
+    <table><caption>Endpoints</caption>
+      <thead><tr><th scope="col">Endpoint</th><th scope="col">Region</th><th scope="col" data-type="number">p95</th><th scope="col">Status</th><th scope="col"><bk-visually-hidden>Actions</bk-visually-hidden></th></tr></thead>
+      <tbody>${endpoints.map(([path, region, p95, status]) => html`<tr>
+        <th scope="row"><a data-row-link href=${`#endpoint${path}`}><code>${path}</code></a></th><td>${region}</td><td data-type="number">${p95} ms</td>
+        <td><bk-chip size="sm" tone=${tone[status]}>${status}</bk-chip></td>
+        <td><bk-button-copy value=${path} label="Copy endpoint"></bk-button-copy></td>
+      </tr>`)}</tbody>
+    </table>
   </bk-table>`,
 };
 

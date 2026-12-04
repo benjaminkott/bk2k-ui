@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { SlotController } from "../internal/slots.js";
 import { base, popupMotion, popupSurface } from "../internal/styles.js";
@@ -15,6 +16,8 @@ import "../icons/set/description.js";
 import "../icons/set/label.js";
 import "../icons/set/menu.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /** Items whose submenu is open: a menu asks them whether the pointer is on its way to the submenu. */
 const openSubmenus = new Set<BkMenuItem>();
@@ -105,6 +108,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-danger-soft).
  * @fires {MouseEvent} click - Native click; not fired while disabled.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-menu-item
  * @keyboard → - Open the submenu and move to its first item; the arrow follows the writing direction.
  * @keyboard ←, Escape - In the submenu: close it and return to its item.
@@ -115,8 +119,8 @@ export class BkMenuItem extends LitElement {
   static properties = {
     value: {},
     icon: {},
-    tone: { reflect: true },
-    type: { reflect: true },
+    tone: { reflect: true, useDefault: true },
+    type: { reflect: true, useDefault: true },
     checked: { type: Boolean, reflect: true },
     current: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
@@ -181,6 +185,8 @@ export class BkMenuItem extends LitElement {
   private lastPoint: Point | null = null;
   private edge: [Point, Point] | null = null;
   private owner: Element | null = null;
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -496,7 +502,7 @@ export class BkMenuItem extends LitElement {
     const cls = `item${this.expanded ? " open" : ""}`;
     const panel = html`<div class="submenu" part="submenu" popover="manual"><slot name="submenu"></slot></div>`;
     if (this.href && !this.disabled) {
-      return html`<a class=${cls} part="item" role=${role} tabindex=${tabindex} href=${this.href} target=${ifDefined(this.target)}
+      return html`<a class=${cls} part="item" role=${role} tabindex=${tabindex} href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}
         aria-checked=${checkable ? String(this.checked) : nothing} aria-current=${this.current ? "true" : nothing} aria-keyshortcuts=${keyshortcuts}>${inner}</a>${panel}`;
     }

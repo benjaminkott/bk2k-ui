@@ -77,12 +77,18 @@ export const Editable: Story = {
   </bk-stack>`,
 };
 
-/** `formatOptions` formats the printed value and `aria-valuetext` with Intl, in the locale of the page. `--bk-input-slider-value-min-width` reserves the width of the longest value, so the tracks line up. */
+/**
+ * `formatOptions` formats the printed value and `aria-valuetext` with Intl, in the locale of the page. `--bk-input-slider-value-min-width`
+ * reserves the width of the longest value, so the tracks line up. `valueFormatter` gives a text that is not the value: here a
+ * position from 0 to 1 shows a zoom from 40 % to 400 %.
+ */
 export const Formatted: Story = {
   render: () => html`<bk-stack style="--bk-input-slider-value-min-width: 6ch">
     <bk-input-slider label="Opacity" show-value min="0" max="1" step="0.05" value="0.8" .formatOptions=${{ style: "percent" }}></bk-input-slider>
     <bk-input-slider label="Budget" show-value min="0" max="5000" step="250" value="1500" .formatOptions=${{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }}></bk-input-slider>
     <bk-input-slider lang="de" label="Tempo" show-value min="0.6" max="1.4" step="0.05" value="0.95"></bk-input-slider>
+    <bk-input-slider label="Zoom" show-value min="0" max="1" step="0.01" value="0.4"
+      .valueFormatter=${(v: number) => new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 }).format(0.4 * 10 ** v)}></bk-input-slider>
   </bk-stack>`,
 };
 

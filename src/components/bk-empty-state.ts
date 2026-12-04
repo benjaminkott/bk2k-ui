@@ -42,8 +42,8 @@ export class BkEmptyState extends LitElement {
     icon: {},
     heading: {},
     level: { type: Number },
-    variant: { reflect: true },
-    size: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
   };
 
   /** Icon name shown in a soft circle. */

@@ -4,11 +4,13 @@ import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { resizeObserver } from "../internal/server.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive } from "../internal/styles.js";
 import "./bk-button.js";
 import "./bk-icon.js";
+export type { NavigateDetail } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/error.js";
 import "../icons/set/image.js";
@@ -81,6 +83,7 @@ import "../icons/set/refresh.js";
  *   element renders a `<figure>` with a `<figcaption>`. The message of an image that cannot load is
  *   visible text; the retry button is a native button. In a small picture the error icon is an image
  *   with the message as its name and tooltip. The icon of an empty frame is decoration.
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-picture
  */
 export class BkPicture extends LitElement {
@@ -90,7 +93,7 @@ export class BkPicture extends LitElement {
     srcset: {},
     sizes: {},
     ratio: { reflect: true },
-    fit: { reflect: true },
+    fit: { reflect: true, useDefault: true },
     loading: {},
     href: {},
     target: {},
@@ -144,6 +147,8 @@ export class BkPicture extends LitElement {
   private i18n = new LocalizeController(this);
   /** Watches the frame and the probe while the image has failed, to compare their widths. */
   private sizer = resizeObserver(() => this.measure());
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -267,7 +272,7 @@ export class BkPicture extends LitElement {
   /** The link that covers the frame of a picture with `href`. */
   private cover() {
     if (!this.href) return nothing;
-    return html`<a class="link interactive" part="link" href=${this.href} target=${ifDefined(this.target)}
+    return html`<a class="link interactive" part="link" href=${this.links.href(this.href)} @click=${this.links.click} target=${ifDefined(this.target)}
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
       download=${ifDefined(this.download)} aria-label=${this.alt || nothing}></a>`;
   }

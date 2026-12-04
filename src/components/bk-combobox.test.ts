@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import { html } from "lit";
 import "./bk-combobox.js";
 import { matchRanges, type BkCombobox, type ComboboxOption } from "./bk-combobox.js";
 import { frames } from "../test-utils.js";
@@ -125,6 +126,21 @@ describe("bk-combobox", () => {
     input(el).focus();
     await type(el, "{ArrowDown}{Escape}");
     expect(seen).toEqual(["ArrowDown"]);
+  });
+
+  it("renderOption gets the label with the match marked; the filter and the field keep the label text", async () => {
+    const el = await mount(`<bk-combobox label="Fruit">${fruits}</bk-combobox>`);
+    el.renderOption = (o, label) => html`<span class="face" data-value=${o.value}>${label}</span>`;
+    input(el).focus();
+    await type(el, "cre");
+    expect(labels(el)).toEqual(["Crème brûlée"]);
+    const face = options(el)[0].querySelector(".label .face")!;
+    expect(face.getAttribute("data-value")).toBe("creme");
+    expect(face.querySelector("mark")!.textContent).toBe("Crè");
+    expect(input(el).getAttribute("aria-activedescendant")).toBe(options(el)[0].id);
+    await type(el, "{Enter}");
+    expect(el.value).toBe("creme");
+    expect(input(el).value).toBe("Crème brûlée");
   });
 
   it("typing filters case and diacritic insensitive, marks the match and highlights the first option", async () => {

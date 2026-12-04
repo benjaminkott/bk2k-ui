@@ -4,6 +4,7 @@ import "./bk-zoom.js";
 import type { BkZoom } from "./bk-zoom.js";
 import type { BkButton } from "./bk-button.js";
 import type { BkInputSlider } from "./bk-input-slider.js";
+import type { BkInputText } from "./bk-input-text.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<BkZoom> {
@@ -117,5 +118,85 @@ describe("bk-zoom", () => {
     expect(root.querySelector("[part=value]")!.textContent).toBe("150%");
     expect(root.querySelector<HTMLSlotElement>("slot[name=end]")!.assignedElements().length).toBe(1);
     host.remove();
+  });
+
+  it("editable: the level is a field; Enter sets a typed level with or without %, clamped", async () => {
+    const el = await mount(`<bk-zoom editable value="1"></bk-zoom>`);
+    const log = record(el);
+    const field = part<BkInputText>(el, "value");
+    expect(field.localName).toBe("bk-input-text");
+    await field.updateComplete;
+    expect(field.value).toBe("100%");
+    const native = field.shadowRoot!.querySelector("input")!;
+    expect(native.getAttribute("aria-label")).toBe("Zoom level");
+    native.focus();
+    native.select();
+    await userEvent.keyboard("150{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe(1.5);
+    expect(field.value).toBe("150%");
+    native.select();
+    await userEvent.keyboard("900 %{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe(4);
+    expect(field.value).toBe("400%");
+    expect(log).toEqual(["input:1.5", "change:1.5", "input:4", "change:4"]);
+  });
+
+  it("editable: Escape restores the level, text without a number too; the field's own events stay inside", async () => {
+    const el = await mount(`<bk-zoom editable value="1.25"></bk-zoom>`);
+    const log = record(el);
+    const field = part<BkInputText>(el, "value");
+    await field.updateComplete;
+    const native = field.shadowRoot!.querySelector("input")!;
+    native.focus();
+    native.select();
+    let escapes = 0;
+    document.addEventListener("keydown", (e) => e.key === "Escape" && escapes++, { once: true });
+    await userEvent.keyboard("300{Escape}");
+    expect(field.value).toBe("125%");
+    expect(escapes).toBe(0); // the field took the key: a dialog around it stays open
+    native.select();
+    await userEvent.keyboard("abc{Enter}");
+    await el.updateComplete;
+    expect(field.value).toBe("125%");
+    expect(el.value).toBe(1.25);
+    expect(log).toEqual([]);
+  });
+
+  it("toLevel and fromLevel: the value stays in the units of the app, the texts show the factor", async () => {
+    const el = await mount(`<bk-zoom editable min="0" max="1" step="0.01" increment="0.1" value="0"></bk-zoom>`);
+    el.toLevel = (t) => 0.4 * 10 ** t;
+    el.fromLevel = (level) => Math.log10(level / 0.4);
+    await el.updateComplete;
+    const field = part<BkInputText>(el, "value");
+    const slider = part<BkInputSlider>(el, "slider");
+    await slider.updateComplete;
+    expect(field.value).toBe("40%");
+    expect(thumb(el).getAttribute("aria-valuetext")).toBe("40%");
+    expect(el.valueText).toBe("40%");
+    const native = field.shadowRoot!.querySelector("input")!;
+    native.focus();
+    native.select();
+    await userEvent.keyboard("400{Enter}");
+    await el.updateComplete;
+    await slider.updateComplete;
+    expect(el.value).toBe(1);
+    expect(thumb(el).getAttribute("aria-valuetext")).toBe("400%");
+    el.reset();
+    await el.updateComplete;
+    expect(el.valueText).toBe("100%");
+    expect(el.value).toBeCloseTo(Math.log10(2.5), 5);
+  });
+
+  it("editable compact: the field and a polite status for the buttons", async () => {
+    const el = await mount(`<bk-zoom editable variant="compact" value="1"></bk-zoom>`);
+    const root = el.shadowRoot!;
+    expect(root.querySelector("[part=value]")!.localName).toBe("bk-input-text");
+    expect(root.querySelector("[role=status]")!.textContent).toBe("100%");
+    inner(part<BkButton>(el, "zoom-in")).click();
+    await el.updateComplete;
+    expect(root.querySelector("[role=status]")!.textContent).toBe("125%");
+    expect(part<BkInputText>(el, "value").value).toBe("125%");
   });
 });

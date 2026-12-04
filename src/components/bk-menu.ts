@@ -113,7 +113,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
 export class BkMenu extends PopoverBase {
   static properties = {
     ...PopoverBase.properties,
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     filter: { type: Boolean, reflect: true },
     filterLabel: { attribute: "filter-label" },
     query: { state: true },

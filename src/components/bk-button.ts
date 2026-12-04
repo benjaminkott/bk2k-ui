@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { LoadingController } from "../internal/loading.js";
 import { SlotController } from "../internal/slots.js";
 import { LocalizeController } from "../i18n.js";
@@ -11,10 +12,9 @@ import "./bk-icon.js";
 import "./bk-spinner.js";
 import "./bk-tooltip.js";
 import { lightDom } from "../internal/server.js";
+export type { NavigateDetail } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
-import "../icons/set/info.js";
 import "../icons/set/label.js";
-import "../icons/set/warning.js";
 // end of icons
 
 export type ButtonVariant = "solid" | "soft" | "outline" | "ghost" | "quiet";
@@ -142,6 +142,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  * @keyboard Enter, Space - Activate the button (a link button: Enter follows the link).
  * @keyboard Tab - Move focus to the button, also when it is disabled with a `disabled-reason`.
  * @a11y A native `<button>` (or `<a>` with `href`) inside. An icon-only button takes its accessible name from `label`. A disabled button with `disabled-reason` stays focusable (`aria-disabled`) and has the reason as its description. `aria-*` on the host goes to the inner control.
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-button
  */
 export class BkButton extends LitElement implements AriaForwarding {
@@ -149,10 +150,10 @@ export class BkButton extends LitElement implements AriaForwarding {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   static properties = {
-    variant: { reflect: true },
-    tone: { reflect: true },
-    size: { reflect: true },
-    type: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    tone: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
+    type: { reflect: true, useDefault: true },
     accept: {},
     multiple: { type: Boolean, reflect: true },
     href: {},
@@ -255,6 +256,8 @@ export class BkButton extends LitElement implements AriaForwarding {
   private i18n = new LocalizeController(this);
   /** The default slot holds only icons or an avatar, no text. */
   private visualOnly = false;
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -454,7 +457,7 @@ export class BkButton extends LitElement implements AriaForwarding {
     :host([variant="soft"]) { --_bk-button-bg: var(--_bk-button-soft); --_bk-button-bd: transparent; --_bk-button-shadow: none; }
     :host([variant="ghost"]) { --_bk-button-bg: var(--bk-button-ghost-bg, transparent); --_bk-button-bd: transparent; --_bk-button-hover: var(--_bk-button-tint); --_bk-button-shadow: none; }
     :host([variant="quiet"]) { --_bk-button-bg: transparent; --_bk-button-bd: transparent; --_bk-button-shadow: none; }
-    :host([variant="quiet"][tone="neutral"]) { --_bk-button-fg: var(--bk-button-quiet-fg, var(--bk-text-muted)); }
+    :host([variant="quiet"]:is([tone="neutral"], :not([tone]))) { --_bk-button-fg: var(--bk-button-quiet-fg, var(--bk-text-muted)); }
     @media (hover: hover) {
       :host([variant="quiet"]:not([disabled])) .control:hover:not([aria-disabled="true"]) { color: var(--_bk-button-text); border-color: var(--_bk-button-frame); }
     }
@@ -648,7 +651,7 @@ export class BkButton extends LitElement implements AriaForwarding {
 
     if (this.href) {
       return this.withReason(reason, name, labelTip, html`<a part="control" class=${cls}
-        href=${ifDefined(inactive ? undefined : this.href)} target=${ifDefined(this.target)}
+        href=${ifDefined(inactive ? undefined : this.links.href(this.href))} @click=${this.links.click} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         download=${ifDefined(this.download)} aria-label=${ifDefined(name)} title=${ifDefined(title)}
         aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls} aria-description=${description} aria-current=${current}

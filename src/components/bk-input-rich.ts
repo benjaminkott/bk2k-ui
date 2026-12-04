@@ -2,6 +2,7 @@ import { css, html, isServer, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { define } from "../internal/define.js";
+import { CounterState } from "../internal/counter.js";
 import { emit } from "../internal/events.js";
 import { describedBy, fieldTemplate } from "../internal/field.js";
 import { FormControl } from "../internal/form-control.js";
@@ -102,6 +103,11 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  *   field does not know stays text, and so does HTML in the Markdown. A value that the app sets
  *   stays as it is until the user edits the text. `markdownToRichHtml` turns the Markdown into
  *   HTML for `bk-prose` (`prose.parse = markdownToRichHtml`).
+ * - **Length**: `maxlength` limits the number of characters of the text (without the markup). The field does not
+ *   stop the user: the text can grow over the limit, the field is then invalid (`validity.tooLong`) and the counter
+ *   turns red. `counter` shows `12 / 80` below the box, at the end, or only the count without `maxlength`. The counter
+ *   turns to the warning colour from 90 % of `maxlength`. Screen readers get the count in the description and hear
+ *   "N characters left" once at 90 % and once at the limit.
  * - The browser keeps the undo history: Ctrl+Z (⌘+Z) undoes a format too.
  *
  * ```html
@@ -122,6 +128,7 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  * @csspart link - The row for the address of a link.
  * @csspart editor - The editable text.
  * @csspart placeholder - The placeholder text.
+ * @csspart counter - The character counter of `counter`.
  * @csspart hint - Hint text.
  * @csspart error - Error text.
  * @cssprop --bk-input-rich-font-size - Text size (default from `size`: --bk-type-small, --bk-type-body, --bk-type-lead).
@@ -132,6 +139,9 @@ type SelectionWithComposed = Selection & { getComposedRanges?: (o: { shadowRoots
  * @cssprop --bk-input-rich-toolbar-padding - Space around the toolbar (default --bk-field-button-inset, else --bk-space-1).
  * @cssprop --bk-input-rich-toolbar-bg - Background of the toolbar row (default transparent).
  * @cssprop --bk-input-rich-divider - The line under the toolbar and the link row (default --bk-line).
+ * @cssprop --bk-input-rich-counter-color - Colour of the character counter (default --bk-input-counter-color, else --bk-text-muted).
+ * @cssprop --bk-input-rich-counter-warning-color - Colour of the counter from 90 % of `maxlength` (default --bk-input-counter-warning-color, else --bk-warning-text).
+ * @cssprop --bk-input-rich-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-input-counter-limit-color, else --bk-danger-text).
  * @cssprop --bk-prose-* - The look of the text (see `bk-prose`).
  * @cssprop --bk-field-* - Shared field tokens: bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, placeholder, disabled-bg, label-*, hint-color, error-color.
  * @fires {InputEvent} input - On every edit.
@@ -156,8 +166,10 @@ export class BkInputRich extends FormControl {
     optional: { type: Boolean, reflect: true },
     placeholder: {},
     readonly: { type: Boolean, reflect: true },
-    size: { reflect: true },
-    format: { reflect: true },
+    size: { reflect: true, useDefault: true },
+    format: { reflect: true, useDefault: true },
+    maxlength: { type: Number },
+    counter: { type: Boolean, reflect: true },
     toolbarLabel: { attribute: "toolbar-label" },
     active: { state: true },
     linking: { state: true },
@@ -169,6 +181,10 @@ export class BkInputRich extends FormControl {
   declare value: string;
   /** The format of `value` and of the form value: `html` (default) or `markdown`. */
   declare format: "html" | "markdown";
+  /** The most characters of the text (without the markup). A longer text is invalid (`tooLong`). */
+  declare maxlength: number | undefined;
+  /** Shows the character count below the box (`12 / 80` with `maxlength`). */
+  declare counter: boolean;
   /** Visible label of the field. Also its accessible name. */
   declare label: string;
   /** Help text below the box. */
@@ -203,6 +219,8 @@ export class BkInputRich extends FormControl {
   /** The value when the focus came into the field: `change` fires when it leaves with another value. */
   private focusValue = "";
   private focused = false;
+  private textLength = 0;
+  private counterState = new CounterState();
 
   constructor() {
     super();
@@ -212,6 +230,7 @@ export class BkInputRich extends FormControl {
     this.error = "";
     this.optional = false;
     this.readonly = false;
+    this.counter = false;
     this.size = "md";
     this.format = "html";
     this.active = new Set();
@@ -227,6 +246,9 @@ export class BkInputRich extends FormControl {
   }
 
   static styles = [base, fieldStyles, controlBox, proseStyles, css`
+    .foot-end { color: var(--bk-input-rich-counter-color, var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted)))); font-variant-numeric: tabular-nums; }
+    .foot-end .warn { color: var(--bk-input-rich-counter-warning-color, var(--bk-input-counter-warning-color, var(--bk-warning-text))); }
+    .foot-end .limit { color: var(--bk-input-rich-counter-limit-color, var(--bk-input-counter-limit-color, var(--bk-danger-text))); }
     :host {
       display: block;
       --_bk-input-rich-fs: var(--bk-input-rich-font-size, var(--bk-type-body));
@@ -298,9 +320,16 @@ export class BkInputRich extends FormControl {
   }
 
   protected computeValidity() {
-    return this.required && !this.value
-      ? { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("richTextRequired") }
-      : { flags: {}, message: "" };
+    if (this.required && !this.value) return { flags: { valueMissing: true } as ValidityStateFlags, message: this.i18n.t("richTextRequired") };
+    if (this.maxlength !== undefined && this.maxlength >= 0 && this.length > this.maxlength) {
+      return { flags: { tooLong: true } as ValidityStateFlags, message: this.i18n.t("richTextTooLong", { max: this.maxlength }) };
+    }
+    return { flags: {}, message: "" };
+  }
+
+  /** The number of characters of the text, without the markup. */
+  get length() {
+    return this.textLength;
   }
 
   private get editable() {
@@ -329,8 +358,11 @@ export class BkInputRich extends FormControl {
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    // The length is read before the check of the value: a value that the app sets counts at once.
+    if (changed.has("value") || changed.has("format") || !this.hasUpdated) this.textLength = this.measure(this.value ?? "");
+    if (this.counter) this.counterState.update(this.i18n, this.textLength, this.maxlength, this.hasUpdated);
     // The value in the other format: the editor shows it again.
-    if (changed.has("format") && changed.get("format") !== undefined) this.shown = undefined;
+    if (changed.has("format") && this.hasUpdated) this.shown = undefined;
     // A value of HTML from the app is cleaned once; the editor shows it in updated().
     if (changed.has("value") && this.value !== this.shown && this.format !== "markdown" && !isServer) {
       const clean = sanitizeRichText(this.value ?? "");
@@ -360,6 +392,15 @@ export class BkInputRich extends FormControl {
       if ("pressed" in el) el.pressed = on;
       else el.setAttribute("aria-pressed", String(on));
     }
+  }
+
+  /** The characters of a value, without the markup. */
+  private measure(value: string) {
+    const html = this.format === "markdown" ? markdownToRichHtml(value) : value;
+    if (isServer) return html.replace(/<[^>]*>/g, "").length;
+    const holder = document.createElement("template");
+    holder.innerHTML = sanitizeRichText(html);
+    return (holder.content.textContent ?? "").length;
   }
 
   /** Reads the text back from the editor, clean. */
@@ -744,7 +785,8 @@ export class BkInputRich extends FormControl {
   render() {
     const errorText = this.error || this.validationText;
     const invalid = this.invalid || !!this.error;
-    const desc = describedBy(this.hint, errorText);
+    const counter = this.counter ? this.counterState : undefined;
+    const desc = [describedBy(this.hint, errorText), counter ? "counter" : undefined].filter(Boolean).join(" ") || undefined;
     const disabled = this.isDisabled;
     const box = html`<div class=${invalid ? "box has-error" : "box"} part="box">
       <div class="toolbar" part="toolbar"><slot name="toolbar">${this.renderToolbar()}</slot></div>
@@ -763,6 +805,8 @@ export class BkInputRich extends FormControl {
     return html`<div @click=${this.onLabelClick}>${fieldTemplate({
       label: this.label, hint: this.hint, error: errorText, required: this.required, requiredText: this.requiredText,
       optional: this.optional, optionalText: this.optionalText, labelFor: "control", control: box,
+      footEnd: counter ? html`<span class=${counter.level === 2 ? "limit" : counter.level === 1 ? "warn" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
+        <span class="sr-only" id="counter">${counter.label}</span><span class="sr-only" aria-live="polite">${counter.live}</span>` : undefined,
     })}</div>`;
   }
 }

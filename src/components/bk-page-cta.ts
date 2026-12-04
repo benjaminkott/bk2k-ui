@@ -49,7 +49,7 @@ export class BkPageCta extends LitElement {
   static properties = {
     heading: {},
     level: { type: Number },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** Plain-text heading (the `heading` slot takes rich inline content instead). */

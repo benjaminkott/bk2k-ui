@@ -3,6 +3,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { define } from "../internal/define.js";
+import { CounterState } from "../internal/counter.js";
 import { emit } from "../internal/events.js";
 import { maskCaret, maskFormat, maskIsNumeric, maskLength, maskRaw } from "../internal/mask.js";
 import { TextField } from "../internal/text-field.js";
@@ -68,8 +69,9 @@ const warned = new Set<string>();
  *   (composable over configurable); to remove it, hide the part: `bk-input-text::part(reveal-button) { display: none }`.
  *   Form reset hides the password again.
  * - `counter` shows the number of characters below the box, at the end: `12 / 80` with
- *   `maxlength`, else only the count. Screen readers get the count in the description and hear
- *   "N characters left" only near the limit (at most 10 % or 5 characters left).
+ *   `maxlength`, else only the count. The counter turns to the warning colour from 90 % of `maxlength`
+ *   and to the danger colour at the limit. Screen readers get the count in the description and hear
+ *   "N characters left" once when the count reaches 90 % and once at the limit.
  * - `autogrow` (with `multiline`) lets the textarea grow with its content, from `rows` lines
  *   (default 2) up to `max-rows`, and then scroll.
  *
@@ -105,7 +107,8 @@ const warned = new Set<string>();
  * @cssprop --bk-input-button-pressed-bg - Pressed background of the buttons (default --bk-field-button-pressed-bg, else --bk-pressed).
  * @cssprop --bk-input-button-radius - Corner radius of the buttons (default --bk-field-button-radius, else the radius of the box minus the border and the inset).
  * @cssprop --bk-input-counter-color - Colour of the character counter (default --bk-text-muted).
- * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-warning-text).
+ * @cssprop --bk-input-counter-warning-color - Colour of the counter from 90 % of `maxlength` (default --bk-warning-text).
+ * @cssprop --bk-input-counter-limit-color - Colour of the counter at or over `maxlength` (default --bk-danger-text).
  * @cssprop --bk-field-width - Inline size of every form field (`bk-input-*`, `bk-select*`, `bk-combobox`), at most the width of the container (default: the automatic width). The field resets it for the fields inside it.
  * @cssprop --bk-field-* - Shared field tokens of every text box: bg (default --bk-surface), fg, border, border-hover (default --bk-line-hover), border-focus (default: unchanged), focus-ring (default --bk-focus-ring), radius, border-width, height-{sm|md|lg} (default --bk-control-*), padding-*, gap-inline, placeholder, disabled-bg (default --bk-layer-sunken-bg), label-*, required-color, hint-color, error-color, affix-color (default --bk-text-muted), button-{size|fg|hover-bg|pressed-bg|radius} (the clear button), multiline-radius (corners with `multiline`; default the field radius, at most --bk-radius-lg).
  * @fires {Event} input - On every edit.
@@ -113,7 +116,7 @@ const warned = new Set<string>();
  *
  * @keyboard Enter - Commit the edit (fires `change`); in a form, submit it.
  * @keyboard Escape - Clear a `type="search"` field.
- * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the field announces the count near the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
+ * @a11y A native `<input>` or `<textarea>` with its `<label>`. Hint, error, prefix, suffix and the character count are in the description; the field announces the characters left once at 90 % and once at the limit. The clear button is out of the tab order, the reveal toggle of a password is in it (`aria-pressed`).
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-input-text
  */
@@ -121,7 +124,7 @@ export class BkInputText extends TextField {
   static properties = {
     ...TextField.properties,
     value: {},
-    type: { reflect: true },
+    type: { reflect: true, useDefault: true },
     placeholder: {},
     readonly: { type: Boolean, reflect: true },
     multiline: { type: Boolean, reflect: true },
@@ -244,7 +247,8 @@ export class BkInputText extends TextField {
     :host([size="lg"]) { --_bk-input-text-end-pad: var(--bk-field-padding-lg, var(--bk-space-4)); }
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button[slot="end"]),
     :host(:not([multiline])) .box:not(:has(.action)) ::slotted(bk-button-copy[slot="end"]) { margin-inline-end: calc(var(--_bk-control-box-inset) - var(--_bk-input-text-end-pad)); }
-    .foot-end .limit { color: var(--bk-input-counter-limit-color, var(--bk-warning-text)); }
+    .foot-end .warn { color: var(--bk-input-counter-warning-color, var(--bk-warning-text)); }
+    .foot-end .limit { color: var(--bk-input-counter-limit-color, var(--bk-danger-text)); }
     .foot-end { color: var(--bk-input-counter-color, var(--bk-field-hint-color, var(--bk-text-muted))); font-variant-numeric: tabular-nums; }
     @media (forced-colors: active) { .action { color: ButtonText; } .action:disabled { color: GrayText; } }
   `];
@@ -308,8 +312,11 @@ export class BkInputText extends TextField {
     return TEXT_TYPES.has(this.type) ? this.type : "text";
   }
 
+  private counterState = new CounterState();
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    if (this.counter) this.counterState.update(this.i18n, this.value.length, this.maxlength, this.hasUpdated);
     // A value set with the fixed text ("4111 1111") is the raw value without it.
     if (this.mask && (changed.has("value") || changed.has("mask"))) {
       const raw = maskRaw(this.value, this.mask);
@@ -419,25 +426,8 @@ export class BkInputText extends TextField {
     emit(this, "change");
   }
 
-  /** The counter: visible text, its description and the announcement near the limit. */
-  private counterParts() {
-    const fmt = new Intl.NumberFormat(this.i18n.locale);
-    const count = this.value.length;
-    const max = this.maxlength !== undefined && this.maxlength >= 0 ? this.maxlength : undefined;
-    const c = fmt.format(count);
-    const m = max === undefined ? "" : fmt.format(max);
-    const left = max === undefined ? Infinity : max - count;
-    const near = max !== undefined && left <= Math.max(5, Math.ceil(max * 0.1));
-    return {
-      visible: max === undefined ? c : this.i18n.t("characterCount", { count: c, max: m }),
-      label: this.i18n.t("characterCountLabel", { count: c, max: m }),
-      live: near ? this.i18n.t("charactersLeft", { count: Math.max(0, left), left: fmt.format(Math.max(0, left)) }) : "",
-      limit: max !== undefined && left <= 0,
-    };
-  }
-
   render() {
-    const counter = this.counter ? this.counterParts() : undefined;
+    const counter = this.counter ? this.counterState : undefined;
     const desc = this.descriptionIds(counter ? "counter" : undefined);
     const ariaLabel = this.label ? undefined : this.forwardedName;
     const password = this.type === "password" && !this.multiline;
@@ -472,7 +462,7 @@ export class BkInputText extends TextField {
           @pointerdown=${this.keepFocus} @click=${this.toggleReveal}><bk-icon name=${this.revealed ? "visibility-off" : "visibility"}></bk-icon></button>` : nothing}
         ${this.renderEnd()}
       </div>`, {
-      footEnd: counter ? html`<span class=${counter.limit ? "limit" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
+      footEnd: counter ? html`<span class=${counter.level === 2 ? "limit" : counter.level === 1 ? "warn" : ""} part="counter" aria-hidden="true">${counter.visible}</span>
         <span class="sr-only" id="counter">${counter.label}</span><span class="sr-only" aria-live="polite">${counter.live}</span>` : undefined,
     });
   }

@@ -105,6 +105,18 @@ export const MarkdownValue: Story = {
 };
 
 /**
+ * `maxlength` limits the characters of the text without the markup, and `counter` shows `12 / 80` below the box. The counter turns to
+ * the warning colour from 90 % and to the danger colour at the limit. A longer text makes the field invalid (`tooLong`).
+ */
+export const Counter: Story = {
+  render: () => html`<bk-stack>
+    <bk-input-rich label="Notes" counter maxlength="120" .value=${"<p>Print with <strong>0.2 mm</strong> layers.</p>"}></bk-input-rich>
+    <bk-input-rich label="Nearly full" counter maxlength="27" .value=${"<p>Print with <strong>0.2 mm</strong> layers!</p>"}></bk-input-rich>
+    <bk-input-rich label="At the limit" counter maxlength="25" .value=${"<p>Print with <strong>0.2 mm</strong> layers.</p>"}></bk-input-rich>
+  </bk-stack>`,
+};
+
+/**
  * `readonly` keeps the text selectable but not editable. `disabled` also takes the field out of the tab order and out of the form.
  */
 export const ReadonlyAndDisabled: Story = {

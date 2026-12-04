@@ -1,13 +1,16 @@
-import { css, html, type PropertyValues } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
+import { srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import { lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 export interface TabRemoveDetail {
   /** The `value` of the tab that asks to be removed. */
@@ -28,8 +31,11 @@ export interface TabRemoveDetail {
  *
  * Styled by the `--bk-tabs-*` tokens documented on `<bk-tabs>`.
  *
+ * `dot` shows a small attention mark after the label: something new in the tab, without a number. Screen
+ * readers read the text of `tabDot` ("New activity"); `dot-label` overrides it.
+ *
  * i18n keys: `tabClose` (name of the close button; `close-label` overrides it), `tabCloseHint`
- * (description of a removable tab).
+ * (description of a removable tab), `tabDot` (what the dot says).
  *
  * @slot - Label.
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
@@ -37,12 +43,16 @@ export interface TabRemoveDetail {
  * @csspart base - The tab box (a `<span>`, or an `<a>` with `href`).
  * @csspart count - The count badge.
  * @csspart close - The close button of a `removable` tab.
+ * @csspart dot - The attention mark of a `dot` tab.
+ * @cssprop --bk-tabs-dot-bg - Colour of the dot (default --bk-attention-solid).
+ * @cssprop --bk-tabs-dot-size - Size of the dot (default --bk-space-2).
  * @cssprop --bk-tabs-close-size - Size of the close button (default --bk-space-6).
  * @cssprop --bk-tabs-close-fg - Colour of the close icon (default --bk-text-muted).
  * @cssprop --bk-tabs-close-hover-bg - Background of the close button on hover (default --bk-hover).
  * @cssprop --bk-tabs-close-radius - Corner radius of the close button (default --bk-radius-sm).
  * @fires {CustomEvent<TabRemoveDetail>} remove - When the user closes the tab (close button or Delete). Bubbles, composed, cancelable; `detail` is `{ value }`.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-tabs-item
  */
 export class BkTabsItem extends ChoiceItem {
@@ -51,6 +61,8 @@ export class BkTabsItem extends ChoiceItem {
     selected: { type: Boolean, reflect: true },
     removable: { type: Boolean, reflect: true },
     closeLabel: { attribute: "close-label" },
+    dot: { type: Boolean, reflect: true },
+    dotLabel: { attribute: "dot-label" },
   };
 
   /** Set by `<bk-tabs>` on the selected tab; don't set it yourself. */
@@ -60,6 +72,11 @@ export class BkTabsItem extends ChoiceItem {
   /** Name of the close button (default: i18n `tabClose` with the tab's text). */
   declare closeLabel: string | undefined;
 
+  /** An attention mark after the label: something new, without a number. */
+  declare dot: boolean;
+  /** What the dot says to a screen reader (default: i18n `tabDot`). */
+  declare dotLabel: string | undefined;
+
   private i18n = new LocalizeController(this);
   /** The tab set the Delete hint on its host (and removes only its own). */
   private hinted = false;
@@ -68,6 +85,11 @@ export class BkTabsItem extends ChoiceItem {
     super();
     this.selected = false;
     this.removable = false;
+    this.dot = false;
+  }
+
+  protected renderMark() {
+    return this.dot ? html`<span class="dot" part="dot"></span><span class="sr-only">${this.dotLabel || this.i18n.t("tabDot")}</span>` : nothing;
   }
 
   /** The text of the tab: its `label` or its content. */
@@ -108,7 +130,7 @@ export class BkTabsItem extends ChoiceItem {
   }
 
   // Size- and variant-dependent values come as private --_bk-tab-* variables from <bk-tabs>.
-  static styles = [...choiceItemStyles, css`
+  static styles = [...choiceItemStyles, srOnly, css`
     :host {
       flex: none;
       --_bk-ci-height: var(--_bk-tab-h, var(--bk-control-md));
@@ -146,6 +168,11 @@ export class BkTabsItem extends ChoiceItem {
     .close::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
     .close:active { background: var(--bk-tabs-tab-pressed-bg, var(--bk-pressed)); }
     :host([disabled]) .close { display: none; }
+    .dot {
+      flex: none; inline-size: var(--bk-tabs-dot-size, var(--bk-space-2)); block-size: var(--bk-tabs-dot-size, var(--bk-space-2));
+      border-radius: var(--bk-radius-full); background: var(--bk-tabs-dot-bg, var(--bk-attention-solid));
+    }
+    @media (forced-colors: active) { .dot { background: Highlight; border: var(--bk-border-width) solid CanvasText; } }
     /* Selection indicator (underline variant): a bar on the edge facing the panels */
     .item::after {
       content: ""; position: absolute; pointer-events: none; inset: var(--_bk-tab-indicator-inset, auto 0 0 0);

@@ -17,7 +17,21 @@ export interface ChartMarkSpec {
   from?: unknown;
   to?: unknown;
   label: string;
+  /** A short visible label (for example a number) that the chart draws at the mark instead of `label`. */
+  short: string;
   tone: MarkTone;
+  /** The app highlights the mark. */
+  active: boolean;
+  /** The `bk-chart-mark` element of the spec. */
+  el?: Element;
+}
+
+/** A mark that the user can reach: an event on the category axis, with the box of its label (px). */
+export interface MarkPoint {
+  spec: ChartMarkSpec;
+  /** Position of the line. */
+  x: number;
+  box: { x: number; y: number; w: number; h: number };
 }
 
 /** Where a mark goes: the plot box and the scales of the chart. */
@@ -46,7 +60,7 @@ export function readMarks(host: Element): ChartMarkSpec[] {
   const out: ChartMarkSpec[] = [];
   for (const el of host.children) {
     if (el.localName !== "bk-chart-mark") continue;
-    const m = el as unknown as { axis?: string; value?: unknown; from?: unknown; to?: unknown; label?: string; tone?: string };
+    const m = el as unknown as { axis?: string; value?: unknown; from?: unknown; to?: unknown; label?: string; short?: string; tone?: string; active?: boolean };
     const has = (v: unknown) => v !== undefined && v !== null && v !== "";
     if (!has(m.value) && !(has(m.from) && has(m.to))) continue;
     out.push({
@@ -55,7 +69,10 @@ export function readMarks(host: Element): ChartMarkSpec[] {
       from: has(m.from) ? m.from : undefined,
       to: has(m.to) ? m.to : undefined,
       label: m.label ?? "",
+      short: m.short ?? "",
       tone: (m.tone as MarkTone) || "neutral",
+      active: !!m.active,
+      el,
     });
   }
   return out;
@@ -82,17 +99,31 @@ export function marksSummary(locale: string, marks: ChartMarkSpec[], fmtValue: (
   if (!marks.length) return "";
   const fmt = (m: ChartMarkSpec, raw: unknown) => (m.axis === "value" ? fmtValue(num(raw) ?? NaN) : fmtCategory(raw));
   const parts = marks.map((m) => {
-    const label = m.label || chartT(locale, "chartReference");
+    const label = m.label || m.short || chartT(locale, "chartReference");
     return m.value !== undefined ? chartT(locale, "chartMarkAt", { label, value: fmt(m, m.value) })
       : chartT(locale, "chartMarkRange", { label, from: fmt(m, m.from), to: fmt(m, m.to) });
   });
   return chartT(locale, "chartSummaryMarks", { marks: parts.join("; ") });
 }
 
-/** The drawing of the marks: `back` goes under the data (bands), `front` over it (lines and labels). */
-export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: string): { back: TemplateResult[]; front: TemplateResult[] } {
-  const back: TemplateResult[] = [], front: TemplateResult[] = [];
+/**
+ * The drawing of the marks: `back` goes under the data (bands), `front` over it (lines and labels).
+ * `points` are the events on the category axis (a vertical line), in x order, with the box of their label.
+ */
+export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: string): { back: TemplateResult[]; front: TemplateResult[]; points: MarkPoint[] } {
+  const back: TemplateResult[] = [], front: TemplateResult[] = [], points: MarkPoint[] = [];
   const rows: [number, number][][] = []; // label extents per row of the top labels
+  // Short labels: a pill centred on its line at the top of the plot. Pills that overlap go into the next row, in the order of the marks.
+  const pillRows: [number, number][][] = [];
+  const pillH = Math.round(g.fs + 6);
+  const pill = (text: string, x: number) => {
+    const w = Math.max(pillH, Math.ceil(measureText(text, g.fs, g.font)) + 8);
+    const a = Math.round(Math.min(Math.max(x - w / 2, g.x0), g.x1 - w)), b = a + w;
+    let row = 0;
+    while ((pillRows[row] ?? []).some(([s, e]) => a < e + 2 && b > s - 2)) row++;
+    (pillRows[row] ??= []).push([a, b]);
+    return { x: a, y: Math.round(g.y0) + row * (pillH + 2), w, h: pillH };
+  };
   const topLabel = (text: string, x: number, flip: boolean) => {
     const w = measureText(text, g.fs, g.font);
     const a = flip ? x - 4 - w : x + 4, b = a + w;
@@ -103,6 +134,7 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
   };
   for (const m of marks) {
     const style = styleMap({ "--_bk-chart-c": markColor(m.tone) });
+    const cls = m.active ? "mark active" : "mark";
     const label = m.label || (m.axis === "value" && m.value !== undefined ? chartT(locale, "chartReference") : "");
     // Pixel extent along the axis the mark sits on
     let a: number, b: number;
@@ -137,12 +169,22 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
         }
         front.push(svg`<g style=${style}><line class="mark-line" x1=${g.x0} x2=${g.x1} y1=${at} y2=${at}></line>
           ${text ? svg`<text class="mark-label" x=${g.x1 - g.inset} y=${at - g.inset - 2} text-anchor="end">${text}</text>` : nothing}</g>`);
+      } else if (m.short) {
+        const p = pill(m.short, at);
+        front.push(svg`<g class=${cls} style=${style}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
+          <rect class="mark-pill" x=${p.x + 0.5} y=${p.y + 0.5} width=${p.w - 1} height=${p.h - 1} rx=${(p.h - 1) / 2}></rect>
+          <text class="mark-short" x=${p.x + p.w / 2} y=${p.y + p.h / 2} dy="0.35em" text-anchor="middle">${m.short}</text></g>`);
+        if (m.axis === "category") points.push({ spec: m, x: at, box: p });
       } else {
         const text = label ? fitText(label, g.x1 - g.x0, g.fs, g.font) : "";
         const flip = at + 8 + measureText(text, g.fs, g.font) > g.x1;
         const t = text ? topLabel(text, at, flip) : null;
-        front.push(svg`<g style=${style}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
+        front.push(svg`<g class=${cls} style=${style}><line class="mark-line" x1=${at} x2=${at} y1=${g.y0} y2=${g.y1}></line>
           ${t ? svg`<text class="mark-label" x=${flip ? at - 4 : at + 4} y=${t.y} text-anchor=${flip ? "end" : "start"}>${text}</text>` : nothing}</g>`);
+        if (m.axis === "category") {
+          const w = t ? measureText(text, g.fs, g.font) : 0;
+          points.push({ spec: m, x: at, box: t ? { x: flip ? at - 4 - w : at, y: t.y - g.fs, w: w + 4, h: g.fs + 4 } : { x: at, y: g.y0, w: 0, h: 0 } });
+        }
       }
     } else if (horizontal) {
       back.push(svg`<g style=${style}><rect class="mark-band" x=${g.x0} y=${l} width=${g.x1 - g.x0} height=${Math.max(1, h - l)}></rect>
@@ -154,7 +196,8 @@ export function renderMarks(marks: ChartMarkSpec[], g: MarkGeometry, locale: str
         ${t ? svg`<text class="mark-label" x=${l + 4} y=${t.y}>${text}</text>` : nothing}</g>`);
     }
   }
-  return { back, front };
+  points.sort((p, q) => p.x - q.x);
+  return { back, front, points };
 }
 
 /** A text in lines of at most `max` px, broken at spaces; a word that is longer keeps its own line and ends with an ellipsis. */
@@ -175,7 +218,15 @@ export const markStyles = css`
   .mark-line { stroke: var(--_bk-chart-c); stroke-width: 1; stroke-dasharray: 4 3; shape-rendering: crispEdges; }
   .mark-band { fill: var(--_bk-chart-c); opacity: var(--bk-chart-band-opacity); stroke: none; }
   .mark-label { fill: var(--_bk-chart-c); paint-order: stroke; stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: 3px; stroke-linejoin: round; }
+  .mark-pill { fill: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke: var(--_bk-chart-c); stroke-width: 1; }
+  .mark-short { fill: var(--_bk-chart-c); font-weight: var(--bk-weight-semibold); }
+  .mark.active .mark-line { stroke-width: var(--bk-chart-line-width); stroke-dasharray: none; }
+  .mark.active .mark-label { font-weight: var(--bk-weight-semibold); }
+  .mark.active .mark-pill { fill: var(--_bk-chart-c); }
+  .mark.active .mark-short { fill: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); }
   @media (forced-colors: active) {
     .mark-line { stroke: GrayText; } .mark-band { fill: GrayText; } .mark-label { fill: CanvasText; stroke: Canvas; }
+    .mark-pill { fill: Canvas; stroke: CanvasText; } .mark-short { fill: CanvasText; }
+    .mark.active .mark-line { stroke: Highlight; } .mark.active .mark-pill { fill: Highlight; stroke: Highlight; } .mark.active .mark-short { fill: HighlightText; }
   }
 `;

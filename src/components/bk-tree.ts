@@ -105,7 +105,7 @@ export interface TreeSelectDetail {
  */
 export class BkTree extends LitElement {
   static properties = {
-    selection: { reflect: true },
+    selection: { reflect: true, useDefault: true },
     loading: { type: Boolean, reflect: true },
     persistKey: { attribute: "persist-key" },
   };

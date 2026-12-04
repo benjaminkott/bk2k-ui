@@ -26,16 +26,13 @@ export type { ChartSelectDetail } from "./bk-chart-line.js";
 export class BkChartArea extends BkChartLine {
   static properties = {
     ...BkChartLine.properties,
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** `stacked` (default): layers add up to the total. `percent`: stacked to 100 %. */
   declare variant: "stacked" | "percent";
 
-  constructor() {
-    super();
-    this.variant = "stacked";
-  }
+  protected override get defaultVariant(): BkChartLine["variant"] { return "stacked"; }
 
   protected get filled(): boolean { return true; }
   protected get stackMode(): "stacked" | "percent" { return this.variant === "percent" ? "percent" : "stacked"; }

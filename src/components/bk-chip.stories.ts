@@ -117,6 +117,20 @@ export const SingleChoice: Story = {
   </bk-chip-group>`,
 };
 
+/** `max` shows the first chips and a "+N more" button. The button expands the group and becomes "Show less". A group with `max` + 1 chips shows all of them. */
+export const Max: Story = {
+  argTypes: fixed,
+  parameters: { width: "sm" },
+  render: () => html`<bk-stack>
+    <bk-chip-group label="Keywords" max="3">
+      ${["accessibility", "components", "design", "forms", "tokens", "themes", "motion"].map((t) => html`<bk-chip>${t}</bk-chip>`)}
+    </bk-chip-group>
+    <bk-chip-group label="Keywords, one over the limit" max="3">
+      ${["accessibility", "components", "design", "forms"].map((t) => html`<bk-chip>${t}</bk-chip>`)}
+    </bk-chip-group>
+  </bk-stack>`,
+};
+
 /** Hover, pressed and keyboard focus on the remove button and on a link chip (the chip border shows focus too). In a group: a filter chip, a chosen chip, a removable tag with focus, and a disabled group. */
 export const States: Story = {
   render: () => html`<bk-stack>

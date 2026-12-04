@@ -357,7 +357,7 @@ describe("bk-split orientation auto", () => {
   it("puts the second pane beside the first in a wide box and under it in a tall one", async () => {
     const wide = await mount(markup, 1600, 800);
     expect(wide.axis).toBe("horizontal");
-    expect(wide.getAttribute("axis")).toBe("horizontal");
+    expect(wide.hasAttribute("axis")).toBe(false);
     const [a, b] = [...wide.children].map((c) => c.getBoundingClientRect());
     expect(b.left).toBeGreaterThanOrEqual(a.right - 1);
     expect(dividers(wide)[0].getAttribute("aria-orientation")).toBe("vertical");

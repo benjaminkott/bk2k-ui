@@ -40,8 +40,8 @@ export class BkButtonTop extends LitElement {
     htmlFor: { attribute: "for" },
     threshold: { type: Number },
     label: {},
-    variant: { reflect: true },
-    size: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
     shown: { type: Boolean, reflect: true },
   };
 

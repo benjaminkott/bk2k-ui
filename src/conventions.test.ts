@@ -11,7 +11,7 @@ const sources = import.meta.glob("./components/bk-*.ts", { query: "?raw", import
 const componentSources = Object.entries(sources).filter(([f]) => !/\.(stories|test)\.ts$/.test(f));
 
 const TONES = ["neutral", "accent", "info", "success", "warning", "danger", "attention"];
-const SIZE_EXCEPTIONS: Record<string, string[]> = { "bk-avatar": ["xs", "sm", "md", "lg", "xl"], "bk-dialog": ["sm", "md", "lg", "full"], "bk-drawer": ["sm", "md", "lg", "full"], "bk-swatch": ["xs", "sm", "md", "lg"] };
+const SIZE_EXCEPTIONS: Record<string, string[]> = { "bk-avatar": ["xs", "sm", "md", "lg", "xl"], "bk-icon": ["xs", "sm", "md", "lg", "xl"], "bk-dialog": ["sm", "md", "lg", "full"], "bk-drawer": ["sm", "md", "lg", "full"], "bk-swatch": ["xs", "sm", "md", "lg"] };
 const literals = (type = "") => [...type.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 const attr = (d: Decl, name: string) => d.attributes?.find((a) => a.name === name);
 

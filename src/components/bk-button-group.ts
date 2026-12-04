@@ -53,8 +53,8 @@ export class BkButtonGroup extends FormControl {
   static properties = {
     ...FormControl.properties,
     label: {},
-    orientation: { reflect: true },
-    selection: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
+    selection: { reflect: true, useDefault: true },
     value: {},
     values: { attribute: false },
   };

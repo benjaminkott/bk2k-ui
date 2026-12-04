@@ -30,7 +30,8 @@ import "./bk-input-number.js";
  *
  * `show-value` prints the value next to the track, formatted with `Intl.NumberFormat` in the
  * component's locale (`formatOptions` for units, percent or currency). The same text is the
- * `aria-valuetext`.
+ * `aria-valuetext`. When the text is not the value itself (a zoom level for a camera distance), `valueFormatter`
+ * gives it: `(value) => string`. It replaces `formatOptions` for the printed value, the marks and `aria-valuetext`.
  *
  * `editable` puts a `bk-input-number` next to the track for exact entry (after it, or before it
  * with `input-position="start"`). Track and field stay in sync: dragging and keys update the field,
@@ -119,12 +120,13 @@ export class BkInputSlider extends FormControl {
     step: { type: Number },
     label: {},
     hint: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     showValue: { type: Boolean, attribute: "show-value", reflect: true },
     editable: { type: Boolean, reflect: true },
-    inputPosition: { attribute: "input-position", reflect: true },
-    orientation: { reflect: true },
+    inputPosition: { attribute: "input-position", reflect: true, useDefault: true },
+    orientation: { reflect: true, useDefault: true },
     formatOptions: { attribute: false },
+    valueFormatter: { attribute: false },
     marks: { converter: marksConverter },
     origin: { type: Number },
     dragging: { state: true },
@@ -154,6 +156,8 @@ export class BkInputSlider extends FormControl {
   declare orientation: "horizontal" | "vertical";
   /** Intl.NumberFormat options for the printed value, the number field and `aria-valuetext` (unit, percent, currency). Replace the default, which prints the precision of `step`. */
   declare formatOptions: Intl.NumberFormatOptions | undefined;
+  /** Turns the value into its text: the printed value, the labels of `marks` and `aria-valuetext`. It replaces `formatOptions` there; the number field of `editable` keeps `formatOptions`. */
+  declare valueFormatter: ((value: number) => string) | undefined;
   /** Marks on the track: `true` for one on every `step`, or an array of `{ value, label? }`. */
   declare marks: boolean | SliderMark[] | undefined;
   /** The value where the fill starts, for a value around a centre (`0` of -100 to 100): the fill runs from it to the value. Unset: from the start of the track. */
@@ -247,13 +251,20 @@ export class BkInputSlider extends FormControl {
 
   /** The value formatted for the locale: the printed value and `aria-valuetext`. */
   get valueText() {
-    return new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(this.value);
+    return this.formatter()(this.value);
+  }
+
+  /** The text of a value: `valueFormatter`, else `Intl.NumberFormat` with `formatOptions` or the precision of `step`. */
+  private formatter(): (v: number) => string {
+    if (this.valueFormatter) return this.valueFormatter;
+    const f = new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step));
+    return (v) => f.format(v);
   }
 
   /** The longest text that the printed value can show: it keeps the width of the value. */
   private widestText() {
-    const f = new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step));
-    return f.format(widestValues(this.lo, this.hi, this.step, (v) => f.format(v))[0]);
+    const f = this.formatter();
+    return f(widestValues(this.lo, this.hi, this.step, f)[0]);
   }
 
   /** Sets a new value from user input; fires `input` when it changed. */
@@ -330,7 +341,7 @@ export class BkInputSlider extends FormControl {
       })
       : nothing;
     const before = this.inputPosition === "start";
-    const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, (v) => new Intl.NumberFormat(this.i18n.locale, this.formatOptions ?? stepFormat(this.step)).format(v));
+    const marks = resolveMarks(this.marks, this.lo, this.hi, this.step, this.formatter());
     return fieldTemplate({
       label: this.label, hint: this.hint, error: this.validationText, labelFor: "thumb",
       control: html`<div class="row ${marks.length ? "marked" : ""}" part="control" style=${this.fillStyle(pos, span)}>

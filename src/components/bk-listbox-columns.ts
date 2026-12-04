@@ -127,7 +127,7 @@ export class BkListboxColumns extends FormControl {
     label: {},
     hint: {},
     error: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     childItems: { state: true },
     nav: { state: true },
     col: { state: true },

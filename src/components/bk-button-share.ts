@@ -69,7 +69,7 @@ export class BkButtonShare extends LitElement implements AriaForwarding {
     copyLabel: { attribute: "copy-label" },
     copiedLabel: { attribute: "copied-label" },
     variant: { reflect: true },
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     disabled: { type: Boolean, reflect: true },
     labelText: { state: true },
   };

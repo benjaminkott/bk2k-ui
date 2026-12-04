@@ -7,7 +7,7 @@ import "./bk-cluster.js";
 import "./bk-link.js";
 import "./bk-stack.js";
 
-type Args = { tone: string; variant: "plain" | "soft"; heading: string; text: string; dismissible: boolean; banner: boolean };
+type Args = { tone: string; variant: "plain" | "soft" | "inline"; heading: string; text: string; dismissible: boolean; banner: boolean };
 
 const meta = {
   title: "Feedback/Alert",
@@ -16,7 +16,7 @@ const meta = {
   args: { tone: "warning", variant: "plain", heading: "Storage almost full", text: "You have used 92% of your 10 GB. Old revisions are removed automatically after 30 days.", dismissible: true, banner: false },
   argTypes: {
     tone: { control: "inline-radio", options: ["info", "accent", "success", "warning", "danger", "attention", "neutral"] },
-    variant: { control: "inline-radio", options: ["plain", "soft"] },
+    variant: { control: "inline-radio", options: ["plain", "soft", "inline"] },
   },
   render: (a) => html`<bk-alert tone=${a.tone} variant=${a.variant} heading=${a.heading} ?dismissible=${a.dismissible} ?banner=${a.banner}>
     ${a.text}
@@ -50,6 +50,28 @@ export const Soft: Story = {
     <bk-alert variant="soft" tone="danger" heading="API error">529 Overloaded. The API is busy right now; try again in a moment.
       <bk-button slot="actions" size="sm" icon="play-arrow">Continue</bk-button></bk-alert>
     <bk-alert variant="soft" tone="attention" icon="key" heading="Signed out">The login expired. Sign in again to continue.</bk-alert>
+  </bk-stack>`,
+};
+
+/**
+ * `variant="inline"`: a short status next to a button, without a box. The icon and the text take the tone.
+ * With `live` the alert announces a text that the app sets after the action. Click "Save" to see it.
+ */
+export const Inline: Story = {
+  render: () => html`<bk-stack>
+    <bk-cluster>
+      <bk-button variant="solid" tone="accent" @click=${(e: Event) => {
+        const status = (e.currentTarget as HTMLElement).nextElementSibling as HTMLElement & { tone: string };
+        const ok = status.tone !== "success";
+        status.tone = ok ? "success" : "danger";
+        status.textContent = ok ? "Saved." : "Cannot save. Check the connection and try again.";
+        status.hidden = false;
+      }}>Save</bk-button>
+      <bk-alert variant="inline" live hidden></bk-alert>
+    </bk-cluster>
+    <bk-cluster><bk-button>Save</bk-button><bk-alert variant="inline" tone="success">Saved.</bk-alert></bk-cluster>
+    <bk-cluster><bk-button>Save</bk-button><bk-alert variant="inline" tone="danger">Cannot save.</bk-alert></bk-cluster>
+    <bk-cluster><bk-button>Publish</bk-button><bk-alert variant="inline" tone="neutral" icon="schedule">Last saved 2 minutes ago.</bk-alert></bk-cluster>
   </bk-stack>`,
 };
 

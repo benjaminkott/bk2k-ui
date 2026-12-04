@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+import { html } from "lit";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-select.js";
@@ -114,6 +115,22 @@ describe("bk-select (shared choice field)", () => {
     await userEvent.keyboard("{Home}");
     await el.updateComplete;
     expect(active()).toBe("0");
+  });
+
+  it("renderOption draws the label part of the rows; the box shows the label text and typing matches it", async () => {
+    const el = await mount(`<bk-select label="Font" value="serif"><option value="serif">Serif</option><option value="mono">Mono</option></bk-select>`);
+    el.renderOption = (o, label) => html`<i class="face" data-value=${o.value}>${label}</i>`;
+    const box = $(el, "[role=combobox]");
+    box.focus();
+    await userEvent.keyboard("m");
+    await el.updateComplete;
+    expect(options(el).map((o) => o.querySelector(".label .face")?.getAttribute("data-value"))).toEqual(["serif", "mono"]);
+    expect(box.getAttribute("aria-activedescendant")).toBe(options(el)[1].id);
+    await userEvent.keyboard("{Enter}");
+    await el.updateComplete;
+    expect(el.value).toBe("mono");
+    expect(box.textContent).toContain("Mono");
+    expect(box.querySelector(".face")).toBeNull();
   });
 
   it("closes the list when focus moves elsewhere", async () => {

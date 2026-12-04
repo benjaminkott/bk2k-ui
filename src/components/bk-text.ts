@@ -49,8 +49,8 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  */
 export class BkText extends LitElement {
   static properties = {
-    variant: { reflect: true },
-    tone: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    tone: { reflect: true, useDefault: true },
     muted: { type: Boolean, reflect: true },
     faint: { type: Boolean, reflect: true },
     strong: { type: Boolean, reflect: true },
@@ -59,7 +59,7 @@ export class BkText extends LitElement {
     gradient: { type: Boolean, reflect: true },
     shimmer: { type: Boolean, reflect: true },
     overflow: { reflect: true },
-    ellipsis: { reflect: true },
+    ellipsis: { reflect: true, useDefault: true },
     lines: { type: Number, reflect: true },
     expandable: { type: Boolean, reflect: true },
     expanded: { type: Boolean, reflect: true },

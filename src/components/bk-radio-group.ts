@@ -63,9 +63,9 @@ export class BkRadioGroup extends FormControl {
     label: {},
     hint: {},
     error: {},
-    orientation: { reflect: true },
-    size: { reflect: true },
-    variant: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     readonly: { type: Boolean, reflect: true },
   };
 

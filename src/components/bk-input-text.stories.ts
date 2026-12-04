@@ -116,13 +116,16 @@ export const PrefixSuffix: Story = {
 
 /**
  * `counter` shows the number of characters below the box: `12 / 80` with `maxlength`. Screen
- * readers hear the number of characters left only near the limit.
+ * readers hear the number of characters left once at 90 % and once at the limit. The counter turns to the warning colour from 90 %
+ * of `maxlength` and to the danger colour at the limit.
  */
 export const Counter: Story = {
   render: () => html`<bk-stack class="demo-w-sm">
     <bk-input-text label="Title" counter maxlength="60" value="Parametric cable clip"></bk-input-text>
     <bk-input-text label="Summary" multiline counter maxlength="140" hint="Shown in search results."
       value="A cable clip for desks and shelves. Set the cable diameter and the board thickness, and print it without supports."></bk-input-text>
+    <bk-input-text label="Nearly full" counter maxlength="20" value="Cable clip, 8 mm w."></bk-input-text>
+    <bk-input-text label="At the limit" counter maxlength="20" value="Cable clip, 8 mm wide"></bk-input-text>
   </bk-stack>`,
 };
 

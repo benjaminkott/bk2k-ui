@@ -10,6 +10,7 @@ import "./bk-button.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-left.js";
+import "../icons/set/grid.js";
 // end of icons
 
 export type SplitOrientation = "horizontal" | "vertical" | "auto";
@@ -114,8 +115,8 @@ export function parseSizes(value: string | null): number[] {
  * - `orientation="auto"` puts the panes side by side or on top of each other, whichever gives the
  *   panes after the first the larger area while every pane keeps its minimum: a terminal beside a
  *   conversation in a wide pane, under it in a tall one. Give the minimums per direction with
- *   `data-min-inline` and `data-min-block` (px; `data-min` for both). `axis` (also an attribute)
- *   tells the direction in use.
+ *   `data-min-inline` and `data-min-block` (px; `data-min` for both). The property `axis` tells the
+ *   direction in use. The split sets the attribute `axis="vertical"` when the panes are on top of each other.
  * - Below `float-below` px of width (side by side only) a collapsible pane at either end floats:
  *   it gives its room to its neighbour and lies over it at the edge, like the aside of an app
  *   shell (a details column beside a conversation). It starts closed there and opens again as a
@@ -164,7 +165,7 @@ export class BkSplit extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
 
   static properties = {
-    orientation: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
     sizes: { converter: { fromAttribute: parseSizes, toAttribute: (v: number[]) => v.join(" ") } },
     persistKey: { attribute: "persist-key" },
     stackBelow: { attribute: "stack-below", type: Number },
@@ -444,7 +445,11 @@ export class BkSplit extends LitElement {
   }
 
   private reflectAxis() {
-    if (this.getAttribute("axis") !== this.axis) this.setAttribute("axis", this.axis);
+    // Only the vertical axis shows as an attribute: a fresh split has no attributes that the app did not write.
+    const want = this.axis === "vertical" ? "vertical" : null;
+    if (this.getAttribute("axis") === want) return;
+    if (want) this.setAttribute("axis", want);
+    else this.removeAttribute("axis");
   }
 
   /** True while the panes are stacked because the element is narrower than `stack-below`. */

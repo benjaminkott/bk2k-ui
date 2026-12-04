@@ -40,11 +40,11 @@ export type StatusDotTone = "neutral" | "accent" | "success" | "warning" | "dang
  */
 export class BkStatusDot extends LitElement {
   static properties = {
-    tone: { reflect: true },
+    tone: { reflect: true, useDefault: true },
     pulse: { type: Boolean, reflect: true },
     label: {},
     icon: {},
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** `neutral` (default), `accent`, `success`, `warning`, `danger`, `attention`, `info`. */

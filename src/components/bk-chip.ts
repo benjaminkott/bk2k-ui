@@ -1,11 +1,13 @@
 import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
 import { emit } from "../internal/events.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { base, focusRing, srOnly, hueStyles, hueSelector } from "../internal/styles.js";
 import "./bk-icon.js";
 import { lightDom } from "../internal/server.js";
+export type { NavigateDetail } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
 import "../icons/set/close.js";
@@ -62,15 +64,16 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-{accent|warning}-on - Text colour on a solid accent or warning chip (default --bk-on-accent, --bk-on-warning).
  * @fires {Event} remove - When the remove button is clicked.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-chip
  * @a11y Static text. The remove button of `removable` is a native button whose name says the chip it removes. A status dot is decoration: the label carries the meaning.
  */
 export class BkChip extends LitElement {
   static properties = {
-    tone: { reflect: true },
+    tone: { reflect: true, useDefault: true },
     hue: { reflect: true },
-    variant: { reflect: true },
-    size: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
     icon: {},
     dot: { type: Boolean, reflect: true },
     removable: { type: Boolean, reflect: true },
@@ -114,6 +117,8 @@ export class BkChip extends LitElement {
   declare download: string | undefined;
   /** Accessible name of the remove button (default: i18n `removeItem`, "Remove {item}" with the chip text). */
   declare removeLabel: string;
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -212,7 +217,7 @@ export class BkChip extends LitElement {
   }
 
   private renderLink() {
-    return html`<a class="link" part="link" href=${this.href!} target=${ifDefined(this.target)}
+    return html`<a class="link" part="link" href=${this.links.href(this.href!)} @click=${this.links.click} target=${ifDefined(this.target)}
       rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))} download=${ifDefined(this.download)}><span class="label"><slot></slot></span>${this.target === "_blank" ? html`<span class="sr-only">${this.i18n.t("opensInNewTab")}</span>` : nothing}</a>`;
   }
 

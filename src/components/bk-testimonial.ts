@@ -55,10 +55,10 @@ import "../icons/set/person.js";
  */
 export class BkTestimonial extends LitElement {
   static properties = {
-    name: { reflect: true },
+    name: { reflect: true, useDefault: true },
     byline: {},
     cite: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
   };
 
   /** The name of the person. */
@@ -89,7 +89,7 @@ export class BkTestimonial extends LitElement {
       --_bk-testimonial-leading: var(--bk-line-height-body);
       --_bk-testimonial-byline-size: var(--bk-type-small);
     }
-    :host([size="md"]) { --_bk-testimonial-quote-size: var(--bk-type-lead); --_bk-testimonial-mark: calc(var(--bk-icon-lg) * 1.5); }
+    :host(:is([size="md"], :not([size]))) { --_bk-testimonial-quote-size: var(--bk-type-lead); --_bk-testimonial-mark: calc(var(--bk-icon-lg) * 1.5); }
     :host([size="lg"]) {
       --_bk-testimonial-quote-size: var(--bk-type-h2);
       --_bk-testimonial-quote-weight: var(--bk-weight-heading, var(--bk-weight-semibold));

@@ -22,6 +22,7 @@ export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * its own.
  *
  * @cssprop --bk-icon-size - Width and height (default 1em).
+ * @cssprop --bk-icon-spin-duration - One revolution of `spin` (default three times `--bk-duration-slow`).
  * @cssprop --bk-icon-color - Colour (default from `tone` and `muted`, else the colour of the text around it).
  * @csspart svg - The rendered svg element.
  *
@@ -30,9 +31,10 @@ export type IconTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  */
 export class BkIcon extends LitElement {
   static properties = {
-    name: { reflect: true },
+    name: { reflect: true, useDefault: true },
     label: {},
     size: { reflect: true },
+    spin: { type: Boolean, reflect: true, useDefault: true },
     tone: { reflect: true },
     muted: { type: Boolean, reflect: true },
   };
@@ -41,8 +43,10 @@ export class BkIcon extends LitElement {
   declare name: string;
   /** Accessible name. Without it the icon is decorative. */
   declare label: string;
-  /** Preset size: `sm` (16px), `md` (20px) or `lg` (24px). Omit to follow the font size. */
-  declare size: "sm" | "md" | "lg" | undefined;
+  /** Preset size: `xs` (12px), `sm` (16px), `md` (20px), `lg` (24px) or `xl` (32px). Omit to follow the font size. */
+  declare size: "xs" | "sm" | "md" | "lg" | "xl" | undefined;
+  /** Rotates the icon, for a busy state (`progress-activity`, `sync`). With reduced motion it stands still. */
+  declare spin: boolean;
   /** Meaning: the icon takes the text colour of the tone. Omit to keep the colour of the text around it. */
   declare tone: IconTone | undefined;
   /** Quiet like secondary text (`--bk-text-muted`). `tone` wins over it. */
@@ -55,6 +59,7 @@ export class BkIcon extends LitElement {
     this.name = "";
     this.label = "";
     this.muted = false;
+    this.spin = false;
   }
 
   static styles = [base, css`
@@ -72,10 +77,15 @@ export class BkIcon extends LitElement {
     :host([tone="warning"]) { --_bk-icon-c: var(--bk-warning-text); }
     :host([tone="danger"]) { --_bk-icon-c: var(--bk-danger-text); }
     :host([tone="attention"]) { --_bk-icon-c: var(--bk-attention-text); }
+    :host([size="xs"]) { --bk-icon-size: var(--bk-icon-xs); }
     :host([size="sm"]) { --bk-icon-size: var(--bk-icon-sm); }
     :host([size="md"]) { --bk-icon-size: var(--bk-icon-md); }
     :host([size="lg"]) { --bk-icon-size: var(--bk-icon-lg); }
+    :host([size="xl"]) { --bk-icon-size: var(--bk-icon-xl); }
     svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+    :host([spin]) svg { animation: bk-icon-spin var(--bk-icon-spin-duration, calc(3 * var(--bk-duration-slow))) linear infinite; }
+    @keyframes bk-icon-spin { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { :host([spin]) svg { animation: none; } }
   `];
 
   protected willUpdate(changed: PropertyValues) {

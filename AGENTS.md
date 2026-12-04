@@ -39,6 +39,9 @@ file is for changing the library itself.
    resolved px or colour (`readSpecs()` in `src/charts/frame.ts`). Never use
    `parseFloat(getPropertyValue())`: tokens are `calc()` expressions, relative colours and
    `light-dark()`, and a custom property keeps them unresolved.
+   One exception, decided by the owner: `bk-model-viewer` draws with `three`, an optional peer dependency. It loads
+   `three` with a dynamic `import()` only when the element is used, so no other element and no app without it pays for
+   it. No other element imports `three`.
 7. **Lit web components only.** The library ships custom elements built on Lit, and nothing else:
    no wrappers or packages for React, Vue, Angular or other frameworks. Apps use the elements
    directly. Tooling that only describes the elements (the manifest, editor data) is allowed.
@@ -176,6 +179,14 @@ a role or a rule changes. Library-only rules:
 - One component per file: `src/components/bk-<name>.ts`, class `Bk<Name>`, registered with
   `define("bk-<name>", Bk<Name>)` (guarded, injects tokens) and an `HTMLElementTagNameMap` entry.
 - `static properties` + `declare` fields + defaults in the constructor (no decorators).
+- A fresh element has only the attributes that the app gave it (server HTML, hydration of a framework).
+  A reflected property with a default takes `useDefault: true`: Lit does not reflect the default, and
+  removing the attribute restores it. The default is also not in `changedProperties` of the first
+  update: use `this.hasUpdated`, not `changed.get(x) !== undefined`, to tell the first update.
+  A selector for the default value also matches the absent attribute: `:host(:is([size="md"], :not([size])))`.
+  A subclass with another default overrides a getter that the constructor of the base reads
+  (`defaultVariant` in `bk-chart-line`): Lit keeps the first value as the default. `src/reflect.test.ts`
+  checks every element.
 - JSDoc on the class is the documentation: description, `@tag`, `@slot`, `@csspart`, `@cssprop`,
   `@fires`, and for interactive components `@keyboard <keys> - <action>` (one per row; keys
   separated by `,`, chords with `+`) and `@a11y <text>` (roles, names, focus). `custom-elements.json`
@@ -356,7 +367,8 @@ it reads:
 
 ## Releases
 
-- An app installs a release: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#v<version>"`.
+- An app installs a release: `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`. The repository
+  is public; the `git+https` form installs in CI and Docker without a key.
 - A release is a tag that carries the build. `dist/` and `custom-elements.json` are not in git on
   `main`. The release commit has them. Only the tag points to that commit.
 - Make a release with `make release` (the version of `package.json`) or `make release VERSION=x.y.z`
@@ -445,8 +457,31 @@ file, stories, tests and commit messages.
   - Then wait for the confirmation.
 - Fix a problem when you see it. Do not only report it. Report only what you cannot fix, and say
   why.
-- Commit when the owner accepts the task and `make check` passes. Commit to `main`. Do not make branches.
+- Commit when the owner accepts the task and `make check` passes. Commit to `main`. Do not make branches,
+  except the temporary worktree branches of "Parallel work". Never push a branch, and never open a pull request.
+- One task is one commit on `main`, so the owner can judge each step by itself.
 - A commit message has no `Co-Authored-By` line and no other line that names a tool or an agent.
+
+**Parallel work**
+
+When several agents work at the same time, each one works in a temporary worktree of its own. Then no agent sees the
+half-done files of another, and a finished task goes to `main` at once.
+
+- The lead session makes the worktree: `node scripts/worktree.mjs new <task>`. It lies in `../bk2k-ui-wt/<task>` on the
+  local branch `wt/<task>`, from `main`, with a link to `node_modules`. Give the agent this path.
+- The agent works only in its worktree. It runs `make check` there before it commits: `make check` tests the
+  uncommitted change, so after a commit it has nothing to test. It runs no other check (no visual, a11y, states,
+  spacing, bars, controls, ssr, verify): those take the lock of the machine, and the lead session runs them once.
+- The agent checks its work visually instead: it shoots its stories from the dev server
+  (`http://localhost:6020/iframe.html?id=<story-id>&viewMode=story`) with a small Playwright script and looks at the
+  pictures, in light and dark and at the widths that matter. That takes no lock.
+- The agent commits its task on `wt/<task>`, with one or more commits, and reports. It never pushes and never opens a
+  pull request.
+- The lead session puts the task on `main` as one commit and removes the worktree:
+  `node scripts/worktree.mjs merge <task> "<commit message>"`. A rebase conflict goes back to the agent of the task.
+- Shared files: the agent edits only its own lines in `src/i18n.ts`, `src/i18n/de.ts`, `src/i18n/de-du.ts`,
+  `src/index.ts`, `USAGE.md`, `BUILDING.md` and `package.json`. Only the lead session writes `CHANGELOG.md`.
+- Before a release, the lead session runs `node scripts/verify.mjs --changed=<last release tag>` on `main`, once.
 
 **Examples**
 - Examples are generic. An example shows no real app, product, brand, project or person.

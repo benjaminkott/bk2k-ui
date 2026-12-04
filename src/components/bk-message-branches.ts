@@ -44,8 +44,8 @@ import "../icons/set/chevron-right.js";
  */
 export class BkMessageBranches extends LitElement {
   static properties = {
-    index: { type: Number, reflect: true },
-    count: { type: Number, reflect: true },
+    index: { type: Number, reflect: true, useDefault: true },
+    count: { type: Number, reflect: true, useDefault: true },
     label: {},
   };
 

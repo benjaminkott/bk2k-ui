@@ -58,8 +58,8 @@ const TEXT_ENTRY = /^(?:text|search|url|tel|email|password|number|date|time|date
 export class BkToolbar extends LitElement {
   static properties = {
     label: {},
-    orientation: { reflect: true },
-    variant: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** Accessible name of the toolbar (alternative: `aria-label`). */

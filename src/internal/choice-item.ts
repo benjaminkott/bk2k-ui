@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { base, countBadge } from "./styles.js";
+import { LinkController } from "./link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/label.js";
 import "../icons/set/link.js";
@@ -57,7 +58,7 @@ export const choiceItemStyles = [base, countBadge, css`
  */
 export abstract class ChoiceItem extends LitElement {
   static properties = {
-    value: { reflect: true },
+    value: { reflect: true, useDefault: true },
     icon: {},
     count: {},
     label: {},
@@ -85,6 +86,8 @@ export abstract class ChoiceItem extends LitElement {
   protected abstract get current(): boolean;
 
   private ownLabel = false;
+  /** The parent fires `navigate` on the item after its own choice (`navigateClick`). */
+  protected links = new LinkController(this);
 
   constructor() {
     super();
@@ -117,15 +120,20 @@ export abstract class ChoiceItem extends LitElement {
     return this.label;
   }
 
+  /** A subclass adds a mark between the label and the count here. */
+  protected renderMark(): unknown {
+    return nothing;
+  }
+
   render() {
     const current = this.current;
     const hasCount = this.count !== undefined && this.count !== null && this.count !== "";
     const cls = `item${current ? " current" : ""}${this.icon && !this.textContent?.trim() ? " icon-only" : ""}`;
     const inner = html`<slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
       <span class="label"><slot></slot></span>
-      <slot name="end">${hasCount ? html`<span class="count${current ? " selected" : ""}" part="count">${this.count}</span>` : nothing}</slot>`;
+      <slot name="end">${this.renderMark()}${hasCount ? html`<span class="count${current ? " selected" : ""}" part="count">${this.count}</span>` : nothing}</slot>`;
     if (this.href) {
-      return html`<a class=${cls} part="base" href=${ifDefined(this.disabled ? undefined : this.href)} target=${ifDefined(this.target)}
+      return html`<a class=${cls} part="base" href=${ifDefined(this.disabled ? undefined : this.links.href(this.href))} target=${ifDefined(this.target)}
         rel=${ifDefined(this.target === "_blank" ? "noopener noreferrer" : undefined)}
         role=${ifDefined(this.disabled ? "link" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
         aria-current=${ifDefined(current ? "page" : undefined)}

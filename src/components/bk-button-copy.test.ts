@@ -142,3 +142,44 @@ describe("bk-button-copy", () => {
     expect(write).not.toHaveBeenCalled();
   });
 });
+
+describe("bk-button-copy failing clipboard", () => {
+  function failClipboard() {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+  }
+
+  it("shows the danger error state, announces it and fires copyfailed with the error", async () => {
+    failClipboard();
+    const host = await mount(`<bk-button-copy value="x"></bk-button-copy>`);
+    const el = host.querySelector("bk-button-copy") as BkButtonCopy;
+    const seen: Error[] = [];
+    host.addEventListener("copyfailed", (e) => seen.push((e as CustomEvent<{ error: Error }>).detail.error));
+    expect(await el.copy()).toBe(false);
+    await el.updateComplete;
+    expect(seen).toHaveLength(1);
+    expect(seen[0].message).toBe("denied");
+    expect(el.failed).toBe(true);
+    expect(el.copied).toBe(false);
+    expect(inner(el).getAttribute("tone")).toBe("danger");
+    expect(inner(el).getAttribute("icon")).toBe("error");
+    expect(inner(el).getAttribute("label")).toBe("Cannot copy.");
+    expect(live(el)).toBe("Cannot copy.");
+  });
+
+  it("goes back to rest after two seconds and keeps the insecure-context fallback", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    const exec = vi.spyOn(document, "execCommand").mockReturnValue(true);
+    const host = await mount(`<bk-button-copy value="x"></bk-button-copy>`);
+    const el = host.querySelector("bk-button-copy") as BkButtonCopy;
+    expect(await el.copy()).toBe(true);
+    expect(exec).toHaveBeenCalledWith("copy");
+    exec.mockReturnValue(false);
+    vi.useFakeTimers();
+    expect(await el.copy()).toBe(false);
+    vi.advanceTimersByTime(2100);
+    await el.updateComplete;
+    expect(el.failed).toBe(false);
+    expect(inner(el).getAttribute("tone")).toBe("neutral");
+  });
+});

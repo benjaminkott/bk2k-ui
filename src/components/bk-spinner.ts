@@ -25,7 +25,7 @@ const PULSE = svg`<path class="track" d="M2 12h4l3-7 5 14 3-7h5"></path><path cl
  * @a11y With `label` the spinner is a `status` with that name. Without `label` it is decoration: say the state in text next to it.
  */
 export class BkSpinner extends LitElement {
-  static properties = { label: {}, size: { reflect: true }, variant: { reflect: true } };
+  static properties = { label: {}, size: { reflect: true }, variant: { reflect: true, useDefault: true } };
 
   /** Accessible status text, for example "Loading projects". */
   declare label: string;

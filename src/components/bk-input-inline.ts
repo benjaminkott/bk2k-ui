@@ -11,6 +11,7 @@ import { lightDom } from "../internal/server.js";
 import "../icons/set/check.js";
 import "../icons/set/close.js";
 import "../icons/set/edit.js";
+import "../icons/set/save.js";
 // end of icons
 
 export interface InputInlineSaveDetail {
@@ -101,7 +102,7 @@ export class BkInputInline extends LitElement {
     value: {},
     label: {},
     placeholder: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     disabledReason: { attribute: "disabled-reason" },
     required: { type: Boolean, reflect: true },
     editLabel: { attribute: "edit-label" },

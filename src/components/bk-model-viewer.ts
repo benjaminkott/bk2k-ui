@@ -1,0 +1,643 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import type * as Three from "three";
+import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { emitDetail } from "../internal/events.js";
+import { LoadingController } from "../internal/loading.js";
+import { resizeObserver } from "../internal/server.js";
+import { SlotController } from "../internal/slots.js";
+import { base, srOnly } from "../internal/styles.js";
+import { loadThree, type ThreeKit } from "../internal/three.js";
+import "./bk-button.js";
+import "./bk-icon.js";
+import "./bk-spinner.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+import "../icons/set/error.js";
+import "../icons/set/fit-screen.js";
+import "../icons/set/refresh.js";
+import "../icons/set/rotate-left.js";
+import "../icons/set/rotate-right.js";
+import "../icons/set/zoom-in.js";
+import "../icons/set/zoom-out.js";
+// end of icons
+
+/** The file formats of a model. */
+export type ModelType = "stl" | "3mf" | "obj";
+
+/** One model of the viewer. */
+export interface ModelViewerItem {
+  /** Address of the file: STL (binary or ASCII), 3MF or OBJ. */
+  src: string;
+  /** Name of the model: the status line and the accessible name of the view show it. */
+  label?: string;
+  /** File format, when the address does not end in `.stl`, `.3mf` or `.obj` (a blob or an API address). Default `stl`. */
+  type?: ModelType;
+  /** Colour of the part, any CSS colour (default the `color` of the viewer, else `--bk-model-viewer-part-color`). */
+  color?: string;
+}
+
+export interface ModelViewerChangeDetail {
+  /** Index of the model now shown. */
+  index: number;
+}
+
+type ViewState = "empty" | "loading" | "ready" | "error" | "unavailable";
+
+/** The angle of one key press or one turn button (15°). */
+const TURN = Math.PI / 12;
+/** The distance factor of one zoom step. */
+const ZOOM = 0.8;
+
+/** The file format of a model: its `type`, else the extension of its address, else STL. */
+function typeOf(item: ModelViewerItem): ModelType {
+  if (item.type) return item.type;
+  const path = item.src.split(/[?#]/)[0].toLowerCase();
+  return path.endsWith(".3mf") ? "3mf" : path.endsWith(".obj") ? "obj" : "stl";
+}
+
+let paint: CanvasRenderingContext2D | null | undefined;
+
+/**
+ * A computed colour as bytes. A computed colour can stay `oklch(…)` or `color(…)`, which three does
+ * not read: one painted pixel turns it into sRGB.
+ */
+function bytes(colour: string): [number, number, number, number] {
+  paint ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!paint) return [128, 128, 128, 255];
+  paint.clearRect(0, 0, 1, 1);
+  paint.fillStyle = "#000";
+  paint.fillStyle = colour;
+  paint.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+  return [r, g, b, a];
+}
+
+const hex = ([r, g, b]: number[]) => (r << 16) | (g << 8) | b;
+
+/** Frees the geometries and materials of an object of the scene. */
+function dispose(object: Three.Object3D | Three.BufferGeometry | undefined) {
+  if (!object) return;
+  if ("isBufferGeometry" in object) { object.dispose(); return; }
+  object.traverse((child) => {
+    const mesh = child as Three.Mesh;
+    mesh.geometry?.dispose();
+    for (const m of [mesh.material ?? []].flat()) m.dispose();
+  });
+}
+
+/**
+ * A 3D model on a print bed: an STL, 3MF or OBJ file, lit, on a grid, and the user turns and zooms
+ * it. One model or several, with an area for details beside it.
+ *
+ * ```html
+ * <bk-model-viewer src="/models/bracket.stl" label="Wall bracket"></bk-model-viewer>
+ * ```
+ *
+ * - three.js draws the model. It is an optional peer dependency: install `three` in the app. An app
+ *   with a bundler imports `@bk2k/ui/model-viewer-three.js` once. A page without a bundler maps
+ *   `three` and `three/addons/` in its import map. The viewer loads three only when it shows a model.
+ * - `src` is the address of a binary or ASCII STL file, a 3MF file or an OBJ file. The extension of
+ *   the address selects the format. `type` sets it for an address without one (a blob, an API).
+ * - The viewer stands the part on the bed: centred on the grid, its lowest point at z = 0. Z points
+ *   up. The camera looks at the part from the front right, from above.
+ * - Drag turns the part, the wheel or a pinch zooms, a drag with the right button moves it. The keys
+ *   and the buttons under the view do the same. The view moves on with a small inertia, and without
+ *   it when the user asks for reduced motion.
+ * - The colours come from the tokens: the background, the grid and the part. They follow the theme
+ *   at once. `color` (or `color` of an item) gives the part its own colour: the colour of a filament.
+ * - `items` holds several models. The previous and next buttons, and Page Up and Page Down, step
+ *   through them. The viewer fires `change` with the new `index`: the app keeps its address in sync.
+ *   The status line shows the position and the name: "2 of 9 · Wall bracket".
+ * - The `details` slot stands beside the view: the parameters or the description of the model.
+ *   Below `--bk-model-viewer-stack-below` (the width of the viewer) it stands under the view.
+ * - While a model loads, a quiet spinner shows after `--bk-loading-delay`. A model that cannot load
+ *   shows a message and a button that loads it again.
+ * - The viewer draws only when something changes. It frees the renderer, the geometries and the
+ *   materials when it leaves the page, and the old model when `src` changes.
+ *
+ * Content, not a container: the view has the sunken ground and round corners, no border or shadow.
+ *
+ * @slot details - Content beside the view (under it in a narrow viewer): the parameters, a description, a download.
+ * @csspart base - The layout of the view and the details.
+ * @csspart stage - The box of the view: the ground, the corners and the ratio.
+ * @csspart view - The focusable area that holds the canvas and takes the gestures and keys.
+ * @csspart bar - The row under the view: the status line and the buttons.
+ * @csspart status - The status line: the position and the name of the model.
+ * @csspart tools - The buttons that turn, zoom and reset the view.
+ * @csspart nav - The previous and next buttons (with more than one item).
+ * @csspart message - The message of a model that cannot load, with its retry button.
+ * @csspart details - The area of the `details` slot.
+ * @cssprop --bk-model-viewer-bg - Ground of the view, also the clear colour of the canvas (default --bk-layer-sunken-bg).
+ * @cssprop --bk-model-viewer-grid - Colour of the grid of the bed (default --bk-line).
+ * @cssprop --bk-model-viewer-part-color - Colour of the part when it has no `color` (default --bk-line-strong).
+ * @cssprop --bk-model-viewer-radius - Corner radius of the view (default --bk-radius-container, else --bk-radius-lg).
+ * @cssprop --bk-model-viewer-ratio - Aspect ratio of the view (default 4/3).
+ * @cssprop --bk-model-viewer-height - Height of the view instead of the ratio (default auto).
+ * @cssprop --bk-model-viewer-gap - Space between the view and the details (default --bk-space-components).
+ * @cssprop --bk-model-viewer-bar-gap - Space between the view and the row under it (default --bk-space-2).
+ * @cssprop --bk-model-viewer-tools-gap - Space between the buttons under the view (default --bk-space-1).
+ * @cssprop --bk-model-viewer-details-width - Width of the details beside the view (default 20rem).
+ * @cssprop --bk-model-viewer-stack-below - Below this width of the viewer, the details stand under the view (default 56rem).
+ * @cssprop --bk-model-viewer-status-fg - Colour of the status line (default --bk-text-muted).
+ * @cssprop --bk-model-viewer-message-fg - Colour of the message of a model that cannot load (default --bk-text-muted).
+ * @fires {CustomEvent<ModelViewerChangeDetail>} change - The user moved to another model; `event.detail.index` is the new index. Bubbles, composed.
+ * @tag bk-model-viewer
+ * @keyboard ←, → - Turn the part around the vertical axis.
+ * @keyboard ↑, ↓ - Tilt the view up or down.
+ * @keyboard Plus, Minus - Zoom in or out.
+ * @keyboard Home - Reset the view.
+ * @keyboard PageUp, PageDown - The previous or next model (with more than one item).
+ * @a11y The view is a focusable `application` with the name of the model and the role description "3D view". A hidden text lists its keys. The status line is a polite live region. Every gesture has a button and a key. The spinner is a status with a name; the message of a model that cannot load is an alert.
+ */
+export class BkModelViewer extends LitElement {
+  static properties = {
+    src: {},
+    type: {},
+    label: {},
+    color: {},
+    items: { attribute: false },
+    index: { type: Number },
+    prevLabel: { attribute: "prev-label" },
+    nextLabel: { attribute: "next-label" },
+    errorLabel: { attribute: "error-label" },
+    retryLabel: { attribute: "retry-label" },
+    state: { state: true },
+    stacked: { state: true },
+    attempt: { state: true },
+  };
+
+  /** Address of the model (STL, 3MF or OBJ). `items` replaces it. */
+  declare src: string;
+  /** File format, when the address has no extension: `stl` (default), `3mf` or `obj`. */
+  declare type: ModelType | undefined;
+  /** Name of the model: the status line and the accessible name of the view. */
+  declare label: string;
+  /** Colour of the part, any CSS colour (default `--bk-model-viewer-part-color`). */
+  declare color: string | undefined;
+  /** Several models; the viewer shows the one at `index`. */
+  declare items: ModelViewerItem[];
+  /** Index of the shown item. */
+  declare index: number;
+  /** Accessible name of the previous button (default from i18n). */
+  declare prevLabel: string;
+  /** Accessible name of the next button (default from i18n). */
+  declare nextLabel: string;
+  /** The message of a model that cannot load (default: i18n `modelError`). */
+  declare errorLabel: string;
+  /** The text of the retry button (default: i18n `pictureRetry`). */
+  declare retryLabel: string;
+  declare private state: ViewState;
+  /** The viewer is narrower than `--bk-model-viewer-stack-below`: the details stand under the view. */
+  declare private stacked: boolean;
+  /** Counts the retries: a new count loads the model again. */
+  declare private attempt: number;
+
+  private i18n = new LocalizeController(this);
+  private slots = new SlotController(this);
+  private loader = new LoadingController(this);
+  private resizer = resizeObserver(() => this.measure());
+
+  private kit?: ThreeKit;
+  private renderer?: Three.WebGLRenderer;
+  private scene?: Three.Scene;
+  private camera?: Three.PerspectiveCamera;
+  private controls?: OrbitControls;
+  private model?: Three.Object3D;
+  private grid?: Three.GridHelper;
+  private frame = 0;
+  /** Counts the loads: only the last one shows its model. */
+  private ticket = 0;
+  private abort?: AbortController;
+  /** The source of the model in the scene (or on its way). */
+  private shown = "";
+  private motion?: MediaQueryList;
+
+  constructor() {
+    super();
+    this.src = "";
+    this.label = "";
+    this.items = [];
+    this.index = 0;
+    this.prevLabel = "";
+    this.nextLabel = "";
+    this.errorLabel = "";
+    this.retryLabel = "";
+    this.state = "empty";
+    this.stacked = false;
+    this.attempt = 0;
+  }
+
+  static styles = [base, srOnly, css`
+    :host { display: block; min-inline-size: 0; }
+    .layout { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bk-model-viewer-gap, var(--bk-space-components)); align-items: start; }
+    .layout.side { grid-template-columns: minmax(0, 1fr) var(--bk-model-viewer-details-width, 20rem); }
+    .main { display: grid; gap: var(--bk-model-viewer-bar-gap, var(--bk-space-2)); min-inline-size: 0; }
+    .stage {
+      position: relative; overflow: hidden;
+      aspect-ratio: var(--bk-model-viewer-ratio, 4/3); block-size: var(--bk-model-viewer-height, auto);
+      border-radius: var(--bk-model-viewer-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+      background: var(--bk-model-viewer-bg, var(--bk-layer-sunken-bg));
+    }
+    .view { position: absolute; inset: 0; border-radius: inherit; touch-action: none; }
+    .view.ready { cursor: grab; }
+    .view.ready:active { cursor: grabbing; }
+    .view:focus { outline: none; }
+    .view:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
+    .view canvas { display: block; inline-size: 100%; block-size: 100%; }
+    .loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--bk-text-faint); }
+    .message {
+      position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--bk-space-2);
+      padding: var(--bk-space-4); text-align: center;
+      color: var(--bk-model-viewer-message-fg, var(--bk-text-muted)); font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body);
+    }
+    .message bk-icon { --bk-icon-size: var(--bk-icon-lg); }
+    /* Reads the colours of the scene. A change of a colour (the theme, a scope, the colour of the part)
+       runs a short transition, and its end tells the viewer to read them again. */
+    .probe {
+      position: absolute; inline-size: 0; block-size: 0; visibility: hidden; pointer-events: none;
+      color: var(--_bk-model-viewer-own-color, var(--bk-model-viewer-part-color, var(--bk-line-strong)));
+      background-color: var(--bk-model-viewer-bg, var(--bk-layer-sunken-bg));
+      border-block-start: var(--bk-border-width) solid var(--bk-model-viewer-grid, var(--bk-line));
+      transition: color 1ms, background-color 1ms, border-block-start-color 1ms;
+    }
+    .stack-probe { position: absolute; inline-size: var(--bk-model-viewer-stack-below, 56rem); block-size: 0; visibility: hidden; pointer-events: none; }
+    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--bk-space-2); }
+    .status {
+      min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body);
+      font-variant-numeric: tabular-nums; color: var(--bk-model-viewer-status-fg, var(--bk-text-muted));
+    }
+    .tools, .nav { display: flex; align-items: center; gap: var(--bk-model-viewer-tools-gap, var(--bk-space-1)); }
+    .end { display: flex; align-items: center; gap: var(--bk-space-2); }
+    .details { min-inline-size: 0; }
+    .details[hidden] { display: none; }
+    @media (forced-colors: active) { .stage { border: var(--bk-border-width) solid CanvasText; } }
+  `];
+
+  /** The model to show: the item at `index`, else the attributes of the element. */
+  private get current(): ModelViewerItem {
+    return this.items[this.index] ?? { src: this.src, label: this.label, type: this.type, color: this.color };
+  }
+
+  private get many() {
+    return this.items.length > 1;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    this.motion?.addEventListener("change", this.onMotion);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.motion?.removeEventListener("change", this.onMotion);
+    this.resizer.disconnect();
+    this.teardown();
+  }
+
+  protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has("items") || changed.has("index")) {
+      const n = this.items.length;
+      if (n && (this.index < 0 || this.index >= n)) this.index = Math.min(Math.max(0, this.index), n - 1);
+    }
+    this.loader.set(this.state === "loading");
+  }
+
+  protected firstUpdated() {
+    const root = this.renderRoot;
+    for (const sel of [".layout", ".stage", ".stack-probe"]) {
+      const el = root.querySelector(sel);
+      if (el) this.resizer.observe(el);
+    }
+  }
+
+  protected updated(changed: PropertyValues<this>) {
+    const item = this.current;
+    const key = item.src ? `${item.src}|${typeOf(item)}|${this.attempt}` : "";
+    if (key !== this.shown) void this.load(key);
+    else if (changed.has("color") || changed.has("items") || changed.has("index")) this.applyColours();
+  }
+
+  /** Measures the width of the viewer against the token of the breakpoint, and the size of the view. */
+  private measure() {
+    const layout = this.renderRoot.querySelector(".layout"), probe = this.renderRoot.querySelector(".stack-probe");
+    if (layout && probe) {
+      const stacked = layout.getBoundingClientRect().width < probe.getBoundingClientRect().width;
+      if (stacked !== this.stacked) this.stacked = stacked;
+    }
+    this.resize();
+  }
+
+  private resize() {
+    const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
+    if (!stage || !this.renderer || !this.camera) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.requestRender();
+  }
+
+  // ---- the scene ----
+
+  /** Builds the renderer, the camera, the lights and the controls once. False when the viewer left the page. */
+  private async ensureScene(): Promise<boolean> {
+    if (this.renderer) return true;
+    this.kit ??= await loadThree();
+    if (!this.isConnected) return false;
+    if (this.renderer) return true;
+    const view = this.renderRoot.querySelector<HTMLElement>(".view");
+    if (!view) return false;
+    const { THREE, OrbitControls } = this.kit;
+    // Without WebGL the constructor throws: the viewer says that it cannot show the model.
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.domElement.setAttribute("aria-hidden", "true");
+    view.append(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 5000);
+    camera.up.set(0, 0, 1);
+    // White light only: the colours of the scene come from the tokens.
+    scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(1, -1.4, 2);
+    const back = new THREE.DirectionalLight(0xffffff, 0.5);
+    back.position.set(-1, 1.2, 0.6);
+    scene.add(sun, back);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = !this.motion?.matches;
+    controls.addEventListener("change", this.requestRender);
+    Object.assign(this, { renderer, scene, camera, controls });
+    this.resize();
+    this.applyColours();
+    return true;
+  }
+
+  /** Loads the model of `key`. A later load replaces one that still runs. */
+  private async load(key: string) {
+    this.shown = key;
+    const ticket = ++this.ticket;
+    this.abort?.abort();
+    this.abort = undefined;
+    if (!key) {
+      this.clearModel();
+      this.state = "empty";
+      return;
+    }
+    if (!this.isConnected) return;
+    const item = this.current;
+    this.state = "loading";
+    try {
+      if (!(await this.ensureScene()) || ticket !== this.ticket) return;
+    } catch {
+      if (ticket === this.ticket) this.state = "unavailable";
+      return;
+    }
+    const abort = (this.abort = new AbortController());
+    try {
+      const response = await fetch(item.src, { signal: abort.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const object = await this.kit!.parse(typeOf(item), await response.arrayBuffer());
+      if (ticket !== this.ticket || !this.renderer) { dispose(object); return; }
+      this.show(object);
+      this.state = "ready";
+    } catch {
+      if (ticket === this.ticket && !abort.signal.aborted) {
+        this.clearModel();
+        this.state = "error";
+      }
+    }
+  }
+
+  /** Puts a parsed model on the bed, frames it and draws it. */
+  private show(object: Three.Object3D | Three.BufferGeometry) {
+    const { THREE } = this.kit!;
+    this.clearModel();
+    const material = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.02 });
+    let root: Three.Object3D;
+    if ("isBufferGeometry" in object) {
+      object.computeVertexNormals();
+      root = new THREE.Mesh(object, material);
+    } else {
+      root = object;
+      // One material in the colour of the part for every mesh of the file.
+      root.traverse((child) => {
+        const mesh = child as Three.Mesh;
+        if (!mesh.isMesh) return;
+        for (const m of [mesh.material].flat()) m.dispose();
+        if (!mesh.geometry.getAttribute("normal")) mesh.geometry.computeVertexNormals();
+        mesh.material = material;
+      });
+    }
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    // On the bed: centred on the grid, the lowest point at z = 0.
+    root.position.x -= centre.x;
+    root.position.y -= centre.y;
+    root.position.z -= box.min.z;
+    const span = Math.max(size.x, size.y, size.z) || 1;
+    // The bed: lines every 10 units (a millimetre grid of a printer), a little larger than the part.
+    const cells = Math.max(1, Math.ceil((span * 1.6) / 10));
+    const grid = new THREE.GridHelper(cells * 10, cells);
+    grid.rotation.x = Math.PI / 2;
+    Object.assign(grid.material, { vertexColors: false, transparent: true, depthWrite: false });
+    this.model = root;
+    this.grid = grid;
+    this.scene!.add(root, grid);
+    const camera = this.camera!, controls = this.controls!;
+    camera.near = span / 100;
+    camera.far = span * 100;
+    camera.updateProjectionMatrix();
+    controls.target.set(0, 0, size.z / 2);
+    camera.position.set(span * 1.5, -span * 2.1, size.z / 2 + span * 1.4);
+    controls.minDistance = span * 0.2;
+    controls.maxDistance = span * 20;
+    controls.update();
+    controls.saveState();
+    this.applyColours();
+    this.resize();
+  }
+
+  /** Reads the colours of the tokens through the probe and gives them to the scene. */
+  private applyColours = () => {
+    const probe = this.renderRoot.querySelector<HTMLElement>(".probe");
+    if (!probe || !this.renderer) return;
+    const cs = getComputedStyle(probe);
+    const bg = bytes(cs.backgroundColor), line = bytes(cs.borderBlockStartColor), part = bytes(cs.color);
+    this.renderer.setClearColor(hex(bg), bg[3] / 255);
+    if (this.grid) {
+      this.grid.material.color.setHex(hex(line));
+      this.grid.material.opacity = line[3] / 255;
+      this.grid.material.needsUpdate = true;
+    }
+    this.model?.traverse((child) => {
+      const mesh = child as Three.Mesh;
+      if (mesh.isMesh) (mesh.material as Three.MeshStandardMaterial).color.setHex(hex(part));
+    });
+    this.requestRender();
+  };
+
+  /** A colour of the probe has changed: the theme, a scope or the colour of the part. */
+  private onProbe = () => this.applyColours();
+
+  private requestRender = () => {
+    if (!this.frame && this.renderer) this.frame = requestAnimationFrame(this.draw);
+  };
+
+  /** Draws one frame. The controls ask for the next one while the view still moves (damping). */
+  private draw = () => {
+    this.frame = 0;
+    if (!this.renderer || !this.scene || !this.camera) return;
+    this.controls?.update();
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  private onMotion = () => {
+    if (this.controls) this.controls.enableDamping = !this.motion?.matches;
+  };
+
+  private clearModel() {
+    if (this.model) { this.scene?.remove(this.model); dispose(this.model); }
+    if (this.grid) { this.scene?.remove(this.grid); dispose(this.grid); }
+    this.model = undefined;
+    this.grid = undefined;
+    this.requestRender();
+  }
+
+  /** Frees everything that the viewer made: the model, the controls and the renderer with its context. */
+  private teardown() {
+    this.ticket++;
+    this.abort?.abort();
+    this.abort = undefined;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.clearModel();
+    this.controls?.removeEventListener("change", this.requestRender);
+    this.controls?.dispose();
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+      this.renderer.domElement.remove();
+    }
+    this.renderer = this.scene = this.camera = this.controls = undefined;
+    this.shown = "";
+    if (this.state === "loading") this.state = "empty";
+  }
+
+  // ---- the user ----
+
+  private turn(left: number, up: number) {
+    if (!this.controls || this.state !== "ready") return;
+    if (left) this.controls.rotateLeft(left);
+    if (up) this.controls.rotateUp(up);
+    this.requestRender();
+  }
+
+  private zoom(zoomIn: boolean) {
+    if (!this.controls || this.state !== "ready") return;
+    if (zoomIn) this.controls.dollyIn(ZOOM);
+    else this.controls.dollyOut(ZOOM);
+    this.requestRender();
+  }
+
+  /** The view of the start: the camera from the front right, from above. */
+  private resetView() {
+    if (!this.controls || this.state !== "ready") return;
+    this.controls.reset();
+    this.requestRender();
+  }
+
+  private go(i: number) {
+    const n = this.items.length;
+    if (n < 2) return;
+    const next = ((i % n) + n) % n;
+    if (next === this.index) return;
+    this.index = next;
+    emitDetail<ModelViewerChangeDetail>(this, "change", { index: next });
+  }
+
+  private retry() {
+    this.attempt++;
+  }
+
+  private onKey(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const keys: Record<string, () => void> = {
+      ArrowLeft: () => this.turn(TURN, 0), ArrowRight: () => this.turn(-TURN, 0),
+      ArrowUp: () => this.turn(0, TURN), ArrowDown: () => this.turn(0, -TURN),
+      "+": () => this.zoom(true), "=": () => this.zoom(true), "-": () => this.zoom(false), _: () => this.zoom(false),
+      Home: () => this.resetView(),
+      ...(this.many ? { PageUp: () => this.go(this.index - 1), PageDown: () => this.go(this.index + 1) } : {}),
+    };
+    const run = keys[e.key];
+    if (!run) return;
+    e.preventDefault();
+    run();
+  }
+
+  private status() {
+    const name = this.current.label || "";
+    if (!this.many) return name;
+    const position = { index: this.index + 1, total: this.items.length };
+    return name ? this.i18n.t("modelStatus", { ...position, name }) : this.i18n.t("modelCounter", position);
+  }
+
+  render() {
+    const item = this.current;
+    const ready = this.state === "ready";
+    const shows = this.state === "loading" || ready;
+    const details = this.slots.has("details");
+    const help = this.many ? `${this.i18n.t("modelViewerHelp")} ${this.i18n.t("modelViewerStepHelp")}` : this.i18n.t("modelViewerHelp");
+    const tool = (icon: string, label: string, run: () => void) =>
+      html`<bk-button variant="ghost" size="sm" icon=${icon} label=${label} ?disabled=${!ready} @click=${run}></bk-button>`;
+    return html`<div class="layout ${details && !this.stacked ? "side" : ""}" part="base">
+      <div class="main">
+        <div class="stage" part="stage">
+          <div class="view ${ready ? "ready" : ""}" part="view" role="application" tabindex=${shows ? "0" : "-1"} ?hidden=${!shows}
+            aria-roledescription=${this.i18n.t("modelViewer")} aria-label=${item.label || this.i18n.t("modelViewer")}
+            aria-describedby="view-keys" aria-busy=${this.state === "loading" ? "true" : "false"} @keydown=${this.onKey}></div>
+          ${this.loader.visible ? html`<div class="loading"><bk-spinner size="lg" label=${this.i18n.t("modelLoading")}></bk-spinner></div>` : nothing}
+          ${this.state === "error" ? html`<div class="message" part="message" role="alert">
+            <bk-icon name="error"></bk-icon>
+            <span>${this.errorLabel || this.i18n.t("modelError")}</span>
+            <bk-button size="sm" variant="outline" icon="refresh" @click=${this.retry}>${this.retryLabel || this.i18n.t("pictureRetry")}</bk-button>
+          </div>` : nothing}
+          ${this.state === "unavailable" ? html`<div class="message" part="message" role="alert">
+            <bk-icon name="error"></bk-icon><span>${this.i18n.t("modelUnavailable")}</span>
+          </div>` : nothing}
+          <span class="probe" aria-hidden="true" style=${styleMap({ "--_bk-model-viewer-own-color": item.color || undefined })} @transitionend=${this.onProbe}></span>
+          <span class="sr-only" id="view-keys">${help}</span>
+        </div>
+        <div class="bar" part="bar">
+          <span class="status" part="status" aria-live="polite" aria-atomic="true">${this.status()}</span>
+          <div class="end">
+            <div class="tools" part="tools">
+              ${tool("rotate-left", this.i18n.t("turnLeft"), () => this.turn(TURN, 0))}
+              ${tool("rotate-right", this.i18n.t("turnRight"), () => this.turn(-TURN, 0))}
+              ${tool("zoom-out", this.i18n.t("zoomOut"), () => this.zoom(false))}
+              ${tool("zoom-in", this.i18n.t("zoomIn"), () => this.zoom(true))}
+              ${tool("fit-screen", this.i18n.t("resetView"), () => this.resetView())}
+            </div>
+            ${this.many ? html`<div class="nav" part="nav">
+              <bk-button variant="ghost" size="sm" icon="chevron-left" label=${this.prevLabel || this.i18n.t("previousModel")} @click=${() => this.go(this.index - 1)}></bk-button>
+              <bk-button variant="ghost" size="sm" icon="chevron-right" label=${this.nextLabel || this.i18n.t("nextModel")} @click=${() => this.go(this.index + 1)}></bk-button>
+            </div>` : nothing}
+          </div>
+        </div>
+      </div>
+      <div class="details" part="details" ?hidden=${!details}><slot name="details"></slot></div>
+      <span class="stack-probe" aria-hidden="true"></span>
+    </div>`;
+  }
+}
+
+define("bk-model-viewer", BkModelViewer);
+
+declare global {
+  interface HTMLElementTagNameMap { "bk-model-viewer": BkModelViewer; }
+}

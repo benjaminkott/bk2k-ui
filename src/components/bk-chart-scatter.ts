@@ -12,6 +12,9 @@ import {
   type ChartRow, type TableModel,
 } from "../charts/frame.js";
 import "./bk-chart-legend.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/grid.js";
+// end of icons
 
 adoptChartTokens();
 

@@ -1,42 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { copyText, copyTextOrThrow } from "../clipboard.js";
 
-/**
- * Writes `text` to the clipboard. Uses the async Clipboard API; where it is missing or refused
- * (an insecure context, an old browser), it falls back to a hidden `<textarea>` and
- * `document.execCommand("copy")`. Resolves `true` when it copied the text.
- */
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Refused (no permission, no focus): try the fallback.
-  }
-  return copyWithSelection(text);
-}
-
-function copyWithSelection(text: string) {
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  area.style.pointerEvents = "none";
-  const active = document.activeElement as HTMLElement | null;
-  document.body.append(area);
-  area.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  }
-  area.remove();
-  active?.focus?.({ preventScroll: true });
-  return ok;
-}
+export { copyText, copyTextOrThrow };
 
 /**
  * The "copied" state of a copy control: `copy(text)` writes to the clipboard and sets `copied`
@@ -50,30 +15,46 @@ export class CopyController implements ReactiveController {
   private timer?: ReturnType<typeof setTimeout>;
   /** True for a short time after a successful copy. */
   copied = false;
+  /** True for a short time after a failed copy. */
+  failed = false;
+  /** The error of the last failed copy. */
+  error: Error | undefined;
+  /** Called after a failed copy, with the error. */
+  onFail?: (error: Error) => void;
   duration: number;
 
-  constructor(host: ReactiveControllerHost, duration = 2000) {
+  constructor(host: ReactiveControllerHost, duration = 2000, onFail?: (error: Error) => void) {
     this.host = host;
     this.duration = duration;
+    this.onFail = onFail;
     host.addController(this);
   }
 
-  /** Copies `text`; resolves `true` on success. A failed copy leaves `copied` unchanged. */
+  /** Copies `text`; resolves `true` on success. A failed copy sets `failed` and `error`, and calls `onFail`. */
   async copy(text: string) {
-    const ok = await copyText(text);
-    if (!ok) return false;
-    this.copied = true;
+    let error: Error | undefined;
+    try {
+      await copyTextOrThrow(text);
+    } catch (e) {
+      error = e instanceof Error ? e : new Error(String(e));
+    }
     clearTimeout(this.timer);
+    this.copied = !error;
+    this.failed = !!error;
+    this.error = error;
     this.timer = setTimeout(() => {
       this.copied = false;
+      this.failed = false;
       this.host.requestUpdate();
     }, this.duration);
     this.host.requestUpdate();
-    return true;
+    if (error) this.onFail?.(error);
+    return !error;
   }
 
   hostDisconnected() {
     clearTimeout(this.timer);
     this.copied = false;
+    this.failed = false;
   }
 }

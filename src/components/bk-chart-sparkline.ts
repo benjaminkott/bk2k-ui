@@ -39,7 +39,7 @@ const parseValues = (v: string | null) => (v ?? "").split(/[\s,;]+/).filter(Bool
 export class BkChartSparkline extends LitElement {
   static properties = {
     values: { converter: { fromAttribute: parseValues, toAttribute: (v: number[]) => v.join(" ") } },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     label: {},
     decorative: { type: Boolean, reflect: true },
     valueFormat: { attribute: "value-format", type: Object },

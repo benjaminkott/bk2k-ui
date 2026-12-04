@@ -160,3 +160,20 @@ describe("bk-code translation", () => {
     expect(el.shadowRoot!.querySelector("pre")!.getAttribute("translate")).toBe("no");
   });
 });
+
+describe("bk-code failing clipboard", () => {
+  it("shows an error state, announces it and fires copyfailed", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    vi.spyOn(document, "execCommand").mockReturnValue(false);
+    const el = await mount<BkCode>(`<bk-code copyable>npm install</bk-code>`);
+    const seen: Error[] = [];
+    el.addEventListener("copyfailed", (e) => seen.push((e as CustomEvent<{ error: Error }>).detail.error));
+    await el.copy();
+    await el.updateComplete;
+    const button = el.shadowRoot!.querySelector("[part=copy]")!;
+    expect(seen.map((e) => e.message)).toEqual(["denied"]);
+    expect(button.getAttribute("tone")).toBe("danger");
+    expect(button.getAttribute("label")).toBe("Cannot copy.");
+    expect(el.shadowRoot!.querySelector("[aria-live]")!.textContent).toBe("Cannot copy.");
+  });
+});

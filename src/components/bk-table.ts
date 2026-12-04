@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, render, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { define } from "../internal/define.js";
 import { announce } from "../internal/announcer.js";
 import { emitDetail, emitToggle } from "../internal/events.js";
@@ -37,6 +37,7 @@ import "../icons/set/arrow-up.js";
 import "../icons/set/chevron-right.js";
 import "../icons/set/drag-indicator.js";
 import "../icons/set/filter.js";
+import "../icons/set/grid.js";
 import "../icons/set/keyboard.js";
 import "../icons/set/more-vert.js";
 import "../icons/set/refresh.js";
@@ -88,6 +89,8 @@ const PAGE_ROWS = 10;
 const GENERATED = "[data-bk-select], [data-bk-handle]";
 /** Elements in a cell that take focus (cell navigation makes them part of the grid). */
 const WIDGETS = "button, a[href], input, select, textarea, bk-checkbox, bk-button, bk-switch, bk-link, bk-select, .bk-table-resize, [tabindex]:not(td, th, tr)";
+/** Controls in a row with a row link (`a[data-row-link]`) that keep their own click: they stay on top of its hit area. */
+const ROW_ACTIONS = "button, a[href], input, select, textarea, label, summary, [contenteditable], [role='button'], [tabindex]:not(td, th, tr), [data-row-action], bk-button, bk-button-copy, bk-button-share, bk-checkbox, bk-switch, bk-link, bk-select, bk-menu, bk-input-inline, bk-input-rating";
 /** Rows of the own table that hold data or headers (not the rows the element adds). */
 const OWN_ROWS = ":scope > table > :is(thead, tbody:not([data-bk-state]), tfoot) > tr:not([data-bk-spacer])";
 
@@ -143,7 +146,16 @@ const tableStyles = css`
     bk-table:not([variant="striped"]) > table > tbody > tr:has(+ tr:is([data-selected], [aria-selected="true"], [data-group])) > :is(th, td) {
       border-block-end-color: transparent;
     }
+    /* Row links: the hit area of the link covers the row; the controls of the row stay on top of it. The row is a
+       stacking context, so its controls never paint over a sticky header. */
+    bk-table > table > tbody > tr:has(a[data-row-link][href]) { position: relative; z-index: 0; cursor: pointer; }
+    bk-table > table > tbody > tr > * a[data-row-link][href] { color: var(--bk-table-row-link-fg, inherit); font-weight: var(--bk-table-row-link-weight, inherit); text-decoration: none; }
+    bk-table > table > tbody > tr > * a[data-row-link][href]::after { content: ""; position: absolute; inset: 0; }
+    bk-table > table > tbody > tr:has(a[data-row-link][href]) :is(${unsafeCSS(ROW_ACTIONS)}):not([data-row-link]) { position: relative; z-index: 1; }
+    bk-table > table > tbody > tr > * a[data-row-link][href]:focus { outline: none; }
+    bk-table > table > tbody > tr > * a[data-row-link][href]:focus-visible::after { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     @media (hover: hover) {
+      bk-table > table > tbody > tr:hover > * a[data-row-link][href] { text-decoration: underline; }
       /* An overlay, so the hover shows on stripes and selected rows too. */
       bk-table[hover-rows] > table > tbody > tr:hover > :is(th, td) {
         background-image: linear-gradient(var(--bk-table-row-hover, var(--bk-hover)), var(--bk-table-row-hover, var(--bk-hover)));
@@ -376,6 +388,17 @@ const tableStyles = css`
  * - `flush` removes the edge padding of the first and last cell, so the text lines up with a heading above (a card). Tints still span the full row.
  * - `hover-rows` shows the row under the pointer (for rows that open or select something).
  *
+ * **Row links.** A link with `data-row-link` in a cell makes its whole row a link (the stretched-link pattern). Its hit
+ * area covers the row, so a click, a middle click and Ctrl or ⌘ + click anywhere in the row reach the real `<a>`.
+ * Buttons, other links and form controls in the row stay on top and keep their own click. Give another control of the
+ * row `data-row-action` to keep it on top too. The keyboard reaches the row
+ * through the link (one tab stop per row), and its focus ring goes around the row. The text of the link names the row:
+ * put the link on the name (the title of the row), not on "Open". Add `hover-rows` to show the row under the pointer.
+ *
+ * ```html
+ * <tr><td><a data-row-link href="/models/42">Desk organiser</a></td><td>Draft</td><td><bk-button-copy …></bk-button-copy></td></tr>
+ * ```
+ *
  * The app owns the data: the element never sorts, filters, moves or edits rows itself. It fires an
  * event (`sort`, `filter`, `reorder`, `edit`), and the app changes its data and renders the rows again.
  *
@@ -544,6 +567,8 @@ const tableStyles = css`
  * @cssprop --bk-table-stripe - Background of every other row in `striped` (default --bk-hover).
  * @cssprop --bk-table-selected - Background of selected rows (default --bk-selected).
  * @cssprop --bk-table-row-hover - Overlay of the row under the pointer with `hover-rows` (default --bk-hover).
+ * @cssprop --bk-table-row-link-fg - Colour of a row link, `a[data-row-link]` (default: the colour of the cell).
+ * @cssprop --bk-table-row-link-weight - Weight of a row link (default: the weight of the cell).
  * @cssprop --bk-table-sort-gap - Space between a sort label and its icon (default --bk-space-1).
  * @cssprop --bk-table-sort-pad - Inline padding of a sort button, given back by a negative margin (default --bk-space-1).
  * @cssprop --bk-table-sort-radius - Corner radius of a sort button (default --bk-radius-xs).
@@ -617,14 +642,14 @@ const tableStyles = css`
  */
 export class BkTable extends LitElement {
   static properties = {
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     stickyHeader: { type: Boolean, reflect: true, attribute: "sticky-header" },
     stickyFooter: { type: Boolean, reflect: true, attribute: "sticky-footer" },
     hoverRows: { type: Boolean, reflect: true, attribute: "hover-rows" },
     flush: { type: Boolean, reflect: true },
     sortable: { type: Boolean, reflect: true },
     sortKey: { reflect: true, attribute: "sort-key" },
-    sortDir: { reflect: true, attribute: "sort-dir" },
+    sortDir: { reflect: true, useDefault: true, attribute: "sort-dir" },
     selection: { reflect: true },
     navigation: { reflect: true },
     columnMenu: { type: Boolean, reflect: true, attribute: "column-menu" },
@@ -765,6 +790,8 @@ export class BkTable extends LitElement {
     this.resizable = false;
     this.empty = false;
     this.addEventListener("click", this.onClick);
+    this.addEventListener("click", this.onRowLink);
+    this.addEventListener("auxclick", this.onRowLink);
     this.addEventListener("dblclick", this.onDoubleClick);
     // Shift+click, and Shift+Space on a checkbox (a key press gives its click no shiftKey), choose a range.
     this.addEventListener("click", (e) => { this.shift = e.shiftKey || this.shiftDown; setTimeout(() => (this.shift = false)); }, true);
@@ -1036,6 +1063,28 @@ export class BkTable extends LitElement {
     this.sortDir = dir;
     announce(this.i18n.t(dir === "desc" ? "tableSortedDescending" : "tableSortedAscending", { column: this.text(th) || key }));
   }
+
+  /**
+   * A click in a row with a row link that misses the hit area of the link (a pinned cell paints over it): the element
+   * gives the click to the link, with the same button and modifier keys. A click on a control of the row stays there.
+   */
+  private onRowLink = (e: MouseEvent) => {
+    if (e.defaultPrevented || (e.type === "auxclick" && e.button !== 1)) return;
+    const path = e.composedPath();
+    const row = path.find((n): n is HTMLTableRowElement => n instanceof HTMLTableRowElement);
+    if (!row || row.parentElement?.localName !== "tbody" || row.closest("bk-table") !== this) return;
+    const link = row.querySelector<HTMLAnchorElement>("a[data-row-link][href]");
+    if (!link || link.closest("tr") !== row) return;
+    for (const n of path) {
+      if (n === row) break;
+      if (n === link || (n instanceof Element && n.matches(ROW_ACTIONS))) return;
+    }
+    if (getSelection()?.toString()) return;
+    link.dispatchEvent(new MouseEvent(e.type, {
+      bubbles: true, cancelable: true, composed: true, view: window, detail: e.detail, button: e.button, buttons: e.buttons,
+      clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey,
+    }));
+  };
 
   private onClick = (e: MouseEvent) => {
     const target = e.target as Element | null;

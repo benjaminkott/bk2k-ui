@@ -73,8 +73,8 @@ export class BkMeter extends LitElement {
     label: {},
     showValue: { type: Boolean, attribute: "show-value" },
     valueText: { attribute: "value-text" },
-    size: { reflect: true },
-    variant: { reflect: true },
+    size: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
   };
 
   /** The measured value, clamped to the range. */

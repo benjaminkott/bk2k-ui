@@ -13,6 +13,7 @@ import { mutationObserver } from "../internal/server.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
+import "../icons/set/grid.js";
 // end of icons
 
 export interface CalendarWeekSelectDetail {

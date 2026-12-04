@@ -84,7 +84,7 @@ interface Column {
 export class BkChartBridge extends LitElement {
   static properties = {
     data: { attribute: false },
-    variant: { reflect: true },
+    variant: { reflect: true, useDefault: true },
     heading: {},
     level: { type: Number },
     description: {},

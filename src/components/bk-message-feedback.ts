@@ -53,7 +53,7 @@ export type MessageFeedbackValue = "up" | "down" | "";
  */
 export class BkMessageFeedback extends LitElement {
   static properties = {
-    value: { reflect: true },
+    value: { reflect: true, useDefault: true },
     label: {},
     goodLabel: { attribute: "good-label" },
     badLabel: { attribute: "bad-label" },

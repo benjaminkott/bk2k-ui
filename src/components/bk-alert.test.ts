@@ -22,6 +22,17 @@ describe("bk-alert", () => {
     expect(box(soft).backgroundColor).toBe("rgb(4, 5, 6)");
   });
 
+  it("inline: no box, no padding, the text in the tone", async () => {
+    const el = await mount(`<bk-alert tone="success" variant="inline" style="--bk-success-text: rgb(1, 2, 3)">Saved.</bk-alert>`);
+    const b = box(el);
+    expect(b.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(b.borderTopWidth).toBe("0px");
+    expect(b.paddingTop).toBe("0px");
+    expect(b.paddingInlineStart).toBe("0px");
+    expect(b.color).toBe("rgb(1, 2, 3)");
+    expect(getComputedStyle(el).display).toBe("inline-block");
+  });
+
   it("the component tokens win over the variant", async () => {
     const el = await mount(`<bk-alert tone="warning" variant="soft" style="--bk-alert-bg: rgb(7, 8, 9)">x</bk-alert>`);
     expect(box(el).backgroundColor).toBe("rgb(7, 8, 9)");
@@ -36,6 +47,15 @@ describe("bk-alert live", () => {
     expect(el.hasAttribute("role")).toBe(false);
     el.textContent = "Still failing.";
     await vi.waitFor(() => expect(region().textContent).toContain("Still failing."));
+  });
+
+  it("an empty live status says nothing, then announces the text that the app sets", async () => {
+    const el = await mount(`<bk-alert live variant="inline" tone="success"></bk-alert>`);
+    const region = () => document.querySelector("[data-bk-announcer='']");
+    await new Promise((r) => setTimeout(r, 150));
+    expect(region()?.textContent ?? "").not.toMatch(/^Success$/);
+    el.textContent = "Saved.";
+    await vi.waitFor(() => expect(region()!.textContent).toContain("Saved."));
   });
 
   it("a danger alert announces assertively", async () => {

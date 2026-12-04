@@ -127,3 +127,73 @@ describe("bk-chip-group", () => {
     expect(new FormData(host.querySelector("form")!).get("s")).toBe("l");
   });
 });
+
+describe("bk-chip-group max", () => {
+  const seven = (attrs: string) => `<bk-chip-group label="Tags" ${attrs}>${["a", "b", "c", "d", "e", "f", "g"].map((t) => `<bk-chip>${t}</bk-chip>`).join("")}</bk-chip-group>`;
+  const visible = (host: Element) => chips(host).filter((c) => getComputedStyle(c).display !== "none").length;
+  const more = (group: Element) => group.shadowRoot!.querySelector<HTMLElement>("bk-button.more");
+  const expandedOf = (group: Element) => more(group)!.shadowRoot!.querySelector("button")!.getAttribute("aria-expanded");
+  const text = (group: Element) => (more(group)!.textContent ?? "").trim();
+
+  it("shows the first max chips and a +N more button that expands and collapses", async () => {
+    const host = await mount(seven(`max="3"`));
+    const group = host.querySelector<BkChipGroup>("bk-chip-group")!;
+    expect(visible(host)).toBe(3);
+    expect(text(group)).toBe("+4 more");
+    expect(expandedOf(group)).toBe("false");
+    more(group)!.focus();
+    more(group)!.click();
+    await settle();
+    await group.updateComplete;
+    expect(visible(host)).toBe(7);
+    expect(text(group)).toBe("Show less");
+    expect(expandedOf(group)).toBe("true");
+    expect(group.shadowRoot!.activeElement).toBe(more(group));
+    more(group)!.click();
+    await settle();
+    await group.updateComplete;
+    expect(visible(host)).toBe(3);
+    expect(text(group)).toBe("+4 more");
+  });
+
+  it("never hides a single chip: max + 1 chips show all, without a button", async () => {
+    const host = await mount(`<bk-chip-group label="Tags" max="3"><bk-chip>a</bk-chip><bk-chip>b</bk-chip><bk-chip>c</bk-chip><bk-chip>d</bk-chip></bk-chip-group>`);
+    const group = host.querySelector<BkChipGroup>("bk-chip-group")!;
+    expect(visible(host)).toBe(4);
+    expect(more(group)).toBeNull();
+    const extra = document.createElement("bk-chip");
+    extra.textContent = "e";
+    group.append(extra);
+    await settle();
+    await group.updateComplete;
+    expect(visible(host)).toBe(3);
+    expect(text(group)).toBe("+2 more");
+  });
+
+  it("without max it shows all chips and no button", async () => {
+    const host = await mount(seven(""));
+    expect(visible(host)).toBe(7);
+    expect(more(host.querySelector("bk-chip-group")!)).toBeNull();
+  });
+
+  it("arrow keys skip hidden chips; Tab reaches the button", async () => {
+    const host = await mount(`<bk-chip-group label="Tags" max="2" selection="multiple">${["a", "b", "c", "d"].map((t) => `<bk-chip>${t}</bk-chip>`).join("")}</bk-chip-group>`);
+    const group = host.querySelector<BkChipGroup>("bk-chip-group")!;
+    const [a, b] = chips(host);
+    a.focus();
+    await userEvent.keyboard("{End}");
+    expect(document.activeElement).toBe(b);
+    await userEvent.tab();
+    expect(group.shadowRoot!.activeElement).toBe(more(group));
+  });
+
+  it("speaks German", async () => {
+    const host = await mount(seven(`max="3" lang="de"`));
+    const group = host.querySelector<BkChipGroup>("bk-chip-group")!;
+    expect(text(group)).toBe("+4 weitere");
+    more(group)!.click();
+    await settle();
+    await group.updateComplete;
+    expect(text(group)).toBe("Weniger anzeigen");
+  });
+});

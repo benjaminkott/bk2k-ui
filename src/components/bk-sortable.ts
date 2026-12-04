@@ -7,6 +7,7 @@ import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from 
 import { adoptLightStyles } from "../internal/light-styles.js";
 import { base, srOnly } from "../internal/styles.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/grid.js";
 import "../icons/set/keyboard.js";
 // end of icons
 
@@ -175,9 +176,9 @@ const itemStyles = css`
  */
 export class BkSortable extends LitElement {
   static properties = {
-    orientation: { reflect: true },
-    group: { reflect: true },
-    handle: { reflect: true },
+    orientation: { reflect: true, useDefault: true },
+    group: { reflect: true, useDefault: true },
+    handle: { reflect: true, useDefault: true },
     label: {},
     uncontrolled: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
@@ -206,11 +207,14 @@ export class BkSortable extends LitElement {
   private pending: Pending | null = null;
   private restoreFocus = 0;
 
+  /** The default of `handle`. A subclass overrides it: Lit keeps the first value as the default and does not reflect it. */
+  protected get defaultHandle(): string { return ""; }
+
   constructor() {
     super();
     this.orientation = "vertical";
     this.group = "";
-    this.handle = "";
+    this.handle = this.defaultHandle;
     this.label = "";
     this.uncontrolled = false;
     this.disabled = false;

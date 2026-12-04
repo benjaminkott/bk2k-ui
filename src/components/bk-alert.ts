@@ -29,6 +29,10 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * stand out from the content around it (an error in a conversation). The default box is the raised
  * layer; there the tone shows in the icon.
  *
+ * `variant="inline"` draws no box: the icon and the text in the tone, in the line of the content. It is the short status
+ * next to a button after an action ("Saved.", "Cannot save."). Add `live` when the app sets the text at runtime: the
+ * alert then announces it. For a result that must not move the layout, use `toast()`.
+ *
  * `banner` makes a strip across the page without corners and side borders: an announcement in the `banner`
  * slot of `<bk-shell-app>`, above the header. With `dismissible` and `persist-key` a dismissed announcement
  * stays hidden on the next pages and visits. Use a new key for a new announcement.
@@ -54,12 +58,12 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  * @csspart message - The message.
  * @csspart close - The dismiss button.
  * @cssprop --bk-alert-radius - Corner radius (default --bk-radius-lg; banner: 0).
- * @cssprop --bk-alert-padding - Inner padding (default --bk-space-3 --bk-space-4).
- * @cssprop --bk-alert-gap - Gap between icon, content and close button (default --bk-space-3).
+ * @cssprop --bk-alert-padding - Inner padding (default --bk-space-3 --bk-space-4; inline: 0).
+ * @cssprop --bk-alert-gap - Gap between icon, content and close button (default --bk-space-3; inline: --bk-space-1-5).
  * @cssprop --bk-alert-content-gap - Gap between heading, message and actions (default --bk-space-1).
- * @cssprop --bk-alert-bg - Background (default --bk-layer-raised-bg; the tone shows in the icon; soft: --bk-{tone}-soft).
+ * @cssprop --bk-alert-bg - Background (default --bk-layer-raised-bg; the tone shows in the icon; soft: --bk-{tone}-soft; inline: none).
  * @cssprop --bk-alert-border - Border colour (default --bk-layer-border; soft: the tone's text colour at 30%).
- * @cssprop --bk-alert-fg - Text colour (default --bk-text).
+ * @cssprop --bk-alert-fg - Text colour (default --bk-text; inline: --bk-{tone}-text).
  * @cssprop --bk-alert-icon-color - Icon colour (default --bk-{tone}-text).
  * @fires {Event} close - After it was dismissed (the element hides itself). Does not bubble. Cancelable via `cancel`.
  * @fires {Event} cancel - Before dismissing; cancelable to keep it. Does not bubble.
@@ -67,8 +71,8 @@ const TONE_KEYS = { neutral: "alertInfo", accent: "alertInfo", info: "alertInfo"
  */
 export class BkAlert extends LitElement {
   static properties = {
-    tone: { reflect: true },
-    variant: { reflect: true },
+    tone: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
     heading: {},
     level: { type: Number },
     icon: {},
@@ -81,8 +85,8 @@ export class BkAlert extends LitElement {
 
   /** `info` (default), `success`, `warning`, `danger`, `attention`, `neutral`, `accent`. */
   declare tone: AlertTone;
-  /** `plain` (default): the raised layer, the tone in the icon. `soft`: the box tinted in the tone. */
-  declare variant: "plain" | "soft";
+  /** `plain` (default): the raised layer, the tone in the icon. `soft`: the box tinted in the tone. `inline`: no box, the icon and the text in the tone. */
+  declare variant: "plain" | "soft" | "inline";
   /** Heading text; use the `heading` slot for rich markup. */
   declare heading: string;
   /** Exposes `heading` as a heading of this level (1-6). Unset (default): plain bold text. */
@@ -136,12 +140,18 @@ export class BkAlert extends LitElement {
       background: var(--bk-alert-bg, var(--_bk-message-tone-soft));
       border-color: var(--bk-alert-border, color-mix(in oklab, var(--_bk-message-tone-text) 30%, transparent));
     }
+    /* A status in the line: no box, the text in the tone. The tokens of the box still apply. */
+    :host([variant="inline"]) { display: inline-block; vertical-align: top; --_bk-msg-gap: var(--bk-alert-gap, var(--bk-space-1-5)); }
+    :host([variant="inline"]) .box {
+      padding: var(--bk-alert-padding, 0); background: var(--bk-alert-bg, none); border: 0; border-radius: 0;
+      color: var(--bk-alert-fg, var(--_bk-message-tone-text));
+    }
     :host([banner]) .box { border-radius: var(--bk-alert-radius, 0); border-inline: 0; }
     :host(:focus) { outline: none; }
     :host(:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     .actions { margin-top: var(--bk-space-1); }
     .close { margin: calc(-1 * var(--bk-space-1)) calc(-1 * var(--bk-space-1-5)) calc(-1 * var(--bk-space-1)) 0; }
-    @media (forced-colors: active) { .box { border: var(--bk-border-width) solid CanvasText; } }
+    @media (forced-colors: active) { :host(:not([variant="inline"])) .box { border: var(--bk-border-width) solid CanvasText; } }
   `];
 
   private mutations?: MutationObserver;
@@ -166,7 +176,10 @@ export class BkAlert extends LitElement {
     clearTimeout(this.announceTimer);
     this.announceTimer = window.setTimeout(() => {
       const body = (this.querySelector("[slot=heading]")?.textContent ?? "") + " " + [...this.childNodes].filter((n) => !(n instanceof Element && n.slot)).map((n) => n.textContent).join(" ");
-      const text = [this.i18n.t(TONE_KEYS[this.tone]), this.heading, body.replace(/\s+/g, " ").trim()].filter(Boolean).join(": ");
+      const parts = [this.heading, body.replace(/\s+/g, " ").trim()].filter(Boolean);
+      // An empty alert (a status that the app fills later) says nothing.
+      const text = parts.length ? [this.i18n.t(TONE_KEYS[this.tone]), ...parts].join(": ") : "";
+      if (!text) this.lastText = "";
       if (text === this.lastText) return;
       this.lastText = text;
       announce(text, { assertive: this.tone === "danger" });

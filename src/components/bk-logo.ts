@@ -47,7 +47,7 @@ export class BkLogo extends LitElement {
   static properties = {
     name: {},
     src: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     decorative: { type: Boolean },
     state: { state: true },
   };

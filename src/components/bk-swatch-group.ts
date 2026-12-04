@@ -55,8 +55,8 @@ export class BkSwatchGroup extends FormControl {
     colors: { attribute: false },
     label: {},
     hint: {},
-    size: { reflect: true },
-    shape: { reflect: true },
+    size: { reflect: true, useDefault: true },
+    shape: { reflect: true, useDefault: true },
     clearable: { type: Boolean, reflect: true },
     noneLabel: { attribute: "none-label" },
   };

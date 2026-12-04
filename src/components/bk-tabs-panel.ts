@@ -16,7 +16,7 @@ import { base } from "../internal/styles.js";
  */
 export class BkTabsPanel extends LitElement {
   static properties = {
-    value: { reflect: true },
+    value: { reflect: true, useDefault: true },
   };
 
   /** Value of the `<bk-tabs-item>` that shows this panel. */

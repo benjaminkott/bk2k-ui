@@ -115,8 +115,8 @@ interface Seg { i: number; x: number; w: number; share: number; part: ChartStack
 export class BkChartStackedBar extends LitElement {
   static properties = {
     data: { attribute: false },
-    variant: { reflect: true },
-    show: { reflect: true },
+    variant: { reflect: true, useDefault: true },
+    show: { reflect: true, useDefault: true },
     heading: {},
     level: { type: Number },
     description: {},

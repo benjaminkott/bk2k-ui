@@ -61,9 +61,9 @@ export class BkAvatar extends LitElement {
   static properties = {
     name: {},
     src: {},
-    size: { reflect: true },
+    size: { reflect: true, useDefault: true },
     hue: { reflect: true },
-    shape: { reflect: true },
+    shape: { reflect: true, useDefault: true },
     status: { reflect: true },
     active: { type: Boolean, reflect: true },
     decorative: { type: Boolean },

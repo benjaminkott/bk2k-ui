@@ -14,7 +14,7 @@ const meta = {
       description: {
         component: `The site of a furniture workshop that does not exist: a home page, the shop with a catalogue and a product page,
 the story of the company, the team, open positions, a journal and a contact page. Every page is a flat \`bk-shell-app\` with a top
-navigation ("Shop" is a mega menu) and a sequence of \`bk-page-hero\` and \`bk-page-section\` bands; the footer is sections too.
+navigation ("Shop" is a mega menu) and a sequence of \`bk-page-hero\` and \`bk-page-section\` bands; the footer is a \`bk-page-footer\`.
 The look is a few knobs on the root of the example (\`look\` in \`src/stories/examples/thimbleoak/frame.ts\`): warm paper, a clay
 accent, serif headings, near-square corners, flat surfaces and more space.`,
       },

@@ -292,9 +292,9 @@ describe("bk-input-file", () => {
     expect(el.shadowRoot!.querySelector<HTMLButtonElement>("button.browse")!.disabled).toBe(true);
   });
 
-  it("size sets padding, text and icon size of the zone (md by default, reflected)", async () => {
+  it("size sets padding, text and icon size of the zone (md by default, reflected when set)", async () => {
     const el = (await mount(`<bk-input-file></bk-input-file>`)) as BkInputFile;
-    expect(el.getAttribute("size")).toBe("md");
+    expect([el.size, el.hasAttribute("size")]).toEqual(["md", false]);
     const zone = el.shadowRoot!.querySelector<HTMLElement>(".zone")!;
     const icon = el.shadowRoot!.querySelector<HTMLElement>(".zone bk-icon")!;
     const measure = () => ({ pad: parseFloat(getComputedStyle(zone).paddingTop), font: parseFloat(getComputedStyle(zone).fontSize), icon: icon.getBoundingClientRect().width });

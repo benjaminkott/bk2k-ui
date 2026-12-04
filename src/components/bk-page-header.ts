@@ -48,7 +48,7 @@ export class BkPageHeader extends LitElement {
     heading: {},
     description: {},
     eyebrow: {},
-    level: { type: Number, reflect: true },
+    level: { type: Number, reflect: true, useDefault: true },
     divider: { type: Boolean, reflect: true },
     snap: { type: Boolean, reflect: true },
     collapsed: { type: Boolean, reflect: true },

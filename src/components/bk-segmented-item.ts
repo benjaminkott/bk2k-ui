@@ -4,6 +4,8 @@ import { ChoiceItem, choiceItemStyles } from "../internal/choice-item.js";
 import { collapseRules, visuallyHidden } from "../internal/styles.js";
 import "./bk-icon.js";
 
+export type { NavigateDetail } from "../internal/link.js";
+
 /**
  * One option of a `<bk-segmented>`. Only meaningful as a direct child of `<bk-segmented>`, which sets
  * its role="radio", `aria-checked`, roving `tabindex` and `checked` state.
@@ -28,6 +30,7 @@ import "./bk-icon.js";
  * @csspart base - The segment box (a `<span>`, or an `<a>` with `href`).
  * @csspart count - The count badge.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-segmented-item
  */
 export class BkSegmentedItem extends ChoiceItem {

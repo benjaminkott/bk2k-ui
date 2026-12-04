@@ -2,7 +2,8 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { define } from "../internal/define.js";
 import { containsDeep, deepActiveElement } from "../internal/anchor.js";
-import { emit } from "../internal/events.js";
+import { emit, emitDetail } from "../internal/events.js";
+import { navigateClick } from "../internal/link.js";
 import { LocalizeController } from "../i18n.js";
 import { StateController } from "../internal/state.js";
 import { base, interactive } from "../internal/styles.js";
@@ -20,6 +21,14 @@ import "../icons/set/more-horiz.js";
 // end of icons
 
 export type { TabRemoveDetail } from "./bk-tabs-item.js";
+
+/** Detail of the `select` event: the tab the user asks for and the tab that is selected now. */
+export interface TabSelectDetail {
+  /** The `value` of the tab that the user chose. */
+  value: string;
+  /** The `value` of the tab that is selected now. */
+  previous: string;
+}
 
 export type TabsVariant = "underline" | "pills";
 export type TabsOrientation = "horizontal" | "vertical";
@@ -104,7 +113,8 @@ const keyOf = (el: BkTabsItem | BkTabsPanel, i: number) => el.value || String(i)
  * @cssprop --bk-tabs-count-selected-bg - Count badge background on the selected tab (default --bk-count-selected-bg).
  * @cssprop --bk-tabs-count-selected-fg - Count badge text colour on the selected tab (default --bk-count-selected-fg).
  * @cssprop --bk-tabs-panel-padding - Panel padding (default --bk-space-4 on the side facing the tabs).
- * @fires {Event} change - When the user selects another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`.
+ * @fires {CustomEvent<TabSelectDetail>} select - Before the user selects another tab (click or keys); `detail` is `{ value, previous }`. Bubbles, composed, cancelable: `preventDefault()` keeps the current tab, for example to confirm unsaved changes first.
+ * @fires {Event} change - After the user selected another tab (or the selected tab is removed and a neighbour takes over); read `event.target.value`.
  * @fires {Event} add - The user pressed the add button of `addable` tabs. Bubbles, composed.
  * @fires {CustomEvent<TabRemoveDetail>} remove - From a `removable` tab, see `<bk-tabs-item>`. Bubbles, composed, cancelable.
  *
@@ -120,10 +130,10 @@ export class BkTabs extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: "manual" };
 
   static properties = {
-    value: { reflect: true },
-    variant: { reflect: true },
-    size: { reflect: true },
-    orientation: { reflect: true },
+    value: { reflect: true, useDefault: true },
+    variant: { reflect: true, useDefault: true },
+    size: { reflect: true, useDefault: true },
+    orientation: { reflect: true, useDefault: true },
     activation: {},
     label: {},
     persistKey: { attribute: "persist-key" },
@@ -369,13 +379,16 @@ export class BkTabs extends LitElement {
     return tab instanceof BkTabsItem && tab.parentElement === this ? tab : null;
   }
 
+  /** Selects a tab after the cancelable `select`. Returns false when a listener cancelled it. */
   private select(tab: BkTabsItem) {
-    if (tab.disabled) return;
+    if (tab.disabled) return true;
     const k = keyOf(tab, this.tabs.indexOf(tab));
-    if (k === this.value) return;
+    if (k === this.value) return true;
+    if (!emitDetail<TabSelectDetail>(this, "select", { value: k, previous: this.value }, true)) return false;
     this.value = k;
     if (!tab.href) this.stored.set(k);
     emit(this, "change");
+    return true;
   }
 
   /** Find-in-page or a #fragment reached text in a closed panel: the component selects its tab (fires `change`). */
@@ -398,7 +411,8 @@ export class BkTabs extends LitElement {
     if (tab.href) {
       // Let the browser (or a router) follow the link; a modified click opens elsewhere.
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      this.select(tab);
+      if (!this.select(tab)) e.preventDefault(); // a cancelled select stops the link
+      navigateClick(tab, e); // after select: a cancelled select fires no navigate
       return;
     }
     tab.focus();

@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { define } from "../internal/define.js";
+import { LinkController } from "../internal/link.js";
 import { emitToggle } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
 import { base } from "../internal/styles.js";
@@ -15,6 +16,8 @@ import "../icons/set/chevron-right.js";
 import "../icons/set/label.js";
 import "../icons/set/remove.js";
 // end of icons
+
+export type { NavigateDetail } from "../internal/link.js";
 
 /**
  * One node of a `<bk-tree>`. Nest `<bk-tree-item>` elements in it to make it a branch that opens
@@ -55,6 +58,7 @@ import "../icons/set/remove.js";
  * @csspart group - The children.
  * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState` / `newState`: "open" | "closed") when the user opens or closes the item. Does not bubble, like the native `toggle` of `<details>`.
  *
+ * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. Bubbles, composed; cancelable: `preventDefault()` stops the browser, and the router of the app takes over.
  * @tag bk-tree-item
  */
 export class BkTreeItem extends LitElement {
@@ -113,6 +117,8 @@ export class BkTreeItem extends LitElement {
   declare mixed: boolean;
 
   private i18n = new LocalizeController(this);
+
+  private links = new LinkController(this);
 
   constructor() {
     super();
@@ -277,6 +283,12 @@ export class BkTreeItem extends LitElement {
     this.branch = this.childItems.length > 0;
   }
 
+  /** The link fires `navigate` after the selection: a cancelled `select` stops the link, and then `navigate` does not fire. */
+  private onLinkClick(e: MouseEvent) {
+    this.onClick(e);
+    this.links.click(e);
+  }
+
   private onClick(e: MouseEvent) {
     if (this.disabled) {
       e.preventDefault();
@@ -325,8 +337,8 @@ export class BkTreeItem extends LitElement {
     const rel = this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined);
     const cls = `row ${this.checkable ? "checkable" : ""}`;
     return html`${this.href
-        ? html`<a class=${cls} part="row" style=${style} href=${this.href} target=${ifDefined(this.target)} rel=${ifDefined(rel)}
-            download=${ifDefined(this.download)} tabindex="-1" @click=${this.onClick}>${row}</a>`
+        ? html`<a class=${cls} part="row" style=${style} href=${this.links.href(this.href)} target=${ifDefined(this.target)} rel=${ifDefined(rel)}
+            download=${ifDefined(this.download)} tabindex="-1" @click=${this.onLinkClick}>${row}</a>`
         : html`<div class=${cls} part="row" style=${style} @click=${this.onClick}>${row}</div>`}
       ${this.loading && this.expanded ? html`<div class="loading" part="loading" style=${style} aria-hidden="true"><bk-spinner></bk-spinner>${this.i18n.t("loading")}</div>` : nothing}
       <div role="group" part="group" ?hidden=${!this.isBranch || !this.expanded}><slot @slotchange=${this.onSlotChange}></slot></div>`;

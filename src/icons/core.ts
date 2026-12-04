@@ -156,6 +156,12 @@ import { icon as i_view_agenda } from "./set/view-agenda.js";
 import { icon as i_view_column } from "./set/view-column.js";
 import { icon as i_view_sidebar } from "./set/view-sidebar.js";
 import { icon as i_webhook } from "./set/webhook.js";
+import { icon as i_layers } from "./set/layers.js";
+import { icon as i_orbit } from "./set/orbit.js";
+import { icon as i_printer } from "./set/printer.js";
+import { icon as i_save } from "./set/save.js";
+import { icon as i_sparkle } from "./set/sparkle.js";
+import { icon as i_grid } from "./set/grid.js";
 import { icon as i_thumb_up } from "./set/thumb-up.js";
 import { icon as i_thumb_up_fill } from "./set/thumb-up-fill.js";
 import { icon as i_thumb_down } from "./set/thumb-down.js";
@@ -359,6 +365,12 @@ export const coreIcons = {
   "view-column": i_view_column,
   "view-sidebar": i_view_sidebar,
   "webhook": i_webhook,
+  "layers": i_layers,
+  "orbit": i_orbit,
+  "printer": i_printer,
+  "save": i_save,
+  "sparkle": i_sparkle,
+  "grid": i_grid,
   "thumb-up": i_thumb_up,
   "thumb-up-fill": i_thumb_up_fill,
   "thumb-down": i_thumb_down,
