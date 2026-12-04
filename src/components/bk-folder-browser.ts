@@ -71,7 +71,9 @@ const lastStep = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ??
  * @slot empty - Shown instead of the list when the folder has no subfolders.
  * @csspart header - The trail and the places above the list.
  * @csspart list - The list of subfolders.
- * @cssprop --bk-folder-browser-gap - Space between the trail, the places and the list (default --bk-space-1).
+ * @cssprop --bk-folder-browser-gap - Space between the header and the list (default --bk-space-1).
+ * @cssprop --bk-folder-browser-header-gap - Space between the trail and the places (default --bk-space-2).
+ * @cssprop --bk-folder-browser-padding-inline - Inline padding of the header and the empty text, the edge of the rows (default --bk-row-pad-inline, the inline padding of a menu row).
  * @cssprop --bk-folder-browser-divider - Line between the header and the list (default --bk-line).
  * @cssprop --bk-folder-browser-header-padding - Space under the header, above its line (default --bk-space-2).
  * @cssprop --bk-folder-browser-muted - Colour of the "Go to" label and the empty text (default --bk-text-muted).
@@ -109,14 +111,17 @@ export class BkFolderBrowser extends LitElement {
 
   static styles = [base, css`
     :host { display: flex; flex-direction: column; gap: var(--bk-folder-browser-gap, var(--bk-space-1)); min-width: 0; min-height: 0; }
+    /* The header and the empty text stand on the edge of the rows: the folder icons start at the padding of a row. */
+    :host { --_bk-folder-browser-pi: var(--bk-folder-browser-padding-inline, var(--bk-row-pad-inline)); }
     .header {
-      display: grid; gap: var(--bk-folder-browser-gap, var(--bk-space-1)); flex: none;
+      display: grid; gap: var(--bk-folder-browser-header-gap, var(--bk-space-2)); flex: none;
+      padding-inline: var(--_bk-folder-browser-pi);
       padding-block-end: var(--bk-folder-browser-header-padding, var(--bk-space-2));
       border-block-end: var(--bk-border-width) solid var(--bk-folder-browser-divider, var(--bk-line));
     }
     .places { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-1); }
     .muted { color: var(--bk-folder-browser-muted, var(--bk-text-muted)); font-size: var(--bk-text-sm); }
-    .empty { margin: 0; padding: var(--bk-space-2); color: var(--bk-folder-browser-muted, var(--bk-text-muted)); font-size: var(--bk-text-sm); }
+    .empty { margin: 0; padding: var(--bk-space-3) var(--_bk-folder-browser-pi); color: var(--bk-folder-browser-muted, var(--bk-text-muted)); font-size: var(--bk-text-sm); }
     .scroll { flex: 1; min-height: 0; overflow: auto; }
   `];
 

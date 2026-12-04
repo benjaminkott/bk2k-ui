@@ -79,3 +79,32 @@ describe("bk-folder-browser", () => {
     expect(el.shadowRoot!.querySelector("bk-menu-list")).toBeNull();
   });
 });
+
+describe("bk-folder-browser spacing", () => {
+  it("the trail, the places and the empty text start on the edge of the folder icons; the gaps are even", async () => {
+    const host = document.createElement("div");
+    host.style.width = "400px";
+    host.innerHTML = `<bk-folder-browser path="/home/me/projects"></bk-folder-browser><bk-folder-browser path="/home/me/notes"></bk-folder-browser>`;
+    document.body.append(host);
+    const [full, empty] = [...host.querySelectorAll("bk-folder-browser")] as BkFolderBrowser[];
+    const places = [{ path: "/home/me", icon: "home" }, { path: "/srv", icon: "dns" }];
+    full.places = places;
+    empty.places = places;
+    full.folders = [{ name: "backoffice", path: "/home/me/projects/backoffice" }];
+    empty.folders = [];
+    await Promise.all([full.updateComplete, empty.updateComplete]);
+    await new Promise((r) => setTimeout(r, 50));
+    const textLeft = (n: Node) => { const r = document.createRange(); r.selectNodeContents(n); return r.getClientRects()[0].left; };
+    const left = (el: BkFolderBrowser) => el.getBoundingClientRect().left;
+    const item = full.shadowRoot!.querySelector("bk-menu-item")!;
+    const iconEdge = item.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect().left - left(full);
+    const crumbs = full.shadowRoot!.querySelector("bk-breadcrumbs")!.getBoundingClientRect().left - left(full);
+    const goTo = textLeft(full.shadowRoot!.querySelector(".places .muted")!) - left(full);
+    const emptyText = textLeft(empty.shadowRoot!.querySelector(".empty")!) - left(empty);
+    expect(Math.abs(crumbs - iconEdge)).toBeLessThan(1);
+    expect(Math.abs(goTo - iconEdge)).toBeLessThan(1);
+    expect(Math.abs(emptyText - iconEdge)).toBeLessThan(1);
+    host.remove();
+  });
+});
+
