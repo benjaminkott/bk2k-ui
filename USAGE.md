@@ -558,7 +558,7 @@ Each knob changes one quality across all components:
 | `--bk-font-display`, `--bk-weight-display`, `--bk-style-display`, `--bk-transform-display`, `--bk-features-display` | unset | the same for display text (hero, `bk-text variant="display"`); unset ones fall back to the heading knobs |
 | `--bk-weight-body`, `--bk-features`, `--bk-font-label` | unset | weight and features of body text (`--bk-font` is its font); font of labels and eyebrows |
 | `--bk-focus-color` | unset | colour of the focus ring and the focused field border (default: the accent) |
-| `--bk-heading-rule`, `--bk-heading-rule-length`, `-start`, `-end`, `-gap` | unset | a rule under the headings of page bands (`bk-page-section`, `bk-page-hero`): its thickness, its length (default `2 × --bk-space-16`), its colours from the start to the end (default the accent; `end: transparent` fades it out) and the space above it (default `--bk-space-3`) |
+| `--bk-heading-rule`, `--bk-heading-rule-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track` | unset | a rule under the headings of page bands (`bk-page-section`, `bk-page-hero`): its thickness, its length (default `2 × --bk-space-16`; `100%`: the width of the heading), its colours from the start to the end (default the accent; `end: transparent` fades it out; `mid` sets the colour in the middle, with `start` and `end` transparent it fades to both ends; under a centred heading it fades from the centre to both ends), the space above it (default `--bk-space-3`), the length of its dashes (the thickness gives square dots; unset: a solid rule) and the colour of a hairline across the heading under the rule (unset: no hairline) |
 
 The knobs work on a subtree too: set them on an element with `data-bk-scope` or `data-theme`.
 

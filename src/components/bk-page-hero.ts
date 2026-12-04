@@ -49,7 +49,7 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @cssprop --bk-page-hero-measure - Maximum width of the lead text (default --bk-measure-lead).
  * @cssprop --bk-page-hero-heading-measure - Maximum width of the heading (default --bk-measure-display).
  * @cssprop --bk-page-hero-heading-font-size - Heading size (default --bk-type-display).
- * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). See "Look of an app" in BUILDING.md.
+ * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). With `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash` and `-track`. See "Look of an app" in BUILDING.md.
  * @cssprop --bk-page-hero-heading-font-weight - Heading weight (default --bk-weight-display, else --bk-weight-heading).
  * @cssprop --bk-page-hero-lead-font-size - Lead text size (default --bk-type-lead).
  * @cssprop --bk-page-hero-lead-fg - Lead text colour (default --bk-text-muted).
@@ -88,7 +88,7 @@ export class BkPageHero extends LitElement {
       padding-block: var(--bk-page-hero-padding-block, var(--bk-space-16));
       --_bk-page-hero-pi: var(--bk-page-hero-padding-inline, var(--bk-space-6));
     }
-    :host([align="center"]) { text-align: center; --_bk-heading-rule-x: 50%; }
+    :host([align="center"]) { text-align: center; }
     /* The width is the content's, the padding comes on top: the hero lines up with the sections. */
     .inner {
       display: grid; gap: var(--bk-page-hero-media-gap, var(--bk-space-10)); align-items: center;

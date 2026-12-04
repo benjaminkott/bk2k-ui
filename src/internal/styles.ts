@@ -70,9 +70,13 @@ export const footerRegion = css`
 
 /**
  * The rule under the heading of a page band (`.heading`): the knob `--bk-heading-rule` sets its
- * thickness (default 0: no rule, no space). `--bk-heading-rule-length` sets its length,
- * `--bk-heading-rule-start` and `--bk-heading-rule-end` its colours from the start to the end (a fade:
- * `end` transparent). A component with a centred heading sets `--_bk-heading-rule-x: 50%`.
+ * thickness (default 0: no rule, no space). `--bk-heading-rule-length` sets its length.
+ * `--bk-heading-rule-start` and `--bk-heading-rule-end` set its colours from the start to the end (a fade:
+ * `end` transparent). `--bk-heading-rule-mid` sets the colour in the middle (a fade to both ends: `start` and `end`
+ * transparent). Under a centred heading the rule fades from the centre to both ends.
+ * `--bk-heading-rule-dash` cuts the rule into dashes of that length (the thickness gives square dots).
+ * `--bk-heading-rule-track` draws a hairline in that colour across the heading, under the rule.
+ * A component with a centred heading has `align="center"` on its host.
  * `--_bk-heading-rule-pad` is the space that the rule takes under the heading (0 without a rule).
  */
 export const headingRule = css`
@@ -81,16 +85,35 @@ export const headingRule = css`
   }
   .heading {
     --_bk-heading-rule-w: var(--bk-heading-rule, 0px);
+    --_bk-heading-rule-l: var(--bk-heading-rule-length, calc(2 * var(--bk-space-16)));
     --_bk-heading-rule-c: var(--bk-heading-rule-start, var(--bk-accent-solid));
+    --_bk-heading-rule-e: var(--bk-heading-rule-end, var(--_bk-heading-rule-c));
+    --_bk-heading-rule-m: var(--bk-heading-rule-mid, color-mix(in oklab, var(--_bk-heading-rule-c), var(--_bk-heading-rule-e)));
+    --_bk-heading-rule-dash: var(--bk-heading-rule-dash, 100%);
+    position: relative;
     padding-block-end: var(--_bk-heading-rule-pad);
-    background-image: linear-gradient(to right, var(--_bk-heading-rule-c), var(--bk-heading-rule-end, var(--_bk-heading-rule-c)));
-    background-repeat: no-repeat; background-position: var(--_bk-heading-rule-x, 0%) 100%;
-    background-size: var(--bk-heading-rule-length, calc(2 * var(--bk-space-16))) var(--_bk-heading-rule-w);
+    /* The track: a hairline across the heading, on the bottom edge of the rule. */
+    background: linear-gradient(var(--bk-heading-rule-track, transparent) 0 0) 0 100% / 100% min(var(--_bk-heading-rule-w), var(--bk-border-width)) no-repeat;
   }
-  :host(:dir(rtl)) .heading {
-    background-image: linear-gradient(to left, var(--_bk-heading-rule-c), var(--bk-heading-rule-end, var(--_bk-heading-rule-c)));
-    background-position: var(--_bk-heading-rule-x, 100%) 100%;
+  .heading::after {
+    content: ""; position: absolute; inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: var(--_bk-heading-rule-l); block-size: var(--_bk-heading-rule-w);
+    background: linear-gradient(to right in oklab, var(--_bk-heading-rule-c), var(--_bk-heading-rule-m), var(--_bk-heading-rule-e));
+    mask: repeating-linear-gradient(to right, #000 0 var(--_bk-heading-rule-dash), transparent 0 calc(2 * var(--_bk-heading-rule-dash)));
   }
+  :host(:dir(rtl)) .heading::after {
+    background: linear-gradient(to left in oklab, var(--_bk-heading-rule-c), var(--_bk-heading-rule-m), var(--_bk-heading-rule-e));
+    mask: repeating-linear-gradient(to left, #000 0 var(--_bk-heading-rule-dash), transparent 0 calc(2 * var(--_bk-heading-rule-dash)));
+  }
+  /* Centred: the rule fades from the centre to both ends, and the dashes start at the centre. */
+  :host([align="center"]) .heading::after {
+    inset-inline-start: round(calc((100% - var(--_bk-heading-rule-l)) / 2), 1px);
+    background: linear-gradient(to right, var(--_bk-heading-rule-e), var(--_bk-heading-rule-c), var(--_bk-heading-rule-e));
+    mask: repeating-linear-gradient(to right, #000 0 var(--_bk-heading-rule-dash), transparent 0 calc(2 * var(--_bk-heading-rule-dash)));
+    mask-position: calc(var(--_bk-heading-rule-l) / 2 - var(--_bk-heading-rule-dash) / 2) 0;
+  }
+  @media (forced-colors: active) { .heading::after { forced-color-adjust: none; background: CanvasText; } }
 `;
 
 /**

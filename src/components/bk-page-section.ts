@@ -96,7 +96,7 @@ export type PageSectionBand = "ink" | "canvas" | "accent" | "accent-2" | "accent
  * @cssprop --bk-page-section-measure - Longest line of the head (default --bk-measure-prose).
  * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
  * @cssprop --bk-page-section-heading-weight - Heading weight (default --bk-weight-heading).
- * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). See "Look of an app" in BUILDING.md.
+ * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). With `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash` and `-track`. See "Look of an app" in BUILDING.md.
  * @cssprop --bk-page-section-description-fg - Colour of the lead text (default --bk-text-muted).
  * @cssprop --bk-page-section-aside-width - Width of the aside (default --bk-width-sidebar).
  * @cssprop --bk-page-section-aside-gap - Space between the aside and the content (default --bk-space-section).

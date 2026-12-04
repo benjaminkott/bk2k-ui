@@ -50,6 +50,12 @@ export const Glow: Story = {
   </bk-page-hero>`,
 };
 
+/** The rule under a centred heading fades from the centre to both ends (`--bk-heading-rule-end: transparent`). */
+export const HeadingRule: Story = {
+  name: "Heading rule",
+  render: () => html`<bk-page-hero heading="One base that grows with you" align="center" style="--bk-heading-rule: 3px; --bk-heading-rule-end: transparent">Measured. Shared. Accessible.</bk-page-hero>`,
+};
+
 /** Only a heading and a lead text. */
 export const Minimal: Story = {
   render: () => html`<bk-page-hero heading="Welcome back" align="start">Pick up where you left off.</bk-page-hero>`,

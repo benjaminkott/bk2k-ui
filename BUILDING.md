@@ -404,7 +404,7 @@ Rules:
   `--bk-gradient-angle`, `--bk-contrast`, and the optional knobs `--bk-radius-control|chip|container`,
   `--bk-label-transform|tracking|weight|size|color`, `--bk-group-label-transform|tracking|weight|size|color`,
   `--bk-control-weight`, `--bk-radius-row`, `--bk-padding-container`, `--bk-font-heading`,
-  `--bk-weight-heading`, `--bk-focus-color`, `--bk-heading-rule` (with `-length`, `-start`, `-end`, `-gap`). "Theming: tokens only" in USAGE.md says what each does.
+  `--bk-weight-heading`, `--bk-focus-color`, `--bk-heading-rule` (with `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track`). "Theming: tokens only" in USAGE.md says what each does.
 - The looks in `looks.js` are made only of knobs of form, the palettes in `palettes.js` only of
   colours and their knobs. An app can start from one of them.
 - Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).

@@ -60,6 +60,24 @@ export const Head: Story = {
     </bk-page-section>`,
 };
 
+/**
+ * The rule under the heading, a knob of the app: `--bk-heading-rule` sets its thickness and `-length` its length. `-start`, `-mid` and `-end` set a fade,
+ * `-dash` cuts it into dashes or dots, and `-track` draws a hairline across the heading under it.
+ */
+export const HeadingRule: Story = {
+  name: "Heading rule",
+  argTypes: { width: { control: false }, layer: { control: false }, band: { control: false }, sticky: { control: false }, heading: { control: false }, description: { control: false }, level: { control: false } },
+  render: () => html`
+    <bk-page-section heading="A solid rule" style="--bk-heading-rule: 3px"><div class="demo-box">--bk-heading-rule: 3px</div></bk-page-section>
+    <bk-page-section heading="A rule that fades out" style="--bk-heading-rule: 3px; --bk-heading-rule-end: transparent"><div class="demo-box">--bk-heading-rule-end: transparent</div></bk-page-section>
+    <bk-page-section heading="A rule that fades in" style="--bk-heading-rule: 3px; --bk-heading-rule-start: transparent; --bk-heading-rule-end: var(--bk-accent-solid)"><div class="demo-box">--bk-heading-rule-start: transparent</div></bk-page-section>
+    <bk-page-section heading="A rule that fades to both ends" style="--bk-heading-rule: 3px; --bk-heading-rule-start: transparent; --bk-heading-rule-mid: var(--bk-accent-solid); --bk-heading-rule-end: transparent"><div class="demo-box">--bk-heading-rule-mid: var(--bk-accent-solid)</div></bk-page-section>
+    <bk-page-section heading="A dashed rule" style="--bk-heading-rule: 3px; --bk-heading-rule-dash: 12px"><div class="demo-box">--bk-heading-rule-dash: 12px</div></bk-page-section>
+    <bk-page-section heading="A dotted rule" style="--bk-heading-rule: 4px; --bk-heading-rule-dash: 4px; --bk-heading-rule-length: 64px"><div class="demo-box">--bk-heading-rule-dash: 4px (the thickness)</div></bk-page-section>
+    <bk-page-section heading="A rule as wide as the heading" style="--bk-heading-rule: 3px; --bk-heading-rule-length: 100%"><div class="demo-box">--bk-heading-rule-length: 100%</div></bk-page-section>
+    <bk-page-section heading="A rule on a track" style="--bk-heading-rule: 3px; --bk-heading-rule-track: var(--bk-line)"><div class="demo-box">--bk-heading-rule-track: var(--bk-line)</div></bk-page-section>`,
+};
+
 /** `band`: a band in a colour of the palette. The section is a scope: text, cards and buttons in it take colours that read on it, in both themes. `variant="soft"` gives a pale tint. Here with the default colours; with a palette (applyPalette) each band shows one of its colours. */
 export const Bands: Story = {
   parameters: { layout: "fullscreen", stage: "full" },
