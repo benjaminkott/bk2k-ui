@@ -48,6 +48,9 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 - `bk-item-group selection="single"`: activating the selected row fires `select` again (the selection stays), so an app
   can show the detail again, for example after Back on a phone. A click on a row also makes it the Tab stop.
 - The pattern "List and detail" follows its recipe in BUILDING.md.
+- `bk-shell-app` workspace: one flat surface. `main` has no page padding, also without a sidebar or an aside. The panels
+  of its split lie on the content ground (`--bk-app-content-bg`, unset the app background), divided by the lines of the
+  split, not on `--bk-layer-raised-bg`.
 - `bk-stat-group`: a stat is never narrower than its value. A large value (`size="lg"`) moves to the next row
   instead of running over the line into the next stat.
 

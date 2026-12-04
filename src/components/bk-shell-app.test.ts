@@ -9,6 +9,7 @@ import "./bk-brand.js";
 import "./bk-nav.js";
 import "./bk-menu.js";
 import "./bk-split.js";
+import "./bk-panel.js";
 import "./bk-pane.js";
 import "./bk-page-header.js";
 import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
@@ -391,6 +392,18 @@ describe("bk-shell-app modes", () => {
     expect(own.left).toBe(settings.left);
     expect(own.width).toBe(settings.width);
     expect(own.top - appearance.bottom).toBe(appearance.top - settings.bottom);
+  });
+
+  it("a workspace is one flat surface: no page padding without a sidebar, the panels of the split on the content ground", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><bk-brand slot="header">App</bk-brand><bk-split><bk-panel heading="List">a</bk-panel><bk-panel heading="Detail">b</bk-panel></bk-split></bk-shell-app>`);
+    await settled(s);
+    expect(s.workspace).toBe(true);
+    const main = s.shadowRoot!.querySelector("main")!;
+    expect(getComputedStyle(main).paddingInlineStart).toBe("0px");
+    expect(getComputedStyle(main).paddingInlineEnd).toBe("0px");
+    const colour = (token: string) => { const p = document.createElement("span"); p.style.color = `var(${token})`; s.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+    const panel = s.querySelector("bk-panel")!;
+    expect(getComputedStyle(panel.shadowRoot!.querySelector(".panel") ?? panel).backgroundColor).toBe(colour("--bk-app-bg"));
   });
 
   it("below the breakpoint the sidebar brand goes to the header, unless the header has its own start", async () => {

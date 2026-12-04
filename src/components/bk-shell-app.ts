@@ -727,6 +727,13 @@ export class BkShellApp extends LitElement {
     :host([workspace]) .main-inner ::slotted(bk-pane) { flex: 1; min-height: 0; --bk-pane-padding: var(--_bk-shell-app-main-start) var(--_bk-shell-app-main-inline) var(--_bk-shell-app-main-end) var(--_bk-shell-app-main-inline-start); --bk-pane-gap: var(--bk-app-page-gap); --bk-pane-content-width: var(--bk-width-page); --bk-pane-stack-gap: var(--bk-app-page-gap); }
     /* Split and columns fill <main> edge to edge. */
     :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) { flex: 1; min-height: 0; }
+    /* A workspace is one flat surface: <main> has no page padding (also without a sidebar or an aside), and the panels
+       of its split lie on the content ground, divided by the lines of the split. --bk-app-content-bg raises the whole
+       content region; a panel of the app can still set its own --bk-panel-bg. */
+    :host([workspace]) .body main { padding: 0; }
+    :host([workspace]) .main-inner ::slotted(bk-split), :host([workspace]) .main-inner ::slotted(bk-columns) {
+      --bk-panel-bg: var(--bk-app-content-bg, var(--bk-app-bg));
+    }
 
     /* Drawers: bk-drawer gives surface, motion and modality; here they have square corners and a line only towards the page. */
     bk-drawer { --bk-drawer-radius: 0px; --bk-drawer-size: min(var(--bk-app-drawer-width), calc(100vw - var(--bk-space-12))); }
