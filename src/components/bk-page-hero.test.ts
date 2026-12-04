@@ -40,6 +40,26 @@ describe("bk-page-hero", () => {
     expect(h.getAttribute("aria-level")).toBe("2");
   });
 
+  it("lays out the proof points below the actions in a row, centred with the hero or at its start", async () => {
+    const proof = `<bk-button slot="actions">Go</bk-button><span slot="proof">One</span><span slot="proof">Two</span>`;
+    let host = await mount(`<bk-page-hero heading="Hi">Lead${proof}</bk-page-hero>`);
+    let hero = host.querySelector("bk-page-hero")!;
+    const box = part(hero, "proof");
+    expect(box.hidden).toBe(false);
+    expect(box.getBoundingClientRect().top).toBeGreaterThanOrEqual(part(hero, "actions").getBoundingClientRect().bottom);
+    const [one, two] = [...hero.querySelectorAll("[slot=proof]")].map((p) => p.getBoundingClientRect());
+    expect(two.top).toBe(one.top);
+    const copy = part(hero, "copy").getBoundingClientRect();
+    expect(Math.abs((one.left - copy.left) - (copy.right - two.right))).toBeLessThanOrEqual(1);
+    document.body.innerHTML = "";
+    host = await mount(`<bk-page-hero heading="Hi" align="start">Lead${proof}</bk-page-hero>`);
+    hero = host.querySelector("bk-page-hero")!;
+    expect(hero.querySelector("[slot=proof]")!.getBoundingClientRect().left).toBe(part(hero, "copy").getBoundingClientRect().left);
+    document.body.innerHTML = "";
+    host = await mount(`<bk-page-hero heading="Hi">Lead</bk-page-hero>`);
+    expect(part(host.querySelector("bk-page-hero")!, "proof").hidden).toBe(true);
+  });
+
   it("align=start puts the media beside the text when wide, below it when narrow", async () => {
     const markup = `<bk-page-hero align="start" heading="Hi">Lead<div slot="media" style="height: 100px">M</div></bk-page-hero>`;
     let host = await mount(markup, 1200);

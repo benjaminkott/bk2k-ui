@@ -27,13 +27,15 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
  * @slot - The lead text.
  * @slot actions - The main buttons, in a row that wraps.
+ * @slot proof - Small proof points under the actions ("No credit card", "Free for teams of five"). Each element is one point: a small `<bk-icon>` and a short text. The points stand in a row that wraps, with the alignment of the hero.
  * @slot media - A visual (image, illustration, preview).
  * @csspart inner - The box in the content width.
- * @csspart copy - The text column: eyebrow, heading, lead and actions.
+ * @csspart copy - The text column: eyebrow, heading, lead, actions and proof points.
  * @csspart eyebrow - Wrapper of the eyebrow.
  * @csspart heading - The heading.
  * @csspart lead - Wrapper of the lead text.
  * @csspart actions - Wrapper of the actions.
+ * @csspart proof - Wrapper of the proof points.
  * @csspart media - Wrapper of the media.
  * @cssprop --bk-page-hero-bg - Background (default transparent). Put glow gradients or an image here.
  * @cssprop --bk-page-hero-fg - Text colour (default --bk-text).
@@ -46,6 +48,10 @@ import { base, displayType, headingRule } from "../internal/styles.js";
  * @cssprop --bk-page-hero-actions-spacing - Extra space above the actions (default 0).
  * @cssprop --bk-page-hero-media-gap - Space between the text and the media (default --bk-space-10).
  * @cssprop --bk-page-hero-media-width - Width of the media column beside the text, a grid track (default minmax(0, 0.8fr)).
+ * @cssprop --bk-page-hero-proof-gap - Space between the proof points: the rows, then the columns (default --bk-space-2 --bk-space-5).
+ * @cssprop --bk-page-hero-proof-item-gap - Space between the icon and the text of a proof point (default --bk-space-1-5).
+ * @cssprop --bk-page-hero-proof-fg - Colour of the proof points (default --bk-text-muted).
+ * @cssprop --bk-page-hero-proof-font-size - Size of the proof points (default --bk-type-small).
  * @cssprop --bk-page-hero-measure - Maximum width of the lead text (default --bk-measure-lead).
  * @cssprop --bk-page-hero-heading-measure - Maximum width of the heading (default --bk-measure-display).
  * @cssprop --bk-page-hero-heading-font-size - Heading size (default --bk-type-display).
@@ -121,6 +127,12 @@ export class BkPageHero extends LitElement {
     }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-page-hero-actions-gap, var(--bk-space-cluster)); margin-block-start: var(--bk-page-hero-actions-spacing, 0); }
     :host(:is([align="center"], :not([align]))) .actions { justify-content: center; }
+    .proof {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-page-hero-proof-gap, var(--bk-space-2) var(--bk-space-5));
+      color: var(--bk-page-hero-proof-fg, var(--bk-text-muted)); font-size: var(--bk-page-hero-proof-font-size, var(--bk-type-small)); line-height: var(--bk-line-height-tight);
+    }
+    .proof ::slotted(*) { display: inline-flex; align-items: center; gap: var(--bk-page-hero-proof-item-gap, var(--bk-space-1-5)); }
+    :host(:is([align="center"], :not([align]))) .proof { justify-content: center; }
     .media { display: grid; min-width: 0; }
     .media ::slotted(img) { display: block; max-width: 100%; height: auto; }
     /* Start-aligned with media: two columns when the hero is wide enough. */
@@ -139,6 +151,7 @@ export class BkPageHero extends LitElement {
         <div class="heading" part="heading" role="heading" aria-level=${this.level} ?hidden=${!heading}><slot name="heading">${this.heading}</slot></div>
         <div class="lead" part="lead" ?hidden=${!s.has("")}><slot></slot></div>
         <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
+        <div class="proof" part="proof" ?hidden=${!s.has("proof")}><slot name="proof"></slot></div>
       </div>
       <div class="media" part="media" ?hidden=${!media}><slot name="media"></slot></div>
     </div>`;

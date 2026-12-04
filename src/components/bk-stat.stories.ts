@@ -19,7 +19,7 @@ const meta = {
   subcomponents: { BkStatGroup: "bk-stat-group" },
   args: { label: "Monthly active users", value: "12940", unit: "", delta: 0.084, deltaLabel: "vs September", inverted: false, note: "", size: "md", notation: "standard", variant: "default", order: "label-first", tone: "" },
   argTypes: {
-    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    size: { control: "inline-radio", options: ["sm", "md", "lg", "xl"] },
     notation: { control: "inline-radio", options: ["standard", "compact"] },
     variant: { control: "inline-radio", options: ["default", "chip"] },
     order: { control: "inline-radio", options: ["label-first", "value-first", "delta-first"] },
@@ -60,6 +60,15 @@ export const Hero: Story = {
   render: () => html`<div>
     <bk-stat size="lg" label="Downloads this month" value="1284310" delta="0.126" delta-format='{"style":"percent"}' delta-label="vs October"></bk-stat>
   </div>`,
+};
+
+/** `size="xl"`: the highlight figure of a marketing page. A huge value beside a picture, with one sentence under it in the lead register. */
+export const Highlight: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid ratio="2:1" align="center">
+    <div class="demo-placeholder">Picture</div>
+    <bk-stat size="xl" order="value-first" value="0.39" value-format='{"style":"percent"}' label="fewer support tickets in the first month after the switch."></bk-stat>
+  </bk-grid>`,
 };
 
 /** Numbers show in full; `notation="compact"` shortens them, `variant="chip"` puts the change on a pill. */

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing } from "lit";
 import "./bk-button.js";
 import "./bk-chip.js";
+import "./bk-icon.js";
 import "./bk-page-hero.js";
 import "./bk-status-dot.js";
 import "./bk-text.js";
@@ -38,6 +39,19 @@ export const Playground: Story = {};
 export const WithMedia: Story = {
   name: "With media",
   args: { align: "start", media: true, heading: "Your agents, one workspace." },
+};
+
+/** The `proof` slot: small proof points under the actions, each a short text with a small icon. They follow the alignment of the hero. */
+export const Proof: Story = {
+  argTypes: { media: { control: false } },
+  render: (a) => html`<bk-page-hero heading=${a.heading} align=${a.align}>
+    ${a.text}
+    <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#">Start for free</bk-button>
+    <bk-button slot="actions" size="lg" href="#">See the templates</bk-button>
+    <span slot="proof"><bk-icon name="check" size="sm"></bk-icon>No credit card</span>
+    <span slot="proof"><bk-icon name="group" size="sm"></bk-icon>Free for teams of five</span>
+    <span slot="proof"><bk-icon name="lock" size="sm"></bk-icon>Hosted in the EU</span>
+  </bk-page-hero>`,
 };
 
 /** The background is a token: an app puts its glow there. The `heading` slot takes inline markup, such as a line break. */

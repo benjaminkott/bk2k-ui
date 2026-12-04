@@ -88,4 +88,21 @@ describe("bk-stat", () => {
     expect(bottom(unit)).toBe(bottom(tall));
     expect(delta(unit)).toBe(delta(plain));
   });
+
+  it("size=xl shows a value of twice the display size and the label in the lead register", async () => {
+    const lg = await mount<BkStat>(`<bk-stat size="lg" label="Fewer tickets" value="39"></bk-stat>`, "bk-stat");
+    const lgSize = parseFloat(getComputedStyle(q(lg, ".value")!).fontSize);
+    const el = await mount<BkStat>(`<bk-stat size="xl" order="value-first" label="fewer support tickets in the first month." value="0.39" value-format='{"style":"percent"}'></bk-stat>`, "bk-stat");
+    expect(el.getAttribute("size")).toBe("xl");
+    const value = q(el, ".value")!;
+    const probe = document.createElement("div");
+    probe.style.cssText = "font-size: calc(2 * var(--bk-type-display))";
+    const lead = document.createElement("div");
+    lead.style.cssText = "font-size: var(--bk-type-lead)";
+    document.body.append(probe, lead);
+    expect(getComputedStyle(value).fontSize).toBe(getComputedStyle(probe).fontSize);
+    expect(parseFloat(getComputedStyle(value).fontSize)).toBeGreaterThan(lgSize);
+    expect(getComputedStyle(q(el, ".label")!).fontSize).toBe(getComputedStyle(lead).fontSize);
+    expect(q(el, ".label")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(value.getBoundingClientRect().bottom);
+  });
 });

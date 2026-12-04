@@ -31,7 +31,9 @@ adoptChartTokens();
  * measures where down is good (costs, latency, error rate). Status colours carry that meaning only
  * here, always with the icon and a word for screen readers, never colour alone. `variant="chip"`
  * puts the change on a soft tone pill, for dense tiles where it has to stand out. `size="lg"` is
- * the hero figure (≥ 48px); use exactly one per view.
+ * the hero figure (≥ 48px); use exactly one per view. `size="xl"` is the highlight figure of a marketing page:
+ * a huge value beside a picture, with one sentence under it in the lead register
+ * (`<bk-stat size="xl" order="value-first" value="39 %" label="fewer support tickets in the first month.">`).
  *
  * `order="value-first"` puts the figure above the label (a big number with its name under it);
  * `order="delta-first"` puts the change on top, then the figure, then the label.
@@ -53,12 +55,12 @@ adoptChartTokens();
  * @csspart change - The signed change inside the delta row.
  * @csspart note - The note.
  * @csspart chart - The box around the `chart` slot.
- * @cssprop --bk-stat-gap - Space between the rows (default --bk-space-1).
+ * @cssprop --bk-stat-gap - Space between the rows (default --bk-space-1; xl --bk-space-3).
  * @cssprop --bk-stat-start-gap - Space between the `start` slot and the figures (default --bk-space-3).
  * @cssprop --bk-stat-label-color - Label colour (default --bk-text-muted).
- * @cssprop --bk-stat-label-size - Label size (default --bk-type-small).
+ * @cssprop --bk-stat-label-size - Label size (default --bk-type-small; xl --bk-type-lead).
  * @cssprop --bk-stat-value-color - Value colour (default --bk-text; with `tone` --bk-{tone}-text).
- * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size).
+ * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size, xl twice --bk-type-display).
  * @cssprop --bk-stat-value-weight - Value weight (default --bk-weight-semibold).
  * @cssprop --bk-stat-good - Colour of a good change (default --bk-success-text).
  * @cssprop --bk-stat-bad - Colour of a bad change (default --bk-danger-text).
@@ -109,8 +111,8 @@ export class BkStat extends LitElement {
   declare inverted: boolean;
   /** A short note under the figures. */
   declare note: string | undefined;
-  /** `sm`, `md` (default) or `lg` (the hero figure, ≥ 48px). */
-  declare size: "sm" | "md" | "lg";
+  /** `sm`, `md` (default), `lg` (the hero figure, ≥ 48px) or `xl` (the highlight figure of a marketing page, twice the display size; the label and the note in the lead register). */
+  declare size: "sm" | "md" | "lg" | "xl";
   /** `label-first` (default): label, value, change. `value-first`: value, label, change. `delta-first`: change, value, label. */
   declare order: "label-first" | "value-first" | "delta-first";
   /** Colour of the value: `accent`, `info`, `success`, `warning`, `danger`, `attention` (default: plain text). */
@@ -133,6 +135,7 @@ export class BkStat extends LitElement {
     :host { display: block; min-width: 0; --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h2)); }
     :host([size="sm"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h3)); }
     :host([size="lg"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-chart-hero-size)); }
+    :host([size="xl"]) { --_bk-stat-size: var(--bk-stat-value-size, calc(2 * var(--bk-type-display))); }
     /* The stat fills a host that a row makes taller than its content: the charts of one row stand on one line. */
     .root { display: flex; align-items: center; gap: var(--bk-stat-start-gap, var(--bk-space-3)); min-width: 0; block-size: 100%; }
     .start { display: flex; flex: none; }
@@ -144,7 +147,12 @@ export class BkStat extends LitElement {
       line-height: var(--bk-leading-solid); letter-spacing: var(--bk-tracking-heading); color: var(--bk-stat-value-color, var(--bk-text));
       font-variant-numeric: proportional-nums;
     }
-    :host([size="lg"]) .value { letter-spacing: var(--bk-tracking-display); }
+    :host(:is([size="lg"], [size="xl"])) .value { letter-spacing: var(--bk-tracking-display); }
+    /* The highlight figure: one sentence under the value in the lead register. */
+    :host([size="xl"]) .stat { gap: var(--bk-stat-gap, var(--bk-space-3)); }
+    :host([size="xl"]) .label { font-size: var(--bk-stat-label-size, var(--bk-type-lead)); line-height: var(--bk-line-height-body); text-wrap: pretty; }
+    :host([size="xl"]) :is(.note, .delta) { font-size: var(--bk-type-lead); line-height: var(--bk-line-height-body); }
+    :host([size="xl"]) .unit { font-size: var(--bk-type-h2); }
     :host([tone="accent"]) { --bk-stat-value-color: var(--bk-accent-text); }
     :host([tone="info"]) { --bk-stat-value-color: var(--bk-info-text); }
     :host([tone="success"]) { --bk-stat-value-color: var(--bk-success-text); }

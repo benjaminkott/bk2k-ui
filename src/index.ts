@@ -72,6 +72,7 @@ export * from "./components/bk-dialog.js";
 export * from "./components/bk-drawer.js";
 export * from "./components/bk-drop-target.js";
 export * from "./components/bk-empty-state.js";
+export * from "./components/bk-feature.js";
 export * from "./components/bk-error-summary.js";
 export * from "./components/bk-fieldset.js";
 export * from "./components/bk-input-group.js";
