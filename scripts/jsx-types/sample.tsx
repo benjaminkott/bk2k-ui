@@ -1,0 +1,51 @@
+// The type test of dist/jsx.d.ts (scripts/jsx-types.mjs runs tsc on it after it writes the file).
+// It loads the types as an app does, through the export of the package. (`/// <reference types>` does not resolve the
+// own name of a package; an app can use both forms.)
+import type {} from "@bk2k/ui/jsx.d.ts";
+import { useRef } from "react";
+import type { BkTable } from "@bk2k/ui/bk-table.js";
+import type { BkChartLine } from "@bk2k/ui/bk-chart-line.js";
+
+export function Sample() {
+  const table = useRef<BkTable>(null);
+  const chart = useRef<BkChartLine>(null);
+  return (
+    <div>
+      {/* Attributes with their values, booleans, the base props of React. */}
+      <bk-button variant="solid" tone="accent" size="sm" disabled class="x" className="y" id="b" data-x="1" aria-label="Save" slot="end" key="b">
+        Save
+      </bk-button>
+      {/* Properties without an attribute, a ref to the class, handlers with the native event. */}
+      <bk-table
+        ref={table}
+        variant="striped"
+        sticky-header
+        sort-dir="desc"
+        rows={[{ id: 1 }]}
+        rowKey={(row: { id: number }) => String(row.id)}
+        selectedKeys={["1"]}
+        onsort={(event: Event) => event.preventDefault()}
+        onselect={(event) => event.type}
+      />
+      <bk-chart-line ref={chart} data={[{ x: 1, y: 2 }]} series={[{ key: "y", label: "Y" }]} />
+      <bk-dialog heading="Hello" onclose={(event: CustomEvent) => event.detail} oncancel={(event: Event) => event.preventDefault()} />
+      {/* A property whose attribute has another name and takes an object: the property too. */}
+      <bk-input-number label="Price" format-options='{"style":"percent"}' formatOptions={{ style: "percent" }} onchange={(event: Event) => event.target} onChange={(event) => event.currentTarget.value} />
+
+      {/* @ts-expect-error: a value that is not in the union of `variant` */}
+      <bk-button variant="huge">Save</bk-button>
+      {/* @ts-expect-error: an attribute that the element does not have */}
+      <bk-button colour="red">Save</bk-button>
+      {/* @ts-expect-error: `rows` takes an array */}
+      <bk-table rows="1,2" />
+      {/* @ts-expect-error: the handler of `sort` gets an Event, not a number */}
+      <bk-table onsort={(event: number) => event} />
+      {/* @ts-expect-error: React's `onSelect` does not reach a custom element */}
+      <bk-table onSelect={() => {}} />
+      {/* @ts-expect-error: the ref of bk-table takes a BkTable */}
+      <bk-button ref={table} />
+      {/* @ts-expect-error: an element that the library does not have */}
+      <bk-nothing />
+    </div>
+  );
+}

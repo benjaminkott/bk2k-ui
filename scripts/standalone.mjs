@@ -3,11 +3,11 @@
 // The modules in dist/ import "lit" by its bare name, so a browser can not load them from a plain
 // folder. Here every element is a file that holds all it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
-// each bk-* element of the page (src/auto.ts), all.js is the whole library. tokens.css lies beside
-// them, so the folder is all a server has to serve.
+// each bk-* element of the page (src/auto.ts), all.js is the whole library. tokens.css and fonts.css (with fonts/)
+// lie beside them, so the folder is all a server has to serve.
 //
 // Run after tsc: it bundles what tsc wrote to dist/.
-import { copyFileSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, cpSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 
@@ -45,6 +45,9 @@ for (const chunk of chunks) {
   if (outside.length) fail(`${chunk.fileName} imports ${outside.join(", ")}, which is not in the build.`);
 }
 copyFileSync("dist/tokens.css", join(out, "tokens.css"));
+// The fonts (scripts/fonts.mjs): fonts.css finds its files in fonts/ beside it.
+copyFileSync("dist/fonts.css", join(out, "fonts.css"));
+cpSync("dist/fonts", join(out, "fonts"), { recursive: true });
 const files = [];
 const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
 walk(out);

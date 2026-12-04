@@ -168,6 +168,12 @@ A page with an app frame (`bk-shell-app`, `bk-shell-centered`, `bk-shell-sites`)
 `--bk-bg`, also where the page scrolls beyond the frame. A page that only embeds some elements keeps its own body.
 The base is in the layer `bk.tokens`, so the CSS of the app overrides it.
 
+**Fonts.** `--bk-font` and `--bk-font-mono` name Inter Variable and JetBrains Mono Variable. The package carries both
+(latin and latin-ext, upright and italic, SIL Open Font License). Load them with one line:
+`import "@bk2k/ui/fonts.css"` in the app, or `<link rel="stylesheet" href="…/fonts.css">` in the `<head>`. The
+browser loads a file only when the page draws a character of its range. Without it the page falls back to the font
+of the system. An app with its own fonts sets `--bk-font` and `--bk-font-mono` and loads them itself.
+
 An app's own Lit components start their styles with `base` from `@bk2k/ui/base.js`
 (`static styles = [base, css\`…\`]`). It gives their shadow roots the same box sizing, font,
 `hidden`, thin scroll bars and focus ring on native links and buttons as the library's components.
@@ -183,6 +189,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 
 ```html
 <link rel="stylesheet" href="/assets/bk/tokens.css" data-bk-tokens>
+<link rel="stylesheet" href="/assets/bk/fonts.css">
 <script type="module" src="/assets/bk/auto.js"></script>
 
 <bk-shell-centered>
@@ -242,6 +249,24 @@ const body = await collectResult(render(html`<bk-card heading="Sign in">…</bk-
 - The server writes the texts of the elements in the language of their own `lang` attribute, else in
   English. In the browser they use the language of the page.
 - `make ssr` checks every element: it renders on the server and renders again over that HTML in Chromium.
+
+## React / JSX
+
+A React 19 app uses the elements directly. The package has their JSX types in `jsx.d.ts` (made from
+`custom-elements.json`). Load the file once, in a global `.d.ts` of the app:
+
+```ts
+/// <reference types="@bk2k/ui/jsx.d.ts" />
+```
+
+- Write an attribute with its name and its values (`variant="solid"`, `sticky-header`). React 19 sets a
+  property when the element has a property of that name: give data with the property (`rows={rows}`,
+  `data={points}`, `renderRow={fn}`). A `ref` has the type of the element class.
+- Listen to an event with `on` and its exact name: `onchange`, `onselect`, `ontoggle`, `onsort`. The handler
+  gets the native event (`event.detail`), also for an event that does not bubble.
+- `onChange` and `onInput` work too, but they get a synthetic event without `detail`. `onSelect`,
+  `onToggle`, `onClose`, `onCancel`, `onLoad` and `onError` do not reach an element of the library, and the
+  types do not have them. React gives no warning for these forms.
 
 ## Elements
 

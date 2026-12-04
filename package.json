@@ -38,6 +38,7 @@
       "default": "./dist/index.js"
     },
     "./tokens.css": "./dist/tokens.css",
+    "./fonts.css": "./dist/fonts.css",
     "./standalone/*.js": "./dist/standalone/*.js",
     "./tokens.js": {
       "types": "./dist/tokens.d.ts",
@@ -58,6 +59,9 @@
     "./*.js": {
       "types": "./dist/components/*.d.ts",
       "default": "./dist/components/*.js"
+    },
+    "./jsx.d.ts": {
+      "types": "./dist/jsx.d.ts"
     },
     "./custom-elements.json": "./custom-elements.json",
     "./USAGE.md": "./USAGE.md",
@@ -125,7 +129,7 @@
   "customElements": "custom-elements.json",
   "scripts": {
     "storybook": "cem analyze && storybook dev -p ${STORYBOOK_PORT:-6020} --no-open",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/diagram-fonts.mjs && node scripts/tokens-css.mjs && node scripts/standalone.mjs && cem analyze",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs",
     "build-storybook": "cem analyze && storybook build",
     "analyze": "cem analyze",
     "typecheck": "cem analyze && tsc --noEmit",
@@ -151,6 +155,7 @@
     "@storybook/addon-docs": "^11.0.1",
     "@storybook/web-components": "^11.0.1",
     "@storybook/web-components-vite": "^11.0.1",
+    "@types/react": "^19.3.3",
     "@vitest/browser-playwright": "^5.1.2",
     "axe-core": "^4.14.1",
     "lit": "^3.3.3",

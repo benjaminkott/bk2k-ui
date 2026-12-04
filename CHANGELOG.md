@@ -4,6 +4,19 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
 
 ## 0.6.2
 
+### Changes that need a line in the app
+
+- **The fonts come with the package.** `--bk-font` names Inter Variable, `--bk-font-mono` JetBrains Mono Variable, and
+  until now nothing loaded them. Add `import "@bk2k/ui/fonts.css"` (or link `fonts.css` in the `<head>`; a page
+  without a bundler finds it in `dist/standalone/`). The browser loads a file only when the page needs it.
+
+### New
+
+- **JSX types for React 19**: `@bk2k/ui/jsx.d.ts`, generated from the manifest in the build. Bind them with
+  `/// <reference types="@bk2k/ui/jsx.d.ts" />` in a global `.d.ts`. They type the attributes, the properties without
+  an attribute (`rows`, `data`), `ref`, and the events as lowercase handlers (`onsort`, `onselect`, `onchange`): React
+  19 passes those to the element as they are. USAGE.md, "React / JSX", says more.
+
 ### Fixes
 
 - `bk-diagram` `flow`: two connectors that leave one node share a trunk up to their split. Each label now stands on a

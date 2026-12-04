@@ -80,7 +80,7 @@ if (metricsOut && own) {
 }
 const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
 const LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
-const font = (file) => readFileSync(fileURLToPath(new URL(`../dist/diagram/fonts/${file}`, import.meta.url))).toString("base64");
+const font = (file) => readFileSync(fileURLToPath(new URL(`../dist/fonts/${file}`, import.meta.url))).toString("base64");
 const face = (family, file, range) => `@font-face{font-family:'${family}';font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,${font(file)}) format('woff2');unicode-range:${range}}`;
 const withFonts = (svg) => {
   if (!fonts) return svg;
@@ -93,11 +93,11 @@ const withFonts = (svg) => {
   }
   const text = [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((m) => m[1]).join("");
   const extended = /[\u0100-\u02FF\u1E00-\u1EFF\u2C60-\u2C7F\uA720-\uA7FF]/.test(text);
-  const rules = [face("Inter Variable", "sans-latin.woff2", LATIN)];
-  if (extended) rules.push(face("Inter Variable", "sans-latin-ext.woff2", LATIN_EXT));
+  const rules = [face("Inter Variable", "inter-latin-wght-normal.woff2", LATIN)];
+  if (extended) rules.push(face("Inter Variable", "inter-latin-ext-wght-normal.woff2", LATIN_EXT));
   if (/data-face="mono"/.test(svg)) {
-    rules.push(face("JetBrains Mono Variable", "mono-latin.woff2", LATIN));
-    if (extended) rules.push(face("JetBrains Mono Variable", "mono-latin-ext.woff2", LATIN_EXT));
+    rules.push(face("JetBrains Mono Variable", "jetbrains-mono-latin-wght-normal.woff2", LATIN));
+    if (extended) rules.push(face("JetBrains Mono Variable", "jetbrains-mono-latin-ext-wght-normal.woff2", LATIN_EXT));
   }
   return svg.replace(/(<svg[^>]*>)/, `$1\n<style>${rules.join("")}</style>`);
 };
