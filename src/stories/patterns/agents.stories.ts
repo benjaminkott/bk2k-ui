@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html, nothing, render } from "lit";
 import { lineDiff, type CodeDiffFile } from "../../components/bk-code-diff.js";
 import type { BkComposer } from "../../components/bk-composer.js";
+import { toast } from "../../components/bk-toast-group.js";
 import "../../components/bk-alert.js";
 import "../../components/bk-attachment.js";
 import "../../components/bk-bar.js";
@@ -9,32 +10,39 @@ import "../../components/bk-button.js";
 import "../../components/bk-card.js";
 import "../../components/bk-chip.js";
 import "../../components/bk-cluster.js";
-import "../../components/bk-code.js";
 import "../../components/bk-code-diff.js";
+import "../../components/bk-code.js";
 import "../../components/bk-composer.js";
 import "../../components/bk-empty-state.js";
 import "../../components/bk-icon.js";
-import "../../components/bk-item.js";
 import "../../components/bk-item-group.js";
+import "../../components/bk-item.js";
 import "../../components/bk-lines.js";
-import "../../components/bk-menu.js";
+import "../../components/bk-link.js";
 import "../../components/bk-menu-item.js";
 import "../../components/bk-menu-label.js";
-import "../../components/bk-message.js";
+import "../../components/bk-menu-list.js";
+import "../../components/bk-menu.js";
 import "../../components/bk-message-approval.js";
 import "../../components/bk-message-branches.js";
 import "../../components/bk-message-feedback.js";
 import "../../components/bk-message-list.js";
 import "../../components/bk-message-tool.js";
+import "../../components/bk-message.js";
 import "../../components/bk-meter.js";
 import "../../components/bk-panel.js";
 import "../../components/bk-preview.js";
+import "../../components/bk-select.js";
 import "../../components/bk-split.js";
 import "../../components/bk-stack.js";
 import "../../components/bk-status-dot.js";
-import "../../components/bk-tasks.js";
+import "../../components/bk-surface.js";
+import "../../components/bk-switch.js";
+import "../../components/bk-table.js";
 import "../../components/bk-tasks-item.js";
+import "../../components/bk-tasks.js";
 import "../../components/bk-text.js";
+import "../../components/bk-toast.js";
 
 const meta = {
   title: "Patterns/Agents",
@@ -42,7 +50,7 @@ const meta = {
     width: "lg",
     docs: {
       description: {
-        component: `The work of an agent around the conversation: the start, the states of a run, the plan, the subagents, the context, the memory, the list of sessions, the review of the changes, and the result beside the chat.
+        component: `The work of an agent around the conversation: the start, the states of a run, the plan, the subagents, the context, the permissions, the memory, the list of sessions, the notifications, the scheduled runs, the review of the changes, and the result beside the chat.
 
 - A run is **running**, **stopped**, **failed** or **done**. Each state shows in the reply itself, not in a banner above the page.
 - A session that waits for the user has the tone \`attention\`. It comes first in the list.
@@ -247,6 +255,78 @@ export const ContextAlmostFull: Story = {
   </bk-composer>`,
 };
 
+const MODES = [
+  { value: "ask", icon: "lock", label: "Asks before changes", description: "Every change to a file waits for you" },
+  { value: "edit", icon: "lock-open", label: "Edits on its own", description: "Files change at once, commands wait" },
+  { value: "plan", icon: "visibility", label: "Plans only", description: "Reads and plans, changes nothing" },
+];
+
+const modeItems = (mode: string, choose: (e: Event) => void) => html`<bk-menu-label>Changes</bk-menu-label>
+  ${MODES.map((m) => html`<bk-menu-item type="radio" name="mode" value=${m.value} icon=${m.icon} description=${m.description} ?checked=${m.value === mode} @click=${choose}>${m.label}</bk-menu-item>`)}`;
+
+/**
+ * Permission mode: a menu at the start of the composer sets what the agent may do without asking. The button
+ * shows the mode in effect, with its icon. Each item says what the mode means. The story shows the content of
+ * the menu inline too: a choice there changes the button.
+ */
+export const PermissionMode: Story = {
+  name: "Permission mode",
+  render: () => {
+    const root = document.createElement("div");
+    let mode = "ask";
+    const choose = (e: Event) => { mode = (e.currentTarget as HTMLElement).getAttribute("value")!; draw(); };
+    const draw = () => {
+      const m = MODES.find((x) => x.value === mode)!;
+      render(html`<bk-stack>
+        <bk-composer label="Message to the Assistant" placeholder="Reply…">
+          <bk-menu slot="start" placement="top-start">
+            <bk-button slot="trigger" variant="ghost" size="sm" icon=${m.icon} icon-end="chevron-down">${m.label}</bk-button>
+            ${modeItems(mode, choose)}
+          </bk-menu>
+          ${modelMenu}
+        </bk-composer>
+        <bk-surface layer="overlay" padding="1" class="demo-w-md">
+          <bk-menu-list label="Permission mode">${modeItems(mode, choose)}</bk-menu-list>
+        </bk-surface>
+      </bk-stack>`, root);
+    };
+    draw();
+    return root;
+  },
+};
+
+const TOOLS = [
+  ["Read files", "Reads the files of the project", "description", "allow"],
+  ["Edit files", "Changes, adds and deletes files", "edit-note", "ask"],
+  ["Run commands", "Runs commands in a terminal", "terminal", "ask"],
+  ["Open web pages", "Loads pages from the internet", "language", "deny"],
+];
+
+/**
+ * Tool permissions, in the settings: a card with one row for each tool. The icon and the description say what
+ * the tool does; a select at the end sets the permission. "Ask" makes the agent wait for an approval in the
+ * conversation.
+ */
+export const ToolPermissions: Story = {
+  name: "Tool permissions",
+  parameters: { width: "md" },
+  render: () => html`<bk-card heading="Tool permissions" level="2">
+    <bk-stack>
+      <bk-text variant="small" muted>What the Assistant may do without asking you.</bk-text>
+      <bk-item-group divided label="Tools">
+        ${TOOLS.map(([tool, what, icon, value]) => html`<bk-item icon=${icon} description=${what}>
+          ${tool}
+          <bk-select slot="end" size="sm" value=${value} aria-label="Permission for ${tool}">
+            <option value="allow" data-icon="check-circle" data-description="Runs without asking">Allow</option>
+            <option value="ask" data-icon="front-hand" data-description="Waits for your approval">Ask</option>
+            <option value="deny" data-icon="block" data-description="Never runs">Deny</option>
+          </bk-select>
+        </bk-item>`)}
+      </bk-item-group>
+    </bk-stack>
+  </bk-card>`,
+};
+
 /**
  * Memory, in the conversation: the agent saves a fact for later sessions. A system message says what it saved.
  * The user finds the fact again in the memory list and can remove it there.
@@ -314,6 +394,74 @@ export const Sessions: Story = {
       <bk-text slot="end" variant="small" muted tabular>${s.when}</bk-text>
     </bk-item>`)}
   </bk-item-group>`,
+};
+
+/**
+ * Notification: a session waits for the user while the user is on another page. A toast in the tone `attention`
+ * names the session and what it asks, and its action opens the session. The story shows the toast inline;
+ * the button shows it as the app does.
+ */
+export const Notification: Story = {
+  parameters: { width: "md" },
+  render: () => html`<bk-stack>
+    <bk-surface layer="overlay" padding="3">
+      <bk-toast tone="attention" icon="notifications-active" heading="Order total rounding waits for you" dismissible>
+        The Assistant asks to run the migration.
+        <bk-button slot="actions" size="sm" variant="ghost">Open</bk-button>
+      </bk-toast>
+    </bk-surface>
+    <bk-bar>
+      <bk-button @click=${() => toast("The Assistant asks to run the migration.", {
+        tone: "attention", icon: "notifications-active", heading: "Order total rounding waits for you", action: { label: "Open", onClick: () => {} },
+      })}>Show the notification</bk-button>
+    </bk-bar>
+  </bk-stack>`,
+};
+
+const SCHEDULES: { task: string; project: string; schedule: string; next: string; last?: "done" | "failed"; on: boolean }[] = [
+  { task: "Dependency updates", project: "storefront", schedule: "Mondays at 07:00", next: "Mon 07:00", last: "done", on: true },
+  { task: "Nightly test report", project: "backoffice", schedule: "Daily at 02:00", next: "Tomorrow 02:00", last: "failed", on: true },
+  { task: "Release notes draft", project: "docs-site", schedule: "1st of the month", next: "Paused", on: false },
+];
+
+/**
+ * Scheduled runs: a table with one row for each schedule. The task links to its runs. The last run shows as a
+ * chip with a tone; a schedule that has not run yet shows a dash. The switch pauses a schedule without deleting
+ * it; a paused schedule shows "Paused" as its next run.
+ */
+export const ScheduledRuns: Story = {
+  name: "Scheduled runs",
+  parameters: { width: "xl" },
+  render: () => html`<bk-stack>
+    <bk-bar>
+      <bk-text variant="h3" level="2">Scheduled runs</bk-text>
+      <bk-button slot="end" size="sm" icon="add">New schedule</bk-button>
+    </bk-bar>
+    <bk-card padding="none">
+      <bk-table label="Scheduled runs">
+        <table>
+          <thead><tr>
+            <th scope="col">Task</th>
+            <th scope="col">Project</th>
+            <th scope="col">Schedule</th>
+            <th scope="col">Next run</th>
+            <th scope="col">Last run</th>
+            <th scope="col">Active</th>
+          </tr></thead>
+          <tbody>${SCHEDULES.map((r) => html`<tr>
+            <td><bk-link href="#">${r.task}</bk-link></td>
+            <td>${r.project}</td>
+            <td>${r.schedule}</td>
+            <td>${r.on ? r.next : html`<bk-text variant="inherit" muted>${r.next}</bk-text>`}</td>
+            <td>${r.last
+              ? html`<bk-chip size="sm" dot tone=${r.last === "done" ? "success" : "danger"}>${r.last === "done" ? "Done" : "Failed"}</bk-chip>`
+              : html`<bk-text variant="inherit" muted>–</bk-text>`}</td>
+            <td><bk-switch size="sm" ?checked=${r.on} aria-label="Run ${r.task} on schedule"></bk-switch></td>
+          </tr>`)}</tbody>
+        </table>
+      </bk-table>
+    </bk-card>
+  </bk-stack>`,
 };
 
 const CHANGES: CodeDiffFile[] = [

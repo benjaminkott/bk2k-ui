@@ -323,6 +323,35 @@ reviews what the agent changed, and sees the result beside the conversation.
   </bk-item>
 </bk-item-group>
 
+<!-- The permissions: a mode menu in the composer, a select per tool in the settings. -->
+<bk-item icon="edit-note" description="Changes, adds and deletes files">
+  Edit files
+  <bk-select slot="end" size="sm" value="ask" aria-label="Permission for Edit files">
+    <option value="allow" data-icon="check-circle" data-description="Runs without asking">Allow</option>
+    <option value="ask" data-icon="front-hand" data-description="Waits for your approval">Ask</option>
+    <option value="deny" data-icon="block" data-description="Never runs">Deny</option>
+  </bk-select>
+</bk-item>
+
+<!-- A session that waits, while the user is on another page. -->
+toast("The Assistant asks to run the migration.", { tone: "attention", heading: "Order total rounding waits for you", action: { label: "Open", onClick } });
+
+<!-- The scheduled runs: a table. The switch pauses a schedule, the task links to its runs. -->
+<bk-card padding="none">
+  <bk-table label="Scheduled runs">
+    <table>
+      <thead><tr><th scope="col">Task</th><th scope="col">Schedule</th><th scope="col">Next run</th>
+        <th scope="col">Last run</th><th scope="col">Active</th></tr></thead>
+      <tbody><tr>
+        <td><bk-link href="/schedules/s1">Dependency updates</bk-link></td>
+        <td>Mondays at 07:00</td><td>Mon 07:00</td>
+        <td><bk-chip size="sm" dot tone="success">Done</bk-chip></td>
+        <td><bk-switch size="sm" checked aria-label="Run Dependency updates on schedule"></bk-switch></td>
+      </tr></tbody>
+    </table>
+  </bk-table>
+</bk-card>
+
 <!-- The memory: a system message in the conversation, a list in the settings. -->
 <bk-message from="system"><bk-icon name="neurology"></bk-icon> Saved to memory: …</bk-message>
 
@@ -368,6 +397,15 @@ Rules:
   the row gives the next step, not the first prompt.
 - The agent proposes changes to files. The user keeps or undoes each file. A decided file closes
   and shows its decision as a chip.
+- The composer shows the permission mode in effect. Each mode in its menu says what it means.
+- The settings give each tool Allow, Ask or Deny in a select with icons. The row has the icon of
+  the tool and says what it does. "Ask" makes the agent wait for a `bk-message-approval` in the
+  conversation.
+- A session that waits while the user is on another page shows a toast in the tone `attention`.
+  It names the session and the question. Its action opens the session.
+- The scheduled runs are a table: the task, the schedule, the next run, the last run as a chip
+  with a tone, and a switch. The switch pauses a schedule without deleting it. A paused schedule
+  shows "Paused" as its next run.
 - When the agent saves a fact for later sessions, a system message says so. The settings list
   each fact with its source, and the user can edit or remove it.
 - A result that the user looks at while the conversation goes on (a page, a document) stands in
