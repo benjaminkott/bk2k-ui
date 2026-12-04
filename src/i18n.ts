@@ -82,6 +82,7 @@ const en = {
   // progress
   progress: "Progress",
   progressAmount: "{value} of {max}",
+  progressEta: "About {time} left",
   // page header
   breadcrumb: "Breadcrumb",
   sites: "Sites",
@@ -701,6 +702,7 @@ const de: Messages = {
   avatarActive: "aktiv",
   progress: "Fortschritt",
   progressAmount: "{value} von {max}",
+  progressEta: "Noch etwa {time}",
   breadcrumb: "Brotkrumen-Navigation",
   sites: "Websites",
   required: "Pflichtfeld",

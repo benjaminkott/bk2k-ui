@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { ref } from "lit/directives/ref.js";
 import "./bk-progress.js";
 import "./bk-stack.js";
 
@@ -71,6 +72,26 @@ export const Amount: Story = {
     <bk-progress label="Backup window" value="25" max="40" unit="minute" show-value tone="neutral"></bk-progress>
     <bk-progress label="Import" value="12" max="40" show-value>12 of 40 files</bk-progress>
   </bk-stack>`,
+};
+
+/**
+ * `eta`: the bar estimates the time left from the speed so far. The story moves the bar by 2 % every half second, so
+ * about 25 seconds in all.
+ */
+export const TimeLeft: Story = {
+  render: () => {
+    // The bar moves while it is on the page; the timer ends when the story leaves.
+    const move = (el?: Element) => {
+      const bar = el as (HTMLElement & { value: number; moving?: boolean }) | undefined;
+      if (!bar || bar.moving) return;
+      bar.moving = true;
+      const timer = setInterval(() => {
+        if (!bar.isConnected) clearInterval(timer);
+        else bar.value = bar.value >= 100 ? 0 : bar.value + 2;
+      }, 500);
+    };
+    return html`<bk-progress ${ref(move)} label="Upload" value="0" show-value eta></bk-progress>`;
+  },
 };
 
 /** `hide-label`: the label names the bar for screen readers but does not show. The text around the bar says what it is. */

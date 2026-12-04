@@ -20,11 +20,15 @@ import { formatPercent } from "../charts/format.js";
  * <bk-progress label="Export" value="42" max="120" unit="megabyte" show-value>Packing the attachments.</bk-progress>
  * ```
  *
+ * `eta` estimates the time left from the speed so far, from the first value that the bar got on: "About 20 seconds
+ * left". The estimate shows once the bar has moved by 1 % and for at least a second; a value that goes back starts the
+ * count again.
+ *
  * Announced as a progressbar named by `label`. With `hide-label` the label names the bar but does
  * not show: for a bar whose context already says what it is (a row in a job list, a card).
  *
  * @tag bk-progress
- * @slot - Extra text under the bar (for example "12 of 40 files", an ETA).
+ * @slot - Extra text under the bar (for example "12 of 40 files").
  * @csspart track - The bar's track.
  * @csspart indicator - The filled part.
  * @csspart label - The label row.
@@ -39,7 +43,8 @@ import { formatPercent } from "../charts/format.js";
  * @cssprop --bk-progress-ring-value-size - Size of the percentage in the ring (default 24% of the ring, at most --bk-text-xs, so "100%" stays inside).
  * @cssprop --bk-progress-label-color - Label colour (default --bk-text).
  * @cssprop --bk-progress-value-color - Value colour (default --bk-text-muted).
- * @a11y A `progressbar` with a name from `label` (`hide-label` keeps the name and hides the text). It has `aria-valuenow`, `aria-valuemax` and `aria-valuetext`; an indeterminate bar has no value.
+ * i18n keys: `progress` (the name without a label), `progressAmount`, `progressEta`.
+ * @a11y A `progressbar` with a name from `label` (`hide-label` keeps the name and hides the text). It has `aria-valuenow`, `aria-valuemax` and `aria-valuetext` (with the time left of `eta`); an indeterminate bar has no value.
  */
 export class BkProgress extends LitElement {
   static properties = {
@@ -52,6 +57,7 @@ export class BkProgress extends LitElement {
     size: { reflect: true },
     variant: { reflect: true },
     unit: {},
+    eta: { type: Boolean },
   };
 
   /** Current value; omit for an indeterminate bar. */
@@ -68,6 +74,8 @@ export class BkProgress extends LitElement {
   declare hideLabel: boolean;
   /** `accent` (default), `neutral`, `info`, `success`, `warning`, `danger`, `attention`. */
   declare tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
+  /** Shows the estimated time left, from the speed since the first value. */
+  declare eta: boolean;
   /** Bar height: `sm`, `md` (default) or `lg`. */
   declare size: "sm" | "md" | "lg";
   /** `bar` (default) or `ring`. */
@@ -82,6 +90,7 @@ export class BkProgress extends LitElement {
     this.tone = "accent";
     this.size = "md";
     this.variant = "bar";
+    this.eta = false;
   }
 
   static styles = [base, barStyles("progress"), css`
@@ -107,6 +116,7 @@ export class BkProgress extends LitElement {
     @keyframes spin { to { transform: rotate(270deg); } }
     @media (prefers-reduced-motion: reduce) { .ring.indeterminate svg { animation-duration: 4s; } }
     .rvalue { position: relative; font-size: var(--bk-progress-ring-value-size, clamp(0.5rem, calc(var(--_bk-progress-ring) * 0.24), var(--bk-text-xs))); color: var(--bk-progress-value-color, var(--bk-text-muted)); font-variant-numeric: tabular-nums; }
+    .reta { color: var(--bk-progress-value-color, var(--bk-text-muted)); }
     .rlabel { display: grid; gap: var(--bk-space-0); min-width: 0; font-size: var(--bk-type-small); color: var(--bk-progress-label-color, var(--bk-text)); }
     @media (forced-colors: active) { .rtrack { stroke: GrayText; } .rfill { stroke: Highlight; } }
   `];
@@ -119,8 +129,28 @@ export class BkProgress extends LitElement {
     return Math.min(1, Math.max(0, this.value / (this.max || 100)));
   }
 
+  /** The first value and its time: the speed counts from here, so a task that resumes at 40 % does not count the 40 % as instant. */
+  private start?: { t: number; v: number };
+
   protected willUpdate(changed: PropertyValues) {
     if (changed.has("value") || changed.has("max")) this.style?.setProperty("--_bk-bar-p", String(this.pct ?? 0));
+    if (changed.has("value")) {
+      const v = this.pct;
+      if (v === undefined || (this.start && v < this.start.v)) this.start = undefined;
+      if (v !== undefined && !this.start) this.start = { t: performance.now(), v };
+    }
+  }
+
+  /** "About 20 seconds left", from the speed since the first value; undefined while there is too little to go on. */
+  private timeLeft() {
+    const p = this.pct, s = this.start;
+    if (!this.eta || p === undefined || !s || p >= 1 || p - s.v < 0.0099) return undefined;
+    const elapsed = performance.now() - s.t;
+    if (elapsed < 1000) return undefined;
+    const sec = (elapsed / (p - s.v)) * (1 - p) / 1000;
+    const [n, unit, digits] = sec < 60 ? [Math.max(1, Math.round(sec)), "second", 0] : sec < 3600 ? [Math.round(sec / 60), "minute", 0] : [sec / 3600, "hour", 1];
+    const time = new Intl.NumberFormat(this.i18n.locale, { style: "unit", unit: unit as string, unitDisplay: "long", maximumFractionDigits: digits as number }).format(n as number);
+    return this.i18n.t("progressEta", { time });
   }
 
   /** "42 of 120 MB" with `unit`; undefined without one or with a unit that Intl does not know. */
@@ -135,17 +165,17 @@ export class BkProgress extends LitElement {
   }
 
   /** The ring shows the percentage in its centre (an amount does not fit); its value text is the amount. */
-  private renderRing(p: number | undefined, percent: string | undefined, text: string | undefined) {
+  private renderRing(p: number | undefined, percent: string | undefined, text: string | undefined, left: string | undefined) {
     const label = this.hideLabel ? "" : this.label;
     return html`<div class="ringrow">
       <div class="ring ${this.tone} ${p === undefined ? "indeterminate" : ""}" part="track" role="progressbar"
         aria-labelledby=${label ? "label" : nothing} aria-label=${label ? nothing : (this.hideLabel && this.label) || this.i18n.t("progress")}
         aria-valuemin="0" aria-valuemax=${p === undefined ? nothing : this.max} aria-valuenow=${p === undefined ? nothing : this.value ?? nothing}
-        aria-valuetext=${text ?? nothing}>
+        aria-valuetext=${text === undefined ? nothing : left ? `${text}, ${left}` : text}>
         ${svg`<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="rtrack" cx="12" cy="12" r="10.5"></circle><circle class="rfill" part="indicator" cx="12" cy="12" r="10.5" pathLength="100"></circle></svg>`}
         ${this.showValue && percent ? html`<span class="rvalue" aria-hidden="true">${percent}</span>` : nothing}
       </div>
-      ${label || this.slots.has() ? html`<div class="rlabel"><span id="label" part="label">${label}</span><span class="extra" ?hidden=${!this.slots.has()}><slot></slot></span></div>` : nothing}
+      ${label || left || this.slots.has() ? html`<div class="rlabel"><span id="label" part="label">${label}</span>${left ? html`<span class="reta" aria-hidden="true">${left}</span>` : nothing}<span class="extra" ?hidden=${!this.slots.has()}><slot></slot></span></div>` : nothing}
     </div>`;
   }
 
@@ -153,11 +183,14 @@ export class BkProgress extends LitElement {
     const p = this.pct;
     const percent = p === undefined ? undefined : formatPercent(this.i18n.locale, p);
     const text = p === undefined ? undefined : this.amount() ?? percent;
-    if (this.variant === "ring") return this.renderRing(p, percent, text);
+    const left = this.timeLeft();
+    if (this.variant === "ring") return this.renderRing(p, percent, text, left);
+    const shown = [this.showValue ? text : undefined, left].filter(Boolean).join(" · ") || undefined;
     return barTemplate({
       role: "progressbar", label: this.hideLabel ? "" : this.label, fallbackName: (this.hideLabel && this.label) || this.i18n.t("progress"),
-      shown: this.showValue ? text : undefined, tone: this.tone, trackClass: p === undefined ? "indeterminate" : "",
-      min: 0, max: p === undefined ? undefined : this.max, now: p === undefined ? undefined : this.value, valueText: text,
+      shown, tone: this.tone, trackClass: p === undefined ? "indeterminate" : "",
+      min: 0, max: p === undefined ? undefined : this.max, now: p === undefined ? undefined : this.value,
+      valueText: text && left ? `${text}, ${left}` : text,
       hasExtra: this.slots.has(),
     });
   }

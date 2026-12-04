@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./bk-progress.js";
 
 async function mount(markup: string) {
@@ -82,5 +82,55 @@ describe("bk-progress unit", () => {
     expect(ring.querySelector(".rvalue")!.textContent).toBe("50%");
     expect(ring.querySelector("[role=progressbar]")!.getAttribute("aria-valuetext")).toMatch(/^30 of 60/);
     expect(host.querySelector("#x")!.shadowRoot!.querySelector("[role=progressbar]")!.getAttribute("aria-valuetext")).toBe("50%");
+  });
+});
+
+describe("bk-progress eta", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  it("estimates the time left from the speed since the first value; a value that goes back starts again", async () => {
+    let now = 10_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const host = await mount(`<bk-progress value="40" label="Upload" show-value eta></bk-progress>`);
+    const el = host.querySelector("bk-progress")!;
+    const root = el.shadowRoot!;
+    const shown = () => root.querySelector(".value")?.textContent;
+    // At the first value there is no speed yet.
+    expect(shown()).toBe("40%");
+    // 10 % in 10 seconds: 50 % takes 50 seconds more.
+    now += 10_000;
+    el.value = 50;
+    await el.updateComplete;
+    expect(shown()).toBe("50% · About 50 seconds left");
+    expect(root.querySelector("[role=progressbar]")!.getAttribute("aria-valuetext")).toBe("50%, About 50 seconds left");
+    // Minutes and hours.
+    now += 50_000;
+    el.value = 51;
+    await el.updateComplete;
+    expect(shown()).toBe("51% · About 4 minutes left");
+    el.value = 10;
+    await el.updateComplete;
+    expect(shown()).toBe("10%");
+    now += 1_000;
+    el.value = 11;
+    await el.updateComplete;
+    expect(shown()).toBe("11% · About 1 minute left");
+    el.value = 100;
+    await el.updateComplete;
+    expect(shown()).toBe("100%");
+  });
+
+  it("speaks German and shows in the ring", async () => {
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const host = await mount(`<bk-progress lang="de" variant="ring" value="0" max="10" label="Export" eta></bk-progress>`);
+    const el = host.querySelector("bk-progress")!;
+    now = 7_200_000;
+    el.value = 4;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".reta")!.textContent).toBe("Noch etwa 3 Stunden");
   });
 });
