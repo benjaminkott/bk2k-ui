@@ -288,6 +288,38 @@ Rules:
 - One filter (a date range, a `bk-filter-bar`) drives every chart of the page.
 - A list of things that need attention links each row to the record.
 
+### Source and rendering
+
+**Job:** the user reads one Markdown document as its rendering, and can check its source or its plain text.
+**Story:** `Patterns/Source And Rendering`.
+
+```html
+<bk-page-header heading="Export guide" level="1">
+  <bk-facts slot="meta"><bk-facts-item label="Tags">export, orders</bk-facts-item></bk-facts>
+</bk-page-header>
+<bk-tabs persist-key="source-view">
+  <bk-tabs-item value="rendered">Rendered</bk-tabs-item>
+  <bk-tabs-item value="source">Source</bk-tabs-item>
+  <bk-tabs-item value="plain">Plain text</bk-tabs-item>
+  <bk-tabs-panel value="rendered"><bk-prose id="doc"></bk-prose></bk-tabs-panel>
+  <bk-tabs-panel value="source"><bk-code language="markdown" copyable>…</bk-code></bk-tabs-panel>
+  <bk-tabs-panel value="plain"><bk-code copyable wrap>…</bk-code></bk-tabs-panel>
+</bk-tabs>
+```
+
+- The views are tabs, not `bk-segmented`: each view is a panel with content, and the choice persists with `persist-key`.
+- The app cuts the front matter off before the rendering and shows it above the tabs, in the `meta` slot of
+  `bk-page-header` (or in a `bk-facts`). The source tab keeps the whole text, with the front matter.
+- `bk-prose` has no parser. The app sets `prose.parse = (md) => DOMPurify.sanitize(marked.parse(md))` and then
+  `prose.markdown = body`. `parse` takes Markdown and returns HTML. `bk-prose` does not sanitize: it sets the
+  returned HTML as it is, so `parse` must sanitize (DOMPurify). Without `parse`, each block shows as a plain paragraph. `bk-prose` turns each `<pre>` into a
+  `bk-code copyable`.
+- A page without a bundler loads an ES module build of the parser from a path that the app serves, for example
+  `marked.esm.js`, with `import { marked } from "/vendor/marked.esm.js"`. Serve the ES module build of DOMPurify
+  (`purify.es.mjs`) beside it.
+- The plain text is a third view that the app makes. It shows in a `bk-code` without a language.
+- View only. The document has no editor here.
+
 ### Work of an agent
 
 **Job:** the user starts a run, approves its plan, follows it and its subagents, sees which sessions wait,
