@@ -1,0 +1,57 @@
+import { LitElement, css, html } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+import "./bk-timeline-item.js";
+/**
+ * A vertical list of events in time order: the revisions of a document, the activity of a workspace,
+ * the history of an order.
+ *
+ * Each `<bk-timeline-item>` has a marker on a line that joins the items. Content without a surface:
+ * put it in a `<bk-card>` or a `<bk-surface>` for a frame; an item can hold a card of its own.
+ *
+ * ```html
+ * <bk-timeline label="History">
+ *   <bk-timeline-item tone="success" current heading="Revision 3 published" time="2026-11-14T09:30"></bk-timeline-item>
+ *   <bk-timeline-item heading="Revision 2" description="Fixed typos" time="2026-11-12T16:05"></bk-timeline-item>
+ * </bk-timeline>
+ * ```
+ *
+ * The time stays at the end of the title's line; a title in a truncating
+ * `<bk-text slot="heading" overflow="ellipsis">` ends in an ellipsis.
+ *
+ * The timeline is a list for assistive tech; name it with `label` (or `aria-label`).
+ *
+ * @slot - `<bk-timeline-item>` elements.
+ * @csspart base - The list.
+ *
+ * @tag bk-timeline
+ */
+export class BkTimeline extends LitElement {
+    static properties = {
+        label: {},
+    };
+    internals = this.attachInternals();
+    constructor() {
+        super();
+        this.label = "";
+        this.internals.role = "list";
+    }
+    static styles = [base, css `
+    /* The items read these private variables; their own tokens still win. */
+    :host {
+      display: block;
+      --_bk-tl-m: var(--bk-icon-lg); --_bk-tl-sp: var(--bk-space-flow); --_bk-tl-title: var(--bk-type-body);
+      --_bk-tl-line-min: var(--bk-space-2); --_bk-tl-dot: var(--bk-space-2-5); --_bk-tl-wrap: wrap;
+    }
+    .list { display: flex; flex-direction: column; }
+  `];
+    willUpdate(changed) {
+        super.willUpdate(changed);
+        this.internals.ariaLabel = this.label || null;
+    }
+    render() {
+        return html `<div class="list" part="base"><slot></slot></div>`;
+    }
+}
+define("bk-timeline", BkTimeline);
+//# sourceMappingURL=bk-timeline.js.map

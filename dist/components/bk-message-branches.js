@@ -1,0 +1,92 @@
+import { LitElement, css, html, nothing } from "lit";
+import { LocalizeController } from "../i18n.js";
+import { define } from "../internal/define.js";
+import { emit } from "../internal/events.js";
+import { base } from "../internal/styles.js";
+import "./bk-button.js";
+// icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/chevron-left.js";
+import "../icons/set/chevron-right.js";
+// end of icons
+/**
+ * The versions of an answer: after "Regenerate" the old answer stays, and the user steps between
+ * the versions ("‹ 2 / 3 ›").
+ *
+ * ```html
+ * <bk-message author="Assistant">
+ *   How about "Northwind"?
+ *   <bk-message-branches slot="actions" index="2" count="3"></bk-message-branches>
+ * </bk-message>
+ * ```
+ *
+ * - `index` (from 1) is the version that shows, `count` how many there are. The buttons
+ *   "Previous version" and "Next version" (i18n `branchPrevious`, `branchNext`) step by one and
+ *   fire `change`; at the first and the last version they are off but stay focusable, and say
+ *   why ("This is the first version", i18n `branchFirst`, `branchLast`). The app shows the version
+ *   of `index`.
+ * - The position ("2 / 3", i18n `branchPosition`) is a polite status: a screen reader hears the new
+ *   position after a step. The group has the name "Versions" (i18n `branchesLabel`, `label`).
+ * - With one version or none it is hidden.
+ *
+ * Content, no surface. In the `actions` slot of a `bk-message` it shows with the other actions
+ * on hover or focus; it stays there while the message has more than one version.
+ *
+ * @csspart previous - The previous button.
+ * @csspart next - The next button.
+ * @csspart position - The position text.
+ * @cssprop --bk-message-branches-fg - Colour of the position (default --bk-text-muted).
+ * @cssprop --bk-message-branches-font-size - Size of the position (default --bk-text-xs).
+ * @fires change - The user stepped to another version; read `index`. Bubbles.
+ *
+ * @tag bk-message-branches
+ * @a11y The control is a `group` (`label`, i18n `branchesLabel`). The position ("2 of 3") is a `status`, so a screen reader announces a change. At the first or the last version the button stays focusable and gives the reason (`disabled-reason`).
+ */
+export class BkMessageBranches extends LitElement {
+    static properties = {
+        index: { type: Number, reflect: true },
+        count: { type: Number, reflect: true },
+        label: {},
+    };
+    i18n = new LocalizeController(this);
+    internals = this.attachInternals();
+    constructor() {
+        super();
+        this.index = 1;
+        this.count = 1;
+        this.internals.role = "group";
+    }
+    static styles = [base, css `
+    :host { display: inline-flex; align-items: center; gap: var(--bk-space-0); }
+    .position {
+      min-inline-size: 3ch; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap;
+      font-size: var(--bk-message-branches-font-size, var(--bk-text-xs)); color: var(--bk-message-branches-fg, var(--bk-text-muted));
+    }
+  `];
+    get clamped() {
+        const count = Math.max(0, Math.floor(this.count || 0));
+        return { count, index: Math.min(Math.max(1, Math.floor(this.index || 1)), Math.max(1, count)) };
+    }
+    /** Steps by `delta` versions as the user would: fires `change`. */
+    step(delta) {
+        const { count, index } = this.clamped;
+        const next = Math.min(Math.max(1, index + delta), Math.max(1, count));
+        if (next === index)
+            return;
+        this.index = next;
+        emit(this, "change");
+    }
+    willUpdate() {
+        this.internals.ariaLabel = this.label || this.i18n.t("branchesLabel");
+        this.hidden = this.clamped.count < 2;
+    }
+    render() {
+        const { count, index } = this.clamped;
+        return html `<bk-button part="previous" variant="ghost" size="sm" icon="chevron-left" label=${this.i18n.t("branchPrevious")}
+        disabled-reason=${index <= 1 ? this.i18n.t("branchFirst") : nothing} @click=${() => this.step(-1)}></bk-button>
+      <span class="position" part="position" role="status">${this.i18n.t("branchPosition", { index, count })}</span>
+      <bk-button part="next" variant="ghost" size="sm" icon="chevron-right" label=${this.i18n.t("branchNext")}
+        disabled-reason=${index >= count ? this.i18n.t("branchLast") : nothing} @click=${() => this.step(1)}></bk-button>`;
+    }
+}
+define("bk-message-branches", BkMessageBranches);
+//# sourceMappingURL=bk-message-branches.js.map

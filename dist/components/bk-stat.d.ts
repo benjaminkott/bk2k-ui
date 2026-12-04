@@ -1,0 +1,141 @@
+import { LitElement } from "lit";
+import "./bk-icon.js";
+import "../icons/set/trending-down.js";
+import "../icons/set/trending-up.js";
+/**
+ * A KPI: the stat-tile / hero-number form of the dataviz references, for a single current value
+ * where a chart would be a one-bar bar chart.
+ *
+ * Label (sentence case, no colon), value (proportional figures in full: 242,118;
+ * `notation="compact"` shortens to 242.1K), optional unit, a signed delta against a named period
+ * with a trend icon and text, a note, and a `chart` slot for a sparkline or meter.
+ *
+ * ```html
+ * <bk-stat label="Monthly active users" value="12940" delta="0.084" delta-format='{"style":"percent"}'
+ *   delta-label="vs September"><bk-chart-sparkline slot="chart" label="Monthly active users" .values=${trend}></bk-chart-sparkline></bk-stat>
+ * ```
+ *
+ * The delta's colour says whether the change is good: up is good by default, `inverted` for
+ * measures where down is good (costs, latency, error rate). Status colours carry that meaning only
+ * here, always with the icon and a word for screen readers, never colour alone. `variant="chip"`
+ * puts the change on a soft tone pill, for dense tiles where it has to stand out. `size="lg"` is
+ * the hero figure (≥ 48px); use exactly one per view.
+ *
+ * `order="value-first"` puts the figure above the label (a big number with its name under it);
+ * `order="delta-first"` puts the change on top, then the figure, then the label.
+ * `tone` colours the value (a figure that needs attention), always with words that say why.
+ * The `start` slot takes a visual before the figures, such as a `<bk-icon-tile>`.
+ *
+ * Content, no surface: put tiles in a `<bk-surface>` or `<bk-card>`, rows of them in
+ * `<bk-stat-group>` or `<bk-grid>`.
+ *
+ * @tag bk-stat
+ * @slot - Note under the value (instead of `note`).
+ * @slot start - A visual before the figures (an icon tile).
+ * @slot chart - A sparkline or meter under the figures.
+ * @csspart start - The box around the `start` slot.
+ * @csspart label - The label.
+ * @csspart value - The value.
+ * @csspart unit - The unit.
+ * @csspart delta - The delta row.
+ * @csspart change - The signed change inside the delta row.
+ * @csspart note - The note.
+ * @csspart chart - The box around the `chart` slot.
+ * @cssprop --bk-stat-gap - Space between the rows (default --bk-space-1).
+ * @cssprop --bk-stat-start-gap - Space between the `start` slot and the figures (default --bk-space-3).
+ * @cssprop --bk-stat-label-color - Label colour (default --bk-text-muted).
+ * @cssprop --bk-stat-label-size - Label size (default --bk-type-small).
+ * @cssprop --bk-stat-value-color - Value colour (default --bk-text; with `tone` --bk-{tone}-text).
+ * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size).
+ * @cssprop --bk-stat-value-weight - Value weight (default --bk-weight-semibold).
+ * @cssprop --bk-stat-good - Colour of a good change (default --bk-success-text).
+ * @cssprop --bk-stat-bad - Colour of a bad change (default --bk-danger-text).
+ * @cssprop --bk-stat-flat - Colour of no change (default --bk-text-muted).
+ * @cssprop --bk-stat-good-bg - Pill of a good change in `variant="chip"` (default --bk-success-soft).
+ * @cssprop --bk-stat-bad-bg - Pill of a bad change in `variant="chip"` (default --bk-danger-soft).
+ * @cssprop --bk-stat-flat-bg - Pill of no change in `variant="chip"` (default --bk-surface-3).
+ * @cssprop --bk-stat-chip-radius - Pill radius (default --bk-radius-full).
+ * @cssprop --bk-stat-chip-padding - Pill padding (default 0 --bk-space-1-5).
+ */
+export declare class BkStat extends LitElement {
+    static properties: {
+        label: {};
+        value: {};
+        unit: {};
+        valueFormat: {
+            attribute: string;
+            type: ObjectConstructor;
+        };
+        notation: {
+            reflect: boolean;
+        };
+        variant: {
+            reflect: boolean;
+        };
+        delta: {
+            type: NumberConstructor;
+        };
+        deltaFormat: {
+            attribute: string;
+            type: ObjectConstructor;
+        };
+        deltaLabel: {
+            attribute: string;
+        };
+        inverted: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        note: {};
+        size: {
+            reflect: boolean;
+        };
+        order: {
+            reflect: boolean;
+        };
+        tone: {
+            reflect: boolean;
+        };
+    };
+    /** What is measured. */
+    label: string;
+    /** The value: a number (formatted in full in the locale) or ready text. */
+    value: number | string | undefined;
+    /** Unit after the value ("ms", "GB"); for currencies and percent use `value-format`. */
+    unit: string | undefined;
+    /** Intl.NumberFormat options for the value (`{"minimumFractionDigits":2}` keeps 13.10). */
+    valueFormat: Intl.NumberFormatOptions | undefined;
+    /** `standard` (default) prints the full number; `compact` shortens from 10,000 (12.9K). */
+    notation: "standard" | "compact";
+    /** `default` (the change as coloured text) or `chip` (the change on a soft tone pill). */
+    variant: "default" | "chip";
+    /** Change against the comparison period; its sign sets the direction. */
+    delta: number | undefined;
+    /** Intl.NumberFormat options for the delta (`{"style":"percent"}` takes 0.084 as +8.4 %). */
+    deltaFormat: Intl.NumberFormatOptions | undefined;
+    /** The comparison period ("vs last month"). */
+    deltaLabel: string | undefined;
+    /** Down is good (costs, latency, error rate). */
+    inverted: boolean;
+    /** A short note under the figures. */
+    note: string | undefined;
+    /** `sm`, `md` (default) or `lg` (the hero figure, ≥ 48px). */
+    size: "sm" | "md" | "lg";
+    /** `label-first` (default): label, value, change. `value-first`: value, label, change. `delta-first`: change, value, label. */
+    order: "label-first" | "value-first" | "delta-first";
+    /** Colour of the value: `accent`, `info`, `success`, `warning`, `danger`, `attention` (default: plain text). */
+    tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention" | undefined;
+    private i18n;
+    private slots;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    private formattedValue;
+    private renderDelta;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-stat": BkStat;
+    }
+}
+//# sourceMappingURL=bk-stat.d.ts.map

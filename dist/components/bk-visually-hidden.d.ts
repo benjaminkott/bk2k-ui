@@ -1,0 +1,45 @@
+import { LitElement } from "lit";
+/**
+ * Content that screen readers read and the eye does not see: a word that names an icon-only
+ * column, a hint that the visual layout already gives.
+ *
+ * ```html
+ * <bk-visually-hidden>(opens in a new tab)</bk-visually-hidden>
+ * ```
+ *
+ * With `focusable` the content shows in its place while the focus is inside it, like a skip link:
+ * a keyboard path that the pointer does not need. For example, the move button of a pane whose
+ * whole header drags it:
+ *
+ * ```html
+ * <bk-visually-hidden focusable>
+ *   <bk-button variant="ghost" data-sortable-handle icon="drag-indicator" label="Move this pane"></bk-button>
+ * </bk-visually-hidden>
+ * ```
+ *
+ * Hidden, the element lies at the start of its containing block, so it never makes a scroll area
+ * longer. Give the row it stands in `position: relative` when it must stay inside that row.
+ *
+ * @slot - The hidden content.
+ *
+ * @tag bk-visually-hidden
+ */
+export declare class BkVisuallyHidden extends LitElement {
+    static properties: {
+        focusable: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+    };
+    /** The content shows while the focus is inside it. */
+    focusable: boolean;
+    constructor();
+    static styles: import("lit").CSSResult[];
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-visually-hidden": BkVisuallyHidden;
+    }
+}
+//# sourceMappingURL=bk-visually-hidden.d.ts.map

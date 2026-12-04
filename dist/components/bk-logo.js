@@ -1,0 +1,115 @@
+import { LitElement, css, html, nothing } from "lit";
+import { define } from "../internal/define.js";
+import { LocalizeController } from "../i18n.js";
+import { base } from "../internal/styles.js";
+import { hue, hueColors } from "../internal/hue.js";
+/** What each image turned out to be, so a list asks once and does not flicker when it renders again. */
+const known = new Map();
+/**
+ * Up to two initials of a name: the first letters of its words. A name of one word counts its
+ * camel-case parts: "example-hosting" → "EH", "HTML5Kit-Reference-Docs" → "HR", "myApp" → "MA",
+ * "backoffice" → "B".
+ */
+export function logoInitials(name) {
+    const split = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    let words = split(name);
+    if (words.length === 1)
+        words = split(name.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, "$1 $2"));
+    return words.slice(0, 2).map((w) => [...w][0]).join("").toUpperCase();
+}
+/**
+ * The mark of a project, an organisation or a service: its logo, or else up to two initials on a
+ * colour from `name`. The image always shows whole (`object-fit: contain`). The logo never crops it.
+ *
+ * Use `bk-avatar` for people and `bk-brand` for the name of the app itself.
+ *
+ * ```html
+ * <bk-logo name="backoffice" src="/api/project-icon?path=…"></bk-logo>
+ * ```
+ *
+ * The tile stays empty while the image loads. If the image fails, has no size (a 204 answer) or
+ * `src` is empty, the initials show. The logo keeps the result per `src`, so a list that renders again
+ * does not flicker. `name` gives the name for assistive tech; set `decorative` when the page writes the name
+ * next to it. Fires no events.
+ *
+ * @tag bk-logo
+ * @csspart image - The `<img>`.
+ * @csspart initials - The initials tile.
+ * @cssprop --bk-logo-size - Width and height (default from `size`: --bk-icon-sm|md|lg).
+ * @cssprop --bk-logo-radius - Corner radius of the image and the tile (default --bk-radius-xs).
+ * @cssprop --bk-logo-bg - Background of the initials tile (default derived from the name's hue).
+ * @cssprop --bk-logo-fg - Colour of the initials (default derived from the name's hue).
+ * @cssprop --bk-logo-font-weight - Weight of the initials (default --bk-weight-semibold).
+ */
+export class BkLogo extends LitElement {
+    static properties = {
+        name: {},
+        src: {},
+        size: { reflect: true },
+        decorative: { type: Boolean },
+        state: { state: true },
+    };
+    constructor() {
+        super();
+        this.name = "";
+        this.src = "";
+        this.size = "md";
+        this.decorative = false;
+        this.state = "loading";
+    }
+    static styles = [base, hueColors, css `
+    :host {
+      --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-md));
+      display: inline-grid; flex: none; vertical-align: middle;
+      width: var(--_bk-logo-size); height: var(--_bk-logo-size);
+    }
+    :host([size="sm"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-sm)); }
+    :host([size="lg"]) { --_bk-logo-size: var(--bk-logo-size, var(--bk-icon-lg)); }
+    img, .initials { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: var(--bk-logo-radius, var(--bk-radius-xs)); }
+    img { object-fit: contain; }
+    img.loading { visibility: hidden; }
+    .initials {
+      display: grid; place-items: center;
+      background: var(--bk-logo-bg, var(--_bk-hue-bg)); color: var(--bk-logo-fg, var(--_bk-hue-fg));
+      font-size: calc(var(--_bk-logo-size) * 0.5); font-weight: var(--bk-logo-font-weight, var(--bk-weight-semibold));
+      line-height: 1; letter-spacing: -0.02em; user-select: none;
+    }
+    .initials.two { font-size: calc(var(--_bk-logo-size) * 0.4); }
+    @media (forced-colors: active) { .initials { border: var(--bk-border-width) solid CanvasText; } }
+  `];
+    i18n = new LocalizeController(this);
+    willUpdate(changed) {
+        if (changed.has("src"))
+            this.state = this.src ? known.get(this.src) ?? "loading" : "none";
+        if (changed.has("name"))
+            this.style?.setProperty("--_bk-hue-h", String(hue(this.name)));
+        // Every update: a locale change re-renders without changed properties.
+        if (this.decorative) {
+            this.setAttribute("aria-hidden", "true");
+            this.removeAttribute("role");
+            this.removeAttribute("aria-label");
+        }
+        else {
+            this.removeAttribute("aria-hidden");
+            this.setAttribute("role", "img");
+            this.setAttribute("aria-label", this.name || this.i18n.t("logo"));
+        }
+    }
+    settle(src, state) {
+        known.set(src, state);
+        if (src === this.src)
+            this.state = state;
+    }
+    render() {
+        if (this.state === "none") {
+            const text = logoInitials(this.name) || "?";
+            return html `<span part="initials" class="initials ${text.length > 1 ? "two" : ""}">${text}</span>`;
+        }
+        const src = this.src;
+        return html `<img part="image" class=${this.state === "loading" ? "loading" : nothing} src=${src} alt="" decoding="async"
+      @load=${(e) => this.settle(src, e.target.naturalWidth ? "ok" : "none")}
+      @error=${() => this.settle(src, "none")} />`;
+    }
+}
+define("bk-logo", BkLogo);
+//# sourceMappingURL=bk-logo.js.map

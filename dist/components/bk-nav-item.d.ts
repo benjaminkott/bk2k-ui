@@ -1,0 +1,143 @@
+import { LitElement, type PropertyValues } from "lit";
+import { type TriggerAria } from "../internal/anchor.js";
+import "./bk-icon.js";
+import "./bk-tooltip.js";
+import "../icons/set/description.js";
+import "../icons/set/label.js";
+/**
+ * How an item or group inside a `<bk-nav>` looks. `collapsed` (rail look) applies inside a collapsed nav,
+ * except anywhere inside a group with an icon (that group is one rail button, and it lists its items and
+ * groups in a flyout). `horizontal` (tab-row look) applies directly in a horizontal nav, not inside a group.
+ */
+/**
+ * Where a dragged thing would land on a nav row (`drop` on `<bk-nav-item>` and `<bk-nav-group>`):
+ * `into` outlines it, `before` and `after` draw a line on its top or bottom edge. The app handles
+ * the drag itself (dataTransfer, dropEffect) and sets `drop` while the pointer is over a target.
+ */
+export declare const navDrop: import("lit").CSSResult;
+export declare function navLook(el: Element): {
+    collapsed: boolean;
+    horizontal: boolean;
+};
+/**
+ * One entry of a `<bk-nav>`.
+ *
+ * With `href` it is a real `<a>`, so middle-click, "open in new tab", prefetching and routers
+ * that intercept link clicks all work as usual.
+ *
+ * ```html
+ * <bk-nav-item href="/inbox" icon="inbox" count="12" current>Inbox</bk-nav-item>
+ * ```
+ *
+ * `current` marks the page you are on (`aria-current="page"` plus the selected style); set it from
+ * your route. In a horizontal nav the item is a tab-row link with an underline when current.
+ * Inside a collapsed `<bk-shell-app>` the nav turns into an icon rail: the item shows its icon only,
+ * the label becomes a tooltip and the count a dot. The accessible name stays the label (plus the
+ * count), so nothing is lost for screen readers. A label that the sidebar cuts with an ellipsis shows its whole name in a
+ * tooltip on hover and keyboard focus.
+ *
+ * Styled by the `--bk-nav-*` tokens documented on `<bk-nav>`.
+ *
+ * `description` (or the `description` slot) is a second, quieter line under the label: what a
+ * project is about under its name. The component cuts only the second line when it does not fit.
+ *
+ * @slot - Label.
+ * @slot description - Second line under the label instead of `description`.
+ * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here.
+ * @slot end - Trailing content; the `count` attribute is a shorthand for a count badge here.
+ * @slot actions - Small buttons for the item (rename, remove), beside the link: they show while the
+ *   pointer is on the row or focus is in it (always on touch screens) and take the place of `end`.
+ *   Hidden in the collapsed rail.
+ * @csspart link - The `<a>`.
+ * @csspart count - The count badge.
+ *
+ * @tag bk-nav-item
+ */
+export declare class BkNavItem extends LitElement {
+    static shadowRootOptions: ShadowRootInit;
+    static properties: {
+        forwarded: {
+            state: boolean;
+        };
+        truncated: {
+            state: boolean;
+        };
+        href: {};
+        target: {};
+        rel: {};
+        icon: {};
+        count: {};
+        description: {};
+        current: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        disabled: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        collapsed: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        horizontal: {
+            type: BooleanConstructor;
+            reflect: boolean;
+        };
+        drop: {
+            reflect: boolean;
+        };
+    };
+    /** Where a dragged thing would land on this row while the app's drag is over it: `into`, `before` or `after`. */
+    drop: "into" | "before" | "after" | undefined;
+    /** Link target URL. */
+    href: string | undefined;
+    /** Link target (`_blank` opens a new tab). */
+    target: string | undefined;
+    /** Link relation; defaults to `noopener noreferrer` with `target="_blank"`. */
+    rel: string | undefined;
+    /** Leading icon name. Give every item an icon if the nav can collapse to a rail. */
+    icon: string | undefined;
+    /** Small count badge after the label, for example unread items. A dot in the collapsed rail. */
+    count: string | number | undefined;
+    /** Second line under the label. */
+    description: string | undefined;
+    /** The page you are on: `aria-current="page"` and the selected style. */
+    current: boolean;
+    /** Not navigable; skipped by the Tab key. */
+    disabled: boolean;
+    /** Icon-only rail look. Set by `<bk-nav>` (from `<bk-shell-app sidebar-collapsed>`); don't set it yourself. */
+    collapsed: boolean;
+    /** Tab-row look (underline when current). Set by `<bk-nav orientation="horizontal">`; don't set it yourself. */
+    horizontal: boolean;
+    /** Trigger ARIA set by the shell or a popover; rendered onto the inner control. */
+    private forwarded;
+    private text;
+    private hasStart;
+    private hasEnd;
+    private hasActions;
+    private hasDescription;
+    /** The label is cut with an ellipsis: a tooltip shows the whole name. */
+    private truncated;
+    private labelEl?;
+    private labelSize;
+    constructor();
+    disconnectedCallback(): void;
+    /** Watches the size of the label of one line: a label that does not fit gets a tooltip with the whole name. */
+    protected updated(changed: PropertyValues): void;
+    private measure;
+    /** Called by `setTriggerAria()`: the component replaces the inner control when the rail look changes. */
+    forwardAria(aria: TriggerAria): void;
+    connectedCallback(): void;
+    static styles: import("lit").CSSResult[];
+    private get hasCount();
+    protected willUpdate(changed: PropertyValues): void;
+    private onLabelSlot;
+    render(): import("lit-html").TemplateResult<1>;
+}
+declare global {
+    interface HTMLElementTagNameMap {
+        "bk-nav-item": BkNavItem;
+    }
+}
+//# sourceMappingURL=bk-nav-item.d.ts.map

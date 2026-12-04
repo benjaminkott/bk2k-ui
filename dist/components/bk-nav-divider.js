@@ -1,0 +1,61 @@
+import { LitElement, css } from "lit";
+import { define } from "../internal/define.js";
+import { base } from "../internal/styles.js";
+/**
+ * A hairline between zones of a `<bk-nav>`, for example between the main pages and the tools.
+ *
+ * ```html
+ * <bk-nav orientation="horizontal">
+ *   <bk-nav-item href="/">Overview</bk-nav-item>
+ *   <bk-nav-divider></bk-nav-divider>
+ *   <bk-nav-item href="/tools">Tools</bk-nav-item>
+ * </bk-nav>
+ * ```
+ *
+ * The nav is a list of links, and a list can only own list items. So the divider is decoration
+ * only: it has no role (`role="none"`) and is hidden from assistive technology. When the zones
+ * need names for screen reader users too, use `<bk-nav-group>` with a `label`.
+ *
+ * In a vertical nav and in the rail the line runs across; in a horizontal nav it stands upright
+ * between the items. Put it directly inside `<bk-nav>`.
+ *
+ * @cssprop --bk-nav-divider-color - Line colour (default --bk-nav-group-guide, then --bk-line).
+ * @cssprop --bk-nav-divider-spacing - Space before and after the line along the nav (default --bk-space-2).
+ * @cssprop --bk-nav-divider-inset - Distance of the line ends from the nav edges in a vertical nav (default --bk-space-1).
+ * @cssprop --bk-nav-divider-length - Height of the upright line in a horizontal nav (default --bk-icon-md).
+ *
+ * @tag bk-nav-divider
+ */
+export class BkNavDivider extends LitElement {
+    static properties = {
+        horizontal: { type: Boolean, reflect: true },
+    };
+    constructor() {
+        super();
+        this.horizontal = false;
+    }
+    connectedCallback() {
+        super.connectedCallback();
+        // Decoration only: a role="list" may own list items, nothing else.
+        this.setAttribute("role", "none");
+        this.setAttribute("aria-hidden", "true");
+        const nav = this.closest("bk-nav");
+        this.horizontal = !!nav?.horizontal;
+    }
+    static styles = [base, css `
+    :host {
+      display: block; flex: none; align-self: stretch; block-size: var(--bk-border-width);
+      margin-block: calc(var(--bk-nav-divider-spacing, var(--bk-space-2)) - var(--bk-nav-gap, var(--bk-row-spacing)));
+      margin-inline: var(--bk-nav-divider-inset, var(--bk-space-1));
+      background: var(--bk-nav-divider-color, var(--bk-nav-group-guide, var(--bk-line)));
+    }
+    :host([horizontal]) {
+      inline-size: var(--bk-border-width); block-size: var(--bk-nav-divider-length, var(--bk-icon-md)); align-self: center;
+      margin-block: 0;
+      margin-inline: calc(var(--bk-nav-divider-spacing, var(--bk-space-2)) - var(--bk-nav-horizontal-gap, var(--bk-space-1)));
+    }
+    @media (forced-colors: active) { :host { background: CanvasText; } }
+  `];
+}
+define("bk-nav-divider", BkNavDivider);
+//# sourceMappingURL=bk-nav-divider.js.map
