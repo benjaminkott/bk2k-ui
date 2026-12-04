@@ -25,6 +25,9 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   `bk-breadcrumbs` and the row links of `bk-table` fire `navigate`.
 - **`bk-table surface`**: a table carries its own surface; in card mode it falls away.
 - **`bk-select renderValue`** and **`open`** on `bk-select` and `bk-combobox`.
+- **One scheme only**: an app with only light or only dark declares it with `<meta name="color-scheme" content="light">`
+  and the matching `data-theme`. `initTheme()`, `initAppearance()` and `setTheme()` respect it, and `supportedThemes()`
+  tells a theme switch to hide itself.
 - **The pattern "Source and rendering"** (tabs over the rendering, the source and a view of the app) with its recipe.
 
 ### Fixes
