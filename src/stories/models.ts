@@ -1,5 +1,7 @@
 // Demo models for stories and tests: small binary STL files, made from boxes and prisms, as data URLs.
-// Sizes in millimetres, like the parts of a 3D printer.
+// Sizes in millimetres, like the parts of a 3D printer. Two models carry colours of their own: a 3MF
+// file with two materials and an OBJ file with vertex colours.
+import { strToU8, zipSync } from "three/addons/libs/fflate.module.js";
 
 type Vec = [number, number, number];
 type Triangle = [Vec, Vec, Vec];
@@ -63,3 +65,52 @@ export const DEMO_MODELS = [
   { src: DEMO_STAND, label: "Stand" },
   { src: DEMO_NUT, label: "Hex nut" },
 ];
+
+/** The vertices and the triangles of a list of triangles, without shared vertices. */
+function mesh(triangles: Triangle[]) {
+  return { vertices: triangles.flat(), faces: triangles.map((_, t) => [3 * t, 3 * t + 1, 3 * t + 2]) };
+}
+
+/** A 3MF file of parts, each with its own display colour (a base material), as a data URL. */
+function threeMf(parts: { triangles: Triangle[]; color: string }[]): string {
+  const bases = parts.map((p, i) => `<base name="Material ${i + 1}" displaycolor="${p.color}"/>`).join("");
+  const objects = parts.map((p, i) => {
+    const { vertices, faces } = mesh(p.triangles);
+    const v = vertices.map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`).join("");
+    const t = faces.map(([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join("");
+    return `<object id="${i + 2}" type="model" pid="1" pindex="${i}"><mesh><vertices>${v}</vertices><triangles>${t}</triangles></mesh></object>`;
+  }).join("");
+  const items = parts.map((_, i) => `<item objectid="${i + 2}"/>`).join("");
+  const model = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1">${bases}</basematerials>${objects}</resources><build>${items}</build></model>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+  const types = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+  const zip = zipSync({ "[Content_Types].xml": strToU8(types), "_rels/.rels": strToU8(rels), "3D/3dmodel.model": strToU8(model) });
+  let text = "";
+  zip.forEach((byte) => (text += String.fromCharCode(byte)));
+  return `data:model/3mf;base64,${btoa(text)}`;
+}
+
+/** An OBJ file with a colour for each part (vertex colours), as a data URL. */
+function obj(parts: { triangles: Triangle[]; rgb: Vec }[]): string {
+  const lines: string[] = [];
+  let n = 0;
+  for (const { triangles, rgb } of parts) {
+    const { vertices, faces } = mesh(triangles);
+    for (const v of vertices) lines.push(`v ${v.join(" ")} ${rgb.join(" ")}`);
+    for (const f of faces) lines.push(`f ${f.map((i) => i + n + 1).join(" ")}`);
+    n += vertices.length;
+  }
+  return `data:model/obj;base64,${btoa(lines.join("\n"))}`;
+}
+
+/** A two-colour stand as a 3MF file: a blue base and an orange top. */
+export const DEMO_STAND_3MF = threeMf([
+  { triangles: [...box(0, 0, 0, 36, 36, 6), ...box(6, 6, 6, 30, 30, 12)], color: "#3060C0" },
+  { triangles: box(12, 12, 12, 24, 24, 18), color: "#E07020" },
+]);
+
+/** A two-colour knob as an OBJ file with vertex colours: a green grip and a light shaft. */
+export const DEMO_KNOB_OBJ = obj([
+  { triangles: prism(18, 14, 0, 8), rgb: [0.2, 0.6, 0.35] },
+  { triangles: prism(24, 5, 8, 22), rgb: [0.9, 0.88, 0.8] },
+]);

@@ -724,7 +724,7 @@ const en = {
   waterfallRange: "from {from} to {to}",
   // model viewer
   modelViewer: "3D view",
-  modelViewerHelp: "Drag the model or turn it with the arrow keys. Scroll or press Plus and Minus to zoom. Home resets the view.",
+  modelViewerHelp: "Drag the model, or turn and tilt it with the arrow keys. Scroll or press Plus and Minus to zoom. Home resets the view.",
   modelViewerStepHelp: "Page Up and Page Down show the previous or next model.",
   modelLoading: "Loading the model…",
   modelError: "Cannot load the model.",
@@ -735,6 +735,8 @@ const en = {
   nextModel: "Next model",
   turnLeft: "Turn left",
   turnRight: "Turn right",
+  tiltUp: "Tilt up",
+  tiltDown: "Tilt down",
   resetView: "Reset view",
 };
 

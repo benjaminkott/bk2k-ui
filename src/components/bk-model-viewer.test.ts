@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEMO_BRACKET, DEMO_MODELS } from "../stories/models.js";
+import { DEMO_BRACKET, DEMO_KNOB_OBJ, DEMO_MODELS, DEMO_STAND_3MF } from "../stories/models.js";
 import { setThreeImporters } from "../internal/three.js";
 import "./bk-model-viewer.js";
 import "./model-viewer-three.js";
 import type { BkModelViewer } from "./bk-model-viewer.js";
 
 // The test reads the private state of the viewer: the renderer and the scene are not part of the API.
-type Internals = { state: string; renderer?: import("three").WebGLRenderer; model?: import("three").Object3D; stacked: boolean };
+type Internals = {
+  state: string; renderer?: import("three").WebGLRenderer; model?: import("three").Object3D; stacked: boolean;
+  controls?: import("three/addons/controls/OrbitControls.js").OrbitControls; partMaterial?: import("three").Material;
+};
 const x = (el: BkModelViewer) => el as unknown as Internals;
 
 async function mount(markup: string, width = "640px") {
@@ -28,6 +31,29 @@ async function until(check: () => boolean, ms = 5000) {
 }
 
 const part = (el: BkModelViewer, name: string) => el.shadowRoot!.querySelector<HTMLElement>(`[part='${name}']`);
+
+/** The materials of the meshes of the model. */
+function materials(el: BkModelViewer) {
+  const out: import("three").Material[] = [];
+  x(el).model!.traverse((child) => {
+    const mesh = child as import("three").Mesh;
+    if (mesh.isMesh) out.push(...[mesh.material].flat());
+  });
+  return out;
+}
+
+/** Sends a key to the view and returns the change of the azimuth of the camera (the turn around the vertical axis). */
+async function turnBy(el: BkModelViewer, key: string) {
+  const controls = x(el).controls!;
+  // Without damping one update applies the whole turn: nothing of an earlier turn stays.
+  controls.enableDamping = false;
+  controls.reset();
+  controls.update();
+  const start = controls.getAzimuthalAngle();
+  part(el, "view")!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  await until(() => Math.abs(controls.getAzimuthalAngle() - start) > 0.01);
+  return controls.getAzimuthalAngle() - start;
+}
 
 afterEach(() => { document.body.innerHTML = ""; });
 
@@ -130,5 +156,85 @@ describe("bk-model-viewer", () => {
         obj: () => import("three/addons/loaders/OBJLoader.js"),
       });
     }
+  });
+
+  it("follows the writing direction: the left and right arrow keys swap in right-to-left text", async () => {
+    const ltr = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    const rtl = await mount(`<bk-model-viewer dir="rtl" src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    await until(() => x(ltr).state === "ready" && x(rtl).state === "ready");
+    const left = await turnBy(ltr, "ArrowLeft");
+    expect(Math.sign(await turnBy(rtl, "ArrowLeft"))).toBe(-Math.sign(left));
+    expect(Math.sign(await turnBy(rtl, "ArrowRight"))).toBe(Math.sign(left));
+  });
+
+  it("tilts the view with a button, without a drag", async () => {
+    const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    await until(() => x(el).state === "ready");
+    await el.updateComplete;
+    const controls = x(el).controls!;
+    controls.enableDamping = false;
+    const tilt = (label: string) => part(el, "tools")!.querySelector<HTMLElement>(`bk-button[label='${label}']`)!;
+    expect(tilt("Tilt up")).not.toBeNull();
+    let start = controls.getPolarAngle();
+    tilt("Tilt up").click();
+    await until(() => controls.getPolarAngle() < start - 0.01);
+    controls.reset();
+    controls.update();
+    start = controls.getPolarAngle();
+    tilt("Tilt down").click();
+    await until(() => controls.getPolarAngle() > start + 0.01);
+  });
+
+  it("takes the part colour from --bk-model-part, lighter than --bk-line-strong in light", async () => {
+    const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    const scope = el.parentElement!;
+    scope.dataset.theme = "light";
+    const ref = document.createElement("span");
+    scope.append(ref);
+    ref.style.color = "var(--bk-model-part)";
+    const token = getComputedStyle(ref).color;
+    ref.style.color = "var(--bk-line-strong)";
+    const strong = getComputedStyle(ref).color;
+    expect(token).not.toBe("");
+    expect(token).not.toBe(getComputedStyle(scope).color);
+    await until(() => x(el).state === "ready");
+    expect(getComputedStyle(el.shadowRoot!.querySelector(".probe")!).color).toBe(token);
+    // The computed colour can stay oklch(): one painted pixel gives the sRGB bytes.
+    const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const grey = (c: string) => {
+      paint.fillStyle = c;
+      paint.fillRect(0, 0, 1, 1);
+      const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
+      return (r + g + b) / 3;
+    };
+    expect(grey(token)).toBeGreaterThan(grey(strong));
+  });
+
+  it("keeps the colours of a 3MF file, and an explicit color replaces them", async () => {
+    const el = await mount(`<bk-model-viewer type="3mf" src="${DEMO_STAND_3MF}"></bk-model-viewer>`);
+    await until(() => x(el).state === "ready");
+    const colours = () => new Set(materials(el).map((m) => (m as import("three").MeshPhongMaterial).color.getHexString()));
+    expect(materials(el).some((m) => m === x(el).partMaterial)).toBe(false);
+    expect(colours()).toEqual(new Set(["3060c0", "e07020"]));
+    el.color = "#ff0000";
+    await el.updateComplete;
+    expect(materials(el).every((m) => m === x(el).partMaterial)).toBe(true);
+    el.color = undefined;
+    await el.updateComplete;
+    expect(colours()).toEqual(new Set(["3060c0", "e07020"]));
+  });
+
+  it("keeps the vertex colours of an OBJ file", async () => {
+    const el = await mount(`<bk-model-viewer type="obj" src="${DEMO_KNOB_OBJ}"></bk-model-viewer>`);
+    await until(() => x(el).state === "ready");
+    const all = materials(el);
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.every((m) => (m as import("three").MeshPhongMaterial).vertexColors)).toBe(true);
+  });
+
+  it("gives an STL file the colour of the part", async () => {
+    const el = await mount(`<bk-model-viewer src="${DEMO_BRACKET}"></bk-model-viewer>`);
+    await until(() => x(el).state === "ready");
+    expect(materials(el).every((m) => m === x(el).partMaterial)).toBe(true);
   });
 });

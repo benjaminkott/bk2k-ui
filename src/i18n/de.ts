@@ -651,7 +651,7 @@ export const de: Messages = {
   waterfallDuration: "Dauer",
   waterfallRange: "von {from} bis {to}",
   modelViewer: "3D-Ansicht",
-  modelViewerHelp: "Ziehen Sie das Modell oder drehen Sie es mit den Pfeiltasten. Scrollen Sie oder drücken Sie Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück.",
+  modelViewerHelp: "Ziehen Sie das Modell, oder drehen und kippen Sie es mit den Pfeiltasten. Scrollen Sie oder drücken Sie Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück.",
   modelViewerStepHelp: "Bild auf und Bild ab zeigen das vorherige oder nächste Modell.",
   modelLoading: "Das Modell wird geladen…",
   modelError: "Das Modell lässt sich nicht laden.",
@@ -662,6 +662,8 @@ export const de: Messages = {
   nextModel: "Nächstes Modell",
   turnLeft: "Nach links drehen",
   turnRight: "Nach rechts drehen",
+  tiltUp: "Nach oben kippen",
+  tiltDown: "Nach unten kippen",
   resetView: "Ansicht zurücksetzen",
 };
 

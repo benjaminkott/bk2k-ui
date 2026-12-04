@@ -14,6 +14,8 @@ import "./bk-button.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
+import "../icons/set/arrow-down.js";
+import "../icons/set/arrow-up.js";
 import "../icons/set/chevron-left.js";
 import "../icons/set/chevron-right.js";
 import "../icons/set/error.js";
@@ -78,15 +80,27 @@ function bytes(colour: string): [number, number, number, number] {
 
 const hex = ([r, g, b]: number[]) => (r << 16) | (g << 8) | b;
 
-/** Frees the geometries and materials of an object of the scene. */
+/** The key in `userData` of a mesh that keeps the materials of the file: its own colours. */
+const OWN = "bkOwnMaterial";
+
+/** Frees the geometries and materials of an object of the scene, also the kept materials of the file. */
 function dispose(object: Three.Object3D | Three.BufferGeometry | undefined) {
   if (!object) return;
   if ("isBufferGeometry" in object) { object.dispose(); return; }
   object.traverse((child) => {
     const mesh = child as Three.Mesh;
     mesh.geometry?.dispose();
-    for (const m of [mesh.material ?? []].flat()) m.dispose();
+    for (const m of [mesh.material ?? [], mesh.userData?.[OWN] ?? []].flat()) (m as Three.Material).dispose();
   });
+}
+
+/**
+ * True when a material of a parsed file carries colours of its own: vertex colours, a texture, or a
+ * material of a 3MF file (its `displaycolor`). OBJ without its MTL file has only vertex colours.
+ */
+function ownColour(material: Three.Material, type: ModelType, fallback: string): boolean {
+  const m = material as Three.MeshPhongMaterial;
+  return !!m.vertexColors || !!m.map || (type === "3mf" && m.name !== fallback);
 }
 
 /**
@@ -104,11 +118,15 @@ function dispose(object: Three.Object3D | Three.BufferGeometry | undefined) {
  *   the address selects the format. `type` sets it for an address without one (a blob, an API).
  * - The viewer stands the part on the bed: centred on the grid, its lowest point at z = 0. Z points
  *   up. The camera looks at the part from the front right, from above.
- * - Drag turns the part, the wheel or a pinch zooms, a drag with the right button moves it. The keys
- *   and the buttons under the view do the same. The view moves on with a small inertia, and without
+ * - Drag turns and tilts the part, the wheel or a pinch zooms, a drag with the right button moves it.
+ *   The keys and the buttons under the view do the same: each move has a button, so no move needs a drag.
+ *   The left and right arrow keys follow the writing direction. The view moves on with a small inertia, and without
  *   it when the user asks for reduced motion.
  * - The colours come from the tokens: the background, the grid and the part. They follow the theme
  *   at once. `color` (or `color` of an item) gives the part its own colour: the colour of a filament.
+ * - A 3MF file can have its own colours (materials, colour groups, textures), and an OBJ file can have
+ *   vertex colours. The viewer keeps them. The part colour fills the meshes without colours. An
+ *   explicit `color` replaces all colours of the file.
  * - `items` holds several models. The previous and next buttons, and Page Up and Page Down, step
  *   through them. The viewer fires `change` with the new `index`: the app keeps its address in sync.
  *   The status line shows the position and the name: "2 of 9 · Wall bracket".
@@ -127,13 +145,13 @@ function dispose(object: Three.Object3D | Three.BufferGeometry | undefined) {
  * @csspart view - The focusable area that holds the canvas and takes the gestures and keys.
  * @csspart bar - The row under the view: the status line and the buttons.
  * @csspart status - The status line: the position and the name of the model.
- * @csspart tools - The buttons that turn, zoom and reset the view.
+ * @csspart tools - The buttons that turn, tilt, zoom and reset the view.
  * @csspart nav - The previous and next buttons (with more than one item).
  * @csspart message - The message of a model that cannot load, with its retry button.
  * @csspart details - The area of the `details` slot.
  * @cssprop --bk-model-viewer-bg - Ground of the view, also the clear colour of the canvas (default --bk-layer-sunken-bg).
  * @cssprop --bk-model-viewer-grid - Colour of the grid of the bed (default --bk-line).
- * @cssprop --bk-model-viewer-part-color - Colour of the part when it has no `color` (default --bk-line-strong).
+ * @cssprop --bk-model-viewer-part-color - Colour of the part when it has no `color` (default --bk-model-part).
  * @cssprop --bk-model-viewer-radius - Corner radius of the view (default --bk-radius-container, else --bk-radius-lg).
  * @cssprop --bk-model-viewer-ratio - Aspect ratio of the view (default 4/3).
  * @cssprop --bk-model-viewer-height - Height of the view instead of the ratio (default auto).
@@ -146,7 +164,7 @@ function dispose(object: Three.Object3D | Three.BufferGeometry | undefined) {
  * @cssprop --bk-model-viewer-message-fg - Colour of the message of a model that cannot load (default --bk-text-muted).
  * @fires {CustomEvent<ModelViewerChangeDetail>} change - The user moved to another model; `event.detail.index` is the new index. Bubbles, composed.
  * @tag bk-model-viewer
- * @keyboard ←, → - Turn the part around the vertical axis.
+ * @keyboard ←, → - Turn the part around the vertical axis. In right-to-left text the keys swap: → turns as ← does in left-to-right text.
  * @keyboard ↑, ↓ - Tilt the view up or down.
  * @keyboard Plus, Minus - Zoom in or out.
  * @keyboard Home - Reset the view.
@@ -176,7 +194,7 @@ export class BkModelViewer extends LitElement {
   declare type: ModelType | undefined;
   /** Name of the model: the status line and the accessible name of the view. */
   declare label: string;
-  /** Colour of the part, any CSS colour (default `--bk-model-viewer-part-color`). */
+  /** Colour of the part, any CSS colour (default `--bk-model-viewer-part-color`). It replaces the colours of a 3MF or OBJ file. */
   declare color: string | undefined;
   /** Several models; the viewer shows the one at `index`. */
   declare items: ModelViewerItem[];
@@ -208,6 +226,8 @@ export class BkModelViewer extends LitElement {
   private controls?: OrbitControls;
   private model?: Three.Object3D;
   private grid?: Three.GridHelper;
+  /** The material in the colour of the part: the meshes without colours of their own, or all with an explicit colour. */
+  private partMaterial?: Three.MeshStandardMaterial;
   private frame = 0;
   /** Counts the loads: only the last one shows its model. */
   private ticket = 0;
@@ -259,19 +279,20 @@ export class BkModelViewer extends LitElement {
        runs a short transition, and its end tells the viewer to read them again. */
     .probe {
       position: absolute; inline-size: 0; block-size: 0; visibility: hidden; pointer-events: none;
-      color: var(--_bk-model-viewer-own-color, var(--bk-model-viewer-part-color, var(--bk-line-strong)));
+      color: var(--_bk-model-viewer-own-color, var(--bk-model-viewer-part-color, var(--bk-model-part)));
       background-color: var(--bk-model-viewer-bg, var(--bk-layer-sunken-bg));
       border-block-start: var(--bk-border-width) solid var(--bk-model-viewer-grid, var(--bk-line));
       transition: color 1ms, background-color 1ms, border-block-start-color 1ms;
     }
     .stack-probe { position: absolute; inline-size: var(--bk-model-viewer-stack-below, 56rem); block-size: 0; visibility: hidden; pointer-events: none; }
-    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--bk-space-2); }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-space-2); }
     .status {
-      min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body);
+      flex: 1 1 8rem; min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--bk-text-sm); line-height: var(--bk-line-height-body);
       font-variant-numeric: tabular-nums; color: var(--bk-model-viewer-status-fg, var(--bk-text-muted));
     }
     .tools, .nav { display: flex; align-items: center; gap: var(--bk-model-viewer-tools-gap, var(--bk-space-1)); }
     .end { display: flex; align-items: center; gap: var(--bk-space-2); }
+    :host(:dir(rtl)) .nav bk-button { scale: -1 1; }
     .details { min-inline-size: 0; }
     .details[hidden] { display: none; }
     @media (forced-colors: active) { .stage { border: var(--bk-border-width) solid CanvasText; } }
@@ -280,6 +301,11 @@ export class BkModelViewer extends LitElement {
   /** The model to show: the item at `index`, else the attributes of the element. */
   private get current(): ModelViewerItem {
     return this.items[this.index] ?? { src: this.src, label: this.label, type: this.type, color: this.color };
+  }
+
+  /** The explicit colour of the part: `color` of the item, else `color` of the viewer. */
+  private get partColour(): string {
+    return this.current.color || this.color || "";
   }
 
   private get many() {
@@ -404,7 +430,7 @@ export class BkModelViewer extends LitElement {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const object = await this.kit!.parse(typeOf(item), await response.arrayBuffer());
       if (ticket !== this.ticket || !this.renderer) { dispose(object); return; }
-      this.show(object);
+      this.show(object, typeOf(item));
       this.state = "ready";
     } catch {
       if (ticket === this.ticket && !abort.signal.aborted) {
@@ -415,21 +441,26 @@ export class BkModelViewer extends LitElement {
   }
 
   /** Puts a parsed model on the bed, frames it and draws it. */
-  private show(object: Three.Object3D | Three.BufferGeometry) {
+  private show(object: Three.Object3D | Three.BufferGeometry, type: ModelType) {
     const { THREE } = this.kit!;
     this.clearModel();
     const material = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.02 });
+    this.partMaterial = material;
     let root: Three.Object3D;
     if ("isBufferGeometry" in object) {
       object.computeVertexNormals();
       root = new THREE.Mesh(object, material);
     } else {
       root = object;
-      // One material in the colour of the part for every mesh of the file.
+      // A mesh with colours of its own keeps its materials for later (applyColours selects them).
+      // The other meshes take the material in the colour of the part.
+      const fallback = THREE.Loader.DEFAULT_MATERIAL_NAME;
       root.traverse((child) => {
         const mesh = child as Three.Mesh;
         if (!mesh.isMesh) return;
-        for (const m of [mesh.material].flat()) m.dispose();
+        const own = [mesh.material].flat();
+        if (own.some((m) => ownColour(m, type, fallback))) mesh.userData[OWN] = mesh.material;
+        else for (const m of own) m.dispose();
         if (!mesh.geometry.getAttribute("normal")) mesh.geometry.computeVertexNormals();
         mesh.material = material;
       });
@@ -475,10 +506,16 @@ export class BkModelViewer extends LitElement {
       this.grid.material.opacity = line[3] / 255;
       this.grid.material.needsUpdate = true;
     }
-    this.model?.traverse((child) => {
-      const mesh = child as Three.Mesh;
-      if (mesh.isMesh) (mesh.material as Three.MeshStandardMaterial).color.setHex(hex(part));
-    });
+    const material = this.partMaterial;
+    if (material) {
+      material.color.setHex(hex(part));
+      // The colours of the file stay, unless the viewer has an explicit colour.
+      const keep = !this.partColour;
+      this.model?.traverse((child) => {
+        const mesh = child as Three.Mesh;
+        if (mesh.isMesh) mesh.material = (keep && mesh.userData[OWN]) || material;
+      });
+    }
     this.requestRender();
   };
 
@@ -506,6 +543,7 @@ export class BkModelViewer extends LitElement {
     if (this.grid) { this.scene?.remove(this.grid); dispose(this.grid); }
     this.model = undefined;
     this.grid = undefined;
+    this.partMaterial = undefined;
     this.requestRender();
   }
 
@@ -567,8 +605,10 @@ export class BkModelViewer extends LitElement {
 
   private onKey(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // The left and right keys follow the writing direction: in right-to-left text they swap.
+    const turn = this.matches(":dir(rtl)") ? -TURN : TURN;
     const keys: Record<string, () => void> = {
-      ArrowLeft: () => this.turn(TURN, 0), ArrowRight: () => this.turn(-TURN, 0),
+      ArrowLeft: () => this.turn(turn, 0), ArrowRight: () => this.turn(-turn, 0),
       ArrowUp: () => this.turn(0, TURN), ArrowDown: () => this.turn(0, -TURN),
       "+": () => this.zoom(true), "=": () => this.zoom(true), "-": () => this.zoom(false), _: () => this.zoom(false),
       Home: () => this.resetView(),
@@ -610,7 +650,7 @@ export class BkModelViewer extends LitElement {
           ${this.state === "unavailable" ? html`<div class="message" part="message" role="alert">
             <bk-icon name="error"></bk-icon><span>${this.i18n.t("modelUnavailable")}</span>
           </div>` : nothing}
-          <span class="probe" aria-hidden="true" style=${styleMap({ "--_bk-model-viewer-own-color": item.color || undefined })} @transitionend=${this.onProbe}></span>
+          <span class="probe" aria-hidden="true" style=${styleMap({ "--_bk-model-viewer-own-color": this.partColour || undefined })} @transitionend=${this.onProbe}></span>
           <span class="sr-only" id="view-keys">${help}</span>
         </div>
         <div class="bar" part="bar">
@@ -619,6 +659,8 @@ export class BkModelViewer extends LitElement {
             <div class="tools" part="tools">
               ${tool("rotate-left", this.i18n.t("turnLeft"), () => this.turn(TURN, 0))}
               ${tool("rotate-right", this.i18n.t("turnRight"), () => this.turn(-TURN, 0))}
+              ${tool("arrow-up", this.i18n.t("tiltUp"), () => this.turn(0, TURN))}
+              ${tool("arrow-down", this.i18n.t("tiltDown"), () => this.turn(0, -TURN))}
               ${tool("zoom-out", this.i18n.t("zoomOut"), () => this.zoom(false))}
               ${tool("zoom-in", this.i18n.t("zoomIn"), () => this.zoom(true))}
               ${tool("fit-screen", this.i18n.t("resetView"), () => this.resetView())}

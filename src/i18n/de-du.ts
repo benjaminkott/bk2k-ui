@@ -57,7 +57,7 @@ export const deDu: Messages = {
   richTextLinkInvalid: "Gib eine Webadresse, eine E-Mail-Adresse oder einen Pfad ein.",
   richTextRequired: "Gib einen Text ein.",
   richTextTooLong: { by: "max", one: "Gib höchstens {max} Zeichen ein.", other: "Gib höchstens {max} Zeichen ein." },
-  modelViewerHelp: "Zieh das Modell oder dreh es mit den Pfeiltasten. Scroll oder drück Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück.",
+  modelViewerHelp: "Zieh das Modell, oder dreh und kipp es mit den Pfeiltasten. Scroll oder drück Plus und Minus zum Zoomen. Pos1 setzt die Ansicht zurück.",
 };
 
 registerTranslations("de", deDu);

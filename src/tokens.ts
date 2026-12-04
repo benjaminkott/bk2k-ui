@@ -36,6 +36,7 @@
  *   --bk-selected              neutral selected state (current row/item), distinct from --bk-accent-soft
  *   --bk-line-mid              softer frame for keycaps, dashed areas and table cells (< 3:1 is fine there)
  *   --bk-line-hover            hovered field border, stronger than --bk-line-strong
+ *   --bk-model-part            a mid grey for a 3D part (bk-model-viewer): light on the light bed, clear of the grid
  *   --bk-line-ink              translucent hairline over content (the edge of a colour swatch): it
  *                              darkens the colour below a little and shows on the page as a soft line
  *   --bk-blur-scrim, --bk-glass  backdrop-filter values: behind modals / under translucent sticky
@@ -586,6 +587,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-scrollbar-track: transparent;
     scrollbar-color: var(--bk-scrollbar-thumb) var(--bk-scrollbar-track);
     --bk-line-hover: light-dark(oklch(from var(--bk-neutral) calc(var(--bk-base-light) - 0.3) calc(c * 0.8) h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 0.34) calc(c * 0.8) h)); /* hovered border of fields, checkboxes, switches: clearly stronger than --bk-line-strong */
+    --bk-model-part: light-dark(oklch(from var(--bk-neutral) calc(var(--bk-base-light) - 0.21) calc(c * 0.6) h), oklch(from var(--bk-neutral) calc(var(--bk-base-dark) + 0.45) calc(c * 0.6) h)); /* a 3D part on the bed: a mid grey, lighter than --bk-line-strong in light; the light of the scene brightens it */
 
     --bk-line-ink: light-dark(oklch(from var(--bk-neutral) 0.2 c h / calc(0.16 + 0.14 * var(--bk-contrast))), oklch(1 0 0 / calc(0.18 + 0.14 * var(--bk-contrast)))); /* edge over content: a colour stays clean, white shows on a light page and black on a dark one */
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import { DEMO_BRACKET, DEMO_KNOB, DEMO_MODELS, DEMO_NUT } from "../stories/models.js";
+import { DEMO_BRACKET, DEMO_KNOB, DEMO_KNOB_OBJ, DEMO_MODELS, DEMO_NUT, DEMO_STAND_3MF } from "../stories/models.js";
 import "./bk-model-viewer.js";
 import "./model-viewer-three.js";
 import "./bk-button.js";
@@ -26,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** One model on the bed. Drag to turn it, scroll to zoom, or focus the view and use the arrow keys, Plus, Minus and Home. */
+/** One model on the bed. Drag to turn and tilt it, scroll to zoom, or focus the view and use the arrow keys, Plus, Minus and Home. The buttons do each move without a drag. */
 export const Playground: Story = {};
 
 /** `color` gives the part its own colour, for example the colour of a filament. Without it the part takes `--bk-model-viewer-part-color`. */
@@ -63,8 +63,38 @@ export const Details: Story = {
   </bk-model-viewer>`,
 };
 
+/**
+ * A 3MF file with materials and an OBJ file with vertex colours keep their own colours. An explicit `color`
+ * replaces them: the third view shows the 3MF file in one colour.
+ */
+export const FileColours: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid min="240px">
+    <bk-model-viewer src=${DEMO_STAND_3MF} type="3mf" label="Stand from a 3MF file"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_KNOB_OBJ} type="obj" label="Knob from an OBJ file"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_STAND_3MF} type="3mf" label="Stand in one colour" color="oklch(0.6 0.12 250)"></bk-model-viewer>
+  </bk-grid>`,
+};
+
 /** A model that cannot load shows a message and a button that loads it again. */
 export const LoadError: Story = {
   parameters: { width: "md" },
   render: () => html`<bk-model-viewer src="/missing-model.stl" label="Missing model"></bk-model-viewer>`,
+};
+
+/**
+ * The states of the viewer and the real interaction states of its parts: a button under the pointer and
+ * pressed, the focus ring of the view and of a button. Without a model the buttons are disabled.
+ */
+export const States: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid min="320px">
+    <bk-model-viewer src=${DEMO_BRACKET} label="Default"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_BRACKET} label="Hover on a button" data-state="hover" data-state-part="button[part='control']"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_BRACKET} label="Button pressed" data-state="active" data-state-part="button[part='control']"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_BRACKET} label="View focused" data-state="focus" data-state-part=".view"></bk-model-viewer>
+    <bk-model-viewer src=${DEMO_BRACKET} label="Button focused" data-state="focus" data-state-part="button[part='control']"></bk-model-viewer>
+    <bk-model-viewer label="No model"></bk-model-viewer>
+    <bk-model-viewer src="/missing-model.stl" label="Cannot load"></bk-model-viewer>
+  </bk-grid>`,
 };

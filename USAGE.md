@@ -522,7 +522,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-video` | a video with its own controls (play, position, time, mute, captions written above the controls, full screen); a `<video>` with sources and tracks in the slot, or `src`; `ambient` for a background video with only a pause button |
 | `bk-image-compare` | two pictures of the same subject (before/after): `before-src`, `after-src`, `before-label`, `after-label`; `variant="slider"` (a divider, `position` in percent, arrow keys), `side` (next to each other, captions) or `toggle` (one at a time, a segmented control, `show`); without `before-src` the after picture alone; `zoomable`: Ctrl + wheel, pinch, double click, drag, keys and a `bk-zoom`, both pictures show the same part (`view`, `resetZoom()`); `input`/`change` |
 | `bk-image-viewer` | inline image viewer with zoom (level in real pixels, fit, actual size, sharp pixels from 300 %), swipe, keyboard, pan buttons while zoomed, filmstrip (content of the lightbox); the placeholder takes the shape of the full image |
-| `bk-model-viewer` | a 3D model (STL, 3MF, OBJ; `type` for an address without an extension) on a print bed: drag, wheel and keys turn and zoom it, buttons for each gesture, `color` of the part, `items` + `index` with `change` and a status line ("2 of 9 · name"), `details` slot beside the view (under it below `--bk-model-viewer-stack-below`); needs the optional peer dependency `three` (see "3D models") |
+| `bk-model-viewer` | a 3D model (STL, 3MF, OBJ; `type` for an address without an extension) on a print bed: drag, wheel and keys turn, tilt and zoom it, a button for each move, `color` of the part (it replaces the colours of a 3MF or OBJ file; without it the file keeps them), `items` + `index` with `change` and a status line ("2 of 9 · name"), `details` slot beside the view (under it below `--bk-model-viewer-stack-below`); needs the optional peer dependency `three` (see "3D models") |
 | `bk-surface` | the container primitive: a surface on one elevation layer (`layer`, `padding`, `radius`, `tone`); `layered` makes it the base of its content (a pane, a tool window): what lies in it steps up from its colour |
 | `bk-command-palette` | ⌘K palette / global search: `items` and/or async `search(query)`; fires `select` |
 | `bk-kbd-shortcuts` | overview of all registered shortcuts (inline content; wrap in `bk-dialog` for a dialog) |
@@ -819,7 +819,7 @@ story. Read a look as an example: an app sets its own 10 to 15 properties in CSS
 `--bk-popup-{min-width,width-sm..lg,height-sm..lg}`, `--bk-type-eyebrow`,
 `--bk-focus-width`, `--bk-focus-offset(-inset)`, `--bk-duration-fast|-|slow`, `--bk-ease`,
 `--bk-ease-enter|exit|emphasized`, `--bk-selected`,
-`--bk-line-mid`, `--bk-line-hover`, `--bk-glass` + `--bk-surface-glass`, `--bk-blur-scrim`,
+`--bk-line-mid`, `--bk-line-hover`, `--bk-model-part`, `--bk-glass` + `--bk-surface-glass`, `--bk-blur-scrim`,
 `--bk-media-backdrop` / `--bk-on-media`, `--bk-z-sticky`, `--bk-z-dropdown`,
 `--bk-scrollbar-thumb` / `--bk-scrollbar-track` (every scroll bar: thin, in line colours; `--bk-scrollbar-width`
 sets the width, default `thin`).
