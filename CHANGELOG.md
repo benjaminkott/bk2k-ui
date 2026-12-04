@@ -15,6 +15,8 @@ An app installs a release by its tag: `"@bk2k/ui": "github:benjaminkott/bk2k-ui#
   `--bk-weight-semibold`). Before, it measured in the font of the page around it, and a label could run under a bar
   or out of a box where the page had another font.
 - `bk-diagram` `bars`: a line marks the end of the last band, so a full bar ends at a line.
+- `bk-nav`: a `bk-menu` among the items (an appearance menu in the footer row of `bk-shell-app`) fills the row. Its
+  `bk-nav-item` trigger has the width, the hover area and the alignment of the other items.
 - `bk-diagram` in a narrow column (a card on a phone, a side column) lays the drawing out narrower, so it fits without
   a scroll. Before, the right part of a drawing was outside the column.
 

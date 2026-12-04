@@ -67,7 +67,8 @@ export class PopoverBase extends LitElement {
 
   static styles = [base, popupSurface, popupMotion, sheetStyles, css`
     :host { display: inline-block; vertical-align: middle; }
-    .anchor { display: inline-flex; vertical-align: middle; max-width: 100%; }
+    /* A container can let the trigger fill its row: bk-nav sets grid for a menu among its items. */
+    .anchor { display: var(--_bk-popover-anchor-display, inline-flex); vertical-align: middle; max-width: 100%; }
     .panel {
       --_bk-popup-bg: var(--bk-popover-bg);
       --_bk-popup-fg: var(--bk-popover-fg);

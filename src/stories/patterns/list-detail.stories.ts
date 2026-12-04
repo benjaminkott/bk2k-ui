@@ -40,7 +40,7 @@ export const Inbox: StoryObj = {
     let show: "list" | "detail" = "list";
     const draw = () => render(html`<bk-surface padding="1"><bk-split stack-below="560" sizes="35 65" show=${show}
         @change=${(e: CustomEvent<{ show?: "list" | "detail" }>) => { if (e.detail.show) { show = e.detail.show; draw(); } }}>
-        <nav aria-label="Messages" data-min="200">
+        <nav aria-label="Messages" data-min="200" data-keep-size>
           <bk-item-group>
             ${PEOPLE.map(([from, subject], i) => html`<bk-item href="#" description=${subject} ?unread=${i === open}
               @click=${(e: Event) => { e.preventDefault(); open = i; show = "detail"; draw(); }}>${from}</bk-item>`)}

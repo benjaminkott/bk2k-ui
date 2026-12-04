@@ -387,6 +387,7 @@ describe("bk-shell-app modes", () => {
     const [settings, appearance] = [...s.querySelectorAll("[slot=sidebar-footer] bk-nav-item")].map(link);
     const own = link($(s, ".sidebar-toggle-button"));
     expect(appearance.left).toBe(settings.left);
+    expect(appearance.width).toBe(settings.width);
     expect(own.left).toBe(settings.left);
     expect(own.width).toBe(settings.width);
     expect(own.top - appearance.bottom).toBe(appearance.top - settings.bottom);

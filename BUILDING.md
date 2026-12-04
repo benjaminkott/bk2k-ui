@@ -116,7 +116,7 @@ Each recipe gives the job, a skeleton, the rules and the mistakes that agents ma
 <bk-shell-app persist-key="app">
   <bk-brand slot="header" href="/">…</bk-brand>
   <bk-nav slot="sidebar" label="Sections">
-    <bk-nav-item href="/records" icon="inventory-2" current>Records</bk-nav-item>
+    <bk-nav-item href="/records" icon="inventory" current>Records</bk-nav-item>
     <bk-nav-item href="/jobs" icon="history">Jobs</bk-nav-item>
   </bk-nav>
   <bk-stack>
@@ -145,7 +145,7 @@ Each recipe gives the job, a skeleton, the rules and the mistakes that agents ma
             </tr>
           </tbody>
         </table>
-        <bk-empty-state slot="empty" icon="inventory-2" heading="No records">…</bk-empty-state>
+        <bk-empty-state slot="empty" icon="inventory" heading="No records">…</bk-empty-state>
       </bk-table>
     </bk-card>
     <bk-pagination page="1" total="19" page-size="25" show-summary></bk-pagination>
@@ -179,7 +179,7 @@ Mistakes that agents made:
 <bk-shell-app persist-key="app">
   <bk-brand slot="header" href="/">…</bk-brand>
   <bk-split stack-below="720" sizes="35 65" show="list" persist-key="records">
-    <bk-panel heading="Records" level="1" data-min="280">
+    <bk-panel heading="Records" level="1" data-min="280" data-keep-size>
       <bk-input-text slot="toolbar" type="search" aria-label="Search records" clearable></bk-input-text>
       <bk-item-group label="Records" selection="single">
         <bk-item value="r1" description="9 files">
@@ -199,6 +199,9 @@ Mistakes that agents made:
   </bk-split>
 </bk-shell-app>
 ```
+
+The list keeps its width (`data-keep-size`): when the aside of the shell opens, the detail gives up the room, and
+the names in the list stay whole.
 
 Rules:
 - The main content is a `bk-split`, so the shell is a workspace: each panel scrolls on its own.

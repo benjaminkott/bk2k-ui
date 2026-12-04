@@ -161,6 +161,8 @@ export class BkNav extends LitElement {
   static styles = [base, css`
     :host { display: block; }
     .list { display: flex; flex-direction: column; gap: var(--bk-nav-gap, var(--bk-row-spacing)); margin: 0; padding: 0; }
+    /* A menu among the items (an appearance menu) is one row: its bk-nav-item trigger fills the row like the items. */
+    ::slotted(bk-menu) { display: block; --_bk-popover-anchor-display: grid; }
     /* A fixed box (from bk-shell-app): the nav centres the items in it from the first frame, so they stay put while the rail animates. */
     :host([collapsed]:not([orientation="horizontal"]):not([drawer])) .list { align-items: center; inline-size: var(--bk-nav-rail-size, 100%); }
     :host([orientation="horizontal"]:not([drawer])) .list {
