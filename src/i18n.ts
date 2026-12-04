@@ -409,6 +409,7 @@ const en = {
   chartChange: "Change",
   chartSummaryBridge: { one: "{label}: from {first} to {last} in one step.", other: "{label}: from {first} to {last} in {count} steps. Largest step: {top} ({change}).", by: "count" },
   diagramError: "Cannot draw the diagram: {message}",
+  diagramZoom: "Open the diagram large: {title}",
   diagramSignYes: "yes, available",
   diagramSignPartly: "in part",
   diagramSignNo: "no, missing",

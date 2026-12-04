@@ -213,12 +213,13 @@ export const draw = (spec: DiagramSpec, options: Options): Diagram => {
     height = stated ?? needs;
     /* A stated height centres the content, so the free space stays even. */
     const content = height > needs ? `<g transform="translate(0 ${(height - needs) / 2})">${drawn.svg}</g>` : drawn.svg;
-    body = [rect(0, 0, width, height, { fill: CANVAS }), content].join('\n');
+    // The ground of a file on its own; in a page `<bk-diagram>` makes it transparent (`--bk-diagram-canvas`), so the drawing stands on its card, band or dialog.
+    body = [rect(0, 0, width, height, { fill: `var(--bk-diagram-canvas, ${CANVAS})` }), content].join('\n');
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${name}-title ${name}-desc">
 <title id="${name}-title">${escape(spec.title)}</title>
 <desc id="${name}-desc">${escape(spec.description)}</desc>
-<g id="soul-ref">
+<g>
 ${body}
 </g>
 </svg>

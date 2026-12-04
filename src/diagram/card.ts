@@ -7,7 +7,7 @@
 
 import type { Context, State } from './context.js';
 import { CANVAS, INK, MUTED, RAISED, SECONDARY, SIZE, SUBTLE, WARN, rect, shapeSign, text } from './paint.js';
-import { MARKS } from './paint.js';
+import { MARKS, SPACE } from './paint.js';
 import { measure, narrowest as least, unbroken, wrap } from './text.js';
 
 /** One entry of a card's list: a name, a line under it, a figure at its right. */
@@ -49,11 +49,14 @@ export interface CardSpec {
   eyebrow?: string;
   /** A dashed outline around text in ink: a way out of the path, there all along. */
   dashed?: boolean;
+  /** A colour of the package for the box: its edge in it, its ground a wash of it (`slot=` or `tone=`). */
+  color?: { edge: string; ground: string };
 }
 
-const PAD_X = 16;
+/* The pad of a box: 16 units at the spacing scale of the app. */
+const pad = (): number => 16 * SPACE;
 /* A plain card is a note: no box, so no inset, and its title at the size of a body. */
-const padX = (spec: CardSpec): number => (spec.plain ? 0 : PAD_X);
+const padX = (spec: CardSpec): number => (spec.plain ? 0 : pad());
 const titleSetting = (spec: CardSpec): { size: number; weight: 400 | 600; face: 'mono' | 'sans' } => ({ size: spec.plain ? SIZE.body : SIZE.node, weight: spec.plain ? 400 : 600, face: spec.code ? 'mono' : 'sans' });
 /* The page's pad and leading, and the tighter ones on a slide. */
 const LINES = { page: { pad: 14, title: 22, body: 20 }, slide: { pad: 9, title: 20, body: 18 } };
@@ -65,7 +68,9 @@ const RISE = 3;
 const SPLIT = 12;
 const GLYPH = 20;
 /* The room between two entries of a list, between its columns, and above it. */
-const ITEM = { gap: 6, across: 24, lead: 10 };
+const ITEM_BASE = { gap: 6, across: 24, lead: 10 };
+/* The gaps of the entries, at the spacing scale of the app. */
+const ITEM = { get gap() { return ITEM_BASE.gap * SPACE; }, get across() { return ITEM_BASE.across * SPACE; }, get lead() { return ITEM_BASE.lead * SPACE; } };
 /* An entry that opens with a sign hangs its other lines under its words. */
 const signed = (s: string): boolean => /^[\ue000-\ue0ff] /.test(s);
 /* An entry with a line under it is a name, so it sets in bold. */
@@ -85,7 +90,9 @@ export interface Measured {
 
 /** The lines of a card at a width, and the height they take. */
 export const measureCard = (spec: CardSpec, width: number, what: string, dense = false): Measured => {
-  const lines = dense ? LINES.slide : LINES.page;
+  const base = dense ? LINES.slide : LINES.page;
+  // The pad grows with the spacing scale of the app; the leading stays that of the type.
+  const lines = { ...base, pad: base.pad * SPACE };
   const inner = width - 2 * padX(spec);
   const glyph = spec.shape && spec.shape !== 'node' ? GLYPH : 0;
   const value = spec.value ? measure(spec.value, SIZE.body) + 12 : 0;
@@ -134,13 +141,13 @@ export const drawCard = (m: Measured, x: number, y: number, height: number, ctx:
   /* A part the change alters keeps a solid edge in the colour of its word.
      A degraded part has the dashed one. */
   const changed = spec.mark === 'changed' && state === 'present' && !spec.ink;
-  const stroke = spec.emphasis ? ctx.emphasis('node', what) : state === 'degraded' || changed ? WARN : state === 'absent' || spec.dashed ? MUTED : spec.strong ? INK : SUBTLE;
+  const stroke = spec.emphasis ? ctx.emphasis('node', what) : spec.color && state === 'present' ? spec.color.edge : state === 'degraded' || changed ? WARN : state === 'absent' || spec.dashed ? MUTED : spec.strong ? INK : SUBTLE;
   const filled = spec.emphasis && spec.fill;
   const out = [
     spec.plain ? '' : rect(x, y, m.width, height, {
-      fill: filled ? stroke : spec.ink ? INK : state === 'present' ? RAISED : 'none',
+      fill: filled ? stroke : spec.ink ? INK : spec.color && state === 'present' ? spec.color.ground : state === 'present' ? RAISED : 'none',
       stroke: spec.ink && !spec.emphasis ? undefined : stroke,
-      width: spec.emphasis || spec.strong ? 2 : changed || state !== 'present' || spec.dashed ? 1.5 : 1,
+      width: spec.emphasis || spec.strong || spec.color ? 2 : changed || state !== 'present' || spec.dashed ? 1.5 : 1,
       radius: 6,
       dashed: state !== 'present' || Boolean(spec.dashed),
     }),
@@ -152,7 +159,7 @@ export const drawCard = (m: Measured, x: number, y: number, height: number, ctx:
   let ty = y + (height - m.height) / 2 + m.lines.pad - RISE;
   if (spec.mark) {
     const label = spec.mark === 'new' ? MARKS.new : MARKS.changed;
-    out.push(text(x + PAD_X, ty + 12, label, { size: SIZE.label, face: 'mono', weight: 600, spacing: 1.2, fill: spec.mark === 'new' ? INK : WARN }));
+    out.push(text(x + pad(), ty + 12, label, { size: SIZE.label, face: 'mono', weight: 600, spacing: 1.2, fill: spec.mark === 'new' ? INK : WARN }));
     ty += MARK_LINE;
   }
   if (spec.eyebrow) {
@@ -160,7 +167,7 @@ export const drawCard = (m: Measured, x: number, y: number, height: number, ctx:
     ty += MARK_LINE;
   }
   const glyph = spec.shape && spec.shape !== 'node' ? GLYPH : 0;
-  if (glyph) out.push(shapeSign(spec.shape, x + PAD_X, ty + 11, ink));
+  if (glyph) out.push(shapeSign(spec.shape, x + pad(), ty + 11, ink));
   const tag = spec.tag ? measure(spec.tag, SIZE.label, 'mono', 600) + 8 : 0;
   if (spec.tag) out.push(text(x + padX(spec) + glyph, ty + 16, spec.tag, { size: SIZE.label, face: 'mono', weight: 600, fill: quiet ? MUTED : soft }));
   m.title.forEach((l, i) => {
@@ -169,7 +176,7 @@ export const drawCard = (m: Measured, x: number, y: number, height: number, ctx:
     );
   });
   if (spec.value) {
-    out.push(text(x + m.width - PAD_X, ty + 16, spec.value, { size: SIZE.body, fill: soft, anchor: 'end' }));
+    out.push(text(x + m.width - pad(), ty + 16, spec.value, { size: SIZE.body, fill: soft, anchor: 'end' }));
   }
   ty += m.title.length * m.lines.title + (spec.plain && m.body.length ? SPLIT : 0);
   m.body.forEach((l, i) => {

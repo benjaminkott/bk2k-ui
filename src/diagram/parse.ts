@@ -8,7 +8,7 @@
    shows each layout written out. */
 
 import type { DiagramSpec } from './draw.js';
-import { GLYPHS, glyphChar } from './paint.js';
+import { GLYPHS, glyphChar, nodeColor } from './paint.js';
 
 type Token =
   | { kind: 'word'; value: string }
@@ -123,7 +123,7 @@ const tree = (text: string): Line[] => {
 const OPTIONS = new Set([
   'active', 'at', 'badge', 'letter', 'bend', 'body', 'caption', 'cards', 'count', 'eyebrow', 'flow', 'foot', 'heading', 'id', 'mark', 'marker',
   'marks', 'missing', 'nav', 'over', 'place', 'placeholder', 'right', 'sign', 'size', 'span', 'sub', 'surface', 'tag',
-  'rows', 'target', 'tone', 'unit', 'value', 'via', 'weight', 'width', 'icons', 'show',
+  'rows', 'target', 'tone', 'unit', 'value', 'via', 'weight', 'width', 'icons', 'show', 'slot',
   // the options of a layout's first line
   'across', 'axis', 'bands', 'canvas', 'claim', 'columns', 'direction', 'gap', 'head', 'height', 'key', 'label-width', 'margin', 'max', 'notes', 'row-groups', 'slide', 'ticks',
 ]);
@@ -298,6 +298,8 @@ const flow = (lines: Line[]): Record<string, unknown> => {
         body: option(s, 'body'),
         value: option(s, 'value'),
         items: items.length ? items : undefined,
+        // A colour of the package (bk2k-ui): a slot of the chart palette or a tone.
+        color: nodeColor(numberOf(s, 'slot'), oneOf(s, 'tone', ['accent', 'info', 'success', 'warning', 'danger', 'attention', 'neutral'] as const)),
         across: numberOf(s, 'across'),
         mark,
         shape: shape(s),

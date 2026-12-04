@@ -346,6 +346,7 @@ export const de: Messages = {
   chartChange: "Veränderung",
   chartSummaryBridge: { one: "{label}: von {first} auf {last} in einem Schritt.", other: "{label}: von {first} auf {last} in {count} Schritten. Größter Schritt: {top} ({change}).", by: "count" },
   diagramError: "Das Diagramm lässt sich nicht zeichnen: {message}",
+  diagramZoom: "Diagramm groß öffnen: {title}",
   diagramSignYes: "ja, vorhanden",
   diagramSignPartly: "teilweise",
   diagramSignNo: "nein, fehlt",

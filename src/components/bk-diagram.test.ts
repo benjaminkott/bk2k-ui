@@ -79,6 +79,22 @@ describe("bk-diagram", () => {
     expect([...el.shadowRoot!.querySelectorAll("svg text")].map((t) => t.textContent)).toContain("ja, vorhanden");
   });
 
+  it("zoomable: its button opens the drawing large in a dialog, with ids of its own", async () => {
+    const el = await mount(`<bk-diagram zoomable></bk-diagram>`, flow);
+    const button = el.shadowRoot!.querySelector<HTMLElement & { label: string }>("[part=open]")!;
+    expect(button.label).toBe("Open the diagram large: Asked and agreed");
+    button.click();
+    await vi.waitFor(() => expect(el.shadowRoot!.querySelector<HTMLElement & { open: boolean }>("bk-dialog")!.open).toBe(true));
+    const ids = [...el.shadowRoot!.querySelectorAll("[id]")].map((n) => n.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(el.shadowRoot!.querySelectorAll("svg").length).toBe(2);
+  });
+
+  it("names a flow without columns plainly", async () => {
+    const el = await mount(`<bk-diagram></bk-diagram>`, `flow\ntitle "t"\ndescription "d"\na "A" at=0,0`);
+    expect(el.shadowRoot!.querySelector("[role=alert]")!.textContent).toContain("a flow needs its columns");
+  });
+
   it("speaks German in its message", async () => {
     const el = await mount(`<bk-diagram lang="de"></bk-diagram>`, `funnel\ntitle "x"\ndescription "y"`);
     expect(el.shadowRoot!.querySelector("[role=alert]")!.textContent).toContain("Das Diagramm lässt sich nicht zeichnen");

@@ -51,6 +51,18 @@ const FAMILY: Readonly<Record<Face, string>> = {
 /* The radius scale of the app (`--bk-radius-scale`): a rounder or a more angular look gives rounder or more angular
    boxes. `<bk-diagram>` reads it from the page before it draws. */
 let radiusScale = 1;
+/* The spacing scale of the app (`--bk-space-scale`): the pad of a box and the gaps of a grid grow or shrink with it. */
+export let SPACE = 1;
+/** Sets the factor of the pads and gaps of the next drawings (1: those of the grammar). */
+export const setSpaceScale = (k: number): void => {
+  SPACE = Number.isFinite(k) && k > 0 ? k : 1;
+};
+
+/** A node colour of the package: a slot of the chart palette (1–8) or a tone. The edge is the colour, the ground a wash of it. */
+export const nodeColor = (slot?: number, tone?: string): { edge: string; ground: string } | undefined =>
+  slot ? { edge: `var(--bk-chart-${slot})`, ground: `color-mix(in oklch, var(--bk-chart-${slot}) 14%, transparent)` }
+    : tone ? { edge: `var(--bk-${tone}-solid)`, ground: `var(--bk-${tone}-soft)` } : undefined;
+
 /** Sets the factor of every corner radius of the next drawings (1: the radii of the grammar). */
 export const setRadiusScale = (k: number): void => {
   radiusScale = Number.isFinite(k) && k >= 0 ? k : 1;

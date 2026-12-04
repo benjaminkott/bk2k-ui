@@ -329,6 +329,38 @@ part
 `),
 };
 
+/** `slot` gives a node a colour of the chart palette (the same as a series of a chart of the same thing), `tone` a colour of meaning. */
+export const NodeColours: Story = {
+  name: "Node colours",
+  render: () => diagram(`flow
+  columns 1,1,1
+title "A salary round in three parts"
+description "The old salary, value retention in the colour of its series, and a bonus in the colour of its series; the budget check has a warning."
+
+old "Old salary" at=0,0
+  body "4,200"
+retention "Value retention" at=1,0
+  body "+180"
+  slot 1
+bonus "Bonus" at=2,0
+  body "+120"
+  slot 2
+check "Budget check" at=1,1
+  body "Over the plan by 2 %."
+  tone warning
+
+old -> retention
+retention -> bonus
+bonus -> check
+`),
+};
+
+/** `zoomable`: a press (or Enter, Space) opens a dense drawing in a dialog at the width of the window. */
+export const Zoomable: Story = {
+  parameters: { width: "sm" },
+  render: () => html`<bk-diagram zoomable .source=${flow}></bk-diagram>`,
+};
+
 /** The text can also stand between the tags, indented with the markup. */
 export const Markup: Story = {
   name: "Text in the markup",
@@ -374,11 +406,11 @@ retention -> total "+${bonus}"
 /** A text that the grammar refuses: the message names the line and stands in the place of the drawing. */
 export const Refused: Story = { render: () => diagram(`funnel\ntitle "Broken"\ndescription "A kind that the grammar does not know."`) };
 
-/** The look of the app: the corners follow `--bk-radius-scale` (rounder, more angular), the colours and fonts the tokens. */
+/** The look of the app: the corners follow `--bk-radius-scale` (rounder, more angular), the pads and gaps `--bk-space-scale` (airy, compact), the colours and fonts the tokens. */
 export const Looks: Story = {
   render: () => html`<bk-stack>
-    <bk-diagram .source=${flow} name="look-round" style="--bk-radius-scale: 2"></bk-diagram>
-    <bk-diagram .source=${flow} name="look-angular" style="--bk-radius-scale: 0"></bk-diagram>
+    <bk-diagram .source=${flow} name="look-round" style="--bk-radius-scale: 2; --bk-space-scale: 1.25"></bk-diagram>
+    <bk-diagram .source=${flow} name="look-angular" style="--bk-radius-scale: 0; --bk-space-scale: 0.85"></bk-diagram>
   </bk-stack>`,
 };
 

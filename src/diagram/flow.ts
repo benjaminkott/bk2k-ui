@@ -8,6 +8,7 @@
 import { type CardSpec, drawCard, leastCard, measureCard } from './card.js';
 import type { Context, Drawn, Room, State } from './context.js';
 import { ACCENT, CANVAS, ERROR, MUTED, type Point, SECONDARY, SIZE, STRONG, WARN, arrowhead, connector, fmt, rect, text } from './paint.js';
+import { SPACE } from './paint.js';
 import { fit, measure } from './text.js';
 
 export interface FlowNode extends CardSpec {
@@ -104,7 +105,7 @@ export const folds = (spec: FlowSpec, width: number): FlowSpec[] => {
     nodes.every((n, i) => n.at[1] === 0 && (n.span ?? 1) === 1 && (n.rows ?? 1) === 1 && n.at[0] === i) &&
     (spec.edges ?? []).every((e) => place(e.from) >= 0 && place(e.to) === place(e.from) + 1);
   if (!chain) return [spec];
-  const gap = spec.gap?.[0] ?? 64;
+  const gap = spec.gap?.[0] ?? 64 * SPACE;
   const out: { spec: FlowSpec; lines: number; tidy: boolean }[] = [];
   for (let rows = 1; rows <= 3; rows++) {
     const across = Math.ceil(nodes.length / rows);
@@ -142,6 +143,8 @@ export const folds = (spec: FlowSpec, width: number): FlowSpec[] => {
    takes the room its text asks for instead, and the page shrinks it. Where
    that fails too, the first refusal names what to change. */
 export const flow = (spec: FlowSpec, space: Room, ctx: Context): Drawn => {
+  // A flow is a grid: without its columns there is nothing to place the nodes in.
+  if (!spec.columns?.length) ctx.fail('a flow needs its columns: write "columns 1,1" (one share per column) under its first line');
   try {
     return ctx.attempt(() => place(spec, space, ctx, false));
   } catch (first) {
@@ -154,7 +157,7 @@ export const flow = (spec: FlowSpec, space: Room, ctx: Context): Drawn => {
 };
 
 const place = (spec: FlowSpec, space: Room, ctx: Context, grow: boolean): Drawn => {
-  const [stated, gapY] = spec.gap ?? [64, ctx.pick(48, 32)];
+  const [stated, gapY] = spec.gap ?? [64 * SPACE, ctx.pick(48, 32) * SPACE];
   const [GROUP_PAD, GROUP_HEAD, NOTE] = ctx.pick([PAGE_GROUP.pad, PAGE_GROUP.head, PAGE_GROUP.note], [12, 24, 22]);
   const groups = spec.groups ?? [];
   const keyOf = (g: FlowGroup): string => g.id ?? `group:${g.label}`;
