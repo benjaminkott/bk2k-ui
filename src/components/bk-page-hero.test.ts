@@ -18,6 +18,21 @@ const part = (el: Element, name: string) => el.shadowRoot!.querySelector<HTMLEle
 describe("bk-page-hero", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
+  it("headingText reads the attribute, the slot with markup, and the slot before the attribute", async () => {
+    const host = await mount(`
+      <bk-page-hero id="a" heading="Plain"></bk-page-hero>
+      <bk-page-hero id="b"><span slot="heading">Two <em>tone</em></span></bk-page-hero>
+      <bk-page-hero id="c" heading="Attribute"><span slot="heading">  Slot
+        <em>text</em> </span></bk-page-hero>
+      <bk-page-section id="d"><span slot="heading">Section <b>head</b></span></bk-page-section>`);
+    const get = (id: string) => (host.querySelector(`#${id}`) as unknown as { headingText: string }).headingText;
+    expect(get("a")).toBe("Plain");
+    expect(get("b")).toBe("Two tone");
+    expect(get("c")).toBe("Slot text");
+    expect(get("d")).toBe("Section head");
+    expect(part(host.querySelector("#c")!, "heading").querySelector("slot")!.assignedNodes().length).toBe(1);
+  });
+
   it("renders a level-1 heading from the attribute and hides empty regions", async () => {
     const host = await mount(`<bk-page-hero heading="Hello">Lead</bk-page-hero>`);
     const hero = host.querySelector("bk-page-hero")!;

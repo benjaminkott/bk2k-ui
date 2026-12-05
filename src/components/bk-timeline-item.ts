@@ -1,3 +1,4 @@
+import { headingText } from "../internal/heading-text.js";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
@@ -104,6 +105,11 @@ export class BkTimelineItem extends LitElement {
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
   private internals = this.attachInternals();
+
+  /** The plain text of the heading: the text of the `heading` slot (also with markup), else the `heading` attribute. Read-only. */
+  get headingText(): string {
+    return headingText(this);
+  }
 
   constructor() {
     super();

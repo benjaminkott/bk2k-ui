@@ -1,3 +1,4 @@
+import { headingText } from "../internal/heading-text.js";
 import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
@@ -56,6 +57,11 @@ export class BkEmptyState extends LitElement {
   declare variant: "plain" | "dashed";
   /** `sm`, `md` (default) or `lg`: the padding, the icon and the text sizes. */
   declare size: "sm" | "md" | "lg";
+
+  /** The plain text of the heading: the text of the `heading` slot (also with markup), else the `heading` attribute. Read-only. */
+  get headingText(): string {
+    return headingText(this);
+  }
 
   constructor() {
     super();

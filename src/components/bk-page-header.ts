@@ -1,3 +1,4 @@
+import { headingText } from "../internal/heading-text.js";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
@@ -82,9 +83,9 @@ export class BkPageHeader extends LitElement {
     this.collapsed = false;
   }
 
-  /** The heading as text: the attribute, else the text of the `heading` slot. */
-  get headingText() {
-    return this.heading || (this.querySelector('[slot="heading"]')?.textContent ?? "").replace(/\s+/g, " ").trim();
+  /** The plain text of the heading: the text of the `heading` slot (also with markup), else the `heading` attribute. Read-only. */
+  get headingText(): string {
+    return headingText(this);
   }
 
   private watch() {

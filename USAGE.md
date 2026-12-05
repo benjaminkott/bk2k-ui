@@ -654,6 +654,8 @@ You do not set spacing and alignment per element: layout primitives have no `gap
 Regions (`header`, `actions`, `footer`) place their content themselves; a free row with something
 at its end is a `<bk-bar>` (`slot="end"`).
 
+Read the plain text of a heading with `headingText`, also when the `heading` slot holds markup. `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`, `bk-feature`, `bk-accordion-item` and `bk-timeline-item` have it.
+
 ## Theming: tokens only
 
 `--bk-ground` is the background under the content: the page (`--bk-bg`), or the card, panel, surface, dialog or band

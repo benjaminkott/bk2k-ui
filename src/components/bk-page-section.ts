@@ -1,3 +1,4 @@
+import { headingText } from "../internal/heading-text.js";
 import { LitElement, css, html, type PropertyValues, isServer } from "lit";
 import { define } from "../internal/define.js";
 import { SlotController } from "../internal/slots.js";
@@ -216,6 +217,11 @@ export class BkPageSection extends LitElement {
   declare description: string;
 
   private slots = new SlotController(this);
+
+  /** The plain text of the heading: the text of the `heading` slot (also with markup), else the `heading` attribute. Read-only. */
+  get headingText(): string {
+    return headingText(this);
+  }
 
   constructor() {
     super();

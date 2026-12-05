@@ -1,3 +1,4 @@
+import { headingText } from "../internal/heading-text.js";
 import { LitElement, css, html, nothing } from "lit";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
@@ -103,6 +104,11 @@ export class BkAccordionItem extends LitElement {
       this.open = typeof v === "boolean" ? v : this.authored;
     },
   });
+
+  /** The plain text of the heading: the text of the `heading` slot (also with markup), else the `heading` attribute. Read-only. */
+  get headingText(): string {
+    return headingText(this);
+  }
 
   constructor() {
     super();
