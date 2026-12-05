@@ -253,7 +253,7 @@ export class BkCard extends LitElement {
     :host([href])::after {
       content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
       padding: var(--bk-card-border-width, var(--bk-border-width)); background: var(--bk-card-ring-hover, none);
-      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      mask: linear-gradient(currentColor 0 0) content-box exclude, linear-gradient(currentColor 0 0);
       opacity: 0; transition: opacity var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
     :host([variant="elevated"]) .card { border-color: transparent; box-shadow: var(--bk-card-shadow, var(--bk-layer-overlay-shadow)); }
