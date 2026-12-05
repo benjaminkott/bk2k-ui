@@ -6,6 +6,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- New kit exports `nameHue(name)` and `nameColors(name)` (`@bk2k/ui/kit.js`): the hue and the colours `{ bg, fg }` that
+  `bk-avatar` and `bk-logo` give a name. An app paints a cover of the same person with them.
+
 - `bk-card` with `href` moves up by 2 px and shows a gradient ring (from `--bk-accent-solid` to `--bk-info-solid`) on hover by
   default. Set `--bk-card-lift-hover: 0` and `--bk-card-ring-hover: none` to keep the 0.7.0 hover. A `selected` card does
   neither. With reduced motion the card stays in place, and forced colours show no ring.

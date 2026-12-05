@@ -220,6 +220,7 @@ building blocks from `@bk2k/ui/kit.js`. It then behaves and looks like the contr
 | `fieldTemplate`, `describedBy`, `requiredMarker`, `optionalMarker` | the label, hint, error and required marker of a field |
 | `SlotController`, `slotHasContent` | a slot without content uses no space |
 | `LocalizeController` | the locale of the element and the texts of the library |
+| `nameHue`, `nameColors` | the hue (0–359) and the colours `{ bg, fg }` that `bk-avatar` and `bk-logo` give a name. Paint another surface of the same person with them (a cover without an image) |
 | `Typeahead` | type the first letters to move to an item |
 | `emit`, `emitDetail`, `emitLifecycle`, `emitToggle` | fire events with the flags of the conventions |
 | `anchorPopover`, `setTriggerAria` | place a `[popover]` at its trigger; the ARIA of the trigger |

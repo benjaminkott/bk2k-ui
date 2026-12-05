@@ -29,3 +29,4 @@ export { base, cloak } from "./base.js";
 export {
   interactive, focusRing, fieldStyles, controlBox, controlIcon, countBadge, srOnly, grip, popupSurface, popupMotion,
 } from "./internal/styles.js";
+export { hue as nameHue, nameColors } from "./internal/hue.js";

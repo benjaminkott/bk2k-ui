@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { css, html } from "lit";
-import { FormControl, fieldTemplate, describedBy, fieldStyles, base, emit, LocalizeController } from "./kit.js";
+import { FormControl, fieldTemplate, describedBy, fieldStyles, base, emit, LocalizeController, nameColors, nameHue } from "./kit.js";
+import "./components/bk-avatar.js";
 
 /** A control of an app, built from the kit: a field for a short code. */
 class AppCodeField extends FormControl {
@@ -82,5 +83,24 @@ describe("kit", () => {
     const { field } = await mount(`<form><fieldset disabled><app-code-field name="code" label="Code"></app-code-field></fieldset></form>`);
     await field.updateComplete;
     expect(field.shadowRoot!.querySelector("input")!.disabled).toBe(true);
+  });
+});
+
+describe("nameColors", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("gives the same colours as bk-avatar for the same name, in light and dark", async () => {
+    expect(nameHue("Alex Rivera")).toBe(nameHue("Alex Rivera"));
+    for (const scheme of ["light", "dark"]) {
+      document.body.innerHTML = `<div style="color-scheme: ${scheme}"><bk-avatar name="Alex Rivera"></bk-avatar><div id="cover"></div></div>`;
+      const avatar = document.querySelector("bk-avatar")!;
+      await avatar.updateComplete;
+      const cover = document.getElementById("cover")!;
+      const { bg, fg } = nameColors("Alex Rivera");
+      cover.style.background = bg;
+      cover.style.color = fg;
+      expect(getComputedStyle(cover).backgroundColor).toBe(getComputedStyle(avatar).backgroundColor);
+      expect(getComputedStyle(cover).color).toBe(getComputedStyle(avatar).color);
+    }
   });
 });
