@@ -610,7 +610,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-swatch-palette` | a small picture of a palette (`palette` or `.colors`) in the scheme around it; its host is a scope root |
 | `bk-tooltip` | wraps the target or uses `for="id"`: `<bk-tooltip content="Copy"><bk-button variant="ghost" …></bk-tooltip>`; `shortcut="Mod+K"` adds keycaps and `aria-keyshortcuts` |
 | `bk-visually-hidden` | content for screen readers only; `focusable` shows it while the focus is inside, like a skip link (the move button of a pane) |
-| `confirmDialog()` | `await confirmDialog({ heading, message, danger, confirmLabel })` → boolean; `danger` opens an alert dialog |
+| `confirmDialog()` | `await confirmDialog({ heading, message, danger, confirmLabel, action })` → boolean; `danger` opens an alert dialog (the focus starts on Cancel; Enter activates the focused button); `action: () => Promise` runs on confirm: the confirm button shows `loading`, Cancel is disabled, Esc and the backdrop do not dismiss, the dialog closes and resolves true when the action fulfils, and a rejection stays open with the error message in a `bk-alert` so the user can try again |
 | `chooseDialog()` | `await chooseDialog({ heading, message, confirmLabel, choices: [{ value, label, icon }] })` → the chosen `value`, `"confirm"` or `null` |
 | `promptDialog()` | `await promptDialog({ heading, label, value, hint, placeholder, required, trim, validate, confirmLabel })` → the text, or `null` for Cancel and Esc; Enter confirms; the text has no spaces at its ends (`trim`, default true); an empty required field (also one with only spaces) stays open; `validate(value)` returns a message that shows in the field, or null |
 

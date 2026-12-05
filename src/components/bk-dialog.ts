@@ -3,6 +3,7 @@ import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement, setTriggerAria } from "../internal/anchor.js";
 import { commandOf, installCommandFallback } from "../internal/command.js";
+import { BackdropPress } from "../internal/backdrop.js";
 import { emitLifecycle } from "../internal/events.js";
 import { lockScroll, unlockScroll } from "../internal/scroll-lock.js";
 import { SlotController } from "../internal/slots.js";
@@ -507,12 +508,17 @@ export class BkDialog extends LitElement {
     if (this.open) this.close("");
   }
 
+  private backdropPress = new BackdropPress(() => this.dialog);
+
+  private onBackdropPress(e: PointerEvent) {
+    this.backdropPress.press(e);
+  }
+
+  /** Light dismiss: the press and the click are both on the backdrop (see `BackdropPress`). */
   private onBackdrop(e: MouseEvent) {
+    const hit = this.backdropPress.isBackdropClick(e);
     if (this.alert) return; // an alert needs an answer: no light dismiss
-    if (e.target !== this.dialog) return;
-    const r = this.dialog!.getBoundingClientRect();
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    if (!inside) this.dismiss();
+    if (hit) this.dismiss();
   }
 
   // ---- floating: move and resize --------------------------------------------------------------
@@ -702,7 +708,7 @@ export class BkDialog extends LitElement {
     const bareName = this.bare ? this.heading || undefined : undefined;
     return html`<dialog part="dialog" tabindex="-1" role=${this.alert ? "alertdialog" : nothing} aria-labelledby=${this.heading && !this.bare ? "heading" : nothing}
         aria-label=${bareName ?? nothing}
-        aria-describedby=${this.description && !this.bare ? "desc" : this.alert && !this.bare ? "body" : nothing} @cancel=${this.onCancel} @close=${this.onNativeClose} @click=${this.onBackdrop} @keydown=${this.onKeydown}>
+        aria-describedby=${this.description && !this.bare ? "desc" : this.alert && !this.bare ? "body" : nothing} @cancel=${this.onCancel} @close=${this.onNativeClose} @pointerdown=${this.onBackdropPress} @click=${this.onBackdrop} @keydown=${this.onKeydown}>
       <div class="header ${hasHeader ? "" : "header-empty"} ${this.description || this.slots.has("header") ? "" : "single"}" part="header" @pointerdown=${this.onHeaderDown}>
         ${this.nonModal && !this.bare ? html`<bk-button variant="ghost" class="move" part="move" icon="drag-indicator" size="sm" label=${this.moveLabel || this.i18n.t("moveWindow")}
           aria-pressed=${this.placing === "move" ? "true" : "false"} @click=${this.onMoveClick} @keydown=${this.onMoveKey}></bk-button>` : nothing}

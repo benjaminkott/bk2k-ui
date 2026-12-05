@@ -65,6 +65,17 @@ export const Confirm: Story = {
   }}>Delete project</bk-button>`,
 };
 
+/** `action` runs an async action on confirm. The confirm button shows `loading`, Cancel is disabled, and Esc and the backdrop do not dismiss. A failure shows its message in the dialog, and the user can try again. */
+export const ConfirmAction: Story = {
+  name: "confirmDialog() with action",
+  render: () => html`<bk-button variant="solid" tone="danger" icon="delete" @click=${async () => {
+    let tries = 0;
+    const ok = await confirmDialog({ heading: "Delete project?", message: "The first try fails, so you can see the error and try again.", confirmLabel: "Delete", danger: true,
+      action: () => new Promise((resolve, reject) => setTimeout(() => (++tries === 1 ? reject(new Error("The server did not answer.")) : resolve(true)), 1200)) });
+    toast(ok ? "Deleted" : "Kept", { tone: ok ? "danger" : "neutral" });
+  }}>Delete project</bk-button>`,
+};
+
 /**
  * chooseDialog(): a question with an extra answer between Cancel and the confirm button. Resolves to the answer's value, "confirm" or null.
  * `icon` puts an icon tile before the heading (the dialog's `start` slot); a blank line in `message` starts a new paragraph.

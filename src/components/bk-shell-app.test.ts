@@ -198,6 +198,7 @@ describe("bk-shell-app", () => {
     await s.updateComplete;
     expect(dialog.open).toBe(true);
     const r = dialog.getBoundingClientRect();
+    dialog.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.right + 20, clientY: r.top + 20 }));
     dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.right + 20, clientY: r.top + 20 }));
     await s.updateComplete;
     expect(dialog.open).toBe(false);

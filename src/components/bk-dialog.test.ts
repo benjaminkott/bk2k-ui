@@ -14,6 +14,11 @@ async function mount(markup: string): Promise<BkDialog> {
   await el.updateComplete;
   return el;
 }
+/** A press and a click on the backdrop (the corner of the viewport, outside the panel). */
+function clickBackdrop(el: BkDialog) {
+  native(el).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 0, clientY: 0 }));
+  native(el).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 0, clientY: 0 }));
+}
 const native = (el: BkDialog) => el.shadowRoot!.querySelector("dialog")!;
 
 afterEach(() => {
@@ -53,13 +58,33 @@ describe("bk-dialog alert", () => {
     const el = await mount(alertMarkup);
     el.show();
     await el.updateComplete;
-    native(el).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 0, clientY: 0 }));
+    clickBackdrop(el);
     expect(el.open).toBe(true);
     const normal = await mount(`<bk-dialog heading="Hi"></bk-dialog>`);
     normal.show();
     await normal.updateComplete;
-    native(normal).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 0, clientY: 0 }));
+    clickBackdrop(normal);
     expect(normal.open).toBe(false);
+  });
+
+  it("light dismiss needs the press and the click on the backdrop", async () => {
+    const el = await mount(`<bk-dialog heading="Hi"><p>Body</p></bk-dialog>`);
+    const body = el.querySelector("p")!;
+    const reopen = async () => { el.show(); await el.updateComplete; };
+    // press inside, release outside: the click lands on the dialog outside the panel
+    await reopen();
+    body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, clientX: 0, clientY: 0 }));
+    native(el).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 0, clientY: 0 }));
+    expect(el.open).toBe(true);
+    // press outside, release outside: closes
+    clickBackdrop(el);
+    expect(el.open).toBe(false);
+    // press outside, release inside: stays open
+    await reopen();
+    native(el).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 0, clientY: 0 }));
+    const r = native(el).getBoundingClientRect();
+    native(el).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    expect(el.open).toBe(true);
   });
 
   it("confirmDialog({ danger }) opens an alert dialog with focus on Cancel", async () => {
@@ -442,3 +467,56 @@ describe("bk-dialog Escape", () => {
     expect(el.open).toBe(true);
   });
 });
+
+describe("confirmDialog action", () => {
+  const open = async (action: () => Promise<unknown>) => {
+    const result = confirmDialog({ heading: "Delete?", danger: true, action });
+    await settle();
+    const el = [...document.querySelectorAll("bk-dialog")].at(-1)!;
+    await el.updateComplete;
+    return { result, el, confirm: el.querySelector<HTMLElement>('[value="confirm"]')!, cancel: el.querySelector<HTMLElement>('[value="cancel"]')! };
+  };
+
+  it("shows a pending state and blocks dismissal while the action runs, then resolves true", async () => {
+    let finish!: () => void;
+    const { result, el, confirm, cancel } = await open(() => new Promise<void>((r) => { finish = r; }));
+    confirm.click();
+    await settle();
+    expect(confirm.hasAttribute("loading")).toBe(true);
+    expect(cancel.hasAttribute("disabled")).toBe(true);
+    expect(el.dismissible).toBe(false);
+    native(el).dispatchEvent(new Event("cancel", { cancelable: true }));
+    clickBackdrop(el);
+    expect(el.open).toBe(true);
+    finish();
+    expect(await result).toBe(true);
+    expect(el.open).toBe(false);
+  });
+
+  it("keeps the dialog open on failure, shows the error and allows a retry", async () => {
+    let calls = 0;
+    const { result, el, confirm, cancel } = await open(async () => { if (++calls === 1) throw new Error("Server said no."); });
+    confirm.click();
+    await settle();
+    await settle();
+    expect(el.open).toBe(true);
+    expect(confirm.hasAttribute("loading")).toBe(false);
+    expect(el.dismissible).toBe(true);
+    expect(el.querySelector("bk-alert")!.textContent).toContain("Server said no.");
+    confirm.click();
+    expect(await result).toBe(true);
+    expect(calls).toBe(2);
+    expect(cancel).toBeTruthy();
+  });
+
+  it("shows a generic message when the error has none, and Cancel still gives false", async () => {
+    const { result, el, confirm, cancel } = await open(() => Promise.reject(new Error("")));
+    confirm.click();
+    await settle();
+    await settle();
+    expect(el.querySelector("bk-alert")!.textContent).toContain("Cannot complete the action.");
+    cancel.click();
+    expect(await result).toBe(false);
+  });
+});
+

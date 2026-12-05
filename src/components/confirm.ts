@@ -1,6 +1,7 @@
 import { html, nothing, render } from "lit";
 import { styleMap } from "../internal/style-map.js";
 import { localeOf, translate } from "../i18n.js";
+import "./bk-alert.js";
 import "./bk-button.js";
 import "./bk-icon-tile.js";
 import type { BkInputText } from "./bk-input-text.js";
@@ -25,6 +26,13 @@ export interface ConfirmOptions {
   cancelLabel?: string;
   /** Styles the confirm button as destructive and opens an alert dialog (`role="alertdialog"`): focus starts on Cancel and a click on the backdrop does not dismiss it. */
   danger?: boolean;
+  /**
+   * An async action that the confirm button starts. While it runs, the confirm button shows `loading`, Cancel is disabled,
+   * and Esc, the backdrop and the close button do not dismiss the dialog. When the action fulfils, the dialog closes and
+   * the promise resolves to true. When it rejects, the dialog stays open and shows the error message in a `bk-alert`
+   * (the message "Cannot complete the action." if the error has no message). The user can try again or cancel.
+   */
+  action?: () => Promise<unknown>;
 }
 
 export interface ChooseOptions extends ConfirmOptions {
@@ -50,16 +58,44 @@ function message(text: string | undefined) {
  * `<bk-dialog>` and `<bk-button>`, so it picks up every token override of those.
  *
  *   if (await confirmDialog({ heading: "Delete project?", message: "This cannot be undone.", danger: true, confirmLabel: "Delete" })) { ... }
+ *
+ * With `action`, the dialog runs the async action on confirm and stays open until it fulfils (see `ConfirmOptions.action`):
+ *
+ *   await confirmDialog({ heading: "Delete project?", danger: true, confirmLabel: "Delete", action: () => api.deleteProject(id) });
+ *
+ * Focus: with `danger`, the focus starts on Cancel (the safe answer); otherwise on the confirm button. The focus does not
+ * change the answer: Enter activates the focused button, as in a native dialog.
  */
 export function confirmDialog(o: ConfirmOptions): Promise<boolean> {
   const host = document.createElement("div");
   const locale = localeOf(document.body);
   document.body.append(host);
-  render(html`<bk-dialog size="sm" heading=${o.heading} ?alert=${o.danger}>
+  let pending = false;
+  let error = "";
+  const view = () => html`<bk-dialog size="sm" heading=${o.heading} ?alert=${o.danger} .dismissible=${!pending}>
       ${icon(o)}${message(o.message)}
-      <bk-button slot="footer" data-close value="cancel" ?autofocus=${o.danger}>${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
-      <bk-button slot="footer" data-close value="confirm" ?autofocus=${!o.danger} variant="solid" tone=${o.danger ? "danger" : "accent"}>${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
-    </bk-dialog>`, host);
+      ${error ? html`<bk-alert tone="danger" variant="soft">${error}</bk-alert>` : nothing}
+      <bk-button slot="footer" data-close value="cancel" ?disabled=${pending} ?autofocus=${o.danger}>${o.cancelLabel ?? translate(locale, "cancel")}</bk-button>
+      <bk-button slot="footer" ?data-close=${!o.action} value="confirm" ?loading=${pending} @click=${o.action ? run : undefined} ?autofocus=${!o.danger} variant="solid" tone=${o.danger ? "danger" : "accent"}>${o.confirmLabel ?? translate(locale, "confirm")}</bk-button>
+    </bk-dialog>`;
+  const update = () => render(view(), host);
+  const run = async () => {
+    if (pending) return;
+    pending = true;
+    error = "";
+    update();
+    try {
+      await o.action!();
+      pending = false;
+      update();
+      dialog.close("confirm");
+    } catch (e) {
+      pending = false;
+      error = (e instanceof Error && e.message) || (typeof e === "string" && e) || translate(locale, "actionFailed");
+      update();
+    }
+  };
+  update();
   const dialog = host.firstElementChild as BkDialog;
   return new Promise((resolve) => {
     dialog.addEventListener("close", (e) => {

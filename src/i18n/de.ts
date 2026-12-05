@@ -328,6 +328,7 @@ export const de: Messages = {
   searchSuggestions: "Vorschläge",
   save: "Speichern",
   valueRequired: "Geben Sie einen Wert ein.",
+  actionFailed: "Die Aktion kann nicht abgeschlossen werden.",
   decrease: "Verringern",
   increase: "Erhöhen",
   clear: "Leeren",

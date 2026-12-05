@@ -386,6 +386,7 @@ const en = {
   searchSuggestions: "Suggestions",
   save: "Save",
   valueRequired: "Enter a value.",
+  actionFailed: "Cannot complete the action.",
   // number field
   decrease: "Decrease",
   increase: "Increase",
