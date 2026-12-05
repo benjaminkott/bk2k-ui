@@ -9,6 +9,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - **`@bk2k/ui` is on npm.** Change the dependency from `git+https://github.com/benjaminkott/bk2k-ui.git#v<version>` to
   `"@bk2k/ui": "^0.6.7"`. Then remove `allow-git=root` from the `.npmrc` of the app, unless another git package needs
   it. The tags stay installable from git.
+- **Some English texts of the catalog changed.** A test of an app that finds an element by one of these texts needs
+  the new text: `jumpToLatest` "Go to latest", `timerEnded` "Time has ended", `listSearchPlaceholder` "Search",
+  `commandPlaceholder` "Search or run a command", `richTextRequired` "Enter some text.", `diagramZoom` "Enlarge the
+  diagram: {title}", `attachmentFailed` "Cannot attach the file.", `filesLeftOut`, `chartSummaryFlat`,
+  `compareZoomHelp`, `editorFocusHint` and `editorFocusHelp`. The German texts did not change.
 
 ### New
 
