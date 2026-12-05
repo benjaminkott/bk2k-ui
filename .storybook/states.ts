@@ -125,7 +125,10 @@ export function applyState(cell: Element) {
     const r = target.getBoundingClientRect();
     const at = { bubbles: true, composed: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
     target.dispatchEvent(new PointerEvent("pointerover", at));
+    // pointerenter and mouseenter do not bubble: a real pointer sends them to the target (a chart opens its tooltip on them).
+    target.dispatchEvent(new PointerEvent("pointerenter", { ...at, bubbles: false }));
     target.dispatchEvent(new MouseEvent("mouseover", at));
+    target.dispatchEvent(new MouseEvent("mouseenter", { ...at, bubbles: false }));
     target.dispatchEvent(new PointerEvent("pointermove", at));
     target.dispatchEvent(new MouseEvent("mousemove", at));
     if (kind === "active") {

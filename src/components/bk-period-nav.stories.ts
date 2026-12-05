@@ -25,7 +25,7 @@ export const Playground: Story = {};
 export const Sizes: Story = {
   argTypes: { size: { control: false } },
   render: (a) => html`<bk-stack>
-    ${(["sm", "md", "lg"] as const).map((size) => html`<bk-period-nav size=${size} previous-href="#a" next-href="#b" current-href="#c">${a.range}</bk-period-nav>`)}
+    ${(["sm", "md", "lg"] as const).map((size) => html`<bk-period-nav size=${size} label=${`Period navigation, size ${size}`} previous-href="#a" next-href="#b" current-href="#c">${a.range}</bk-period-nav>`)}
   </bk-stack>`,
 };
 
@@ -61,9 +61,9 @@ export const Narrow: Story = {
 export const States: Story = {
   argTypes: { previousHref: { control: false }, nextHref: { control: false }, currentHref: { control: false }, size: { control: false }, range: { control: false } },
   render: () => html`<bk-stack>
-    <bk-period-nav previous-href="#a" next-href="#b" current-href="#c" data-state="hover">Hover on previous</bk-period-nav>
-    <bk-period-nav previous-href="#a" next-href="#b" current-href="#c" data-state="focus" data-state-part="a[part='control'][href='#c']">Focus on current</bk-period-nav>
-    <bk-period-nav previous-href="#a">Disabled next</bk-period-nav>
+    <bk-period-nav previous-href="#a" next-href="#b" current-href="#c" label="Period navigation, hover" data-state="hover">Hover on previous</bk-period-nav>
+    <bk-period-nav previous-href="#a" next-href="#b" current-href="#c" label="Period navigation, focus" data-state="focus" data-state-part="a[part='control'][href='#c']">Focus on current</bk-period-nav>
+    <bk-period-nav previous-href="#a" label="Period navigation, disabled next">Disabled next</bk-period-nav>
   </bk-stack>`,
 };
 
