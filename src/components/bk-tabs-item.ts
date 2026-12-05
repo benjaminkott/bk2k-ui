@@ -167,7 +167,7 @@ export class BkTabsItem extends ChoiceItem {
     }
     .icon-only { inline-size: var(--_bk-ci-height); }
     /* Vertical list (bk-tabs sets the variables): a grid of mark, start, label and end; the end column lines up. */
-    .item { display: var(--_bk-tab-display, inline-flex); grid-template-columns: var(--_bk-tab-columns, none); column-gap: 0; }
+    .item { display: var(--_bk-tab-display, inline-flex); grid-template-columns: var(--_bk-tab-columns, none); column-gap: var(--_bk-tab-column-gap, var(--_bk-ci-gap)); }
     .dot { grid-row: var(--_bk-tab-row, auto); grid-column: var(--_bk-tab-col-mark, auto); }
     .label { grid-row: var(--_bk-tab-row, auto); grid-column: var(--_bk-tab-col-label, auto); }
     slot[name="start"] > bk-icon, ::slotted([slot="start"]) { grid-row: var(--_bk-tab-row, auto); grid-column: var(--_bk-tab-col-start, auto); }

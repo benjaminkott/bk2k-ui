@@ -544,6 +544,19 @@ describe("bk-tabs-item marks", () => {
     expect(box(tabs[0], ".count").left).toBeGreaterThanOrEqual(box(tabs[0], ".dot").right - 0.5);
   });
 
+  it("an icon keeps the tab gap to its label, horizontal and vertical", async () => {
+    for (const orientation of ["horizontal", "vertical"]) {
+      const el = await mount(`<bk-tabs orientation="${orientation}" label="L"><bk-tabs-item value="a" icon="folder" count="3">Files</bk-tabs-item></bk-tabs>`);
+      await settle();
+      const [a] = all(el).tabs;
+      const icon = a.shadowRoot!.querySelector("bk-icon")!.getBoundingClientRect();
+      const label = box(a, ".label");
+      const gap = (x: number) => expect(x, orientation).toBeCloseTo(8, 0);
+      gap(label.left - icon.right);
+      if (orientation === "horizontal") gap(box(a, ".count").left - label.right);
+    }
+  });
+
   it("vertical: labels of a dotted and an undotted tab start at one x; without dots the label keeps its place", async () => {
     const tabs = await marks("vertical", "ltr");
     expect(Math.abs(box(tabs[0], ".label").left - box(tabs[1], ".label").left)).toBeLessThanOrEqual(0.5);

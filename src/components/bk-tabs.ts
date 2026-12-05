@@ -290,6 +290,7 @@ export class BkTabs extends LitElement {
       --_bk-tab-col-label: 3;
       --_bk-tab-col-end: 4;
       --_bk-tab-mark-gap: var(--bk-tabs-tab-gap, var(--bk-space-2));
+      --_bk-tab-column-gap: 0;
     }
     :host([orientation="vertical"][data-dots]) {
       --_bk-tab-columns: calc(var(--bk-tabs-dot-size, var(--bk-space-2)) + var(--bk-tabs-tab-gap, var(--bk-space-2))) auto minmax(0, 1fr) auto;
