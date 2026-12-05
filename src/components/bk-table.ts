@@ -367,6 +367,25 @@ const tableStyles = css`
     bk-table:state(cards) > table > thead > tr > th { display: block; position: static; padding: 0; border: 0; background: none; inline-size: auto; }
     bk-table:state(cards) > table > thead > tr > th:not(:has(> button, > bk-checkbox)) { ${srOnlyRules} }
     bk-table:state(cards) > table > thead > tr > th > .bk-table-resize { display: none; }
+    /*
+     * The card is the surface of the row: a selected row and the row under the pointer tint the whole card, not the
+     * cells inside its padding. The cells have no background of their own in card mode (no stripes, no pin surface).
+     */
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:not([data-bk-spacer]) > :is(th, td):not([data-bk-handle]) { background: none; }
+    bk-table:state(cards) > table > tbody > tr:is([data-selected], [aria-selected="true"]) {
+      background-image: linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected)));
+    }
+    @media (hover: hover) {
+      bk-table:state(cards)[hover-rows] > table > tbody > tr:hover {
+        background-image: linear-gradient(var(--bk-table-row-hover, var(--bk-hover)), var(--bk-table-row-hover, var(--bk-hover)));
+      }
+      bk-table:state(cards)[hover-rows] > table > tbody > tr:is([data-selected], [aria-selected="true"]):hover {
+        background-image: linear-gradient(var(--bk-table-row-hover, var(--bk-hover)), var(--bk-table-row-hover, var(--bk-hover))),
+          linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected)));
+      }
+    }
+    /* Above the cards the sort buttons form one row: the icon follows the label also in a number column. */
+    bk-table:state(cards) > table > thead > tr > th[data-type="number"] > .bk-table-sort { flex-direction: row; }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr {
       margin-block-end: var(--bk-table-card-gap, var(--bk-space-2)); padding: var(--bk-table-card-padding, var(--bk-space-3));
       border: var(--bk-border-width) solid var(--bk-table-card-border, var(--bk-layer-raised-border));
@@ -412,10 +431,11 @@ const tableStyles = css`
       flex: none; order: 0;
     }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) > :is([data-bk-card="title"], th:not([data-bk-card], ${unsafeCSS(GENERATED)})) {
-      flex: 1 1 0; min-inline-size: 0; order: 0;
+      /* The title keeps the width of its longest word (at most the card): a meta value that does not fit then wraps under it. */
+      flex: 1 1 0; min-inline-size: min(min-content, 100%); order: 0;
     }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="meta"] {
-      justify-content: start; align-items: center; gap: var(--bk-table-card-meta-gap, var(--bk-space-2));
+      justify-content: start; align-items: center; gap: var(--bk-table-card-meta-gap, var(--bk-space-2)); max-inline-size: 100%;
       text-align: start; color: var(--bk-table-card-meta-fg, var(--bk-text-muted));
     }
     /* An open row and its detail form one card. The text of the detail starts at the start edge. */
@@ -611,7 +631,7 @@ const tableStyles = css`
  * its header cell. `th[data-card="title"]` marks the column that is the title of a card (default: the row headers,
  * `th` in the body), `th[data-card="hidden"]` leaves a column out. `th[data-card="meta"]` shows a short value (a
  * position, a change, the disclosure button of an expandable row) in the head of the card, next to the title, without
- * its label. A text value is at the end beside its label while it fits. A longer text wraps under its label, starts at
+ * its label. A meta value that does not fit next to the title moves under it. A text value is at the end beside its label while it fits. A longer text wraps under its label, starts at
  * the start edge and uses the full width of the card. A
  * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
  * `th[data-card="block"]` puts the value of a column under its label in every card. The header row stays as a row of its

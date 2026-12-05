@@ -936,6 +936,57 @@ describe("bk-table hidden card columns", () => {
   });
 });
 
+describe("bk-table sort buttons above the cards", () => {
+  it("the icon follows the label in every column, also in a number column", async () => {
+    const t = await mount(`<div style="width: 300px"><bk-table responsive="cards" sortable sort-key="name"><table><thead><tr><th scope="col" data-sort="name">Name</th><th scope="col" data-sort="score" data-type="number">Score</th></tr></thead>
+      <tbody><tr><th scope="row">Backoffice</th><td data-type="number">7</td></tr></tbody></table></bk-table></div>`);
+    await frame();
+    await t.updateComplete;
+    expect(t.matches(":state(cards)")).toBe(true);
+    for (const button of t.querySelectorAll<HTMLElement>("thead .bk-table-sort")) {
+      const icon = button.querySelector(".bk-table-sort-icon")!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(button.firstChild!);
+      expect(icon.left, button.textContent!).toBeGreaterThanOrEqual(range.getBoundingClientRect().right - 0.5);
+    }
+  });
+});
+
+describe("bk-table card head with a long title", () => {
+  it("the title keeps its longest word, and a meta value that does not fit moves under it", async () => {
+    const t = await mount(`<div style="width: 300px"><bk-table responsive="cards"><table><thead><tr><th scope="col" data-card="title">Term</th><th scope="col">Text</th><th scope="col" data-card="meta">Topic</th></tr></thead>
+      <tbody><tr><th scope="row">Contributionassessmentceiling</th><td>A long explanation.</td><td>Taxes and duties</td></tr>
+      <tr><th scope="row">Bonus</th><td>Short.</td><td>Pay</td></tr></tbody></table></bk-table></div>`);
+    await frame();
+    await t.updateComplete;
+    expect(t.matches(":state(cards)")).toBe(true);
+    const [long, short] = t.querySelectorAll<HTMLTableRowElement>("tbody tr");
+    const title = long.cells[0], meta = long.cells[2];
+    expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+    expect(meta.getBoundingClientRect().top).toBeGreaterThanOrEqual(title.getBoundingClientRect().bottom - 0.5);
+    // a short title keeps its meta on the same line
+    expect(Math.abs(short.cells[2].getBoundingClientRect().top - short.cells[0].getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("bk-table selected cards", () => {
+  it("a selected row tints the whole card, not the cells", async () => {
+    const t = await mount(`<div style="width: 300px"><bk-table responsive="cards" selection="multiple"><table><thead><tr><th scope="col">Name</th><th scope="col">Owner</th></tr></thead>
+      <tbody><tr data-key="a"><th scope="row">Backoffice</th><td>Alex Rivera</td></tr></tbody></table></bk-table></div>`);
+    (t as unknown as { selectedKeys: string[] }).selectedKeys = ["a"];
+    await frame();
+    await t.updateComplete;
+    expect(t.matches(":state(cards)")).toBe(true);
+    const row = t.querySelector<HTMLTableRowElement>("tbody tr")!;
+    expect(row.hasAttribute("data-selected")).toBe(true);
+    expect(getComputedStyle(row).backgroundImage).toContain("gradient");
+    for (const cell of row.cells) {
+      expect(getComputedStyle(cell).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      expect(getComputedStyle(cell).backgroundImage).toBe("none");
+    }
+  });
+});
+
 describe("bk-table card head", () => {
   const markup = (w: string) => `<div style="width: ${w}"><bk-table responsive="cards"><table><thead><tr><th scope="col" data-card="meta">#</th><th scope="col">Name</th><th scope="col">Owner</th><th scope="col" data-card="meta">Change</th></tr></thead>
       <tbody><tr data-expandable><td>1</td><th scope="row">Backoffice</th><td>Alex Rivera</td><td>+2</td></tr><tr data-detail><td colspan="4">Detail</td></tr></tbody></table></bk-table></div>`;

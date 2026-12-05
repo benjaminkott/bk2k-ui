@@ -2,6 +2,19 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.6.8
+
+### Fixes
+
+- `bk-model-viewer` with `--bk-model-viewer-height` fills its column. Before, the view took its width from the height and
+  the ratio: it was wider than its column and covered the details, or narrower after a resize.
+- `bk-table` in card mode: in the row of sort buttons above the cards, the icon follows the label in every column. Before,
+  a number column showed the icon before the label.
+- `bk-table` in card mode: a selected row and the row under the pointer (`hover-rows`) tint the whole card. Before, only
+  the cells had the tint, and the padding of the card stayed white.
+- `bk-table` with `th[data-card="meta"]`: the title of a card keeps the width of its longest word. A meta value that does
+  not fit next to the title moves under it. Before, a long title and the meta value could overlap.
+
 ## 0.6.7
 
 ### Changes that need a line in the app
