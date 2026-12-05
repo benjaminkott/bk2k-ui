@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { LocalizeController } from "../i18n.js";
 import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
+import { DRAG_THRESHOLD, EDITABLE, preventEvent, suppressClick } from "../internal/drag.js";
 import { emitDetail } from "../internal/events.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 // The handle menu loads its elements late. This element imports them: its menu is there at once.
@@ -66,10 +67,8 @@ const lists = new Set<BkSortable>();
 /** Events that a nested list already handled. The list around it ignores them. */
 const claimed = new WeakSet<Event>();
 
-const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
-/** Distance (px) that a mouse or pen moves before a press becomes a drag. A touch that moves this far before the long press scrolls the page. */
-const THRESHOLD = 4;
+/** A touch that moves this far (px) before the long press scrolls the page. */
 const TOUCH_SLOP = 8;
 const LONG_PRESS = 300;
 /** Auto-scroll: edge zone and top speed in px per frame. */
@@ -434,8 +433,8 @@ export class BkSortable extends LitElement {
     if (mode === "pointer") {
       active.scrollers = scrollParents(this);
       getSelection()?.removeAllRanges();
-      document.addEventListener("selectstart", prevent, true);
-      window.addEventListener("touchmove", prevent, { passive: false });
+      document.addEventListener("selectstart", preventEvent, true);
+      window.addEventListener("touchmove", preventEvent, { passive: false });
       window.addEventListener("keydown", this.onDragKey, true);
       const loop = () => {
         if (!active || active.mode !== "pointer") return;
@@ -500,8 +499,8 @@ export class BkSortable extends LitElement {
     if (!d) return;
     active = null;
     cancelAnimationFrame(d.raf);
-    document.removeEventListener("selectstart", prevent, true);
-    window.removeEventListener("touchmove", prevent);
+    document.removeEventListener("selectstart", preventEvent, true);
+    window.removeEventListener("touchmove", preventEvent);
     window.removeEventListener("keydown", this.onDragKey, true);
     d.item.removeAttribute("data-sortable-dragging");
     d.origin.style.removeProperty("--_bk-sortable-x");
@@ -658,7 +657,7 @@ export class BkSortable extends LitElement {
       if (dist > TOUCH_SLOP) this.clearPending(); // the finger scrolls
       return;
     }
-    if (dist < THRESHOLD) return;
+    if (dist < DRAG_THRESHOLD) return;
     this.begin("pointer", p.item, p.x, p.y);
     active!.x = e.clientX;
     active!.y = e.clientY;
@@ -672,8 +671,7 @@ export class BkSortable extends LitElement {
       active!.y = e.clientY;
       this.frame(active!);
       // The release must not click the item it was dragged by.
-      window.addEventListener("click", stopClick, true);
-      setTimeout(() => window.removeEventListener("click", stopClick, true), 0);
+      suppressClick();
     }
     this.clearPending();
     if (dragged) this.end(true);
@@ -844,16 +842,6 @@ export class BkSortable extends LitElement {
   render() {
     return html`<slot @slotchange=${() => this.syncItems()}></slot>${this.renderPlaceholder()}${this.renderSortable()}`;
   }
-}
-
-function prevent(e: Event) {
-  e.preventDefault();
-}
-
-function stopClick(e: Event) {
-  e.preventDefault();
-  e.stopPropagation();
-  window.removeEventListener("click", stopClick, true);
 }
 
 /** Scroll containers around `el` (crossing shadow roots), innermost first, then the page. */

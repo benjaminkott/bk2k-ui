@@ -1,13 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
-import { html } from "lit";
+import { html, render } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import "./bk-bar.js";
 import "./bk-button.js";
+import "./bk-cluster.js";
 import "./bk-grid.js";
 import "./bk-segmented.js";
 import "./bk-segmented-item.js";
 import "./bk-split-grid.js";
-import type { BkSplitGrid } from "./bk-split-grid.js";
+import type { BkSplitGrid, SplitGridDragOutsideDetail, SplitGridDropOutsideDetail, SplitGridReorderDetail } from "./bk-split-grid.js";
 import "./bk-stack.js";
 import "./bk-surface.js";
 import "./bk-text.js";
@@ -102,6 +104,69 @@ export const Zoom: Story = {
   render: () => html`<div class="demo-split-grid-frame">
     <bk-split-grid min="200">${names.slice(0, 3).map((n, i) => pane(n, i, { zoom: true }))}</bk-split-grid>
   </div>`,
+};
+
+/**
+ * Drag a header to move its pane: the pane under the pointer shows where it drops, and the grid fires `reorder`. The
+ * story renders the new order. The close button in a header keeps its click. Drop a pane on the area below the
+ * grid to take it out (`dragoutside`, `dropoutside`). For the keyboard, focus a title and press Space.
+ */
+export const MovingPanes: Story = {
+  render: () => {
+    let order = names.slice(0, 4);
+    let out: string[] = [];
+    let over = false;
+    const root = document.createElement("div");
+    const zone = () => root.querySelector<HTMLElement>(".demo-split-grid-out");
+    const hit = (x: number, y: number) => {
+      const r = zone()?.getBoundingClientRect();
+      return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    const takeOut = (name: string) => {
+      order = order.filter((n) => n !== name);
+      out = [...out, name];
+      update();
+    };
+    const restore = (name: string) => {
+      out = out.filter((n) => n !== name);
+      order = [...order, name];
+      update();
+    };
+    const onReorder = (e: CustomEvent<SplitGridReorderDetail>) => {
+      order = e.detail.order.map((p) => p.dataset.splitGridLabel!);
+      update();
+    };
+    const onDragOutside = (e: CustomEvent<SplitGridDragOutsideDetail>) => {
+      const now = !e.detail.inside && hit(e.detail.clientX, e.detail.clientY);
+      if (now === over) return;
+      over = now;
+      update();
+    };
+    const onDropOutside = (e: CustomEvent<SplitGridDropOutsideDetail>) => {
+      if (hit(e.detail.clientX, e.detail.clientY)) takeOut(e.detail.pane.dataset.splitGridLabel!);
+    };
+    const update = () => render(html`<bk-stack>
+      <div class="demo-split-grid-frame">
+        <bk-split-grid min="200" @reorder=${onReorder} @dragoutside=${onDragOutside} @dropoutside=${onDropOutside}>
+          ${repeat(order, (n) => n, (n) => html`<bk-surface layered padding="0" class="demo-pane" data-split-grid-label=${n}>
+            <bk-bar class="demo-pane-head" data-split-grid-handle>
+              <strong data-split-grid-handle tabindex="0" role="button" aria-label="Move ${n}">${n}</strong>
+              <bk-button variant="ghost" slot="end" icon="close" label="Take ${n} out" @click=${() => takeOut(n)}></bk-button>
+            </bk-bar>
+            <bk-text class="demo-pad" muted>Session ${names.indexOf(n) + 1}</bk-text>
+          </bk-surface>`)}
+        </bk-split-grid>
+      </div>
+      <bk-surface class="demo-split-grid-out" padding="3" ?selected=${over}>
+        <bk-cluster>
+          <bk-text muted>${out.length ? "Taken out:" : "Drop a pane here to take it out of the grid."}</bk-text>
+          ${out.map((n) => html`<bk-button size="sm" icon="undo" @click=${() => restore(n)}>Restore ${n}</bk-button>`)}
+        </bk-cluster>
+      </bk-surface>
+    </bk-stack>`, root);
+    update();
+    return root;
+  },
 };
 
 /** Below `stack-below` the panes stack in one column and scroll. */

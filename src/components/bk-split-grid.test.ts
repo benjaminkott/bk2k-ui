@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-split-grid.js";
-import type { BkSplitGrid, SplitGridResizeDetail } from "./bk-split-grid.js";
+import type { BkSplitGrid, SplitGridDragOutsideDetail, SplitGridDropOutsideDetail, SplitGridReorderDetail, SplitGridResizeDetail } from "./bk-split-grid.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -268,6 +268,166 @@ describe("bk-split-grid", () => {
       const d = dividers(el)[0].getBoundingClientRect();
       expect(Math.round(d.top)).toBe(Math.round(b[0].top));
       expect(Math.round(d.bottom)).toBe(Math.round(b[5].bottom));
+    });
+  });
+  describe("moving panes", () => {
+    const handled = (n: number) => Array.from({ length: n }, (_, i) =>
+      `<div data-split-grid-label="P${i}"><header data-split-grid-handle tabindex="0">P${i} <button type="button">Close</button></header><p>Body ${i}</p></div>`).join("");
+    const press = (target: EventTarget, type: string, x: number, y: number) =>
+      target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 9, isPrimary: true, button: 0, bubbles: true, composed: true, cancelable: true }));
+    const centre = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+    const heads = (el: BkSplitGrid) => el.panes.map((p) => p.querySelector("header")!);
+    const ghost = (el: BkSplitGrid) => el.shadowRoot!.querySelector<HTMLElement>(".ghost")!;
+    /** Presses the handle of pane `i` at its centre and moves the pointer to (x, y) in steps. */
+    async function dragTo(el: BkSplitGrid, i: number, x: number, y: number) {
+      const h = heads(el)[i];
+      const at = h.getBoundingClientRect();
+      const x0 = at.left + 8, y0 = at.top + at.height / 2;
+      press(h, "pointerdown", x0, y0);
+      press(h, "pointermove", x0 + 10, y0);
+      await frame();
+      press(document.body, "pointermove", x, y);
+      await frame();
+    }
+    const record = <T>(el: BkSplitGrid, type: string) => {
+      const list: T[] = [];
+      el.addEventListener(type, (e) => list.push((e as CustomEvent<T>).detail));
+      return list;
+    };
+
+    it("starts a drag only after the threshold, so a click stays a click", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const h = heads(el)[0];
+      const { x, y } = centre(h);
+      let clicks = 0;
+      h.addEventListener("click", () => clicks++);
+      press(h, "pointerdown", x, y);
+      press(h, "pointermove", x + 2, y + 1);
+      await frame();
+      expect(el.hasAttribute("dragging")).toBe(false);
+      press(h, "pointerup", x + 2, y + 1);
+      h.click();
+      expect(clicks).toBe(1);
+      press(h, "pointerdown", x, y);
+      press(h, "pointermove", x + 10, y);
+      await frame();
+      expect(el.hasAttribute("dragging")).toBe(true);
+      expect(cells(el)[0].classList.contains("dragging")).toBe(true);
+      expect(ghost(el).matches(":popover-open")).toBe(true);
+      expect(ghost(el).textContent).toBe("P0");
+      press(h, "pointerup", x + 10, y);
+      expect(el.hasAttribute("dragging")).toBe(false);
+      expect(ghost(el).matches(":popover-open")).toBe(false);
+    });
+
+    it("ignores a press on a control inside the handle", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const button = heads(el)[0].querySelector("button")!;
+      const { x, y } = centre(button);
+      press(button, "pointerdown", x, y);
+      press(button, "pointermove", x + 40, y);
+      await frame();
+      expect(el.hasAttribute("dragging")).toBe(false);
+      press(button, "pointerup", x + 40, y);
+    });
+
+    it("marks the pane under the pointer and fires reorder on the drop, without moving the nodes", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const before = el.panes;
+      const reorders = record<SplitGridReorderDetail>(el, "reorder");
+      const { x, y } = centre(before[2]);
+      await dragTo(el, 0, x, y);
+      expect(cells(el)[2].classList.contains("target")).toBe(true);
+      press(document.body, "pointerup", x, y);
+      expect(reorders).toHaveLength(1);
+      const [d] = reorders;
+      expect(d.pane).toBe(before[0]);
+      expect([d.from, d.to]).toEqual([0, 2]);
+      expect(d.order).toEqual([before[1], before[2], before[0]]);
+      expect(el.panes).toEqual(before);
+      expect(cells(el).some((c) => c.classList.contains("target") || c.classList.contains("dragging"))).toBe(false);
+    });
+
+    it("fires nothing on a drop on its own pane, and announces a cancelled reorder", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const reorders = record<SplitGridReorderDetail>(el, "reorder");
+      const own = centre(el.panes[0]);
+      await dragTo(el, 0, own.x, own.y + 20);
+      press(document.body, "pointerup", own.x, own.y + 20);
+      expect(reorders).toHaveLength(0);
+      el.addEventListener("reorder", (e) => e.preventDefault());
+      const { x, y } = centre(el.panes[1]);
+      await dragTo(el, 0, x, y);
+      press(document.body, "pointerup", x, y);
+      expect(reorders).toHaveLength(1);
+      await new Promise((r) => setTimeout(r, 80));
+      expect(document.querySelector("[data-bk-announcer='']")?.textContent).toContain("Move cancelled");
+    });
+
+    it("fires dragoutside while outside, inside: true on the way back, and dropoutside on a release outside", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const outside = record<SplitGridDragOutsideDetail>(el, "dragoutside");
+      const drops = record<SplitGridDropOutsideDetail>(el, "dropoutside");
+      const reorders = record<SplitGridReorderDetail>(el, "reorder");
+      const box = el.getBoundingClientRect();
+      await dragTo(el, 1, box.left + 200, box.bottom + 50);
+      expect(outside.at(-1)).toEqual({ pane: el.panes[1], clientX: box.left + 200, clientY: box.bottom + 50, inside: false });
+      press(document.body, "pointermove", box.left + 210, box.bottom + 60);
+      await frame();
+      expect(outside.filter((d) => !d.inside).length).toBeGreaterThanOrEqual(2);
+      const back = centre(el.panes[0]);
+      press(document.body, "pointermove", back.x, back.y);
+      await frame();
+      expect(outside.at(-1)!.inside).toBe(true);
+      press(document.body, "pointermove", box.left + 220, box.bottom + 70);
+      await frame();
+      const count = outside.length;
+      press(document.body, "pointerup", box.left + 220, box.bottom + 70);
+      expect(drops).toEqual([{ pane: el.panes[1], clientX: box.left + 220, clientY: box.bottom + 70 }]);
+      expect(outside.length).toBe(count + 1);
+      expect(outside.at(-1)!.inside).toBe(true);
+      expect(reorders).toHaveLength(0);
+    });
+
+    it("cancels with Escape: only the end notice fires", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const outside = record<SplitGridDragOutsideDetail>(el, "dragoutside");
+      const drops = record<SplitGridDropOutsideDetail>(el, "dropoutside");
+      const reorders = record<SplitGridReorderDetail>(el, "reorder");
+      const box = el.getBoundingClientRect();
+      await dragTo(el, 0, box.left + 200, box.bottom + 50);
+      const count = outside.length;
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      expect(el.hasAttribute("dragging")).toBe(false);
+      expect(outside.length).toBe(count + 1);
+      expect(outside.at(-1)!.inside).toBe(true);
+      press(document.body, "pointerup", box.left + 200, box.bottom + 50);
+      expect(drops).toHaveLength(0);
+      expect(reorders).toHaveLength(0);
+    });
+
+    it("moves a pane with the keyboard from a focusable handle", async () => {
+      const el = await mount(`<bk-split-grid min="300">${handled(3)}</bk-split-grid>`);
+      const reorders = record<SplitGridReorderDetail>(el, "reorder");
+      const h = heads(el)[0];
+      h.focus();
+      expect(h.getAttribute("aria-description")).toBeTruthy();
+      await key(el, h, " ");
+      expect(cells(el)[0].classList.contains("dragging")).toBe(true);
+      await key(el, h, "ArrowRight");
+      expect(cells(el)[1].classList.contains("target")).toBe(true);
+      await key(el, h, "End");
+      expect(cells(el)[2].classList.contains("target")).toBe(true);
+      await key(el, h, "Enter");
+      expect(reorders.map((d) => [d.from, d.to])).toEqual([[0, 2]]);
+      await key(el, h, " ");
+      await key(el, h, "ArrowRight");
+      await key(el, h, "Escape");
+      expect(reorders).toHaveLength(1);
+      expect(cells(el).some((c) => c.classList.contains("target") || c.classList.contains("dragging"))).toBe(false);
     });
   });
 });

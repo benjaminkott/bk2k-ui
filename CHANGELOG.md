@@ -58,6 +58,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   `bk-chip` has an `end` slot for content after the text and the `count`.
 - `tooltip-fields` on `bk-chart-bar`, `bk-chart-line` and `bk-chart-area`: more fields of a row in the tooltip, in the
   data table and in the names of the marks, without a series for them.
+- `bk-split-grid`: a `data-split-grid-handle` in a pane (for example its header) moves the pane with a pointer. A drop
+  on another pane fires the cancelable `reorder` (`{ pane, from, to, order }`), and the app renders the new order. A
+  drag outside the grid fires `dragoutside` and `dropoutside`. Escape cancels. A focusable handle moves the pane with
+  Space and the arrow keys.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.

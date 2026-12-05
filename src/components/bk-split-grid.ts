@@ -4,6 +4,9 @@ import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { LocalizeController } from "../i18n.js";
+import { announce } from "../internal/announcer.js";
+import { DRAG_THRESHOLD, INTERACTIVE, preventEvent, suppressClick } from "../internal/drag.js";
+import { adoptLightStyles } from "../internal/light-styles.js";
 import { StateController } from "../internal/state.js";
 import { base, grip } from "../internal/styles.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
@@ -20,6 +23,70 @@ export interface SplitGridResizeDetail {
   /** The row heights as fractions of the available space (adding up to 1); `[1]` for one row. */
   rowSizes: number[];
 }
+
+/** Detail of the `reorder` event. */
+export interface SplitGridReorderDetail {
+  /** The pane that moves. */
+  pane: HTMLElement;
+  /** Its index in `panes` before the move. */
+  from: number;
+  /** Its index after the move: it takes the place of the pane that it was dropped on. */
+  to: number;
+  /** All panes in the new order. */
+  order: HTMLElement[];
+}
+
+/** Detail of the `dropoutside` event. */
+export interface SplitGridDropOutsideDetail {
+  /** The pane that the user drags. */
+  pane: HTMLElement;
+  clientX: number;
+  clientY: number;
+}
+
+/** Detail of the `dragoutside` event. */
+export interface SplitGridDragOutsideDetail extends SplitGridDropOutsideDetail {
+  /** True once when the pointer comes back over the grid or the drag ends: remove the hover mark then. */
+  inside: boolean;
+}
+
+/** A move of a pane, with the pointer (`started` after the threshold) or the keyboard. */
+interface PaneDrag {
+  keyboard: boolean;
+  pane: HTMLElement;
+  handle: HTMLElement;
+  from: number;
+  /** The index of the pane under the pointer (the drop target), or `from` when there is none. */
+  to: number;
+  started: boolean;
+  id: number;
+  x0: number;
+  y0: number;
+  x: number;
+  y: number;
+  /** The offset of the ghost from the pointer. */
+  offX: number;
+  offY: number;
+  raf: number;
+  /** The boxes of the cells (null: hidden), and of the visible area of the grid. Measured at the start and after a scroll. */
+  rects: (DOMRect | null)[] | null;
+  box: DOMRect | null;
+  outside: boolean;
+}
+
+/*
+ * The handles are light DOM: the element sets their cursor and touch behaviour from the document (or the shadow root
+ * that it is in). The layer keeps the CSS of the app stronger.
+ */
+const handleStyles = css`
+  @layer bk.components {
+    bk-split-grid [data-split-grid-handle] { cursor: var(--bk-split-grid-handle-cursor, grab); touch-action: none; }
+    bk-split-grid[dragging] [data-split-grid-handle] { cursor: var(--bk-split-grid-dragging-cursor, grabbing); }
+  }
+`;
+
+/** Controls whose keys stay their own: a handle that is one of them moves only with the pointer. */
+const NATIVE_CONTROL = "a[href], button, summary, input, select, textarea";
 
 type Axis = "col" | "row";
 /** One divider: the boundary `index` between two tracks of `axis`, drawn across the tracks `from` to `to` of the other axis. */
@@ -81,6 +148,24 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  *   sizes do not allow that, the panes scroll. Rows are resizable while they share the height
  *   (no `rows`, or `rows` equal to the number of rows). `persist-key` saves the sizes in the app
  *   state, one entry per layout (`split-grid:<persist-key>:<areas or column count>`, `…:rows:<rows>`).
+ * - **Moving panes.** An element with `data-split-grid-handle` in a pane (a header) moves the pane. Drag the
+ *   handle with the mouse, pen or finger: after 4 px the pane is lifted (`--bk-split-grid-drag-opacity`), a ghost
+ *   with the name of the pane follows the pointer, and the pane under the pointer shows a drop mark. A press on a
+ *   control in the handle (a button, a field, a link) does not start a drag, and a click without movement stays a
+ *   click. The handle has `touch-action: none`: on touch the drag starts at once. Escape cancels.
+ *   The release over another pane fires the cancelable `reorder` event with `detail`
+ *   `{ pane, from, to, order }`: the pane takes the place of the pane that it was dropped on, and `order` contains
+ *   all panes in the new order. The element does not move the nodes. The app changes its order and renders again.
+ *   The sizes stay: `persist-key` keeps them per layout, not per pane, and a new order does not change the layout.
+ *   While the pointer is outside the grid, `dragoutside` fires once per frame with `detail`
+ *   `{ pane, clientX, clientY, inside: false }`. One `dragoutside` with `inside: true` follows when the pointer comes
+ *   back or the drag ends (drop, Escape). The release outside fires `dropoutside` with `{ pane, clientX, clientY }`,
+ *   for example to open the pane in a window of its own.
+ *   For the keyboard, make the handle focusable (`tabindex="0"`) and give it a name. Space or Enter picks the pane up,
+ *   the arrow keys, Home and End choose the place, Space or Enter drops, Escape or Tab cancels. A live region
+ *   announces each step. The name of a pane is its `data-split-grid-label`, else its `aria-label`, else the text
+ *   of the handle. A handle that is a native control (a button, a link) keeps its keys. Offer move commands in a
+ *   menu as well: they need no drag.
  * - **Zoom.** A pane with `data-zoomed` fills the element. The other panes are hidden until the pane loses `data-zoomed`.
  * - **Motion.** Panes move to their new place when the layout or the panes change. A new pane
  *   grows in. `leave(panes)` fades panes out before the app removes them. With reduced motion there is no motion.
@@ -92,12 +177,14 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * need more room than it has; while it does, its scroll area is focusable and named (a region,
  * `label`), so the keyboard can scroll it.
  *
- * i18n keys: `resizeColumn` and `resizeRow` (divider names, `{index}` = number of the column or the
+ * i18n keys: `sortableInstructions`, `sortablePickedUp`, `sortableMoved`, `sortableDropped` and `sortableCancelled`
+ * (moves of panes). `resizeColumn` and `resizeRow` (divider names, `{index}` = number of the column or the
  * row before it); override them per instance with `resize-label` and `resize-row-label`. `content` (name of the scroll area); override it with `label`.
  *
  * @slot - The panes: element children that are not `hidden`.
  * @csspart scroller - The scroll area around the panes.
- * @csspart cell - The box of one pane (moves and animates).
+ * @csspart cell - The box of one pane (moves, animates and shows the drop mark).
+ * @csspart ghost - The label with the name of the pane that follows the pointer during a drag.
  * @csspart divider - Each divider between two columns or two rows (the focusable separator).
  * @cssprop --bk-split-grid-gap - Space between panes (default --bk-space-components). The dividers are in it.
  * @cssprop --bk-split-grid-inset - Space inside the edge, so the panes' shadows and rings are not cut off (default --bk-space-1).
@@ -106,13 +193,33 @@ const gapMiddle = (fr: number[], k: number) => at(sum(fr, k + 1), k + 0.5, fr.le
  * @cssprop --bk-split-grid-divider-active - Line of a divider while it is dragged or has keyboard focus (default --bk-accent-solid).
  * @cssprop --bk-split-grid-divider-width - Thickness of the line (default 3px).
  * @cssprop --bk-split-grid-divider-inset - Distance of the line from the ends of its divider (default --bk-space-5).
+ * @cssprop --bk-split-grid-drag-opacity - Opacity of the pane while the user moves it (default 0.45).
+ * @cssprop --bk-split-grid-drop-color - Outline of the pane that a moved pane drops on (default --bk-accent-solid).
+ * @cssprop --bk-split-grid-drop-width - Thickness of that outline (default --bk-focus-width).
+ * @cssprop --bk-split-grid-drop-radius - Corner radius of that outline (default --bk-radius-container, else --bk-radius-lg).
+ * @cssprop --bk-split-grid-ghost-color - Text colour of the ghost (default --bk-text).
+ * @cssprop --bk-split-grid-ghost-bg - Background of the ghost (default --bk-layer-overlay-bg).
+ * @cssprop --bk-split-grid-ghost-border - Border colour of the ghost (default --bk-layer-overlay-border).
+ * @cssprop --bk-split-grid-ghost-shadow - Shadow of the ghost (default --bk-layer-overlay-shadow and the --bk-ring-focus halo).
+ * @cssprop --bk-split-grid-ghost-radius - Corner radius of the ghost (default --bk-radius-md).
+ * @cssprop --bk-split-grid-ghost-padding - Inline padding of the ghost (default --bk-space-3).
+ * @cssprop --bk-split-grid-ghost-max-width - Largest width of the ghost (default --bk-measure-display). It starts at the width of the handle.
+ * @cssprop --bk-split-grid-handle-cursor - Cursor over a handle (default grab).
+ * @cssprop --bk-split-grid-dragging-cursor - Cursor while the user moves a pane (default grabbing).
+ * @fires {CustomEvent<SplitGridReorderDetail>} reorder - Cancelable. When the user drops a pane on another pane; `detail` `{ pane, from, to, order }`. The app renders the new order.
+ * @fires {CustomEvent<SplitGridDragOutsideDetail>} dragoutside - Once per frame while the user drags a pane outside the grid (`inside: false`), and once with `inside: true` when the pointer comes back or the drag ends; `detail` `{ pane, clientX, clientY, inside }`.
+ * @fires {CustomEvent<SplitGridDropOutsideDetail>} dropoutside - When the user releases a dragged pane outside the grid; `detail` `{ pane, clientX, clientY }`.
  * @fires {CustomEvent<SplitGridResizeDetail>} resize - When the user moves a divider (once per frame) and when the number of columns that fit changes; `detail` `{ sizes, rowSizes }` (fractions of the available space).
  * @fires {CustomEvent<SplitGridResizeDetail>} change - When the user finishes resizing or resets the columns or the rows; `detail` `{ sizes, rowSizes }` (fractions of the available space).
  *
  * @keyboard ←, → - On a divider between columns: move it by 1 % (with Shift: 10 %), in the writing direction.
  * @keyboard ↑, ↓ - On a divider between rows: move it by 1 % (with Shift: 10 %).
  * @keyboard Home, End - On a divider: make the column or the row before it as small or as large as `min` or `min-row` allows.
- * @a11y Each divider is a focusable `separator` (`aria-orientation` `vertical` between columns, `horizontal` between rows) with a name (`resizeColumn`, `resizeRow`) and its value in percent. While the panes scroll, the scroll area is a focusable, named `region`.
+ * @keyboard Space, Enter - On a focusable handle: pick the pane up, then drop it.
+ * @keyboard ←, →, ↑, ↓ - With a pane picked up: choose the previous or next place (← and → in the writing direction), or the pane above or below.
+ * @keyboard Home, End - With a pane picked up: choose the first or the last place.
+ * @keyboard Escape, Tab - Cancel the move of a pane.
+ * @a11y Each divider is a focusable `separator` (`aria-orientation` `vertical` between columns, `horizontal` between rows) with a name (`resizeColumn`, `resizeRow`) and its value in percent. While the panes scroll, the scroll area is a focusable, named `region`. A focused handle gets the instructions as `aria-description` (`sortableInstructions`), unless it has one. The shared live region announces the pick-up, each place, the drop and the cancel of a pane. The ghost is `aria-hidden`.
  *
  * @tag bk-split-grid
  */
@@ -197,6 +304,11 @@ export class BkSplitGrid extends LitElement {
     this.fr = [];
     this.rfr = [];
     this.scrolling = false;
+    this.addEventListener("pointerdown", this.onPaneDown);
+    this.addEventListener("keydown", this.onPaneKey);
+    this.addEventListener("focusin", this.onPaneFocusIn);
+    this.addEventListener("focusout", this.onPaneFocusOut);
+    this.addEventListener("dragstart", this.onNativeDrag);
   }
 
   /** The panes: element children that are not hidden. */
@@ -340,10 +452,12 @@ export class BkSplitGrid extends LitElement {
     this.mutations.observe(this, { childList: true, attributes: true, subtree: false, attributeFilter: ["hidden"] });
     this.observePanes();
     this.sizer.observe(this);
+    adoptLightStyles(this, handleStyles);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.endDrag(false);
     this.mutations.disconnect();
     this.paneObserver.disconnect();
     this.sizer.disconnect();
@@ -368,6 +482,7 @@ export class BkSplitGrid extends LitElement {
     const zoom = this.zoomedPane;
     const moved = panes.length !== this.shown.length || panes.some((t, i) => t !== this.shown[i]) || zoom !== this.shownZoom;
     if (moved) this.observePanes();
+    if (moved && this.drag) this.panesChanged = true;
     const n = this.columnCount;
     const r = this.rowCount;
     if (!this.resizing) {
@@ -384,6 +499,11 @@ export class BkSplitGrid extends LitElement {
   }
 
   protected updated() {
+    // The panes changed during a move: the indices no longer apply.
+    if (this.panesChanged) {
+      this.panesChanged = false;
+      this.endDrag(false);
+    }
     const cells = this.cells();
     cells.forEach(([pane, cell]) => {
       const slot = cell.querySelector("slot")!;
@@ -434,6 +554,328 @@ export class BkSplitGrid extends LitElement {
       { duration: LEAVE_MS, easing: "ease-in", fill: "forwards" }));
     await Promise.all(anims.map((a) => a.finished.catch(() => undefined)));
     setTimeout(() => anims.forEach((a) => a.cancel()), 500);
+  }
+
+  /* ---------------------------------------------------------------- moving panes */
+
+  /** The move of a pane, while it lasts (also before the pointer passed the threshold). */
+  private drag: PaneDrag | null = null;
+  private panesChanged = false;
+  private restoreFocus = 0;
+
+  /** The pane that an event happened in: the child of the element on its path. */
+  private paneOf(e: Event) {
+    return e.composedPath().find((n): n is HTMLElement => n instanceof HTMLElement && n.parentElement === this && this.shown.includes(n)) ?? null;
+  }
+
+  /** The handle on the path of the event inside `pane`, unless a control lies between (it keeps its press). */
+  private handleOf(e: Event, pane: HTMLElement) {
+    const path = e.composedPath();
+    const end = path.indexOf(pane);
+    const handle = path.slice(0, end < 0 ? path.length : end + 1)
+      .find((n): n is HTMLElement => n instanceof HTMLElement && n.hasAttribute("data-split-grid-handle"));
+    if (!handle) return null;
+    for (const n of path) {
+      if (n === handle) break;
+      // A control in the shadow root of the handle (a bk-button that is the handle) is the handle itself.
+      if (n instanceof HTMLElement && n.matches(INTERACTIVE) && !handle.shadowRoot?.contains(n)) return null;
+    }
+    return handle;
+  }
+
+  private nameOf(pane: HTMLElement, handle?: HTMLElement | null) {
+    const text = pane.dataset.splitGridLabel || pane.getAttribute("aria-label")
+      || (handle ?? pane.querySelector("[data-split-grid-handle]"))?.textContent || "";
+    return text.replace(/\s+/g, " ").trim().slice(0, 80);
+  }
+
+  private say(key: "sortablePickedUp" | "sortableMoved" | "sortableDropped" | "sortableCancelled", d: PaneDrag, index: number) {
+    announce(this.i18n.t(key, { item: this.nameOf(d.pane, d.handle), position: index + 1, total: this.shown.length }));
+  }
+
+  private cellOf(index: number) {
+    return this.renderRoot.querySelectorAll<HTMLElement>(".cell")[index] ?? null;
+  }
+
+  /** Moves the drop mark to the pane at `to` (`from`: no mark). */
+  private setTarget(d: PaneDrag, to: number) {
+    if (to === d.to) return;
+    if (d.to !== d.from) this.cellOf(d.to)?.classList.remove("target");
+    d.to = to;
+    if (to !== d.from) this.cellOf(to)?.classList.add("target");
+  }
+
+  private onPaneDown = (e: PointerEvent) => {
+    if (this.drag || e.button !== 0 || !e.isPrimary) return;
+    const pane = this.paneOf(e);
+    const handle = pane && this.handleOf(e, pane);
+    if (!pane || !handle) return;
+    const from = this.shown.indexOf(pane);
+    this.drag = { keyboard: false, pane, handle, from, to: from, started: false, id: e.pointerId, x0: e.clientX, y0: e.clientY,
+      x: e.clientX, y: e.clientY, offX: 0, offY: 0, raf: 0, rects: null, box: null, outside: false };
+    window.addEventListener("pointermove", this.onDragMove, true);
+    window.addEventListener("pointerup", this.onDragUp, true);
+    window.addEventListener("pointercancel", this.onDragCancel, true);
+  };
+
+  /** Lifts the pane: the look, the ghost, the boxes of the cells. */
+  private startDrag(d: PaneDrag) {
+    d.started = true;
+    try {
+      d.handle.setPointerCapture(d.id);
+    } catch {
+      // A synthetic pointer (tests): the listeners on the window follow it.
+    }
+    this.setAttribute("dragging", "");
+    this.cellOf(d.from)?.classList.add("dragging");
+    getSelection()?.removeAllRanges();
+    document.addEventListener("selectstart", preventEvent, true);
+    window.addEventListener("touchmove", preventEvent, { passive: false });
+    window.addEventListener("keydown", this.onDragKey, true);
+    window.addEventListener("scroll", this.onDragScroll, true);
+    d.handle.addEventListener("lostpointercapture", this.onDragCancel);
+    this.measureDrag(d);
+    const ghost = this.renderRoot.querySelector<HTMLElement>(".ghost");
+    if (!ghost) return;
+    const h = d.handle.getBoundingClientRect();
+    ghost.textContent = this.nameOf(d.pane, d.handle);
+    ghost.style.inlineSize = `${Math.round(h.width)}px`;
+    ghost.style.minBlockSize = `${Math.round(h.height)}px`;
+    ghost.style.transform = `translate(${Math.round(h.left)}px, ${Math.round(h.top)}px)`;
+    ghost.showPopover?.();
+    // The ghost keeps the grip point of the handle under the pointer, inside its own (narrower) box.
+    const g = ghost.getBoundingClientRect();
+    d.offX = Math.min(Math.max(d.x0 - h.left, 0), g.width);
+    d.offY = Math.min(Math.max(d.y0 - h.top, 0), g.height);
+  }
+
+  /** The boxes of the cells and of the visible area: once at the start and after a scroll, never per move. */
+  private measureDrag(d: PaneDrag) {
+    d.rects = [...this.renderRoot.querySelectorAll<HTMLElement>(".cell")].map((c) => (c.hidden ? null : c.getBoundingClientRect()));
+    d.box = (this.renderRoot.querySelector(".scroller") ?? this).getBoundingClientRect();
+  }
+
+  private onDragScroll = () => {
+    if (this.drag) this.drag.rects = null;
+  };
+
+  private onDragMove = (e: PointerEvent) => {
+    const d = this.drag;
+    if (!d || d.keyboard || e.pointerId !== d.id) return;
+    d.x = e.clientX;
+    d.y = e.clientY;
+    if (!d.started) {
+      if (Math.hypot(d.x - d.x0, d.y - d.y0) < DRAG_THRESHOLD) return;
+      this.startDrag(d);
+    }
+    e.preventDefault();
+    d.raf ||= requestAnimationFrame(() => this.dragFrame(d));
+  };
+
+  /** One frame of a pointer drag: move the ghost, find the target, tell the app about the outside (unless `last`). */
+  private dragFrame(d: PaneDrag, last = false) {
+    d.raf = 0;
+    if (this.drag !== d) return;
+    if (!d.rects) this.measureDrag(d);
+    const ghost = this.renderRoot.querySelector<HTMLElement>(".ghost");
+    if (ghost) ghost.style.transform = `translate(${Math.round(d.x - d.offX)}px, ${Math.round(d.y - d.offY)}px)`;
+    const b = d.box!;
+    const inside = d.x >= b.left && d.x <= b.right && d.y >= b.top && d.y <= b.bottom;
+    if (!inside) {
+      this.setTarget(d, d.from);
+      d.outside = true;
+      if (!last) this.emitOutside("dragoutside", d, false);
+      return;
+    }
+    const at = d.rects!.findIndex((r) => !!r && d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom);
+    this.setTarget(d, at < 0 ? d.from : at);
+    if (d.outside) {
+      d.outside = false;
+      this.emitOutside("dragoutside", d, true);
+    }
+  }
+
+  private emitOutside(type: "dragoutside" | "dropoutside", d: PaneDrag, inside: boolean) {
+    const point = { pane: d.pane, clientX: d.x, clientY: d.y };
+    if (type === "dropoutside") emitDetail<SplitGridDropOutsideDetail>(this, type, point);
+    else emitDetail<SplitGridDragOutsideDetail>(this, type, { ...point, inside });
+  }
+
+  private onDragUp = (e: PointerEvent) => {
+    const d = this.drag;
+    if (!d || d.keyboard || e.pointerId !== d.id) return;
+    if (!d.started) {
+      this.endDrag(false);
+      return;
+    }
+    d.x = e.clientX;
+    d.y = e.clientY;
+    cancelAnimationFrame(d.raf);
+    this.dragFrame(d, true);
+    suppressClick();
+    this.endDrag(true);
+  };
+
+  private onDragCancel = (e: Event) => {
+    const d = this.drag;
+    if (!d || d.keyboard || (e as PointerEvent).pointerId !== d.id) return;
+    this.endDrag(false);
+  };
+
+  /** Escape during a pointer drag. */
+  private onDragKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !this.drag?.started || this.drag.keyboard) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.endDrag(false);
+  };
+
+  /** A native drag of a link or an image in a handle conflicts with the pointer drag. */
+  private onNativeDrag = (e: DragEvent) => {
+    if (this.drag && !this.drag.keyboard) e.preventDefault();
+  };
+
+  /** Ends a move. With `commit`, a drop on another pane fires `reorder` and a drop outside fires `dropoutside`. */
+  private endDrag(commit: boolean) {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    cancelAnimationFrame(d.raf);
+    window.removeEventListener("pointermove", this.onDragMove, true);
+    window.removeEventListener("pointerup", this.onDragUp, true);
+    window.removeEventListener("pointercancel", this.onDragCancel, true);
+    window.removeEventListener("keydown", this.onDragKey, true);
+    window.removeEventListener("scroll", this.onDragScroll, true);
+    window.removeEventListener("touchmove", preventEvent);
+    document.removeEventListener("selectstart", preventEvent, true);
+    d.handle.removeEventListener("lostpointercapture", this.onDragCancel);
+    if (!d.started && !d.keyboard) return;
+    if (d.handle.hasPointerCapture?.(d.id)) d.handle.releasePointerCapture(d.id);
+    this.removeAttribute("dragging");
+    for (const c of this.renderRoot.querySelectorAll(".cell")) c.classList.remove("dragging", "target");
+    const ghost = this.renderRoot.querySelector<HTMLElement>(".ghost");
+    if (ghost?.matches(":popover-open")) ghost.hidePopover();
+    if (d.outside) {
+      if (commit) this.emitOutside("dropoutside", d, false);
+      this.emitOutside("dragoutside", d, true);
+      return;
+    }
+    if (!commit || d.to === d.from) {
+      if (d.keyboard) this.say(commit ? "sortableDropped" : "sortableCancelled", d, d.from);
+      return;
+    }
+    const order = this.shown.filter((p) => p !== d.pane);
+    order.splice(d.to, 0, d.pane);
+    if (!emitDetail<SplitGridReorderDetail>(this, "reorder", { pane: d.pane, from: d.from, to: d.to, order }, true)) {
+      this.say("sortableCancelled", d, d.from);
+      return;
+    }
+    this.say("sortableDropped", d, d.to);
+    // The app renders the new order. A node that it moves loses the focus: give it back to the handle.
+    if (d.keyboard) {
+      const handle = d.handle;
+      cancelAnimationFrame(this.restoreFocus);
+      this.updateComplete.then(() => {
+        this.restoreFocus = requestAnimationFrame(() => {
+          if (handle.isConnected && !handle.matches(":focus-within")) handle.focus({ preventScroll: true });
+        });
+      });
+    }
+  }
+
+  /* ---------------------------------------------------------------- moving panes with the keyboard */
+
+  /** The handle that a key or focus event comes from: a focused handle that is not a native control (it keeps its keys). */
+  private keyHandle(e: Event, pane: HTMLElement) {
+    const handle = this.handleOf(e, pane);
+    return handle && e.composedPath()[0] === handle && !handle.matches(NATIVE_CONTROL) ? handle : null;
+  }
+
+  private onPaneFocusIn = (e: FocusEvent) => {
+    const pane = this.paneOf(e);
+    const handle = pane && this.keyHandle(e, pane);
+    if (handle && !handle.hasAttribute("aria-description")) {
+      handle.setAttribute("aria-description", this.i18n.t("sortableInstructions"));
+    }
+  };
+
+  private onPaneFocusOut = (e: FocusEvent) => {
+    const d = this.drag;
+    if (!d?.keyboard) return;
+    const to = e.relatedTarget as Node | null;
+    if (!to || !d.pane.contains(to)) this.endDrag(false);
+  };
+
+  private onPaneKey = (e: KeyboardEvent) => {
+    const d = this.drag;
+    if (!d) {
+      if ((e.key !== " " && e.key !== "Enter") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const pane = this.paneOf(e);
+      const handle = pane && this.keyHandle(e, pane);
+      if (!pane || !handle || this.zoomedPane || this.shown.length < 2) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const from = this.shown.indexOf(pane);
+      this.drag = { keyboard: true, pane, handle, from, to: from, started: true, id: -1, x0: 0, y0: 0, x: 0, y: 0, offX: 0, offY: 0,
+        raf: 0, rects: null, box: null, outside: false };
+      this.cellOf(from)?.classList.add("dragging");
+      this.say("sortablePickedUp", this.drag, from);
+      return;
+    }
+    if (!d.keyboard) return;
+    const last = this.shown.length - 1;
+    const rtl = this.matches(":dir(rtl)");
+    let to = d.to;
+    switch (e.key) {
+      case " ":
+      case "Enter":
+        e.preventDefault();
+        e.stopPropagation();
+        this.endDrag(true);
+        return;
+      case "Escape":
+        e.preventDefault();
+        e.stopPropagation();
+        this.endDrag(false);
+        return;
+      case "Tab":
+        this.endDrag(false);
+        return;
+      case rtl ? "ArrowRight" : "ArrowLeft": to = Math.max(0, to - 1); break;
+      case rtl ? "ArrowLeft" : "ArrowRight": to = Math.min(last, to + 1); break;
+      case "ArrowUp": to = this.vertical(to, -1); break;
+      case "ArrowDown": to = this.vertical(to, 1); break;
+      case "Home": to = 0; break;
+      case "End": to = last; break;
+      default: return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (to === d.to) return;
+    this.setTarget(d, to);
+    this.cellOf(to)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    this.say("sortableMoved", d, to);
+  };
+
+  /** The pane above (-1) or below (1) the one at index `at`: the nearest by the middle of its column. */
+  private vertical(at: number, dir: -1 | 1) {
+    const boxes = [...this.renderRoot.querySelectorAll<HTMLElement>(".cell")].map((c) => c.getBoundingClientRect());
+    const from = boxes[at];
+    if (!from) return at;
+    const mid = from.left + from.width / 2;
+    let best = at;
+    let score = Infinity;
+    boxes.forEach((b, i) => {
+      if (i === at || b.width === 0) return;
+      const ahead = dir < 0 ? b.bottom <= from.top + 1 : b.top >= from.bottom - 1;
+      if (!ahead) return;
+      const dist = Math.abs(dir < 0 ? from.top - b.bottom : b.top - from.bottom) * 4 + Math.abs(b.left + b.width / 2 - mid);
+      if (dist < score) {
+        score = dist;
+        best = i;
+      }
+    });
+    return best;
   }
 
   private emitSizes(type: "resize" | "change") {
@@ -620,8 +1062,32 @@ export class BkSplitGrid extends LitElement {
     @media (hover: hover) { .divider:hover::after { background: var(--bk-split-grid-divider-color, var(--bk-line-hover)); } }
     .divider.active::after, .divider:focus-visible::after { background: var(--bk-split-grid-divider-active, var(--bk-accent-solid)); }
     @media (prefers-reduced-motion: reduce) { .divider::after { transition: none; } }
+
+    /* Moving a pane: the lifted pane, the drop mark and the ghost that follows the pointer. */
+    :host([dragging]) { user-select: none; -webkit-user-select: none; }
+    .cell.dragging { opacity: var(--bk-split-grid-drag-opacity, 0.45); }
+    .cell.target {
+      outline: var(--bk-split-grid-drop-width, var(--bk-focus-width)) solid var(--bk-split-grid-drop-color, var(--bk-accent-solid));
+      outline-offset: var(--bk-focus-offset);
+      border-radius: var(--bk-split-grid-drop-radius, var(--bk-radius-container, var(--bk-radius-lg)));
+    }
+    .ghost {
+      position: fixed; inset: 0 auto auto 0; margin: 0; pointer-events: none;
+      max-inline-size: var(--bk-split-grid-ghost-max-width, var(--bk-measure-display));
+      align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      padding: 0 var(--bk-split-grid-ghost-padding, var(--bk-space-3));
+      color: var(--bk-split-grid-ghost-color, var(--bk-text)); font: inherit; font-size: var(--bk-type-small); font-weight: var(--bk-weight-medium);
+      line-height: var(--bk-line-height-body);
+      background: var(--bk-split-grid-ghost-bg, var(--bk-layer-overlay-bg));
+      border: var(--bk-border-width) solid var(--bk-split-grid-ghost-border, var(--bk-layer-overlay-border));
+      border-radius: var(--bk-split-grid-ghost-radius, var(--bk-radius-md));
+      box-shadow: var(--bk-split-grid-ghost-shadow, var(--bk-layer-overlay-shadow), var(--bk-ring-focus));
+      cursor: var(--bk-split-grid-dragging-cursor, grabbing);
+    }
+    .ghost:popover-open { display: flex; }
     @media (forced-colors: active) {
       .divider.active::after, .divider:focus-visible::after { background: Highlight; }
+      .cell.target { outline-color: Highlight; }
     }
   `];
 
@@ -654,7 +1120,7 @@ export class BkSplitGrid extends LitElement {
     const startOf = (across: number[], k: number, count: number) => (k === 0 ? "0" : trackStart(across, k, count));
     const endOf = (across: number[], k: number, count: number) =>
       (k === across.length - 1 && count === across.length ? "0" : `calc(100% - ${trackEnd(across, k, count)})`);
-    return html`<div class="scroller" part="scroller" role=${this.scrolling ? "region" : nothing} tabindex=${this.scrolling ? "0" : nothing}
+    return html`<div class="scroller" part="scroller" @scroll=${this.onDragScroll} role=${this.scrolling ? "region" : nothing} tabindex=${this.scrolling ? "0" : nothing}
         aria-label=${this.scrolling ? this.label || this.i18n.t("content") : nothing}><div class="grid ${stacked ? "stacked" : ""}" style=${styleMap({ gridTemplateColumns: columns, minWidth, minHeight, ...rows, ...template })}>
         ${repeat(panes, (t) => t, (t, i) => html`<div class="cell" part="cell" style=${styleMap({ gridArea: areas ? letters[i] : undefined })} ?hidden=${!!zoom && zoom !== t}><slot></slot></div>`)}
         ${this.segments().map(({ axis, index: i, from, to }) => {
@@ -669,7 +1135,7 @@ export class BkSplitGrid extends LitElement {
             data-axis=${axis} data-index=${i} style=${styleMap(style)}
             @pointerdown=${this.onDividerDown} @keydown=${this.onDividerKey} @dblclick=${this.onDividerReset}><span class="bk-grip" aria-hidden="true"></span></div>`;
         })}
-      </div></div>`;
+      </div></div><div class="ghost" part="ghost" popover="manual" aria-hidden="true"></div>`;
   }
 }
 
