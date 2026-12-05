@@ -4,7 +4,7 @@
 // folder. Here every element is a file that contains all that it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
 // each bk-* element of the page (src/auto.ts), all.js is the whole library. toast.js, confirm.js, appearance.js,
-// bind.js and links.js contain the functions of the library, for a page that needs a function but not all of all.js. tokens.css and fonts.css
+// bind.js and links.js contain the functions of the library, for a page that needs a function but not all of all.js. tokens.css, reset.css and fonts.css
 // (with fonts/) lie beside them, so the folder is all a server has to serve.
 //
 // Run after tsc: it bundles what tsc wrote to dist/.
@@ -64,6 +64,7 @@ for (const chunk of chunks) {
   if (outside.length) fail(`${chunk.fileName} imports ${outside.join(", ")}, which is not in the build.`);
 }
 copyFileSync("dist/tokens.css", join(out, "tokens.css"));
+copyFileSync("dist/reset.css", join(out, "reset.css"));
 // The fonts (scripts/fonts.mjs): fonts.css finds its files in fonts/ beside it.
 copyFileSync("dist/fonts.css", join(out, "fonts.css"));
 cpSync("dist/fonts", join(out, "fonts"), { recursive: true });

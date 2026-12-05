@@ -63,6 +63,12 @@ describe("cloak (for an app's own components)", () => {
       .map((f) => f.slice("./components/".length, -".ts".length));
     expect([...cloakTags].sort()).toEqual(modules.sort());
   });
+  it("names every tag that define() registers (dist/reset.css is generated from this list)", () => {
+    const sources = import.meta.glob(["./components/bk-*.ts", "!./components/*.test.ts", "!./components/*.stories.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const registered = Object.values(sources).flatMap((code) => [...code.matchAll(/\bdefine\(\s*"(bk-[a-z0-9-]+)"/g)].map((m) => m[1]));
+    expect(registered.length).toBeGreaterThan(100);
+    expect([...cloakTags].sort()).toEqual([...new Set(registered)].sort());
+  });
 });
 
 describe("cloak: an undefined table", () => {

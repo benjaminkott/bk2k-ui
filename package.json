@@ -43,6 +43,7 @@
     },
     "./tokens.css": "./dist/tokens.css",
     "./fonts.css": "./dist/fonts.css",
+    "./reset.css": "./dist/reset.css",
     "./standalone/*.js": "./dist/standalone/*.js",
     "./tokens.js": {
       "types": "./dist/tokens.d.ts",
@@ -149,7 +150,7 @@
   "customElements": "custom-elements.json",
   "scripts": {
     "storybook": "cem analyze && storybook dev -p ${STORYBOOK_PORT:-6020} --no-open",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs && node scripts/slim-dist.mjs",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/strip-css-comments.mjs && node scripts/fonts.mjs && node scripts/tokens-css.mjs && node scripts/reset-css.mjs && node scripts/standalone.mjs && cem analyze && node scripts/jsx-types.mjs && node scripts/slim-dist.mjs",
     "build-storybook": "cem analyze && storybook build",
     "analyze": "cem analyze",
     "typecheck": "cem analyze && tsc --noEmit",

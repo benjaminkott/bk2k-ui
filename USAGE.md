@@ -957,6 +957,26 @@ Light/dark: the page follows the OS. Force one theme with `<html data-theme="dar
 subtree can set its own `data-theme`. Derived tokens use `light-dark()`, and overrides of derived
 tokens can use it too: `--bk-accent-solid: light-dark(#2457ff, #8aa4ff);`.
 
+### A CSS reset in the app
+
+A global reset such as the preflight of Tailwind (`*, ::before, ::after { margin: 0; padding: 0; border: 0 solid }`)
+is a rule of the page. A rule of the page beats the `:host` rules of a shadow root, whatever the layers. So the reset
+removes the padding and border of `bk-surface`, the margin of `bk-empty-state` and the same of other elements.
+`@bk2k/ui/reset.css` reverts the margin, padding and border of the reset on every element of the library. The
+`:host` rules apply again. The utilities of the app in later layers still win.
+
+Import it after the reset, in the layer of the reset. Tailwind 4 declares `@layer theme, base, components, utilities;`
+and puts its reset in `base`, so the file (it uses `@layer base`) fits:
+
+```css
+@import "tailwindcss";
+@import "@bk2k/ui/reset.css";
+```
+
+The rule uses `:where()`, so it has no specificity. It wins over the reset by its order in the same layer. For a reset in
+another layer, copy the rule from the file and change the layer name. The file lists the tags of the library at build
+time, so a new element is in it at once.
+
 ### One scheme only
 
 An app can support only light or only dark. Write both of these, so the page is right before scripts run and on the server:
