@@ -80,7 +80,7 @@ spacing: ## Text keeps off the edges of surfaces, tints keep off hairlines, list
 ssr: ## Every component renders on a server (@lit-labs/ssr) and upgrades over that HTML in Chromium (needs the build)
 	@node scripts/ssr.mjs $(ARGS)
 
-visual: ## Screenshots against HEAD (working tree vs. last commit); review page in .run/visual
+visual: ## Screenshots of the touched stories against HEAD (ARGS=--all for every story); review page in .run/visual
 	@node scripts/visual.mjs $(ARGS)
 
 build: ## Build the package into dist/ (+ custom-elements.json)

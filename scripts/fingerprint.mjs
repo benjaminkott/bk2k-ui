@@ -9,7 +9,9 @@
 // content, with every file name reduced to its stem. Two builds that show a story with the same code give it the
 // same fingerprint, also two builds from different directories (the working tree and a release tag).
 // The preview chunk also lists every story file (the importers of the index): the fingerprint leaves this
-// list out, so a new story file does not change the fingerprint of the others.
+// list out, so a new story file does not change the fingerprint of the others. The preview names the files that a
+// story chunk needs besides its imports (its CSS) only as indices into one list (`__vite__mapDeps`): the fingerprint
+// reads them from there.
 //
 //   storyFingerprints(dir)  Map of importPath ("./src/components/bk-chip.stories.ts") → fingerprint
 import { createHash } from "node:crypto";
@@ -69,13 +71,16 @@ export function storyFingerprints(dir) {
   // The preview: the HTML of the iframe, its entry scripts and what they load, without the importers map.
   const html = readFileSync(join(dir, "iframe.html"), "utf8");
   const entries = [...html.matchAll(/assets\/([^"'?]+)/g)].map((m) => m[1]).filter((n) => names.has(n));
-  const importers = new Map(); // importPath → story chunk
+  const importers = new Map(); // importPath → story chunk and the files that the preview loads with it
   for (const name of names) {
     if (!/^iframe-.*\.js$/.test(name)) continue;
     const text = readFileSync(join(assets, name), "utf8");
+    const list = [...(text.match(DEPS_LIST)?.[0].matchAll(/"\.\/([^"]+)"/g) ?? [])].map((m) => m[1]);
     for (const m of text.matchAll(IMPORTER)) {
       const path = m[0].match(/^"([^"]+)"/)[1];
-      importers.set(path, m[0].match(/import\(`\.\/([^`]+)`\)/)[1]);
+      const chunk = m[0].match(/import\(`\.\/([^`]+)`\)/)[1];
+      const deps = (m[0].match(/__vite__mapDeps\(\[([\d,]*)\]\)/)?.[1] ?? "").split(",").filter(Boolean).map((i) => list[Number(i)]);
+      importers.set(path, [chunk, ...deps.filter((n) => n && names.has(n))]);
     }
     file(name, (t) => withoutManifest(t.replace(IMPORTER, "").replace(DEPS_LIST, "")));
   }
@@ -83,9 +88,9 @@ export function storyFingerprints(dir) {
   const preview = sha([html.replace(HASHED, "$1.$3"), ...extra, closure(entries)].join("\n"));
 
   const out = new Map();
-  for (const [path, chunk] of importers) {
-    const tag = readFileSync(join(assets, chunk), "utf8").match(/component:[`"']([\w-]+)[`"']/)?.[1];
-    out.set(path, sha(`${preview}\n${closure([chunk])}\n${JSON.stringify(manifest?.get(tag) ?? null)}`));
+  for (const [path, roots] of importers) {
+    const tag = readFileSync(join(assets, roots[0]), "utf8").match(/component:[`"']([\w-]+)[`"']/)?.[1];
+    out.set(path, sha(`${preview}\n${closure(roots)}\n${JSON.stringify(manifest?.get(tag) ?? null)}`));
   }
   return out;
 

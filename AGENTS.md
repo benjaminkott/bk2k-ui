@@ -283,6 +283,7 @@ Run checks only through these commands. Do not write your own chains of check co
 |---|---|---|
 | While you work, after a change | `make check` (typecheck, the touched tests, build) | ~15 s |
 | While you work, one check on some stories | `make <check> ARGS="--filter=<story-id prefix>"` | seconds |
+| To look at a visual change | `make visual` (the touched stories) or `make visual ARGS="--filter=<story-id prefix>"` | under 1 min for one example |
 | Before a release | `node scripts/verify.mjs --changed=<last release tag>` | 1–5 min, by the size of the change |
 | To find a fault | `make verify`, `make verify-all` or one check | 1–5 min |
 
@@ -306,10 +307,15 @@ Run checks only through these commands. Do not write your own chains of check co
   (for example `--changed=v0.5.0`).
 - `make visual` compares the working tree with HEAD (`ARGS=--base=<ref>` with another commit). It shoots each
   story at 1280 px in light and dark, and the examples also at 1920 px (`wide`), where page widths and centring
-  show. It skips a story whose fingerprint is the same in both builds.
-  You do not make a baseline. Changed
-  screenshots do not fail the check. Look at each changed screenshot in `.run/visual/index.html`.
-  Only stories that fail to render fail the check.
+  show. You do not make a baseline. Changed screenshots do not fail the check. Look at each changed screenshot in
+  `.run/visual/index.html`. Only stories that fail to render fail the check.
+- `make visual` is restricted by default. Without `--filter`, it shoots the stories that the uncommitted change
+  touches (`--changed`). A full run is an exception: `ARGS=--all`.
+- When the dev server of the checkout runs (`make start`), `make visual` shoots the working tree from it and
+  does not build. `ARGS=--build` builds Storybook instead.
+- `make visual` keeps the screenshots of each source state in `.run/visual-cache/`, under a hash of the content
+  of the sources. After a commit, HEAD has the pictures of the last run: the check builds nothing for HEAD. It
+  builds the base only for the stories that the cache lacks.
 - `make spacing` measures the spacing in every story, with the interaction states of the States stories in place.
   Text keeps `--bk-space-1-5` from the edge of a surface. A tint with round corners keeps `--bk-space-1` from a
   hairline. In a list (`bk-tasks`, `bk-steps`, `bk-item-group`, `bk-accordion`) the ends and the chevrons of the
@@ -317,8 +323,9 @@ Run checks only through these commands. Do not write your own chains of check co
   that touches an edge on purpose (a picture that bleeds to the edge of a card) with `data-spacing-ok`.
 - Measure a visual change. Do not only look at it: a screenshot does not show a gap of 4 px instead of 8 px.
   Measure the visible ink (icons, text), not the boxes of the buttons: a ghost button has padding around its icon.
-- `make a11y`, `controls`, `states`, `bars`, `spacing` and `visual` alone check all stories. Add
-  `ARGS=--changed` or `ARGS="--filter=<prefix>"` to check fewer.
+- `make a11y`, `controls`, `states`, `bars` and `spacing` alone check all stories. Add
+  `ARGS=--changed` or `ARGS="--filter=<prefix>"` to check fewer. `make visual` alone checks only the touched
+  stories (see above).
 
 How often (the checks take most of the time of a task):
 - Run a check only when its result can change what you do next. Do not run a check after each edit.
@@ -333,8 +340,8 @@ How to run them:
 - Run `make verify` and every single check in the foreground, with a timeout of 600000 ms. Do not
   put it in the background and do not poll with `sleep`.
 - Run one check at a time. Two browser checks at once only fight for memory.
-- The checks do not use the dev server (`make start`) and take no URL. They build Storybook
-  themselves, one build for each source state in `.run/sb/`, and use their own server.
+- The checks take no URL. They build Storybook themselves, one build for each source state in `.run/sb/`, and
+  use their own server. Only `make visual` uses the dev server of its own checkout when it runs.
 - A page that hangs gets a fresh page after 90 s. `make verify` stops a check after 15 min and
   reports it as failed. Each check writes its progress (`… n of m`) every 30 s to its log. If a
   check fails this way, report it. Do not start it again unchanged.

@@ -19,6 +19,8 @@
 // - `package.json`: only a change of the dependencies touches all stories (scripts, version: none).
 // - `.storybook/docs-page.ts`, `.storybook/manager.ts`: the docs page and the manager UI. They
 //   touch no story.
+// - A file in `src/` that is not TypeScript (a stylesheet of an example, a picture) touches the
+//   modules that import it (`import "./bk.css"`).
 //
 //   node scripts/affected.mjs [<git ref>]          prints the touched story files
 //   node scripts/affected.mjs --tests [<git ref>]  prints the touched test files
@@ -115,7 +117,7 @@ function sourceGraph() {
     const deps = [];
     const from = new Map();
     for (const m of t.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:([^"';]*?)\sfrom\s+)?["'](\.[^"']+)["']/gm)) {
-      const dep = normalize(join(dirname(f), m[2])).replace(/\.js$/, ".ts");
+      const dep = normalize(join(dirname(f), m[2].replace(/\?.*$/, ""))).replace(/\.js$/, ".ts");
       deps.push(dep);
       // A side-effect import (`import "./bk-x.js"`) gives an empty set.
       const list = m[1] === undefined ? "" : m[1].trim().match(/^\{([^}]*)\}$/)?.[1];
@@ -238,6 +240,8 @@ function touchedFiles(changed, ref) {
   //    changed exports on to the files that import them by name.
   const touched = new Set();
   const partly = new Map(); // changed module → its changed exports (null: all)
+  // A changed file of another kind (a stylesheet, a picture) touches the modules that import it.
+  for (const f of changed) if (f.startsWith("src/") && !f.endsWith(".ts") && existsSync(f)) touched.add(f);
   for (const f of changed.filter((f) => text.has(f))) {
     const exports = isLeaf(f) ? null : changedExports(f, ref);
     if (isComponent(f)) partly.set(f, exports);

@@ -2,7 +2,8 @@
 // against, the stories they check, and a pool of pages that survives a crashed browser.
 //
 // Storybook: a static build (`storybook build --test`), served on a free port. A dev server is
-// slow (about 100 requests per page) and reloads while files change, so the checks never use it.
+// slow (about 100 requests per page) and reloads while files change, so the checks do not use it.
+// Only the visual check shoots a few stories from the dev server of its checkout (`devServer()`).
 // Each source state gets its own build directory, `.run/sb/<hash>`, written to a temporary
 // directory first and then renamed: checks in parallel (also from other sessions) never see a
 // half-written build, and a second check of the same sources reuses the build.
@@ -37,7 +38,8 @@ await lockChecks(`${basename(process.argv[1] ?? "check")} ${process.argv.slice(2
 });
 
 const BUILDS = ".run/sb";
-const INPUTS = ["src", ".storybook", "package-lock.json", "custom-elements-manifest.config.mjs", "tsconfig.json"];
+/** The files that a build reads. */
+export const INPUTS = ["src", ".storybook", "package-lock.json", "custom-elements-manifest.config.mjs", "tsconfig.json"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
 /** The memory that the system can give without swapping (MemAvailable), in bytes. */
@@ -151,6 +153,15 @@ async function serve(dir) {
  */
 export async function openStorybook({ filter = "", changed = null } = {}, dir = buildStorybook()) {
   const { base, close } = await serve(dir);
+  const { all, stories } = await selectStories(base, { filter, changed });
+  const fingerprints = storyFingerprints(dir);
+  return { base, stories, all, fingerprint: (entry) => fingerprints.get(entry.importPath) ?? null, close };
+}
+
+/**
+ * The stories of the Storybook at `base`: `all` and the `stories` that `--changed` and `--filter` select.
+ */
+export async function selectStories(base, { filter = "", changed = null } = {}) {
   const index = await (await fetch(`${base}/index.json`)).json();
   const all = Object.values(index.entries).filter((e) => e.type === "story");
   let stories = all.filter((e) => e.id.startsWith(filter));
@@ -159,8 +170,33 @@ export async function openStorybook({ filter = "", changed = null } = {}, dir = 
     if (files) stories = stories.filter((e) => files.includes(e.importPath));
     console.error(files ? `--changed: ${stories.length} stories in ${files.length} touched story files` : "--changed: a shared file changed, all stories");
   }
-  const fingerprints = storyFingerprints(dir);
-  return { base, stories, all, fingerprint: (entry) => fingerprints.get(entry.importPath) ?? null, close };
+  return { all, stories };
+}
+
+/**
+ * The address of the Storybook dev server of this checkout (`make start`), or null if it does not run.
+ * scripts/run.sh writes its process and its port to .run/. The server must serve the files of this
+ * checkout: Vite refuses a file outside its root (403), so a server of another checkout does not count.
+ */
+export async function devServer() {
+  const read = (f) => readFileSync(f, "utf8").trim();
+  try {
+    process.kill(Number(read(".run/storybook.pid")), 0);
+  } catch {
+    return null;
+  }
+  let port = process.env.STORYBOOK_PORT ?? "6020";
+  try {
+    port = read(".run/storybook.port");
+  } catch {}
+  const base = `http://localhost:${port}`;
+  try {
+    const own = await fetch(`${base}/@fs${encodeURI(resolve("package.json"))}`, { signal: AbortSignal.timeout(5000) });
+    const index = own.ok && (await fetch(`${base}/index.json`, { signal: AbortSignal.timeout(30000) }));
+    return index?.ok ? base : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
