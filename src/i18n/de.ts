@@ -257,6 +257,7 @@ export const de: Messages = {
   playSlides: "Automatische Wiedergabe starten",
   rating: "Bewertung",
   ratingOf: "{value} von {max}",
+  ratedOf: "Bewertet mit {value} von {max}",
   codeCharacter: "Zeichen {n} von {m}",
   resizeSheet: "Ziehen oder tippen, um die Größe zu ändern. Nach unten ziehen, um zu schließen.",
   moveWindow: "Fenster verschieben",

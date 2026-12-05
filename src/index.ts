@@ -182,6 +182,7 @@ export * from "./components/bk-chart-line.js";
 export * from "./components/bk-chart-sparkline.js";
 export * from "./components/bk-chart-stacked-bar.js";
 export * from "./components/bk-stat.js";
+export * from "./components/bk-rating.js";
 export * from "./components/bk-stat-group.js";
 export * from "./components/bk-delta.js";
 export * from "./components/bk-listbox.js";

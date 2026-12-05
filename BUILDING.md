@@ -604,7 +604,10 @@ Rules:
 - The page is a sequence of bands. The background changes where the topic changes: the product (hero, reasons),
   the proof (number, features), the details (rows), the plans, the help, the call to action.
 - The hero has one claim. The muted half of the heading (`bk-text variant="inherit" muted`) continues the claim. It is not a second claim.
-- A proof point is a short fact with a small icon: a trial, a price, a place. It is not a feature.
+- A proof point is a short fact with a small icon: a trial, a price, a place. It is not a feature. The average of the
+  reviews is a `<bk-rating size="sm">` before the text: `<span slot="proof"><bk-rating value="4.8" size="sm"></bk-rating>4.8 from 9,400 reviews</span>`.
+- Steps in an order are a list: `role="list"` on the `bk-grid`, `role="listitem"` on each `bk-feature` (or on the
+  `bk-card` round it). The visible number in the `media` slot has `aria-hidden="true"`: the list gives the position.
 - All features of a page have the same icon tile: the neutral tile of `icon`, or an outline tile in the `media` slot
   (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not give each feature its own tone.
 - Put the features of a split section in a `bk-grid`: three in one row (`fit min="14rem"`), four two by two
@@ -676,13 +679,22 @@ Rules:
   </bk-tabs>
 </bk-page-section>
 
+<!-- The problem: numbered points are a list. -->
+<bk-page-section layout="split" heading="Freight invoices wait for weeks" description="…">
+  <bk-grid role="list" fit min="14rem">
+    <bk-feature role="listitem" heading="…"><bk-text slot="media" variant="h2" muted aria-hidden="true">01</bk-text>…</bk-feature>…
+  </bk-grid>
+</bk-page-section>
+
 <!-- The case story: one large number, a line, and the quote with its source. -->
 <bk-page-section layer="sunken" layout="split" heading="A freight network pays 1,200 carriers each week" description="…">
   <bk-stack>
     <bk-stat size="xl" order="value-first" value="0.94" value-format='{"style":"percent"}' label="…"></bk-stat>
     <bk-divider></bk-divider>
-    <bk-text variant="h3">“…”</bk-text>
-    <bk-cluster><bk-avatar name="Alex Rivera" decorative></bk-avatar><bk-lines>…name, role…</bk-lines></bk-cluster>
+    <bk-testimonial size="lg" name="Alex Rivera" byline="Head of finance, Example Haulage">
+      …the quote, without quotation marks…
+      <bk-avatar slot="avatar" name="Alex Rivera" size="lg" decorative></bk-avatar>
+    </bk-testimonial>
   </bk-stack>
 </bk-page-section>
 ```
@@ -692,7 +704,13 @@ Rules:
 - Most bands are split: the head stands in the start column, the content beside it.
 - The labels of the tabs are short nouns without icons, so three tabs fit on a phone.
 - The picture of a flow is made of library components in a `bk-surface`: a list, steps, a bar list.
-- Number the points of the problem with a muted `bk-text variant="h2"` in the `media` slot of each `bk-feature`.
+- The points of the problem are a list: `role="list"` on the `bk-grid`, `role="listitem"` on each `bk-feature`.
+  Number them with a muted `bk-text variant="h2"` in the `media` slot, with `aria-hidden="true"`: the list gives the
+  position.
+- The quote of the customer is a `bk-testimonial size="lg"`: a `<figure>` with the quote in the heading register.
+  The ink of its quote mark starts on the edge of the column.
+- A quiet look sets light weights with the weight tokens, not with numbers: `--bk-weight-display: var(--bk-weight-light)`,
+  `--bk-stat-value-weight: var(--bk-weight-thin)`.
 
 ## Look of an app
 
@@ -742,6 +760,8 @@ Rules:
   `--bk-text-scale: 1.143` (body text 16px) and `--bk-type-fluid: 1` (the display, h1 and h2 sizes grow with the
   width). Then every part in the band follows the ramp: a card, a stat, a field. Do not set single font sizes
   of components for this: the page then has many sizes that do not belong to one ramp.
+- Set a weight with a weight token, not with a number: `--bk-weight-{thin,light,regular,medium,semibold,bold,extrabold}`
+  (200 to 800). A knob such as `--bk-weight-display` takes `var(--bk-weight-light)`.
 - Do not keep a property that has no effect.
 - To change a scaled token for a subtree, set the knob. As an alternative, set the token on the
   element that has `data-theme` or `data-bk-scope`.

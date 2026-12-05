@@ -292,10 +292,13 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-measure-heading: 36ch;  /* headings of page sections, measured in the size of the heading */
     --bk-measure-subtitle: 76ch; /* one-line subtitles under a page title */
     --bk-measure-min: 16ch;      /* narrowest a text column gets before its neighbour wraps below it */
+    --bk-weight-thin: 200;       /* a very large number, a display word in a quiet look */
+    --bk-weight-light: 300;      /* display text and headings of a quiet, editorial look */
     --bk-weight-regular: 400;
     --bk-weight-medium: 500;
     --bk-weight-semibold: 600;
     --bk-weight-bold: 700;
+    --bk-weight-extrabold: 800;  /* display text of a bold look */
 
     /* Space: 4px grid */
     /* Role spacing: use these between things, the numbered steps inside things */

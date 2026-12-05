@@ -43,7 +43,7 @@ export const cloakTags: readonly string[] = [
   "bk-nav-item", "bk-nav-toc", "bk-overflow", "bk-page-cta", "bk-page-footer", "bk-page-footer-column",
   "bk-page-header", "bk-page-hero", "bk-page-pager", "bk-page-section", "bk-pagination", "bk-pane",
   "bk-panel", "bk-picture", "bk-popover", "bk-popover-help", "bk-presence-cursor", "bk-preview",
-  "bk-progress", "bk-prose", "bk-qr-code", "bk-radio", "bk-radio-group", "bk-scroll", "bk-segmented",
+  "bk-progress", "bk-prose", "bk-qr-code", "bk-radio", "bk-radio-group", "bk-rating", "bk-scroll", "bk-segmented",
   "bk-segmented-item", "bk-select", "bk-select-cascade", "bk-select-tree", "bk-shell-app",
   "bk-shell-centered", "bk-shell-sites", "bk-skeleton", "bk-sortable", "bk-spinner", "bk-split",
   "bk-split-grid", "bk-stack", "bk-stat", "bk-stat-group", "bk-status-dot", "bk-steps", "bk-steps-item",

@@ -61,7 +61,7 @@ describe("bk-input-rating", () => {
     const el = await mount(`<bk-input-rating value="1"></bk-input-rating>`);
     zones(el)[3].dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
     await el.updateComplete;
-    const filled = () => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".star")].map((s) => s.style.getPropertyValue("--_bk-input-rating-fill").trim());
+    const filled = () => [...el.shadowRoot!.querySelectorAll<HTMLElement>(".filled")].map((s) => s.style.getPropertyValue("--_bk-stars-fill").trim());
     expect(filled()).toEqual(["1", "1", "1", "1", "0"]);
     expect(el.value).toBe(1);
     el.shadowRoot!.querySelector(".stars")!.dispatchEvent(new PointerEvent("pointerleave"));

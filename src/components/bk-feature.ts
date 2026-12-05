@@ -28,6 +28,20 @@ import "./bk-icon-tile.js";
  *
  * Content, no surface: the feature stands on the page. Put it in a `<bk-card>` when it needs a frame.
  *
+ * Points in an order (the steps of a process, the numbered points of a problem) are a list. Give the layout around
+ * the features `role="list"` and each feature `role="listitem"` (or the `<bk-card>` round it). Assistive technology
+ * then reads the number of the points and the position of each one ("2 of 3"). Draw the visible number in the
+ * `media` slot and hide it from assistive technology (`aria-hidden="true"`): the list gives the position.
+ *
+ * ```html
+ * <bk-grid role="list" fit min="14rem">
+ *   <bk-feature role="listitem" heading="Three documents">
+ *     <bk-text slot="media" variant="h2" muted aria-hidden="true">01</bk-text>
+ *     Finance needs the shipment, the invoice and the proof of delivery.
+ *   </bk-feature>
+ * </bk-grid>
+ * ```
+ *
  * In a column (a `<bk-stack>`), each feature after the first one adds `--bk-feature-spacing` above it. The space
  * between two features is then clearly larger than the space in one feature, so each feature reads as one item. A
  * `<bk-grid>` keeps only its gap: the features of a row stay on one line.
@@ -53,7 +67,7 @@ import "./bk-icon-tile.js";
  * @cssprop --bk-feature-measure - Maximum width of the text (default --bk-measure-prose: a feature in a wide column keeps a line length for reading).
  *
  * @tag bk-feature
- * @a11y The heading is a `heading` of `level` (default 3), also with rich markup in the `heading` slot. The icon tile is decorative.
+ * @a11y The heading is a `heading` of `level` (default 3), also with rich markup in the `heading` slot. The icon tile is decorative. Numbered points are a list: `role="list"` on the layout, `role="listitem"` on each feature.
  */
 export class BkFeature extends LitElement {
   static properties = {

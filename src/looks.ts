@@ -131,7 +131,7 @@ export const looks = {
     description: "Loud: heavy upper-case display type, square corners, strong lines, bold controls.",
     palette: "signal",
     tokens: {
-      "--bk-weight-display": "800",
+      "--bk-weight-display": "var(--bk-weight-extrabold)",
       "--bk-weight-heading": "var(--bk-weight-bold)",
       "--bk-transform-display": "uppercase",
       "--bk-tracking-display": "-0.03em",

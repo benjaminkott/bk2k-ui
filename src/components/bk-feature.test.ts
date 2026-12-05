@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 // The icons that the tests name as an app would: the whole set.
 import "../icons/core.js";
 import "./bk-feature.js";
@@ -83,5 +84,18 @@ describe("bk-feature", () => {
     expect(new Set(tops).size).toBe(1);
     // The grid keeps only its gap: no feature has the space of a column above it.
     for (const f of features) expect(getComputedStyle(f).marginBlockStart).toBe("0px");
+  });
+
+  it("numbered points are a list: the roles reach through the shadow root of the grid", async () => {
+    await mount(`<bk-grid role="list" aria-label="Problems" fit min="10rem">
+      <bk-feature role="listitem" heading="One"><span slot="media" aria-hidden="true">01</span>First.</bk-feature>
+      <bk-feature role="listitem" heading="Two"><span slot="media" aria-hidden="true">02</span>Second.</bk-feature>
+      <bk-feature role="listitem" heading="Three"><span slot="media" aria-hidden="true">03</span>Third.</bk-feature>
+    </bk-grid>`);
+    const list = page.getByRole("list", { name: "Problems" });
+    await expect.element(list).toBeInTheDocument();
+    expect(list.getByRole("listitem").all()).toHaveLength(3);
+    // Each point keeps its heading.
+    await expect.element(list.getByRole("listitem").nth(1).getByRole("heading", { level: 3 })).toHaveTextContent("Two");
   });
 });

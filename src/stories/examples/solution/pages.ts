@@ -86,9 +86,9 @@ export const solutionPage = () => html`
   <bk-page-section class="reading" data-bk-scope layout="split" heading="Freight invoices wait for weeks"
       description="Before a payment goes out, finance needs three documents from three teams.">
     <bk-text slot="eyebrow" variant="eyebrow">The problem</bk-text>
-    <bk-grid fit min="14rem">
-      ${problems.map((p, i) => html`<bk-feature heading=${p.name}>
-        <bk-text slot="media" variant="h2" muted>${String(i + 1).padStart(2, "0")}</bk-text>${p.text}</bk-feature>`)}
+    <bk-grid role="list" fit min="14rem">
+      ${problems.map((p, i) => html`<bk-feature role="listitem" heading=${p.name}>
+        <bk-text slot="media" variant="h2" muted aria-hidden="true">${String(i + 1).padStart(2, "0")}</bk-text>${p.text}</bk-feature>`)}
     </bk-grid>
   </bk-page-section>
 
@@ -109,14 +109,10 @@ export const solutionPage = () => html`
       <bk-stat size="xl" order="value-first" value="0.94" value-format='{"style":"percent"}'
         label="of carrier invoices are paid on the day of the delivery."></bk-stat>
       <bk-divider></bk-divider>
-      <bk-text variant="h3">“Our carriers called about their payments every day. Now the money is there before the truck is back at the depot.”</bk-text>
-      <bk-cluster>
-        <bk-avatar name="Alex Rivera" size="md" decorative></bk-avatar>
-        <bk-lines>
-          <bk-text strong>Alex Rivera</bk-text>
-          <bk-text variant="small" muted>Head of finance, Example Haulage</bk-text>
-        </bk-lines>
-      </bk-cluster>
+      <bk-testimonial size="lg" name="Alex Rivera" byline="Head of finance, Example Haulage">
+        Our carriers called about their payments every day. Now the money is there before the truck is back at the depot.
+        <bk-avatar slot="avatar" name="Alex Rivera" size="lg" decorative></bk-avatar>
+      </bk-testimonial>
     </bk-stack>
   </bk-page-section>
 

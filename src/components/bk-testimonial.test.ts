@@ -58,4 +58,28 @@ describe("bk-testimonial", () => {
     const avatar = document.querySelector("bk-avatar")!.getBoundingClientRect();
     expect(avatar.left).toBeGreaterThan(host.left + 40);
   });
+
+  it("the ink of the quote mark starts on the edge of the content and keeps the gap to the quote", async () => {
+    document.body.innerHTML = ["sm", "md", "lg"].map((s) => `<bk-testimonial size="${s}" name="A">Quote</bk-testimonial>`).join("");
+    await settled();
+    for (const el of document.querySelectorAll<BkTestimonial>("bk-testimonial")) {
+      const host = el.getBoundingClientRect();
+      const mark = part(el, "mark")!.getBoundingClientRect();
+      const quote = part(el, "quote")!.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(part(el, "base")!).rowGap);
+      // The glyph leaves a sixth of its box empty at the start and a quarter above and below.
+      expect(mark.left + mark.width / 6).toBeCloseTo(host.left, 0);
+      expect(mark.top + mark.height / 4).toBeCloseTo(host.top, 0);
+      expect(quote.top - (mark.bottom - mark.height / 4)).toBeCloseTo(gap, 0);
+      expect(mark.left).toBe(Math.round(mark.left));
+    }
+  });
+
+  it("lg writes the quote in the heading register", async () => {
+    document.body.innerHTML = `<bk-testimonial size="lg" name="A" style="--bk-text-heading: rgb(1, 2, 3); --bk-tracking-heading: -1px">Quote</bk-testimonial>`;
+    await settled();
+    const quote = getComputedStyle(part(document.querySelector<BkTestimonial>("bk-testimonial")!, "quote")!);
+    expect(quote.color).toBe("rgb(1, 2, 3)");
+    expect(quote.letterSpacing).toBe("-1px");
+  });
 });

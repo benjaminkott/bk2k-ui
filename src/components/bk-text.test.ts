@@ -58,6 +58,28 @@ describe("bk-text, bk-icon-tile, bk-facts", () => {
     expect(box.right).toBeLessThan(line.left);
   });
 
+  it("bk-text: the start icon hangs; the wrapped lines keep the edge of the text, the icon sits on whole pixels", async () => {
+    const host = await mount(`<div style="width: 160px"><bk-text id="s" variant="small"><bk-icon slot="start" name="warning" size="sm"></bk-icon>A long text that wraps over several lines in a narrow column</bk-text></div>`);
+    const text = host.querySelector<HTMLElement>("#s")!;
+    await new Promise((r) => requestAnimationFrame(r));
+    await (text as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    const icon = text.querySelector("bk-icon")!;
+    const range = document.createRange();
+    range.selectNodeContents(text.lastChild!);
+    const lines = [...range.getClientRects()];
+    expect(new Set(lines.map((r) => Math.round(r.top))).size).toBeGreaterThan(1);
+    // Every line starts on one edge, after the icon.
+    const starts = [...new Set(lines.map((r) => Math.round(r.left)))];
+    expect(starts).toHaveLength(1);
+    const box = icon.getBoundingClientRect();
+    expect(box.right).toBeLessThan(starts[0]);
+    // The icon sits on the middle of the first line, on whole pixels.
+    const first = lines[0];
+    expect(Math.abs(box.top + box.height / 2 - (first.top + first.height / 2))).toBeLessThanOrEqual(1);
+    const offset = box.top - text.getBoundingClientRect().top;
+    expect(offset).toBe(Math.round(offset));
+  });
+
   it("bk-text: overflow=ellipsis keeps one line, lines clamps, level makes a heading", async () => {
     const long = "word ".repeat(200);
     const host = await mount(`<bk-text id="t" overflow="ellipsis">${long}</bk-text><bk-text id="l" overflow="lines" lines="2">${long}</bk-text><bk-text id="h" variant="h3" level="2">Title</bk-text>`);

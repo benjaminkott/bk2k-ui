@@ -5,6 +5,7 @@ import "./bk-grid.js";
 import "./bk-icon.js";
 import "./bk-link.js";
 import "./bk-stack.js";
+import "./bk-text.js";
 
 type Args = { heading: string; icon: string; text: string; link: boolean; level?: number };
 
@@ -44,6 +45,23 @@ export const Stacked: Story = {
     <bk-feature icon="group" heading="Made for teams">Roles decide who can view, comment and edit.</bk-feature>
     <bk-feature icon="cloud-done" heading="Always saved">Each change is a revision that you can restore.</bk-feature>
   </bk-stack>`,
+};
+
+/**
+ * Points in an order are a list: `role="list"` on the grid, `role="listitem"` on each feature. A screen reader reads
+ * "list, 3 items" and the position of each point. The visible number is decoration (`aria-hidden="true"`).
+ */
+export const Numbered: Story = {
+  parameters: { width: "2xl" },
+  render: () => html`<bk-grid role="list" fit min="14rem">
+    ${[
+      ["Three documents", "Finance needs the shipment, the invoice and the proof of delivery."],
+      ["Three teams", "Each document comes from another team, and each team has its own tool."],
+      ["Many weeks", "A payment waits until the last document arrives and someone checks it."],
+    ].map(([heading, text], i) => html`<bk-feature role="listitem" heading=${heading}>
+      <bk-text slot="media" variant="h2" muted aria-hidden="true">${String(i + 1).padStart(2, "0")}</bk-text>${text}
+    </bk-feature>`)}
+  </bk-grid>`,
 };
 
 /** A row of three in a `<bk-grid>`. The row wraps on a narrow screen. All tiles stay neutral. */

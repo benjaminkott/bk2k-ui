@@ -298,6 +298,7 @@ const en = {
   playSlides: "Start automatic slide show",
   rating: "Rating",
   ratingOf: "{value} of {max}",
+  ratedOf: "Rated {value} out of {max}",
   codeCharacter: "Character {n} of {m}",
   resizeSheet: "Drag or tap to resize. Drag down to close.",
   moveWindow: "Move window",

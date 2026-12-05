@@ -4,6 +4,7 @@ import { LocalizeController } from "../i18n.js";
 import { emitToggle } from "../internal/events.js";
 import { base, headingType, displayType } from "../internal/styles.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+import { SlotController } from "../internal/slots.js";
 
 export type TextVariant = "inherit" | "body" | "small" | "caption" | "lead" | "eyebrow" | "h3" | "h2" | "h1" | "page" | "display";
 export type TextOverflow = "ellipsis" | "lines" | "nowrap" | "pre";
@@ -26,8 +27,9 @@ export type TextTone = "neutral" | "accent" | "info" | "success" | "warning" | "
  * other text, a link or a chip. `strong` makes the text semibold. `tabular` gives all digits the same width, so numbers in a column or a counter line up and do not jump. `gradient` paints the text with the accent gradient (`--bk-accent-gradient-text`, from `--bk-accent` to `--bk-accent-2`), for a word in a hero heading. `shimmer` lets a light band sweep along the text in its own colour, for work in progress (a job that runs). With reduced motion the text stands still. `muted` and `tone` set the colour; `faint` is the quietest level (`--bk-text-faint`, still 4.5:1), for a time, a path or a hint beside other secondary text. `overflow` says what happens with text that does not fit. `ellipsis` keeps the text on one line with an ellipsis (`ellipsis="start"` cuts at the start instead and keeps the end, a path's file name). `lines` shows `lines` lines at most (default 2) and ends with an ellipsis. `nowrap` keeps a short text on one line without cutting it. `pre` keeps the line breaks and spaces of the text as the author typed them (a message of a person). `expandable` (with `overflow="lines"`) adds a "Show more" button when the text is cut; it opens and closes the full text (`expanded`, event `toggle`). `highlight` marks every match of a string, or of each string of a list, with a real `<mark>`, ignoring case and accents: the text of a search result. The text must be plain text; the marks are drawn from it, so the text stays copyable. With `level` the element is a heading of that level.
  *
  * A `bk-icon`, `bk-spinner` or `bk-status-dot` in the `start` slot leads the text: it sits on the
- * text's middle with a small gap, in the text colour (`<bk-text muted><bk-icon slot="start"
- * name="sync"></bk-icon>Syncing…</bk-text>`).
+ * middle of the first line with a small gap, in the text colour (`<bk-text muted><bk-icon slot="start"
+ * name="sync"></bk-icon>Syncing…</bk-text>`). The icon hangs: when the text wraps, the next lines start
+ * where the first line starts, not under the icon. A text with `overflow="ellipsis"` or `"lines"` keeps the icon in the line.
  *
  * @slot - The text.
  * @slot start - An icon, spinner or status dot before the text.
@@ -110,6 +112,9 @@ export class BkText extends LitElement {
 
   private readonly internals: ElementInternals;
   private i18n = new LocalizeController(this);
+  private slots = new SlotController(this);
+  /** Whether the start content hangs: it is there, and the text can wrap. */
+  private hang = false;
 
   constructor() {
     super();
@@ -205,6 +210,14 @@ export class BkText extends LitElement {
     @media (prefers-reduced-motion: reduce) { :host([shimmer]) { animation: none; background: none; -webkit-text-fill-color: currentColor; } }
     @media (forced-colors: active) { :host([shimmer]) { animation: none; background: none; -webkit-text-fill-color: CanvasText; } }
     ::slotted([slot="start"]) { display: inline-flex; vertical-align: middle; margin-inline-end: var(--bk-text-start-gap, var(--bk-space-1-5)); }
+    /* The start content hangs: it stands in a box as high as the first line, and the text column keeps its own edge.
+       The box rounds the line down to an even height, so an icon of an even size sits on whole pixels.
+       The text alone takes part in the baseline, so the element keeps the baseline of its text in a row. */
+    .start { display: contents; }
+    :host(:state(hang)) { display: inline-flex; align-items: flex-start; }
+    :host(:state(hang):is([level], [variant="eyebrow"], [overflow="pre"])) { display: flex; }
+    :host(:state(hang)) .start { display: flex; flex: none; align-items: center; block-size: round(down, 1lh, 2px); }
+    :host(:state(hang)) .body { min-inline-size: 0; align-self: baseline; }
     :host([overflow="nowrap"]) { white-space: nowrap; }
     :host([overflow="pre"]) { white-space: pre-wrap; overflow-wrap: anywhere; }
     :host([overflow="ellipsis"]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -254,6 +267,9 @@ export class BkText extends LitElement {
       else this.text.disconnect();
     }
     this.segments = this.highlight ? this.mark() : undefined;
+    this.hang = this.slots.has("start") && this.overflow !== "ellipsis" && this.overflow !== "lines";
+    const states = this.internals.states;
+    if (states) this.hang ? states.add("hang") : states.delete("hang");
   }
 
   /**
@@ -338,7 +354,9 @@ export class BkText extends LitElement {
     const body = this.segments
       ? this.segments.map((seg) => (seg.mark ? html`<mark part="mark">${seg.text}</mark>` : seg.text))
       : html`<slot @slotchange=${this.onSlotChange}></slot>`;
-    const content = html`<slot name="start"></slot>${body}`;
+    const content = this.hang
+      ? html`<span class="start"><slot name="start"></slot></span><span class="body">${body}</span>`
+      : html`<span class="start"><slot name="start"></slot></span>${body}`;
     if (this.expandable && this.overflow === "lines") {
       return html`<span class="clamp" part="text" id="text">${content}</span>${this.cut || this.expanded
         ? html`<button class="toggle" part="toggle" type="button" aria-expanded=${this.expanded ? "true" : "false"} aria-controls="text" @click=${this.toggle}>${this.expanded

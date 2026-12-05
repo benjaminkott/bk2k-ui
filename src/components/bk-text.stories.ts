@@ -68,7 +68,11 @@ export const Verbatim: Story = {
   </bk-stack>`,
 };
 
-/** A `bk-icon`, `bk-spinner` or `bk-status-dot` in the `start` slot leads the text: on the text's middle, with a small gap, in the text colour. It works in every register and with `overflow="ellipsis"`. */
+/**
+ * A `bk-icon`, `bk-spinner` or `bk-status-dot` in the `start` slot leads the text: on the middle of the first line, with a
+ * small gap, in the text colour. The icon hangs: a text that wraps keeps its own edge. It works in every register and
+ * with `overflow="ellipsis"`.
+ */
 export const WithIcon: Story = {
   name: "With icon",
   parameters: { width: "sm" },
@@ -78,6 +82,7 @@ export const WithIcon: Story = {
     <bk-text variant="small" tone="warning"><bk-icon slot="start" name="warning"></bk-icon>The server answers slowly, trying again</bk-text>
     <bk-text variant="small" strong tone="warning"><bk-status-dot slot="start" tone="warning"></bk-status-dot>Needs you</bk-text>
     <bk-text variant="caption"><bk-icon slot="start" name="download"></bk-icon>1,204 downloads</bk-text>
+    <bk-text><bk-icon slot="start" name="info"></bk-icon>A longer note wraps to a second line. The second line starts under the first word, not under the icon.</bk-text>
     <bk-text overflow="ellipsis"><bk-icon slot="start" name="person"></bk-icon>A long line that does not fit and ends with an ellipsis after the icon</bk-text>
   </bk-stack>`,
 };

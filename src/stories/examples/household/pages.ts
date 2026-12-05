@@ -1,5 +1,5 @@
 import { html, nothing } from "lit";
-import { faq, outcomes, plans, proof, steps, testimonials, upcoming } from "./data.js";
+import { faq, outcomes, plans, proof, rating, steps, testimonials, upcoming } from "./data.js";
 import "../../../index.js";
 
 /*
@@ -56,16 +56,17 @@ export const homePage = () => html`
     Take a photo of a letter. Example Household files it, tells you what to pay and when, and keeps the receipts ready for the tax return.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start for free</bk-button>
     <bk-button slot="actions" size="lg" href="#">See how it works</bk-button>
+    <span slot="proof"><bk-rating value=${rating.value} size="sm"></bk-rating>${rating.text}</span>
     ${proof.map(([icon, text]) => html`<span slot="proof"><bk-icon name=${icon} size="sm"></bk-icon>${text}</span>`)}
     ${screen}
   </bk-page-hero>
 
   <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Three steps to a tidy home"
       description="You do not need to know anything about filing. The app does the sorting for you.">
-    <bk-grid fit min="16rem">
-      ${steps.map((s, i) => html`<bk-card>
+    <bk-grid role="list" fit min="16rem">
+      ${steps.map((s, i) => html`<bk-card role="listitem">
         <bk-feature heading=${s.name}>
-          <bk-icon-tile slot="media" tone="accent" variant="solid" size="lg">${i + 1}</bk-icon-tile>
+          <bk-icon-tile slot="media" tone="accent" variant="solid" size="lg" aria-hidden="true">${i + 1}</bk-icon-tile>
           ${s.text}
         </bk-feature>
       </bk-card>`)}

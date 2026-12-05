@@ -5,9 +5,11 @@
 
 export const navigation = ["How it works", "Pricing", "Stories", "Help"];
 
-/** The proof points under the actions of the hero. */
+/** The first proof point under the actions of the hero: the average of the reviews, as stars and as text. */
+export const rating = { value: 4.8, text: "4.8 from 9,400 reviews" };
+
+/** The other proof points under the actions of the hero. */
 export const proof = [
-  ["star", "4.8 of 5 from 9,400 reviews"],
   ["check", "Free to start"],
   ["lock", "Your files stay private"],
 ] as const;
