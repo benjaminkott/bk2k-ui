@@ -14,7 +14,7 @@ import "./bk-grid.js";
 import "./bk-item.js";
 import "./bk-stack.js";
 
-type Args = { label: string; collapsed: boolean; orientation?: string; variant?: string };
+type Args = { label: string; collapsed: boolean; orientation?: string; variant?: string; drawer?: boolean };
 
 const frame = (content: unknown, collapsed = false) =>
   html`<div class=${collapsed ? "demo-fit" : "demo-fw-xs"}>${content}</div>`;

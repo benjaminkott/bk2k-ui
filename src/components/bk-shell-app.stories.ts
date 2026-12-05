@@ -44,6 +44,7 @@ type Args = {
   navigationOpen?: boolean;
   navPlacement?: string;
   searchOpen?: boolean;
+  searchShortcut?: string;
   transitions?: boolean;
 };
 
