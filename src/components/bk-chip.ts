@@ -9,6 +9,7 @@ import { base, focusRing, srOnly, hueStyles, hueSelector } from "../internal/sty
 import "./bk-icon.js";
 export type { CopyFailedDetail } from "./bk-button-copy.js";
 import { lightDom } from "../internal/server.js";
+import { SlotController } from "../internal/slots.js";
 export type { NavigateDetail } from "../internal/link.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/check.js";
@@ -39,19 +40,34 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  *
  * With `copy` the chip is a copy button. A click, Enter or Space copies `copy-text` (default: the text of the chip) to the
  * clipboard, with the fallback of `bk-button-copy`. The icon changes to a check for two seconds, and screen readers announce
- * "Copied". A failed copy shows an error mark, announces "Cannot copy." and fires `copyfailed`. `count` shows a number at the end.
+ * "Copied". A failed copy shows an error mark, announces "Cannot copy." and fires `copyfailed`. `count` shows a number after the text.
  * `variant="dashed"` marks a suggestion that nobody has accepted yet.
  *
  * ```html
- * <bk-chip copy count="12" variant="dashed">Benchy</bk-chip>
+ * <bk-chip copy count="12" variant="dashed">Bracket</bk-chip>
+ * ```
+ *
+ * `variant="text"` is a plain status label: no fill, no border and no inline padding, only the tone colour as text.
+ * The dot, `count`, the `end` slot, the remove button and `copy` work as in the other variants. A `copy` chip, a chip with
+ * `href` and a removable chip keep a hit area of at least `--bk-target-min` and the visible focus ring.
+ *
+ * `count` and the `end` slot both come after the text, and `count` comes first. Use `count` for a number or a short text.
+ * Use the `end` slot for rich content, for example a coloured `<span>` with a rank. A `copy` chip includes the text of
+ * the `end` slot in its accessible name, after the text and the count, and does not copy it.
+ *
+ * ```html
+ * <bk-chip tone="success" variant="text" dot>Online</bk-chip>
+ * <bk-chip>Bracket <span slot="end">#3</span></bk-chip>
  * ```
  *
  * i18n keys: `copyItem` (name, "Copy {item}"), `copied`, `copyFailed`. `copy-label` overrides the name.
  *
  * @slot - Text.
  * @slot start - Leading content, for example a `<bk-icon>` or `<bk-avatar>`.
+ * @slot end - Trailing content after the text and the `count`, before the remove button, for example a coloured rank. An empty slot uses no space.
  * @csspart base - The chip box.
  * @csspart link - The `<a>` with `href`.
+ * @csspart end - The wrapper of the `end` slot.
  * @csspart remove - The remove button.
  * @cssprop --bk-chip-accent-fill - Background of a solid accent chip, any background value (default: flat, or a gradient to --bk-accent-2 with the gradient knob).
  * @cssprop --bk-chip-gradient - The gradient knob for chips only (default --bk-gradient).
@@ -59,6 +75,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-height - Height at every size (overrides the per-size tokens).
  * @cssprop --bk-chip-height-{sm|md|lg} - Height per size, derived from the control scale (default 20px / 24px / --bk-control-sm at text scale 1).
  * @cssprop --bk-chip-padding-{sm|md|lg} - Inline padding per size (default --bk-space-1-5 / --bk-space-2 / --bk-space-2-5).
+ * @cssprop --bk-chip-text-padding-inline - Inline padding of variant `text` at every size (default 0).
  * @cssprop --bk-chip-border - Border colour (default transparent; `outline`: the text colour at 40%).
  * @cssprop --bk-chip-gap - Space between dot, icon, text and remove button (default --bk-space-1).
  * @cssprop --bk-chip-font-size - Text size at every size (default --bk-text-2xs / --bk-text-xs / --bk-text-sm by size).
@@ -82,7 +99,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - A plain click on the link (primary button, no modifier key, no other `target`, no `download`); `detail.href` is the resolved address. The event bubbles, is composed and is cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-chip
- * @a11y Static text. The remove button of `removable` is a native button whose name includes the chip that it removes. A `copy` chip is a native button named "Copy {text} {count}", and a live region announces the result. A status dot is decoration: the label gives the meaning.
+ * @a11y Static text. The remove button of `removable` is a native button whose name includes the chip that it removes. A `copy` chip is a native button named "Copy {text} {count} {end text}", and a live region announces the result. A status dot is decoration: the label gives the meaning.
  */
 export class BkChip extends LitElement {
   static properties = {
@@ -111,8 +128,8 @@ export class BkChip extends LitElement {
   declare tone: ChipTone;
   /** Category colour `1` to `8` (identity: a label, a project, a person), from `--bk-hue-N-*`. It has priority over `tone` for the colour. */
   declare hue: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | undefined;
-  /** Weight: `soft` (default, tinted), `solid` (filled), `outline`, `dashed` (outline with a dashed border: a suggestion). */
-  declare variant: "soft" | "solid" | "outline" | "dashed";
+  /** Weight: `soft` (default, tinted), `solid` (filled), `outline`, `dashed` (outline with a dashed border: a suggestion), `text` (no fill, no border, no inline padding: the tone colour as text). */
+  declare variant: "soft" | "solid" | "outline" | "dashed" | "text";
   /** `ellipsis`: the chip can become narrower than its text, and the text then ends in an ellipsis. In a `bk-cluster nowrap` the chip shrinks first and the other items keep their width. It has the same name and value as `bk-text`. */
   declare overflow: "ellipsis" | undefined;
   /** `sm`, `md` (default) or `lg`. */
@@ -131,7 +148,7 @@ export class BkChip extends LitElement {
   declare copyText: string | undefined;
   /** Accessible name of a `copy` chip (default: i18n `copyItem`, "Copy {item}" with the chip text and the count). */
   declare copyLabel: string | undefined;
-  /** A number or short text at the end of the chip, for example the uses of a tag. */
+  /** A number or short text after the text of the chip, for example the uses of a tag. It comes before the `end` slot. */
   declare count: string | undefined;
   /** The chip is in a `bk-chip-group`: its remove button is not a Tab stop. */
   protected declare grouped: boolean;
@@ -146,6 +163,7 @@ export class BkChip extends LitElement {
   /** Accessible name of the remove button (default: i18n `removeItem`, "Remove {item}" with the chip text). */
   declare removeLabel: string;
 
+  private slots = new SlotController(this);
   private links = new LinkController(this);
   private clip = new CopyController(this, undefined, (error) => emitDetail(this, "copyfailed", { error }));
 
@@ -209,6 +227,16 @@ export class BkChip extends LitElement {
     :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }
     :host([variant="outline"]) .chip { background: transparent; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 40%, transparent)); }
     :host([variant="dashed"]) .chip { background: transparent; border-style: dashed; border-color: var(--bk-chip-border, color-mix(in oklab, var(--_bk-chip-fg) 60%, transparent)); }
+    :host([variant="text"]) .chip { background: transparent; border-color: transparent; padding-inline: var(--bk-chip-text-padding-inline, 0); }
+    :host([variant="text"][selected]) .chip { background: transparent; border-color: transparent; }
+    :host([variant="text"]) .remove { margin-inline-end: 0; }
+    /* Without padding the visible chip can be narrower than --bk-target-min: the hit area of a link or copy chip grows. */
+    :host([variant="text"]) .link::after {
+      inset-block: min(calc(-1 * var(--bk-border-width)), calc((100% - var(--bk-target-min)) / 2));
+      inset-inline: min(calc(-1 * var(--bk-border-width)), calc((100% - var(--bk-target-min)) / 2));
+    }
+    .end { display: inline-flex; align-items: center; gap: inherit; min-width: 0; }
+    .end[hidden] { display: none; }
     .count { color: var(--bk-chip-count-fg, inherit); font-variant-numeric: tabular-nums; }
     button.link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
     :host([selected]) .chip {
@@ -245,12 +273,18 @@ export class BkChip extends LitElement {
   private i18n = new LocalizeController(this);
 
   private get removeName() {
-    const item = lightDom(this)?.textContent?.trim();
+    const item = this.itemText;
     return this.removeLabel || (item ? this.i18n.t("removeItem", { item }) : this.i18n.t("remove"));
   }
 
+  /** The text of the chip: the default slot, without the `start` and `end` slots. */
+  private slotText(inEnd: boolean) {
+    const nodes = [...(lightDom(this)?.childNodes ?? [])].filter((n) => (n instanceof Element && n.getAttribute("slot") === "end") === inEnd && !(!inEnd && n instanceof Element && n.hasAttribute("slot")));
+    return nodes.map((n) => n.textContent ?? "").join(" ").replace(/\s+/g, " ").trim();
+  }
+
   private get itemText() {
-    return (lightDom(this)?.textContent ?? "").replace(/\s+/g, " ").trim();
+    return this.slotText(false);
   }
 
   /** Copies `copy-text`, or the text of the chip. Resolves `true` when the copy succeeds. */
@@ -259,18 +293,22 @@ export class BkChip extends LitElement {
   }
 
   private renderCopy() {
-    // The name holds the visible text, the chip text and the count, in order (WCAG 2.5.3).
-    const item = [this.itemText, this.count].filter(Boolean).join(" ");
+    // The name holds the visible text, the chip text, the count and the text of the end slot, in order (WCAG 2.5.3).
+    const item = [this.itemText, this.count, this.slotText(true)].filter(Boolean).join(" ");
     const state = this.clip.failed ? this.i18n.t("copyFailed") : this.clip.copied ? this.i18n.t("copied") : "";
     return html`<button class="link" part="copy" type="button" aria-label=${this.copyLabel || this.i18n.t("copyItem", { item })}
       @click=${() => this.copyToClipboard()}><span class="label"><slot></slot></span></button>${this.count
-      // The count stands beside the button, not in it: the visible text of the button is the chip text, and its name
-      // ("Copy PLA 12") holds the count, so a screen reader does not read the count twice. A click on it copies too.
-      ? html`<span class="count" part="count" aria-hidden="true" @click=${() => this.copyToClipboard()}>${this.count}</span>` : nothing}<span class="sr-only" aria-live="polite">${state}</span>`;
+      // The count and the end slot stand beside the button, not in it: the visible text of the button is the chip text, and its name
+      // ("Copy PLA 12") holds them, so a screen reader does not read them twice. A click on them copies too.
+      ? html`<span class="count" part="count" aria-hidden="true" @click=${() => this.copyToClipboard()}>${this.count}</span>` : nothing}${this.renderEnd(true)}<span class="sr-only" aria-live="polite">${state}</span>`;
   }
 
   private renderCount() {
     return this.count ? html`<span class="count" part="count">${this.count}</span>` : nothing;
+  }
+
+  private renderEnd(copy = false) {
+    return html`<span class="end" part="end" ?hidden=${!this.slots.has("end")} aria-hidden=${ifDefined(copy ? "true" : undefined)} @click=${copy ? () => this.copyToClipboard() : nothing}><slot name="end"></slot></span>`;
   }
 
   private renderLink() {
@@ -283,7 +321,7 @@ export class BkChip extends LitElement {
       ${this.dot ? html`<span class="dot"></span>` : nothing}
       ${this.selected ? html`<bk-icon class="check" name="check"></bk-icon>` : nothing}
       <slot name="start">${this.copy && this.clip.failed ? html`<bk-icon name="error"></bk-icon>` : this.copy && this.clip.copied ? html`<bk-icon name="check"></bk-icon>` : this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
-      ${this.copy ? this.renderCopy() : this.href ? html`${this.renderLink()}${this.renderCount()}` : html`<span class="label"><slot></slot></span>${this.renderCount()}`}
+      ${this.copy ? this.renderCopy() : this.href ? html`${this.renderLink()}${this.renderCount()}${this.renderEnd()}` : html`<span class="label"><slot></slot></span>${this.renderCount()}${this.renderEnd()}`}
       ${this.removable ? html`<button class="remove focusable" part="remove" type="button" tabindex=${this.grouped ? "-1" : nothing} aria-label=${this.removeName} title=${this.removeName}
         @click=${() => emit(this, "remove")}><bk-icon name="close"></bk-icon></button>` : nothing}
     </span>`;

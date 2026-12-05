@@ -129,21 +129,21 @@ describe("bk-chip copy", () => {
 
   it("copies the text of the chip, is a button named Copy {label} and announces Copied", async () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    const host = await mount(`<bk-chip copy count="12">Benchy</bk-chip>`);
+    const host = await mount(`<bk-chip copy count="12">Bracket</bk-chip>`);
     const el = host.querySelector("bk-chip") as Chip;
-    expect(button(el).getAttribute("aria-label")).toBe("Copy Benchy 12");
+    expect(button(el).getAttribute("aria-label")).toBe("Copy Bracket 12");
     expect(el.shadowRoot!.querySelector(".count")!.textContent).toBe("12");
     button(el).click();
     await new Promise((r) => setTimeout(r, 0));
     await el.updateComplete;
-    expect(write).toHaveBeenCalledWith("Benchy");
+    expect(write).toHaveBeenCalledWith("Bracket");
     expect(live(el)).toBe("Copied");
     expect(el.shadowRoot!.querySelector("bk-icon")!.getAttribute("name")).toBe("check");
   });
 
   it("copies copy-text instead of the label", async () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    const host = await mount(`<bk-chip copy copy-text="#benchy">Benchy</bk-chip>`);
+    const host = await mount(`<bk-chip copy copy-text="#benchy">Bracket</bk-chip>`);
     button(host.firstElementChild!).click();
     await new Promise((r) => setTimeout(r, 0));
     expect(write).toHaveBeenCalledWith("#benchy");
@@ -152,7 +152,7 @@ describe("bk-chip copy", () => {
   it("falls back to execCommand and reports a failure", async () => {
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
     const exec = vi.spyOn(document, "execCommand").mockReturnValue(true);
-    const host = await mount(`<bk-chip copy>Benchy</bk-chip>`);
+    const host = await mount(`<bk-chip copy>Bracket</bk-chip>`);
     const el = host.firstElementChild as Chip & { copyToClipboard(): Promise<boolean> };
     expect(await el.copyToClipboard()).toBe(true);
     expect(exec).toHaveBeenCalledWith("copy");
@@ -167,7 +167,7 @@ describe("bk-chip copy", () => {
 
   it("Enter and Space activate the button", async () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    const host = await mount(`<bk-chip copy>Benchy</bk-chip>`);
+    const host = await mount(`<bk-chip copy>Bracket</bk-chip>`);
     const b = button(host.firstElementChild!);
     expect(b.localName).toBe("button");
     b.focus();
@@ -184,9 +184,9 @@ describe("bk-chip copy", () => {
 
   it("says the name and the confirmation in German", async () => {
     vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    const host = await mount(`<bk-chip copy lang="de">Benchy</bk-chip>`);
+    const host = await mount(`<bk-chip copy lang="de">Bracket</bk-chip>`);
     const el = host.firstElementChild as Chip;
-    expect(button(el).getAttribute("aria-label")).toBe("Benchy kopieren");
+    expect(button(el).getAttribute("aria-label")).toBe("Bracket kopieren");
     button(el).click();
     await new Promise((r) => setTimeout(r, 0));
     await el.updateComplete;
@@ -231,5 +231,83 @@ describe("bk-chip copy a11y", () => {
         expect(contrast(over(fg, bg), bg)).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+});
+
+describe("bk-chip variant text", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.documentElement.removeAttribute("data-theme");
+    document.body.style.background = "";
+  });
+  const tones = ["neutral", "accent", "success", "warning", "danger", "attention", "info"];
+
+  it("has no fill, no border and no inline padding", async () => {
+    const host = await mount(`<bk-chip variant="text" tone="success" selected>Online</bk-chip>`);
+    const cs = base(host.firstElementChild!);
+    expect(cs.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(cs.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    expect(cs.paddingLeft).toBe("0px");
+    expect(cs.paddingRight).toBe("0px");
+  });
+
+  it("--bk-chip-text-padding-inline sets the padding", async () => {
+    const host = await mount(`<bk-chip variant="text" style="--bk-chip-text-padding-inline: 7px">Online</bk-chip>`);
+    expect(base(host.firstElementChild!).paddingLeft).toBe("7px");
+  });
+
+  it.each(["light", "dark"])("the text of every tone keeps 4.5:1 on the page in %s", async (theme) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.body.style.background = "var(--bk-bg)";
+    const host = await mount(tones.map((t) => `<bk-chip variant="text" tone="${t}" dot>${t}</bk-chip>`).join(""));
+    const bg = parseColor(getComputedStyle(document.body).backgroundColor)!;
+    for (const el of host.querySelectorAll("bk-chip")) {
+      const fg = parseColor(getComputedStyle(el.shadowRoot!.querySelector(".label")!).color)!;
+      expect(contrast(over(fg, bg), bg), el.getAttribute("tone")!).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("a copy chip and a link chip have a hit area of at least --bk-target-min, and keep the focus ring", async () => {
+    const host = await mount(`<bk-chip variant="text" size="sm" copy>Tag</bk-chip><bk-chip variant="text" size="sm" href="#x">Tag</bk-chip>`);
+    for (const el of host.querySelectorAll("bk-chip")) {
+      const hit = getComputedStyle(el.shadowRoot!.querySelector(".link")!, "::after");
+      expect(parseFloat(hit.height)).toBeGreaterThanOrEqual(24);
+      expect(parseFloat(hit.width)).toBeGreaterThanOrEqual(24);
+    }
+    const copy = host.querySelector("bk-chip")!.shadowRoot!.querySelector<HTMLElement>("[part=copy]")!;
+    await userEvent.tab();
+    expect(host.querySelector("bk-chip")!.shadowRoot!.activeElement).toBe(copy);
+    expect(getComputedStyle(copy.closest(".chip")!).outlineStyle).not.toBe("none");
+  });
+});
+
+describe("bk-chip end slot", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  it("uses no space when empty and sits after the text and the count", async () => {
+    const host = await mount(`<bk-chip count="4">Tag</bk-chip><bk-chip count="4">Tag<b slot="end">#1</b></bk-chip>`);
+    await new Promise((r) => requestAnimationFrame(r));
+    const [empty, filled] = [...host.querySelectorAll("bk-chip")];
+    await (filled as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    const end = (el: Element) => el.shadowRoot!.querySelector<HTMLElement>("[part=end]")!;
+    expect(getComputedStyle(end(empty)).display).toBe("none");
+    expect(getComputedStyle(end(filled)).display).not.toBe("none");
+    const count = filled.shadowRoot!.querySelector(".count")!.getBoundingClientRect();
+    expect(end(filled).getBoundingClientRect().left).toBeGreaterThanOrEqual(count.right);
+    expect(filled.querySelector("b")!.getBoundingClientRect().width).toBeGreaterThan(0);
+  });
+
+  it("a copy chip names the end text after the count and copies only the text", async () => {
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const host = await mount(`<bk-chip copy count="12">Bracket<b slot="end">#3</b></bk-chip>`);
+    const el = host.firstElementChild!;
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>("[part=copy]")!;
+    expect(btn.getAttribute("aria-label")).toBe("Copy Bracket 12 #3");
+    btn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(write).toHaveBeenCalledWith("Bracket");
   });
 });

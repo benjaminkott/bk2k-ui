@@ -27,7 +27,7 @@ const meta = {
     copyText: { control: false },
     tone: { control: "inline-radio", options: tones },
     hue: { control: "inline-radio", options: [undefined, ...hues] },
-    variant: { control: "inline-radio", options: ["soft", "solid", "outline"] },
+    variant: { control: "inline-radio", options: ["soft", "solid", "outline", "text"] },
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
     target: { control: false }, rel: { control: false }, download: { control: false },
   },
@@ -38,11 +38,11 @@ type Story = StoryObj<Args>;
 
 export const Playground: Story = {};
 
-/** `variant` (soft, solid, outline) and `tone` combine freely. */
+/** `variant` (soft, solid, outline, text) and `tone` combine freely. `text` is a plain status label: no fill, no border, no inline padding. */
 export const VariantsAndTones: Story = {
   name: "Variants × tones",
   render: () => html`<bk-stack>
-    ${["soft", "solid", "outline"].map((variant) => html`<bk-cluster>${tones.map((t) => html`<bk-chip tone=${t} variant=${variant}>${t}</bk-chip>`)}</bk-cluster>`)}
+    ${["soft", "solid", "outline", "text"].map((variant) => html`<bk-cluster>${tones.map((t) => html`<bk-chip tone=${t} variant=${variant}>${t}</bk-chip>`)}</bk-cluster>`)}
   </bk-stack>`,
 };
 
@@ -59,6 +59,18 @@ export const Sizes: Story = {
     <bk-chip size="sm" tone="accent" removable>Small</bk-chip>
     <bk-chip tone="accent" removable>Medium</bk-chip>
     <bk-chip size="lg" tone="accent" removable>Large</bk-chip>
+  </bk-cluster>`,
+};
+
+/** `end` is a slot after the text and the `count`. Use it for rich content, for example a coloured rank. An empty slot uses no space. A `copy` chip includes its text in the accessible name. */
+export const EndSlot: Story = {
+  name: "End slot",
+  argTypes: fixed,
+  render: () => html`<bk-cluster align="center">
+    <bk-chip tone="accent">Bracket <strong slot="end">#3</strong></bk-chip>
+    <bk-chip count="12">Calibration <strong slot="end">#1</strong></bk-chip>
+    <bk-chip copy variant="outline">Spool holder <strong slot="end">#7</strong></bk-chip>
+    <bk-chip tone="success" variant="text" dot removable>Online <strong slot="end">#2</strong></bk-chip>
   </bk-cluster>`,
 };
 
@@ -98,7 +110,7 @@ export const Links: Story = {
 export const Copy: Story = {
   argTypes: fixed,
   render: () => html`<bk-cluster>
-    <bk-chip copy count="12">Benchy</bk-chip>
+    <bk-chip copy count="12">Bracket</bk-chip>
     <bk-chip copy count="7" copy-text="#calibration">Calibration</bk-chip>
     <bk-chip copy variant="dashed" count="3" tone="accent">Filament test</bk-chip>
     <bk-chip copy variant="dashed">Spool holder</bk-chip>
