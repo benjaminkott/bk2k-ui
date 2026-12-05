@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "./bk-input-file.js";
-import { acceptsFile, type BkInputFile } from "./bk-input-file.js";
+import { acceptsFile, type BkInputFile, type FileAddDetail } from "./bk-input-file.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function mount(markup: string): Promise<HTMLElement> {
@@ -54,6 +54,25 @@ describe("bk-input-file", () => {
     el.addFiles([file("c.jpg", "image/jpeg")]);
     await el.updateComplete;
     expect(el.shadowRoot!.querySelectorAll(".file").length).toBe(2);
+  });
+
+  it("add says where the files come from, before input and change; a cancelled add adds nothing", async () => {
+    const el = (await mount(`<bk-input-file paste="page" accept="image/*" multiple></bk-input-file>`)) as BkInputFile;
+    const seen: string[] = [];
+    el.addEventListener("add", (e) => {
+      const d = (e as CustomEvent<FileAddDetail>).detail;
+      seen.push(`${d.source}:${d.files.map((f) => f.name).join(",")}`);
+    });
+    el.addEventListener("change", () => seen.push("change"));
+    document.body.dispatchEvent(pasteEvent([file("p.png", "image/png")]));
+    el.shadowRoot!.querySelector(".zone")!.dispatchEvent(dropEvent("drop", [file("d.png", "image/png"), file("x.txt", "text/plain")]));
+    el.addFiles([file("a.png", "image/png")]);
+    el.addFiles([file("g.png", "image/png")], "browse");
+    expect(seen).toEqual(["paste:p.png", "change", "drop:d.png", "change", "api:a.png", "change", "browse:g.png", "change"]);
+    el.addEventListener("add", (e) => e.preventDefault());
+    expect(el.addFiles([file("no.png", "image/png")])).toEqual([]);
+    expect(el.files.map((f) => f.name)).toEqual(["p.png", "d.png", "a.png", "g.png"]);
+    expect(seen.at(-1)).toBe("api:no.png");
   });
 
   it("without multiple a new file replaces the old one", async () => {

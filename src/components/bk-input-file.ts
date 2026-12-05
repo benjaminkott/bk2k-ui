@@ -53,6 +53,15 @@ export interface FileSelectDetail {
   file: File;
 }
 
+/** Where added files come from: a drop on the zone, a paste, the file dialog, or `addFiles()` of the app. */
+export type FileAddSource = "drop" | "paste" | "browse" | "api";
+
+/** Detail of the `add` event: the files that the field adds, and where they come from. */
+export interface FileAddDetail {
+  files: File[];
+  source: FileAddSource;
+}
+
 /** How the field shows the chosen files: rows below the zone, or tiles in place of the zone. */
 export type FileVariant = "list" | "tiles";
 
@@ -195,6 +204,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @cssprop --bk-input-file-file-meta - Colour of the size and the percentage in a row (default --bk-text-muted).
  * @cssprop --bk-input-file-thumb-size - Size of the thumbnail or icon box in a row (default --bk-control-md).
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
+ * @fires {CustomEvent<FileAddDetail>} add - Before the field adds files. `event.detail.files` are the files of this action (after `accept` and `max-files`), and `event.detail.source` says where they come from: `drop`, `paste`, `browse` or `api` (`addFiles()`). Cancel it to add nothing. Then `input` and `change` follow.
  * @fires {Event} input - When the user adds or removes files.
  * @fires {Event} change - When the user adds or removes files.
  * @fires {CustomEvent<FileRetryDetail>} retry - The user activates the retry button of a failed file; `event.detail.file` is the file.
@@ -557,13 +567,15 @@ export class BkInputFile extends FormControl {
   }
 
   /**
-   * Adds files as if the user chose them; fires `input` and `change`. The field ignores files that
-   * do not match `accept` and, with `max-files`, the files that do not fit. Returns the added files.
+   * Adds files as if the user chose them; fires `add`, then `input` and `change`. The field ignores files that
+   * do not match `accept` and, with `max-files`, the files that do not fit. `source` is the source in the `add`
+   * event (default `api`). Returns the added files: none when the app cancels `add`.
    */
-  addFiles(list: Iterable<File>): File[] {
+  addFiles(list: Iterable<File>, source: FileAddSource = "api"): File[] {
     const incoming = [...list].filter((f) => acceptsFile(f, this.accept));
     if (!incoming.length || this.isDisabled) return [];
     if (!(this.multiple || this.folders)) {
+      if (!emitDetail<FileAddDetail>(this, "add", { files: [incoming[0]], source }, true)) return [];
       this.commit([incoming[0]]);
       return [incoming[0]];
     }
@@ -572,6 +584,7 @@ export class BkInputFile extends FormControl {
     const free = this.maxFiles === undefined ? fresh.length : Math.max(0, this.maxFiles - this.files.length);
     const added = fresh.slice(0, free);
     const left = fresh.length - added.length;
+    if (added.length && !emitDetail<FileAddDetail>(this, "add", { files: added, source }, true)) return [];
     if (added.length) this.commit([...this.files, ...added]);
     if (left) this.announcement = this.i18n.t("filesLeftOut", { count: left, max: this.maxFiles! });
     return added;
@@ -638,7 +651,7 @@ export class BkInputFile extends FormControl {
 
   private onPick(e: Event) {
     const input = e.target as HTMLInputElement;
-    if (input.files) this.addFiles(input.files);
+    if (input.files) this.addFiles(input.files, "browse");
     input.value = "";
   }
 
@@ -682,8 +695,8 @@ export class BkInputFile extends FormControl {
     if (!data) return;
     // The entries are only there during the event: take them now, read them after.
     const entries = this.folders ? [...data.items].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x) : [];
-    if (!entries.some((x) => x.isDirectory)) this.addFiles(data.files);
-    else void this.walk(entries).then((files) => this.addFiles(files));
+    if (!entries.some((x) => x.isDirectory)) this.addFiles(data.files, "drop");
+    else void this.walk(entries).then((files) => this.addFiles(files, "drop"));
   }
 
   private onPaste = (e: ClipboardEvent) => {
@@ -691,7 +704,7 @@ export class BkInputFile extends FormControl {
     const files = pastedFiles(e.clipboardData);
     if (!files.length) return;
     e.preventDefault();
-    this.addFiles(files);
+    this.addFiles(files, "paste");
   };
 
   /** A paste anywhere on the page (`paste="page"`). A field or a text box that received the paste first cancels it. */

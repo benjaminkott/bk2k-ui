@@ -6,6 +6,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### New
 
+- `bk-input-file` fires the cancelable event `add` before it adds files. `detail.files` are the files of this action, and
+  `detail.source` says where they come from: `drop`, `paste`, `browse` or `api`. `addFiles(files, source?)` takes a source.
+  `input` and `change` stay as before.
 - `bk-button`: `--bk-button-solid-lift-hover`, `--bk-button-solid-shadow-hover`, `--bk-button-outline-lift-hover` and
   `--bk-button-outline-shadow-hover` set the hover of one variant. They fall back to `--bk-button-lift-hover` and
   `--bk-button-shadow-hover`.
