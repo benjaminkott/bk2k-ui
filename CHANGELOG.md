@@ -20,6 +20,18 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - **`@bk2k/ui/kit.js`:** the building blocks of the library for an app's own controls: `FormControl`, `fieldTemplate`,
   `SlotController`, `LocalizeController`, `Typeahead`, the event helpers, `anchorPopover`, `setTriggerAria` and the shared
   styles. BUILDING.md, "Own controls", shows a form field of an app.
+- **`th[data-card="meta"]` in `bk-table`:** in card mode, a short value of this column (a position, a change) is in the
+  head of the card, next to the title, without its label. Put it on the first column, and the disclosure button of an
+  expandable row is in the head too. Tokens: `--bk-table-card-meta-gap`, `--bk-table-card-meta-fg`.
+- **USAGE.md, "Frameworks with their own server rendering":** the markup of the disclosure button and of the detail
+  row of an expandable row in `bk-table`. With this markup, the table adds no element when it connects.
+  `suppressHydrationWarning` goes on `table`, `thead` and `tbody` too.
+
+### Fixes
+
+- Horizontal `bk-tabs` have the gap between the icon, the label, the dot and the count again. 0.6.6 removed it.
+- `bk-table` in card mode: a closed detail row and the hidden rows of a closed tree do not show. An open row and its
+  detail row form one card, and the text of the detail starts at the start edge.
 
 ### Smaller
 

@@ -400,6 +400,34 @@ const tableStyles = css`
       font-weight: var(--bk-table-card-title-weight, var(--bk-weight-semibold, var(--bk-weight-medium)));
     }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > :is([data-bk-card="hidden"], [data-bk-handle]) { display: none; }
+    /*
+     * th[data-card="meta"]: a short value without its label (a position, a change) is in the head of the card,
+     * in the order of the row, next to the title and the checkbox. The other cells follow in full rows.
+     */
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) {
+      display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--bk-table-card-meta-gap, var(--bk-space-2));
+    }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) > * { flex: 1 0 100%; order: 1; }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) > :is([data-bk-card="meta"], [data-bk-select]) {
+      flex: none; order: 0;
+    }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr:has(> [data-bk-card="meta"]) > :is([data-bk-card="title"], th:not([data-bk-card], ${unsafeCSS(GENERATED)})) {
+      flex: 1 1 0; min-inline-size: 0; order: 0;
+    }
+    bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-card="meta"] {
+      justify-content: start; align-items: center; gap: var(--bk-table-card-meta-gap, var(--bk-space-2));
+      text-align: start; color: var(--bk-table-card-meta-fg, var(--bk-text-muted));
+    }
+    /* An open row and its detail form one card. The text of the detail starts at the start edge. */
+    bk-table:state(cards) > table > tbody > tr:has(+ tr[data-detail]:not([hidden])) {
+      margin-block-end: 0; border-end-start-radius: 0; border-end-end-radius: 0;
+    }
+    bk-table:state(cards) > table > tbody > tr[data-detail] {
+      border-block-start-style: dashed; border-start-start-radius: 0; border-start-end-radius: 0;
+    }
+    bk-table:state(cards) > table > tbody > tr[data-detail] > td { display: block; text-align: start; }
+    /* A closed detail row and the hidden rows of a closed tree stay hidden in card mode too. */
+    bk-table:state(cards) > table > :is(thead, tbody, tfoot) > tr[hidden] { display: none; }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr > [data-bk-select] { justify-content: start; }
     @media (forced-colors: active) {
       bk-table > table > * > tr > [data-bk-highlight] { --_bk-table-hl-c: Highlight; forced-color-adjust: none; background-color: Canvas; color: CanvasText; }
@@ -581,7 +609,8 @@ const tableStyles = css`
  * **Cards.** `responsive="cards"` shows every row as a card of label and value pairs when the element is
  * narrower than `--bk-table-cards-below` (default 1.5 × --bk-width-panel). The label of a value is the text of
  * its header cell. `th[data-card="title"]` marks the column that is the title of a card (default: the row headers,
- * `th` in the body), `th[data-card="hidden"]` leaves a column out. A text value stands at the end beside its label
+ * `th` in the body), `th[data-card="hidden"]` leaves a column out. `th[data-card="meta"]` puts a short value (a position, a change, the
+ * disclosure button of an expandable row) in the head of the card, next to the title, without its label. A text value stands at the end beside its label
  * while it fits. A longer text wraps under its label, starts at the start edge and takes the full width of the card. A
  * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
  * `th[data-card="block"]` puts the value of a column under its label in every card. The header row stays as a row of its
@@ -703,6 +732,8 @@ const tableStyles = css`
  * @cssprop --bk-table-card-block-gap - Space between a label and a value under it (default --bk-space-1).
  * @cssprop --bk-table-card-title-size - Font size of the title of a card (default --bk-type-body).
  * @cssprop --bk-table-card-title-weight - Font weight of the title of a card (default --bk-weight-semibold).
+ * @cssprop --bk-table-card-meta-gap - Gap between the parts of the head of a card with `th[data-card="meta"]` (default --bk-space-2).
+ * @cssprop --bk-table-card-meta-fg - Colour of a `th[data-card="meta"]` value in a card (default --bk-text-muted).
  * @cssprop --bk-busy-bg - Veil of a `busy` table (default --bk-layer-base-bg at 60 %).
  * @cssprop --bk-busy-fg - Spinner colour of the veil (default --bk-text-muted).
  * @fires navigate - A plain click on a row link (`detail.href`). Bubbles, composed, cancelable: `preventDefault()` stops the browser.
@@ -2639,7 +2670,7 @@ export class BkTable extends LitElement {
         const th = on && head ? head.cells[c.cellIndex] : null;
         const card = th?.dataset.card;
         const title = card === "title" || (!card && c.localName === "th" && row.parentElement?.localName === "tbody");
-        const label = th && !title ? this.text(th) : null;
+        const label = th && !title && card !== "meta" ? this.text(th) : null;
         if (label) { if (c.getAttribute("data-bk-label") !== label) c.setAttribute("data-bk-label", label); }
         else c.removeAttribute("data-bk-label");
         if (card) { if (c.getAttribute("data-bk-card") !== card) c.setAttribute("data-bk-card", card); }

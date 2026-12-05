@@ -936,6 +936,36 @@ describe("bk-table hidden card columns", () => {
   });
 });
 
+describe("bk-table card head", () => {
+  const markup = (w: string) => `<div style="width: ${w}"><bk-table responsive="cards"><table><thead><tr><th scope="col" data-card="meta">#</th><th scope="col">Name</th><th scope="col">Owner</th><th scope="col" data-card="meta">Change</th></tr></thead>
+      <tbody><tr data-expandable><td>1</td><th scope="row">Backoffice</th><td>Alex Rivera</td><td>+2</td></tr><tr data-detail><td colspan="4">Detail</td></tr></tbody></table></bk-table></div>`;
+
+  it('th[data-card="meta"] stands in one row with the title and the disclosure button, without a label', async () => {
+    const t = await mount(markup("300px"));
+    await frame();
+    await t.updateComplete;
+    expect(t.matches(":state(cards)")).toBe(true);
+    const row = t.querySelector<HTMLTableRowElement>("tbody tr")!;
+    const [pos, name, owner, change] = [...row.cells].map((c) => c.getBoundingClientRect());
+    const button = row.cells[0].querySelector("button.bk-table-disclosure")!.getBoundingClientRect();
+    // one head row: position (with the button), title, change; the owner follows under it
+    expect(Math.abs(pos.top - name.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(change.top - name.top)).toBeLessThanOrEqual(1);
+    expect(button.right).toBeLessThanOrEqual(name.left);
+    expect(change.left).toBeGreaterThanOrEqual(name.right - 0.5);
+    expect(owner.top).toBeGreaterThanOrEqual(name.bottom - 0.5);
+    expect(row.cells[0].hasAttribute("data-bk-label")).toBe(false);
+    expect(row.cells[3].hasAttribute("data-bk-label")).toBe(false);
+    expect(row.cells[2].getAttribute("data-bk-label")).toBe("Owner");
+    // a closed detail row stays hidden in card mode
+    expect(getComputedStyle(t.querySelector("tr[data-detail]")!).display).toBe("none");
+    t.parentElement!.style.width = "1200px";
+    await frame();
+    await t.updateComplete;
+    expect(getComputedStyle(row).display).toBe("table-row");
+  });
+});
+
 describe("bk-table card values", () => {
   const note = "The team moves the billing service to the new cluster in March. The old cluster stays online for two weeks, so that the team can roll back. After the move the team removes the old jobs and the old secrets.";
   const mountCards = async () => {

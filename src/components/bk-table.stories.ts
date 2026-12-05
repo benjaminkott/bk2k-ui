@@ -285,6 +285,24 @@ export const Cards: Story = {
 };
 
 /**
+ * `th[data-card="meta"]` puts a short value in the head of the card, next to the title. Here these are the position
+ * with the disclosure button, and the change. The other values follow under the head, with their labels.
+ */
+export const CardHead: Story = {
+  name: "Card head",
+  parameters: { width: "xs" },
+  render: () => html`<bk-table responsive="cards">
+    <table><caption>Endpoints by p95</caption>
+      <thead><tr><th scope="col" data-card="meta">#</th><th scope="col">Endpoint</th><th scope="col">Region</th>
+        <th scope="col" data-type="number">p95</th><th scope="col" data-type="number" data-card="meta">Change</th></tr></thead>
+      <tbody>${endpoints.slice(0, 3).map(([path, region, p95], i) => html`<tr data-expandable ?data-expanded=${i === 0}>
+        <td data-type="number">${i + 1}</td><th scope="row"><code>${path}</code></th><td>${region}</td><td data-type="number">${p95} ms</td><td data-type="number">${i % 2 ? "−" : "+"}${i + 2}</td>
+      </tr><tr data-detail><td colspan="5">Last deploy to ${region} finished without errors.</td></tr>`)}</tbody>
+    </table>
+  </bk-table>`,
+};
+
+/**
  * `navigation="cell"` makes the table a grid with one Tab stop: the arrow keys move between the cells. Enter or F2 on a
  * `td[data-editable]` opens a field, Enter saves (the `edit` event), Esc cancels.
  */
