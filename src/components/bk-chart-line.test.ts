@@ -443,7 +443,7 @@ describe("bk-chart-line gaps", () => {
     expect(el.shadowRoot!.querySelectorAll("circle.dot").length).toBe(2);
   });
 
-  it("connect bridges each gap with a dashed straight segment between real points, and not before the first or after the last", async () => {
+  it("connect bridges each gap with a straight segment between real points, and not before the first or after the last", async () => {
     const el = await chart(`gaps="connect"`, sparse, [{ key: "v", label: "Value" }]);
     const solid = el.shadowRoot!.querySelector("path.line:not(.gap)")!;
     const gap = el.shadowRoot!.querySelector("path.line.gap")!;
@@ -458,12 +458,17 @@ describe("bk-chart-line gaps", () => {
     expect(bridges[1][1][0]).toBeGreaterThan(bridges[1][0][0]);
     expect(first).toBeGreaterThan(xs[0]);
     expect(bridges[1][1][0]).toBeLessThan(xs[8]);
-    // Same colour and width as the line, but dashed
+    // Same colour and width as the line
     const cs = getComputedStyle(gap), ls = getComputedStyle(solid);
     expect(cs.stroke).toBe(ls.stroke);
     expect(cs.strokeWidth).toBe(ls.strokeWidth);
-    expect(cs.strokeDasharray).not.toBe("none");
+    // Solid by default; the token gives the bridge a dash pattern
+    expect(cs.strokeDasharray).toBe("none");
     expect(ls.strokeDasharray).toBe("none");
+    el.style.setProperty("--bk-chart-line-gap-dash", "2 6");
+    expect(getComputedStyle(gap).strokeDasharray).not.toBe("none");
+    expect(getComputedStyle(solid).strokeDasharray).toBe("none");
+    el.style.removeProperty("--bk-chart-line-gap-dash");
     // Dots only on real points: the lone points at 5 and 7, never at a missing value
     const dots = [...el.shadowRoot!.querySelectorAll("circle.dot")].map((c) => Number(c.getAttribute("cx")));
     expect(dots.length).toBe(2);

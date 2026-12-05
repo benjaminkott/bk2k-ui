@@ -19,6 +19,14 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   last tag, and a pasted list adds one tag for each part. The value is a list (`values`, one form entry for each value).
   The field shows its own removable chips. For a diff, put `bk-chip` elements in its slot: the field fires the cancelable
   events `add` and `remove` (detail `{ value, chip }`), and the app marks the chips (`tone="success"`, `removed`).
+- `bk-input-file`: the slot `preview` shows content of the app in the zone, for example a picture, a viewer or a crop tool. The
+  element then shows no file list and no tiles. Drop, browse, `actions` and `paste="page"` stay. The app reads `files`
+  in `change`. `--bk-input-file-preview-gap` sets the space between the preview and the row of buttons.
+- `bk-chart-line`: `gaps="connect"`, or `gaps` in a series, draws a straight line from one real value to the next over missing
+  values. The tooltip says "no value" at a missing value. `--bk-chart-line-gap-dash` gives the bridge a dash pattern.
+- The library writes a console warning when an element of the library is in the page and no code defines it:
+  `<bk-x> is in the page, but no code defines it. Add: import "@bk2k/ui/bk-x.js";`. It checks once when the browser is
+  idle, and again after a later import.
 - `bk-button`: `--bk-button-lift-hover` (default 0) moves the button up on hover. `--bk-button-shadow` and
   `--bk-button-shadow-hover` set its shadow (default: the shadow of the variant).
 - `bk-button` has the custom state `:state(expanded)` while its popup is open, and the parts `icon-start` and `icon-end`. Turn a
@@ -39,6 +47,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-input-tags` and `bk-combobox multiple`: the chips have the same gap above, below and at the start of the box, the
+  height of a button in a field and a concentric corner. One row of chips keeps the height of the field.
+- `bk-image-compare variant="toggle"` loads `bk-segmented-item` itself.
 - `bk-checkbox` and `bk-switch`: the native input is the pointer target. A test click on the element with the role
   (`getByRole("checkbox").click()`) no longer waits for a timeout.
 - `bk-image-viewer` keeps the last image visible while the next one loads. Paging through large images no longer flashes a

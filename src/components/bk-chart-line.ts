@@ -95,9 +95,9 @@ function toTime(v: unknown): number {
  * Whole numbers get whole ticks, and the axis starts at the best value (or at `min`, for example `min="1"`).
  * The summary and the tooltip show a smaller value as better ("2 better").
  *
- * A missing value (null, or no field in the row) breaks the line. `gaps="connect"` bridges the gap: a straight dashed
- * segment goes from the last real point to the next real point of the series. The dash shows that the data has no value
- * there. The chart adds no values: the tooltip says "no value", and the table and the summary list only real values.
+ * A missing value (null, or no field in the row) breaks the line. `gaps="connect"` bridges the gap: a straight
+ * segment goes from the last real point to the next real point of the series. `--bk-chart-line-gap-dash` gives the segment
+ * a dash pattern that shows where the data has no value. The chart adds no values: the tooltip says "no value", and the table and the summary list only real values.
  * The chart does not bridge before the first or after the last real point. `gaps` in a series sets the mode of that series.
  * Use it for series that the app measures at different times (one row per time, each series with a value in some rows).
  *
@@ -132,7 +132,7 @@ function toTime(v: unknown): number {
  * @cssprop --bk-chart-marker-size - Hover marker diameter (default 8px).
  * @cssprop --bk-chart-ring - Surface ring around markers (default 2px).
  * @cssprop --bk-chart-surface - Colour of the marker ring: the surface that the chart is on (default --bk-ground, the background of its card or panel).
- * @cssprop --bk-chart-line-gap-dash - Dash pattern of a bridged gap (`gaps="connect"`). The default is a dash of the line width and a gap of three line widths: with the round caps, a dotted line. Set `none` for a solid bridge.
+ * @cssprop --bk-chart-line-gap-dash - Dash pattern of a bridged gap (`gaps="connect"`). The default is none: the bridge is solid. Set a pattern to show where no value was measured, for example `var(--bk-chart-line-width) calc(var(--bk-chart-line-width) * 3)` (with the round caps, a dotted line).
  * @cssprop --bk-chart-area-opacity - Area wash opacity (default 0.1).
  * @cssprop --bk-chart-band-opacity - Opacity of a shaded `bk-chart-mark` band and of the selection (default 0.12).
  * @cssprop --bk-chart-compare-opacity - Opacity of the dashed comparison line (default 0.6).
@@ -257,7 +257,7 @@ export class BkChartLine extends LitElement {
   declare toggleable: boolean;
   /** With `toggleable`: stores the visible series in the app state (entry `chart-series:<persist-key>`, see `<bk-app-state>`). */
   declare persistKey: string | undefined;
-  /** `break` (default): a missing value breaks the line. `connect`: a straight dashed segment bridges the gap between two real points. `gaps` in a series overrides it. Lines only: a stacked layer counts a missing value as 0. */
+  /** `break` (default): a missing value breaks the line. `connect`: a straight segment bridges the gap between two real points. `gaps` in a series overrides it. Lines only: a stacked layer counts a missing value as 0. */
   declare gaps: "break" | "connect";
 
   private i18n = new LocalizeController(this);
@@ -369,7 +369,7 @@ export class BkChartLine extends LitElement {
     .area { fill: var(--_bk-chart-c); opacity: var(--bk-chart-area-opacity); stroke: none; }
     .dot { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-ring); }
     .crosshair { stroke: var(--bk-chart-axis); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
-    .gap { stroke-dasharray: var(--bk-chart-line-gap-dash, var(--bk-chart-line-width) calc(var(--bk-chart-line-width) * 3)); }
+    .gap { stroke-dasharray: var(--bk-chart-line-gap-dash, none); }
     .compare { stroke-dasharray: 6 4; opacity: var(--bk-chart-compare-opacity); }
     .layer { fill: var(--_bk-chart-c); stroke: var(--bk-chart-surface, var(--bk-ground, var(--bk-layer-raised-bg))); stroke-width: var(--bk-chart-surface-gap); stroke-linejoin: round; }
     .selection { fill: var(--bk-accent-solid); fill-opacity: var(--bk-chart-band-opacity); stroke: var(--bk-accent-solid); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }

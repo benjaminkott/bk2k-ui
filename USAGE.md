@@ -1081,7 +1081,7 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
 - `gaps="connect"` on `bk-chart-line` bridges a missing value: a straight dashed segment goes from one real point to
   the next real point of the series. The default `break` breaks the line. `gaps` in a series sets the mode of that
   series. Use it for series that the app measures at different times. The tooltip says "no value" between the points,
-  and the table and the summary list only real values. `--bk-chart-line-gap-dash` sets the dash (`none` for a solid bridge).
+  and the table and the summary list only real values. The bridge is solid; `--bk-chart-line-gap-dash` gives it a dash pattern.
 - `variant="minimal"` on `bk-chart-bar` shows the baseline and the categories only, with no grid or value axis.
   This is the quiet form for small charts in the own layout of an app (use it with `labels`).
 - Clickable categories on `bk-chart-bar` (a week strip): `href="?day={x}"` makes each category a real link
