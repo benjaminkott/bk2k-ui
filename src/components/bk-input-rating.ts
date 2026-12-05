@@ -12,7 +12,7 @@ import "../icons/set/star.js";
 // end of icons
 
 /**
- * A rating: picks a number of stars, or shows one (`readonly`).
+ * A rating field: the user picks a number of stars, or the field shows one (`readonly`).
  *
  * ```html
  * <bk-input-rating name="stars" label="Your rating" max="5" step="0.5"></bk-input-rating>
@@ -46,13 +46,13 @@ import "../icons/set/star.js";
  * @cssprop --bk-input-rating-fill - Colour of the filled part (default --bk-warning-solid).
  * @cssprop --bk-input-rating-hover - Colour of the preview under the pointer (default --bk-input-rating-fill).
  * @cssprop --bk-input-rating-readonly-fill - Colour of the filled part with `readonly` (default --bk-input-rating-fill).
- * @fires {Event} input - The user changed the value.
- * @fires {Event} change - The user changed the value.
+ * @fires {Event} input - The user changes the value.
+ * @fires {Event} change - The user changes the value.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-rating
- * @keyboard Tab - Enter the stars at the chosen value, and leave them.
+ * @keyboard Tab - Move focus into the stars (to the chosen value) and out of them.
  * @keyboard ←, →, ↑, ↓ - Lower or raise the rating by one step. ← and → follow the writing direction.
  * @keyboard Home, End - Set the lowest or the highest rating.
  * @keyboard Backspace, Delete - Clear the rating (not when the field is `required`).
@@ -91,7 +91,7 @@ export class BkInputRating extends FormControl {
   /** The value under the pointer, while it hovers (0 = none). */
   private declare preview: number;
 
-  /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+  /** Initial value, restored on form reset. The default is the `value` attribute. */
   defaultValue: number | undefined;
 
   private readonly i18n = new LocalizeController(this);

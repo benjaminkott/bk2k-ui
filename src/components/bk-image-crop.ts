@@ -15,31 +15,31 @@ import { resizeObserver } from "../internal/server.js";
 export interface ImageCropRect { x: number; y: number; width: number; height: number }
 
 const MAX_ZOOM = 4;
-/** A pointer that moves less than this many pixels between press and release clicks. */
+/** A pointer that moves less than this many pixels between press and release makes a click. */
 const CLICK_SLOP = 4;
 
 /**
- * Chooses the part of a picture that shows: an avatar, a cover, a thumbnail. The picture lies under a fixed frame of the
- * wanted `ratio`; the user moves the picture and zooms it until the frame holds the part they want.
+ * It chooses the part of a picture that shows: an avatar, a cover, a thumbnail. The picture is under a fixed frame with the
+ * wanted `ratio`. The user moves and zooms the picture until the frame contains the part that they want.
  *
  * ```html
  * <bk-image-crop name="avatar" src="photo.jpg" ratio="1" shape="circle" label="Profile photo"></bk-image-crop>
  * ```
  *
- * **Free.** `variant="free"` leaves the picture whole and still: a frame with eight grips lies over it. Drag in the frame to
- * move it, drag a grip to change its size, or drag outside it to draw a new frame. A click moves the centre of the frame to that point. With `ratio` the frame keeps that shape;
- * without `ratio` it takes any shape. The arrow keys move the frame, Shift and the arrow keys change its width or height,
+ * **Free.** `variant="free"` leaves the picture whole and still: a frame with eight grips is over it. Drag in the frame to
+ * move it, drag a grip to change its size, or drag outside it to draw a new frame. A click moves the centre of the frame to that point. With `ratio` the frame keeps that shape.
+ * Without `ratio` the frame can have any shape. The arrow keys move the frame. Shift and the arrow keys change its width or height.
  * `+` and `-` and the zoom control zoom the picture behind the frame: the frame keeps its place and size, and the crop becomes
- * smaller around its centre. `0` selects the whole picture. When the frame leaves the part that shows, the view moves until the
- * frame shows again.
+ * smaller around its centre. `0` selects the whole picture. When the frame leaves the part in view, the view moves until the
+ * frame is in view again.
  *
  * **Without dragging.** Drag the picture, or use the keyboard: the arrow keys move it (Shift: larger steps), `+` and `-` zoom,
  * `0` resets. Every drag has a single-pointer alternative: a click in the picture moves the centre of the crop to that point,
  * and two zoom buttons and a zoom slider change its size. The frame
- * is a named group; the component announces changes politely after a short pause.
+ * is a named group; the component announces changes in a polite live region after a short pause.
  *
  * **The value.** The form value is the crop rectangle in source pixels, `x,y,width,height` (`"120,40,600,600"`): a server crops
- * the original with it. `toBlob()` crops in the browser and returns the image (for a preview or an upload); the source has to
+ * the original with it. `toBlob()` crops in the browser and returns the image (for a preview or an upload); the source must
  * be same-origin or allow CORS (`crossorigin`). `change` (also `input` while dragging) bubbles; `detail` is the rectangle.
  * `shape="circle"` only draws the mask; the output stays a rectangle (round it with `border-radius`).
  *
@@ -48,7 +48,7 @@ const CLICK_SLOP = 4;
  * i18n keys: `cropFrame`, `cropHelp`, `cropHelpFree`, `cropStatus`, `cropStatusFree`. The zoom
  * buttons and the slider are a `<bk-zoom>` with its own keys (`zoom`, `zoomIn`, `zoomOut`, `zoomLevel`, `zoomAtMax`, `zoomAtMin`).
  *
- * @csspart stage - The box with the picture and the frame (the focusable part).
+ * @csspart stage - The element that contains the picture and the frame (the focusable part).
  * @csspart image - The picture.
  * @csspart frame - The frame that marks the crop.
  * @csspart grip - One of the eight grips of the frame (`variant="free"`).
@@ -59,14 +59,14 @@ const CLICK_SLOP = 4;
  * @cssprop --bk-image-crop-inset - Space between the stage and the frame (default --bk-space-6).
  * @cssprop --bk-image-crop-handle-size - Smallest width of a zoom button (default --bk-target-min).
  * @cssprop --bk-image-crop-frame-border - Border of the frame (default --bk-focus-width solid --bk-on-media).
- * @cssprop --bk-image-crop-grip-size - Length of the L of a corner grip and of the bar of an edge grip (default 1.5 × --bk-icon-sm). The area that takes the pointer is --bk-target-min.
- * @cssprop --bk-image-crop-grip-width - Thickness of a grip (default 3 × --bk-border-width); its ends round with --bk-radius-scale.
+ * @cssprop --bk-image-crop-grip-size - Length of the L of a corner grip and of the bar of an edge grip (default 1.5 × --bk-icon-sm). The area that receives the pointer is --bk-target-min.
+ * @cssprop --bk-image-crop-grip-width - Thickness of a grip (default 3 × --bk-border-width); --bk-radius-scale rounds its ends.
  * @cssprop --bk-image-crop-grip-bg - Colour of the grips (default --bk-on-media).
  * @cssprop --bk-image-crop-grip-hover - Colour of a grip under the pointer (default --bk-accent-solid).
  * @cssprop --bk-image-crop-grip-pressed - Colour of a grip while the user drags it (default --bk-accent-solid).
- * @fires {CustomEvent<ImageCropRect>} input - While the picture is dragged. `detail` is the rectangle. Bubbles.
- * @fires {CustomEvent<ImageCropRect>} change - After the picture moved or zoomed by the user. `detail` is the rectangle. Bubbles.
- * @fires {Event} error - The picture could not be loaded. Does not bubble.
+ * @fires {CustomEvent<ImageCropRect>} input - While the user drags the picture. `detail` is the rectangle. Bubbles.
+ * @fires {CustomEvent<ImageCropRect>} change - After the user moves or zooms the picture. `detail` is the rectangle. Bubbles.
+ * @fires {Event} error - Cannot load the picture. Does not bubble.
  *
  * @tag bk-image-crop
  * @keyboard ←, →, ↑, ↓ - Move the image under the frame (with Shift: larger steps). With `variant="free"`: move the frame.
@@ -233,7 +233,7 @@ export class BkImageCrop extends FormControl {
     return this.required && !this.value ? { flags: { valueMissing: true }, message: "" } : { flags: {}, message: "" };
   }
 
-  /** Puts the crop on a rectangle (source pixels). Before the picture is there it waits for it. */
+  /** Puts the crop on a rectangle (source pixels). Before the picture loads, the crop waits for it. */
   setRect(rect: ImageCropRect) {
     if (!this.natural) { this.pending = rect; return; }
     if (this.free) { this.frame.setRect({ x: rect.x, y: rect.y, w: rect.width, h: rect.height }); return; }
@@ -252,7 +252,7 @@ export class BkImageCrop extends FormControl {
     this.cy = n ? n.h / 2 : 0;
   }
 
-  /** Crops in the browser: the part inside the frame as an image. `width` is the output width (default the crop's own, at most 2048). */
+  /** Crops in the browser: the part inside the frame as an image. `width` is the output width (default: the width of the crop, at most 2048). */
   async toBlob(options: { width?: number; type?: string; quality?: number } = {}): Promise<Blob | null> {
     const img = this.renderRoot.querySelector<HTMLImageElement>(".image");
     const f = this.rect;

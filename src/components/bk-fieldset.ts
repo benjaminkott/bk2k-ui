@@ -26,17 +26,17 @@ function isFormControl(el: Element) {
  * </bk-fieldset>
  * ```
  *
- * The fields stack with the flow rhythm (`--bk-space-flow`); put a `<bk-grid>` or `<bk-columns>`
+ * The fields stack with the flow rhythm (`--bk-space-flow`). Put a `<bk-grid>` or `<bk-columns>`
  * inside for fields side by side. The fieldset is content, not a container: it draws no surface.
  * For a boxed group, put it in a `<bk-card>`.
  *
- * The group (role="group") takes its name from the legend; `hint` and `error` describe it. Use
- * `error` for a message about the whole group (for example "Enter a date in the past"); messages of a
- * single field stay on the field. `required` only marks the legend (the fields carry their own
+ * The legend names the group (role="group"). `hint` and `error` describe it. Use
+ * `error` for a message about the whole group (for example "Enter a date in the past"). The messages of a
+ * single field stay on the field. `required` only marks the legend (each field has its own
  * `required`).
  *
  * `disabled` disables every form control inside, like a native disabled `<fieldset>`: native
- * controls and form-associated elements (`<bk-input-text>`, `<bk-checkbox>`, `<bk-button>`, ...) get
+ * controls and form-associated elements (for example `<bk-input-text>`, `<bk-checkbox>` and `<bk-button>`) get
  * `disabled` and do not submit. Controls added while the fieldset is disabled are disabled too.
  * Enabling the fieldset again enables only the controls it disabled.
  *
@@ -44,12 +44,12 @@ function isFormControl(el: Element) {
  *
  * @slot - The fields.
  * @slot legend - Rich legend content instead of `legend`.
- * @slot hint - Rich hint content instead of `hint`, for example with inline `<code>`. The group takes it as its description.
+ * @slot hint - Rich hint content instead of `hint`, for example with inline `<code>`. The group uses it as its description.
  * @csspart base - The `<fieldset>`.
  * @csspart legend - The legend.
  * @csspart hint - The hint text.
  * @csspart error - The group's error message.
- * @csspart body - The box that stacks the fields.
+ * @csspart body - The element that stacks the fields.
  * @cssprop --bk-fieldset-gap - Space between the fields (default --bk-space-flow).
  * @cssprop --bk-fieldset-head-gap - Space between legend (with hint or error) and the fields (default --bk-space-3).
  * @cssprop --bk-fieldset-legend-font-size - Legend size (default --bk-type-body).
@@ -58,7 +58,7 @@ function isFormControl(el: Element) {
  * @cssprop --bk-field-* - Shared hint, error and required marker tokens, see `<bk-input-text>`.
  *
  * @tag bk-fieldset
- * @a11y A `group` that takes its name from the legend; `hint` and `error` describe it. A disabled fieldset disables every field inside, as a native `<fieldset>` does.
+ * @a11y A `group` that the legend names; `hint` and `error` describe it. A disabled fieldset disables every field inside, as a native `<fieldset>` does.
  */
 export class BkFieldset extends LitElement {
   static properties = {
@@ -69,7 +69,7 @@ export class BkFieldset extends LitElement {
     disabled: { type: Boolean, reflect: true },
   };
 
-  /** Caption of the group; the `legend` slot takes rich content instead. */
+  /** Caption of the group; use the `legend` slot for rich content instead. */
   declare legend: string;
   /** Help text for the whole group, below the legend. */
   declare hint: string;
@@ -82,7 +82,7 @@ export class BkFieldset extends LitElement {
 
   private i18n = new LocalizeController(this);
   private slots = new SlotController(this);
-  /** Controls this fieldset disabled, enabled again when it is enabled. */
+  /** Controls that this fieldset disabled. It enables them again when it is enabled. */
   private claimed = new Set<Element>();
   private observer = mutationObserver(() => {
     // Controls that left the fieldset are no longer disabled by it; new ones are.
@@ -137,7 +137,7 @@ export class BkFieldset extends LitElement {
     }
   }
 
-  /** Undefined custom elements already waited for. */
+  /** Undefined custom elements that the fieldset already waited for. */
   private waiting = new Set<string>();
 
   private disableControls() {

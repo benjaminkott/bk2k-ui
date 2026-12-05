@@ -59,11 +59,11 @@ export interface ImageEdits extends ImageAdjustments {
   ratio: string;
   /** The crop in pixels of the turned and straightened picture at full size; `null` for the whole picture. */
   crop: ImageCropRect | null;
-  /** The point that every crop keeps, in fractions of the turned and straightened picture; `null` for its centre. */
+  /** The point that every crop contains, in fractions of the turned and straightened picture; `null` for its centre. */
   focus: ImageFocus | null;
   /**
    * The crops of the viewports of the attribute `viewports`, by name, in pixels of the turned and straightened picture.
-   * A viewport without a crop (missing or `null`) takes the largest crop of its ratio around the focus.
+   * A viewport without a crop (missing or `null`) uses the largest crop of its ratio around the focus.
    */
   viewports: Record<string, ImageCropRect | null>;
 }
@@ -99,7 +99,7 @@ const percentFormat: Intl.NumberFormatOptions = { style: "unit", unit: "percent"
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** The ratio of a format (width / height): `original` takes the shape of the picture; `undefined` for any shape. */
+/** The ratio of a format (width / height): `original` uses the shape of the picture; `undefined` for any shape. */
 function ratioOf(r: string, picture?: { w: number; h: number }) {
   if (r === "original") return picture ? picture.w / picture.h : undefined;
   const [a, b] = r.split("/").map(Number);
@@ -171,35 +171,35 @@ function edited(e: ImageEdits, tool: Tool) {
  * - **The picture** fills the surface. It keeps its place when the user changes the tool. A bar under it shows the size
  *   of the crop and the controls of the view: the zoom while the user crops, the comparison in the filters and the
  *   adjustments.
- * - **The panel** holds the controls of the tool: beside the picture on a wide surface, under it on a narrow one. On a wide
- *   surface it names the tool and resets it.
- * - **Crop**: a frame with L-shaped grips lies over the picture, as in `<bk-image-crop variant="free">`. Drag in the frame
- *   to move it, a grip to change its size, outside it to draw a new frame; a click moves the centre of the frame there.
- *   While the frame moves, thirds help to place it; the bar under the picture shows its size. The panel holds the format (`formats`, with a
+ * - **The panel** contains the controls of the tool: beside the picture on a wide surface, under it on a narrow one. On a wide
+ *   surface it has the name of the tool and its reset.
+ * - **Crop**: a frame with L-shaped grips is over the picture, as in `<bk-image-crop variant="free">`. Drag in the frame
+ *   to move it. Drag a grip to change its size. Drag outside the frame to draw a new frame. A click moves the centre of the frame there.
+ *   While the frame moves, thirds help to place it, and the bar under the picture shows its size. The panel has the format (`formats`, with a
  *   button that swaps width and height), quarter turns and mirrors (a turn animates) and a slider that straightens the
- *   picture from its centre (it turns live under a fine grid, snaps to 0 and cuts the empty corners off; a double click
- *   sets 0). The wheel and a pinch zoom the picture behind the frame. A turn or a straightening starts the crops again.
+ *   picture from its centre. The slider turns the picture live under a fine grid, snaps to 0 and cuts the empty corners off; a double click
+ *   sets 0. The wheel and a pinch zoom the picture behind the frame. A turn or a straightening starts the crops again.
  * - **Viewports**: `viewports` names the crops of a responsive picture with their ratios (`sm:4/5 md:4/3 lg:16/9`). In
  *   the crop tool the user chooses the crop to edit: the picture or a viewport, each with a preview. A viewport that the
- *   user did not crop takes the largest crop of its ratio around the focus; a button lets a cropped viewport follow the focus again.
- * - **Focus**: the user puts a point on the part of the picture that every crop keeps: a drag, a click, the arrow keys or
- *   two sliders. The outlines of the viewports follow it live. `focusOf()` gives the point in a crop, for `object-position`.
+ *   user did not crop uses the largest crop of its ratio around the focus. A button lets a cropped viewport follow the focus again.
+ * - **Focus**: the user sets a point on the part of the picture that every crop contains: a drag, a click, the arrow keys or
+ *   two sliders. The outlines of the viewports follow it live. `focusOf()` returns the point in a crop, for `object-position`.
  * - **Filters**: previews of the crop with each filter, and a slider for the strength of the chosen one. A filter sets all
  *   adjustments.
  * - **Adjust**: brightness, contrast, highlights, shadows, saturation, warmth and vignette. Each slider fills from its
- *   centre; a double click sets it back to 0; a changed value shows bright. On a narrow surface a row of names chooses the
- *   one slider that shows; a dot marks a changed adjustment.
+ *   centre. A double click sets it back to 0. A changed value shows bright. On a narrow surface a row of names selects the
+ *   one slider that shows. A dot marks a changed adjustment.
  * - **Compare**: in the filters and the adjustments the bar under the picture shows the edited picture, or before and
  *   after with a divider or side by side (`<bk-image-compare>`). A press and hold on the picture or on the compare button
  *   shows it without the adjustments.
- * - **Undo and redo**: the buttons, Ctrl + Z and Ctrl + Shift + Z (Ctrl + Y). "Reset" goes back to the untouched picture;
- *   undo brings the edits back.
+ * - **Undo and redo**: the buttons, Ctrl + Z and Ctrl + Shift + Z (Ctrl + Y). "Reset" returns to the untouched picture.
+ *   Undo restores the edits.
  *
  * The picture stays in the browser. `toBlob()` applies all edits to the picture at its full size, with the same
- * computation as the preview; the source has to be same-origin or allow CORS (`crossorigin`). `edits` holds the edits as
- * an object, for a server that edits the original itself; set it to start from earlier edits. `cropOf()` gives the crop of
+ * computation as the preview; the source must be same-origin or allow CORS (`crossorigin`). `edits` is the edits as
+ * an object, for a server that edits the original itself; set it to start from earlier edits. `cropOf()` returns the crop of
  * the picture or of a viewport in pixels, also where it follows the focus. The editor is dark in both themes, as the image
- * viewer. It is content: it works inline and in a `<bk-dialog>`. Give it a height, or it takes `--bk-image-editor-height`.
+ * viewer. It is content: it works inline and in a `<bk-dialog>`. Give it a height, or it uses `--bk-image-editor-height`.
  *
  * i18n keys: `imageEditor`, `editorTool`, the names of the tools (`editorCrop`, `editorFilters`, `editorAdjust`,
  * `editorFocus`), the resets of the tools (`editorResetCrop`, `editorResetFilters`, `editorResetAdjust`, `editorResetFocus`), `editorFormat`, `editorFormatFree`, `editorFormatOriginal`, `editorFormatSquare`,
@@ -215,7 +215,7 @@ function edited(e: ImageEdits, tool: Tool) {
  * @csspart base - The surface of the editor.
  * @csspart header - The top bar.
  * @csspart tabs - The bar of the tools at the bottom of a narrow surface.
- * @csspart stage - The area of the picture; it takes the keys of the crop and of the focus.
+ * @csspart stage - The area of the picture; it receives the keys of the crop and of the focus.
  * @csspart image - The picture.
  * @csspart frame - The crop frame.
  * @csspart grip - One of the eight grips of the frame.
@@ -251,8 +251,8 @@ function edited(e: ImageEdits, tool: Tool) {
  *
  * @tag bk-image-editor
  * @keyboard ←, →, ↑, ↓ - In the picture: move the crop frame (crop) or the focus (focus).
- * @keyboard Shift + ←, Shift + →, Shift + ↑, Shift + ↓ - In the picture: make the frame narrower, wider, lower or higher (crop); move the focus further (focus).
- * @keyboard Escape - In the picture: take back the drag of the frame or of the focus.
+ * @keyboard Shift + ←, Shift + →, Shift + ↑, Shift + ↓ - In the picture: make the frame narrower, wider, lower or higher (crop); move the focus by a larger step (focus).
+ * @keyboard Escape - In the picture: cancel the drag of the frame or of the focus.
  * @keyboard Plus, Minus - In the picture (crop): zoom the picture behind the frame.
  * @keyboard 0 - In the picture (crop): select the whole picture.
  * @keyboard Space - On the compare button: show the picture without the adjustments while the key is down.
@@ -296,13 +296,13 @@ export class BkImageEditor extends LitElement {
    * (`1`, `4/3`, `16/9`). The user can swap width and height of a ratio. Default `free original 1 4/3 16/9`.
    */
   declare formats: string;
-  /** The viewports of a responsive picture, each `name:ratio`, separated by spaces, for example `sm:4/5 md:4/3 lg:16/9`. Each one gets its own crop. */
+  /** The viewports of a responsive picture, each `name:ratio`, separated by spaces, for example `sm:4/5 md:4/3 lg:16/9`. Each viewport has its own crop. */
   declare viewports: string;
   /** The tools, separated by spaces, in their order: `crop`, `filters`, `adjust`, `focus`. Default all four. */
   declare tools: string;
   /** Accessible name of the editor (default: i18n `imageEditor`). */
   declare label: string | undefined;
-  /** The edits. Setting it applies them; the editor keeps the value up to date. */
+  /** The edits. Setting it applies the edits, and the editor keeps the value up to date. */
   declare edits: ImageEdits;
   /** The tool that shows: `crop` (default), `filters`, `adjust` or `focus`. The user changes it in the bar of the tools. */
   declare tool: Tool;
@@ -317,11 +317,11 @@ export class BkImageEditor extends LitElement {
   private declare compareMode: CompareMode;
   /** On a narrow surface one slider shows: the adjustment that the user chose in the row above it. */
   private declare active: AdjustKey;
-  /** The straightening slider moves: a fine grid lies over the picture. */
+  /** The straightening slider moves: a fine grid is over the picture. */
   private declare straightening: boolean;
   /** The turn that animates, in degrees (0 at rest). */
   private declare spin: number;
-  /** The picture glides to its place in a new tool. */
+  /** The picture moves smoothly to its place in a new tool. */
   private declare gliding: boolean;
   /** A preview of the crop for each filter. */
   private declare thumbs: string[];
@@ -329,7 +329,7 @@ export class BkImageEditor extends LitElement {
   private declare targetThumbs: Record<string, string>;
   private declare history: ImageEdits[];
   private declare at: number;
-  /** The picture loads, cannot load, or shows. */
+  /** The state of the picture: it loads, it cannot load, or it shows. */
   private declare status: "loading" | "error" | "ready";
   private loader = new LoadingController(this);
   /** The top bar has no room for the names of the tools and the name of "Reset": they show as icons. */
@@ -337,7 +337,7 @@ export class BkImageEditor extends LitElement {
   /** The width that the top bar needs with the names of the tools. */
   private roomForNames = 0;
   private headerSize = resizeObserver(() => this.fitHeader());
-  /** The actions of the app changed their size: the names get a new try. */
+  /** The actions of the app changed size: the editor tries again to show the names. */
   private actionsSize = resizeObserver(() => {
     this.compact = false;
     requestAnimationFrame(() => this.fitHeader());
@@ -670,8 +670,8 @@ export class BkImageEditor extends LitElement {
   }
 
   /**
-   * Shows the names of the tools in the top bar while they fit: a bar that overflows hides them and keeps the width
-   * that it needs; a bar that grows to that width shows them again. The width follows the language and the actions.
+   * Shows the names of the tools in the top bar while they fit. A bar that overflows hides them and remembers the width
+   * that it needs. A bar that grows to that width shows them again. The width follows the language and the actions.
    */
   private fitHeader() {
     const header = this.renderRoot.querySelector<HTMLElement>(".header");
@@ -853,7 +853,7 @@ export class BkImageEditor extends LitElement {
     if (this.viewportList.length && (this.tool === "crop" || this.tool === "focus")) this.makeTargetThumbs();
   }
 
-  /** Records new edits: they become the value, the history gets them, and the editor fires `change`. */
+  /** Records new edits: they become the value, the history stores them, and the editor fires `change`. */
   private commit(next: ImageEdits) {
     this.history = [...this.history.slice(0, this.at + 1), next];
     this.at = this.history.length - 1;
@@ -884,7 +884,7 @@ export class BkImageEditor extends LitElement {
     emitDetail<ImageEdits>(this, "change", { ...this.edits });
   }
 
-  /** Redoes the edit that `undo()` took back. */
+  /** Redoes the edit that `undo()` reverted. */
   redo() {
     if (this.at >= this.history.length - 1) return;
     this.at++;
@@ -892,12 +892,12 @@ export class BkImageEditor extends LitElement {
     emitDetail<ImageEdits>(this, "change", { ...this.edits });
   }
 
-  /** Goes back to the untouched picture. Undo brings the edits back. */
+  /** Goes back to the untouched picture. Undo restores the edits. */
   reset() {
     this.commit({ ...noImageEdits });
   }
 
-  /** Takes back the edits of one tool. */
+  /** Reverts the edits of one tool. */
   private resetTool(tool: Tool) {
     const e = this.edits;
     if (tool === "crop") {
@@ -908,7 +908,7 @@ export class BkImageEditor extends LitElement {
   }
 
   /**
-   * Applies all edits to the picture at its full size and returns the result. `viewport` takes the crop of a viewport;
+   * Applies all edits to the picture at its full size and returns the result. `viewport` uses the crop of a viewport;
    * `width` scales the output (default the width of the crop); `type` and `quality` as for `canvas.toBlob()` (PNG by default).
    */
   async toBlob(options: { viewport?: string; width?: number; type?: string; quality?: number } = {}): Promise<Blob | null> {
@@ -942,7 +942,7 @@ export class BkImageEditor extends LitElement {
     this.glide();
   }
 
-  /** The picture and the frame glide to their new place for a moment: after a new tool, format or crop to edit. */
+  /** The picture and the frame move smoothly to their new place for a moment: after a new tool, format or crop to edit. */
   private glide() {
     this.gliding = true;
     clearTimeout(this.glideTimer);
@@ -1268,7 +1268,7 @@ export class BkImageEditor extends LitElement {
   }
 
   /**
-   * The place of the comparison. With a divider it lies exactly on the crop, so it looks like the picture itself. Side by
+   * The place of the comparison. With a divider it is exactly on the crop, so it looks like the picture itself. Side by
    * side the two pictures share the stage, as large as it allows.
    */
   private compareStyle(): StyleInfo {

@@ -84,7 +84,7 @@ export function formatColor([r, g, b, a]: Rgba, format: ColorFormat = "hex"): st
   return `#${hex}`;
 }
 
-/** sRGB → HSV. Hue and saturation are undefined for greys (and saturation for black): `prev` keeps them. */
+/** sRGB → HSV. Hue and saturation are undefined for greys (and saturation for black): the function uses `prev` for them. */
 export function rgbToHsva([r, g, b, a]: Rgba, prev?: Hsva): Hsva {
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
   let h = prev?.h ?? 0;
@@ -107,7 +107,7 @@ export function hsvaToRgb({ h, s, v, a }: Hsva): Rgba {
 
 /**
  * Normalises a colour value: parses it and writes it again in `format`. Without `alpha` the
- * colour becomes opaque. Empty or invalid text gives "".
+ * colour becomes opaque. Empty or invalid text returns "".
  */
 export function normalizeColor(value: string, format: ColorFormat, alpha: boolean): string {
   const c = value ? parseCssColor(value) : null;
@@ -127,28 +127,28 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  *
  * - **Area**: a 2D slider (one `role="slider"` thumb with `aria-roledescription` "2D slider";
  *   `aria-valuetext` names both values). Saturation grows in the writing direction (to the left in
- *   right-to-left pages). ←/→ change the saturation (following the writing direction), ↑/↓ the brightness, by 1%;
- *   with Shift by 10%. PageUp/PageDown change the brightness by 10%, Home/End set the saturation
- *   to 0% or 100%. Press anywhere on the area to jump there, then drag; Escape during a drag
- *   restores the colour from before it.
+ *   right-to-left pages). ←/→ change the saturation by 1% and follow the writing direction. ↑/↓ change the brightness by 1%.
+ *   With Shift the step is 10%. PageUp/PageDown change the brightness by 10%, Home/End set the saturation
+ *   to 0% or 100%. Press anywhere on the area to move the thumb there, then drag. Escape during a drag
+ *   restores the colour from before the drag.
  * - **Hue and opacity**: `<bk-input-slider>` elements with the slider keyboard; the tracks show the hue
  *   circle and the opacity ramp.
  * - **Format**: `formats` lists the formats that the user can select (`formats="hex rgb"`). Without
- *   `formats` every format is free: `hex`, `rgb`, `hsl` and `oklch`. With one format, for example
+ *   `formats` the user can select every format: `hex`, `rgb`, `hsl` and `oklch`. With one format, for example
  *   `formats="hex"`, the panel shows no switch. The switch sets `format` and writes the value again.
  * - **Text**: type any CSS colour (hex, `rgb()`, `hsl()`, `oklch()`, a colour name) and press
  *   Enter or leave the field. Text that is not a colour stays in the field with an error message
- *   ("Enter a valid colour.") until the user corrects it or the colour changes. Empty text goes back
- *   to the current value.
+ *   ("Enter a valid colour.") until the user corrects it or the colour changes. Empty text restores
+ *   the current value.
  * - **Swatches**: `swatches` shows a radio group of colours (arrow keys move and pick).
  * - **Eyedropper**: a button that picks a colour from the screen, where the browser has the
  *   EyeDropper API.
  *
  * `value` is a CSS colour string in `format` (`hex`, `rgb`, `hsl` or `oklch`), "" for no colour. The panel
- * keeps the hue while the colour is grey, so dragging back to colour does not jump to red.
+ * remembers the hue while the colour is grey, so a drag back to colour does not change the hue to red.
  *
  * @csspart area - The saturation/brightness area.
- * @csspart area-thumb - The thumb of the area (`role="slider"`), takes focus.
+ * @csspart area-thumb - The thumb of the area (`role="slider"`). It receives focus.
  * @csspart hue - The hue `<bk-input-slider>`.
  * @csspart alpha - The opacity `<bk-input-slider>`.
  * @csspart preview - The preview of the colour, next to the sliders.
@@ -164,7 +164,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @cssprop --bk-color-panel-thumb-border - Border colour of the area thumb and the slider thumbs (default --bk-thumb).
  * @cssprop --bk-color-panel-thumb-ring - Hairline around the thumbs, so they show on light colours (default --bk-line-strong).
  * @cssprop --bk-color-panel-thumb-hover - Halo around every thumb of the panel on hover (default --bk-input-slider-thumb-hover, else --bk-accent-soft, as a slider).
- * @cssprop --bk-color-panel-thumb-pressed - Halo around every thumb of the panel while the user holds it (default --bk-input-slider-thumb-pressed, else as a slider). The thumb grows a little then, as a slider knob.
+ * @cssprop --bk-color-panel-thumb-pressed - Halo around every thumb of the panel while the user holds it (default --bk-input-slider-thumb-pressed, else as a slider). Then the thumb grows a little, like a slider knob.
  * @cssprop --bk-color-panel-preview-size - Size of the preview circle (default --bk-control-md).
  * @cssprop --bk-color-panel-track-height - Thickness of the hue and opacity tracks (default --bk-space-3).
  * @cssprop --bk-color-panel-checker - Colour of the checkerboard behind transparent colours (default --bk-line-mid).
@@ -173,7 +173,7 @@ const swatchColor = (s: ColorSwatch) => (typeof s === "string" ? s : s.color);
  * @cssprop --bk-color-panel-swatch-radius - Corner radius of the swatch buttons (default --bk-radius-sm).
  * @cssprop --bk-input-slider-* - The hue and opacity sliders read the `<bk-input-slider>` tokens for thumb and halo.
  * @fires {Event} input - While the colour changes (drag, keys, a typed value, a swatch, the eyedropper), and when the user selects a format.
- * @fires {Event} change - When a change is committed: on release of a drag, on each key press, on a typed value, a swatch, the eyedropper or a format.
+ * @fires {Event} change - When the user commits a change: when a drag ends, on each key press, on a typed value, a swatch, the eyedropper or a format.
  *
  * @tag bk-color-panel
  * @keyboard ←, → - On the area: change the saturation by 1% (with Shift: 10%); the arrows follow the writing direction.
@@ -204,7 +204,7 @@ export class BkColorPanel extends LitElement {
   declare format: ColorFormat;
   /** The formats that the user can select, separated by spaces (`"hex rgb"`). Empty: every format. One format: no switch. */
   declare formats: string;
-  /** Shows the opacity slider; the value then keeps an alpha channel. */
+  /** Shows the opacity slider; the value then has an alpha channel. */
   declare alpha: boolean;
   /** Colours to pick from: CSS colours, or `{ color, label }` with a name for the button. */
   declare swatches: ColorSwatch[];
@@ -219,7 +219,7 @@ export class BkColorPanel extends LitElement {
 
   private i18n = new LocalizeController(this);
   private readonly internals: ElementInternals;
-  /** The value this panel wrote last: a value set from outside differs and is parsed again. */
+  /** The value that this panel wrote last. A value that the app sets differs from it, and the panel parses that value again. */
   private written: string | undefined;
   /** The value before the current slider gesture. */
   private sliderStart: string | undefined;
@@ -443,7 +443,7 @@ export class BkColorPanel extends LitElement {
 
   /* ---------- sliders, field, swatches, eyedropper ---------- */
 
-  /** Keeps the events of the inner controls inside: the panel fires its own. */
+  /** Stops the events of the inner controls: the panel fires its own. */
   private onSlider(e: Event, key: "h" | "a") {
     e.stopPropagation();
     if (this.disabled) return;

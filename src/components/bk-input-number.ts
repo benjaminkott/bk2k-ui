@@ -15,33 +15,33 @@ import "../icons/set/remove.js";
  * A number field: a text field for a number with − and + buttons inside the box.
  *
  * Follows the WAI-ARIA spinbutton pattern: the field is `role="spinbutton"` with `aria-valuenow`/`min`/`max`/
- * `valuetext`; the buttons are for the pointer and stay out of the tab order.
+ * `valuetext`; the buttons are for the pointer and are not in the tab order.
  *
  * - **Keyboard**: ArrowUp/ArrowDown change the value by `step`, PageUp/PageDown by 10 steps,
  *   Home/End go to `min`/`max` (when set).
- * - **Typing**: the field takes the number in the locale's format ("1.234,5" in German). On commit
+ * - **Typing**: the field accepts the number in the locale's format ("1.234,5" in German). On commit
  *   (blur or Enter) the field clamps the value to `min`/`max`, snaps it to `step` and prints it with
- *   `Intl.NumberFormat`; text that is no number goes back to the last value.
- * - **Value**: a string like the native number input (`""` when empty; `valueAsNumber` gives the
- *   number, NaN when empty). The form gets the plain number ("1234.5"), not the formatted text.
+ *   `Intl.NumberFormat`; for text that is not a number, the field restores the last value.
+ * - **Value**: a string like the native number input (`""` when empty; `valueAsNumber` returns the
+ *   number, NaN when empty). The form receives the plain number ("1234.5"), not the formatted text.
  *
  * Form-associated: `name`, `required`, reset, a disabled `<fieldset>` and `<label for>` work as on
  * a native input. Fires `input` when an edit or a step changes the value, `change` when a value is committed.
  *
  * Units and currency: `prefix` and `suffix` show short fixed text next to the number (`€`,
- * `mm`, `kg`). The text is not part of the value; screen readers get it in the field
+ * `mm`, `kg`). The text is not part of the value; screen readers read it in the field
  * description. With a suffix the number aligns to the end, next to its unit; with only a prefix
  * it aligns to the start. `clearable` shows a clear button while the field has a value (not in
  * the tab order; Backspace and Delete empty the field from the keyboard). These are the shared
  * text field extras of `bk-input-text`.
  *
  * `scrub` lets the user change the value by dragging the label sideways, like in a design tool: every
- * few pixels to the right is one `step` up, to the left one step down (the pointer locks while it drags).
- * `input` fires on every step, `change` when the drag ends. The arrow keys and the buttons stay the way
- * to do it without a drag. A click on the label still focuses the field. Needs a `label`.
+ * few pixels to the right raise the value by one `step`, and to the left lower it by one step (the pointer locks while the user drags).
+ * `input` fires on every step, `change` when the drag ends. The arrow keys and the buttons are the way
+ * to change the value without a drag. A click on the label still focuses the field. It needs a `label`.
  *
  * `aria-label` and `aria-description` on the host go to the inner field (id references such as
- * `aria-describedby` cannot cross the shadow root). They are read when the field renders.
+ * `aria-describedby` cannot cross the shadow root). The field reads them when it renders.
  *
  * @slot start - Content in the box before the number, for example a `<bk-icon>`.
  * @slot end - Content in the box after the number, for example a `<bk-button variant="ghost">`. For a unit use `suffix`.
@@ -67,11 +67,11 @@ import "../icons/set/remove.js";
  * @cssprop --bk-field-* - Shared field tokens (see `bk-input-text`): bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, height-{sm|md|lg}, placeholder, disabled-bg, label-*, hint-color, error-color, affix-color, button-* (the clear button).
  * @cssprop --bk-field-label-width - Width of the label column with `label-position="start"` (default --bk-measure-min). A long label wraps.
  * @cssprop --bk-field-label-gap - Gap between the label column and the control with `label-position="start"` (default --bk-space-3).
- * @fires {Event} input - When an edit or a step changes the value, and when the field is cleared. Typed text that gives the same value (above `max` while the value is `max`) fires none.
+ * @fires {Event} input - When an edit or a step changes the value, and when the field is cleared. Typed text that results in the same value (above `max` while the value is `max`) fires no event.
  * @fires {Event} change - When a value is committed: blur or Enter after typing, every step, clearing.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-number
  * @keyboard ↑, ↓ - Increase or decrease by `step`.
  * @keyboard PageUp, PageDown - Increase or decrease by 10 steps.
@@ -125,7 +125,7 @@ export class BkInputNumber extends TextField {
   /** The text in the field; differs from the formatted value while the user types. */
   private declare text: string;
 
-  /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+  /** Initial value, restored on form reset. The default is the `value` attribute. */
   defaultValue = "";
 
   private editing = false;

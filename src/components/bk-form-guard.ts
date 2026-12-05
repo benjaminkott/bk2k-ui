@@ -49,13 +49,13 @@ export interface FormGuardHandle {
 }
 
 /**
- * Warns before the changes of a form are lost. Without an element: `const guard = guardUnsaved(form)`;
- * `<bk-form-guard>` is the same thing as an element. While the form is dirty the guard
+ * Warns before the app loses the changes of a form. Without an element: `const guard = guardUnsaved(form)`.
+ * `<bk-form-guard>` does the same as an element. While the form is dirty, the guard
  *
  * - sets `beforeunload` (tab close, reload, a link to another site),
  * - asks with `confirmDialog()` before an in-app navigation (the Navigation API `navigate` event, where it exists),
  * - asks before a `bk-dialog` or `bk-drawer` around the form closes by Esc, the backdrop or the close button (the
- *   cancelable `cancel` event). A discard resets the form then.
+ *   cancelable `cancel` event). A discard then resets the form.
  *
  * Submit and reset clear the dirty state; the next change sets it again.
  */

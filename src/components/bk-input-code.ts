@@ -16,8 +16,8 @@ import { base, controlBox, fieldStyles, fieldWidth } from "../internal/styles.js
  *
  * Typing a character moves to the next box. Backspace clears the box, or moves back and clears the
  * previous one when the box is empty. The arrow keys, Home and End move between the boxes. Pasting a
- * code (or an autofill of the browser) spreads it over the boxes. `inputmode` defaults to
- * `numeric`: the field takes digits only and the phone shows the number pad; `text` or
+ * code (or an autofill of the browser) distributes it over the boxes. The default `inputmode` is
+ * `numeric`: the field accepts digits only, and the phone shows the number pad. `text` or
  * `latin` accept letters and digits as well. Every box has `autocomplete="one-time-code"`, so
  * phones offer the code from a text message.
  *
@@ -40,10 +40,10 @@ import { base, controlBox, fieldStyles, fieldWidth } from "../internal/styles.js
  * @cssprop --bk-input-code-font-weight - Text weight in the boxes (default --bk-weight-medium).
  * @cssprop --bk-field-* - Shared field tokens: bg, fg, border, border-hover, border-focus, focus-ring, radius, border-width, height-{sm|md|lg}, label-*, hint-color, error-color.
  * @fires {Event} input - On every edit.
- * @fires {Event} change - The code is complete, and a complete code changed.
+ * @fires {Event} change - The code becomes complete, or a complete code changes.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-code
  * @keyboard Any character - Fill the box and move to the next box.
  * @keyboard Backspace - Clear the box. In an empty box: clear the box before it and move there.
@@ -82,7 +82,7 @@ export class BkInputCode extends FormControl {
   /** Focuses the first box when the field connects. */
   declare autofocus: boolean;
 
-  /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+  /** Initial value, restored on form reset. The default is the `value` attribute. */
   defaultValue: string | undefined;
 
   private readonly i18n = new LocalizeController(this);

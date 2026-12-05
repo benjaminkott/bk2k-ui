@@ -9,7 +9,7 @@ import { define } from "../internal/define.js";
  * ```
  *
  * The element is data: it shows nothing itself. The week reads `start`, `end`, `tone` and the text, and draws the block.
- * `start` and `end` are local times, `yyyy-mm-ddThh:mm`. An event that runs past midnight shows in each day it touches.
+ * `start` and `end` are local times, `yyyy-mm-ddThh:mm`. An event that runs past midnight shows in each day that it covers.
  *
  * @slot - The title (text).
  * @tag bk-calendar-event

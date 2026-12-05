@@ -55,7 +55,7 @@ export function addDays(iso: string, n: number) {
   return fromUtc(date);
 }
 
-/** Adds months, keeping the day where possible (Jan 31 + 1 month = Feb 28/29). */
+/** Adds months and keeps the day where possible (Jan 31 + 1 month = Feb 28/29). */
 export function addMonths(iso: string, n: number) {
   const { y, m, d } = dateParts(iso);
   const total = y * 12 + (m - 1) + n;
@@ -66,7 +66,7 @@ export function addMonths(iso: string, n: number) {
 
 const weekday = (iso: string) => utc(iso).getUTCDay();
 
-/** The ISO 8601 week number (1–53) of a day: the week that holds its Thursday (weeks start on Monday). */
+/** The ISO 8601 week number (1–53) of a day: the week that contains its Thursday (weeks start on Monday). */
 export function isoWeek(iso: string) {
   const d = utc(iso);
   const thursday = new Date(d.getTime() + (4 - (d.getUTCDay() || 7)) * 86400000);
@@ -141,7 +141,7 @@ export function dateLocaleData(tag: string): DateLocaleData {
   return data;
 }
 
-/** What `dayInfo` returns for a day: a tone (the colour of the mark) and a label (read with the day, listed in the legend). */
+/** What `dayInfo` returns for a day: a tone (the colour of the mark) and a label (the screen reader reads it with the day, and the legend lists it). */
 export interface CalendarDayInfo {
   tone: "neutral" | "accent" | "info" | "success" | "warning" | "danger" | "attention";
   label: string;
@@ -154,18 +154,18 @@ export interface CalendarSelectDetail {
   values?: string[];
   /** Range mode: the start of the range after this pick. */
   start?: string;
-  /** Range mode: the end of the range after this pick ("" while the calendar waits for the end). */
+  /** Range mode: the end of the range after this pick ("" while the end is open). */
   end?: string;
 }
 
-/** Elements in the presets slot that take part in Tab order. */
+/** Elements in the presets slot that are in the Tab order. */
 const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1']), bk-button";
 
 /**
  * An inline month calendar to pick a date or a range.
  *
- * It has month and year grids (WAI-ARIA APG grid keyboard model). Content, not a container: no
- * surface of its own, so it sits in a `<bk-surface>`, a card or a side panel; `<bk-input-date>` and
+ * It has month and year grids (WAI-ARIA APG grid keyboard model). It is content, not a container: it
+ * has no surface of its own. Put it in a `<bk-surface>`, a card or a side panel. `<bk-input-date>` and
  * `<bk-input-date-range>` show it in their popup.
  *
  * ```html
@@ -175,41 +175,41 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  *
  * - **Keyboard** in the grid: ←/→ ±1 day, ↑/↓ ±1 week, Home/End start/end of the week,
  *   PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick. One cell is the
- *   Tab stop (roving tabindex). The heading button switches to a month grid and a 12-year grid
- *   (the same keys move there; Enter goes back down a level).
- * - **Dates** are ISO `yyyy-mm-dd`: `value`, `min`, `max` (days outside are disabled and the
- *   keyboard stays inside). `isDateDisabled` disables single days (weekends, holidays); the
- *   keyboard still reaches them, but they cannot be picked. Month and weekday names come from
- *   `Intl` in `locale` (default: the nearest `lang`), the week starts by locale unless
+ *   Tab stop (roving tabindex). The heading button switches to a month grid and a 12-year grid.
+ *   The same keys move there. Enter goes back down one level.
+ * - **Dates** are ISO `yyyy-mm-dd`: `value`, `min`, `max` (the calendar disables days outside
+ *   the range, and the keyboard stays inside). `isDateDisabled` disables single days (weekends, holidays).
+ *   The keyboard can still focus them, but the user cannot pick them. Month and weekday names come from
+ *   `Intl` in `locale` (default: the nearest `lang`). The week start follows the locale unless
  *   `first-day` is set. The calendar marks today.
- * - **Picking** a day fires a cancelable `select` (`detail.value`, also when it is the selected day
- *   again); unless cancelled, `value` becomes that day and `change` fires if it changed.
+ * - **Picking** a day fires a cancelable `select` event (`detail.value`, also when the day is already
+ *   selected). Unless the app cancels it, `value` becomes that day, and `change` fires if `value` changed.
  * - **Range** (`range`): the first pick sets `startValue`, the second `endValue` (a day before the
- *   start swaps them); the next pick starts a new range. While the end is open, the days between
+ *   start swaps the two); the next pick starts a new range. While the end is open, the days between
  *   the start and the hovered or focused day show a preview. All days of the range have
  *   `aria-selected="true"`. The start and the end say so in their names, and a live region
- *   announces each step. `select` carries `detail.start`/`detail.end`; `change` fires when a range
+ *   announces each step. `select` has `detail.start`/`detail.end`; `change` fires when a range
  *   is complete. `value` is not used in range mode.
  * - **Multiple days** (`selection="multiple"`): a pick toggles the day in `values` (an array of ISO dates; in
- *   HTML a comma separated list). All picked days have `aria-selected="true"` and the grid is
- *   `aria-multiselectable`. `select` carries `detail.values` (the days after the pick); `change` fires
- *   when the set changed. `range` wins over `selection`; `value` is not used.
+ *   HTML a comma-separated list). All picked days have `aria-selected="true"` and the grid is
+ *   `aria-multiselectable`. `select` has `detail.values` (the days after the pick); `change` fires
+ *   when the set changes. `range` has priority over `selection`, and `value` is not used.
  * - **Week numbers** (`week-numbers`): a first column with the ISO 8601 week number of each row
- *   (the week that holds its Thursday). Each number is a row header named "Week 47". Not a click target.
- * - **Months** (`months="2"`): shows that many months side by side; they wrap below each other
- *   where there is no room. Then the headings are text (no month/year grids) and the previous/next
+ *   (the week that contains its Thursday). Each number is a row header named "Week 47". A number is not a click target.
+ * - **Months** (`months="2"`): shows that many months side by side. The months wrap below each other
+ *   where there is no room. Then the headings are text (no month/year grids), and the previous/next
  *   buttons move by one month.
  * - **Day marks** (`dayInfo`): a function `(iso) => { tone, label } | undefined` for holidays, bookings
- *   or load. A marked day shows a dot in the tone; the label is part of the name of the day ("Thursday,
+ *   or load. A marked day shows a dot in the tone. The label is part of the name of the day ("Thursday,
  *   24 December 2026, Holiday"), so colour is never the only signal. `legend` adds a list under the
  *   months with one entry (dot and label) for each mark in view. The legend is not a Tab stop. Marks do not
  *   disable a day: use `isDateDisabled` for that. Call `requestUpdate()` after the data behind `dayInfo` changes.
  * - **Swipe**: a horizontal drag with a finger or a pen changes the page (a month, or a year in the
- *   month grid): left shows the next one, right the previous one (reversed in right-to-left text). A
- *   vertical scroll is not blocked. The new page slides in, but not with reduced motion.
+ *   month grid): a swipe to the left shows the next page, and a swipe to the right shows the previous page
+ *   (reversed in right-to-left text). The calendar does not block a vertical scroll. The new page slides in, but not with reduced motion.
  * - **Presets** (slot `presets`): any buttons beside the months. A click on an element with
  *   `data-start` and `data-end` (range mode) or `data-value` (single mode) picks that range or
- *   day, with the same `select` and `change` events as a pick in the grid.
+ *   day. It fires the same `select` and `change` events as a pick in the grid.
  *
  * i18n keys: `previousMonth`, `nextMonth`, `previousYear`, `nextYear`, `previousYears`,
  * `nextYears`, `selectMonthYear`, `calendarLegend`, `week`, `weekNumber`, `weekNumberOf`, `rangeStartDate`, `rangeEndDate`, `rangeStartChosen`,
@@ -223,7 +223,7 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @csspart grid - The grid (days, months or years); one per month.
  * @csspart week - A week number of `week-numbers`.
  * @csspart day - Each day cell (also month and year cells in those views).
- * @csspart presets - The column that holds the presets slot.
+ * @csspart presets - The column that contains the presets slot.
  * @csspart mark - The dot of a day with `dayInfo`.
  * @csspart legend - The legend list of `legend`.
  * @cssprop --bk-calendar-fg - Text colour (default --bk-text).
@@ -258,14 +258,14 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
  * @cssprop --bk-calendar-legend-font-size - Legend text size (default --bk-text-xs).
  * @cssprop --bk-calendar-slide-duration - Length of the slide when the page changes (default --bk-duration).
  * @cssprop --bk-calendar-disabled-opacity - Opacity of out-of-range cells (default --bk-disabled-opacity).
- * @fires {CustomEvent<CalendarSelectDetail>} select - A day (or a preset) was picked; `detail.value` (ISO), in range mode also `detail.start`/`detail.end`. Bubbles; cancelable: `preventDefault()` keeps the selection.
- * @fires {Event} change - The selection changed by a pick: `value`, or in range mode a complete range.
+ * @fires {CustomEvent<CalendarSelectDetail>} select - The user picks a day (or a preset). `detail.value` is the ISO date; in range mode there are also `detail.start` and `detail.end`. Bubbles. Cancelable: `preventDefault()` keeps the old selection.
+ * @fires {Event} change - The selection changes by a pick: `value` changes, or in range mode the range is complete.
  * @keyboard ←, → - The previous or next day; the arrows follow the writing direction.
  * @keyboard ↑, ↓ - The same day a week before or after.
  * @keyboard Home, End - The start or end of the week.
  * @keyboard PageUp, PageDown - The previous or next month (with Shift: year).
  * @keyboard Enter, Space - Pick the focused day.
- * @a11y WAI-ARIA APG date grid: the days are a `grid` with one day in the tab order. The buttons for the previous and next month are native buttons, and a live region says the month that shows.
+ * @a11y WAI-ARIA APG date grid: the days are a `grid` with one day in the tab order. The buttons for the previous and next month are native buttons, and a live region announces the month in view.
  */
 export class BkCalendar extends LitElement {
   static properties = {
@@ -302,25 +302,25 @@ export class BkCalendar extends LitElement {
   declare min: string | undefined;
   /** Maximum date, ISO `yyyy-mm-dd`. */
   declare max: string | undefined;
-  /** Returns true for days that cannot be picked (ISO `yyyy-mm-dd` in). */
+  /** Returns true for days that cannot be picked (the argument is an ISO `yyyy-mm-dd` date). */
   declare isDateDisabled: ((iso: string) => boolean) | undefined;
-  /** Marks days: returns a tone and a label for a day (ISO `yyyy-mm-dd` in), or nothing. The label joins the name of the day. */
+  /** Marks days: returns a tone and a label for a day (the argument is an ISO `yyyy-mm-dd` date), or nothing. The label is part of the name of the day. */
   declare dayInfo: ((iso: string) => CalendarDayInfo | undefined) | undefined;
   /** Lists the marks in view (dot and label) under the months. */
   declare legend: boolean;
-  /** BCP 47 locale for names and texts. Defaults to the nearest `lang` (crossing shadow roots), else `<html lang>`. */
+  /** BCP 47 locale for names and texts. The default is the nearest `lang` (across shadow roots), else `<html lang>`. */
   declare locale: string | undefined;
-  /** First day of the week: 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. Defaults to the locale's week start. */
+  /** First day of the week: 0 or 7 = Sunday, 1 = Monday, … 6 = Saturday. The default is the week start of the locale. */
   declare firstDay: number | undefined;
   /** Shows the ISO week number in a first column. */
   declare weekNumbers: boolean;
   /** `single` (default) or `multiple`: picks toggle days in `values`. */
   declare selection: "single" | "multiple";
-  /** Multiple mode: the picked days, ISO `yyyy-mm-dd`, sorted. Invalid and double entries drop out. */
+  /** Multiple mode: the picked days, ISO `yyyy-mm-dd`, sorted. The calendar removes invalid and double entries. */
   declare values: string[];
   /** Cell size: `sm`, `md` (default), `lg`. */
   declare size: "sm" | "md" | "lg";
-  /** Shows the calendar without letting anyone pick or navigate. */
+  /** Shows the calendar, but the user cannot pick or navigate. */
   declare disabled: boolean;
   private declare view: CalendarView;
   /** The day that has (or gets) keyboard focus; the visible months always contain it. */
@@ -571,7 +571,7 @@ export class BkCalendar extends LitElement {
     this.requestUpdate();
   }
 
-  /** The focusable parts in Tab order (presets, header buttons, then the grid's Tab stop), for hosts that keep Tab inside. */
+  /** The focusable parts in Tab order (presets, header buttons, then the grid's Tab stop), for hosts that must not let Tab leave. */
   get tabStops(): HTMLElement[] {
     const slot = this.renderRoot?.querySelector<HTMLSlotElement>('slot[name="presets"]');
     const presets = (slot?.assignedElements({ flatten: true }) ?? [])
@@ -642,7 +642,7 @@ export class BkCalendar extends LitElement {
     return (!min || iso >= min) && (!max || iso <= max);
   }
 
-  /** In min/max and not refused by isDateDisabled. */
+  /** True when the day is in min/max and isDateDisabled does not refuse it. */
   private selectable(iso: string) {
     return this.inRange(iso) && !this.isDateDisabled?.(iso);
   }

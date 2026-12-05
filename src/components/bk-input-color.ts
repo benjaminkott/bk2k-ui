@@ -25,18 +25,19 @@ let uid = 0;
  * The box shows a swatch and the value. The swatch fills the height of the box with the same gap on
  * every side and a concentric corner. The box opens a non-modal dialog with a `<bk-color-panel>`:
  * saturation/brightness area, hue slider, optional opacity slider (`alpha`), a format switch, a text
- * field that takes any CSS colour, optional `swatches` and an eyedropper where the browser has one. The
+ * field that accepts any CSS colour, optional `swatches` and an eyedropper where the browser has one. The
  * picker is the behaviour (field, popup, focus, Esc); the panel is the content and works inline
- * too. The popup lives in the top layer, so dialogs and cards never clip it.
+ * too. The popup is in the top layer, so dialogs and cards never clip it.
  *
- * Keyboard: Enter, Space or ↓ on the box open the panel and focus its area; Esc closes it and
- * returns focus to the box; Tab moves through the panel and leaving it closes the popup.
+ * Keyboard: Enter, Space or ↓ on the box open the panel and focus its area. Esc closes it and
+ * returns focus to the box. Tab moves through the panel, and leaving the panel closes the popup.
  *
- * Behaves like a form field: `value` is a CSS colour string in `format` (`hex` by default, also
+ * It behaves like a form field: `value` is a CSS colour string in `format` (`hex` by default, also
  * `rgb`, `hsl` or `oklch`), "" for no colour. `formats` limits the formats that the user can select
- * in the panel: `formats="hex"` keeps the value in hex, without `formats` every format is free. Form-associated (`name`, `required`, reset, disabled
- * fieldsets, `<label for>`). Fires `input` while the colour changes and `change` when a change is
- * committed. The field normalises values that an app sets to `format`; text that is not a colour gives "".
+ * in the panel: `formats="hex"` keeps the value in hex. Without `formats` the user can select every format.
+ * It is form-associated (`name`, `required`, reset, disabled fieldsets, `<label for>`). It fires `input` while the
+ * colour changes, and `change` when the user commits a change. The field normalises values that an app sets to
+ * `format`. Text that is not a colour becomes "".
  *
  * `editable` puts a text field into the box: the user types a colour there (hex or any other CSS colour).
  * A hex colour can come without "#" (`abc`, `ff00aa`), as in the hex field of the panel.
@@ -82,10 +83,10 @@ let uid = 0;
  * @cssprop --bk-color-panel-* - The panel tokens apply to the panel in the popup, see `<bk-color-panel>`.
  * @cssprop --bk-field-* - Shared field tokens, see `<bk-input-text>`.
  * @fires {Event} input - While the colour changes in the panel, when the user selects a format, and when the field is cleared.
- * @fires {Event} change - When a change in the panel is committed, when the user selects a format, and when the field is cleared.
+ * @fires {Event} change - When the user commits a change in the panel, when the user selects a format, and when the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-color
  * @keyboard ↓, ↑ - On the box: open the colour panel.
  * @keyboard ↓ - In the text field of `editable`: open the colour panel.
@@ -94,7 +95,7 @@ let uid = 0;
  * @keyboard Enter, Space - On the box: open or close the colour panel.
  * @keyboard Escape - Close the panel and return to the box. A dialog around the field stays open.
  * @keyboard Tab - Move through the parts of the panel. The panel closes when the focus leaves it.
- * @a11y The box is a button with `aria-haspopup="dialog"` and `aria-expanded`; its name is the label and the value. With `editable` the label names a native text `<input>`, and the swatch is the button (name: i18n `chooseColor`). The popup is a `dialog` that holds a `<bk-color-panel>` with the keyboard of that element.
+ * @a11y The box is a button with `aria-haspopup="dialog"` and `aria-expanded`; its name is the label and the value. With `editable` the label names a native text `<input>`, and the swatch is the button (name: i18n `chooseColor`). The popup is a `dialog` that contains a `<bk-color-panel>` with the keyboard of that element.
  */
 export class BkInputColor extends TextField {
   static properties = {
@@ -117,7 +118,7 @@ export class BkInputColor extends TextField {
   declare format: ColorFormat;
   /** The formats that the user can select in the panel, separated by spaces (`"hex rgb"`). Empty: every format. One format: no switch. */
   declare formats: string;
-  /** Offers an opacity slider; the value then keeps an alpha channel. */
+  /** Offers an opacity slider; the value then has an alpha channel. */
   declare alpha: boolean;
   /** Colours to pick from: CSS colours, or `{ color, label }` with a name for the button. */
   declare swatches: ColorSwatch[];
@@ -136,7 +137,7 @@ export class BkInputColor extends TextField {
 
   private readonly key = `bk-color-picker-${++uid}`;
   private stopAnchor?: () => void;
-  /** The component renders the panel from the first open on, so the close transition keeps its content. */
+  /** The component renders the panel from the first open on, so the close transition still shows the content. */
   private opened = false;
   private focusPending = false;
   private triggerWasOpen: boolean | null = null;
@@ -333,7 +334,7 @@ export class BkInputColor extends TextField {
     }
   }
 
-  /** Shows the panel under the box, flipping above when there is no room. */
+  /** Shows the panel under the box, or above when there is no room. */
   private openPopup(pop: HTMLElement) {
     pop.showPopover();
     this.stopAnchor?.();
@@ -432,7 +433,7 @@ export class BkInputColor extends TextField {
     this.showPicker();
   }
 
-  /** The panel's events stay inside; the picker owns the value and fires its own. */
+  /** The panel's events stay inside; the picker sets the value and fires its own events. */
   private onPanelInput(e: Event) {
     e.stopPropagation();
     const panel = e.target as BkColorPanel;
@@ -478,7 +479,7 @@ export class BkInputColor extends TextField {
       </div>`;
   }
 
-  /** The box of `editable`: the swatch opens the panel, the text field holds the colour as text. */
+  /** The box of `editable`: the swatch opens the panel, the text field contains the colour as text. */
   private renderEditableBox(popupId: string, choose: string, desc: string | undefined, invalid: boolean) {
     const name = this.label ? undefined : this.forwardedName ?? this.i18n.t("colorValue");
     return html`<div class=${this.boxClass} part="box">

@@ -31,8 +31,8 @@ function matches(when: string, data: FormData) {
 }
 
 /**
- * One question after the other in one form: onboarding, intake, surveys, configuration wizards. Behaviour, no
- * surface: it wraps a `<form>` whose steps are marked with `data-step`, and adds the Back and Next buttons, the
+ * It shows one question after the other in one form: onboarding, intake, surveys, configuration wizards. It is
+ * behaviour, not a surface. It wraps a `<form>` whose steps have `data-step`. It adds the Back and Next buttons, the
  * progress and the rules for moving on.
  *
  * ```html
@@ -49,19 +49,19 @@ function matches(when: string, data: FormData) {
  *
  * - **One step shows.** The component hides the other steps and does not remove them: the browser submits every value once, natively, as
  *   one form. Use `<bk-fieldset>` or `<fieldset>` for a step.
- * - **Next validates the step.** The fields of the current step report their problems and the flow stays.
- *   On the last step Next reads "Submit" and submits the form. Enter in a field does the same as Next.
+ * - **Next validates the step.** The fields of the current step report their problems, and the user stays on the step.
+ *   On the last step the Next button shows "Submit" and submits the form. Enter in a field does the same as Next.
  * - **`data-when="field=value"`** shows a step only while a field of the form has that value (`field!=value`: while it
  *   has not). The component disables a skipped step, so it neither blocks nor submits.
- * - **Progress.** The element says "Step 2 of 3" (a live region). A `<bk-steps slot="progress">` with one
+ * - **Progress.** The element announces "Step 2 of 3" (a live region). A `<bk-steps slot="progress">` with one
  *   `<bk-steps-item>` for each step shows it as a list: the element sets the `state` of the items, and hides the item of a skipped step.
- * - **`step` event**: cancelable, fired before the step changes, with `{ from, to, direction }`. Cancel it to keep the step
+ * - **`step` event**: cancelable, fired before the step changes, with `{ from, to, direction }`. Cancel it to stay on the current step
  *   (for a check on the server). `current` is the index of the step that shows; `next()`, `back()` and `goTo(i)` change it.
- * - **`persist-key`** keeps the step in the app state (entry `form-steps:<key>`) and shows it again on load. The form
+ * - **`persist-key`** saves the step in the app state (entry `form-steps:<key>`) and restores it on load. The form
  *   values come back with the browser's form restore.
- * - **`shortcuts`** lets the number keys 1 to 9 pick the choice of a card group in the step (`bk-radio` or `bk-checkbox`), when the focus is not in a text field.
+ * - **`shortcuts`** makes the number keys 1 to 9 select the choice of a card group in the step (`bk-radio` or `bk-checkbox`), when the focus is not in a text field.
  *
- * Works inline, in a `bk-card` and in a `bk-dialog`. The focus moves to the first field of a step when the user moves
+ * It works inline, in a `bk-card` and in a `bk-dialog`. The focus moves to the first field of a step when the user moves
  * to it. `back-label`, `next-label` and `submit-label` replace the button names.
  *
  * @slot - The `<form>` with its `data-step` elements.
@@ -74,7 +74,7 @@ function matches(when: string, data: FormData) {
  * @tag bk-form-steps
  * @keyboard Enter - In a field: the same as the Next button (validate the step and move on, or submit on the last step).
  * @keyboard 1–9 - With `shortcuts`: pick that choice of the step, when the focus is not in a text field.
- * @a11y Only the current step shows; the other steps are hidden from all users. A live region says the progress ("Step 2 of 3"). After a move the focus goes to the first field of the new step.
+ * @a11y Only the current step shows; the other steps are hidden from all users. A live region announces the progress ("Step 2 of 3"). After a move the focus goes to the first field of the new step.
  */
 export class BkFormSteps extends LitElement {
   static properties = {
@@ -232,7 +232,7 @@ export class BkFormSteps extends LitElement {
     this.next();
   };
 
-  /** A field of a hidden step failed on submit: show its step. */
+  /** A field of a hidden step fails on submit: show its step. */
   private onInvalid = (e: Event) => {
     const i = this.steps.findIndex((s) => s.contains(e.target as Node));
     if (i >= 0 && i !== this.current) {

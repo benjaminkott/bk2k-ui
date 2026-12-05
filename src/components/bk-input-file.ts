@@ -56,10 +56,10 @@ export interface FileSelectDetail {
 /** How the field shows the chosen files: rows below the zone, or tiles in place of the zone. */
 export type FileVariant = "list" | "tiles";
 
-/** Where the field takes pasted files from: only while it has the focus, or from the whole page. */
+/** Where the field receives pasted files from: only while it has the focus, or from the whole page. */
 export type FilePasteScope = "focus" | "page";
 
-/** True if the paste goes to a text field: it has the focus and the clipboard holds text too. */
+/** True if the paste goes to a text field: it has the focus and the clipboard contains text too. */
 function pasteIsText(e: ClipboardEvent) {
   const target = e.composedPath()[0] as HTMLElement | undefined;
   const tag = target?.tagName?.toLowerCase();
@@ -69,7 +69,7 @@ function pasteIsText(e: ClipboardEvent) {
 
 /**
  * The files of a paste. A file copied in a file manager is in `files`; a copied picture (a
- * screenshot, "Copy image") can be only an item. A file without a name gets one from its type.
+ * screenshot, "Copy image") can be only an item. The function gives a file without a name a name from its type.
  */
 function pastedFiles(data: DataTransfer | null): File[] {
   if (!data) return [];
@@ -96,46 +96,46 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  *
  * Form-associated like a native `<input type="file">`: the files are the form value (each one
  * under `name` in the submitted `FormData`), `required` blocks the submit while no file is chosen,
- * form reset clears the list, a disabled `<fieldset>` disables it. The field leaves out files, dropped
- * or pasted, that do not match `accept`. Without `multiple` a new file replaces the chosen one; with it,
- * new files are added to the list. Read the files from `files`.
+ * form reset clears the list, a disabled `<fieldset>` disables it. The field ignores dropped
+ * or pasted files that do not match `accept`. Without `multiple` a new file replaces the chosen one; with it,
+ * the field adds new files to the list. Read the files from `files`.
  *
- * With `folders` the zone takes folders too: a dropped folder gives all the files in it, and a
+ * With `folders` the zone accepts folders too: a dropped folder adds all the files in it, and a
  * second button opens the folder dialog. Each file keeps its path below the folder
  * (`pathOf(file)`, "site/css/main.css"): the list shows it, and it is the file name in the
- * submitted `FormData`. `folders` takes many files, as `multiple` does.
+ * submitted `FormData`. `folders` allows many files, as `multiple` does.
  *
  * Show the upload of each file with `setFileState(file, { state, progress, error })`. The row keeps
  * its look: a bar along its bottom edge and the percentage show the progress. A failed file shows
  * its error and a retry button that fires `retry` (`event.detail.file`). The component does not
- * upload: the app does, and reports.
+ * upload: the app uploads and reports.
  *
  * The thumbnail of an image is a button that fires `select` (`event.detail.file`): show the image,
  * for example in a `<bk-lightbox>`. The component makes the thumbnail from the file in the browser
- * and releases it when the file leaves the list. An image that the browser cannot show keeps the icon. `max-size` (bytes) marks a file that is larger as invalid,
- * with a message that names the size limit.
+ * and releases it when the file leaves the list. An image that the browser cannot show keeps the icon. `max-size` (bytes) marks a larger file as invalid,
+ * with a message that shows the size limit.
  *
- * The browse button is the control: it takes focus, opens the file dialog with Enter or Space and
- * carries the label. A click anywhere on the zone opens the dialog too.
+ * The browse button is the control: it receives focus, opens the file dialog with Enter or Space, and
+ * has the label. A click anywhere on the zone opens the dialog too.
  *
- * Paste files into the focused field to add them. With `paste="page"` the field takes the files of
- * a paste anywhere on the page. A paste into a text field stays there when the clipboard also holds
- * text. Give `paste="page"` to one field on a page only. A pasted picture without a file name gets
+ * Paste files into the focused field to add them. With `paste="page"` the field accepts the files of
+ * a paste anywhere on the page. A paste into a text field stays there when the clipboard also contains
+ * text. Set `paste="page"` on one field on a page only. A pasted picture without a file name gets
  * a name from its type ("pasted.png").
  *
- * `max-files` limits the number of files with `multiple`. The field takes only as many files as it
- * has free places, and it announces the files that it leaves out. With `multiple` a footer below the
+ * `max-files` limits the number of files with `multiple`. The field accepts only as many files as it
+ * has free places, and it announces the files that it ignores. With `multiple` a footer below the
  * list shows the number of files and a button that removes all of them.
  *
  * `variant="tiles"` shows the chosen files as square tiles in place of the zone, for a set of
- * images. An add tile after them opens the file dialog, and the tiles still take dropped and pasted
- * files. When `max-files` is reached, the add tile and the actions leave. With `sortable` the user
+ * images. An add tile after them opens the file dialog, and the tiles still accept dropped and pasted
+ * files. When `max-files` is reached, the add tile and the actions disappear. With `sortable` the user
  * can put the tiles in a different order. The number on each tile shows its position and is the
  * handle of `<bk-sortable>`: drag it, use the arrow keys, or click it for a menu of moves.
  *
  * Put other sources of files in the `actions` slot as `<button type="button">` elements, for example
- * a button that opens a gallery of the app. The field gives them the look of its browse button. The
- * app gives the chosen files to `addFiles()`. `accept` and `max-files` apply to them too.
+ * a button that opens a gallery of the app. The field styles them like its browse button. The
+ * app passes the chosen files to `addFiles()`. `accept` and `max-files` apply to them too.
  *
  * @slot - Prompt in the zone before the browse button (default: i18n `fileDropPrompt`).
  * @slot actions - Other sources of files after the browse button: `<button type="button">` elements, in the look of the browse button.
@@ -180,20 +180,20 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * @cssprop --bk-field-* - Shared label/hint tokens, see `<bk-input-text>`.
  * @fires {Event} input - When the user adds or removes files.
  * @fires {Event} change - When the user adds or removes files.
- * @fires {CustomEvent<FileRetryDetail>} retry - The user activated the retry button of a failed file; `event.detail.file` is the file.
- * @fires {CustomEvent<FileSelectDetail>} select - The user activated the thumbnail of an image; `event.detail.file` is the file.
+ * @fires {CustomEvent<FileRetryDetail>} retry - The user activates the retry button of a failed file; `event.detail.file` is the file.
+ * @fires {CustomEvent<FileSelectDetail>} select - The user activates the thumbnail of an image; `event.detail.file` is the file.
  * @cssprop --bk-input-file-tile-size - Width and height of a tile (default 2 × --bk-control-lg).
  * @cssprop --bk-input-file-tile-gap - Space between the tiles (default --bk-space-2).
  * @cssprop --bk-input-file-count-fg - Colour of the number of files in the footer (default --bk-text-muted).
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-file
  * @keyboard Enter, Space - On the browse button: open the file picker.
  * @keyboard Tab - Move through the browse button and the thumbnail, retry and remove buttons of each file.
  * @keyboard Space, Enter - On the number of a tile (`sortable`): pick the tile up; then drop it.
  * @keyboard ←, → - With a tile picked up: move it. The arrows follow the writing direction.
- * @a11y The browse button has the name of the field and its own text. The file list is a named list. The thumbnail button, the progress bar and the retry and remove buttons name the file. An error is visible text in the row. After a removal the focus moves to the next file, else to the browse button. A live region says the number of files after each change. Drop is an extra: the file picker does the same.
+ * @a11y The browse button has the name of the field and its own text. The file list is a named list. The thumbnail button, the progress bar and the retry and remove buttons name the file. An error is visible text in the row. After a removal the focus moves to the next file, else to the browse button. A live region announces the number of files after each change. Drop is an extra: the file picker does the same.
  */
 export class BkInputFile extends FormControl {
   static properties = {
@@ -223,19 +223,19 @@ export class BkInputFile extends FormControl {
   declare label: string;
   /** Help text below the zone, for example the allowed types and sizes. */
   declare hint: string;
-  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  /** Marks the field as one that can stay empty: "(optional)" after the label. A `required` field does not show it. */
   declare optional: boolean;
   /** Allowed file types, as on the native input: extensions (`.pdf`), MIME types (`image/png`) or `type/*`. */
   declare accept: string;
   /** Allows more than one file. */
   declare multiple: boolean;
-  /** Takes folders too: a dropped or chosen folder gives all its files, each with its path (`pathOf`). */
+  /** Accepts folders too: a dropped or chosen folder adds all its files, each with its path (`pathOf`). */
   declare folders: boolean;
   /** Largest allowed file in bytes. A larger file stays in the list and makes the field invalid (`rangeOverflow`) until the user removes it. Unset: no limit. */
   declare maxSize: number | undefined;
-  /** Most files with `multiple`. The field leaves out the files that do not fit. Unset: no limit. */
+  /** Most files with `multiple`. The field ignores the files that do not fit. Unset: no limit. */
   declare maxFiles: number | undefined;
-  /** Where the field takes pasted files from: `focus` (default) while it has the focus, `page` from a paste anywhere on the page. */
+  /** Where the field receives pasted files from: `focus` (default) while it has the focus, `page` from a paste anywhere on the page. */
   declare paste: FilePasteScope;
   /** `list` (default): rows below the zone. `tiles`: square tiles in place of the zone. */
   declare variant: FileVariant;
@@ -262,7 +262,7 @@ export class BkInputFile extends FormControl {
   private dragDepth = 0;
   /** Object URLs of the thumbnails, one for each image in `files`. */
   private previews = new Map<File, string>();
-  /** Images that the browser cannot show (HEIC, for example): the row keeps the icon. */
+  /** Images that the browser cannot show (HEIC, for example): the row shows the icon. */
   private broken = new WeakSet<File>();
 
   constructor() {
@@ -536,7 +536,7 @@ export class BkInputFile extends FormControl {
   }
 
   /**
-   * Adds files as if the user chose them; fires `input` and `change`. The field leaves out files that
+   * Adds files as if the user chose them; fires `input` and `change`. The field ignores files that
    * do not match `accept` and, with `max-files`, the files that do not fit. Returns the added files.
    */
   addFiles(list: Iterable<File>): File[] {
@@ -670,7 +670,7 @@ export class BkInputFile extends FormControl {
     this.addFiles(files);
   };
 
-  /** A paste anywhere on the page (`paste="page"`). A field or a text box that took the paste first cancels it. */
+  /** A paste anywhere on the page (`paste="page"`). A field or a text box that received the paste first cancels it. */
   private onPagePaste = (e: ClipboardEvent) => {
     if (this.paste !== "page") return;
     this.onPaste(e);

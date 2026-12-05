@@ -11,8 +11,8 @@ import "../icons/set/remove.js";
 /**
  * A checkbox with a label and an optional description, for a yes or no choice.
  *
- * Form-associated, supports `indeterminate`, fires native-style `input` and `change`; read
- * `event.target.checked`. Several boxes that belong together go in a `<bk-checkbox-group>`.
+ * It is form-associated and supports `indeterminate`. It fires native-style `input` and `change` events:
+ * read `event.target.checked`. Put several boxes that belong together in a `<bk-checkbox-group>`.
  *
  * `variant="card"` (on the box or on its `<bk-checkbox-group>`) shows it as a choice card: a
  * bordered box with an optional leading visual (`start`), the label, the description,
@@ -21,7 +21,7 @@ import "../icons/set/remove.js";
  * @slot - Label content (alternative to the `label` attribute).
  * @slot start - Leading content of a card: an icon, an icon tile, a key.
  * @slot end - Trailing content of a card: a price, a chip.
- * @csspart base - The `<label>` wrapping everything.
+ * @csspart base - The `<label>` around all parts.
  * @csspart box - The check box.
  * @csspart label - The label text.
  * @csspart description - The second line under the label.
@@ -60,7 +60,7 @@ export class BkCheckbox extends ToggleControl {
     indeterminate: { type: Boolean, reflect: true },
   };
 
-  /** Mixed state, for example for a "select all" box; cleared by the next user click. */
+  /** Mixed state, for example for a "select all" box; the next click of the user clears it. */
   declare indeterminate: boolean;
 
   constructor() {

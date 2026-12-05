@@ -12,7 +12,7 @@ export { parseDateRange, parseRelative, resolveRelative };
 
 /** The stored range of one recent entry: the start and the end, as the field stores them. */
 type RecentRange = [string, string];
-/** How many recent ranges the field keeps. */
+/** How many recent ranges the field stores. */
 const RECENT_MAX = 5;
 
 const timeFormats = new Map<string, Intl.DateTimeFormat>();
@@ -38,20 +38,20 @@ function formatTime(locale: string, hm: string) {
  * end, with a preview of the range on hover and on keyboard focus; then the popup closes. Escape
  * closes it and keeps the old range.
  *
- * - **Presets**: put buttons with `data-start`/`data-end` (ISO) in the `presets` slot; they show
- *   beside the months, take part in the popup's Tab order and pick their range.
- * - **Relative ranges** (`relative`): the box and the presets also take relative moments, as in a log
+ * - **Presets**: put buttons with `data-start`/`data-end` (ISO) in the `presets` slot. They show
+ *   beside the months, are in the Tab order of the popup, and select their range.
+ * - **Relative ranges** (`relative`): the box and the presets also accept relative moments, as in a log
  *   viewer: `now`, `now-15m`, `now+1h`, `now-7d/d` (units `s m h d w M y`; `/d` rounds to the start of that
  *   day, and to its end when it is the end of the range). The field keeps the text: `startValue` and
- *   `endValue` hold `now-15m` and `now`, and the form submits them, so the server (or `resolve()`) reads them
+ *   `endValue` are `now-15m` and `now`, and the form submits them. The server (or `resolve()`) reads them
  *   against the clock when it needs the dates. A preset button with `data-start="now-15m" data-end="now"`
  *   sets such a range. The calendar shows the days the range covers now; a pick in it sets absolute days.
  *   An expression that does not parse, or a start after the end, shows an error (i18n).
  * - **Time** (`time`): values are days with a time, `yyyy-mm-ddThh:mm` (a day alone means the whole day).
- *   The popup gets a start time and an end time (`<bk-input-time>`) and an Apply button; a pick in the
- *   calendar then keeps the popup open, so the user can set the times. The box takes `01.11.2026 08:00 – 07.11.2026 18:00`.
- * - **Recent** (`recent-key`): the field keeps the last five ranges the user committed in the app state
- *   (entry `date-range:<recent-key>`, see `<bk-app-state>`) and lists them under the presets; a click sets the range.
+ *   The popup has a start time and an end time (`<bk-input-time>`) and an Apply button. A pick in the
+ *   calendar then keeps the popup open, so the user can set the times. The box shows `01.11.2026 08:00 – 07.11.2026 18:00`.
+ * - **Recent** (`recent-key`): the field stores the last five ranges that the user committed in the app state
+ *   (entry `date-range:<recent-key>`, see `<bk-app-state>`) and lists them under the presets. A click sets the range.
  * - **Calendar**: `first-day` and `week-numbers` pass through to the calendar, as on `bk-input-date`.
  * - **Form**: submits two entries under `name` (`name=start&name=end`, ISO `yyyy-mm-dd`), like
  *   `<bk-input-slider-range>`. `required` needs both dates. Validity: `valueMissing`, `badInput` (text
@@ -63,7 +63,7 @@ function formatTime(locale: string, hm: string) {
  * `<bk-calendar>`. The `--bk-input-date-*` tokens style this element too.
  *
  * The box has the shared text field extras of `<bk-input-text>`: `prefix` and `suffix` (short fixed
- * text, read as part of the description), `clearable` (a clear button while the field has text;
+ * text; the screen reader reads it as part of the description), `clearable` (a clear button while the field has text;
  * not in the tab order, it empties the value and fires `input` and `change`), the `icon`
  * shorthand and the `start` and `end` slots.
  *
@@ -103,7 +103,7 @@ function formatTime(locale: string, hm: string) {
  * @fires {Event} change - When an edit is committed (blur, Enter), a range is picked or the field is cleared.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-date-range
  * @keyboard Alt + ↓ - In the text: open the calendar.
  * @keyboard Enter - In the text: commit the typed range.
@@ -128,23 +128,23 @@ export class BkInputDateRange extends DateField {
     recentKey: { attribute: "recent-key" },
   };
 
-  /** Also takes relative moments (`now-15m`, `now/d`); the field keeps the text. */
+  /** Also accepts relative moments (`now-15m`, `now/d`); the field keeps the text. */
   declare relative: boolean;
   /** IANA time zone (`Europe/Berlin`) in which relative moments and `resolve()` read "now": `now/d` is midnight there. Default: the browser's zone. */
   declare timeZone: string | undefined;
-  /** Values carry a time (`yyyy-mm-ddThh:mm`); the popup gets time fields. */
+  /** Values have a time (`yyyy-mm-ddThh:mm`); the popup has time fields. */
   declare time: boolean;
-  /** Keeps the last committed ranges in the app state (entry `date-range:<recent-key>`) and lists them in the popup. */
+  /** Stores the last committed ranges in the app state (entry `date-range:<recent-key>`) and lists them in the popup. */
   declare recentKey: string | undefined;
 
   /** Number of months in the calendar (default 2; they wrap below each other where there is no room). */
   declare months: number;
-  /** Returns true for days that cannot be picked in the calendar (ISO `yyyy-mm-dd` in). */
+  /** Returns true for days that cannot be picked in the calendar (the argument is an ISO `yyyy-mm-dd` date). */
   declare isDateDisabled: ((iso: string) => boolean) | undefined;
 
-  /** Initial start, restored on form reset. Defaults to the `start-value` attribute. */
+  /** Initial start, restored on form reset. The default is the `start-value` attribute. */
   defaultStartValue = "";
-  /** Initial end, restored on form reset. Defaults to the `end-value` attribute. */
+  /** Initial end, restored on form reset. The default is the `end-value` attribute. */
   defaultEndValue = "";
 
   private _start = "";
@@ -314,7 +314,7 @@ export class BkInputDateRange extends DateField {
     return this.time ? `${day}T${time}` : day;
   }
 
-  /** The calendar completed a range (a second pick or a preset): take it over and close (with `time`: stay open for the times). */
+  /** The calendar completes a range (a second pick or a preset): the picker takes it over and closes (with `time`: it stays open for the times). */
   private onCalendarChange(e: Event) {
     e.stopPropagation();
     const cal = e.target as BkCalendar;
@@ -325,7 +325,7 @@ export class BkInputDateRange extends DateField {
     if (!this.time) this.close();
   }
 
-  /** A time field changed: the range keeps its days and takes the new time. */
+  /** A time field changed: the range keeps its days and uses the new time. */
   private onTimeChange(e: Event) {
     e.stopPropagation();
     const field = e.target as BkInputTime;

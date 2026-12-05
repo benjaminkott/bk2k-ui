@@ -58,19 +58,19 @@ function labelOf(el: Field): string {
  * </form>
  * ```
  *
- * When a submit attempt fails (a click on a submit button, Enter in a field, `requestSubmit()`, or
- * `reportValidity()` of the form; `checkValidity()` only answers, as natively), the summary collects every invalid field,
- * shows itself and takes focus, so screen readers read the heading and the list. It shows the focus ring only
- * when a key press caused the submit (Enter in a field), not after a click. A single field
- * that reports itself (for example `reportValidity()` on blur) does not open the summary and does not move
- * focus; an open summary only updates its list. It replaces the browser's bubble on native fields; fields of the library still show
- * their message inline. While the user corrects the fields, the list updates; once every field is
- * valid, the summary hides. A successful submit or a reset clears it.
+ * A submit attempt fails when the user clicks a submit button or presses Enter in a field, or when the app calls
+ * `requestSubmit()` or `reportValidity()` of the form. (`checkValidity()` only answers, as natively.) Then the
+ * summary collects every invalid field, shows itself and takes focus, so screen readers read the heading and
+ * the list. It shows the focus ring only when a key press caused the submit (Enter in a field), not after a
+ * click. A single field that reports itself (for example `reportValidity()` on blur) does not open the summary
+ * and does not move focus. An open summary only updates its list. The summary replaces the browser bubble on
+ * native fields. Fields of the library still show their message inline. While the user corrects the fields,
+ * the list updates. When every field is valid, the summary hides. A successful submit or a reset clears it.
  *
- * Server-side errors: set them with `setCustomValidity()` on the fields and call `report()`. The
+ * Server-side errors: the app sets them with `setCustomValidity()` on the fields and calls `report()`. The
  * default slot adds content below the list (for example an error that belongs to no field).
  *
- * Renders a `<bk-alert tone="danger">`: style it with the `--bk-alert-*` tokens.
+ * It renders a `<bk-alert tone="danger">`. Use the `--bk-alert-*` tokens to style it.
  *
  * i18n keys: errorSummaryHeading (default heading), errorSummaryEntry (text of an entry).
  *

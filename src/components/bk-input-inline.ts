@@ -19,9 +19,9 @@ export interface InputInlineSaveDetail {
   /** The new, trimmed value. */
   value: string;
   /**
-   * Confirms the save: `done()` closes the field and takes the value, `done(message)` keeps the
+   * Confirms the save: `done()` closes the field and accepts the value, `done(message)` keeps the
    * field open and shows the message. Call `event.preventDefault()` to confirm later (async);
-   * without it the field takes the value at once.
+   * without it the field accepts the value at once.
    */
   done: (error?: string) => void;
 }
@@ -34,28 +34,28 @@ export interface InputInlineSaveDetail {
  * ```
  *
  * A pencil button next to the text (shown on hover and focus, always on touch screens) makes the
- * text editable in place; a click on the text does the same. The field takes the focus when it opens.
- * With a mouse the pencil overlays the row after the text: it takes no room, so content after the
- * element sits at the normal gap and does not move when the pencil shows. On a touch screen it stands in the row.
- * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text takes a tint in
- * the place of the frame of the open field. The check button takes the pencil's place. Enter or the check saves.
+ * text editable in place. A click on the text does the same. The field receives the focus when it opens.
+ * With a mouse the pencil overlays the row after the text. It needs no room, so content after the
+ * element keeps the normal gap and does not move when the pencil shows. On a touch screen the pencil is in the row.
+ * A field rendered open from the start (`editing` in the markup) waits for the user. On hover the text shows a tint where
+ * the frame of the open field is. The check button replaces the pencil. Enter or the check saves.
  * Esc or a click outside cancels. Tab out keeps the field open. Esc never reaches a surrounding dialog.
  * Focus returns to the pencil afterwards.
  *
- * Editing does not change the look of the line. The field takes the font, weight, colour and line
- * height of the text, the text stays where it is, and the field is as wide as its text. The frame
- * of the field and the buttons reach over the line around it instead of making it taller or moving
- * the text, and the check stands where the pencil stood. An error shows under the field, over the
- * content below it. Use it for a title or a name on its own: in running text the frame reaches
+ * Editing does not change the look of the line. The field uses the font, weight, colour and line
+ * height of the text. The text stays where it is, and the field is as wide as its text. The frame
+ * of the field and the buttons extend over the line around it, so the line does not get taller and
+ * the text does not move. The check is where the pencil was. An error shows under the field, over the
+ * content below it. Use it for a title or a name on its own: in running text the frame extends
  * over the space to the word before it.
  *
  * Saving fires `save` with `{ value, done }`. For a server round trip call `preventDefault()`,
  * then `done()` on success or `done("Name already taken")` to keep the field open with that
- * error (shown under the field and announced as an alert); the field is busy meanwhile. Without `preventDefault()` the field
- * takes the new value right away. An unchanged value closes the field like cancel.
+ * error (shown under the field and announced as an alert); the field is busy until then. Without `preventDefault()` the field
+ * accepts the new value right away. An unchanged value closes the field like cancel.
  *
- * **Any field.** Slot a form control in `edit` to edit more than text: a select, a date, a text area, a
- * combobox. Slot `display` for the read view (a badge, a formatted date, a link); without it the view shows
+ * **Any field.** Put a form control in the `edit` slot to edit more than text: a select, a date, a text area, a
+ * combobox. Put the read view in the `display` slot (a badge, a formatted date, a link); without it the view shows
  * `value` as text.
  *
  * ```html
@@ -64,11 +64,11 @@ export interface InputInlineSaveDetail {
  * </bk-input-inline>
  * ```
  *
- * `value` stays the saved value as a string. The control opens with it, `save` takes the control's `value`,
+ * `value` stays the saved value as a string. The control opens with it, `save` reads the `value` of the control,
  * cancel puts the saved value back into it. The control checks its own validity (`reportValidity()`) before
  * `save` fires; `done(message)` shows a message under it as it does for text. Enter saves in a one-line
- * text control, Esc cancels (a control that handles Esc itself, such as an open select list, gets it first).
- * A cancel button next to the check gives the pointer a way out. Give the control its own `label`
+ * text control, Esc cancels (a control that handles Esc itself, such as an open select list, receives it first).
+ * A cancel button next to the check lets a pointer user cancel. Give the control its own `label`
  * (it is not shown as a label row inside the edit view, so use `aria-label`) and, if it has one, remove
  * its hint. The control stays in the form: it submits the saved value while closed.
  *
@@ -82,21 +82,21 @@ export interface InputInlineSaveDetail {
  * @csspart save-button - The check button, in the place of the pencil.
  * @csspart error - The error under the field.
  * @cssprop --bk-input-inline-gap - Space between text, field and buttons (default --bk-space-1).
- * @cssprop --bk-input-inline-pad-inline - How far the frame of the field reaches beside the text (default --bk-space-1-5).
- * @cssprop --bk-input-inline-pad-block - How far it reaches above and below the text (default --bk-space-1).
+ * @cssprop --bk-input-inline-pad-inline - How far the frame of the field extends beside the text (default --bk-space-1-5).
+ * @cssprop --bk-input-inline-pad-block - How far it extends above and below the text (default --bk-space-1).
  * @cssprop --bk-input-inline-hover-bg - Tint of the text on hover, where the field opens (default --bk-hover).
  * @cssprop --bk-input-inline-placeholder-color - Text colour of the placeholder (default --bk-text-faint).
  * @cssprop --bk-input-inline-error-color - Error text colour (default --bk-danger-text).
  * @cssprop --bk-input-inline-error-bg - Background of the error under the field (default --bk-layer-overlay-bg).
  * @cssprop --bk-input-inline-error-shadow - Shadow of the error under the field (default --bk-layer-overlay-shadow).
- * @fires {CustomEvent<InputInlineSaveDetail>} save - The user confirmed a changed value; `event.detail` is `{ value, done }`.
- * @fires {Event} cancel - The field closed without saving: Esc or a click outside (does not bubble, so dialogs around it stay open).
+ * @fires {CustomEvent<InputInlineSaveDetail>} save - The user confirms a changed value; `event.detail` is `{ value, done }`.
+ * @fires {Event} cancel - The field closes without saving: Esc or a click outside (does not bubble, so dialogs around it stay open).
  *
  * @tag bk-input-inline
  * @keyboard Enter, Space - On the edit button: open the field.
  * @keyboard Enter - In the field: save. A multiline field and a list in the `edit` slot keep their own Enter.
  * @keyboard Escape - Cancel and show the old value. A dialog around the field stays open.
- * @a11y The read view is text with an edit button that names what it edits. The open field takes the focus and says the Escape key in its description. After save or cancel the focus returns to the edit button. An error is an alert.
+ * @a11y The read view is text with an edit button that names what it edits. The open field receives the focus and names the Escape key in its description. After save or cancel the focus returns to the edit button. An error is an alert.
  */
 export class BkInputInline extends LitElement {
   static properties = {
@@ -122,11 +122,11 @@ export class BkInputInline extends LitElement {
   declare size: "sm" | "md" | "lg";
   /** Disables editing; the text explains why, as the pencil's tooltip. */
   declare disabledReason: string;
-  /** An empty value can't be saved. */
+  /** An empty value cannot be saved. */
   declare required: boolean;
   /** Accessible name of the pencil (default: i18n `editItem` with `label`, else `edit`). */
   declare editLabel: string;
-  /** Whether the field is open. Set it to open or close the field yourself. */
+  /** Whether the field is open. Set it to open or close the field. */
   declare editing: boolean;
   private declare busy: boolean;
   private declare error: string;
@@ -380,7 +380,7 @@ export class BkInputInline extends LitElement {
     }
   }
 
-  /** Enter and Esc in an `edit` control. A one-line text control saves on Enter before it submits a form; any other control keeps its own Enter and Esc (list picks, open lists) and gets them first. */
+  /** Enter and Esc in an `edit` control. A one-line text control saves on Enter before it submits a form; any other control keeps its own Enter and Esc (list picks, open lists) and receives them first. */
   private onControlKey = (e: KeyboardEvent, phase: "capture" | "bubble") => {
     if (e.isComposing) return;
     const target = e.composedPath()[0] as HTMLElement | undefined;

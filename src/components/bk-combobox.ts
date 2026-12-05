@@ -43,31 +43,31 @@ type Row = ComboboxOption & { custom?: boolean };
  * </bk-combobox>
  * ```
  *
- * - **Options** are `<option>`/`<optgroup>` children (read as data, `data-icon` and `data-description`
- *   as in `<bk-select>`, `data-avatar` for the picture of a person: an address, or empty for the initials) or the `options` property. The built-in match ignores case and
- *   accents by the rules of the locale (`Intl.Collator` with `sensitivity: "base"`, `usage: "search"`:
- *   "zurich" finds "Zürich", but in Swedish "a" does not find "å") and needs every typed word; `filter` replaces it.
+ * - **Options** are `<option>`/`<optgroup>` children (the combobox reads them as data; `data-icon` and `data-description`
+ *   work as in `<bk-select>`; `data-avatar` sets the picture of a person: an address, or empty for the initials) or the `options` property.
+ *   The built-in match ignores case and accents by the rules of the locale (`Intl.Collator` with `sensitivity: "base"`,
+ *   `usage: "search"`: "zurich" finds "Zürich", but in Swedish "a" does not find "å"). It needs every typed word. `filter` replaces it.
  * - **Async**: set `search` to `async (query, signal) => options`. It runs debounced (`debounce`
- *   ms) when the query changes and when the list opens; its result replaces the options, the combobox aborts outdated
+ *   ms) when the query changes and when the list opens. Its result replaces the options. The combobox aborts outdated
  *   calls, and a spinner row shows while it runs. Apps that load options themselves
  *   set `loading` and `options`.
  * - **Custom rows**: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, as in
- *   `<bk-listbox>`. `label` is the label with the matched text marked. The row keeps its role, id, marks and keys,
- *   the filter matches the `label` text, and the field shows the label text. The "Add" row of `allow-custom` keeps its text.
- * - **Open state**: `open` shows whether the list shows. Set it to open or close the list from code, as on `<details>`.
- *   The combobox fires `toggle` (a `ToggleEvent`, no bubbling) after the list opened or closed.
- * - **Long lists and load more**: above 100 rows only the rows in view render. When the end of the
- *   list comes into view the combobox fires a cancelable `loadmore` (`{ count }`); set `loading`
- *   while you append options: with options in the list, `loading` shows a skeleton row at the end.
+ *   `<bk-listbox>`. `label` is the label with the matched text marked. The row keeps its role, id, marks and keys.
+ *   The filter matches the `label` text, and the field shows the label text. The "Add" row of `allow-custom` keeps its text.
+ * - **Open state**: `open` is true while the list shows. Set it to open or close the list from code, as on `<details>`.
+ *   The combobox fires `toggle` (a `ToggleEvent`, no bubbling) after the list opens or closes.
+ * - **Long lists and load more**: with more than 100 rows, the combobox renders only the rows in view. When the end of the
+ *   list comes into view, the combobox fires a cancelable `loadmore` event (`{ count }`). Set `loading`
+ *   while you append options. With options in the list, `loading` shows a skeleton row at the end.
  * - **Free text**: with `allow-custom` the typed text becomes the value when it matches no option
  *   (on Enter or when the field loses focus). While the text matches no option label exactly, the
- *   list ends with an "Add “text”" row that commits it (`add-label` overrides the text, `{query}`
- *   stands for the typed text). Without `allow-custom`, the combobox discards text that matches no option on
+ *   list ends with an "Add “text”" row that commits it (`add-label` overrides the text, and `{query}`
+ *   is the typed text). Without `allow-custom`, the combobox discards text that matches no option on
  *   blur.
- * - **Multiple**: `multiple` keeps several values. They show as removable `<bk-chip>` tags before
+ * - **Multiple**: `multiple` allows several values. They show as removable `<bk-chip>` tags before
  *   the text; the list stays open and marks chosen options. `max` limits the count. With
  *   `allow-custom` it is a tag input: Enter or a comma adds the typed text as a tag. A pasted
- *   list (parts with a comma, a semicolon or a line break between them) gives one tag for each
+ *   list (parts with a comma, a semicolon or a line break between them) creates one tag for each
  *   part; without `allow-custom` only the parts that name an option.
  * - **Keyboard** (focus stays in the field, `aria-activedescendant` marks the option): ↓ opens
  *   and moves down, ↑ opens and moves up, Alt+↓ opens without moving, Alt+↑ closes, PageUp and
@@ -76,7 +76,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * - **Forms**: form-associated like a native control: `name`, `value` (with `multiple`: `values`,
  *   one entry per value), `required`, reset, disabled fieldsets, `<label for>`. Fires `input` and
  *   `change` when the value changes (not on every keystroke; the typed text is `query`).
- * - **Search**: `type="search"` gives the field the look of a search field, for example in the header of
+ * - **Search**: `type="search"` makes the field look like a search field, for example in the header of
  *   `<bk-shell-app>`. It shows a magnifier at the start (unless it has its own `icon`; `icon=""` shows none), no
  *   chevron, and a clear button while it has text (as `clearable`). The phone keyboard labels Enter "search". The role
  *   stays `combobox`, and the list works as before.
@@ -88,21 +88,21 @@ type Row = ComboboxOption & { custom?: boolean };
  *
  * i18n keys: `comboboxLoading`, `comboboxNoResults`, `comboboxResults`, `comboboxSelected`,
  * `comboboxAdd`, `clear`, `removeItem`, `options`, `selectRequired`, `valueRequired`.
- * `clear-label`, `empty-text` and `add-label` override per instance.
+ * `clear-label`, `empty-text` and `add-label` override these texts per instance.
  *
  * @keyboard ↓, ↑ - Open the list and move down or up.
- * @keyboard Alt + ↓, Alt + ↑ - Open the list without a move, close it.
+ * @keyboard Alt + ↓, Alt + ↑ - Open the list without moving the highlight; close the list.
  * @keyboard PageUp, PageDown - Jump in the list.
  * @keyboard Enter - Pick the active option (or add the typed text with `allow-custom`).
  * @keyboard Escape - Close the list, then clear the text.
  * @keyboard Backspace - In an empty field, remove the last tag (`multiple`).
- * @a11y WAI-ARIA APG combobox with list autocomplete. Focus stays in the text field; `aria-activedescendant` marks the option. The number of results is announced in a live region.
+ * @a11y WAI-ARIA APG combobox with list autocomplete. Focus stays in the text field; `aria-activedescendant` marks the option. A live region announces the number of results.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
  * @tag bk-combobox
  * @slot - `<option>` and `<optgroup>` elements (read as data, not rendered).
  * @slot start - Leading content inside the box, for example a `<bk-icon>`.
  * @slot end - Trailing content inside the box, before the chevron (for example a `<bk-kbd>` hint).
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
@@ -114,7 +114,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @csspart chevron - The dropdown icon (not with `type="search"`).
  * @csspart popup - The popup surface.
  * @csspart listbox - The list inside the popup.
- * @csspart option - Each option (role=option). It carries the value of the option in `data-value`.
+ * @csspart option - Each option (role=option). It has the value of the option in `data-value`.
  * @csspart group - Each group heading.
  * @csspart status - The loading and empty rows.
  * @csspart hint - Hint text under the box.
@@ -142,7 +142,7 @@ type Row = ComboboxOption & { custom?: boolean };
  * @fires {Event} input - When the value changes by the user (pick, tag added or removed, cleared).
  * @fires {Event} change - When the value changes by the user.
  * @fires {CustomEvent<LoadMoreDetail>} loadmore - `CustomEvent<{ count }>` when the end of the list comes into view. Cancelable: cancel it when there is nothing more to load.
- * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the list opened or closed. Does not bubble.
+ * @fires {ToggleEvent} toggle - A `ToggleEvent` (`oldState`/`newState`) after the list opens or closes. Does not bubble.
  */
 export class BkCombobox extends ChoiceField {
   static properties = {
@@ -199,7 +199,7 @@ export class BkCombobox extends ChoiceField {
 
   /** Options that pass the filter, in list order (indexes of `activeIndex`). */
   private visible: Row[] = [];
-  /** Labels of values chosen before, also when the option list changed since (async results). */
+  /** Labels of values that the user chose earlier, also when the option list has changed since then (async results). */
   private labelCache = new Map<string, string>();
   /** The options that match the query, kept while query and options stay the same. */
   private matched?: { q: string; opts: ComboboxOption[]; filter?: ComboboxFilter; locale: string; list: ComboboxOption[] };
@@ -295,7 +295,7 @@ export class BkCombobox extends ChoiceField {
     return !!this.text || this.selection.length > 0;
   }
 
-  /** Empties the value, the text and the tags. Returns false when no value was chosen (only text went). */
+  /** Empties the value, the text and the tags. Returns false when no value was chosen (the combobox removed only text). */
   protected emptyValue() {
     const had = this.selection.length > 0;
     this.query = "";
@@ -340,8 +340,8 @@ export class BkCombobox extends ChoiceField {
   }
 
   /**
-   * Options that match the query; with `max` reached, the options not chosen are disabled. With
-   * `allow-custom`, a typed text that no option label equals adds the "Add …" row at the end.
+   * Options that match the query. When `max` is reached, the options that are not chosen are disabled. With
+   * `allow-custom`, when no option label equals the typed text, the combobox adds the "Add …" row at the end.
    */
   private computeVisible(): Row[] {
     const q = this.query.trim();
@@ -461,14 +461,14 @@ export class BkCombobox extends ChoiceField {
     return true;
   }
 
-  /** The value a text stands for as a tag: the option with that label, else the text with `allow-custom`. */
+  /** The value that a text gives as a tag: the option with that label, else the text with `allow-custom`. */
   private tagFor(text: string) {
     const o = this.resolve(text);
     if (o) this.remember(o);
     return o?.value ?? (this.allowCustom ? text : undefined);
   }
 
-  /** A pasted list becomes one tag for each part. The combobox pastes a text without a separator as it is. */
+  /** A pasted list becomes one tag for each part. The combobox inserts a text without a separator unchanged. */
   private onPaste(e: ClipboardEvent) {
     if (!this.multiple || this.isDisabled || this.readonly) return;
     const pasted = e.clipboardData?.getData("text") ?? "";

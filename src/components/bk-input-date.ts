@@ -11,11 +11,11 @@ let probe: HTMLInputElement | undefined;
 /**
  * Date field with a styled calendar popup, in every browser.
  *
- * Looks like `<bk-input-text>`: the text stays typeable in the locale's numeric format (`01.11.2026` in
+ * It looks like `<bk-input-text>`: the text stays typeable in the locale's numeric format (`01.11.2026` in
  * German, `11/01/2026` in US English; ISO `2026-11-01` always works). The calendar button opens a
  * modal dialog (`aria-modal`: Tab stays inside) following the WAI-ARIA APG "Date Picker Dialog" pattern. The picker is the
  * behaviour (field, popup, focus, Esc, Tab kept inside); the calendar in it is a `<bk-calendar>`,
- * which can also be used inline and brings the grid keyboard: ←/→ ±1 day, ↑/↓ ±1 week, Home/End
+ * which also works inline and has the grid keyboard: ←/→ ±1 day, ↑/↓ ±1 week, Home/End
  * start/end of week, PageUp/PageDown ±1 month, Shift+PageUp/PageDown ±1 year, Enter/Space pick.
  * The heading switches to month and year grids. Alt+↓ in the text opens the calendar too. Month
  * and weekday names come from `Intl`, so every locale works. `first-day` (0 Sunday … 6 Saturday, else the
@@ -23,10 +23,10 @@ let probe: HTMLInputElement | undefined;
  * put a `bk-input-time` beside it in a `bk-fieldset`; `toDateTimeLocal()` in `format.ts` writes the value of an
  * `<input type="datetime-local">`.
  *
- * Behaves like `<input type="date">`: `value`, `min`, `max` are ISO `yyyy-mm-dd`; form-associated
+ * It behaves like `<input type="date">`: `value`, `min`, `max` are ISO `yyyy-mm-dd`; form-associated
  * (`name`, `required`, reset, disabled fieldsets, `<label for>`); validity reports `valueMissing`,
  * `rangeUnderflow`, `rangeOverflow` and `badInput` (text that is not a date; `value` is then empty).
- * The calendar lives in the top layer, so dialogs and cards never clip it. For a start and an end
+ * The calendar is in the top layer, so dialogs and cards never clip it. For a start and an end
  * date use `<bk-input-date-range>`; for a date and a time put a `<bk-input-time>` next to it.
  *
  * Texts come from the i18n catalog (src/i18n.ts, overridable with registerTranslations()) in the
@@ -35,7 +35,7 @@ let probe: HTMLInputElement | undefined;
  * `<bk-calendar>`. The `valueMissing` message is the browser's own, as on native inputs.
  *
  * The box has the shared text field extras of `<bk-input-text>`: `prefix` and `suffix` (short fixed
- * text, read as part of the description), `clearable` (a clear button while the field has text;
+ * text; the screen reader reads it as part of the description), `clearable` (a clear button while the field has text;
  * not in the tab order, it empties the value and fires `input` and `change`), the `icon`
  * shorthand and the `start` and `end` slots.
  *
@@ -75,9 +75,9 @@ let probe: HTMLInputElement | undefined;
  * @keyboard PageUp, PageDown - In the calendar: the previous or next month (with Shift: year).
  * @keyboard Enter, Space - In the calendar: pick the day.
  * @keyboard Escape - Close the calendar and return to the text.
- * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a dialog with a `grid` of days. Focus stays inside it until a pick or Escape, so the dialog says `aria-modal="true"`. The text stays typeable in the locale's format; the expected format is in the description.
+ * @a11y WAI-ARIA APG date picker dialog: the calendar button opens a dialog with a `grid` of days. Focus stays inside it until a pick or Escape, so the dialog has `aria-modal="true"`. The text stays typeable in the locale's format; the expected format is in the description.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-input-date
  */
 export class BkInputDate extends DateField {
@@ -86,7 +86,7 @@ export class BkInputDate extends DateField {
     value: { noAccessor: true },
   };
 
-  /** Initial value, restored on form reset. Defaults to the `value` attribute. */
+  /** Initial value, restored on form reset. The default is the `value` attribute. */
   defaultValue = "";
 
   private _value = "";
@@ -172,7 +172,7 @@ export class BkInputDate extends DateField {
     return { flags, message };
   }
 
-  /** The calendar's pick: the picker owns the value, so it takes over and closes. */
+  /** The pick of the calendar: the picker sets the value, so it takes the pick and closes. */
   private onCalendarSelect(e: CustomEvent<CalendarSelectDetail>) {
     e.stopPropagation();
     e.preventDefault();

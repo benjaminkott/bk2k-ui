@@ -10,7 +10,7 @@ import { base, fieldStyles, fieldWidth } from "../internal/styles.js";
 /** Builds the value of the group from the values of its controls (in tree order) and the controls. */
 export type InputGroupCompose = (values: string[], controls: HTMLElement[]) => string;
 
-/** The form controls that stand directly in the group. */
+/** The form controls that are directly in the group. */
 const CONTROL = "bk-input-text, bk-input-number, bk-input-date, bk-input-time, bk-input-date-range, bk-input-color, bk-input-code, bk-select, bk-combobox, bk-input-time-zone";
 
 /**
@@ -25,20 +25,20 @@ const CONTROL = "bk-input-text, bk-input-number, bk-input-date, bk-input-time, b
  * ```
  *
  * The children are `bk-input-*`, `bk-select` or `bk-combobox` elements without their own `label` (they name
- * themselves with `aria-label`), side by side with the space `--bk-input-group-gap`. The group is a
- * `role="group"` named by its label. A click on the label focuses the first child. Each child keeps its
- * own `name` and submits as usual, so a form can read the parts. The group has a value of its own when you give
+ * themselves with `aria-label`), side by side with the space `--bk-input-group-gap`. The label names the group
+ * (`role="group"`). A click on the label focuses the first child. Each child keeps its
+ * own `name` and submits as usual, so a form can read the parts. The group has a value of its own when you set
  * one: set `value`, or set `compose` to a function that builds it from the child values; `name` submits it.
  * Child `input` and `change` events do not bubble out of the group: it fires its own `input` and `change`
  * after each of them.
  *
- * Validity belongs to the group: `required` asks for a non-empty group value (with `compose`; else for
+ * The group has the validity: `required` asks for a non-empty group value (with `compose`; else for
  * any child with a value), `setCustomValidity()` and `error` show one message under the group. A
- * `disabled` group disables its children; form reset and a disabled fieldset reach them like any form control.
+ * `disabled` group disables its children; form reset and a disabled fieldset affect them like any form control.
  *
  * @slot - The `bk-input-*` and `bk-select` children.
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The label.
  * @csspart group - The row of children.
@@ -70,18 +70,18 @@ export class BkInputGroup extends FormControl {
   declare hint: string;
   /** Error text under the group; also marks it invalid. */
   declare error: string;
-  /** Marks the group as one that may stay empty: "(optional)" after the label. */
+  /** Marks the group as one that can stay empty: "(optional)" after the label. */
   declare optional: boolean;
   /** The value of the group (what `name` submits). With `compose` it follows the children. */
   declare value: string;
-  /** Builds `value` from the child values, called after every child event. */
+  /** Builds `value` from the child values. The group calls it after every child event. */
   declare compose: InputGroupCompose | undefined;
 
   /** Initial value, restored on form reset. */
   defaultValue = "";
 
   private i18n = new LocalizeController(this);
-  /** Children that this group disabled, so enabling gives back only those. */
+  /** Children that this group disabled, so enabling the group enables only those. */
   private disabledByGroup = new WeakSet<HTMLElement>();
 
   constructor() {
@@ -177,7 +177,7 @@ export class BkInputGroup extends FormControl {
     this.passDisabled();
   }
 
-  /** A disabled group disables its controls; an enabled one gives back only what it disabled. */
+  /** A disabled group disables its controls; an enabled one enables only the controls that it disabled. */
   private passDisabled() {
     for (const c of this.controls as (HTMLElement & { disabled?: boolean })[]) {
       if (this.isDisabled && !c.disabled) {

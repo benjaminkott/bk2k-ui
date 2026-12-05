@@ -24,21 +24,21 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * </bk-checkbox-group>
  * ```
  *
- * The host is a role="group" named by `label` (or an outer `<label for>`, or `aria-label`). Each
- * `<bk-checkbox>` child stays a normal checkbox in the Tab order (the WAI-ARIA checkbox pattern),
- * but submits nothing itself: it ignores its own `name` and `required`. The group takes the
- * events: a click on a box fires `input` and `change` on the group, and `value` is the list of
+ * The host has role="group". `label` names it (or an outer `<label for>`, or `aria-label`). Each
+ * `<bk-checkbox>` child is a normal checkbox in the Tab order (the WAI-ARIA checkbox pattern),
+ * but it submits nothing itself: it ignores its own `name` and `required`. The group handles the
+ * events: a click on a box fires `input` and `change` on the group. `value` is the list of
  * checked values in document order.
  *
- * `variant="card"` shows every box as a choice card (bordered box, the check at the end, the box's
- * `hint` as its description, `start` and `end` slots), the same as the cards of a radio group;
- * use it for a few weighty options. A single `<bk-checkbox variant="card">` can opt in on its own.
+ * `variant="card"` shows every box as a choice card (a bordered box with the check at the end, the `hint`
+ * of the box as its description, and `start` and `end` slots). The cards are the same as the cards of a
+ * radio group. Use it for a few important options. A single `<bk-checkbox variant="card">` can also use it on its own.
  *
- * `readonly` keeps the checked boxes at full strength but takes no change (a given answer).
+ * `readonly` shows the checked boxes at full strength but accepts no change (an answer that is already given).
  *
- * `select-all` adds a "Select all" box above the boxes (`select-all-label` names it). It is checked
- * when all enabled boxes are, mixed when some are, and checks all or none; the group fires `input`
- * and `change` once. In a vertical group the boxes stand indented below it.
+ * `select-all` adds a "Select all" box above the boxes (`select-all-label` sets its text). It is checked
+ * when all enabled boxes are checked, and mixed when some are checked. A click checks all boxes or none.
+ * The group fires `input` and `change` once. In a vertical group the boxes are indented below it.
  *
  * Form-associated: `name`, `required` (at least one), `min`/`max` (number of checked boxes),
  * reset, disabled fieldsets, `<label for>` and state restore work as on a native control.
@@ -46,7 +46,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @slot - `<bk-checkbox>` elements.
  * @csspart field - Wrapper of label, group and hint.
  * @csspart label - The visible label.
- * @csspart group - The box that lays out the checkboxes.
+ * @csspart group - The element that arranges the checkboxes.
  * @csspart select-all - The "Select all" `<bk-checkbox>` of `select-all`.
  * @csspart hint - The hint text.
  * @csspart error - The validation message.
@@ -59,7 +59,7 @@ import { mutationObserver, lightDom } from "../internal/server.js";
  * @fires {Event} change - When the user checks or unchecks a box.
  *
  * @slot label-end - Content after the label in its row, for example a `<bk-popover-help>`.
- * @slot hint - Rich hint below the control, for example with inline `<code>`. Replaces the `hint` text. The control takes it as its description.
+ * @slot hint - Rich hint below the control, for example with inline `<code>`. It replaces the `hint` text. The control uses it as its description.
  * @tag bk-checkbox-group
  * @keyboard Tab - Move to the next box. Each box is a stop in the tab order.
  * @keyboard Space - Check or uncheck the focused box.
@@ -87,13 +87,13 @@ export class BkCheckboxGroup extends FormControl {
   declare value: string[];
   /** `card` shows every box as a choice card, like `<bk-radio-group variant="card">`. */
   declare variant: "default" | "card" | undefined;
-  /** Shows the checked boxes at full strength but takes no change: an answer that is given (`aria-readonly`). */
+  /** Shows the checked boxes at full strength but accepts no change: an answer that the user already gave (`aria-readonly`). */
   declare readonly: boolean;
   /** Visible label above the checkboxes. */
   declare label: string;
   /** Help text below the checkboxes. */
   declare hint: string;
-  /** Marks the field as one that may stay empty: "(optional)" after the label. A `required` field does not show it. */
+  /** Marks the field as one that can stay empty: "(optional)" after the label. A `required` field does not show it. */
   declare optional: boolean;
   /** Error text below the checkboxes; also marks the group invalid. */
   declare error: string;
@@ -110,7 +110,7 @@ export class BkCheckboxGroup extends FormControl {
   /** Text of the "Select all" box (default: i18n `selectAll`). */
   declare selectAllLabel: string;
 
-  /** Initial value, restored on form reset. Defaults to the boxes with a `checked` attribute. */
+  /** Initial value, restored on form reset. The default is the boxes that have a `checked` attribute. */
   defaultValue: string[] = [];
 
   private boxes: BkCheckbox[] = [];
@@ -178,7 +178,7 @@ export class BkCheckboxGroup extends FormControl {
     return enabled.length && on === enabled.length ? "all" : on ? "some" : "none";
   }
 
-  /** "Select all" changed: check all enabled boxes, or none; disabled boxes keep their state. */
+  /** The user changes "Select all": check all enabled boxes, or none. Disabled boxes keep their state. */
   private onAll(e: Event) {
     e.stopPropagation();
     if (e.type !== "change") return;
@@ -263,7 +263,7 @@ export class BkCheckboxGroup extends FormControl {
     }
   }
 
-  /** A box changed: take its state, then fire the group's own events instead of the box's. */
+  /** A box changes: the group takes its state, then fires its own events instead of the events of the box. */
   private onBoxEvent = (e: Event) => {
     const box = e.target;
     if (!(box instanceof BkCheckbox) || box.parentElement !== this) return;
