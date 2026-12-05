@@ -13,6 +13,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   default. Set `--bk-card-lift-hover: 0` and `--bk-card-ring-hover: none` to keep the 0.7.0 hover. A `selected` card does
   neither. With reduced motion the card stays in place, and forced colours show no ring.
 
+- `bk-tabs` loads its "More" menu late, when the tabs do not fit in the row. A bundle with the condition `bk-static`
+  imports `@bk2k/ui/bk-menu.js` and `@bk2k/ui/bk-menu-item.js` for it.
+
 ### New
 
 - `bk-input-tags`: a field for a list of tags. Enter or a comma adds the typed text, Backspace in the empty field removes the
