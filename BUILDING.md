@@ -514,7 +514,10 @@ Rules:
 ```html
 <!-- The bridge file: the reading ramp on the bands. The actions of a card start where its text starts. -->
 <style>
-  .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; --bk-card-footer-justify: flex-start; }
+  .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; --bk-card-footer-justify: flex-start;
+  --bk-page-hero-padding-block: var(--bk-space-section); --bk-page-hero-gap: var(--bk-space-8);
+  --bk-page-section-titles-gap: var(--bk-space-4); --bk-page-section-gap: var(--bk-space-12);
+  --bk-grid-gap: var(--bk-space-10); --bk-grid-ratio-gap: var(--bk-space-16); }
 </style>
 
 <bk-shell-app>
@@ -535,12 +538,12 @@ Rules:
 
   <!-- 2. The reasons beside a short introduction. -->
   <bk-page-section layout="split" heading="Why teams switch" description="…">
-    <!-- Each feature after the first one adds --bk-feature-spacing above it. -->
-    <bk-stack>
+    <!-- Three features in one row; four stand two by two (min="18rem"). -->
+    <bk-grid fit min="14rem">
       <bk-feature heading="A pay run in minutes">
         <bk-icon-tile slot="media" icon="bolt" variant="outline" size="lg"></bk-icon-tile>…
       </bk-feature>…
-    </bk-stack>
+    </bk-grid>
   </bk-page-section>
 
   <!-- 3. One large number beside a picture. -->
@@ -604,11 +607,16 @@ Rules:
 - A proof point is a short fact with a small icon: a trial, a price, a place. It is not a feature.
 - All features of a page have the same icon tile: the neutral tile of `icon`, or an outline tile in the `media` slot
   (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not give each feature its own tone.
-- Stack the features of a split section in a `bk-stack`. Each feature after the first one adds `--bk-feature-spacing`
+- Put the features of a split section in a `bk-grid`: three in one row (`fit min="14rem"`), four two by two
+  (`min="18rem"`). A grid fills the width of the column; a stack leaves the end of the row empty.
+- Features in a narrow column stand in a `bk-stack`. Each feature after the first one adds `--bk-feature-spacing`
   (default `--bk-space-4`) above it, so the space between two features is larger than the space in one feature.
-  A `bk-grid` keeps only its gap. Do not set a gap on the stack. Up to three features stand in a stack; four or more
-  stand in a `bk-grid min="18rem"` (two by two in the split). The text of a feature keeps `--bk-feature-measure`
+  A `bk-grid` keeps only its gap. Do not set a gap on the stack. The text of a feature keeps `--bk-feature-measure`
   (default `--bk-measure-prose`), so a wide column does not give long lines.
+- A marketing page has more air than an app screen. The root of the page sets `--bk-section-scale: 1.75` (the bands
+  grow to 84 px on each side on a wide screen and keep 48 px on a phone). The reading scope of each band sets the
+  rest: 16 px between the heading and its description, 48 px from the head to the content, 32 px between the parts
+  of the hero, 40 px between the items of a grid and 64 px between a picture and its text (`--bk-grid-ratio-gap`).
 - Two bands on the same background with a head each keep the full section space between them (see "Structure").
   A band without a head on the same background continues the band before it (the next row of picture and text).
 - A plan cell holds `yes`, `no` or a short text. Put the unit of the price in the description of the section.

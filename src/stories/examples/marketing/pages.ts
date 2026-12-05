@@ -37,10 +37,10 @@ export const homePage = () => html`
   <bk-page-section class="reading" data-bk-scope layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their payroll from spreadsheets.">
     <bk-text slot="eyebrow" variant="eyebrow">Why Example Payroll</bk-text>
     <bk-link slot="actions" href="#">Read their stories</bk-link>
-    <bk-stack>
+    <bk-grid fit min="14rem">
       ${reasons.map((f) => html`<bk-feature heading=${f.name}>
         <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>${f.text}</bk-feature>`)}
-    </bk-stack>
+    </bk-grid>
   </bk-page-section>
 
   <bk-page-section class="reading" data-bk-scope layer="sunken">

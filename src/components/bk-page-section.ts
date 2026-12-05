@@ -148,6 +148,7 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
  * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
+ * @cssprop --bk-page-section-titles-gap - Space between the eyebrow, the heading and the description (default --bk-space-lines).
  * @cssprop --bk-page-section-split-head-width - Width of the head column of `layout="split"` (default one third of the width, less the gap).
  * @cssprop --bk-page-section-split-gap - Space between the head column and the content column of `layout="split"` (default --bk-page-section-gap).
  * @cssprop --bk-page-section-split-breakpoint - Narrowest content width of `layout="split"` with two columns; below it the head goes above the content (default --bk-width-narrow).
@@ -321,11 +322,13 @@ export class BkPageSection extends LitElement {
       display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--bk-space-components);
       margin-block-end: var(--bk-page-section-gap, var(--bk-space-8));
     }
+    /* A section of only a head (a closing call to action) ends at its head: the band keeps the same space on both sides. */
+    .layout.head-only .head { margin-block-end: 0; }
     /*
      * The heading and the lead text each keep a measure in their own size (ch follows the font size of the element),
      * so a larger heading keeps its words per line. --bk-page-section-measure caps the whole head with one length.
      */
-    .titles { display: grid; gap: var(--bk-space-lines); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, none); }
+    .titles { display: grid; gap: var(--bk-page-section-titles-gap, var(--bk-space-lines)); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, none); }
     .heading {
       margin: 0; overflow-wrap: break-word; text-wrap: balance; color: var(--bk-text-heading);
       max-inline-size: var(--bk-page-section-heading-measure, var(--bk-measure-heading));
@@ -505,7 +508,7 @@ export class BkPageSection extends LitElement {
     return html`<div class="band ${s.has("breadcrumbs") ? "trail-on" : ""} ${joined} ${titles || s.has("actions") ? "head-on" : ""}">
     <div class="trail" part="breadcrumbs" ?hidden=${!s.has("breadcrumbs")}><slot name="breadcrumbs"></slot></div>
     <div class=${s.has("aside") ? "inner aside-on" : "inner"} part="inner">
-      <div class="layout">
+      <div class="layout ${s.has("") || s.has("aside") ? "" : "head-only"}">
       <div class="head" part="head" ?hidden=${!titles && !s.has("actions")}>
         <div class="titles" ?hidden=${!titles}>
           <div ?hidden=${!s.has("eyebrow")}><slot name="eyebrow"></slot></div>
@@ -514,7 +517,7 @@ export class BkPageSection extends LitElement {
         </div>
         <div class="actions" part="actions" ?hidden=${!s.has("actions")}><slot name="actions"></slot></div>
       </div>
-      <div class="body">
+      <div class="body" ?hidden=${!s.has("") && !s.has("aside")}>
         <div class="aside" part="aside" ?hidden=${!s.has("aside")}><slot name="aside"></slot></div>
         <div class="main"><slot></slot></div>
       </div>

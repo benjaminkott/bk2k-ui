@@ -305,9 +305,12 @@ describe("bk-page-section", () => {
   });
 
   it("scales the section space with --bk-section-scale", async () => {
-    const host = await mount(`<div data-bk-scope style="--bk-section-scale: 1.5; --bk-space-scale: 1"><bk-page-section>A</bk-page-section></div>`);
-    const band = host.querySelector("bk-page-section")!.shadowRoot!.querySelector(".band")!;
-    expect(getComputedStyle(band).paddingBlockEnd).toBe("72px");
+    // A scale above 1 grows with the width (6cqi): a wide page gets the whole scale, a phone keeps the base step.
+    const host = await mount(`<div style="container-type: inline-size; width: 1400px"><div data-bk-scope style="--bk-section-scale: 1.5; --bk-space-scale: 1"><bk-page-section>A</bk-page-section></div></div>
+      <div style="container-type: inline-size; width: 390px"><div data-bk-scope style="--bk-section-scale: 1.5; --bk-space-scale: 1"><bk-page-section>B</bk-page-section></div></div>`);
+    const [wide, phone] = [...host.querySelectorAll("bk-page-section")].map((el) => getComputedStyle(el.shadowRoot!.querySelector(".band")!).paddingBlockEnd);
+    expect(wide).toBe("72px");
+    expect(phone).toBe("48px");
   });
 
   it("joins a hero on the same background, and not a hero with a background of its own", async () => {
@@ -328,6 +331,16 @@ describe("bk-page-section", () => {
     expect(pad("c")).toBe("48px");
     // No head: the section continues the one before it.
     expect(pad("d")).toBe("0px");
+  });
+
+  it("ends a section of only a head at its head: the same space above and below", async () => {
+    const host = await mount(`<bk-page-section align="center" heading="Start now" style="--bk-space-section: 48px">
+      <bk-button slot="actions">Start</bk-button></bk-page-section>`);
+    const el = host.querySelector("bk-page-section")!;
+    const band = el.shadowRoot!.querySelector(".band")!.getBoundingClientRect();
+    const head = el.shadowRoot!.querySelector(".head")!.getBoundingClientRect();
+    expect(Math.round(head.top - band.top)).toBe(48);
+    expect(Math.round(band.bottom - head.bottom)).toBe(48);
   });
 
   it("gives a small joined section the space of a group above its head", async () => {

@@ -35,6 +35,7 @@ import { resizeObserver } from "../internal/server.js";
  * stands off from its neighbours in a column (a `<bk-feature>`) stays on the line of its row.
  *
  * @slot - The grid items.
+ * @cssprop --bk-grid-ratio-gap - Space between the items of a `ratio` row that stand side by side, for example a picture and its text (default --bk-grid-gap).
  * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components). Spacing is global:
  *   there is no per-element gap; retheme the role token or this one in CSS.
  * @cssprop --bk-grid-min - Minimum column width in auto mode (default 240px). The `min` attribute of an instance wins over it.
@@ -110,7 +111,7 @@ export class BkGrid extends LitElement {
       :host([variant="masonry"][cols]) { columns: auto; grid-template-columns: repeat(auto-fill, minmax(max(min(var(--_bk-grid-min), 100%), calc((100% - (var(--_bk-grid-cols) - 1) * var(--bk-grid-gap, var(--bk-space-components))) / var(--_bk-grid-cols))), 1fr)); }
       :host([variant="masonry"]) ::slotted(*) { margin-block-end: 0; }
     }
-    :host([ratio]) { display: flex; flex-wrap: wrap; }
+    :host([ratio]) { display: flex; flex-wrap: wrap; column-gap: var(--bk-grid-ratio-gap, var(--bk-grid-gap, var(--bk-space-components))); }
     :host([ratio]) ::slotted(*) { min-width: 0; flex: var(--_bk-grid-share, 1) 1 calc(min(var(--_bk-grid-ratio-min), 100%) * var(--_bk-grid-share, 1)); }
     /* The shares and the minimum go to the items through the slot. A nested grid is an item and has values of its
        own: on its host they would hide the values of its parent from the rules below. */

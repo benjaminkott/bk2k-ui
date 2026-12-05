@@ -47,6 +47,15 @@ describe("bk-grid spans", () => {
 });
 
 describe("bk-grid ratio", () => {
+  it("puts --bk-grid-ratio-gap between the items of a ratio row", async () => {
+    document.body.innerHTML = `<div style="width:1000px"><bk-grid ratio="2:1" min="200px" style="--bk-grid-ratio-gap:40px">
+      <div>a</div><div>b</div></bk-grid></div>`;
+    await settled();
+    await frames(2);
+    const [a, b] = [...document.querySelector("bk-grid")!.children].map((c) => c.getBoundingClientRect());
+    expect(b.left - a.right).toBeCloseTo(40, 0);
+  });
+
   it("keeps the ratio when the items are grids with shares of their own", async () => {
     document.body.innerHTML = `<div style="width:1000px"><bk-grid ratio="3:2" min="200px" style="--bk-grid-gap:0px">
       <bk-grid cols="1"><div>a</div></bk-grid><bk-grid ratio="1:1" min="50px"><div>b</div><div>c</div></bk-grid></bk-grid></div>`;

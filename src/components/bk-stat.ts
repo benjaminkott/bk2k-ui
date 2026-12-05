@@ -55,7 +55,7 @@ adoptChartTokens();
  * @csspart change - The signed change inside the delta row.
  * @csspart note - The note.
  * @csspart chart - The box around the `chart` slot.
- * @cssprop --bk-stat-gap - Space between the rows (default --bk-space-1; xl --bk-space-3).
+ * @cssprop --bk-stat-gap - Space between the rows (default --bk-space-1; xl --bk-space-4).
  * @cssprop --bk-stat-start-gap - Space between the `start` slot and the figures (default --bk-space-3).
  * @cssprop --bk-stat-label-color - Label colour (default --bk-text-muted).
  * @cssprop --bk-stat-label-size - Label size (default --bk-type-small; xl --bk-type-lead).
@@ -150,7 +150,7 @@ export class BkStat extends LitElement {
     }
     :host(:is([size="lg"], [size="xl"])) .value { letter-spacing: var(--bk-tracking-display); }
     /* The highlight figure: one sentence under the value in the lead register. */
-    :host([size="xl"]) .stat { gap: var(--bk-stat-gap, var(--bk-space-3)); }
+    :host([size="xl"]) .stat { gap: var(--bk-stat-gap, var(--bk-space-4)); }
     :host([size="xl"]) .label { font-size: var(--bk-stat-label-size, var(--bk-type-lead)); line-height: var(--bk-line-height-body); text-wrap: pretty; }
     :host([size="xl"]) :is(.note, .delta) { font-size: var(--bk-type-lead); line-height: var(--bk-line-height-body); }
     :host([size="xl"]) .unit { font-size: var(--bk-type-h2); }

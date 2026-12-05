@@ -32,6 +32,10 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   With `data-bk-scope` and `--bk-text-scale: 1.143` on each band, every text in it (also cards, stats and steps) follows
   one ramp. See the recipe "Marketing page" in BUILDING.md.
 - **`bk-steps orientation="horizontal"`** shows its steps in a column in a container narrower than 32rem.
+- **The rhythm of a marketing page:** a `--bk-section-scale` above 1 grows with the width, and a phone keeps the base
+  step. New `--bk-page-section-titles-gap` (eyebrow, heading, description) and `--bk-grid-ratio-gap` (a picture beside its
+  text). The recipe "Marketing page" lists the values of a reading band.
+- A `bk-page-section` of only a head (a closing call to action) ends at its head: the same space above and below.
 - **Features in a column** have space between them: `--bk-feature-spacing` (default `--bk-space-4`).
   The text of a feature keeps a line length for reading: `--bk-feature-measure` defaults to `--bk-measure-prose`.
 
@@ -50,7 +54,7 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   only on the sorted column and only when the markup has another value. USAGE.md lists what the table still writes.
 - A small joined `bk-page-section` (`size="sm"`, a group) keeps the space of a group above its head.
 - The text sizes of the ramp are whole pixels, also with a `--bk-text-scale`.
-- `bk-stat size="xl"` no longer grows with a fluid display size.
+- `bk-stat size="xl"` no longer grows with a fluid display size, and has more space between the number and its label.
 - A ratio `bk-grid` keeps its ratio when its items are grids.
 - `bk-breadcrumbs` and `bk-table` resolve their links again when the resolver changes. `navigate` also fires for a link to
   another origin: the router of the app filters the addresses it handles.

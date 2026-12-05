@@ -198,7 +198,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * Character knobs. Each one changes every component at once.
      *   --bk-space-scale    spacing: every space step (0.85 = compact, 1 = default, 1.2 = airy)
      *   --bk-section-scale  space between the bands of a page, --bk-space-section (1 = default,
-     *                       1.5 = a site with more space between its topics)
+     *                       1.75 = a site with more space between its topics; above 1 the space
+     *                       grows with the width, and a phone keeps the base step)
      *   --bk-type-fluid     growth of the large headings (display, h1, h2) with the width of their
      *                       container (0 = default, fixed sizes; 1 = the reading ramp of a site: the
      *                       headings grow from a phone to a wide screen, up to a cap)
@@ -510,7 +511,8 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-space-lines: var(--bk-space-1);    /* lines of one block: a caption and its content */
     --bk-space-flow: var(--bk-space-4);     /* paragraphs, form fields */
     --bk-space-components: var(--bk-space-6); /* cards, tables, figures in a page */
-    --bk-space-section: round(calc(var(--bk-space-12) * var(--bk-section-scale)), 1px); /* page sections */
+    /* Page sections. A scale above 1 grows with the width: on a phone the bands keep the base step. */
+    --bk-space-section: round(min(calc(var(--bk-space-12) * var(--bk-section-scale)), max(var(--bk-space-12), 6cqi)), 1px);
     --bk-row-pad: var(--bk-space-2); /* block padding of a row */
     --bk-row-pad-inline: var(--bk-space-2);
     --bk-row-gap: var(--bk-space-inline); /* icon, label and trailing content */
