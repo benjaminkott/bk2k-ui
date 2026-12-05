@@ -1,7 +1,7 @@
 /**
  * The building blocks of the library, for an app that builds its own controls: a control of the app then behaves and
  * looks like the controls of the library. Compose elements of the library first (BUILDING.md, "Own controls").
- * Use the kit only for a control that no composition gives.
+ * Use the kit only for a control that you cannot compose.
  *
  * ```ts
  * import { FormControl, fieldTemplate, fieldStyles, interactive, base } from "@bk2k/ui/kit.js";
@@ -9,7 +9,7 @@
  *
  * - Form fields: `FormControl` (value, validity, reset, fieldset, state restore, `<label for>`), `fieldTemplate`
  *   (label, hint, error, required marker), `describedBy`, `requiredMarker`, `optionalMarker`.
- * - Controllers: `SlotController` (empty slots take no space), `LocalizeController` (the locale and the texts of the
+ * - Controllers: `SlotController` (an empty slot uses no space), `LocalizeController` (the locale and the texts of the
  *   library), `Typeahead` (type to move to an item).
  * - Events: `emit`, `emitDetail`, `emitLifecycle`, `emitToggle` fire the events with the flags of the conventions.
  * - Popups and triggers: `anchorPopover`, `setTriggerAria`.

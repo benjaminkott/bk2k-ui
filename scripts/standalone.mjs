@@ -1,10 +1,10 @@
 // Builds dist/standalone/: the library for a page without a bundler.
 //
 // The modules in dist/ import "lit" by its bare name, so a browser can not load them from a plain
-// folder. Here every element is a file that holds all it needs: bk-button.js, bk-input-text.js, …,
+// folder. Here every element is a file that contains all that it needs: bk-button.js, bk-input-text.js, …,
 // with the code they share (lit, the tokens, the internals) in chunks/. auto.js loads the file of
 // each bk-* element of the page (src/auto.ts), all.js is the whole library. toast.js, confirm.js, appearance.js,
-// bind.js and links.js hold the functions of the library, for a page that needs a function but not all of all.js. tokens.css and fonts.css
+// bind.js and links.js contain the functions of the library, for a page that needs a function but not all of all.js. tokens.css and fonts.css
 // (with fonts/) lie beside them, so the folder is all a server has to serve.
 //
 // Run after tsc: it bundles what tsc wrote to dist/.
@@ -17,9 +17,9 @@ const elements = readdirSync("dist/components").filter((f) => /^bk-[a-z0-9-]+\.j
 const entry = Object.fromEntries(elements.map((name) => [name, `dist/components/${name}.js`]));
 entry.auto = "dist/auto.js";
 entry.all = "dist/index.js";
-// The German texts, for a page in German that loads single elements (all.js holds them already).
+// The German texts, for a page in German that loads single elements (all.js contains them already).
 entry["i18n-de"] = "dist/i18n/de.js";
-// The whole icon set, for a page whose markup names icons (each element brings the icons that it draws itself).
+// The whole icon set, for a page whose markup names icons (each element contains the icons that it draws).
 entry["icons"] = "dist/icons/core.js";
 // The functions, each with the elements that it renders: toast() (bk-toast-group), confirmDialog(), chooseDialog()
 // and promptDialog() (bk-dialog), and the appearance (setTheme, initAppearance, setPalette, setTextScale, …).
@@ -29,7 +29,7 @@ entry["confirm"] = "dist/components/confirm.js";
 entry["bind"] = "dist/bind.js";
 // setLinkResolver(): the resolver of the links of all elements. The elements share its state through a chunk.
 entry["links"] = "dist/links.js";
-// theme.ts and appearance.ts are two modules: one entry holds both, from a module that the plugin makes up. Vite
+// theme.ts and appearance.ts are two modules: one entry contains both, from a module that the plugin makes up. Vite
 // turns the name of an entry into a path, so the plugin compares the end of the path.
 entry["appearance"] = "virtual:bk-appearance";
 const appearance = {
@@ -67,7 +67,7 @@ copyFileSync("dist/tokens.css", join(out, "tokens.css"));
 // The fonts (scripts/fonts.mjs): fonts.css finds its files in fonts/ beside it.
 copyFileSync("dist/fonts.css", join(out, "fonts.css"));
 cpSync("dist/fonts", join(out, "fonts"), { recursive: true });
-// The bundles hold Lit and the icons: their licenses go with the folder.
+// The bundles contain Lit and the icons. The folder contains their licences.
 copyFileSync("THIRD-PARTY-LICENSES.txt", join(out, "THIRD-PARTY-LICENSES.txt"));
 const files = [];
 const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));

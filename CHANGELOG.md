@@ -19,9 +19,9 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 ### Smaller
 
 - **A smaller package:** 3.1 MB instead of 4.0 MB to download, 11.4 MB instead of 17.2 MB installed. The JS modules in
-  `dist/` have no comments (the `.d.ts` files keep the documentation), `custom-elements.json` has no indentation, and
+  `dist/` have no comments (the `.d.ts` files contain the documentation), `custom-elements.json` has no indentation, and
   the package has no source maps.
-- **`THIRD-PARTY-LICENSES.txt`** holds the licences of Lit and Material Symbols. The package and `dist/standalone/`
+- **`THIRD-PARTY-LICENSES.txt`** contains the licences of Lit and Material Symbols. The package and `dist/standalone/`
   ship it.
 
 ## 0.6.6

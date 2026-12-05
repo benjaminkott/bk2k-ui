@@ -1,6 +1,6 @@
-# Publishes a release. `make release` pushes the tag v<version>; the tag carries the build.
-# 1. npm: the job publishes the files of the tag as they are, so npm and the git tag hold the same files. npm accepts
-#    the job through trusted publishing (OIDC): the repository holds no token.
+# Publishes a release. `make release` pushes the tag v<version>; the tag contains the build.
+# 1. npm: the job publishes the files of the tag as they are, so npm and the git tag contain the same files. npm accepts
+#    the job through trusted publishing (OIDC): the repository contains no token.
 # 2. GitHub: the job makes the release page of the tag. The notes are the section of the version in CHANGELOG.md. The
 #    page has dist/standalone/ as a zip, for a page without a bundler.
 # Each step skips what is done already, so a second run of the job (Re-run) completes a release.
@@ -34,7 +34,7 @@ jobs:
         run: |
           version="$(node -p 'require("./package.json").version')"
           test "v$version" = "$TAG" || { echo "The tag $TAG does not match version $version."; exit 1; }
-          test -f dist/index.js && test -f custom-elements.json || { echo "The tag carries no build."; exit 1; }
+          test -f dist/index.js && test -f custom-elements.json || { echo "The tag contains no build."; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Publish on npm
         run: |

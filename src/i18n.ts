@@ -187,7 +187,7 @@ const en = {
   compareDivider: "Divider between {before} and {after}",
   compareShown: "{item}: {percent}",
   compareShow: "Picture to show",
-  compareZoomHelp: "Plus and Minus zoom. Zero shows the whole picture. The arrow keys pan.",
+  compareZoomHelp: "Plus and Minus zoom. The 0 key shows the whole picture. The arrow keys pan.",
   previousImage: "Previous image",
   nextImage: "Next image",
   zoomIn: "Zoom in",

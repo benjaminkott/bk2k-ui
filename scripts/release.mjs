@@ -1,4 +1,4 @@
-// Makes a release: a tag that carries the build. When the tag arrives on GitHub, the workflow "Publish"
+// Makes a release: a tag that contains the build. When the tag arrives on GitHub, the workflow "Publish"
 // (.github/workflows/publish.yml) publishes it on npm and makes its release page.
 //
 //   node scripts/release.mjs            release the version of package.json
@@ -29,7 +29,7 @@ git("fetch", "--quiet", "--tags", "origin", "main");
 
 // 2. The version: the one of package.json, or a new one that goes to main first.
 let version = JSON.parse(readFileSync("package.json", "utf8")).version;
-// The release page on GitHub takes its notes from the section of the version in CHANGELOG.md.
+// The release page on GitHub gets its notes from the section of the version in CHANGELOG.md.
 if (!readFileSync("CHANGELOG.md", "utf8").includes(`\n## ${wanted ?? version}\n`)) fail(`CHANGELOG.md has no section "## ${wanted ?? version}". Write it first.`);
 if (wanted && wanted !== version) {
   if (!/^\d+\.\d+\.\d+$/.test(wanted)) fail(`"${wanted}" is not a version (x.y.z).`);

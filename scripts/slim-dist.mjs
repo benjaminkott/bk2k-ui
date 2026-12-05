@@ -1,7 +1,7 @@
 // Makes the package smaller. Runs at the end of `npm run build`.
 //
-// - The JS modules in dist/ lose their comments. The .d.ts files keep the doc comments, so an editor still shows them.
-//   esbuild keeps the comments that a tool reads: licence comments and `/* @vite-ignore */` in `import()`. It reads
+// - The JS modules in dist/ lose their comments. The .d.ts files contain the doc comments, so an editor still shows them.
+//   esbuild does not remove the comments that a tool reads: licence comments and `/* @vite-ignore */` in `import()`. It reads
 //   the source map of tsc and writes a new one, so a map still points to src/ (for `npm link`). dist/standalone/ is
 //   minified already.
 // - custom-elements.json loses its indentation. Editors and Storybook read it the same way.
