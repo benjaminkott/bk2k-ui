@@ -8,6 +8,14 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 
 - **`@bk2k/ui/i18n/de-du.js` is removed**, and so is its standalone file. Import `de.js` and override the texts with
   `registerTranslations("de", { … })`. USAGE.md lists every key that addresses the user, in both forms.
+- **`bk-page-header headingText`** returns the text of the `heading` slot when the slot has content, as the header shows
+  it. Before, the attribute won.
+
+### New
+
+- **`headingText`**: the plain text of the heading, also when the `heading` slot holds markup (a page title for
+  `document.title`). On `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`,
+  `bk-feature`, `bk-accordion-item` and `bk-timeline-item`.
 
 ## 0.6.5
 
