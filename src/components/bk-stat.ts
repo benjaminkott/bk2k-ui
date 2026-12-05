@@ -54,6 +54,8 @@ adoptChartTokens();
  * @tag bk-stat
  * @slot - Note under the value (instead of `note`).
  * @slot start - A visual before the figures (an icon tile).
+ * @slot label - Rich label instead of the `label` attribute, for example with a footnote marker.
+ * @slot value - Rich value instead of the formatted `value`, for example "up to 155 €" with a footnote marker. `value` still gives the number.
  * @slot chart - A sparkline or meter under the figures.
  * @csspart start - The box around the `start` slot.
  * @csspart label - The label.
@@ -218,8 +220,8 @@ export class BkStat extends LitElement {
 
   render() {
     const hasNote = !!this.note || this.slots.has("");
-    const label = html`<span class="label" part="label">${this.label}</span>`;
-    const figure = html`<span class="figure"><span class="value" part="value">${this.formattedValue()}</span>${this.unit ? html`<span class="unit" part="unit">${this.unit}</span>` : nothing}</span>`;
+    const label = html`<span class="label" part="label"><slot name="label">${this.label}</slot></span>`;
+    const figure = html`<span class="figure"><span class="value" part="value"><slot name="value">${this.formattedValue()}</slot></span>${this.unit ? html`<span class="unit" part="unit">${this.unit}</span>` : nothing}</span>`;
     const delta = this.renderDelta();
     const rows = this.order === "value-first" ? [figure, label, delta] : this.order === "delta-first" ? [delta, figure, label] : [label, figure, delta];
     return html`<div class="root">

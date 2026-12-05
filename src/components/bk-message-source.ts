@@ -2,21 +2,13 @@ import { LitElement, css, html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { LocalizeController } from "../i18n.js";
 import { define } from "../internal/define.js";
-import { LinkController } from "../internal/link.js";
+import { LinkController, sourceHost } from "../internal/link.js";
 import { SlotController } from "../internal/slots.js";
 import { base, interactive, srOnly } from "../internal/styles.js";
 
 export type { NavigateDetail } from "../internal/link.js";
 
-/** The host name of a link without `www.`, or "". */
-export function sourceHost(href: string | undefined) {
-  if (!href) return "";
-  try {
-    return new URL(href, globalThis.location?.href).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-}
+export { sourceHost } from "../internal/link.js";
 
 /**
  * A source of an answer: a page, a file, a search result. It is a real link.

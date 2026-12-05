@@ -10,6 +10,16 @@ export interface NavigateDetail {
 export type LinkResolver = (href: string) => string;
 
 let resolver: LinkResolver | undefined;
+
+/** The host name of a link without `www.`, or "". A source shows it as the short name of its address. */
+export function sourceHost(href: string | undefined): string {
+  if (!href) return "";
+  try {
+    return new URL(href, globalThis.location?.href).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
 const hosts = new Set<ReactiveControllerHost>();
 
 /**
