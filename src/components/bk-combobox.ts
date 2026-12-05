@@ -10,6 +10,7 @@ import "./bk-chip.js";
 import "./bk-icon.js";
 import "./bk-spinner.js";
 import { submitImplicitly } from "../internal/submit.js";
+import { pastedTags, tagFieldStyles } from "../internal/tags.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/chevron-down.js";
@@ -271,20 +272,8 @@ export class BkCombobox extends ChoiceField {
     return this.loading || this.searching;
   }
 
-  static styles = [...choiceFieldStyles("combobox"), css`
+  static styles = [...choiceFieldStyles("combobox"), tagFieldStyles("combobox"), css`
     :host { --_bk-text-field-font-size: var(--bk-combobox-font-size); }
-    .box { cursor: text; }
-    .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bk-combobox-tag-gap, var(--bk-space-1)); }
-    .box.has-tags { padding-block: var(--bk-combobox-tags-padding, var(--bk-space-1)); }
-    :host([size="sm"]) .box.has-tags { padding-block: var(--bk-combobox-tags-padding, var(--bk-space-0)); }
-    .tags { display: contents; }
-    bk-chip { max-width: 100%; }
-    input { text-overflow: ellipsis; }
-    .has-tags input { min-width: var(--bk-combobox-input-min-width, 6ch); width: auto; }
-    input:disabled { cursor: not-allowed; }
-    /* Disabled with chips: the chips keep their text contrast (a dimmed box fails 4.5:1); the sunken fill and the cursor show the state. */
-    :host([disabled]) .box.has-tags { opacity: 1; }
-    :host([disabled]) .box.has-tags input { opacity: var(--bk-disabled-opacity); }
     mark {
       background: none; color: var(--bk-combobox-match-color, var(--bk-accent-text));
       font-weight: var(--bk-combobox-match-weight, var(--bk-weight-semibold));
@@ -511,13 +500,11 @@ export class BkCombobox extends ChoiceField {
   /** A pasted list becomes one tag for each part. The combobox inserts a text without a separator unchanged. */
   private onPaste(e: ClipboardEvent) {
     if (!this.multiple || this.isDisabled || this.readonly) return;
-    const pasted = e.clipboardData?.getData("text") ?? "";
-    if (!/[,;\n\t]/.test(pasted)) return;
-    e.preventDefault();
+    const parts = pastedTags(e, this.text);
+    if (!parts) return;
     const next = [...this.selection];
-    for (const part of (this.text + pasted).split(/[,;\n\t]+/)) {
-      const t = part.trim();
-      if (!t || (this.max !== undefined && this.max > 0 && next.length >= this.max)) continue;
+    for (const t of parts) {
+      if (this.max !== undefined && this.max > 0 && next.length >= this.max) continue;
       const v = this.tagFor(t);
       if (v !== undefined && !next.includes(v)) next.push(v);
     }

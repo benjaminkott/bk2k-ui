@@ -1,0 +1,50 @@
+import { css, unsafeCSS } from "lit";
+
+/*
+ * The shared parts of a field that shows its values as tags before the text (`bk-combobox` with `multiple`,
+ * `bk-input-tags`): the styles of the tags in the box and the parts of a pasted list. Each field renders its own
+ * `<bk-chip>` elements: `scripts/affected.mjs` finds the tag in the template of the component.
+ */
+
+/** The separators of a list of tags: a comma, a semicolon, a line break or a tab. */
+const SEPARATORS = /[,;\n\t]+/;
+
+/** The parts of a list of tags (`SEPARATORS` between them), trimmed, without empty parts. */
+export function splitTags(text: string): string[] {
+  return text.split(SEPARATORS).map((t) => t.trim()).filter(Boolean);
+}
+
+/**
+ * A paste into the text of a tag field. A pasted text with a separator is a list: the function cancels the paste and
+ * returns the parts of the typed text plus the pasted text. A text without a separator returns undefined: the browser
+ * inserts it as text.
+ */
+export function pastedTags(e: ClipboardEvent, typed: string): string[] | undefined {
+  const pasted = e.clipboardData?.getData("text") ?? "";
+  if (!SEPARATORS.test(pasted)) return undefined;
+  e.preventDefault();
+  return splitTags(typed + pasted);
+}
+
+/**
+ * Styles of the tags in the box of a text field. The tags and the text input are in `.values`; the box has the class
+ * `has-tags` while it shows tags. `prefix` names the public tokens: `--bk-<prefix>-tag-gap`,
+ * `--bk-<prefix>-tags-padding` and `--bk-<prefix>-input-min-width`.
+ */
+export function tagFieldStyles(prefix: string) {
+  const p = unsafeCSS(`--bk-${prefix}`);
+  return css`
+    .box { cursor: text; }
+    .values { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(${p}-tag-gap, var(--bk-space-1)); }
+    .box.has-tags { padding-block: var(${p}-tags-padding, var(--bk-space-1)); }
+    :host([size="sm"]) .box.has-tags { padding-block: var(${p}-tags-padding, var(--bk-space-0)); }
+    .tags { display: contents; }
+    bk-chip, ::slotted(bk-chip) { max-width: 100%; }
+    input { text-overflow: ellipsis; }
+    .has-tags input { min-width: var(${p}-input-min-width, 6ch); width: auto; }
+    input:disabled { cursor: not-allowed; }
+    /* Disabled with chips: the chips keep their text contrast (a dimmed box fails 4.5:1); the sunken fill and the cursor show the state. */
+    :host([disabled]) .box.has-tags { opacity: 1; }
+    :host([disabled]) .box.has-tags input { opacity: var(--bk-disabled-opacity); }
+  `;
+}

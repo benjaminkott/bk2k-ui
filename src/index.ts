@@ -146,6 +146,7 @@ export * from "./components/bk-segmented-item.js";
 export * from "./components/bk-segmented.js";
 export * from "./components/bk-select.js";
 export * from "./components/bk-combobox.js";
+export * from "./components/bk-input-tags.js";
 export * from "./components/bk-kbd-shortcuts.js";
 export * from "./components/bk-input-slider-range.js";
 export * from "./components/bk-input-slider.js";
