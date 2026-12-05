@@ -140,6 +140,8 @@ const pressedConverter = {
  * @cssprop --bk-button-shadow - Shadow at rest, any `box-shadow` value (default: the shadow of the variant, see `outline-shadow` and `solid-shadow`). `none` removes it.
  * @cssprop --bk-button-shadow-hover - Shadow on hover (default: the value of --bk-button-shadow, so nothing changes).
  * @cssprop --bk-button-lift-hover - How far the button moves up on hover (default 0). Use whole pixels. With reduced motion, and when disabled, it stays in place.
+ * @cssprop --bk-button-{solid|outline}-lift-hover - How far a button of this variant moves up on hover (default --bk-button-lift-hover).
+ * @cssprop --bk-button-{solid|outline}-shadow-hover - Shadow of a button of this variant on hover (default --bk-button-shadow-hover).
  * @cssprop --bk-button-hover - Hover overlay of `outline`, `soft` and `quiet` (default --bk-hover).
  * @cssprop --bk-button-quiet-fg - Text colour of neutral `quiet` at rest (default --bk-text-muted).
  * @cssprop --bk-button-pressed-bg - Background while `pressed` or current (default: the soft background of the tone, --bk-button-{tone}-soft; neutral --bk-accent-soft).
@@ -407,7 +409,7 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
   // The private --_* variables only pick the token set for the current variant/size.
   static styles = [base, controlIcon, countBadge, css`
     :host {
-      --_bk-button-fill: initial; --_bk-button-fill-hover: initial;
+      --_bk-button-fill: initial; --_bk-button-fill-hover: initial; --_bk-button-lift-hover: initial; --_bk-button-shadow-hover: initial;
       display: inline-flex; vertical-align: middle;
       --_bk-button-h: var(--bk-button-height-md, var(--bk-control-md));
       --_bk-button-px: var(--bk-button-padding-md, var(--bk-space-4));
@@ -427,6 +429,8 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
       --_bk-button-bd: var(--_bk-button-frame);
       --_bk-button-hover: var(--bk-button-hover, var(--bk-hover));
       --_bk-button-shadow: var(--bk-button-outline-shadow, var(--bk-shadow-control));
+      --_bk-button-lift-hover: var(--bk-button-outline-lift-hover);
+      --_bk-button-shadow-hover: var(--bk-button-outline-shadow-hover);
     }
     :host([size="sm"]) {
       --_bk-button-h: var(--bk-button-height-sm, var(--bk-control-sm));
@@ -509,6 +513,8 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     :host([variant="solid"]) {
       --_bk-button-bg: var(--_bk-button-fill, var(--_bk-button-solid)); --_bk-button-fg: var(--_bk-button-on); --_bk-button-bd: transparent; --_bk-button-hover: transparent;
       --_bk-button-shadow: var(--bk-button-solid-shadow, 0 var(--bk-space-1) var(--bk-space-4) calc(-1 * var(--bk-space-1)) oklch(from var(--_bk-button-solid) l c h / calc(0.5 * var(--bk-glow-strength))));
+      --_bk-button-lift-hover: var(--bk-button-solid-lift-hover);
+      --_bk-button-shadow-hover: var(--bk-button-solid-shadow-hover);
     }
     @media (hover: hover) {
       :host([variant="solid"]:not([disabled], :disabled, [pressed]:not([pressed="false"]))) .control:hover:not([aria-disabled="true"]) { background: var(--_bk-button-fill-hover, var(--_bk-button-solid-hover)); }
@@ -550,7 +556,9 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
     }
     @media (hover: hover) {
       :host(:not(:is([disabled], :disabled:not([href]), [disabled-reason]:not([disabled-reason=""])))) .control:hover:not([aria-disabled="true"]) {
-        translate: 0 calc(-1 * var(--bk-button-lift-hover, 0px)); box-shadow: var(--bk-button-shadow-hover, var(--bk-button-shadow, var(--_bk-button-shadow)));
+        /* A token of the variant (set in its block) comes first, then the token for all variants. */
+        translate: 0 calc(-1 * var(--_bk-button-lift-hover, var(--bk-button-lift-hover, 0px)));
+        box-shadow: var(--_bk-button-shadow-hover, var(--bk-button-shadow-hover, var(--bk-button-shadow, var(--_bk-button-shadow))));
       }
     }
     @media (prefers-reduced-motion: reduce) { .control:hover { translate: none !important; } }

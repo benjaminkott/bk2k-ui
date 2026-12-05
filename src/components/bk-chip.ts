@@ -90,6 +90,8 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-font-size - Text size at every size (default --bk-text-2xs / --bk-text-xs / --bk-text-sm by size).
  * @cssprop --bk-chip-transform - Text transform (default none).
  * @cssprop --bk-chip-tracking - Letter spacing, a length (default 0em; for uppercase use --bk-tracking-label). The chip takes the space after the last letter back, so the text stays centred.
+ * @cssprop --bk-chip-transform-{sm|md|lg} - Text transform of a chip of this size (default --bk-chip-transform).
+ * @cssprop --bk-chip-tracking-{sm|md|lg} - Letter spacing of a chip of this size (default --bk-chip-tracking).
  * @cssprop --bk-chip-font-weight - Text weight (default --bk-weight-medium).
  * @cssprop --bk-chip-dot-size - Diameter of the `dot` (default --bk-space-1-5).
  * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target is at least --bk-target-min (default --bk-icon-sm).
@@ -218,16 +220,22 @@ export class BkChip extends LitElement {
       --_bk-chip-h: var(--bk-chip-height-md, calc(var(--bk-control-md) - var(--bk-space-3)));
       --_bk-chip-px: var(--bk-chip-padding-md, var(--bk-space-2));
       --_bk-chip-fs: var(--bk-text-xs);
+      --_bk-chip-tt: var(--bk-chip-transform-md, var(--bk-chip-transform, none));
+      --_bk-chip-ls: var(--bk-chip-tracking-md, var(--bk-chip-tracking, 0em));
     }
     :host([size="sm"]) {
       --_bk-chip-h: var(--bk-chip-height-sm, calc(var(--bk-control-sm) - var(--bk-space-2)));
       --_bk-chip-px: var(--bk-chip-padding-sm, var(--bk-space-1-5));
       --_bk-chip-fs: var(--bk-text-2xs);
+      --_bk-chip-tt: var(--bk-chip-transform-sm, var(--bk-chip-transform, none));
+      --_bk-chip-ls: var(--bk-chip-tracking-sm, var(--bk-chip-tracking, 0em));
     }
     :host([size="lg"]) {
       --_bk-chip-h: var(--bk-chip-height-lg, var(--bk-control-sm));
       --_bk-chip-px: var(--bk-chip-padding-lg, var(--bk-space-2-5));
       --_bk-chip-fs: var(--bk-text-sm);
+      --_bk-chip-tt: var(--bk-chip-transform-lg, var(--bk-chip-transform, none));
+      --_bk-chip-ls: var(--bk-chip-tracking-lg, var(--bk-chip-tracking, 0em));
     }
     :host([tone="accent"]) { --_bk-chip-bg: var(--bk-chip-accent-bg, var(--bk-accent-soft)); --_bk-chip-fg: var(--bk-chip-accent-fg, var(--bk-accent-text)); --_bk-chip-solid: var(--bk-chip-accent-solid, var(--bk-accent-solid)); --_bk-chip-on: var(--bk-chip-accent-on, var(--bk-on-accent));
       --_bk-chip-fill: var(--bk-chip-accent-fill, linear-gradient(var(--bk-gradient-angle), var(--_bk-chip-solid), color-mix(in oklch, var(--_bk-chip-solid), var(--bk-accent-2-solid) calc(var(--bk-chip-gradient, var(--bk-gradient)) * 100%)))); }
@@ -245,7 +253,7 @@ export class BkChip extends LitElement {
       border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
       background: var(--_bk-chip-bg); color: var(--_bk-chip-fg);
       font-size: var(--bk-chip-font-size, var(--_bk-chip-fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
-      text-transform: var(--bk-chip-transform, none); letter-spacing: var(--bk-chip-tracking, 0em);
+      text-transform: var(--_bk-chip-tt); letter-spacing: var(--_bk-chip-ls);
       line-height: 1; white-space: nowrap;
     }
     :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }
@@ -284,7 +292,7 @@ export class BkChip extends LitElement {
     @media (forced-colors: active) { .chip:has(.link:focus-visible) { outline-color: Highlight; } }
     /* The clip of the ellipsis reaches past the line box (line-height 1), so ascenders and descenders (g, y, É) stay whole. */
     /* Letter spacing also follows the last letter: the label gives it back, so the text stays centred. */
-    .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; margin-inline-end: calc(-1 * var(--bk-chip-tracking, 0em)); }
+    .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; margin-inline-end: calc(-1 * var(--_bk-chip-ls)); }
     .dot { width: var(--bk-chip-dot-size, var(--bk-space-1-5)); height: var(--bk-chip-dot-size, var(--bk-space-1-5)); border-radius: 50%; background: currentColor; flex: none; }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: 1.15em; }
     .remove {

@@ -388,8 +388,17 @@ describe("bk-chip text tokens", () => {
     const host = await mount(`<bk-chip>Draft</bk-chip><bk-chip style="--bk-chip-transform: uppercase; --bk-chip-tracking: 0.1em">Draft</bk-chip>`);
     const [plain, set] = [...host.querySelectorAll("bk-chip")].map(base);
     expect(plain.textTransform).toBe("none");
-    expect(plain.letterSpacing).toBe("normal");
+    expect(plain.letterSpacing).toMatch(/^(normal|0px)$/);
     expect(set.textTransform).toBe("uppercase");
     expect(parseFloat(set.letterSpacing)).toBeGreaterThan(0);
+  });
+
+  it("a token of the size changes only the chips of that size", async () => {
+    const host = await mount(`<div style="--bk-chip-transform-sm: uppercase; --bk-chip-tracking-sm: 0.1em"><bk-chip size="sm">Draft</bk-chip><bk-chip>Draft</bk-chip></div>`);
+    const [sm, md] = [...host.querySelectorAll("bk-chip")].map(base);
+    expect(sm.textTransform).toBe("uppercase");
+    expect(parseFloat(sm.letterSpacing)).toBeGreaterThan(0);
+    expect(md.textTransform).toBe("none");
+    expect(md.letterSpacing).toMatch(/^(normal|0px)$/);
   });
 });

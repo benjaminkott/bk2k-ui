@@ -2,6 +2,16 @@
 
 An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
+## 0.7.2
+
+### New
+
+- `bk-button`: `--bk-button-solid-lift-hover`, `--bk-button-solid-shadow-hover`, `--bk-button-outline-lift-hover` and
+  `--bk-button-outline-shadow-hover` set the hover of one variant. They fall back to `--bk-button-lift-hover` and
+  `--bk-button-shadow-hover`.
+- `bk-chip`: `--bk-chip-transform-{sm|md|lg}` and `--bk-chip-tracking-{sm|md|lg}` set the case of one size. They fall back to
+  `--bk-chip-transform` and `--bk-chip-tracking`.
+
 ## 0.7.1
 
 ### Changes that need a line in the app

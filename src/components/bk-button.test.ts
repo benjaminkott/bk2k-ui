@@ -679,6 +679,20 @@ describe("bk-button hover lift and shadow", () => {
     expect(getComputedStyle(off).translate).toMatch(/^(none|0px( 0px)?)$/);
     expect(getComputedStyle(off).boxShadow).toBe("none");
   });
+
+  it("a token of the variant moves only the buttons of that variant", async () => {
+    const host = await mount(`<div style="${still} --bk-button-shadow: none; --bk-button-solid-lift-hover: 1px; --bk-button-solid-shadow-hover: 0 4px 8px red">
+      <bk-button variant="solid">Save</bk-button><bk-button variant="ghost">Cancel</bk-button><bk-button variant="outline">Edit</bk-button></div>`);
+    const [solid, ghost, outline] = [...host.querySelectorAll("bk-button")].map(control);
+    await userEvent.hover(solid);
+    expect(getComputedStyle(solid).translate).toBe("0px -1px");
+    expect(getComputedStyle(solid).boxShadow).toContain("0px 4px 8px");
+    for (const c of [ghost, outline]) {
+      await userEvent.hover(c);
+      expect(getComputedStyle(c).translate).toMatch(/^(none|0px( 0px)?)$/);
+      expect(getComputedStyle(c).boxShadow).toBe("none");
+    }
+  });
 });
 
 describe("bk-button state expanded", () => {
