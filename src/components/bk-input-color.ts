@@ -45,7 +45,7 @@ let uid = 0;
  * a colour stays in the field, and the field shows "Enter a valid colour." and is invalid (`badInput`,
  * the `invalid` attribute) until the user corrects it. Leaving the field keeps the text and the error,
  * as a native field keeps a bad entry. Escape restores the last valid colour and removes the error.
- * The swatch is then the button that opens the panel; the chevron opens it too.
+ * The swatch is then the only button that opens the panel. The box shows no chevron: it is a text field, not a choice.
  *
  * Extras in the box (the shared text field extras of `bk-input-text`): `clearable` shows a clear
  * button while there is a colour; it sets the value to "" (no colour) and fires `input` and
@@ -64,7 +64,7 @@ let uid = 0;
  * @csspart prefix - The `prefix` text.
  * @csspart suffix - The `suffix` text.
  * @csspart clear-button - The clear button of `clearable`.
- * @csspart chevron - The dropdown icon.
+ * @csspart chevron - The dropdown icon (not with `editable`).
  * @csspart popup - The popup dialog (the overlay surface).
  * @csspart panel - The `<bk-color-panel>` in the popup.
  * @csspart hint - Hint text.
@@ -181,8 +181,6 @@ export class BkInputColor extends TextField {
     .box:has(.pick:focus) {
       border-color: var(--bk-field-border, var(--bk-line-strong)); box-shadow: var(--bk-field-shadow, var(--bk-shadow-control));
     }
-    :host([editable]) .chevron { cursor: pointer; }
-    :host([editable][disabled]) .chevron { cursor: not-allowed; }
     input { font-variant-numeric: tabular-nums; }
     /* The trigger fills the box: its ::before covers the whole box, so a click anywhere opens the panel. */
     .trigger {
@@ -497,20 +495,7 @@ export class BkInputColor extends TextField {
       ${this.renderSuffix()}
       ${this.renderClear()}
       ${this.renderEnd()}
-      <bk-icon class="chevron" part="chevron" name="chevron-down"
-        @pointerdown=${this.onChevronPointerdown} @click=${this.onChevronClick}></bk-icon>
     </div>`;
-  }
-
-  /** The chevron of `editable` opens and closes the panel like the swatch, and keeps the focus where it is. */
-  private onChevronPointerdown(e: PointerEvent) {
-    e.preventDefault();
-    this.onBoxPointerdown();
-  }
-
-  private onChevronClick() {
-    if (this.isDisabled) return;
-    this.onBoxClick();
   }
 }
 

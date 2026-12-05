@@ -370,7 +370,7 @@ describe("bk-input-color editable", () => {
     return input;
   }
 
-  it("the label names a text field in the box; the swatch opens the panel", async () => {
+  it("the label names a text field in the box; the swatch opens the panel; the box has no chevron", async () => {
     const el = await mount<BkInputColor>(`<bk-input-color label="Colour" value="#336699" editable></bk-input-color>`);
     const input = $(el, "input") as HTMLInputElement;
     expect(input.id).toBe("control");
@@ -378,6 +378,7 @@ describe("bk-input-color editable", () => {
     expect(el.shadowRoot!.querySelector("label")!.htmlFor).toBe("control");
     const pick = $(el, ".pick");
     expect(pick.getAttribute("aria-label")).toBe("Select colour");
+    expect(el.shadowRoot!.querySelector(".chevron")).toBeNull();
     expect(pick.getAttribute("aria-haspopup")).toBe("dialog");
     pick.click();
     await el.updateComplete;

@@ -24,6 +24,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `bk-input-color editable` shows no chevron. The swatch is the only button that opens the panel.
 - The shared live region reads every message of one short window, each as its own line. Before, two `live` alerts that
   connected in the same update dropped the first message.
 - The ghost of a `bk-split-grid` pane stays inside the viewport during a drag. Before, a drag to the edge of the window cut it.
