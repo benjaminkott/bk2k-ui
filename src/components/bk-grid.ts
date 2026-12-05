@@ -31,6 +31,9 @@ import { resizeObserver } from "../internal/server.js";
  * column of results. It sticks below the header of `<bk-shell-app>`. In one column (the items stack) it scrolls with
  * the others, so it never covers them.
  *
+ * The gap is the only space between the items. The grid sets the block margins of its items to 0, so an item that
+ * stands off from its neighbours in a column (a `<bk-feature>`) stays on the line of its row.
+ *
  * @slot - The grid items.
  * @cssprop --bk-grid-gap - Gap between items (default --bk-space-components). Spacing is global:
  *   there is no per-element gap; retheme the role token or this one in CSS.
@@ -76,6 +79,8 @@ export class BkGrid extends LitElement {
       grid-template-columns: repeat(auto-fill, minmax(min(var(--_bk-grid-min), 100%), 1fr));
       grid-auto-rows: var(--bk-grid-row, auto);
     }
+    /* The gap is the only space between the cells: a margin of an item (the space above a bk-feature in a column) would move it off the lines of its row. */
+    ::slotted(*) { margin-block: 0; }
     :host([fit]) { grid-template-columns: repeat(auto-fit, minmax(min(var(--_bk-grid-min), 100%), 1fr)); }
     :host([hidden]) { display: none; }
     .probe { position: absolute; inline-size: var(--_bk-grid-min); block-size: 0; visibility: hidden; pointer-events: none; }

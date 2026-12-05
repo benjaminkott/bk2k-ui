@@ -28,6 +28,10 @@ import "./bk-icon-tile.js";
  *
  * Content, no surface: the feature stands on the page. Put it in a `<bk-card>` when it needs a frame.
  *
+ * In a column (a `<bk-stack>`), each feature after the first one adds `--bk-feature-spacing` above it. The space
+ * between two features is then clearly larger than the space in one feature, so each feature reads as one item. A
+ * `<bk-grid>` keeps only its gap: the features of a row stay on one line.
+ *
  * @slot media - A visual of your own, instead of the icon tile.
  * @slot heading - Inline content of the heading, instead of the `heading` attribute.
  * @slot - The text.
@@ -38,6 +42,7 @@ import "./bk-icon-tile.js";
  * @csspart body - Wrapper of the text.
  * @csspart actions - Wrapper of the actions.
  * @cssprop --bk-feature-gap - Space between the media, the heading, the text and the actions (default --bk-space-3).
+ * @cssprop --bk-feature-spacing - Space above a feature after another item in a column, on top of the gap of the column (default --bk-space-4). A `<bk-grid>` ignores it.
  * @cssprop --bk-feature-actions-gap - Space between two actions (default --bk-space-cluster).
  * @cssprop --bk-feature-icon-size - Size of the icon tile (default --bk-control-lg).
  * @cssprop --bk-feature-fg - Text colour (default --bk-text). The heading takes --bk-text-heading where the app sets it.
@@ -79,6 +84,8 @@ export class BkFeature extends LitElement {
 
   static styles = [base, css`
     :host { display: block; min-width: 0; color: var(--bk-feature-fg, var(--bk-text)); }
+    /* A list of features: the next feature stands off from the one before it. bk-grid sets the margin of its items to 0. */
+    :host(:not(:first-child)) { margin-block-start: var(--bk-feature-spacing, var(--bk-space-4)); }
     .feature { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bk-feature-gap, var(--bk-space-3)); min-width: 0; }
     .media { display: flex; max-inline-size: 100%; }
     .media ::slotted(img) { display: block; max-inline-size: 100%; block-size: auto; }

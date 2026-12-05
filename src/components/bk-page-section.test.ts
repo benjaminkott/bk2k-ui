@@ -7,6 +7,8 @@ import "./bk-alert.js";
 import "./bk-prose.js";
 import "./bk-stack.js";
 import "./bk-text.js";
+import "./bk-feature.js";
+import "./bk-stat.js";
 import type { BkPageSection } from "./bk-page-section.js";
 import { applyPalette } from "../palettes.js";
 import { contrast, parseColor, type Rgba } from "../internal/color/oklch.js";
@@ -316,12 +318,41 @@ describe("bk-page-section", () => {
     expect(pad("b")).not.toBe("0px");
   });
 
-  it("keeps a clear space above the head of a joined section", async () => {
+  it("keeps the full space above the head of a joined section: two topics read as two bands", async () => {
     const host = await mount(`<div style="--bk-space-section: 48px; --bk-space-6: 24px; --bk-page-section-gap: 32px">
+      <bk-page-section size="sm">A</bk-page-section><bk-page-section id="b" heading="After a short band">B</bk-page-section>
+      <bk-page-section id="c" heading="After a section band">C</bk-page-section><bk-page-section id="d">D</bk-page-section></div>`);
+    const pad = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!.shadowRoot!.querySelector(".band")!).paddingBlockStart;
+    // A head: its own section space above it, as on another background.
+    expect(pad("b")).toBe("48px");
+    expect(pad("c")).toBe("48px");
+    // No head: the section continues the one before it.
+    expect(pad("d")).toBe("0px");
+  });
+
+  it("measures the space between the content of a section and the heading of the next one on the same background", async () => {
+    const markup = (style = "") => `<div style="--bk-space-section: 48px; --bk-space-8: 32px; ${style}">
+      <bk-page-section layout="split" heading="Reasons"><p style="margin: 0">Content</p></bk-page-section>
+      <bk-page-section heading="Next topic"><p style="margin: 0">More</p></bk-page-section></div>`;
+    const gap = (host: Element) => {
+      // The end of the content of the first band: the taller one of the head column and the content column.
+      const content = host.querySelector("bk-page-section")!.shadowRoot!.querySelector(".layout")!.getBoundingClientRect();
+      const heading = host.querySelectorAll("bk-page-section")[1].shadowRoot!.querySelector(".heading")!.getBoundingClientRect();
+      return heading.top - content.bottom;
+    };
+    // The full section space below the first band and above the second one.
+    expect(gap(await mount(markup()))).toBe(96);
+    document.body.innerHTML = "";
+    // The token sets a smaller space, counted from the content before it.
+    expect(gap(await mount(markup("--bk-page-section-joined-space: 48px")))).toBe(48);
+  });
+
+  it("joined-space counts from the content before it", async () => {
+    const host = await mount(`<div style="--bk-space-section: 48px; --bk-space-6: 24px; --bk-page-section-joined-space: 48px">
       <bk-page-section size="sm">A</bk-page-section><bk-page-section id="b" heading="After a short band">B</bk-page-section>
       <bk-page-section id="c" heading="After a section band">C</bk-page-section></div>`);
     const pad = (id: string) => getComputedStyle(host.querySelector(`#${id}`)!.shadowRoot!.querySelector(".band")!).paddingBlockStart;
-    // 1.5 × the gap (48px): 24px below the short band, 24px above the head.
+    // 48px: 24px below the short band, 24px above the head.
     expect(pad("b")).toBe("24px");
     // 48px below the section before: nothing to add.
     expect(pad("c")).toBe("0px");
@@ -386,6 +417,78 @@ describe("bk-page-section", () => {
         const left = Math.min(...row.map((r) => r.left)), right = Math.max(...row.map((r) => r.right));
         expect(Math.abs((left + right) / 2 - mid)).toBeLessThanOrEqual(1);
       }
+    });
+  });
+
+  describe("the reading ramp", () => {
+    // A band of a site as Examples/Marketing has it: a scope root with the knobs of the reading ramp, in a container.
+    const band = (width: number, knobs = "--bk-text-scale: 1.143; --bk-type-fluid: 1") => mount(`<div style="container-type: inline-size; width: ${width}px">
+      <bk-page-section data-bk-scope style="${knobs}" heading="Everything around the pay run" description="The tasks before and after the pay run are in the same place.">
+        <bk-feature heading="Time off">Employees ask for leave in the app.</bk-feature>
+        <bk-stat size="xl" value="72" label="less time"></bk-stat>
+      </bk-page-section></div>`);
+    const size = (el: Element) => getComputedStyle(el).fontSize;
+    const sizes = (host: Element) => {
+      const s = host.querySelector("bk-page-section")!;
+      const f = host.querySelector("bk-feature")!;
+      const stat = host.querySelector("bk-stat")!;
+      const token = (name: string) => {
+        const probe = document.createElement("span");
+        probe.style.fontSize = `var(${name})`;
+        s.append(probe);
+        const v = getComputedStyle(probe).fontSize;
+        probe.remove();
+        return v;
+      };
+      return {
+        heading: size(s.shadowRoot!.querySelector(".heading")!),
+        description: size(s.shadowRoot!.querySelector(".description")!),
+        featureHeading: size(f.shadowRoot!.querySelector("[part=heading]")!),
+        featureBody: size(f.shadowRoot!.querySelector("[part=body]")!),
+        stat: size(stat.shadowRoot!.querySelector(".value")!),
+        display: token("--bk-type-display"),
+        h1: token("--bk-type-h1"),
+        small: token("--bk-type-small"),
+      };
+    };
+
+    it("keeps the ramp of the app without the knobs", async () => {
+      expect(sizes(await band(1280, ""))).toEqual({
+        heading: "24px", description: "16px", featureHeading: "16px", featureBody: "14px", stat: "80px", display: "40px", h1: "30px", small: "13px",
+      });
+    });
+
+    it("scales the whole ramp in whole pixels, and the large headings grow with the width up to a cap", async () => {
+      expect(sizes(await band(1280))).toEqual({
+        heading: "37px", description: "18px", featureHeading: "18px", featureBody: "16px", stat: "91px", display: "59px", h1: "46px", small: "15px",
+      });
+      document.body.innerHTML = "";
+      expect(sizes(await band(1920))).toMatchObject({ heading: "40px", display: "59px", stat: "91px" });
+      document.body.innerHTML = "";
+      // On a phone the headings keep the smallest size of the ramp.
+      expect(sizes(await band(375))).toMatchObject({ heading: "27px", display: "46px", featureBody: "16px" });
+    });
+
+    it("a knob on an element that is not a scope root does not change the ramp", async () => {
+      const host = await mount(`<div style="--bk-text-scale: 1.143; --bk-type-body: 20px"><bk-feature heading="A">Text</bk-feature></div>`);
+      const f = host.querySelector("bk-feature")!;
+      // The register reaches the feature; the knob needs a scope root.
+      expect(size(f.shadowRoot!.querySelector("[part=body]")!)).toBe("20px");
+      expect(size(f.shadowRoot!.querySelector("[part=heading]")!)).toBe("16px");
+    });
+
+    it("measures the head in the size of the heading: a larger heading keeps its words per line", async () => {
+      const lines = (host: Element) => {
+        const h = host.querySelector("bk-page-section")!.shadowRoot!.querySelector(".heading")!;
+        return Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight));
+      };
+      const heading = "Run your next pay run with Example Payroll and keep the final say";
+      const at = (knobs: string) => mount(`<div style="container-type: inline-size; width: 1920px"><bk-page-section data-bk-scope style="${knobs}" heading="${heading}">x</bk-page-section></div>`);
+      const small = lines(await at(""));
+      document.body.innerHTML = "";
+      const large = lines(await at("--bk-text-scale: 1.143; --bk-type-fluid: 1"));
+      expect(small).toBe(2);
+      expect(large).toBe(small);
     });
   });
 });

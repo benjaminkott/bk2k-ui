@@ -199,6 +199,9 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      *   --bk-space-scale    spacing: every space step (0.85 = compact, 1 = default, 1.2 = airy)
      *   --bk-section-scale  space between the bands of a page, --bk-space-section (1 = default,
      *                       1.5 = a site with more space between its topics)
+     *   --bk-type-fluid     growth of the large headings (display, h1, h2) with the width of their
+     *                       container (0 = default, fixed sizes; 1 = the reading ramp of a site: the
+     *                       headings grow from a phone to a wide screen, up to a cap)
      *   --bk-control-scale  height of controls and rows, apart from the text size
      *   --bk-line-strength  how strong lines and frames are (0.6 = quiet, 1 = default, 1.6 = strong)
      *   --bk-motion         length of transitions (0 = none, 1 = default, 1.5 = slower)
@@ -249,6 +252,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      */
     --bk-space-scale: 1;
     --bk-section-scale: 1;
+    --bk-type-fluid: 0;
     --bk-control-scale: 1;
     --bk-line-strength: 1;
     --bk-motion: 1;
@@ -284,6 +288,7 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
     --bk-measure-prose: 68ch;
     --bk-measure-lead: 56ch;
     --bk-measure-display: 24ch;
+    --bk-measure-heading: 36ch;  /* headings of page sections, measured in the size of the heading */
     --bk-measure-subtitle: 76ch; /* one-line subtitles under a page title */
     --bk-measure-min: 16ch;      /* narrowest a text column gets before its neighbour wraps below it */
     --bk-weight-regular: 400;
@@ -424,19 +429,23 @@ ${defaultHues.map((h, i) => `    --bk-hue-${i + 1}: ${h};`).join("\n")}
      * them for a subtree, set a knob, or set the token on the element that has data-theme or data-bk-scope:
      * a value from an ancestor does not pass a theme or scope root.
      */
-    --bk-text-2xs: calc(11px * var(--bk-text-scale));
-    --bk-text-xs: calc(12px * var(--bk-text-scale));
-    --bk-text-sm: calc(13px * var(--bk-text-scale));
-    --bk-text-md: calc(14px * var(--bk-text-scale));
-    --bk-text-lg: calc(16px * var(--bk-text-scale));
-    --bk-text-xl: calc(20px * var(--bk-text-scale));
-    --bk-text-2xl: calc(24px * var(--bk-text-scale));
-    --bk-text-3xl: calc(30px * var(--bk-text-scale));
+    --bk-text-2xs: round(calc(11px * var(--bk-text-scale)), 1px);
+    --bk-text-xs: round(calc(12px * var(--bk-text-scale)), 1px);
+    --bk-text-sm: round(calc(13px * var(--bk-text-scale)), 1px);
+    --bk-text-md: round(calc(14px * var(--bk-text-scale)), 1px);
+    --bk-text-lg: round(calc(16px * var(--bk-text-scale)), 1px);
+    --bk-text-xl: round(calc(20px * var(--bk-text-scale)), 1px);
+    --bk-text-2xl: round(calc(24px * var(--bk-text-scale)), 1px);
+    --bk-text-3xl: round(calc(30px * var(--bk-text-scale)), 1px);
 
     /* Type registers: name the role, not the size (headings, lead paragraphs, small print) */
-    --bk-type-display: calc(40px * var(--bk-text-scale));
-    --bk-type-h1: var(--bk-text-3xl);
-    --bk-type-h2: var(--bk-text-2xl);
+    /*
+     * The large headings grow with the width of their container (cqi; the viewport where no container is set)
+     * when --bk-type-fluid is 1, up to a cap. With 0 they keep the size of the step.
+     */
+    --bk-type-display: round(clamp(calc(40px * var(--bk-text-scale)), calc(40px * var(--bk-text-scale) + var(--bk-type-fluid) * (2cqi - 10px * var(--bk-text-scale))), calc((40px + 12px * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
+    --bk-type-h1: round(clamp(calc(30px * var(--bk-text-scale)), calc(30px * var(--bk-text-scale) + var(--bk-type-fluid) * (1.8cqi - 10px * var(--bk-text-scale))), calc((30px + 10px * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
+    --bk-type-h2: round(clamp(calc(24px * var(--bk-text-scale)), calc(24px * var(--bk-text-scale) + var(--bk-type-fluid) * (1.5cqi - 8px * var(--bk-text-scale))), calc((24px + 11px * var(--bk-type-fluid)) * var(--bk-text-scale))), 1px);
     --bk-type-h3: var(--bk-text-xl);
     --bk-type-page: var(--bk-text-2xl); /* title of an app page (page header): quieter than a document h1 */
     --bk-type-lead: var(--bk-text-lg);

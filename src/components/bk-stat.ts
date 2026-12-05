@@ -60,7 +60,7 @@ adoptChartTokens();
  * @cssprop --bk-stat-label-color - Label colour (default --bk-text-muted).
  * @cssprop --bk-stat-label-size - Label size (default --bk-type-small; xl --bk-type-lead).
  * @cssprop --bk-stat-value-color - Value colour (default --bk-text; with `tone` --bk-{tone}-text).
- * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size, xl twice --bk-type-display).
+ * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size, xl twice --bk-type-display, at most 8/3 of --bk-text-3xl, 80px by default: a fluid display does not grow it).
  * @cssprop --bk-stat-value-weight - Value weight (default --bk-weight-semibold).
  * @cssprop --bk-stat-good - Colour of a good change (default --bk-success-text).
  * @cssprop --bk-stat-bad - Colour of a bad change (default --bk-danger-text).
@@ -111,7 +111,7 @@ export class BkStat extends LitElement {
   declare inverted: boolean;
   /** A short note under the figures. */
   declare note: string | undefined;
-  /** `sm`, `md` (default), `lg` (the hero figure, ≥ 48px) or `xl` (the highlight figure of a marketing page, twice the display size; the label and the note in the lead register). */
+  /** `sm`, `md` (default), `lg` (the hero figure, ≥ 48px) or `xl` (the highlight figure of a marketing page, twice the display size, at most 8/3 of --bk-text-3xl; the label and the note in the lead register). */
   declare size: "sm" | "md" | "lg" | "xl";
   /** `label-first` (default): label, value, change. `value-first`: value, label, change. `delta-first`: change, value, label. */
   declare order: "label-first" | "value-first" | "delta-first";
@@ -135,7 +135,8 @@ export class BkStat extends LitElement {
     :host { display: block; min-width: 0; --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h2)); }
     :host([size="sm"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-type-h3)); }
     :host([size="lg"]) { --_bk-stat-size: var(--bk-stat-value-size, var(--bk-chart-hero-size)); }
-    :host([size="xl"]) { --_bk-stat-size: var(--bk-stat-value-size, calc(2 * var(--bk-type-display))); }
+    /* Twice the display size, at most twice the display step (8/3 of the 3xl step): a fluid display (--bk-type-fluid) does not grow the figure. */
+    :host([size="xl"]) { --_bk-stat-size: var(--bk-stat-value-size, round(min(calc(2 * var(--bk-type-display)), calc(var(--bk-text-3xl) * 8 / 3)), 1px)); }
     /* The stat fills a host that a row makes taller than its content: the charts of one row stand on one line. */
     .root { display: flex; align-items: center; gap: var(--bk-stat-start-gap, var(--bk-space-3)); min-width: 0; block-size: 100%; }
     .start { display: flex; flex: none; }

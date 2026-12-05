@@ -62,8 +62,8 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * Sections in a row on the same background (the same `layer`, or the same `band` and `variant`)
  * read as one area: the second one has no space above, so the space between them is one section
  * space. A section after a `<bk-page-hero>` without a `--bk-page-hero-bg` joins the hero in the same
- * way. A joined section with a head keeps a clear space above the head
- * (`--bk-page-section-joined-space`), so two topics on one background stay apart. A section with the `hidden`
+ * way. A joined section with a head starts a new topic: it keeps its full space above the head, as a section on
+ * another background does. The two bands then read as two bands. `--bk-page-section-joined-space` sets a smaller space. A section with the `hidden`
  * attribute (a view that the app switched off) does not count: the section after it joins the one before it. Only the
  * attribute counts; a section that CSS hides (`display: none`) still joins. A `sticky`
  * section, or one with a `--bk-page-section-bg`, `--bk-page-section-border` or
@@ -144,14 +144,16 @@ export type PageSectionSize = "sm" | "md" | "lg";
  * @cssprop --bk-page-section-padding-block-sm - Space above and below the content of `size="sm"` (default --bk-space-6).
  * @cssprop --bk-page-section-padding-block-md - Space above and below the content of `size="md"` (default --bk-space-section).
  * @cssprop --bk-page-section-padding-block-lg - Space above and below the content of `size="lg"` (default 1.5 × --bk-space-section).
- * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default 1.5 × --bk-page-section-gap).
+ * @cssprop --bk-page-section-joined-space - Space above the head of a section that joins the section or the hero before it, counted from the content before it (default the space below the band before it plus the space above this section: the full space on both sides).
  * @cssprop --bk-page-section-sticky-top - Offset from the top of `sticky` (default --bk-shell-app-sticky-top, the header height in the app shell, else 0).
  * @cssprop --bk-page-section-sticky-border - Line below `sticky`, a border value (default --bk-layer-sticky-border, hairline).
  * @cssprop --bk-page-section-gap - Space between the head and the content (default --bk-space-8).
  * @cssprop --bk-page-section-split-head-width - Width of the head column of `layout="split"` (default one third of the width, less the gap).
  * @cssprop --bk-page-section-split-gap - Space between the head column and the content column of `layout="split"` (default --bk-page-section-gap).
  * @cssprop --bk-page-section-split-breakpoint - Narrowest content width of `layout="split"` with two columns; below it the head goes above the content (default --bk-width-narrow).
- * @cssprop --bk-page-section-measure - Longest line of the head (default --bk-measure-prose).
+ * @cssprop --bk-page-section-measure - Longest line of the head, a length (default none: the heading and the lead text keep their own measures).
+ * @cssprop --bk-page-section-heading-measure - Longest line of the heading, in ch of the heading size (default --bk-measure-heading, 36ch).
+ * @cssprop --bk-page-section-description-measure - Longest line of the lead text, in ch of its size (default --bk-measure-lead, 56ch).
  * @cssprop --bk-page-section-heading-size - Heading size (default --bk-type-h2; `level="1"`: --bk-type-h1).
  * @cssprop --bk-page-section-heading-weight - Heading weight (default --bk-weight-heading).
  * @cssprop --bk-heading-rule - Thickness of a rule under the heading, a knob of the app (default 0: no rule). With `-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash` and `-track`. See "Look of an app" in BUILDING.md.
@@ -245,16 +247,20 @@ export class BkPageSection extends LitElement {
       /* The ground around the band: a band without a background keeps it. */
       --_bk-page-section-ground: var(--bk-ground);
     }
-    .band { --bk-ground: var(--bk-page-section-bg, var(--_bk-page-section-bg, var(--_bk-page-section-ground))); --bk-ground-tint: transparent; padding-block: var(--bk-page-section-padding-block, var(--_bk-page-section-pb, var(--bk-page-section-padding-block-md, var(--bk-space-section)))); }
+    .band { --_bk-page-section-own-pb: var(--_bk-page-section-pb, var(--bk-page-section-padding-block-md, var(--bk-space-section))); --bk-ground: var(--bk-page-section-bg, var(--_bk-page-section-bg, var(--_bk-page-section-ground))); --bk-ground-tint: transparent; padding-block: var(--bk-page-section-padding-block, var(--_bk-page-section-own-pb)); }
     :host([size="sm"]) { --_bk-page-section-pb: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
     :host([size="lg"]) { --_bk-page-section-pb: var(--bk-page-section-padding-block-lg, round(up, calc(1.5 * var(--bk-space-section)), 1px)); }
     /* With a trail, the trail sets the space above: it sits at the same place on every page. */
     .band.trail-on { padding-block-start: 0; }
     /* After a section on the same background, the space between them is one section space, not two. */
     .band.joined { padding-block-start: 0; }
-    /* A joined head keeps a clear space above it: the space below the band before it, plus what is missing. */
+    /*
+     * A joined head starts a new topic. By default it keeps its own space above it, so the band before it and this
+     * band each keep their full space. The token counts from the content before it: the space below the band before
+     * it, plus what is missing.
+     */
     .band.joined.head-on:not(.trail-on) {
-      padding-block-start: max(0px, calc(var(--bk-page-section-joined-space, calc(1.5 * var(--bk-page-section-gap, var(--bk-space-8)))) - var(--_bk-page-section-prev-pb)));
+      padding-block-start: max(0px, calc(var(--bk-page-section-joined-space, calc(var(--_bk-page-section-prev-pb) + var(--_bk-page-section-own-pb))) - var(--_bk-page-section-prev-pb)));
     }
     .after-sm { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-sm, var(--bk-space-6)); }
     .after-md { --_bk-page-section-prev-pb: var(--bk-page-section-padding-block-md, var(--bk-space-section)); }
@@ -313,9 +319,14 @@ export class BkPageSection extends LitElement {
       display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--bk-space-components);
       margin-block-end: var(--bk-page-section-gap, var(--bk-space-8));
     }
-    .titles { display: grid; gap: var(--bk-space-lines); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, var(--bk-measure-prose)); }
+    /*
+     * The heading and the lead text each keep a measure in their own size (ch follows the font size of the element),
+     * so a larger heading keeps its words per line. --bk-page-section-measure caps the whole head with one length.
+     */
+    .titles { display: grid; gap: var(--bk-space-lines); min-inline-size: 0; max-inline-size: var(--bk-page-section-measure, none); }
     .heading {
       margin: 0; overflow-wrap: break-word; text-wrap: balance; color: var(--bk-text-heading);
+      max-inline-size: var(--bk-page-section-heading-measure, var(--bk-measure-heading));
       font-family: var(--bk-font-heading, inherit); font-size: var(--bk-page-section-heading-size, var(--bk-type-h2));
       font-weight: var(--bk-page-section-heading-weight, var(--bk-weight-heading, var(--bk-weight-semibold)));
       line-height: var(--bk-line-height-heading); letter-spacing: var(--bk-tracking-heading);
@@ -323,6 +334,7 @@ export class BkPageSection extends LitElement {
     :host([level="1"]) .heading { font-size: var(--bk-page-section-heading-size, var(--bk-type-h1)); }
     .description {
       margin: 0; text-wrap: pretty; color: var(--bk-page-section-description-fg, var(--bk-text-muted));
+      max-inline-size: var(--bk-page-section-description-measure, var(--bk-measure-lead));
       font-size: var(--bk-type-lead); line-height: var(--bk-line-height-body);
     }
     /*

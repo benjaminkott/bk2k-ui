@@ -25,7 +25,7 @@ const mediaRow = (r: (typeof rows)[number], reversed = false) => html`<bk-grid r
 </bk-grid>`;
 
 export const homePage = () => html`
-  <bk-page-hero align="start">
+  <bk-page-hero class="reading" data-bk-scope align="start">
     <span slot="heading">Payroll that runs itself. <bk-text variant="inherit" muted>You check, approve and pay.</bk-text></span>
     Example Payroll calculates pay, taxes and benefits for the whole team, files the reports and sends each payslip. You keep the final say.
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start free trial</bk-button>
@@ -34,7 +34,7 @@ export const homePage = () => html`
     <bk-picture slot="media" ratio="4/3" loading="eager">${scene("dashboard")}</bk-picture>
   </bk-page-hero>
 
-  <bk-page-section layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their payroll from spreadsheets.">
+  <bk-page-section class="reading" data-bk-scope layout="split" heading="Why teams switch" description="Three reasons from the teams that moved their payroll from spreadsheets.">
     <bk-text slot="eyebrow" variant="eyebrow">Why Example Payroll</bk-text>
     <bk-link slot="actions" href="#">Read their stories</bk-link>
     <bk-stack>
@@ -42,7 +42,7 @@ export const homePage = () => html`
     </bk-stack>
   </bk-page-section>
 
-  <bk-page-section layer="sunken">
+  <bk-page-section class="reading" data-bk-scope layer="sunken">
     <bk-grid ratio="2:1" min="280px" align="center">
       <bk-picture ratio="16/9">${scene("growth")}</bk-picture>
       <bk-stat size="xl" order="value-first" value="0.72" value-format='{"style":"percent"}'
@@ -50,7 +50,7 @@ export const homePage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" heading="Everything around the pay run" description="The tasks before and after the pay run are in the same place.">
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Everything around the pay run" description="The tasks before and after the pay run are in the same place.">
     <bk-grid min="18rem">
       ${features.map((f) => html`<bk-feature heading=${f.name}>
         <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>
@@ -60,12 +60,12 @@ export const homePage = () => html`
     </bk-grid>
   </bk-page-section>
 
-  <bk-page-section heading="Made for teams that grow" description="Start with a team of five. Add people and countries when you need them.">
+  <bk-page-section class="reading" data-bk-scope heading="Made for teams that grow" description="Start with a team of five. Add people and countries when you need them.">
     ${mediaRow(rows[0])}
   </bk-page-section>
-  ${rows.slice(1).map((r, i) => html`<bk-page-section>${mediaRow(r, i % 2 === 0)}</bk-page-section>`)}
+  ${rows.slice(1).map((r, i) => html`<bk-page-section class="reading" data-bk-scope>${mediaRow(r, i % 2 === 0)}</bk-page-section>`)}
 
-  <bk-page-section layer="sunken" heading="Compare the plans" description="The price is per employee and month. Each plan starts with a free trial of 30 days.">
+  <bk-page-section class="reading" data-bk-scope layer="sunken" heading="Compare the plans" description="The price is per employee and month. Each plan starts with a free trial of 30 days.">
     <bk-button slot="actions" href="#">See all features</bk-button>
     <bk-table label="Plans" surface>
       <table>
@@ -81,7 +81,7 @@ export const homePage = () => html`
     </bk-table>
   </bk-page-section>
 
-  <bk-page-section heading="Resources" description="Guides, templates and reports for the people who run payroll.">
+  <bk-page-section class="reading" data-bk-scope heading="Resources" description="Guides, templates and reports for the people who run payroll.">
     <bk-carousel-controls slot="actions" for="payroll-resources"></bk-carousel-controls>
     <bk-carousel id="payroll-resources" label="Resources" class="resources">
       ${resources.map((r) => html`<bk-carousel-item>
@@ -95,14 +95,14 @@ export const homePage = () => html`
     </bk-carousel>
   </bk-page-section>
 
-  <bk-page-section layout="split" heading="Questions" description="The questions that teams ask before they switch.">
+  <bk-page-section class="reading" data-bk-scope layout="split" heading="Questions" description="The questions that teams ask before they switch.">
     <bk-link slot="actions" href="#">Visit the help centre</bk-link>
     <bk-accordion>
       ${faq.map(([question, answer], i) => html`<bk-accordion-item heading=${question} level="3" ?open=${i === 0}>${answer}</bk-accordion-item>`)}
     </bk-accordion>
   </bk-page-section>
 
-  <bk-page-section layer="sunken" align="center" heading="Run your next pay run with Example Payroll"
+  <bk-page-section class="reading" data-bk-scope layer="sunken" align="center" heading="Run your next pay run with Example Payroll"
       description="Start a free trial of 30 days. Import the team from a spreadsheet, and the first run is ready in one afternoon.">
     <bk-button slot="actions" variant="solid" tone="accent" size="lg" href="#" icon-end="arrow-forward">Start free trial</bk-button>
     <bk-button slot="actions" size="lg" href="#">Book a demo</bk-button>

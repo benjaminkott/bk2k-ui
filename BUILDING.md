@@ -512,9 +512,16 @@ Rules:
 **Story:** `Examples/Marketing`.
 
 ```html
+<!-- The bridge file: the reading ramp on the bands. -->
+<style>
+  .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; }
+</style>
+
 <bk-shell-app>
   <bk-brand slot="header" href="/">…</bk-brand>
   <bk-nav slot="nav" orientation="horizontal" label="Site">…</bk-nav>
+
+  <!-- Every band below has class="reading" data-bk-scope; the recipe leaves it out for short lines. -->
 
   <!-- 1. The claim, the actions and the proof points. The muted half of the heading continues the claim. -->
   <bk-page-hero align="start">
@@ -528,6 +535,7 @@ Rules:
 
   <!-- 2. The reasons beside a short introduction. -->
   <bk-page-section layout="split" heading="Why teams switch" description="…">
+    <!-- Each feature after the first one adds --bk-feature-spacing above it. -->
     <bk-stack><bk-feature icon="bolt" heading="A pay run in minutes">…</bk-feature>…</bk-stack>
   </bk-page-section>
 
@@ -578,11 +586,22 @@ Rules:
 ```
 
 Rules:
+- The bands use the reading ramp. Each band is a scope root (`data-bk-scope`) with `--bk-text-scale: 1.143` and
+  `--bk-type-fluid: 1`. The values at a width of 1280px and 1920px: body text 16px, lead 18px, feature heading
+  18px, section heading (`--bk-type-h2`) 37px and 40px, display 59px. The header, the navigation and the footer
+  keep the ramp of the app.
+- The heading of a section keeps `--bk-measure-heading` (36ch in the size of the heading), the lead text
+  `--bk-measure-lead`. A larger heading keeps its words per line. Do not set `--bk-page-section-measure` for this.
 - The page is a sequence of bands. The background changes where the topic changes: the product (hero, reasons),
   the proof (number, features), the details (rows), the plans, the help, the call to action.
 - The hero has one claim. The muted half of the heading (`bk-text variant="inherit" muted`) continues the claim. It is not a second claim.
 - A proof point is a short fact with a small icon: a trial, a price, a place. It is not a feature.
 - All features of a row have the same icon tile: a neutral tile, or `variant="outline"`. Do not give each feature its own tone.
+- Stack the features of a split section in a `bk-stack`. Each feature after the first one adds `--bk-feature-spacing`
+  (default `--bk-space-4`) above it, so the space between two features is larger than the space in one feature.
+  A `bk-grid` keeps only its gap. Do not set a gap on the stack.
+- Two bands on the same background with a head each keep the full section space between them (see "Structure").
+  A band without a head on the same background continues the band before it (the next row of picture and text).
 - A plan cell holds `yes`, `no` or a short text. Put the unit of the price in the description of the section.
 - One `variant="solid" tone="accent"` button in each band: the trial. The other actions are default buttons or links.
 - The closing call to action repeats the action of the hero. It needs no surface: a centred section is enough.
@@ -642,7 +661,7 @@ Rules:
 - An app keeps all its `--bk-*` tokens in one bridge file (for example `src/styles/bk.css`).
 - Set few properties. Set the base colours and the knobs: `--bk-bg-light`, `--bk-bg-dark`,
   `--bk-surface-lift`, `--bk-radius-scale`, `--bk-text-scale`, `--bk-shadow-strength`,
-  `--bk-space-scale`, `--bk-section-scale`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
+  `--bk-space-scale`, `--bk-section-scale`, `--bk-type-fluid`, `--bk-control-scale`, `--bk-line-strength`, `--bk-motion`, `--bk-tint`,
   `--bk-control-shadow-strength`, `--bk-line-translucent`, `--bk-accent-light`, `--bk-current-tint`,
   `--bk-canvas-chroma`, `--bk-field-fill`, `--bk-glow-strength`, `--bk-gradient`,
   `--bk-gradient-angle`, `--bk-contrast`, and the optional knobs `--bk-radius-control|chip|container`,
@@ -657,6 +676,14 @@ Rules:
   in its bridge file, so the first series has the hue of the accent.
 - Do not set a derived token by hand (surfaces, text colours, lines, radius steps, type steps).
   If the knobs cannot give the look, ask for a knob in the library.
+- The knobs and the type registers take effect on a scope root: `:root`, an element with `data-bk-scope` or
+  `data-theme`, a `bk-page-section` with `band`. The scope root computes the ramp (`--bk-text-*`, `--bk-type-*`)
+  from the knobs. Set a knob on a scope root, or the ramp does not change. A value of an ancestor does not pass
+  a scope root below it: the scope root computes the ramp again.
+- A site reads, an app works. Give the bands of a site the reading ramp on their scope roots:
+  `--bk-text-scale: 1.143` (body text 16px) and `--bk-type-fluid: 1` (the display, h1 and h2 sizes grow with the
+  width). Then every part in the band follows the ramp: a card, a stat, a field. Do not set single font sizes
+  of components for this: the page then has many sizes that do not belong to one ramp.
 - Do not keep a property that has no effect.
 - To change a scaled token for a subtree, set the knob. As an alternative, set the token on the
   element that has `data-theme` or `data-bk-scope`.
@@ -667,6 +694,9 @@ Rules:
   workspace fills the viewport and scrolls inside.
 - A page of a site is a sequence of `bk-page-section` elements. Each section runs from edge to
   edge and holds its content in its width.
+- Two sections on the same background join. A section without a head continues the section before it: one
+  section space stands between them. A section with a head starts a new topic: it keeps its full space above
+  the head, so the two bands read as two bands. Do not add space or a line by hand.
 - A reading page (a legal text, an article) is a `bk-page-section width="prose"` (and a `bk-page-hero
   width="prose"` above it). The column is as long as a line of `bk-prose`. The head, a notice
   (`bk-alert`) above the long text and the `bk-prose` stand in this one column and share its edges.

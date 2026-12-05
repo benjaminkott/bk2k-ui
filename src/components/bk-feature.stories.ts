@@ -36,7 +36,7 @@ export const WithMedia: Story = {
   </bk-feature>`,
 };
 
-/** Features stacked in a column, beside a text or in a narrow side area. */
+/** Features stacked in a column, beside a text or in a narrow side area. Each feature after the first one adds `--bk-feature-spacing` above it. */
 export const Stacked: Story = {
   parameters: { width: "sm" },
   render: () => html`<bk-stack>
