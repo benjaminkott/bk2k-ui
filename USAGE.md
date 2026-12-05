@@ -5,11 +5,11 @@ Generic, composable Lit web components with a token-based theme. This file ships
 CSS parts, CSS tokens) is in `node_modules/@bk2k/ui/custom-elements.json` and in Storybook.
 
 **Before you build a screen, read `node_modules/@bk2k/ui/BUILDING.md`.** It tells you which frame,
-container and recipe to use, and it holds the rules of the look of an app. This file is the reference.
+container and recipe to use, and it contains the rules for the look of an app. This file is the reference.
 
 ## Upgrading to 0.6: icons and German load where an app names them
 
-An app loads less: each element brings only the icons that it draws itself, an icon that the markup names loads when
+An app loads less: each element loads only the icons that it draws itself, an icon that the markup names loads when
 the page shows it, and English is the only built-in language. An app in German adds one line:
 
 ```ts
@@ -17,14 +17,14 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
 ```
 
 - **Icons.** `<bk-button icon="home">` in your markup needs no import: `bk-icon` loads `home` when the page first
-  shows it, and a bundler puts each icon in a chunk of its own. To draw an icon in the first paint (and on the
+  shows it, and a bundler writes each icon to a chunk of its own. To draw an icon in the first paint (and on the
   server), import it (`import "@bk2k/ui/icons/home.js"`) or the whole set (`@bk2k/ui/icons/core.js`). The icons that
-  an element draws itself (a chevron, a close button) come with it. A name outside the core set logs a warning.
-  `import "@bk2k/ui"` (the whole library) still holds every icon.
+  an element draws itself (a chevron, a close button) load with it. A name outside the core set logs a warning.
+  `import "@bk2k/ui"` (the whole library) still contains every icon.
 - **German.** A page in German without `@bk2k/ui/i18n/de.js` shows English texts and logs a warning with the line to
-  add. `import "@bk2k/ui"` still holds German.
+  add. `import "@bk2k/ui"` still contains German.
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
-- **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) drops the icons of the elements and the German
+- **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) removes the icons of the elements and the German
   texts.
 - **Vite after a new version.** The dev server keeps its pre-bundle of the old version, and the page then runs the old
   code. Delete `node_modules/.vite`, or start the dev server once with `vite --force`.
@@ -40,7 +40,7 @@ form sets the three knobs to the old values in its bridge file.
 The presets are looks now: `@bk2k/ui/presets.js` is `@bk2k/ui/looks.js`, `applyPreset` is
 `applyLook`, `presets` is `looks`, `Preset`/`PresetName`/`PresetTokens` are `Look`/`LookName`/`LookTokens`
 (the script renames the import path, `applyPreset` and the two types; rename `presets` and `Preset` by hand).
-A look is only the form of an app; the colours come from a palette (`palettes.js`).
+A look is only the form of an app; a palette (`palettes.js`) sets the colours.
 `applyLook("editorial")` sets no colours: add `applyPalette(looks.editorial.palette)`, or set the
 colours in the bridge file. The looks are named after their form: `neutral` → `default`, `ink` →
 `sharp`, `graphite` → `dense`, `meadow` → `rounded`, `harbour` → `calm` (`soft`, `editorial` and
@@ -56,7 +56,7 @@ neutral look, set `--bk-accent: oklch(0.205 0 0)` in the bridge file (the palett
 ## Upgrading: `bk-tiles` is `bk-split-grid`
 
 `<bk-tiles>` is now `<bk-split-grid>`: panes that fill the element side by side, with resizable
-columns and rows (the two-dimensional sibling of `<bk-split>`). `resize` and `change` carry `detail.rowSizes` beside `detail.sizes`. The script renames the tag, the class, the
+columns and rows (the two-dimensional sibling of `<bk-split>`). `resize` and `change` have `detail.rowSizes` beside `detail.sizes`. The script renames the tag, the class, the
 type `TilesResizeDetail` and the `--bk-tiles-*` tokens. Change these by hand:
 
 - The `tiles` property is `panes`.
@@ -86,7 +86,7 @@ find keys in app data. Rename them by hand:
 `<bk-text>` has one `overflow` attribute instead of the four booleans `truncate`, `nowrap`, `verbatim` and `lines`:
 `truncate` → `overflow="ellipsis"`, `nowrap` → `overflow="nowrap"`, `verbatim` → `overflow="pre"`, `lines="3"` →
 `overflow="lines" lines="3"`. The script changes these attributes on `<bk-text>` tags. A binding such as
-`?truncate=${x}` it leaves: change it by hand. `<bk-chip>` and `<bk-item>` take the same `overflow="ellipsis"` instead
+`?truncate=${x}` it leaves: change it by hand. `<bk-chip>` and `<bk-item>` use the same `overflow="ellipsis"` instead
 of `truncate` (the script changes the attribute). `<bk-code>` has no `label` any more: `heading` is its only caption
 (the script renames the attribute). `<bk-chart-line>` has no `area` boolean: use `variant="area"` (the script changes it),
 and no `reference` and `reference-label`: put `<bk-chart-mark value="250" label="Target"></bk-chart-mark>` inside the
@@ -153,24 +153,22 @@ Importing any component also puts the design tokens into the page. Nothing else 
 
 A bundled app loads its scripts after the HTML. Link `@bk2k/ui/tokens.css` in the `<head>` of the page, so the page
 does not show the elements as plain text until their scripts run: `tokens.css` hides each element of the library until
-it is defined. Do not import it from the JavaScript of the app: in development (Vite) that CSS comes only after the
+it is defined. Do not import it from the JavaScript of the app: in development (Vite) that CSS loads only after the
 elements. Print hides the frame of `bk-shell-app` (header, sidebar, aside, status
 bar); `data-print="hide"` keeps any other element on screen only.
 
-A page with an app frame (`bk-shell-app`, `bk-shell-centered`, `bk-shell-sites`) gets the page base from the tokens:
-`body` has no margin and takes the text colour and the font of the library, and `html` takes the background
+A page with an app frame (`bk-shell-app`, `bk-shell-centered`, `bk-shell-sites`) uses the page base from the tokens: `body` has no margin and uses the text colour and the font of the library, and `html` uses the background
 `--bk-bg`, also where the page scrolls beyond the frame. A page that only embeds some elements keeps its own body.
 The base is in the layer `bk.tokens`, so the CSS of the app overrides it.
 
-**Fonts.** `--bk-font` and `--bk-font-mono` name Inter Variable and JetBrains Mono Variable. The package carries both
+**Fonts.** `--bk-font` and `--bk-font-mono` name Inter Variable and JetBrains Mono Variable. The package contains both
 (latin and latin-ext, upright and italic, SIL Open Font License). Load them with one line:
 `import "@bk2k/ui/fonts.css"` in the app, or `<link rel="stylesheet" href="…/fonts.css">` in the `<head>`. The
 browser loads a file only when the page draws a character of its range. Without it the page falls back to the font
 of the system. An app with its own fonts sets `--bk-font` and `--bk-font-mono` and loads them itself.
 
 An app's own Lit components start their styles with `base` from `@bk2k/ui/base.js`
-(`static styles = [base, css\`…\`]`). It gives their shadow roots the same box sizing, font,
-`hidden`, thin scroll bars and focus ring on native links and buttons as the library's components.
+(`static styles = [base, css\`…\`]`). It sets the same box sizing, font, `hidden`, thin scroll bars and focus ring on native links and buttons in their shadow roots as in the components of the library.
 Do not style scroll bars with `::-webkit-scrollbar`.
 
 The cloak of `tokens.css` works only in the light DOM. Its rule does not reach into a shadow root, so an
@@ -179,15 +177,14 @@ runs. Add `cloak` from `@bk2k/ui/base.js` to the styles of each component that r
 library: `static styles = [base, cloak, css\`…\`]`. It has the same timeout. `--bk-cloak-timeout: 0s`
 switches it off; `data-bk-cloak="off"` works only inside the same shadow root.
 
-An app's own control that no composition gives (a field for a special value, a picker of the domain) takes its
-building blocks from `@bk2k/ui/kit.js`. It then behaves and looks like the controls of the library. BUILDING.md,
+An app's own control that no composition provides (a field for a special value, a picker of the domain) uses building blocks from `@bk2k/ui/kit.js`. It then behaves and looks like the controls of the library. BUILDING.md,
 "Own controls", shows how.
 
 | Export | Use |
 |---|---|
 | `FormControl` | base class of a form field: value, validity, reset, a disabled `<fieldset>`, state restore, `<label for>` |
 | `fieldTemplate`, `describedBy`, `requiredMarker`, `optionalMarker` | the label, hint, error and required marker of a field |
-| `SlotController`, `slotHasContent` | a slot without content takes no space |
+| `SlotController`, `slotHasContent` | a slot without content uses no space |
 | `LocalizeController` | the locale of the element and the texts of the library |
 | `Typeahead` | type the first letters to move to an item |
 | `emit`, `emitDetail`, `emitLifecycle`, `emitToggle` | fire events with the flags of the conventions |
@@ -216,8 +213,7 @@ and scrolls inside.
 
 ## Pages without a bundler
 
-A page that a server renders can use the elements without a build step. The package holds a second
-build for that in `dist/standalone/`: every element is one file that holds all it needs, `lit` too
+A page that a server renders can use the elements without a build step. The package contains a second build for that in `dist/standalone/`: every element is one file that contains all it needs, `lit` too
 (the files in `dist/` import `lit` by its name, which only a bundler resolves).
 
 Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to the page:
@@ -237,7 +233,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 </bk-shell-centered>
 ```
 
-- A page without a server of its own loads the folder from a CDN that mirrors npm. Give the exact version:
+- A page without a server of its own loads the folder from a CDN that mirrors npm. Use the exact version:
 
   ```html
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/tokens.css" data-bk-tokens>
@@ -245,10 +241,9 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
   <script type="module" src="https://cdn.jsdelivr.net/npm/@bk2k/ui@0.6.7/dist/standalone/auto.js"></script>
   ```
 
-- `auto.js` loads the file of each `bk-*` element that stands in the page, and of those that come
-  later. A page can also load single files itself (`bk-button.js`). `all.js` is the whole library
+- `auto.js` loads the file of each `bk-*` element that is in the page, and of those that the page adds later. A page can also load single files itself (`bk-button.js`). `all.js` is the whole library
   with its functions.
-- Four small files hold the functions of the library, each with the elements that it renders. Load one of them
+- Four small files contain the functions of the library, each with the elements that it renders. Load one of them
   instead of `all.js` (about 2.4 MB):
 
   | File | Exports | With its imports, before compression |
@@ -273,7 +268,7 @@ Serve the folder (`node_modules/@bk2k/ui/dist/standalone`) and add the loader to
 
 ## Server rendering
 
-The elements render on a server with `@lit-labs/ssr`. The page then holds their shadow roots as
+The elements render on a server with `@lit-labs/ssr`. The page then contains their shadow roots as
 Declarative Shadow DOM. It shows before a script runs, and search engines can read it.
 
 ```js
@@ -317,13 +312,12 @@ its light DOM: `<bk-card heading="Sign in"><form>…</form></bk-card>`. The page
 script of the element runs.
 
 - Before the scripts load, the cloak of `tokens.css` hides each element of the library. The page is blank
-  where the elements stand.
+  where the elements are.
 - After `--bk-cloak-timeout` (default `3s`) the elements show again, as unstyled light DOM. A page whose
   scripts fail does not stay blank.
-- `<html data-bk-cloak="off">` switches the cloak off. The page then shows the light DOM at once, and the
-  elements take their look when their scripts run. Set it on any element to switch the cloak off in it.
+- `<html data-bk-cloak="off">` switches the cloak off. The page then shows the light DOM at once, and the elements apply their look when their scripts run. Set it on any element to switch the cloak off in it.
   `--bk-cloak-timeout: 0s` has the same effect.
-- `@lit-labs/ssr` gives the shadow roots instead (see [Server rendering](#server-rendering)): the page shows the
+- `@lit-labs/ssr` renders the shadow roots instead (see [Server rendering](#server-rendering)): the page shows the
   elements as they look before a script runs. The library supports it: `make ssr` checks every element.
 
 The route for React 19:
@@ -333,7 +327,7 @@ The route for React 19:
    module does not block the parser, and the elements upgrade as soon as it runs.
 3. Choose the first paint: keep the cloak for a short blank page, or set `data-bk-cloak="off"` for the light DOM.
 4. Load the JSX types (see [React / JSX](#react--jsx)).
-5. Give properties and `on<event>` listeners through a ref with `bind()` (see [Hydration](#hydration)).
+5. Set properties and `on<event>` listeners through a ref with `bind()` (see [Hydration](#hydration)).
 
 ### Hydration
 
@@ -342,7 +336,7 @@ The route for React 19:
 
 - After hydration, `search={fn}`, `rows={rows}` and `data={points}` are `undefined` on the element. The server
   HTML has no place for them.
-- `onchange={fn}` and `onsort={fn}` get no event. `onChange` and `onInput` work: React listens for them at the root.
+- `onchange={fn}` and `onsort={fn}` receive no event. `onChange` and `onInput` work: React listens for them at the root.
 - A later render sets only the props whose value changed. A prop with the same value (a function outside the
   component, an array from `useMemo`) stays unset.
 - The order does not change this: the elements can upgrade before or after hydration.
@@ -362,8 +356,8 @@ import type { BkCombobox } from "@bk2k/ui/bk-combobox.js";
 />
 ```
 
-- Give attributes as JSX props (`name`, `debounce`). The server writes them into the HTML.
-- Give properties in the first argument and listeners in the second. Use the exact name of the event (`change`, `sort`).
+- Write attributes as JSX props (`name`, `debounce`). The server writes them into the HTML.
+- Write properties in the first argument and listeners in the second. Use the exact name of the event (`change`, `sort`).
 - A new ref on each render sets the values again. Keep the result of `bind()` in `useMemo` when the values seldom change.
 - Without a framework: `const off = bind<BkTable>({ rows }, { sort: onSort })(table);` and later `off?.()`.
 
@@ -376,14 +370,13 @@ their hosts: a state that the element finds itself is a custom state (`bk-shell-
 - `bk-shell-app` measures its width and its content. It shows the result as the custom states `:state(narrow)`,
   `:state(aside-overlay)`, `:state(workspace)` and `:state(sections)`. Select `bk-shell-app:state(narrow)` in the CSS
   of the app, not `bk-shell-app[narrow]`.
-- The shell gives the navs and brands in its sidebar and drawer the properties `collapsed` and `drawer`. A `bk-nav`
+- The shell sets the properties `collapsed` and `drawer` on the navs and brands in its sidebar and drawer. A `bk-nav`
   shows them as `:state(collapsed)` and `:state(drawer)`. The shell writes no attribute on them.
-- The shell changes the light DOM only for these features: `hidden` on a `data-header-priority` item that gives
-  way, `hidden` on a `data-sidebar-toggle` in `sidebar-footer` on a narrow screen, and `aria-expanded` and
+- The shell changes the light DOM only for these features: `hidden` on a `data-header-priority` item that the shell hides when it does not fit, `hidden` on a `data-sidebar-toggle` in `sidebar-footer` on a narrow screen, and `aria-expanded` and
   `aria-haspopup` on a `data-sidebar-toggle` or `data-aside-toggle` that is not a `bk-button` or a `bk-nav-item` (these
   two keep the ARIA in their shadow root). A header that fits and the toggles of the library keep the server HTML. Put `suppressHydrationWarning` on such an item if the
   header of the server does not fit a phone.
-- `sidebar-collapsed`, `aside-open` and `aside-width` come back from the app state with `persist-key`. The shell then
+- `sidebar-collapsed`, `aside-open` and `aside-width` are restored from the app state with `persist-key`. The shell then
   writes the stored value on its host.
 
 `bk-table` writes into its light DOM only for a feature that the app turns on. A plain table stays as the server sent
@@ -399,7 +392,7 @@ The element writes these parts itself. They are not in the server HTML:
 
 - Card mode (`responsive="cards"` while the table is narrower than `--bk-table-cards-below`): `data-bk-label`,
   `data-bk-number` and `data-bk-card` on the cells, and the roles `table`, `rowgroup`, `row`, `cell`,
-  `columnheader` and `rowheader` with `data-bk-role`. A wide table gets none of them.
+  `columnheader` and `rowheader` with `data-bk-role`. A wide table has none of them.
 - The features that add controls or marks: `selection`, `reorderable`, `navigation="cell"`, tree rows
   (`data-level`, `data-group`), expandable rows (`data-expandable`), `data-filter`, `column-menu`, `data-resizable`, `data-pin`,
   `data-highlight`, `data-type="check"`, `hiddenColumns`, `busy` with `skeleton-rows`, and `virtual`.
@@ -417,34 +410,33 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 ```
 
 - Write an attribute with its name and its values (`variant="solid"`, `sticky-header`). React 19 sets a
-  property when the element has a property of that name: give data with the property (`rows={rows}`,
+  property when the element has a property of that name: set data with the property (`rows={rows}`,
   `data={points}`, `renderRow={fn}`). A `ref` has the type of the element class.
-- Listen to an event with `on` and its exact name: `onchange`, `onselect`, `ontoggle`, `onsort`. The handler
-  gets the native event (`event.detail`), also for an event that does not bubble.
-- `onChange` and `onInput` work too, but they get a synthetic event without `detail`. `onSelect`,
+- Listen to an event with `on` and its exact name: `onchange`, `onselect`, `ontoggle`, `onsort`. The handler receives the native event (`event.detail`), also for an event that does not bubble.
+- `onChange` and `onInput` work too, but they receive a synthetic event without `detail`. `onSelect`,
   `onToggle`, `onClose`, `onCancel`, `onLoad` and `onError` do not reach an element of the library, and the
-  types do not have them. React gives no warning for these forms.
+  types do not have them. React shows no warning for these forms.
 - These props work only in a render on the client. When React hydrates a page from the server, it sets no
-  property and adds no `on<event>` listener. Give them through a ref with `bind()` (see [Hydration](#hydration)).
+  property and adds no `on<event>` listener. Set them through a ref with `bind()` (see [Hydration](#hydration)).
 
 ## Elements
 
 | Tag | For |
 |---|---|
-| `bk-app-state` | root of an app: holds the central state store (UI state of the components below and app data), persisted through one adapter (localStorage by default); see [State](#state); `persist-scope="url"` on an element with `persist-key` keeps its entry in the query string, `urlAdapter({ keys })` does it for chosen keys |
-| `bk-shell-app` | app frame: slots `header`/`header-end`/`nav`/`sidebar`/`sidebar-header`/`sidebar-footer`/`aside`/`statusbar`/`banner` (a `bk-alert banner` or a `bk-shell-sites`)/`footer`; one flat surface with a line between regions, no frame around the page (with a top nav and no sidebar also the frame of a public site), styled by the global `--bk-app-*` tokens; the header is `--bk-height-header` high, below the breakpoint the optional `--bk-height-header-narrow` (a site gives the header more height on wide screens); no header content = no header; any `data-sidebar-toggle` element is the toggle; while the header does not fit, a header search gets narrower down to `--bk-measure-min`, then header items with `data-header-priority="N"` give way (lowest first), then the `nav` moves into the drawer (they stay hidden in the header and do not move into the drawer: put a copy in the `drawer` slot if a narrow screen needs them); page mode needs the document to scroll (no `overflow: hidden` on `html`/`body`); the shell measures again when the content of the header changes; page by default, a page of sections when the main content is only `bk-page-section`s and `bk-page-hero`s (no page padding, the sections take it; the custom state `:state(sections)`), a workspace (fills the viewport) when the main content is a `bk-pane`/`bk-split`/`bk-columns`, collapsible rail (`sidebar-collapsed`, `persist-key`), mobile drawer, `aside-open` (+ `data-aside-toggle`), `aside-resizable` (drag, arrow keys, or a click for a menu of Wider/Narrower/Reset on its inner edge, between `--bk-app-aside-min`/`-max`; `aside-width`, persisted, fires `resize` with `detail.sizes` `[main, aside]`); a `data-header-search` field in `header` (after the brand) or in `header-end` (before the end controls) collapses to an icon below the breakpoint (open: full header row, Cancel, `search-scopes` slot); `search-shortcut` (default `Mod+K`, `none` turns it off) moves the focus into it and opens it on a narrow screen, `<bk-kbd slot="end" shortcut="header-search">` in the field shows the keys; `<bk-page-header snap>` shows its heading in the header when it scrolls away; `transitions` + `transition()` cross-fade the content; safe areas (`--bk-safe-*`, `viewport-fit=cover`) keep regions clear of notch and home bar; `nav-placement="bottom"` shows the `nav` items as a bar at the bottom of a phone (icon over label, 3–5 items; the drawer keeps the rest); `nav-placement="below"` puts the `nav` in a second row of the header (`--bk-height-header-nav`, unset as high as the header band; `--bk-shell-app-sticky-top` includes it); the knob `--bk-app-nav-align: center` centres the `nav` in the header |
+| `bk-app-state` | root of an app: contains the central state store (UI state of the components below and app data), persisted through one adapter (localStorage by default); see [State](#state); `persist-scope="url"` on an element with `persist-key` keeps its entry in the query string, `urlAdapter({ keys })` does it for chosen keys |
+| `bk-shell-app` | app frame: slots `header`/`header-end`/`nav`/`sidebar`/`sidebar-header`/`sidebar-footer`/`aside`/`statusbar`/`banner` (a `bk-alert banner` or a `bk-shell-sites`)/`footer`; one flat surface with a line between regions, no frame around the page (with a top nav and no sidebar also the frame of a public site), styled by the global `--bk-app-*` tokens; the header is `--bk-height-header` high, below the breakpoint the optional `--bk-height-header-narrow` (a site makes the header higher on wide screens); no header content = no header; any `data-sidebar-toggle` element is the toggle; while the header does not fit, a header search becomes narrower down to `--bk-measure-min`, then header items with `data-header-priority="N"` are hidden (lowest first), then the `nav` moves into the drawer (they stay hidden in the header and do not move into the drawer: put a copy in the `drawer` slot if a narrow screen needs them); page mode needs the document to scroll (no `overflow: hidden` on `html`/`body`); the shell measures again when the content of the header changes; page by default, a page of sections when the main content is only `bk-page-section`s and `bk-page-hero`s (no page padding, the sections have it; the custom state `:state(sections)`), a workspace (fills the viewport) when the main content is a `bk-pane`/`bk-split`/`bk-columns`, collapsible rail (`sidebar-collapsed`, `persist-key`), mobile drawer, `aside-open` (+ `data-aside-toggle`), `aside-resizable` (drag, arrow keys, or a click for a menu of Wider/Narrower/Reset on its inner edge, between `--bk-app-aside-min`/`-max`; `aside-width`, persisted, fires `resize` with `detail.sizes` `[main, aside]`); a `data-header-search` field in `header` (after the brand) or in `header-end` (before the end controls) collapses to an icon below the breakpoint (open: full header row, Cancel, `search-scopes` slot); `search-shortcut` (default `Mod+K`, `none` turns it off) moves the focus into it and opens it on a narrow screen, `<bk-kbd slot="end" shortcut="header-search">` in the field shows the keys; `<bk-page-header snap>` shows its heading in the header when it scrolls away; `transitions` + `transition()` cross-fade the content; safe areas (`--bk-safe-*`, `viewport-fit=cover`) keep regions clear of notch and home bar; `nav-placement="bottom"` shows the `nav` items as a bar at the bottom of a phone (icon over label, 3–5 items; the drawer keeps the rest); `nav-placement="below"` puts the `nav` in a second row of the header (`--bk-height-header-nav`, unset as high as the header band; `--bk-shell-app-sticky-top` includes it); the knob `--bk-app-nav-align: center` centres the `nav` in the header |
 | `bk-shell-sites` | a dark row of links to the other sites of an organisation, in the `banner` slot of `bk-shell-app`: plain `<a>` elements, the current site with `aria-current="page"`, tools and the account in the `end` slot; one line in the width of the header, it scrolls sideways where the links do not fit; `label` (default i18n `sites`) |
 | `bk-shell-centered` | frame of a page with one thing to do (sign in, onboarding, error page): `header`, centred content, `footer`, optional `media` beside it from 900px up; styled by the global `--bk-app-*` tokens |
-| `bk-nav` + `bk-nav-item` + `bk-nav-group` + `bk-nav-divider` | app navigation (an item with `href` is a link, without one a button for an action); a nested collapsible group is a plain menu group (`--bk-nav-group-bg`, `-shadow`, `-padding`, `-inset`, `-spacing` give it a surface); a row passes the colour under it to its content (`--bk-ground-tint`, read by `bk-badge`); vertical (sidebar, rail with tooltips/flyouts) or `orientation="horizontal"` (tab row, groups as dropdowns; `variant` marks the current item: `underline`, `pills`, `solid`, `text`); `current`, `count`, `icon`; an item's `description` is a second line, its `actions` slot shows on hover/focus; groups nest (a sub-tree, one rail button with the whole tree in its flyout) and take `href`/`current` (the name links, a separate chevron opens), `count`, an `end` slot (what a closed group summarises) and `actions`; `bk-nav-divider` is a decorative hairline between zones; in a horizontal nav a group with a `panel` slot is a mega menu (wide panel, opens on hover, one open at a time; a sub-tree in the drawer) |
+| `bk-nav` + `bk-nav-item` + `bk-nav-group` + `bk-nav-divider` | app navigation (an item with `href` is a link, without one a button for an action); a nested collapsible group is a plain menu group (`--bk-nav-group-bg`, `-shadow`, `-padding`, `-inset`, `-spacing` set a surface for it); a row passes the colour under it to its content (`--bk-ground-tint`, read by `bk-badge`); vertical (sidebar, rail with tooltips/flyouts) or `orientation="horizontal"` (tab row, groups as dropdowns; `variant` marks the current item: `underline`, `pills`, `solid`, `text`); `current`, `count`, `icon`; an item's `description` is a second line, its `actions` slot shows on hover/focus; groups nest (a sub-tree, one rail button with the whole tree in its flyout) and have `href`/`current` (the name links, a separate chevron opens), `count`, an `end` slot (what a closed group summarises) and `actions`; `bk-nav-divider` is a decorative hairline between zones; in a horizontal nav a group with a `panel` slot is a mega menu (wide panel, opens on hover, one open at a time; a sub-tree in the drawer) |
 | `bk-text` | text in a type register: `variant` (body, small, caption, lead, eyebrow, h3 … display), `muted`, `tone`, `mono`, `tabular`, `overflow` (`ellipsis` one line with an ellipsis, `ellipsis="start"` keeps the end of a path; `lines` with `lines="3"`; `nowrap`; `pre` keeps typed line breaks), `expandable` (a "Show more" button for text cut at `lines`; `expanded`, `toggle`), `highlight` (marks matches in `<mark>`, case and accent insensitive); `variant="inherit"` keeps the type of the parent: `<bk-text variant="inherit" muted>` is the muted second half of a two-tone heading (in the `heading` slot of `bk-page-hero` or `bk-page-section`); with `level` a heading; an icon, spinner or status dot in `start` leads the text |
 | `bk-icon-tile` | icon on a small filled square (page header, card header, stat, row): `icon`, `tone`, `variant` soft/solid/outline (`outline`: a `--bk-line` hairline, no fill, the icon in the colour of the tone), `size` |
 | `bk-facts` + `bk-facts-item` | list of label and value pairs in columns (`min`), `wide` for a full row; `layout="rows"` puts label, value and the `actions` slot of each item on one line (summary list, name each action with its row) |
-| `bk-page-section` | a band of a page, edge to edge with background and line, content in a shared width (`narrow`/`default`/`wide`/`full`; `prose` is a reading column of `--bk-measure-prose` at the body font size, the same length as the lines of `bk-prose`: a legal page or an article, where the head, a notice and the text share one column); a head over the content with `heading` + `level`, `description` (lead), the `eyebrow` slot and `actions` at the end of the row; `size="sm|md|lg"` sets the space above and below (`sm`: a short band, for example a legal row, a row of logos, results under a filter bar; `lg`: a larger band); a section after a section or a `bk-page-hero` on the same background joins it (no space above; a section with a head starts a new topic and keeps its full space above the head, `--bk-page-section-joined-space` sets a smaller one); an `aside` slot beside the content, `aside-position="start|end"` (`end`: a table of contents beside an article; the aside reaches past the width, `--bk-page-section-aside-outset: 0px` puts it inside the width, so a tool page lines up with the other bands; per-page aside sizes come from component tokens in a class of the app's bridge file, for example a tool page class with `--bk-page-section-aside-outset: 0px`, so tool pages and reading pages with a table of contents coexist); `align="start|center"` (default `start`): `center` centres the head, the text, the wrapped rows of a `bk-cluster`, the items of a `bk-stack`, all rows of a `bk-stat` and the quote mark, the quote and the person of a `bk-testimonial` (a block outside a stack, for example a table or a grid of cards, keeps the full width); centred rows come from a centred band or from the containers that centre (`bk-page-hero`, `bk-empty-state`, `bk-shell-centered`), an end-aligned sum or footnote is the `end` slot of a `bk-bar`; `sticky` keeps a band (tabs, toolbar) below the header; `divider` draws a hairline below the band (`--bk-page-section-divider` sets the colour; a sticky band keeps it); `layout="split"` puts the head in a start column (`--bk-page-section-split-head-width`, about one third) and the content in the end column, below `--bk-page-section-split-breakpoint` (default `--bk-width-narrow`) the head goes above the content; an `aside` stands beside the content in the end column; the app shell footer is a `bk-page-footer` or sections |
-| `bk-page-hero` | the opening band of a page: `width="narrow|default|wide|prose|full"` like `bk-page-section` (`prose`: a reading column); slots `eyebrow`, `heading` (or `heading` + `level`, default 1), lead text, `actions`, `proof` (small proof points under the actions, each a short text with a small icon, in a row that wraps), `media`; `align="center\|start"` (centred: the media goes below the actions and takes the content width, at most `--bk-page-hero-media-max-width`: a block such as a `bk-card` preview fills it, an image with its own width centres); glow via `--bk-page-hero-bg` |
-| `bk-page-footer` + `bk-page-footer-column` | the footer of a site, in the `footer` slot of `bk-shell-app`: a band in the widths of `bk-page-section` (`width`, lines up with the sections), `layer` for a background; slots `brand` (the start column: brand, a short text, a form), the default slot for `bk-page-footer-column`s (a `heading`, `level`, and quiet links; each column is a navigation named by its heading), and the legal row under a hairline: `legal` (copyright, at the start), `notes` (short quiet notes after it), `legal-end` (legal links at the end, a navigation, `legal-label`, i18n `footerLegal`); the gaps separate the items, no separator characters; below 40rem the brand takes the full width, the columns stand as many in a row as fit `--bk-page-footer-column-min` (two on a phone) and the legal row stacks: copyright, notes, legal links |
+| `bk-page-section` | a band of a page, edge to edge with background and line, content in a shared width (`narrow`/`default`/`wide`/`full`; `prose` is a reading column of `--bk-measure-prose` at the body font size, the same length as the lines of `bk-prose`: a legal page or an article, where the head, a notice and the text share one column); a head over the content with `heading` + `level`, `description` (lead), the `eyebrow` slot and `actions` at the end of the row; `size="sm|md|lg"` sets the space above and below (`sm`: a short band, for example a legal row, a row of logos, results under a filter bar; `lg`: a larger band); a section after a section or a `bk-page-hero` on the same background joins it (no space above; a section with a head starts a new topic and keeps its full space above the head, `--bk-page-section-joined-space` sets a smaller one); an `aside` slot beside the content, `aside-position="start|end"` (`end`: a table of contents beside an article; the aside reaches past the width, `--bk-page-section-aside-outset: 0px` puts it inside the width, so a tool page lines up with the other bands; per-page aside sizes come from component tokens in a class of the app's bridge file, for example a tool page class with `--bk-page-section-aside-outset: 0px`, so tool pages and reading pages with a table of contents coexist); `align="start|center"` (default `start`): `center` centres the head, the text, the wrapped rows of a `bk-cluster`, the items of a `bk-stack`, all rows of a `bk-stat` and the quote mark, the quote and the person of a `bk-testimonial` (a block outside a stack, for example a table or a grid of cards, keeps the full width); centred rows come from a centred band or from the containers that centre (`bk-page-hero`, `bk-empty-state`, `bk-shell-centered`), an end-aligned sum or footnote is the `end` slot of a `bk-bar`; `sticky` keeps a band (tabs, toolbar) below the header; `divider` draws a hairline below the band (`--bk-page-section-divider` sets the colour; a sticky band keeps it); `layout="split"` puts the head in a start column (`--bk-page-section-split-head-width`, about one third) and the content in the end column, below `--bk-page-section-split-breakpoint` (default `--bk-width-narrow`) the head goes above the content; an `aside` is beside the content in the end column; the app shell footer is a `bk-page-footer` or sections |
+| `bk-page-hero` | the opening band of a page: `width="narrow|default|wide|prose|full"` like `bk-page-section` (`prose`: a reading column); slots `eyebrow`, `heading` (or `heading` + `level`, default 1), lead text, `actions`, `proof` (small proof points under the actions, each a short text with a small icon, in a row that wraps), `media`; `align="center\|start"` (centred: the media goes below the actions and uses the content width, at most `--bk-page-hero-media-max-width`: a block such as a `bk-card` preview fills it, an image with its own width centres); glow via `--bk-page-hero-bg` |
+| `bk-page-footer` + `bk-page-footer-column` | the footer of a site, in the `footer` slot of `bk-shell-app`: a band in the widths of `bk-page-section` (`width`, lines up with the sections), `layer` for a background; slots `brand` (the start column: brand, a short text, a form), the default slot for `bk-page-footer-column`s (a `heading`, `level`, and quiet links; each column is a navigation named by its heading), and the legal row under a hairline: `legal` (copyright, at the start), `notes` (short quiet notes after it), `legal-end` (legal links at the end, a navigation, `legal-label`, i18n `footerLegal`); the gaps separate the items, no separator characters; below 40rem the brand uses the full width, the columns form rows with as many columns as fit `--bk-page-footer-column-min` (two on a phone) and the legal row stacks: copyright, notes, legal links |
 | `bk-page-cta` | narrow centred call-to-action box: `heading`, text, `actions` slot; `variant="card"` (default, a surface from the raised layer, `--bk-page-cta-bg`) or `variant="plain"` (no background, border or shadow: on the canvas or in a tinted `bk-page-section` band) |
 | `bk-brand` | app name with its mark (`start` slot), a link with `href`; in the rail of a collapsed `bk-shell-app` only the mark shows; write `translate="no"` on it to keep the name from a page translator |
-| `bk-panel` | pane frame for workspaces: heading, actions, toolbar, body that scrolls on its own, footer, collapsible strip; in a `bk-split` a collapsible panel gives way by itself (collapses) while the `data-min` of the open panes do not fit, and comes back when they fit; `busy` veils and blocks the panel while it reloads |
+| `bk-panel` | pane frame for workspaces: heading, actions, toolbar, body that scrolls on its own, footer, collapsible strip; in a `bk-split` a collapsible panel collapses by itself while the `data-min` of the open panes do not fit, and opens again when they fit; `busy` veils and blocks the panel while it reloads |
 | `bk-columns` | page of independently scrolling columns (`start` / default / `end` slots), stacks on narrow screens |
 | `bk-pane` | fills its container: `header`/`footer` regions stay in view, the content scrolls or fills the rest (`bk-split`, `bk-tabs`, another pane); in a workspace `bk-shell-app` the page; `busy` veils and blocks the pane while it reloads |
 | `bk-split` | resizable panes (`sizes`, `data-min`, `data-max`, `data-collapsible` (`="toggle"`: opens only through `toggle()`, no divider while closed), `data-keep-size` (keeps its px while the split resizes), `persist-key`), keyboard-resizable dividers (a click opens a menu of 25/50/75 %, collapse, reset: no drag needed); `orientation="auto"`; `float-below`: an end pane floats and closes on Escape or a press beside it; `toggle(pane)`, `release(pane)`; `stack-below` + `show="list\|detail"`: one pane at a time on a compact width, with a Back button (fires `change` with `detail.show`) |
@@ -453,39 +445,39 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-stack` | vertical layout, spaced by the global `--bk-space-flow` (no per-element gap) |
 | `bk-lines` | lines that belong together (a caption over its content), spaced by `--bk-space-lines` |
 | `bk-cluster` | wrapping row from the start, spaced by `--bk-space-cluster`: button groups, chip lists |
-| `bk-bar` | row with a start and an `end` slot: section headers, toolbars, split action rows; `data-bar-priority` items give way before it wraps |
+| `bk-bar` | row with a start and an `end` slot: section headers, toolbars, split action rows; the bar hides `data-bar-priority` items before it wraps |
 | `bk-grid` | responsive grid (`min="240px"` auto-fit; `cols="3"` is the maximum number of columns, fewer when a column would be narrower than `min`); `variant="masonry"` packs items of different heights (`grid-lanes`, else CSS columns); `variant="divided"` puts the cells in one frame with one hairline between two cells (`--bk-grid-line`, `--bk-grid-cell-padding`, `--bk-grid-radius`, `--bk-grid-bg`), an incomplete last row stays blank; a grid in a `bk-stack` keeps the whole width, also in a centred band |
 | `bk-scroll` | a box that scrolls and shows more content with edge shadows (CSS scroll-driven, no listeners); `axis` block/inline/both; a named, focusable region while it overflows |
 | `bk-page-header` | page title with `eyebrow`, `description`, slots `breadcrumbs`/`badges`/`meta`/`actions`; `snap` sets `collapsed` and fires `toggle` when it scrolls out of view (a shell shows the heading in its header) |
 | `bk-breadcrumbs` | `<a>` children → breadcrumb nav, last item is the current page; `<button>` children for a trail inside the page (a folder browser) |
-| `bk-folder-browser` | walks a folder tree: trail of buttons, `places` to jump to, the `folders` of `path` as a menu list; the app owns the tree (cancelable `navigate` `{ path }`, then set `path` and `folders`); `/` and `C:\` paths (`pathSteps()`); `empty` slot |
-| `bk-tabs` + `bk-tabs-item` + `bk-tabs-panel` | tabs paired by `value`; tabs that do not fit move into a "More" menu; `removable` on an item shows a close button and fires `remove` (Delete too); `addable` shows a plus button that fires `add` (saved views: the app asks for a name and appends an item); `variant="pills"`, `orientation="vertical"` (the tabs fill the width, a `dot` stands before the label, the `count` at the end of the row so the counts line up); tabs with `href` become a link nav; a user switch fires a cancelable `select` first (cancel it to keep the tab), then `change` (not cancelable) |
-| `bk-button` | button or link (`href`); `variant` (solid/soft/outline/ghost/quiet) × `tone` (neutral/accent/info/success/warning/danger); `type="submit"` works in forms; `type="file"` (+ `accept`, `multiple`) opens the file dialog, then `files` and `change`; `disabled-reason` turns it off, keeps it focusable and says why (tooltip); icon-only: `icon` + `label` and no text makes a square button (`label` is the name and tooltip); a `<bk-avatar>` alone in the slot makes the round trigger of an account menu, named by the avatar; an icon-only button takes `count` (badge, `99+`) or `dot` (new activity) |
+| `bk-folder-browser` | walks a folder tree: trail of buttons, `places` to jump to, the `folders` of `path` as a menu list; the app controls the tree (cancelable `navigate` `{ path }`, then set `path` and `folders`); `/` and `C:\` paths (`pathSteps()`); `empty` slot |
+| `bk-tabs` + `bk-tabs-item` + `bk-tabs-panel` | tabs paired by `value`; tabs that do not fit move into a "More" menu; `removable` on an item shows a close button and fires `remove` (Delete too); `addable` shows a plus button that fires `add` (saved views: the app asks for a name and appends an item); `variant="pills"`, `orientation="vertical"` (the tabs fill the width, a `dot` is before the label, the `count` at the end of the row so the counts line up); tabs with `href` become a link nav; a user switch fires a cancelable `select` first (cancel it to keep the tab), then `change` (not cancelable) |
+| `bk-button` | button or link (`href`); `variant` (solid/soft/outline/ghost/quiet) × `tone` (neutral/accent/info/success/warning/danger); `type="submit"` works in forms; `type="file"` (+ `accept`, `multiple`) opens the file dialog, then `files` and `change`; `disabled-reason` turns it off, keeps it focusable and says why (tooltip); icon-only: `icon` + `label` and no text makes a square button (`label` is the name and tooltip); a `<bk-avatar>` alone in the slot makes the round trigger of an account menu, named by the avatar; an icon-only button can have `count` (badge, `99+`) or `dot` (new activity) |
 | `bk-button-group` | joins `bk-button`s and `bk-menu` triggers into one shape (no gap, shared borders), `orientation="vertical"`; a split button is a button + a menu with an icon trigger; `selection="single\|multiple"` makes a toggle group (`aria-pressed`, arrow keys, `name`, `value`/`values`) |
 | `bk-icon` | registry icon (`name`), 1em, `currentColor`; `size` xs/sm/md/lg/xl; `spin` rotates it (busy); `tone` (text colour of a meaning) or `muted`; the core set (Material Symbols) plus the brand marks `windows`, `linux`, `github`, `linkedin`, `mastodon`, `bluesky`, `youtube` and `rss` (a row of social links: icon buttons with `href` and `label` in a `bk-cluster` with `role="navigation"`) |
-| `bk-input-text` | text field with `label`/`hint` (attribute or slot)/`error`, `label-position="start"`; `type` takes the text types only (`text`, `email`, `password`, `search`, `url`, `tel`): other types render as text with a warning, use the component for the value (`bk-input-number`, `bk-input-date`, `bk-input-time`, `bk-input-color`, `bk-input-slider`, `bk-input-file`, `bk-checkbox`, `bk-radio-group`); `multiline` for textarea (`autogrow`, `max-rows`); `mono` for codes and keys; `clearable`; `mask` (`9` digit, `a` letter, `*` any) with a raw value and `formattedValue`; `enterkeyhint` (also `bk-input-number`); reveal toggle for passwords; `prefix`/`suffix` text; `counter` with `maxlength`; slots `start`/`end` |
-| `bk-input-rich` | light editor for formatted text: bold, italic, inline code, links, headings 2 and 3, quotes, lists; `value` is clean HTML (only these formats, safe links; show it with `bk-prose`), pasted and dropped text is cleaned; built-in `bk-toolbar` (a block type select for paragraph, heading 2 and heading 3, toggle buttons for the rest) or your own in slot `toolbar` (`data-command="bold|italic|code|link|p|h2|h3|quote|ul|ol"` runs a command and gets `pressed`; a `bk-select` with `data-command="block"` and options `p`/`h2`/`h3` is the block type select); Ctrl/⌘+B, I, K, Shift+7, Shift+8; Markdown at the start of a line (`## `, `- `, `1. `, `> `); `format="markdown"` makes `value` and the form value Markdown (`markdownToRichHtml` gives the HTML for `bk-prose`); `execCommand()`/`queryCommandState()`; `placeholder`, `readonly`, `size`; form-associated (`input` on each edit, `change` on blur) |
-| `bk-select` | styled select; `<option>`/`<optgroup>` children or `.options`; `label-position="start"`; each option row has `data-value`; `placeholder`; `multiple` (`values`, the box lists the chosen labels); `clearable` (with `multiple`: empties all values), `prefix`/`suffix`, slots `start`/`end`; `collapse` (`sm`/`md`/`lg`) folds the box to its icon in a narrow size container, like `bk-button collapse`; `select-all` with `multiple` (a tri-state row on top); long lists render only the rows in view (above 100); cancelable `loadmore` at the end of the list, `loading` (skeleton row); `.renderOption` draws the label part of each row, as in `bk-listbox`; `.renderValue = (option) => …` draws the chosen option in the closed box (a font in its own face); `open` (reflected) shows and sets the open state of the list, `toggle` after a change; a value that no option has reads as `""` like on a native select, and an option with that value that comes later is chosen |
+| `bk-input-text` | text field with `label`/`hint` (attribute or slot)/`error`, `label-position="start"`; `type` allows only the text types (`text`, `email`, `password`, `search`, `url`, `tel`): other types render as text with a warning, use the component for the value (`bk-input-number`, `bk-input-date`, `bk-input-time`, `bk-input-color`, `bk-input-slider`, `bk-input-file`, `bk-checkbox`, `bk-radio-group`); `multiline` for textarea (`autogrow`, `max-rows`); `mono` for codes and keys; `clearable`; `mask` (`9` digit, `a` letter, `*` any) with a raw value and `formattedValue`; `enterkeyhint` (also `bk-input-number`); reveal toggle for passwords; `prefix`/`suffix` text; `counter` with `maxlength`; slots `start`/`end` |
+| `bk-input-rich` | light editor for formatted text: bold, italic, inline code, links, headings 2 and 3, quotes, lists; `value` is clean HTML (only these formats, safe links; show it with `bk-prose`), pasted and dropped text is cleaned; built-in `bk-toolbar` (a block type select for paragraph, heading 2 and heading 3, toggle buttons for the rest) or your own in slot `toolbar` (`data-command="bold|italic|code|link|p|h2|h3|quote|ul|ol"` runs a command and receives `pressed`; a `bk-select` with `data-command="block"` and options `p`/`h2`/`h3` is the block type select); Ctrl/⌘+B, I, K, Shift+7, Shift+8; Markdown at the start of a line (`## `, `- `, `1. `, `> `); `format="markdown"` makes `value` and the form value Markdown (`markdownToRichHtml` returns the HTML for `bk-prose`); `execCommand()`/`queryCommandState()`; `placeholder`, `readonly`, `size`; form-associated (`input` on each edit, `change` on blur) |
+| `bk-select` | styled select; `<option>`/`<optgroup>` children or `.options`; `label-position="start"`; each option row has `data-value`; `placeholder`; `multiple` (`values`, the box lists the chosen labels); `clearable` (with `multiple`: empties all values), `prefix`/`suffix`, slots `start`/`end`; `collapse` (`sm`/`md`/`lg`) folds the box to its icon in a narrow size container, like `bk-button collapse`; `select-all` with `multiple` (a tri-state row on top); long lists render only the rows in view (above 100); cancelable `loadmore` at the end of the list, `loading` (skeleton row); `.renderOption` draws the label part of each row, as in `bk-listbox`; `.renderValue = (option) => …` draws the chosen option in the closed box (a font in its own face); `open` (reflected) shows and sets the open state of the list, `toggle` after a change; a value that no option has reads as `""` like on a native select, and an option with that value that the app adds later is chosen |
 | `bk-select-tree` | a select whose popup is a `bk-tree`: nested `<bk-tree-item value label>` children as data; single (any node, a branch too) or `multiple` (check boxes, tri-state branches, the value is the checked leaves); `search` filters the rows; focus moves into the popup (Escape returns it); form-associated like `bk-select` |
 | `bk-select-cascade` | a select whose popup is `bk-listbox-columns`: nested `<bk-listbox-item>` children or `.items`; the value is the chosen leaf, `path`/`pathLabels` the way down (the box shows "Germany / Bavaria / Munich"); form-associated like `bk-select` |
-| `bk-combobox` | searchable select (APG combobox): typing filters `<option>` children or `.options` (`Intl.Collator` in the locale: case and accents ignored by the rules of the language, matches marked; `matchRanges(label, query, locale)`); `multiple` (tags, `max`), `allow-custom` (free text; with `multiple` a tag input), `clearable` (value, text and tags), `type="search"` (the look of a search field: a magnifier, no chevron, a clear button; the role stays combobox), `prefix`/`suffix` (the prefix before the tags), slots `start`/`end`, async `.search(query, signal)` with `loading`; long lists render only the rows in view, cancelable `loadmore` at the end (`loading` with options: a skeleton row); a pasted list gives one tag for each part; `data-avatar` on an option shows the picture of a person (empty: initials); `.renderOption = (option, label) => …` draws the label part of each row (`label` has the match marked), as in `bk-listbox`; `open` (reflected) shows and sets the open state of the list, `toggle` after a change |
+| `bk-combobox` | searchable select (APG combobox): typing filters `<option>` children or `.options` (`Intl.Collator` in the locale: case and accents ignored by the rules of the language, matches marked; `matchRanges(label, query, locale)`); `multiple` (tags, `max`), `allow-custom` (free text; with `multiple` a tag input), `clearable` (value, text and tags), `type="search"` (the look of a search field: a magnifier, no chevron, a clear button; the role stays combobox), `prefix`/`suffix` (the prefix before the tags), slots `start`/`end`, async `.search(query, signal)` with `loading`; long lists render only the rows in view, cancelable `loadmore` at the end (`loading` with options: a skeleton row); a pasted list makes one tag for each part; `data-avatar` on an option shows the picture of a person (empty: initials); `.renderOption = (option, label) => …` draws the label part of each row (`label` has the match marked), as in `bk-listbox`; `open` (reflected) shows and sets the open state of the list, `toggle` after a change |
 | `bk-input-number` | number field with − / + buttons (APG spinbutton); `label-position="start"`; `min`/`max`/`step`; typing in the locale's format; value is a plain number string; units and currency with `prefix`/`suffix` (`€`, `mm`); `clearable`; `scrub` changes the value by dragging the label |
 | `bk-input-slider` | range slider (APG slider); `min`/`max`/`step`, `show-value` (Intl, `formatOptions`; `.valueFormatter = (value) => text` for a text that is not the value); `editable` adds a synced number field for exact entry (`input-position="start\|end"`, width `--bk-input-slider-input-width`); slots `start`/`end`; `input` while dragging, `change` on release; `marks` (`true` = every `step`, or `[{ value, label }]`) puts ticks on the track and labels under it |
 | `bk-input-slider-range` | two thumbs for a range (APG multi-thumb slider): `start-value`/`end-value`, `min`/`max`/`step`, `min-gap` (thumbs never cross), `show-value` ("20–80" with Intl), `editable` (a number field before and after the track); submits `name=start&name=end`; styled by the `--bk-input-slider-*` tokens; `marks` as on `bk-input-slider` |
 | `bk-input-rating` | star rating (radio group): `value`, `max` (5), `step="0.5"` for half stars, `readonly` display in a form (a rating in a line of text is `bk-rating`), hover preview, arrow keys; `icon` from the registry (`star`); form-associated, `input`/`change` |
 | `bk-input-code` | one-time code, one box per character: `length` (6), `inputmode` (`numeric`), paste spreads over the boxes, Backspace goes back, `autocomplete="one-time-code"`; `change` fires when complete; invalid while incomplete |
 | `bk-input-date` | date field with styled calendar; value is ISO `yyyy-mm-dd`; `min`/`max`; typing in the locale's format works; `clearable`, `prefix`/`suffix`; `first-day` and `week-numbers` pass through to the calendar; for date and time put a `bk-input-time` beside it in a `bk-fieldset` (`toDateTimeLocal()` writes a `datetime-local` value) |
-| `bk-input-date-range` | start and end date in one field (`start-value`/`end-value`, ISO); shows the range with `Intl` `formatRange`, typeable; popup with a two-month range calendar (`months`), `presets` slot (buttons with `data-start`/`data-end`); submits `name=start&name=end`; `clearable`, `prefix`/`suffix`; `relative` takes `now-15m`, `now`, `now-7d/d` (kept as text, `resolve()` and `resolveRelative()` read them against the clock; presets with `data-start="now-15m" data-end="now"`); `time` adds start and end times (`yyyy-mm-ddThh:mm`); `recent-key` keeps the last five committed ranges in the app state and lists them in the popup |
+| `bk-input-date-range` | start and end date in one field (`start-value`/`end-value`, ISO); shows the range with `Intl` `formatRange`, typeable; popup with a two-month range calendar (`months`), `presets` slot (buttons with `data-start`/`data-end`); submits `name=start&name=end`; `clearable`, `prefix`/`suffix`; `relative` allows `now-15m`, `now`, `now-7d/d` (kept as text, `resolve()` and `resolveRelative()` read them against the clock; presets with `data-start="now-15m" data-end="now"`); `time` adds start and end times (`yyyy-mm-ddThh:mm`); `recent-key` keeps the last five committed ranges in the app state and lists them in the popup |
 | `bk-input-time` | time of day like `<input type="time">`, styled: one spinbutton per segment (hours, minutes, seconds with `step` < 60, AM/PM in 12-hour locales or `hour-cycle`); value `HH:MM[:SS]` (24 h); `min`/`max`/`step`; for date and time put it next to a `bk-input-date` in a `bk-cluster`; `clearable`, `prefix`/`suffix` (for example a time zone) |
 | `bk-listbox` | inline (multi-)select list, form-associated; `<option>` children with `data-icon`/`data-description` (also the content of `bk-select`); `select-all` with `multiple` (a tri-state row on top); above 100 options only the rows in view render (fixed row height, `aria-posinset`/`aria-setsize`); cancelable `loadmore` (`{ count }`) at the end of the list, `loading` shows a skeleton row and sets `aria-busy`; `.renderOption = (option, label) => html\`…\`` draws the label part of each row (a font in its own face), the row keeps its role, marks and keys, typing matches the label text |
 | `bk-listbox-columns` + `bk-listbox-item` | a hierarchy one level at a time in columns (Miller columns), form-associated; nested `<bk-listbox-item value label icon description disabled>` or `.items`; `value` is the chosen leaf, `path` the values down to it; ←/→ move between columns, ↑/↓ in a column, Enter chooses a leaf; below 480px of the nearest size container one column shows with a back button |
 | `bk-listbox-transfer` | two lists, available and chosen, with buttons that move the selected rows across; form-associated; `<option selected>` children or `.options` with `values`; `filter` (a search field per list), `reorder` (the chosen list keeps the user's order: move up/down buttons and Alt + ↑/↓); Enter or a double click moves a row; a live region announces moves; `available-label`, `chosen-label` |
 | `bk-listbox-search` | content of a filter panel: search field + multiple `bk-listbox` + count, Reset, Apply; `<option>` children or `options`; `values` keep hidden choices; `input` per change, `change` on Apply and Reset; `pin-selected`; goes inline or in a `bk-popover` |
-| `bk-input-file` | drop zone + browse button for files, form-associated (files in `FormData` under `name`); `accept`, `multiple`, `required`; `folders` takes folders too (dropped or chosen, every file with its path: `pathOf(file)`, the file name in `FormData`); list of chosen files with remove buttons; `max-size` (bytes) flags larger files; `setFileState(file, { state: "uploading"\|"done"\|"failed", progress, error })` shows upload progress in the `bk-attachment` look, a failed file has a retry button (fires `retry`, `detail.file`); paste adds files to the focused field, `paste="page"` from a paste anywhere on the page; `max-files` limits the number with `multiple`; a footer with the number and "Remove all" (`multiple`); slot `actions` for other sources (`<button>` elements), which give their files to `addFiles()`; `replaceFile(old, next)` (a cropped image); `variant="tiles"` shows the files as square tiles in place of the zone, with an add tile (a set of images); `sortable` (tiles) lets the user reorder them, the number on a tile is the handle |
-| `bk-calendar` | inline month/year grid, ISO `value`, `min`/`max`, `isDateDisabled`; `range` (`start-value`/`end-value`, hover preview), `months="2"` side by side, `presets` slot (also the content of `bk-input-date` and `bk-input-date-range`); `week-numbers` (ISO week column), `first-day` (0 Sunday … 6 Saturday), `selection="multiple"` with `values` (toggle days; `select` carries `detail.values`); `dayInfo(iso) => { tone, label }` marks days with a dot and puts the label in the day's name, `legend` lists the marks in view; a horizontal swipe (touch, pen) changes the month |
+| `bk-input-file` | drop zone + browse button for files, form-associated (files in `FormData` under `name`); `accept`, `multiple`, `required`; `folders` also allows folders (dropped or chosen, every file with its path: `pathOf(file)`, the file name in `FormData`); list of chosen files with remove buttons; `max-size` (bytes) flags larger files; `setFileState(file, { state: "uploading"\|"done"\|"failed", progress, error })` shows upload progress in the `bk-attachment` look, a failed file has a retry button (fires `retry`, `detail.file`); paste adds files to the focused field, `paste="page"` from a paste anywhere on the page; `max-files` limits the number with `multiple`; a footer with the number and "Remove all" (`multiple`); slot `actions` for other sources (`<button>` elements), which pass their files to `addFiles()`; `replaceFile(old, next)` (a cropped image); `variant="tiles"` shows the files as square tiles in place of the zone, with an add tile (a set of images); `sortable` (tiles) lets the user reorder them, the number on a tile is the handle |
+| `bk-calendar` | inline month/year grid, ISO `value`, `min`/`max`, `isDateDisabled`; `range` (`start-value`/`end-value`, hover preview), `months="2"` side by side, `presets` slot (also the content of `bk-input-date` and `bk-input-date-range`); `week-numbers` (ISO week column), `first-day` (0 Sunday … 6 Saturday), `selection="multiple"` with `values` (toggle days; `select` has `detail.values`); `dayInfo(iso) => { tone, label }` marks days with a dot and puts the label in the day's name, `legend` lists the marks in view; a horizontal swipe (touch, pen) changes the month |
 | `bk-calendar-week` + `bk-calendar-event` | week or day schedule (APG grid): `value`, `days` (1-7), `start-hour`, `end-hour`, `step`, `first-day`; `<bk-calendar-event start end tone>Title</bk-calendar-event>` children (`yyyy-mm-ddThh:mm`, overlaps share the column); a now line in today's column; cancelable `select` (`{ start, end, event? }`) for a slot, a range (Shift + arrows, Shift + click, mouse drag) or an event; `change` when the week moves |
-| `bk-input-color` | colour field with a styled picker popup (you cannot style the native colour input); `value` is a CSS colour in `format="hex\|rgb\|hsl\|oklch"`; `formats` limits the formats that the user can select (`formats="hex"` keeps hex; without it every format is free); `alpha` adds opacity, `swatches` (array) a row of colours; typing takes any CSS colour, text that is not a colour shows "Enter a valid colour."; `editable` puts a text field for the value into the box (the swatch opens the panel; a hex colour without "#" is valid; bad text keeps the error and `invalid` until the user corrects it, Escape restores the last colour); eyedropper where the browser has one; `clearable` (sets "", no colour) |
-| `bk-swatch-group` | a choice of one colour from a few the app gives: a row of swatches (APG radio group), form-associated; `<option value="#e03131">Red</option>` children or `.colors`; `clearable` adds a swatch for no colour (`none-label`); `shape`, `size` |
+| `bk-input-color` | colour field with a styled picker popup (you cannot style the native colour input); `value` is a CSS colour in `format="hex\|rgb\|hsl\|oklch"`; `formats` limits the formats that the user can select (`formats="hex"` keeps hex; without it every format is free); `alpha` adds opacity, `swatches` (array) a row of colours; typing allows any CSS colour, text that is not a colour shows "Enter a valid colour."; `editable` puts a text field for the value into the box (the swatch opens the panel; a hex colour without "#" is valid; bad text keeps the error and `invalid` until the user corrects it, Escape restores the last colour); eyedropper where the browser has one; `clearable` (sets "", no colour) |
+| `bk-swatch-group` | a choice of one colour from a few that the app provides: a row of swatches (APG radio group), form-associated; `<option value="#e03131">Red</option>` children or `.colors`; `clearable` adds a swatch for no colour (`none-label`); `shape`, `size` |
 | `bk-color-panel` | inline colour picker: saturation/brightness area (2D slider), preview, hue and opacity sliders, format switch (`formats`), value field, swatches (also the content of `bk-input-color`) |
 | `bk-segmented` + `bk-segmented-item` | segmented control (one of a few options), form-associated; segments with `href` become link nav, `count` badges; `collapse` on a segment folds it to its icon or dot and count in a narrow size container |
 | `bk-input-inline` | text that turns into a field; `save` event with `{ value, done(error?) }` for async saves; slot a form control in `edit` (select, date, text area) and the read view in `display` to edit any field in place |
@@ -498,14 +490,14 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-input-search` | search field with query syntax: `status:open owner:"Alex Rivera"` turns into removable tokens; `qualifiers` and `suggest` drive the suggestions; cancelable `search` with `{ query, clauses, text }` |
 | `bk-form-guard` | behaviour around a `<form>`: warns on `beforeunload`, in-app navigation and before a `bk-dialog`/`bk-drawer` with a dirty form closes; `guardUnsaved(form)` for forms without markup; reflects `dirty` |
 | `bk-form-steps` | behaviour around a `<form>` with `data-step` elements: one step at a time, Back/Next, validation on Next, `data-when="field=value"` skips steps, progress text and a slotted `bk-steps`, cancelable `step` event, `persist-key`, `shortcuts` |
-| `bk-error-summary` | error summary of a form (GOV.UK pattern): after a failed submit lists the invalid fields as links that focus them, takes focus, updates while the user corrects; `for` = form id, else the closest form; `report()` for server-side errors |
+| `bk-error-summary` | error summary of a form (GOV.UK pattern): after a failed submit lists the invalid fields as links that focus them, receives focus, updates while the user corrects; `for` = form id, else the closest form; `report()` for server-side errors |
 | `bk-chip` | status/tag; `tone` × `variant` (soft/solid/outline); `removable` fires `remove`; `href` (+ `target`/`rel`/`download`) makes it a real link |
 | `bk-chip-group` | chips as one Tab stop (arrow keys); Backspace/Delete fires a removable chip's `remove` and moves the focus on; `selection="multiple"` (toggle buttons, `aria-pressed`) or `"single"` (listbox) for filter chips, then form-associated (`name`, `value`/`values`, `required`); a chip's value is its `value` attribute, else its text |
 | `bk-filter-bar` | the active filters as removable chips (a `bk-chip-group`) and Clear all; the app sets `items` (`{ key, label }`) and handles `remove` (`{ key }`) and `clear`; `start`/`end` slots (add filter, save view); announces the count; `bk-table` shows its filters in one |
 | `bk-attachment` | an attached file before it is sent: image thumbnail (fires `select`) or icon and name, `state` uploading/failed, `progress` (0..1) shows an upload bar and percent, `retryable` adds a retry button (fires `retry`), remove button fires `remove`; in `bk-composer`'s `header` slot |
 | `bk-card` | surface with `media`/`header`/default/`footer` slots; `heading` (+ `level`) and `description` (a muted line under the heading, as in a chart card); `href` makes it a link that covers the card (header `actions`, `footer`, overlays and `data-card-control` children stay clickable; `label` names the link); `media-start`/`media-end` and `media-bottom-start`/`media-bottom-end` overlays, a `media-bottom` strip (`data-reveal` shows an item on hover or focus only), `media-ratio`, `tone`, `selected`; `busy` (+ `busy-label`) covers a reloading card with a veil and a spinner, the content is inert (shared by `bk-panel` and `bk-pane`); `selectable` adds a checkbox for `selected` (fires `change`) |
-| `bk-item` + `bk-item-group` | content row: `start` visual (or `icon`; an `<img>` or `<bk-picture>` there is a thumbnail of `--bk-item-media-size` × `--bk-item-media-ratio`, covered), title, `description`, `end` meta/actions; `href` makes the row a link; the group adds list semantics, `divided` (lines also between link rows: their ends line up with the edge of the group, the hover fills the row; selectable and unread rows take a gap) and a visible `heading` (+ `level`); `selection="single\|multiple"` makes it a grid of rows to select (APG grid: one Tab stop, ↑/↓, Space/Enter, → into the `end` controls), cancelable `select` with `{ values }` (the items' `value`; in `single` the selected row fires it again); `unread` on an item (dot, tint, hidden "Unread"); `swipe-end`/`swipe-start` slots on an item (touch swipe, `openSwipe()`; offer the same actions in a menu); `editing` on a group (checkboxes with `selection="multiple"`, `handle` slot, announced, focus in and back) |
-| `bk-table` | wraps a native `<table>`: `variant` line/striped/grid, `surface` (the table carries its own surface: background, border, radius, clipped corners; in card mode it falls away; the pattern "a table as a card" is `<bk-table surface …>`, one element; a `bk-card` around a table is for a card with a heading and other content, and then the table has no `surface`), `sticky-header`, `hover-rows`, `data-type="number"` cells, `data-selected` rows; `sortable` + `th[data-sort]` give sort buttons (`sort-key`/`sort-dir`, cancelable `sort` event; the app sorts the rows); scrolls sideways as a focusable region; `selection="single|multiple"` + `tr[data-key]` add checkboxes (cancelable `select` `{ keys }`, `selectedKeys`, Shift+click range; the table stays a native table, the checkbox is the row's state); `th[data-resizable]` (drag, arrow keys, or a click on the handle for a Wider/Narrower/Reset menu; `persist-key`), `th[data-pin="start"]`, `tr[data-expandable]` + `tr[data-detail]`; announces sort and selection; `th[data-filter]` + `slot="filter-<key>"` (popover, cancelable `filter` `{ filters }`, chips in a `bk-filter-bar`); `column-menu` (sort, pin, move, hide, `columns` `{ hidden, pinned }`, `hiddenColumns`); `busy` (skeleton rows, veil), `slot="empty"`, `slot="error"`; `sticky-footer`, `th[data-pin="end"]`; `responsive="cards"` (a short text stands at the end beside its label, a long text wraps under it at the start edge, a number always stays at the end; `th[data-card="block"]` puts the value of a column under its label, `th[data-card="hidden"]` hides the column in card mode only: its cells get `display: none` there and show in table mode); filter by removing rows, not by hiding them: the empty state counts the rows in the body; `navigation="cell"` (APG grid) + `td[data-editable]` (`edit` `{ key, column, value, oldValue }`); `reorderable` rows and `th[data-reorderable]` columns (`reorder`, keyboard, drag, menu); `toCSV()` and Ctrl+C; `virtual` + `rows`/`renderRow`/`rowKey` (`loadmore`); `tr[data-level]`/`tr[data-group]` (treegrid); `a[data-row-link]` in a cell makes the whole row a link (the controls of the row keep their click, `data-row-action` for others); `data-type="check"` cells show yes/no as a mark with a hidden "Yes"/"No" (other values of the column stay text, centred), `th[data-highlight]` marks a column (a comparison of plans) |
+| `bk-item` + `bk-item-group` | content row: `start` visual (or `icon`; an `<img>` or `<bk-picture>` there is a thumbnail of `--bk-item-media-size` × `--bk-item-media-ratio`, covered), title, `description`, `end` meta/actions; `href` makes the row a link; the group adds list semantics, `divided` (lines also between link rows: their ends line up with the edge of the group, the hover fills the row; selectable and unread rows have a gap) and a visible `heading` (+ `level`); `selection="single\|multiple"` makes it a grid of rows to select (APG grid: one Tab stop, ↑/↓, Space/Enter, → into the `end` controls), cancelable `select` with `{ values }` (the items' `value`; in `single` the selected row fires it again); `unread` on an item (dot, tint, hidden "Unread"); `swipe-end`/`swipe-start` slots on an item (touch swipe, `openSwipe()`; offer the same actions in a menu); `editing` on a group (checkboxes with `selection="multiple"`, `handle` slot, announced, focus in and back) |
+| `bk-table` | wraps a native `<table>`: `variant` line/striped/grid, `surface` (the table has its own surface: background, border, radius, clipped corners; in card mode it falls away; the pattern "a table as a card" is `<bk-table surface …>`, one element; a `bk-card` around a table is for a card with a heading and other content, and then the table has no `surface`), `sticky-header`, `hover-rows`, `data-type="number"` cells, `data-selected` rows; `sortable` + `th[data-sort]` add sort buttons (`sort-key`/`sort-dir`, cancelable `sort` event; the app sorts the rows); scrolls sideways as a focusable region; `selection="single|multiple"` + `tr[data-key]` add checkboxes (cancelable `select` `{ keys }`, `selectedKeys`, Shift+click range; the table stays a native table, the checkbox is the row's state); `th[data-resizable]` (drag, arrow keys, or a click on the handle for a Wider/Narrower/Reset menu; `persist-key`), `th[data-pin="start"]`, `tr[data-expandable]` + `tr[data-detail]`; announces sort and selection; `th[data-filter]` + `slot="filter-<key>"` (popover, cancelable `filter` `{ filters }`, chips in a `bk-filter-bar`); `column-menu` (sort, pin, move, hide, `columns` `{ hidden, pinned }`, `hiddenColumns`); `busy` (skeleton rows, veil), `slot="empty"`, `slot="error"`; `sticky-footer`, `th[data-pin="end"]`; `responsive="cards"` (a short text is at the end beside its label, a long text wraps under it at the start edge, a number always stays at the end; `th[data-card="block"]` puts the value of a column under its label, `th[data-card="hidden"]` hides the column in card mode only: its cells have `display: none` there and show in table mode); filter by removing rows, not by hiding them: the empty state counts the rows in the body; `navigation="cell"` (APG grid) + `td[data-editable]` (`edit` `{ key, column, value, oldValue }`); `reorderable` rows and `th[data-reorderable]` columns (`reorder`, keyboard, drag, menu); `toCSV()` and Ctrl+C; `virtual` + `rows`/`renderRow`/`rowKey` (`loadmore`); `tr[data-level]`/`tr[data-group]` (treegrid); `a[data-row-link]` in a cell makes the whole row a link (the controls of the row keep their click, `data-row-action` for others); `data-type="check"` cells show yes/no as a mark with a hidden "Yes"/"No" (other values of the column stay text, centred), `th[data-highlight]` marks a column (a comparison of plans) |
 | `bk-pagination` | page navigation: `page`, `pages` or `total` + `page-size`, `siblings`, ellipsis; `href="?page={page}"` for links, else buttons; cancelable `select`, then `change` (both with `detail.page`); `show-summary` ("21–40 of 312"); in a narrow place it shows a compact form by itself; announces "Page 3 of 12" |
 | `bk-page-pager` | the way on from a page read in order: `previous-href`/`next-href`, optional page titles `previous-label`/`next-label` (or slots); real links with `rel="prev"`/`rel="next"`, no boxes; for docs and guides |
 | `bk-accordion` + `bk-accordion-item` | sections that show and hide content (APG accordion); one open at a time unless `multiple`; arrow keys; item `persist-key`, `description` (second line), `actions` slot beside the button; `variant="plain"` (rows without hairlines, chevron leads); closed items are found by find-in-page and open |
@@ -525,12 +517,12 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-meter` | gauge like native `<meter>` (`low`/`high`/`optimum` pick the tone); `variant="ring"`: a small ring in a line of text, `show-value` after it in the tone's text colour |
 | `bk-tree` + `bk-tree-item` | tree view (APG): nested items with `label`, `icon`, `expanded`, `selected`/`current`, `href`, `end` slot; cancelable `select`, item `toggle`; `selection="multiple"` (a check box per item, tri-state branches, `selectedItems`); lazy children: `has-children` on an item shows the expander, the app appends children on `toggle`, `loading` on the item shows progress; cancelable `loadmore` at the end of the tree, `loading` on the tree (skeleton row) |
 | `bk-swatch` | colour swatch: `color`, `color2` (diagonal two-tone), `size`, `shape="square\|circle"`; `label` makes it an image; `variant="hatched|outline|dashed"` for parts of a whole |
-| `bk-code` | code block or `variant="terminal"`; `language` label; `.html` takes the result of the app's highlighter (highlight.js class names, the component keeps only spans and text, colours from `--bk-code-token-*`); `wrap`, `copyable`, `live` (growing output keeps its end in view); `heading` (file name cut at its start) + `actions` slot in the header; `line-numbers` + `start-line` (numbers not in the selection or the copy), `highlight="12-13"` marks lines; `ansi` shows terminal colours as tones |
+| `bk-code` | code block or `variant="terminal"`; `language` label; `.html` uses the result of the app's highlighter (highlight.js class names, the component keeps only spans and text, colours from `--bk-code-token-*`); `wrap`, `copyable`, `live` (growing output keeps its end in view); `heading` (file name cut at its start) + `actions` slot in the header; `line-numbers` + `start-line` (numbers not in the selection or the copy), `highlight="12-13"` marks lines; `ansi` shows terminal colours as tones |
 | `bk-disclosure` | a line that shows and hides more below it (APG disclosure): `label` or `summary` slot, `end` slot for a status after the triangle; `variant="inline"` (quiet, as wide as its text) or `row` (full width, a line between rows, in a `bk-surface`); closed content is found by find-in-page (`hidden="until-found"`) and opens |
 | `bk-preview` | a page shown small: an `<iframe>` laid out at `viewport` px (default 1280) and scaled to its box; `src` or `srcdoc`, `label`, `poster` (a picture until the page is there, or alone); a picture of the page by default (no pointer, no focus, lazy), `interactive` makes it a stage that the user can use; height from `--bk-preview-ratio` (16 / 10) or the element's own; `facade` shows the `poster` and a real play button ("Play: label") and loads the page (a video player) only when it is activated, then focuses it |
 | `bk-qr-code` | QR code from `value` with an own encoder (no dependency): `error-correction` L/M/Q/H, `label`, `size`; always dark on light with a quiet zone; the value is text for screen readers; `toSVG()` |
-| `bk-diagram` | a diagram from the text that describes it (the engine of the Soul design system): `flow`, `sequence`, `matrix`, `tiles`, `columns`, `bars`, `sketch`, `units`, `chips`, `cells`, `notes`, `compose`; the text between the tags, in `source` (an app can write it from its own numbers) or in a file (`src`); the lines `title "…"` and `description "…"` of the text name and describe it (`role="img"`; a text without `title` is refused); it draws in the styles of the package: token colours (`--bk-diagram-*` over the global tokens), the fonts of the app, corners after `--bk-radius-scale`; a refused text shows its message and fires `error`; node colours with `slot=1`…`8` (the chart palette) or `tone=`; pads and gaps after `--bk-space-scale`; `zoomable` opens it large; drawn on the server too; `npx bk-diagram <file\|folder> [-o out] [--stdout] [--theme light\|dark\|auto]` writes the same SVG files for places without the library (`--theme` puts the tokens in, so the file draws alone in that theme; the file carries Inter and JetBrains Mono, `--no-fonts` leaves them out); fonts of your own: in the browser it measures the fonts of the page; the CLI takes `--font <file>` and `--mono-font <file>` (it measures them with playwright and carries them in the file), and `--metrics fonts.json` writes their measures for `registerDiagramFonts()` on a server or for `--font-metrics` next time |
-| `bk-image-editor` | one surface for a picture, with the tools `crop`, `filters`, `adjust` and `focus` (`tools` limits them): crop with a free frame (`bk-image-crop variant="free"`), `formats` (`"free original 1 4/3 16/9"`, width and height swap), turn a quarter, mirror, straighten (±45°, snaps to 0, cuts the empty corners); filters with a strength; brightness, contrast, highlights, shadows, saturation, warmth and vignette; compare before and after (divider, side by side, press and hold); `viewports` (`"sm:4/5 md:4/3 lg:16/9"`) gives each viewport its own crop, which follows the focus until the user crops it; `cropOf(viewport)` and `focusOf(viewport)` for `object-position`; undo and redo (buttons, Ctrl + Z, Ctrl + Shift + Z), reset of all or of one tool, `modified`; `edits` (an object for a server), `toBlob({ viewport, width, type, quality })` at full size; slot `actions` for the buttons of the app; `change` with the edits. The panel stands beside the picture, or under it with the tools at the bottom on a narrow surface |
+| `bk-diagram` | a diagram from the text that describes it (the engine of the Soul design system): `flow`, `sequence`, `matrix`, `tiles`, `columns`, `bars`, `sketch`, `units`, `chips`, `cells`, `notes`, `compose`; the text between the tags, in `source` (an app can write it from its own numbers) or in a file (`src`); the lines `title "…"` and `description "…"` of the text name and describe it (`role="img"`; a text without `title` is refused); it draws in the styles of the package: token colours (`--bk-diagram-*` over the global tokens), the fonts of the app, corners after `--bk-radius-scale`; a refused text shows its message and fires `error`; node colours with `slot=1`…`8` (the chart palette) or `tone=`; pads and gaps after `--bk-space-scale`; `zoomable` opens it large; drawn on the server too; `npx bk-diagram <file\|folder> [-o out] [--stdout] [--theme light\|dark\|auto]` writes the same SVG files for places without the library (`--theme` puts the tokens in, so the file draws alone in that theme; the file contains Inter and JetBrains Mono, `--no-fonts` leaves them out); fonts of your own: in the browser it measures the fonts of the page; the CLI reads `--font <file>` and `--mono-font <file>` (it measures them with playwright and writes them into the file), and `--metrics fonts.json` writes their measures for `registerDiagramFonts()` on a server or for `--font-metrics` next time |
+| `bk-image-editor` | one surface for a picture, with the tools `crop`, `filters`, `adjust` and `focus` (`tools` limits them): crop with a free frame (`bk-image-crop variant="free"`), `formats` (`"free original 1 4/3 16/9"`, width and height swap), turn a quarter, mirror, straighten (±45°, snaps to 0, cuts the empty corners); filters with a strength; brightness, contrast, highlights, shadows, saturation, warmth and vignette; compare before and after (divider, side by side, press and hold); `viewports` (`"sm:4/5 md:4/3 lg:16/9"`) makes a separate crop for each viewport, which follows the focus until the user crops it; `cropOf(viewport)` and `focusOf(viewport)` for `object-position`; undo and redo (buttons, Ctrl + Z, Ctrl + Shift + Z), reset of all or of one tool, `modified`; `edits` (an object for a server), `toBlob({ viewport, width, type, quality })` at full size; slot `actions` for the buttons of the app; `change` with the edits. The panel is beside the picture, or under it with the tools at the bottom on a narrow surface |
 | `bk-image-crop` | choose the part of a picture (avatar, cover): `src`, `ratio`, `shape="circle"`; drag, arrow keys, `+`/`-`, or move and zoom buttons and a slider; form value `x,y,width,height` in source pixels, `toBlob()` crops in the browser; `input`/`change` with the rectangle |
 | `bk-presence-cursor` | the pointer of another person: arrow and name chip in a colour from the name (like `bk-avatar`); the app places it |
 | `bk-prose` | formatted text from Markdown or a CMS: `html` (sanitized by the app) in the type registers; code blocks become copyable `bk-code`; `images` for a viewer; `<mark>` is text marked as with a highlighter, an element with `data-mention` a person named in the text; `a[data-citation]` becomes a `bk-message-citation`; `dl`/`dt`/`dd` stack (term in semibold `--bk-prose-term-fg`, definition without indent, paragraph gap between entries; no side-by-side layout); `.parse` + `markdown` / `append(chunk)` with `streaming`: only the last block parses again, a caret shows at the end |
@@ -541,9 +533,9 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-button-top` | floating back-to-top button: shows after `threshold` px of scrolling the document or the element in `for`; scrolls (instant with reduced motion), moves focus to the start, keeps clear of safe areas, keyboard, status bar and bottom nav |
 | `bk-status-dot` | status dot with `tone`, `pulse` |
 | `bk-delta` | a change inline in text or a table cell, tabular figures at the size of the text: `value` with a mark ("▲ 12"), green when good, `inverted` when down is good; 0 is a quiet "–", `new` shows "New"; `notation="compact"` (12.3K, the exact value for screen readers and as tooltip); `variant="count"` for a figure that only grows ("+12") with `label` ("since midnight"); `variant="rank"`: `previous` → `value` ("#12 → #5 ▲ 7", rank 1 is the best), `tiers="3 10 50"` colours the new rank by its tier |
-| `bk-steps` + `bk-steps-item` | progress or phase list: step `state` done/current/pending/error (check, spinner, number, cross), `heading`, `description`, `end` meta; `orientation="horizontal"` for a wizard row (with descriptions: columns of the same width; in a container narrower than 32rem the steps stand in a column); tokens for a highlighted current row and a bare spinner; `href` (a real link) or `selectable` (a button) make a step openable and fire a cancelable `select`, `disabled` makes it wait (wizard, task list, record path); states `skipped`/`cancelled` and an `output` slot (a `bk-code live`) that the title opens, open while not done, for job runs (Patterns/Jobs) |
+| `bk-steps` + `bk-steps-item` | progress or phase list: step `state` done/current/pending/error (check, spinner, number, cross), `heading`, `description`, `end` meta; `orientation="horizontal"` for a wizard row (with descriptions: columns of the same width; in a container narrower than 32rem the steps are in a column); tokens for a highlighted current row and a bare spinner; `href` (a real link) or `selectable` (a button) make a step openable and fire a cancelable `select`, `disabled` makes it wait (wizard, task list, record path); states `skipped`/`cancelled` and an `output` slot (a `bk-code live`) that the title opens, open while not done, for job runs (Patterns/Jobs) |
 | `bk-tasks` + `bk-tasks-item` | tasks with their state, each a row that opens to its output: the job history of an app, the steps of a job, background tasks. `state` pending/running/waiting/done/error/skipped/cancelled (a symbol; the state word for screen readers, `state-text`), `heading`, `description`, `end` (a duration), `level`, `open`; the content is a `bk-code variant="plain"` or a nested `bk-tasks` that lines up with the row; `divided` for hairlines between the rows; arrow keys move between the rows (Patterns/Jobs) |
-| `bk-timeline` + `bk-timeline-item` | events on a line: `heading`, `description`, `time` (formatted with `Intl`) or `end`, `tone` dot or `marker` slot, `current`; default slot for content below, or a `bk-card` beside the marker (no heading; the current card takes the tone border); `time-zone` on an item writes its date-time in that zone |
+| `bk-timeline` + `bk-timeline-item` | events on a line: `heading`, `description`, `time` (formatted with `Intl`) or `end`, `tone` dot or `marker` slot, `current`; default slot for content below, or a `bk-card` beside the marker (no heading; the current card uses the tone border); `time-zone` on an item writes its date-time in that zone |
 | `bk-divider` | separator line, `orientation`, optional label in the middle ("or"); runs across a `bk-toolbar` |
 | `bk-menu-bar` | a row of `bk-menu`s, the menubar of a desktop-style app (APG menubar: one Tab stop, ←/→ between titles and between open menus, hover switches once one is open) |
 | `bk-overflow` | a row whose items that do not fit move into a "More" menu, in order (`data-overflow-priority`); the menu acts on the original item |
@@ -555,7 +547,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-time-countdown` | time down to `to` (or up from `from`): `<time>` with `format="clock"` (04:12) or `text`; no live region per second, polite announcements at 1 minute, 10 seconds and the end (`silent` off), `end` event, `urgent` last minute, sleeps in a hidden tab |
 | `bk-kbd` | keycaps, platform-aware: `<bk-kbd keys="Mod+K">` |
 | `bk-link` | text link, a real `<a>` in the size of the text around it: `variant="standalone"` (accent, faint underline, full on hover; the end of a row), `inline` (the text's colour, underlined; in a sentence) or `quiet` (muted, no underline at rest; a list of links such as the link columns of a footer) |
-| `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone; `variant="inline"` has no box (icon and text in the tone), for a short status next to a button ("Saved.", with `live`); `live` announces it once at insert and on text change; `autofocus` takes focus once when it renders (after a redirect), as a named region |
+| `bk-alert` | inline message with `tone`, `heading`, actions, `dismissible`, `banner`; `variant="soft"` tints the whole box in the tone; `variant="inline"` has no box (icon and text in the tone), for a short status next to a button ("Saved.", with `live`); `live` announces it once at insert and on text change; `autofocus` receives focus once when it renders (after a redirect), as a named region |
 | `bk-alert-offline` | the band that says the connection is gone and, for 3 seconds, that it is back (a live `bk-alert banner`); put it in the `banner` slot; `OnlineController` is exported for your own components |
 | `bk-dialog` | modal; `open`/`show()`/`close(value)`; children with `data-close value="…"` close it; a `<form method="dialog">` inside closes it on submit (the value of the submit button is the return value); `role="alert"` makes it an alert dialog (`alertdialog`, focus on Cancel, no backdrop dismiss); `floating` (+ `resizable`, `persist-key`): a non-modal window that moves by its header (arrow keys and click-then-click as single-pointer ways); `<button commandfor="id" command="show-modal">` opens it without script (also `close`, `request-close`, `--show|--hide|--toggle`) |
 | `bk-drawer` | modal panel sliding in from an edge (`placement` start/end/top/bottom, `size`); a `bk-dialog` otherwise; `swipe` with `placement="bottom"` is a bottom sheet: drag handle (`handle` part), swipe down to close, snap to the heights of `--bk-drawer-detents`; the drawer keeps the safe areas of the device |
@@ -563,10 +555,10 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-toast-group` + `toast()` | notifications; `toast("Saved", { tone: "success" })`; a toast with an `action` or `loading` stays until dismissed or updated (`duration` 0); inside an open modal dialog the toaster moves into it; returns a handle (call it or `close()` to hide, `update(message, options)` to change it); `toast.promise(promise, { loading, success, error })`; `stacked` folds toasts into a deck that opens on hover and focus; `max` (default 5) limits the toasts on screen: a new toast dismisses the oldest ones with a timer, and toasts without a timer wait behind a line "N more notifications"; a swipe toward the edge dismisses a toast (the close button is the alternative); timers wait while the tab is hidden; the group keeps off notch and keyboard (`--bk-safe-*`, `--bk-keyboard-inset`) |
 | `bk-popover` | non-modal panel: `<bk-button slot="trigger">` + content; `placement`; `for="<id>"` anchors it to an element by id without a trigger slot (a coachmark); `hover` (+ `delay`, `close-delay`): preview card for a link (WCAG 1.4.13); `selection-for="<id>"`: toolbar at the selected text; below `--bk-sheet-below` (40rem) it opens as a bottom sheet (`sheet="never|always"`); `<button commandfor="id" command="--toggle">` works without script |
 | `bk-popover-help` | info button that opens a short note on click (toggletip): `heading`, `label`, default slot |
-| `bk-drop-target` | wraps content that takes a drop: `accept` (data types), `effect`; dashed outline while an accepted drag is over it (`:state(receiving)`); the `drop` event is native |
-| `bk-menu-list` | inline menu of `bk-menu-item`s (for example an actions list in a sidebar); `bk-menu` shows the same in a popover; `variant="tiles"`: a grid of pictures (items' `preview`) with captions; an item with `current` stands for what is open or entered now |
+| `bk-drop-target` | wraps content that accepts a drop: `accept` (data types), `effect`; dashed outline while an accepted drag is over it (`:state(receiving)`); the `drop` event is native |
+| `bk-menu-list` | inline menu of `bk-menu-item`s (for example an actions list in a sidebar); `bk-menu` shows the same in a popover; `variant="tiles"`: a grid of pictures (items' `preview`) with captions; an item with `current` marks what is open or entered now |
 | `bk-menu` + `bk-menu-item` (+ `-divider`, `-label`) | menu button; fires `select` with `{ value }`; items with `icon`, `tone="danger"`, a nested `bk-menu-list` in `slot="submenu"` (submenu), `type="checkbox"`, `href`, `shortcut`, `description` (second line); `filter` adds a search field (label, description and section label; Enter picks the first match), the `footer` slot stays below the scrolling items, `variant="tiles"` |
-| `bk-menu-context` | right-click / long-press / Shift+F10 menu for the area in `slot="target"`; the items of a `bk-menu`; `contextTarget` (set before `open`), `showAt(x, y)`, `disabled`; innermost wins |
+| `bk-menu-context` | right-click / long-press / Shift+F10 menu for the area in `slot="target"`; the items of a `bk-menu`; `contextTarget` (set before `open`), `showAt(x, y)`, `disabled`; the innermost menu has priority |
 | `bk-message` + `bk-message-list` | chat messages: `from` user/assistant/system, `variant` auto (user bubble at the end, others plain)/bubble/plain, `author` + `time` (Intl) header, slots `start`/`header`/`meta`/`actions` (on hover or focus)/`status`; `status` sending/streaming/error (fires `retry`); the list is a scrolling `role="log"` that keeps the newest message in view while the reader is at the end, shows a floating "Jump to latest" (with the count of new messages) above it, and with `pin-prompt` pins the user's message the visible part answers as a bar on top |
 | `bk-message-tool` | a tool call in a message: `name`, `state` pending/running/waiting/done/error/denied (icon + text, announced on change; `error` opens it), opens to the `input` and `output` slots |
 | `bk-message-tool-group` | a run of steps as one group: `label` (or `summary` slot) on a line with the triangle after it, opens to its steps (`bk-message-tool`, `bk-message-reasoning`) as rows of one raised surface; shows a pulse while a step runs and the count of failed ones; `end` slot for a detail |
@@ -577,11 +569,11 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 | `bk-message-branches` | "‹ 2 of 3 ›" between the versions of an answer: `index`, `count`, fires `change`; the position is a polite status |
 | `bk-composer` | chat input: autogrowing field + toolbar (`start`/`end`/`header` slots; `above`: a strip with its own surface at the top of the box) + send button; Enter sends (`send-on="mod-enter"` for Ctrl/⌘+Enter), cancelable `send` with `{ value }` empties the field; `busy` adds a stop button (`stop`); `sending` shows a spinner in the send button and sends nothing a second time (the app saves the message); `maxlength` limits the text; `triggers="/@"` + a `completions({ trigger, query, start })` function show option rows above the box (Enter/Tab choose, cancelable `complete`), with `inline` in the box under the field (where a popup has no room); an option with `token: true` stays one unit (Backspace removes it whole; `tokens`, `send` detail `tokens`); `history` (+ `history-key`) recalls sent messages with ↑/↓; pasted or dropped files fire `attach` with `{ files }` (chips go in `header`); `optional` sends without text; form-associated |
 | `bk-command-menu` | inline command search + grouped results (content of the palette, usable anywhere) |
-| `bk-picture` | a picture in a layout: fills its column (`--bk-picture-width` gives a fixed width for a thumbnail), `ratio` (`4/3` or `4:3`; `--bk-picture-ratio` from a stylesheet) and `fit`, container corners, lazy loading with a placeholder, an empty frame without `src` (`empty` slot), a quiet error icon in a small picture, `--bk-picture-loaded-bg` for transparent images, optional caption (a figure), `href` (+ `target`, `rel`, `download`) makes it a link named by `alt` |
+| `bk-picture` | a picture in a layout: fills its column (`--bk-picture-width` sets a fixed width for a thumbnail), `ratio` (`4/3` or `4:3`; `--bk-picture-ratio` from a stylesheet) and `fit`, container corners, lazy loading with a placeholder, an empty frame without `src` (`empty` slot), a quiet error icon in a small picture, `--bk-picture-loaded-bg` for transparent images, optional caption (a figure), `href` (+ `target`, `rel`, `download`) makes it a link named by `alt` |
 | `bk-testimonial` | a quote of a person (`<figure>`, `<blockquote>`, `<figcaption>`): `name`, `byline`, `avatar` and `logo` slots, `size` sm (dense grid), md (card), lg (pull quote); a centred `bk-page-section` centres the mark, the quote and the person |
 | `bk-video` | a video with its own controls (play, position, time, mute, captions written above the controls, full screen); a `<video>` with sources and tracks in the slot, or `src`; `ambient` for a background video with only a pause button |
 | `bk-image-compare` | two pictures of the same subject (before/after): `before-src`, `after-src`, `before-label`, `after-label`; `variant="slider"` (a divider, `position` in percent, arrow keys), `side` (next to each other, captions) or `toggle` (one at a time, a segmented control, `show`); without `before-src` the after picture alone; `zoomable`: Ctrl + wheel, pinch, double click, drag, keys and a `bk-zoom`, both pictures show the same part (`view`, `resetZoom()`); `input`/`change` |
-| `bk-image-viewer` | inline image viewer with zoom (level in real pixels, fit, actual size, sharp pixels from 300 %), swipe, keyboard, pan buttons while zoomed, filmstrip (content of the lightbox); the placeholder takes the shape of the full image |
+| `bk-image-viewer` | inline image viewer with zoom (level in real pixels, fit, actual size, sharp pixels from 300 %), swipe, keyboard, pan buttons while zoomed, filmstrip (content of the lightbox); the placeholder has the shape of the full image |
 | `bk-model-viewer` | a 3D model (STL, 3MF, OBJ; `type` for an address without an extension) on a print bed: drag, wheel and keys turn, tilt and zoom it, a button for each move, `color` of the part (it replaces the colours of a 3MF or OBJ file; without it the file keeps them), `items` + `index` with `change` and a status line ("2 of 9 · name"), `details` slot beside the view (under it below `--bk-model-viewer-stack-below`); needs the optional peer dependency `three` (see "3D models") |
 | `bk-surface` | the container primitive: a surface on one elevation layer (`layer`, `padding`, `radius`, `tone`); `layered` makes it the base of its content (a pane, a tool window): what lies in it steps up from its colour |
 | `bk-command-palette` | ⌘K palette / global search: `items` and/or async `search(query)`; fires `select` |
@@ -598,8 +590,7 @@ A React 19 app uses the elements directly. The package has their JSX types in `j
 `bk-model-viewer` draws with three.js. `three` is an optional peer dependency: the library does not
 install it, and only the model viewer loads it, when it shows a model. It needs `three` 0.187 or later, the version the library is built and tested with.
 
-- With a bundler: install `three`, then import the element and the module that gives it three. The
-  bundler puts three in a chunk of its own.
+- With a bundler: install `three`, then import the element and the module that provides three to the element. The bundler writes three to a chunk of its own.
 
   ```ts
   import "@bk2k/ui/bk-model-viewer.js";
@@ -619,7 +610,7 @@ names the missing package once.
 
 ## State
 
-`<bk-app-state>` at the root holds the state of everything below it: the UI state library components
+`<bk-app-state>` at the root stores the state of everything below it: the UI state library components
 keep under their `persist-key` (sidebar, aside, split sizes, chosen tab, collapsed panels and nav
 groups, column scroll positions, command-menu recents) and the app's own data. Elements below can
 read, update and subscribe; persistence, reset and snapshots belong to the root.
@@ -656,8 +647,8 @@ Every field is form-associated: put it in a `<form>`, give it a `name`, read `ne
 `required`, `minlength`, `pattern`, `type="email"` and the other native constraints validate natively, `form.reset()` resets,
 disabled `<fieldset>`s disable, `<label for>` works, Enter in an input submits. Events are the
 native ones, `input` and `change`; read `event.target.value` (or `.checked`). Validation errors
-show inline under the field (no browser bubble) and the first invalid field gets focus.
-A field that may stay empty says so with `optional`: "(optional)" after the label (text fields,
+show inline under the field (no browser bubble) and the first invalid field receives focus.
+A field that can stay empty says so with `optional`: "(optional)" after the label (text fields,
 selects, date and time fields, `bk-radio-group`, `bk-checkbox-group`, `bk-listbox`,
 `bk-segmented`, `bk-input-file`). A `required` field shows only its own marker.
 
@@ -677,8 +668,7 @@ on the box, and hint and error stay below the box. `--bk-field-label-width` sets
 (default `--bk-measure-min`), `--bk-field-label-gap` the gap to the box.
 
 Every field with `hint` (the text-box fields, `bk-listbox`, the groups, the sliders, `bk-input-file`, `bk-fieldset`
-and the others) also has a `hint` slot for rich content. The slot replaces the text, and the control takes it as its
-description:
+and the others) also has a `hint` slot for rich content. The slot replaces the text, and the control uses it as its description:
 
 ```html
 <bk-input-text name="slug" label="Slug">
@@ -686,11 +676,10 @@ description:
 </bk-input-text>
 ```
 
-Each option row of `bk-select`, `bk-combobox`, `bk-listbox` and `bk-listbox-columns` carries the value of its
-option in `data-value` (`[role=option][data-value="de"]`).
+Each option row of `bk-select`, `bk-combobox`, `bk-listbox` and `bk-listbox-columns` has the value of its option in `data-value` (`[role=option][data-value="de"]`).
 
-A field fills the width that its container gives it. `--bk-field-width` gives a field a fixed width,
-for example in a row of filters. The field never gets wider than its container. Every `bk-input-*` field,
+A field fills the width that its container allows. `--bk-field-width` sets a fixed width for a field,
+for example in a row of filters. The field is never wider than its container. Every `bk-input-*` field,
 `bk-select`, `bk-select-tree`, `bk-select-cascade` and `bk-combobox` reads it. Set it with a class in the
 bridge file of the app. A field inside a field keeps its own width.
 
@@ -726,16 +715,16 @@ You do not set spacing and alignment per element: layout primitives have no `gap
 Regions (`header`, `actions`, `footer`) place their content themselves; a free row with something
 at its end is a `<bk-bar>` (`slot="end"`).
 
-Read the plain text of a heading with `headingText`, also when the `heading` slot holds markup. `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`, `bk-feature`, `bk-accordion-item` and `bk-timeline-item` have it.
+Read the plain text of a heading with `headingText`, also when the `heading` slot contains markup. `bk-page-hero`, `bk-page-section`, `bk-page-header`, `bk-page-cta`, `bk-empty-state`, `bk-feature`, `bk-accordion-item` and `bk-timeline-item` have it.
 
 ## Theming: tokens only
 
 `--bk-ground` is the background under the content: the page (`--bk-bg`), or the card, panel, surface, dialog or band
-with a background that holds it. Each of those containers sets it. Charts (the rings of markers) and diagrams (the halo
-of a label) read it, so they fit the surface they stand on without a setting. A container of your own with its own
+with a background that contains it. Each of those containers sets it. Charts (the rings of markers) and diagrams (the halo
+of a label) read it, so they fit the surface that they are on without a setting. A container of your own with its own
 background sets `--bk-ground` to that background.
 `--bk-ground-tint` is a translucent colour over the ground: a card with `tone` sets its tint there, and every other
-container sets `transparent`. A diagram lays it over its halos and its nodes, so they take the colour of a toned card.
+container sets `transparent`. A diagram lays it over its halos and its nodes, so they use the colour of a toned card.
 A container of your own with a translucent tint over its background sets both.
 
 Apps restyle the library only through CSS custom properties.
@@ -757,7 +746,7 @@ new. `warning` stays for a risk. Every component with `tone` accepts it. Its col
 base colour `--bk-attention` (default: the accent), with the same derived set as the status
 colours (`--bk-attention-solid|hover|soft|text`, `--bk-on-attention`).
 
-**Second accent and gradients.** `--bk-accent-2` gets the same derived set as the accent
+**Second accent and gradients.** `--bk-accent-2` has the same derived set as the accent
 (`--bk-accent-2-solid|hover|active|soft|text`, `--bk-on-accent-2`) and three gradients:
 `--bk-accent-gradient` (fill), `--bk-accent-gradient-hover`, `--bk-accent-gradient-text` (text on
 surfaces). With the knob `--bk-gradient: 1` the accent fills run from the accent to the second
@@ -785,7 +774,7 @@ harbour, signal). A palette sets the base colours and the knobs of colour (`bg-l
 `accent-light`, `tint`, `current-tint`, `gradient`, `glow-strength`): `applyPalette("forest")` or
 `applyPalette({ accent: "#e8590c" }, element)`. A palette of colours from a palette tool works too:
 `applyPalette(["#780000", "#c1121f", "#fdf0d5", "#003049", "#669bbc"])`. `paletteFromColors(light, dark?)`
-gives the colours their roles: `--bk-canvas` is the page, `--bk-ink` the text and headings, then
+assigns roles to the colours: `--bk-canvas` is the page, `--bk-ink` the text and headings, then
 `--bk-accent` (fills, links, the current item), `--bk-accent-2` (bands, gradients, category and chart
 colours), `--bk-accent-3` (the tone `attention`).
 The roles do not change with the theme. Name the colours of the dark theme as a second list, or as
@@ -797,11 +786,11 @@ colour labels, people and projects: `hue="1"` … `"8"` on `bk-chip`, `bk-avatar
 `hueDistanceWarnings(accent)` warns when a brand colour sits too close to a status colour.
 The palette also sets the chart series `--bk-chart-1` … `--bk-chart-8`. A palette with a second accent
 or an ink fills the first series from its accents. A palette with one accent sets `chart`, a list of
-eight colours (`forest`, `rose`). `chartSeries(accent)` gives such a list: the first series in the hue of
+eight colours (`forest`, `rose`). `chartSeries(accent)` makes such a list: the first series in the hue of
 the accent at a contrast of 3:1, then the validated library colours without the one nearest to it.
 An app with its own accent sets this list as `--bk-chart-1` … `--bk-chart-8` in its bridge file.
 A pale accent (mint, lemon) also sets `"accent-light": "1"` in its colours: light accent fills
-with dark text in the light theme. A palette without it gives a scope `0`.
+with dark text in the light theme. A palette without it sets `0` in a scope.
 
 **The user's choice:** `@bk2k/ui/appearance.js` applies, stores and syncs what a user picks:
 `setPalette("ocean" | colours)`, `setTextScale(1.1)` (each `{ persist: false }` when the app keeps
@@ -817,7 +806,7 @@ setting of an app. The app composes the control and applies the choice in `chang
 | Palette | `bk-radio-group variant="card"`, each `bk-radio` with a `bk-swatch-palette` in `start` | `setPalette(value)` |
 | Text size | `bk-segmented` with the factors of the app | `setTextScale(value)` |
 
-**In the sidebar.** Put the theme in the footer row of `bk-shell-app`: a `bk-nav` in `sidebar-footer` holds a
+**In the sidebar.** Put the theme in the footer row of `bk-shell-app`: a `bk-nav` in `sidebar-footer` contains a
 `bk-menu` whose trigger is a `bk-nav-item`. The item lines up with Settings and with the collapse toggle of the shell.
 In the rail it shows only its icon, with its label as a tooltip.
 
@@ -836,7 +825,7 @@ In the rail it shows only its icon, with its label as a tooltip.
 The
 test `src/tokens.test.ts` checks the contrast of every derived token across a sweep of brand colours.
 
-**Character knobs.** The default look is neutral. An app gives it a character with a few knobs.
+**Character knobs.** The default look is neutral. An app sets a character for it with a few knobs.
 Each knob changes one quality across all components:
 
 | Knob | Default | Changes |
@@ -858,7 +847,7 @@ Each knob changes one quality across all components:
 | `--bk-line-translucent` | `0` | `1` = translucent ink lines that show on any surface |
 | `--bk-accent-light` | `0` | `1` = light accent fills with dark text (light theme) |
 | `--bk-current-tint` | `0` | current nav item and checked segment: `0` = neutral, `1` = accent tint |
-| `--bk-canvas-chroma` | `0.35` | how much colour `--bk-canvas` gives the light page and its surfaces (`0` = grey, `1` = the full canvas) |
+| `--bk-canvas-chroma` | `0.35` | how much colour `--bk-canvas` adds to the light page and its surfaces (`0` = grey, `1` = the full canvas) |
 | `--bk-field-fill` | `0` | field background: `0` = surface, `1` = page colour (a well) |
 | `--bk-glow-strength` | `0` | coloured glow under solid buttons |
 | `--bk-gradient`, `--bk-gradient-angle` | `0`, `120deg` | accent fills as a gradient to `--bk-accent-2` |
@@ -873,8 +862,8 @@ Each knob changes one quality across all components:
 | `--bk-weight-body`, `--bk-features`, `--bk-font-label` | unset | weight and features of body text (`--bk-font` is its font); font of labels and eyebrows |
 | `--bk-focus-color` | unset | colour of the focus ring and the focused field border (default: the accent) |
 | `--bk-height-header-nav` | unset (`--bk-height-header`) | the height of the second header row of `bk-shell-app nav-placement="below"`: a nav row that is lower than the brand row |
-| `--bk-app-nav-align` | unset (`start`) | `center`: the horizontal `nav` of `bk-shell-app` stands in the middle of the header, between the start and the end content (back in a row after the brand when they would touch it; in its row with `nav-placement="below"`) |
-| `--bk-heading-rule`, `--bk-heading-rule-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track` | unset | a rule under the headings of page bands (`bk-page-section`, `bk-page-hero`): its thickness, its length (default `2 × --bk-space-16`; `100%`: the width of the heading), its colours from the start to the end (default the accent; `end: transparent` fades it out; `mid` sets the colour in the middle, with `start` and `end` transparent it fades to both ends; under a centred heading it fades from the centre to both ends), the space above it (default `--bk-space-3`), the length of its dashes (the thickness gives square dots; unset: a solid rule) and the colour of a hairline across the heading under the rule (unset: no hairline) |
+| `--bk-app-nav-align` | unset (`start`) | `center`: the horizontal `nav` of `bk-shell-app` is in the middle of the header, between the start and the end content (back in a row after the brand when they would touch it; in its row with `nav-placement="below"`) |
+| `--bk-heading-rule`, `--bk-heading-rule-length`, `-start`, `-mid`, `-end`, `-gap`, `-dash`, `-track` | unset | a rule under the headings of page bands (`bk-page-section`, `bk-page-hero`): its thickness, its length (default `2 × --bk-space-16`; `100%`: the width of the heading), its colours from the start to the end (default the accent; `end: transparent` fades it out; `mid` sets the colour in the middle, with `start` and `end` transparent it fades to both ends; under a centred heading it fades from the centre to both ends), the space above it (default `--bk-space-3`), the length of its dashes (the thickness makes square dots; unset: a solid rule) and the colour of a hairline across the heading under the rule (unset: no hairline) |
 
 The knobs work on a subtree too: set them on an element with `data-bk-scope` or `data-theme`. The scope root
 computes the ramp (`--bk-text-*`, `--bk-type-*`) from the knobs, so a knob on an element that is not a scope root
@@ -885,12 +874,12 @@ it: set it on the scope root itself. The ramp is in whole pixels for every `--bk
 `--bk-height-header-nav`) are optional. `tokens.css` does not declare them, and the frames read each one with
 its default (the list is in `tokens.ts`). Set them in `:root` of the bridge file: the value also reaches a shell in a
 scope root (`data-theme`, `data-bk-scope`), and the defaults follow the knobs of that scope. CSS of the app that
-reads one of them gives the default as a fallback: `var(--bk-app-bg, var(--bk-layer-base-bg))`.
+reads one of them writes the default as a fallback: `var(--bk-app-bg, var(--bk-layer-base-bg))`.
 
 **Preferences of the user** need no code: `prefers-reduced-motion: reduce` sets every
 `--bk-duration-*` to 0, `prefers-contrast: more` sets `--bk-contrast: 1`, and a coarse pointer
 (touch) sets `--bk-target-min` to 44px. Motion: `--bk-ease` for a change in place,
-`--bk-ease-enter` for something that comes in, `--bk-ease-exit` for something that goes,
+`--bk-ease-enter` for something that enters, `--bk-ease-exit` for something that leaves,
 `--bk-ease-emphasized` for a large movement; durations `--bk-duration-fast` (120ms),
 `--bk-duration` (200ms), `--bk-duration-slow` (320ms), all × `--bk-motion`.
 
@@ -950,23 +939,21 @@ With one scheme:
 - `supportedThemes()` (`@bk2k/ui/theme.js`) returns the schemes. Hide your theme switch when it has one entry.
 - Images and colours of the app need only that scheme.
 
-`::part()` exists for structural tweaks (`bk-dialog::part(body) { padding: 0 }`), but reach for
-tokens first.
+`::part()` exists for structural tweaks (`bk-dialog::part(body) { padding: 0 }`), but use tokens first.
 
-Want the tokens before JS runs (no flash)? Link `@bk2k/ui/tokens.css` first in `<head>` with
-`data-bk-tokens`: `<link rel="stylesheet" href="…/tokens.css" data-bk-tokens>`. A bundler that drops the
-attribute (Vite) needs nothing more: the marker `--bk-tokens-loaded` in `tokens.css` keeps the elements from
+To get the tokens before JS runs (no flash), link `@bk2k/ui/tokens.css` first in `<head>` with
+`data-bk-tokens`: `<link rel="stylesheet" href="…/tokens.css" data-bk-tokens>`. A bundler that removes the attribute (Vite) needs nothing more: the marker `--bk-tokens-loaded` in `tokens.css` keeps the elements from
 adding the tokens a second time.
 
 ## Charts
 
 Content components (place them in a `bk-surface` or `bk-card`): `bk-chart-bar` (vertical/horizontal,
 grouped/stacked/percent), `bk-chart-line` (+ `variant="area"`; reference lines are `bk-chart-mark` children), `bk-chart-sparkline`, `bk-chart-histogram`,
-`bk-chart-stacked-bar` (one whole split into parts; `max` leaves the rest empty, `rest-label` names it, `show-total` prints the sum after the bar, a part with `pattern: "hatched"` is striped, a part with `tone` takes the colour of its meaning and a `caption` a second line in the legend: a segmented progress bar), `bk-chart-bridge` (a bridge, in finance often called a waterfall: a start, steps up and down, `kind: "total"` subtotals, `end-label` the end; `min` starts the scale above zero), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row may bring an `icon`, its own `color` and an `href`), `bk-chart-bullet` (one value against a reference in one row: a bar, a marker, an optional band `band-from`/`band-to` and the deviation "+38 %"; `better="higher|lower"` gives the tone, `neutral="0.1"` keeps ±10 % without a verdict; rows with the same `max` line up), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`; a centred `bk-page-section` centres all its rows),
+`bk-chart-stacked-bar` (one whole split into parts; `max` leaves the rest empty, `rest-label` names it, `show-total` prints the sum after the bar, a part with `pattern: "hatched"` is striped, a part with `tone` uses the colour of its meaning and a `caption` a second line in the legend: a segmented progress bar), `bk-chart-bridge` (a bridge, in finance often called a waterfall: a start, steps up and down, `kind: "total"` subtotals, `end-label` the end; `min` starts the scale above zero), `bk-chart-bar-list` (ranked rows with a bar, share and value: "where does it go"; a row can have an `icon`, its own `color` and an `href`), `bk-chart-bullet` (one value against a reference in one row: a bar, a marker, an optional band `band-from`/`band-to` and the deviation "+38 %"; `better="higher|lower"` sets the tone, `neutral="0.1"` keeps ±10 % without a verdict; rows with the same `max` line up), `bk-chart-waterfall` (nested spans of a run on a time line: a tree grid with bars and durations, `select`), `bk-stat` (KPI tile: value, unit, delta with trend, `start` slot, `order`; a centred `bk-page-section` centres all its rows),
 `bk-stat-group` (a wrapping row of stats, `divided` by hairlines),
 `bk-chart-legend`.
 
-More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for shares), `bk-chart-scatter` (dots and bubbles: `x`, `y`, `size`, `group`), `bk-chart-heatmap` (cells coloured by a value on a five-step ramp), `bk-chart-calendar` (one value per day in week columns), `bk-chart-tracker` (a row of states over time: uptime, runs), and `bk-chart-mark` (children of line, area and bar charts: a target `value`, a band `from`/`to`, `axis="category"` for an event or a window; `short` draws a short text such as a number in a pill at an event, `label` stays the full name; `active` highlights the mark). In `bk-chart-line` an event mark is a button: the chart fires `mark` with `{ kind, mark, id, value, label }` (`kind` is `enter`, `leave` or `select`) when the pointer or the focus comes to the mark or leaves it, and on a click, Enter or Space. Link the marks with a table of the app in this way.
+More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for shares), `bk-chart-scatter` (dots and bubbles: `x`, `y`, `size`, `group`), `bk-chart-heatmap` (cells coloured by a value on a five-step ramp), `bk-chart-calendar` (one value per day in week columns), `bk-chart-tracker` (a row of states over time: uptime, runs), and `bk-chart-mark` (children of line, area and bar charts: a target `value`, a band `from`/`to`, `axis="category"` for an event or a window; `short` draws a short text such as a number in a pill at an event, `label` stays the full name; `active` highlights the mark). In `bk-chart-line` an event mark is a button: the chart fires `mark` with `{ kind, mark, id, value, label }` (`kind` is `enter`, `leave` or `select`) when the pointer or the focus moves to the mark or leaves it, and on a click, Enter or Space. Link the marks with a table of the app in this way.
 
 ```html
 <bk-surface padding="4">
@@ -974,16 +961,15 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
 </bk-surface>
 ```
 
-- `compare` on `bk-chart-line` and `bk-chart-bar` takes the rows of the previous period (a dashed line, or a ghost bar beside each bar; `compare-label` names it). `selectable` on line, area and bar charts lets the user select a range (drag, two clicks, or Shift + arrow keys and Enter): the chart zooms, the cancelable `select` event carries `{ from, to, fromIndex, toIndex }` (cancel it to use the range yourself), `reset()` or the "Reset zoom" button goes back.
+- `compare` on `bk-chart-line` and `bk-chart-bar` uses the rows of the previous period (a dashed line, or a ghost bar beside each bar; `compare-label` names it). `selectable` on line, area and bar charts lets the user select a range (drag, two clicks, or Shift + arrow keys and Enter): the chart zooms, the cancelable `select` event has `{ from, to, fromIndex, toIndex }` (cancel it to use the range yourself), `reset()` or the "Reset zoom" button undoes the zoom.
 - Every chart describes its data in one line for screen readers (start, end, trend, peak, marks, comparison; the description of the figure). `show-summary` shows it under the chart, `summary` replaces it.
 - Every chart has hover + keyboard tooltips (one tab stop, arrow keys), a visually hidden data table
   and a "Show as table" toggle; numbers and dates use `Intl` in the page locale.
-- Charts take the app's colour: a chart draws a single series (and the sparkline's current value) in
-  `--bk-chart-single` (= `--bk-accent-solid`), so the palette's accent carries over.
+- Charts use the colour of the app: a chart draws a single series (and the sparkline's current value) in
+  `--bk-chart-single` (= `--bk-accent-solid`), so the accent of the palette applies.
 - `series-labels="none"` on `bk-chart-line` and `bk-chart-bar`: no series names beside the plot (the
-  line ends, the last stacked column); the legend names the series and the plot gets the room.
-- `y-direction="down"` on `bk-chart-line` for a rank: position 1 at the top, larger numbers lower. Whole numbers
-  get whole ticks; the axis starts at the best value or at `min` (`min="1"`). The summary and the tooltip read a
+  line ends, the last stacked column); the legend names the series and the plot uses the room.
+- `y-direction="down"` on `bk-chart-line` for a rank: position 1 at the top, larger numbers lower. Whole numbers have whole ticks; the axis starts at the best value or at `min` (`min="1"`). The summary and the tooltip read a
   smaller value as better ("2 better"). Marks and areas follow the axis.
 - `toggleable` on `bk-chart-line`: the legend entries are toggle buttons (`aria-pressed`). The user shows and
   hides the series, and the value axis fits the visible ones. `hidden: true` in a series starts it hidden; the
@@ -994,7 +980,7 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
 - Clickable categories on `bk-chart-bar` (a week strip): `href="?day={x}"` makes each category a real link
   (`{x}` is the category, `{<field>}` a field of the row; `navigate` on a plain click). `clickable` makes each
   category a button that fires a cancelable `select` `{ category, index }`. `current` marks the chosen category;
-  the other bars take `--bk-chart-bar-rest`.
+  the other bars use `--bk-chart-bar-rest`.
 - `bk-stat` prints numbers in full (242,118); `notation="compact"` shortens from 10,000 (242.1K).
   `variant="chip"` puts the change on a soft tone pill. Thin `bk-chart-stacked-bar`s list the numbers in
   their legend.
@@ -1009,12 +995,11 @@ More charts: `bk-chart-area` (stacked layers over time, `variant="percent"` for 
 Every element with `href` renders a real `<a>`. Two hooks in `@bk2k/ui/links.js` connect the links to the router
 of an app:
 
-- `setLinkResolver(resolve)` sets a function that changes each `href` before the element renders it. The `<a>` holds
-  the result, so middle click, "open in a new tab" and crawlers get the full address. `setLinkResolver(undefined)`
+- `setLinkResolver(resolve)` sets a function that changes each `href` before the element renders it. The `<a>` contains the result, so middle click, "open in a new tab" and crawlers receive the full address. `setLinkResolver(undefined)`
   removes it. The module has no DOM: a server sets the resolver in the same way before it renders.
 - A plain click on a link fires `navigate` on the element: the primary button, no modifier key, no `target` other
   than `_self`, no `download`. `detail.href` is the resolved address. The event bubbles, is composed and is cancelable:
-  `preventDefault()` stops the browser, and the router takes over. `navigate` also fires for an external link (another
+  `preventDefault()` stops the browser, and the router handles the navigation. `navigate` also fires for an external link (another
   origin): the app filters the addresses its router handles.
 
 ```ts
@@ -1034,13 +1019,13 @@ document.addEventListener("navigate", (e) => {
 ### The own links of the app
 
 The resolver changes only the `href` that an element renders. An `<a>` that the app renders itself keeps the `href` of
-the app. Render its `href` with `resolveHref()`: it gives the result of the resolver.
+the app. Render its `href` with `resolveHref()`: it returns the result of the resolver.
 
-- Give such a link `data-bk-link` and call `installLinkDelegation()` once. Then a plain click (or Enter) on the link
+- Add `data-bk-link` to such a link and call `installLinkDelegation()` once. Then a plain click (or Enter) on the link
   fires `navigate` on the `<a>`, with the same rule as above. The delegation also finds links in open shadow roots.
   It returns a function that removes it.
 - `bk-breadcrumbs` fires `navigate` for its crumb links, and `bk-table` for its row links (`a[data-row-link]`), also
-  without `data-bk-link`. A click on the row that the table gives to the link fires it too. Both elements resolve the
+  without `data-bk-link`. A click elsewhere in the row fires it too: the table passes the click to the link. Both elements resolve the
   `href` of these links themselves, so write the raw path (`href="/models"`). They keep it in `data-bk-href` and resolve
   again when the resolver changes.
 
@@ -1054,8 +1039,8 @@ html`<a data-bk-link href=${resolveHref("/models")}>Models</a>
   <bk-table><table>…<td><a data-row-link href=${resolveHref(`/models/${id}`)}>Desk organiser</a></td>…</table></bk-table>`;
 ```
 
-The rule of the library for `a[data-row-link]` sits in a cascade layer. A global rule of an app without a layer (`a { color }`)
-wins over it. Exclude row links from the global link styles (`a:where(:not([data-row-link]))`), or put the styles of the app in a layer.
+The rule of the library for `a[data-row-link]` is in a cascade layer. A global rule of an app without a layer (`a { color }`)
+has priority over it. Exclude row links from the global link styles (`a:where(:not([data-row-link]))`), or put the styles of the app in a layer.
 
 Elements with a choice (`bk-tabs`, `bk-pagination`, `bk-steps-item`, `bk-tree`) fire their `select`
 first. A cancelled `select` stops the link, and then `navigate` does not fire. `bk-folder-browser` fires its own
@@ -1197,7 +1182,7 @@ await updated(element);                               // one element finished it
 label. Options from `.options` and light-DOM `<option>` elements work the same.
 
 To check a `bk-checkbox` or a `bk-switch`, use `toggle()` or click the host. Do not call `check()` of
-Playwright on the inner input: the input takes no pointer events, so `check()` waits until the test times out.
+Playwright on the inner input: the input receives no pointer events, so `check()` waits until the test times out.
 
 ## Icons
 
@@ -1222,8 +1207,8 @@ registerIcons({ rocket });
 
 ## Rules of thumb
 
-- Icon-only controls always get a `label`.
+- Icon-only controls always need a `label`.
 - One `variant="solid" tone="accent"` per view region.
-- An icon button among labelled buttons takes their variant (usually `outline`); `ghost` is for rows of icons only.
+- An icon button among labelled buttons uses their variant (usually `outline`); `ghost` is for rows of icons only.
 - Use `toast()` for results of actions, `bk-dialog` for decisions, `bk-empty-state` for empty lists.
-- Don't wrap library components in app components just to restyle them; set tokens.
+- Don't wrap library components in app components only to restyle them; set tokens.
