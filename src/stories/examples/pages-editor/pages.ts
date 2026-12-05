@@ -271,7 +271,7 @@ export const historyPage = () => html`<bk-stack>
     </bk-card>
     <bk-card heading="Changes" level="2">
       <bk-stack>
-        <bk-grid cols="2">
+        <bk-grid cols="2" min="10rem">
           <bk-select label="From" value="5">${versionOptions()}</bk-select>
           <bk-select label="To" value="7">${versionOptions()}</bk-select>
         </bk-grid>

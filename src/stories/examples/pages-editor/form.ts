@@ -49,7 +49,7 @@ export const appearanceFields = () => html`
   </bk-select>
   <bk-input-color name="background" label="Background" value="#f3efe6" clearable .swatches=${backgrounds}></bk-input-color>
   <bk-fieldset legend="Space" hint="The distance to the blocks around it.">
-    <bk-grid cols="2">
+    <bk-grid cols="2" min="10rem">
       <bk-select name="space-before" label="Before" value="md"><option value="none">None</option><option value="sm">Small</option><option value="md">Medium</option><option value="lg">Large</option></bk-select>
       <bk-select name="space-after" label="After" value="lg"><option value="none">None</option><option value="sm">Small</option><option value="md">Medium</option><option value="lg">Large</option></bk-select>
     </bk-grid>
@@ -60,11 +60,11 @@ export const accessFields = (failed = false) => html`
   <bk-switch name="visible" checked description="A hidden block stays in the editor.">Visible on the website</bk-switch>
   <bk-fieldset legend="Schedule" hint="Empty: the block shows at once and has no end."
     error=${failed ? "The block ends before it starts." : nothing}>
-    <bk-grid cols="2">
+    <bk-grid cols="2" min="10rem">
       <bk-input-date name="start-date" label="Show from" value="2026-04-01" clearable></bk-input-date>
       <bk-input-time name="start-time" label="At" value="08:00"></bk-input-time>
     </bk-grid>
-    <bk-grid cols="2">
+    <bk-grid cols="2" min="10rem">
       <bk-input-date name="end-date" label="Remove on" value=${failed ? "2026-03-19" : "2026-04-19"} clearable></bk-input-date>
       <bk-input-time name="end-time" label="At" value="18:00"></bk-input-time>
     </bk-grid>
