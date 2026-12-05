@@ -277,3 +277,64 @@ describe("package.json sideEffects", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("element imports", () => {
+  // An app imports only the elements that it uses. A component defines each element that its templates render: a
+  // side-effect import (`import "./bk-x.js"`) or a late load (`#bk/internal/late/<component>.js`).
+  const late = import.meta.glob("./internal/late/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  // Elements that a component renders on purpose without its import: the app imports them. Say why for each.
+  const APP_IMPORTS: Record<string, string[]> = {};
+
+  /** The raw text of each html`` template of the code, with the templates in its expressions. */
+  function htmlTemplates(code: string): string[] {
+    // Reads a template literal from its backtick; returns the index after the closing backtick.
+    const template = (start: number): number => {
+      let i = start + 1;
+      while (i < code.length && code[i] !== "`") {
+        if (code[i] === "\\") i += 2;
+        else if (code[i] === "$" && code[i + 1] === "{") i = expression(i + 2);
+        else i++;
+      }
+      return i + 1;
+    };
+    // Reads an expression `${…}` from its first character; returns the index after the closing brace.
+    const expression = (start: number): number => {
+      let i = start;
+      let depth = 1;
+      while (i < code.length && depth) {
+        const c = code[i];
+        if (c === "`") { i = template(i); continue; }
+        if (c === '"' || c === "'") { i++; while (i < code.length && code[i] !== c) i += code[i] === "\\" ? 2 : 1; }
+        else if (c === "{") depth++;
+        else if (c === "}") depth--;
+        i++;
+      }
+      return i;
+    };
+    const out: string[] = [];
+    let next = 0;
+    for (const m of code.matchAll(/\bhtml`/g)) {
+      if (m.index < next) continue;
+      next = template(m.index + 4);
+      out.push(code.slice(m.index + 4, next));
+    }
+    return out;
+  }
+
+  it("a component imports or loads late each element that its templates render", () => {
+    const bad: string[] = [];
+    for (const [file, src] of componentSources) {
+      const self = file.replace(/^.*\/(bk-[^/]+)\.ts$/, "$1");
+      // Only html`` templates render elements. Comments and css`` blocks also name elements, but render none.
+      const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      const rendered = new Set(htmlTemplates(code).flatMap((t) => [...t.matchAll(/<(bk-[a-z0-9-]+)/g)].map((m) => m[1])));
+      const loaded = new Set([...code.matchAll(/^import\s+(?!type\b)(?:[^"';]*?from\s+)?["']\.\/(bk-[a-z0-9-]+)\.js["']/gm)].map((m) => m[1]));
+      for (const m of code.matchAll(/["']#bk\/internal\/late\/([\w-]+)\.js["']/g)) {
+        for (const t of (late[`./internal/late/${m[1]}.ts`] ?? "").matchAll(/["'](bk-[a-z0-9-]+)["']:/g)) loaded.add(t[1]);
+      }
+      const allowed = APP_IMPORTS[self] ?? [];
+      for (const tag of rendered) if (tag !== self && !loaded.has(tag) && !allowed.includes(tag)) bad.push(`${self}: <${tag}>`);
+    }
+    expect(bad).toEqual([]);
+  });
+});

@@ -182,6 +182,10 @@ import { openLightbox } from "@bk2k/ui/bk-lightbox.js";
 
 Importing any component also adds the design tokens to the page. You set up nothing else.
 
+Import each element that a view uses. Without its import, an element stays unknown and its content can disappear.
+When the page is idle, about 2 s after the last import, the library logs a warning for each such element:
+`@bk2k/ui: <bk-fieldset> is in the page, but no code defines it. Add: import "@bk2k/ui/bk-fieldset.js";`
+
 A bundled app loads its scripts after the HTML. Link `@bk2k/ui/tokens.css` in the `<head>` of the page, so the page
 does not show the elements as plain text until their scripts run: `tokens.css` hides each element of the library until
 it is defined. Do not import it from the JavaScript of the app: in development (Vite) that CSS loads only after the

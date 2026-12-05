@@ -1,4 +1,5 @@
 import { isServer } from "lit";
+import { warnedTags } from "./define.js";
 
 // Late loading of optional parts.
 //
@@ -14,8 +15,6 @@ import { isServer } from "lit";
 
 /** The loader of each element that a component loads late, by tag. */
 export type LateParts = Readonly<Record<string, () => Promise<unknown>>>;
-
-const warned = new Set<string>();
 
 /**
  * The elements of one optional feature. `start()` loads them once and returns the promise while the load
@@ -46,8 +45,9 @@ export class LateLoad {
     const load = this.parts[tag];
     if (load) return load();
     // A bundle with the condition `bk-static` loads no element late: the app imports it.
-    if (!warned.has(tag)) {
-      warned.add(tag);
+    // The check of define() shows no second warning for the same tag.
+    if (!warnedTags.has(tag)) {
+      warnedTags.add(tag);
       console.warn(`@bk2k/ui: a feature needs <${tag}>, but no code defines it. Add: import "@bk2k/ui/${tag}.js";`);
     }
     return undefined;

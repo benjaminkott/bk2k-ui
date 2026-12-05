@@ -294,7 +294,8 @@ a role or a rule changes. Library-only rules:
 - `toast()` and `confirmDialog()` render in `document.body`. Inside a scope with its own look
   (`data-theme`, `data-bk-scope`, a look or a palette on an element), put a `bk-toast-group` or a `bk-dialog` in
   the scope.
-- New component → also export it from `src/index.ts` and list it in USAGE.md.
+- New component → also export it from `src/index.ts`, list it in USAGE.md and run `make tags`. The list of tags
+  (`src/internal/elements.ts`) lets `define()` warn about an element of the library that no code defines.
 - **Icons.** Each icon of the core set is a module (`src/icons/set/<name>.ts`). A module imports the icons that it draws:
   `make icons` writes the block of imports (`scripts/icon-imports.mjs`), and `make check` fails when a block is not up to
   date. Write an icon name out as a string, next to the word "icon". The script does not find a name that you build

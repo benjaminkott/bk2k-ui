@@ -10,6 +10,7 @@ import { SlotController } from "../internal/slots.js";
 import { setHostVars } from "../internal/host-vars.js";
 import "./bk-icon.js";
 import "./bk-segmented.js";
+import "./bk-segmented-item.js";
 import "./bk-button.js";
 import "./bk-zoom.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
