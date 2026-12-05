@@ -175,3 +175,28 @@ describe("the native input and the name", () => {
     await expect.element(page.getByRole("checkbox", { name: "Featured", exact: true })).toBeInTheDocument();
   });
 });
+
+describe("pointer target", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  // A test tool clicks the element with the role. The native input is on top of the box, the mark and the thumb.
+  it("a click on the element with the role toggles the checkbox and the switch", async () => {
+    const host = await mount(`<bk-checkbox checked>Checked</bk-checkbox><bk-checkbox>Box</bk-checkbox><bk-switch>Track</bk-switch>`);
+    await page.getByRole("checkbox", { name: "Checked" }).click({ timeout: 2000 });
+    await page.getByRole("checkbox", { name: "Box" }).click({ timeout: 2000 });
+    await page.getByRole("switch", { name: "Track" }).click({ timeout: 2000 });
+    const [checked, plain] = host.querySelectorAll("bk-checkbox");
+    expect(checked.checked).toBe(false);
+    expect(plain.checked).toBe(true);
+    expect(host.querySelector("bk-switch")!.checked).toBe(true);
+  });
+
+  it("the input under the pointer is the input of the control", async () => {
+    const host = await mount(`<bk-checkbox checked>Box</bk-checkbox><bk-switch checked>Track</bk-switch>`);
+    for (const el of host.querySelectorAll("bk-checkbox, bk-switch")) {
+      const r = box(el, ".indicator");
+      const hit = el.shadowRoot!.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      expect(hit).toBe(el.shadowRoot!.querySelector("input"));
+    }
+  });
+});

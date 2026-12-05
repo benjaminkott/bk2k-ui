@@ -117,8 +117,10 @@ export abstract class ToggleControl extends FormControl {
     /*
      * The native input lies on the indicator: the browser scrolls a focused element into view, and an input
      * at another place moves the page between pointerdown and pointerup. The click then does not toggle.
+     * The input is on top of the mark and the thumb: it gets the pointer, so a test tool that clicks the
+     * element with the role (getByRole("checkbox")) can reach it.
      */
-    input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; pointer-events: none; }
+    input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: inherit; }
     .indicator:has(> input:focus-visible) { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
   `;
 
