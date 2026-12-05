@@ -293,3 +293,12 @@ export const InAForm: Story = {
     </bk-stack>
   </form>`,
 };
+
+/** The tokens of the hover: `--bk-button-lift-hover` moves the button up, `--bk-button-shadow` and `--bk-button-shadow-hover` set the shadow. Move the pointer over the buttons. */
+export const Tokens: Story = {
+  render: () => html`<bk-cluster>
+    <bk-button style="--bk-button-lift-hover: 2px">Lift</bk-button>
+    <bk-button variant="solid" tone="accent" style="--bk-button-lift-hover: 2px; --bk-button-shadow: var(--bk-shadow-control); --bk-button-shadow-hover: var(--bk-layer-raised-shadow)">Lift and shadow</bk-button>
+    <bk-button variant="soft" style="--bk-button-shadow-hover: var(--bk-layer-overlay-shadow)">Shadow only</bk-button>
+  </bk-cluster>`,
+};

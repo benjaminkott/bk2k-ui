@@ -94,6 +94,10 @@ const warned = new Set<string>();
  * @csspart field - Wrapper of label, box and hint.
  * @csspart label - The `<label>`.
  * @csspart box - The bordered box.
+ * The native `spellcheck` attribute of the host passes to the inner control: `spellcheck="false"` switches the
+ * browser spell checker off. With `mono` the checker is off by default, since code is not prose. `spellcheck="true"`
+ * switches it on again.
+ *
  * @csspart input - The native `<input>` or `<textarea>`.
  * @csspart prefix - The `prefix` text.
  * @csspart suffix - The `suffix` text.
@@ -225,6 +229,21 @@ export class BkInputText extends TextField {
     this.counter = false;
     this.autogrow = false;
     this.revealed = false;
+  }
+
+  /** The host attribute `spellcheck` reaches the inner control. It is not a property: the platform has `HTMLElement.spellcheck`. */
+  static get observedAttributes() { return [...super.observedAttributes, "spellcheck"]; }
+
+  attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (name === "spellcheck") this.requestUpdate();
+  }
+
+  /** `spellcheck` of the inner control: the host attribute, else off for `mono`, else the default of the browser. */
+  private get spellcheckAttr(): string | undefined {
+    const a = this.getAttribute?.("spellcheck");
+    if (a != null) return a === "false" ? "false" : "true";
+    return this.mono ? "false" : undefined;
   }
 
   /** Follows the registry: a shortcut can get other keys, or register after the field. */
@@ -466,7 +485,7 @@ export class BkInputText extends TextField {
           placeholder=${ifDefined(this.placeholder)} rows=${ifDefined(this.rows)} style=${styleMap(rows)} ?disabled=${disabled}
           ?readonly=${this.readonly} ?required=${this.required} ?autofocus=${this.autofocus}
           minlength=${ifDefined(this.minlength)} maxlength=${ifDefined(this.maxlength)}
-          autocomplete=${ifDefined(this.autocomplete)} aria-invalid=${invalid}
+          autocomplete=${ifDefined(this.autocomplete)} aria-invalid=${invalid} spellcheck=${ifDefined(this.spellcheckAttr)}
           aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
           aria-keyshortcuts=${ifDefined(keys)} @input=${this.onInput} @change=${this.onChange}></textarea>`
       : html`<input part="input" id="control" .value=${live(this.formattedValue)} type=${type}
@@ -474,7 +493,7 @@ export class BkInputText extends TextField {
           ?required=${this.required} ?autofocus=${this.autofocus} minlength=${ifDefined(this.minlength)}
           maxlength=${ifDefined(this.mask ? undefined : this.maxlength)} pattern=${ifDefined(this.pattern)} autocomplete=${ifDefined(this.autocomplete)}
           inputmode=${ifDefined(this.inputmode ?? this.maskInputmode)} enterkeyhint=${ifDefined(this.enterKeyHint || undefined)} aria-invalid=${invalid}
-          aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} aria-keyshortcuts=${ifDefined(keys)}
+          spellcheck=${ifDefined(this.spellcheckAttr)} aria-describedby=${ifDefined(desc)} aria-label=${ifDefined(ariaLabel)} aria-keyshortcuts=${ifDefined(keys)}
           @input=${this.onInput} @change=${this.onChange} @keydown=${this.onKeydown} />`;
 
     return this.renderField(html`<div class=${this.boxClass} part="box">

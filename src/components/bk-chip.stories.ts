@@ -225,3 +225,12 @@ export const InAForm: Story = {
     </bk-stack>
   </form>`,
 };
+
+/** `--bk-chip-transform` and `--bk-chip-tracking` set small uppercase labels. */
+export const Tokens: Story = {
+  render: () => html`<bk-cluster style="--bk-chip-transform: uppercase; --bk-chip-tracking: var(--bk-tracking-label)">
+    <bk-chip tone="success">Active</bk-chip>
+    <bk-chip tone="warning">Pending</bk-chip>
+    <bk-chip>Draft</bk-chip>
+  </bk-cluster>`,
+};

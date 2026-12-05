@@ -154,3 +154,8 @@ export const Localized: Story = {
     <bk-stat label="Monatlich aktive Nutzer" value="12940" notation="compact" delta="0.084" delta-format='{"style":"percent"}' delta-label="ggü. September"></bk-stat>
   </div>`,
 };
+
+/** `--bk-stat-label-transform` and `--bk-stat-label-tracking` set an uppercase label. */
+export const Tokens: Story = {
+  render: () => html`<bk-stat label="Monthly active users" value="12940" style="--bk-stat-label-transform: uppercase; --bk-stat-label-tracking: var(--bk-tracking-label)"></bk-stat>`,
+};

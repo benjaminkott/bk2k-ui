@@ -109,6 +109,8 @@ const pressedConverter = {
  * @slot start - Leading content, usually a `<bk-icon>`.
  * @slot end - Trailing content, for example an icon or a `<bk-chip>` count.
  * @csspart control - The native `<button>` or `<a>`.
+ * @csspart icon-start - The icon from `icon`.
+ * @csspart icon-end - The icon from `icon-end`. While a popup that the button controls is open the host has `:state(expanded)`: `bk-button:state(expanded)::part(icon-end) { rotate: 180deg; }` turns a chevron.
  * @cssprop --bk-button-radius - Corner radius (default --bk-radius-control, else --bk-radius-md). Inside a `bk-button-group` the group sets the corners.
  * @cssprop --bk-button-font-weight - Label weight (default --bk-weight-medium).
  * @cssprop --bk-button-letter-spacing - Label letter spacing.
@@ -135,6 +137,9 @@ const pressedConverter = {
  * @cssprop --bk-button-accent-fill-hover - The same on hover.
  * @cssprop --bk-button-gradient - The gradient knob for buttons only (default --bk-gradient).
  * @cssprop --bk-button-solid-shadow - Shadow of `solid` (default a glow in the fill colour, scaled by --bk-glow-strength, 0 = none).
+ * @cssprop --bk-button-shadow - Shadow at rest, any `box-shadow` value (default: the shadow of the variant, see `outline-shadow` and `solid-shadow`). `none` removes it.
+ * @cssprop --bk-button-shadow-hover - Shadow on hover (default: the value of --bk-button-shadow, so nothing changes).
+ * @cssprop --bk-button-lift-hover - How far the button moves up on hover (default 0). Use whole pixels. With reduced motion, and when disabled, it stays in place.
  * @cssprop --bk-button-hover - Hover overlay of `outline`, `soft` and `quiet` (default --bk-hover).
  * @cssprop --bk-button-quiet-fg - Text colour of neutral `quiet` at rest (default --bk-text-muted).
  * @cssprop --bk-button-pressed-bg - Background while `pressed` or current (default: the soft background of the tone, --bk-button-{tone}-soft; neutral --bk-accent-soft).
@@ -539,10 +544,16 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
       letter-spacing: var(--bk-button-letter-spacing, normal); text-transform: var(--bk-button-text-transform, none);
       line-height: 1; white-space: nowrap;
       color: var(--_bk-button-fg); background: var(--_bk-button-bg); border: var(--bk-button-border-width, var(--bk-border-width)) solid var(--_bk-button-bd);
-      border-radius: var(--_bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md)))); box-shadow: var(--_bk-button-shadow);
+      border-radius: var(--_bk-button-group-radius, var(--bk-button-radius, var(--bk-radius-control, var(--bk-radius-md)))); box-shadow: var(--bk-button-shadow, var(--_bk-button-shadow));
       text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
-      transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast), color var(--bk-duration-fast);
+      transition: background-color var(--bk-duration-fast), border-color var(--bk-duration-fast), color var(--bk-duration-fast), box-shadow var(--bk-duration-fast), translate var(--bk-duration-fast);
     }
+    @media (hover: hover) {
+      :host(:not(:is([disabled], :disabled:not([href]), [disabled-reason]:not([disabled-reason=""])))) .control:hover:not([aria-disabled="true"]) {
+        translate: 0 calc(-1 * var(--bk-button-lift-hover, 0px)); box-shadow: var(--bk-button-shadow-hover, var(--bk-button-shadow, var(--_bk-button-shadow)));
+      }
+    }
+    @media (prefers-reduced-motion: reduce) { .control:hover { translate: none !important; } }
     .control::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transition: background-color var(--bk-duration-fast); }
     @media (hover: hover) { .control:hover::after { background: var(--_bk-button-hover); } }
     .control:active::after { background: var(--bk-button-active, var(--bk-pressed)); }
@@ -679,6 +690,11 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
     if (changed.has("loading")) this.loader.set(this.loading);
+    // The state `expanded` follows aria-expanded: from a popup that controls the button, else from the host.
+    const f = this.forwarded;
+    const open = f.expanded === null ? this.hostExpanded === "true" : f.expanded;
+    const states = this.internals.states;
+    if (states) open ? states.add("expanded") : states.delete("expanded");
   }
 
   protected updated(changed: PropertyValues) {
@@ -689,9 +705,9 @@ export class BkButton extends LitElement implements AriaForwarding, CustomSubmit
 
   protected renderContent() {
     return html`
-      <slot name="start">${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>
+      <slot name="start">${this.icon ? html`<bk-icon part="icon-start" name=${this.icon}></bk-icon>` : nothing}</slot>
       <span class="label"><slot @slotchange=${this.onDefaultSlot}></slot></span>
-      <slot name="end">${this.iconEnd ? html`<bk-icon name=${this.iconEnd}></bk-icon>` : nothing}</slot>`;
+      <slot name="end">${this.iconEnd ? html`<bk-icon part="icon-end" name=${this.iconEnd}></bk-icon>` : nothing}</slot>`;
   }
 
   render() {

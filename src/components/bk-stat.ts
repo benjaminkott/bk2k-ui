@@ -68,6 +68,8 @@ adoptChartTokens();
  * @cssprop --bk-stat-gap - Space between the rows (default --bk-space-1; xl --bk-space-4).
  * @cssprop --bk-stat-start-gap - Space between the `start` slot and the figures (default --bk-space-3).
  * @cssprop --bk-stat-label-color - Label colour (default --bk-text-muted).
+ * @cssprop --bk-stat-label-transform - Label text transform (default none).
+ * @cssprop --bk-stat-label-tracking - Label letter spacing (default normal; for uppercase use --bk-tracking-label).
  * @cssprop --bk-stat-label-size - Label size (default --bk-type-small; xl --bk-type-lead).
  * @cssprop --bk-stat-value-color - Value colour (default --bk-text; with `tone` --bk-{tone}-text).
  * @cssprop --bk-stat-value-size - Value size (default sm --bk-type-h3, md --bk-type-h2, lg --bk-chart-hero-size, xl twice --bk-type-display, at most 8/3 of --bk-text-3xl, 80px by default: a fluid display size does not make it larger).
@@ -158,7 +160,7 @@ export class BkStat extends LitElement {
     .start { display: flex; flex: none; }
     /* A centred band (\`bk-page-section align="center"\`) centres the rows: the value, the label, the change and the note. */
     .stat { flex: 1; align-self: stretch; display: flex; flex-direction: column; align-items: var(--_bk-page-section-items, stretch); gap: var(--bk-stat-gap, var(--bk-space-1)); min-width: 0; }
-    .label { font-size: var(--bk-stat-label-size, var(--bk-type-small)); color: var(--bk-stat-label-color, var(--bk-text-muted)); line-height: var(--bk-line-height-tight); }
+    .label { text-transform: var(--bk-stat-label-transform, none); letter-spacing: var(--bk-stat-label-tracking, normal); font-size: var(--bk-stat-label-size, var(--bk-type-small)); color: var(--bk-stat-label-color, var(--bk-text-muted)); line-height: var(--bk-line-height-tight); }
     .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--bk-space-1); min-width: 0; }
     .value {
       font-size: var(--_bk-stat-size); font-weight: var(--bk-stat-value-weight, var(--bk-weight-semibold));

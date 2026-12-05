@@ -88,6 +88,8 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-border - Border colour (default transparent; `outline`: the text colour at 40%).
  * @cssprop --bk-chip-gap - Space between dot, icon, text and remove button (default --bk-space-1).
  * @cssprop --bk-chip-font-size - Text size at every size (default --bk-text-2xs / --bk-text-xs / --bk-text-sm by size).
+ * @cssprop --bk-chip-transform - Text transform (default none).
+ * @cssprop --bk-chip-tracking - Letter spacing (default normal; for uppercase use --bk-tracking-label).
  * @cssprop --bk-chip-font-weight - Text weight (default --bk-weight-medium).
  * @cssprop --bk-chip-dot-size - Diameter of the `dot` (default --bk-space-1-5).
  * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target is at least --bk-target-min (default --bk-icon-sm).
@@ -243,6 +245,7 @@ export class BkChip extends LitElement {
       border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
       background: var(--_bk-chip-bg); color: var(--_bk-chip-fg);
       font-size: var(--bk-chip-font-size, var(--_bk-chip-fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
+      text-transform: var(--bk-chip-transform, none); letter-spacing: var(--bk-chip-tracking, normal);
       line-height: 1; white-space: nowrap;
     }
     :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }

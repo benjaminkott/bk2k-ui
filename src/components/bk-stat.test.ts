@@ -142,3 +142,13 @@ describe("bk-stat", () => {
     expect(q(el, ".value")!.textContent).toBe("345,867");
   });
 });
+
+describe("bk-stat label tokens", () => {
+  it("transforms and spaces the label only with the tokens", async () => {
+    const plain = await mount<BkStat>(`<bk-stat label="Users" value="1"></bk-stat>`, "bk-stat");
+    expect(getComputedStyle(q(plain, ".label")!).textTransform).toBe("none");
+    const set = await mount<BkStat>(`<bk-stat label="Users" value="1" style="--bk-stat-label-transform: uppercase; --bk-stat-label-tracking: 0.1em"></bk-stat>`, "bk-stat");
+    expect(getComputedStyle(q(set, ".label")!).textTransform).toBe("uppercase");
+    expect(parseFloat(getComputedStyle(q(set, ".label")!).letterSpacing)).toBeGreaterThan(0);
+  });
+});

@@ -382,3 +382,14 @@ describe("bk-chip removed", () => {
     }
   });
 });
+
+describe("bk-chip text tokens", () => {
+  it("transforms and spaces the text only with the tokens", async () => {
+    const host = await mount(`<bk-chip>Draft</bk-chip><bk-chip style="--bk-chip-transform: uppercase; --bk-chip-tracking: 0.1em">Draft</bk-chip>`);
+    const [plain, set] = [...host.querySelectorAll("bk-chip")].map(base);
+    expect(plain.textTransform).toBe("none");
+    expect(plain.letterSpacing).toBe("normal");
+    expect(set.textTransform).toBe("uppercase");
+    expect(parseFloat(set.letterSpacing)).toBeGreaterThan(0);
+  });
+});

@@ -539,3 +539,11 @@ export const Persisted: Story = {
       <tbody>${rows()}</tbody></table>
   </bk-table>`,
 };
+
+/** `--bk-table-head-transform` and `--bk-table-head-tracking` set uppercase header cells. */
+export const Tokens: Story = {
+  parameters: { width: "xl" },
+  render: () => html`<bk-table style="--bk-table-head-transform: uppercase; --bk-table-head-tracking: var(--bk-tracking-label)">
+    <table><caption>Endpoints</caption>${head}<tbody>${rows()}</tbody></table>
+  </bk-table>`,
+};

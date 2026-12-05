@@ -1467,3 +1467,15 @@ describe("bk-table server markup", () => {
     expect(t.querySelector("thead th")!.getAttribute("aria-sort")).toBe("ascending");
   });
 });
+
+describe("bk-table head tokens", () => {
+  it("transforms and spaces the header cells only with the tokens", async () => {
+    const th = (t: BkTable) => getComputedStyle(t.querySelector("thead th")!);
+    const plain = await mount(table());
+    expect(th(plain).textTransform).toBe("none");
+    document.body.innerHTML = "";
+    const set = await mount(table(`style="--bk-table-head-transform: uppercase; --bk-table-head-tracking: 0.1em"`));
+    expect(th(set).textTransform).toBe("uppercase");
+    expect(parseFloat(th(set).letterSpacing)).toBeGreaterThan(0);
+  });
+});

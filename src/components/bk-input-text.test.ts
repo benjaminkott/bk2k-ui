@@ -612,3 +612,25 @@ describe("bk-input-text shortcut", () => {
     expect(input.hasAttribute("aria-keyshortcuts")).toBe(false);
   });
 });
+
+describe("bk-input-text spellcheck", () => {
+  afterEach(() => (document.body.innerHTML = ""));
+
+  it("passes the host attribute to the input and the textarea", async () => {
+    const host = await mount(`<bk-input-text id="a" spellcheck="false"></bk-input-text><bk-input-text id="b" multiline spellcheck="false"></bk-input-text><bk-input-text id="c"></bk-input-text>`);
+    expect(field(host.querySelector("#a")!).getAttribute("spellcheck")).toBe("false");
+    expect(field(host.querySelector("#b")!).getAttribute("spellcheck")).toBe("false");
+    expect(field(host.querySelector("#c")!).hasAttribute("spellcheck")).toBe(false);
+    const a = host.querySelector<HTMLElement>("#a")!;
+    a.setAttribute("spellcheck", "true");
+    await (a as unknown as { updateComplete: Promise<boolean> }).updateComplete;
+    expect(field(a).getAttribute("spellcheck")).toBe("true");
+  });
+
+  it("is off by default with mono, and an explicit true switches it on", async () => {
+    const host = await mount(`<bk-input-text id="a" mono></bk-input-text><bk-input-text id="b" mono multiline></bk-input-text><bk-input-text id="c" mono multiline spellcheck="true"></bk-input-text>`);
+    expect(field(host.querySelector("#a")!).getAttribute("spellcheck")).toBe("false");
+    expect(field(host.querySelector("#b")!).getAttribute("spellcheck")).toBe("false");
+    expect(field(host.querySelector("#c")!).getAttribute("spellcheck")).toBe("true");
+  });
+});

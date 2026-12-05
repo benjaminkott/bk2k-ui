@@ -7,6 +7,9 @@ import type { BkButton } from "./bk-button.js";
 import "./bk-dialog.js";
 import type { BkDialog } from "./bk-dialog.js";
 import "./bk-input-text.js";
+import "./bk-menu.js";
+import "./bk-menu-item.js";
+import type { BkMenu } from "./bk-menu.js";
 const internals = (el: Element) => (el as unknown as { internals: ElementInternals }).internals;
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -650,3 +653,59 @@ describe("bk-button: the tooltip in an overlay", () => {
   });
 });
 
+
+describe("bk-button hover lift and shadow", () => {
+  const still = "--bk-duration-fast: 0s;";
+  it("does nothing on hover by default", async () => {
+    const host = await mount(`<div style="${still}"><bk-button>Save</bk-button></div>`);
+    const c = control(host.querySelector("bk-button")!);
+    const rest = getComputedStyle(c).boxShadow;
+    await userEvent.hover(c);
+    expect(getComputedStyle(c).translate).toMatch(/^(none|0px( 0px)?)$/);
+    expect(getComputedStyle(c).boxShadow).toBe(rest);
+  });
+
+  it("moves up and changes the shadow on hover with the tokens", async () => {
+    const host = await mount(`<div style="${still} --bk-button-lift-hover: 2px; --bk-button-shadow: none; --bk-button-shadow-hover: 0 4px 8px red">
+      <bk-button>Save</bk-button><bk-button disabled>Off</bk-button></div>`);
+    const [on, off] = [...host.querySelectorAll("bk-button")].map(control);
+    await userEvent.hover(document.body); // the pointer of the earlier test can still be over the button
+    await settle();
+    expect(getComputedStyle(on).boxShadow).toBe("none");
+    await userEvent.hover(on);
+    expect(getComputedStyle(on).translate).toBe("0px -2px");
+    expect(getComputedStyle(on).boxShadow).toContain("0px 4px 8px");
+    await userEvent.hover(off);
+    expect(getComputedStyle(off).translate).toMatch(/^(none|0px( 0px)?)$/);
+    expect(getComputedStyle(off).boxShadow).toBe("none");
+  });
+});
+
+describe("bk-button state expanded", () => {
+  it("follows aria-expanded on the host", async () => {
+    const host = await mount(`<bk-button>Details</bk-button>`);
+    const b = host.querySelector<BkButton>("bk-button")!;
+    expect(b.matches(":state(expanded)")).toBe(false);
+    b.setAttribute("aria-expanded", "true");
+    await b.updateComplete;
+    expect(b.matches(":state(expanded)")).toBe(true);
+    expect(b.hasAttribute("class")).toBe(false);
+    b.setAttribute("aria-expanded", "false");
+    await b.updateComplete;
+    expect(b.matches(":state(expanded)")).toBe(false);
+  });
+
+  it("is set while a menu that the button triggers is open", async () => {
+    const host = await mount(`<bk-menu><bk-button slot="trigger" icon-end="chevron-down">More</bk-button><bk-menu-item value="a">A</bk-menu-item></bk-menu>`);
+    const menu = host.querySelector<BkMenu>("bk-menu")!;
+    const b = host.querySelector<BkButton>("bk-button")!;
+    expect(b.matches(":state(expanded)")).toBe(false);
+    menu.open = true;
+    await menu.updateComplete; await b.updateComplete; await settle();
+    expect(b.matches(":state(expanded)")).toBe(true);
+    expect(b.shadowRoot!.querySelector("[part=icon-end]")).not.toBeNull();
+    menu.open = false;
+    await menu.updateComplete; await b.updateComplete; await settle();
+    expect(b.matches(":state(expanded)")).toBe(false);
+  });
+});
