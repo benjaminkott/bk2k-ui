@@ -4,7 +4,7 @@ import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { anchorPopover, popupOffset } from "../internal/anchor.js";
 import { SlotController } from "../internal/slots.js";
-import { base, popupMotion, popupSurface } from "../internal/styles.js";
+import { base, popupMotion, popupSurface, srOnly } from "../internal/styles.js";
 import { ariaKeyShortcuts, isKeys } from "../shortcuts.js";
 import "./bk-icon.js";
 import "./bk-kbd.js";
@@ -17,6 +17,7 @@ import "../icons/set/check.js";
 import "../icons/set/chevron-right.js";
 import "../icons/set/close.js";
 import "../icons/set/description.js";
+import "../icons/set/external.js";
 import "../icons/set/label.js";
 import "../icons/set/menu.js";
 // end of icons
@@ -66,6 +67,9 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * `variant="tiles"`, the item is a tile: its `preview` (a small picture of the choice) is above the label,
  * and the label is the caption.
  *
+ * A link with `target="_blank"` shows the `external` icon after the label, and a screen reader hears "(opens in a new
+ * tab)" (i18n `opensInNewTab`). To hide the icon, set `bk-menu-item::part(new-tab) { display: none }`; the text stays.
+ *
  * **Submenu**: a `<bk-menu-list>` in the `submenu` slot makes the item a submenu parent. It shows a chevron at
  * its end and `aria-haspopup="menu"` + `aria-expanded`. →, Enter and Space open the submenu and focus its first item
  * (← in RTL). ← or Esc inside the submenu close it and return to the parent item. When the user hovers the item, the submenu opens after a short
@@ -94,6 +98,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @csspart description - The second line.
  * @csspart preview - The box around the preview of a tile.
  * @csspart remove - The remove button of a `removable` item.
+ * @csspart new-tab - The icon after the label of a link with `target="_blank"`.
  * @cssprop --bk-menu-item-height - Minimum height (default --bk-row-height).
  * @cssprop --bk-menu-item-start-size - Minimum width of the `start` column (default --bk-icon-sm, the icon size).
  * @cssprop --bk-menu-item-padding - Padding (default the row padding of the menu, --bk-row-pad-inline inline).
@@ -123,6 +128,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
  * @cssprop --bk-menu-submenu-max-height - Maximum height before the submenu scrolls (default --bk-popup-height-md).
  * @cssprop --bk-menu-item-chevron-color - Colour of the submenu chevron (default --bk-text-muted).
  * @cssprop --bk-menu-item-danger-hover-bg - Hovered or focused background of `tone="danger"` (default --bk-danger-soft).
+ * @cssprop --bk-menu-item-new-tab-size - Size of the icon of a link with `target="_blank"` (default --bk-icon-xs).
  * @cssprop --bk-menu-item-remove-size - Size of the remove button (default --bk-space-6).
  * @cssprop --bk-menu-item-remove-fg - Colour of the remove button (default --bk-text-muted).
  * @cssprop --bk-menu-item-remove-hover-bg - Background of the hovered remove button (default --bk-hover).
@@ -427,7 +433,7 @@ export class BkMenuItem extends LitElement {
     else super.click();
   }
 
-  static styles = [base, popupSurface, popupMotion, css`
+  static styles = [base, srOnly, popupSurface, popupMotion, css`
     :host {
       display: block;
       --_bk-menu-item-fg: var(--bk-menu-item-fg, var(--bk-text));
@@ -439,8 +445,9 @@ export class BkMenuItem extends LitElement {
       --_bk-menu-item-icon: var(--bk-menu-item-danger-fg, var(--bk-danger-text));
       --_bk-menu-item-highlight: var(--bk-menu-item-danger-hover-bg, var(--bk-danger-soft));
     }
+    /* A containing block: the text for a screen reader (sr-only) does not escape it and scroll the menu. */
     .item {
-      display: flex; align-items: center; gap: var(--bk-menu-item-gap, var(--bk-row-gap));
+      position: relative; display: flex; align-items: center; gap: var(--bk-menu-item-gap, var(--bk-row-gap));
       min-height: var(--bk-menu-item-height, var(--bk-row-height)); padding: var(--bk-menu-item-padding, var(--_bk-menu-row-pad, var(--bk-row-pad)) var(--bk-row-pad-inline));
       padding-inline-end: var(--bk-menu-item-padding-end, var(--bk-row-pad-inline));
       border-radius: var(--bk-menu-item-radius, var(--bk-row-radius));
@@ -464,6 +471,8 @@ export class BkMenuItem extends LitElement {
       font-size: var(--bk-menu-item-description-font-size, var(--bk-text-sm)); color: var(--bk-menu-item-description-color, var(--bk-text-muted));
     }
     .description[hidden], .preview[hidden] { display: none; }
+    .new-tab { flex: none; --bk-icon-size: var(--bk-menu-item-new-tab-size, var(--bk-icon-xs)); color: var(--_bk-menu-item-icon); }
+    :host(:dir(rtl)) .new-tab { scale: -1 1; }
     /* Tile: the preview above the label as its caption. */
     :host([tile]) .item {
       flex-direction: column; justify-content: start; gap: var(--bk-space-1); padding: var(--bk-menu-item-tile-padding, var(--bk-space-1-5));
@@ -559,6 +568,9 @@ export class BkMenuItem extends LitElement {
       <span class="preview" part="preview" ?hidden=${!this.tile}><slot name="preview"></slot></span>
       <span class="start" ?hidden=${!this.icon && !this.hasStart}><slot name="start" @slotchange=${() => this.requestUpdate()}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot></span>
       <span class="text"><span class="label"><slot></slot></span><span class="description" part="description" ?hidden=${!this.hasDescription}><slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot></span></span>
+      ${this.href && this.target === "_blank" && !this.disabled
+        ? html`<bk-icon class="new-tab" part="new-tab" name="external"></bk-icon><span class="sr-only">${this.i18n.t("opensInNewTab")}</span>`
+        : nothing}
       <slot name="end">${!this.shortcut ? nothing : combo
         ? html`<bk-kbd class="shortcut" part="shortcut" size="sm" keys=${this.shortcut} aria-hidden="true"></bk-kbd>`
         : html`<span class="shortcut" part="shortcut">${this.shortcut}</span>`}</slot>`;

@@ -566,6 +566,7 @@ export const en = {
   tableRecommended: "Recommended",
   selectedCount: "{count} selected",
   opensInNewTab: "(opens in a new tab)",
+  opensInNewTabNamed: "{label} (opens in a new tab)",
   unread: "Unread",
   editModeOn: "Edit mode on",
   editModeOff: "Edit mode off",

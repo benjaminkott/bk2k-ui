@@ -3,7 +3,7 @@ import { styleMap } from "../internal/style-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../internal/define.js";
 import { LocalizeController } from "../i18n.js";
-import { topModal } from "../internal/announcer.js";
+import { topModal, watchModals } from "../internal/announcer.js";
 import { emitLifecycle } from "../internal/events.js";
 import { trackKeyboardInset } from "../internal/viewport.js";
 import { base, srOnly } from "../internal/styles.js";
@@ -70,7 +70,8 @@ let nextId = 1;
  * above open dialogs), timers that pause while the pointer or the focus is on the toasts, and one
  * overlay surface per toast. While a modal dialog is open, everything outside it is inert. The
  * toaster then moves into the dialog and returns to its place when the dialog closes, so toasts stay
- * operable and announced. The content of each toast is a `<bk-toast>`, which you can also use inline.
+ * operable and announced. This also applies to a `<bk-dialog>` or `<bk-drawer>` in a shadow root (the navigation
+ * drawer of `<bk-shell-app>`), and to toasts that show already when the dialog opens. The content of each toast is a `<bk-toast>`, which you can also use inline.
  *
  * A toast can change after it shows: `toast()` returns a handle whose `update()` replaces the message, the tone
  * and the heading in place (a pending save turns into "Saved"). The toaster announces each update once, politely
@@ -126,6 +127,7 @@ export class BkToastGroup extends LitElement {
   /** Why the timers wait: the `pointer` or the `focus` is on the toasts, the user drags a toast (`swipe`), the tab is `hidden` (WCAG 2.2.1). */
   private holds = new Set<"pointer" | "focus" | "swipe" | "hidden">();
   private stopKeyboard?: () => void;
+  private stopModals?: () => void;
   /** Where the toaster sits while it is in a modal dialog: the way back. */
   private home?: { parent: Node; next: Node | null };
   private i18n = new LocalizeController(this);
@@ -158,6 +160,12 @@ export class BkToastGroup extends LitElement {
     document.addEventListener("visibilitychange", this.onVisibility);
     if (document.hidden) this.hold("hidden");
     this.stopKeyboard = trackKeyboardInset();
+    // A modal that opens while toasts show: they move into it, else they would be inert.
+    this.stopModals = watchModals(() => {
+      if (!this.isConnected || !this.items.length) return;
+      this.relocate();
+      if (!this.matches(":popover-open")) this.showPopover();
+    });
   }
 
   disconnectedCallback() {
@@ -165,6 +173,8 @@ export class BkToastGroup extends LitElement {
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.stopKeyboard?.();
     this.stopKeyboard = undefined;
+    this.stopModals?.();
+    this.stopModals = undefined;
     this.holds.clear();
   }
 

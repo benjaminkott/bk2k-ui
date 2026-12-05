@@ -6,6 +6,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Changes that need a line in the app
 
+- `bk-shell-app` with a direct `bk-columns`: while the shell is narrow, the columns flow, and the shell is a page (the document scrolls, the header stays sticky). On a wide shell it stays a workspace. Remove app code that switched the columns by width.
+- `bk-nav-item` and `bk-menu-item` links with `target="_blank"` show the `external` icon. Remove an `icon="external"` that you set for this.
 - **`bk-tabs-item` does not reflect `selected`.** Replace the selector `bk-tabs-item[selected]` in app CSS with
   `bk-tabs-item:state(selected)`. The items and panels also do not get `role`, `aria-*`, generated `id`s,
   `data-bk-overflow` or `data-dots` any more: the role and the state are on an inner element of the item, so the
@@ -48,6 +50,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   app `onDragOver` handler that prevented the navigation is no longer necessary.
 ### New
 
+- `bk-nav-item` `hint`: a tooltip on hover and keyboard focus, and the accessible description of the link (part `hint`). Put information that touch users need into `description`.
+- `bk-nav-item` and `bk-menu-item` with `target="_blank"`: the part `new-tab`, the tokens `--bk-nav-item-new-tab-size` and `--bk-menu-item-new-tab-size`, and "(opens in a new tab)" for a screen reader.
 - Condition `bk-static` for bundles without code splitting (esbuild `--conditions=bk-static`, Vite
   `resolve.conditions`): no icon loaders, no late loads, no built-in English, no brand icons. The app imports the icons,
   the elements of the features and the languages that it uses (`@bk2k/ui/i18n/en.js`, `@bk2k/ui/icons/brands.js`).
@@ -101,6 +105,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ### Fixes
 
+- `toast()` finds a modal inside any shadow root (the drawer of `bk-shell-app`). Toasts and the live regions move into the open modal and back, so a toast stays operable.
+- The scroll lock keeps the gutter only when the page showed a classic scroll bar, so a page without one does not get narrower. It turns off scroll anchoring while it locks and keeps the position at unlock.
+- `bk-shell-app` renders again when a direct child changes its `slot` or `mode`.
+- `bk-tooltip` leaves `aria-hidden` content out of the description.
 - `bk-page-cta` centres every row of a `bk-stat` in it, also in a `bk-stat-group`. Before, the label and the note were
   centred, but the value stayed at the start.
 - `bk-code copyable`: a long line no longer runs under the copy button, in the wrap and in the scroll mode.

@@ -6,6 +6,7 @@ import { commandOf, installCommandFallback } from "../internal/command.js";
 import { BackdropPress } from "../internal/backdrop.js";
 import { emitLifecycle } from "../internal/events.js";
 import { lockScroll, unlockScroll } from "../internal/scroll-lock.js";
+import { trackModal } from "../internal/announcer.js";
 import { SlotController } from "../internal/slots.js";
 import { StateController } from "../internal/state.js";
 import { base, footerRegion, headingType } from "../internal/styles.js";
@@ -365,6 +366,7 @@ export class BkDialog extends LitElement {
     super.disconnectedCallback();
     this.startSize.disconnect();
     unlockScroll(this);
+    if (this.dialog) trackModal(this.dialog, false);
     this.stopPlacing();
     window.removeEventListener("resize", this.onViewport);
   }
@@ -432,6 +434,8 @@ export class BkDialog extends LitElement {
       } else {
         d.showModal();
         lockScroll(this);
+        // Toasts and announcements move into the topmost modal, also when it is in a shadow root.
+        trackModal(d, true);
       }
       this.focusFirst();
       this.syncCommandSource();
@@ -440,6 +444,7 @@ export class BkDialog extends LitElement {
       const hadFocus = this.nonModal && d.contains(deepActiveElement());
       if (d.open) d.close();
       unlockScroll(this);
+      trackModal(d, false);
       this.stopPlacing();
       window.removeEventListener("resize", this.onViewport);
       if (hadFocus && this.opener instanceof HTMLElement && this.opener.isConnected) this.opener.focus({ preventScroll: true });

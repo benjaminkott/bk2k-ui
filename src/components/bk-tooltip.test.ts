@@ -38,6 +38,12 @@ describe("bk-tooltip", () => {
     expect(t.open).toBe(true);
   });
 
+  it("content with aria-hidden shows but is not part of the description", async () => {
+    const t = await mount(`<bk-tooltip><button aria-label="Create">C</button><span slot="content"><span aria-hidden="true">Create</span> <span>Text to image</span></span></bk-tooltip>`);
+    expect(t.text).toBe("Text to image");
+    expect(t.querySelector("button")!.ariaDescription).toBe("Text to image");
+  });
+
   it("describes the target's focusable element and drops its native title", async () => {
     const t = await mount(`<bk-tooltip content="Copies a share link"><bk-button variant="ghost" icon="link" label="Copy link"></bk-button></bk-tooltip>`);
     const btn = t.querySelector("bk-button")!.shadowRoot!.querySelector("button")!;

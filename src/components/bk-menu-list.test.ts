@@ -209,4 +209,13 @@ describe("bk-menu-item removable", () => {
     await userEvent.keyboard("{Delete}");
     expect(removed).toBe(0);
   });
+
+  it("a link item with target=_blank shows the external icon and says that it opens a new tab", async () => {
+    const l = await mount(`<bk-menu-list label="Links"><bk-menu-item value="docs" href="https://example.com" target="_blank">Docs</bk-menu-item><bk-menu-item value="home" href="#home">Home</bk-menu-item></bk-menu-list>`);
+    const a = item(l, "docs").shadowRoot!.querySelector("a")!;
+    expect(a.querySelector<HTMLElement>("[part=new-tab]")!.getAttribute("name")).toBe("external");
+    expect(a.querySelector(".sr-only")!.textContent).toBe("(opens in a new tab)");
+    expect(a.rel).toBe("noopener noreferrer");
+    expect(item(l, "home").shadowRoot!.querySelector("[part=new-tab]")).toBeNull();
+  });
 });

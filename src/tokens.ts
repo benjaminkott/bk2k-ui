@@ -796,8 +796,11 @@ ${hues()}
   /* Print: an element with data-print="hide" (a toolbar, the buttons of a form) stays on screen only. */
   @media print { [data-print="hide"] { display: none; } }
 
-  /* A modal is open (bk-dialog sets the attribute): the page does not scroll behind it and does not jump. */
-  html[data-bk-scroll-locked] { overflow: hidden; scrollbar-gutter: stable; }
+  /* A modal is open (bk-dialog sets the attribute): the page does not scroll behind it and does not jump. The gutter
+     stays only where a scroll bar was ("gutter"): a page without one does not get narrower. Scroll anchoring is off,
+     so a change behind the modal does not move the position. */
+  html[data-bk-scroll-locked] { overflow: hidden; overflow-anchor: none; }
+  html[data-bk-scroll-locked="gutter"] { scrollbar-gutter: stable; }
 
   /* Touch: every target is at least 44px (WCAG 2.5.5). Components extend the hit area, not the visible control. */
   @media (pointer: coarse) {

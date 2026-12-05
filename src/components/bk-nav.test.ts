@@ -43,12 +43,52 @@ describe("bk-nav", () => {
     const nav = await mount(`<bk-nav><bk-nav-item href="#a">Home</bk-nav-item><bk-nav-item href="#b">Keep the value or raise the salary above inflation</bk-nav-item></bk-nav>`);
     const [short, long] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
     await vi.waitFor(() => expect(long.shadowRoot!.querySelector("bk-tooltip")).not.toBeNull());
-    expect(long.shadowRoot!.querySelector("bk-tooltip")!.getAttribute("content")).toBe("Keep the value or raise the salary above inflation");
+    expect(long.shadowRoot!.querySelector("bk-tooltip")!.textContent!.trim()).toBe("Keep the value or raise the salary above inflation");
+    // The tooltip repeats the name: it is no description.
+    expect(link(long).ariaDescription).toBeNull();
     expect(link(long).getAttribute("aria-label")).toBe("Keep the value or raise the salary above inflation");
     expect(short.shadowRoot!.querySelector("bk-tooltip")).toBeNull();
     // Wider: the name fits, the tooltip leaves.
     nav.parentElement!.style.width = "900px";
     await vi.waitFor(() => expect(long.shadowRoot!.querySelector("bk-tooltip")).toBeNull());
+  });
+
+  it("hint: a tooltip on keyboard focus and the accessible description; in the rail it follows the label", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="#a" icon="home" hint="Text to image">Create</bk-nav-item><bk-nav-item href="#b" icon="inbox">Inbox</bk-nav-item></bk-nav>`);
+    const [item] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    const tip = item.shadowRoot!.querySelector("bk-tooltip")!;
+    expect(tip.getAttribute("content")).toBe("Text to image");
+    await vi.waitFor(() => expect(link(item).ariaDescription).toBe("Text to image"));
+    expect(link(item).hasAttribute("aria-label")).toBe(false);
+    link(item).focus();
+    await vi.waitFor(() => expect(tip.open).toBe(true));
+    link(item).blur();
+    // The rail: the tooltip shows the label and the hint; the name is the label, the description the hint.
+    nav.collapsed = true;
+    await nav.updateComplete;
+    await item.updateComplete;
+    const railTip = item.shadowRoot!.querySelector("bk-tooltip")!;
+    await railTip.updateComplete;
+    expect(railTip.querySelector("[slot=content]")!.textContent!.replace(/\s+/g, " ").trim()).toBe("Create Text to image");
+    expect(railTip.querySelector("[part=hint]")!.textContent).toBe("Text to image");
+    expect(link(item).getAttribute("aria-label")).toBe("Create");
+    await vi.waitFor(() => expect(link(item).ariaDescription).toBe("Text to image"));
+  });
+
+  it("a link with target=_blank shows the external icon and says that it opens a new tab, also in the rail", async () => {
+    const nav = await mount(`<bk-nav><bk-nav-item href="https://example.com" target="_blank" icon="home">Docs</bk-nav-item><bk-nav-item href="#b" icon="inbox">Inbox</bk-nav-item></bk-nav>`);
+    const [ext, plain] = [...nav.querySelectorAll<BkNavItem>("bk-nav-item")];
+    const icon = ext.shadowRoot!.querySelector<HTMLElement>("[part=new-tab]")!;
+    expect(icon.getAttribute("name")).toBe("external");
+    expect(icon.getBoundingClientRect().width).toBeGreaterThan(0);
+    expect(link(ext).textContent!.replace(/\s+/g, " ").trim()).toBe("(opens in a new tab)");
+    expect(link(ext).rel).toBe("noopener noreferrer");
+    expect(plain.shadowRoot!.querySelector("[part=new-tab]")).toBeNull();
+    nav.collapsed = true;
+    await nav.updateComplete;
+    await ext.updateComplete;
+    expect(link(ext).getAttribute("aria-label")).toBe("Docs (opens in a new tab)");
+    expect(ext.shadowRoot!.querySelector<HTMLElement>("[part=new-tab]")!.hidden).toBe(true);
   });
 
   it("a divider is decoration: hidden from the list, a line across or upright", async () => {
@@ -164,7 +204,9 @@ describe("bk-nav", () => {
     expect([nav.matches(":state(collapsed)"), nav.hasAttribute("collapsed")]).toEqual([true, false]);
     const tooltip = inbox.shadowRoot!.querySelector("bk-tooltip")!;
     expect(tooltip).not.toBeNull();
-    expect(tooltip.text).toBe("Inbox 12");
+    expect(tooltip.querySelector("[slot=content]")!.textContent!.replace(/\s+/g, " ").trim()).toBe("Inbox 12");
+    // The label in the tooltip repeats the name: it is no description.
+    expect(link(inbox).ariaDescription).toBeNull();
     expect(link(inbox).getAttribute("aria-label")).toBe("Inbox 12");
     expect(inbox.shadowRoot!.querySelector(".dot")).not.toBeNull();
     // section group: heading hidden, divider instead
@@ -366,7 +408,7 @@ describe("bk-nav items without an icon", () => {
     expect(getComputedStyle(initial(design)!).color).toBe(getComputedStyle(icon).color);
     // The rail button keeps its size, the tooltip and the accessible name keep the whole label.
     expect(link(design).getBoundingClientRect().width).toBe(link(home).getBoundingClientRect().width);
-    expect(design.shadowRoot!.querySelector("bk-tooltip")!.text).toBe("design system 3");
+    expect(design.shadowRoot!.querySelector("bk-tooltip [slot=content]")!.textContent!.replace(/\s+/g, " ").trim()).toBe("design system 3");
     expect(link(design).getAttribute("aria-label")).toBe("design system 3");
     expect(design.shadowRoot!.querySelector(".dot")).not.toBeNull();
     // An item in the flyout of a group with an icon keeps its label.

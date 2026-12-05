@@ -11,6 +11,7 @@ import "./bk-menu.js";
 import "./bk-split.js";
 import "./bk-panel.js";
 import "./bk-pane.js";
+import "./bk-columns.js";
 import "./bk-page-header.js";
 import "./bk-nav-group.js";
 import "./bk-nav-divider.js";
@@ -18,6 +19,7 @@ import type { ShellAppToggleEvent, BkShellApp } from "./bk-shell-app.js";
 import type { BkNav } from "./bk-nav.js";
 import type { BkNavItem } from "./bk-nav-item.js";
 import { frames, settled } from "../test-utils.js";
+import { toast } from "./bk-toast-group.js";
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 const KEY = "bk-app-shell-test";
@@ -204,6 +206,28 @@ describe("bk-shell-app", () => {
     expect(dialog.open).toBe(false);
   });
 
+  it("toasts stay operable while the drawer is open: the toaster moves into the drawer and back", async () => {
+    const s = await mount("600px");
+    const early = toast("Saved", { duration: 0 });
+    const toaster = document.querySelector("bk-toast-group")!;
+    await toaster.updateComplete;
+    s.showNavigation();
+    await s.updateComplete;
+    // A toast that showed before the drawer opened moves in too.
+    await vi.waitFor(() => expect(toaster.parentElement).toBe(drawer(s)));
+    expect(toaster.matches(":popover-open")).toBe(true);
+    expect(drawerDialog(s).contains(toaster.assignedSlot)).toBe(true);
+    toast("Copied", { duration: 0 });
+    await toaster.updateComplete;
+    expect(toaster.parentElement).toBe(drawer(s));
+    s.hideNavigation();
+    await s.updateComplete;
+    await vi.waitFor(() => expect(toaster.parentElement).toBe(document.body));
+    expect(toaster.matches(":popover-open")).toBe(true);
+    early();
+    toaster.remove();
+  });
+
   it("leaving narrow mode closes the drawer and moves the nav back into the sidebar", async () => {
     const s = await mount("600px");
     s.showNavigation();
@@ -250,6 +274,57 @@ describe("bk-shell-app modes", () => {
     expect(getComputedStyle($(s, "main")).paddingTop).toBe("0px");
     const bar = $(s, ".statusbar");
     expect(Math.round(bar.getBoundingClientRect().bottom)).toBe(window.innerHeight);
+  });
+
+  it("columns that flow make the shell a page: a narrow shell lets them flow, the document scrolls, the header sticks", async () => {
+    const markup = `<bk-shell-app><span slot="header">Brand</span>
+      <bk-columns scroll-key="a"><div slot="start">Options</div><div style="height:3000px">tall</div></bk-columns></bk-shell-app>`;
+    const s = await mountMarkup("1200px", markup);
+    const cols = s.querySelector("bk-columns")!;
+    await frames(3);
+    expect(cols.mode).toBe("split");
+    expect(s.matches(":state(workspace)")).toBe(true);
+    expect(s.matches(":state(flow)")).toBe(false);
+    // Narrower than the breakpoint of the shell (900px), but wider than the stack-above of the columns (768px).
+    (s.parentElement as HTMLElement).style.width = "850px";
+    await frames(4);
+    await s.updateComplete;
+    expect(s.narrow).toBe(true);
+    expect(cols.mode).toBe("flow");
+    expect(s.matches(":state(workspace)")).toBe(false);
+    expect(s.matches(":state(flow)")).toBe(true);
+    expect(getComputedStyle($(s, "main")).paddingTop).toBe("0px");
+    expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight + 1000);
+    window.scrollTo(0, 500);
+    await frames(2);
+    expect(Math.round($(s, ".header").getBoundingClientRect().top)).toBe(0);
+    // Wide again: the columns split, and the shell is a workspace.
+    window.scrollTo(0, 0);
+    (s.parentElement as HTMLElement).style.width = "1200px";
+    await frames(4);
+    await s.updateComplete;
+    expect(cols.mode).toBe("split");
+    expect(s.matches(":state(workspace)")).toBe(true);
+  });
+
+  it("columns that flow by their own width also make a wide shell a page", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span>
+      <bk-columns stack-above="4000" split-above="5000"><div style="height:3000px">tall</div></bk-columns></bk-shell-app>`);
+    await frames(3);
+    await s.updateComplete;
+    expect(s.narrow).toBe(false);
+    expect(s.querySelector("bk-columns")!.mode).toBe("flow");
+    expect(s.matches(":state(workspace)")).toBe(false);
+    expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight);
+  });
+
+  it("follows a child that moves to another slot", async () => {
+    const s = await mountMarkup("1200px", `<bk-shell-app><span slot="header">Brand</span><p>Content</p><div id="x">Late</div></bk-shell-app>`);
+    expect($(s, ".statusbar").hidden).toBe(true);
+    s.querySelector("#x")!.setAttribute("slot", "statusbar");
+    await frames(2);
+    await s.updateComplete;
+    expect($(s, ".statusbar").hidden).toBe(false);
   });
 
   it("top-nav mode: nav slot in the header; below the breakpoint it moves into the drawer, vertical", async () => {

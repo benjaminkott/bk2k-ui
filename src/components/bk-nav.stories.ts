@@ -217,7 +217,7 @@ export const CustomSlots: Story = {
   name: "Start and end slots",
   render: () => frame(html`<bk-nav label="Teams">
     <bk-nav-item href="#"><span slot="start" class="demo-monogram">DS</span>Design system<bk-chip slot="end" size="sm" tone="success">New</bk-chip></bk-nav-item>
-    <bk-nav-item href="#" icon="external" target="_blank">Status page</bk-nav-item>
+    <bk-nav-item href="#" icon="monitoring" target="_blank">Status page</bk-nav-item>
   </bk-nav>`),
 };
 
@@ -228,6 +228,24 @@ export const TwoLines: Story = {
     <bk-nav-item href="#" description="Working on the release"><bk-logo slot="start" size="md">Alpha</bk-logo>Alpha project</bk-nav-item>
     <bk-nav-item href="#" icon="home" description="Waiting for review">Beta project</bk-nav-item>
   </bk-nav>`),
+};
+
+/**
+ * `hint` is a short extra text. A tooltip shows it on hover and keyboard focus, and a screen reader announces it as
+ * the description. In the rail the tooltip shows it under the label. A tooltip never shows on a touch screen: put
+ * information that the user needs into `description`. A link with `target="_blank"` shows the `external` icon.
+ */
+export const Hints: Story = {
+  name: "Hints and new tabs",
+  argTypes: { collapsed: { control: false } },
+  render: () => html`<bk-cluster align="start">
+    ${[false, true].map((collapsed) => frame(html`<bk-nav label="Tools" ?collapsed=${collapsed}>
+      <bk-nav-item href="#" icon="image" hint="Text to image" current>Create</bk-nav-item>
+      <bk-nav-item href="#" icon="edit" hint="Image to image">Edit</bk-nav-item>
+      <bk-nav-item href="#" icon="photo-library" hint="All your images">Library</bk-nav-item>
+      <bk-nav-item href="https://example.com" icon="help" target="_blank">Help</bk-nav-item>
+    </bk-nav>`, collapsed))}
+  </bk-cluster>`,
 };
 
 /**

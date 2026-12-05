@@ -7,9 +7,10 @@ import { base, countBadge, interactive, srOnly } from "../internal/styles.js";
 import "./bk-icon.js";
 import "./bk-tooltip.js";
 import { lightDom, resizeObserver } from "../internal/server.js";
-import { localeOf } from "../i18n.js";
+import { LocalizeController, localeOf } from "../i18n.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/description.js";
+import "../icons/set/external.js";
 import "../icons/set/label.js";
 // end of icons
 
@@ -93,6 +94,15 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * `description` (or the `description` slot) is a second, quieter line under the label, for example what a
  * project is about. The component cuts only the second line when it does not fit.
  *
+ * `hint` is a short extra text, for example what a tool does ("Text to image"). It is the accessible description of
+ * the item, so a screen reader announces it. A tooltip shows it on hover and on keyboard focus; in the rail the
+ * tooltip shows it under the label. A tooltip never shows on a touch screen. Put information that the user needs
+ * into `description`, which is always visible.
+ *
+ * A link with `target="_blank"` shows the `external` icon after the label, and a screen reader hears
+ * "(opens in a new tab)" (i18n `opensInNewTab`). To hide the icon, set `bk-nav-item::part(new-tab) { display: none }`.
+ * The rail shows only the icon of the item; the text stays.
+ *
  * @slot - Label.
  * @slot description - Second line under the label instead of `description`.
  * @slot start - Leading content; the `icon` attribute is a shorthand for a `<bk-icon>` here. In a two-line item, an
@@ -106,9 +116,13 @@ export function navLook(el: Element): { collapsed: boolean; horizontal: boolean 
  * @csspart link - The `<a>`.
  * @csspart count - The count badge.
  * @csspart initial - The first letter of the label that an item without an icon shows in the rail.
+ * @csspart new-tab - The icon after the label of a link with `target="_blank"`.
+ * @csspart hint - The hint in the tooltip.
+ * @cssprop --bk-nav-item-new-tab-size - Size of the icon of a link with `target="_blank"` (default --bk-icon-xs).
  *
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-nav-item
+ * @a11y A link (`<a>`) with `href`, else a button. `current` sets `aria-current="page"`. In the rail the label is the accessible name, with the count. `hint` is the accessible description. A link with `target="_blank"` adds "(opens in a new tab)" to its name.
  */
 export class BkNavItem extends LitElement {
   static shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true };
@@ -122,6 +136,7 @@ export class BkNavItem extends LitElement {
     icon: {},
     count: {},
     description: {},
+    hint: {},
     current: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     collapsed: { type: Boolean },
@@ -146,6 +161,8 @@ export class BkNavItem extends LitElement {
   declare count: string | number | undefined;
   /** Second line under the label. */
   declare description: string | undefined;
+  /** Short extra text: a tooltip on hover and keyboard focus, and the accessible description. */
+  declare hint: string | undefined;
   /** The page you are on: `aria-current="page"` and the selected style. */
   declare current: boolean;
   /** Not navigable; skipped by the Tab key. */
@@ -170,6 +187,7 @@ export class BkNavItem extends LitElement {
   private labelSize = resizeObserver(() => this.measure());
 
   private links = new LinkController(this);
+  private i18n = new LocalizeController(this);
   /** The role `listitem` and the states `collapsed` and `horizontal`: the host has only the attributes of the app. */
   private internals = this.attachInternals();
 
@@ -286,6 +304,10 @@ export class BkNavItem extends LitElement {
     /* Its box is as tall as the first line and centres what it holds: an icon, a small dot or a pulse all sit on the line. */
     .link.two .icon { margin-block-start: var(--bk-space-1); block-size: 1lh; align-items: center; }
     .end { display: inline-flex; align-items: center; flex: none; }
+    .new-tab { flex: none; --bk-icon-size: var(--bk-nav-item-new-tab-size, var(--bk-icon-xs)); color: inherit; }
+    :host(:dir(rtl)) .new-tab { scale: -1 1; }
+    .link.two .new-tab { align-self: flex-start; margin-block-start: calc(var(--bk-space-1) + round(calc((1lh - var(--bk-nav-item-new-tab-size, var(--bk-icon-xs))) / 2), 1px)); }
+    .tip-hint { display: block; font-weight: var(--bk-weight-regular); }
     /* The first letter of an item without an icon (rail): a box of one icon, the glyph centred on whole pixels, in the icon colour. */
     .initial {
       display: grid; place-items: center;
@@ -415,11 +437,16 @@ export class BkNavItem extends LitElement {
     const collapsed = this.collapsed;
     // In the rail the label is a tooltip; a cut label names the link in full, so its tooltip does not repeat it as a description.
     const name = collapsed && this.text ? (hasCount ? `${this.text} ${this.count}` : this.text) : this.truncated && this.text ? this.text : undefined;
+    const newTab = this.href !== undefined && this.target === "_blank";
+    const newTabText = newTab ? this.i18n.t("opensInNewTab") : "";
+    const label = name && newTab ? this.i18n.t("opensInNewTabNamed", { label: name }) : name;
+    const hint = this.hint?.trim() || "";
     const inner = html`
       <span class="icon" ?hidden=${!this.hasStart && !(collapsed && (hasCount || this.initial))}><slot name="start" @slotchange=${this.onLabelSlot}>${this.icon ? html`<bk-icon name=${this.icon}></bk-icon>` : nothing}</slot>${this.initial ? html`<span class="initial" part="initial" aria-hidden="true">${this.initial}</span>` : nothing}${collapsed && hasCount ? html`<span class="dot" aria-hidden="true"></span>` : nothing}</span>
       ${this.hasDescription && !collapsed
         ? html`<span class="text"><span class="label"><slot @slotchange=${this.onLabelSlot}></slot></span><span class="description"><slot name="description" @slotchange=${this.onLabelSlot}>${this.description}</slot></span></span>`
         : html`<span class="label ${collapsed ? "sr-only" : ""}"><slot @slotchange=${this.onLabelSlot}></slot></span><slot name="description" hidden @slotchange=${this.onLabelSlot}></slot>`}
+      ${newTab ? html`<bk-icon class="new-tab" part="new-tab" name="external" ?hidden=${collapsed}></bk-icon><span class="sr-only">${newTabText}</span>` : nothing}
       <span class="end ${collapsed ? "sr-only" : ""}" ?hidden=${!this.hasEnd}><slot name="end" @slotchange=${this.onLabelSlot}>${hasCount ? html`<span class="count" part="count">${this.count}</span>` : nothing}</slot></span>
     `;
     const f = this.forwarded;
@@ -429,19 +456,24 @@ export class BkNavItem extends LitElement {
     // No href: an action, not a place to go.
     const link = this.href === undefined
       ? html`<button type="button" id="link" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link" ?disabled=${this.disabled}
-          aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</button>`
+          aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(label)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</button>`
       : html`<a id="link" class="link interactive ${this.hasDescription && !collapsed ? "two" : ""}" part="link"
         href=${ifDefined(this.disabled ? undefined : this.links.href(this.href))} @click=${this.links.click} target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel ?? (this.target === "_blank" ? "noopener noreferrer" : undefined))}
         role=${ifDefined(this.disabled ? "link" : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)}
-        aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(name)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</a>`;
+        aria-current=${ifDefined(this.current ? "page" : undefined)} aria-label=${ifDefined(label)} aria-haspopup=${popup} aria-expanded=${expanded} .ariaControlsElements=${controls}>${inner}</a>`;
     if (!collapsed) {
       const actions = this.hasActions && !this.disabled;
-      const tip = this.truncated && this.text ? html`<bk-tooltip for="link" placement="end" delay="500" offset="8" content=${this.text}></bk-tooltip>` : nothing;
+      const placement = this.horizontal ? "bottom" : "end";
+      // A cut label and a hint share one tooltip. The label in it repeats the name (`aria-hidden`): only the hint is the description.
+      const tip = this.truncated && this.text
+        ? html`<bk-tooltip for="link" placement=${placement} delay="500" offset="8"><span slot="content"><span aria-hidden="true">${this.text}</span>${hint ? html` <span class="tip-hint" part="hint">${hint}</span>` : nothing}</span></bk-tooltip>`
+        : hint ? html`<bk-tooltip for="link" placement=${placement} delay="500" offset="8" content=${hint}></bk-tooltip>` : nothing;
       return html`<div class="row ${actions ? "has-actions" : ""} ${this.hasDescription ? "two" : ""}">${link}<span class="actions" ?hidden=${!actions}><slot name="actions" @slotchange=${this.onLabelSlot}></slot></span></div>${tip}`;
     }
     if (!this.text) return link;
-    return html`<bk-tooltip placement="end" delay="250" offset="8">${link}<span slot="content">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span></bk-tooltip>`;
+    // The label (and count) in the tooltip repeat the name: only the hint is the description.
+    return html`<bk-tooltip placement="end" delay="250" offset="8">${link}<span slot="content"><span aria-hidden="true">${this.text}${hasCount ? html` <span class="count tip-count">${this.count}</span>` : nothing}</span>${hint ? html` <span class="tip-hint" part="hint">${hint}</span>` : nothing}</span></bk-tooltip>`;
   }
 }
 

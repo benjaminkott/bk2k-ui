@@ -163,11 +163,15 @@ describe("bk-dialog scroll", () => {
   it("locks the page while it is open and lets go on close", async () => {
     const a = await mount(`<bk-dialog heading="A"></bk-dialog>`);
     const b = await mount(`<bk-dialog heading="B"></bk-dialog>`);
+    const bar = window.innerWidth - document.documentElement.clientWidth > 0;
     a.show();
     await a.updateComplete;
     expect(document.documentElement.hasAttribute("data-bk-scroll-locked")).toBe(true);
     expect(getComputedStyle(document.documentElement).overflow).toBe("hidden");
-    expect(getComputedStyle(document.documentElement).scrollbarGutter).toContain("stable");
+    // The gutter stays only where a scroll bar was; scroll anchoring is off.
+    expect(document.documentElement.getAttribute("data-bk-scroll-locked")).toBe(bar ? "gutter" : "");
+    expect(getComputedStyle(document.documentElement).scrollbarGutter.includes("stable")).toBe(bar);
+    expect(getComputedStyle(document.documentElement).overflowAnchor).toBe("none");
     b.show();
     await b.updateComplete;
     a.close();
@@ -176,6 +180,34 @@ describe("bk-dialog scroll", () => {
     b.close();
     await b.updateComplete;
     expect(document.documentElement.hasAttribute("data-bk-scroll-locked")).toBe(false);
+  });
+
+  it("a page with a scroll bar keeps its width and its position while a modal is open", async () => {
+    const above = document.createElement("div");
+    const page = document.createElement("div");
+    page.style.cssText = "height: 5000px";
+    page.innerHTML = Array.from({ length: 100 }, (_, i) => `<p>Line ${i}</p>`).join("");
+    document.body.prepend(above, page);
+    try {
+      const el = await mount(`<bk-dialog heading="A"></bk-dialog>`);
+      window.scrollTo(0, 1500);
+      const width = page.getBoundingClientRect().width;
+      el.show();
+      await el.updateComplete;
+      // Content above the position changes behind the modal: scroll anchoring does not move the page.
+      above.style.height = "40px";
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      expect(page.getBoundingClientRect().width).toBe(width);
+      expect(window.scrollY).toBe(1500);
+      above.style.height = "";
+      el.close();
+      await el.updateComplete;
+      expect(window.scrollY).toBe(1500);
+    } finally {
+      above.remove();
+      page.remove();
+      window.scrollTo(0, 0);
+    }
   });
 
   it("the body does not chain its scroll to the page", async () => {

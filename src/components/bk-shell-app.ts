@@ -116,12 +116,16 @@ const SEARCH_SHORTCUT = "header-search";
  * page padding beside it (`--bk-app-page-padding-inline`, below the breakpoint
  * `--bk-app-page-padding-narrow`), like the footer. `<main>` adds no padding, no page width and no gap.
  * When the main content fills the space it is given (a `<bk-pane>`, `<bk-split>` or `<bk-columns>`
- * directly in it), the shell is a workspace (`workspace` is reflected): it fills the viewport
+ * directly in it), the shell is a workspace (the custom state `:state(workspace)`): it fills the viewport
  * (`--bk-app-viewport-height`, 100dvh). Nothing scrolls the document. `<main>` has no padding or maximum width, and the content
  * scrolls inside. A `<bk-pane>` there is the page. It has the page padding and gap and keeps its header and content
  * in the page width (`--bk-width-page`, in the middle; a split or columns in it fill the pane). Its `header`
  * (page header, breadcrumbs) stays in view. Its content scrolls or fills the rest (a
  * `<bk-tabs>` with a preview in its panel, a `<bk-split>`). A split and columns fill the pane edge to edge.
+ * **Columns that flow.** A `<bk-columns>` directly in the shell flows in the document while the shell is narrow, or
+ * while the element is narrower than its `stack-above`. Then the shell is a page and not a workspace (the custom
+ * state `:state(flow)`): the document scrolls, the header stays in view, and `scroll-key` restores the position of the
+ * document. `<main>` adds no padding and no page width, because the columns have their own padding.
  *
  * **Navigation.** Put a vertical `<bk-nav>` in `sidebar` (with an optional `sidebar-header` brand row and
  * `sidebar-footer` items at the bottom), or a horizontal one in `nav` (top-nav apps), or both.
@@ -140,7 +144,7 @@ const SEARCH_SHORTCUT = "header-search";
  * - Below `breakpoint` (the own width of the shell, default 900px), or when the `nav` does not fit beside the rest of the header, a menu button in the header opens a
  *   modal drawer. The drawer contains `sidebar-header`, `nav`, `sidebar`, `sidebar-footer` and `drawer` (content that
  *   only the drawer shows). Navs in the drawer have `drawer` (vertical, full labels). The focus moves to the
- *   current nav item. Esc, the scrim or a followed link closes the drawer. `narrow` is reflected meanwhile.
+ *   current nav item. Esc, the scrim or a followed link closes the drawer. The shell has the custom state `:state(narrow)` meanwhile.
  * - **Bottom navigation.** `nav-placement="bottom"` shows a bar at the bottom of the screen on a phone (below
  *   `breakpoint`, or when the `nav` does not fit the header). Each top-level `<bk-nav-item>` of the `nav` (else of the
  *   `sidebar`) becomes an entry with its icon above its label, all of the same width. The `nav` moves into the bar and
@@ -371,7 +375,7 @@ export class BkShellApp extends LitElement {
   declare narrow: boolean;
   /** True while the shell is narrower than `aside-breakpoint` (the aside is an overlay). CSS selects it with `:state(aside-overlay)`. Read-only. */
   declare asideOverlay: boolean;
-  /** True while the main content fills the shell (a `<bk-pane>`, `<bk-split>` or `<bk-columns>` directly in it): the shell fills the viewport. CSS selects it with `:state(workspace)`. Read-only. */
+  /** True while the main content fills the shell (a `<bk-pane>`, `<bk-split>` or `<bk-columns>` that does not flow, directly in it): the shell fills the viewport. CSS selects it with `:state(workspace)`. Read-only. */
   declare workspace: boolean;
   /** True while the main content is only `<bk-page-section>`s and `<bk-page-hero>`s: the sections are the page, `<main>` adds no padding. CSS selects it with `:state(sections)`. Read-only. */
   get sections(): boolean {
@@ -400,7 +404,7 @@ export class BkShellApp extends LitElement {
   private declare statusbarHeight: number;
   /** Measured: the bottom navigation bar, which the sticky status bar and the sticky regions stand above. */
   private declare bottomNavHeight: number;
-  /** Custom states (narrow, aside-overlay, workspace, nav-center, flat-sidebar, sections): the host keeps only the attributes of the app. */
+  /** Custom states (narrow, aside-overlay, workspace, nav-center, flat-sidebar, sections, flow): the host keeps only the attributes of the app. */
   private internals = this.attachInternals();
   /** The entries of the aside edge menu, set when it opens. */
   private declare asideMoves: HandleAction[];
@@ -432,6 +436,8 @@ export class BkShellApp extends LitElement {
   private draggingAside = false;
   private resizeObserver?: ResizeObserver;
   private children$ = mutationObserver(() => this.requestUpdate());
+  /** The attributes of the direct children: `slot` moves a child to another region; `mode` of a `<bk-columns>` makes the shell a page or a workspace. */
+  private childAttrs$ = mutationObserver(() => this.requestUpdate());
   /** Elements with `data-aside-toggle` / `data-sidebar-toggle` we put ARIA on. */
   private asideTriggers: Element[] = [];
   private sidebarTriggers: Element[] = [];
@@ -481,8 +487,8 @@ export class BkShellApp extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // Direct children only: slot assignment changes; deep content changes must not re-render the shell.
-    this.children$.observe(this, { childList: true, attributes: true, attributeFilter: ["slot"] });
+    // Direct children only: deep content changes must not re-render the shell. `willUpdate` watches the attributes of each child.
+    this.children$.observe(this, { childList: true });
     if (typeof ResizeObserver !== "undefined") {
       this.resizeObserver ??= new ResizeObserver(this.onResize);
       this.resizeObserver.observe(this);
@@ -498,6 +504,7 @@ export class BkShellApp extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.children$.disconnect();
+    this.childAttrs$.disconnect();
     this.headerContent.disconnect();
     this.watched = [];
     this.bottomItems.disconnect();
@@ -783,6 +790,9 @@ export class BkShellApp extends LitElement {
     /* A page of sections: each section runs edge to edge and holds its content in its width, with the
        page padding beside it (like the footer). <main> adds no padding and no page width. */
     :host(:state(sections)) main { padding: 0; }
+    /* Columns that flow in the document have their own padding: <main> adds no padding and no page width. */
+    :host(:state(flow)) main { padding: 0; }
+    :host(:state(flow)) .main-inner { max-width: none; }
     :host(:state(sections)) .main-inner { max-width: none; }
     :host(:state(sections)) .main-inner ::slotted(bk-page-section) { --bk-page-section-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
     :host(:state(sections)) .main-inner ::slotted(bk-page-hero) { --bk-page-hero-padding-inline: max(var(--_bk-shell-app-main-inline), var(--bk-safe-start), var(--bk-safe-end)); }
@@ -1295,14 +1305,18 @@ export class BkShellApp extends LitElement {
     // Which slots have content: read from the light DOM (slots that aren't rendered can't tell).
     const used = new Set<string>();
     let workspace = false;
+    let flow = false;
     let sectionCount = 0;
     let other = false;
     for (const node of lightDom(this)?.childNodes ?? []) {
       if (node instanceof Element) {
+        this.childAttrs$.observe(node, { attributes: true, attributeFilter: ["slot", "mode"] });
         const slot = node.getAttribute("slot") || "default";
         used.add(slot);
         if (slot !== "default" || NOT_CONTENT.has(node.localName)) continue;
-        if (FILLING.has(node.localName)) workspace = true;
+        // Columns that flow in the document (a narrow shell, a narrow element) make the shell a page: the document scrolls.
+        if (node.localName === "bk-columns" && !["split", "stack"].includes(node.getAttribute("mode") ?? "")) flow = true;
+        else if (FILLING.has(node.localName)) workspace = true;
         if (BANDS.has(node.localName)) sectionCount++;
         else other = true;
       } else if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
@@ -1313,6 +1327,7 @@ export class BkShellApp extends LitElement {
     this.used = used;
     if (workspace !== this.workspace) this.workspace = workspace;
     this.setState("sections", !workspace && !other && sectionCount > 0);
+    this.setState("flow", !workspace && flow);
     // New breakpoints apply right away, not only on the next resize.
     if (changed.has("breakpoint") || changed.has("asideBreakpoint")) this.applyWidth();
     if (!this.narrow && this.navigationOpen) this.navigationOpen = false;
@@ -1526,6 +1541,8 @@ export class BkShellApp extends LitElement {
         part.collapsed = rail && SIDEBAR_SLOTS.includes(slot);
       }
     }
+    // Columns directly in the shell flow while the shell is narrow: they change at the width of the drawer.
+    for (const child of this.children) if (child.localName === "bk-columns" && !child.slot) (child as HTMLElement & { narrow: boolean }).narrow = this.narrow;
   }
 
   /** ARIA for the elements with `attr`; the method cleans up ones that lost the attribute. Returns the current set. */

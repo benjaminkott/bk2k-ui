@@ -36,6 +36,11 @@ const length = (v: string | undefined) => (v && /^\d+(\.\d+)?$/.test(v.trim()) ?
  *   height of the element (`mode="stack"`);
  * - below that they stack in the normal document flow, and the page scrolls (`mode="flow"`).
  *
+ * Directly in a `<bk-shell-app>`, the columns also flow while the shell is narrow (`:state(narrow)`, the shell shows
+ * its navigation in a drawer). So the columns and the drawer change at the same width. While the columns flow, the
+ * shell is a page, not a workspace: the document scrolls, the header stays in view, and `scroll-key` restores the
+ * position of the document.
+ *
  * With `scroll-key` the element saves the scroll position of every column per key in the app state (entry
  * `columns:<key>`, session scope, see `<bk-app-state>`; for example the history key of the router).
  * A key that the element saw before restores its positions. A new key starts at the top.
@@ -79,6 +84,7 @@ export class BkColumns extends LitElement {
     mainLabel: { attribute: "main-label" },
     endLabel: { attribute: "end-label" },
     mode: { reflect: true, useDefault: true },
+    narrow: { type: Boolean, attribute: false },
     scrolling: { state: true },
     collapsedSides: { state: true },
     panelSides: { state: true },
@@ -102,6 +108,8 @@ export class BkColumns extends LitElement {
   declare endLabel: string | undefined;
   /** The current layout, set from the element's width (read-only; reflected for styling). */
   declare mode: ColumnsMode;
+  /** Set by `<bk-shell-app>` while the shell around the element is narrow: the columns flow in the document. */
+  declare narrow: boolean;
   private declare collapsedSides: Set<string>;
   private declare panelSides: Set<string>;
   /** Scroll containers whose content overflows right now (they become focusable regions). */
@@ -123,6 +131,7 @@ export class BkColumns extends LitElement {
     this.splitAbove = 1024;
     this.stackAbove = 768;
     this.mode = "flow";
+    this.narrow = false;
     this.collapsedSides = new Set();
     this.panelSides = new Set();
     this.scrolling = new Set();
@@ -234,6 +243,10 @@ export class BkColumns extends LitElement {
 
   private updateMode() {
     const w = this.width;
+    if (this.narrow) {
+      if (this.mode !== "flow") this.mode = "flow";
+      return;
+    }
     if (w <= 0) return;
     const mode: ColumnsMode = w >= this.splitAbove ? "split" : w >= this.stackAbove ? "stack" : "flow";
     if (mode !== this.mode) this.mode = mode;
@@ -266,7 +279,7 @@ export class BkColumns extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has("splitAbove") || changed.has("stackAbove")) this.updateMode();
+    if (changed.has("splitAbove") || changed.has("stackAbove") || changed.has("narrow")) this.updateMode();
   }
 
   protected updated(changed: PropertyValues<this>) {

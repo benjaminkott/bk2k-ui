@@ -498,6 +498,7 @@ export const de: Messages = {
   tableRecommended: "Empfohlen",
   selectedCount: "{count} ausgewählt",
   opensInNewTab: "(öffnet in neuem Tab)",
+  opensInNewTabNamed: "{label} (öffnet in neuem Tab)",
   unread: "Ungelesen",
   editModeOn: "Bearbeitungsmodus an",
   editModeOff: "Bearbeitungsmodus aus",

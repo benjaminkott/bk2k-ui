@@ -35,6 +35,16 @@ describe("bk-columns", () => {
     expect((await mount(three(`split-above="1300" stack-above="1000"`), 1200)).mode).toBe("stack");
   });
 
+  it("flows while a narrow shell sets narrow, and goes back to its width when it is cleared", async () => {
+    const el = await mount(three(), 1200);
+    el.narrow = true;
+    await el.updateComplete;
+    expect(el.mode).toBe("flow");
+    el.narrow = false;
+    await el.updateComplete;
+    expect(el.mode).toBe("split");
+  });
+
   it("lets every column scroll on its own in split mode", async () => {
     const el = await mount(three(`start-width="300" end-width="20rem"`), 1200);
     for (const name of ["start", "main", "end"]) {

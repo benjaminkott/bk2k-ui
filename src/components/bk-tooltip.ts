@@ -13,6 +13,11 @@ const WARM_WINDOW = 300;
 let current: BkTooltip | null = null;
 let lastHidden = 0;
 
+/** The text of a node without the parts that are hidden from assistive technology (`aria-hidden="true"`). */
+const spokenText = (node: Node): string => node instanceof Element
+  ? node.getAttribute("aria-hidden") === "true" ? "" : [...node.childNodes].map(spokenText).join("")
+  : node.nodeType === Node.TEXT_NODE ? node.textContent ?? "" : "";
+
 /**
  * A short text label that shows next to an element on hover and keyboard focus.
  *
@@ -28,7 +33,9 @@ let lastHidden = 0;
  *
  * The tooltip sets the text as the accessible description of the target (`aria-description` on the element
  * that receives the focus, for example the inner `<button>` of a `<bk-button>`; ARIA id references cannot reach into
- * shadow roots). The tooltip does not set the description when the text only repeats the `aria-label` of the target. A native `title`
+ * shadow roots). The tooltip does not set the description when the text only repeats the `aria-label` of the target.
+ * Content of the `content` slot with `aria-hidden="true"` shows but is not part of the description (a label that the
+ * name already contains). A native `title`
  * on that element is removed while the tooltip is attached, so the two do not duplicate each other.
  *
  * `shortcut` shows the keys of the action after the text, as keycaps for the platform (`Mod+K`
@@ -238,7 +245,7 @@ export class BkTooltip extends LitElement {
 
   /** The tooltip text as plain text. */
   get text() {
-    const slotted = [...this.children].filter((c) => c.slot === "content").map((c) => c.textContent ?? "").join(" ");
+    const slotted = [...this.children].filter((c) => c.slot === "content").map(spokenText).join(" ");
     return (this.content || slotted).replace(/\s+/g, " ").trim();
   }
 

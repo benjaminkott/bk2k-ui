@@ -12,14 +12,35 @@
  * The region announces a text that repeats again: it clears the region first.
  */
 
-/** The topmost open modal dialog, also inside the shadow root of a `<bk-dialog>`. */
+/** The native dialogs of the open modal `<bk-dialog>`s (and `<bk-drawer>`s), in the order in which they opened. */
+const modals: HTMLDialogElement[] = [];
+const modalWatchers = new Set<() => void>();
+
+/**
+ * A `<bk-dialog>` reports its native dialog when it opens as a modal (`open` true) and when it closes. So
+ * `topModal()` also finds a dialog in the shadow root of another element (the drawer of `<bk-shell-app>`).
+ */
+export function trackModal(dialog: HTMLDialogElement, open: boolean) {
+  const at = modals.indexOf(dialog);
+  if (at >= 0) modals.splice(at, 1);
+  if (open) modals.push(dialog);
+  for (const watcher of [...modalWatchers]) watcher();
+}
+
+/** Calls `watcher` after a `<bk-dialog>` opens or closes as a modal. Returns the function that stops it. */
+export function watchModals(watcher: () => void): () => void {
+  modalWatchers.add(watcher);
+  return () => modalWatchers.delete(watcher);
+}
+
+/** The topmost open modal dialog: a `<bk-dialog>` in any shadow root, else a native modal `<dialog>` of the document. */
 export function topModal(): HTMLDialogElement | undefined {
+  for (let i = modals.length - 1; i >= 0; i--) {
+    const d = modals[i];
+    if (d.isConnected && d.matches(":modal")) return d;
+  }
   let top: HTMLDialogElement | undefined;
-  const scan = (root: ParentNode) => {
-    for (const d of root.querySelectorAll<HTMLDialogElement>("dialog")) if (d.matches(":modal")) top = d;
-    for (const h of root.querySelectorAll("bk-dialog")) if (h.shadowRoot) scan(h.shadowRoot);
-  };
-  scan(document);
+  for (const d of document.querySelectorAll<HTMLDialogElement>("dialog")) if (d.matches(":modal")) top = d;
   return top;
 }
 

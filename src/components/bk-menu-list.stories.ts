@@ -49,7 +49,7 @@ export const SidebarActions: Story = {
         <bk-menu-label>Manage</bk-menu-label>
         <bk-menu-item value="rename" icon="edit">Rename</bk-menu-item>
         <bk-menu-item value="archive" icon="archive">Archive</bk-menu-item>
-        <bk-menu-item href="https://example.com" target="_blank" icon="external">Open in new tab</bk-menu-item>
+        <bk-menu-item href="https://example.com" target="_blank" icon="help">Help centre</bk-menu-item>
         <bk-menu-divider></bk-menu-divider>
         <bk-menu-item value="delete" icon="delete" tone="danger">Delete project</bk-menu-item>
       </bk-menu-list>

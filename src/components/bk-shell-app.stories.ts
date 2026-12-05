@@ -27,12 +27,13 @@ import "./bk-menu.js";
 import "./bk-page-header.js";
 import "./bk-progress.js";
 import "./bk-split.js";
+import "./bk-columns.js";
 import "./bk-pane.js";
 import "./bk-stack.js";
 import "./bk-app-state.js";
 import { SCREENS, stage, type Screen } from "../stories/stage.js";
 
-type Content = "page" | "pane" | "split";
+type Content = "page" | "pane" | "split" | "columns";
 type Args = {
   screen: Screen;
   content: Content;
@@ -129,7 +130,17 @@ const splitContent = html`<bk-split sizes="24 76">
   <div class="demo-pad" data-min="30%" tabindex="0" role="region" aria-label="Editor"><bk-code variant="plain" line-numbers verbatim>${Array.from({ length: 60 }, (_, i) => `const line${i} = render(${i});`).join("\n")}</bk-code></div>
 </bk-split>`;
 
-const mains: Record<Content, unknown> = { page: content, pane: paneContent, split: splitContent };
+/** Columns as the main content: a workspace on a wide screen; below the breakpoint they flow and the shell is a page. */
+const columnsContent = html`<bk-columns start-width="300" end-width="280">
+  <bk-item-group slot="start" heading="Filters" level="2">${["All artifacts", "Published", "Drafts", "Private", "In review"].map((f) => html`<bk-item icon="filter">${f}</bk-item>`)}</bk-item-group>
+  <bk-stack>
+    <bk-page-header heading="Artifacts" description="On a narrow screen the columns flow, and the document scrolls."></bk-page-header>
+    ${cardGrid}
+  </bk-stack>
+  <bk-item-group slot="end" heading="Activity" level="2">${Array.from({ length: 12 }, (_, i) => html`<bk-item description="Published a new version">Entry ${i + 1}</bk-item>`)}</bk-item-group>
+</bk-columns>`;
+
+const mains: Record<Content, unknown> = { page: content, pane: paneContent, split: splitContent, columns: columnsContent };
 
 const banner = html`<bk-alert slot="banner" banner tone="warning">You see the workspace as <strong>Sam Okafor</strong>. <a href="#">Return to your account</a></bk-alert>`;
 const footer = html`<span slot="footer">© 2026 Studio · Imprint · Privacy</span>`;
@@ -164,7 +175,7 @@ const meta = {
   },
   argTypes: {
     screen: { ...demo, control: "inline-radio", options: SCREENS, description: "Space the app runs in: the whole preview, a tablet's (820×1180) or a phone's (390×844) size." },
-    content: { ...demo, control: "inline-radio", options: ["page", "pane", "split"], description: "Main content: ordinary content (a page, the document scrolls), a `bk-pane` or a `bk-split` (a workspace)." },
+    content: { ...demo, control: "inline-radio", options: ["page", "pane", "split", "columns"], description: "Main content: ordinary content (a page, the document scrolls), a `bk-pane`, a `bk-split` or a `bk-columns` (a workspace)." },
     // Only below the breakpoint, where the menu button opens it: see the Mobile story.
     navigationOpen: { control: false },
     // Only on a phone: see the "Mobile, bottom nav" story.
@@ -227,6 +238,13 @@ export const PaneAsPage: Story = { name: "Workspace: pane as page", args: { cont
 
 /** A `bk-split` as the main content: the shell fills the screen, the split fills the panel and its panes scroll inside; the status bar stays at the bottom. */
 export const Workspace: Story = { name: "Workspace: split", args: { content: "split" }, render: (a) => stage(shell(a, { header: false, statusbar: true }), a.screen) };
+
+/**
+ * A `bk-columns` as the main content: on a wide screen the shell is a workspace and each column scrolls on its own.
+ * Below the breakpoint of the shell (switch `screen` to phone) the columns flow with the drawer, the shell is a page,
+ * the document scrolls and the header stays in view.
+ */
+export const Columns: Story = { name: "Workspace: columns", args: { content: "columns" } };
 
 /** A `<bk-alert banner>` in `banner`, a player in the `statusbar` and the `footer` closing the panel. */
 export const Regions: Story = { name: "All regions", render: (a) => stage(shell(a, { banner: true, statusbar: true, footer: true }), a.screen) };

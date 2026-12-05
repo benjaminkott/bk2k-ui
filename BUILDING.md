@@ -37,6 +37,9 @@ recipes run.
 - **The aside is closed by default.** A log, a job queue or help is something the user looks at
   sometimes. Open it with a `data-aside-toggle` button. Do not let it use a third of every screen.
 - **One frame for the whole app.** Do not mix a scrolling page and a workspace in one view.
+- **Columns flow on a narrow screen.** A `bk-columns` directly in the shell flows while the shell is narrow (it shows
+  the drawer), or while the columns are narrower than `stack-above`. The shell is then a page: the document scrolls,
+  the header stays in view, and `scroll-key` restores the position. Do not change the workspace with CSS of the app.
 
 ## Choose the container
 

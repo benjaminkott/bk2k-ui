@@ -86,7 +86,7 @@ export const ButtonTrigger: Story = {
       <bk-menu-item value="move">Move to…</bk-menu-item>
       <bk-menu-item value="archive">Archive</bk-menu-item>
       <bk-menu-divider></bk-menu-divider>
-      <bk-menu-item href="https://example.com" target="_blank" icon="external">Open in new tab</bk-menu-item>
+      <bk-menu-item href="https://example.com" target="_blank" icon="help">Help centre</bk-menu-item>
     </bk-menu>
   </div>`,
 };
