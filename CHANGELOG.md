@@ -43,6 +43,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-image-viewer` pages from outside: `pageable` shows the previous and next buttons also for one item, `first` and
   `last` turn them off at the ends of the list of the app, and the cancelable event `page` (detail `{ direction }`)
   says what the user asked for. `bk-lightbox` passes them through.
+- `bk-image-compare`: `--bk-image-compare-label-transform` and `--bk-image-compare-label-tracking` set the case of the names of
+  the sides. The names stay centred in their tags.
 - `bk-image-compare` fires `load` for each picture (detail `{ side, naturalWidth, naturalHeight }`), and each name of a side
   has the part `label` in every variant.
 - `--bk-card-ring` and `--bk-page-cta-ring`: an image, for example a gradient, as the ring of a card or of a call to action at
@@ -53,6 +55,7 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-input-tags` and `bk-combobox multiple`: the chips have the same gap above, below and at the start of the box, the
   height of a button in a field and a concentric corner. One row of chips keeps the height of the field.
 - `bk-image-compare variant="toggle"` loads `bk-segmented-item` itself.
+- `bk-chip` with `--bk-chip-tracking` keeps its text centred: the chip takes the space after the last letter back.
 - `bk-checkbox` and `bk-switch`: the native input is the pointer target. A test click on the element with the role
   (`getByRole("checkbox").click()`) no longer waits for a timeout.
 - `bk-image-viewer` keeps the last image visible while the next one loads. Paging through large images no longer flashes a

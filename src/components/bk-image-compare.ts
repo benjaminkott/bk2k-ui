@@ -123,6 +123,8 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-compare-control-bg - Background of the tags and the zoom control (default --bk-media-control-bg).
  * @cssprop --bk-image-compare-control-fg - Text and icon colour of the tags and the zoom control (default --bk-on-media).
  * @cssprop --bk-image-compare-caption-color - Colour of the captions (default --bk-text-muted).
+ * @cssprop --bk-image-compare-label-transform - Text transform of the names of the sides (default none).
+ * @cssprop --bk-image-compare-label-tracking - Letter spacing of the names of the sides, a length (default 0em; for uppercase use --bk-tracking-label). The element takes the space after the last letter back, so the name stays centred.
  * @fires {Event} input - The element fires this event while the user moves the divider.
  * @fires {Event} change - The element fires this event when the user moves the divider (on release, on a key) or chooses the other picture (`toggle`).
  * @fires {CustomEvent<ImageCompareLoadDetail>} load - A picture has loaded, also from the cache of the browser. `event.detail` is `{ side, naturalWidth, naturalHeight }` with `side` `before` or `after`. The event bubbles and is composed: the native `load` of the inner `<img>` does not leave the shadow root.
@@ -280,9 +282,12 @@ export class BkImageCompare extends LitElement {
     .tag {
       position: absolute; inset-block-start: var(--_bk-image-compare-pad); max-inline-size: 40%;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      padding: var(--bk-space-1) var(--bk-space-2); border-radius: var(--bk-radius-full);
+      /* Letter spacing also follows the last letter: the end padding gives it back, so the text stays centred. */
+      padding-block: var(--bk-space-1); padding-inline: var(--bk-space-2) calc(var(--bk-space-2) - var(--bk-image-compare-label-tracking, 0em));
+      border-radius: var(--bk-radius-full);
       background: var(--_bk-image-compare-control-bg); color: var(--_bk-image-compare-control-fg); backdrop-filter: var(--bk-glass);
       font-size: var(--bk-type-small); line-height: var(--bk-line-height-tight);
+      text-transform: var(--bk-image-compare-label-transform, none); letter-spacing: var(--bk-image-compare-label-tracking, 0em);
     }
     .tags.before .tag { inset-inline-start: var(--_bk-image-compare-pad); }
     .tags.after .tag { inset-inline-end: var(--_bk-image-compare-pad); }
@@ -342,6 +347,8 @@ export class BkImageCompare extends LitElement {
     .caption {
       min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       font-size: var(--bk-type-small); color: var(--bk-image-compare-caption-color, var(--bk-text-muted));
+      text-transform: var(--bk-image-compare-label-transform, none); letter-spacing: var(--bk-image-compare-label-tracking, 0em);
+      padding-inline-start: var(--bk-image-compare-label-tracking, 0em);
     }
     .switch { justify-self: center; }
     @media (prefers-reduced-motion: reduce) { .frame, .line, .handle { transition: none; } }

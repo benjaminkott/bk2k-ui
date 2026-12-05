@@ -104,9 +104,9 @@ export const Shaped: Story = {
   </bk-stack>`,
 };
 
-/** Each name of a side has the part `label` in every variant. An app styles the names with `::part(label)`, here in uppercase. */
+/** `--bk-image-compare-label-transform` and `--bk-image-compare-label-tracking` set the case of the names of the sides. Other styles go through the part `label`. */
 export const StyledLabels: Story = {
-  render: () => html`<bk-image-compare class="demo-compare-labels" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>`,
+  render: () => html`<bk-image-compare style="--bk-image-compare-label-transform: uppercase; --bk-image-compare-label-tracking: var(--bk-tracking-label)" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>`,
 };
 
 /** Shows the natural size of a picture in the chip of its side. */

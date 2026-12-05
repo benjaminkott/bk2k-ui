@@ -89,7 +89,7 @@ export type ChipTone = "neutral" | "accent" | "success" | "warning" | "danger" |
  * @cssprop --bk-chip-gap - Space between dot, icon, text and remove button (default --bk-space-1).
  * @cssprop --bk-chip-font-size - Text size at every size (default --bk-text-2xs / --bk-text-xs / --bk-text-sm by size).
  * @cssprop --bk-chip-transform - Text transform (default none).
- * @cssprop --bk-chip-tracking - Letter spacing (default normal; for uppercase use --bk-tracking-label).
+ * @cssprop --bk-chip-tracking - Letter spacing, a length (default 0em; for uppercase use --bk-tracking-label). The chip takes the space after the last letter back, so the text stays centred.
  * @cssprop --bk-chip-font-weight - Text weight (default --bk-weight-medium).
  * @cssprop --bk-chip-dot-size - Diameter of the `dot` (default --bk-space-1-5).
  * @cssprop --bk-chip-remove-size - Visible size of the remove button; its target is at least --bk-target-min (default --bk-icon-sm).
@@ -245,7 +245,7 @@ export class BkChip extends LitElement {
       border-radius: var(--bk-chip-radius, var(--bk-radius-chip, var(--bk-radius-sm))); border: var(--bk-border-width) solid var(--bk-chip-border, transparent);
       background: var(--_bk-chip-bg); color: var(--_bk-chip-fg);
       font-size: var(--bk-chip-font-size, var(--_bk-chip-fs)); font-weight: var(--bk-chip-font-weight, var(--bk-control-weight, var(--bk-weight-medium)));
-      text-transform: var(--bk-chip-transform, none); letter-spacing: var(--bk-chip-tracking, normal);
+      text-transform: var(--bk-chip-transform, none); letter-spacing: var(--bk-chip-tracking, 0em);
       line-height: 1; white-space: nowrap;
     }
     :host([variant="solid"]) .chip { background: var(--_bk-chip-fill, var(--_bk-chip-solid)); color: var(--_bk-chip-on); }
@@ -283,7 +283,8 @@ export class BkChip extends LitElement {
     .remove { z-index: 1; }
     @media (forced-colors: active) { .chip:has(.link:focus-visible) { outline-color: Highlight; } }
     /* The clip of the ellipsis reaches past the line box (line-height 1), so ascenders and descenders (g, y, É) stay whole. */
-    .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; }
+    /* Letter spacing also follows the last letter: the label gives it back, so the text stays centred. */
+    .label { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; margin-inline-end: calc(-1 * var(--bk-chip-tracking, 0em)); }
     .dot { width: var(--bk-chip-dot-size, var(--bk-space-1-5)); height: var(--bk-chip-dot-size, var(--bk-space-1-5)); border-radius: 50%; background: currentColor; flex: none; }
     bk-icon, ::slotted(bk-icon) { --bk-icon-size: 1.15em; }
     .remove {
