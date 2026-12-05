@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/english-static.ts"],
+  "sourcesContent": ["/** No built-in English texts: the bundle contains only the catalogs that the app imports (see english.ts). */\nexport const builtInEnglish = (): undefined => undefined;\n"],
+  "mappings": "AACO,MAAM,iBAAiB,MAAiB;",
+  "names": []
+}
