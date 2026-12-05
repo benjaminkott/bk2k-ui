@@ -572,6 +572,36 @@ describe("bk-menu filter, footer, tiles", () => {
   });
 });
 
+describe("bk-menu header", () => {
+  it("shows the header above the items, at the start of their labels; the keyboard skips it", async () => {
+    const m = await mount(`<bk-menu>
+      <bk-button slot="trigger">Account</bk-button>
+      <span slot="header" class="who">Alex Rivera</span>
+      <bk-menu-item value="profile">Profile</bk-menu-item>
+      <bk-menu-item value="out">Sign out</bk-menu-item>
+    </bk-menu>`);
+    m.show();
+    await frame(m);
+    const header = m.shadowRoot!.querySelector<HTMLElement>("[part=header]")!;
+    expect(header.hidden).toBe(false);
+    const list = m.shadowRoot!.querySelector("bk-menu-list")!;
+    expect(header.getBoundingClientRect().bottom).toBeLessThanOrEqual(list.getBoundingClientRect().top);
+    const who = m.querySelector<HTMLElement>(".who")!.getBoundingClientRect();
+    const label = item(m, "profile").shadowRoot!.querySelector<HTMLElement>(".label")!.getBoundingClientRect();
+    expect(Math.abs(who.left - label.left)).toBeLessThan(1);
+    expect(focusedItem()).toBe("profile");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(focusedItem()).toBe("out");
+  });
+
+  it("takes no space without header content", async () => {
+    const m = await mount(`<bk-menu><bk-button slot="trigger">Open</bk-button><bk-menu-item value="a">A</bk-menu-item></bk-menu>`);
+    m.show();
+    await frame(m);
+    expect(getComputedStyle(m.shadowRoot!.querySelector("[part=header]")!).display).toBe("none");
+  });
+});
+
 describe("bk-menu: a trigger that is off", () => {
   it("does not open from a trigger with disabled-reason, by click or keys; the trigger stays focusable", async () => {
     const m = await mount(markup.replace('label="More"', 'label="More" disabled-reason="Nothing selected"'));

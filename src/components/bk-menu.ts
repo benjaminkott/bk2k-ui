@@ -66,6 +66,8 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * Enter in the field chooses the first match. Closing the menu clears the field.
  *
  * The `footer` slot stays in view below the items while a long list scrolls, for example for further options or a note.
+ * The `header` slot stays in view above them, for example for the name and the email address of the signed-in user.
+ * Its content is plain text, not an item: the keyboard skips it. It starts where the labels of the items start.
  * Its content starts where the items start. The label of a field in it (a `<bk-segmented label>`)
  * looks like a `<bk-menu-label>`.
  *
@@ -74,11 +76,13 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  *
  * @slot trigger - The button that opens the menu.
  * @slot - `<bk-menu-item>`, `<bk-menu-divider>` and `<bk-menu-label>` elements (they show in the inner `<bk-menu-list>`).
+ * @slot header - Content above the items that stays in view while they scroll (not an item).
  * @slot footer - Content below the items that stays in view while they scroll.
  * @csspart anchor - Wrapper element of the trigger slot.
  * @csspart menu - The floating menu panel (the overlay surface).
  * @csspart list - The `<bk-menu-list>` inside the panel.
  * @csspart filter - The wrapper element of the filter field.
+ * @csspart header - The wrapper element of the header slot.
  * @csspart footer - The wrapper element of the footer slot.
  * @cssprop --bk-menu-bg - Background (default --bk-layer-overlay-bg).
  * @cssprop --bk-menu-fg - Text colour (default --bk-text).
@@ -92,6 +96,7 @@ const MENU_HOSTS = "bk-menu, bk-menu-context";
  * @cssprop --bk-menu-max-width - Maximum width (default --bk-popup-width-md; --bk-popup-width-xl when an item has a `description`).
  * @cssprop --bk-menu-max-height - Maximum height before the items scroll (default the space in the window on the side that
  *   the menu opens to; it opens on the side with more space).
+ * @cssprop --bk-menu-header-border - Line below the header (default --bk-line).
  * @cssprop --bk-menu-footer-border - Line above the footer (default --bk-line).
  * @cssprop --bk-menu-item-* - Item tokens. See `<bk-menu-item>`.
  * @fires {CustomEvent<MenuSelectDetail>} select - The user chose an item in the inner list. `detail` is `{ value, item }`. The event bubbles and is cancelable. `preventDefault()` keeps the menu open.
@@ -173,7 +178,7 @@ export class BkMenu extends PopoverBase {
     }
     /* Tiles take the width their row needs; the viewport still bounds it. */
     :host([variant="tiles"]) .panel { --_bk-popup-max-width: var(--bk-menu-max-width, 100vw); }
-    /* The panel is a column: filter, the items (they scroll), footer. */
+    /* The panel is a column: header, filter, the items (they scroll), footer. */
     .panel:popover-open { display: flex; flex-direction: column; overflow: hidden; }
     /* The list scrolls from panel edge to panel edge, so a bleeding divider stays inside it and
        never makes it scroll sideways. */
@@ -199,6 +204,13 @@ export class BkMenu extends PopoverBase {
       --bk-field-label-color: var(--bk-menu-label-color, var(--bk-group-label-color, var(--bk-text-muted)));
     }
     .footer[hidden] { display: none; }
+    .header {
+      flex: none; min-width: 0; margin: calc(-1 * var(--_bk-menu-bleed)) calc(-1 * var(--_bk-menu-bleed)) var(--bk-space-1);
+      /* The header's content starts where the labels and the items of the list start. */
+      padding: var(--bk-space-2) calc(var(--bk-row-pad-inline) + var(--_bk-menu-bleed));
+      border-bottom: var(--bk-border-width) solid var(--bk-menu-header-border, var(--bk-line));
+    }
+    .header[hidden] { display: none; }
   `];
 
 
@@ -382,7 +394,8 @@ export class BkMenu extends PopoverBase {
   protected renderPanel() {
     const label = this.filterLabel || this.i18n.t("menuFilter");
     const empty = this.filter && this.query.trim() && !this.visibleItems().length;
-    return html`${this.filter ? html`<div class="filter" part="filter">
+    return html`<div class="header" part="header" ?hidden=${!this.slots.has("header")}><slot name="header"></slot></div>
+      ${this.filter ? html`<div class="filter" part="filter">
         <bk-input-text type="search" size="sm" aria-label=${label} placeholder=${label} autocomplete="off"
           @input=${this.onFilterInput} @keydown=${this.onFilterKeydown}><bk-icon slot="start" name="search"></bk-icon></bk-input-text></div>` : nothing}
       <bk-menu-list part="list" role=${ifDefined(this.filter ? undefined : "none")} label=${ifDefined(this.filter ? this.label || undefined : undefined)} variant=${ifDefined(this.variant === "tiles" ? "tiles" : undefined)}><slot></slot></bk-menu-list>

@@ -139,6 +139,26 @@ export const FilterAndFooter: Story = {
   </div>`,
 };
 
+/**
+ * The `header` slot: who is signed in, above the items of an account menu. It is plain text, not an item: the keyboard
+ * skips it. A long email address ends with an ellipsis.
+ */
+export const Header: Story = {
+  render: () => html`<div class="demo-stage" style="--demo-stage-height: 320px">
+    <bk-menu @select=${onSelect}>
+      <bk-button slot="trigger" icon="person" label="Account"></bk-button>
+      <bk-lines slot="header">
+        <bk-text strong>Alex Rivera</bk-text>
+        <bk-text variant="small" muted overflow="ellipsis">alex.rivera.backoffice-admin@example.com</bk-text>
+      </bk-lines>
+      <bk-menu-item value="profile" icon="person">Profile</bk-menu-item>
+      <bk-menu-item value="settings" icon="settings">Settings</bk-menu-item>
+      <bk-menu-divider></bk-menu-divider>
+      <bk-menu-item value="sign-out" icon="logout">Sign out</bk-menu-item>
+    </bk-menu>
+  </div>`,
+};
+
 /** `variant="tiles"`: the choices as pictures (each item's `preview`), for example a layout picker. A heading spans the row above them. */
 export const Tiles: Story = {
   render: () => html`<div class="demo-stage" style="--demo-stage-height: 200px">

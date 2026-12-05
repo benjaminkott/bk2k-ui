@@ -71,12 +71,17 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-link target="_blank"` shows the `external` icon after its text, and a screen reader hears "(opens in a new tab)".
   `bk-link::part(new-tab)` hides the icon. A `bk-button` link with `target="_blank"` has the same text as its
   description; give it `icon-end="external"` to show it.
+- `bk-menu` has a `header` slot above the items, for example for the name and the email address of the signed-in user.
+  It stays in view while the items scroll, and the keyboard skips it.
+- Icon `save-as` in the core set.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.
 
 ### Fixes
 
+- Copy without the clipboard API (an address without HTTPS) works on iOS: the fallback selects the text with a range.
+  This applies to `bk-button-copy`, `bk-code copyable` and `copyText()`.
 - `bk-alert live` announces no marker comments of a template library. Before, an alert with content from Lit announced
   text such as "?lit$074186629$". The same fix applies to the text of `bk-menu-item`, `bk-menu-label`, `bk-item`,
   `bk-segmented-item` and the bottom navigation of `bk-shell-app`.

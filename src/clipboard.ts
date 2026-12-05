@@ -38,6 +38,8 @@ function copyWithSelection(text: string) {
   const active = document.activeElement as HTMLElement | null;
   document.body.append(area);
   area.select();
+  // iOS Safari ignores select() on a read-only field, but it accepts a selection range.
+  area.setSelectionRange(0, text.length);
   let ok = false;
   try {
     ok = document.execCommand("copy");

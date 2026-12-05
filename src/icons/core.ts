@@ -160,6 +160,7 @@ import { icon as i_layers } from "./set/layers.js";
 import { icon as i_orbit } from "./set/orbit.js";
 import { icon as i_printer } from "./set/printer.js";
 import { icon as i_save } from "./set/save.js";
+import { icon as i_save_as } from "./set/save-as.js";
 import { icon as i_sparkle } from "./set/sparkle.js";
 import { icon as i_grid } from "./set/grid.js";
 import { icon as i_thumb_up } from "./set/thumb-up.js";
@@ -369,6 +370,7 @@ export const coreIcons = {
   "orbit": i_orbit,
   "printer": i_printer,
   "save": i_save,
+  "save-as": i_save_as,
   "sparkle": i_sparkle,
   "grid": i_grid,
   "thumb-up": i_thumb_up,

@@ -161,6 +161,7 @@ export const iconLoaders: Readonly<Record<string, () => Promise<unknown>>> = {
   "orbit": () => import("./set/orbit.js"),
   "printer": () => import("./set/printer.js"),
   "save": () => import("./set/save.js"),
+  "save-as": () => import("./set/save-as.js"),
   "sparkle": () => import("./set/sparkle.js"),
   "grid": () => import("./set/grid.js"),
   "thumb-up": () => import("./set/thumb-up.js"),
