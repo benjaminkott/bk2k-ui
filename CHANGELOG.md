@@ -109,6 +109,8 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - The popups of rows (`bk-menu` and its submenus, the lists of `bk-select`, `bk-combobox`, `bk-input-search`,
   `bk-select-tree`, `bk-select-cascade`, the flyout of `bk-nav`) are concentric with their rows: the radius is the row
   radius plus the padding and the border. Before, the frame had `--bk-radius-md`, and the corners looked uneven.
+- `bk-shell-app` with a horizontal `bk-nav`: the line under the current item ends on the bottom edge of the header, in
+  the header row and in the row of `nav-placement="below"`. Before, it was 1.5 px below the edge.
 - Copy without the clipboard API (an address without HTTPS) works on iOS: the fallback selects the text with a range.
   This applies to `bk-button-copy`, `bk-code copyable` and `copyText()`.
 - `bk-alert live` announces no marker comments of a template library. Before, an alert with content from Lit announced

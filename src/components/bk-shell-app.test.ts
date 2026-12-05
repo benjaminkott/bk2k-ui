@@ -1136,6 +1136,19 @@ describe("bk-shell-app header fit, centred nav and nav below the header", () => 
     expect(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)).toBeCloseTo(header.height, 0);
   });
 
+  it("the line under the current item ends on the bottom edge of the header, in one row and in the row below", async () => {
+    for (const placement of ["", "below"]) {
+      const s = await mountMarkup("1366px", `<bk-shell-app ${placement ? `nav-placement="${placement}"` : ""}><span slot="header">Brand</span>
+        <bk-nav slot="nav" orientation="horizontal"><bk-nav-item href="#a" current>Models</bk-nav-item><bk-nav-item href="#b">Makers</bk-nav-item></bk-nav></bk-shell-app>`);
+      await settled();
+      const link = s.querySelector("bk-nav-item")!.shadowRoot!.querySelector<HTMLElement>(".link")!;
+      const line = getComputedStyle(link, "::before");
+      const bottom = link.getBoundingClientRect().bottom - parseFloat(line.bottom);
+      expect(bottom).toBeCloseTo($(s, "header").getBoundingClientRect().bottom, 0);
+      s.remove();
+    }
+  });
+
   it("nav-placement=below: a nav that does not fit its row moves into the drawer", async () => {
     const s = await mountMarkup("1100px", `<bk-shell-app nav-placement="below" breakpoint="0"><span slot="header">Brand</span>
       <bk-nav slot="nav" orientation="horizontal">${entries(14, "Navigation entry")}</bk-nav><p>x</p></bk-shell-app>`);

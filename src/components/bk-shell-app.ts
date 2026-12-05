@@ -635,8 +635,6 @@ export class BkShellApp extends LitElement {
       display: flex; align-items: center; height: calc(var(--_bk-shell-app-nav-row) - var(--bk-border-width));
       max-width: var(--bk-app-frame-width); margin-inline: auto;
       --_bk-shell-header-pad: var(--_bk-shell-app-pad);
-      /* The underline of the current item stays on the line of the header, also in a row of another height (--bk-height-header-nav). */
-      --_bk-nav-indicator-offset: calc(var(--bk-space-3) + (var(--_bk-shell-app-nav-row) - var(--_bk-shell-app-header-height)) / 2);
     }
     .nav-row.page-width { --_bk-shell-header-pad: max(var(--_bk-shell-app-pad), calc((100% - var(--bk-app-header-width, 100%)) / 2)); }
     .nav-row ::slotted(*) { -webkit-app-region: no-drag; app-region: no-drag; }
@@ -675,9 +673,18 @@ export class BkShellApp extends LitElement {
        its width: the header measures what does not fit and moves the nav into the drawer, before a brand is cut. */
     .header.has-nav .header-start { flex: 0 1 auto; }
     .header.has-nav .header-start ::slotted(:not(bk-input-search, bk-input-text[type="search"], bk-combobox[type="search"], [data-header-search])) { flex-shrink: 0; }
-    .nav { display: flex; align-items: center; flex: 1 0 auto; min-width: 0; margin-inline-start: var(--_bk-shell-app-nav-offset); }
+    .nav {
+      display: flex; align-items: center; flex: 1 0 auto; min-width: 0; margin-inline-start: var(--_bk-shell-app-nav-offset);
+      /* In the header row: the line under the current item ends on the bottom edge of the header. */
+      --_bk-nav-indicator-offset: calc((var(--_bk-shell-app-hh) - var(--bk-border-width) - var(--bk-nav-horizontal-item-height, var(--bk-control-md))) / 2 + var(--bk-border-width));
+    }
     /* The first label of the row stands on the edge of the brand: the row gives back the inner padding of the items. */
-    .nav-row .nav { flex: 1 1 auto; margin-inline-start: calc(-1 * var(--bk-nav-horizontal-item-padding, var(--bk-space-3))); }
+    .nav-row .nav {
+      flex: 1 1 auto; margin-inline-start: calc(-1 * var(--bk-nav-horizontal-item-padding, var(--bk-space-3)));
+      /* The line under the current item ends on the bottom edge of the header: half the free room of the row
+         (without the border) below the item, plus the border. */
+      --_bk-nav-indicator-offset: calc((var(--_bk-shell-app-nav-row) - var(--bk-border-width) - var(--bk-nav-horizontal-item-height, var(--bk-control-md))) / 2 + var(--bk-border-width));
+    }
     /* --bk-app-nav-align: center (the state nav-center): the outer regions have the same width, so the nav stands in the middle. */
     :host(:state(nav-center)) .header.has-nav .header-start, :host(:state(nav-center)) .header.has-nav .header-end { flex: 1 1 0; min-width: 0; }
     :host(:state(nav-center)) .header.has-nav .header-end { justify-content: flex-end; }
