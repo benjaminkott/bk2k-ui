@@ -33,6 +33,7 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   one ramp. See the recipe "Marketing page" in BUILDING.md.
 - **`bk-steps orientation="horizontal"`** shows its steps in a column in a container narrower than 32rem.
 - **Features in a column** have space between them: `--bk-feature-spacing` (default `--bk-space-4`).
+  The text of a feature keeps a line length for reading: `--bk-feature-measure` defaults to `--bk-measure-prose`.
 
 - **Rows under the visual of a card:** in a `bk-card` with a `start` visual, the rows of a `bk-item-group` line up
   their text with the header text, and their icons centre under the visual. A `bk-item` row directly in a `bk-stack`

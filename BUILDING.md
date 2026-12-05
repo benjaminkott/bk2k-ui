@@ -536,7 +536,11 @@ Rules:
   <!-- 2. The reasons beside a short introduction. -->
   <bk-page-section layout="split" heading="Why teams switch" description="…">
     <!-- Each feature after the first one adds --bk-feature-spacing above it. -->
-    <bk-stack><bk-feature icon="bolt" heading="A pay run in minutes">…</bk-feature>…</bk-stack>
+    <bk-stack>
+      <bk-feature heading="A pay run in minutes">
+        <bk-icon-tile slot="media" icon="bolt" variant="outline" size="lg"></bk-icon-tile>…
+      </bk-feature>…
+    </bk-stack>
   </bk-page-section>
 
   <!-- 3. One large number beside a picture. -->
@@ -598,10 +602,13 @@ Rules:
   the proof (number, features), the details (rows), the plans, the help, the call to action.
 - The hero has one claim. The muted half of the heading (`bk-text variant="inherit" muted`) continues the claim. It is not a second claim.
 - A proof point is a short fact with a small icon: a trial, a price, a place. It is not a feature.
-- All features of a row have the same icon tile: a neutral tile, or `variant="outline"`. Do not give each feature its own tone.
+- All features of a page have the same icon tile: the neutral tile of `icon`, or an outline tile in the `media` slot
+  (`<bk-icon-tile slot="media" variant="outline" size="lg">`). Do not mix the two, and do not give each feature its own tone.
 - Stack the features of a split section in a `bk-stack`. Each feature after the first one adds `--bk-feature-spacing`
   (default `--bk-space-4`) above it, so the space between two features is larger than the space in one feature.
-  A `bk-grid` keeps only its gap. Do not set a gap on the stack.
+  A `bk-grid` keeps only its gap. Do not set a gap on the stack. Up to three features stand in a stack; four or more
+  stand in a `bk-grid min="18rem"` (two by two in the split). The text of a feature keeps `--bk-feature-measure`
+  (default `--bk-measure-prose`), so a wide column does not give long lines.
 - Two bands on the same background with a head each keep the full section space between them (see "Structure").
   A band without a head on the same background continues the band before it (the next row of picture and text).
 - A plan cell holds `yes`, `no` or a short text. Put the unit of the price in the description of the section.

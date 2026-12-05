@@ -38,7 +38,8 @@ export const homePage = () => html`
     <bk-text slot="eyebrow" variant="eyebrow">Why Example Payroll</bk-text>
     <bk-link slot="actions" href="#">Read their stories</bk-link>
     <bk-stack>
-      ${reasons.map((f) => html`<bk-feature icon=${f.icon} heading=${f.name}>${f.text}</bk-feature>`)}
+      ${reasons.map((f) => html`<bk-feature heading=${f.name}>
+        <bk-icon-tile slot="media" icon=${f.icon} variant="outline" size="lg"></bk-icon-tile>${f.text}</bk-feature>`)}
     </bk-stack>
   </bk-page-section>
 

@@ -50,7 +50,7 @@ import "./bk-icon-tile.js";
  * @cssprop --bk-feature-heading-font-weight - Weight of the heading (default --bk-weight-heading, else --bk-weight-semibold).
  * @cssprop --bk-feature-body-fg - Colour of the text (default --bk-text-muted).
  * @cssprop --bk-feature-body-font-size - Size of the text (default --bk-type-body).
- * @cssprop --bk-feature-measure - Maximum width of the text (default none: the width of the column).
+ * @cssprop --bk-feature-measure - Maximum width of the text (default --bk-measure-prose: a feature in a wide column keeps a line length for reading).
  *
  * @tag bk-feature
  * @a11y The heading is a `heading` of `level` (default 3), also with rich markup in the `heading` slot. The icon tile is decorative.
@@ -97,7 +97,7 @@ export class BkFeature extends LitElement {
       line-height: var(--bk-line-height-heading); text-wrap: balance;
     }
     .body {
-      max-inline-size: var(--bk-feature-measure, none); text-wrap: pretty;
+      max-inline-size: var(--bk-feature-measure, var(--bk-measure-prose)); text-wrap: pretty;
       color: var(--bk-feature-body-fg, var(--bk-text-muted));
       font-size: var(--bk-feature-body-font-size, var(--bk-type-body)); line-height: var(--bk-line-height-body);
     }
