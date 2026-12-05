@@ -114,8 +114,8 @@ export const BrokenImage: Story = {
 export const ImageHeight: Story = {
   parameters: { width: "lg" },
   render: () => html`<bk-stack>
-    <bk-image-viewer .items=${items.slice(0, 1)}></bk-image-viewer>
-    <bk-image-viewer style="--bk-image-viewer-max-height: 22.5rem" .items=${items.slice(3, 4)}></bk-image-viewer>
+    <bk-image-viewer label="Height of the image" .items=${items.slice(0, 1)}></bk-image-viewer>
+    <bk-image-viewer label="Height with a cap" style="--bk-image-viewer-max-height: 22.5rem" .items=${items.slice(3, 4)}></bk-image-viewer>
   </bk-stack>`,
 };
 
@@ -133,8 +133,8 @@ export const Immersive: Story = {
 export const Loop: Story = {
   parameters: { width: "lg" },
   render: () => html`<bk-stack>
-    <bk-image-viewer .items=${items.slice(0, 3)}></bk-image-viewer>
-    <bk-image-viewer loop .items=${items.slice(0, 3)}></bk-image-viewer>
+    <bk-image-viewer label="Stops at the ends" .items=${items.slice(0, 3)}></bk-image-viewer>
+    <bk-image-viewer label="Loops" loop .items=${items.slice(0, 3)}></bk-image-viewer>
   </bk-stack>`,
 };
 
@@ -169,10 +169,10 @@ function mirror(e: Event) {
 export const Mirrored: Story = {
   parameters: { width: "2xl" },
   render: () => html`<bk-grid cols="2" min="16rem">
-    <bk-image-viewer .items=${low} @viewchange=${mirror} @load=${showSize} @change=${(e: CustomEvent) => (((e.currentTarget as HTMLElement).nextElementSibling as BkImageViewer).index = e.detail.index)}>
+    <bk-image-viewer label="Small version" .items=${low} @viewchange=${mirror} @load=${showSize} @change=${(e: CustomEvent) => (((e.currentTarget as HTMLElement).nextElementSibling as BkImageViewer).index = e.detail.index)}>
       <bk-chip slot="actions" size="sm"></bk-chip>
     </bk-image-viewer>
-    <bk-image-viewer .items=${high} @viewchange=${mirror} @load=${showSize} @change=${(e: CustomEvent) => (((e.currentTarget as HTMLElement).previousElementSibling as BkImageViewer).index = e.detail.index)}>
+    <bk-image-viewer label="Large version" .items=${high} @viewchange=${mirror} @load=${showSize} @change=${(e: CustomEvent) => (((e.currentTarget as HTMLElement).previousElementSibling as BkImageViewer).index = e.detail.index)}>
       <bk-chip slot="actions" size="sm"></bk-chip>
     </bk-image-viewer>
   </bk-grid>`,

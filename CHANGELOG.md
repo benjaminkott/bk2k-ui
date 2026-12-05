@@ -37,6 +37,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
   cancel. An app that relied on the cancel at a click outside listens for `save` there too.
 - **`bk-image-crop variant="free"` (and `bk-image-editor`) move the frame only on a drag.** A plain click on the image
   no longer moves the centre of the frame to that point, so a stray click keeps the crop.
+- **`bk-image-viewer` and `bk-lightbox` stop at the first and the last image.** Add `loop` to keep the wrap-around
+  (`openLightbox(items, { loop })`).
+- **An inline `bk-image-viewer` zooms with the plain wheel only after a zoom.** While the image fits, the wheel scrolls
+  the page; Ctrl or ⌘ with the wheel and a pinch still zoom. Add `immersive` for a viewer that is the whole screen. In
+  `bk-lightbox` (immersive) a mouse click steps the zoom (2×, 4×, fit); before, a double click switched to 2.5×.
 - **The JSX types have no `prefix` prop.** `prefix` is a read-only member of every element, and React 19 throws an
   error when it sets it. Replace `prefix="€"` in JSX with `prefixText="€"`. HTML and Lit templates keep the attribute.
 - **A `disabled` `bk-drop-target` refuses an accepted drag.** The browser does not open a dropped file in the tab. An
@@ -85,6 +90,10 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - `bk-stat` has `label` and `value` slots, for example for a footnote marker after the value.
 - `bk-picture` fires `load` with `{ src, naturalWidth, naturalHeight }` and `error` with `{ src }`. Below
   `--bk-picture-error-min-width` the error state shows an icon-only retry button instead of no retry.
+- `bk-image-viewer`: `immersive` (the plain wheel zooms, a click steps the zoom, the keys work in the whole dialog),
+  `view` and `viewchange` (`{ zoom, x, y }` in fractions of the image, so two viewers mirror each other), `load` with
+  `naturalWidth` and `naturalHeight`, and a height from the shape of the image (`--bk-image-viewer-max-height`).
+- `bk-image-compare`: parts `before` and `after`, and `viewchange` for a zoom or pan of the user.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.
