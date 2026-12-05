@@ -894,8 +894,9 @@ describe("bk-table cards", () => {
     expect(t.querySelector("table")!.getAttribute("role")).toBe("table");
     expect(row.getAttribute("role")).toBe("row");
     expect(row.cells[1].getAttribute("role")).toBe("cell");
-    // the sort button stays visible as a control above the cards
-    expect(t.querySelector<HTMLElement>("thead th button")!.getBoundingClientRect().width).toBeGreaterThan(1);
+    // above the cards one select sorts; the sort button of the head does not show
+    expect(t.querySelector<HTMLElement>("thead th button")!.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    expect(t.shadowRoot!.querySelector("[part='card-sort'] bk-select")).not.toBeNull();
     t.parentElement!.style.width = "1200px";
     await frame();
     await t.updateComplete;
@@ -936,19 +937,40 @@ describe("bk-table hidden card columns", () => {
   });
 });
 
-describe("bk-table sort buttons above the cards", () => {
-  it("the icon follows the label in every column, also in a number column", async () => {
-    const t = await mount(`<div style="width: 300px"><bk-table responsive="cards" sortable sort-key="name"><table><thead><tr><th scope="col" data-sort="name">Name</th><th scope="col" data-sort="score" data-type="number">Score</th></tr></thead>
-      <tbody><tr><th scope="row">Backoffice</th><td data-type="number">7</td></tr></tbody></table></bk-table></div>`);
+describe("bk-table sort above the cards", () => {
+  it("one select and a direction button sort the cards; the sort buttons of the head do not show", async () => {
+    const t = await mount(`<div style="width: 300px"><bk-table responsive="cards" sortable sort-key="name"><table><thead><tr><th scope="col" data-sort="name">Name</th><th scope="col" data-sort="score" data-type="number">Score</th><th scope="col" data-sort="id" data-card="hidden">Id</th></tr></thead>
+      <tbody><tr><th scope="row">Backoffice</th><td data-type="number">7</td><td>1</td></tr></tbody></table></bk-table></div>`);
     await frame();
     await t.updateComplete;
+    await customElements.whenDefined("bk-select");
+    await frame();
     expect(t.matches(":state(cards)")).toBe(true);
-    for (const button of t.querySelectorAll<HTMLElement>("thead .bk-table-sort")) {
-      const icon = button.querySelector(".bk-table-sort-icon")!.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(button.firstChild!);
-      expect(icon.left, button.textContent!).toBeGreaterThanOrEqual(range.getBoundingClientRect().right - 0.5);
+    for (const b of t.querySelectorAll<HTMLElement>("thead .bk-table-sort")) {
+      expect(b.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+      expect(b.tabIndex).toBe(-1);
     }
+    const select = t.shadowRoot!.querySelector<HTMLElement & { value: string }>("[part='card-sort'] bk-select")!;
+    expect(select.value).toBe("name");
+    expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Name", "Score", "Id"]);
+    const sorts: string[] = [];
+    let changes = 0;
+    t.addEventListener("sort", (e) => sorts.push(`${(e as CustomEvent).detail.key}:${(e as CustomEvent).detail.dir}`));
+    t.addEventListener("change", () => changes++);
+    select.value = "score";
+    select.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    await t.updateComplete;
+    expect(t.sortKey).toBe("score");
+    const dir = t.shadowRoot!.querySelector<HTMLElement>("[part='card-sort'] bk-button")!;
+    dir.click();
+    await t.updateComplete;
+    expect(sorts).toEqual(["score:asc", "score:desc"]);
+    expect(changes).toBe(0);
+    t.parentElement!.style.width = "1200px";
+    await frame();
+    await t.updateComplete;
+    expect(t.shadowRoot!.querySelector("[part='card-sort']")).toBeNull();
+    expect(t.querySelector("thead .bk-table-sort")!.hasAttribute("tabindex")).toBe(false);
   });
 });
 

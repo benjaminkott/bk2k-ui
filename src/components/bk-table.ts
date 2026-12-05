@@ -365,7 +365,10 @@ const tableStyles = css`
       padding-block-end: var(--bk-table-card-gap, var(--bk-space-2));
     }
     bk-table:state(cards) > table > thead > tr > th { display: block; position: static; padding: 0; border: 0; background: none; inline-size: auto; }
-    bk-table:state(cards) > table > thead > tr > th:not(:has(> button, > bk-checkbox)) { ${srOnlyRules} }
+    bk-table:state(cards) > table > thead > tr > th:not(:has(> .bk-table-tool, > bk-checkbox)) { ${srOnlyRules} }
+    /* The select above the table sorts the cards: the sort buttons of the header cells do not show. */
+    bk-table:state(cards) > table > thead > tr > th > .bk-table-sort { ${srOnlyRules} }
+    bk-table:state(cards) > table > thead > tr:not(:has(> th > :is(.bk-table-tool, bk-checkbox))) { padding-block-end: 0; }
     bk-table:state(cards) > table > thead > tr > th > .bk-table-resize { display: none; }
     /*
      * The card is the surface of the row: a selected row and the row under the pointer tint the whole card, not the
@@ -384,8 +387,6 @@ const tableStyles = css`
           linear-gradient(var(--bk-table-selected, var(--bk-selected)), var(--bk-table-selected, var(--bk-selected)));
       }
     }
-    /* Above the cards the sort buttons form one row: the icon follows the label also in a number column. */
-    bk-table:state(cards) > table > thead > tr > th[data-type="number"] > .bk-table-sort { flex-direction: row; }
     bk-table:state(cards) > table > :is(tbody, tfoot) > tr {
       margin-block-end: var(--bk-table-card-gap, var(--bk-space-2)); padding: var(--bk-table-card-padding, var(--bk-space-3));
       border: var(--bk-border-width) solid var(--bk-table-card-border, var(--bk-layer-raised-border));
@@ -635,7 +636,9 @@ const tableStyles = css`
  * the start edge and uses the full width of the card. A
  * number (`data-type="number"` on the header cell or the cell) and a yes/no mark always stay at the end beside their label.
  * `th[data-card="block"]` puts the value of a column under its label in every card. The header row stays as a row of its
- * controls (sort buttons, select-all, filters). The table keeps its roles (set explicitly while it shows cards).
+ * controls (select-all, filters). In a `sortable` table, one select ("Sort by") above the table sorts the cards, and a
+ * button next to it changes the direction. The select contains every sortable column, also a hidden one. The sort
+ * buttons of the header cells do not show. The table keeps its roles (set explicitly while it shows cards).
  * The element has the custom state `cards` while it shows cards (`bk-table:state(cards)`). It sets the labels, the
  * marks and the roles on the cells only while it shows cards, so a wide table keeps the markup of the server.
  *
@@ -668,6 +671,7 @@ const tableStyles = css`
  * @csspart scroller - The scroll container around the table.
  * @csspart state - The box of the empty and the error slot.
  * @csspart filter-bar - The `bk-filter-bar` with the active filters.
+ * @csspart card-sort - In card mode: the box of the "Sort by" select and the direction button above the table.
  * @csspart filter-popover - The `bk-popover` of a filter.
  * @csspart column-menu - The menu of a column (column menu button, or a click on a resize handle).
  * @csspart busy - The veil over the rows while `busy` reloads them.
@@ -988,6 +992,9 @@ export class BkTable extends LitElement {
     .scroller { overflow: auto; flex: 1 1 auto; min-block-size: 0; max-block-size: inherit; overscroll-behavior-inline: contain; }
     .scroller:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset-inset); }
     .filter-bar { margin-block-end: var(--bk-table-filter-bar-gap, var(--bk-space-2)); }
+    /* Card mode: the sort of the cards is one select and a button for the direction, above the table. */
+    .card-sort { display: flex; align-items: end; gap: var(--bk-table-card-gap, var(--bk-space-2)); margin-block-end: var(--bk-table-card-gap, var(--bk-space-2)); }
+    .card-sort bk-select { flex: 1 1 auto; min-inline-size: 0; --bk-field-label-width: max-content; }
     .state { padding: var(--bk-table-state-padding, var(--bk-space-4)); }
     .sentinel { block-size: var(--bk-border-width); }
     .probe { position: absolute; visibility: hidden; pointer-events: none; inline-size: 0; block-size: 0; margin-inline-start: var(--bk-table-cards-below, calc(var(--bk-width-panel) * 1.5)); }
@@ -1235,6 +1242,9 @@ export class BkTable extends LitElement {
         icon.className = "bk-table-sort-icon";
         button.append(icon);
       }
+      // Card mode: the select above the table sorts; the button keeps the name of the column but leaves the tab order.
+      if (this.cards) { if (button.getAttribute("tabindex") !== "-1") button.setAttribute("tabindex", "-1"); }
+      else if (button.getAttribute("tabindex") === "-1") button.removeAttribute("tabindex");
       const sorted = th.dataset.sort === this.sortKey;
       const name = sorted ? (this.sortDir === "desc" ? "arrow-down" : "arrow-up") : "unfold-more";
       if (icon.getAttribute("name") !== name) icon.setAttribute("name", name);
@@ -1244,6 +1254,20 @@ export class BkTable extends LitElement {
       else if (th.getAttribute("aria-sort") !== sort) th.setAttribute("aria-sort", sort);
     }
   }
+
+  /** Card mode: the select chose a column. The column sorts in its first direction. */
+  private onCardSort = (e: Event) => {
+    e.stopPropagation();
+    const key = (e.target as HTMLElement & { value: string }).value;
+    const th = this.headRow && this.appCells(this.headRow).find((c) => c.dataset.sort === key);
+    if (th && key !== this.sortKey) this.requestSort(th);
+  };
+
+  /** Card mode: the button changes the direction of the sorted column. */
+  private onCardSortDir = () => {
+    const th = this.headRow && this.appCells(this.headRow).find((c) => c.dataset.sort === this.sortKey);
+    if (th) this.requestSort(th, this.sortDir === "desc" ? "asc" : "desc");
+  };
 
   /** Asks for a sort of the column of `th`: the given direction, else the next one. */
   private requestSort(th: HTMLTableCellElement, want?: TableSortDir) {
@@ -2870,6 +2894,9 @@ export class BkTable extends LitElement {
       if (cards) this.internals.states.add("cards");
       else this.internals.states.delete("cards");
       this.syncAll();
+      this.requestUpdate();
+      // The select of the card sort loads only when a sortable table shows cards.
+      if (cards && this.sortable) void import("./bk-select.js");
     }
     const head = this.headRow;
     if (head && head.querySelector("[data-pin]")) this.syncPins(head);
@@ -2887,7 +2914,19 @@ export class BkTable extends LitElement {
     const empty = this.empty && !this.busy && !error && this.slots.has("empty");
     const filterHead = this.filterKey ? this.headRow && this.appCells(this.headRow).find((c) => c.dataset.filter === this.filterKey) : null;
     const filterName = this.i18n.t("tableFilterColumn", { column: filterHead ? this.text(filterHead) : "" });
-    return html`${filters.length ? html`<bk-filter-bar class="filter-bar" part="filter-bar" .items=${filters}
+    const sorts = this.sortable && this.cards && this.headRow
+      ? this.appCells(this.headRow).filter((th) => th.dataset.sort).map((th) => ({ key: th.dataset.sort!, text: this.text(th) || th.dataset.sort! }))
+      : [];
+    const desc = this.sortDir === "desc";
+    return html`${sorts.length ? html`<div class="card-sort" part="card-sort">
+      <bk-select size="sm" label-position="start" label=${this.i18n.t("tableSortBy")} placeholder=${this.sortKey ? nothing : this.i18n.t("tableSortBy")}
+        .value=${this.sortKey ?? ""} @input=${(e: Event) => e.stopPropagation()} @change=${this.onCardSort}>
+        ${sorts.map((c) => html`<option value=${c.key}>${c.text}</option>`)}
+      </bk-select>
+      <bk-button size="sm" variant="outline" icon=${desc ? "arrow-down" : "arrow-up"} ?disabled=${!this.sortKey}
+        label=${this.i18n.t(desc ? "tableSortAscending" : "tableSortDescending")} @click=${this.onCardSortDir}></bk-button>
+    </div>` : nothing}
+    ${filters.length ? html`<bk-filter-bar class="filter-bar" part="filter-bar" .items=${filters}
         @remove=${this.onFilterRemove} @clear=${this.onFilterClear}></bk-filter-bar>` : nothing}
     <div class="frame">
       <div class="scroller" part="scroller" tabindex=${this.scrolling ? "0" : nothing} ?inert=${this.busyState.inert && !this.empty}

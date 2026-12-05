@@ -68,7 +68,9 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  *   becomes the tooltip. The button needs an icon, and `collapse` has no effect without a container ancestor.
  *
  * The element passes `aria-current` on the host (a page in a pager, the current step) to the inner control and
- * sets the `pressed` look on the button.
+ * sets the `pressed` look on the button. It also passes `aria-expanded` and `aria-controls` on the host (a
+ * disclosure button of the app) to the inner control. `pressed` sets `aria-pressed`. A popover, a menu or a tooltip
+ * that controls the button (setTriggerAria) replaces `aria-expanded` and `aria-controls` while it is attached.
  *
  * `disabled-reason` turns the button off and says why ("A group has at most 4 items"). Unlike
  * `disabled`, the button stays focusable (`aria-disabled`), so keyboard and screen reader users can
@@ -141,7 +143,7 @@ const VISUAL = new Set(["bk-icon", "svg", "img", "bk-avatar"]);
  *
  * @keyboard Enter, Space - Activate the button (a link button: Enter follows the link).
  * @keyboard Tab - Move focus to the button, also when it is disabled with a `disabled-reason`.
- * @a11y A native `<button>` (or `<a>` with `href`) inside. An icon-only button uses `label` as its accessible name. A disabled button with `disabled-reason` stays focusable (`aria-disabled`) and has the reason as its description. `aria-*` on the host goes to the inner control.
+ * @a11y A native `<button>` (or `<a>` with `href`) inside. An icon-only button uses `label` as its accessible name. A disabled button with `disabled-reason` stays focusable (`aria-disabled`) and has the reason as its description. The inner control gets `aria-current`, `aria-expanded` and `aria-controls` of the host, and `aria-pressed` from `pressed`.
  * @fires {CustomEvent<NavigateDetail>} navigate - The user makes a plain click on the link (primary button, no modifier key, no other `target`, no `download`). `detail.href` is the resolved address. Bubbles, composed, cancelable: `preventDefault()` stops the browser, and the router of the app handles the navigation.
  * @tag bk-button
  */
@@ -177,6 +179,8 @@ export class BkButton extends LitElement implements AriaForwarding {
     floating: { type: Boolean, reflect: true },
     collapse: { reflect: true },
     current: { attribute: "aria-current" },
+    hostExpanded: { attribute: "aria-expanded" },
+    hostControls: { attribute: "aria-controls" },
     count: { type: Number },
     dot: { type: Boolean, reflect: true },
   };
@@ -244,6 +248,10 @@ export class BkButton extends LitElement implements AriaForwarding {
    * pager or the current step; a toggle uses `pressed`.
    */
   declare current: string | undefined;
+  /** `aria-expanded` on the host (a disclosure button of the app). A popup that controls the button (setTriggerAria) wins. */
+  declare hostExpanded: string | undefined;
+  /** `aria-controls` on the host: the ids of elements in the same document or shadow root as the button. */
+  declare hostControls: string | undefined;
   /** Count badge on an icon-only button (unread items); `99+` above 99, none for 0 or unset. */
   declare count: number | undefined;
   /** A dot on an icon-only button: something new, without a number. */
@@ -330,6 +338,14 @@ export class BkButton extends LitElement implements AriaForwarding {
   /** Trigger ARIA set by popovers, menus and tooltips; rendered onto the inner control. */
   private forwarded: { haspopup: string | null; expanded: boolean | null; controls: Element | readonly Element[] | null; description: string | null; hideTitle: boolean } =
     { haspopup: null, expanded: null, controls: null, description: null, hideTitle: false };
+
+  /** The elements of the ids in `aria-controls` on the host, in the root of the button (the inner control cannot refer to them by id). */
+  private hostControlled(): Element[] | null {
+    if (!this.hostControls || !this.isConnected) return null;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const found = this.hostControls.split(/\s+/).map((id) => root.getElementById?.(id)).filter((el): el is HTMLElement => !!el);
+    return found.length ? found : null;
+  }
 
   /** Used by `<bk-popover>`, `<bk-menu>` and `<bk-tooltip>` (see setTriggerAria). */
   forwardAria(aria: TriggerAria) {
@@ -644,10 +660,10 @@ export class BkButton extends LitElement implements AriaForwarding {
     const labelTip = !reason && !f.hideTitle && !this.hideTooltip && !this.inOverlay && this.iconOnly && name ? name : undefined;
     const title = f.hideTitle || this.hideTooltip || reason || labelTip ? undefined : name;
     const popup = ifDefined(f.haspopup ?? undefined);
-    const expanded = ifDefined(f.expanded === null ? undefined : String(f.expanded));
+    const expanded = ifDefined(f.expanded === null ? (this.hostExpanded ?? undefined) : String(f.expanded));
     const description = ifDefined(reason ? undefined : [f.description, this.badgeDescription].filter(Boolean).join(". ") || undefined);
     const current = ifDefined(this.current ?? undefined);
-    const controls = controlsList(f.controls);
+    const controls = controlsList(f.controls ?? this.hostControlled());
 
     if (this.href) {
       return this.withReason(reason, name, labelTip, html`<a part="control" class=${cls}

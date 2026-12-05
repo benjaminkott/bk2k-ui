@@ -64,3 +64,23 @@ describe("cloak (for an app's own components)", () => {
     expect([...cloakTags].sort()).toEqual(modules.sort());
   });
 });
+
+describe("cloak: an undefined table", () => {
+  it("is never wider than its container before its module runs", async () => {
+    const style = document.createElement("style");
+    style.textContent = (await import("./internal/cloak.js")).cloakCss;
+    document.head.append(style);
+    const box = document.createElement("div");
+    box.setAttribute("data-bk-cloak", "off");
+    box.style.width = "300px";
+    // An unknown tag of the same rule: this test file never defines bk-table.
+    box.innerHTML = `<bk-table><table><tr><td style="white-space: nowrap">${"wide ".repeat(60)}</td></tr></table></bk-table>`;
+    document.body.append(box);
+    const table = box.querySelector("bk-table")!;
+    expect(customElements.get("bk-table")).toBeUndefined();
+    expect(table.getBoundingClientRect().width).toBeLessThanOrEqual(300);
+    expect(table.scrollWidth).toBeGreaterThan(300);
+    box.remove();
+    style.remove();
+  });
+});

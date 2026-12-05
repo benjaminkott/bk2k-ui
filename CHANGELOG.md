@@ -4,12 +4,27 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.6.8
 
+### Changes that need a line in the app
+
+- **`bk-table` in card mode sorts with one select.** Above the cards, a "Sort by" select and a direction button replace
+  the row of sort buttons. The select contains every sortable column, also a hidden one. The element fires `sort` as
+  before. An app test that clicks a sort button of the header in card mode uses the select instead
+  (`chooseOption()` of `@bk2k/ui/testing.js`, in the part `card-sort`).
+
+### New
+
+- Before its module runs, a `bk-table` is never wider than its container (a rule in `tokens.css`). The table of the
+  server scrolls in its own box and does not make the page scroll sideways on a phone.
+- `bk-button` passes `aria-expanded` and `aria-controls` of the host to its inner control (a disclosure button of the
+  app). A popover, a menu or a tooltip that controls the button replaces them while it is attached.
+
 ### Fixes
+
+- `bk-select fit` in a table cell is as wide as its longest option. Before, the chevron covered the text, because the
+  box took the min-content width of the cell.
 
 - `bk-model-viewer` with `--bk-model-viewer-height` fills its column. Before, the view took its width from the height and
   the ratio: it was wider than its column and covered the details, or narrower after a resize.
-- `bk-table` in card mode: in the row of sort buttons above the cards, the icon follows the label in every column. Before,
-  a number column showed the icon before the label.
 - `bk-table` in card mode: a selected row and the row under the pointer (`hover-rows`) tint the whole card. Before, only
   the cells had the tint, and the padding of the card stayed white.
 - `bk-table` with `th[data-card="meta"]`: the title of a card keeps the width of its longest word. A meta value that does

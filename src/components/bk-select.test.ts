@@ -38,6 +38,8 @@ describe("bk-select (shared listbox rows)", () => {
     const text = el.shadowRoot!.querySelector(".shown")!.getBoundingClientRect();
     expect(text.width).toBeGreaterThanOrEqual(long.getBoundingClientRect().width - 1);
     expect(long.getAttribute("aria-hidden")).toBe("true");
+    // the chevron never covers the text (an auto table cell sizes fit-content to the min-content width)
+    expect(text.right).toBeLessThanOrEqual($(el, ".chevron").getBoundingClientRect().left + 0.5);
     el.value = "v";
     await el.updateComplete;
     const shown = el.shadowRoot!.querySelector<HTMLElement>(".shown .value-text")!;

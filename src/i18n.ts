@@ -533,6 +533,7 @@ const en = {
   tableColumnMenu: "Options for {column}",
   tableSortAscending: "Sort ascending",
   tableSortDescending: "Sort descending",
+  tableSortBy: "Sort by",
   tablePinStart: "Pin to start",
   tablePinEnd: "Pin to end",
   tableUnpin: "Unpin",

@@ -450,3 +450,23 @@ describe("bk-button type=file", () => {
     expect(opened).toBe(0);
   });
 });
+
+describe("bk-button: aria-expanded and aria-controls on the host", () => {
+  it("passes them to the inner control; a popup that controls the button wins", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<bk-button aria-expanded="false" aria-controls="panel-1">Details</bk-button><div id="panel-1" hidden>Text</div>`;
+    document.body.append(host);
+    const el = host.querySelector<BkButton>("bk-button")!;
+    await el.updateComplete;
+    const control = el.shadowRoot!.querySelector<HTMLButtonElement>("button")!;
+    expect(control.getAttribute("aria-expanded")).toBe("false");
+    expect(control.ariaControlsElements).toEqual([host.querySelector("#panel-1")]);
+    el.setAttribute("aria-expanded", "true");
+    await el.updateComplete;
+    expect(control.getAttribute("aria-expanded")).toBe("true");
+    el.forwardAria({ expanded: false });
+    await el.updateComplete;
+    expect(control.getAttribute("aria-expanded")).toBe("false");
+    host.remove();
+  });
+});

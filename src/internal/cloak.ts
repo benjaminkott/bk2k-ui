@@ -11,6 +11,9 @@
  *   for all elements in it. An app that renders its own markup on a server (React, any framework
  *   without Declarative Shadow DOM) sets it, so the page shows that markup at once.
  *
+ * Before its module runs, a `bk-table` is a block that is never wider than its container: the table of the server
+ * scrolls in it and does not widen the page.
+ *
  * The token stays undeclared: the rule reads it with a fallback, so a value on any ancestor applies.
  * `scripts/tokens-css.mjs` writes the rule into `dist/tokens.css`; `cloak` in `base.ts` brings it into
  * the shadow root of an app's own component.
@@ -60,4 +63,7 @@ export const cloakCss = `@layer bk.tokens {
     animation: bk-cloak-timeout 0s var(--bk-cloak-timeout, 3s) forwards;
   }
   @keyframes bk-cloak-timeout { to { visibility: visible; } }
+  /* A table of the server is never wider than its container before its module runs: also a hidden table takes
+     space, and a wide one makes the whole page scroll sideways on a phone. It scrolls in its own box. */
+  bk-table:not(:defined) { display: block; max-inline-size: 100%; overflow-x: auto; }
 }`;

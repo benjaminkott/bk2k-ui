@@ -468,6 +468,7 @@ export const de: Messages = {
   tableColumnMenu: "Optionen für {column}",
   tableSortAscending: "Aufsteigend sortieren",
   tableSortDescending: "Absteigend sortieren",
+  tableSortBy: "Sortieren nach",
   tablePinStart: "Am Anfang fixieren",
   tablePinEnd: "Am Ende fixieren",
   tableUnpin: "Nicht mehr fixieren",

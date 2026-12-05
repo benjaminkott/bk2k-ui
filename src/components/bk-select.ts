@@ -248,7 +248,8 @@ export class BkSelect extends ChoiceField {
   static styles = [...choiceFieldStyles("select"), css`
     .box { position: relative; cursor: pointer; user-select: none; }
     /* fit: the box takes the width of the longest option; the hidden labels share one grid cell with the shown one. */
-    :host([fit]) { inline-size: var(--bk-field-width, fit-content); }
+    /* max-content, not fit-content: in an auto table cell fit-content is the min-content width, and the chevron covers the text. */
+    :host([fit]) { inline-size: var(--bk-field-width, max-content); max-inline-size: 100%; }
     :host([fit]) .value { flex: none; min-width: max-content; }
     .fit { display: grid; }
     .fit > * { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--bk-space-inline); white-space: nowrap; }
