@@ -1,0 +1,37 @@
+/*
+ * The look of the Example Cloud site: its one bridge file of bk tokens (see "Look of an app" in AGENTS.md).
+ * A strong violet accent on cool, nearly neutral greys, a deep dark theme, medium corners and bold headings.
+ * The navigation stands in the middle of the header. The bands have the air of a marketing page.
+ * An app sets the same properties on :root. The example sets them on its root (.launch, a scope).
+ */
+.launch {
+  --bk-accent: oklch(0.56 0.22 292);
+  --bk-neutral: oklch(0.55 0.02 280);
+  --bk-bg-light: 0.99;
+  --bk-bg-dark: 0.13;
+  --bk-radius-scale: 1.1;
+  --bk-radius-chip: var(--bk-radius-full);
+  --bk-shadow-strength: 0.8;
+  --bk-line-strength: 0.9;
+  --bk-weight-heading: var(--bk-weight-bold);
+  --bk-section-scale: 1.75;
+  --bk-padding-container: var(--bk-space-6);
+  --bk-app-header-width: var(--bk-width-page);
+  --bk-app-nav-align: center;
+}
+
+/*
+ * The reading ramp on the bands of the page, as in the recipe "Marketing page" of BUILDING.md.
+ * Each band is a scope (data-bk-scope), so the whole ramp of the band follows.
+ */
+.launch .reading[data-bk-scope] { --bk-text-scale: 1.143; --bk-type-fluid: 1; --bk-card-footer-justify: flex-start;
+  --bk-page-hero-padding-block: var(--bk-space-section); --bk-page-hero-gap: var(--bk-space-8);
+  --bk-page-section-titles-gap: var(--bk-space-4); --bk-page-section-gap: var(--bk-space-12);
+  --bk-grid-gap: var(--bk-space-10); --bk-grid-ratio-gap: var(--bk-space-16); }
+
+/* The preview of the product keeps the ramp of the app inside the hero: it shows an app, not a page. */
+.launch .preview[data-bk-scope] { --bk-text-scale: 1; --bk-type-fluid: 0; }
+
+/* The logo wall: the names of the customers stand back behind the content of the page, at the size of the lead text, with room between the marks. */
+.launch .logo-wall { --bk-brand-fg: var(--bk-text-muted); --bk-brand-font-size: var(--bk-type-lead);
+  --bk-cluster-gap: var(--bk-space-6) var(--bk-space-12); }

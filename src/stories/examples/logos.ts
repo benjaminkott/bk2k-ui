@@ -48,3 +48,10 @@ export const payrollLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0
   <rect x="6.5" y="11" width="11" height="2.5" rx="1.25" fill="#fff" opacity=".7" />
   <rect x="6.5" y="15.5" width="11" height="2.5" rx="1.25" fill="#fff" />
 </svg>`;
+
+/** Example Cloud: a cloud of three round lobes in the accent violet on a dark tile, with a white spark. */
+export const cloudLogo = (slot = "start") => html`<svg slot=${slot} viewBox="0 0 24 24" aria-hidden="true">
+  <rect width="24" height="24" rx="7" fill="#1e1b2e" />
+  <path fill="#8b5cf6" d="M7.5 17.5a3.5 3.5 0 0 1-.4-7A5 5 0 0 1 16.8 9a4.25 4.25 0 0 1-.3 8.5z" />
+  <path fill="#fff" d="M12.75 9.5 10 13.5h2l-.75 3 2.75-4h-2z" />
+</svg>`;
