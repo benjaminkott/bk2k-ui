@@ -76,6 +76,11 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 - Icon `save-as` in the core set.
 - `bk-image-compare` has `before` and `after` slots: the slider compares any content, for example two cards of figures
   ("then" and "today"). Both sides share one box at the size of the larger side, and each side is a group with its label.
+- `bk-footnote`, `bk-footnotes` and `bk-footnotes-item`: footnotes and source references. A marker
+  (`<bk-footnote note="cpi">`) numbers itself in the order on the screen and links to its note. The note has the source
+  text, an optional link and date ("As of Nov 2026"), and a back link to each marker. It works in text, in `bk-stat`,
+  `bk-facts` and `bk-table` cells. Each list numbers on its own.
+- `bk-stat` has `label` and `value` slots, for example for a footnote marker after the value.
 - `bk-input-text shortcut`: the id of a shortcut in the registry (or keys such as `Mod+K`). The field sets
   `aria-keyshortcuts` on its native control, so a screen reader says which keys lead to the field. The field follows a
   change of the registry. Bind the keys with `onShortcut`, and show them with `<bk-kbd slot="end" shortcut="…">`.

@@ -161,8 +161,12 @@ export class BkFootnotesItem extends LitElement implements FootnoteNote {
     a:focus-visible { outline: var(--bk-focus-ring); outline-offset: var(--bk-focus-offset); }
     /* The hit area is at least --bk-target-min; the visible arrow and letters stay small. */
     .back::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--bk-target-min)) / 2)); }
-    .backs { display: inline-flex; align-items: baseline; gap: var(--bk-space-1); margin-inline-start: var(--bk-space-1-5); white-space: nowrap; }
-    .back { display: inline-flex; align-self: center; padding-inline: var(--bk-space-0); text-decoration: none; font-weight: var(--bk-weight-medium); }
+    .backs { display: inline-flex; align-items: baseline; margin-inline-start: var(--bk-space-1-5); white-space: nowrap; }
+    /* Each back link is as wide as the smallest target, so the letters a, b, … are targets that do not overlap. */
+    .back {
+      display: inline-flex; justify-content: center; align-self: center; min-inline-size: var(--bk-target-min);
+      text-decoration: none; font-weight: var(--bk-weight-medium);
+    }
     @media (hover: hover) { .back:hover { text-decoration: underline; } }
     bk-icon { --bk-icon-size: 1em; color: var(--bk-footnotes-item-number-fg, var(--bk-text-muted)); align-self: center; }
     .back bk-icon { color: inherit; }
