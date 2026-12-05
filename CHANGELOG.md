@@ -14,9 +14,13 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
   columns where a column would be narrower. Give a grid of small items a smaller `min` (`cols="4" min="10rem"`).
 - **Links in `bk-breadcrumbs` and the row links of `bk-table` go through the link resolver.** Write the raw path
   (`href="/models"`), not `resolveHref("/models")`: the element resolves it, and a resolved path gets the prefix twice.
-- **Custom states instead of host attributes:** `bk-shell-app` shows `:state(sections)` (no `sections` attribute), and
-  `bk-table` in card mode shows `:state(cards)` (no `data-bk-cards`). CSS of an app that selected the attributes selects
-  the states.
+- **Custom states instead of host attributes:** `bk-shell-app` shows `:state(sections)`, `:state(narrow)`,
+  `:state(aside-overlay)`, `:state(workspace)` and `:state(nav-center)`; `bk-nav` shows `:state(drawer)` and
+  `:state(collapsed)`; `bk-brand` shows `:state(collapsed)`; `bk-table` in card mode shows `:state(cards)`. The elements
+  no longer write these attributes. CSS of an app that selected them (`bk-shell-app[narrow]`) selects the states.
+- **The `--bk-app-*` tokens and `--bk-height-header` are optional:** a value in `:root` of the bridge file now reaches the
+  shell also through a `data-theme` or `data-bk-scope` element. CSS of an app that reads `var(--bk-app-bg)` without a
+  fallback gets nothing: give it a fallback.
 - **Joined sections with a head keep their space:** a `bk-page-section` with a head after a section on the same
   background has its full space above the head.
 - **`--bk-page-section-measure`** is an optional length for the whole head (default none). The heading keeps
@@ -35,6 +39,11 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 - **New `bk-logo-wall`**: a row of muted logos that wraps and centres.
 - **Centred bands:** the media of a centred `bk-page-hero` takes the content width (`--bk-page-hero-media-max-width`),
   and a `bk-stat` or a `bk-testimonial` in a centred section centres as a whole. A card keeps its own alignment.
+- **Header search:** a `[data-header-search]` element can stand in `header-end` too, and still collapses on a narrow
+  screen. `bk-combobox type="search"` has the look of a search field. The shell registers Mod+K for the header search
+  (`search-shortcut`, `none` turns it off); `<bk-kbd shortcut="header-search">` shows the keys. A `bk-kbd` with a
+  shortcut that is not registered shows nothing.
+- **`--bk-height-header-nav`**: the height of the nav row with `nav-placement="below"`.
 - **Fields:** a `hint` slot for a hint with markup (part of the description of the control, like the attribute);
   `label-position="start"` on the text fields and `bk-select` (`--bk-field-label-width`, `--bk-field-label-gap`);
   `data-value` on each option row; `chooseOption()` of `@bk2k/ui/testing.js` also finds an option by its value.
@@ -63,6 +72,7 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 
 ### Fixes
 
+- The header items with a lower priority give way before the brand name gets an ellipsis.
 - A `bk-grid` in a centred `bk-stack` keeps the whole width (it shrank to one column).
 - `bk-checkbox` and `bk-switch`: the native input sits on the indicator, so a press on the label never scrolls the page
   and always toggles (`label-position="start"`, `variant="card"`). The `label` attribute shows also with whitespace in
