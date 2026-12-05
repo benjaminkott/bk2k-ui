@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
 import "./bk-image-compare.js";
+import type { ImageCompareLoadDetail } from "./bk-image-compare.js";
+import "./bk-chip.js";
+import "./bk-cluster.js";
 import "./bk-stack.js";
 import "./bk-card.js";
 import "./bk-stat.js";
@@ -87,6 +90,32 @@ export const Content: Story = {
       </bk-grid>
     </bk-card>
   </bk-image-compare>`,
+};
+
+/**
+ * `--bk-image-compare-max-height` caps the height. Without `shaped` the box keeps the full width. With `shaped` it takes
+ * the shape of the pictures: the width follows the ratio, also side by side.
+ */
+export const Shaped: Story = {
+  render: () => html`<bk-stack>
+    <bk-image-compare style="--bk-image-compare-max-height: 15rem" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+    <bk-image-compare shaped style="--bk-image-compare-max-height: 15rem" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+    <bk-image-compare shaped variant="side" style="--bk-image-compare-max-height: 15rem" before-src=${before} after-src=${after} before-label="Original" after-label="Edited"></bk-image-compare>
+  </bk-stack>`,
+};
+
+/** Shows the natural size of a picture in the chip of its side. */
+function showSize(e: CustomEvent<ImageCompareLoadDetail>) {
+  const chip = (e.currentTarget as HTMLElement).parentElement!.querySelector(`bk-chip[data-side="${e.detail.side}"]`);
+  if (chip) chip.textContent = `${e.detail.side}: ${e.detail.naturalWidth} × ${e.detail.naturalHeight}`;
+}
+
+/** `load` fires for each picture, with its side and its natural size. The app shows the sizes in two chips. */
+export const NaturalSize: Story = {
+  render: () => html`<bk-stack>
+    <bk-image-compare before-src=${before} after-src=${after} before-label="Original" after-label="Edited" @load=${showSize}></bk-image-compare>
+    <bk-cluster><bk-chip size="sm" data-side="before"></bk-chip><bk-chip size="sm" data-side="after"></bk-chip></bk-cluster>
+  </bk-stack>`,
 };
 
 /** The divider at rest, under the pointer and with keyboard focus; then at both ends, where the grip reaches past the edge. */

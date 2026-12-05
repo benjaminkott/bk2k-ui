@@ -397,6 +397,122 @@ describe("bk-image-viewer", () => {
     expect(el.getBoundingClientRect().height).toBe(240);
     expect(sr(el).querySelector(".viewer")!.getBoundingClientRect().height).toBe(240);
   });
+
+  it("shaped: the box takes the shape of the image under the cap, never wider than the container or the natural image", async () => {
+    const svg = (w: number, h: number) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="teal"/></svg>`)}`;
+    const box = document.createElement("div");
+    box.style.width = "1200px";
+    document.body.append(box);
+    const el = document.createElement("bk-image-viewer");
+    el.shaped = true;
+    el.style.setProperty("--bk-image-viewer-max-height", "600px");
+    box.append(el);
+    const size = () => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+    // A tall image: the cap gives the height, the ratio the width.
+    el.items = [{ src: svg(400, 1200), alt: "Tall", width: 400, height: 1200 }];
+    await el.updateComplete;
+    expect(el.hasAttribute("shaped")).toBe(true);
+    expect(size()).toEqual([200, 600]);
+    // The image fills the box: no backdrop at the sides. The toolbar lies over its top.
+    const main = sr(el).querySelector(".main")!.getBoundingClientRect();
+    const host = el.getBoundingClientRect();
+    expect([Math.round(main.width), Math.round(main.height), Math.round(main.top - host.top)]).toEqual([200, 600, 0]);
+    const frame = sr(el).querySelector(".frame")!.getBoundingClientRect();
+    expect(Math.round(frame.width)).toBe(200);
+    expect(Math.round(sr(el).querySelector("[part=toolbar]")!.getBoundingClientRect().top - host.top)).toBe(0);
+    // A wide image: the container gives the width.
+    el.items = [{ src: svg(2400, 600), alt: "Wide", width: 2400, height: 600 }];
+    await el.updateComplete;
+    expect(size()).toEqual([1200, 300]);
+    // A small image: never larger than its natural size, also when the viewer reads it from the loaded image.
+    el.items = [{ src: svg(300, 150), alt: "Small" }];
+    await vi.waitFor(() => expect(size()).toEqual([300, 150]));
+    // Without shaped, the viewer keeps the width of the container.
+    el.shaped = false;
+    await el.updateComplete;
+    expect(size()[0]).toBe(1200);
+  });
+
+  it("keeps the last image in view while the next one loads; the spinner shows over it after --bk-loading-delay", async () => {
+    const slow = "/bk-image-viewer-test-slow.png";
+    const el = await mount({ items: [items[0], { src: slow, alt: "Slow", width: 40, height: 30 }, items[2]] });
+    el.style.setProperty("--bk-loading-delay", "80ms");
+    el.style.setProperty("--bk-loading-min", "0ms");
+    await loaded(el);
+    // The slow image never reports a load or an error: it stays in its loading state.
+    const hold = (e: Event) => { if ((e.target as HTMLImageElement).src?.endsWith(slow)) e.stopImmediatePropagation(); };
+    sr(el).addEventListener("load", hold, true);
+    sr(el).addEventListener("error", hold, true);
+    const previous = () => sr(el).querySelector<HTMLImageElement>(".previous");
+    const visible = (img: Element | null) => !!img && getComputedStyle(img).visibility === "visible" && getComputedStyle(img).opacity === "1";
+    key(el, "ArrowRight");
+    await el.updateComplete;
+    expect(previous()?.getAttribute("src")).toBe(items[0].src);
+    expect(previous()!.getAttribute("aria-hidden")).toBe("true");
+    expect(visible(previous())).toBe(true);
+    expect(sr(el).querySelector(".image")!.classList.contains("loaded")).toBe(false);
+    expect(sr(el).querySelector(".spinner")).toBeNull();
+    await new Promise((r) => setTimeout(r, 160));
+    await el.updateComplete;
+    expect(sr(el).querySelector(".spinner")).not.toBeNull();
+    expect(visible(previous())).toBe(true);
+    // The next image before the slow one has loaded: the image in view stays.
+    key(el, "ArrowRight");
+    await el.updateComplete;
+    expect(previous()?.getAttribute("src")).toBe(items[0].src);
+    await loaded(el);
+    expect(sr(el).querySelector(".image")!.getAttribute("src")).toBe(items[2].src);
+    await vi.waitFor(() => expect(getComputedStyle(previous()!).visibility).toBe("hidden"));
+    await vi.waitFor(() => expect(sr(el).querySelector(".spinner")).toBeNull());
+  });
+
+  it("pageable: previous and next show for one item and fire a cancelable page event (buttons and arrow keys)", async () => {
+    const el = await mount({ items: items.slice(0, 1), pageable: true });
+    const pages: string[] = [];
+    document.body.addEventListener("page", (e) => {
+      const ev = e as CustomEvent;
+      expect(ev.cancelable && ev.bubbles && ev.composed).toBe(true);
+      pages.push(ev.detail.direction);
+    });
+    const prev = sr(el).querySelector<HTMLElement>("bk-button.prev")!;
+    const next = sr(el).querySelector<HTMLElement>("bk-button.next")!;
+    expect(prev.hasAttribute("disabled")).toBe(false);
+    expect(next.hasAttribute("disabled")).toBe(false);
+    next.click();
+    prev.click();
+    key(el, "ArrowRight");
+    key(el, "ArrowLeft");
+    expect(pages).toEqual(["next", "previous", "next", "previous"]);
+    expect(el.index).toBe(0);
+    // At the ends of the list of the app, the button is off and the key does nothing.
+    el.first = true;
+    await el.updateComplete;
+    expect(prev.hasAttribute("disabled")).toBe(true);
+    key(el, "ArrowLeft");
+    expect(pages).toHaveLength(4);
+    el.first = false;
+    el.last = true;
+    await el.updateComplete;
+    expect(next.hasAttribute("disabled")).toBe(true);
+    key(el, "ArrowRight");
+    expect(pages).toHaveLength(4);
+    // With several items, the viewer pages its own items and fires page at their ends.
+    const changes: number[] = [];
+    el.addEventListener("change", (e) => changes.push((e as CustomEvent).detail.index));
+    Object.assign(el, { items, last: false });
+    await el.updateComplete;
+    key(el, "ArrowLeft");
+    key(el, "ArrowRight");
+    key(el, "ArrowRight");
+    await el.updateComplete;
+    key(el, "ArrowRight");
+    expect(changes).toEqual([1, 2]);
+    expect(pages).toEqual(["next", "previous", "next", "previous", "previous", "next"]);
+    // Without pageable, one item has no previous and next buttons.
+    Object.assign(el, { items: items.slice(0, 1), pageable: false });
+    await el.updateComplete;
+    expect(sr(el).querySelector(".nav")).toBeNull();
+  });
 });
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

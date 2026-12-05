@@ -7,7 +7,7 @@ import "./bk-chip.js";
 import "./bk-dialog.js";
 import "./bk-grid.js";
 import "./bk-stack.js";
-import type { BkImageViewer, ImageViewerItem } from "./bk-image-viewer.js";
+import type { BkImageViewer, ImageViewerItem, ImageViewerPageDetail } from "./bk-image-viewer.js";
 import type { BkDialog } from "./bk-dialog.js";
 
 type Args = { filmstrip: boolean; loop: boolean; immersive: boolean; index: number; height: number };
@@ -117,6 +117,36 @@ export const ImageHeight: Story = {
     <bk-image-viewer label="Height of the image" .items=${items.slice(0, 1)}></bk-image-viewer>
     <bk-image-viewer label="Height with a cap" style="--bk-image-viewer-max-height: 22.5rem" .items=${items.slice(3, 4)}></bk-image-viewer>
   </bk-stack>`,
+};
+
+/**
+ * `shaped`: the box takes the shape of the image. Under `--bk-image-viewer-max-height` the width follows the ratio, and
+ * the toolbar lies over the image. The box is never wider than its container and never larger than the natural image.
+ */
+export const Shaped: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-stack>
+    <bk-image-viewer label="Portrait" shaped style="--bk-image-viewer-max-height: 22.5rem" .items=${items.slice(3, 4)}></bk-image-viewer>
+    <bk-image-viewer label="Landscape" shaped style="--bk-image-viewer-max-height: 22.5rem" .items=${items.slice(0, 1)}></bk-image-viewer>
+  </bk-stack>`,
+};
+
+/** The app has the list: the viewer shows one picture, and the handler of `page` sets the next one. */
+function pageApp(e: CustomEvent<ImageViewerPageDetail>) {
+  const viewer = e.currentTarget as BkImageViewer;
+  const at = items.indexOf(viewer.items[0]) + (e.detail.direction === "next" ? 1 : -1);
+  Object.assign(viewer, { items: [items[at]], first: at === 0, last: at === items.length - 1 });
+}
+
+/**
+ * `pageable`: the app shows one picture at a time and has the list itself. The previous and next buttons, the arrow
+ * keys and a swipe fire `page`. `first` and `last` turn off a button at the ends of the list. While the next picture
+ * loads, the last one stays in view.
+ */
+export const Pageable: Story = {
+  parameters: { width: "lg" },
+  render: () => html`<bk-image-viewer label="Trip photos" shaped pageable first style="--bk-image-viewer-max-height: 22.5rem"
+    .items=${items.slice(0, 1)} @page=${pageApp}></bk-image-viewer>`,
 };
 
 /**

@@ -303,5 +303,30 @@ describe("bk-lightbox", () => {
     expect(lb.open).toBe(true);
     expect(lb.index).toBe(2);
   });
+  it("pageable passes to the viewer: one image with previous and next, and page events from the lightbox", async () => {
+    const lb = await mount(`<bk-lightbox pageable first></bk-lightbox>`);
+    lb.items = items.slice(0, 1);
+    lb.show(0);
+    await lb.updateComplete;
+    const pages: string[] = [];
+    lb.addEventListener("page", (e) => {
+      const ev = e as CustomEvent;
+      pages.push(ev.detail.direction);
+      lb.items = [items[1]];
+      lb.first = false;
+    });
+    const prev = () => vr(lb).querySelector<HTMLElement>("bk-button.prev")!;
+    const next = () => vr(lb).querySelector<HTMLElement>("bk-button.next")!;
+    expect(lb.viewer!.pageable).toBe(true);
+    expect(prev().hasAttribute("disabled")).toBe(true);
+    next().click();
+    await lb.updateComplete;
+    expect(pages).toEqual(["next"]);
+    expect(lb.current).toBe(items[1]);
+    expect(lb.viewer!.items).toEqual([items[1]]);
+    expect(prev().hasAttribute("disabled")).toBe(false);
+    key(lb, "ArrowLeft");
+    expect(pages).toEqual(["next", "previous"]);
+  });
 });
 

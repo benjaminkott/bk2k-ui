@@ -7,6 +7,7 @@ import { emit, emitDetail } from "../internal/events.js";
 import { PanZoom, capture, type PanZoomView } from "../internal/pan-zoom.js";
 import { base, srOnly } from "../internal/styles.js";
 import { SlotController } from "../internal/slots.js";
+import { setHostVars } from "../internal/host-vars.js";
 import "./bk-icon.js";
 import "./bk-segmented.js";
 import "./bk-button.js";
@@ -25,6 +26,12 @@ export type ImageCompareVariant = "slider" | "side" | "toggle";
 export type ImageCompareSide = "before" | "after";
 /** The zoom (1 to 8) and the point of the pictures in the centre, as fractions of their width and height. */
 export type ImageCompareView = PanZoomView;
+/** Detail of the `load` event: the side of the picture and its natural size in image pixels. */
+export interface ImageCompareLoadDetail {
+  side: ImageCompareSide;
+  naturalWidth: number;
+  naturalHeight: number;
+}
 
 const STEP = 2;
 const PAGE = 10;
@@ -52,7 +59,16 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * sets the zoom and the visible part. `resetZoom()` shows the whole picture again.
  *
  * The box uses the shape of the after picture when it loads (4 / 3 before). The pictures are on the
- * dark media backdrop in both themes, as in `<bk-image-viewer>`.
+ * dark media backdrop in both themes, as in `<bk-image-viewer>`. `--bk-image-compare-max-height` caps the height
+ * of the box. The box then keeps the full width, and the backdrop shows at the sides of the pictures.
+ *
+ * With `shaped` the box takes the shape of the pictures also under the cap: the width follows the ratio. The box is never
+ * wider than its container and a picture never shows larger than its natural size (the after picture gives it). With
+ * `side` the two boxes and the gap between them follow the same rules. A 400 × 1200 picture in a 1200 px container
+ * with a cap of 600 px gives a box of 200 × 600 px. `shaped` has no effect with content in the slots.
+ *
+ * The element fires `load` for each picture that loads, with its side and its natural size. Each element that shows the
+ * name of a side has the part `label`, in every variant: style the names with `::part(label)`.
  *
  * Content instead of pictures: fill the slot `before` or `after` with any content, for example two cards
  * with the same layout. The slot replaces the picture of its side, and the `*-src` attributes still work
@@ -75,6 +91,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @csspart before - The box of the before side (a picture or the slot), with the corners of the pictures. Style a ring with `outline` and a negative `outline-offset`, or an inset `box-shadow`. With `slider` the divider cuts it.
  * @csspart after - The box of the after side, as `before`.
  * @csspart image - One `<img>`.
+ * @csspart label - Each element that shows the name of a side, in every variant: the tags (`slider`), the captions (`side`) and the items of the segmented control (`toggle`).
  * @csspart tag - The label of a picture in a top corner (`slider`).
  * @csspart divider - The area around the line that the user drags (`slider`). It is a `slider` for assistive technology.
  * @csspart line - The divider line. The corners of the pictures cut the line.
@@ -82,6 +99,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @csspart caption - The caption under a picture (`side`).
  * @csspart switch - The segmented control that chooses the picture (`toggle`).
  * @csspart zoom - The zoom control (`zoomable`).
+ * @cssprop --bk-image-compare-max-height - Maximum height of the box of the pictures, a length (default none). With `shaped` the width follows the ratio under it.
  * @cssprop --bk-image-compare-ratio - Shape of the pictures, for example `16 / 9` (default: the shape of the after picture, 4 / 3 before it loads).
  * @cssprop --bk-image-compare-color-scheme - Colour scheme of the tags and the zoom control over the pictures (default dark).
  * @cssprop --bk-image-compare-content-bg - Surface of a side with slotted content (default --bk-layer-base-bg).
@@ -106,6 +124,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  * @cssprop --bk-image-compare-caption-color - Colour of the captions (default --bk-text-muted).
  * @fires {Event} input - The element fires this event while the user moves the divider.
  * @fires {Event} change - The element fires this event when the user moves the divider (on release, on a key) or chooses the other picture (`toggle`).
+ * @fires {CustomEvent<ImageCompareLoadDetail>} load - A picture has loaded, also from the cache of the browser. `event.detail` is `{ side, naturalWidth, naturalHeight }` with `side` `before` or `after`. The event bubbles and is composed: the native `load` of the inner `<img>` does not leave the shadow root.
  * @fires {CustomEvent<ImageCompareView>} viewchange - The user zoomed or panned (`zoomable`). `event.detail` is the new `view`. Setting `view` and `resetZoom()` fire no event. Use it to show the same part in another `<bk-image-compare>` or `<bk-image-viewer>`. The event bubbles and is composed.
  *
  * @tag bk-image-compare
@@ -129,7 +148,9 @@ export class BkImageCompare extends LitElement {
     position: { type: Number },
     show: { reflect: true, useDefault: true },
     zoomable: { type: Boolean, reflect: true },
+    shaped: { type: Boolean, reflect: true },
     ratio: { state: true },
+    naturalSize: { state: true },
     sliding: { state: true },
   };
 
@@ -151,8 +172,15 @@ export class BkImageCompare extends LitElement {
   declare show: ImageCompareSide;
   /** The user can zoom and pan. Both pictures show the same part. */
   declare zoomable: boolean;
+  /**
+   * The box takes the shape of the pictures: under `--bk-image-compare-max-height` the width follows the ratio. The box
+   * is never wider than its container and never larger than the natural size of the pictures.
+   */
+  declare shaped: boolean;
   /** Width / height of the after picture. It is 0 while the size is unknown. */
   declare private ratio: number;
+  /** Width of the after picture in image pixels. It is 0 while the size is unknown. */
+  declare private naturalSize: number;
   declare private sliding: boolean;
 
   private i18n = new LocalizeController(this);
@@ -174,7 +202,9 @@ export class BkImageCompare extends LitElement {
     this.position = 50;
     this.show = "after";
     this.zoomable = false;
+    this.shaped = false;
     this.ratio = 0;
+    this.naturalSize = 0;
     this.sliding = false;
     this.internals.role = "group";
   }
@@ -188,6 +218,15 @@ export class BkImageCompare extends LitElement {
       --_bk-image-compare-control-fg: var(--bk-image-compare-control-fg, var(--bk-on-media));
       --_bk-image-compare-radius: var(--bk-image-compare-radius, var(--bk-radius-md));
     }
+    /* shaped: the width follows the ratio under the cap, never wider than the container or the natural pictures. With
+       side, the width is two boxes and the gap. */
+    :host([shaped]:not(:state(content))) {
+      --_bk-image-compare-cap: var(--bk-image-compare-max-height, calc(infinity * 1px));
+      --_bk-image-compare-shape: var(--bk-image-compare-ratio, var(--_bk-image-compare-ratio, 4 / 3));
+      inline-size: min(100%,
+        calc(var(--_bk-image-compare-cols, 1) * var(--_bk-image-compare-natural, calc(infinity * 1px)) + (var(--_bk-image-compare-cols, 1) - 1) * var(--_bk-image-compare-gap)),
+        calc(var(--_bk-image-compare-cols, 1) * var(--_bk-image-compare-cap) * var(--_bk-image-compare-shape) + (var(--_bk-image-compare-cols, 1) - 1) * var(--_bk-image-compare-gap)));
+    }
     .compare { display: grid; gap: var(--_bk-image-compare-gap); min-width: 0; }
     .view { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_bk-image-compare-gap); border-radius: var(--_bk-image-compare-radius); }
     .view.side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -200,6 +239,8 @@ export class BkImageCompare extends LitElement {
     .stage {
       position: relative; grid-row: 1; grid-column: 1; overflow: hidden; isolation: isolate;
       aspect-ratio: var(--bk-image-compare-ratio, var(--_bk-image-compare-ratio, 4 / 3));
+      /* Under the cap the box keeps the full width: stretch, not the width from the ratio of a grid item. */
+      max-block-size: var(--bk-image-compare-max-height, none); justify-self: stretch;
       border-radius: var(--_bk-image-compare-radius); user-select: none; -webkit-user-select: none;
     }
     /* The backdrop stays a hairline inside the edge: the smoothed edge of a picture never mixes with it. */
@@ -209,7 +250,7 @@ export class BkImageCompare extends LitElement {
       background: var(--bk-image-compare-bg, var(--bk-media-backdrop));
     }
     /* Content: the sides lie in one grid cell, and the larger side gives the size of the box. */
-    .stage.content { display: grid; aspect-ratio: auto; user-select: text; -webkit-user-select: text; }
+    .stage.content { display: grid; aspect-ratio: auto; max-block-size: none; user-select: text; -webkit-user-select: text; }
     .stage.content::before { display: none; }
     .stage.content > .layer { position: relative; inset: auto; grid-area: 1 / 1; min-inline-size: 0; }
     .layer.slotted {
@@ -336,7 +377,10 @@ export class BkImageCompare extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("position")) this.position = clamp(Number(this.position) || 0, 0, 100);
-    if (changed.has("afterSrc") || changed.has("beforeSrc")) this.ratio = 0;
+    if (changed.has("afterSrc") || changed.has("beforeSrc")) {
+      this.ratio = 0;
+      this.naturalSize = 0;
+    }
     const zoom = this.zoomable && !this.content;
     if (this.pz.enabled !== zoom) {
       this.pz.enabled = zoom;
@@ -345,6 +389,14 @@ export class BkImageCompare extends LitElement {
     if (changed.has("label") || changed.has("beforeLabel") || changed.has("afterLabel")) {
       this.internals.ariaLabel = this.label || this.i18n.t("imageCompare");
     }
+    // `shaped` sizes the host from the shape of the pictures; content in the slots has a size of its own.
+    if (this.content) this.internals.states?.add("content");
+    else this.internals.states?.delete("content");
+    setHostVars(this, {
+      "--_bk-image-compare-ratio": this.ratio ? String(this.ratio) : "",
+      "--_bk-image-compare-natural": this.naturalSize && this.ratio ? `${this.naturalSize}px` : "",
+      "--_bk-image-compare-cols": this.mode === "side" ? "2" : "",
+    });
   }
 
   private get content() { return this.slots.has("before") || this.slots.has("after"); }
@@ -357,7 +409,11 @@ export class BkImageCompare extends LitElement {
   private onLoad(side: ImageCompareSide, e: Event) {
     const img = e.target as HTMLImageElement;
     // The after picture gives the shape; the before picture only while there is no after picture.
-    if ((side === "after" || !this.afterSrc) && img.naturalWidth && img.naturalHeight) this.ratio = img.naturalWidth / img.naturalHeight;
+    if ((side === "after" || !this.afterSrc) && img.naturalWidth && img.naturalHeight) {
+      this.ratio = img.naturalWidth / img.naturalHeight;
+      this.naturalSize = img.naturalWidth;
+    }
+    emitDetail<ImageCompareLoadDetail>(this, "load", { side, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight });
   }
 
   // ---- the divider ----
@@ -463,8 +519,8 @@ export class BkImageCompare extends LitElement {
     const pct = Math.round(this.position);
     const percent = new Intl.NumberFormat(this.i18n.locale, { style: "percent", maximumFractionDigits: 0 }).format(pct / 100);
     const slider = mode === "slider" ? html`
-      ${content ? nothing : html`<div class="tags before"><span class="tag" part="tag">${this.labelOf("before")}</span></div>
-      <div class="tags after"><span class="tag" part="tag">${this.labelOf("after")}</span></div>`}
+      ${content ? nothing : html`<div class="tags before"><span class="tag" part="tag label">${this.labelOf("before")}</span></div>
+      <div class="tags after"><span class="tag" part="tag label">${this.labelOf("after")}</span></div>`}
       <div class="divider" part="divider" role="slider" tabindex="0"
         aria-label=${this.i18n.t("compareDivider", { before: this.labelOf("before"), after: this.labelOf("after") })}
         aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${pct}
@@ -482,7 +538,7 @@ export class BkImageCompare extends LitElement {
     </bk-zoom></span>` : nothing;
     return html`<div class="compare">
       <div class="view ${mode} ${content ? "has-content" : ""} ${zoomable ? "zoomable" : ""} ${zoomed ? "zoomed" : ""}" part="view"
-        style=${styleMap({ "--_bk-image-compare-ratio": this.ratio || undefined, "--_bk-image-compare-pos": `${this.position}%` })}
+        style=${styleMap({ "--_bk-image-compare-pos": `${this.position}%` })}
         tabindex=${ifDefined(zoomable ? "0" : undefined)} role=${ifDefined(zoomable ? "group" : undefined)}
         aria-label=${ifDefined(zoomable ? this.label || this.i18n.t("imageCompare") : undefined)}
         aria-describedby=${ifDefined(zoomable ? "zoom-help" : undefined)}
@@ -495,13 +551,13 @@ export class BkImageCompare extends LitElement {
       </div>
       ${zoomable ? html`<span class="sr-only" id="zoom-help">${this.i18n.t("compareZoomHelp")}</span>` : nothing}
       ${mode === "side" ? html`<div class="captions">
-        <span class="caption" part="caption" aria-hidden="true">${this.labelOf("before")}</span>
-        <span class="caption" part="caption" aria-hidden="true">${this.labelOf("after")}</span>
+        <span class="caption" part="caption label" aria-hidden="true">${this.labelOf("before")}</span>
+        <span class="caption" part="caption label" aria-hidden="true">${this.labelOf("after")}</span>
       </div>` : nothing}
       ${mode === "toggle" ? html`<bk-segmented class="switch" part="switch" size="sm" aria-label=${this.i18n.t("compareShow")}
         .value=${shown} @input=${this.onShow} @change=${this.onShow}>
-        <bk-segmented-item value="before">${this.labelOf("before")}</bk-segmented-item>
-        <bk-segmented-item value="after">${this.labelOf("after")}</bk-segmented-item>
+        <bk-segmented-item part="label" value="before">${this.labelOf("before")}</bk-segmented-item>
+        <bk-segmented-item part="label" value="after">${this.labelOf("after")}</bk-segmented-item>
       </bk-segmented>` : nothing}
     </div>`;
   }

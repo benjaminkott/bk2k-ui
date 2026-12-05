@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
-import { openLightbox, type LightboxItem } from "./bk-lightbox.js";
+import { openLightbox, type LightboxItem, type LightboxPageDetail } from "./bk-lightbox.js";
 import { toast } from "./bk-toast-group.js";
 import "./bk-button.js";
 import "./bk-lightbox.js";
@@ -99,6 +99,24 @@ export const Actions: Story = {
       sync();
     };
     return html`<bk-button icon="image" @click=${show}>Show photos with an action</bk-button>`;
+  },
+};
+
+/**
+ * `pageable`: the app has the list and shows one picture at a time. The handler of `page` sets the other picture.
+ * `first` and `last` turn off a button at the ends of the list.
+ */
+export const Pageable: Story = {
+  render: () => {
+    const show = () => {
+      const box = openLightbox([items[0]]);
+      Object.assign(box, { pageable: true, first: true });
+      box.addEventListener("page", (e) => {
+        const at = items.indexOf(box.items[0]) + ((e as CustomEvent<LightboxPageDetail>).detail.direction === "next" ? 1 : -1);
+        Object.assign(box, { items: [items[at]], first: at === 0, last: at === items.length - 1 });
+      });
+    };
+    return html`<bk-button icon="image" @click=${show}>Show photos one at a time</bk-button>`;
   },
 };
 

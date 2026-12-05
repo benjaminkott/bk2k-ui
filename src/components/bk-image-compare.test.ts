@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "./bk-image-compare.js";
 import type { BkImageCompare } from "./bk-image-compare.js";
@@ -240,6 +240,83 @@ describe("bk-image-compare", () => {
     const el = host.firstElementChild as BkImageCompare;
     await el.updateComplete;
     expect([...el.shadowRoot!.querySelectorAll("bk-segmented-item")].map((i) => i.textContent!.trim())).toEqual(["Vorher", "Nachher"]);
+  });
+
+  it("a cap keeps the full width; shaped: the box takes the shape of the pictures under the cap, also side by side", async () => {
+    const host = document.createElement("div");
+    host.style.width = "1200px";
+    host.innerHTML = `<bk-image-compare before-src="${png(400, 1200)}" after-src="${png(400, 1200)}"></bk-image-compare>`;
+    document.body.append(host);
+    const el = host.firstElementChild as BkImageCompare;
+    el.style.setProperty("--bk-image-compare-max-height", "600px");
+    await el.updateComplete;
+    await imagesLoaded(el);
+    await settle();
+    await el.updateComplete;
+    const sizes = () => [...el.shadowRoot!.querySelectorAll(".stage")].map((s) => { const r = s.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+    expect(sizes()).toEqual([[1200, 600]]);
+    el.shaped = true;
+    await el.updateComplete;
+    expect(el.hasAttribute("shaped")).toBe(true);
+    expect(sizes()).toEqual([[200, 600]]);
+    expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+    el.variant = "side";
+    await el.updateComplete;
+    expect(sizes()).toEqual([[200, 600], [200, 600]]);
+    const gap = parseFloat(getComputedStyle(el.shadowRoot!.querySelector(".view")!).columnGap);
+    expect(Math.round(el.getBoundingClientRect().width)).toBe(Math.round(400 + gap));
+    // Never larger than the natural size of the pictures.
+    el.variant = "slider";
+    el.beforeSrc = png(300, 150);
+    el.afterSrc = png(300, 150);
+    await el.updateComplete;
+    await imagesLoaded(el);
+    await settle();
+    await el.updateComplete;
+    expect(sizes()).toEqual([[300, 150]]);
+  });
+
+  it("fires load for each picture with its side and natural size; the event bubbles and is composed", async () => {
+    const host = document.createElement("div");
+    const seen: { side: string; naturalWidth: number; naturalHeight: number }[] = [];
+    host.addEventListener("load", (e) => {
+      const ev = e as CustomEvent;
+      expect(ev.bubbles && ev.composed && !ev.cancelable).toBe(true);
+      seen.push(ev.detail);
+    });
+    host.innerHTML = `<bk-image-compare before-src="${png(30, 20)}" after-src="${png(60, 40)}"></bk-image-compare>`;
+    document.body.append(host);
+    await (host.firstElementChild as BkImageCompare).updateComplete;
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect([...seen].sort((a, b) => a.side.localeCompare(b.side))).toEqual([
+      { side: "after", naturalWidth: 60, naturalHeight: 40 },
+      { side: "before", naturalWidth: 30, naturalHeight: 20 },
+    ]);
+  });
+
+  it("::part(label) reaches the names of the sides in every variant", async () => {
+    const style = document.createElement("style");
+    style.textContent = "bk-image-compare::part(label) { text-transform: uppercase; letter-spacing: 3px; }";
+    document.head.append(style);
+    try {
+      const transform = (el: Element) => [getComputedStyle(el).textTransform, getComputedStyle(el).letterSpacing];
+      const slider = await mount();
+      const tags = [...slider.shadowRoot!.querySelectorAll("[part~=tag]")];
+      expect(tags.map((t) => t.getAttribute("part"))).toEqual(["tag label", "tag label"]);
+      for (const t of tags) expect(transform(t)).toEqual(["uppercase", "3px"]);
+      const side = await mount(`variant="side"`);
+      const captions = [...side.shadowRoot!.querySelectorAll("[part~=caption]")];
+      expect(captions).toHaveLength(2);
+      for (const c of captions) expect(transform(c)).toEqual(["uppercase", "3px"]);
+      const toggle = await mount(`variant="toggle"`);
+      const items = [...toggle.shadowRoot!.querySelectorAll("bk-segmented-item")];
+      await Promise.all(items.map((i) => (i as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete));
+      expect(items.map((i) => i.getAttribute("part"))).toEqual(["label", "label"]);
+      // The style reaches the text inside the item.
+      for (const i of items) expect(transform(i.shadowRoot!.querySelector("[part=base]")!)).toEqual(["uppercase", "3px"]);
+    } finally {
+      style.remove();
+    }
   });
 });
 
