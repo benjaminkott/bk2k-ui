@@ -339,8 +339,9 @@ describe("bk-combobox", () => {
     await type(el, "{ArrowDown}");
     await vi.waitFor(() => expect(el.loading).toBe(true));
     await el.updateComplete;
-    expect($(el, ".status").textContent).toContain("Loading…");
     expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
+    // The spinner row shows after --bk-loading-delay.
+    await vi.waitFor(() => expect($(el, ".status")?.textContent).toContain("Loading…"));
     await type(el, "g");
     await type(el, "e");
     await vi.waitFor(() => expect(calls.at(-1)).toBe("ge"));
@@ -652,3 +653,119 @@ describe("bk-combobox type=search", () => {
   });
 });
 
+
+describe("bk-combobox search", () => {
+  /** A search that answers only when the test calls `answer()`: no timing races under load. */
+  function controlledSearch(all: ComboboxOption[]) {
+    const pending: { q: string; signal: AbortSignal; answer: () => void }[] = [];
+    const search = (q: string, signal: AbortSignal) =>
+      new Promise<ComboboxOption[]>((r) => pending.push({ q, signal, answer: () => r(all.filter((o) => o.label.toLowerCase().includes(q.toLowerCase()))) }));
+    return { search, pending };
+  }
+
+  it("options and option children give the label of the current value; they do not show as results", async () => {
+    const el = await mount(`<bk-combobox label="Article" value="103266"></bk-combobox>`);
+    const { search, pending } = controlledSearch([{ value: "7", label: "Shelf" }]);
+    el.search = search;
+    el.options = [{ value: "103266", label: "Organizer Box" }];
+    await el.updateComplete;
+    expect(input(el).value).toBe("Organizer Box");
+    const kids = await mount(`<bk-combobox label="Article" value="103266"><option value="103266">Organizer Box</option></bk-combobox>`);
+    kids.search = search;
+    await kids.updateComplete;
+    expect(input(kids).value).toBe("Organizer Box");
+    // The list shows only the results of the search.
+    input(el).focus();
+    await type(el, "{ArrowDown}");
+    await vi.waitFor(() => expect(pending.length).toBeGreaterThan(0));
+    pending.splice(0).forEach((p) => p.answer());
+    await vi.waitFor(() => expect(el.loading).toBe(false));
+    await el.updateComplete;
+    expect(labels(el)).toEqual(["Shelf"]);
+    // Blur without a change keeps the value.
+    input(el).blur();
+    await el.updateComplete;
+    expect(el.value).toBe("103266");
+    expect(input(el).value).toBe("Organizer Box");
+  });
+
+  it("text that the user clears stays empty when the results of the empty query arrive", async () => {
+    const el = await mount(`<bk-combobox label="Item" debounce="0"></bk-combobox>`);
+    const { search, pending } = controlledSearch([{ value: "h", label: "holder" }, { value: "x", label: "hook" }]);
+    el.search = search;
+    const answer = async () => {
+      await vi.waitFor(() => expect(pending.some((p) => !p.signal.aborted)).toBe(true));
+      pending.splice(0).forEach((p) => p.answer());
+      await vi.waitFor(() => expect(el.loading).toBe(false));
+      await el.updateComplete;
+    };
+    input(el).focus();
+    await type(el, "hol");
+    await answer();
+    await type(el, "{Enter}");
+    expect(el.value).toBe("h");
+    expect(input(el).value).toBe("holder");
+    // The user deletes the text: the empty query starts a search, and its results keep the text empty.
+    input(el).select();
+    await type(el, "{Backspace}");
+    expect(input(el).value).toBe("");
+    await answer();
+    expect(popupOpen(el)).toBe(true);
+    expect(input(el).value).toBe("");
+    await type(el, "ho");
+    expect(input(el).value).toBe("ho");
+    await answer();
+    expect(input(el).value).toBe("ho");
+    // An empty text on blur empties the value, as before.
+    await type(el, "{Backspace}{Backspace}");
+    await answer();
+    expect(input(el).value).toBe("");
+    input(el).blur();
+    await el.updateComplete;
+    expect(el.value).toBe("");
+    expect(input(el).value).toBe("");
+  });
+
+  it("is busy from the keystroke until the search for the newest query ends; no empty row before that", async () => {
+    const el = await mount(`<bk-combobox label="Item" debounce="100"></bk-combobox>`);
+    el.style.setProperty("--bk-loading-delay", "300ms");
+    el.style.setProperty("--bk-loading-min", "0ms");
+    const { search, pending } = controlledSearch([{ value: "h", label: "holder" }]);
+    // Like an app that also sets `loading` for its own requests: it ends the loading of each call, also an aborted one.
+    el.search = async (q, signal) => {
+      el.loading = true;
+      try {
+        return await search(q, signal);
+      } finally {
+        el.loading = false;
+      }
+    };
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => {
+      if ([...el.shadowRoot!.querySelectorAll(".status")].some((s) => s.textContent!.includes("No results"))) seen.push(el.query);
+    });
+    observer.observe(el.shadowRoot!, { childList: true, subtree: true, characterData: true });
+    input(el).focus();
+    await type(el, "z");
+    // The state is there at once; the spinner waits for --bk-loading-delay.
+    expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
+    expect(el.shadowRoot!.querySelector(".status")).toBeNull();
+    await vi.waitFor(() => expect(pending.length).toBe(1));
+    await vi.waitFor(() => expect($(el, ".status")?.textContent).toContain("Loading…"));
+    // A second keystroke while the first search runs: the first search ends late, and the list stays busy.
+    await type(el, "z");
+    expect(pending[0].signal.aborted).toBe(true);
+    pending[0].answer();
+    await settle();
+    await el.updateComplete;
+    expect($(el, "[role=listbox]").getAttribute("aria-busy")).toBe("true");
+    await vi.waitFor(() => expect(pending.length).toBe(2));
+    expect(seen).toEqual([]);
+    pending[1].answer();
+    await vi.waitFor(() => expect($(el, "[role=listbox]").hasAttribute("aria-busy")).toBe(false));
+    await el.updateComplete;
+    expect($(el, ".status").textContent).toContain("No results");
+    expect(seen.every((q) => q === "zz")).toBe(true);
+    observer.disconnect();
+  });
+});

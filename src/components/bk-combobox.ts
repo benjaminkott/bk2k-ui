@@ -4,6 +4,7 @@ import { live } from "lit/directives/live.js";
 import { ChoiceField, choiceFieldStyles } from "../internal/choice-field.js";
 import { define } from "../internal/define.js";
 import { emitToggle } from "../internal/events.js";
+import { LoadingController } from "../internal/loading.js";
 import { edgeOption, matchRanges, sameText, type ListboxOption } from "../internal/options.js";
 import "./bk-chip.js";
 import "./bk-icon.js";
@@ -49,8 +50,11 @@ type Row = ComboboxOption & { custom?: boolean };
  *   `usage: "search"`: "zurich" finds "Zürich", but in Swedish "a" does not find "å"). It needs every typed word. `filter` replaces it.
  * - **Async**: set `search` to `async (query, signal) => options`. It runs debounced (`debounce`
  *   ms) when the query changes and when the list opens. Its result replaces the options. The combobox aborts outdated
- *   calls, and a spinner row shows while it runs. Apps that load options themselves
- *   set `loading` and `options`.
+ *   calls. The list is busy (`aria-busy`) from the keystroke until the search for the newest query ends, and it shows
+ *   the empty row only for a query that a search answered. The spinner row waits for `--bk-loading-delay` and stays at
+ *   least `--bk-loading-min`. In search mode, `options` and `<option>` children give the labels of the current value
+ *   (for example a value from the server), but the list shows only the results. Apps that load options themselves set
+ *   `loading` and `options`.
  * - **Custom rows**: `renderOption` draws the label part of each row, `(option, label) => html\`…\``, as in
  *   `<bk-listbox>`. `label` is the label with the matched text marked. The row keeps its role, id, marks and keys.
  *   The filter matches the `label` text, and the field shows the label text. The "Add" row of `allow-custom` keeps its text.
@@ -162,6 +166,7 @@ export class BkCombobox extends ChoiceField {
     query: { state: true },
     results: { state: true },
     text: { state: true },
+    searching: { state: true },
   };
 
   /** Shows the value, but the user cannot change it. */
@@ -179,7 +184,7 @@ export class BkCombobox extends ChoiceField {
   declare max: number | undefined;
   /** Label of the Enter key on a phone keyboard, like the native `enterkeyhint`: `enter`, `done`, `go`, `next`, `previous`, `search`, `send`. */
   declare enterKeyHint: string;
-  /** Shows the loading row in the list. Set by `search` while it runs; apps that load options themselves set it too. */
+  /** Shows the loading row in the list. The combobox sets it while `search` runs; apps that load options themselves set it too. */
   declare loading: boolean;
   /** Async option provider, see the class description. */
   declare search: ComboboxSearch | undefined;
@@ -196,6 +201,14 @@ export class BkCombobox extends ChoiceField {
   private declare results: ComboboxOption[];
   /** Content of the text field. */
   private declare text: string;
+  /** A search is scheduled or runs: from the keystroke until the search for the newest query ends. */
+  private declare searching: boolean;
+  /** The query of the last search that ended (undefined before the first one). */
+  private searched?: string;
+  /** The label that the field put in the text. Other text is typed text, and new options do not replace it. */
+  private shownLabel = "";
+  /** The spinner row: it waits for `--bk-loading-delay` and stays at least `--bk-loading-min`. */
+  private loader = new LoadingController(this);
 
   /** Options that pass the filter, in list order (indexes of `activeIndex`). */
   private visible: Row[] = [];
@@ -220,6 +233,7 @@ export class BkCombobox extends ChoiceField {
     this.query = "";
     this.results = [];
     this.text = "";
+    this.searching = false;
   }
 
   /** A search combobox shows a magnifier unless it has its own `icon`; `icon=""` shows none. */
@@ -232,7 +246,7 @@ export class BkCombobox extends ChoiceField {
     return this.clearable || this.type === "search";
   }
 
-  /** All options: the `search` results if a provider is set, else the children, else `options`. */
+  /** All options: the `search` results if a provider is set, else the children, else `options`. In search mode, the children and `options` give only labels (`labelOf`). */
   get allOptions(): ComboboxOption[] {
     return this.search ? this.results : super.allOptions;
   }
@@ -245,6 +259,15 @@ export class BkCombobox extends ChoiceField {
     super.disconnectedCallback();
     clearTimeout(this.timer);
     this.controller?.abort();
+    if (this.searching) {
+      this.searching = false;
+      this.loading = false;
+    }
+  }
+
+  /** The list waits for options: a search is scheduled or runs, or the app set `loading`. */
+  private get busy() {
+    return this.loading || this.searching;
   }
 
   static styles = [...choiceFieldStyles("combobox"), css`
@@ -283,7 +306,13 @@ export class BkCombobox extends ChoiceField {
   protected resetValue() {
     super.resetValue();
     this.query = "";
-    this.text = this.multiple ? "" : this.labelOf(this.value);
+    if (this.multiple) this.text = "";
+    else this.showLabel();
+  }
+
+  /** Puts the label of the value in the text field. */
+  private showLabel() {
+    this.text = this.shownLabel = this.labelOf(this.value);
   }
 
   protected get changeable() {
@@ -327,8 +356,10 @@ export class BkCombobox extends ChoiceField {
 
   /* ---------- data ---------- */
 
+  /** The label of value `v`. In search mode, the children and `options` give the label of a value that no result has. */
   protected labelOf(v: string) {
-    return this.allOptions.find((o) => o.value === v)?.label ?? this.labelCache.get(v) ?? v;
+    const find = (list: ComboboxOption[]) => list.find((o) => o.value === v)?.label;
+    return find(this.allOptions) ?? this.labelCache.get(v) ?? (this.search ? find(super.allOptions) : undefined) ?? v;
   }
 
   private remember(o: ComboboxOption) {
@@ -357,7 +388,7 @@ export class BkCombobox extends ChoiceField {
       }
     }
     if (this.maxed) list = list.map((o) => (this.selection.includes(o.value) || o.disabled ? o : { ...o, disabled: true }));
-    if (this.allowCustom && q && !this.maxed && !this.loading && !this.resolve(q) && !this.selection.includes(q)) {
+    if (this.allowCustom && q && !this.maxed && !this.busy && !this.resolve(q) && !this.selection.includes(q)) {
       const label = this.addLabel ? this.addLabel.replaceAll("{query}", q) : this.i18n.t("comboboxAdd", { query: q });
       list = [...list, { value: q, label, icon: "add", custom: true }];
     }
@@ -378,10 +409,11 @@ export class BkCombobox extends ChoiceField {
       else this.close();
     }
     super.willUpdate(changed);
-    const optionsChanged = changed.has("options") || changed.has("childOptions") || changed.has("results");
+    const optionsChanged = changed.has("options") || changed.has("childOptions") || changed.has("results") || changed.has("search");
     if (optionsChanged) for (const o of this.allOptions) if (this.selection.includes(o.value)) this.remember(o);
-    // The field shows the chosen label while the user is not typing.
-    if (!this.multiple && (changed.has("value") || changed.has("values") || (optionsChanged && !this.query))) this.text = this.labelOf(this.value);
+    // The field shows the chosen label. New options do not replace text that the user typed or cleared.
+    if (!this.multiple && (changed.has("value") || changed.has("values") || (optionsChanged && this.text === this.shownLabel))) this.showLabel();
+    this.loader.set(this.busy);
     this.visible = this.computeVisible();
     if (this.activeIndex >= this.visible.length) this.activeIndex = -1;
     this.frameRows(changed.has("activeIndex") || changed.has("expanded") || changed.has("query"));
@@ -395,7 +427,11 @@ export class BkCombobox extends ChoiceField {
   private scheduleSearch() {
     clearTimeout(this.timer);
     this.controller?.abort();
-    if (!this.search) return;
+    if (!this.search) {
+      if (this.searching) this.searching = this.loading = false;
+      return;
+    }
+    this.searching = true;
     this.loading = true;
     const q = this.query.trim();
     this.timer = setTimeout(() => this.runSearch(q), Math.max(0, this.debounce));
@@ -411,6 +447,9 @@ export class BkCombobox extends ChoiceField {
       if (controller.signal.aborted) return;
       this.results = [];
     }
+    // Only the newest search gets here: a new keystroke aborts the older one.
+    this.searched = q;
+    this.searching = false;
     this.loading = false;
     if (this.expanded && this.query.trim() && !this.allowCustom) this.activeIndex = edgeOption(this.computeVisible(), 1);
   }
@@ -504,7 +543,7 @@ export class BkCombobox extends ChoiceField {
     } else if (this.allowCustom) {
       this.commit([t]);
       this.text = t;
-    } else this.text = this.labelOf(this.value);
+    } else this.showLabel();
   }
 
   private removeValue(v: string) {
@@ -626,9 +665,18 @@ export class BkCombobox extends ChoiceField {
 
   /* ---------- popup ---------- */
 
-  /** Something to show: options, the loading row, or the empty row. */
+  /**
+   * The empty row shows: no option matches the query, and the answer is complete. With `search`, a search for this
+   * query has ended. Before that, the list is busy and shows no empty row.
+   */
+  private get noResults() {
+    const q = this.query.trim();
+    return !this.busy && !this.visible.length && !!q && !this.allowCustom && (!this.search || this.searched === q);
+  }
+
+  /** Something to show: options, the spinner row, or the empty row. */
   private get hasContent() {
-    return this.loading || this.visible.length > 0 || (!!this.query.trim() && !this.allowCustom);
+    return this.loader.visible || this.visible.length > 0 || this.noResults;
   }
 
   protected get popupShown() {
@@ -666,12 +714,12 @@ export class BkCombobox extends ChoiceField {
 
   private get announcement() {
     if (!this.expanded) return "";
-    if (this.loading) return this.i18n.t("comboboxLoading");
+    if (this.busy) return this.loader.visible ? this.i18n.t("comboboxLoading") : "";
     if (!this.query.trim()) return "";
     const count = this.visible.filter((o) => !o.custom).length;
     const add = this.visible.find((o) => o.custom);
     if (!count && add) return add.label;
-    return count ? this.i18n.t("comboboxResults", { count }) : this.allowCustom ? "" : this.emptyText || this.i18n.t("comboboxNoResults");
+    return count ? this.i18n.t("comboboxResults", { count }) : this.noResults ? this.emptyText || this.i18n.t("comboboxNoResults") : "";
   }
 
   render() {
@@ -682,9 +730,10 @@ export class BkCombobox extends ChoiceField {
     const name = this.label ? undefined : this.forwardedName;
     const expanded = this.popupShown;
     const opts = this.visible;
-    const empty = !this.loading && !opts.length && !!this.query.trim() && !this.allowCustom;
-    // Loading with options in the list: more are on the way (a skeleton row at the end). Without: the spinner row.
-    const more = this.loading && opts.length > 0;
+    const busy = this.busy;
+    const empty = this.noResults;
+    // Busy with options in the list: more are on the way (a skeleton row at the end). Without: the spinner row.
+    const more = busy && opts.length > 0;
 
     return html`<div @focusout=${this.onFocusOut}>
       ${this.renderField(html`<div class="${this.boxClass}${tags ? " has-tags" : ""}${expanded ? " open" : ""}" part="box" @click=${this.onBoxClick}>
@@ -707,9 +756,9 @@ export class BkCombobox extends ChoiceField {
           ${this.type === "search" ? nothing : html`<bk-icon class="chevron" part="chevron" name="chevron-down"></bk-icon>`}
         </div>`)}
       <div popover="manual" part="popup" @toggle=${this.onPopupToggle} @mousedown=${(e: Event) => e.preventDefault()}>
-        ${this.loading && !more ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
+        ${this.loader.visible && !opts.length && !empty ? html`<div class="status" part="status"><bk-spinner></bk-spinner>${this.i18n.t("comboboxLoading")}</div>` : nothing}
         <div role="listbox" part="listbox" id=${listId} aria-label=${this.label || name || this.i18n.t("options")}
-            aria-multiselectable=${this.multiple ? "true" : nothing} aria-busy=${this.loading ? "true" : nothing}>
+            aria-multiselectable=${this.multiple ? "true" : nothing} aria-busy=${busy ? "true" : nothing}>
           ${this.renderRows(this.rowLabel, more)}
         </div>
         ${empty ? html`<div class="status" part="status">${this.emptyText || this.i18n.t("comboboxNoResults")}</div>` : nothing}
