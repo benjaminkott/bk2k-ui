@@ -4,6 +4,12 @@ An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
 
 ## 0.7.1
 
+### Changes that need a line in the app
+
+- `bk-card` with `href` moves up by 2 px and shows a gradient ring (from `--bk-accent-solid` to `--bk-info-solid`) on hover by
+  default. Set `--bk-card-lift-hover: 0` and `--bk-card-ring-hover: none` to keep the 0.7.0 hover. A `selected` card does
+  neither. With reduced motion the card stays in place, and forced colours show no ring.
+
 ### Fixes
 
 - The ghost of a `bk-split-grid` pane stays inside the viewport during a drag. Before, a drag to the edge of the window cut it.

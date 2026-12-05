@@ -137,7 +137,7 @@ describe("bk-card", () => {
     expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)).not.toBe(arrow);
   });
 
-  it("a link card moves up by --bk-card-lift-hover and shows --bk-card-ring-hover on hover", async () => {
+  it("a link card moves up and shows a gradient ring on hover; the tokens change or switch off both; a selected card does neither", async () => {
     const el = await mount<BkCard>(`<bk-card href="#open" heading="Lift" style="--bk-duration: 0ms; --bk-card-lift-hover: 2px;
       --bk-card-ring-hover: linear-gradient(red, blue)">Body</bk-card>`, "bk-card");
     const card = el.shadowRoot!.querySelector(".card")!;
@@ -150,10 +150,19 @@ describe("bk-card", () => {
     expect(getComputedStyle(card).translate).toBe("0px -2px");
     expect(ring.opacity).toBe("1");
     expect(ring.translate).toBe("0px -2px");
-    const plain = await mount<BkCard>(`<bk-card href="#plain" heading="Plain">Body</bk-card>`, "bk-card");
+    const plain = await mount<BkCard>(`<bk-card href="#plain" heading="Plain" style="--bk-duration: 0ms">Body</bk-card>`, "bk-card");
     await userEvent.hover(plain);
-    expect(getComputedStyle(plain.shadowRoot!.querySelector(".card")!).translate).toBe("0px");
-    expect(getComputedStyle(plain, "::after").backgroundImage).toBe("none");
+    expect(getComputedStyle(plain.shadowRoot!.querySelector(".card")!).translate).toBe("0px -2px");
+    expect(getComputedStyle(plain, "::after").backgroundImage).toContain("linear-gradient");
+    expect(getComputedStyle(plain, "::after").opacity).toBe("1");
+    const off = await mount<BkCard>(`<bk-card href="#off" heading="Off" style="--bk-duration: 0ms; --bk-card-lift-hover: 0px; --bk-card-ring-hover: none">Body</bk-card>`, "bk-card");
+    await userEvent.hover(off);
+    expect(getComputedStyle(off.shadowRoot!.querySelector(".card")!).translate).toBe("0px");
+    expect(getComputedStyle(off, "::after").backgroundImage).toBe("none");
+    const chosen = await mount<BkCard>(`<bk-card href="#chosen" selected heading="Chosen" style="--bk-duration: 0ms">Body</bk-card>`, "bk-card");
+    await userEvent.hover(chosen);
+    expect(getComputedStyle(chosen.shadowRoot!.querySelector(".card")!).translate).toBe("none");
+    expect(getComputedStyle(chosen, "::after").opacity).toBe("0");
   });
 
   it("an overlay item with data-reveal shows on hover and focus only; the others stay", async () => {

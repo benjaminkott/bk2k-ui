@@ -100,9 +100,10 @@ export type { NavigateDetail } from "../internal/link.js";
  * @cssprop --bk-card-shadow - Shadow (default --bk-layer-raised-shadow; `elevated`: --bk-layer-overlay-shadow).
  * @cssprop --bk-card-shadow-hover - Shadow of a card with `href` on hover (default --bk-layer-overlay-shadow).
  * @cssprop --bk-card-border-hover - Border colour of a card with `href` on hover (default --bk-line-mid).
- * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default 0). Use whole pixels. With reduced motion it stays in place.
- * @cssprop --bk-card-ring-hover - An image (for example a gradient) that a card with `href` shows as its ring on hover, over the border, in its
- *   radius (default none).
+ * @cssprop --bk-card-lift-hover - How far a card with `href` moves up on hover (default --bk-space-0, 2px, in whole pixels). Use whole pixels. `0`
+ *   switches it off. With reduced motion the card stays in place.
+ * @cssprop --bk-card-ring-hover - An image that a card with `href` shows as its ring on hover, over the border, in its radius (default a
+ *   gradient from --bk-accent-solid to --bk-info-solid). `none` switches it off. A `selected` card shows its own ring.
  * @cssprop --bk-card-padding - Inner padding of `padding="md"`, the default (default --bk-space-5).
  * @cssprop --bk-card-padding-sm - Inner padding of `padding="sm"` (default --bk-space-3).
  * @cssprop --bk-card-media-ratio - Aspect ratio of the media region (default auto; `media-ratio` sets it per card).
@@ -252,7 +253,7 @@ export class BkCard extends LitElement {
     :host([href]) { position: relative; }
     :host([href])::after {
       content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
-      padding: var(--bk-card-border-width, var(--bk-border-width)); background: var(--bk-card-ring-hover, none);
+      padding: var(--bk-card-border-width, var(--bk-border-width)); background: var(--bk-card-ring-hover, linear-gradient(135deg, var(--bk-accent-solid), var(--bk-info-solid)));
       mask: linear-gradient(currentColor 0 0) content-box exclude, linear-gradient(currentColor 0 0);
       opacity: 0; transition: opacity var(--bk-duration), translate var(--bk-duration) var(--bk-ease);
     }
@@ -274,10 +275,13 @@ export class BkCard extends LitElement {
     :host([href]) .overlay { z-index: 2; }
     @media (hover: hover) {
       :host([href]) .card:hover { box-shadow: var(--bk-card-shadow-hover, var(--bk-layer-overlay-shadow)); border-color: var(--bk-card-border-hover, var(--bk-line-mid)); }
-      :host([href]:hover)::after { opacity: 1; }
-      :host([href]:hover) .card, :host([href]:hover)::after { translate: 0 calc(-1 * var(--bk-card-lift-hover, 0px)); }
+      :host([href]:not([selected]):hover)::after { opacity: 1; }
+      :host([href]:not([selected]):hover) .card, :host([href]:not([selected]):hover)::after {
+        translate: 0 calc(-1 * var(--bk-card-lift-hover, round(var(--bk-space-0), 1px)));
+      }
     }
     @media (prefers-reduced-motion: reduce) { :host([href]:hover) .card, :host([href]:hover)::after { translate: none; } }
+    @media (forced-colors: active) { :host([href])::after { display: none; } }
     .card:has(> .cover:active) { box-shadow: var(--bk-card-shadow, var(--bk-layer-raised-shadow)); background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)); }
     :host([tone]) .card:has(> .cover:active) { background-image: linear-gradient(var(--bk-pressed), var(--bk-pressed)), linear-gradient(var(--_bk-card-tint), var(--_bk-card-tint)); }
     /* Selected after hover: the choice stays visible under the pointer. */
