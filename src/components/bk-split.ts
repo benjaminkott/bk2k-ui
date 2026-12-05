@@ -2,6 +2,10 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
+// The handle menu loads its elements late. This element imports them: its menu is there at once.
+import "./bk-menu-context.js";
+import "./bk-menu-divider.js";
+import "./bk-menu-item.js";
 import { LocalizeController } from "../i18n.js";
 import { deepActiveElement } from "../internal/anchor.js";
 import { StateController } from "../internal/state.js";

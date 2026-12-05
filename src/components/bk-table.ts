@@ -14,22 +14,22 @@ import { containsDeep, deepActiveElement, setTriggerAria } from "../internal/anc
 import { copyText } from "../internal/clipboard.js";
 import { LocalizeController } from "../i18n.js";
 import { base, gripRules, srOnlyRules } from "../internal/styles.js";
+import { LateLoad, lateLoads } from "../internal/late.js";
 import "./bk-button.js";
-import "./bk-checkbox.js";
-import "./bk-filter-bar.js";
 import "./bk-icon.js";
-import "./bk-input-number.js";
-import "./bk-input-text.js";
-import "./bk-menu-context.js";
-import "./bk-menu-divider.js";
-import "./bk-menu-item.js";
-import "./bk-menu-label.js";
-import "./bk-popover.js";
-import "./bk-skeleton.js";
 import type { BkMenuContext } from "./bk-menu-context.js";
 import type { BkPopover } from "./bk-popover.js";
 import type { FilterBarItem, FilterBarRemoveDetail } from "./bk-filter-bar.js";
 import { mutationObserver, resizeObserver, lightDom } from "../internal/server.js";
+
+// The elements of the optional features load when a table uses the feature (see internal/late.ts).
+const selectParts = new LateLoad(() => import("./bk-checkbox.js"));
+const filterParts = new LateLoad(() => Promise.all([import("./bk-filter-bar.js"), import("./bk-popover.js")]));
+const menuParts = new LateLoad(() => Promise.all([
+  import("./bk-menu-context.js"), import("./bk-menu-item.js"), import("./bk-menu-divider.js"), import("./bk-menu-label.js"),
+]));
+const editParts = new LateLoad(() => Promise.all([import("./bk-input-number.js"), import("./bk-input-text.js")]));
+const skeletonParts = new LateLoad(() => import("./bk-skeleton.js"));
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/add.js";
 import "../icons/set/arrow-back.js";
@@ -1017,6 +1017,25 @@ export class BkTable extends LitElement {
     this.heads.disconnect();
     this.rowLinks.disconnect();
     this.observedTable = null;
+  }
+
+  /**
+   * The update waits for the elements of the features in use: the selection, the filters and the column menu
+   * render with defined elements, and `updateComplete` includes their load. Skeletons and the editors of a cell
+   * do not hold the update: the busy state starts at once, and an edit waits for its field itself.
+   */
+  protected scheduleUpdate(): void | Promise<unknown> {
+    const wait = this.lateParts();
+    return wait ? wait.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+  }
+
+  private lateParts() {
+    if (this.busy) void skeletonParts.start();
+    if (this.navigation === "cell") void editParts.start();
+    const head = filterParts.loaded && menuParts.loaded ? null : this.headRow;
+    const filters = this.filterable || Object.keys(this.filters ?? {}).length > 0 || !!head?.querySelector(":scope > [data-filter]");
+    const menu = this.columnMenu || this.resizable || this.reorderable || !!head?.querySelector(":scope > [data-resizable]");
+    return lateLoads(this.selection && selectParts.start(), filters && filterParts.start(), menu && menuParts.start());
   }
 
   protected willUpdate(changed: PropertyValues) {
@@ -2591,6 +2610,11 @@ export class BkTable extends LitElement {
 
   private async startEdit(cell: HTMLTableCellElement) {
     if (this.editing || !cell.hasAttribute("data-editable") || this.navigation !== "cell") return;
+    const load = editParts.start();
+    if (load) {
+      await load;
+      if (this.editing) return;
+    }
     const head = this.headOf(cell);
     const old = cell.dataset.value ?? this.text(cell);
     const field = document.createElement(cell.dataset.field === "number" ? "bk-input-number" : "bk-input-text") as unknown as FieldLike;

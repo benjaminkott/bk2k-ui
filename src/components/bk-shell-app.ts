@@ -6,15 +6,18 @@ import { define } from "../internal/define.js";
 import { LinkController } from "../internal/link.js";
 import { LocalizeController, type MessageKey } from "../i18n.js";
 import { emitDetail, emitLifecycle } from "../internal/events.js";
-import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
+import { handleMenu, handleMenuStyles, loadHandleMenu, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
 import { StateController } from "../internal/state.js";
 import { onShortcut, registerShortcuts } from "../shortcuts.js";
 import { base, countBadge, grip, interactive } from "../internal/styles.js";
-import "./bk-drawer.js";
+import { LateLoad } from "../internal/late.js";
 import "./bk-icon.js";
 import "./bk-button.js";
 import "./bk-nav-item.js";
 import { mutationObserver, lightDom } from "../internal/server.js";
+
+/** The drawers load when the shell is narrow or the aside is an overlay: a wide screen never shows them. */
+const drawerParts = new LateLoad(() => import("./bk-drawer.js"));
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
 import "../icons/set/close.js";
 import "../icons/set/menu.js";
@@ -852,6 +855,8 @@ export class BkShellApp extends LitElement {
     }
 
     /* Drawers: bk-drawer gives surface, motion and modality; here they have square corners and a line only towards the page. */
+    /* A drawer loads late (narrow shell, aside overlay): until then its content stays out of view. */
+    bk-drawer:not(:defined) { display: none; }
     bk-drawer { --bk-drawer-radius: 0px; --bk-drawer-size: min(var(--_bk-shell-app-drawer-width), calc(100vw - var(--bk-space-12))); }
     bk-drawer.end { --bk-drawer-size: min(var(--_bk-shell-app-aw), calc(100vw - var(--bk-space-12))); }
     bk-drawer::part(dialog) { border-width: 0; }
@@ -1270,8 +1275,14 @@ export class BkShellApp extends LitElement {
     this.dispatchEvent(new ShellAppToggleEvent(region, open));
   }
 
+  /** The drawers are in use: the shell is narrow, or the aside is an overlay. */
+  private get drawers() {
+    return this.narrow || this.asideOverlay;
+  }
+
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
+    if (this.drawers) void drawerParts.start();
     // Which slots have content: read from the light DOM (slots that aren't rendered can't tell).
     const used = new Set<string>();
     let workspace = false;
@@ -1373,9 +1384,11 @@ export class BkShellApp extends LitElement {
     }
   }
 
-  /** `updateComplete` includes the drawers: they open and close in their own update. */
+  /** `updateComplete` includes the drawers (their load and their own update that opens and closes them) and the load of the handle menu. */
   protected async getUpdateComplete() {
     const done = await super.getUpdateComplete();
+    if (this.drawers) await drawerParts.start();
+    if (this.asideMoves.length) await loadHandleMenu();
     await Promise.all([...this.renderRoot.querySelectorAll("bk-drawer")].map((d) => d.updateComplete));
     return done;
   }

@@ -4,6 +4,10 @@ import { setTriggerAria } from "../internal/anchor.js";
 import { define } from "../internal/define.js";
 import { emitDetail } from "../internal/events.js";
 import { handleMenu, handleMenuStyles, openHandleMenu, type HandleAction } from "../internal/handle-menu.js";
+// The handle menu loads its elements late. This element imports them: its menu is there at once.
+import "./bk-menu-context.js";
+import "./bk-menu-divider.js";
+import "./bk-menu-item.js";
 import { adoptLightStyles } from "../internal/light-styles.js";
 import { base, srOnly } from "../internal/styles.js";
 // icons: the core icons that this module draws (scripts/icon-imports.mjs, `make icons`)
