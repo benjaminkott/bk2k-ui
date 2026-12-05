@@ -35,6 +35,11 @@ An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benja
 - **New `bk-logo-wall`**: a row of muted logos that wraps and centres.
 - **Centred bands:** the media of a centred `bk-page-hero` takes the content width (`--bk-page-hero-media-max-width`),
   and a `bk-stat` or a `bk-testimonial` in a centred section centres as a whole. A card keeps its own alignment.
+- **New `bk-rating`**: a rating to show (stars with the exact value, "Rated 4.8 out of 5"), for a proof row.
+- **Weight tokens** `--bk-weight-thin` (200), `--bk-weight-light` (300) and `--bk-weight-extrabold` (800).
+- **`bk-testimonial size="lg"`** is a quote for a band: the mark starts on the content edge, the quote takes the heading
+  register. Numbered features form a list (`role="list"` on the grid, `role="listitem"` on each feature).
+- **`bk-text` with a `start` icon:** the icon hangs, and wrapped lines keep the edge of the text.
 - **`bk-page-section divider`**: a line below the band (`--bk-page-section-divider`), also on a sticky band.
 - **`th[data-card="hidden"]`** in `bk-table`: the column does not show in card mode, so a long table stays short on a phone.
 - **Vertical `bk-tabs`:** the dot stands in a column of its own before the label, so all labels start at one edge, and
