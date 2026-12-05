@@ -1,4 +1,5 @@
-// Makes a release that an app can install from git: a tag that carries the build.
+// Makes a release: a tag that carries the build. When the tag arrives on GitHub, the workflow "Publish"
+// (.github/workflows/publish.yml) publishes it on npm and makes its release page.
 //
 //   node scripts/release.mjs            release the version of package.json
 //   node scripts/release.mjs 0.2.0      set that version on main first, then release it
@@ -6,7 +7,7 @@
 //
 // dist/ and custom-elements.json are not in git on main. The release commit has them: it is a
 // commit of its own on top of main's HEAD, and only the tag v<version> points to it. main stays
-// free of build output. An app installs "@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>".
+// free of build output. An app installs "@bk2k/ui": "^<version>" from npm.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,6 +29,8 @@ git("fetch", "--quiet", "--tags", "origin", "main");
 
 // 2. The version: the one of package.json, or a new one that goes to main first.
 let version = JSON.parse(readFileSync("package.json", "utf8")).version;
+// The release page on GitHub takes its notes from the section of the version in CHANGELOG.md.
+if (!readFileSync("CHANGELOG.md", "utf8").includes(`\n## ${wanted ?? version}\n`)) fail(`CHANGELOG.md has no section "## ${wanted ?? version}". Write it first.`);
 if (wanted && wanted !== version) {
   if (!/^\d+\.\d+\.\d+$/.test(wanted)) fail(`"${wanted}" is not a version (x.y.z).`);
   if (dry) console.log(`· dry run: package.json stays at ${version}; the run checks ${wanted}`);
@@ -78,4 +81,4 @@ if (dry) {
 // 6. Tag it and publish the tag.
 git("tag", "--annotate", tag, commit, "-m", `Release ${tag}`);
 git("push", "--quiet", "origin", tag);
-console.log(`✓ ${tag} is released. Install it with:\n  "@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#${tag}"`);
+console.log(`✓ ${tag} is released. The workflow "Publish" puts it on npm and makes the release page:\n  https://github.com/benjaminkott/bk2k-ui/actions/workflows/publish.yml\nInstall it with:\n  "@bk2k/ui": "^${version}"`);

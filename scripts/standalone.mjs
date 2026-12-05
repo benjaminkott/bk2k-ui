@@ -67,6 +67,8 @@ copyFileSync("dist/tokens.css", join(out, "tokens.css"));
 // The fonts (scripts/fonts.mjs): fonts.css finds its files in fonts/ beside it.
 copyFileSync("dist/fonts.css", join(out, "fonts.css"));
 cpSync("dist/fonts", join(out, "fonts"), { recursive: true });
+// The bundles hold Lit and the icons: their licenses go with the folder.
+copyFileSync("THIRD-PARTY-LICENSES.txt", join(out, "THIRD-PARTY-LICENSES.txt"));
 const files = [];
 const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
 walk(out);

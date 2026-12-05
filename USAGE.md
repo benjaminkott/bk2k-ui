@@ -26,13 +26,10 @@ import "@bk2k/ui/i18n/de.js";    // the German texts, for an app in German
 - **Pages without a bundler** load `icons.js` and `i18n-de.js` from `dist/standalone/` the same way.
 - **Use 0.6.1 or later.** In 0.6.0 a bundler (Vite, Rollup, webpack) drops the icons of the elements and the German
   texts.
-- **Vite after a new tag.** The dev server keeps its pre-bundle of the old version, and the page then runs the old
+- **Vite after a new version.** The dev server keeps its pre-bundle of the old version, and the page then runs the old
   code. Delete `node_modules/.vite`, or start the dev server once with `vite --force`.
-- **npm with `allow-git=root`.** npm can refuse the new tag over an installed one (`EALLOWGIT`). npm 12 then reports
-  "non-root packages of type git", although `@bk2k/ui` is a direct dependency. Install the tag once with all git
-  packages allowed: `npm install git+https://github.com/benjaminkott/bk2k-ui.git#v<version> --allow-git=all`. After
-  that, `npm ci` works with `allow-git=root`. If the error stays, remove the package (`npm uninstall @bk2k/ui`) and
-  install the tag again.
+- **Install from npm.** From 0.6.7 on, `@bk2k/ui` is on npm. Change a `git+https` dependency to `"^<version>"`.
+  The `EALLOWGIT` errors of npm 12 with git packages then stop.
 
 ## Upgrading: the default accent is indigo; presets are looks without colour
 
@@ -117,22 +114,15 @@ node node_modules/@bk2k/ui/scripts/rename-elements.mjs src
 ## Install
 
 ```bash
-npm install git+https://github.com/benjaminkott/bk2k-ui.git#v0.6.4   # a release: a tag that carries the build
+npm install lit @bk2k/ui
 ```
 
-npm refuses git packages by default (`allow-git` is `none` from npm 12 on). Allow them for the
-dependencies of the app itself in the `.npmrc` of the app:
+`lit` is a peer dependency. Each release is on npm, with provenance from the GitHub workflow that published it.
+You make a release in bk2k-ui with `make release` (see AGENTS.md there).
 
-```ini
-allow-git=root
-```
-
-The repository is public. Install with the `git+https://` form: the lockfile then resolves
-`git+https://github.com/benjaminkott/bk2k-ui.git#<commit>`, and a CI or Docker build installs it without a key. The
-`github:` shorthand writes `git+ssh://` into the lockfile, which needs an SSH key on the machine that installs.
-
-`lit` is a peer dependency. `package.json` of the app always holds a release tag. You make a release
-in bk2k-ui with `make release` (see AGENTS.md there).
+An app that installed a tag from git (`git+https://github.com/benjaminkott/bk2k-ui.git#v<version>`) changes the
+dependency to `"@bk2k/ui": "^<version>"`. It can then remove `allow-git=root` from its `.npmrc`. The tags stay
+installable from git.
 
 To change the library and the app together, link the working copy for the time of the work:
 `npm link ../bk2k-ui` (build it first: `make build` in bk2k-ui, so `dist/` exists). A link is a

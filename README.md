@@ -32,17 +32,10 @@ presets and five complete example apps.
 
 ## Install
 
-A release is a tag of this repository that carries the build:
+Install the package from npm:
 
 ```bash
-npm install lit git+https://github.com/benjaminkott/bk2k-ui.git#v0.6.4
-```
-
-npm 12 and later refuse git packages by default. Allow them for the dependencies of the app in
-its `.npmrc`:
-
-```ini
-allow-git=root
+npm install lit @bk2k/ui
 ```
 
 ## Use
@@ -101,4 +94,6 @@ API conventions, the checks and the release.
 ## Licence
 
 [MIT](LICENSE). The icons come from [Material Symbols](https://fonts.google.com/icons)
-(Apache-2.0).
+(Apache-2.0), the brand marks partly from [Simple Icons](https://simpleicons.org) (CC0). The fonts Inter and
+JetBrains Mono are under the SIL Open Font License. `dist/standalone/` bundles Lit (BSD-3-Clause).
+[THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt) holds their licenses.

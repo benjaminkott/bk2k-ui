@@ -1,6 +1,14 @@
 # Changes of @bk2k/ui
 
-An app installs a release by its tag: `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`.
+An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
+
+## 0.6.7
+
+### Changes that need a line in the app
+
+- **`@bk2k/ui` is on npm.** Change the dependency from `git+https://github.com/benjaminkott/bk2k-ui.git#v<version>` to
+  `"@bk2k/ui": "^0.6.7"`. Then remove `allow-git=root` from the `.npmrc` of the app, unless another git package needs
+  it. The tags stay installable from git.
 
 ## 0.6.6
 

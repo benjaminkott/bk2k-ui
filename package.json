@@ -4,7 +4,6 @@
   "description": "bk2k UI: generic, composable Lit web components with a token-based theme",
   "type": "module",
   "license": "MIT",
-  "private": true,
   "author": "Benjamin Kott",
   "repository": {
     "type": "git",
@@ -12,6 +11,9 @@
   },
   "homepage": "https://benjaminkott.github.io/bk2k-ui/",
   "bugs": "https://github.com/benjaminkott/bk2k-ui/issues",
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "web-components",
     "lit",
@@ -30,7 +32,8 @@
     "CHANGELOG.md",
     "BUILDING.md",
     "scripts/rename-elements.mjs",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-LICENSES.txt"
   ],
   "exports": {
     ".": {

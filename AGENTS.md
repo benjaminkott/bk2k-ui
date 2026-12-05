@@ -382,10 +382,28 @@ it reads:
   change. Test it with `node scripts/affected.mjs`: the list must contain every story that shows
   the change.
 
+## Licences
+
+The package is under MIT. `THIRD-PARTY-LICENSES.txt` lists each third-party part that the package contains or bundles,
+with its licence text. The package ships the file, and `dist/standalone/` has a copy.
+
+- Before you add a dependency, an icon set, a font or copied code, check its licence. Use only permissive licences that
+  allow redistribution in an MIT package: MIT, BSD, ISC, Apache-2.0, CC0, SIL OFL. Do not use GPL, LGPL, AGPL, MPL,
+  a CC licence with NC or SA, or a part without a licence. Ask the owner about any other licence.
+- A devDependency that only builds, tests or documents the library does not go into the file. A part that `dist/`
+  contains or bundles goes into it (for example, Lit in `dist/standalone/`, the icons, the fonts).
+- When you add, remove or replace such a part, update `THIRD-PARTY-LICENSES.txt` and the section "Licence" in
+  README.md in the same change.
+- A peer dependency is not in the package. Keep it out of the bundles: `bk-model-viewer` loads `three` at run time.
+
 ## Releases
 
-- An app installs a release: `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`. The repository
-  is public; the `git+https` form installs in CI and Docker without a key.
+- An app installs a release from npm: `"@bk2k/ui": "^<version>"`.
+- `make release` pushes the tag. The workflow `Publish` (`.github/workflows/publish.yml`) then publishes the tag on npm.
+  It uses trusted publishing (OIDC): the repository holds no npm token. Do not run `npm publish` by hand.
+- The same workflow makes the release page on GitHub. Its notes are the section of the version in CHANGELOG.md, and
+  it has `dist/standalone/` as a zip. `make release` stops when CHANGELOG.md has no section for the version.
+- The tag stays installable from git: `"@bk2k/ui": "git+https://github.com/benjaminkott/bk2k-ui.git#v<version>"`.
 - A release is a tag that carries the build. `dist/` and `custom-elements.json` are not in git on
   `main`. The release commit has them. Only the tag points to that commit.
 - Make a release with `make release` (the version of `package.json`) or `make release VERSION=x.y.z`
@@ -395,8 +413,8 @@ it reads:
   stories that changed since the last release. It must pass.
 - The command releases only what is on `origin/main`, from a clean working tree. It runs typecheck,
   tests and build, and it checks that each file that `package.json` exports is in the release.
-- A change that an app needs is done when it is released and the app holds the new tag.
-- Do not update an app, and do not propose it. The owner moves the apps to a new tag.
+- A change that an app needs is done when it is on npm and the app holds the new version.
+- Do not update an app, and do not propose it. The owner moves the apps to a new version.
 - Each release has a section in CHANGELOG.md: the changes that need a line in an app first, then the new things,
   the fixes and the smaller things. Write it before the release; the package ships it.
 - Do not move or delete a tag that is released. Make a new version.

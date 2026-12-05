@@ -1,0 +1,65 @@
+# Publishes a release. `make release` pushes the tag v<version>; the tag carries the build.
+# 1. npm: the job publishes the files of the tag as they are, so npm and the git tag hold the same files. npm accepts
+#    the job through trusted publishing (OIDC): the repository holds no token.
+# 2. GitHub: the job makes the release page of the tag. The notes are the section of the version in CHANGELOG.md. The
+#    page has dist/standalone/ as a zip, for a page without a bundler.
+# Each step skips what is done already, so a second run of the job (Re-run) completes a release.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag against package.json and the build
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          test "v$version" = "$TAG" || { echo "The tag $TAG does not match version $version."; exit 1; }
+          test -f dist/index.js && test -f custom-elements.json || { echo "The tag carries no build."; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish on npm
+        run: |
+          if npm view "@bk2k/ui@$VERSION" version >/dev/null 2>&1; then echo "npm has $VERSION already."; exit 0; fi
+          npm publish --access public
+      - name: Write the release notes from CHANGELOG.md
+        run: |
+          node -e '
+            const v = process.env.VERSION;
+            const text = require("fs").readFileSync("CHANGELOG.md", "utf8");
+            const start = text.indexOf(`\n## ${v}\n`);
+            if (start < 0) { console.error(`CHANGELOG.md has no section "## ${v}".`); process.exit(1); }
+            const rest = text.slice(start + 1);
+            const end = rest.indexOf("\n## ", 1);
+            const body = (end < 0 ? rest : rest.slice(0, end)).split("\n").slice(1).join("\n").trim();
+            const head = `Install: \`npm install @bk2k/ui@${v}\` ([npm](https://www.npmjs.com/package/@bk2k/ui/v/${v}))\n\n`;
+            require("fs").writeFileSync("release-notes.md", head + body + "\n");
+          '
+      - name: Make the release page
+        run: |
+          zip_file="bk2k-ui-standalone-$VERSION.zip"
+          (cd dist && zip -qr "../$zip_file" standalone)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file release-notes.md
+            gh release upload "$TAG" "$zip_file" --clobber
+          else
+            gh release create "$TAG" "$zip_file" --verify-tag --title "$TAG" --notes-file release-notes.md
+          fi
