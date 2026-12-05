@@ -19,6 +19,9 @@ import "./bk-steps-item.js";
  * Vertical by default; `orientation="horizontal"` puts the steps in a row with the text under the
  * markers (a wizard): the marker of the last step closes the row. A row of steps with descriptions
  * is a row of columns of the same width, and each text starts under its marker.
+ * When the list is narrower than 32rem (a phone, a narrow column), a horizontal list shows its steps in a column,
+ * like `orientation="vertical"`. The list is a size container, so the width of the list decides, not the viewport.
+ * A container query cannot read a custom property: the breakpoint is fixed and has no token.
  * The list is an ordered list for assistive tech; each step announces its
  * position, its title and its state, and the current step is `aria-current="step"`.
  *
@@ -56,7 +59,8 @@ export class BkSteps extends LitElement {
       --_bk-steps-title: var(--bk-type-body); --_bk-steps-line-min: var(--bk-space-2);
     }
     .list { display: flex; flex-direction: column; }
-    :host([orientation="horizontal"]) .list { flex-direction: row; align-items: flex-start; }
+    :host([orientation="horizontal"]) { container-type: inline-size; }
+    @container (min-width: 32rem) { :host([orientation="horizontal"]) .list { flex-direction: row; align-items: flex-start; } }
   `];
 
   protected willUpdate(changed: PropertyValues) {

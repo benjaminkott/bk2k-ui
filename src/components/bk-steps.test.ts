@@ -72,7 +72,7 @@ describe("bk-steps", () => {
   });
 
   it("horizontal puts the steps in a row", async () => {
-    const el = await mount<BkSteps>(list(`orientation="horizontal"`));
+    const el = await mount<BkSteps>(list(`orientation="horizontal" style="width:800px"`));
     const [a, b] = [...el.querySelectorAll("bk-steps-item")];
     expect(a.getBoundingClientRect().top).toBe(b.getBoundingClientRect().top);
     expect(a.getBoundingClientRect().right).toBeLessThanOrEqual(b.getBoundingClientRect().left + 1);
@@ -125,7 +125,7 @@ describe("bk-steps", () => {
   });
 
   it("horizontal: a last step with a long text takes one share of the row and leaves the others their room", async () => {
-    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:390px">
+    const el = await mount<BkSteps>(`<bk-steps orientation="horizontal" style="width:600px">
       <bk-steps-item state="done" heading="Connect" description="Pick the repository."></bk-steps-item>
       <bk-steps-item state="done" heading="Push" description="Every push starts a build."></bk-steps-item>
       <bk-steps-item state="current" heading="Review" description="Share the preview."></bk-steps-item>
@@ -364,5 +364,27 @@ describe("bk-steps-item output", () => {
     const end = (el: Element) => el.querySelector('[slot="end"]')!.getBoundingClientRect().right;
     expect(plain.shadowRoot!.querySelector(".chevron.room")).not.toBeNull();
     expect(Math.abs(end(open) - end(plain))).toBeLessThan(1);
+  });
+
+  it("a horizontal list stacks its steps in a narrow container and stands in a row in a wide one", async () => {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `<bk-steps label="Checkout" orientation="horizontal">
+      <bk-steps-item state="done" heading="Cart"></bk-steps-item>
+      <bk-steps-item state="current" heading="Payment"></bk-steps-item>
+      <bk-steps-item heading="Review"></bk-steps-item>
+    </bk-steps>`;
+    document.body.append(wrap);
+    const steps = wrap.firstElementChild as BkSteps;
+    const items = [...steps.querySelectorAll("bk-steps-item")];
+    await settle();
+    await Promise.all(items.map((i) => (i as BkStepsItem).updateComplete));
+    wrap.style.inlineSize = "390px";
+    const rects = () => items.map((i) => i.getBoundingClientRect());
+    let r = rects();
+    expect(new Set(r.map((x) => Math.round(x.top))).size).toBe(3);
+    expect(r[0].width).toBeGreaterThan(300);
+    wrap.style.inlineSize = "1000px";
+    r = rects();
+    expect(new Set(r.map((x) => Math.round(x.top))).size).toBe(1);
   });
 });

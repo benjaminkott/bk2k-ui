@@ -211,7 +211,7 @@ export class BkStepsItem extends LitElement {
     :host([disabled]) .step { opacity: var(--bk-disabled-opacity); }
     /* A step the user can open: the link covers the row, like bk-item. */
     :host([href]) .step, :host([selectable]) .step { position: relative; }
-    :host(:not(:state(horizontal))[href]) .step, :host(:not(:state(horizontal))[selectable]) .step {
+    :host([href]) .step, :host([selectable]) .step {
       --_bk-steps-item-rpi: var(--bk-steps-item-row-padding-inline, var(--bk-space-2));
       padding-inline: var(--_bk-steps-item-rpi); margin-inline: calc(-1 * var(--_bk-steps-item-rpi));
     }
@@ -299,36 +299,43 @@ export class BkStepsItem extends LitElement {
       line-height: var(--bk-line-height-body);
     }
 
-    /* Horizontal (set by the parent bk-steps): marker and line in a row, the text below. */
-    :host(:state(horizontal)) { flex: 1 1 0; min-inline-size: 0; }
     /*
-     * Titles only (a wizard): the last step has no line after it. It is as wide as its text, but never wider than one
-     * share of the row. With descriptions (state described) every step is a column of the same width, the last one too.
+     * Horizontal (set by the parent bk-steps): marker and line in a row, the text below. In a container narrower than
+     * 32rem the row does not apply and the steps stand in a column, like the vertical list (see bk-steps).
      */
-    :host(:state(horizontal):last-child:not(:state(described))) { flex: 0 1 auto; max-inline-size: calc(100% / var(--_bk-steps-count, 1)); }
-    :host(:state(horizontal)) .step { flex-direction: column; gap: var(--bk-space-2); margin-block-end: 0; }
-    :host(:state(horizontal)) .rail { flex-direction: row; }
-    :host(:state(horizontal)) .line {
-      inline-size: auto; block-size: var(--_bk-steps-item-lw); min-block-size: 0; min-inline-size: var(--bk-space-2);
-      margin-block: 0; margin-inline: var(--bk-steps-item-line-gap, var(--bk-space-1));
+    @container (min-width: 32rem) {
+      :host(:state(horizontal)) { flex: 1 1 0; min-inline-size: 0; }
+      /*
+       * Titles only (a wizard): the last step has no line after it. It is as wide as its text, but never wider than one
+       * share of the row. With descriptions (state described) every step is a column of the same width, the last one too.
+       */
+      :host(:state(horizontal):last-child:not(:state(described))) { flex: 0 1 auto; max-inline-size: calc(100% / var(--_bk-steps-count, 1)); }
+      :host(:state(horizontal)) .step { flex-direction: column; gap: var(--bk-space-2); margin-block-end: 0; }
+      /* In a row, a link step has no row padding: a step in a column (also a narrow horizontal list) has it. */
+      :host(:state(horizontal)[href]) .step, :host(:state(horizontal)[selectable]) .step { padding-inline: var(--bk-steps-item-row-padding-inline, 0px); margin-inline: 0; }
+      :host(:state(horizontal)) .rail { flex-direction: row; }
+      :host(:state(horizontal)) .line {
+        inline-size: auto; block-size: var(--_bk-steps-item-lw); min-block-size: 0; min-inline-size: var(--bk-space-2);
+        margin-block: 0; margin-inline: var(--bk-steps-item-line-gap, var(--bk-space-1));
+      }
+      :host(:state(horizontal)) .body { padding-inline-end: var(--bk-steps-item-spacing, var(--bk-space-3)); }
+      :host(:state(horizontal)) .head { min-block-size: 0; }
+      /* Titles only: the last step sits at the end. Its marker closes the row, its text lines up under it at the end. */
+      :host(:state(horizontal):last-child:not(:state(described))) .step { align-items: flex-end; text-align: end; }
+      :host(:state(horizontal):last-child:not(:state(described))) .body { padding-inline-end: 0; }
+      :host(:state(horizontal):last-child:not(:state(described))) .head { justify-content: flex-end; }
+      /*
+       * Its box is as wide as its text, so the line before it would stop where the box starts. The line runs on through
+       * the box to its marker: the step before ends its line at its edge, the last step draws the rest in the same colour.
+       */
+      :host(:state(before-end)) .line { margin-inline-end: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+      :host(:state(end)) .rail { align-self: stretch; }
+      :host(:state(end)) .line {
+        display: block; order: -1; min-inline-size: 0; background: var(--_bk-steps-item-line);
+        margin-inline: 0 var(--_bk-steps-item-lg); border-start-start-radius: 0; border-end-start-radius: 0;
+      }
+      :host(:state(end):state(after-done)) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
     }
-    :host(:state(horizontal)) .body { padding-inline-end: var(--bk-steps-item-spacing, var(--bk-space-3)); }
-    :host(:state(horizontal)) .head { min-block-size: 0; }
-    /* Titles only: the last step sits at the end. Its marker closes the row, its text lines up under it at the end. */
-    :host(:state(horizontal):last-child:not(:state(described))) .step { align-items: flex-end; text-align: end; }
-    :host(:state(horizontal):last-child:not(:state(described))) .body { padding-inline-end: 0; }
-    :host(:state(horizontal):last-child:not(:state(described))) .head { justify-content: flex-end; }
-    /*
-     * Its box is as wide as its text, so the line before it would stop where the box starts. The line runs on through
-     * the box to its marker: the step before ends its line at its edge, the last step draws the rest in the same colour.
-     */
-    :host(:state(before-end)) .line { margin-inline-end: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
-    :host(:state(end)) .rail { align-self: stretch; }
-    :host(:state(end)) .line {
-      display: block; order: -1; min-inline-size: 0; background: var(--_bk-steps-item-line);
-      margin-inline: 0 var(--_bk-steps-item-lg); border-start-start-radius: 0; border-end-start-radius: 0;
-    }
-    :host(:state(end):state(after-done)) .line { background: var(--bk-steps-item-line-done, var(--bk-success-solid)); }
 
     @media (forced-colors: active) {
       .marker { border-color: CanvasText; }

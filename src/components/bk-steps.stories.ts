@@ -124,6 +124,17 @@ export const Horizontal: Story = {
   </bk-steps>`,
 };
 
+/** A horizontal list in a container narrower than 32rem shows its steps in a column, like `orientation="vertical"`. */
+export const HorizontalNarrow: Story = {
+  name: "Horizontal in a narrow container",
+  parameters: { width: "xs" },
+  render: () => html`<bk-steps label="Checkout" orientation="horizontal">
+    <bk-steps-item state="done" heading="Cart"></bk-steps-item>
+    <bk-steps-item state="current" heading="Payment"></bk-steps-item>
+    <bk-steps-item heading="Review"></bk-steps-item>
+  </bk-steps>`,
+};
+
 /** A row of steps with descriptions is a row of columns of the same width: each text starts under its marker ("how it works" on a page). */
 export const HorizontalWithDescriptions: Story = {
   name: "Horizontal with descriptions",
