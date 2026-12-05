@@ -46,6 +46,21 @@ describe("bk-grid spans", () => {
   });
 });
 
+describe("bk-grid ratio", () => {
+  it("keeps the ratio when the items are grids with shares of their own", async () => {
+    document.body.innerHTML = `<div style="width:1000px"><bk-grid ratio="3:2" min="200px" style="--bk-grid-gap:0px">
+      <bk-grid cols="1"><div>a</div></bk-grid><bk-grid ratio="1:1" min="50px"><div>b</div><div>c</div></bk-grid></bk-grid></div>`;
+    await settled();
+    await frames(2);
+    const outer = document.querySelector("bk-grid")!;
+    const [a, b] = [...outer.children].map((c) => c.getBoundingClientRect().width);
+    expect(a).toBeCloseTo(600, 0);
+    expect(b).toBeCloseTo(400, 0);
+    const inner = [...outer.children[1].children].map((c) => c.getBoundingClientRect().width);
+    expect(inner[0]).toBeCloseTo(inner[1], 0);
+  });
+});
+
 describe("bk-grid sticky item", () => {
   it("keeps an item with data-sticky in view beside a long neighbour; stacked in one column it scrolls with the others", async () => {
     document.body.innerHTML = `<div style="width:900px"><bk-grid ratio="2:3" align="start" min="200px">

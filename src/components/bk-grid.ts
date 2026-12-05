@@ -102,8 +102,11 @@ export class BkGrid extends LitElement {
       :host([variant="masonry"][cols]) { grid-template-columns: repeat(var(--_bk-grid-cols), minmax(0, 1fr)); }
       :host([variant="masonry"]) ::slotted(*) { margin-block-end: 0; }
     }
-    :host([ratio]) { display: flex; flex-wrap: wrap; --_bk-grid-ratio-min: var(--_bk-grid-min); }
+    :host([ratio]) { display: flex; flex-wrap: wrap; }
     :host([ratio]) ::slotted(*) { min-width: 0; flex: var(--_bk-grid-share, 1) 1 calc(min(var(--_bk-grid-ratio-min), 100%) * var(--_bk-grid-share, 1)); }
+    /* The shares and the minimum go to the items through the slot. A nested grid is an item and has values of its
+       own: on its host they would hide the values of its parent from the rules below. */
+    slot { --_bk-grid-ratio-min: var(--_bk-grid-min); --_bk-grid-s1: var(--_bk-grid-own-s1); --_bk-grid-s2: var(--_bk-grid-own-s2); --_bk-grid-s3: var(--_bk-grid-own-s3); --_bk-grid-s4: var(--_bk-grid-own-s4); }
     :host([ratio]) ::slotted(:nth-child(1)) { --_bk-grid-share: var(--_bk-grid-s1, 1); }
     :host([ratio]) ::slotted(:nth-child(2)) { --_bk-grid-share: var(--_bk-grid-s2, 1); }
     :host([ratio]) ::slotted(:nth-child(3)) { --_bk-grid-share: var(--_bk-grid-s3, 1); }
@@ -163,7 +166,7 @@ export class BkGrid extends LitElement {
     // Shares relative to the smallest one: that column is `min` wide at least.
     const shares = (this.ratio ?? "").split(/[:\s]+/).map(Number).filter((n) => n > 0);
     const least = Math.min(...shares);
-    for (let i = 1; i <= 4; i++) vars[`--_bk-grid-s${i}`] = shares[i - 1] ? String(shares[i - 1] / least) : "1";
+    for (let i = 1; i <= 4; i++) vars[`--_bk-grid-own-s${i}`] = shares[i - 1] ? String(shares[i - 1] / least) : "1";
     setHostVars(this, vars);
     // A fixed count or a change of the mode changes the columns without a change of the width.
     this.countColumns();
